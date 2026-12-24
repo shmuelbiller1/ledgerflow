@@ -15,6 +15,8 @@ export interface WaitingBankLine {
   amountCents: number;
   currency: string; accountId?: string;
   bankChange?: string; suggestion?: BankRuleSuggestion | null;
+  /** where the line came from: the bank feed or a file */
+  source?: string;
   /** its bank is still sending a long history, so the line may yet be corrected or withdrawn */
   stillReading?: boolean;
   /** recorded alone before, and a person took it back */
@@ -49,18 +51,18 @@ export interface MatchInput {
 /** An entry this close to the bank's date may be the same money. */
 export const SAME_MONEY_DAYS = 14;
 const COMPANY_WORDS = new Set(['inc', 'incorporated', 'llc', 'llp', 'lp', 'ltd', 'limited', 'plc', 'co', 'corp', 'corporation', 'company', 'gmbh', 'ag', 'sa', 'srl', 'bv', 'pty', 'the', 'and', 'of', '\u05d1\u05e2\u05de' /* Ltd in Hebrew */]);
-const wordsOf = (text: string | undefined) => normalizeSearchText(text).replace(/["'\u05f3\u05f4\u2019.]/g, '').split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
+export const wordsOf = (text: string | undefined) => normalizeSearchText(text).replace(/["'\u05f3\u05f4\u2019.]/g, '').split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
 const day = (date: string | undefined) => (date ? Date.parse(`${date.slice(0, 10)}T00:00:00Z`) : NaN);
 
 /** The words follow each other in the bank's text, or stand there written as one word. */
-function says(text: string[], words: string[]): boolean {
+export function says(text: string[], words: string[]): boolean {
   if (!words.length) return false;
   const joined = words.join('');
   if (joined.length < 3) return false;
   return text.includes(joined) || text.some((_, at) => words.every((word, i) => text[at + i] === word));
 }
 /** A company is named by its own words, without "Ltd" and the like. */
-const ownWords = (party: string | undefined) => {
+export const ownWords = (party: string | undefined) => {
   const all = wordsOf(party);
   const own = all.filter(word => !COMPANY_WORDS.has(word));
   return own.length ? own : all;

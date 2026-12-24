@@ -28,6 +28,17 @@ PR's server, authorization and notification behavior, and AI #4 the financial ef
 The recorded fingerprints and revision are the author's re-check of the existing assertions, not
 an independent security review or a claim that the entire PR is safe to merge.
 
+## 24 December 2026 — a bank rule may record alone (author re-check, not an independent review)
+
+The records of four source files went stale. What changed in each, read line by line:
+
+- `src/server/services/agentOperations.ts`: one more refused step, `autorule.recordalone`. Flo and a connected app cannot approve a
+  rule; nothing else was added to or taken from what they may draft.
+- `src/server/commands/reconciliations.ts`: a part of a split bank line may carry labels. Roles, scope and risk are the same.
+- `src/server/commands/journalReverse.ts`: reversing an entry made from a bank line, on its own day, puts that line of the same
+  workspace back to waiting. Roles, scope and risk are the same.
+- the command barrel: `autorule.recordalone` is new. Owners only, never by an API key (`peopleOnly`).
+
 ## Outside-assistant C01/C02 re-check (#1470)
 
 At code revision `17829e83055b2df0471b5012f1aa50b6d2c49bdb`, the author re-checked the

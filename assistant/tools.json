@@ -1580,6 +1580,33 @@
       }
     },
     {
+      "name": "propose_autorule_recordalone",
+      "description": "Propose autorule.recordalone for review; never apply it to the live books. Let one bank rule record the bank lines it covers without asking, or ask again. Changing what the rule catches or does ends the approval; do not use it to change the rule itself.\nExample input: {\"id\":\"rule_123\",\"on\":true}\nNOT_FOUND: The rule is not in the selected workspace. Reload the rules list and choose an existing rule.\nRULE_NOT_CERTAIN: The rule names no words, no usable income or cost account, or asks for a review. Change the rule, then approve it.\nROLE_REQUIRED: The caller is not the workspace owner. Ask the owner to approve the rule.\nPERSON_ONLY: The call came from an API key. Sign in and approve it in Settings → Rules.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "workspaceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "on": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "on"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "propose_autorule_recordhits",
       "description": "Propose autorule.recordhits for review; never apply it to the live books. Manage workspace automation rules with server-side membership and workspace checks; do not use this command to apply a rule to ledger entries.\nExample input: {\"rules\":[{\"id\":\"rule_123\",\"hits\":3}]}\nINVALID_INPUT: The rule or group input is malformed or exceeds supported limits. Correct the rule fields and retry.\nNOT_FOUND: The rule or group is not in the selected workspace. Reload the rules list and choose an existing rule or group.\nROLE_REQUIRED: The caller is not an owner, accountant, or bookkeeper. Ask a workspace owner to grant an appropriate role.",
       "parametersJsonSchema": {
@@ -9372,6 +9399,19 @@
                 "description": {
                   "type": "string",
                   "maxLength": 500
+                },
+                "dimensions": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "additionalProperties": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
                 }
               },
               "required": [

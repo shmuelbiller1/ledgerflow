@@ -406,6 +406,8 @@ export const bankLineSplitInput = z.object({
     accountId: nonempty,
     amountCents: positiveInt,
     description: optionalText500,
+    /** labels for this line, by label type: the value's own id, such as a branch */
+    dimensions: z.record(nonempty.max(120), nonempty.max(200)).optional(),
   })).min(1).max(50),
 }).strict();
 

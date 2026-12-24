@@ -6,31 +6,49 @@
  * and the history all count. Inside the save, the switch, the line and the invoice or bill are read once more: turning
  * the switch off, a line the bank changed or a payment made meanwhile stops it. It never pays anyone, sends anything or
  * deletes anything.
+ *
+ * A line that no open invoice or bill fits, and that a rule an owner approved covers (`matchLinesByRules`), goes to the
+ * rule's account in the same way, under the same switch and amount.
  */
 import crypto from 'node:crypto';
-import { getDb, type Firestore } from '../db/firestore';
-import type { BankLineMatch } from '../../lib/bankLineMatches';
+import { getDb, type Firestore, type Transaction } from '../db/firestore';
+import { approvedRuleFor, mayRecordByRule, type RuledBankLine } from '../../lib/bankLineRules';
+import type { BankLineMatch, WaitingBankLine } from '../../lib/bankLineMatches';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
 import { calculateAmountDue } from '../../lib/documentMath';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { workspaceRole } from '../../lib/periodLock';
 import { RECORD_MATCHES, recordMatchesOn, type RecordMatchesSwitch } from '../../lib/scheduledWork';
 import type { BankStatementLine } from '../../types';
-import { bankLinePayCommand } from '../commands/reconciliations';
-import { OWNERS } from '../commands/types';
+import { bankLinePayCommand, bankLineSplitCommand } from '../commands/reconciliations';
+import { OWNERS, type CommandContext } from '../commands/types';
 import { CommandRefusal, runRegisteredCommand } from '../utils/commandExecutor';
 import { withEntryOrigin } from '../utils/entryOriginContext';
 import { syntheticReq } from './agentRunWorkerSupport';
 import { findBankLineMatches } from './bankLineMatchService';
+import { prepareSplitBankLineBudget, splitBankLineInTransaction } from './bankLineService';
+import { loadBankRuleInputs } from './bankRuleService';
 import { notify } from './notificationService';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 
 /** At most this many for one set of books a day; the rest wait for the next day. */
 const A_DAY = 100;
+const onceFor = (lineId: string) => `match:${crypto.createHash('sha256').update(lineId).digest('hex').slice(0, 40)}`;
 const stop = (why: string) => new CommandRefusal(why, 409, 'NOT_CERTAIN_ANY_MORE');
 
 type Certain = BankLineMatch & { verdict: 'clear' };
 export interface RecordedMatch { lineId: string; documentId: string; documentKind: 'invoice' | 'bill'; amountCents: number; transactionId: string }
+
+/** Inside the save: the switch still stands and the bank line is still the one that was looked at. */
+async function stillTheSame(ctx: CommandContext, tx: Transaction, on: Required<RecordMatchesSwitch>, line: Pick<WaitingBankLine, 'id' | 'amountCents' | 'date' | 'accountId' | 'description'>) {
+  const now = recordMatchesOn(ctx.workspace, bookCurrencyFrom(ctx.workspace as never) ?? '');
+  if (!now || now.byUid !== on.byUid || Math.abs(line.amountCents) > now.askAboveCents) throw stop('The switch was changed');
+  const ref = ctx.db.collection('bankLines').doc(line.id);
+  const stored = (await tx.get(ref)).data() as BankStatementLine | undefined;
+  if (stored?.workspaceId !== ctx.workspaceId || stored.status !== 'pending' || stored.bankChange || stored.recordedAlone
+    || stored.amountCents !== line.amountCents || String(stored.date).slice(0, 10) !== line.date || stored.accountId !== line.accountId || String(stored.description || '') !== line.description) throw stop('The bank line changed');
+  return ref;
+}
 
 /** Certain, on a known bank account, and not above the owner's amount. */
 export const mayRecordAlone = (match: BankLineMatch, on: RecordMatchesSwitch): match is Certain =>
@@ -43,12 +61,7 @@ export async function recordMatchAlone(db: Firestore, workspaceId: string, on: R
     ...bankLinePayCommand,
     roles: OWNERS,
     async handler(ctx, tx, input) {
-      const now = recordMatchesOn(ctx.workspace, bookCurrencyFrom(ctx.workspace as never) ?? '');
-      if (!now || now.byUid !== on.byUid || Math.abs(line.amountCents) > now.askAboveCents) throw stop('The switch was changed');
-      const lineRef = ctx.db.collection('bankLines').doc(line.id);
-      const stored = (await tx.get(lineRef)).data() as BankStatementLine | undefined;
-      if (stored?.workspaceId !== workspaceId || stored.status !== 'pending' || stored.bankChange || stored.recordedAlone
-        || stored.amountCents !== line.amountCents || String(stored.date).slice(0, 10) !== line.date || stored.accountId !== line.accountId || String(stored.description || '') !== line.description) throw stop('The bank line changed');
+      const lineRef = await stillTheSame(ctx, tx, on, line);
       const open = (await tx.get(ctx.db.collection(doc.kind === 'invoice' ? 'invoices' : 'bills').doc(doc.id))).data();
       if (open?.workspaceId !== workspaceId || calculateAmountDue(open) !== Math.abs(line.amountCents)) throw stop(`The ${doc.kind} changed`);
       const result = await bankLinePayCommand.handler(ctx, tx, input);
@@ -62,13 +75,55 @@ export async function recordMatchAlone(db: Firestore, workspaceId: string, on: R
     },
   };
   const input = { id: line.id, bankAccountId: line.accountId, allocations: [{ documentId: doc.id, amountCents: doc.dueCents }] };
-  const once = `match:${crypto.createHash('sha256').update(line.id).digest('hex').slice(0, 40)}`;
   const outcome = await withEntryOrigin({ via: 'auto_match', from: { kind: 'bankLine', id: line.id }, pays: { kind: doc.kind, id: doc.id }, switchedOnBy: on.byUid },
-    () => runRegisteredCommand(syntheticReq(on.byUid, once, input), { definition: definition as never, workspaceId, input }, { getDb: () => db }));
+    () => runRegisteredCommand(syntheticReq(on.byUid, onceFor(line.id), input), { definition: definition as never, workspaceId, input }, { getDb: () => db }));
   if (!outcome.ok) return { refused: outcome.message };
   if (outcome.replayed) return { refused: 'It was recorded before' };
   const { transactionId } = outcome.data as { transactionId: string };
   return { recorded: { lineId: line.id, documentId: doc.id, documentKind: doc.kind, amountCents: line.amountCents, transactionId } };
+}
+
+/** One line an approved rule covers, recorded once under the same key as a payment would be, so never both. */
+export async function recordByRuleAlone(db: Firestore, workspaceId: string, on: Required<RecordMatchesSwitch>, found: RuledBankLine): Promise<{ transactionId: string } | { refused: string }> {
+  const { line, rule, suggestion } = found;
+  const cents = Math.abs(line.amountCents);
+  const definition: typeof bankLineSplitCommand = {
+    ...bankLineSplitCommand,
+    roles: OWNERS,
+    async handler(ctx, tx) {
+      const lineRef = await stillTheSame(ctx, tx, on, line);
+      // the rules as they are now: one changed, paused, deleted or no longer approved since this line was looked at stops it
+      const { rules, context } = await loadBankRuleInputs(ctx.db, tx, workspaceId);
+      const now = approvedRuleFor({ workspaceId, rules, context }, line);
+      if (!now || now.disagree || now.rule.id !== rule.id || now.suggestion.accountId !== suggestion.accountId
+        || workspaceRole(ctx.workspace as never, now.rule.approvedBy) !== 'owner') throw stop('The rule was changed');
+      const { contactId, contactKind, tags, dimensions, ruleIds, accountId } = now.suggestion;
+      const contact = contactId ? (await tx.get(ctx.db.collection(contactKind === 'customer' ? 'customers' : 'vendors').doc(contactId))).data() : undefined;
+      const spread = {
+        workspaceId, uid: ctx.actor, bankLineId: line.id, bankAccountId: line.accountId, splits: [{ accountId, amountCents: cents, dimensions }],
+        entry: { tags, ...(contact?.workspaceId === workspaceId && contact.name ? { payee: String(contact.name) } : {}),
+          metadata: { suggestedByRules: ruleIds, suggestedAccountId: accountId, ...(contactId ? { contactId, contactKind } : {}) } },
+      };
+      const result = await splitBankLineInTransaction(ctx.db, tx, spread, ctx.prepared as never);
+      const recordedAlone: BankStatementLine['recordedAlone'] = { at: new Date().toISOString(), ruleId: rule.id, transactionId: result.transactionId, switchedOnBy: on.byUid };
+      tx.update(lineRef, { recordedAlone });
+      return result;
+    },
+    async prepare(ctx) {
+      return prepareSplitBankLineBudget(ctx.db, { workspaceId, uid: ctx.actor, bankLineId: line.id, bankAccountId: line.accountId, splits: [{ accountId: suggestion.accountId, amountCents: cents }] });
+    },
+    audit(input, result) {
+      const said = bankLineSplitCommand.audit(input, result);
+      const row = Array.isArray(said) ? said[0] : said;
+      return { ...row, details: { ...row.details, entryDate: line.date, ruleId: rule.id }, description: `Recorded without asking: bank line ${line.id} to ${suggestion.accountName || suggestion.accountId}, by the approved rule "${rule.name}"` };
+    },
+  };
+  const input = { id: line.id, bankAccountId: line.accountId, splits: [{ accountId: suggestion.accountId, amountCents: cents }] };
+  const outcome = await withEntryOrigin({ via: 'auto_rule', from: { kind: 'bankLine', id: line.id }, rule, switchedOnBy: on.byUid },
+    () => runRegisteredCommand(syntheticReq(on.byUid, onceFor(line.id), input), { definition: definition as never, workspaceId, input }, { getDb: () => db }));
+  if (!outcome.ok) return { refused: outcome.message };
+  if (outcome.replayed) return { refused: 'It was recorded before' };
+  return { transactionId: (outcome.data as { transactionId: string }).transactionId };
 }
 
 export interface MatchRecordingRun { workspaces: number; recorded: number; asked: number; refused: number; errors: number }
@@ -84,17 +139,25 @@ export async function recordClearMatches(db: Firestore): Promise<MatchRecordingR
     if (data.deletedAt || !on || workspaceRole(data as never, on.byUid) !== 'owner') continue;
     run.workspaces++;
     try {
-      const { matches } = await findBankLineMatches(db, workspaceId, data);
+      const { matches, ruled } = await findBankLineMatches(db, workspaceId, data);
       const certain = matches.filter((match): match is Certain => mayRecordAlone(match, on));
-      run.asked += matches.length - certain.length;
+      const byRule = ruled.filter(found => mayRecordByRule(found, on, data));
+      run.asked += matches.length - certain.length + ruled.length - byRule.length;
       const done: Array<{ match: Certain; recorded: RecordedMatch }> = [];
       for (const match of certain.slice(0, A_DAY)) {
         const answer = await recordMatchAlone(db, workspaceId, on, match);
         if ('recorded' in answer) done.push({ match, recorded: answer.recorded });
         else run.refused++;
       }
-      run.recorded += done.length;
+      const doneByRule: RuledBankLine[] = [];
+      for (const found of byRule.slice(0, A_DAY - done.length)) {
+        const answer = await recordByRuleAlone(db, workspaceId, on, found);
+        if ('transactionId' in answer) doneByRule.push(found);
+        else run.refused++;
+      }
+      run.recorded += done.length + doneByRule.length;
       if (done.length) await tell(db, workspaceId, home, done.map(({ match }) => match));
+      if (doneByRule.length) await tellByRule(db, workspaceId, home, doneByRule);
     } catch (error) {
       // one set of books must not stop the others
       run.errors++;
@@ -102,6 +165,16 @@ export async function recordClearMatches(db: Firestore): Promise<MatchRecordingR
     }
   }
   return run;
+}
+
+async function tellByRule(db: Firestore, workspaceId: string, home: string, done: RuledBankLine[]) {
+  const named = done.slice(0, 5).map(({ line, suggestion }) => `${line.description || line.date}, ${suggestion.accountName || suggestion.accountId}, ${formatCurrency(line.amountCents, home)}`).join('; ');
+  await notify(db, {
+    workspaceId, kind: 'workflow.ready', linkTab: 'transactions',
+    title: done.length === 1 ? '1 bank line was recorded by a rule you approved' : `${done.length} bank lines were recorded by rules you approved`,
+    message: `${named}${done.length > 5 ? '; …' : ''}. Under Entries, "How it was entered" finds them.`,
+    eventKey: `recordByRule:${crypto.createHash('sha256').update(done.map(({ line }) => line.id).sort(byCodeUnit).join('\n')).digest('hex').slice(0, 24)}`,
+  });
 }
 
 async function tell(db: Firestore, workspaceId: string, home: string, done: Certain[]) {

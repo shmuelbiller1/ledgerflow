@@ -106,5 +106,6 @@ test('only something new has an undo, and always the one its own page uses', () 
   assert.equal(of('INVOICE_CREATED', 'invoices'), 'invoice.delete');
   assert.equal(of('INVOICE_UPDATED', 'invoices'), undefined);
   assert.equal(of('BANK_LINE_SPLIT', 'transaction'), undefined);
+  assert.deepEqual(undoOf({ action: 'BANK_LINE_SPLIT', entityType: 'bank_line', entityId: 'l1', transactionId: 't1', entryDate: '2026-12-10' })?.input, { id: 't1', reversalDate: '2026-12-10' });
   assert.equal(of('toString', 'invoices'), undefined);
 });

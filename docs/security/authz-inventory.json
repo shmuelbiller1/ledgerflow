@@ -2440,7 +2440,7 @@
       "operation": "propose_account_importarchive",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "account.importarchive",
@@ -2470,7 +2470,7 @@
       "operation": "propose_account_makerecoverycodes",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "account.makerecoverycodes",
@@ -2503,7 +2503,7 @@
       "operation": "propose_account_merge",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "account.merge",
@@ -2534,7 +2534,7 @@
       "operation": "propose_account_mergepreview",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "account.mergepreview",
@@ -2565,7 +2565,7 @@
       "operation": "propose_account_setnotificationemail",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "account.setnotificationemail",
@@ -2598,7 +2598,7 @@
       "operation": "propose_account_userecoverycode",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "account.userecoverycode",
@@ -2631,7 +2631,7 @@
       "operation": "propose_alerts_update",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "alerts.update",
@@ -2662,7 +2662,7 @@
       "operation": "propose_apikey_provision",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "apikey.provision",
@@ -2692,7 +2692,7 @@
       "operation": "propose_apikey_rename",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "apikey.rename",
@@ -2722,7 +2722,7 @@
       "operation": "propose_apikey_revoke",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "apikey.revoke",
@@ -2752,7 +2752,7 @@
       "operation": "propose_apikey_revokepersonal",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "apikey.revokepersonal",
@@ -2785,7 +2785,7 @@
       "operation": "propose_asset_costaddition",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "asset.costaddition",
@@ -2816,7 +2816,7 @@
       "operation": "propose_asset_dispose",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "asset.dispose",
@@ -2848,7 +2848,7 @@
       "operation": "propose_asset_placeservice",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "asset.placeservice",
@@ -2880,7 +2880,7 @@
       "operation": "propose_asset_transfer",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "asset.transfer",
@@ -2912,7 +2912,7 @@
       "operation": "propose_asset_undispose",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "asset.undispose",
@@ -2944,7 +2944,7 @@
       "operation": "propose_asset_undoplaceservice",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "asset.undoplaceservice",
@@ -2976,7 +2976,7 @@
       "operation": "propose_asset_undotransfer",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "asset.undotransfer",
@@ -3008,7 +3008,7 @@
       "operation": "propose_assistant_forgetmemory",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "assistant.forgetmemory",
@@ -3041,7 +3041,7 @@
       "operation": "propose_assistant_forgetremembered",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "assistant.forgetremembered",
@@ -3073,7 +3073,7 @@
       "operation": "propose_assistant_setmemory",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "assistant.setmemory",
@@ -3106,7 +3106,7 @@
       "operation": "propose_audit_deep",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "audit.deep",
@@ -3138,7 +3138,7 @@
       "operation": "propose_auditlog_append",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "auditlog.append",
@@ -3170,7 +3170,7 @@
       "operation": "propose_autorule_create",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "autorule.create",
@@ -3202,7 +3202,7 @@
       "operation": "propose_autorule_delete",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "autorule.delete",
@@ -3234,7 +3234,7 @@
       "operation": "propose_autorule_group",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "autorule.group",
@@ -3266,7 +3266,7 @@
       "operation": "propose_autorule_learn",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "autorule.learn",
@@ -3293,12 +3293,42 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "assistant-proposal-tool:src/server/services/agentOperations.ts:propose_autorule_recordalone#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_autorule_recordalone",
+      "source": "src/server/services/agentOperations.ts",
+      "line": 1,
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "autorule.recordalone",
+        "roles": [
+          "owner"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:rules",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/agent-operations-boundary.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "assistant-proposal-tool:src/server/services/agentOperations.ts:propose_autorule_recordhits#1",
       "kind": "assistant-proposal-tool",
       "operation": "propose_autorule_recordhits",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "autorule.recordhits",
@@ -3330,7 +3360,7 @@
       "operation": "propose_autorule_reset",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "autorule.reset",
@@ -3362,7 +3392,7 @@
       "operation": "propose_autorule_update",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "autorule.update",
@@ -3394,7 +3424,7 @@
       "operation": "propose_bank_reconnect",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "bank.reconnect",
@@ -3426,7 +3456,7 @@
       "operation": "propose_batch",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "multiple; each checked against draftableCommands and reviewSandbox",
@@ -3443,7 +3473,7 @@
       "operation": "propose_bill_create",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "bill.create",
@@ -3475,7 +3505,7 @@
       "operation": "propose_bill_delete",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "bill.delete",
@@ -3507,7 +3537,7 @@
       "operation": "propose_bill_spread",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "bill.spread",
@@ -3539,7 +3569,7 @@
       "operation": "propose_bill_spreadundo",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "bill.spreadundo",
@@ -3571,7 +3601,7 @@
       "operation": "propose_bill_update",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "bill.update",
@@ -3603,7 +3633,7 @@
       "operation": "propose_billing_recordcompute",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "billing.recordcompute",
@@ -3635,7 +3665,7 @@
       "operation": "propose_budget_delete",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "budget.delete",
@@ -3667,7 +3697,7 @@
       "operation": "propose_budget_save",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "budget.save",
@@ -3699,7 +3729,7 @@
       "operation": "propose_chartaccount_create",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "chartaccount.create",
@@ -3730,7 +3760,7 @@
       "operation": "propose_chartaccount_delete",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "chartaccount.delete",
@@ -3761,7 +3791,7 @@
       "operation": "propose_chartaccount_register",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "chartaccount.register",
@@ -3793,7 +3823,7 @@
       "operation": "propose_chartaccount_update",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "chartaccount.update",
@@ -3824,7 +3854,7 @@
       "operation": "propose_consolidation_posteliminations",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "consolidation.posteliminations",
@@ -3856,7 +3886,7 @@
       "operation": "propose_consolidation_postworldeliminations",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "consolidation.postworldeliminations",
@@ -3888,7 +3918,7 @@
       "operation": "propose_consolidation_verify",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "consolidation.verify",
@@ -3920,7 +3950,7 @@
       "operation": "propose_contact_delete",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "contact.delete",
@@ -3952,7 +3982,7 @@
       "operation": "propose_contact_merge",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "contact.merge",
@@ -3983,7 +4013,7 @@
       "operation": "propose_creditnote_create",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "creditnote.create",
@@ -4015,7 +4045,7 @@
       "operation": "propose_creditnote_delete",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "creditnote.delete",
@@ -4047,7 +4077,7 @@
       "operation": "propose_creditnote_update",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "creditnote.update",
@@ -4079,7 +4109,7 @@
       "operation": "propose_customer_balance",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "customer.balance",
@@ -4111,7 +4141,7 @@
       "operation": "propose_customer_create",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "customer.create",
@@ -4143,7 +4173,7 @@
       "operation": "propose_customer_update",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "customer.update",
@@ -4175,7 +4205,7 @@
       "operation": "propose_dimensions_migrate",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "dimensions.migrate",
@@ -4207,7 +4237,7 @@
       "operation": "propose_document_post",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "document.post",
@@ -4239,7 +4269,7 @@
       "operation": "propose_document_remove",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "document.remove",
@@ -4272,7 +4302,7 @@
       "operation": "propose_document_save",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "document.save",
@@ -4304,7 +4334,7 @@
       "operation": "propose_employee_create",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "employee.create",
@@ -4336,7 +4366,7 @@
       "operation": "propose_employee_update",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "employee.update",
@@ -4368,7 +4398,7 @@
       "operation": "propose_entrylink_create",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "entrylink.create",
@@ -4400,7 +4430,7 @@
       "operation": "propose_entrylink_remove",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "entrylink.remove",
@@ -4432,7 +4462,7 @@
       "operation": "propose_estimate_convert",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "estimate.convert",
@@ -4464,7 +4494,7 @@
       "operation": "propose_estimate_dropship",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "estimate.dropship",
@@ -4496,7 +4526,7 @@
       "operation": "propose_estimate_save",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "estimate.save",
@@ -4528,7 +4558,7 @@
       "operation": "propose_estimate_signlink",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "estimate.signlink",
@@ -4560,7 +4590,7 @@
       "operation": "propose_estimate_status",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "estimate.status",
@@ -4592,7 +4622,7 @@
       "operation": "propose_groups_closeperiod",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "groups.closeperiod",
@@ -4625,7 +4655,7 @@
       "operation": "propose_groups_closestatus",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "groups.closestatus",
@@ -4658,7 +4688,7 @@
       "operation": "propose_groups_create",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "groups.create",
@@ -4691,7 +4721,7 @@
       "operation": "propose_groups_delete",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "groups.delete",
@@ -4724,7 +4754,7 @@
       "operation": "propose_groups_keeprates",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "groups.keeprates",
@@ -4757,7 +4787,7 @@
       "operation": "propose_groups_setlinemerges",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "groups.setlinemerges",
@@ -4790,7 +4820,7 @@
       "operation": "propose_groups_share",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "groups.share",
@@ -4823,7 +4853,7 @@
       "operation": "propose_groups_unshare",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "groups.unshare",
@@ -4856,7 +4886,7 @@
       "operation": "propose_groups_update",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "groups.update",
@@ -4889,7 +4919,7 @@
       "operation": "propose_integration_dismissexception",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "integration.dismissexception",
@@ -4920,7 +4950,7 @@
       "operation": "propose_integration_gmailconnectrefresh",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "integration.gmailconnectrefresh",
@@ -4951,7 +4981,7 @@
       "operation": "propose_integration_gmailconnectstart",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "integration.gmailconnectstart",
@@ -4982,7 +5012,7 @@
       "operation": "propose_integration_gmaildisconnect",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "integration.gmaildisconnect",
@@ -5013,7 +5043,7 @@
       "operation": "propose_integration_retryexception",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "integration.retryexception",
@@ -5044,7 +5074,7 @@
       "operation": "propose_integration_stripeaccounts",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "integration.stripeaccounts",
@@ -5075,7 +5105,7 @@
       "operation": "propose_integration_stripeconnectrefresh",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "integration.stripeconnectrefresh",
@@ -5106,7 +5136,7 @@
       "operation": "propose_integration_stripeconnectstart",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "integration.stripeconnectstart",
@@ -5137,7 +5167,7 @@
       "operation": "propose_integration_sync",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "integration.sync",
@@ -5168,7 +5198,7 @@
       "operation": "propose_inventory_adjust",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.adjust",
@@ -5200,7 +5230,7 @@
       "operation": "propose_inventory_categoryrename",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.categoryrename",
@@ -5232,7 +5262,7 @@
       "operation": "propose_inventory_cogs",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.cogs",
@@ -5264,7 +5294,7 @@
       "operation": "propose_inventory_consignmentmove",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.consignmentmove",
@@ -5296,7 +5326,7 @@
       "operation": "propose_inventory_count",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.count",
@@ -5328,7 +5358,7 @@
       "operation": "propose_inventory_deliver",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.deliver",
@@ -5360,7 +5390,7 @@
       "operation": "propose_inventory_landedcost",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.landedcost",
@@ -5391,7 +5421,7 @@
       "operation": "propose_inventory_landedcostundo",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.landedcostundo",
@@ -5422,7 +5452,7 @@
       "operation": "propose_inventory_return",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.return",
@@ -5454,7 +5484,7 @@
       "operation": "propose_inventory_revalue",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.revalue",
@@ -5485,7 +5515,7 @@
       "operation": "propose_inventory_stockclosing",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.stockclosing",
@@ -5515,7 +5545,7 @@
       "operation": "propose_inventory_stockpolicy",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.stockpolicy",
@@ -5545,7 +5575,7 @@
       "operation": "propose_inventory_transfer",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.transfer",
@@ -5577,7 +5607,7 @@
       "operation": "propose_inventory_undodelivery",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventory.undodelivery",
@@ -5609,7 +5639,7 @@
       "operation": "propose_inventoryitem_delete",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventoryitem.delete",
@@ -5641,7 +5671,7 @@
       "operation": "propose_inventoryitem_field",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventoryitem.field",
@@ -5673,7 +5703,7 @@
       "operation": "propose_inventoryitem_save",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "inventoryitem.save",
@@ -5705,7 +5735,7 @@
       "operation": "propose_invite_accept",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "invite.accept",
@@ -5738,7 +5768,7 @@
       "operation": "propose_invoice_create",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "invoice.create",
@@ -5770,7 +5800,7 @@
       "operation": "propose_invoice_delete",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "invoice.delete",
@@ -5802,7 +5832,7 @@
       "operation": "propose_invoice_spread",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "invoice.spread",
@@ -5834,7 +5864,7 @@
       "operation": "propose_invoice_spreadundo",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "invoice.spreadundo",
@@ -5866,7 +5896,7 @@
       "operation": "propose_invoice_update",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "invoice.update",
@@ -5898,7 +5928,7 @@
       "operation": "propose_invoice_writeoff",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "invoice.writeoff",
@@ -5929,7 +5959,7 @@
       "operation": "propose_invoice_writeoffreverse",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "invoice.writeoffreverse",
@@ -5960,7 +5990,7 @@
       "operation": "propose_journal_batchupdate",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "journal.batchupdate",
@@ -5992,7 +6022,7 @@
       "operation": "propose_journal_bulk",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "journal.bulk",
@@ -6024,7 +6054,7 @@
       "operation": "propose_journal_create",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "journal.create",
@@ -6056,7 +6086,7 @@
       "operation": "propose_journal_delete",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "journal.delete",
@@ -6088,7 +6118,7 @@
       "operation": "propose_journal_edit",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "journal.edit",
@@ -6120,7 +6150,7 @@
       "operation": "propose_journal_intercompany",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "journal.intercompany",
@@ -6152,7 +6182,7 @@
       "operation": "propose_journal_recategorize",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "journal.recategorize",
@@ -6184,7 +6214,7 @@
       "operation": "propose_journal_reverse",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "journal.reverse",
@@ -6216,7 +6246,7 @@
       "operation": "propose_journaltemplate_remove",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "journaltemplate.remove",
@@ -6248,7 +6278,7 @@
       "operation": "propose_journaltemplate_save",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "journaltemplate.save",
@@ -6280,7 +6310,7 @@
       "operation": "propose_lease_capitalize",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "lease.capitalize",
@@ -6312,7 +6342,7 @@
       "operation": "propose_loan_payment",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "loan.payment",
@@ -6344,7 +6374,7 @@
       "operation": "propose_notification_read",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "notification.read",
@@ -6374,7 +6404,7 @@
       "operation": "propose_numbering_update",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "numbering.update",
@@ -6405,7 +6435,7 @@
       "operation": "propose_payment_apply",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "payment.apply",
@@ -6437,7 +6467,7 @@
       "operation": "propose_payment_creditapply",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "payment.creditapply",
@@ -6469,7 +6499,7 @@
       "operation": "propose_payment_creditrefund",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "payment.creditrefund",
@@ -6501,7 +6531,7 @@
       "operation": "propose_payment_creditsautoapply",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "payment.creditsautoapply",
@@ -6533,7 +6563,7 @@
       "operation": "propose_payment_deposit",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "payment.deposit",
@@ -6565,7 +6595,7 @@
       "operation": "propose_payment_receive",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "payment.receive",
@@ -6597,7 +6627,7 @@
       "operation": "propose_payment_void",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "payment.void",
@@ -6629,7 +6659,7 @@
       "operation": "propose_payroll_approval",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "payroll.approval",
@@ -6659,7 +6689,7 @@
       "operation": "propose_payroll_approve",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "payroll.approve",
@@ -6690,7 +6720,7 @@
       "operation": "propose_payroll_import",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "payroll.import",
@@ -6721,7 +6751,7 @@
       "operation": "propose_payroll_posting",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "payroll.posting",
@@ -6751,7 +6781,7 @@
       "operation": "propose_payroll_reject",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "payroll.reject",
@@ -6782,7 +6812,7 @@
       "operation": "propose_payroll_run",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "payroll.run",
@@ -6813,7 +6843,7 @@
       "operation": "propose_payroll_undo",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "payroll.undo",
@@ -6844,7 +6874,7 @@
       "operation": "propose_period_balancesrebuild",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "period.balancesrebuild",
@@ -6874,7 +6904,7 @@
       "operation": "propose_period_close",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "period.close",
@@ -6905,7 +6935,7 @@
       "operation": "propose_period_closesteps",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "period.closesteps",
@@ -6936,7 +6966,7 @@
       "operation": "propose_period_depreciation",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "period.depreciation",
@@ -6968,7 +6998,7 @@
       "operation": "propose_period_fxrevaluation",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "period.fxrevaluation",
@@ -6999,7 +7029,7 @@
       "operation": "propose_period_fxrevaluationundo",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "period.fxrevaluationundo",
@@ -7030,7 +7060,7 @@
       "operation": "propose_period_relock",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "period.relock",
@@ -7061,7 +7091,7 @@
       "operation": "propose_period_reopen",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "period.reopen",
@@ -7092,7 +7122,7 @@
       "operation": "propose_period_signoff",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "period.signoff",
@@ -7124,7 +7154,7 @@
       "operation": "propose_period_unlock",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "period.unlock",
@@ -7155,7 +7185,7 @@
       "operation": "propose_period_yearclose",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "period.yearclose",
@@ -7185,7 +7215,7 @@
       "operation": "propose_portal_linkcreate",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "portal.linkcreate",
@@ -7217,7 +7247,7 @@
       "operation": "propose_portal_linkrevoke",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "portal.linkrevoke",
@@ -7249,7 +7279,7 @@
       "operation": "propose_presence_beat",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "presence.beat",
@@ -7282,7 +7312,7 @@
       "operation": "propose_presence_leave",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "presence.leave",
@@ -7315,7 +7345,7 @@
       "operation": "propose_project_create",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "project.create",
@@ -7347,7 +7377,7 @@
       "operation": "propose_project_delete",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "project.delete",
@@ -7379,7 +7409,7 @@
       "operation": "propose_project_restore",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "project.restore",
@@ -7411,7 +7441,7 @@
       "operation": "propose_query_ask",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "query.ask",
@@ -7444,7 +7474,7 @@
       "operation": "propose_query_close",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "query.close",
@@ -7477,7 +7507,7 @@
       "operation": "propose_query_reply",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "query.reply",
@@ -7510,7 +7540,7 @@
       "operation": "propose_reconciliations_bankline",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "reconciliations.bankline",
@@ -7542,7 +7572,7 @@
       "operation": "propose_reconciliations_banklinepay",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "reconciliations.banklinepay",
@@ -7574,7 +7604,7 @@
       "operation": "propose_reconciliations_banklinesplit",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "reconciliations.banklinesplit",
@@ -7606,7 +7636,7 @@
       "operation": "propose_reconciliations_bankrules",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "reconciliations.bankrules",
@@ -7637,7 +7667,7 @@
       "operation": "propose_reconciliations_clear",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "reconciliations.clear",
@@ -7669,7 +7699,7 @@
       "operation": "propose_reconciliations_complete",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "reconciliations.complete",
@@ -7701,7 +7731,7 @@
       "operation": "propose_reconciliations_reconcile",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "reconciliations.reconcile",
@@ -7733,7 +7763,7 @@
       "operation": "propose_record_delete",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "record.delete",
@@ -7765,7 +7795,7 @@
       "operation": "propose_record_fields",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "record.fields",
@@ -7797,7 +7827,7 @@
       "operation": "propose_record_save",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "record.save",
@@ -7829,7 +7859,7 @@
       "operation": "propose_reportschedule_preview",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "reportschedule.preview",
@@ -7860,7 +7890,7 @@
       "operation": "propose_reportschedule_send",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "reportschedule.send",
@@ -7891,7 +7921,7 @@
       "operation": "propose_revenue_recognize",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "revenue.recognize",
@@ -7923,7 +7953,7 @@
       "operation": "propose_rma_move",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "rma.move",
@@ -7955,7 +7985,7 @@
       "operation": "propose_rma_request",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "rma.request",
@@ -7987,7 +8017,7 @@
       "operation": "propose_savedlist_allocationrules",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "savedlist.allocationrules",
@@ -8018,7 +8048,7 @@
       "operation": "propose_savedlist_approvaldelegate",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "savedlist.approvaldelegate",
@@ -8049,7 +8079,7 @@
       "operation": "propose_savedlist_customergroup",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "savedlist.customergroup",
@@ -8080,7 +8110,7 @@
       "operation": "propose_savedlist_entityprofiles",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "savedlist.entityprofiles",
@@ -8111,7 +8141,7 @@
       "operation": "propose_savedlist_facts",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "savedlist.facts",
@@ -8142,7 +8172,7 @@
       "operation": "propose_savedlist_paymenttype",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "savedlist.paymenttype",
@@ -8173,7 +8203,7 @@
       "operation": "propose_savedlist_pricelists",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "savedlist.pricelists",
@@ -8204,7 +8234,7 @@
       "operation": "propose_savedlist_roledashboard",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "savedlist.roledashboard",
@@ -8235,7 +8265,7 @@
       "operation": "propose_savedlist_salesreps",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "savedlist.salesreps",
@@ -8266,7 +8296,7 @@
       "operation": "propose_savedlist_taxprofiles",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "savedlist.taxprofiles",
@@ -8297,7 +8327,7 @@
       "operation": "propose_security_twoperson",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "security.twoperson",
@@ -8327,7 +8357,7 @@
       "operation": "propose_security_twostep",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "security.twostep",
@@ -8357,7 +8387,7 @@
       "operation": "propose_seller_meteringpreview",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "seller.meteringpreview",
@@ -8387,7 +8417,7 @@
       "operation": "propose_seller_meteringrun",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "seller.meteringrun",
@@ -8417,7 +8447,7 @@
       "operation": "propose_seller_provisionclient",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "seller.provisionclient",
@@ -8447,7 +8477,7 @@
       "operation": "propose_seller_saveplan",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "seller.saveplan",
@@ -8477,7 +8507,7 @@
       "operation": "propose_stages_define",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "stages.define",
@@ -8508,7 +8538,7 @@
       "operation": "propose_stages_move",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "stages.move",
@@ -8540,7 +8570,7 @@
       "operation": "propose_support_message",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "support.message",
@@ -8573,7 +8603,7 @@
       "operation": "propose_support_platformstatus",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "support.platformstatus",
@@ -8606,7 +8636,7 @@
       "operation": "propose_support_reply",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "support.reply",
@@ -8639,7 +8669,7 @@
       "operation": "propose_support_status",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "support.status",
@@ -8670,7 +8700,7 @@
       "operation": "propose_support_tags",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "support.tags",
@@ -8703,7 +8733,7 @@
       "operation": "propose_support_ticket",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "support.ticket",
@@ -8736,7 +8766,7 @@
       "operation": "propose_tag_change",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "tag.change",
@@ -8768,7 +8798,7 @@
       "operation": "propose_tasks_create",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "tasks.create",
@@ -8800,7 +8830,7 @@
       "operation": "propose_tasks_remove",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "tasks.remove",
@@ -8833,7 +8863,7 @@
       "operation": "propose_tasks_status",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "tasks.status",
@@ -8866,7 +8896,7 @@
       "operation": "propose_tax_file",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "tax.file",
@@ -8897,7 +8927,7 @@
       "operation": "propose_time_invoice",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "time.invoice",
@@ -8929,7 +8959,7 @@
       "operation": "propose_time_log",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "time.log",
@@ -8962,7 +8992,7 @@
       "operation": "propose_time_move",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "time.move",
@@ -8995,7 +9025,7 @@
       "operation": "propose_time_rates",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "time.rates",
@@ -9026,7 +9056,7 @@
       "operation": "propose_time_remove",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "time.remove",
@@ -9059,7 +9089,7 @@
       "operation": "propose_time_update",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "time.update",
@@ -9092,7 +9122,7 @@
       "operation": "propose_transaction_reset",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "transaction.reset",
@@ -9122,7 +9152,7 @@
       "operation": "propose_user_aikeyremove",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "user.aikeyremove",
@@ -9155,7 +9185,7 @@
       "operation": "propose_user_aikeyset",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "user.aikeyset",
@@ -9188,7 +9218,7 @@
       "operation": "propose_user_preferences",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "user.preferences",
@@ -9218,7 +9248,7 @@
       "operation": "propose_user_provision",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "user.provision",
@@ -9248,7 +9278,7 @@
       "operation": "propose_vendor_balance",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "vendor.balance",
@@ -9280,7 +9310,7 @@
       "operation": "propose_vendor_create",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "vendor.create",
@@ -9312,7 +9342,7 @@
       "operation": "propose_vendor_portallinkcreate",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "vendor.portallinkcreate",
@@ -9343,7 +9373,7 @@
       "operation": "propose_vendor_portallinkrevoke",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "vendor.portallinkrevoke",
@@ -9374,7 +9404,7 @@
       "operation": "propose_vendor_update",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "vendor.update",
@@ -9406,7 +9436,7 @@
       "operation": "propose_vendorcredit_create",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "vendorcredit.create",
@@ -9438,7 +9468,7 @@
       "operation": "propose_vendorcredit_delete",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "vendorcredit.delete",
@@ -9470,7 +9500,7 @@
       "operation": "propose_vendorcredit_update",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "vendorcredit.update",
@@ -9502,7 +9532,7 @@
       "operation": "propose_vendorupload_accept",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "vendorupload.accept",
@@ -9534,7 +9564,7 @@
       "operation": "propose_vendorupload_reject",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "vendorupload.reject",
@@ -9566,7 +9596,7 @@
       "operation": "propose_warranty_update",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "warranty.update",
@@ -9598,7 +9628,7 @@
       "operation": "propose_watches_create",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "watches.create",
@@ -9631,7 +9661,7 @@
       "operation": "propose_watches_remove",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "watches.remove",
@@ -9664,7 +9694,7 @@
       "operation": "propose_webhook_create",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "webhook.create",
@@ -9694,7 +9724,7 @@
       "operation": "propose_webhook_delete",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "webhook.delete",
@@ -9724,7 +9754,7 @@
       "operation": "propose_webhook_replay",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "webhook.replay",
@@ -9754,7 +9784,7 @@
       "operation": "propose_webhook_rotatesecret",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "webhook.rotatesecret",
@@ -9784,7 +9814,7 @@
       "operation": "propose_webhook_test",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "webhook.test",
@@ -9814,7 +9844,7 @@
       "operation": "propose_webhook_update",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "webhook.update",
@@ -9844,7 +9874,7 @@
       "operation": "propose_workspace_addmember",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.addmember",
@@ -9874,7 +9904,7 @@
       "operation": "propose_workspace_apicreate",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.apicreate",
@@ -9904,7 +9934,7 @@
       "operation": "propose_workspace_applytemplate",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.applytemplate",
@@ -9935,7 +9965,7 @@
       "operation": "propose_workspace_branding",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.branding",
@@ -9966,7 +9996,7 @@
       "operation": "propose_workspace_brandingprofiles",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.brandingprofiles",
@@ -9997,7 +10027,7 @@
       "operation": "propose_workspace_budgetcontrol",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.budgetcontrol",
@@ -10027,7 +10057,7 @@
       "operation": "propose_workspace_budgeteditors",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.budgeteditors",
@@ -10057,7 +10087,7 @@
       "operation": "propose_workspace_canceldeletion",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.canceldeletion",
@@ -10087,7 +10117,7 @@
       "operation": "propose_workspace_correctcurrency",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.correctcurrency",
@@ -10117,7 +10147,7 @@
       "operation": "propose_workspace_create",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.create",
@@ -10147,7 +10177,7 @@
       "operation": "propose_workspace_dimensionaxes",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.dimensionaxes",
@@ -10178,7 +10208,7 @@
       "operation": "propose_workspace_dimensionnode",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.dimensionnode",
@@ -10210,7 +10240,7 @@
       "operation": "propose_workspace_dimensionnodes",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.dimensionnodes",
@@ -10242,7 +10272,7 @@
       "operation": "propose_workspace_dimensionnodesmigrate",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.dimensionnodesmigrate",
@@ -10274,7 +10304,7 @@
       "operation": "propose_workspace_importmap",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.importmap",
@@ -10306,7 +10336,7 @@
       "operation": "propose_workspace_importrecords",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.importrecords",
@@ -10338,7 +10368,7 @@
       "operation": "propose_workspace_invite",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.invite",
@@ -10368,7 +10398,7 @@
       "operation": "propose_workspace_modules",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.modules",
@@ -10399,7 +10429,7 @@
       "operation": "propose_workspace_movecurrency",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.movecurrency",
@@ -10429,7 +10459,7 @@
       "operation": "propose_workspace_nextnumber",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.nextnumber",
@@ -10461,7 +10491,7 @@
       "operation": "propose_workspace_openingbalances",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.openingbalances",
@@ -10492,7 +10522,7 @@
       "operation": "propose_workspace_removemember",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.removemember",
@@ -10522,7 +10552,7 @@
       "operation": "propose_workspace_reopenmoved",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.reopenmoved",
@@ -10552,7 +10582,7 @@
       "operation": "propose_workspace_restorebackup",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.restorebackup",
@@ -10582,7 +10612,7 @@
       "operation": "propose_workspace_restoremaps",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.restoremaps",
@@ -10614,7 +10644,7 @@
       "operation": "propose_workspace_retention",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.retention",
@@ -10644,7 +10674,7 @@
       "operation": "propose_workspace_revokeinvite",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.revokeinvite",
@@ -10674,7 +10704,7 @@
       "operation": "propose_workspace_savetemplate",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.savetemplate",
@@ -10705,7 +10735,7 @@
       "operation": "propose_workspace_scheduledeletion",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.scheduledeletion",
@@ -10735,7 +10765,7 @@
       "operation": "propose_workspace_scheduledwork",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.scheduledwork",
@@ -10765,7 +10795,7 @@
       "operation": "propose_workspace_settings",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.settings",
@@ -10796,7 +10826,7 @@
       "operation": "propose_workspace_setupcomplete",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.setupcomplete",
@@ -10827,7 +10857,7 @@
       "operation": "propose_workspace_standardcosting",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.standardcosting",
@@ -10858,7 +10888,7 @@
       "operation": "propose_workspace_undoimport",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.undoimport",
@@ -10890,7 +10920,7 @@
       "operation": "propose_workspace_updaterole",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.updaterole",
@@ -10920,7 +10950,7 @@
       "operation": "account_mergepreview",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-read",
       "details": {},
       "relatedTests": [
@@ -10934,7 +10964,7 @@
       "operation": "ask_books",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-read",
       "details": {},
       "relatedTests": [
@@ -10948,7 +10978,7 @@
       "operation": "calculate",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-read",
       "details": {},
       "relatedTests": [
@@ -10962,7 +10992,7 @@
       "operation": "explain_number",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-read",
       "details": {},
       "relatedTests": [
@@ -10976,7 +11006,7 @@
       "operation": "find_command",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-read",
       "details": {},
       "relatedTests": [
@@ -10990,7 +11020,7 @@
       "operation": "get_record",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-read",
       "details": {},
       "relatedTests": [
@@ -11004,7 +11034,7 @@
       "operation": "list_proposals",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-read",
       "details": {},
       "relatedTests": [
@@ -11018,7 +11048,7 @@
       "operation": "list_records",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-read",
       "details": {},
       "relatedTests": [
@@ -11032,7 +11062,7 @@
       "operation": "lookup_us_sales_tax",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-read",
       "details": {},
       "relatedTests": [
@@ -11046,7 +11076,7 @@
       "operation": "plan_my_day",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-read",
       "details": {},
       "relatedTests": [
@@ -11060,7 +11090,7 @@
       "operation": "preview_proposal",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-read",
       "details": {},
       "relatedTests": [
@@ -11074,7 +11104,7 @@
       "operation": "remembered_choices",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-read",
       "details": {},
       "relatedTests": [
@@ -11088,7 +11118,7 @@
       "operation": "reportschedule_preview",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-read",
       "details": {},
       "relatedTests": [
@@ -11102,7 +11132,7 @@
       "operation": "run_report",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-read",
       "details": {},
       "relatedTests": [
@@ -11116,7 +11146,7 @@
       "operation": "search_records",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "fingerprint": "2281f1f9a96727e1d362db3c06bdbb051e7a0af37e0a6c01639ff04c7afbb6f5",
       "policy": "assistant-read",
       "details": {},
       "relatedTests": [
@@ -12311,6 +12341,7 @@
         "src/tests/revenue-spread.test.ts",
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
+        "src/tests/rule-recording-postgres.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
         "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
@@ -12743,6 +12774,7 @@
         "src/tests/revenue-spread.test.ts",
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
+        "src/tests/rule-recording-postgres.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
         "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
@@ -13175,6 +13207,7 @@
         "src/tests/revenue-spread.test.ts",
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
+        "src/tests/rule-recording-postgres.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
         "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
@@ -13607,6 +13640,7 @@
         "src/tests/revenue-spread.test.ts",
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
+        "src/tests/rule-recording-postgres.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
         "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
@@ -14039,6 +14073,7 @@
         "src/tests/revenue-spread.test.ts",
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
+        "src/tests/rule-recording-postgres.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
         "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
@@ -14471,6 +14506,7 @@
         "src/tests/revenue-spread.test.ts",
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
+        "src/tests/rule-recording-postgres.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
         "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
@@ -14903,6 +14939,7 @@
         "src/tests/revenue-spread.test.ts",
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
+        "src/tests/rule-recording-postgres.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
         "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
@@ -15335,6 +15372,7 @@
         "src/tests/revenue-spread.test.ts",
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
+        "src/tests/rule-recording-postgres.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
         "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
@@ -15767,6 +15805,7 @@
         "src/tests/revenue-spread.test.ts",
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
+        "src/tests/rule-recording-postgres.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
         "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
@@ -16199,6 +16238,7 @@
         "src/tests/revenue-spread.test.ts",
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
+        "src/tests/rule-recording-postgres.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
         "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
@@ -17583,6 +17623,7 @@
         "src/tests/revenue-spread.test.ts",
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
+        "src/tests/rule-recording-postgres.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
         "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
@@ -18015,6 +18056,7 @@
         "src/tests/revenue-spread.test.ts",
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
+        "src/tests/rule-recording-postgres.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
         "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
@@ -18447,6 +18489,7 @@
         "src/tests/revenue-spread.test.ts",
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
+        "src/tests/rule-recording-postgres.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
         "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
@@ -18879,6 +18922,7 @@
         "src/tests/revenue-spread.test.ts",
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
+        "src/tests/rule-recording-postgres.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
         "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
@@ -19311,6 +19355,7 @@
         "src/tests/revenue-spread.test.ts",
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
+        "src/tests/rule-recording-postgres.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
         "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
@@ -19743,6 +19788,7 @@
         "src/tests/revenue-spread.test.ts",
         "src/tests/role-change-notice.test.ts",
         "src/tests/role-dashboards.test.ts",
+        "src/tests/rule-recording-postgres.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
         "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/s5-1133-headerless-retry.test.ts",
@@ -20673,6 +20719,7 @@
         "src/tests/ledger-integrity-slice3.test.ts",
         "src/tests/rule-account-actions.test.tsx",
         "src/tests/rule-groups.test.tsx",
+        "src/tests/rule-recording-postgres.test.ts",
         "src/tests/rules-saving.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -20708,6 +20755,7 @@
         "src/tests/ledger-integrity-slice3.test.ts",
         "src/tests/rule-account-actions.test.tsx",
         "src/tests/rule-groups.test.tsx",
+        "src/tests/rule-recording-postgres.test.ts",
         "src/tests/rules-saving.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -20743,7 +20791,8 @@
         "src/tests/commands.test.ts",
         "src/tests/ledger-integrity-slice3.test.ts",
         "src/tests/rule-account-actions.test.tsx",
-        "src/tests/rule-groups.test.tsx"
+        "src/tests/rule-groups.test.tsx",
+        "src/tests/rule-recording-postgres.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -20777,7 +20826,8 @@
         "src/tests/commands.test.ts",
         "src/tests/ledger-integrity-slice3.test.ts",
         "src/tests/rule-account-actions.test.tsx",
-        "src/tests/rule-groups.test.tsx"
+        "src/tests/rule-groups.test.tsx",
+        "src/tests/rule-recording-postgres.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -20812,6 +20862,7 @@
         "src/tests/ledger-integrity-slice3.test.ts",
         "src/tests/rule-account-actions.test.tsx",
         "src/tests/rule-groups.test.tsx",
+        "src/tests/rule-recording-postgres.test.ts",
         "src/tests/rules-saving.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -25790,7 +25841,7 @@
       "operation": "journal.reverse",
       "source": "src/server/commands/journalReverse.ts",
       "line": 1,
-      "fingerprint": "75a7ef4e205c4ac16e3a2803f7dfd2e2fec8d0e7df6d7f35949aaaceb2b0f125",
+      "fingerprint": "5bb9583f8218460943ba5fac05d5d61336aa73cd63a45bedc1aad0df21d4f081",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25815,6 +25866,7 @@
         "src/tests/journal-edit-commands.test.ts",
         "src/tests/journal-reverse-command.test.ts",
         "src/tests/pay1-payroll-import.test.ts",
+        "src/tests/rule-recording-postgres.test.ts",
         "src/tests/rv2-server-owned-entry-fields-postgres.test.ts",
         "src/tests/security-sec13c-money-routes.test.ts",
         "src/tests/security-sec2e-sec10-completion.test.ts",
@@ -27571,7 +27623,7 @@
       "operation": "reconciliations.bankline",
       "source": "src/server/commands/reconciliations.ts",
       "line": 1,
-      "fingerprint": "5c9847e74346253598e21cfdbeb913caf4dc2283d3fcd0e1216fb063d5d4dd45",
+      "fingerprint": "2f2ed6436d8e03bc2c465ce151170ad41d3f2cbb56a16ead7684f1e69ed8e20d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -27600,6 +27652,7 @@
         "src/tests/open148-bl1c-suggestion-postgres.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/reconcile-commands.test.ts",
+        "src/tests/rule-recording-postgres.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13c-money-routes.test.ts",
         "src/tests/security-sec2e-postgres.test.ts",
@@ -27613,7 +27666,7 @@
       "operation": "reconciliations.banklinepay",
       "source": "src/server/commands/reconciliations.ts",
       "line": 1,
-      "fingerprint": "5c9847e74346253598e21cfdbeb913caf4dc2283d3fcd0e1216fb063d5d4dd45",
+      "fingerprint": "2f2ed6436d8e03bc2c465ce151170ad41d3f2cbb56a16ead7684f1e69ed8e20d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -27641,6 +27694,7 @@
         "src/tests/open148-bl1c-suggestion-postgres.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/reconcile-commands.test.ts",
+        "src/tests/rule-recording-postgres.test.ts",
         "src/tests/section-f-review-manifest.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13c-money-routes.test.ts",
@@ -27655,7 +27709,7 @@
       "operation": "reconciliations.banklinesplit",
       "source": "src/server/commands/reconciliations.ts",
       "line": 1,
-      "fingerprint": "5c9847e74346253598e21cfdbeb913caf4dc2283d3fcd0e1216fb063d5d4dd45",
+      "fingerprint": "2f2ed6436d8e03bc2c465ce151170ad41d3f2cbb56a16ead7684f1e69ed8e20d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -27683,6 +27737,7 @@
         "src/tests/open148-bl1c-suggestion-postgres.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/reconcile-commands.test.ts",
+        "src/tests/rule-recording-postgres.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13c-money-routes.test.ts"
       ],
@@ -27694,7 +27749,7 @@
       "operation": "reconciliations.bankrules",
       "source": "src/server/commands/reconciliations.ts",
       "line": 1,
-      "fingerprint": "5c9847e74346253598e21cfdbeb913caf4dc2283d3fcd0e1216fb063d5d4dd45",
+      "fingerprint": "2f2ed6436d8e03bc2c465ce151170ad41d3f2cbb56a16ead7684f1e69ed8e20d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -27719,6 +27774,7 @@
         "src/tests/open148-bank-line-posted-entry.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/reconcile-commands.test.ts",
+        "src/tests/rule-recording-postgres.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13c-money-routes.test.ts"
       ],
@@ -27730,7 +27786,7 @@
       "operation": "reconciliations.clear",
       "source": "src/server/commands/reconciliations.ts",
       "line": 1,
-      "fingerprint": "5c9847e74346253598e21cfdbeb913caf4dc2283d3fcd0e1216fb063d5d4dd45",
+      "fingerprint": "2f2ed6436d8e03bc2c465ce151170ad41d3f2cbb56a16ead7684f1e69ed8e20d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -27757,6 +27813,7 @@
         "src/tests/open148-bank-line-posted-entry.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/reconcile-commands.test.ts",
+        "src/tests/rule-recording-postgres.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13c-money-routes.test.ts"
       ],
@@ -27768,7 +27825,7 @@
       "operation": "reconciliations.complete",
       "source": "src/server/commands/reconciliations.ts",
       "line": 1,
-      "fingerprint": "5c9847e74346253598e21cfdbeb913caf4dc2283d3fcd0e1216fb063d5d4dd45",
+      "fingerprint": "2f2ed6436d8e03bc2c465ce151170ad41d3f2cbb56a16ead7684f1e69ed8e20d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -27795,6 +27852,7 @@
         "src/tests/open148-bank-line-posted-entry.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/reconcile-commands.test.ts",
+        "src/tests/rule-recording-postgres.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13c-money-routes.test.ts"
       ],
@@ -27806,7 +27864,7 @@
       "operation": "reconciliations.reconcile",
       "source": "src/server/commands/reconciliations.ts",
       "line": 1,
-      "fingerprint": "5c9847e74346253598e21cfdbeb913caf4dc2283d3fcd0e1216fb063d5d4dd45",
+      "fingerprint": "2f2ed6436d8e03bc2c465ce151170ad41d3f2cbb56a16ead7684f1e69ed8e20d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -27837,6 +27895,7 @@
         "src/tests/open148-bl1c-suggestion-postgres.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/reconcile-commands.test.ts",
+        "src/tests/rule-recording-postgres.test.ts",
         "src/tests/rv2-server-owned-entry-fields-postgres.test.ts",
         "src/tests/sandbox-review-contract.test.ts",
         "src/tests/sandbox-review-flo15.test.tsx",
@@ -28017,6 +28076,36 @@
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/notification-category-rule-commands.test.ts",
         "src/tests/rule-pattern-command.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/server/commands/ruleRecording.ts:autorule.recordalone#1",
+      "kind": "command",
+      "operation": "autorule.recordalone",
+      "source": "src/server/commands/ruleRecording.ts",
+      "line": 1,
+      "fingerprint": "fb99af13162517233904ca4df6d2a28192d96be6506e422a0a67ce163683c40f",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:rules",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/flo-tool-boundary.test.ts",
+        "src/tests/rule-recording-postgres.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -28308,6 +28397,7 @@
         "src/tests/flo-tool-boundary.test.ts",
         "src/tests/match-recording-postgres.test.ts",
         "src/tests/record-matches-setting.test.tsx",
+        "src/tests/rule-recording-postgres.test.ts",
         "src/tests/scheduled-work-postgres.test.ts",
         "src/tests/scheduled-work-ui.test.tsx",
         "src/tests/scheduled-work.test.ts"

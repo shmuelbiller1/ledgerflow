@@ -4,6 +4,7 @@
   "way.person": "על ידי אדם",
   "way.bank_line": "משורת בנק",
   "way.auto_match": "מעצמו, משורת בנק",
+  "way.auto_rule": "מעצמו, לפי כלל שאושר",
   "way.import": "מקובץ מיובא",
   "way.recurring": "על ידי תנועה חוזרת",
   "way.flo_draft": "מטיוטה של פלו שאושרה",

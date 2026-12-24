@@ -8,6 +8,7 @@ import { TransactionValidator } from '../../kernel/validation/TransactionValidat
 import { resolveAccountRole } from '../../lib/accountUtils';
 import type { ChartAccount } from '../../types';
 import { createPaymentInTransaction } from './paymentService';
+import { refusedLabels, refusedLabelsMessage } from '../../lib/requiredLabels';
 import { budgetWarningsFor, enforceBudgetControl, type BudgetWarning } from './budgetGuard';
 import type { Transaction } from '../../types';
 
@@ -147,7 +148,9 @@ export interface SplitBankLineInput {
   uid: string;
   bankLineId: string;
   bankAccountId?: string;
-  splits: { accountId: string; amountCents: number; description?: string }[];
+  splits: { accountId: string; amountCents: number; description?: string; dimensions?: Record<string, string> }[];
+  /** what a rule adds to the entry itself; the public command does not take these */
+  entry?: { payee?: string; tags?: string[]; metadata?: Record<string, unknown> };
 }
 
 export interface SplitBankLinePrepared {
@@ -213,12 +216,16 @@ export async function splitBankLineInTransaction(
       exchangeRate: 1,
       status: 'completed',
       type: 'actual',
-      metadata: { type: 'bank-line-split', bankLineId: input.bankLineId },
+      ...(input.entry?.payee ? { payee: input.entry.payee } : {}), ...(input.entry?.tags?.length ? { tags: input.entry.tags } : {}),
+      metadata: { ...input.entry?.metadata, type: 'bank-line-split', bankLineId: input.bankLineId },
       lines: [
         { accountId: bank.id, accountName: bank.name, amountCents: sign * Math.abs(amountCents), description },
-        ...input.splits.map(s => ({ accountId: s.accountId, amountCents: -sign * s.amountCents, description: s.description || description })),
+        ...input.splits.map(s => ({ accountId: s.accountId, amountCents: -sign * s.amountCents, description: s.description || description,
+          ...(s.dimensions && Object.keys(s.dimensions).length ? { dimensions: s.dimensions } : {}) })),
       ],
     }, { workspaceId: input.workspaceId, user: { uid: input.uid }, wsData: workspace }, undefined, t);
+    const missing = refusedLabels(ledgerTx as unknown as Transaction, workspace.dimensions);
+    if (missing.length > 0) throw new BankLineError(400, refusedLabelsMessage(missing));
     const warnings = await budgetWarningsFor(db, input.workspaceId, workspace, [ledgerTx as unknown as Transaction], t);
     enforceBudgetControl(workspace, warnings);
     ledgerCreate(t, db.collection('transactions').doc(ledgerTx.id), { ...ledgerTx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });

@@ -4,6 +4,7 @@ import { SlidersHorizontal, Plus, Play, Trash2, Copy, CheckCircle2, AlertCircle,
 import InlineEdit from '../../ui/InlineEdit';
 import { Labelled } from '../../ui/Labelled';
 import { EmptyState } from '../../ui/EmptyState';
+import { RuleRecordAlone } from './RuleRecordAlone';
 import type { RulesSettingsModel } from './RulesSettings';
 import { inBackground } from '../../../lib/inBackground';
 import { useBookCurrency } from '../../../hooks/useBookCurrency';
@@ -311,7 +312,8 @@ columns={[
                       )}
                       {rule.action.flagForReview && (
                         <div className="text-[var(--warn)] font-medium">Flag for review</div>
-                      )}</>) },
+                      )}
+                      <RuleRecordAlone rule={rule} /></>) },
 { id: 'hits', header: "Hits", enableSorting: false, cell: ({ row: { original: { rule } } }) => (<span className="inline-block px-2 py-0.5 text-xs font-semibold bg-[var(--surface)] text-[var(--text)] rounded-full">
                         {rule.hitCount || 0}
                       </span>) },

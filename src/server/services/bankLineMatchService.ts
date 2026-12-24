@@ -7,7 +7,9 @@ import { billAwaitsApproval } from './billApprovalGuard';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { matchBankLines, SAME_MONEY_DAYS, type BankLineMatch, type MatchParty, type OpenDocument, type RecordedMovement, type WaitingBankLine } from '../../lib/bankLineMatches';
-import type { BankStatementLine, Bill, ChartAccount, Invoice, Transaction, TransactionLine } from '../../types';
+import { matchLinesByRules, type RuledBankLine, type SettledBankLine } from '../../lib/bankLineRules';
+import { loadBankRuleInputs } from './bankRuleService';
+import type { AutoRule, BankStatementLine, Bill, ChartAccount, Invoice, Transaction, TransactionLine } from '../../types';
 
 /** Rows of one kind that are read at most. Past it a match is never called clear. */
 export const MATCH_ROWS = 5000;
@@ -19,9 +21,11 @@ interface BankRead { id: string; accountId?: string; syncLoopStart?: unknown; sy
 /** A long bank history arrives in steps: until the last one, a line that came early may still be corrected or withdrawn. */
 export const bankStillReading = (bank: Omit<BankRead, 'id'>, now = Date.now()) => typeof bank.syncLoopStart === 'string' || Number(bank.syncLease?.until ?? 0) > now;
 
-export interface BankLineMatches { matches: BankLineMatch[]; waiting: number; incomplete: boolean }
+/** `ruled`: lines an approved rule covers (PLAN §20). Empty unless an owner approved a rule. */
+export interface BankLineMatches { matches: BankLineMatch[]; ruled: RuledBankLine[]; waiting: number; incomplete: boolean }
 
-export async function findBankLineMatches(db: Firestore, workspaceId: string, workspace: { currency?: unknown }): Promise<BankLineMatches> {
+/** `trying`: a rule as it would be once an owner approves it, to show what that would record. */
+export async function findBankLineMatches(db: Firestore, workspaceId: string, workspace: { currency?: unknown }, trying?: AutoRule): Promise<BankLineMatches> {
   const home = bookCurrencyFrom(workspace as never) ?? '';
   let incomplete = false;
   const read = async <T>(table: string, where = '', extra: unknown[] = []): Promise<T[]> => {
@@ -31,7 +35,7 @@ export async function findBankLineMatches(db: Firestore, workspaceId: string, wo
     return rows.map(row => ({ ...row.data, id: String(row.id) }) as T);
   };
   const stored = await read<BankStatementLine>('bankLines', `and coalesce(data->>'status','pending') = 'pending'`);
-  if (!stored.length || !home) return { matches: [], waiting: stored.length, incomplete };
+  if (!stored.length || !home) return { matches: [], ruled: [], waiting: stored.length, incomplete };
   const [accounts, invoices, bills, customers, vendors, banks] = await Promise.all([
     read<ChartAccount & { currency?: string }>('chartAccounts'), read<Invoice>('invoices', `and ${OPEN}`), read<Bill>('bills', `and ${OPEN}`),
     read<{ id: string; name?: string }>('customers'), read<{ id: string; name?: string }>('vendors'), read<BankRead>('banks'),
@@ -44,7 +48,7 @@ export async function findBankLineMatches(db: Firestore, workspaceId: string, wo
     id: line.id, date: String(line.date || '').slice(0, 10), description: String(line.description || ''), amountCents: Math.trunc(Number(line.amountCents) || 0),
     currency: code(line.currency) || accountCurrency.get(line.accountId ?? '') || home,
     ...(line.accountId ? { accountId: line.accountId } : {}), ...(line.bankChange ? { bankChange: line.bankChange } : {}), ...(line.recordedAlone ? { undone: true } : {}),
-    ...(line.source === 'plaid' && reading.has(line.accountId ?? '') ? { stillReading: true } : {}), suggestion: line.suggestion ?? null,
+    ...(line.source === 'plaid' && reading.has(line.accountId ?? '') ? { stillReading: true } : {}), ...(line.source ? { source: line.source } : {}), suggestion: line.suggestion ?? null,
   }));
   const documents: OpenDocument[] = [
     ...invoices.map(row => ({ id: row.id, kind: 'invoice' as const, number: row.number, partyId: row.customerId, partyName: row.customerName || nameOf.get(row.customerId),
@@ -54,11 +58,30 @@ export async function findBankLineMatches(db: Firestore, workspaceId: string, wo
   ].filter(row => row.dueCents > 0);
   const wanted = new Set(documents.map(row => `${row.kind}|${row.currency}|${row.dueCents}`));
   const hopeful = lines.filter(line => line.date && wanted.has(`${line.amountCents > 0 ? 'invoice' : 'bill'}|${line.currency}|${Math.abs(line.amountCents)}`));
-  const movements = hopeful.length ? await recordedMovements(db, read, hopeful, accounts, home) : [];
+  const { rules, context } = trying || (await anyApproved(db, workspaceId)) ? await loadBankRuleInputs(db, null, workspaceId) : { rules: [], context: {} };
+  const input = { workspaceId, home, rules: trying ? rules.map(rule => (rule.id === trying.id ? trying : rule)) : rules, context, documents };
+  // once without the slower reads: only lines a rule covers need them
+  const covered = rules.length ? matchLinesByRules({ ...input, lines, settled: [], movements: [] }).map(found => found.line) : [];
+  const looked = [...hopeful, ...covered.filter(line => line.date && !hopeful.includes(line))];
+  const movements = looked.length ? await recordedMovements(db, read, looked, accounts, home) : [];
+  const settled = covered.length ? await settledLines(read, covered) : [];
   const parties: MatchParty[] = [
     ...customers.map(row => ({ id: row.id, kind: 'customer' as const, name: row.name })), ...vendors.map(row => ({ id: row.id, kind: 'vendor' as const, name: row.name })),
   ];
-  return { matches: matchBankLines({ home, lines, documents, movements, parties, incomplete }), waiting: stored.length, incomplete };
+  const matches = matchBankLines({ home, lines, documents, movements, parties, incomplete });
+  const ruled = covered.length ? matchLinesByRules({ ...input, lines, settled, movements, incomplete }) : [];
+  return { matches, ruled, waiting: stored.length, incomplete };
+}
+
+const anyApproved = async (db: Firestore, workspaceId: string) => (await db.readRows<{ id: string }>(
+  `select id from ${db.tableSource('autoRules')} where workspace_id = $1 and jsonb_typeof(data->'recordAlone') = 'object' limit 1`, [workspaceId])).length > 0;
+
+/** Lines that no longer wait, for the same amounts and near the same dates: the same money may have come in twice. */
+async function settledLines(read: <T>(table: string, where?: string, extra?: unknown[]) => Promise<T[]>, lines: WaitingBankLine[]): Promise<SettledBankLine[]> {
+  const dates = lines.map(line => line.date).sort((a, b) => a.localeCompare(b));
+  const rows = await read<BankStatementLine>('bankLines', `and coalesce(data->>'status','pending') <> 'pending' and data->>'amountCents' = any($3::text[])
+    and left(data->>'date', 10) between $4 and $5`, [[...new Set(lines.map(line => String(line.amountCents)))], shift(dates[0], -SAME_MONEY_DAYS), shift(dates[dates.length - 1], SAME_MONEY_DAYS)]);
+  return rows.map(row => ({ id: row.id, date: String(row.date).slice(0, 10), amountCents: Number(row.amountCents), ...(row.accountId ? { accountId: row.accountId } : {}), ...(row.source ? { source: row.source } : {}) }));
 }
 
 const reverses = (entry: Transaction) => {
