@@ -182,6 +182,7 @@ export default function AccountantExportPackView({ startDate: pageStartDate, end
           bills: scoped(bills, workspaceId),
           creditNotes: scoped(creditNotes, workspaceId),
           vendorCredits: scoped(vendorCredits, workspaceId),
+          customFields: workspace?.customFields,
           includeEmptyAccounts,
         });
         if (alive.current) setPrepared({ pack: built, startDate, endDate, includeEmptyAccounts, workspaceId });

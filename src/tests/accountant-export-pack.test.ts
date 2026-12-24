@@ -127,6 +127,24 @@ test('general ledger: opening balance, entries and closing balance per account',
   assert.equal(gl.rows.filter(row => String(row[0]) === '9999').length, 0);
 });
 
+test('general ledger: the own fields of entries are its last columns, on every row (OR-3)', () => {
+  const base = input();
+  const own = (id: string, customFields: Record<string, unknown>) => base.transactions.map(t => (t.id === id ? { ...t, metadata: { customFields } } : t)) as never[];
+  const pack = buildAccountantPack(input({
+    transactions: own('t3', { permit: 'P-7', gone: 'x' }),
+    customFields: [
+      { id: 'f1', entityType: 'journal', key: 'permit', label: 'Permit', type: 'text' },
+      { id: 'f2', entityType: 'journal', key: 'crew', label: 'Crew size', type: 'number' },
+      { id: 'f3', entityType: 'invoice', key: 'po', label: 'PO', type: 'text' },
+    ],
+  }));
+  const gl = pack.sections.find(section => section.key === 'general-ledger')!;
+  assert.deepEqual(gl.headers.slice(-3), ['Running balance (USD)', 'Permit', 'Crew size']);
+  assert.ok(gl.rows.every(row => row.length === gl.headers.length), 'opening, entry and total rows have every column');
+  assert.deepEqual(gl.rows.filter(row => row[4] === 't3').map(row => row.slice(-2)), [['P-7', ''], ['P-7', '']]);
+  assert.ok(gl.rows.filter(row => row[4] !== 't3').every(row => row.at(-1) === '' && row.at(-2) === ''));
+});
+
 test('A/R and A/P: open documents by days past due on the aging date', () => {
   const pack = buildAccountantPack(input());
   const ar = pack.sections.find(section => section.key === 'receivables');

@@ -93,6 +93,9 @@ export const storedCustomFields = (record: unknown): Record<string, unknown> =>
 /** What a record holds in the owner's own fields, as one text to search in. */
 export const ownFieldText = (record: unknown): string => Object.values(storedCustomFields(record)).join(' ');
 
+/** What a record holds in one own field; undefined when nothing, or something the field no longer allows. */
+export const ownFieldValue = (def: CustomFieldDef, values: Record<string, unknown> | undefined) => customFieldValues([def], def.entityType, values)[0]?.value;
+
 /** The CSV cells for one record, in the same order as the headers. */
 export function customFieldCsvRow(defs: CustomFieldDef[], entityType: CustomFieldEntity, values: Record<string, unknown> = {}): Array<string | number> {
   return customFieldValues(defs, entityType, values).map(({ value }) => (value === undefined ? '' : value));

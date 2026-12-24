@@ -25,6 +25,7 @@ import type { TaxableDocument } from './taxReturnDocs';
 import { purchaseTaxClaimable, type PurchaseTaxBooks } from './tax/purchaseTax';
 import { makeStoredZip } from './workspaceArchive';
 import type { Bill, ChartAccount, CreditNote, Customer, Invoice, Transaction, Vendor, VendorCredit } from '../types';
+import { customFieldColumns, customFieldCsvRow, type CustomFieldDef } from './customFields';
 import { trimChar } from './textShape';
 import { reportWords } from '../locales/areas/report-words';
 
@@ -86,6 +87,8 @@ export interface AccountantPackInput {
   vendors: Vendor[];
   creditNotes?: CreditNote[];
   vendorCredits?: VendorCredit[];
+  /** the owner's own fields; those of entries are the last columns of the ledger */
+  customFields?: CustomFieldDef[];
   /** show chart-of-accounts rows with no opening balance and no movement (default: leave them out) */
   includeEmptyAccounts?: boolean;
 }
@@ -179,23 +182,25 @@ function generalLedgerSection(input: AccountantPackInput): { section: Accountant
   const money = csvMoneyForBook(input.currency);
   const currency = moneyHeader(input.currency);
   const ledger = computeGeneralLedger(input.accounts, input.transactions, input.startDate, input.endDate, undefined, undefined, input.currency);
+  const fields = input.customFields || [];
+  const blank = customFieldColumns(fields, 'journal').map(() => '');
   const rows: CsvValue[][] = [];
   for (const account of ledger.accounts) {
     const code = account.accountCode || '';
     const name = account.accountName;
     const moved = account.openingBalanceCents !== 0 || account.entries.length > 0 || account.periodDebitsCents !== 0 || account.periodCreditsCents !== 0;
     if (!moved) continue;
-    rows.push([code, name, '', 'Opening balance', '', '', '', '', '', money(account.openingBalanceCents)]);
+    rows.push([code, name, '', 'Opening balance', '', '', '', '', '', money(account.openingBalanceCents), ...blank]);
     for (const entry of account.entries) {
       rows.push([
         code, name, entry.date, 'Entry', entry.transactionId || '', entry.description || '', entry.reference || '',
         entry.debitCents ? money(entry.debitCents) : '', entry.creditCents ? money(entry.creditCents) : '',
-        money(entry.runningBalanceCents),
+        money(entry.runningBalanceCents), ...customFieldCsvRow(fields, 'journal', entry.own),
       ]);
     }
     rows.push([
       code, name, '', `Account total ${input.startDate} to ${input.endDate}`, '', '', '', '', '',
-      money(account.endingBalanceCents),
+      money(account.endingBalanceCents), ...blank,
     ]);
     if (rows.length > ACCOUNTANT_PACK_MAX_LEDGER_ROWS) {
       throw new Error(reportWords.t('accountantExportPack.periodHasMoreThanLedger', { accountantPackMaxLedgerRows: ACCOUNTANT_PACK_MAX_LEDGER_ROWS.toLocaleString('en-US') }));
@@ -207,7 +212,7 @@ function generalLedgerSection(input: AccountantPackInput): { section: Accountant
       key: 'general-ledger',
       title: reportWords.t('accountantExportPack.generalLedger'),
       fileName: 'general-ledger.csv',
-      headers: ['Account code', 'Account name', 'Date', 'Row type', 'Transaction', 'Description', 'Reference', `Debit (${currency})`, `Credit (${currency})`, `Running balance (${currency})`],
+      headers: ['Account code', 'Account name', 'Date', 'Row type', 'Transaction', 'Description', 'Reference', `Debit (${currency})`, `Credit (${currency})`, `Running balance (${currency})`, ...customFieldColumns(fields, 'journal').map(field => field.label)],
       rows,
       notes: [
         reportWords.t('accountantExportPack.postedEntriesFromOneBlock', { startDate: input.startDate, endDate: input.endDate }),
