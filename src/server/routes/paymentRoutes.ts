@@ -15,6 +15,7 @@ import { writeServerAuditLog } from '../services/auditLogService';
 import { summarizePaymentVolume } from '../../lib/paymentVolumeFee';
 import { getStripe, type Stripe } from '../services/stripeService';
 import { PayoutTransferError, sendPayoutTransfer } from '../services/payoutTransferService';
+import { amountMoved } from '../../lib/openParts';
 import { executeCommand } from '../utils/commandExecutor';
 import {
   paymentApplyCommand, paymentCreditApplyCommand, paymentCreditRefundCommand, paymentCreditsAutoApplyCommand,
@@ -300,13 +301,13 @@ export async function handlePayoutRun(
 
         const replay = await committedPaymentReplay(db, workspaceId, item.operationId, authReq.user.uid, fp);
         if (replay) {
-          const r = replay as { paymentId?: string; id?: string; referenceNumber?: string; payment?: Record<string, unknown>; ledgerTransaction?: { totalAmountCents?: number } };
+          const r = replay as { paymentId?: string; id?: string; referenceNumber?: string; payment?: Record<string, unknown>; ledgerTransaction?: Parameters<typeof amountMoved>[0] };
           const pid = String(r.paymentId || r.id || item.operationId);
           const storedSnap = await db.collection('payments').doc(pid).get();
           const stored = (storedSnap.exists ? storedSnap.data() : r.payment) || {};
           const kept = (stored.payoutTransfer as { destination?: string } | undefined)?.destination;
           const ref = await sendTransfer(pid, stored.status === 'void' || stored.referenceNumber || kept ? kept || '' : requireConnectDest());
-          recordDone(pid, ref, Number(r.ledgerTransaction?.totalAmountCents) || item.amountCents);
+          recordDone(pid, ref, amountMoved(r.ledgerTransaction || {}) || item.amountCents);
           continue;
         }
 
@@ -332,10 +333,10 @@ export async function handlePayoutRun(
           item.operationId,
           fp,
           { payoutTransferMetadataVersion: 1, payoutTransfer: { state: 'pending', operationId: item.operationId, batchId: payoutBatchId, destination: dest } },
-        ) as { paymentId?: string; id?: string; ledgerTransaction?: { totalAmountCents?: number } };
+        ) as { paymentId?: string; id?: string; ledgerTransaction?: Parameters<typeof amountMoved>[0] };
         const pid = String(created.paymentId || created.id || item.operationId);
         const ref = await sendTransfer(pid, dest);
-        recordDone(pid, ref, Number(created.ledgerTransaction?.totalAmountCents) || item.amountCents);
+        recordDone(pid, ref, amountMoved(created.ledgerTransaction || {}) || item.amountCents);
       } catch (itemErr) {
         failed.push({
           vendorId: item.vendorId,

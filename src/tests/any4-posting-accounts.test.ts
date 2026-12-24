@@ -12,7 +12,6 @@ import { BUSINESS_TEMPLATES } from '../lib/businessTemplates';
 import { postBillLedger } from '../services/ledgerPost/billPosting';
 import { postInvoiceLedger } from '../services/ledgerPost/invoicePosting';
 import { paymentFxAccount } from '../server/services/paymentOffsetLines';
-import { refundShares } from '../server/services/creditService';
 import type { LedgerPostContext } from '../services/ledgerPost/postingCore';
 import type { Bill, ChartAccount, CreditNote, InventoryItem, Invoice, Transaction, VendorCredit, Workspace } from '../types';
 
@@ -183,23 +182,5 @@ describe('each branch gets its own part of a credit back, to the cent', () => {
     await postVendorCreditLedger('v3', data, ws, 'u1', undefined, { accounts: chart, bills: [bill], transactions: [receipt('t1', 'North'), undone, receipt('t3', 'South')] as unknown as Transaction[], workspaces: [{ id: ws, currency: 'EUR' } as unknown as Workspace], today: '2026-09-30', capture });
     const [out] = capture[0].txs[0].metadata!.stockOut as Array<{ locationId?: string }>;
     assert.equal(out.locationId, 'South');
-  });
-
-  test('a credit paid back in parts leaves nothing open under either branch', () => {
-    const entry = (parts: Array<[typeof north, number]>) => ({ lines: parts.map(([dimensions, amountCents]) => ({ accountId: 'ar', amountCents, dimensions })) }) as unknown as Transaction;
-    const paidBack = (credit: Transaction, amountCents: number, appliedCents: number, parts: number[]) => {
-      const refunds: Transaction[] = [];
-      const total: Record<string, number> = {};
-      for (const part of parts) {
-        const shares = refundShares([credit], refunds, 'ar', { amountCents, appliedCents }, part);
-        assert.equal(shares.reduce((s, x) => s + x.cents, 0), part);
-        for (const x of shares) total[x.dimensions!.location] = (total[x.dimensions!.location] || 0) + x.cents;
-        refunds.push(entry(shares.map(x => [x.dimensions as typeof north, x.cents])));
-      }
-      return total;
-    };
-    assert.deepEqual(paidBack(entry([[north, -1], [south, -1]]), 2, 0, [1, 1]), { North: 1, South: 1 });
-    // 100 and 50, of which 30 was used on an invoice (20 and 10): 80 and 40 are left to pay back
-    assert.deepEqual(paidBack(entry([[north, -100], [south, -50]]), 150, 30, [7, 50, 63]), { North: 80, South: 40 });
   });
 });

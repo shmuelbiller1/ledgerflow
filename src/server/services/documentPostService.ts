@@ -423,6 +423,8 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
   // a document in the books' own currency has no rate: one that carried 3.65 was counted 3.65 times over by every
   // report (beta report, 22 Dec). A rate already saved is left as it is; Data Health points at it.
   const books = String(wsRecord.currency || '').toUpperCase();
+  /** A document that names no currency is in the books' own. */
+  const moneyOf = (d: { currency?: unknown }) => String(d.currency || books).toUpperCase();
   const rate = Number(sanitizedData.exchangeRate);
   if (action !== 'delete' && books && rate > 0 && rate !== 1 && rate !== Number(existing?.exchangeRate) && String(document.currency || books).toUpperCase() === books
     && rate !== await creditedRate(db, collection, document)) {
@@ -559,7 +561,7 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
       const issued = linked.docs.map(d => d.data()).filter(c => !UNPOSTED_DOCUMENT_STATUSES.has(String(c.status)));
       const next = { ...state.existingEntity, ...sanitizedData };
       if (issued.length && (action === 'delete' || UNPOSTED_DOCUMENT_STATUSES.has(String(next.status)) ||
-        issued.some(c => c.customerId !== next.customerId || c.currency !== next.currency) ||
+        issued.some(c => c.customerId !== next.customerId || moneyOf(c) !== moneyOf(next)) ||
         issued.reduce((sum, c) => sum + Number(c.amountCents || 0), 0) > Number(next.amountCents))) {
         throw new BulkRefusal(409, { error: 'Correct or void the linked issued credits before reducing, unissuing, deleting or changing this invoice customer/currency. Unapply or reverse credit settlements first when required.' });
       }
@@ -572,7 +574,7 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
       if (!invoice || invoice.workspaceId !== workspaceId || !invoice.status || ['draft', 'void', 'cancelled', 'rejected'].includes(String(invoice.status)) || !(Number(invoice.amountCents) > 0)) {
         throw new BulkRefusal(409, { error: 'The linked invoice is no longer eligible for a credit.' });
       }
-      if (invoice.customerId !== document.customerId || String(invoice.currency) !== String(document.currency)) {
+      if (invoice.customerId !== document.customerId || moneyOf(invoice) !== moneyOf(document)) {
         throw new BulkRefusal(409, { error: 'Credit customer and currency must match the current linked invoice.' });
       }
       const issued = credits.docs.filter(d => d.id !== docId && !['draft', 'void', 'cancelled', 'rejected'].includes(String(d.data().status)))

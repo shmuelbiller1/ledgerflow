@@ -64,6 +64,7 @@ export interface StockAdjustmentResult {
   items: Array<{ itemId: string; name: string; before: number; after: number; valueCents: number; unitCostCents: number }>;
 }
 
+const ENTRY_KIND = { purchase: 'stock-purchase', opening: 'stock-opening', adjustment: 'stock-adjustment', count: 'stock-count' } as const;
 const KIND_LABEL = { purchase: 'Stock purchase', opening: 'Opening stock', adjustment: 'Stock adjustment', count: 'Stock count' } as const;
 
 /** What one unit changes hands at: the price given for a purchase, else the item's exact average. */
@@ -209,7 +210,7 @@ export async function adjustStockInTransaction(db: Firestore, t: Transaction, in
         type: 'journal',
         status: 'approved',
         createdAt: new Date().toISOString(),
-        metadata: { type: `stock-${kind}`, reason: input.reason || null, items: moves.map(m => ({ itemId: m.itemId, before: m.before, after: m.after })) },
+        metadata: { type: ENTRY_KIND[kind], reason: input.reason || null, items: moves.map(m => ({ itemId: m.itemId, before: m.before, after: m.after })) },
         lines,
       }, { workspaceId, user: input.user, wsData: input.wsData }, undefined, t);
       transactionId = tx.id;
