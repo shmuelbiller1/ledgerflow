@@ -33,6 +33,11 @@ describe('one budget, one period', () => {
   test('income counts as earned, not as a negative', () => {
     assert.equal(now(budget({ targetId: 'fees' }), [entry('sale', '2026-12-02', 'fees', -7_000)])?.spentCents, 7_000);
   });
+  test('the entries are looked up once, not searched again for every entry counted', () => {
+    const many = [...spending];
+    many.find = () => { throw new Error('searched the whole list'); };
+    assert.equal(now(budget(), many)?.spentCents, 2_500);
+  });
   test('an account that is not there gives no figure', () => {
     assert.equal(now(budget({ targetId: 'gone' }), spending), null);
     assert.equal(now(budget({ targetId: '' }), spending), null);
@@ -56,5 +61,15 @@ describe('on the screen', () => {
     assert.ok(screen.getByText('100.0% used'));
     assert.ok(screen.getByText('Left: ¥0'));
     assert.equal(screen.queryByText('Over budget'), null);
+  });
+  test('a budget of nothing that was spent from is over, without a made-up percentage', () => {
+    mock.timers.enable({ apis: ['Date'], now: new Date(`${today}T12:00:00Z`) });
+    setComponentWorkspace('owner', 'JPY');
+    markComponentCollectionsLoaded('budgets', 'accounts', 'transactions');
+    useLedgerStore.setState({ accounts, budgets: [budget({ amountCents: 0 })], transactions: [entry('dec', '2026-12-01', 'paper', 700)] } as never);
+    render(<BudgetManager />);
+    assert.ok(screen.getByText('Over budget'));
+    assert.ok(screen.getByText('Over by ¥700'));
+    assert.equal(screen.queryByText(/% used/), null);
   });
 });

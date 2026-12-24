@@ -177,7 +177,7 @@ function BudgetManager() {
     const now = budgetNow({ budget, accounts, transactions: transactions || [], today, homeCurrency: budgetCurrency, nodes: allNodes, ...(serverMonths ? { activity } : {}) });
     const spent = now?.spentCents ?? 0;
     const cap = now?.budgetCents ?? budget.amountCents;
-    return { ...budget, now, title: now?.account.name || budget.targetId, income: isIncomeAccount(now?.account), left: cap - spent, percentUsed: cap > 0 ? percentOf(spent, cap) : spent > 0 ? 101 : 0 };
+    return { ...budget, now, title: now?.account.name || budget.targetId, income: isIncomeAccount(now?.account), left: cap - spent, percentUsed: cap > 0 ? percentOf(spent, cap) : null };
   }), [budgets, transactions, accounts, allNodes, budgetCurrency, today, activity, serverMonths]);
 
   return (
@@ -210,7 +210,7 @@ function BudgetManager() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         {budgetAnalysis.map((b) => {
           const isOver = b.left < 0 && !b.income;
-          const isWarning = !isOver && !b.income && b.percentUsed > 85;
+          const isWarning = !isOver && !b.income && b.percentUsed !== null && b.percentUsed > 85;
 
           return (
             <motion.div 
@@ -301,7 +301,7 @@ function BudgetManager() {
                 <div className="relative h-4 bg-[var(--ink)] rounded-full overflow-hidden border border-[var(--line)]">
                   <motion.div 
                     initial={{ width: 0 }}
-                    animate={percentWidthStyle(b.percentUsed)}
+                    animate={percentWidthStyle(b.percentUsed ?? (b.left < 0 ? 100 : 0))}
                     transition={{ duration: 1, ease: "easeOut" }}
                     className={cn(
                       "absolute inset-y-0 left-0 transition-colors",
@@ -316,7 +316,7 @@ function BudgetManager() {
                   <span className={cn(
                     isOver ? "text-[var(--neg)] dark:text-[var(--neg)]" : isWarning ? "text-[var(--warn)] dark:text-[var(--warn)]" : "text-[var(--pos)] dark:text-[var(--pos)]"
                   )}>
-                    {budgetText('budgets.utilization', '{percent}% used', { percent: b.percentUsed.toFixed(1) })}
+                    {b.percentUsed === null ? '' : budgetText('budgets.utilization', '{percent}% used', { percent: b.percentUsed.toFixed(1) })}
                   </span>
                   <span className="text-[var(--muted)] tabular-nums">
                     {!b.now ? null : b.income
