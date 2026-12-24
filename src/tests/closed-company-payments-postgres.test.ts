@@ -78,7 +78,7 @@ describe('paying while one company has a closed month', { skip: !process.env.LF_
     });
     // undoing one follows the same rule
     const paid = (await c.rows('payments')).filter(p => p.allocations?.length);
-    const of = (id: string) => paid.find(p => p.allocations[0].documentId === id && String(p.date) > '2026-01')!;
+    const of = (id: string) => paid.find(p => p.allocations.length === 1 && p.allocations[0].documentId === id && p.amountCents === 10_00)!;
     assert.equal(await said('payment.void', { paymentId: of(birch).id, date: '2026-01-25' }), 'done');
     assert.equal(await said('payment.void', { paymentId: of(alder).id, date: '2026-03-25' }), 'done');
     // money waiting to be taken to the bank: a deposit says nothing either, its payments do
