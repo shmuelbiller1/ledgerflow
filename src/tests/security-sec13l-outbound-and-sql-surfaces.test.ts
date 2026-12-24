@@ -67,6 +67,8 @@ const EXPECTED_OUTBOUND_COUNTS_BY_SOURCE: Record<string, number> = {
   'src/lib/errorTracker.ts': 1,
   'src/lib/fetchWithTimeout.ts': 1,
   'src/lib/runCommand.ts': 1,
+  // the page's own files on its own address, for an open tab after an update
+  'src/lib/versionFiles.ts': 4,
   'src/server/auth/supabaseAuth.ts': 4,
   'src/server/integrations/inboundWebhookGateway.ts': 1,
   'src/server/integrations/mcpAdapter.ts': 2,
@@ -161,7 +163,7 @@ describe('SEC-13(l) Part 1 — All 104 outbound-call-candidate surfaces & SSRF/e
 
   test('all 104 outbound-call-candidate surfaces match pinned counts, ban raw server fetch(), and ban direct network I/O in commands', () => {
     const outbound = ALL_SURFACES.filter((entry) => entry.kind === 'outbound-call-candidate');
-    assert.equal(outbound.length, 112, `Expected 112 outbound-call-candidate surfaces, got ${outbound.length}`);
+    assert.equal(outbound.length, 116, `Expected 116 outbound-call-candidate surfaces, got ${outbound.length}`);
 
     const actualBySource: Record<string, number> = {};
     for (const entry of outbound) {
