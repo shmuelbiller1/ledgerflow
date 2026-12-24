@@ -1,3 +1,4 @@
+import { useKeptState } from '../../hooks/useKeptState';
 import { useNewRecord } from '../../hooks/useNewRecord';
 import { PartyDetailButton } from '../common/PartyDetailButton';
 import { PageHeader } from '../ui/PageHeader';
@@ -91,7 +92,7 @@ export default function Purchases() {
   const [activeSubTab, setActiveSubTab] = useState<'bills' | 'vendors'>('bills');
   const [selectedVendorId, setSelectedVendorId] = useState<string | null>(null);
   const detailOpenerId = useDetailReturnFocus(selectedVendorId);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useKeptState('purchases.search', '');
 
   const [isBillModalOpen, setIsBillModalOpen] = useState(false);
   const [editingBill, setEditingBill] = useState<Partial<Bill> | undefined>(undefined);

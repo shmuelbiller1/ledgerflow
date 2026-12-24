@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { AlertTriangle, Clock3, Download, ExternalLink, FileText, Inbox, RotateCw, Search, X } from 'lucide-react';
+import { useKeptState } from '../../hooks/useKeptState';
 import { useDialog } from '../../hooks/useDialog';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { getDoc, doc } from '../../lib/db/firestore';
@@ -117,8 +118,8 @@ function ReceiptFollowUpDialog({
   const [selected, setSelected] = useState<Attachment | null>(null);
   const previewOpenerRef = useRef<HTMLButtonElement | null>(null);
   const [openingId, setOpeningId] = useState('');
-  const [filter, setFilter] = useState('');
-  const [bankStatusFilter, setBankStatusFilter] = useState<BankStatusFilter>('all');
+  const [filter, setFilter] = useKeptState('receipts.search', '');
+  const [bankStatusFilter, setBankStatusFilter] = useKeptState<BankStatusFilter>('receipts.bank', 'all');
   const [retry, setRetry] = useState(0);
   const previewTitleId = useId();
   const previewCloseButtonRef = useRef<HTMLButtonElement>(null);

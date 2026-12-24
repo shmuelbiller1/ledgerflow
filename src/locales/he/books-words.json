@@ -90,6 +90,7 @@
   "closeJourney.noCurrentlyUnpaidInvoicesChecked": "אין כעת חשבוניות שלא שולמו בתאריכים שנבדקו.",
   "closeJourney.notMatched": "לא הותאמו",
   "closeJourney.postReDateDeleteDrafts": "רשמו, שנו תאריך או מחקו את הטיוטות שתאריכן בחודש הזה: אחרי שהוא נסגר אי אפשר לשנות אותן.",
+  "closeJourney.reconcile": "התאמות בנק",
   "closeJourney.reconcileEachBank": "התאמת כל חשבון בנק",
   "closeJourney.reviewAccrualsPrepayments": "בדיקת הוצאות שנצברו והוצאות מראש",
   "closeJourney.reviewPayablesAging": "בדיקת גיול ספקים",

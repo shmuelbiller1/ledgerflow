@@ -98,7 +98,9 @@
 }
 
 @layer base {
-  /* .dark too, so a .dark placed inside .light (the component gallery) gets the dark colours back */
+  /* .dark too, so a .dark placed inside .light (the component gallery) gets the dark colours back. The dark bar and
+     button as well: it is dark in both themes, so what is written on it needs the dark theme's words and signs. */
+  [class~="bg-[var(--contrast-bg)]"],
   :root, .dark {
     --ink: #0A1920; --surface: #0F242D; --panel: #122A33; --elevated: #173741;
     --line: #20414B; --grid: rgba(120, 170, 175, 0.06);
@@ -149,7 +151,7 @@
   /* High contrast preference (Settings → Appearance): stronger text, boundary and focus tokens in
      both themes. Applied by App.tsx as html.high-contrast; .light.high-contrast wins over both
      base blocks and the dark high-contrast defaults. */
-  html.high-contrast {
+  html.high-contrast, html.high-contrast [class~="bg-[var(--contrast-bg)]"] {
     --text: #FFFFFF; --muted: #D8E6E4; --faint: #C2D5D4;
     --line: #7FA2A5; --focus: #B3ECFF;
   }
@@ -362,7 +364,7 @@
 /* Y-19: paper is white whatever the screen theme (the dark theme's light text would print faint on
    it); tables repeat their headings on each page and don't split a row across pages; no shadows. */
 @media print {
-  :root, .dark, .light, [data-theme="dark"] {
+  :root, .dark, .light, [data-theme="dark"], [class~="bg-[var(--contrast-bg)]"] {
     --bg: #FFFFFF; --ink: #FFFFFF; --surface: #FFFFFF; --panel: #FFFFFF; --elevated: #FFFFFF;
     --line: #BFC8C6; --grid: transparent;
     --text: #0E2229; --muted: #3F5655; --faint: #4F6469;

@@ -49,7 +49,8 @@ describe('G-6: the converted screens read every visible word from the table', ()
       const result = checkTranslatedScreen(path.join(components, file), screenId, helper);
       assert.deepEqual(result.untranslated, [], `${file}: strings not in the table`);
       assert.deepEqual(result.badKeys, [], `${file}: keys missing from the ${screenId} table, or English that differs from it`);
-      assert.ok(result.calls >= 15, `${file}: ${result.calls} table calls`);
+      assert.ok(result.calls >= (file === 'Dashboard.tsx' ? 10 : 15), // the setup banner's words left with it (EASY-4)
+         `${file}: ${result.calls} table calls`);
     });
   }
 });

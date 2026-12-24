@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
 import { AuditLog } from '../../types';
 import { ShieldCheck, History, User, Activity, Search, Filter, Download } from 'lucide-react';
 import { FixedSizeList as List } from 'react-window';
@@ -65,9 +66,9 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
 const AuditTrailView = React.memo(({ auditLogs = [] }: AuditTrailViewProps) => {
   const t = useArea(ledgerWords);
   useLedgerCollections('auditLogs');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [userFilter, setUserFilter] = useState('ALL');
-  const [actionFilter, setActionFilter] = useState('ALL');
+  const [searchTerm, setSearchTerm] = useKeptState('auditTrail.search', '');
+  const [userFilter, setUserFilter] = useKeptState('auditTrail.person', 'ALL');
+  const [actionFilter, setActionFilter] = useKeptState('auditTrail.action', 'ALL');
   const auditTruncated = useLedgerStore(s => Boolean(s.truncatedCollections?.auditLogs));
 
   // Extract unique users and actions for filter dropdowns

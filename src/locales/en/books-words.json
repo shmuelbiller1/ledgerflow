@@ -90,6 +90,7 @@
   "closeJourney.noCurrentlyUnpaidInvoicesChecked": "No currently unpaid invoices in the checked dates.",
   "closeJourney.notMatched": "Not matched",
   "closeJourney.postReDateDeleteDrafts": "Post, re-date or delete the drafts dated in this month: once it closes they cannot be changed.",
+  "closeJourney.reconcile": "Reconcile",
   "closeJourney.reconcileEachBank": "Reconcile each bank",
   "closeJourney.reviewAccrualsPrepayments": "Review accruals and prepayments",
   "closeJourney.reviewPayablesAging": "Review payables aging",
