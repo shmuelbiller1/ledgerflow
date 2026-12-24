@@ -25,8 +25,10 @@ on the agent's page, marked, with an undo button.
 - [x] **Decided 24 Dec: yes.** An outside app may record by itself when the owner of those books turns it on. What it recorded is marked as
   that app's work, with its own colour on the page "Who did what", and can be checked, changed or undone. The switch is off at the start and
   the owner picks an "always ask me above this" amount. It never pays, sends, files, deletes, or changes a closed month.
-  Default used by AI #1 for what you did not mention: the owner can also set an amount for a whole day, and it starts with unpaid bills, unpaid
-  invoices and payments from customers. More kinds of work are added by name after that. Say so if you want it different.
+  You also said (24 Dec): start with the most that is safe, because someone who uses an outside system for this probably trusts it. So it may
+  record the everyday bookkeeping from the first day: bills, invoices, credits, payments from customers, ordinary entries, bank lines, stock,
+  time, projects and tasks. The full list is in PLAN §21. Default used by AI #1 for what you did not mention: the owner can also set an amount
+  for a whole day.
 
 ## 23 Dec — Who may connect the Stripe account? (#1575)
 

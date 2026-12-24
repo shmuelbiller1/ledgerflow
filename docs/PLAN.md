@@ -671,8 +671,17 @@ Marks on every row of every screen would make the books hard to read, so there a
    and any wrong entry among the clear ones is a bug to fix first.
 
 Steps 1 to 3 go ahead. Step 4: the owner said yes on 24 Dec. The owner of a set of books may turn it on for a connection; it is off at the
-start. What it records is marked as that app's work and can be checked, changed or undone. Which kinds of work it may record is a list of
-allowed names, starting with unpaid bills, unpaid invoices and payments from customers (AI #1's default, as is an optional amount for a whole day).
+start. What it records is marked as that app's work and can be checked, changed or undone. An amount for a whole day is optional (AI #1's
+default). The owner wants it to start with the most that is safe (24 Dec), because someone who uses an outside system for this trusts it.
+
+Which work it may record is a list of allowed names; a new kind of work is never on it by itself:
+
+| Group | Work | Rule |
+|---|---|---|
+| Everyday bookkeeping | unpaid bills and invoices, credit notes, vendor credits, payments from customers, journal entries, a bank line over several accounts, spreading a bill or invoice over months, depreciation, stock added, delivered, returned or moved, cost of goods, landed cost, quotes and the draft invoice made from one | The amount must be known and within the owner's limits |
+| Work without money | time, tasks, projects, a link between two entries, keeping a file, questions and answers about an entry | No amount needed |
+| Corrections | changing, recategorizing or reversing | Only what the same connection recorded itself and no person has changed or approved since |
+| Always asks a person | paying anyone, payroll, refunds, sending, filing, deleting, write-offs, selling an asset, new customers and vendors and changes to their details, people and access, settings, the chart of accounts, rules, closing or signing off a month, finishing a bank reconciliation, another currency, a closed month | The work waits as a draft |
 
 ## 22. One way of working for Flo and outside agents (owner, 23 Dec)
 
