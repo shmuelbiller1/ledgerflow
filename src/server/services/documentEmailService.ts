@@ -1,3 +1,4 @@
+import { workspaceIn } from '../db/oneSaving';
 import { requestPayloadHash } from '../utils/idempotency';
 import { guardEffect } from './sandboxEffects';
 import { takeCopyMark } from './copyMarkService';
@@ -337,7 +338,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
 export async function reconcileDunning(db: Firestore, workspaceId: string, uid: string, claimId: string, sent: boolean, evidence: string, invoiceId?: string) {
   if (!claimId.startsWith('dunning-') || !evidence.trim() || evidence.length > 1000) throw new EmailSendError(400, 'Record the provider evidence before reconciling.');
   await db.runTransaction(async tx => {
-    const ws = (await tx.get(db.collection('workspaces').doc(workspaceId))).data();
+    const ws = await workspaceIn(db, tx, workspaceId);
     if (!ws || workspaceRole(ws, uid) !== 'owner') throw new EmailSendError(403, 'Only an owner can reconcile an ambiguous delivery.');
     const ref = db.collection('emailEvents').doc(claimId);
     const row = (await tx.get(ref)).data();

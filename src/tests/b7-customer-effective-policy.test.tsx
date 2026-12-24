@@ -172,7 +172,7 @@ describe('B7: the Team screen reports the effective seat policy', () => {
       const url = String(input);
       if (url.includes('/api/v1/billing/status')) {
         // a grant covers this workspace: the effective policy is unlimited seats at plan pro
-        return json({ effectivePlan: 'pro', planSource: 'platform_grant', effectiveBillingBypassed: true, effectiveSeatLimit: 25,
+        return json({ effectivePlan: 'pro', planSource: 'platform_grant', effectiveBillingBypassed: true, effectiveTester: true, effectiveSeatLimit: 25,
           effectiveGrantExpiresAt: '2027-06-30T00:00:00.000Z', hasSubscription: true });
       }
       if (url.endsWith('/members')) return json({ status: 'success', members: ['member-1'], ownerUid: 'test-user' });
@@ -184,7 +184,7 @@ describe('B7: the Team screen reports the effective seat policy', () => {
     await waitFor(() => {
       assert.ok(screen.getByText('2 / Unlimited Used'), 'the seat counter follows the effective bypass');
       assert.ok(screen.getByText('Unlimited seats'), 'the seat badge says unlimited');
-      assert.ok(screen.getByText(/platform grant/), 'the effective access source is shown');
+      assert.ok(screen.getByText(/platform grant \(tester access\)/), 'the effective access source is shown, and that it is a test account');
       assert.ok(screen.getByText(/through 2027-06-30/), 'the grant expiry is shown');
       assert.ok(screen.getAllByRole('note').some(note => note.textContent?.includes('do not cancel it or stop its charges')), 'the screen clarifies Stripe charges remain separate');
     });
@@ -254,7 +254,7 @@ describe('B7: the Billing screen names where the effective plan comes from', () 
     globalThis.fetch = (async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.includes('/api/v1/billing/status')) {
-        return json({ plan: 'free', effectivePlan: 'enterprise', planSource: 'platform_grant', hasSubscription: false, paymentStatus: null, planEndsAt: null });
+        return json({ plan: 'free', effectivePlan: 'enterprise', planSource: 'platform_grant', effectiveTester: true, hasSubscription: false, paymentStatus: null, planEndsAt: null });
       }
       return json({ status: 'success' });
     }) as typeof fetch;
@@ -266,6 +266,7 @@ describe('B7: the Billing screen names where the effective plan comes from', () 
       const badge = screen.getAllByText(/ENTERPRISE/i).find(el => el.className.includes('brass-soft'));
       assert.ok(badge, 'the badge shows the effective plan');
       assert.ok(screen.getByText(/platform grant/i), 'the source of the effective plan is named');
+      assert.ok(screen.getByText(/tester access/), 'a test account reads the same on every screen');
     });
   });
 

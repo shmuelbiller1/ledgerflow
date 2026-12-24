@@ -9,6 +9,7 @@
  * reshaped by EG-3 (the period-closing document), and the stock closing reads a different table. A closed period's
  * moves and entries can't change while it stays locked, so taking it right after the close is the same figures.
  */
+import { workspaceIn } from '../db/oneSaving';
 import type { ChartAccount, Transaction } from '../../types';
 import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import type { StockMove } from '../../lib/stockMoves';
@@ -73,7 +74,7 @@ export async function prepareStockClosing(db: Firestore): Promise<void> {
 export async function writeStockClosingInTransaction(db: Firestore, t: DbTransaction, input: StockClosingInput): Promise<StockClosing> {
   {
     // everything is built inside the callback: a retried attempt starts afresh
-    const ws = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data() || {};
+    const ws = await workspaceIn(db, t, input.workspaceId) || {};
     const lockDate = typeof ws.lockDate === 'string' ? ws.lockDate : '';
     const asOf = input.asOf || lockDate;
     if (!asOf || !DATE.test(asOf)) throw new StockClosingError(400, 'Close and lock a period first: a stock closing is taken at a locked period end.');

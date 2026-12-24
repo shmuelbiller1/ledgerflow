@@ -1,3 +1,4 @@
+import { workspaceIn } from '../db/oneSaving';
 import { booksCurrency } from '../../lib/bookCurrency';
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import type { DocumentData, Firestore, Transaction } from '../db/firestore';
@@ -318,7 +319,7 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
     // only if it was made when the books were closed at least as far as they are now, so its closed
     // months are those closed books. (Refusing every restore once a month was closed left no way to
     // restore at all: reopening a month never clears the lock date. Found by the main-path test, DA-07.)
-    const current = (await t.get(db.collection('workspaces').doc(workspaceId))).data() || {};
+    const current = await workspaceIn(db, t, workspaceId) || {};
     const closedNow = latestDate(current.lockDate, current.softLockDate);
     if (closedNow) {
       const closedInBackup = isRecord(backupWorkspace) ? latestDate(backupWorkspace.lockDate, backupWorkspace.softLockDate) : '';

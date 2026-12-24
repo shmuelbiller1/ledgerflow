@@ -1,3 +1,4 @@
+import { workspaceIn } from '../db/oneSaving';
 import { booksCurrency, documentCurrency } from '../../lib/bookCurrency';
 import type { Firestore } from '../db/firestore';
 import { workspaceRole } from '../../lib/periodLock';
@@ -23,7 +24,7 @@ export const PORTAL_TOKEN = /^cp_[a-f0-9]{48}$/;
 interface Actor { workspaceId: string; uid: string; email?: string; customerId: string; worldId?: string }
 
 async function customerFor(db: Firestore, t: Parameters<Parameters<Firestore['runTransaction']>[0]>[0], input: Actor) {
-  const ws = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
+  const ws = await workspaceIn(db, t, input.workspaceId);
   if (!ws) throw new PortalError(404, 'Workspace not found');
   if (!WRITERS.includes(workspaceRole(ws as never, input.uid))) throw new PortalError(403, 'Only owners, accountants and bookkeepers share portal links');
   const ref = db.collection('customers').doc(input.customerId);

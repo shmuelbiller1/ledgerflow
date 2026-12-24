@@ -7,8 +7,9 @@
  * transaction validation, commit-time source recheck and an audit row.
  */
 import { z, optionalNonempty } from '../../lib/validation';
-import type { ChartAccount, Transaction } from '../../types';
-import { FieldValue } from '../db/firestore';
+import type { ChartAccount, DimensionNode, Transaction } from '../../types';
+import { entriesByValueCode } from '../../lib/labelShares';
+import { FieldValue, type Query, type QuerySnapshot } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { ledgerCreate } from '../services/ledgerDoor';
 import { postingLock, lockMessage, worldValuesOfEntry } from '../../lib/periodLock';
@@ -42,16 +43,27 @@ interface PreparedWorldPost {
   workspace: Record<string, unknown>;
 }
 
+/**
+ * The books the plan is made from, read before it and again as it posts. A company may be named by its code, its name or
+ * another name: read as they stand, an ordinary entry inside one company looked like trade between two, and its real income
+ * was taken out of the group's.
+ */
+async function booksByWorld(db: CommandContext['db'], workspaceId: string, axis: string, read: (rows: Query) => Promise<QuerySnapshot> = rows => rows.get()) {
+  const of = (collection: string) => read(db.collection(collection).where('workspaceId', '==', workspaceId));
+  const [entries, chart, values] = [await of('transactions'), await of('chartAccounts'), await of('dimensionNodes')];
+  return {
+    transactions: entriesByValueCode(entries.docs.map(d => ({ ...(d.data() as Transaction), id: d.id })), axis, values.docs.map(d => d.data() as unknown as DimensionNode)),
+    accounts: chart.docs.map(d => ({ ...(d.data() as ChartAccount), id: d.id })),
+  };
+}
+
 async function prepareWorldPost(ctx: Pick<CommandContext, 'db' | 'workspaceId' | 'workspace' | 'user' | 'actor'>, input: z.output<typeof worldPostInput>): Promise<PreparedWorldPost> {
   if (input.workspaceId && input.workspaceId !== ctx.workspaceId) throw new CommandRefusal('Workspace mismatch', 403, 'WORKSPACE_SCOPE');
   const workspace = (await ctx.db.collection('workspaces').doc(ctx.workspaceId).get()).data();
   if (!workspace) throw new CommandRefusal('Workspace not found', 404, 'WORKSPACE_NOT_FOUND');
   const axis = findWorldAxis(workspace);
   if (!axis) throw new CommandRefusal('Add a world axis (a dimension with isWorld: true) before posting Path B world eliminations.', 400, 'NO_WORLD_AXIS');
-  const txSnap = await ctx.db.collection('transactions').where('workspaceId', '==', ctx.workspaceId).get();
-  const accountSnap = await ctx.db.collection('chartAccounts').where('workspaceId', '==', ctx.workspaceId).get();
-  const transactions = txSnap.docs.map(d => ({ ...(d.data() as Transaction), id: d.id }));
-  const accounts = accountSnap.docs.map(d => ({ ...(d.data() as ChartAccount), id: d.id }));
+  const { transactions, accounts } = await booksByWorld(ctx.db, ctx.workspaceId, axis.id);
   let plan: WorldEliminationPlan;
   try {
     plan = buildWorldEliminationPlan({
@@ -112,11 +124,9 @@ export const worldPostEliminationsCommand: CommandDefinition<typeof worldPostInp
     const prepared = ctx.prepared as PreparedWorldPost;
     const wsRef = ctx.db.collection('workspaces').doc(ctx.workspaceId);
     const wsNow = (await tx.get(wsRef)).data();
-    if (!wsNow || !findWorldAxis(wsNow)) throw new CommandRefusal('The workspace world axis changed after preparation. Run the command again.', 409, 'CONFLICT');
-    const txSnap = await tx.get(ctx.db.collection('transactions').where('workspaceId', '==', ctx.workspaceId));
-    const accountSnap = await tx.get(ctx.db.collection('chartAccounts').where('workspaceId', '==', ctx.workspaceId));
-    const transactions = txSnap.docs.map(d => ({ ...(d.data() as Transaction), id: d.id }));
-    const accounts = accountSnap.docs.map(d => ({ ...(d.data() as ChartAccount), id: d.id }));
+    const axis = wsNow && findWorldAxis(wsNow);
+    if (!wsNow || !axis) throw new CommandRefusal('The workspace world axis changed after preparation. Run the command again.', 409, 'CONFLICT');
+    const { transactions, accounts } = await booksByWorld(ctx.db, ctx.workspaceId, axis.id, rows => tx.get(rows));
     if (worldEliminationSourceFingerprint(wsNow, transactions, accounts) !== prepared.fingerprint) {
       throw new CommandRefusal('The books changed after this world elimination preview. Run the command again.', 409, 'CONFLICT');
     }

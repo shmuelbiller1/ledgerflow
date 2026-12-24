@@ -1,3 +1,4 @@
+import { inOneSaving } from '../db/oneSaving';
 import { createHash } from 'node:crypto';
 import { BILL_PAID_BEFORE_APPROVAL, billAwaitsApproval } from './billApprovalGuard';
 import { ledgerCreate } from './ledgerDoor';
@@ -55,8 +56,7 @@ export async function applyUnappliedPayment(db: Firestore, input: {
 }, outerTx?: DbTransaction) {
   const requestHash = createHash('sha256').update(JSON.stringify({ paymentId: input.paymentId, allocations: input.allocations, date: input.date })).digest('hex');
   const ledgerReady = await allocationLedgerReady(db, outerTx);
-  const run = <R>(work: (tx: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
-  return run(async (tx) => {
+  return inOneSaving(db, outerTx, async (tx) => {
     const { workspaceId, uid, paymentId, allocations, date } = input;
     // per attempt (a serializable retry starts again from here)
     const operationRef = ledgerReady && input.operationId ? db.collection(ALLOCATION_OPERATIONS).doc(deriveScopedOperationKey(workspaceId, 'PAYMENT_APPLY', `${paymentId}:${input.operationId}`)) : null;

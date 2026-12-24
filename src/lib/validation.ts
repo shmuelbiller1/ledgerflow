@@ -28,6 +28,8 @@ export const optionalText = z.string().optional();
 export const optionalAny = z.unknown().optional();
 export const optionalBool = z.boolean().optional();
 export const optionalNonempty = z.string().min(1).optional();
+/** The legacy body's workspace: the runner refuses one that is not the workspace it runs in. */
+export const legacyWorkspace = { workspaceId: optionalNonempty };
 export const trimmedText = z.string().trim();
 export const trimmedNonempty = z.string().trim().min(1);
 export const integer = z.number().int();

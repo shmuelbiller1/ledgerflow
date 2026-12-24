@@ -190,6 +190,9 @@ Recorded from the route, service and RLS inspection on this branch (no new acces
 | API keys | scoped key + `apiKeyScope` + acting role; `workspace.apicreate` is person-scoped and refuses workspace-scoped keys | no admin-only route is reachable with an API key; scoped keys stay inside their workspace | `src/server/commands/workspaceApi.ts`, `docs/security/authz-reviewed-coverage.json` |
 | Flo / assistant tools | command/tool policy and workspace membership; platform-admin tools are separate | Flo cannot grant entitlements or read another customer's books; assistant world boundary is fail-closed when enabled | `docs/security/flo-command-inventory.json`, `docs/MULTI_ENTITY_CUSTOMIZATION.md` |
 | Restore / import | owner/accountant role for `workspace.restorebackup`; `PROTECTED_WORKSPACE_FIELDS` excludes ownership, membership, billing, plan, seats, credits, grant mirrors and Stripe facts; `platformGrants` is not a restorable collection | a crafted backup cannot grant admin, tester status, credits, paid plan or billing bypass | `src/server/services/workspaceRestoreService.ts`; `src/tests/workspace-restore.test.ts` “never restores ownership, roles, billing, entitlement grants, credits or overrides” |
+| Support timeline (`GET /api/v1/admin/operations/timeline`) | platform admin, or a support role with `operations.view` | account, access, plan, sign-in, team and support events in full; every other audit row shows only what kind of event, who and when. The list of readable events is explicit (`SUPPORT_ACTIONS`), so a new event is hidden until someone adds it. **Until the closing PR this screen showed the full text of accounting events (customer names, amounts) to support roles.** | `adminOperationsService.ts`; `i1335-admin-closing-checks.test.ts` |
+| Workspace view (`GET /api/v1/admin/workspaces/:id`) | platform admin | named administrative fields only; before, the whole stored workspace row was sent, with the customer's own settings | `adminTelemetryService.ts` (`DETAIL_FIELDS`); same test |
+| Audit file (`POST /api/v1/admin/audit-logs/export`) | platform admin with a fresh two-step sign-in, and a written reason | metadata only, no descriptions or before/after values; at most 10,000 rows, and the file says when it was cut; the export writes its own audit row first | `adminAuditRead.ts`; same test |
 | RLS (database) | workspace member/role policies in Supabase; browser direct DML refused on financial collections; admin directory reads go through the server | cross-workspace reads/writes denied at the database boundary | `supabase/tests/rls.test.sql`, `docs/SELLER_SECURITY_SHEET.md` |
 
 Support-role capability checks (`supportRolesService.ts`, E6) and admin-assisted data-rights requests
@@ -295,3 +298,31 @@ the owner.
 - **Audit wording:** `docs/SECURITY_PRIVACY_AUDIT_PR_1467.md` now says a foreign group workspace is
   skipped (ignored) and not billed, matching `sellerMeteringService.ts`.
 - **Not changed:** no prices, charges, Stripe mode, customer access or production data.
+
+## Closing check of #1335 (24 Dec 2026)
+
+**Before and after (D5).** Before #1335 each screen and each limit decided for itself from `bypassBilling`, `plan` and
+the Stripe fields. Now one function answers, `resolveEffectiveEntitlement` in `src/lib/entitlements.ts`, and everything
+below reads that answer:
+
+| Question | Before the closing check | Now |
+|---|---|---|
+| What an administrator sees in the workspace list | first 100 workspaces, invented defaults ("sandbox", 3 seats, 1 user), every ledger row of 30 workspaces downloaded every 15 seconds to count them | every workspace by page and search, counted by the database, plan and seats from the resolver, "Not set" when nothing is stored |
+| What a workspace's page says | raw stored row; grants only if among the newest 200 of the platform | administrative fields, plan in force and its source, whether Stripe still charges, every covering grant |
+| What the customer's Billing, Team and Usage screens say | three different wordings | one wording (`src/lib/planSourceText.ts`) |
+| What the migration report proposes | its own copy of the rules, which had drifted | the same resolver |
+| Free access by a bare flag | `PUT /admin/workspaces/:id` accepted `bypassBilling: true` with no reason and no end | refused; only a grant gives free access |
+| A grant confirmed on one set of workspaces | written to whatever the person owned at that moment | refused when the set changed since the preview |
+| A grant or suspension for an id nobody uses | recorded | refused (404) |
+
+**Evidence (E16).** `src/tests/i1335-admin-closing-checks.test.ts`, on real PostgreSQL with made-up accounts: 120 workspaces
+paged and searched, a grant older than 210 newer ones, 400 accounting events in a support timeline with none of their text
+shown, the audit file, and the customer's answer next to the administrator's in ten cases (free, alias, paid, override, legacy
+bypass, paid with a grant, paid tester, co-owner's grant, ended grant, kept legacy bypass). `scripts/grant-migration-report.test.mjs`
+checks the report against the resolver.
+
+**Exceptions, on purpose.**
+- Requests and server errors in the workspace list come from the last 100 requests one server instance answered. The screen says so.
+- Bulk writes to all workspaces stay switched off.
+- The four questions under "Open owner decisions" and the live migration (C6) wait for the owner.
+- The review above is by the author. The independent one (D5, E16) is for AI #1 or an outside reviewer.

@@ -113,15 +113,7 @@ function bookLabelAssignments(ws: DocumentData, given: Record<string, string> | 
 
 function labelLine<T extends Record<string, unknown>>(line: T, labels: Record<string, string>): T {
   if (Object.keys(labels).length === 0) return line;
-  const next: Record<string, unknown> = {
-    ...line,
-    dimensions: { ...((line.dimensions as Record<string, string> | undefined) || {}), ...labels },
-  };
-  if (labels.class) next.class = labels.class;
-  if (labels.location) next.location = labels.location;
-  if (labels.project) next.project = labels.project;
-  if (labels.department) next.department = labels.department;
-  return next as T;
+  return { ...line, dimensions: { ...((line.dimensions as Record<string, string> | undefined) || {}), ...labels } };
 }
 
 async function prepareIntercompany(ctx: Parameters<NonNullable<CommandDefinition<typeof intercompanyInput>['prepare']>>[0], input: z.output<typeof intercompanyInput>) {

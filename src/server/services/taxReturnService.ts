@@ -4,6 +4,7 @@
  * when. Later edits to documents in that period show up as differences against the copy (the
  * screen recomputes and compares). One filed return per period.
  */
+import { inOneSaving } from '../db/oneSaving';
 import crypto from 'crypto';
 import type { DocumentData, Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
@@ -183,10 +184,9 @@ export async function prepareTaxReturnFiling(db: Firestore, input: TaxReturnFili
 export async function commitPreparedTaxReturnFiling(db: Firestore, prepared: PreparedTaxReturnFiling, outerTx?: DbTransaction) {
   const { input, workspace, isSalesTaxReg, stateReturn, computed } = prepared;
   const ref = db.collection('taxReturns').doc(taxReturnId(input.workspaceId, input.startDate, input.endDate, input.registration));
-  const run = <R>(work: (t: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
   // CON-4b review: the period check and the create in one transaction (serializable, retried from the start), so a
   // whole-workspace filing and a registration's filing for the same period cannot both go through
-  return run(async t => {
+  return inOneSaving(db, outerTx, async t => {
     if ((await t.get(ref)).exists) throw new TaxReturnError(409, 'A return for this period was already filed');
     const overlaps = (await t.get(db.collection('taxReturns').where('workspaceId', '==', input.workspaceId))).docs
       .map(d => d.data()).filter(r => r.startDate <= input.endDate && input.startDate <= r.endDate);

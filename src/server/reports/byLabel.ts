@@ -5,8 +5,8 @@
  * same reading as the drill-down's label filter), and each value is calculated with the profit and
  * loss's own code, so the columns add back to the profit and loss of the same period.
  */
-import type { ChartAccount, Transaction } from '../../types';
-import { entriesByLabelValue, lineLabelShares } from '../../lib/labelShares';
+import type { ChartAccount, DimensionNode, Transaction } from '../../types';
+import { entriesByLabelValue, entriesByValueCode, labelValueReader, lineLabelShares } from '../../lib/labelShares';
 import { isPostable } from '../../lib/txFilters';
 import { computeBalanceSheet, computeProfitAndLoss, type OpeningCents } from './computeReports';
 
@@ -42,10 +42,10 @@ const column = (value: string, pl: ReturnType<typeof computeProfitAndLoss>): Lab
   accounts: Object.fromEntries(SECTIONS.flatMap(s => Object.entries(pl[s].accounts).filter(([, a]) => a.balance !== 0).map(([id, a]) => [id, a.balance]))),
 });
 
-export function profitByLabel(accounts: ChartAccount[], transactions: Transaction[], dimensionId: string, startDate: string, endDate: string, homeCurrency: string | undefined): LabelReport {
+export function profitByLabel(accounts: ChartAccount[], transactions: Transaction[], dimensionId: string, startDate: string, endDate: string, homeCurrency: string | undefined, nodes: readonly DimensionNode[] = []): LabelReport {
   // each entry split into one copy per value, holding only that value's lines (ARCH-6: split lines shared out)
   const inPeriod = transactions.filter(tx => { const d = String(tx.date || '').slice(0, 10); return d >= startDate && d <= endDate; });
-  const byValue = entriesByLabelValue(inPeriod, dimensionId, homeCurrency);
+  const byValue = entriesByLabelValue(entriesByValueCode(inPeriod, dimensionId, nodes), dimensionId, homeCurrency);
   const all = computeProfitAndLoss(accounts, transactions, startDate, endDate, homeCurrency);
   const columns = [...byValue.entries()]
     .map(([value, txs]) => column(value, computeProfitAndLoss(accounts, txs, startDate, endDate, homeCurrency)))
@@ -81,17 +81,18 @@ export interface LabelBalanceSheet {
 /** L-123: what the entries before the ones given add, for the value and for the lines with no value (`balancesAsOf` by label). */
 export interface LabelOpening { value: OpeningCents; notLabelled: OpeningCents; notLabelledLines: number }
 
-export function balanceSheetByLabel(accounts: ChartAccount[], transactions: Transaction[], dimensionId: string, value: string, endDate: string, opening: LabelOpening | undefined, homeCurrency: string | undefined): LabelBalanceSheet {
+export function balanceSheetByLabel(accounts: ChartAccount[], transactions: Transaction[], dimensionId: string, value: string, endDate: string, opening: LabelOpening | undefined, homeCurrency: string | undefined, nodes: readonly DimensionNode[] = []): LabelBalanceSheet {
+  const wanted = labelValueReader(dimensionId, nodes)(value).normalize('NFC').toLowerCase();
   const mine: Transaction[] = [];
   const none: Transaction[] = [];
   let lines = opening?.notLabelledLines || 0;
-  for (const tx of transactions) {
+  for (const tx of entriesByValueCode(transactions, dimensionId, nodes)) {
     if (!isPostable(tx) || String(tx.date || '').slice(0, 10) > endDate) continue;
     const own: NonNullable<Transaction['lines']> = [];
     const unlabelled: NonNullable<Transaction['lines']> = [];
     for (const line of tx.lines || []) {
       for (const share of lineLabelShares(line, tx, dimensionId, homeCurrency)) {
-        if (share.value === value) own.push(share.line);
+        if (share.value.normalize('NFC').toLowerCase() === wanted) own.push(share.line);
         else if (share.value === UNASSIGNED) unlabelled.push(share.line);
       }
     }

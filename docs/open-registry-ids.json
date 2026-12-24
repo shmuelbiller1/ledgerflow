@@ -3570,5 +3570,14 @@
   "GitHub #1223:fixed in #1636 (29fab3f0d) G8-2 Send in Hebrew when the person uses Hebrew (today: always English)": "OPEN-3569",
   "GitHub #1223:fixed in #1636 (29fab3f0d) G8-3 Use the workspace time zone for \"day 1, 3, 7\" (today: UTC)": "OPEN-3570",
   "github:1620:SF-08": "OPEN-3571",
-  "tracker:docs/TRACKER.md:TAX-2027": "OPEN-3572"
+  "tracker:docs/TRACKER.md:TAX-2027": "OPEN-3572",
+  "GitHub #1659:(high) Bank. Statements imported twice, overlapping and out of order; one line for several invoices; part payments; fees; transfers between currencies; matches undone. After every step the bank balance, what is still unm": "OPEN-3573",
+  "GitHub #1659:(high) Closing. Months and the year closed, opened again, corrected and closed again, for the whole group and for one company, while others go on working. A closed month never changes, and the year-end entry is right aft": "OPEN-3574",
+  "GitHub #1659:(high) The group. Each company's reports plus what is taken out between them give the group's report, with the 70% share, for every month, in each currency.": "OPEN-3575",
+  "GitHub #1659:(high) Currencies. Rates that move, payments at another day's rate, month-end revaluation done twice and undone. Yen and dinar are exact, and every difference is in the exchange account.": "OPEN-3576",
+  "GitHub #1659:(high) Several people at once. Two people pay the same bill, edit the same invoice, close the month while a third posts, and press the button twice. Nothing is counted twice or lost, and the one who is late gets a clear ": "OPEN-3577",
+  "GitHub #1659:(high) Backup. In the middle of a play the books are backed up and restored into new books. Every report is the same, and the play goes on in the restored books.": "OPEN-3578",
+  "GitHub #1659:(medium) Reports agree with each other. Balance sheet, profit and loss, cash flow, trial balance, open invoices and bills, the overview and the downloads show the same figure for the same thing, for any dates and filters": "OPEN-3579",
+  "GitHub #1659:(medium) A long run. A command that plays for as many minutes as asked, and a short play (under one minute) in the normal tests.": "OPEN-3580",
+  "github:1620:SF-09": "OPEN-3581"
 }

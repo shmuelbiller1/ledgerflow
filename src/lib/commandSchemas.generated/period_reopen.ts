@@ -6,6 +6,7 @@ export const COMMAND_INPUT_SCHEMA = {
   "properties": {
     "reason": COMMAND_SCHEMA_PARTS.part115,
     "world": COMMAND_SCHEMA_PARTS.part109,
+    "beneath": COMMAND_SCHEMA_PARTS.part30,
     "month": COMMAND_SCHEMA_PARTS.part138
   },
   "required": [
