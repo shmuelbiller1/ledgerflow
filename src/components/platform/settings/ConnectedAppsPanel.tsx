@@ -16,7 +16,6 @@ import { connectAppWords } from '../../../locales/areas/connect-app';
 import { bookCurrencyFrom } from '../../../lib/bookCurrency';
 import { RECORDING_GROUPS, recordingGroupsOf, type RecordingGroup } from '../../../lib/recordingRules';
 import { useCurrentRole } from '../../../hooks/useCurrentRole';
-import { MoneyInput } from '../../ui/MoneyInput';
 import WorkKindChoices from './WorkKindChoices';
 import RecordingChoice from './RecordingChoice';
 import {
@@ -94,13 +93,16 @@ function RecordingKinds({ grant, workspaceId, busy, onSaved, onError }: {
   }, [workspaceId, grant.id]);
   const toggle = async (group: RecordingGroup) => {
     if (!canChange || saving || busy) return;
+    const previous = groups;
     const next = RECORDING_GROUPS.filter(item => item === group ? !groups.includes(item) : groups.includes(item));
+    setGroups(next);
     setSaving(true);
     try {
       const body = await runCommand<{ groups: RecordingGroup[] }>({ path: `/api/v1/workspaces/${workspaceId}/connected-apps/${grant.id}/recording-groups`, method: 'PATCH', body: { groups: next } });
       setGroups(Array.isArray(body.groups) ? body.groups : next);
       await onSaved(t('connectedAppsPanel.recordingKindsSaved'));
     } catch (err) {
+      setGroups(previous);
       onError(err instanceof Error ? err.message : t('connectedAppsPanel.recordingKindsCouldNotBeSaved'));
     } finally { setSaving(false); }
   };
