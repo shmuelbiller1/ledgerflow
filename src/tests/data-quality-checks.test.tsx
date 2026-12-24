@@ -228,7 +228,8 @@ describe('DataQualityReportView & DataHealthView UI integration', () => {
     assert.doesNotMatch(document.body.textContent || '', /nothing to fix/i);
   });
 
-  test('renders findings, masks tax IDs in DOM & CSV, filters by group, and opens linked records', () => {
+  test('renders findings, masks tax IDs in DOM & CSV, filters by group, and opens linked records', t => {
+    t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-20T12:00:00Z') });
     const secretEin = '75-5544332';
     const wsBase = setComponentWorkspace('owner');
     const ws = {

@@ -3,6 +3,7 @@ import { usePageSyncedState } from '../../hooks/usePageSyncedState';
 import React, { useState, useMemo } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { workspaceYearMonth } from '../../lib/calendarDate';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { computeGeneralLedger } from '../../server/reports/computeReports';
 import { useServerGeneralLedger } from '../../hooks/useServerGeneralLedger';
@@ -153,7 +154,7 @@ export default function GeneralLedgerView({ startDate: pageStartDate, endDate: p
   const accounts = useLedgerStore(s => s.accounts);
   const reportDates = useReportDates();
 
-  const [startDate, setStartDate] = usePageSyncedState(JSON.stringify([pageStartDate, pageEndDate]), pageStartDate || undefined, '2026-01-01');
+  const [startDate, setStartDate] = usePageSyncedState(JSON.stringify([pageStartDate, pageEndDate]), pageStartDate || undefined, `${workspaceYearMonth().year}-01-01`);
   const [endDate, setEndDate] = usePageSyncedState(JSON.stringify([pageStartDate, pageEndDate]), pageEndDate || undefined, getLocalDateISO());
   // Follow the Reports page period when it gives one
   const [selectedAccountId, setSelectedAccountId] = useState<string>('all');
