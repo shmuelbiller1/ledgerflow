@@ -5,7 +5,7 @@ import { roundCents } from '../../lib/cents';
 import { Invoice } from '../../types';
 import { calculateDocumentTax, cashPostedWithDocumentCents, depositAppliedCents } from '../../lib/documentMath';
 import { spreadLabels, TransactionTemplates } from '../../kernel/templates/TransactionTemplates';
-import { INVOICE_COGS_TYPE, planInvoiceCogs } from '../invoiceCogs';
+import { INVOICE_COGS_TYPE, costsAsPosted, planInvoiceCogs, sameCostEntry } from '../invoiceCogs';
 import { REPOST_COGS_TYPE } from '../../lib/averageCost';
 import {
   CONSIGNMENT_COGS_TYPE,
@@ -255,12 +255,17 @@ export async function postInvoiceLedger(
       // a correction of that cost (repost) is undone with it
       return m?.type === REPOST_COGS_TYPE && m.itemId ? [{ itemId: m.itemId, quantity: 0, valueCents: -(Number(m.stockValueCents) || 0) }] : [];
     }),
+    originalCosts: costsAsPosted(existingTxs),
     dimensionNodes,
     // M-21 step 2: a workspace posting at standard relieves the stock at the item's standard
     postAtStandard: Boolean(currentWs?.standardCosting?.enabled),
     originalStandards,
   });
-  txsToPost.push(...cogs.entries);
+  // a line whose cost entry would come out the same keeps the one it has: its stock moves and a later cost run (EG-1) know
+  // the sale by that entry. One whose cost was corrected since is posted anew, at the corrected cost
+  const kept = new Map(cogs.entries.map(entry => [entry, existingTxs.find(t => sameCostEntry(t, entry) && !existingTxs.some(x => x.metadata?.correctsTxId === t.id))]));
+  const standing = new Set([...kept.values()].map(t => t?.id).filter(Boolean));
+  txsToPost.splice(0, txsToPost.length, ...txsToPost.filter(t => !standing.has(t.metadata?.reversesTxId as string | undefined)), ...cogs.entries.filter(entry => !kept.get(entry)));
   if (shipsGoods && dimensionNodes.length > 0) {
     const { account: accruedAccount, created: accruedCreated } = ensureConsignmentAccruedAccount(accounts, workspaceId, uid);
     const consignmentAccruals = planInvoiceConsignmentAccruals({
