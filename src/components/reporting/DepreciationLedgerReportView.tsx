@@ -92,7 +92,7 @@ export default function DepreciationLedgerReportView() {
               { header: reportText('r.cost', 'Cost'), align: 'right', className: "font-mono py-1 px-2", headClassName: "font-semibold py-1 px-2", cell: (r) => money(r.costCents) },
               { header: reportText('r.depreciation-before', 'Depreciation before'), align: 'right', className: "font-mono py-1 px-2", headClassName: "font-semibold py-1 px-2", cell: (r) => money(r.openingCents) },
               { header: reportText('r.in-the-period', 'In the period'), align: 'right', className: "font-mono py-1 px-2", headClassName: "font-semibold py-1 px-2", cell: (r) => money(r.periodCents) },
-              ...(partsSold ? [{ header: reportText('r.left-with-the-parts-sold', 'Left with the parts sold'), align: 'right' as const, className: "font-mono py-1 px-2", headClassName: "font-semibold py-1 px-2", cell: (r: (typeof rows)[number]) => money(-r.soldCents) }] : []),
+              ...(partsSold ? [{ header: t('depreciationLedgerReportView.leftWithThePartsSold'), align: 'right' as const, className: "font-mono py-1 px-2", headClassName: "font-semibold py-1 px-2", cell: (r: (typeof rows)[number]) => money(-r.soldCents) }] : []),
               { header: reportText('r.at-the-end', 'At the end'), align: 'right', className: "font-mono py-1 px-2", headClassName: "font-semibold py-1 px-2", cell: (r) => money(r.closingCents) },
               { header: reportText('r.book-value', 'Book value'), align: 'right', className: "font-mono py-1 px-2", headClassName: "font-semibold py-1 px-2", cell: (r) => money(r.bookValueCents) },
             ]}
