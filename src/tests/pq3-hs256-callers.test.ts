@@ -115,6 +115,8 @@ const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
   'src/tests/qt1-entitlement-contract-pg.test.ts',
   // QT1 (#1337): the same harness, for the monthly quota's concurrency/batch/route cases
   'src/tests/qt1-monthly-api-quota-pg.test.ts',
+  // #1470 E19: the recording switches and groups suite mints person JWTs with the test harness
+  'src/tests/recording-groups-postgres.test.ts',
   'src/tests/refusal-status-914.test.ts',
   'src/tests/s5-1133-headerless-retry.test.ts',
   'src/tests/s5-942-payout-run-idempotency.test.ts',
