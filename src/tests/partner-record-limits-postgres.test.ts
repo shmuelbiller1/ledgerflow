@@ -312,6 +312,39 @@ describe('Partner recording inside the owner’s limits (PostgreSQL)', { skip: !
     }
   });
 
+  test('P2-5 and P2-6: a null day total is removed and an omitted one stays only in the same currency', async () => {
+    const app = await connect('daily-app');
+    const recordAlone = (answer: { json: unknown }) => ((answer.json as { grant?: { recording?: { recordAlone?: { askAbovePerDayCents?: number } } } }).grant?.recording?.recordAlone);
+    const withDay = await setRecording(app.id, { mode: 'record_alone', enabled: true, askAboveCents: 5000, askAbovePerDayCents: 12000 });
+    assert.equal(withDay.status, 200, withDay.text);
+    assert.equal(recordAlone(withDay)?.askAbovePerDayCents, 12000);
+    const kept = await setRecording(app.id, { mode: 'record_alone', enabled: true, askAboveCents: 6000 });
+    assert.equal(kept.status, 200, kept.text);
+    assert.equal(recordAlone(kept)?.askAbovePerDayCents, 12000, 'an omitted day total stays in the same currency');
+    const removed = await setRecording(app.id, { mode: 'record_alone', enabled: true, askAboveCents: 6000, askAbovePerDayCents: null });
+    assert.equal(removed.status, 200, removed.text);
+    assert.equal(recordAlone(removed)?.askAbovePerDayCents, undefined, 'null takes the day total away');
+  });
+
+  test('P2-7: work that changes during the review before recording waits and shows the new effect', async () => {
+    const app = await connect('review-change-app');
+    assert.equal((await setRecording(app.id, { mode: 'through_app', enabled: true, askAboveCents: 5000 })).status, 200);
+    const made = await prepare(app.token, [journal(2500, 'Changed during review')], 'review-change-0001');
+    assert.equal(made.status, 201, made.text);
+    assert.equal(made.json.recorded, false);
+    await db.collection('workspaces').doc(books.USD).update({ lockDate: '2026-03-31' });
+    try {
+      const refused = await record(app.token, made.json.draftId, { revision: made.json.revision });
+      assert.equal(refused.status, 409, refused.text);
+      assert.equal(refused.json.code, 'DRAFT_CHANGED', refused.text);
+      assert.ok(refused.json.details?.draft?.revision);
+      assert.notEqual(refused.json.details?.draft?.revision, made.json.revision);
+      assert.equal((await entries()).filter(entry => entry.description === 'Changed during review').length, 0);
+    } finally {
+      await db.collection('workspaces').doc(books.USD).update({ lockDate: null });
+    }
+  });
+
   test('E16: the same work recorded at the same moment makes one entry, and another connection cannot record it', async () => {
     const app = await connect('race-app'); const other = await connect('other-app');
     assert.equal((await setRecording(app.id, { mode: 'through_app', enabled: true, askAboveCents: 5000 })).status, 200);

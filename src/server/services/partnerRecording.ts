@@ -117,37 +117,57 @@ async function stepMoneyFacts(db: Firestore, workspaceId: string, step: StoredSt
   let rate = validRate(rawRate);
   let paymentRate: number | undefined;
   let problem: string | undefined;
-  // A customer payment has no currency of its own: it is in the currency and at the rate of the invoices it pays.
-  if (step.command === 'payment.receive') {
+  let documentDate = isoDate(doc?.date) || isoDate(transaction?.date);
+  // A spread carries the currency and rate of the bill or invoice it names.
+  if (step.command === 'bill.spread' || step.command === 'invoice.spread') {
+    const collection = step.command === 'bill.spread' ? 'bills' : 'invoices';
+    const documentId = text(step.command === 'bill.spread' ? wrapper.billId : wrapper.invoiceId);
+    const named = documentId ? (await db.collection(collection).doc(documentId).get()).data() : undefined;
+    if (!documentId || !named || named.workspaceId !== workspaceId) {
+      problem = 'The currency of the bill or invoice being spread could not be read, so it waits for a person';
+    } else {
+      currency = text(named.currency) || home;
+      rate = validRate(named.exchangeRate);
+      documentDate = isoDate(named.date) || documentDate;
+    }
+  }
+  // A customer payment has no currency of its own: it is in the currency and at the rate of the documents it pays.
+  if (step.command === 'payment.receive' && !problem) {
     paymentRate = validRate(wrapper.paymentExchangeRate);
     const allocations = Array.isArray(wrapper.allocations) ? wrapper.allocations : [];
-    const invoiceAllocations = allocations.filter(row => text(asObject(row)?.documentType) === 'invoice');
-    if (invoiceAllocations.length > 0) {
+    if (allocations.length > 0) {
       let allocationCurrency: string | undefined;
       let allocationRate: number | undefined;
-      for (const allocation of invoiceAllocations) {
-        const documentId = text(asObject(allocation)?.documentId);
-        const invoice = documentId ? (await db.collection('invoices').doc(documentId).get()).data() : undefined;
-        if (!documentId || !invoice || invoice.workspaceId !== workspaceId) {
-          problem = 'The currency of the invoice being paid could not be read, so it waits for a person';
+      for (const allocation of allocations) {
+        const row = asObject(allocation);
+        const documentType = text(row?.documentType);
+        const documentId = text(row?.documentId);
+        const collection = documentType === 'invoice' ? 'invoices' : documentType === 'bill' ? 'bills' : '';
+        const document = collection && documentId ? (await db.collection(collection).doc(documentId).get()).data() : undefined;
+        const docCurrency = text(document?.currency);
+        if (!document || document.workspaceId !== workspaceId || !collection || (documentType !== 'invoice' && !docCurrency)) {
+          problem = 'The currency of an allocation being paid could not be read, so it waits for a person';
           break;
         }
-        const docCurrency = text(invoice.currency) || home;
-        const docRate = validRate(invoice.exchangeRate);
-        if (allocationCurrency !== undefined && (docCurrency !== allocationCurrency || docRate !== allocationRate)) {
-          problem = 'One payment can only pay invoices in the same currency and rate, so it waits for a person';
+        const resolvedCurrency = docCurrency || home;
+        const resolvedRate = validRate(document.exchangeRate);
+        if (allocationCurrency !== undefined && (resolvedCurrency !== allocationCurrency || resolvedRate !== allocationRate)) {
+          problem = 'One payment can only pay documents in the same currency and rate, so it waits for a person';
           break;
         }
-        allocationCurrency = docCurrency;
-        allocationRate = docRate;
+        allocationCurrency = resolvedCurrency;
+        allocationRate = resolvedRate;
       }
       if (!problem) {
         currency = allocationCurrency || home;
         rate = allocationRate;
+        if (currency !== home && paymentRate === undefined) {
+          problem = 'A payment in another currency needs its exchange rate, so it waits for a person';
+        }
       }
     }
   }
-  const date = isoDate(doc?.date) || isoDate(transaction?.date) || isoDate(wrapper.date) || isoDate(wrapper.paymentDate) || isoDate(step.preview.effectiveDate);
+  const date = documentDate || isoDate(wrapper.date) || isoDate(wrapper.paymentDate) || isoDate(step.preview.effectiveDate);
   let amount: number | undefined;
   const positive = (value: unknown): number | undefined => typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.round(value) : undefined;
   if (doc) amount = positive(doc.amountCents);
@@ -182,8 +202,9 @@ export async function stepMayRecordAlone(db: Firestore, workspaceId: string, hom
   accounts: readonly PlanAccount[], options: RecordRuleOptions = {}): Promise<RecordableAnswer> {
   if (!home || limit.currency !== home) return { ok: false, reason: 'The limit was set in another currency' };
   const group = recordingGroupOf(step.command);
+  if (!group) return { ok: false, reason: 'This kind of work has no group, so it waits for a person' };
   const groups = options.groups ?? null;
-  if (group && groups && !groups.includes(group)) return { ok: false, reason: 'This group of work waits for a person' };
+  if (groups && !groups.includes(group)) return { ok: false, reason: 'This group of work waits for a person' };
   const rule = recordingRuleOf(step.command);
   if (!rule) return { ok: false, reason: 'This kind of work always waits for a person' };
   const problem = recordingCommandProblem(step.command, step.input);
@@ -222,7 +243,7 @@ export const agentRecordingSchema = z.object({
   /** required when turning on: the amount above which LedgerFlow always asks, in the books' own currency's smallest unit */
   askAboveCents: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).optional(),
   /** optional: everything this connection records in one day, in the books' currency's smallest unit */
-  askAbovePerDayCents: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).optional(),
+  askAbovePerDayCents: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).nullable().optional(),
   /** groups of work this connection may record; omitted means the default everyday groups */
   groups: z.array(z.enum(RECORDING_GROUPS)).max(RECORDING_GROUPS.length).optional(),
 }).strict().superRefine((value, ctx) => {
@@ -230,6 +251,18 @@ export const agentRecordingSchema = z.object({
   if (value.groups && new Set(value.groups).size !== value.groups.length) ctx.addIssue({ code: 'custom', path: ['groups'], message: 'List each group once' });
 });
 export type AgentRecordingInput = z.infer<typeof agentRecordingSchema>;
+
+/** The next recording switch: keep the day total on an omitted value, remove it on null, and never carry it to another currency. */
+export function nextAgentRecordingSwitch(previous: RecordMatchesSwitchWithDaily | undefined, input: Pick<AgentRecordingInput, 'enabled' | 'askAboveCents' | 'askAbovePerDayCents'>,
+  currency: string, byUid: string, at: string): RecordMatchesSwitchWithDaily {
+  const { askAbovePerDayCents: _previousDay, ...rest } = previous ?? {};
+  const priorPerDay = previous?.currency === currency ? previous.askAbovePerDayCents : undefined;
+  const requested = input.askAbovePerDayCents === undefined ? priorPerDay : input.askAbovePerDayCents ?? undefined;
+  const perDay = typeof requested === 'number' && Number.isSafeInteger(requested) && requested > 0 ? requested : undefined;
+  return { ...rest, enabled: input.enabled, byUid, at,
+    ...(input.enabled ? { askAboveCents: input.askAboveCents!, currency } : {}),
+    ...(perDay ? { askAbovePerDayCents: perDay } : {}) };
+}
 
 /**
  * E14/E16 (docs/PLAN.md §21, §22): the owner sets, changes or turns off recording for one connection. Off at the start;
@@ -258,9 +291,8 @@ export async function setAgentRecording(
       throw new AgentGrantRefused('Allow this connection to prepare and record drafts first', 409, 'OPERATION_NOT_GRANTED', { required: ['drafts.prepare', 'drafts.record'] });
     }
     const previous = grant[key];
-    const perDay = input.askAbovePerDayCents ?? previous?.askAbovePerDayCents;
-    const next: RecordMatchesSwitchWithDaily = { ...(previous ?? {}), enabled: input.enabled, byUid: actor.uid, at,
-      ...(input.enabled ? { askAboveCents: input.askAboveCents!, currency, ...(perDay ? { askAbovePerDayCents: perDay } : {}) } : {}) };
+    const next = nextAgentRecordingSwitch(previous, input, currency, actor.uid, at);
+    const perDay = next.askAbovePerDayCents;
     const groups = input.groups ? RECORDING_GROUPS.filter(group => input.groups!.includes(group)) : grant.recordingGroups;
     const nextGrant: AgentGrantRecord = { ...grant, [key]: next, updatedAt: at, ...(groups ? { recordingGroups: groups } : {}) };
     saved = nextGrant;

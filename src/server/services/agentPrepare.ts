@@ -249,7 +249,7 @@ async function recordPreparedSteps(db: Firestore, context: AgentGrantContext, li
       const freshGroups = partnerRecordingGroups(fresh);
       for (const id of chunk) {
         const group = recordingGroupOf(review.steps.find(step => step.id === id)?.command ?? '');
-        if (group && !freshGroups.includes(group)) {
+        if (!group || !freshGroups.includes(group)) {
           throw new AgentGrantRefused('This group of work waits for a person', 409, 'OUTSIDE_LIMITS');
         }
       }
@@ -333,10 +333,12 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
   const sandboxId = open ? earlier.sandboxId : await chooseProposalSandbox(db, context, live, personReq, at);
   const draft = await reserveDraft(db, context, { id, requestHash, sandboxId, createdAt: earlier?.createdAt ?? at });
   let steps: StoredStep[];
+  let preparedEffect = '';
   try {
     const review = await reviewSandbox({ user: agentRequestUser(context), headers: {} } as unknown as express.Request, { workspaceId: context.workspaceId, sandboxId },
       { kind: 'add-batch', steps: parsed.data.steps.map(step => ({ command: step.action, input: inOwnBooks(allowed.get(step.action)!, step.input, context.workspaceId) })), draftId: id }, db);
     steps = (review.steps as StoredStep[]).filter(step => step.preview.submittedDraft === id);
+    preparedEffect = draftEffectHash(id, steps);
   } catch (error) {
     if (error instanceof CommandRefusal) throw new AgentGrantRefused(cutLongNumbers(error.message), error.status, error.code || 'INVALID_INPUT', error.details);
     throw error;
@@ -349,12 +351,16 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
     try {
       const personReq = { user: { uid: context.personId, ...(live.personEmail ? { email: live.personEmail } : {}), admin: false }, headers: {} } as unknown as express.Request;
       const fresh = await reviewSandbox(personReq, { workspaceId: context.workspaceId, sandboxId }, { kind: 'review' }, db);
+      const freshSteps = fresh.steps.filter(step => step.preview.submittedDraft === id);
+      if (draftEffectHash(id, freshSteps) !== preparedEffect) {
+        throw new AgentGrantRefused('The prepared work changed since it was shown. Show it again before recording.', 409, 'DRAFT_CHANGED');
+      }
       const allowed = new Set<string>();
       const converted = new Map<string, number>();
       const accounts = await partnerChartAccounts(db, context.workspaceId);
       const groups = partnerRecordingGroups(live);
-      for (const step of fresh.steps) {
-        if (step.preview.submittedDraft !== id || step.state !== 'pending') continue;
+      for (const step of freshSteps) {
+        if (step.state !== 'pending') continue;
         const answer = await stepMayRecordAlone(db, context.workspaceId, home, step, limit, accounts, { now, groups });
         if (answer.ok) { allowed.add(step.id); converted.set(step.id, answer.convertedCents ?? 0); }
       }
@@ -367,6 +373,7 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
       // Switched off, limit lowered or work changed meanwhile: it simply waits as a draft.
       if (!(error instanceof AgentGrantRefused) && !(error instanceof CommandRefusal)) throw error;
       steps = await stepsOfDraft(db, keptDraft);
+      keptDraft = await rememberEffect(db, context, keptDraft, draftEffectHash(id, steps));
     }
   }
   if (steps.some(isUnresolved)) await tellWaiting(db, live, context.workspace, {
@@ -411,6 +418,11 @@ export async function partnerRecordDraft(db: Firestore, context: AgentGrantConte
   const personReq = { user: { uid: context.personId, ...(live.personEmail ? { email: live.personEmail } : {}), admin: false }, headers: {} } as unknown as express.Request;
   const fresh = await reviewSandbox(personReq, { workspaceId: context.workspaceId, sandboxId: draft.sandboxId }, { kind: 'review' }, db);
   const mine = fresh.steps.filter(step => step.preview.submittedDraft === draft.id);
+  const reviewedHash = draftEffectHash(draft.id, mine);
+  if (reviewedHash !== currentHash) {
+    throw new AgentGrantRefused('The prepared work changed since it was shown. Show it again before recording.', 409, 'DRAFT_CHANGED',
+      { draft: draftView(context, { ...draft, effectHash: reviewedHash }, mine, false) });
+  }
   const allowed = new Set<string>();
   const converted = new Map<string, number>();
   const accounts = await partnerChartAccounts(db, context.workspaceId);

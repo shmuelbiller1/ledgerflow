@@ -38,7 +38,7 @@ export type RecordingRule = 'amount' | 'no_amount' | 'correction';
 
 export const RECORDING_GROUP_OF_COMMAND: Readonly<Record<string, RecordingGroup>> = {
   'invoice.create': 'sales', 'creditnote.create': 'sales', 'estimate.save': 'sales', 'estimate.convert': 'sales',
-  'bill.create': 'bills', 'vendorcredit.create': 'bills',
+  'bill.create': 'bills', 'vendorcredit.create': 'bills', 'bill.spread': 'bills', 'invoice.spread': 'sales',
   'payment.receive': 'payments',
   'reconciliations.banklinesplit': 'bankEntries', 'journal.create': 'bankEntries', 'period.depreciation': 'bankEntries',
   'inventory.adjust': 'stock', 'inventory.deliver': 'stock', 'inventory.return': 'stock', 'inventory.transfer': 'stock',
@@ -86,6 +86,9 @@ export function recordingCommandProblem(command: string, input: unknown): Record
     if (paid || text(doc.status).toLowerCase() === 'paid') {
       return { ok: false, reason: 'A bill or invoice that is already paid moves cash and waits for a person' };
     }
+  }
+  if ((command === 'estimate.save' || command === 'document.save') && text(wrapper.id)) {
+    return { ok: false, reason: 'Changing existing work waits for a person' };
   }
   if (command === 'payment.receive') {
     const allocations = Array.isArray(wrapper.allocations) ? wrapper.allocations : [];

@@ -13,8 +13,10 @@ import {
   RECORDING_ALLOWED_WITHOUT_AMOUNT, RECORDING_ALLOWED_WITH_AMOUNT, RECORDING_CORRECTION_COMMANDS,
   recordingGroupOf, recordingRuleOf,
 } from '../lib/recordingRules';
-import { partnerMayRecordCommand, stepMayRecordAlone, agentRecordingSchema } from '../server/services/partnerRecording';
+import { partnerMayRecordCommand, stepMayRecordAlone, agentRecordingSchema, nextAgentRecordingSwitch } from '../server/services/partnerRecording';
 import { paymentReceiveInput } from '../server/commands/payments';
+import { estimateSaveInput } from '../server/commands/estimates';
+import { documentSaveInput } from '../server/commands/attachments';
 
 const HOME = 'USD';
 const limit = (askAboveCents = 5000): RecordingLimit =>
@@ -24,6 +26,13 @@ const records = new Map<string, Record<string, unknown>>([
   ['vendors/v1', { workspaceId: 'ws_1' }], ['customers/c1', { workspaceId: 'ws_1' }],
   ['invoices/inv_gbp', { workspaceId: 'ws_1', currency: 'GBP', exchangeRate: 1.25 }],
   ['invoices/inv_gbp_norate', { workspaceId: 'ws_1', currency: 'GBP' }],
+  ['bills/b1', { workspaceId: 'ws_1', currency: HOME }], ['invoices/i1', { workspaceId: 'ws_1', currency: HOME }],
+  ['bills/bill_gbp', { workspaceId: 'ws_1', currency: 'GBP', exchangeRate: 1.25 }],
+  ['bills/bill_gbp_norate', { workspaceId: 'ws_1', currency: 'GBP' }],
+  ['invoices/inv_usd150', { workspaceId: 'ws_1', currency: 'USD', exchangeRate: 150 }],
+  ['bills/bill_usd150', { workspaceId: 'ws_1', currency: 'USD', exchangeRate: 150 }],
+  ['invoices/inv_usd0306', { workspaceId: 'ws_1', currency: 'USD', exchangeRate: 0.306 }],
+  ['bills/bill_usd0306', { workspaceId: 'ws_1', currency: 'USD', exchangeRate: 0.306 }],
 ]);
 const db = {
   collection: (name: string) => ({
@@ -76,6 +85,11 @@ const amountSteps: Record<string, (cents: number, extra?: Record<string, unknown
 };
 
 const dayRate = (rate: number | undefined) => async () => rate;
+const paymentInput = (documentId: string, amountCents: number, paymentExchangeRate?: number) => ({
+  customerId: 'c1', amountCents, paymentDate: '2026-03-20', cashAccountId: 'cash',
+  allocations: [{ documentType: 'invoice', documentId, amountCents }],
+  ...(paymentExchangeRate === undefined ? {} : { paymentExchangeRate }),
+});
 
 describe('recording rules (docs/PLAN.md §21)', () => {
   test('the three lists are named exactly; everything else is not on them', () => {
@@ -95,6 +109,11 @@ describe('recording rules (docs/PLAN.md §21)', () => {
     for (const name of RECORDING_ALLOWED_WITH_AMOUNT) assert.equal(recordingRuleOf(name), 'amount', name);
     for (const name of RECORDING_ALLOWED_WITHOUT_AMOUNT) assert.equal(recordingRuleOf(name), 'no_amount', name);
     for (const name of RECORDING_CORRECTION_COMMANDS) assert.equal(recordingRuleOf(name), 'correction', name);
+    for (const name of [...RECORDING_ALLOWED_WITH_AMOUNT, ...RECORDING_ALLOWED_WITHOUT_AMOUNT, ...RECORDING_CORRECTION_COMMANDS]) {
+      assert.ok(recordingGroupOf(name), `${name} has a group`);
+    }
+    assert.equal(recordingGroupOf('bill.spread'), 'bills');
+    assert.equal(recordingGroupOf('invoice.spread'), 'sales');
     for (const name of ['payment.creditrefund', 'payment.void', 'reconciliations.banklinepay', 'invoice.delete', 'period.close',
       'payroll.run', 'tax.file', 'reportschedule.send', 'vendor.create', 'customer.create', 'journal.remove']) {
       assert.equal(recordingRuleOf(name), null, name);
@@ -153,6 +172,16 @@ describe('recording rules (docs/PLAN.md §21)', () => {
     assert.equal((await stepMayRecordAlone(db, 'ws_1', HOME, noCustomer, limit(), [], { dayRate: dayRate(1) })).ok, false);
     const customerPay = amountSteps['payment.receive']!(100);
     assert.equal((await stepMayRecordAlone(db, 'ws_1', HOME, customerPay, limit(), [], { dayRate: dayRate(1) })).ok, true);
+
+    // changing an existing quote or document is not new work
+    const estimateEdit = { id: 'e1', amountCents: 1000 };
+    assert.equal(estimateSaveInput.safeParse(estimateEdit).success, true);
+    assert.equal(partnerMayRecordCommand('estimate.save', estimateEdit), false);
+    assert.equal((await stepMayRecordAlone(db, 'ws_1', HOME, step('estimate.save', estimateEdit), limit(), [], { dayRate: dayRate(1) })).ok, false);
+    const documentEdit = { id: 'd1' };
+    assert.equal(documentSaveInput.safeParse(documentEdit).success, true);
+    assert.equal(partnerMayRecordCommand('document.save', documentEdit), false);
+    assert.equal((await stepMayRecordAlone(db, 'ws_1', HOME, step('document.save', documentEdit), limit(), [], { dayRate: dayRate(1) })).ok, false);
   });
 
   test('foreign currency: USD books, JPY and KWD bills; inside, above, missing rate, wrong rate, higher rate', async () => {
@@ -202,11 +231,6 @@ describe('recording rules (docs/PLAN.md §21)', () => {
     assert.equal(higher.ok, false, 'the higher rate pushes it above the limit');
 
     // a customer payment takes its currency and rate from the invoice allocation; paymentExchangeRate is checked too
-    const paymentInput = (documentId: string, amountCents: number, paymentExchangeRate?: number) => ({
-      customerId: 'c1', amountCents, paymentDate: '2026-03-20', cashAccountId: 'cash',
-      allocations: [{ documentType: 'invoice', documentId, amountCents }],
-      ...(paymentExchangeRate === undefined ? {} : { paymentExchangeRate }),
-    });
     const gbpPayment = (amountCents: number, paymentExchangeRate?: number) => {
       const input = paymentInput('inv_gbp', amountCents, paymentExchangeRate);
       assert.equal(paymentReceiveInput.safeParse(input).success, true, 'the payment input is one the real schema accepts');
@@ -225,7 +249,8 @@ describe('recording rules (docs/PLAN.md §21)', () => {
     assert.equal(paymentReceiveInput.safeParse(rateOnlyInput).success, true);
     const invoiceRateOnly = await stepMayRecordAlone(db, 'ws_1', HOME,
       step('payment.receive', rateOnlyInput), limit(7000), [], { dayRate: dayRate(1.25) });
-    assert.equal(invoiceRateOnly.ok, true, 'the invoice rate is used when paymentExchangeRate is absent');
+    assert.equal(invoiceRateOnly.ok, false, 'a foreign payment without paymentExchangeRate waits');
+    assert.match(String(invoiceRateOnly.reason), /exchange rate/i);
     const noRateInput = paymentInput('inv_gbp_norate', 5000);
     assert.equal(paymentReceiveInput.safeParse(noRateInput).success, true);
     const missingRate = await stepMayRecordAlone(db, 'ws_1', HOME,
@@ -238,6 +263,70 @@ describe('recording rules (docs/PLAN.md §21)', () => {
       step('payment.receive', unreadableInput), limit(7000), [], { dayRate: dayRate(1.25) });
     assert.equal(unreadable.ok, false, 'an unreadable invoice allocation waits');
     assert.match(String(unreadable.reason), /currency/i);
+
+    // a non-invoice allocation is not ignored
+    const billAllocationInput = { customerId: 'c1', amountCents: 5000, paymentDate: '2026-03-20', cashAccountId: 'cash',
+      allocations: [{ documentType: 'bill', documentId: 'bill_gbp', amountCents: 5000 }] };
+    assert.equal(paymentReceiveInput.safeParse(billAllocationInput).success, true);
+    assert.equal((await stepMayRecordAlone(db, 'ws_1', HOME, step('payment.receive', billAllocationInput), limit(7000), [], { dayRate: dayRate(1.25) })).ok, false);
+    const unreadableBillAllocation = { ...billAllocationInput, allocations: [{ documentType: 'bill', documentId: 'missing_bill', amountCents: 5000 }] };
+    assert.equal(paymentReceiveInput.safeParse(unreadableBillAllocation).success, true);
+    assert.equal((await stepMayRecordAlone(db, 'ws_1', HOME, step('payment.receive', unreadableBillAllocation), limit(7000), [], { dayRate: dayRate(1.25) })).ok, false);
+
+    // a spread takes the currency and rate of the bill or invoice it names
+    const billSpread = (amountCents: number, billId = 'bill_gbp') => step('bill.spread', { billId, expenseAccountId: 'exp', amountCents, months: 2 });
+    const invoiceSpread = (amountCents: number, invoiceId = 'inv_gbp') => step('invoice.spread', { invoiceId, revenueAccountId: 'exp', amountCents, months: 2 });
+    const billAbove = await stepMayRecordAlone(db, 'ws_1', HOME, billSpread(5000), limit(5000), [], { dayRate: dayRate(1.25) });
+    assert.equal(billAbove.ok, false, '5000 GBP spread at 1.25 is 6250 cents, above the 5000 limit');
+    assert.match(String(billAbove.reason), /limit/i);
+    const billInside = await stepMayRecordAlone(db, 'ws_1', HOME, billSpread(5000), limit(7000), [], { dayRate: dayRate(1.25) });
+    assert.equal(billInside.ok, true, billInside.reason);
+    assert.equal(billInside.convertedCents, 6250);
+    const invoiceAbove = await stepMayRecordAlone(db, 'ws_1', HOME, invoiceSpread(5000), limit(5000), [], { dayRate: dayRate(1.25) });
+    assert.equal(invoiceAbove.ok, false);
+    assert.equal((await stepMayRecordAlone(db, 'ws_1', HOME, billSpread(5000, 'bill_gbp_norate'), limit(7000), [], { dayRate: dayRate(1.25) })).ok, false);
+    assert.equal((await stepMayRecordAlone(db, 'ws_1', HOME, billSpread(5000, 'missing_bill'), limit(7000), [], { dayRate: dayRate(1.25) })).ok, false);
+  });
+
+  test('foreign payments, allocations and spreads follow the JPY and KWD books', async () => {
+    const cases = [
+      { home: 'JPY', invoice: 'inv_usd150', bill: 'bill_usd150', rate: 150, converted: 7500 },
+      { home: 'KWD', invoice: 'inv_usd0306', bill: 'bill_usd0306', rate: 0.306, converted: 15300 },
+    ];
+    for (const row of cases) {
+      const cap = (askAboveCents: number): RecordingLimit => ({ ...limit(askAboveCents), currency: row.home });
+      const pay = (paymentExchangeRate?: number) => {
+        const input = paymentInput(row.invoice, 5000, paymentExchangeRate);
+        assert.equal(paymentReceiveInput.safeParse(input).success, true);
+        return step('payment.receive', input);
+      };
+      const noRate = await stepMayRecordAlone(db, 'ws_1', row.home, pay(), cap(row.converted), [], { dayRate: dayRate(row.rate) });
+      assert.equal(noRate.ok, false, `${row.home}: a foreign payment without its rate waits`);
+      assert.match(String(noRate.reason), /exchange rate/i);
+      const inside = await stepMayRecordAlone(db, 'ws_1', row.home, pay(row.rate), cap(row.converted), [], { dayRate: dayRate(row.rate) });
+      assert.equal(inside.ok, true, `${row.home}: ${inside.reason}`);
+      assert.equal(inside.convertedCents, row.converted, row.home);
+      const above = await stepMayRecordAlone(db, 'ws_1', row.home, pay(row.rate), cap(row.converted - 1), [], { dayRate: dayRate(row.rate) });
+      assert.equal(above.ok, false, `${row.home}: one unit above the limit waits`);
+      assert.match(String(above.reason), /limit/i);
+
+      const billSpread = step('bill.spread', { billId: row.bill, expenseAccountId: 'exp', amountCents: 5000, months: 2 });
+      const spreadInside = await stepMayRecordAlone(db, 'ws_1', row.home, billSpread, cap(row.converted), [], { dayRate: dayRate(row.rate) });
+      assert.equal(spreadInside.ok, true, `${row.home} spread: ${spreadInside.reason}`);
+      assert.equal(spreadInside.convertedCents, row.converted, row.home);
+      const spreadAbove = await stepMayRecordAlone(db, 'ws_1', row.home, billSpread, cap(row.converted - 1), [], { dayRate: dayRate(row.rate) });
+      assert.equal(spreadAbove.ok, false, `${row.home} spread above the limit waits`);
+
+      const invoiceSpread = step('invoice.spread', { invoiceId: row.invoice, revenueAccountId: 'exp', amountCents: 5000, months: 2 });
+      const invoiceInside = await stepMayRecordAlone(db, 'ws_1', row.home, invoiceSpread, cap(row.converted), [], { dayRate: dayRate(row.rate) });
+      assert.equal(invoiceInside.ok, true, `${row.home} invoice spread: ${invoiceInside.reason}`);
+      assert.equal(invoiceInside.convertedCents, row.converted, row.home);
+
+      const otherAllocation = { customerId: 'c1', amountCents: 5000, paymentDate: '2026-03-20', cashAccountId: 'cash',
+        allocations: [{ documentType: 'bill', documentId: row.bill, amountCents: 5000 }] };
+      assert.equal(paymentReceiveInput.safeParse(otherAllocation).success, true);
+      assert.equal((await stepMayRecordAlone(db, 'ws_1', row.home, step('payment.receive', otherAllocation), cap(row.converted), [], { dayRate: dayRate(row.rate) })).ok, false);
+    }
   });
 
   test('groups are read from the connection; the day limit is kept as an optional whole limit', async () => {
@@ -245,6 +334,10 @@ describe('recording rules (docs/PLAN.md §21)', () => {
     assert.equal(recordingGroupOf('journal.create'), 'bankEntries');
     assert.equal(recordingGroupOf('invoice.update'), 'sales');
     assert.equal(recordingGroupOf('invoice.delete'), null);
+    const offBillSpread = await stepMayRecordAlone(db, 'ws_1', HOME, amountSteps['bill.spread']!(1000), limit(), [], { dayRate: dayRate(1), groups: ['sales'] });
+    assert.equal(offBillSpread.ok, false, 'bill.spread waits when bills is off');
+    const offInvoiceSpread = await stepMayRecordAlone(db, 'ws_1', HOME, amountSteps['invoice.spread']!(1000), limit(), [], { dayRate: dayRate(1), groups: ['bills'] });
+    assert.equal(offInvoiceSpread.ok, false, 'invoice.spread waits when sales is off');
     const offGroup = await stepMayRecordAlone(db, 'ws_1', HOME, amountSteps['journal.create']!(1000), limit(), [], { dayRate: dayRate(1), groups: ['sales'] });
     assert.equal(offGroup.ok, false);
     const onGroup = await stepMayRecordAlone(db, 'ws_1', HOME, amountSteps['invoice.create']!(1000), limit(), [], { dayRate: dayRate(1), groups: ['sales'] });
@@ -257,6 +350,15 @@ describe('recording rules (docs/PLAN.md §21)', () => {
     assert.equal(agentRecordingSchema.safeParse({ mode: 'record_alone', enabled: true, askAboveCents: 5000, askAbovePerDayCents: 12000, groups: ['sales', 'bills'] }).success, true);
     assert.equal(agentRecordingSchema.safeParse({ mode: 'record_alone', enabled: true, askAboveCents: 5000, groups: ['sales', 'sales'] }).success, false);
     assert.equal(agentRecordingSchema.safeParse({ mode: 'record_alone', enabled: true, askAboveCents: 5000, groups: ['not-a-group'] }).success, false);
+
+    const previous = { enabled: true, byUid: 'owner', at: '2026-03-01T00:00:00.000Z', askAboveCents: 5000, currency: 'USD', askAbovePerDayCents: 12000 };
+    assert.equal(agentRecordingSchema.safeParse({ mode: 'record_alone', enabled: true, askAboveCents: 5000, askAbovePerDayCents: null }).success, true);
+    const removed = nextAgentRecordingSwitch(previous, { enabled: true, askAboveCents: 5000, askAbovePerDayCents: null }, 'USD', 'owner', '2026-03-02T00:00:00.000Z');
+    assert.equal(removed.askAbovePerDayCents, undefined, 'null takes the day total away');
+    const kept = nextAgentRecordingSwitch(previous, { enabled: true, askAboveCents: 5000 }, 'USD', 'owner', '2026-03-02T00:00:00.000Z');
+    assert.equal(kept.askAbovePerDayCents, 12000, 'an omitted day total stays');
+    const moved = nextAgentRecordingSwitch(previous, { enabled: true, askAboveCents: 5000 }, 'JPY', 'owner', '2026-03-02T00:00:00.000Z');
+    assert.equal(moved.askAbovePerDayCents, undefined, 'a currency change drops the old day total');
   });
 });
 
