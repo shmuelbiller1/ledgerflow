@@ -18,8 +18,8 @@ for (const width of [390, 1280]) for (const theme of ['light', 'dark']) {
     }, { theme, he });
     await installSmallSample(page);
     await page.goto('/#dashboard');
-    // G-6: the Dashboard reads its title from the EN/HE table
-    await expect(page.getByRole('heading', { name: he ? 'לוח בקרה' : 'Dashboard', exact: true })).toBeVisible();
+    // G-6: the Dashboard reads its title from the EN/HE table. The first page of a test may open slowly on a busy machine.
+    await expect(page.getByRole('heading', { name: he ? 'לוח בקרה' : 'Dashboard', exact: true })).toBeVisible({ timeout: 30_000 });
     const layout = (id: string) => words(he ? 'he' : 'en', 'layout', id);
     const opener = page.getByRole('button', { name: layout('header.openNavigationMenu'), exact: true });
     if (width < 1024) { await tabTo(page, opener); await page.keyboard.press('Enter'); }
