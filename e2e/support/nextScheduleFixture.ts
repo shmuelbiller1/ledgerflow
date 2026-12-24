@@ -28,7 +28,7 @@ export async function openNextSchedule(page: Page, id: NextSchedule, width: numb
   if (id === 'cycle-count') await pressAt(page, page.getByRole('button', { name: result.he ? 'פתיחת דף הספירה' : 'Open the count sheet' }));
   if (id === 'party-linked-trial-balance') await pressAt(page, page.locator('select[data-record-kind]'), 'ArrowDown');
   if (id === 'tax-code-suggestions') await pressAt(page, page.locator('summary'));
-  if (id === 'us-filing-calendar') { await tabTo(page, page.getByRole('textbox').first()); await page.keyboard.type('TX'); }
+  if (id === 'us-filing-calendar') { await page.locator('input[type="date"]').first().fill('2026-09-30'); await tabTo(page, page.getByRole('textbox').first()); await page.keyboard.type('TX'); }
   if (id === 'rule-pack-coverage') await pressAt(page, page.getByRole('combobox').first(), 'i');
   await expect(page.locator('table:visible tbody tr').first()).toBeVisible();
   if (id === 'stock-value-by-location-lot') await expect(page.getByRole('table').last()).toContainText('LOT-א');
