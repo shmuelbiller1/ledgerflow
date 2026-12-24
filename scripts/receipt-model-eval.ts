@@ -13,7 +13,7 @@ import { readDocumentDraft } from '../src/server/services/receiptOcr';
 
 const base = process.env.ASSISTANT_EVAL_BASE_URL || 'https://api.arena.ai/v1', dir = process.env.OCR_EVAL_DIR;
 const models = (process.env.OCR_EVAL_MODELS ?? '').split(',').filter(Boolean), repeats = Number(process.env.OCR_EVAL_REPEATS ?? 1), parallel = Number(process.env.OCR_EVAL_PARALLEL ?? 5);
-const key = (s: string | null | undefined) => (s ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').sort().join(' ');
+const key = (s: string | null | undefined) => (s ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').sort((a, b) => a.localeCompare(b)).join(' ');
 const FIELDS = ['store', 'date', 'total', 'tax', 'currency'] as const;
 const all: Record<string, unknown[]> = {};
 
