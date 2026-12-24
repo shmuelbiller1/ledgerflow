@@ -51,7 +51,7 @@ export function booksOverview({ transactions, accounts, currency, today, days }:
       const account = accountOf.get(line.accountId);
       const income = isRevenueAccount(account);
       if (!income && !isExpenseAccount(account)) continue;
-      const cents = lineAmount(line, tx, currency) * (income ? -1 : 1);
+      const amount = lineAmount(line, tx, currency), cents = income ? -amount : amount;
       if (month) month[income ? 'income' : 'costs'] += cents;
       if (inWindow && income) incomeCents += cents;
       else if (inWindow) costsCents += cents;

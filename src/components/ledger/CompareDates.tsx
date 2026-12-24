@@ -11,7 +11,6 @@ import { useArea } from '../../locales/useArea';
 import { Labelled } from '../ui/Labelled';
 import { RowTable } from '../ui/RowTable';
 
-const input = 'input-field min-h-11 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 text-sm text-[var(--text)]';
 
 /** Each account's balance on two days, and what moved between them. Debits are positive, as in the trial balance. */
 export function CompareDates({ from, onFrom }: { from: string; onFrom: (day: string) => void }) {
@@ -41,10 +40,10 @@ export function CompareDates({ from, onFrom }: { from: string; onFrom: (day: str
       <p className="text-sm text-[var(--muted)]">{t('timeMachine.compareDatesHelp')}</p>
       <div className="flex flex-wrap gap-4">
         <div className="flex flex-col gap-1"><Labelled labelClassName="text-sm text-[var(--muted)]" label={t('timeMachine.firstDay')}>
-          <input type="date" className={input} value={from} onChange={e => onFrom(e.target.value)} />
+          <input type="date" className="input-field min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-sm text-[var(--text)]" value={from} onChange={e => onFrom(e.target.value)} />
         </Labelled></div>
         <div className="flex flex-col gap-1"><Labelled labelClassName="text-sm text-[var(--muted)]" label={t('timeMachine.secondDay')}>
-          <input type="date" className={input} value={to} onChange={e => setTo(e.target.value)} />
+          <input type="date" className="input-field min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-sm text-[var(--text)]" value={to} onChange={e => setTo(e.target.value)} />
         </Labelled></div>
       </div>
       {!valid ? <p role="alert" className="text-sm text-[var(--neg)]">{t('timeMachine.daysOutOfOrder')}</p>

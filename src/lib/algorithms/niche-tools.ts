@@ -268,8 +268,9 @@ export const RESTRICTED_FUND_ALGO: AlgorithmDefinition = {
     if (results.length === 0) return noProjects();
     const threshold = Number(inputs.warningThreshold ?? 80);
     const leftCents = results.reduce((sum, r) => sum + Math.max(0, r.netCents), 0);
+    const share = threshold / 100; // a percentage, not money
     // money spent with nothing received is past any share of it
-    const nearlySpent = results.filter(r => r.costCents > 0 && r.costCents * 100 >= r.incomeCents * threshold);
+    const nearlySpent = results.filter(r => r.costCents > 0 && r.costCents >= r.incomeCents * share);
 
     return {
       metrics: [

@@ -6,7 +6,6 @@ import { ProjectProfitMatrix } from './ProjectProfitMatrix';
 import React, { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Target, Download, Maximize2, Minimize2, Menu, X, Search, Loader2 } from 'lucide-react';
-import { cn } from '../../lib/utils';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 
 import { useUIStore } from '../../stores/useUIStore';
@@ -233,10 +232,7 @@ export default function AnalyticalCenter() {
                   key={days}
                   aria-pressed={timeRange === days}
                   onClick={() => setTimeRange(days)}
-                  className={cn(
-                    "px-2.5 py-0.5 rounded-md text-xs font-bold uppercase tracking-wider cursor-pointer whitespace-nowrap",
-                    timeRange === days ? "bg-[var(--surface)] text-[var(--text)] border border-[var(--line)] shadow-3xs" : "text-[var(--muted)] hover:text-[var(--text)]"
-                  )}
+                  className="option-state px-2.5 py-0.5 rounded-md border border-transparent text-xs font-bold uppercase tracking-wider cursor-pointer whitespace-nowrap"
                 >
                   {t('booksOverview.lastDays', { days })}
                 </button>

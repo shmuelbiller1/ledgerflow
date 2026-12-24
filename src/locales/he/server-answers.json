@@ -2902,7 +2902,7 @@
   "floTurn.notDraftedBill": "לא נוצרה טיוטה: {billPaidBeforeApproval}",
   "floTurn.notDraftedWhen": "לא נוצרה טיוטה: {when}",
   "floTurn.moreThanOneAccount": "עדיין לא נוצרה טיוטה: בספרים יש יותר מחשבון בנק או קופה אחד, ונראה שלא צוין \"{name}\"",
-  "floTurn.sameBillInBooks": "עדיין לא נוצרה טיוטה: בספרים כבר יש חשבונית {like} מתאריך {date} מהספק הזה באותו סכום",
+  "floTurn.sameBillInBooks": "עדיין לא נוצרה טיוטה: בספרים כבר יש חשבונית {id} מתאריך {date} מהספק הזה באותו סכום",
   "floTurn.invalidBatch": "לא נוצרה טיוטה: הקבוצה אינה תקינה. יש לתת 1 עד 50 צעדים, לכל אחד פקודה ונתונים",
   "floTurn.batchCommandUnavailable": "לא נוצרה טיוטה: פקודה אחת בקבוצה אינה זמינה לעוזר",
   "floTurn.commandUnavailable": "לא נוצרה טיוטה: הפקודה הזו אינה זמינה לעוזר",
