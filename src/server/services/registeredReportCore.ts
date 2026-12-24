@@ -52,8 +52,9 @@ export function reportCol(
   headerHe: string,
   kind: ReportColumnKind,
   align: 'left' | 'right' = kind === 'text' || kind === 'date' ? 'left' : 'right',
+  headerEs?: string,
 ): ReportColumnSpec {
-  return { id, header, headerHe, kind, align };
+  return { id, header, headerHe, ...(headerEs ? { headerEs } : {}), kind, align };
 }
 
 export function inOptionalDateRange(date: string | undefined, startDate?: string, endDate?: string): boolean {
@@ -93,6 +94,7 @@ export interface RegisteredReportDefinition<
   readonly id: string;
   readonly title: string;
   readonly titleHe?: string;
+  readonly titleEs?: string;
   readonly category: ReportCategory;
   readonly description: string;
   readonly paramsSchema: TSchema;
@@ -141,6 +143,7 @@ export function listRegisteredReportsMetadata(): RegisteredReportMetadata[] {
     id: def.id,
     title: def.title,
     ...(def.titleHe ? { titleHe: def.titleHe } : {}),
+    ...(def.titleEs ? { titleEs: def.titleEs } : {}),
     category: def.category,
     description: def.description,
     columns: def.columns,

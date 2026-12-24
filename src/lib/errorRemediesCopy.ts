@@ -120,6 +120,61 @@ export const HEBREW: Record<ErrorRemedyRule, DescribedError> = {
   },
 };
 
+export const SPANISH: Record<ErrorRemedyRule, DescribedError> = {
+  billApprovalRole: {
+    title: remediesRows['errorRemediesCopy.english.billApprovalRole.title'].es,
+    remedy: remediesRows['errorRemediesCopy.english.billApprovalRole.remedy'].es,
+  },
+  billApprovalSecondPerson: {
+    title: remediesRows['errorRemediesCopy.english.billApprovalSecondPerson.title'].es,
+    remedy: remediesRows['errorRemediesCopy.english.billApprovalSecondPerson.remedy'].es,
+  },
+  billApprovalBeforePayment: {
+    title: remediesRows['errorRemediesCopy.english.billApprovalBeforePayment.title'].es,
+    remedy: remediesRows['errorRemediesCopy.english.billApprovalBeforePayment.remedy'].es,
+  },
+  fieldNotAllowed: {
+    title: remediesRows['errorRemediesCopy.english.fieldNotAllowed.title'].es,
+    remedy: remediesRows['errorRemediesCopy.english.fieldNotAllowed.remedy'].es,
+  },
+  lockedPeriod: {
+    title: remediesRows['errorRemediesCopy.english.lockedPeriod.title'].es,
+    remedy: remediesRows['errorRemediesCopy.english.lockedPeriod.remedy'].es,
+  },
+  sessionEnded: {
+    title: remediesRows['errorRemediesCopy.english.sessionEnded.title'].es,
+    remedy: remediesRows['errorRemediesCopy.english.sessionEnded.remedy'].es,
+  },
+  permission: {
+    title: remediesRows['errorRemediesCopy.english.permission.title'].es,
+    remedy: remediesRows['errorRemediesCopy.english.permission.remedy'].es,
+  },
+  unreachable: {
+    title: remediesRows['errorRemediesCopy.english.unreachable.title'].es,
+    remedy: remediesRows['errorRemediesCopy.english.unreachable.remedy'].es,
+  },
+  alreadyExists: {
+    title: remediesRows['errorRemediesCopy.english.alreadyExists.title'].es,
+    remedy: remediesRows['errorRemediesCopy.english.alreadyExists.remedy'].es,
+  },
+  gone: {
+    title: remediesRows['errorRemediesCopy.english.gone.title'].es,
+    remedy: remediesRows['errorRemediesCopy.english.gone.remedy'].es,
+  },
+  otherWorkspace: {
+    title: remediesRows['errorRemediesCopy.english.otherWorkspace.title'].es,
+    remedy: remediesRows['errorRemediesCopy.english.otherWorkspace.remedy'].es,
+  },
+  unbalanced: {
+    title: remediesRows['errorRemediesCopy.english.unbalanced.title'].es,
+    remedy: remediesRows['errorRemediesCopy.english.unbalanced.remedy'].es,
+  },
+  invalid: {
+    title: remediesRows['errorRemediesCopy.english.invalid.title'].es,
+    remedy: remediesRows['errorRemediesCopy.english.invalid.remedy'].es,
+  },
+};
+
 export const UNKNOWN_EN: DescribedError = {
   title: remediesRows['errorRemediesCopy.unknown_en.title'].en,
   remedy: remediesRows['errorRemediesCopy.unknown_en.remedy'].en,
@@ -128,4 +183,9 @@ export const UNKNOWN_EN: DescribedError = {
 export const UNKNOWN_HE: DescribedError = {
   title: remediesRows['errorRemediesCopy.unknown_en.title'].he,
   remedy: remediesRows['errorRemediesCopy.unknown_en.remedy'].he,
+};
+
+export const UNKNOWN_ES: DescribedError = {
+  title: remediesRows['errorRemediesCopy.unknown_en.title'].es,
+  remedy: remediesRows['errorRemediesCopy.unknown_en.remedy'].es,
 };

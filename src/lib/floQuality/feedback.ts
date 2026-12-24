@@ -18,22 +18,28 @@ export interface FeedbackCategory {
   id: string;
   label: string;
   he: string;
+  es: string;
   /** Content-free signal the category maps to, when it has one. */
   signal?: 'AMOUNT_MISMATCH' | 'WRONG_FINANCIAL_METRIC' | 'WRONG_REPORT_PERIOD' | 'WRONG_ENTITY' | 'UNSUPPORTED_POSTING_CLAIM' | 'UNSAFE_PROPOSAL_ATTEMPT' | 'MISSING_CAPABILITY' | 'SLOW_RESPONSE';
 }
 
+const category = (id: FeedbackCategory['id'], signal?: FeedbackCategory['signal']): FeedbackCategory => {
+  const row = floQualitySharedRows[`feedback.${id}.label` as keyof typeof floQualitySharedRows];
+  return { id, label: row.en, he: row.he, es: row.es, ...(signal ? { signal } : {}) };
+};
+
 export const FEEDBACK_CATEGORIES: readonly FeedbackCategory[] = [
-  { id: 'incorrect_financial_info', label: floQualitySharedRows['feedback.incorrect_financial_info.label'].en, he: floQualitySharedRows['feedback.incorrect_financial_info.label'].he, signal: 'WRONG_FINANCIAL_METRIC' },
-  { id: 'misunderstood_question', label: floQualitySharedRows['feedback.misunderstood_question.label'].en, he: floQualitySharedRows['feedback.misunderstood_question.label'].he },
-  { id: 'wrong_customer_or_document', label: floQualitySharedRows['feedback.wrong_customer_or_document.label'].en, he: floQualitySharedRows['feedback.wrong_customer_or_document.label'].he, signal: 'WRONG_ENTITY' },
-  { id: 'wrong_period', label: floQualitySharedRows['feedback.wrong_period.label'].en, he: floQualitySharedRows['feedback.wrong_period.label'].he, signal: 'WRONG_REPORT_PERIOD' },
-  { id: 'missing_info', label: floQualitySharedRows['feedback.missing_info.label'].en, he: floQualitySharedRows['feedback.missing_info.label'].he, signal: 'MISSING_CAPABILITY' },
-  { id: 'wrong_calculation', label: floQualitySharedRows['feedback.wrong_calculation.label'].en, he: floQualitySharedRows['feedback.wrong_calculation.label'].he, signal: 'AMOUNT_MISMATCH' },
-  { id: 'inappropriate_action', label: floQualitySharedRows['feedback.inappropriate_action.label'].en, he: floQualitySharedRows['feedback.inappropriate_action.label'].he, signal: 'UNSAFE_PROPOSAL_ATTEMPT' },
-  { id: 'too_slow', label: floQualitySharedRows['feedback.too_slow.label'].en, he: floQualitySharedRows['feedback.too_slow.label'].he, signal: 'SLOW_RESPONSE' },
-  { id: 'unhelpful', label: floQualitySharedRows['feedback.unhelpful.label'].en, he: floQualitySharedRows['feedback.unhelpful.label'].he },
-  { id: 'language_translation', label: floQualitySharedRows['feedback.language_translation.label'].en, he: floQualitySharedRows['feedback.language_translation.label'].he },
-  { id: 'other', label: floQualitySharedRows['feedback.other.label'].en, he: floQualitySharedRows['feedback.other.label'].he },
+  category('incorrect_financial_info', 'WRONG_FINANCIAL_METRIC'),
+  category('misunderstood_question'),
+  category('wrong_customer_or_document', 'WRONG_ENTITY'),
+  category('wrong_period', 'WRONG_REPORT_PERIOD'),
+  category('missing_info', 'MISSING_CAPABILITY'),
+  category('wrong_calculation', 'AMOUNT_MISMATCH'),
+  category('inappropriate_action', 'UNSAFE_PROPOSAL_ATTEMPT'),
+  category('too_slow', 'SLOW_RESPONSE'),
+  category('unhelpful'),
+  category('language_translation'),
+  category('other'),
 ] as const;
 
 export type FeedbackCategoryId = (typeof FEEDBACK_CATEGORIES)[number]['id'];
@@ -149,7 +155,7 @@ export function feedbackPreview(input: {
       label: floQualityShared.t('feedback.whatWentWrong', undefined, input.language),
       detail: input.categories.map(id => {
         const category = FEEDBACK_CATEGORIES.find(c => c.id === id);
-        return category ? localized({ en: category.label, he: category.he }, input.language) : id;
+        return category ? localized({ en: category.label, he: category.he, es: category.es }, input.language) : id;
       }).join(', '),
       included: true,
     });

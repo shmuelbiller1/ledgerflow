@@ -13,6 +13,7 @@ export interface RefusalWords { title: string; remedy: string }
 export interface RefusalEntry {
   en: RefusalWords;
   he: RefusalWords;
+  es: RefusalWords;
   keepsServerWords?: boolean;
   /** Optional scope-specific overrides (e.g. TURN_UNCERTAIN in sandbox vs live turns). */
   byScope?: Partial<Record<RefusalScope, Localized<RefusalWords>>>;

@@ -7,7 +7,7 @@
  * and their order are the ones that already existed. The refusal's own words — an amount, a formula,
  * a field name — stay exactly as the server wrote them and are isolated inside the sentence.
  */
-import { ENGLISH, HEBREW, UNKNOWN_EN, UNKNOWN_HE } from './errorRemediesCopy';
+import { ENGLISH, HEBREW, SPANISH, UNKNOWN_EN, UNKNOWN_HE, UNKNOWN_ES } from './errorRemediesCopy';
 import { isRtl, type Language } from '../locales/config';
 import { remediesWords } from '../locales/both/remedies';
 import { serverWords } from '../locales/serverAnswer';
@@ -86,16 +86,17 @@ export function classifyError(error: unknown): ErrorRemedyRule | null {
  */
 export function describeError(error: unknown, operation?: string, language: Language = 'en'): DescribedError {
   const isHe = isRtl(language);
+  const copy = language === 'he' ? HEBREW : language === 'es' ? SPANISH : ENGLISH;
+  const unknown = language === 'he' ? UNKNOWN_HE : language === 'es' ? UNKNOWN_ES : UNKNOWN_EN;
   // N-3: a refusal the server coded (PERIOD_LOCKED, ROLE_REQUIRED…) is explained by its code, not guessed from wording
   const coded = describeRefusalCode(refusalCodeOf(error), errorMessage(error), language, refusalScopeOf(error));
   if (coded) return coded;
   const rule = classifyError(error);
   if (!rule) {
     const doing = DOING[(operation?.toLowerCase() ?? '') as keyof typeof DOING];
-    const unknown = isHe ? UNKNOWN_HE : UNKNOWN_EN;
     return doing ? { title: remediesWords.t(doing, undefined, language), remedy: unknown.remedy } : { ...unknown };
   }
-  const described = (isHe ? HEBREW : ENGLISH)[rule];
+  const described = copy[rule] ?? ENGLISH[rule];
   if (rule !== 'invalid') return { ...described };
   // Invalid: the server's own words are the instruction, so they are quoted as written (isolated for direction).
   const detail = isolate(errorMessage(error).slice(0, 140));

@@ -1,5 +1,5 @@
 import { emailsRows, emailsWords } from '../locales/both/emails';
-import { BASE_LANGUAGE, isLanguage, type Language } from '../locales/config';
+import { BASE_LANGUAGE, isLanguage, LANGUAGES, type Language } from '../locales/config';
 import { trimEndChar } from './textShape';
 export type OnboardingEmailDay = 1 | 3 | 7;
 
@@ -19,6 +19,12 @@ export interface OnboardingEmailContext {
   appOrigin: string;
 }
 
+export interface OnboardingEmailText {
+  subject: string;
+  plainText: string;
+  ctaLabel: string;
+}
+
 export interface RenderedOnboardingEmail {
   day: OnboardingEmailDay;
   slug: string;
@@ -29,6 +35,8 @@ export interface RenderedOnboardingEmail {
   ctaPath: string;
   ctaLabelEn: string;
   ctaLabelHe: string;
+  /** Every supported language's copy, so a reader in Spanish or Hebrew gets the same email in their own words. */
+  byLanguage: Record<Language, OnboardingEmailText>;
 }
 
 function cleanText(input: string, fallback: string): string {
@@ -36,108 +44,55 @@ function cleanText(input: string, fallback: string): string {
   return trimmed || fallback;
 }
 
-/** G-8: the day 1, 3 and 7 emails, in English and Hebrew. `onboardingEmailService.ts` sends them to an owner who asked. */
+/** G-8: the day 1, 3 and 7 emails, in every supported language. `onboardingEmailService.ts` sends them to an owner who asked. */
 export function buildOnboardingEmails(context: OnboardingEmailContext): RenderedOnboardingEmail[] {
   const owner = cleanText(context.ownerName, 'Owner');
   const books = cleanText(context.workspaceName, 'Your workspace');
   const base = trimEndChar(context.appOrigin, '/') || 'https://app.ledgerflow.example';
 
-  const offEn = ['', emailsWords.t('onboardingEmails.turnOff', { base }, 'en')];
-  const offHe = ['', emailsWords.t('onboardingEmails.turnOff', { base }, 'he')];
+  type EmailRowKey = keyof typeof emailsRows;
+  const textFor = (language: Language, subjectKey: EmailRowKey, bodyKeys: readonly [EmailRowKey, EmailRowKey, EmailRowKey, EmailRowKey, EmailRowKey, EmailRowKey], ctaKey: EmailRowKey): OnboardingEmailText => {
+    const row = (id: EmailRowKey) => emailsRows[id];
+    const off = ['', emailsWords.t('onboardingEmails.turnOff', { base }, language)];
+    const plainText = [
+      emailsWords.t(bodyKeys[0], { owner }, language),
+      '',
+      emailsWords.t(bodyKeys[1], { books }, language),
+      row(bodyKeys[2])[language] ?? row(bodyKeys[2]).en,
+      row(bodyKeys[3])[language] ?? row(bodyKeys[3]).en,
+      row(bodyKeys[4])[language] ?? row(bodyKeys[4]).en,
+      '',
+      emailsWords.t(bodyKeys[5], { base }, language),
+      ...off,
+    ].join('\n');
+    return {
+      subject: emailsWords.t(subjectKey, { books }, language),
+      plainText,
+      ctaLabel: row(ctaKey)[language] ?? row(ctaKey).en,
+    };
+  };
 
-  return [
-    {
-      day: 1,
-      slug: 'day-1-chart-and-company',
-      subjectEn: emailsWords.t('onboardingEmails.subjectEn', { books }, 'en'),
-      subjectHe: emailsWords.t('onboardingEmails.subjectEn', { books }, 'he'),
-      plainTextEn: [
-        emailsWords.t('onboardingEmails.plainTextEn.1', { owner }, 'en'),
-        '',
-        emailsWords.t('onboardingEmails.plainTextEn.3', { books }, 'en'),
-        emailsRows['onboardingEmails.plainTextEn.4'].en,
-        emailsRows['onboardingEmails.plainTextEn.5'].en,
-        emailsRows['onboardingEmails.plainTextEn.6'].en,
-        '',
-        emailsWords.t('onboardingEmails.plainTextEn.8', { base }, 'en'),
-        ...offEn,
-      ].join('\n'),
-      plainTextHe: [
-        emailsWords.t('onboardingEmails.plainTextEn.1', { owner }, 'he'),
-        '',
-        emailsWords.t('onboardingEmails.plainTextEn.3', { books }, 'he'),
-        emailsRows['onboardingEmails.plainTextEn.4'].he,
-        emailsRows['onboardingEmails.plainTextEn.5'].he,
-        emailsRows['onboardingEmails.plainTextEn.6'].he,
-        '',
-        emailsWords.t('onboardingEmails.plainTextEn.8', { base }, 'he'),
-        ...offHe,
-      ].join('\n'),
-      ctaPath: '/#dashboard',
-      ctaLabelEn: emailsRows['onboardingEmails.ctaLabelEn'].en,
-      ctaLabelHe: emailsRows['onboardingEmails.ctaLabelEn'].he,
-    },
-    {
-      day: 3,
-      slug: 'day-3-bank-and-import',
-      subjectEn: emailsWords.t('onboardingEmails.subjectEn2', { books }, 'en'),
-      subjectHe: emailsWords.t('onboardingEmails.subjectEn2', { books }, 'he'),
-      plainTextEn: [
-        emailsWords.t('onboardingEmails.plainTextEn.1', { owner }, 'en'),
-        '',
-        emailsWords.t('onboardingEmails.plainTextEn.32', { books }, 'en'),
-        emailsRows['onboardingEmails.plainTextEn.42'].en,
-        emailsRows['onboardingEmails.plainTextEn.52'].en,
-        emailsRows['onboardingEmails.plainTextEn.62'].en,
-        '',
-        emailsWords.t('onboardingEmails.plainTextEn.82', { base }, 'en'),
-        ...offEn,
-      ].join('\n'),
-      plainTextHe: [
-        emailsWords.t('onboardingEmails.plainTextEn.1', { owner }, 'he'),
-        '',
-        emailsWords.t('onboardingEmails.plainTextEn.32', { books }, 'he'),
-        emailsRows['onboardingEmails.plainTextEn.42'].he,
-        emailsRows['onboardingEmails.plainTextEn.52'].he,
-        emailsRows['onboardingEmails.plainTextEn.62'].he,
-        '',
-        emailsWords.t('onboardingEmails.plainTextEn.82', { base }, 'he'),
-        ...offHe,
-      ].join('\n'),
-      ctaPath: '/#banking',
-      ctaLabelEn: emailsRows['onboardingEmails.ctaLabelEn2'].en,
-      ctaLabelHe: emailsRows['onboardingEmails.ctaLabelEn2'].he,
-    },
-    {
-      day: 7,
-      slug: 'day-7-first-invoice-report-and-backup',
-      subjectEn: emailsWords.t('onboardingEmails.subjectEn3', { books }, 'en'),
-      subjectHe: emailsWords.t('onboardingEmails.subjectEn3', { books }, 'he'),
-      plainTextEn: [
-        emailsWords.t('onboardingEmails.plainTextEn.1', { owner }, 'en'),
-        '',
-        emailsWords.t('onboardingEmails.plainTextEn.33', { books }, 'en'),
-        emailsRows['onboardingEmails.plainTextEn.43'].en,
-        emailsRows['onboardingEmails.plainTextEn.53'].en,
-        emailsRows['onboardingEmails.plainTextEn.63'].en,
-        '',
-        emailsWords.t('onboardingEmails.plainTextEn.83', { base }, 'en'),
-        ...offEn,
-      ].join('\n'),
-      plainTextHe: [
-        emailsWords.t('onboardingEmails.plainTextEn.1', { owner }, 'he'),
-        '',
-        emailsWords.t('onboardingEmails.plainTextEn.33', { books }, 'he'),
-        emailsRows['onboardingEmails.plainTextEn.43'].he,
-        emailsRows['onboardingEmails.plainTextEn.53'].he,
-        emailsRows['onboardingEmails.plainTextEn.63'].he,
-        '',
-        emailsWords.t('onboardingEmails.plainTextEn.83', { base }, 'he'),
-        ...offHe,
-      ].join('\n'),
-      ctaPath: '/#reports',
-      ctaLabelEn: emailsRows['onboardingEmails.ctaLabelEn3'].en,
-      ctaLabelHe: emailsRows['onboardingEmails.ctaLabelEn3'].he,
-    },
+  const emails: Array<{ day: OnboardingEmailDay; slug: string; ctaPath: string; subjectKey: EmailRowKey; bodyKeys: readonly [EmailRowKey, EmailRowKey, EmailRowKey, EmailRowKey, EmailRowKey, EmailRowKey]; ctaKey: EmailRowKey }> = [
+    { day: 1, slug: 'day-1-chart-and-company', ctaPath: '/#dashboard', subjectKey: 'onboardingEmails.subjectEn', bodyKeys: ['onboardingEmails.plainTextEn.1', 'onboardingEmails.plainTextEn.3', 'onboardingEmails.plainTextEn.4', 'onboardingEmails.plainTextEn.5', 'onboardingEmails.plainTextEn.6', 'onboardingEmails.plainTextEn.8'], ctaKey: 'onboardingEmails.ctaLabelEn' },
+    { day: 3, slug: 'day-3-bank-and-import', ctaPath: '/#banking', subjectKey: 'onboardingEmails.subjectEn2', bodyKeys: ['onboardingEmails.plainTextEn.1', 'onboardingEmails.plainTextEn.32', 'onboardingEmails.plainTextEn.42', 'onboardingEmails.plainTextEn.52', 'onboardingEmails.plainTextEn.62', 'onboardingEmails.plainTextEn.82'], ctaKey: 'onboardingEmails.ctaLabelEn2' },
+    { day: 7, slug: 'day-7-first-invoice-report-and-backup', ctaPath: '/#reports', subjectKey: 'onboardingEmails.subjectEn3', bodyKeys: ['onboardingEmails.plainTextEn.1', 'onboardingEmails.plainTextEn.33', 'onboardingEmails.plainTextEn.43', 'onboardingEmails.plainTextEn.53', 'onboardingEmails.plainTextEn.63', 'onboardingEmails.plainTextEn.83'], ctaKey: 'onboardingEmails.ctaLabelEn3' },
   ];
+
+  return emails.map(email => {
+    const byLanguage = Object.fromEntries(
+      LANGUAGES.map(language => [language, textFor(language, email.subjectKey, email.bodyKeys, email.ctaKey)]),
+    ) as Record<Language, OnboardingEmailText>;
+    return {
+      day: email.day,
+      slug: email.slug,
+      subjectEn: byLanguage.en.subject,
+      subjectHe: byLanguage.he.subject,
+      plainTextEn: byLanguage.en.plainText,
+      plainTextHe: byLanguage.he.plainText,
+      ctaPath: email.ctaPath,
+      ctaLabelEn: byLanguage.en.ctaLabel,
+      ctaLabelHe: byLanguage.he.ctaLabel,
+      byLanguage,
+    };
+  });
 }

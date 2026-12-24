@@ -20,9 +20,10 @@ import { readText, registerAreaText, type TextTable } from '../../locales/table'
 /** One row in every language: what a `label: { en, he }` written in the code used to be. */
 export type ColumnPair = Record<Language, string>;
 
-function register<Keys extends string>(area: Area<Keys>, en: TextTable, he: TextTable): void {
+function register<Keys extends string>(area: Area<Keys>, en: TextTable, he: TextTable, es?: TextTable): void {
   registerAreaText('en', area.name, en);
   registerAreaText('he', area.name, he);
+  if (es) registerAreaText('es', area.name, es);
 }
 
 /** One area's rows as `{ key, en, he }`, in the English column's own order. */
@@ -30,8 +31,9 @@ export function areaRows<Keys extends string>(
   area: Area<Keys>,
   en: Record<Keys, string>,
   he: Record<Keys, string>,
+  es?: Record<Keys, string>,
 ): { key: Keys; en: string; he: string; [language: string]: unknown }[] {
-  register(area, en, he);
+  register(area, en, he, es);
   return (Object.keys(en) as Keys[]).map(key => {
     const english = en[key] ?? '';
     const hebrew = he[key] ?? '';
@@ -59,8 +61,9 @@ export function areaMap<Keys extends string>(
   area: Area<Keys>,
   en: Record<Keys, string>,
   he: Record<Keys, string>,
+  es?: Record<Keys, string>,
 ): Record<Keys, ColumnPair> {
-  register(area, en, he);
+  register(area, en, he, es);
   const byKey = {} as Record<Keys, ColumnPair>;
   for (const key of Object.keys(en) as Keys[]) {
     const english = en[key] ?? '';

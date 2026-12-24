@@ -1,4 +1,5 @@
 import he from '../../locales/he/notices.json' with { type: 'json' };
+import es from '../../locales/es/notices.json' with { type: 'json' };
 import { noticesWords } from '../../locales/areas/notices';
 import { BASE_LANGUAGE, isLanguage, type Language } from '../../locales/config';
 import { sentenceReader } from '../../locales/sentenceReader';
@@ -10,6 +11,7 @@ import { APP_LANGUAGE_KEY } from '../../lib/layoutPreferences';
  * screen shows it in its own language; an email has no screen, so the server puts it into the person's language itself.
  */
 registerAreaText('he', noticesWords.name, he);
+registerAreaText('es', noticesWords.name, es);
 const read = sentenceReader([noticesWords.name]);
 
 /** The language the person last chose in the app (it is part of the screen setup their profile keeps); English when they never did. */
