@@ -8,7 +8,7 @@
  *   npx tsx scripts/i18n-server-sentences.ts        prints the sentences that have no row yet
  */
 import fs from 'node:fs';
-import { execSync } from 'node:child_process';
+import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import ts from 'typescript';
 import { bareSentence } from '../src/locales/serverSentence';
@@ -16,7 +16,7 @@ import { bareSentence } from '../src/locales/serverSentence';
 /** Nobody reads these on a screen: start-up checks, the database's own layer, and what only a log or another company's program gets. */
 const NOT_ON_A_SCREEN = /^src\/server\/(config|db|jobs)\/|^src\/server\/(auth\/agentOAuth|routes\/developerApiRoutes|commands\/registry|integrations\/mcpAdapter|services\/agent(Operations|Prepare|Partner\w*|Handoff\w*|Questions|WorkRequests))\.ts$|^src\/server\/(openapi|vite|bootstrapEnv)|^src\/server\/reports\/reportNotes\.ts$|^src\/server\/services\/(fieldReencryption|statusService|floQuality\w*|modelEval\w*)\.ts$|^src\/server\/http\/(cspReport|vite)\w*\.ts$/;
 /** An error the server raises for itself (a missing setting, a broken promise in its own code); the person gets a general sentence. */
-const FOR_THE_OPERATOR = /\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b|\b(?:callback|registry|command definition|transaction handle|must be registered|savepoint|serverless|[Tt]est database|requires the live database|for tests only|shared rate-limit|rate-limit counter)\b|safeFetch: |coalesce\(|::text|^<\?xml|^Bearer |^vercel\.json|^You have used all your steps|^Read this receipt or invoice/;
+const FOR_THE_OPERATOR = /\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b|\b(?:callback|registry|command definition|transaction handle|must be registered|savepoint|serverless|[Tt]est database|requires the live database|for tests only|shared rate-limit|rate-limit counter)\b|already_eliminated|safeFetch: |=\(|coalesce\(|::text|^<\?xml|^Bearer |^vercel\.json|^You have used all your steps|^Read this receipt or invoice/;
 const REFUSES = /^(sendError|sendRefusal|sendSettingsError|fail|failure|refuse|refused|reject|refusal|deny|bad|invalid|httpError|httpErr|commandError|composioError|composioRefusal|commandFailureResponse|reportError|handleCommonError|assetAnswer|answer|paused|requireRole|requirePartnerWriter|ask|badRequest)$/;
 const CHECKS = /^(min|max|length|regex|refine|email|url|uuid|int|positive|nonnegative|gt|gte|lt|lte|datetime|startsWith|string|number|enum|literal)$/;
 const SAYS = /^(message|error|failed|badBody|remedy|reason|problem|hint|warning)$/;
@@ -66,7 +66,7 @@ export function namedPlaces(sentence: string): string {
     const known = names.get(code);
     if (known) return `{${known}}`;
     const words = code.replace(/'[^']*'|"[^"]*"|`[^`]*`/g, ' ').match(/[A-Za-z_]\w*/g)?.filter(w => !/^(String|Number|Math|JSON|join|map|slice|toFixed|trim|toLowerCase|toUpperCase|replace|filter|length|errorMessage|get|message|undefined|null|new|as|const|x|r|e|m|i|s|d|l|a|b)$/.test(w)) ?? [];
-    const last = (words.at(-1) ?? 'value').replace(/^_+|_+$/g, '') || 'value';
+    const last = (words.at(-1) ?? 'value').split('_').filter(Boolean).join('_') || 'value';
     const base = /^[A-Z][A-Z0-9_]*$/.test(last) ? last.toLowerCase().replace(/_(\w)/g, (_, letter: string) => letter.toUpperCase()) : last;
     let name = base;
     for (let n = 2; [...names.values()].includes(name); n++) name = `${base}${n}`;
@@ -77,19 +77,24 @@ export function namedPlaces(sentence: string): string {
 
 function replacePlaces(text: string, name: (code: string) => string): string {
   let out = '';
-  for (let at = 0; at < text.length; at++) {
-    if (text[at] !== '{') { out += text[at]; continue; }
+  let at = 0;
+  while (at < text.length) {
+    if (text[at] !== '{') { out += text[at]; at++; continue; }
     let depth = 1;
     let end = at + 1;
     while (end < text.length && depth > 0) { if (text[end] === '{') depth++; if (text[end] === '}') depth--; end++; }
     out += name(text.slice(at + 1, end - 1));
-    at = end - 1;
+    at = end;
   }
   return out;
 }
 
 /** A sentence (two words or more of its own), not a key, a path or a single label. */
-const isSentence = (text: string) => /[A-Za-z]{2,}['’]?[ ,;:]+(?:\S* )*?[A-Za-z(“"']{1,}/.test(text.replace(/\{\w+\}/g, '…')) && /[a-z]{2,}/.test(text.replace(/\{\w+\}/g, ''));
+const isSentence = (text: string) => {
+  const words = text.replace(/\{\w+\}/g, '…').split(/[ ,;:]+/).filter(word => /[A-Za-z]/.test(word));
+  if (/^metadata\./.test(text)) return false;
+  return (words.length > 1 ? /[A-Za-z]{2}/.test(words[0] + words[1]) : text.includes('{') && /[A-Za-z]{4}/.test(words[0] ?? '')) && /[a-z]{2}/.test(text.replace(/\{\w+\}/g, ''));
+};
 
 /** The name of the function a statement is in: its own, or the constant it is kept in. */
 function functionName(node: ts.Node): string {
@@ -156,8 +161,8 @@ export function serverSentencesIn(file: string, source: string): string[] {
 
 /** Every sentence, with the files that say it. */
 export function serverSentences(): Map<string, string[]> {
-  const files = execSync('git ls-files src/server server.ts', { encoding: 'utf8' }).split('\n')
-    .filter(file => file.endsWith('.ts') && !/\.test\.|\/tests?\//.test(file) && !NOT_ON_A_SCREEN.test(file) && fs.existsSync(file));
+  const inServer = fs.readdirSync('src/server', { recursive: true, encoding: 'utf8' }).map(file => `src/server/${file.split(path.sep).join('/')}`).sort((a, b) => (a < b ? -1 : 1));
+  const files = [...inServer, 'server.ts'].filter(file => file.endsWith('.ts') && !/\.test\.|\/tests?\//.test(file) && !NOT_ON_A_SCREEN.test(file));
   const all = new Map<string, string[]>();
   for (const file of files) for (const sentence of serverSentencesIn(file, fs.readFileSync(file, 'utf8'))) all.set(sentence, [...(all.get(sentence) ?? []), file]);
   return all;

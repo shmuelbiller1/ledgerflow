@@ -55,7 +55,14 @@ function readRows(): Map<string, { area: string; id: string }> {
       const words = between.reduce((longest, part) => part.length > longest.length ? part : longest, '');
       // a row that is nearly all places would match anything
       if (between.join('').replace(/[^A-Za-z]/g, '').length < 4) continue;
-      const plain = between.map((part, index) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + (index === names.length ? '' : names[index] === 'number' && isWord(id) ? '(\\S+)' : ANYTHING));
+      // `{done} entries` has one word of its own: only a count may stand before it (and only an id after `Invoice {id}`), or it would match any text that ends so
+      const oneWord = between.join(' ').split(/[^A-Za-z]+/).filter(Boolean).length < 2;
+      const place = (index: number) => {
+        if (index === names.length) return '';
+        if (oneWord && index === 0 && !between[0]) return '(\\d[\\d,.]*)';
+        return oneWord && /^(?:number|index|\w*[iI]d)$/.test(names[index]) ? '(\\S+)' : ANYTHING;
+      };
+      const plain = between.map((part, index) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + place(index));
       (START.test(english) ? starts : patterns).push({ area, id, names, words, test: new RegExp(`^${plain.join('')}$`) });
     }
   }

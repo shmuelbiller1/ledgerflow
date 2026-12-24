@@ -395,7 +395,7 @@ class FileConverter {
         const isOne = one ? (one[2] === '===') === yes : false;
         return parts.flatMap(part => {
           if (part.kind === 'choice' && part.cond === choice.cond) return yes ? part.yes : part.no;
-          if (isOne && part.kind === 'value' && part.source.replace(/^<\w+[^>]*>\{([^{}]+)\}<\/\w+>$/, '$1') === one![1]) return [{ kind: 'text' as const, text: '1' }];
+          if (isOne && part.kind === 'value' && part.source.replace(/^<[^>]+>\{([^{}]+)\}<\/\w+>$/, '$1') === one![1]) return [{ kind: 'text' as const, text: '1' }];
           return [part];
         });
       };
