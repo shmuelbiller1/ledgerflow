@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-24 · Rows scanned: 2801 · Open: 376 (source-stated P0–P2: 19, unrated: 337, backlog P3: 20) · Decided: 1 · Done: 916 · Duplicates merged: 415
+Generated: 2026-12-24 · Rows scanned: 2802 · Open: 377 (source-stated P0–P2: 20, unrated: 337, backlog P3: 20) · Decided: 1 · Done: 916 · Duplicates merged: 415
 
 ## How to read this
 
@@ -35,16 +35,16 @@ Generated: 2026-12-24 · Rows scanned: 2801 · Open: 376 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 157 | listed and unticked in the source file |
+| Still open in its source | 158 | listed and unticked in the source file |
 | In progress | 115 | started, not finished ([~]) |
 | Waiting for an owner | 31 | questions/decisions that need the owner first |
 | Needs re-verification | 4 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 69 | parked on purpose ([P]) |
-| **Total open** | **376** | sum of the rows above |
+| **Total open** | **377** | sum of the rows above |
 
-Severity coverage of those 376: **337 carry no severity** (no source states a grade — the check pass assigns it), 19 are source-graded P0–P2, 20 are P3 backlog.
+Severity coverage of those 377: **337 carry no severity** (no source states a grade — the check pass assigns it), 20 are source-graded P0–P2, 20 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 0 of 0 open rows that cite code have been read (so far): 0 still open in the code, 0 fixed in code (close candidates), 0 unclear; 0 cited rows not yet read. The other 376 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 0 of 0 open rows that cite code have been read (so far): 0 still open in the code, 0 fixed in code (close candidates), 0 unclear; 0 cited rows not yet read. The other 377 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the files that share these IDs, so they stay separate instead of merging by guess. Add the files to mergeIds in docs/open-registry-overrides.json once the identity is confirmed.
 
@@ -52,13 +52,13 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 |---|---|
 | P0 | 2 |
 | P1 | 11 |
-| P2 | 6 |
+| P2 | 7 |
 | P3 | 20 |
 | unrated | 337 |
 
 | Owner | Open |
 |---|---|
-| AI #1 | 149 |
+| AI #1 | 150 |
 | unassigned | 83 |
 | AI #3 | 78 |
 | Owner | 31 |
@@ -73,10 +73,10 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | in-progress | 115 |
 | needs-owner | 31 |
 | needs-verification | 4 |
-| open | 157 |
+| open | 158 |
 | parked | 69 |
 
-## Open — source-stated P0–P2 (19) — work these first
+## Open — source-stated P0–P2 (20) — work these first
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -97,6 +97,7 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | OPEN-162 | P2 | unassigned | in-progress | P2.1 (OPEN-162) Inventory actual user-facing features from APP_TABS, report/settings registries, module definitions, help, existing screen actions and command metadata. Include enabled/disabled module status, roles, busi | GitHub #1333 (P2.1) | no code cited | GitHub #1333:0 · source ID P2.1 |
 | OPEN-163 | P2 | unassigned | in-progress | P2.2 (OPEN-163) Establish a shared customer-facing feature catalog derived from existing registries (no divergent source of truth). Every entry has stable ID, English/Hebrew names, synonyms, user-language description, bu | GitHub #1333 (P2.2) | no code cited | GitHub #1333:0 · source ID P2.2 |
 | OPEN-3555 | P2 | AI #1 | open | HARD-11 (Medium) · The screens and services that change most have no room left under the 800 lines a file may have (`Sales.tsx` 799, `estimates.ts` 799, `ReconciliationView.tsx` 787, `Purchases.tsx` 788, `BillModal.tsx`  | docs/TRACKER.md (HARD-11) | no code cited | docs/TRACKER.md:88 · source ID HARD-11 |
+| OPEN-3572 | P2 | AI #1 | open | TAX-2027-CHECK (Medium) Early in January 2027, check the tax tables that end on 31 Dec 2026 again: the US mileage rate for 2027 (not published yet on 21 Dec; `standard-mileage-rates` on irs.gov), the VAT return tables of | docs/TRACKER.md (TAX-2027) | no code cited | docs/TRACKER.md:668 · source ID TAX-2027 · #1639 |
 | OPEN-320 | P2 | AI #6 | open | #1327-b [P2] `src/server/db/pg/sandboxHousekeeping.ts:22` and `assistantTurnExecution.ts:101`: execution | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:108 · #1327 |
 | OPEN-321 | P2 | AI #6 | open | #1327-c [P2] `src/server/services/assistantTurnHandler.ts:175`: confirm the JSONB size margin before keeping the | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:111 · #1327 |
 
@@ -2550,7 +2551,7 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 
 | Source file | Open rows |
 |---|---|
-| docs/TRACKER.md | 148 |
+| docs/TRACKER.md | 149 |
 | docs/coordination/AI-3.md | 45 |
 | docs/TODO_2.md | 33 |
 | docs/FOR_YOU.md | 28 |
