@@ -450,7 +450,9 @@ export async function autoApplyCredits(db: Firestore, input: { workspaceId: stri
     const applications = planCreditApplications(input.kind, ledgerReady ? credits.filter(c => datable(c)) : credits, ledgerReady ? settleable.filter(d => datable(d)) : settleable, bookCurrencyOf(workspace));
     // only what takes part: a closed month of one company is no reason to leave another's credits unused
     const takingPart = new Set(applications.flatMap(a => [a.creditId, a.documentId]));
-    const lock = postingLock(date, workspace, input.uid || '', [...credits, ...documents].filter(row => takingPart.has(String(row.id))).flatMap(row => worldValuesOfEntry(row as never, workspace)));
+    const saying: DocumentData[] = [...credits, ...documents].filter(row => takingPart.has(String(row.id)));
+    for (const credit of credits) if (takingPart.has(String(credit.id))) saying.push(await creditedDocument(db, t, input.kind, credit));
+    const lock = postingLock(date, workspace, input.uid || '', saying.flatMap(row => worldValuesOfEntry(row as never, workspace)));
     if (lock) throw new CreditError(409, lockMessage(date, lock));
     // EG-2: the rows and their FX entries, worked out before any write
     const operationId = db.collection(ALLOCATION_OPERATIONS).doc().id;
