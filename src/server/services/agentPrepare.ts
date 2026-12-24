@@ -18,13 +18,12 @@ import {
 } from '../auth/agentGrant';
 import { reviewSandbox, type SandboxReview } from '../commands/sandboxReview';
 import { isUnresolved } from '../commands/sandboxReviewPlan';
-import { parentsOf } from '../commands/sandboxRebuild';
 import { listOpenSandboxes, stepsOf, type StoredStep } from '../db/pg/sandboxReviewStore';
 import type { Runner } from '../db/pg/sql';
 import { stepRisk } from '../commands/sandboxStepCommands';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
-import { draftEffectHash, partnerChartAccounts, partnerRecordingGroups, partnerRecordingLimit, recordedTodayCents, recordingDay, stepMayRecordAlone, type PartnerRecordingMode } from './partnerRecording';
+import { dailyAllowedIds, draftEffectHash, partnerChartAccounts, partnerRecordingGroups, partnerRecordingLimit, recordedTodayCents, recordableIds, recordingDay, stepMayRecordAlone, type PartnerRecordingMode } from './partnerRecording';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { draftableCommands, findAssistantCommands } from './agentOperations';
 import { canonicalJson, chooseProposalSandbox, parseIdempotencyKey, requirePartnerWriter, sha256 } from './agentPartner';
@@ -182,42 +181,10 @@ async function rememberEffect(db: Firestore, context: AgentGrantContext, draft: 
   return kept;
 }
 
-/** Only steps the review says are ready, and never a step whose earlier required step is not recorded with it. */
-function recordableIds(review: SandboxReview, allowed: ReadonlySet<string>): string[] {
-  const ready = new Set(review.plan?.readyStepIds ?? []);
-  const active = review.steps.filter(isUnresolved);
-  // A changed draft is shown again with its refreshed revision. Confirming that revision accepts a step whose
-  // effect changed, which the review marks needs-recheck until it is confirmed again.
-  const reconfirmed = new Set(active.filter(step => step.state === 'needs-recheck').map(step => step.id));
-  const kept = new Set([...allowed].filter(id => ready.has(id) || reconfirmed.has(id)));
-  let dropped = true;
-  while (dropped) {
-    dropped = false;
-    for (const id of [...kept]) {
-      const step = active.find(row => row.id === id);
-      if (!step || parentsOf(step, active).some(parent => !kept.has(parent))) { kept.delete(id); dropped = true; }
-    }
-  }
-  return [...kept];
-}
-
 /**
  * Records the chosen steps as the person who consented, through reviewSandbox accept, with the switch and grant checked
  * again inside the same transaction. Entries are marked `app_record` through the connection, never as a person's approval.
  */
-function dailyAllowedIds(ids: readonly string[], limit: Awaited<ReturnType<typeof partnerRecordingLimit>>, live: AgentGrantRecord,
-  converted: ReadonlyMap<string, number>, now: number): string[] {
-  if (!limit?.askAbovePerDayCents) return [...ids];
-  let spent = recordedTodayCents(live, now);
-  const kept: string[] = [];
-  for (const id of ids) {
-    const cents = converted.get(id) ?? 0;
-    if (spent + cents > limit.askAbovePerDayCents) continue;
-    spent += cents;
-    kept.push(id);
-  }
-  return kept;
-}
 
 async function recordPreparedSteps(db: Firestore, context: AgentGrantContext, live: AgentGrantRecord, draft: AgentPreparedDraft,
   review: SandboxReview, stepIds: readonly string[], mode: PartnerRecordingMode, now: number,
@@ -363,7 +330,7 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
         const answer = await stepMayRecordAlone(db, context.workspaceId, home, step, limit, accounts, { now, groups });
         if (answer.ok) { allowed.add(step.id); converted.set(step.id, answer.convertedCents ?? 0); }
       }
-      const ids = dailyAllowedIds(recordableIds(fresh, allowed), limit, live, converted, now);
+      const ids = dailyAllowedIds(recordableIds(fresh, allowed), limit.askAbovePerDayCents, recordedTodayCents(live, now), converted);
       if (ids.length && await recordPreparedSteps(db, context, live, keptDraft, fresh, ids, 'record_alone', now, converted) > 0) {
         steps = await stepsOfDraft(db, keptDraft);
         keptDraft = await rememberEffect(db, context, keptDraft, draftEffectHash(id, steps));
@@ -431,7 +398,7 @@ export async function partnerRecordDraft(db: Firestore, context: AgentGrantConte
     const answer = await stepMayRecordAlone(db, context.workspaceId, home, step, limit, accounts, { now, groups });
     if (answer.ok) { allowed.add(step.id); converted.set(step.id, answer.convertedCents ?? 0); }
   }
-  const ids = dailyAllowedIds(recordableIds(fresh, allowed), limit, live, converted, now);
+  const ids = dailyAllowedIds(recordableIds(fresh, allowed), limit.askAbovePerDayCents, recordedTodayCents(live, now), converted);
   if (!ids.length) {
     if (mine.every(step => !isUnresolved(step))) return draftView(context, draft, mine, false);
     throw new AgentGrantRefused('This work is outside the owner’s limits. It waits as a draft for a person.', 409, 'OUTSIDE_LIMITS',

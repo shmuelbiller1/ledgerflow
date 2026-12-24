@@ -49,6 +49,9 @@ import { proposalInputFingerprint } from '../../lib/floQuality/fingerprint';
 import { floVersions } from '../../lib/floQuality/versions';
 import { asksClarification, claimsUnsupportedAction } from '../../lib/floQuality/signals';
 import { roleInWorkspace } from '../middleware/requireLedgerWriter';
+import { bookCurrencyFrom } from '../../lib/bookCurrency';
+import { floRecordingLimit } from '../../lib/floRecording';
+import { recordFloPreparedSteps } from './floRecording';
 import {
   DEFAULT_LIVE_SEARCH, LIVE_COLLECTIONS, LIVE_READ_TOOLS, LIVE_REPORTS, WORLD_SCOPED_READ_TOOLS, readOperationRefusal,
   reauthorizeAgentCaller, stepRisk,
@@ -344,6 +347,17 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       addFigureScope(figures, figureScopeOf(value));
       if (toolResultsForQuality.length < 60) toolResultsForQuality.push(value);
     };
+    // E18: when Flo's switch is on, a prepared step goes through the shared recording rules after drafting.
+    // If the switch is off or the step waits for a person, the draft stays exactly as it was.
+    const recordFloDraft = async (review: Awaited<ReturnType<typeof reviewSandbox>>, stepIds: readonly string[]) => {
+      if (!floRecordingLimit(workspace, bookCurrencyFrom(workspace as never) ?? '')) return null;
+      try {
+        return await recordFloPreparedSteps(live, req, { workspaceId, sandboxId: sandbox.sandboxId },
+          { revision: review.revision }, { stepIds });
+      } catch {
+        return null;
+      }
+    };
     const callTool = async (name: string, args: Record<string, unknown>): Promise<unknown> => {
       // One service check for every turn: world scope, read-only pruning and live collection/report rules.
       const readCaller = { user, workspaceId, workspace, policy: 'live-assistant' as const };
@@ -366,7 +380,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
         try {
           const review = await helpers.draftBatch(req, { workspaceId, sandboxId: sandbox.sandboxId }, parsed.data.steps, execution);
           const drafted = review.steps.slice(-parsed.data.steps.length);
-          const steps = drafted.map(step => ({ id: step.id, command: step.command, state: step.state }));
+          let steps = drafted.map(step => ({ id: step.id, command: step.command, state: step.state }));
           const linksToCommands: Array<{ stepId: string; command: string; risk: 'low' | 'normal' | 'high'; inputHash: string }> = [];
           steps.forEach((step, index) => {
             const requested = parsed.data.steps[index];
@@ -380,6 +394,13 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
             });
           });
           void recordProposalDrafted(live, { workspaceId, executionId, proposalId: review.id, steps: linksToCommands });
+          const recorded = await recordFloDraft(review, drafted.map(step => step.id));
+          if (recorded?.recorded) {
+            steps = steps.map(step => {
+              const after = recorded.review.steps.find(row => row.id === step.id);
+              return after ? { id: after.id, command: after.command, state: after.state } : step;
+            });
+          }
           return { drafted: true, proposalId: review.id, steps };
         } catch (error) {
           noteProposalRefusal(error);
@@ -404,8 +425,11 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
                 inputHash: proposalInputFingerprint(step.input ?? args),
               }],
             });
+            const recorded = await recordFloDraft(review, [step.id]);
+            const after = recorded?.recorded ? recorded.review.steps.find(row => row.id === step.id) : undefined;
+            return { drafted: true, proposalId: review.id, step: { id: step.id, command: step.command, state: after?.state ?? step.state } };
           }
-          return { drafted: true, proposalId: review.id, step: step ? { id: step.id, command: step.command, state: step.state } : null };
+          return { drafted: true, proposalId: review.id, step: null };
         } catch (error) {
           // Command errors can contain record text or preview details. Show details to the person
           // through review, never hand an unclassified server exception to the provider.

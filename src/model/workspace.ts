@@ -96,6 +96,8 @@ export interface Workspace {
   budgetEditors?: 'owners' | 'bookkeepers';
   /** The daily work an owner turned on, who did and when (server only). */
   scheduledWorkflows?: ScheduledWorkflows;
+  /** E18: Flo records its own work inside the owner's limits, with its own switch in each set of books (server only). */
+  floRecording?: import('../lib/floRecording').FloRecordingSettings;
   /** What the alerts already told (written by the server only). */
   alertsSent?: AlertsSent;
   /** U-10: pay runs prepared by others wait for an owner's approval (set by owners, through the server). */

@@ -14,6 +14,9 @@ import {
   AGENT_GRANTS_COLLECTION, AgentGrantRefused, grantEffectiveStatus, publicGrantView, requireWorkspaceOwner, type AgentGrantRecord,
 } from '../auth/agentGrant';
 import { writeServerAuditLog } from './auditLogService';
+import type { SandboxReview } from '../commands/sandboxReview';
+import { isUnresolved } from '../commands/sandboxReviewPlan';
+import { parentsOf } from '../commands/sandboxRebuild';
 import type { StoredStep } from '../db/pg/sandboxReviewStore';
 import type { PartnerGrantPublic } from '../../lib/agentPartnerContract';
 import type { RecordMatchesSwitchWithDaily, RecordingLimit } from '../../lib/scheduledWork';
@@ -46,6 +49,40 @@ export function recordingDay(now: number): string {
 
 export function recordedTodayCents(grant: AgentGrantRecord, now: number): number {
   return grant.recordingDaily?.day === recordingDay(now) ? grant.recordingDaily.acceptedCents : 0;
+}
+
+/** Only steps the review says are ready, and never a step whose earlier required step is not recorded with it. */
+export function recordableIds(review: SandboxReview, allowed: ReadonlySet<string>): string[] {
+  const ready = new Set(review.plan?.readyStepIds ?? []);
+  const active = review.steps.filter(isUnresolved);
+  // A changed draft is shown again with its refreshed revision. Confirming that revision accepts a step whose
+  // effect changed, which the review marks needs-recheck until it is confirmed again.
+  const reconfirmed = new Set(active.filter(step => step.state === 'needs-recheck').map(step => step.id));
+  const kept = new Set([...allowed].filter(id => ready.has(id) || reconfirmed.has(id)));
+  let dropped = true;
+  while (dropped) {
+    dropped = false;
+    for (const id of [...kept]) {
+      const step = active.find(row => row.id === id);
+      if (!step || parentsOf(step, active).some(parent => !kept.has(parent))) { kept.delete(id); dropped = true; }
+    }
+  }
+  return [...kept];
+}
+
+/** The part of the selection that fits under the optional per-day amount, counting what was already recorded today. */
+export function dailyAllowedIds(ids: readonly string[], perDayCents: number | undefined, spentTodayCents: number,
+  converted: ReadonlyMap<string, number>): string[] {
+  if (!perDayCents) return [...ids];
+  let spent = spentTodayCents;
+  const kept: string[] = [];
+  for (const id of ids) {
+    const cents = converted.get(id) ?? 0;
+    if (spent + cents > perDayCents) continue;
+    spent += cents;
+    kept.push(id);
+  }
+  return kept;
 }
 
 /** The name is on the allowed list, and its input does not turn it into paying, a paid document or a correction. */
