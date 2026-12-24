@@ -41,7 +41,7 @@ test('Settings, Billing: a plan that could not be read is said, cannot be bought
   await waitFor(() => assert.ok(screen.getByText(/The plan could not be loaded/)), { timeout: 15_000 });
   for (const button of screen.getAllByRole('button', { name: /^Upgrade to/ })) assert.equal((button as HTMLButtonElement).disabled, true);
   fail = false;
-  fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Load the plan again' }));
   await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Manage Portal' })));
   assert.equal(screen.queryByText(/The plan could not be loaded/), null);
 });
@@ -81,7 +81,7 @@ test('API page: opening another company clears the first one\'s plan and request
   await waitFor(() => assert.ok(result.current.billingError), { timeout: 15_000 });
   render(<ApiHubBilling model={result.current} />);
   assert.ok(screen.getByRole('alert').textContent?.includes('The plan could not be loaded'));
-  assert.ok(screen.getByRole('button', { name: 'Try again' }));
+  assert.ok(screen.getByRole('button', { name: 'Load the plan again' }));
 });
 
 test('API page: a sandbox answer for the first company does not show under the second one', async t => {

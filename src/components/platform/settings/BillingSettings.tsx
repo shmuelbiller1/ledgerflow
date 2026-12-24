@@ -224,7 +224,7 @@ export default function BillingSettings() {
         {statusFailed && (
           <div role="alert" className="mb-6 p-4 rounded-2xl border border-[var(--line)] bg-[var(--surface)] text-sm text-[var(--text)] flex flex-wrap items-center justify-between gap-3">
             <p>The plan could not be loaded, so it cannot be changed here right now.</p>
-            <button type="button" onClick={() => setAttempt(n => n + 1)} className="min-h-11 px-4 rounded-full border border-[var(--line)] font-bold text-xs">Try again</button>
+            <button type="button" onClick={() => setAttempt(n => n + 1)} className="min-h-11 px-4 rounded-full border border-[var(--line)] font-bold text-xs">Load the plan again</button>
           </div>
         )}
         {notOpenYet && <p role="status" className="mb-6 p-4 rounded-2xl border border-[var(--line)] bg-[var(--surface)] text-sm text-[var(--text)]">

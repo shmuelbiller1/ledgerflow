@@ -21,7 +21,7 @@ export function ApiHubBilling({ model }: { model: ReturnType<typeof useApiHubMod
       {billingError && (
         <div role="alert" className="ledger-card p-4 flex flex-wrap items-center justify-between gap-3 border border-[var(--line)] text-sm text-[var(--text)]">
           <p>The plan could not be loaded: {billingError}</p>
-          <button type="button" onClick={() => inBackground(loadBillingStatus())} className="min-h-11 px-4 rounded-full border border-[var(--line)] font-bold text-xs">Try again</button>
+          <button type="button" onClick={() => inBackground(loadBillingStatus())} className="min-h-11 px-4 rounded-full border border-[var(--line)] font-bold text-xs">Load the plan again</button>
         </div>
       )}
       <dl className="grid grid-cols-1 md:grid-cols-3 gap-6">
