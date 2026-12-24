@@ -28,7 +28,8 @@ import {
   buildRetainageAccounts,
   computeRetainageSplit,
   assertPaymentAllocation,
-  documentLabelWeights,
+  clearedLabelsOf,
+  openLabelWeights,
   hasLabels,
   payeeLabels,
   type LabelShare,
@@ -323,7 +324,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
         }
       });
 
-      labelWeights.push(documentLabelWeights(docData, alloc.documentType, alloc.amountCents));
+      labelWeights.push(await openLabelWeights(db, tx, workspaceId, docData, alloc, ledgerReady));
 
       // each document is cleared from the account its own entry put it on; only then from today's default
       const invoice = alloc.documentType === 'invoice';
@@ -546,7 +547,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
         workspaceId, side, partyId: customerId || vendorId || allocDocs[i].partyId, documentType: alloc.documentType, documentId: alloc.documentId,
         kind: 'payment', sourceType: 'payment', sourceId: paymentId, operationId: paymentId, date: paymentDate,
         amountCents: alloc.amountCents, currency, documentRate: paymentRate, settlementRate, ...split[i],
-        transactionId: ledgerTxRef.id, fxLineIndex: fxLineIndex >= 0 ? fxLineIndex : null, createdBy: uid,
+        transactionId: ledgerTxRef.id, fxLineIndex: fxLineIndex >= 0 ? fxLineIndex : null, createdBy: uid, ...clearedLabelsOf(labelWeights[i]),
       }, { dueCents: allocDocs[i].dueCents }));
     }
 

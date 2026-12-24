@@ -149,16 +149,6 @@ export class TruthEngine {
     return balance.abs().lessThan(0.01);
   }
 
-  static assertImmutabilityId(recordId: string | null | undefined): void {
-    if (!recordId) {
-       throw new Error('Integrity Violation: All integrity records must carry a cryptographic or system identifier.');
-    }
-  }
-
-  static sanitizeFact(input: string): string {
-    return input.trim();
-  }
-
   static calculateStraightLineDepreciation(costCents: number, salvageValueCents: number, usefulLifePeriods: number): number {
     if (usefulLifePeriods <= 0) throw new Error('Integrity Violation: Useful life must be strictly positive.');
     if (salvageValueCents > costCents) throw new Error('Integrity Violation: Salvage value cannot exceed initial cost.');
@@ -188,18 +178,6 @@ export class TruthEngine {
     if (totalQuantity.lessThanOrEqualTo(0)) return 0;
     const totalValueCents = new Decimal(currentTotalValueCents).plus(incomingValueCents);
     return totalValueCents.div(totalQuantity).round().toNumber();
-  }
-
-  static analyzeBudgetVariance(actualCents: number, budgetedCents: number, isRevenue: boolean = false): { varianceCents: number, variancePercentage: number, isFavorable: boolean } {
-    const a = new Decimal(actualCents);
-    const b = new Decimal(budgetedCents);
-    const varianceCents = isRevenue ? a.minus(b) : b.minus(a);
-    const variancePercentage = b.greaterThan(0) ? varianceCents.abs().div(b).mul(100).toNumber() : 0;
-    return {
-      varianceCents: varianceCents.toNumber(),
-      variancePercentage,
-      isFavorable: varianceCents.greaterThanOrEqualTo(0)
-    };
   }
 
   static calculateDoubleDecliningBalanceDepreciation(bookValueCents: number, usefulLifePeriods: number, multiplier: number = 2): number {
@@ -259,24 +237,6 @@ export class TruthEngine {
     return equityComponent.plus(debtComponent).toNumber();
   }
 
-  static calculateCAGR(beginningValueCents: number, endingValueCents: number, numYears: number): number {
-    if (beginningValueCents <= 0 || endingValueCents <= 0 || numYears <= 0) return 0;
-    const b = new Decimal(beginningValueCents);
-    const e = new Decimal(endingValueCents);
-    return e.div(b).pow(new Decimal(1).div(numYears)).minus(1).toNumber();
-  }
-
-  static calculateMACRSDepreciation(costCents: number, yearIdx: number, assetClassYears: number): number {
-      const tables: Record<number, number[]> = {
-          3: [0.3333, 0.4445, 0.1481, 0.0741],
-          5: [0.2000, 0.3200, 0.1920, 0.1152, 0.1152, 0.0576],
-          7: [0.1429, 0.2449, 0.1749, 0.1249, 0.0893, 0.0892, 0.0893, 0.0446]
-      };
-      const table = tables[assetClassYears] || [];
-      const rate = table[yearIdx] || 0;
-      return new Decimal(costCents).mul(rate).round().toNumber();
-  }
-
   static calculateNPV(discountRate: number, initialInvestmentCents: number, cashFlowsCents: number[]): number {
     let npv = new Decimal(initialInvestmentCents).neg();
     const r = new Decimal(1).plus(discountRate);
@@ -313,46 +273,6 @@ export class TruthEngine {
     return new Decimal(totalLiabilitiesCents).div(totalEquityCents).toNumber();
   }
 
-  // Fallback for typed arrays
-  static generateVectorizedDCF(
-    forecastsLen: number,
-    baseFCFsCents: Float64Array,
-    waccOptions: Float64Array, 
-    growthOptions: Float64Array
-  ): Float64Array {
-    const totalScenarios = waccOptions.length * growthOptions.length;
-    const results = new Float64Array(totalScenarios);
-    
-    let scenarioIdx = 0;
-    
-    for (let w = 0; w < waccOptions.length; w++) {
-       const waccNum = waccOptions[w];
-       const wacc = new Decimal(waccNum);
-       for (let g = 0; g < growthOptions.length; g++) {
-          const growthNum = growthOptions[g];
-          const growth = new Decimal(growthNum);
-          
-          if (wacc.lessThanOrEqualTo(growth)) {
-             results[scenarioIdx++] = 0; 
-             continue;
-          }
-          
-          let npv = new Decimal(0);
-          for (let t = 0; t < forecastsLen; t++) {
-             npv = npv.plus(new Decimal(baseFCFsCents[t]).div(wacc.plus(1).pow(t + 1)));
-          }
-          
-          const finalFCF = new Decimal(baseFCFsCents[forecastsLen - 1]);
-          const terminalValue = finalFCF.mul(growth.plus(1)).div(wacc.minus(growth));
-          npv = npv.plus(terminalValue.div(wacc.plus(1).pow(forecastsLen)));
-          
-          results[scenarioIdx++] = npv.round().toNumber();
-       }
-    }
-    
-    return results;
-  }
-
   static evaluateAltmanZScore(
     workingCapital: number, retainedEarnings: number,
     ebit: number, mktValueEquity: number, totalLiabilities: number,
@@ -366,15 +286,6 @@ export class TruthEngine {
     const X5 = new Decimal(sales).div(totalAssets);
     
     return X1.mul(1.2).plus(X2.mul(1.4)).plus(X3.mul(3.3)).plus(X4.mul(0.6)).plus(X5.mul(0.999)).toNumber();
-  }
-
-  static calculateFCFF(ebit: number, taxRate: number, depreciation: number, capitalExpenditure: number, changeInNWC: number): number {
-    return new Decimal(ebit).mul(new Decimal(1).minus(taxRate))
-            .plus(depreciation).minus(capitalExpenditure).minus(changeInNWC).toNumber();
-  }
-
-  static calculateFCFE(netIncome: number, depreciation: number, capitalExpenditure: number, changeInNWC: number, netBorrowing: number): number {
-    return new Decimal(netIncome).plus(depreciation).minus(capitalExpenditure).minus(changeInNWC).plus(netBorrowing).toNumber();
   }
 
   static calculateDCFValuation(
@@ -405,82 +316,9 @@ export class TruthEngine {
     return impliedValue.round().toNumber();
   }
 
-  static calculateRuleOf40(growthRatePct: number, ebitdaMarginPct: number): number {
-    return new Decimal(growthRatePct).plus(ebitdaMarginPct).toNumber();
-  }
-
-  static calculateCAC(totalMarketingAndSalesCostCents: number, newCustomersAcquired: number): number {
-    if (newCustomersAcquired <= 0) return Infinity; // infinite CAC if no customers acquired
-    return new Decimal(totalMarketingAndSalesCostCents).div(newCustomersAcquired).round().toNumber();
-  }
-
-  static calculateLTV(arpuCents: number, grossMarginPct: number, churnRatePct: number): number {
-    if (churnRatePct <= 0 || churnRatePct > 100) return Infinity;
-    const a = new Decimal(arpuCents);
-    const g = new Decimal(grossMarginPct).div(100);
-    const c = new Decimal(churnRatePct).div(100);
-    return a.mul(g).div(c).round().toNumber();
-  }
-
-  static calculateLTVtoCAC(ltvCents: number, cacCents: number): number {
-    if (cacCents === 0) return 0;
-    return new Decimal(ltvCents).div(cacCents).toNumber();
-  }
-
-  static calculateMagicNumber(currentQtrARR: number, priorQtrARR: number, priorQtrSMCost: number): number {
-    if (priorQtrSMCost === 0) return 0;
-    return new Decimal(currentQtrARR).minus(priorQtrARR).div(priorQtrSMCost).toNumber();
-  }
-
   static calculateDSO(accountsReceivableCents: number, totalCreditSalesCents: number, daysInPeriod: number): number {
     if (totalCreditSalesCents === 0) return 0;
     return new Decimal(accountsReceivableCents).div(totalCreditSalesCents).mul(daysInPeriod).toNumber();
-  }
-
-  static calculateDuPontROE(netIncome: number, sales: number, assets: number, equity: number): { roe: number, profitMargin: number, assetTurnover: number, equityMultiplier: number } {
-    if (sales === 0 || assets === 0 || equity === 0) return { roe: 0, profitMargin: 0, assetTurnover: 0, equityMultiplier: 0 };
-    
-    const profitMargin = new Decimal(netIncome).div(sales);
-    const assetTurnover = new Decimal(sales).div(assets);
-    const equityMultiplier = new Decimal(assets).div(equity);
-    
-    return {
-      profitMargin: profitMargin.toNumber(),
-      assetTurnover: assetTurnover.toNumber(),
-      equityMultiplier: equityMultiplier.toNumber(),
-      roe: profitMargin.mul(assetTurnover).mul(equityMultiplier).toNumber()
-    };
-  }
-
-  static calculateSharpeRatio(portfolioReturnPct: number, riskFreeRatePct: number, standardDeviationPct: number): number {
-    if (standardDeviationPct === 0) return 0;
-    return new Decimal(portfolioReturnPct).minus(riskFreeRatePct).div(standardDeviationPct).toNumber();
-  }
-
-  static calculateCAPM(riskFreeRatePct: number, beta: number, expectedMarketReturnPct: number): number {
-    return new Decimal(riskFreeRatePct).plus(new Decimal(beta).mul(new Decimal(expectedMarketReturnPct).minus(riskFreeRatePct))).toNumber();
-  }
-
-  static calculateEVA(nopat: number, totalCapital: number, wacc: number): number {
-    return new Decimal(nopat).minus(new Decimal(totalCapital).mul(wacc)).round().toNumber();
-  }
-
-  static evaluatePiotroskiFScore(
-    roaS: boolean, cfoS: boolean, roaDeltaS: boolean, qualityOfEarningsS: boolean,
-    leverageDeltaS: boolean, liquidityDeltaS: boolean, equityIssueS: boolean,
-    marginDeltaS: boolean, turnoverDeltaS: boolean
-  ): number {
-    let score = 0;
-    if (roaS) score++;
-    if (cfoS) score++;
-    if (roaDeltaS) score++;
-    if (qualityOfEarningsS) score++;
-    if (leverageDeltaS) score++;
-    if (liquidityDeltaS) score++;
-    if (equityIssueS) score++;
-    if (marginDeltaS) score++;
-    if (turnoverDeltaS) score++;
-    return score;
   }
 
   static scanOrphanedAccountReferences(accounts: Array<{ id: string }>, transactions: import("../../types").Transaction[], homeCurrency: string | undefined): {

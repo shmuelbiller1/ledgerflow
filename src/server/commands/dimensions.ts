@@ -69,6 +69,7 @@ const axisSchema = z.object({
   systemDefault: optionalBool,
   role: z.enum(['informational', 'attributed', 'self-balancing']).optional(),
   enforceOnPost: optionalBool,
+  onlyWhereUsed: optionalBool,
   requiredOn: z.object({
     accountIds: z.array(idSchema).max(5000),
     since: z.string().max(40),

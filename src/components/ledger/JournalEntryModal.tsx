@@ -187,7 +187,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
   // typed entry itself was gone on a stray backdrop click).
   const formDirty = Boolean(description.trim() || reference.trim() || lines.some(l => l.accountId || Number(l.debit) || Number(l.credit)));
   const draft = useFormDraft({
-    form: 'journal-entry', label: 'journal entry', workspaceId, open: isOpen,
+    form: 'journal-entry', workspaceId, open: isOpen,
     dirty: formDirty,
     value: draftValue,
     restore: (kept: typeof draftValue) => { setDescription(kept.description); setDate(kept.date); setReference(kept.reference); setLines(kept.lines);

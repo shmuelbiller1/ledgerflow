@@ -6,10 +6,12 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { postCreditNoteLedger, postVendorCreditLedger } from '../services/ledgerPost/creditPosting';
-import { resolveAccountRole } from '../lib/accountUtils';
+import { isCustomersAccount, resolveAccountRole } from '../lib/accountUtils';
+import { accountInUse, DEFAULT_ACCOUNT_SLOTS } from '../lib/accountDefaults';
 import { BUSINESS_TEMPLATES } from '../lib/businessTemplates';
 import { postBillLedger } from '../services/ledgerPost/billPosting';
 import { postInvoiceLedger } from '../services/ledgerPost/invoicePosting';
+import { paymentFxAccount } from '../server/services/paymentOffsetLines';
 import { refundShares } from '../server/services/creditService';
 import type { LedgerPostContext } from '../services/ledgerPost/postingCore';
 import type { Bill, ChartAccount, CreditNote, InventoryItem, Invoice, Transaction, VendorCredit, Workspace } from '../types';
@@ -124,6 +126,34 @@ describe('what another company of the group owes is not what customers owe', () 
   test('the ready-made list for a group of companies gets a receivable for its customers', () => {
     const list = BUSINESS_TEMPLATES.holding_company.accounts as ChartAccount[];
     assert.deepEqual(list.filter(a => resolveAccountRole(a) === 'ar').map(a => a.name), ['Accounts Receivable']);
+  });
+
+  test('a fund and a household too: never the money investors owe, the investments or the credit card', async () => {
+    for (const kind of ['private_equity', 'personal']) {
+      const list = (BUSINESS_TEMPLATES[kind].accounts as ChartAccount[]).map(a => ({ ...a, id: String(a.code), workspaceId: ws }));
+      const name = (id: unknown) => list.find(a => a.id === id)!.name;
+      const billed = { number: 'I-7', date: '2026-09-10', status: 'pending', currency: 'EUR', amountCents: 80_00, items: [{ id: 'a', description: 'Work', quantity: 1, amountCents: 80_00 }] } as unknown as Invoice;
+      const owed = { number: 'B-7', date: '2026-09-10', status: 'approved', currency: 'EUR', amountCents: 70_00, splits: [{ amountCents: 70_00 }] } as unknown as Bill;
+      const invoiced = await lines(async c => { await postInvoiceLedger('i7', billed, ws, 'u1', undefined, c); }, { accounts: list });
+      const taken = await lines(async c => { await postBillLedger('b7', owed, ws, 'u1', undefined, c); }, { accounts: list });
+      assert.equal(name(invoiced.find(l => Number(l[2]) > 0)![0]), 'Accounts Receivable', kind);
+      assert.equal(name(taken.find(l => Number(l[2]) < 0)![0]), 'Accounts Payable', kind);
+    }
+    assert.equal(isCustomersAccount({ ...account('d', 'Debtors', 'asset', 'Current Assets'), code: '1100' }), true, 'the usual number still counts when nothing says otherwise');
+  });
+
+  test('with nothing chosen, two books with the same accounts post the same, whatever order the database gives them in', async () => {
+    const chart = [{ ...account('s1', 'Sales', 'income', 'Income'), code: '4000' }, { ...account('s2', 'Interest', 'income', 'Income'), code: '4900' }, { ...account('r', 'Accounts Receivable', 'asset', 'Receivables'), code: '1200' }, { ...account('b', 'Bank', 'asset', 'Cash'), code: '1010' }];
+    const billed = { number: 'I-6', date: '2026-09-10', status: 'pending', currency: 'EUR', amountCents: 10_00, items: [{ id: 'a', description: 'Work', quantity: 1, amountCents: 10_00 }] } as unknown as Invoice;
+    for (const order of [chart, [...chart].reverse()]) {
+      assert.deepEqual(await lines(async c => { await postInvoiceLedger('i6', billed, ws, 'u1', undefined, c); }, { accounts: order }), [['r', '', 10_00], ['s1', '', -10_00]]);
+      assert.equal(accountInUse(DEFAULT_ACCOUNT_SLOTS.find(s => s.key === 'revenue')!, order, {}).account?.id, 's1', 'Settings shows the same one');
+    }
+  });
+
+  test('two accounts fit an exchange difference: the first by number, in whatever order they come', () => {
+    const two = [{ ...account('f2', 'Rounding', 'expense', 'Rounding Differences'), code: '8999' }, { ...account('f1', 'Exchange gain or loss', 'income', 'Rounding Differences'), code: '4990' }];
+    for (const order of [two, [...two].reverse()]) for (const sameRate of [true, false]) assert.equal(paymentFxAccount(order, sameRate)?.id, 'f1');
   });
 
   test('named for it or marked for it, it is an ordinary asset or debt; a receivable of customers stays one', () => {

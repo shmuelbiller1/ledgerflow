@@ -1,3 +1,4 @@
+import { AccountChoice } from '../ui/AccountChoice';
 import React, { useRef, useMemo, useState } from 'react';
 import { operationIdFor } from '../../lib/serverAction';
 import { X } from 'lucide-react';
@@ -113,12 +114,9 @@ export default function EstimateDepositDialog({ estimate, onClose }: { estimate:
               </select>
             </label>
           </div>
-          <label className="block">
+          <label htmlFor="estimate-deposit-account" className="block">
             <span className="block text-xs font-semibold text-[var(--muted)] mb-1">Into bank account</span>
-            <select value={cashAccountId} onChange={e => setCashAccountId(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')}>
-              {bankAccounts.length === 0 && <option value="">No bank account in the chart</option>}
-              {bankAccounts.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} – ` : ''}{a.name}</option>)}
-            </select>
+            <AccountChoice id="estimate-deposit-account" accounts={bankAccounts} value={cashAccountId} onPick={setCashAccountId} none="No bank account in the chart" className={field} />
           </label>
           {problem && <p role="alert" className="text-xs text-[var(--neg)]">{problem}</p>}
           <div className="flex justify-end gap-2">

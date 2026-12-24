@@ -119,7 +119,7 @@ export function createInventoryRouter(dependencies: CommandRunnerDependencies = 
   router.put('/stock-policy', stockGate(dependencies, ['owner']), async (req, res) => {
     const input = inventoryStockPolicyInput.safeParse(req.body);
     if (!input.success) {
-      return res.status(400).json({ error: 'Say whether to refuse sales beyond stock (true or false), or when stock leaves (invoice or delivery)' });
+      return res.status(400).json({ error: 'Say whether to refuse sales beyond stock (true or false), when stock leaves (invoice or delivery), or the account moved stock passes its value through' });
     }
     const { executeCommand, withLegacyInputIdempotencyHash } = await commandRunner();
     await executeCommand(req, res, {

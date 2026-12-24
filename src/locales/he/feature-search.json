@@ -132,5 +132,21 @@
   "feedback.intentWords": "לא מוצא, לא מצליח, לא מוצאת, איך, איפה, מחפש, מחפשת",
   "bookmark.action": "סמן את {name}",
   "bookmark.actionRemove": "הסר סימון של {name}",
-  "bookmark.saved": "סומן {name}"
+  "bookmark.saved": "סומן {name}",
+  "draft.offer": "להמשיך {form} שלא נשמר? (נשמר בדפדפן הזה {time})",
+  "draft.continue": "המשך",
+  "draft.discard": "מחק",
+  "draft.invoice": "חשבונית",
+  "draft.sale-receipt": "קבלה על מכירה",
+  "draft.bill": "חשבון ספק",
+  "draft.journal-entry": "פקודת יומן",
+  "draft.estimate": "הצעת מחיר",
+  "draft.purchase-order": "הזמנת רכש",
+  "draft.new": "{form} – מסמך חדש",
+  "draft.change": "שינויים: {form}",
+  "record.invoice": "חשבונית",
+  "record.bill": "חשבון ספק",
+  "record.customer": "לקוח",
+  "record.vendor": "ספק",
+  "bookmark.record": "סימנייה: {name}"
 }

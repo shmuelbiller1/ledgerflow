@@ -1,11 +1,13 @@
 /** PM-04: the offset lines a payment's transaction posts. Without allocations (or without any
  *  retainage), the whole offset goes to the single resolved control account, exactly as before. */
 import type { RateUsed } from '../../lib/rateUsed';
-import type { ChartAccount } from '../../types';
+import type { ChartAccount, Transaction as LedgerEntry } from '../../types';
+import { liveDocumentPostings } from '../../services/ledgerPost/postingCore';
 import { findRetainageReceivable } from '../../lib/retainageAccount';
 import { minorUnitRate } from '../../lib/currencyMinorUnits';
 import { calculateAmountDue, depositAppliedCents } from '../../lib/documentMath';
-import { resolveAccountRole } from '../../lib/accountUtils';
+import { inChartOrder, resolveAccountRole } from '../../lib/accountUtils';
+import { postedControl } from '../../lib/postedControl';
 import type { DocumentData, Firestore, Transaction } from '../db/firestore';
 import { liveStoredRowsOf } from './allocationLedger';
 import { allocateCents, labelKey, spreadLabels, type LineAccountWeight } from '../../kernel/templates/TransactionTemplates';
@@ -20,6 +22,9 @@ export const splitsByAccount = (splits: RetainageSplit[], controls: Array<string
   splits.some(r => r.retainagePartDoc > 0) || controls.some(id => id !== undefined && id !== offsetAccountId);
 
 interface ClearedPart { accountId: string; amountCents: number; dimensions?: Record<string, string> }
+
+/** For a settlement's row: what it clears under each label, or nothing when the document has none. */
+export const clearedLabelsOf = (weights: LabelShare[]) => (weights.some(w => w.dimensions) ? { clearedLabels: weights } : {});
 
 export const hasLabels = (weightsByAlloc: LabelShare[][]) => weightsByAlloc.some(weights => weights.some(w => w.dimensions));
 
@@ -147,6 +152,83 @@ export function documentLabelWeights(doc: Record<string, unknown>, type: string,
   }).filter(w => w.cents > 0);
 }
 
+/** Takes `cents` off the shares: from those with the credit's own labels first, the rest from what is left of the others. */
+function takeOff(open: LabelShare[], cents: number, credit: LabelShare[] = []): LabelShare[] {
+  const left = open.map(s => ({ ...s }));
+  let rest = cents;
+  const take = (from: LabelShare[], amount: number) => {
+    const most = Math.min(amount, from.reduce((sum, s) => sum + s.cents, 0));
+    if (most <= 0) return;
+    allocateCents(most, from.map(s => s.cents)).forEach((part, i) => { from[i].cents -= part; });
+    rest -= most;
+  };
+  const parts = credit.some(s => s.cents > 0) ? allocateCents(cents, credit.map(s => s.cents)) : [];
+  credit.forEach((share, i) => { if (parts[i]) take(left.filter(s => labelKey(s.dimensions) === labelKey(share.dimensions)), parts[i]); });
+  take(left, rest);
+  return left;
+}
+
+/** What a credit clears of each label a document has open: the labels both have first, the rest shared over what is left. */
+export function clearedByCredit(open: LabelShare[], cents: number, credit: LabelShare[]): LabelShare[] {
+  const left = takeOff(open, cents, credit);
+  return open.map((s, i) => ({ ...s, cents: s.cents - left[i].cents })).filter(s => s.cents > 0);
+}
+
+/**
+ * #1319 ANY-11: what settles a document is shared by what each label still has open, not by its original lines: after
+ * North's goods came back on a credit, the rest of the invoice is South's. The settlements before this one are taken off
+ * as they were posted, whatever their dates: a payment what its row says it cleared under each label (one from before rows
+ * said so was shared over the document's lines), then a credit from the labels it was issued with. A document that no
+ * credit has touched is shared as before.
+ */
+export async function openLabelWeights(
+  db: Firestore, tx: Transaction, workspaceId: string, doc: Record<string, unknown>,
+  alloc: { documentId: string; documentType: 'invoice' | 'bill'; amountCents: number }, ledgerReady: boolean,
+): Promise<LabelShare[]> {
+  const plain = documentLabelWeights(doc, alloc.documentType, alloc.amountCents);
+  if (!ledgerReady || !(Number(doc.amountPaidCents) > 0) || !plain.some(w => w.dimensions)) return plain;
+  const rows = (await liveStoredRowsOf(db, tx, workspaceId, alloc.documentId)).filter(r => r.data.documentType === alloc.documentType)
+    .sort((a, b) => String(a.data.createdAt || '').localeCompare(String(b.data.createdAt || '')) || a.id.localeCompare(b.id));
+  const credits = rows.filter(r => r.data.kind === 'credit');
+  if (!credits.length) return plain;
+  let open = documentLabelWeights(doc, alloc.documentType, Number(doc.amountCents) || 0);
+  // settled before the payment ledger kept rows: shared over the lines, as it was then
+  const recorded = rows.reduce((sum, r) => sum + Number(r.data.amountCents), 0);
+  open = takeOff(open, Math.max(0, Number(doc.amountPaidCents) - recorded));
+  for (const { data } of rows.filter(r => r.data.kind !== 'credit')) {
+    const cents = Number(data.amountCents) || 0;
+    open = takeOff(open, cents, (data.clearedLabels as LabelShare[] | undefined) ?? documentLabelWeights(doc, alloc.documentType, cents));
+  }
+  const [key, type] = alloc.documentType === 'invoice' ? ['creditNoteId', 'credit-note-issuance'] : ['vendorCreditId', 'vendor-credit-issuance'];
+  let chart: ChartAccount[] | undefined;
+  for (const row of credits) {
+    let credit: LabelShare[];
+    const cleared = row.data.clearedLabels as LabelShare[] | undefined;
+    if (cleared) {
+      // #1319 ANY-17: its row says what it cleared, whether or not it needed an entry
+      credit = cleared;
+    } else {
+      const entries = (await tx.get(db.collection('transactions').where('workspaceId', '==', workspaceId).where(`metadata.${key}`, '==', String(row.data.sourceId)))).docs.map(d => ({ ...d.data(), id: d.id }) as LedgerEntry);
+      const issued = liveDocumentPostings(entries, () => true).filter(t => t.metadata?.type === type);
+      // only its lines on the receivable (payable) say whose it is: goods sent back at a standard cost add lines on other accounts
+      chart ??= inChartOrder((await tx.get(db.collection('chartAccounts').where('workspaceId', '==', workspaceId))).docs.map(d => ({ ...d.data(), id: d.id }) as ChartAccount));
+      const controlId = postedControl(issued, chart)?.id;
+      const sign = alloc.documentType === 'invoice' ? -1 : 1;
+      const byLabel = new Map<string, LabelShare>();
+      for (const line of issued.flatMap(t => t.lines || [])) {
+        if (controlId ? line.accountId !== controlId : line.amountCents * sign <= 0) continue;
+        const at = byLabel.get(labelKey(line.dimensions)) || { cents: 0, ...(line.dimensions ? { dimensions: line.dimensions } : {}) };
+        byLabel.set(labelKey(line.dimensions), { ...at, cents: at.cents + line.amountCents * sign });
+      }
+      credit = [...byLabel.values()];
+    }
+    open = takeOff(open, Number(row.data.amountCents) || 0, credit);
+  }
+  if (!open.some(s => s.cents > 0)) return plain;
+  const parts = allocateCents(alloc.amountCents, open.map(s => s.cents));
+  return open.map((s, i) => ({ ...s, cents: parts[i] })).filter(s => s.cents > 0);
+}
+
 /**
  * DIM-1: spreads a separately recorded payment's lines (bank, offset, deposit, withholding, FX) over the paid
  * documents' labels in proportion, so each label's part of the entry balances; the part not applied to a
@@ -171,6 +253,8 @@ export async function documentClearing(
   db: Firestore, tx: Transaction, workspaceId: string, doc: DocumentData,
   alloc: { documentId: string; documentType: 'invoice' | 'bill'; amountCents: number },
   currency: string, base: string, rate: number, ledgerReady: boolean,
+  /** what the same request settles on this document before it (already counted in `doc`, not yet stored) */
+  earlier: ReadonlyArray<{ amountCents: number; baseClearedCents: number }> = [],
 ): Promise<number> {
   const home = (cents: number) => Math.round(cents * minorUnitRate(rate, currency, base));
   const plain = home(alloc.amountCents);
@@ -181,15 +265,16 @@ export async function documentClearing(
     ? (await liveStoredRowsOf(db, tx, workspaceId, alloc.documentId)).filter(r =>
       r.data.documentType === alloc.documentType && r.data.kind !== 'deposit' && r.data.kind !== 'manual')
     : [];
-  const recorded = rows.reduce((sum, r) => sum + Number(r.data.amountCents), 0);
-  const cleared = rows.reduce((sum, r) => sum + Number(r.data.baseClearedCents), 0);
+  const settled = [...rows.map(r => ({ amountCents: Number(r.data.amountCents), baseClearedCents: Number(r.data.baseClearedCents) })), ...earlier];
+  const recorded = settled.reduce((sum, r) => sum + r.amountCents, 0);
+  const cleared = settled.reduce((sum, r) => sum + r.baseClearedCents, 0);
   const expected = typeof doc.settledByRecordsCents === 'number' ? doc.settledByRecordsCents : paid;
   if (!Number.isSafeInteger(expected) || expected < 0 || expected > paid ||
       !Number.isSafeInteger(recorded) || recorded !== expected || !Number.isSafeInteger(cleared)) {
     return plain;
   }
   const remainder = home(Number(doc.amountCents) || 0) - home(deposit) - home(paid - expected) - cleared;
-  if (!Number.isSafeInteger(remainder) || Math.abs(remainder - plain) > rows.length + 2) {
+  if (!Number.isSafeInteger(remainder) || Math.abs(remainder - plain) > settled.length + 2) {
     return plain;
   }
   return remainder;
@@ -203,7 +288,7 @@ export class PaymentApplyError extends Error {
 }
 
 export function paymentFxAccount(accounts: ChartAccount[], sameRate: boolean): ChartAccount | undefined {
-  const eligible = accounts.filter(a => !a.isArchived && ['income', 'expense', 'revenue'].includes(String(a.type).toLowerCase()));
+  const eligible = inChartOrder(accounts).filter(a => !a.isArchived && ['income', 'expense', 'revenue'].includes(String(a.type).toLowerCase()));
   return (sameRate ? eligible.find(a => resolveAccountRole(a) === 'fx_rounding') : undefined) ||
     eligible.find(a => resolveAccountRole(a) === 'fx_rounding' || /exchange|fx/i.test(String(a.name || '')));
 }

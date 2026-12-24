@@ -34,7 +34,7 @@ export default function DefaultsSettings() {
     try {
       await saveWorkspaceSettings(workspace.id, { defaultAccountMappings: next });
       useAuthStore.setState(s => ({ workspaces: s.workspaces.map(w => (w.id === workspace.id ? { ...w, defaultAccountMappings: next } : w)) }));
-      toast.success(`${slot.label}: ${accountId ? accountLabel(accounts.find(a => a.id === accountId) as ChartAccount) : 'automatic'}`);
+      toast.success(`${slot.label}: ${accountId ? accountLabel(accounts.find(a => a.id === accountId) as ChartAccount) : slot.whenNone ?? 'automatic'}`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
     } finally {
@@ -60,7 +60,7 @@ export default function DefaultsSettings() {
               <div className="min-w-0">
                 <label htmlFor={id} className="text-sm font-bold text-[var(--text)]">{slot.label}</label>
                 <p className="text-xs text-[var(--muted)]">{slot.hint}</p>
-                {!inUse.account && <p className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">None in your chart yet: postings that need it stop and say so. Add one in the Chart of Accounts.</p>}
+                {!inUse.account && !slot.whenNone && <p className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">None in your chart yet: postings that need it stop and say so. Add one in the Chart of Accounts.</p>}
               </div>
               {canEdit ? (
                 <select
@@ -70,11 +70,11 @@ export default function DefaultsSettings() {
                   onChange={e => void choose(slot, e.target.value)}
                   className="input-field w-full p-2 bg-[var(--panel)] border border-[var(--line)] rounded-lg text-sm text-[var(--text)]"
                 >
-                  <option value="">Automatic{automatic ? ` (${accountLabel(automatic)})` : ' (none found)'}</option>
+                  <option value="">{slot.whenNone ?? `Automatic${automatic ? ` (${accountLabel(automatic)})` : ' (none found)'}`}</option>
                   {accounts.filter(slot.fits).map(a => <option key={a.id} value={a.id}>{accountLabel(a)}</option>)}
                 </select>
               ) : (
-                <p id={id} className="text-sm text-[var(--text)]">{inUse.account ? accountLabel(inUse.account) : '—'}{inUse.account && !inUse.chosen ? ' (automatic)' : ''}</p>
+                <p id={id} className="text-sm text-[var(--text)]">{inUse.account ? accountLabel(inUse.account) : slot.whenNone ?? '—'}{inUse.account && !inUse.chosen ? ' (automatic)' : ''}</p>
               )}
             </li>
           );

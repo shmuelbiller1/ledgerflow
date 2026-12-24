@@ -1,3 +1,4 @@
+import { AccountChoice } from '../ui/AccountChoice';
 import React, { useState } from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -101,10 +102,8 @@ export default function BankClearanceReportView() {
       {ready && <CappedCollectionsNote testId="bank-clearance-capped" keys={COLLECTIONS} what={reportText('r.this-report-lower', 'this report')} />}
       {ready && (banks.length === 0 ? <p className="text-sm text-[var(--muted)]">{reportText('r.no-bank-or-cash-account-yet', 'No bank or cash account yet.')}</p> : (
         <div className="flex flex-wrap items-end gap-3 text-sm">
-          <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.bank-account', 'Bank account')}
-            <select value={accountId} onChange={e => setPicked(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')}>
-              {banks.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
-            </select>
+          <label htmlFor="bank-clearance-account" className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.bank-account', 'Bank account')}
+            <AccountChoice id="bank-clearance-account" accounts={banks} value={accountId} onPick={setPicked} nameOf={a => a.name} className={field} />
           </label>
           <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.from', 'From')}<input type="date" value={from} onChange={e => setFrom(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} /></label>
           <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.to', 'To')}<input type="date" value={to} onChange={e => setTo(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} /></label>

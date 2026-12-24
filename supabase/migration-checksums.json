@@ -129,6 +129,7 @@
     "20261223120000_workspace_business_types.sql",
     "20261224010000_workspace_moved_currency.sql",
     "20261224020000_audit_chain_head_index.sql",
+    "20261224030000_workspace_stock_moves_account.sql",
     "20261224040000_transaction_lines_one_label_truth.sql",
     "20261224050000_world_lock_names.sql"
   ],
@@ -261,6 +262,7 @@
     "20261223120000_workspace_business_types.sql": "f4637e58a75991e9607c72609ed04706fb460d7e1655e3ad6ab9a0579629a5a6",
     "20261224010000_workspace_moved_currency.sql": "620b1206312ca0da59404c71e41e25b50939c4e41cb7781e497538e1621b20cc",
     "20261224020000_audit_chain_head_index.sql": "5732b10052b9f73e7d3df99afc713b11f02eb14d0fb5eca0eca4736feabecd3f",
+    "20261224030000_workspace_stock_moves_account.sql": "73ef4cfdfa18728f537cead108e3ce20d58cb5cf19ba87bf7f9643fb73750d29",
     "20261224040000_transaction_lines_one_label_truth.sql": "5482078c12e0df3322d72a30891a8768f469347da2fd26ae88994c698a038c37",
     "20261224050000_world_lock_names.sql": "014f3fda71ba2ed1e335b5d220299bbe8ae1b04da202ec003ab81151fe0504d3"
   }

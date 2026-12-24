@@ -1,3 +1,4 @@
+import { inChartOrder } from '../../lib/accountUtils';
 import { ChartAccount, Transaction, TransactionLine, Workspace, Invoice, Bill, InventoryItem, DimensionNode } from '../../types';
 import type { LineAccountWeight } from '../../kernel/templates/TransactionTemplates';
 import { isLockedDate } from '../../lib/periodLock';
@@ -151,7 +152,7 @@ export function postingUid(context?: LedgerPostContext): string {
 }
 
 export function getAccounts(context?: LedgerPostContext): ChartAccount[] {
-  return context?.accounts || host?.accounts() || [];
+  return inChartOrder(context?.accounts || host?.accounts() || []);
 }
 
 export function getLockDate(context?: LedgerPostContext): string | null {
