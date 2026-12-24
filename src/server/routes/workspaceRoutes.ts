@@ -56,6 +56,7 @@ import { numberingRouter } from './numberingRoutes';
 import { NUMBERED_TYPES } from '../services/numberingService';
 import { RetentionError } from '../services/retentionService';
 import { budgetControlRouter } from './budgetControlRoutes';
+import { floRecordingRouter } from './floRecordingRoutes';
 import { SetupError } from '../services/openingBalanceService';
 import { ModuleSettingError, moduleRecords } from '../services/moduleService';
 import { allocationRuleRouter, priceListRouter, salesRepRouter, roleDashboardRouter, approvalDelegateRouter, taxProfileRouter, factSourceRouter, entityProfileRouter, paymentTypeRouter, customerGroupRouter } from './savedListRoutes';
@@ -171,6 +172,8 @@ workspaceRouter.use('/:workspaceId/bills', requireWorkspaceRole(['owner', 'accou
 // merging is checked again for owner/accountant in the service; deleting is for every writer
 workspaceRouter.use('/:workspaceId/contacts', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper']), contactMergeRouter);
 workspaceRouter.use('/:workspaceId/budget-control', requireWorkspaceRole(['owner']), budgetControlRouter); // EG-4
+// #1470 E18: Flo's own recording switch, owner only
+workspaceRouter.use('/:workspaceId/flo-recording', requireWorkspaceRole(['owner']), floRecordingRouter);
 workspaceRouter.use('/:workspaceId/numbering', requireWorkspaceRole(['owner', 'accountant']), numberingRouter);
 // Remove a file kept with a record (K-07). Every member reaches it; who may remove which file is checked in the route
 workspaceRouter.use('/:workspaceId/attachments', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer']), attachmentRouter);
