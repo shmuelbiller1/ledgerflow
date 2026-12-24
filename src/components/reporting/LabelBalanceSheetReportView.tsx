@@ -4,7 +4,9 @@ import { GroupedRowTable } from '../ui/RowTable';
 import type { BandCell, BandRow } from '../../lib/tableBands';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { getLocalDateISO } from '../../lib/utils';
+import { useReportMoney } from '../../hooks/useReportMoney';
+import { labelCurrency } from '../../lib/currencyDefaults';
 import { LABEL_ROLES, labelRole } from '../../lib/labelRoles';
 import { runCommand } from '../../lib/runCommand';
 import { useReportText, fill } from './useReportText';
@@ -37,6 +39,9 @@ export default function LabelBalanceSheetReportView() {
   const [endDate, setEndDate] = useState(getLocalDateISO());
   const [result, setResult] = useState<{ key: string; report?: Report; error?: string } | null>(null);
   const currency = workspace?.currency || openBooksCurrency();
+  const node = values.find(n => n.id === value);
+  // ANY-9: a label value with a currency of its own is shown in it at first
+  const formatCurrency = useReportMoney({ asOf: endDate, suggested: node && labelCurrency(node, nodes)?.currency });
   const key = workspace && dimensionId && value && endDate ? new URLSearchParams({ workspaceId: workspace.id, dimensionId, value, endDate }).toString() : '';
 
   useEffect(() => {
