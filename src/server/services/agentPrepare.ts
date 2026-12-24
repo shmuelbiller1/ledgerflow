@@ -185,7 +185,10 @@ async function rememberEffect(db: Firestore, context: AgentGrantContext, draft: 
 function recordableIds(review: SandboxReview, allowed: ReadonlySet<string>): string[] {
   const ready = new Set(review.plan?.readyStepIds ?? []);
   const active = review.steps.filter(isUnresolved);
-  const kept = new Set([...allowed].filter(id => ready.has(id)));
+  // A changed draft is shown again with its refreshed revision. Confirming that revision accepts a step whose
+  // effect changed, which the review marks needs-recheck until it is confirmed again.
+  const reconfirmed = new Set(active.filter(step => step.state === 'needs-recheck').map(step => step.id));
+  const kept = new Set([...allowed].filter(id => ready.has(id) || reconfirmed.has(id)));
   let dropped = true;
   while (dropped) {
     dropped = false;
@@ -223,6 +226,7 @@ async function recordPreparedSteps(db: Firestore, context: AgentGrantContext, li
   if (!limit) return 0;
   const personReq = { user: { uid: context.personId, ...(live.personEmail ? { email: live.personEmail } : {}), admin: false }, headers: {} } as unknown as express.Request;
   const riskOf = (id: string) => stepRisk(review.steps.find(step => step.id === id)?.command ?? '');
+  const stateOf = (id: string) => review.steps.find(step => step.id === id)?.state;
   const normal = stepIds.filter(id => riskOf(id) !== 'high');
   const chunks: string[][] = [...(normal.length ? [normal] : []), ...stepIds.filter(id => riskOf(id) === 'high').map(id => [id])];
   let accepted = 0;
@@ -251,7 +255,9 @@ async function recordPreparedSteps(db: Firestore, context: AgentGrantContext, li
       }
     };
     const done = await reviewSandbox(personReq, { workspaceId: context.workspaceId, sandboxId: draft.sandboxId },
-      { kind: 'accept', stepIds: chunk, revision: review.revision, ...(chunk.length === 1 && riskOf(chunk[0]!) === 'high' ? { confirmHighRisk: chunk[0]! } : {}) }, db, undefined,
+      { kind: 'accept', stepIds: chunk, revision: review.revision,
+        ...(chunk.some(id => stateOf(id) === 'needs-recheck') ? { confirmRechecked: chunk.filter(id => stateOf(id) === 'needs-recheck') } : {}),
+        ...(chunk.length === 1 && riskOf(chunk[0]!) === 'high' ? { confirmHighRisk: chunk[0]! } : {}) }, db, undefined,
       { guard, recording: { app: live.clientName, appId: live.id, through: live.clientName, switchedOnBy: limit.byUid } });
     if (done.outcome === 'review-changed') {
       throw new AgentGrantRefused('The prepared work changed since it was shown. Show it again before recording.', 409, 'DRAFT_CHANGED');
@@ -396,7 +402,7 @@ export async function partnerRecordDraft(db: Firestore, context: AgentGrantConte
   const accounts = await partnerChartAccounts(db, context.workspaceId);
   const groups = partnerRecordingGroups(live);
   for (const step of mine) {
-    if (step.state !== 'pending') continue;
+    if (step.state !== 'pending' && step.state !== 'needs-recheck') continue;
     const answer = await stepMayRecordAlone(db, context.workspaceId, home, step, limit, accounts, { now, groups });
     if (answer.ok) { allowed.add(step.id); converted.set(step.id, answer.convertedCents ?? 0); }
   }
