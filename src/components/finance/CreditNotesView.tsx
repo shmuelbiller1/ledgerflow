@@ -1,7 +1,7 @@
 import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { CreditNote, VendorCredit } from '../../types';
@@ -36,6 +36,8 @@ import { returnableBillLines, vendorReturnLines, vendorReturnProblem } from '../
 import { useReportText } from '../reporting/useReportText';
 import { financeWords } from '../../locales/areas/finance';
 import { useArea } from '../../locales/useArea';
+import { useOlderEntries } from '../../hooks/useOlderEntries';
+import { OlderEntriesNote } from '../common/OlderEntriesNote';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { stateWord } from '../../lib/stateWord';
 
@@ -58,7 +60,6 @@ function CreditNotesView() {
   const creditNotes = useLedgerStore(s => s.creditNotes || []);
   const vendorCredits = useLedgerStore(s => s.vendorCredits || []);
   const invoices = useLedgerStore(s => s.invoices || []);
-  const transactions = useLedgerStore(s => s.transactions || []);
   const bills = useLedgerStore(s => s.bills || []);
   const { loading } = useLedgerCollections('bills', 'creditNotes', 'customers', 'invoices', 'vendorCredits', 'vendors');
   const dataHealth = useScreenDataHealth(['bills', 'creditNotes', 'customers', 'invoices', 'vendorCredits', 'vendors']);
@@ -84,6 +85,9 @@ function CreditNotesView() {
   const [customerId, setCustomerId] = useState('');
   const [vendorId, setVendorId] = useState('');
   const [invoiceId, setInvoiceId] = useState('');
+  // the goods a sale of a closed year took out can come back too
+  const older = useOlderEntries(useMemo(() => (invoiceId ? { kind: 'invoice', id: invoiceId } : null), [invoiceId]));
+  const transactions = older.entries;
   // BF-06: how many of each stock line of the credited invoice came back
   const [returned, setReturned] = useState<Record<string, string>>({});
   const [billId, setBillId] = useState('');
@@ -468,10 +472,11 @@ columns={[
                       </Labelled>
                       {invoiceId && (() => {
                         const invoice = invoices.find(i => i.id === invoiceId);
-                        return invoice ? (
+                        return invoice ? (<>
+                          <OlderEntriesNote read={older} />
                           <ReturnedGoodsFields lines={returnableLines(invoice, transactions)} value={returned} onChange={setReturned}
                             currency={invoice.currency || workspaceCurrency} onUsePrice={cents => setAmountStr(formatDecimal(cents, invoice.currency || workspaceCurrency))} />
-                        ) : null;
+                        </>) : null;
                       })()}
                     </div>
                   )}

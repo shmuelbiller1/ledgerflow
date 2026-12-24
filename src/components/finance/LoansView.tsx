@@ -13,6 +13,8 @@ import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
  * Viewer role: can read everything, posts nothing.
  */
 import { RowTable } from '../ui/RowTable';
+import { useOlderEntries } from '../../hooks/useOlderEntries';
+import { OlderEntriesNote } from '../common/OlderEntriesNote';
 import { runCommand, ServerCommandError } from '../../lib/runCommand';
 import React, { useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -132,6 +134,8 @@ function loanSummary(loan: Loan, outstandingCents: number, money: (cents: number
   return financeWords.t('loansView.fromStillOwed', { amount: money(loan.principalCents), lender: loan.lender, loanRate: formatLoanRate(loan.annualRate), term, amount2: money(outstandingCents) });
 }
 
+const LOAN_ENTRIES = { kind: 'loans' } as const;
+
 function LoansView() {
   const words = useArea(financeWords);
   const reportText = useReportText();
@@ -140,7 +144,8 @@ function LoansView() {
   // selectors return the stored reference itself (a fresh `|| []` here would rebuild the memos)
   const loans = useLedgerStore(s => s.loans);
   const accounts = useLedgerStore(s => s.accounts);
-  const transactions = useLedgerStore(s => s.transactions);
+  // the loan's own entries, those of closed years too: a payment is never offered twice
+  const older = useOlderEntries(LOAN_ENTRIES);
   const role = useCurrentRole();
   const { addEntity } = useEntityOperations();
   const getCurrentWorkspace = useAuthStore(s => s.getCurrentWorkspace);
@@ -181,7 +186,7 @@ function LoansView() {
 
   const rows = loans || [];
   const chart = accounts || [];
-  const ledger = transactions || [];
+  const ledger = older.entries;
   const account = (id: string) => chart.find(a => a.id === id);
   const openLoan = rows.find(l => l.id === openLoanId) || rows[0];
 
@@ -244,6 +249,7 @@ function LoansView() {
     } catch (error) {
       toast.error(error instanceof Error ? error.message : words('loansView.entryWasRefused'));
     } finally {
+      older.reload();
       setBusy(false);
     }
   };
@@ -268,6 +274,7 @@ function LoansView() {
     } catch (error) {
       toast.error(error instanceof Error ? error.message : words('loansView.entryWasRefused'));
     } finally {
+      older.reload();
       setBusy(false);
     }
   };
@@ -325,6 +332,7 @@ function LoansView() {
           </div>
           {addButton}
         </div>
+        <OlderEntriesNote read={older} />
 
         {formOpen && canWrite && (
           <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-4" aria-labelledby="new-loan">
@@ -421,7 +429,7 @@ function LoansView() {
                   <div className="flex items-center gap-3">
                     {posted
                       ? <span className="text-xs font-semibold text-[var(--pos)] inline-flex items-center gap-1"><BadgeCheck className="w-4 h-4" aria-hidden="true" /> {words('loansView.books')}</span>
-                      : <span className="text-xs font-semibold text-[var(--warn)] dark:text-[var(--warn)] inline-flex items-center gap-1"><AlertTriangle className="w-4 h-4" aria-hidden="true" /> {words('loansView.notBooksYet')}</span>}
+                      : older.state === 'complete' && <span className="text-xs font-semibold text-[var(--warn)] dark:text-[var(--warn)] inline-flex items-center gap-1"><AlertTriangle className="w-4 h-4" aria-hidden="true" /> {words('loansView.notBooksYet')}</span>}
                     {!isOpen && (
                       <button type="button" onClick={() => setOpenLoanId(loan.id)} className="text-xs font-semibold text-[var(--brass-text)] hover:underline">
                         {words('loansView.openSchedule')}
@@ -434,7 +442,7 @@ function LoansView() {
 
                 {isOpen && info?.schedule && (
                   <>
-                    {!posted && canWrite && (
+                    {!posted && older.state === 'complete' && canWrite && (
                       <button type="button" disabled={busy} onClick={() => recordMoneyArriving(loan)}
                         className="px-3 py-2 rounded-lg border border-[var(--line)] text-sm font-semibold text-[var(--text)] disabled:opacity-50 inline-flex items-center gap-2">
                         <CheckCircle2 className="w-4 h-4" aria-hidden="true" /> {words('loansView.recordArriving', { amount: money(loan.principalCents) })}
@@ -504,7 +512,7 @@ function LoansView() {
                                 <span className="inline-flex items-center gap-1 text-[var(--pos)]">
                                   <CheckCircle2 className="w-4 h-4" aria-hidden="true" /> {record.date}
                                 </span>
-                              ) : canWrite && next?.number === installment.number ? (
+                              ) : canWrite && older.state === 'complete' && next?.number === installment.number ? (
                                 <button
                                   type="button"
                                   disabled={busy}

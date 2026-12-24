@@ -837,6 +837,7 @@
   "balanceRoutes.workspaceidYyyyMmDdRequired": "נדרשים workspaceId, ‏from ו-to (YYYY-MM-DD, ‏from ≤ to)",
   "balanceRoutes.coveringTwelveMonthsEnd": "שמכסים את שנים עשר החודשים שמסתיימים ב-to",
   "balanceRoutes.workspaceidYyyyMmDd000101": "נדרשים workspaceId, ‏from (YYYY-MM-DD, או 0001-01-01 לכל ההיסטוריה), ‏to (YYYY-MM-DD, ‏1900–2999, ‏from ≤ to) ו-lifespan ‏(1–20 שנים)",
+  "balanceRoutes.workspaceidThroughKindRequired": "נדרשים workspaceId, ‏through ‏(YYYY-MM-DD) ו-kind ‏(loans, ‏intercompany, ‏invoice או uncleared); ל-invoice ול-uncleared נדרש גם ה-id של החשבונית או של חשבון הבנק",
   "billingRoutes.paidPlansOpenYetNothingCharged": "התוכניות בתשלום עדיין לא נפתחו. לא בוצע חיוב והספרים ממשיכים לעבוד כרגיל",
   "billingRoutes.requiresRole": "נדרש תפקיד {roles}",
   "billingRoutes.userDoesBelongWorkspace": "המשתמש אינו שייך לסביבת העבודה הזו",

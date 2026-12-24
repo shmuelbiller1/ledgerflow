@@ -1,0 +1,32 @@
+import type { Firestore } from '../db/firestore';
+import { OLDER_ENTRIES_LIMIT, type OlderEntriesAsk } from '../../lib/olderEntries';
+import { isPostable } from '../../lib/txFilters';
+import type { Transaction } from '../../types';
+
+/** What makes an entry one of those asked for, as SQL over its row; `$3` is the record asked about. */
+const MATCH: Record<OlderEntriesAsk['kind'], (db: Firestore) => string> = {
+  // the loan's id, or the reference its entries carried before they had one (src/lib/loans.ts)
+  loans: () => `(data->'metadata' ? 'loanId' or data->>'reference' like 'LOAN-%')`,
+  intercompany: () => `data->'metadata'->'isIntercompany' = 'true'::jsonb`,
+  // a reversal need not name the invoice, only the entry it takes back
+  invoice: db => `(data->'metadata'->>'invoiceId' = $3 or data->'metadata'->>'reversesTxId' in (
+    select o.id from ${db.tableSource('transactions')} o where o.workspace_id = $1 and o.data->'metadata'->>'invoiceId' = $3))`,
+  uncleared: () => `data->'lines' @> jsonb_build_array(jsonb_build_object('accountId', $3::text))
+    and data->>'status' is distinct from 'reconciled' and coalesce(data->>'clearedAt', '') = ''
+    and data->'reconciled' is distinct from 'true'::jsonb and data->'isReconciled' is distinct from 'true'::jsonb`,
+};
+
+/**
+ * The posted entries dated on or before `through` that a screen asked for, newest first, at most `limit`; `more` says
+ * that there were others. Read-only.
+ */
+export async function olderEntriesOf(db: Firestore, workspaceId: string, through: string, ask: OlderEntriesAsk, limit = OLDER_ENTRIES_LIMIT): Promise<{ entries: Transaction[]; more: boolean }> {
+  const rows = await db.readRows<{ id: string; data: Omit<Transaction, 'id'> }>(
+    `select id, data from ${db.tableSource('transactions')}
+      where workspace_id = $1 and data->>'date' <= $2 and coalesce(data->>'status', '') not in ('draft', 'void', 'failed')
+        and ${MATCH[ask.kind](db)}
+      order by data->>'date' desc, id limit ${Math.trunc(limit) + 1}`,
+    [workspaceId, `${through}~`, ...('id' in ask ? [ask.id] : [])],
+  );
+  return { entries: rows.slice(0, limit).map(r => ({ ...r.data, id: r.id }) as Transaction).filter(t => isPostable(t)), more: rows.length > limit };
+}
