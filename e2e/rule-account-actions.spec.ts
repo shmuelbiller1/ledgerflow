@@ -41,7 +41,7 @@ test('account conversion uses the financial endpoint, retains refused preview, a
   const cookie = page.getByRole('button', { name: 'Dismiss cookie banner' });
   if (await cookie.isVisible()) await cookie.click();
   await page.getByRole('button', { name: 'Test Against Ledger' }).click();
-  await expect(page.getByText('Counterparty account: Savings', { exact: true })).toBeVisible();
+  await expect(page.getByText('Other account: Savings', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: /Apply 1 Updates/ }).click();
   await expect(page.getByRole('alert')).toContainText('Entry changed');
   await expect(page.getByRole('dialog')).toBeVisible();

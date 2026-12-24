@@ -252,12 +252,12 @@ test('project creation without a workspace keeps its draft and refuses success',
   toast.success = ((message: unknown) => { successes.push(message); return 'success'; }) as typeof toast.success;
   try {
     render(<Projects />);
-    fireEvent.click(screen.getByRole('button', { name: 'Initialize Project' }));
-    fireEvent.change(screen.getByLabelText('Protocol Name'), { target: { value: 'Retained project draft' } });
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'INITIALIZE PROTOCOL' })); });
-    assert.equal((screen.getByLabelText('Protocol Name') as HTMLInputElement).value, 'Retained project draft');
+    fireEvent.click(screen.getByRole('button', { name: 'New project' }));
+    fireEvent.change(screen.getByLabelText('Project name'), { target: { value: 'Retained project draft' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'CREATE PROJECT' })); });
+    assert.equal((screen.getByLabelText('Project name') as HTMLInputElement).value, 'Retained project draft');
     assert.equal(screen.getAllByRole('dialog').length, 1);
-    assert.deepEqual(errors, ['Failed to initialize project']);
+    assert.deepEqual(errors, ['The project was not created']);
     assert.deepEqual(successes, []);
     assert.equal(useLedgerStore.getState().projects.length, 0);
   } finally { toast.error = error; toast.success = success; }

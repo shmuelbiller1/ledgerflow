@@ -520,6 +520,8 @@ export interface DeriveDomainEventsContext {
    * receive fresh, distinct `evt_*` IDs.
    */
   allocateEventId?: (index: number) => string;
+  /** The step was recorded by an app alone, with no person in it: sending email waits. */
+  recordedAlone?: boolean;
 }
 
 /**
@@ -586,6 +588,7 @@ export function deriveCommandDomainEvents(
     ? {
       ...(typeof res.paymentId === 'string' && res.paymentId ? { paymentId: res.paymentId } : {}),
       ...(inp.sendRemittance === true ? { sendRemittance: true } : {}),
+      ...(ctx.recordedAlone ? { recordedAlone: true } : {}),
     }
     : {};
 

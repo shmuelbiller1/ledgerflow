@@ -14,6 +14,7 @@ import { useUIStore } from '../../stores/useUIStore';
 import type { Customer, Invoice, Payment } from '../../types';
 import { salesWords } from '../../locales/areas/sales';
 import { useArea } from '../../locales/useArea';
+import { stateWord } from '../../lib/stateWord';
 
 export interface CustomerActivityTimelineProps {
   customer: Customer;
@@ -184,7 +185,7 @@ export default function CustomerActivityTimeline({
                         {t.invoicePrefix} <bdi>{item.invoiceNumber}</bdi>
                         {item.status ? (
                           <span className="ml-2 px-2 py-0.5 rounded-full text-xs font-semibold uppercase bg-[var(--elevated)] text-[var(--text)]">
-                            {item.status}
+                            {stateWord(item.status)}
                           </span>
                         ) : null}
                       </div>

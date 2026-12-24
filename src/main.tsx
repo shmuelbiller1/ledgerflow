@@ -11,6 +11,7 @@ import { FallbackBoundary } from './components/FallbackBoundary';
 import { reloadForNewVersionUnlessUnsaved } from './lib/chunkReload';
 import { applyRobotsDirective } from './lib/privacyRobots';
 import { installKeyboardSuggest } from './lib/keyboardSuggest';
+import { wordsReady } from './locales/load';
 import { setChosenLanguage } from './locales/table';
 import { useUIStore } from './stores/useUIStore';
 
@@ -29,7 +30,7 @@ initPWAUpdateManager(registerSW);
 // unless there is unsaved work on screen (then the screen's own error message shows and the work stays)
 window.addEventListener('vite:preloadError', event => { if (reloadForNewVersionUnlessUnsaved()) event.preventDefault(); });
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
+const draw = () => ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     {/* A-265: OS and in-app preferences also skip opacity/spring animations. */}
     <ReducedMotionProvider>
@@ -39,3 +40,5 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     </ReducedMotionProvider>
   </React.StrictMode>
 );
+// a Hebrew reader's first screen waits for its words, so nothing on it is remembered in English
+if (useUIStore.getState().language === 'en') draw(); else void wordsReady().then(draw);

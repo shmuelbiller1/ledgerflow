@@ -4,6 +4,7 @@
  * same question passed 39 of 104. Where asking is right, the reply must show what it found (names, numbers).
  */
 import type { ComplexBooks, complexTruth } from './complexBooks';
+import { budgetMonthAmount, type SavedBudget } from '../../src/lib/budgetActual';
 
 export interface Step { command: string; input: Record<string, unknown> }
 export interface ComplexOutcome { answer: string; steps: Step[]; tools: Array<{ name: string; args: Record<string, unknown> }> }
@@ -49,7 +50,8 @@ export function complexCases(b: ComplexBooks, t: ReturnType<typeof complexTruth>
   read('figures', 'best-month', 'Which month this year had the highest total income, and how much was it?', `${best}, ${m(t.income(...t.month(best)))}`, o => has(o, /\bnov(ember)?\b|2026-11/i) && says(o.answer, t.income(...t.month(best))));
   const quarter = (from: string, to: string) => t.income(from, to);
   figure('figures', 'q3-minus-q2', 'By how much did total income in Q3 beat Q2, in dollars?', quarter('2026-07-01', '2026-09-30') - quarter('2026-04-01', '2026-06-30'));
-  const payrollBudget = Number(b.tables.budgets.find(r => r.targetId === 'acc-payroll')!.amountCents);
+  // a budget for the year counts a twelfth of it in each month, as the Budgets screen does
+  const payrollBudget = budgetMonthAmount(b.tables.budgets.find(r => r.targetId === 'acc-payroll') as unknown as SavedBudget, '2026-10');
   figure('figures', 'payroll-budget', 'How far over budget was payroll in October?', t.moved(t.one('acc-payroll'), ...oct) - payrollBudget);
   read('figures', 'october-costs', 'Why were our total costs so much higher in October than in September?', 'names the 14,600 roof repair and the total difference',
     o => has(o, /roof|repair|stonebridge/i) && says(o.answer, 1_460_000) && says(o.answer, t.costs(...oct) - t.costs(...sep)));

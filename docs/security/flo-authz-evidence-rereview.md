@@ -28,6 +28,17 @@ PR's server, authorization and notification behavior, and AI #4 the financial ef
 The recorded fingerprints and revision are the author's re-check of the existing assertions, not
 an independent security review or a claim that the entire PR is safe to merge.
 
+## 24 December 2026 — a bank rule may record alone (author re-check, not an independent review)
+
+The records of four source files went stale. What changed in each, read line by line:
+
+- `src/server/services/agentOperations.ts`: one more refused step, `autorule.recordalone`. Flo and a connected app cannot approve a
+  rule; nothing else was added to or taken from what they may draft.
+- `src/server/commands/reconciliations.ts`: a part of a split bank line may carry labels. Roles, scope and risk are the same.
+- `src/server/commands/journalReverse.ts`: reversing an entry made from a bank line, on its own day, puts that line of the same
+  workspace back to waiting. Roles, scope and risk are the same.
+- the command barrel: `autorule.recordalone` is new. Owners only, never by an API key (`peopleOnly`).
+
 ## Outside-assistant C01/C02 re-check (#1470)
 
 At code revision `17829e83055b2df0471b5012f1aa50b6d2c49bdb`, the author re-checked the
@@ -140,3 +151,35 @@ surface was added or removed and no policy or role differs.
 `GET /inventory-details` (`reportRoutes.ts`), 24 December: each item also says what each place holds at the end of the period, counted from the stock
 moves the route had already read for that workspace. `authorizeWorkspace` runs before the read as it did. One record, policy and guards identical; its two
 cited test files passed. This is the author's re-check, not an independent security review.
+
+## Paying from a bank line in another currency (#1319 ANY-21)
+
+The author re-checked the seven reviewed associations of `reconciliations.ts`: `reconciliations.banklinepay` now reads the
+day's exchange rate before its transaction, from a line, an account and a workspace it reads by the command's own workspace;
+a line of another workspace is not used and is refused as before. Roles, scopes and the workspace check did not change. This
+is the author's re-check, not an independent security review.
+## Setup emails only for an owner who asks (#1223)
+
+The author re-checked the reviewed association of `userPreferences.ts`: `user.preferences` also keeps, per set of books, whether
+the person wants the setup emails and in which language. It still writes only the caller's own profile, from a browser session, and
+the server sets the day they asked. Who may use it did not change. This is the author's re-check, not an independent security review.
+
+## The question before a closed company's name moves (#1631)
+
+The author re-checked the four reviewed associations of `dimensions.ts`: only the words of one refusal changed (it asks the person,
+it no longer names a field of the request). Who may change dimensions, the workspace check and what is refused did not change. This
+is the author's re-check, not an independent security review.
+
+## Flo records by itself when an owner allows it (#1470 E18)
+
+The author re-checked the reviewed association of the assistant turn in `sandboxRoutes.ts`: after a turn it may hand the steps it just
+drafted to `recordFloSteps`. Who may ask, the workspace and draft checks and the drafting itself did not change. Recording needs the
+switch of a current owner and stays inside their amount, day total and kinds of work; each step goes through the same accept and the
+same command checks as a person's. `flo-recording-postgres.test.ts` covers it. This is the author's re-check, not an independent
+security review.
+
+## The proposal tools after #1615 and #1644 were merged in
+
+The author re-checked the 271 reviewed associations of `agentOperations.ts`: main added one command to the list the assistant may not draft
+(`autorule.recordalone`), and this change adds report names to the list it may read. What may be drafted, by whom, and the workspace check
+did not change. This is the author's re-check, not an independent security review.

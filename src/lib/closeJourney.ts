@@ -196,7 +196,7 @@ export function closeJourney(input: CloseJourneyInput): CloseJourney {
         { label: booksWords.t('closeJourney.bankLinesReconcileMonth'), count: lineCount },
         { label: booksWords.t('closeJourney.notMatched'), count: unmatched },
       ],
-      screen: 'reconciliation', tab: 'reconciliation', screenLabel: 'Reconcile', banks,
+      screen: 'reconciliation', tab: 'reconciliation', screenLabel: booksWords.t('closeJourney.reconcile'), banks,
     },
     {
       id: 'categorize',

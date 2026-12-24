@@ -20,6 +20,7 @@ import { downloadCsv } from '../../lib/csvExport';
 import { toolsWords } from '../../locales/areas/tools';
 import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
+import { stateWord } from '../../lib/stateWord';
 
 type ParameterValue = AlgoInput['defaultValue'];
 type DateRangeValue = Extract<AlgoInput, { kind: 'dateRange' }>['defaultValue'];
@@ -288,7 +289,7 @@ export default function ToolSandbox({ toolId, onClose }: ToolSandboxProps) {
                              <option value="">{t('toolSandbox.allAccounts')}</option>
                              {accounts.map((acc) => (
                                <option key={acc.id} value={acc.id}>
-                                 {acc.code ? `${acc.code} - ` : ''}{acc.name} ({acc.type})
+                                 {acc.code ? `${acc.code} - ` : ''}{acc.name} ({stateWord(acc.type)})
                                </option>
                              ))}
                            </select>

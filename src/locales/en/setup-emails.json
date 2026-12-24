@@ -1,0 +1,11 @@
+{
+  "on": "Email me these on day 1, 3 and 7",
+  "what": "Off until you turn it on. The days count from when you do, and you can turn it off here at any time.",
+  "language": "Language of the emails",
+  "ownerOnly": "These emails go to the person who created these books.",
+  "savedOff": "Turned off. No more setup emails for these books.",
+  "failed": "Could not save. Nothing changed.",
+  "saved": "Saved.",
+  "english": "English",
+  "hebrew": "Hebrew"
+}

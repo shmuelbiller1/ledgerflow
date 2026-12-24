@@ -33,6 +33,7 @@ export const REGISTERED_COMMAND_NAMES: readonly string[] = [
   'autorule.delete',
   'autorule.group',
   'autorule.learn',
+  'autorule.recordalone',
   'autorule.recordhits',
   'autorule.reset',
   'autorule.update',

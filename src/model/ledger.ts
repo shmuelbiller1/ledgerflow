@@ -361,6 +361,8 @@ export interface AutoRule {
   };
   confidence: number; // 0 to 1
   isHardened: boolean; // True if user confirmed
+  /** PLAN §20 (server only): an owner said a bank line this rule covers may be recorded without asking. `terms` is what they said yes to. */
+  recordAlone?: { byUid: string; at: string; terms: string } | null;
   priority?: number;
   isActive?: boolean;
   stopProcessingOnMatch?: boolean;
@@ -469,7 +471,7 @@ export interface BankStatementLine {
   bankChange?: 'modified' | 'removed';
   bankCorrection?: { date: string; description: string; amountCents: number; currency?: string };
   /** PLAN §20 (server only): recorded without asking. It stays when a person takes that back, so it is not done twice. */
-  recordedAlone?: { at: string; paymentId: string; transactionId: string; switchedOnBy: string };
+  recordedAlone?: { at: string; paymentId?: string; ruleId?: string; transactionId: string; switchedOnBy: string };
   /** EG-9: the statement line's source fingerprint; one bank line per fingerprint */
   importIdentity?: string;
   /** EG-9: what the bank rules suggest (server-written; nothing is posted until accepted) */

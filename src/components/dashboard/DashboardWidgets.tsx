@@ -132,11 +132,11 @@ function InfoTooltip({ label, text }: { label: string; text: string }) {
   );
 }
 
-export default function DashboardWidgets({ children, afterTopBar, viewsBar }: { children?: React.ReactNode; afterTopBar?: React.ReactNode; viewsBar?: React.ReactNode }) {
+export default function DashboardWidgets({ children, viewsBar }: { children?: React.ReactNode; viewsBar?: React.ReactNode }) {
   const uid = useAuthStore(state => state.user?.uid), workspaceId = useAuthStore(state => state.currentWorkspaceId);
-  return <ScopedDashboardWidgets key={`${uid || 'guest'}:${workspaceId}`} afterTopBar={afterTopBar} viewsBar={viewsBar}>{children}</ScopedDashboardWidgets>;
+  return <ScopedDashboardWidgets key={`${uid || 'guest'}:${workspaceId}`} viewsBar={viewsBar}>{children}</ScopedDashboardWidgets>;
 }
-function ScopedDashboardWidgets({ children, afterTopBar, viewsBar }: { children?: React.ReactNode; afterTopBar?: React.ReactNode; viewsBar?: React.ReactNode }) {
+function ScopedDashboardWidgets({ children, viewsBar }: { children?: React.ReactNode; viewsBar?: React.ReactNode }) {
   const t = useArea(dashboardWords);
   const uid = useAuthStore(state => state.user?.uid), workspaceId = useAuthStore(state => state.currentWorkspaceId);
   const workspace = useAuthStore(state => state.getCurrentWorkspace());
@@ -419,7 +419,6 @@ function ScopedDashboardWidgets({ children, afterTopBar, viewsBar }: { children?
       <button type="button" onClick={() => void refreshWidgets()} disabled={isGuest || refreshing} aria-busy={refreshing || undefined} className="btn-tonal" aria-label={t('dashboardWidgets.refreshDashboard')}>{refreshing ? t('dashboardWidgets.refreshing') : t('dashboardWidgets.refresh')}</button>
     </div>
     {logicalRefreshFailure && <p role="alert" data-testid="dashboard-refresh-error">{t('dashboardWidgets.refreshFailedShowingLastConsistent', { logicalRefreshFailure })}</p>}
-    {afterTopBar}
     {!valid && <p role="alert">{t('dashboardWidgets.chooseValidDatesFromBefore')}</p>}
     {loading && <p role="status">{t('dashboardWidgets.loadingDashboardCollections')}</p>}
     {partial.length > 0 && <p role="alert">{t('dashboardWidgets.incompleteDataTheseLoadedData', { partial: partial.join(', ') })}</p>}

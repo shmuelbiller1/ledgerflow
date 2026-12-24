@@ -157,7 +157,7 @@
   "reconciliationView.selectLedgerEntryMatchCreate": "בחרו רישום בספרים להתאמה, או צרו רישום משורת הבנק הזו",
   "reconciliationView.showMoreBankLines": "הצגת שורות בנק נוספות ({count} מתוך {count2})",
   "reconciliationView.showMoreLedgerEntries": "הצגת רישומים נוספים בספרים ({count} מתוך {count2})",
-  "reconciliationView.smartMatchingBankReconciliation": "התאמות בנק חכמות",
+  "reconciliationView.smartMatchingBankReconciliation": "התאמות",
   "reconciliationView.splitOverSeveralAccounts": "פיצול בין כמה חשבונות",
   "reconciliationView.statementAmount": "הסכום בדף הבנק: {amount}",
   "reconciliationView.strongMatch": "התאמה חזקה",

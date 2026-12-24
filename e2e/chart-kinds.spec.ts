@@ -94,7 +94,7 @@ for (const width of [1280, 390]) {
     ).toHaveAttribute("aria-pressed", "true");
     await expect(
       page
-        .getByRole("region", { name: "Cash Balance Allocation", exact: true })
+        .getByRole("region", { name: "Where your cash is", exact: true })
         .getByRole("group", { name: /chart style/ }),
     ).toHaveCount(0);
     const tree = page.getByRole('region', { name: 'Expenses by category treemap', exact: true });

@@ -1,9 +1,9 @@
 {
   "intelligenceChannels.group": "סקירת מנהלים",
   "intelligenceChannels.items.radar.label": "רדאר מדדים",
-  "intelligenceChannels.items.radar.desc": "תצוגת רדאר תקציבית חיה",
-  "intelligenceChannels.items.roi.label": "מטריצת החזר השקעה",
-  "intelligenceChannels.items.roi.desc": "חישוב מהירות החזר השקעה",
+  "intelligenceChannels.items.radar.desc": "משווה כמה מספרים בתמונה אחת",
+  "intelligenceChannels.items.roi.label": "תשואה על השקעה",
+  "intelligenceChannels.items.roi.desc": "כמה כל השקעה מרוויחה, ובאיזה קצב",
   "intelligenceChannels.group2": "פיננסים",
   "intelligenceChannels.items.pivot.label": "השוואה",
   "intelligenceChannels.items.pivot.desc": "כל תווית מול כל תווית, לפי חודש או משלם",
@@ -13,8 +13,8 @@
   "intelligenceChannels.items.nexus.desc": "זיהוי חבויות מס ברחבי המדינות",
   "intelligenceChannels.items.entities.label": "איחוד ישויות",
   "intelligenceChannels.items.entities.desc": "ריכוז ואיחוד ספרי הנהלת חשבונות",
-  "intelligenceChannels.items.forensics.label": "ביקורת וממצאים",
-  "intelligenceChannels.items.forensics.desc": "סריקת עומק והערכת תקינות ספר יומן",
+  "intelligenceChannels.items.forensics.label": "פקודות חריגות",
+  "intelligenceChannels.items.forensics.desc": "מוצא פקודות שכדאי לבדוק שוב",
   "intelligenceChannels.group3": "מחשבונים",
   "intelligenceChannels.items.breakeven.label": "ניתוח נקודת איזון",
   "intelligenceChannels.items.breakeven.desc": "חישוב יחידות והכנסות לנקודת איזון",
@@ -38,5 +38,5 @@
   "intelligenceChannels.items.ratios.desc": "ניתוח עומק של יחסים ومדדים",
   "intelligenceChannels.items.ebitda.label": "מחשבון EBITDA",
   "intelligenceChannels.items.ebitda.desc": "רווח לפני ריבית, מסים ופחת",
-  "intelligenceChannels.group4": "כלי בינה אלגוריתמיים"
+  "intelligenceChannels.group4": "כלי חישוב"
 }

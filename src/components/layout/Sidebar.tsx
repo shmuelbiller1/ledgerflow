@@ -10,6 +10,7 @@ import { APP_TABS, isTabVisible } from '../../config/registry';
 import { DAILY_TOOL_IDS, DAILY_TOOL_LABELS } from '../../config/businessNavigation';
 import AllToolsMenu from './AllToolsMenu';
 import { loadDrafts, UNFINISHED_EVENT } from '../../lib/unfinishedWork';
+import { stateWord } from '../../lib/stateWord';
 import { listFormDrafts } from '../../lib/formDrafts';
 import BookmarksGroup from './BookmarksGroup';
 import DraftsToReview from './DraftsToReview';
@@ -53,7 +54,7 @@ const SERIES_COLORS = [
 const ADVANCED_TOOL_IDS = APP_TABS.filter(tab => tab.isAdvanced).map(tab => tab.id);
 /** "cost_of_goods" reads as "Cost of goods" in the sidebar (D-92: names people recognise). */
 function accountTypeName(type: string): string {
-  const plain = type.replace(/_/g, ' ').toLowerCase();
+  const plain = stateWord(type.toLowerCase());
   return plain.charAt(0).toUpperCase() + plain.slice(1);
 }
 

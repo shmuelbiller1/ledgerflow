@@ -80,5 +80,6 @@
   "supportReply.subject": "עדכון מהתמיכה: {subject}",
   "supportReply.replied": "נציג תמיכה השיב לפנייה שלך:",
   "supportReply.logIn": "יש להתחבר לאפליקציה כדי לראות את כל השיחה ולהשיב.",
-  "supportReply.automated": "זו הודעה אוטומטית מהתמיכה של {product}."
+  "supportReply.automated": "זו הודעה אוטומטית מהתמיכה של {product}.",
+  "onboardingEmails.turnOff": "ביקשתם לקבל הודעות אלה. לביטול: עזרה, החודש הראשון: {base}/#help"
 }

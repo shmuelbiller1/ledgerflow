@@ -35,9 +35,11 @@ export function overviewTextWith(
   return fillOnboarding(overviewText(key, language), values);
 }
 
-export type FirstWeekStepIdLike = 'bank' | 'bank-line' | 'customer' | 'invoice' | 'payment' | 'profit-and-loss';
+export type FirstWeekStepIdLike = 'accounts' | 'opening' | 'bank' | 'bank-line' | 'customer' | 'invoice' | 'payment' | 'profit-and-loss';
 
 const STEP_KEYS: Readonly<Record<FirstWeekStepIdLike, { title: OverviewStringKey; description: OverviewStringKey; action: OverviewStringKey }>> = {
+  accounts: { title: 'firstWeek.step.accounts.title', description: 'firstWeek.step.accounts.description', action: 'firstWeek.step.accounts.action' },
+  opening: { title: 'firstWeek.step.opening.title', description: 'firstWeek.step.opening.description', action: 'firstWeek.step.opening.action' },
   bank: { title: 'firstWeek.step.bank.title', description: 'firstWeek.step.bank.description', action: 'firstWeek.step.bank.action' },
   'bank-line': { title: 'firstWeek.step.bank-line.title', description: 'firstWeek.step.bank-line.description', action: 'firstWeek.step.bank-line.action' },
   customer: { title: 'firstWeek.step.customer.title', description: 'firstWeek.step.customer.description', action: 'firstWeek.step.customer.action' },

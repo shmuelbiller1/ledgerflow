@@ -13,9 +13,10 @@ import { auth } from '../firebase';
 import { stubFetchWithBodies } from './helpers/dom';
 import type { ReceiptFollowUpResult } from '../lib/receiptFollowUp';
 import type { Attachment } from '../lib/attachments';
+import { forgetKeptLists } from '../lib/keptLists';
 
 afterEach(async () => {
-  cleanup();
+  cleanup(); forgetKeptLists();
   useAuthStore.setState({ user: null, currentWorkspaceId: null, workspaces: [], isGuest: false });
   auth.currentUser = null;
   await getSupabase().auth.dispose();

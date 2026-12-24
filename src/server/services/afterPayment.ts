@@ -22,7 +22,7 @@ export function paymentEffectIntents(workspace: DocumentData, payment: DocumentD
  * bank line, an online payment): the in-app notification, and the customer's thank-you email when
  * the workspace turned it on (BE-02). Neither can undo or hold up the payment.
  */
-export async function afterPaymentRecorded(db: Firestore, payment: DocumentData, actorUid?: string, options: { remittance?: boolean } = {}): Promise<string | void> {
+export async function afterPaymentRecorded(db: Firestore, payment: DocumentData, actorUid?: string, options: { remittance?: boolean; thankYou?: boolean } = {}): Promise<string | void> {
   await notifyPaymentReceived(db, payment, actorUid);
   // K-25: a vendor payment can email the vendor a remittance advice, when asked for
   if (payment.direction === 'made' && options.remittance) {
@@ -33,7 +33,7 @@ export async function afterPaymentRecorded(db: Firestore, payment: DocumentData,
       return 'failed';
     }
   }
-  if (payment.direction !== 'received' || !payment.workspaceId) return;
+  if (payment.direction !== 'received' || !payment.workspaceId || options.thankYou === false) return;
   try {
     await thankForPayment(db, {
       ...(typeof payment.id === 'string' && payment.id ? { id: payment.id } : {}),

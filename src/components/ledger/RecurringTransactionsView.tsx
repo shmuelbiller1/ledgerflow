@@ -1,5 +1,6 @@
+import { ClearSearchButton } from '../ui/ClearSearchButton';
 import { RowTable } from '../ui/RowTable';
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { 
   RefreshCw, 
   Plus, 
@@ -15,6 +16,7 @@ import {
   Receipt
 } from 'lucide-react';
 import InlineEdit from '../ui/InlineEdit';
+import { useKeptState } from '../../hooks/useKeptState';
 import { suggestionsFrom } from '../../lib/inlineEdit';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { RecurringTransaction, Transaction } from '../../types';
@@ -69,7 +71,7 @@ export default function RecurringTransactionsView() {
   const visibleRecurring = useMemo(() => direct.record ? [...recurring, direct.record] : recurring, [recurring, direct.record]);
   // I-23: a schedule's name suggests the names and payees the other schedules use, most used first
   const scheduleNames = useMemo(() => suggestionsFrom(visibleRecurring, r => [r.description, r.payee]), [visibleRecurring]);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useKeptState('recurring.search', '');
   const focusedId = useRecordFocus('recurring', { ready: Boolean(requestedId && (listed || direct.record)), onFocus: () => setSearchTerm('') });
   const { loading } = useLedgerCollections('recurring');
   const dataHealth = useScreenDataHealth(['recurring']);
@@ -213,6 +215,7 @@ emptyRow={<tr>
                         <RefreshCw aria-hidden="true" size={48} className="mx-auto mb-4 opacity-10" />
                         <p className="text-sm font-medium">{t('recurringTransactionsView.noScheduleMatchesSearch')}</p>
                         <p className="mt-2 text-xs">{t('recurringTransactionsView.tryOtherWordsClearSearch', { count: recurring.length })}</p>
+                        {searchTerm.trim() && <ClearSearchButton onClear={() => setSearchTerm('')} />}
                       </div>
                     )}
                   </td>

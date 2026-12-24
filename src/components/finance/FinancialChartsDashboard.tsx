@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { screenLazy as lazy } from '../../lib/screenLazy';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { monthBrushPeriod } from '../../lib/chartDrillShapes';
@@ -14,7 +15,7 @@ import { TrendingUp, Flame, Clock } from 'lucide-react';
 import { financeWords } from '../../locales/areas/finance';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
-const AccountBalanceChart = React.lazy(() => import('../charts/AccountBalanceChart'));
+const AccountBalanceChart = lazy(() => import('../charts/AccountBalanceChart'));
 
 export default function FinancialChartsDashboard() {
   const uid = useAuthStore(state => state.user?.uid), workspace = useAuthStore(state => state.currentWorkspaceId);

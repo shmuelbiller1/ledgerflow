@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T02:38:11.835Z",
+  "generatedAt": "2026-12-24T14:53:27.727Z",
   "issues": [
     {
       "number": 150,
@@ -661,7 +661,7 @@
     {
       "number": 1223,
       "title": "[AI #6] G-8: onboarding email delivery and opt-in contract",
-      "state": "open",
+      "state": "closed",
       "owner": "unassigned",
       "checkboxes": [
         {
@@ -675,19 +675,19 @@
           "text": "One failure does not stop other workspaces, and an uncertain send is not repeated"
         },
         {
-          "id": "G8-1",
-          "checked": false,
-          "text": "G8-1 (P2) Ask first. Today the emails go out unless \"opted out\" is stored, and nothing in the app stores it: there is no switch and no unsubscribe link. They start as soon as an email sender is set up."
+          "id": null,
+          "checked": true,
+          "text": "fixed in #1636 (29fab3f0d) G8-1 (P2) Ask first. Today the emails go out unless \"opted out\" is stored, and nothing in the app stores it: there is no switch and no unsubscribe link. They start as soon as an email sender is set up."
         },
         {
-          "id": "G8-2",
-          "checked": false,
-          "text": "G8-2 Send in Hebrew when the person uses Hebrew (today: always English)"
+          "id": null,
+          "checked": true,
+          "text": "fixed in #1636 (29fab3f0d) G8-2 Send in Hebrew when the person uses Hebrew (today: always English)"
         },
         {
-          "id": "G8-3",
-          "checked": false,
-          "text": "G8-3 Use the workspace time zone for \"day 1, 3, 7\" (today: UTC)"
+          "id": null,
+          "checked": true,
+          "text": "fixed in #1636 (29fab3f0d) G8-3 Use the workspace time zone for \"day 1, 3, 7\" (today: UTC)"
         }
       ]
     },
@@ -744,8 +744,8 @@
     {
       "number": 1319,
       "title": "[Commercial] Sellable multi-entity product: step-by-step checklist to fill the gap",
-      "state": "open",
-      "owner": "AI #7",
+      "state": "closed",
+      "owner": "unassigned",
       "checkboxes": [
         {
           "id": null,
@@ -1003,7 +1003,7 @@
         },
         {
           "id": "ANY-11",
-          "checked": false,
+          "checked": true,
           "text": "ANY-11 (medium) · A payment after a credit is shared over the wrong branches. Steps: invoice 200.00, half North and half South; the North goods come back on a credit note of 100.00, applied to that invoice; the customer pays the other 100.00. Expected: North is owed 0 and has no cash from it, South has the 100.00. Shown: cash 50.00 each, North is owed -50.00 and South 50.00. The company's totals are right. The payment is shared by the invoice's original lines, not by what each branch still has o"
         },
         {
@@ -1013,38 +1013,48 @@
         },
         {
           "id": "ANY-13",
-          "checked": false,
-          "text": "ANY-13 (medium) · Three ready-made charts would post a customer invoice to the wrong account: Group of companies (Intercompany Receivables), Investment fund (Capital Calls Receivable) and Personal (Investment Portfolio, because its number is 1100). Each is taken for the customers' receivable, so none is added. The first one is fixed in AI #7's third ANY-4 pull request (not merged yet). The other two are fixed in #1606 (not merged yet)."
+          "checked": true,
+          "text": "ANY-13 (medium) · Three ready-made charts would post a customer invoice to the wrong account: Group of companies (Intercompany Receivables), Investment fund (Capital Calls Receivable) and Personal (Investment Portfolio, because its number is 1100). Each is taken for the customers' receivable, so none is added. The first one is fixed in AI #7's third ANY-4 pull request (#1604, merged). The other two: Fixed in #1606 (476b5fbac)."
         },
         {
           "id": "ANY-14",
-          "checked": false,
-          "text": "ANY-14 (low) · A bank line split over accounts cannot carry a label (`reconciliations.banklinesplit`), so a bank fee split from the bank screen cannot go to a branch. Bank matching (PLAN §20)."
+          "checked": true,
+          "text": "ANY-14 (low) · A bank line split over accounts cannot carry a label (`reconciliations.banklinesplit`), so a bank fee split from the bank screen cannot go to a branch. Bank matching (PLAN §20). Fixed in #1615 (a9aa1dd7d)."
         },
         {
           "id": "ANY-15",
-          "checked": false,
-          "text": "ANY-15 (low) · With no default chosen, the account for a line without one is whichever the database returns first (`resolveAccount`, for example the first of several income accounts), so two companies with the same chart can post differently. Fixed in #1606 (not merged yet)."
+          "checked": true,
+          "text": "ANY-15 (low) · With no default chosen, the account for a line without one is whichever the database returns first (`resolveAccount`, for example the first of several income accounts), so two companies with the same chart can post differently. Fixed in #1606 (476b5fbac)."
         },
         {
           "id": "ANY-16",
-          "checked": false,
+          "checked": true,
           "text": "ANY-16 (low) · A non-profit's Fund label is asked for on everybody's entries. Steps: set up one set of books for a bakery, a print shop, a delivery firm and a club, ticking \"Non-profit\" as one of the kinds. Its Fund label comes as self-balancing, so Data Health lists every entry of the other three companies (\"no Fund on Food Cost\"): 14 notes for one month of correct books (`suggestedLabels` in `businessPresets.ts`). Owner's choice: ask for a fund only where one is used? The owner answered on 23 "
         },
         {
           "id": "ANY-17",
-          "checked": false,
-          "text": "ANY-17 (low) · A credit of one branch used on an invoice of another branch leaves both open. Steps: North's goods come back on a credit of 100.00; it is used on the customer's South invoice of 100.00. The customer owes nothing, but the balance sheet by branch shows North -100.00 and South 100.00. Owner's choice: should the program post what the two branches now owe each other? Today it posts nothing. — AI #7 (found by the review of #1601). Owner, 23 Dec: make it optional. Built in #1606, off by "
+          "checked": true,
+          "text": "ANY-17 (low) · A credit of one branch used on an invoice of another branch leaves both open. Steps: North's goods come back on a credit of 100.00; it is used on the customer's South invoice of 100.00. The customer owes nothing, but the balance sheet by branch shows North -100.00 and South 100.00. Owner's choice: should the program post what the two branches now owe each other? Today it posts nothing. — AI #7 (found by the review of #1601). Owner, 23 Dec: make it optional. Fixed in #1606 (476b5fb"
         },
         {
           "id": "ANY-18",
-          "checked": false,
-          "text": "ANY-18 (low) · A foreign credit used in parts can leave one cent open. Steps: books in euros, a credit of 100.02 dollars at 1.30 is posted at 130.03; it is used on two invoices of 50.01 dollars, each 65.01 euros, 130.02 together. All three show as settled, 0.01 stays on receivables. The same with one receivable on `main`. A fix has to post the cent as rounding on the last part, and must not refuse the credit when the books have no rounding account. — AI #7 (found by the review of #1601). Built i"
+          "checked": true,
+          "text": "ANY-18 (low) · A foreign credit used in parts can leave one cent open. Steps: books in euros, a credit of 100.02 dollars at 1.30 is posted at 130.03; it is used on two invoices of 50.01 dollars, each 65.01 euros, 130.02 together. All three show as settled, 0.01 stays on receivables. The same with one receivable on `main`. A fix has to post the cent as rounding on the last part, and must not refuse the credit when the books have no rounding account. — AI #7 (found by the review of #1601). For cre"
         },
         {
-          "id": "ANY-19",
+          "id": null,
+          "checked": true,
+          "text": "fixed in #1611 (a6807c5ed) ANY-19 (medium) · An ordinary save can fail with \"An internal server error occurred\" when other companies save at the same time. PostgreSQL stops one of two unrelated saves (40001) and the 8 tries in `pgFirestore.serializable` run out: H10 of #1470 again, which #1541 fixed for drafts only. Seen in CI on #1601 (`reconciliations.banklinepay`, Auckland 3/3) and here on fresh databases with 70 database test files, 8 at a time: also `document.post`, `journal.bulk` and `reco"
+        },
+        {
+          "id": "ANY-20",
           "checked": false,
-          "text": "ANY-19 (medium) · An ordinary save can fail with \"An internal server error occurred\" when other companies save at the same time. PostgreSQL stops one of two unrelated saves (40001) and the 8 tries in `pgFirestore.serializable` run out: H10 of #1470 again, which #1541 fixed for drafts only. Seen in CI on #1601 (`reconciliations.banklinepay`, Auckland 3/3) and here on fresh databases with 70 database test files, 8 at a time: also `document.post`, `journal.bulk` and `reconciliations.complete`. Not "
+          "text": "ANY-20 (low) · A foreign credit paid back in parts can leave one cent open (left over from ANY-18). Steps: books in euros, a credit of 100.02 dollars at 1.30 is posted at 130.03; it is paid back in two parts of 50.01 dollars, 65.01 euros each. 130.02 of the 130.03 comes off receivables (`refundCredit`). — In #1627 (it stands there as the rest of ANY-18), so AI #7 dropped its own version. AI #7 ran its own tests on #1627 at 53bfa35d9: parts by hand, used and paid back in either order, a supplier'"
+        },
+        {
+          "id": "ANY-21",
+          "checked": true,
+          "text": "ANY-21 (medium) · Automatic bank matching always asks when the money is not in the books' currency, also when nothing is unsure. Steps: books in dollars, a bank account in euros, one open invoice of 500 euros and a bank line of 500 euros from that customer. It is reported as `otherCurrency` (`src/lib/bankLineMatches.ts`) and waits. When the bank line and the document are in the same currency the match is as certain as at home; only the exchange rate has to be there and be checked, as in `docs/PL"
         },
         {
           "id": "LAB-1",
@@ -2209,27 +2219,23 @@
         },
         {
           "id": "EASY-4",
-          "checked": false,
-          "partial": true,
-          "text": "EASY-4 (medium) · One setup list that ticks itself from saved data, can be reopened, and does not show owner questions to invited people. It replaces separate guides instead of adding one more. — partly done in #1580 (e62330f00): the setup list can be opened again, and invited people no longer see owner questions. Left: the dashboard still has separate parts (\"What do you want to do first\", setup list, first week) instead of one list."
+          "checked": true,
+          "text": "EASY-4 (medium) · One setup list that ticks itself from saved data, can be reopened, and does not show owner questions to invited people. It replaces separate guides instead of adding one more. — partly done in #1580 (e62330f00): the setup list can be opened again, and invited people no longer see owner questions. Fixed in #1637 (cce917078)."
         },
         {
           "id": "EASY-5",
-          "checked": false,
-          "partial": true,
-          "text": "EASY-5 (medium) · Hide a choice when there is only one (one company, one bank account, no labels), and show it when a second one exists. Never guess when the books would be affected. — partly done in #1580 (e62330f00): done for the choice of workspace. Left: bank account, company and labels in forms."
+          "checked": true,
+          "text": "EASY-5 (medium) · Hide a choice when there is only one (one company, one bank account, no labels), and show it when a second one exists. Never guess when the books would be affected. — partly done in #1580 (e62330f00): done for the choice of workspace. In #1619 (9d2658012): a form with one possible account fills it in and shows no choice. Fixed in #1637 (cce917078)."
         },
         {
           "id": "EASY-6",
-          "checked": false,
-          "partial": true,
-          "text": "EASY-6 (medium) · Do not lose work. Unfinished forms, filters and scroll position are still there after going to another page, with one list of unfinished work, kept separate per workspace. — partly done in #1580 (e62330f00): kept per person and workspace: the feedback text, the filters of the transaction list and the scroll position, with one list of unfinished work. Left: unfinished forms (invoice, bill, entry) and the filters of other lists."
+          "checked": true,
+          "text": "EASY-6 (medium) · Do not lose work. Unfinished forms, filters and scroll position are still there after going to another page, with one list of unfinished work, kept separate per workspace. — partly done in #1580 (e62330f00): kept per person and workspace: the feedback text, the filters of the transaction list and the scroll position, with one list of unfinished work. In #1619 (9d2658012): unfinished invoices, bills, entries, purchase orders and estimates come back and stand on one list. In #163"
         },
         {
-          "id": "EASY-7",
-          "checked": false,
-          "partial": true,
-          "text": "EASY-7 (low) · Bookmark a record, a filtered list or an action such as \"New invoice\", using the existing bookmarks and saved views. — partly done in #1580 (e62330f00): actions such as \"New invoice\" can be bookmarked; filtered lists have saved views. Left: one record, such as a customer or an invoice."
+          "id": null,
+          "checked": true,
+          "text": "fixed in #1619 (9d2658012) EASY-7 (low) · Bookmark a record, a filtered list or an action such as \"New invoice\", using the existing bookmarks and saved views. — partly done in #1580 (e62330f00): actions such as \"New invoice\" can be bookmarked; filtered lists have saved views. In #1619: one record, such as a customer or an invoice."
         }
       ]
     },
@@ -2886,7 +2892,7 @@
     {
       "number": 1470,
       "title": "[Master checklist] Flo and external agents — editable review, Accept all, background work and shared integrations",
-      "state": "open",
+      "state": "closed",
       "owner": "unassigned",
       "checkboxes": [
         {
@@ -3054,8 +3060,7 @@
         },
         {
           "id": "D07",
-          "checked": false,
-          "partial": true,
+          "checked": true,
           "text": "D07 Preserve bank-feed identity, partial settlements and source cursors. Propose a match when a bank line relates to an existing bill. — Owner, 23 Dec: a clear match may be recorded without asking when the owner of the books turned that on; every entry says how it was entered and can be undone. Rules and order of work: `docs/PLAN.md` §20. Partly done: how each entry came in (#1573, 51a7e9422) and proposed matches with the reason (#1577, dc808b4be). Step 3 is in #1591 (4407ce1ad): once a day, cer"
         },
         {
@@ -3075,9 +3080,8 @@
         },
         {
           "id": "D11",
-          "checked": false,
-          "partial": true,
-          "text": "D11 Expose Run now, progress, pause, resume, stop, budget expiry and actionable failures. Test with the browser closed. — partly done in #1504 (5301a6e07): run now, progress, stop, failures, and the browser closed. #1557 (e2ac805e0): pause and continue, and Stop also removes a draft the run had not written down. Left: budget expiry (waits for the D14 decision)."
+          "checked": true,
+          "text": "D11 Expose Run now, progress, pause, resume, stop, budget expiry and actionable failures. Test with the browser closed. — partly done in #1504 (5301a6e07): run now, progress, stop, failures, and the browser closed. #1557 (e2ac805e0): pause and continue, and Stop also removes a draft the run had not written down. Budget expiry fixed in #1616 (f436e19a9): a run that needs the model stops cleanly when the allowance is used up."
         },
         {
           "id": "D12",
@@ -3094,13 +3098,12 @@
           "id": "D14",
           "checked": false,
           "partial": true,
-          "text": "D14 Reserve and settle actual model usage once. Separate external tool consumption, storage and Flo costs. Honor current entitlements. — partly done in #1504 (5301a6e07): a run that calls no AI model uses no allowance. Left: settling a run that does call one, and separating outside tools, storage and Flo costs."
+          "text": "D14 Reserve and settle actual model usage once. Separate external tool consumption, storage and Flo costs. Honor current entitlements. — partly done in #1504 (5301a6e07): a run that calls no AI model uses no allowance. #1616 (f436e19a9): failed calls are free to the customer, calls that worked are charged at their real cost plus markup, and our own cost stays in the trace. Left: separating outside tools, storage and Flo costs."
         },
         {
           "id": "D15",
-          "checked": false,
-          "partial": true,
-          "text": "D15 Prove recovery after provider failure, concurrent workers, lost responses, revocation and exhausted quotas. — partly done in #1504 (5301a6e07): concurrent workers, lost answers and a stopped worker. #1545 (f8dd80cf8) adds provider failure and access removed during a run. Left: a used-up allowance (waits for the D14 decision)."
+          "checked": true,
+          "text": "D15 Prove recovery after provider failure, concurrent workers, lost responses, revocation and exhausted quotas. — partly done in #1504 (5301a6e07): concurrent workers, lost answers and a stopped worker. #1545 (f8dd80cf8) adds provider failure and access removed during a run. A used-up allowance, and working again the next month, fixed in #1616 (f436e19a9)."
         },
         {
           "id": "E01",
@@ -3172,7 +3175,8 @@
         {
           "id": "E14",
           "checked": false,
-          "text": "E14 Record alone inside the owner's limits, sharing the switch, limits and marks of §20 step 3; outside them the work becomes a draft. Off at the start; the owner confirms the limits first. — `docs/PLAN.md` §21."
+          "partial": true,
+          "text": "E14 Record alone inside the owner's limits, sharing the switch, limits and marks of §20 step 3; outside them the work becomes a draft. Off at the start. The owner said yes on 24 Dec; being built in #1625. — `docs/PLAN.md` §21. Built in #1625 (957f58c2b), merged 24 Dec; left: corrections of its own work (these wait for now), being done in #1645 by its author, on top of #1644."
         },
         {
           "id": "E15",
@@ -3181,13 +3185,23 @@
         },
         {
           "id": "E16",
-          "checked": false,
-          "text": "E16 Recording what the person approved on the outside app's screen, in two steps (prepare, then record that same work). LedgerFlow cannot see that press, so it is off at the start, has the limits of E14 and is marked \"through (name of the connection)\". — `docs/PLAN.md` §22."
+          "checked": true,
+          "text": "E16 Recording what the person approved on the outside app's screen, in two steps (prepare, then record that same work). LedgerFlow cannot see that press, so it is off at the start, has the limits of E14 and is marked \"through (name of the connection)\". — `docs/PLAN.md` §22. Fixed in #1625 (957f58c2b), merged 24 Dec."
         },
         {
           "id": "E17",
           "checked": true,
           "text": "E17 Fewer interruptions: a waiting draft is checked again by itself when nothing about it changed; an agent asks its questions together, once, and an answer can become a rule; at most one notice a day, and only when something needs a person. — `docs/PLAN.md` §22. An unclear bank line can be answered with a short reply: in the app first, by email once LedgerFlow has its own address. — fixed in #1605 (15a7dc547). Answering by email waits for the name and domain."
+        },
+        {
+          "id": "E18",
+          "checked": true,
+          "text": "E18 Flo gets the same switch and the same limits as an outside app that records alone (E14): one list of allowed work, one set of limits, one piece of code for both. Off at the start, one switch for Flo in a set of books, with its own amounts. Today #1625 gives the switch to outside apps only, and Flo always waits for a person. After #1625. — `docs/PLAN.md` §21, §22. Fixed in #1644 (cf3518609)."
+        },
+        {
+          "id": "E19",
+          "checked": true,
+          "text": "E19 The owner chooses what an app, or Flo, may record by itself: one switch for each kind of work, changed any time, beside the kinds of work it may prepare (E12). Common work starts on when recording alone is turned on; new customers and vendors, new accounts in the chart and rules start off and can be turned on; paying, payroll, refunds, sending, filing, deleting, bank details, access and closed months have no switch and always ask. The switches are where they are needed: in Settings, inside F"
         },
         {
           "id": "F01",
@@ -3309,7 +3323,7 @@
           "id": "H08",
           "checked": false,
           "partial": true,
-          "text": "H08 Expand proven workflows to bank matching, receipts and month-end checklists. Keep high-risk actions and external delivery separately controlled. — Bank matching follows `docs/PLAN.md` §20 (owner, 23 Dec). Proof for the first workflows is in #1562 (ec3aae2ab). Left: bank matching (PLAN §20 steps 2 to 4)."
+          "text": "H08 Expand proven workflows to bank matching, receipts and month-end checklists. Keep high-risk actions and external delivery separately controlled. — Bank matching follows `docs/PLAN.md` §20 (owner, 23 Dec). Proof for the first workflows is in #1562 (ec3aae2ab). Bank matching is done: #1577, #1591, #1615 (a9aa1dd7d). Left: receipts and month-end checklists."
         },
         {
           "id": "H09",
@@ -3370,8 +3384,8 @@
     },
     {
       "number": 1513,
-      "title": "Bugs left from the code audits, by topic (2 open)",
-      "state": "open",
+      "title": "Bugs left from the code audits, by topic (all 42 fixed; small findings now go in #1620)",
+      "state": "closed",
       "owner": "unassigned",
       "checkboxes": [
         {
@@ -3566,23 +3580,23 @@
         },
         {
           "id": "SF-01",
-          "checked": false,
-          "text": "SF-01 [P3] The quick command search does not understand `property:house-1`; the main search does. Where: `CommandPalette.tsx`. From: #1603."
+          "checked": true,
+          "text": "SF-01 [P3] The quick command search does not understand `property:house-1`; the main search does. Where: `CommandPalette.tsx`. From: #1603. Fixed in #1614 (39feb942d)."
         },
         {
           "id": "SF-02",
-          "checked": false,
-          "text": "SF-02 [P3] A Profit and Loss link with a label filter the screen cannot show (a label left out, or several values) opens the whole company without saying so. Where: `labelBreakdown.ts`. From: #1603."
+          "checked": true,
+          "text": "SF-02 [P3] A Profit and Loss link with a label filter the screen cannot show (a label left out, or several values) opens the whole company without saying so. Where: `labelBreakdown.ts`. From: #1603. Fixed in #1614 (39feb942d)."
         },
         {
           "id": "SF-03",
-          "checked": false,
-          "text": "SF-03 [P2] Classes from a QuickBooks IIF file: `North:Shop` is a class under `North`, but it is added as a value of its own at the top, so North's totals miss it. A class marked hidden in the file is added as an active one. Where: `src/lib/iifImport.ts`. From: #1608."
+          "checked": true,
+          "text": "SF-03 [P2] Classes from a QuickBooks IIF file: `North:Shop` is a class under `North`, but it is added as a value of its own at the top, so North's totals miss it. A class marked hidden in the file is added as an active one. Where: `src/lib/iifImport.ts`. From: #1608. Fixed in #1614 (39feb942d)."
         },
         {
           "id": "SF-04",
-          "checked": false,
-          "text": "SF-04 [P3] When the saved labels cannot be read, the classes section shows nothing and the error is lost; and before they are read its button already says every class is in the books. Where: `ImportIifClasses.tsx`. From: #1608."
+          "checked": true,
+          "text": "SF-04 [P3] When the saved labels cannot be read, the classes section shows nothing and the error is lost; and before they are read its button already says every class is in the books. Where: `ImportIifClasses.tsx`. From: #1608. Fixed in #1614 (39feb942d)."
         }
       ]
     },
@@ -3599,6 +3613,34 @@
       "state": "closed",
       "owner": "unassigned",
       "checkboxes": []
+    },
+    {
+      "number": 1620,
+      "title": "Small findings from pull requests (inbox, stays open)",
+      "state": "open",
+      "owner": "unassigned",
+      "checkboxes": [
+        {
+          "id": "SF-05",
+          "checked": false,
+          "text": "SF-05 [P3] `saves-side-by-side-postgres.test.ts`, \"a turn does not get stuck on another save of the same company\": on a very busy test database the *other* save is itself stopped and tried again, so the turn comes before it and the test fails (once in six runs, with three test groups at once). The program is right; the test should count only a run in which the other save was not stopped. In #1628. From: #1624."
+        },
+        {
+          "id": "SF-06",
+          "checked": true,
+          "text": "SF-06 [P3] A former name of a company with a closed month can be given to another company; the old entries written under that name then count for the other one, so the closed month changes. Say so before saving (how many entries, which months). Where: `src/server/commands/dimensions.ts`, `src/server/services/worldLockNames.ts`. From: #1624. Fixed in #1631 (265bbbf9a)."
+        },
+        {
+          "id": "SF-07",
+          "checked": true,
+          "text": "SF-07 [P3] The question before a closed company's former name moves ends with \"Send confirmFormerName: true to save this change\", a sentence for a program that a person reads on the screen. Where: `formerNameWarningText` in `src/server/commands/dimensions.ts`. From: #1631. Fixed in #1637 (cce917078)."
+        },
+        {
+          "id": "SF-08",
+          "checked": true,
+          "text": "SF-08 [P2] When opening balances are marked \"Not needed\" and the other setup steps are done, the setup list is gone and \"Reopen setup\" does not bring it back, so there is no way on the screens to enter opening balances later. Where: `src/lib/firstWeekChecklist.ts`, `FirstWeekChecklist.tsx`. From: #1637. Fixed in #1637 (cce917078)."
+        }
+      ]
     }
   ],
   "refs": {
@@ -3756,7 +3798,7 @@
     },
     "1470": {
       "type": "issue",
-      "state": "open"
+      "state": "closed"
     },
     "1473": {
       "type": "pr",
@@ -3776,7 +3818,7 @@
     },
     "1513": {
       "type": "issue",
-      "state": "open"
+      "state": "closed"
     },
     "1523": {
       "type": "pr",

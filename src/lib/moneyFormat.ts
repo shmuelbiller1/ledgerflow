@@ -89,6 +89,13 @@ export function currencyChartValue(cents: number, currency: string | null | unde
   return cents / getCurrencyDivisor(target);
 }
 
+/**
+ * On a right-to-left page "-$12.00" is drawn as "$12.00-": the sign has no direction of its own. A mark nobody sees
+ * keeps it in front. Amounts written the Hebrew way bring their own marks, and `parseAmount…` drops them all.
+ */
+const signFirst = (text: string): string =>
+  (typeof document !== 'undefined' && document.documentElement?.dir === 'rtl' && /^[-+(\u2212]/.test(text) ? `\u200E${text}` : text);
+
 export function formatCurrency(
   cents: number | undefined | null,
   currency: string | null | undefined,
@@ -96,7 +103,7 @@ export function formatCurrency(
 ): string {
   const targetCurrency = currency || readWindowBaseCurrency();
   const resolvedDisplay = moneyDisplay ?? readBrowserWorkspacePrefs()?.moneyDisplay;
-  return formatMoney(cents, targetCurrency, resolvedDisplay);
+  return signFirst(formatMoney(cents, targetCurrency, resolvedDisplay));
 }
 
 /**
@@ -124,7 +131,7 @@ export function formatSignedAmount(
   moneyDisplay?: MoneyDisplaySettings,
 ): string {
   const sign = direction === 'in' ? '+' : direction === 'out' ? '\u2212' : '';
-  return `${sign}${formatCurrency(Math.abs(cents || 0), currency, moneyDisplay)}`;
+  return signFirst(`${sign}${formatCurrency(Math.abs(cents || 0), currency, moneyDisplay)}`);
 }
 
 /**

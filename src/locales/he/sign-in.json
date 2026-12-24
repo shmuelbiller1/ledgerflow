@@ -14,7 +14,7 @@
   "acceptInviteView.signCreateAccount": "התחברות / יצירת חשבון",
   "acceptInviteView.signedAsInvitationWasSent": "אתם מחוברים בתור {email}. ההזמנה הזו נשלחה אל {email2}.",
   "acceptInviteView.successfullyJoinedWorkspaceAs": "הצטרפתם בהצלחה לסביבת העבודה בתפקיד {role}!",
-  "acceptInviteView.verifyingCryptographicallySignedInviteToken": "מאמת את קישור ההזמנה...",
+  "acceptInviteView.verifyingCryptographicallySignedInviteToken": "בודק את ההזמנה שלכם...",
   "acceptInviteView.welcome": "ברוכים הבאים אל {workspaceName}!",
   "acceptInviteView.workspace": "סביבת עבודה:",
   "acceptInviteView.workspaceInvitation": "הזמנה לסביבת עבודה",

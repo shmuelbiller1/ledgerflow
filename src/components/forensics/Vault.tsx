@@ -1,4 +1,5 @@
 import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
+import { useKeptState } from '../../hooks/useKeptState';
 import { useDialog } from '../../hooks/useDialog';
 import React, { useState, useEffect, useId } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -44,11 +45,11 @@ function Vault() {
   const accounts = useLedgerStore(s => s.accounts);
   const [documents, setDocuments] = useState<Array<CloudDocument & { uploadKey?: string }>>([]);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [filterTag, setFilterTag] = useState<string | null>(null);
+  const [searchTerm, setSearchTerm] = useKeptState('documents.search', '');
+  const [filterTag, setFilterTag] = useKeptState<string | null>('documents.tag', null);
   // J-7: filter by file type, by the record it belongs to, and by month (a tag filter still works).
   const [fileType, setFileType] = useState<DocumentFileType | 'all'>('all');
-  const [linkedTo, setLinkedTo] = useState<DocumentLinkKind | 'unlinked' | 'all'>('all');
+  const [linkedTo, setLinkedTo] = useKeptState<DocumentLinkKind | 'unlinked' | 'all'>('documents.linked', 'all');
   const [month, setMonth] = useState<string | 'all'>('all');
   const [loadError, setLoadError] = useState('');
   const [loadVersion, setLoadVersion] = useState(0);
