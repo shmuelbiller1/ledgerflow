@@ -197,7 +197,7 @@ export interface AssistantUsage {
 
 type Runner = Pick<Firestore['pool'], 'query'>;
 /** How long an unsettled credit hold counts before it lapses (a turn is far shorter than this). */
-export const ASSISTANT_HOLD_LAPSES_AFTER_MS = 10 * 60 * 1000;
+export const ASSISTANT_HOLD_MS = 600_000;
 
 export async function assistantUsage(db: Firestore, workspaceId: string, ws?: Record<string, unknown>, now = new Date(), runner: Runner = db.pool, spendBypassed?: boolean, testerGrant = false, coveringGrants?: PlatformGrantRecord[]): Promise<AssistantUsage | null> {
   requireLiveDb(db, 'Assistant usage');
@@ -244,7 +244,7 @@ export async function assistantUsage(db: Firestore, workspaceId: string, ws?: Re
               and coalesce((data->'assistantTurn'->>'ok')::boolean, true)), 0)::text as legacy_cents
        from ${db.tableSource('billingLedgerTraces')}
       where workspace_id = $1 and data->>'algorithmName' = 'ASSISTANT_TURN' and left(data->>'timestamp', 7) = $2`,
-    [workspaceId, month, new Date(now.getTime() - ASSISTANT_HOLD_LAPSES_AFTER_MS).toISOString()]);
+    [workspaceId, month, new Date(now.getTime() - ASSISTANT_HOLD_MS).toISOString()]);
   const row = rows[0];
   const normalizedStoredPlan = String(workspace.plan ?? 'free').toLowerCase();
   const enforcedPlan = bypassed

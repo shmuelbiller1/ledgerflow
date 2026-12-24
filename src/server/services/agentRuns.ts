@@ -20,7 +20,7 @@ import {
 import { progressOf, publicAgentRunView, scrub, toPublicAgentRun } from './agentRunView';
 import { openSandboxStepKeys } from '../db/pg/sandboxReviewStore';
 import { materializeStagedRun } from './agentRunStaging';
-import { AI_BUDGET_EXPIRED, expireAgentRunBudget } from './agentRunAllowance';
+import { ASSISTANT_HOLD_MS, assistantLimitRefusal, assistantUsage } from '../middleware/planCapacity';
 import { buildRunStepStages, buildRunStepStagesForRuns, type AgentRunStepStages } from './agentRunStages';
 import {
   addDays,
@@ -329,6 +329,39 @@ export async function startEvidenceIntakeRun(
   return { run: await publicAgentRunView(db, run, input.actorUser.uid), created: true };
 }
 
+/** #1470 D11: a run that needs a model stops with this code when the AI allowance is used up. */
+export const AI_BUDGET_EXPIRED = 'AI_BUDGET_EXPIRED' as const;
+
+/**
+ * Expire a run whose allowance was already used up before it could call the model. A background run
+ * that makes no model call has no reservation, so it never checks or consumes the allowance and never
+ * expires here. The run's own in-flight reservation is left out of the check, then released by the
+ * standard failure handler. Returns the refusal message, or null when the run may continue.
+ */
+async function expireAgentRunBudget(db: Firestore, run: AgentRunRecord, now: Date): Promise<string | null> {
+  if (!run.reservationId || run.usageSettled) return null;
+  const ws = (await db.collection('workspaces').doc(run.workspaceId).get()).data();
+  if (!ws) return null;
+  const usage = await assistantUsage(db, run.workspaceId, ws, now);
+  if (!usage) return null;
+  const own = (await db.collection('billingLedgerTraces').doc(run.reservationId).get()).data() as
+    { aiCredits?: unknown; timestamp?: unknown; assistantTurn?: { reserved?: unknown } } | undefined;
+  // assistantUsage counts a row's model turn for the whole month, including a lapsed reservation,
+  // but counts the reservation's credit hold only while it has not lapsed. Subtract the own model turn
+  // whenever it is in this month; subtract the own credit hold only while it is still counted there.
+  const at = typeof own?.timestamp === 'string' ? own.timestamp : '';
+  const inMonth = own?.assistantTurn?.reserved === true && at.slice(0, 7) === usage.month;
+  const held = inMonth && at >= new Date(now.getTime() - ASSISTANT_HOLD_MS).toISOString();
+  const ownCredits = Number(own?.aiCredits);
+  const hold = held && Number.isFinite(ownCredits) ? Math.max(0, ownCredits) : 0;
+  const base = {
+    ...usage,
+    modelTurns: Math.max(0, usage.modelTurns - (inMonth ? 1 : 0)),
+    credits: usage.credits ? { ...usage.credits, used: Math.max(0, usage.credits.used - hold) } : undefined,
+  };
+  return assistantLimitRefusal(base)?.message ?? null;
+}
+
 /**
  * Worker handler for evidence.prepare_bills. Every durable step is checkpointed by document; a new
  * worker re-runs only steps not yet prepared, and command idempotency makes a committed-but-unrecorded
@@ -354,11 +387,8 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
     await completeBackgroundJob(db, { jobId: job.id, leaseToken: job.leaseToken!, progress: stepProgress(settled, 'done'), resultSummary: settled.progress as unknown as Record<string, unknown> });
     return;
   }
-  const expired = await expireAgentRunBudget(db, run, { now: nowFn() });
-  if (expired) {
-    if (!await saveRunFenced(db, job, expired)) return;
-    throw Object.assign(new Error(expired.lastError || 'The AI allowance is used up.'), { status: 402, code: AI_BUDGET_EXPIRED });
-  }
+  const expired = await expireAgentRunBudget(db, run, nowFn());
+  if (expired) throw Object.assign(new Error(expired), { status: 402, code: AI_BUDGET_EXPIRED });
 
   const nowIso = nowFn().toISOString();
   let current: AgentRunRecord = {

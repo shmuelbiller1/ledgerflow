@@ -9,7 +9,7 @@ import crypto from 'node:crypto';
 import { after, before, describe, it } from 'node:test';
 import { Firestore } from '../server/db/firestore';
 import { drainBackgroundJobs, getAgentRun, startEvidenceIntakeRun } from '../server/services/agentRuns';
-import { AI_BUDGET_EXPIRED } from '../server/services/agentRunAllowance';
+import { AI_BUDGET_EXPIRED } from '../server/services/agentRuns';
 import { assistantUsage, reserveAssistantModelTurn } from '../server/middleware/planCapacity';
 import { recordAssistantTurn } from '../server/services/assistantTurn';
 
