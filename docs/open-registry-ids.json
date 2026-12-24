@@ -3556,5 +3556,13 @@
   "tracker:docs/TRACKER.md:HARD-11": "OPEN-3555",
   "tracker:docs/TRACKER.md:HARD-12": "OPEN-3556",
   "tracker:docs/TRACKER.md:HARD-13": "OPEN-3557",
-  "docs/FOR_YOU.md:Move Flo to OpenAI, before the first real person's data (your decision, 24 Dec). Flo now goes through Arena, which is fine while there": "OPEN-3558"
+  "docs/FOR_YOU.md:Move Flo to OpenAI, before the first real person's data (your decision, 24 Dec). Flo now goes through Arena, which is fine while there": "OPEN-3558",
+  "GitHub #1319:fixed in #1611 (a6807c5ed) ANY-19 (medium) · An ordinary save can fail with \"An internal server error occurred\" when other companies save at the same time. PostgreSQL stops one of two unrelated saves (40001) and the 8 tr": "OPEN-3559",
+  "github:1319:ANY-21": "OPEN-3560",
+  "github:1319:ANY-20": "OPEN-3561",
+  "GitHub #1333:fixed in #1619 (9d2658012) EASY-7 (low) · Bookmark a record, a filtered list or an action such as \"New invoice\", using the existing bookmarks and saved views. — partly done in #1580 (e62330f00): actions such as \"New invo": "OPEN-3562",
+  "github:1470:E18": "OPEN-3563",
+  "github:1470:E19": "OPEN-3564",
+  "github:1620:SF-05": "OPEN-3565",
+  "github:1620:SF-06": "OPEN-3566"
 }
