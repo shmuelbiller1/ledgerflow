@@ -14,6 +14,8 @@
  * descriptions) is returned as data and is not classified.
  */
 
+import { minorToMajor } from '../../lib/currencyMinorUnits';
+import { getIsoCurrency } from '../../lib/isoCurrencyReference';
 import { figureScopeOf } from '../../lib/figureScope';
 
 export type FieldRule = 'read' | 'hide' | { readonly read: FieldPolicy };
@@ -114,17 +116,130 @@ export function isReadablePath(path: string, policy: FieldPolicy): boolean {
 
 const BUDGET_ROW: FieldPolicy = { accountId: 'read', accountCode: 'read', accountName: 'read', budget: 'read', actual: 'read', variance: 'read', percent: 'read' };
 
+type Row = Record<string, unknown>;
+const row = (value: unknown): Row => (value && typeof value === 'object' && !Array.isArray(value) ? value as Row : {});
+const rows = (value: unknown): Row[] => (Array.isArray(value) ? value.filter(v => v && typeof v === 'object' && !Array.isArray(v)) as Row[] : []);
+const num = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : undefined);
+const str = (value: unknown) => (typeof value === 'string' ? value : undefined);
+/** The most rows of one list a report sends to the model; what is left out is counted, never dropped silently. */
+export const LIVE_REPORT_ROWS = 300;
+const capped = (name: string, list: readonly unknown[]): Row => ({ [name]: list.slice(0, LIVE_REPORT_ROWS), ...(list.length > LIVE_REPORT_ROWS ? { [`${name}LeftOut`]: list.length - LIVE_REPORT_ROWS } : {}) });
+/** `{ accountId: cents }` as rows, so each amount sits under a name that says it is in the smallest unit. */
+const balances = (value: unknown) => Object.entries(row(value)).filter(([, v]) => num(v) !== undefined).map(([accountId, balanceCents]) => ({ accountId, balanceCents }));
+/**
+ * The same amounts in normal money beside (or, with `only`, instead of) the smallest unit: `balanceCents: 2850000` gives
+ * `balanceMajor: 28500`. A model that has to divide by itself sometimes misplaces the point; `…Major` is also what figureCheck
+ * reads as normal money. A record's own `currency` decides its digits. No currency, no conversion.
+ */
+export function withNormalAmounts(value: unknown, currency: string | null | undefined, only = false): unknown {
+  if (Array.isArray(value)) return value.map(item => withNormalAmounts(item, currency, only));
+  if (!value || typeof value !== 'object') return value;
+  const own = (value as Row).currency, code = typeof own === 'string' && getIsoCurrency(own) ? own : currency;
+  const out: Row = {};
+  for (const [key, v] of Object.entries(value)) {
+    const amount = /Cents$/.test(key) && Number.isSafeInteger(v) && code && getIsoCurrency(code) ? minorToMajor(v as number, code) : undefined;
+    if (amount === undefined || !only) out[key] = withNormalAmounts(v, code, only);
+    if (amount !== undefined) out[key.replace(/Cents$/, 'Major')] = amount;
+  }
+  return out;
+}
+
+/** The amounts a turn was given, by unit, and whether a sum turns normal money into the smallest unit's hundredth again. */
+export function amountUnits() {
+  const major = new Set<number>(), minor = new Set<number>();
+  const see = (value: unknown): void => {
+    if (Array.isArray(value)) return value.forEach(see);
+    if (!value || typeof value !== 'object') return;
+    for (const [key, v] of Object.entries(value)) {
+      if (typeof v !== 'number') see(v);
+      else if (/Major$/.test(key)) major.add(Math.abs(v));
+      else if (/Cents$/.test(key)) minor.add(Math.abs(v));
+    }
+  };
+  /** "10125 / 100" for a `totalMajor` of 10125. Only sums and differences: "415 * 10 / 100" is a percentage. */
+  const dividedTwice = (expression: string): number | undefined => {
+    const sum = /^\s*\(?([\d\s.+-]+)\)?\s*\/\s*(?:100|1000)\s*$/.exec(expression)?.[1];
+    return sum?.match(/\d+(?:\.\d+)?/g)?.map(Number).find(n => n !== 0 && major.has(n) && !minor.has(n));
+  };
+  return { see, dividedTwice };
+}
+const day = (value: unknown) => (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : undefined);
+
+function profitSection(value: unknown): Row {
+  return { totalCents: num(row(value).total), ...capped('accounts', Object.entries(row(row(value).accounts)).map(([accountId, a]) =>
+    ({ accountId, name: str(row(a).name), code: str(row(a).code), balanceCents: num(row(a).balance) }))) };
+}
+
+/** Stock by place, only when the period starts before the first movement: then what moved is what is there. */
+function stockByLocation(item: Row): Row {
+  const moves = rows(item.moves), on = new Map<string, number>();
+  if (num(row(item.opening).quantity) !== 0) return {};
+  for (const m of moves) on.set(str(m.locationId) ?? '', (on.get(str(m.locationId) ?? '') ?? 0) + (num(m.quantity) ?? 0));
+  const total = [...on.values()].reduce((sum, q) => sum + q, 0);
+  if (Math.abs(total - (num(row(item.closing).quantity) ?? NaN)) > 1e-6 || [...on.keys()].every(k => !k)) return {};
+  return { byLocation: [...on].map(([location, quantity]) => ({ location: location || null, quantity: Math.round(quantity * 1e6) / 1e6 })) };
+}
+const stock = (value: unknown) => ({ quantity: num(row(value).quantity), valueCents: num(row(value).valueCents) });
+
+/**
+ * What the model sees of each report the chat may open. Rebuilt field by field, so a field added to a report later (a
+ * note, a document, a person's e-mail) stays out until somebody adds it here. Amounts are named `…Cents`, which the
+ * figure check reads as the currency's smallest unit.
+ */
+const LIVE_REPORT_SHAPES: Readonly<Record<string, (data: Row) => Row>> = {
+  'profit-and-loss': d => ({ income: profitSection(d.income), costOfGoods: profitSection(d.cogs), expense: profitSection(d.expense),
+    grossProfitCents: num(d.grossProfit), netIncomeCents: num(d.netIncome), ...(num(d.leftOut) ? { entriesLeftOut: d.leftOut } : {}),
+    // zero because nothing was recorded reads like a year that broke even unless it is said
+    ...([d.income, d.cogs, d.expense].every(part => !num(row(part).total) && Object.values(row(row(part).accounts)).every(x => !num(row(x).balance))) ? { nothingPostedInThisPeriod: true } : {}) }),
+  'balance-sheet': d => ({ ...capped('assets', balances(d.assets)), ...capped('liabilities', balances(d.liabilities)), ...capped('equity', balances(d.equity)),
+    totalAssetsCents: num(d.totalAssets), totalLiabilitiesCents: num(d.totalLiabilities), totalEquityCents: num(d.totalEquity),
+    netIncomeCents: num(d.netIncome), isBalanced: d.isBalanced === true }),
+  'by-label': d => {
+    const names = new Map(rows(d.rows).map(r => [str(r.id), str(r.name)]));
+    const column = (c: Row) => ({ value: str(c.value), incomeCents: num(c.income), costOfGoodsCents: num(c.cogs), grossProfitCents: num(c.grossProfit), expenseCents: num(c.expense),
+      netIncomeCents: num(c.netIncome), accounts: balances(c.accounts).slice(0, LIVE_REPORT_ROWS).map(a => ({ ...a, name: names.get(a.accountId) })) });
+    // every value counts in the total; the columns named are the first 40
+    const columns = rows(d.columns);
+    return { dimensionId: str(d.dimensionId), columns: columns.slice(0, 40).map(column), ...(columns.length > 40 ? { columnsLeftOut: columns.length - 40 } : {}), total: column(row(d.total)),
+      // a dimension these books do not have puts everything here, which reads like "nothing for that branch"
+      ...(columns.length > 0 && columns.every(c => c.value === 'Unassigned') ? { noEntryHasThisLabel: 'Nothing in this period carries this dimensionId. Check the id: names and ids of the dimensions are in dimensionNodes.' } : {}) };
+  },
+  'budget-actual-periods': d => {
+    const report = row(d.report), account = row(report.account);
+    return { ...capped('budgets', rows(d.budgets).map(b => ({ budgetId: str(b.id), name: str(b.name), accountId: str(b.targetId), period: str(b.period), amountCents: num(b.amountCents) }))),
+      report: str(account.id) === undefined ? null : { accountId: account.id, accountName: str(account.name), accountType: str(account.type), periods: rows(report.columns).map(c => ({
+        startDate: day(row(c.period).startDate), endDate: day(row(c.period).endDate), budgetCents: num(c.budgetCents), actualCents: num(c.actualCents),
+        budgetMinusActualCents: num(c.differenceCents), percentUsed: num(c.percentUsed) })) } };
+  },
+  // who owes what, and each open document: names and amounts, never an e-mail, a phone number or a note
+  'party-aging': d => {
+    const documents = rows(d.documents), late = documents.filter(x => (num(x.daysOverdue) ?? 0) > 0);
+    const sum = (list: Row[]) => list.reduce((total, x) => total + (num(x.openBaseCents) ?? 0), 0);
+    // asked for some due dates only: the totals by party are of everything open, and would read as the answer
+    const due = row(d.due), onlyDue = day(due.from) || day(due.to);
+    return { ...(onlyDue ? { onlyDocumentsDue: { from: day(due.from), to: day(due.to) } } : capped('parties', rows(d.rows).map(p => ({ partyId: str(p.partyId), name: str(p.partyName), totalOpenCents: num(p.total),
+      overdueCents: Object.entries(row(p.buckets)).filter(([k]) => k !== 'current').reduce((t, [, v]) => t + (num(v) ?? 0), 0) })).sort((a, b) => (b.totalOpenCents ?? 0) - (a.totalOpenCents ?? 0)))),
+      ...(Array.isArray(d.documents) ? { openDocumentCount: documents.length, openTotalCents: sum(documents), overdueDocumentCount: late.length, overdueTotalCents: sum(late),
+        ...capped('documents', documents.map(x => ({ documentId: str(x.id), number: str(x.number), partyId: str(x.partyId), partyName: str(x.partyName), date: day(x.date), dueDate: day(x.dueDate), daysOverdue: num(x.daysOverdue),
+          openCents: num(x.openBaseCents), asIssued: { currency: str(x.currency), amountCents: num(x.amountCents) } }))) } : {}) };
+  },
+  'inventory-details': d => capped('items', rows(d.items).map(i => ({ itemId: str(i.itemId), itemName: str(i.itemName), opening: stock(i.opening), received: num(i.received), issued: num(i.issued),
+    closing: stock(i.closing), ...stockByLocation(i) }))),
+};
+
 /**
  * External response shaping for model-visible tool results. Only the reviewed aggregate fields of
  * reports/explanations reach a model; line text can contain secrets and never enters this shape.
  */
-export function shapeAgentToolResult(name: string, body: unknown): unknown {
+export function shapeAgentToolResult(name: string, body: unknown, report?: unknown): unknown {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return body;
   const data = body as Record<string, unknown>;
   // C04: dates, basis and whether drafts are counted; rebuilt field by field, so nothing else rides along
   const scope = figureScopeOf(data);
   const figureScope = scope ? { figureScope: scope } : {};
   if (name === 'run_report') {
+    const shape = typeof report === 'string' && Object.hasOwn(LIVE_REPORT_SHAPES, report) ? LIVE_REPORT_SHAPES[report] : null;
+    if (shape) return { ...shape(data), ...figureScope };
     // budget against actual: the account and its figures, nothing else a row may carry later
     if (Array.isArray(data.reportRows)) return { reportRows: nestedValue(data.reportRows, BUDGET_ROW), ...figureScope };
     const figures = Object.fromEntries(['current', '1-30', '31-60', '61-90', '90+', 'total']

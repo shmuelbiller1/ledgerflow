@@ -48,7 +48,7 @@ const LIVE_RECORD_FIELDS = new Set([
 ]);
 // Additional identifiers are only exposed on the record type where they have reviewed meaning.
 const LIVE_TYPE_FIELDS: Readonly<Record<string, readonly string[]>> = {
-  purchaseOrders: ['poNumber'], fixedAssets: ['assetTag'], payments: ['contactName'], loans: ['lender', 'reference'], periods: ['periodId'], stockMoves: ['itemName'],
+  invoices: ['exchangeRate'], bills: ['exchangeRate'], purchaseOrders: ['poNumber'], fixedAssets: ['assetTag'], payments: ['contactName'], loans: ['lender', 'reference'], periods: ['periodId'], stockMoves: ['itemName'],
 };
 // On a person/party collection the live projection is narrowed by that collection's field policy as well.
 const liveFields = (collection: string) => {
@@ -172,7 +172,7 @@ function liveCollection(collection: string) {
   if (collection === 'employees') refuse('Employee records are not available in the read-only assistant');
 }
 function liveField(field: string, collection: string) {
-  if (!liveFields(collection).has(field)) refuse('That field is not available in the read-only assistant');
+  if (!liveFields(collection).has(field)) refuse(`That field is not available in the read-only assistant. The fields of ${collection} are: ${[...liveFields(collection)].join(', ')}`);
 }
 
 /**
@@ -388,6 +388,9 @@ export async function searchRecords(db: Firestore, workspaceId: string, raw: unk
   if (policy === 'live-assistant') input.collections.forEach(liveCollection);
   const needle = norm(input.text);
   const matches: Array<{ collection: string; id: string; matched: string; record: Record<string, unknown> }> = [];
+  // "Operating Checking Reserve Savings" names two accounts: with nothing for the whole text, records that hold some of its words
+  const words = [...new Set(needle.split(/\s+/).filter(word => word.length > 2))];
+  const some: Array<{ hits: number; match: (typeof matches)[number] }> = [];
   for (const collection of input.collections) {
     if (matches.length >= input.limit) break;
     const snap = await db.collection(collection).where('workspaceId', '==', workspaceId).limit(SEARCH_SCAN).get();
@@ -400,10 +403,19 @@ export async function searchRecords(db: Firestore, workspaceId: string, raw: unk
       if (policy === 'live-assistant' && worldScope && !hasExplicitWorld(data, worldScope, collection)) continue;
       const shown = policy === 'partner' ? shownRecord({ ...data, id: doc.id }, collection, policy) : data;
       const field = searchFields.find(name => norm(shown[name]).includes(needle)) ?? (doc.id.toLowerCase().includes(needle) ? 'id' : undefined);
-      if (!field) continue;
-      matches.push({ collection, id: doc.id, matched: field, record: policy === 'partner' ? shown : shownRecord({ ...data, id: doc.id }, collection, policy) });
+      const found = (matched: string) => ({ collection, id: doc.id, matched, record: policy === 'partner' ? shown : shownRecord({ ...data, id: doc.id }, collection, policy) });
+      if (!field) {
+        if (worldScope || words.length < 2 || matches.length) continue;
+        const best = searchFields.map(name => ({ name, hits: words.filter(word => norm(shown[name]).includes(word)).length })).sort((a, b) => b.hits - a.hits)[0];
+        if (best?.hits) some.push({ hits: best.hits, match: found(best.name) });
+        continue;
+      }
+      matches.push(found(field));
       if (matches.length >= input.limit) break;
     }
+  }
+  if (!matches.length && some.length) {
+    return { text: input.text, matches: some.sort((a, b) => b.hits - a.hits).slice(0, input.limit).map(s => s.match), onlySomeWordsMatched: true, scannedPerCollection: SEARCH_SCAN };
   }
   return { text: input.text, matches, scannedPerCollection: SEARCH_SCAN };
 }

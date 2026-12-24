@@ -70,13 +70,16 @@ AI #6 stopped where its UI needs server work only AI #1 may do. In this order (s
 
 Details and how to repeat each one: `docs/eval/hard-test-2026-12-23.md`.
 
-- [ ] HARD-1 (High) · The chat's shortcut answered with every expense when it did not recognise the account: "How much did rent cost us this year?" gave 520,416.50, the rent was 39,825.00. Fixed in #1592; tick when it is merged.
-- [ ] HARD-2 (High) · The chat may read only the aging report, and a profit and loss that is let through arrives empty (`LIVE_REPORTS` in `src/server/services/agentOperations.ts`, `shapeAgentToolResult`). Waits for the owner's answer in `docs/FOR_YOU.md`.
-- [ ] HARD-3 (Medium) · Luna sometimes read cents as dollars (2 of 86 answers), and the calculator lost the third digit of currencies that have one. Fixed in #1592; tick when it is merged.
-- [ ] HARD-4 (Medium) · Searching the commands for a transfer between two bank accounts did not offer `journal.create`. Fixed in #1592; tick when it is merged.
+- [x] HARD-1 (High) · The chat's shortcut answered with every expense when it did not recognise the account: "How much did rent cost us this year?" gave 520,416.50, the rent was 39,825.00. Fixed in #1592.
+- [ ] HARD-2 (High) · The chat could read only the aging report. The owner said yes on 23 Dec 2026: it may read the profit and loss, balance sheet, budgets, stock counts and who owes what, each as the person asking and field by field (`LIVE_REPORT_SHAPES` in `src/server/services/assistantFieldPolicy.ts`). Built; tick when its pull request is merged.
+- [x] HARD-3 (Medium) · Luna sometimes read cents as dollars (2 of 86 answers), and the calculator lost the third digit of currencies that have one. Fixed in #1592.
+- [x] HARD-4 (Medium) · Searching the commands for a transfer between two bank accounts did not offer `journal.create`. Fixed in #1592.
 - [ ] HARD-5 (Medium) · The profit and loss shows a cost of goods total of 0 when that account is typed `expense`, so gross profit is too high (`src/server/reports/computeReports.ts`).
-- [ ] HARD-6 (Medium) · The budget report sets one month's figures against the whole year's budget, and counts only credit notes as income (`src/server/reports/budgetActual.ts`).
-- [ ] HARD-7 (Medium) · A question to the chat sends about 55,000 input tokens, and the provider's limit a minute is shared by all customers. Sending less is what lets more people ask at once.
+- [ ] HARD-6 (Medium) · The budget-vs-actual report uses a yearly or quarterly budget's whole amount against one month's figures, and counts only credit notes as income (`src/server/reports/budgetActual.ts`). Monthly budgets, which the app normally saves, are compared correctly.
+- [ ] HARD-7 (Medium) · A question to the chat sends about 40,000 input tokens (55,000 before the reports were opened), and the provider's limit a minute is shared by all customers. Sending less is what lets more people ask at once.
+- [ ] HARD-8 (High) · The check of amounts in an answer saw only amounts beside a currency sign or code: "15,625.00" with the word dollars in Hebrew, for 14,625.00, was not checked (`src/lib/figureCheck.ts`). Fixed with HARD-2; tick when that pull request is merged.
+- [ ] HARD-9 (Medium) · The chat cannot say which customer was invoiced the most once there are more than 100 invoices. The app has the report (`sales-by-customer` in `src/server/services/registeredOperationalReports.ts`), but the chat may not open it; the owner has not decided whether it may.
+- [ ] HARD-10 (Medium) · A supplier credit cannot be booked to an expense account the person names: the app chooses the account (`src/services/ledgerPost/creditPosting.ts`).
 
 # COMMANDS AND THE ASSISTANT — the plan (owner, 15 Nov 2026)
 

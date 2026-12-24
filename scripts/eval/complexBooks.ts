@@ -18,7 +18,7 @@ export const COMPLEX_TODAY = '2026-11-27';
 interface Line { accountId: string; amountCents: number; dimensions?: Record<string, string> }
 interface Doc {
   id: string; number: string; date: string; dueDate: string; status: string; currency: string; exchangeRate?: number;
-  amountCents: number; amountPaidCents?: number; customerId?: string; customerName?: string; vendorId?: string; vendorName?: string; notes?: string;
+  amountCents: number; amountPaidCents?: number; settledByRecordsCents?: number; customerId?: string; customerName?: string; vendorId?: string; vendorName?: string; notes?: string;
 }
 interface Entry { id: string; date: string; status: string; lines: Line[] }
 interface Move { itemId: string; quantity: number; locationId?: string }
@@ -81,7 +81,7 @@ export function buildComplexBooks(currency = 'USD') {
   invoice('9002', 'cust-002', 248_050, '2026-10-20', '2026-11-19');
   invoice('9003', 'cust-002', 76_000, '2026-11-10', '2026-12-10');
   invoice('9004', 'cust-009', 125_000, '2026-08-20', '2026-09-19');
-  invoice('9005', 'cust-013', 330_000, '2026-09-25', '2026-10-25', { status: 'partially_paid', amountPaidCents: 130_000 });
+  invoice('9005', 'cust-013', 330_000, '2026-09-25', '2026-10-25', { status: 'partially_paid', amountPaidCents: 130_000, settledByRecordsCents: 130_000 });
   payments.push({ id: 'pay-in-2026-9005', number: 'PAY-IN-9005', contactId: 'cust-013', contactName: name('cust-013'), invoiceId: 'inv-2026-9005', direction: 'received', method: 'ach',
     status: 'posted', date: '2026-10-30', paymentDate: '2026-10-30', currency: 'USD', amountCents: 130_000, ledgerTransactionId: 'tx-pay-9005',
     allocations: [{ documentId: 'inv-2026-9005', documentType: 'invoice', amountCents: 130_000 }] });
@@ -104,11 +104,15 @@ export function buildComplexBooks(currency = 'USD') {
   const dimensionNodes = [['location', ['Riverside', 'Hillcrest', 'Eastgate']], ['department', ['Sales', 'Operations', 'General & Admin']]]
     .flatMap(([dimensionId, values]) => (values as string[]).map(value => ({ id: `${dimensionId as string}_${value}`, dimensionId, description: value, code: value })));
 
+  // budgets as the app saves them (`budget.save`): a monthly amount for an account, here October's
+  const budgets = (base.budgets as unknown as Array<{ id: string; workspaceId: string; currency: string; accountId: string; monthlyAmounts: Record<string, number> }>)
+    .map(({ id, workspaceId, currency, accountId, monthlyAmounts }) => ({ id, workspaceId, currency, targetType: 'account', targetId: accountId, period: 'monthly',
+      startDate: '2026-01-01', createdAt: '2026-01-01T00:00:00.000Z', amountCents: monthlyAmounts['2026-10'] }));
   return {
     today: COMPLEX_TODAY, currency, digits: currencyDigits(currency), workspace: base.workspace, invoices, bills, entries, payments, accounts,
     items: base.inventory as unknown as Item[], moves: base.stockMoves as unknown as Move[],
     tables: {
-      chartAccounts: accounts, dimensionNodes, customers: base.customers, vendors: base.vendors, projects: base.projects, budgets: base.budgets,
+      chartAccounts: accounts, dimensionNodes, customers: base.customers, vendors: base.vendors, projects: base.projects, budgets,
       inventory: base.inventory, invoices, creditNotes: base.creditNotes, bills, vendorCredits: base.vendorCredits, purchaseOrders: base.purchaseOrders,
       payments, transactions: entries, stockMoves: base.stockMoves, estimates: base.estimates, fixedAssets: base.assets, taxRates: base.taxRates,
     } as unknown as Record<string, Row[]>,

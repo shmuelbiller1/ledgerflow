@@ -67,7 +67,7 @@ export const ROUTE_CONTRACTS: readonly RouteContract[] = [
   r('/inventory-details', ['startDate', 'endDate'], period('activity-and-balance')),
   r('/stock-aging', ['asOf'], asOf('balance', 'not-applicable')),
   // ── operational (operationalReportRoutes.ts) ──────────────────────────────────────────────────────────────────
-  r('/party-aging', ['side', 'asOfDate'], asOf('documents', 'not-applicable')),
+  r('/party-aging', ['side', 'asOfDate', 'detail', 'dueFrom', 'dueTo'], asOf('documents', 'not-applicable')),
   r('/party-balances', ['asOfDate'], asOf('documents', 'not-applicable')),
   r('/payment-methods', ['startDate', 'endDate', 'compareStartDate', 'compareEndDate'], period()),
   r('/budget-actual-periods', ['startDate', 'endDate', 'mode', 'budgetId'], period()),

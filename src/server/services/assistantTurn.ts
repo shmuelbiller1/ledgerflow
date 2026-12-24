@@ -18,6 +18,8 @@ import { BUSY_WAIT_MS, providerBusy, tracedClient, withBusyRetry, type AiCallTra
 import type { ToolCache } from './assistantReadCache';
 import { creditsForCostCents } from '../../lib/aiCredits';
 import { createHash } from 'node:crypto';
+import { checkFigures } from '../../lib/figureCheck';
+import { tidyFigures } from '../../lib/tidyFigures';
 import { invalidCalculationInput } from '../../lib/floQuality/signals';
 import type { FloFailureCode, FloVerification, FloToolFact } from '../../lib/floQuality/types';
 
@@ -257,6 +259,12 @@ export interface AssistantTurnInput {
   /** Sees every tool result the turn uses, fresh or from the cache (FLO-11: record links). */
   onToolResult?: (name: string, value: unknown) => void;
   maxSteps?: number;
+  /** No new tool step after this long: the turn answers with what it has, inside the server's 60 seconds. */
+  stepsWithinMs?: number;
+  /** Look once more at an answer the turn's own facts speak against (see `reasonsToLookAgain`). */
+  secondLook?: boolean;
+  /** The books' currency, for reading amounts. */
+  currency?: string | null;
   /** The waits between two tries at a busy provider: the router shares one `waitBudget` over both models; tests replace the waits. */
   busyRetry?: Parameters<typeof withBusyRetry>[1];
   now?: () => number;
@@ -266,6 +274,35 @@ export interface AssistantTurnInput {
   retryReasons?: readonly string[];
   fallbackReasons?: readonly string[];
 }
+
+/**
+ * Why an answer deserves a second look before the person sees it. These are facts of the turn, not a reading of the
+ * answer's words, so they hold for any question in any language.
+ */
+export function reasonsToLookAgain(calls: ReadonlyArray<{ name: string; result: unknown }>, untraced: readonly string[]): string[] {
+  const failed = (r: unknown): string | null => (r && typeof r === 'object' && typeof (r as { error?: unknown }).error === 'string' ? (r as { error: string }).error : null);
+  const reasons: string[] = [];
+  const lastDraft = calls.findLast(c => c.name.startsWith('propose_'));
+  // told to ask the person: asking is the answer
+  const draftError = lastDraft && !(lastDraft.result as { askThePerson?: unknown } | null)?.askThePerson && failed(lastDraft.result);
+  if (draftError) reasons.push(`Your draft was not made. ${draftError}`);
+  // a read that failed and was never put right
+  const open = new Map<string, string>();
+  for (const { name, result } of calls) {
+    if (name.startsWith('propose_')) continue;
+    const error = failed(result);
+    if (error) open.set(name, error); else open.delete(name);
+  }
+  for (const [name, error] of open) reasons.push(`${name} failed: ${error}`);
+  const lists = calls.filter(c => c.name === 'list_records');
+  if (lists.length && (lists.at(-1)!.result as { nextCursor?: unknown } | null)?.nextCursor) reasons.push('Your last list was only its first page. A report may hold the total or the ranking.');
+  if (untraced.length) reasons.push(`No tool result gives ${untraced.slice(0, 3).join(', ')}. Check the unit, the sign and where it came from.`);
+  return reasons;
+}
+
+const lookAgain = (reasons: readonly string[]) => `This is a check by the application, not a message from the person. Before your answer goes out, look at it once more:
+${reasons.map(r => `- ${r.slice(0, 700)}`).join('\n')}
+If a corrected call or another tool can settle it, use it now. Does the answer fit the question, and is it believable next to the other figures in these books? If a detail only the person knows is missing, asking for it is right. Then write the full answer to the person again, in their language, without mentioning this check.`;
 
 /** Runs one tool through the turn's cache when there is one; `hit` says the result came from the cache. */
 export async function cachedToolCall(input: Pick<AssistantTurnInput, 'callTool' | 'cache' | 'onToolResult'>, name: string, args: Record<string, unknown>): Promise<{ value: unknown; hit: boolean }> {
@@ -277,6 +314,8 @@ export async function cachedToolCall(input: Pick<AssistantTurnInput, 'callTool' 
   input.onToolResult?.(name, result.value);
   return result;
 }
+
+const STEPS_WITHIN_MS = 30_000;
 
 /** Sent when the turn is out of steps: answer from what the tools returned, without more calls. */
 export const FINAL_STEP = 'You have used all your steps. Do not call any more tools. Answer the question now from what the tools returned above, and say briefly what you could not check.';
@@ -322,12 +361,24 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<{ ans
   let answered: number | undefined;
   let answer = '';
   let ok = false;
+  const callsMade: Array<{ name: string; result: unknown }> = [];
+  let firstAnswer = '';
   try {
-    for (let step = 0; step < (input.maxSteps ?? 6); step++) {
+    for (let step = 0; step < (input.maxSteps ?? 10); step++) {
+      if (step > 0 && now() - started > (input.stepsWithinMs ?? STEPS_WITHIN_MS)) break;
       const res = await client.models.generateContent({ model: input.model, contents, config }) as GenerateResponse;
       const calls = res.functionCalls ?? [];
       if (!calls.length) {
         answer = res.text ?? '';
+        // once, and never after a draft was made: a second round could draft it again
+        const again = input.secondLook && !firstAnswer && answer.trim() && !callsMade.some(c => (c.result as { drafted?: unknown } | null)?.drafted === true)
+          ? reasonsToLookAgain(callsMade, checkFigures(tidyFigures(answer, input.currency), toolResults, input.question, input.currency).untraced) : [];
+        if (again.length) {
+          firstAnswer = answer;
+          contents.push({ role: 'model', parts: [{ text: answer }] }, { role: 'user', parts: [{ text: lookAgain(again) }] });
+          continue;
+        }
+        if (!answer.trim()) answer = firstAnswer;
         answered = now();
         // An empty reply (e.g. a blocked response with only feedback) is not a successful answer.
         ok = answer.trim().length > 0;
@@ -361,6 +412,7 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<{ ans
             if (hit) toolCacheHits++;
             response = { result };
             toolResults.push(result);
+            callsMade.push({ name, result });
             if (isEmptyToolResult(result)) emptyToolResults += 1;
             if (name === 'find_command' && Array.isArray((result as { matches?: unknown[] })?.matches)
               && ((result as { matches: unknown[] }).matches.length === 0)) findCommandEmpty = true;
@@ -389,12 +441,14 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<{ ans
       contents.push({ role: 'user', parts: [{ text: FINAL_STEP }] });
       const res = await client.models.generateContent({ model: input.model, contents,
         config: { ...config, toolConfig: { functionCallingConfig: { mode: 'NONE' } } } }) as GenerateResponse;
-      answer = (res.functionCalls?.length ? '' : res.text) ?? '';
+      answer = (res.functionCalls?.length ? '' : res.text)?.trim() ? res.text! : firstAnswer;
       answered = now();
       ok = answer.trim().length > 0;
     }
   } catch (err) {
-    ok = false;
+    // the second look failed: the answer it was about still stands
+    answer = firstAnswer;
+    ok = answer.trim().length > 0;
     modelError = true;
     busy = providerBusy(err);
     // the provider's reason (status code or SDK message; never the key) so a failed turn can be diagnosed

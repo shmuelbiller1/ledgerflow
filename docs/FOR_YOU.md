@@ -15,14 +15,12 @@ removed from this list.
 Last updated: 2026-12-23 (Launch day added; every section was compared with the code on 22 Dec).
 
 
-## 23 Dec — May Flo read your profit and loss, balance sheet, budgets and stock counts?
+## 23 Dec — Flo may read your profit and loss, balance sheet, budgets and stock counts (you said yes)
 
-Today Flo's chat may open one report, who owes whom. Every other report is refused, and so are the paid amount on an invoice and the
-number of items in stock. On a new, harder test it now answers about 38 of 63 questions right. The same model with the reading tools the site
-already has gets about 54 (`docs/eval/hard-test-2026-12-23.md`). The limit was put there for safety, so it is yours to change.
-
-- [ ] Default until you answer: nothing changes. If you say yes, Flo may read these for a person who may already open them on
-  screen. Pay, bank details and tax numbers stay hidden.
+- [x] Built as you asked: read only, each person sees only what they can already open, and bank numbers, tax numbers and one person's pay stay
+  hidden. Paying, sending, saving and closing a month did not change. Two things were added so Flo can answer normal questions: who owes
+  what, invoice by invoice, and the exchange rate on an invoice. On the hard test Flo went from 28 right of 63 to 61 and 60. If you do not say which bank account a payment went into, it now asks instead of choosing.
+  Good to know: an account named after a person ("Salary – Dana") is shown by its name, as on the screen.
 
 ## 23 Dec — Look up the AI provider's limit before many people use Flo
 
