@@ -1,6 +1,6 @@
 /**
  * HARD-10: invoices (bills), credits, payments, advances, refunds, write-offs and their undoing, played in a random order
- * against the real program, in the books' currency and in foreign ones, for two branches with a balance sheet each. Odd
+ * against the real program, in the books' currency (euro, yen, dinar) and in foreign ones, for two branches with a balance sheet each. Odd
  * plays are customers', even ones suppliers'. Nothing here knows how a settlement is worked out. It knows what must hold
  * whatever the order was:
  *   after every step    every entry balances, as a whole and for each branch; no step ends in a server error
@@ -15,9 +15,15 @@ import { lineAmount } from '../lib/txFilters';
 import { startCompanies, type Companies, type Company, type Row } from './helpers/companyJourney';
 
 const BRANCHES = ['North', 'South'];
-const SEEDS = process.env.LF_PLAY_SEED ? process.env.LF_PLAY_SEED.split(',').map(Number) : [1, 2, 3, 4, 5, 6, 7, 8];
+const SEEDS = process.env.LF_PLAY_SEED ? process.env.LF_PLAY_SEED.split(',').map(Number) : [1, 2, 3, 4, 5, 6];
 const STEPS = Number(process.env.LF_PLAY_STEPS) || 35;
-const MONEY = [{ currency: 'EUR' }, { currency: 'USD', exchangeRate: 1.3 }, { currency: 'USD', exchangeRate: 0.9137 }, { currency: 'JPY', exchangeRate: 0.0061 }];
+type Money = { currency: string; exchangeRate?: number };
+/** The books' currency, and what documents are in: with two decimals, none (yen) and three (dinar). */
+const BOOKS: Array<{ books: string; money: Money[] }> = [
+  { books: 'EUR', money: [{ currency: 'EUR' }, { currency: 'USD', exchangeRate: 1.3 }, { currency: 'USD', exchangeRate: 0.9137 }, { currency: 'JPY', exchangeRate: 0.0061 }] },
+  { books: 'JPY', money: [{ currency: 'JPY' }, { currency: 'USD', exchangeRate: 151.37 }, { currency: 'KWD', exchangeRate: 493.1 }] },
+  { books: 'KWD', money: [{ currency: 'KWD' }, { currency: 'USD', exchangeRate: 0.3071 }, { currency: 'JPY', exchangeRate: 0.00203 }] },
+];
 
 /** The same numbers for the same seed (mulberry32). */
 function dice(seed: number) {
@@ -40,7 +46,9 @@ describe('settlements in a random order leave nothing open', { skip: !process.en
 
   for (const seed of SEEDS) test(`play ${seed}`, { timeout: 240_000 }, async () => {
     const { next, upTo, pick } = dice(seed);
-    const c: Company = await app.company({ name: `Moss & Tern ${seed}`, kinds: ['multi_brand_ecommerce'], currency: 'EUR', timezone: 'Europe/Dublin', labels: { location: { values: BRANCHES, ownBalance: true } } });
+    // two plays (one of each side) in each currency, then again
+    const { books, money: currencies } = BOOKS[Math.floor((seed - 1) / 2) % BOOKS.length];
+    const c: Company = await app.company({ name: `Moss & Tern ${seed}`, kinds: ['multi_brand_ecommerce'], currency: books, timezone: 'Europe/Dublin', labels: { location: { values: BRANCHES, ownBalance: true } } });
     const selling = seed % 2 === 1;
     const side = selling
       ? { party: 'Acme', parties: 'customers', partyId: 'customerId', partyName: 'customerName', documents: 'invoices', type: 'invoice', documentId: 'invoiceId', credits: 'creditNotes', note: 'CN', kind: 'customer', sign: 1 }
@@ -74,7 +82,7 @@ describe('settlements in a random order leave nothing open', { skip: !process.en
       for (const entry of await c.rows('transactions')) {
         if (checked.has(entry.id)) continue;
         checked.add(entry.id);
-        const inBooks = (entry.lines as Row[]).map(l => ({ branch: l.dimensions?.location, cents: lineAmount(l as never, entry as never, 'EUR') }));
+        const inBooks = (entry.lines as Row[]).map(l => ({ branch: l.dimensions?.location, cents: lineAmount(l as never, entry as never, books) }));
         for (const branch of [undefined, ...BRANCHES]) {
           const left = inBooks.filter(l => branch === undefined || l.branch === branch).reduce((sum, l) => sum + l.cents, 0);
           assert.equal(left, 0, `"${entry.description}" (${entry.metadata?.type}) is ${left} off${branch ? ` for ${branch}` : ''}: ${JSON.stringify(entry.lines.map((l: Row) => [l.accountName, l.amountCents, l.baseAmountCents, l.dimensions?.location]))}\n${story()}`);
@@ -85,12 +93,12 @@ describe('settlements in a random order leave nothing open', { skip: !process.en
     const documents = async () => (await c.rows(side.documents)).filter(d => due(d) > 0);
     const credits = async () => (await c.rows(side.credits)).filter(n => n.remainingCents > 0);
     const money = (m: Row) => `${m.currency}${m.exchangeRate ? `@${m.exchangeRate}` : ''}`;
-    const rateOnTheDay = (doc: Row) => (doc.currency !== 'EUR' && next() < 0.5 ? { paymentExchangeRate: Number((doc.exchangeRate * (0.9 + next() * 0.2)).toFixed(4)), paymentRateSource: 'typed' } : {});
+    const rateOnTheDay = (doc: Row) => (doc.currency !== books && next() < 0.5 ? { paymentExchangeRate: Number((doc.exchangeRate * (0.9 + next() * 0.2)).toPrecision(5)), paymentRateSource: 'typed' } : {});
     const part = (most: number) => (next() < 0.45 ? most : upTo(most));
 
     const moves: Record<string, () => Promise<unknown>> = {
       bill: async () => {
-        const m = pick(MONEY), lines = BRANCHES.filter(() => next() < 0.7).map(branch => [selling ? '4000' : '5990', upTo(20_000), { location: branch }] as [string, number, Record<string, string>]);
+        const m = pick(currencies), lines = BRANCHES.filter(() => next() < 0.7).map(branch => [selling ? '4000' : '5990', upTo(20_000), { location: branch }] as [string, number, Record<string, string>]);
         if (!lines.length) return;
         const total = lines.reduce((sum, l) => sum + l[1], 0);
         const more = { ...(selling && next() < 0.25 ? { retainageCents: Math.floor(total / 10) } : {}), ...(selling && next() < 0.2 ? { depositCents: upTo(Math.ceil(total / 3)) } : {}) };
@@ -165,7 +173,7 @@ describe('settlements in a random order leave nothing open', { skip: !process.en
     assert.deepEqual([(await documents()).length, (await credits()).length], [0, 0], `everything could be settled\n${story()}`);
     await entriesBalance();
     const entries = (await c.rows('transactions')).filter(t => t.status !== 'void');
-    const held = (accountId: string, branch?: string, of = entries) => of.flatMap(t => (t.lines as Row[]).filter(l => l.accountId === accountId && (branch === undefined || l.dimensions?.location === branch)).map(l => lineAmount(l as never, t as never, 'EUR'))).reduce((sum, cents) => sum + cents, 0);
+    const held = (accountId: string, branch?: string, of = entries) => of.flatMap(t => (t.lines as Row[]).filter(l => l.accountId === accountId && (branch === undefined || l.dimensions?.location === branch)).map(l => lineAmount(l as never, t as never, books))).reduce((sum, cents) => sum + cents, 0);
     assert.deepEqual([control, keptBack].flatMap(account => [undefined, ...(between ? BRANCHES : [])].map(branch => held(account, branch))).filter(cents => cents !== 0), [], `what is owed and what is kept back, as a whole and for each branch\n${story()}`);
     const unused = (await c.rows('payments')).filter(p => p.status !== 'void').reduce((sum, p) => sum + (p.unappliedBaseCents || 0), 0);
     const deposits = held(advances, undefined, entries.filter(t => t.metadata?.type === 'invoice-deposit'));
