@@ -288,6 +288,11 @@ export function collectAuthzInventory(root = process.cwd()): Surface[] {
   }).sort((a, b) => compare(a.id, b.id));
 }
 
+/** What the committed file keeps. Line numbers and test hints change with unrelated edits; they are computed when needed. */
+export type RecordedSurface = Omit<Surface, 'line' | 'relatedTests'>;
+export function recordedSurface({ line: _line, relatedTests: _relatedTests, ...kept }: Surface): RecordedSurface {
+  return kept;
+}
 
 export interface ReviewedCoverage {
   id: string;
