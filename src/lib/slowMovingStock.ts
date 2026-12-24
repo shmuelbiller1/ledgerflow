@@ -11,6 +11,7 @@ import { stockShared } from '../locales/areas/stock-shared';
  * make the item sold again); the stock-aging report (`stockAging`) is the first-in-first-out view.
  * Pure: the screen passes in the items and invoices it already holds.
  */
+import { stockWorthCents } from './averageCost';
 
 export const SLOW_MOVING_BUCKETS = [
   { key: '0-30', get label() { return stockShared.t('agedInventoryByLot.030Days'); }, maxDays: 30 },
@@ -28,6 +29,7 @@ export interface SlowMovingItemInput {
   sku?: string;
   quantityAtHand: number;
   unitCostCents: number;
+  unitCostMicroCents?: number;
   itemType?: 'stock' | 'service';
 }
 
@@ -104,7 +106,7 @@ export function slowMovingRows(items: readonly SlowMovingItemInput[], invoices: 
       sku: item.sku || '',
       quantity: item.quantityAtHand,
       unitCostCents: item.unitCostCents,
-      valueCents: Math.round(item.quantityAtHand * item.unitCostCents),
+      valueCents: stockWorthCents(item),
       lastSold: last,
       daysSinceSold,
       bucket: slowMovingBucket(daysSinceSold),

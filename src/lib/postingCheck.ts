@@ -72,6 +72,28 @@ function postedTotal(t: Transaction, kind: DocKind, baseCurrency: string): numbe
   }, 0);
 }
 
+interface CheckedDocument {
+  id: string; number?: string; status?: string; amountCents?: number; exchangeRate?: number; discountCents?: number; retainageCents?: number; currency?: string; party?: string;
+  items?: unknown; splits?: unknown;
+}
+
+/**
+ * A document with a line below zero (a discount on its own account) has that line on the same side as the receivable or
+ * payable, and a label that only has the discount turns its part of the receivable round. So its receivable or payable is
+ * read as one account's net. Its entry is right when that is the document's total and the line below zero reached its own
+ * account: until 24 Dec 2026 such a line was posted to the accounts of the other lines. Undefined: no such line.
+ */
+function postedWithLineBelowZero(entry: Transaction, kind: DocKind, doc: CheckedDocument, baseCurrency: string): number | undefined {
+  const lines = (kind === 'invoice' ? doc.items : kind === 'bill' ? doc.splits : undefined) as Array<{ amountCents?: number; accountId?: string }> | undefined;
+  if (!Array.isArray(lines) || !lines.some(l => Number(l.amountCents) < 0)) return undefined;
+  const net = new Map<string, number>();
+  for (const line of entry.lines || []) net.set(line.accountId, (net.get(line.accountId) || 0) + (kind === 'invoice' ? 1 : -1) * lineAmount(line, entry, baseCurrency));
+  const total = expectedTotal(kind, { ...doc, discountCents: 0 }, baseCurrency);
+  const owed = total - expectedTotal(kind, { ...doc, discountCents: 0, amountCents: doc.retainageCents }, baseCurrency);
+  if (![...net.values()].some(cents => cents === owed || cents === total)) return postedTotal(entry, kind, baseCurrency);
+  return lines.every(l => !(Number(l.amountCents) < 0) || !l.accountId || net.has(l.accountId)) ? expectedTotal(kind, doc, baseCurrency) : 0;
+}
+
 /** What the receivable/payable side of the accrual should be, in base currency. An invoice's
  *  discount is booked on the same side (DR Sales Discounts), so it adds to the invoice's debits. */
 function expectedTotal(kind: DocKind, doc: { amountCents?: number; exchangeRate?: number; discountCents?: number; currency?: string }, baseCurrency: string): number {
@@ -84,14 +106,14 @@ function expectedTotal(kind: DocKind, doc: { amountCents?: number; exchangeRate?
 
 function check(
   kind: DocKind,
-  docs: Array<{ id: string; number?: string; status?: string; amountCents?: number; exchangeRate?: number; discountCents?: number; currency?: string; party?: string }>,
+  docs: CheckedDocument[],
   accruals: Map<string, Transaction[]>,
   baseCurrency: string,
 ): PostingMismatch[] {
   const out: PostingMismatch[] = [];
   for (const doc of docs) {
     const entries = accruals.get(doc.id) || [];
-    const posted = entries.reduce((s, t) => s + postedTotal(t, kind, baseCurrency), 0);
+    const posted = entries.reduce((s, t) => s + (postedWithLineBelowZero(t, kind, doc, baseCurrency) ?? postedTotal(t, kind, baseCurrency)), 0);
     const expected = NOT_POSTED.has(String(doc.status)) || (doc.amountCents || 0) <= 0 ? 0 : expectedTotal(kind, doc, baseCurrency);
     const base = { kind, id: doc.id, number: doc.number || doc.id, party: doc.party || '', expectedCents: expected, postedCents: posted };
     if (expected > 0 && entries.length === 0) out.push({ ...base, issue: 'missing', detail: booksWords.t('postingCheck.notLedger') });

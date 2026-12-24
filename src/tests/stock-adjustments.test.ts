@@ -82,16 +82,16 @@ describe('Stock adjustments and counts', { skip: !url && 'LF_TEST_DATABASE_URL n
 
   test('a stock count adjusts every item that differs in one entry; unchanged items are left alone', async () => {
     const res = await post('book', 'count', { reason: 'July count', counts: [
-      { itemId: id('bolts'), counted: 15 },   // 17 → 15 at 5.18: −10.36
+      { itemId: id('bolts'), counted: 15 },   // 17 units stand at 88.00, so 2 of them are 88.00 × 2/17 = 10.35 (5.18 is only the rounded cost shown)
       { itemId: id('nuts'), counted: 8 },     // 5 → 8 at 2.50: +7.50
       { itemId: id('washers'), counted: 20 }, // unchanged
     ] });
     assert.equal(res.status, 200, await res.clone().text());
     const body = await res.json();
-    assert.equal(body.valueCents, -1036 + 750);
+    assert.equal(body.valueCents, -1035 + 750);
     assert.deepEqual(body.items.map((i: { itemId: string; before: number; after: number }) => [i.itemId, i.before, i.after]), [[id('bolts'), 17, 15], [id('nuts'), 5, 8]]);
     const tx = await entry(body.transactionId);
-    assert.deepEqual(tx?.lines.map((l: { accountId: string; amountCents: number }) => [l.accountId, l.amountCents]), [[id('inv'), -1036], [id('inv'), 750], [id('shrink'), 286]]);
+    assert.deepEqual(tx?.lines.map((l: { accountId: string; amountCents: number }) => [l.accountId, l.amountCents]), [[id('inv'), -1035], [id('inv'), 750], [id('shrink'), 285]]);
     assert.equal(tx?.lines.reduce((s: number, l: { amountCents: number }) => s + l.amountCents, 0), 0);
     assert.equal((await qty('washers'))?.quantityAtHand, 20);
   });

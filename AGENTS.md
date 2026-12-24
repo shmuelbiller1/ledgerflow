@@ -154,11 +154,12 @@ This is the rule for when to test, push and answer comments; where another page 
 ran CI 96 times, almost five times each, and half of those runs were cut off by the next push. One run is about 30 jobs in
 a line that every pull request shares, so an extra push makes every agent wait.
 
-1. **Test what you touched, not everything.** Before you push, run the type check, ESLint on your files and the tests your
-   change reaches, two to four files at a time. This prints them:
-   `git diff --name-status --no-renames -z origin/main...HEAD | node scripts/ci-affected-tests.mjs 2>&1 >/dev/null`
-   (commit first). A change to a file half the program uses lists hundreds: then run the tests that name the files and
-   functions you changed, and the guard tests (quality ratchet, authz, currency). GitHub runs the full set; you never do.
+1. **Run `npm run ready` before every push.** One command, about three minutes. It brings generated files up to date (commit
+   them), runs the type check, ESLint on your files, the checks that read the whole code and the tests your change reaches,
+   and says for each failure what to do. Push only when it says `READY`; if it says `NOT READY`, fix what it names and run it
+   again. Set up the test database once (`npm run db:test-setup`) when you change what is saved, or those tests are skipped.
+   When it says to run `npm run pins`: do so, and **read what that asks you to look at** (who may run a new command, a new way
+   in); it is the security review, not a formality. GitHub runs the full set; you never do.
 2. **Collect first, push once.** Work on a **draft** pull request (it runs the quick tier only). Finish the batch, audit
    your own diff, read every comment and every failed check, fix them together, and push one time. Mark it ready for review
    when it is really done.

@@ -31,12 +31,32 @@ export function allocateCents(totalCents: number, weights: number[]): number[] {
 }
 
 /**
+ * What a document posts, shared over its own lines so the parts add up exactly. A line below zero (a discount, a returned
+ * deposit) takes its share below zero, so it lands on its own account and labels and not on those of the other lines.
+ * Without such a line, or when the lines add up to nothing or less, it is `allocateCents`.
+ */
+export function shareOverLines(totalCents: number, lineCents: number[]): number[] {
+  const lines = lineCents.map(c => (Number.isFinite(c) ? c : 0));
+  const sum = lines.reduce((a, b) => a + b, 0);
+  if (sum <= 0 || !lines.some(c => c < 0)) return allocateCents(totalCents, lineCents);
+  if (!Number.isSafeInteger(totalCents)) throw new Error('shareOverLines: totalCents must be a safe integer.');
+  const exact = lines.map(c => (totalCents * c) / sum);
+  const parts = exact.map(e => Math.floor(e) || 0);
+  let left = totalCents - parts.reduce((a, b) => a + b, 0);
+  for (const { i } of exact.map((e, i) => ({ i, rest: e - Math.floor(e) })).sort((a, b) => b.rest - a.rest)) {
+    if (left <= 0) break;
+    parts[i] += 1; left -= 1;
+  }
+  return parts;
+}
+
+/**
  * One posting line per account and labels: lines on the same account with the same labels are added
  * together; the same account with different labels (Property 5, Property 6) stays two lines (BF-09).
  */
 function splitByAccount(totalCents: number, fallback: AccountRef, lineAccounts: LineAccountWeight[] | undefined): Array<{ account: AccountRef; amountCents: number; dimensions?: Record<string, string> }> {
   if (!lineAccounts || lineAccounts.length === 0) return [{ account: fallback, amountCents: totalCents }];
-  const parts = allocateCents(totalCents, lineAccounts.map(l => l.weightCents));
+  const parts = shareOverLines(totalCents, lineAccounts.map(l => l.weightCents));
   const byAccount = new Map<string, { account: AccountRef; amountCents: number; dimensions?: Record<string, string> }>();
   lineAccounts.forEach((l, i) => {
     const key = `${l.account.id}|${labelKey(l.dimensions)}`;
@@ -69,10 +89,10 @@ export function spreadLabels(lines: TransactionLine[], lineAccounts: LineAccount
   for (const l of lineAccounts) {
     const key = labelKey(l.dimensions);
     const g = groups.get(key) || { ...(key ? { dimensions: { ...l.dimensions } } : {}), weight: 0 };
-    g.weight += Math.max(0, l.weightCents);
+    g.weight += l.weightCents;
     groups.set(key, g);
   }
-  const list = [...groups.values()].filter(g => g.weight > 0);
+  const list = [...groups.values()].filter(g => g.weight !== 0);
   if (list.length === 0) return lines;
   // the document lines' own revenue/expense lines keep exactly the labels they were given
   const ownAccounts = new Set(lineAccounts.map(l => l.account.id));
@@ -93,7 +113,7 @@ export function spreadLabels(lines: TransactionLine[], lineAccounts: LineAccount
       if (sliceSum.has(key)) sliceSum.set(key, sliceSum.get(key)! + line.amountCents);
       continue;
     }
-    const parts = allocateCents(line.amountCents, list.map(g => g.weight));
+    const parts = shareOverLines(line.amountCents, list.map(g => g.weight));
     list.forEach((g, i) => {
       if (parts[i] === 0) return;
       sliceSum.set(labelKey(g.dimensions), sliceSum.get(labelKey(g.dimensions))! + parts[i]);
@@ -103,7 +123,7 @@ export function spreadLabels(lines: TransactionLine[], lineAccounts: LineAccount
   const balancingParts = list.map(g => -(sliceSum.get(labelKey(g.dimensions)) || 0));
   if (balancingParts.reduce((a, b) => a + b, 0) !== balancer.amountCents) {
     // a line outside the label groups (e.g. labelled differently) — keep the plain proportional split
-    allocateCents(balancer.amountCents, list.map(g => g.weight)).forEach((c, i) => { if (c) out.push({ ...balancer, amountCents: c, ...(list[i].dimensions ? { dimensions: { ...list[i].dimensions } } : {}) } as TransactionLine); });
+    shareOverLines(balancer.amountCents, list.map(g => g.weight)).forEach((c, i) => { if (c) out.push({ ...balancer, amountCents: c, ...(list[i].dimensions ? { dimensions: { ...list[i].dimensions } } : {}) } as TransactionLine); });
     return out;
   }
   list.forEach((g, i) => {

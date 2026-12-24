@@ -13597,7 +13597,7 @@
     },
     {
       "id": "command:src/server/commands/inventoryStock.ts:inventory.cogs#1",
-      "fingerprint": "8f7a8cd06f6e9c6f6d667764f449295c9595d34155de089c339716005756c688",
+      "fingerprint": "d8f5c35476918d091cbee5d4c108f88328bd93a3b162b842998e865e582a9ac8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13623,12 +13623,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
       "reviewedAtRevision": "476b5fbac85eef14e902dfb914a92945060e31d6",
-      "reviewedFingerprint": "8f7a8cd06f6e9c6f6d667764f449295c9595d34155de089c339716005756c688",
+      "reviewedFingerprint": "d8f5c35476918d091cbee5d4c108f88328bd93a3b162b842998e865e582a9ac8",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/inventoryStock.ts:inventory.revalue#1",
-      "fingerprint": "8f7a8cd06f6e9c6f6d667764f449295c9595d34155de089c339716005756c688",
+      "fingerprint": "d8f5c35476918d091cbee5d4c108f88328bd93a3b162b842998e865e582a9ac8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13653,7 +13653,7 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
       "reviewedAtRevision": "476b5fbac85eef14e902dfb914a92945060e31d6",
-      "reviewedFingerprint": "8f7a8cd06f6e9c6f6d667764f449295c9595d34155de089c339716005756c688",
+      "reviewedFingerprint": "d8f5c35476918d091cbee5d4c108f88328bd93a3b162b842998e865e582a9ac8",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -13808,7 +13808,7 @@
       ],
       "assertions": "SEC-6: viewer and cross-workspace reversal attempts are refused; a postable source reverses once to one balanced reversal and the original is marked. OPEN-555 adds an isPostable gate: draft sources are refused before transaction writes; the focused reversal regression verifies no reversal or source mutation. RV2 (#1322): the entry or replacement drops caller-sent reversalEventId/parentEventId and the replacement drops every document link key; no role, scope or authorization change. Review follow-up: a hand-made replacement drops consolidationOnly and keeps it only when the replacement corrects an actual elimination journal; roles, scope and authorization are unchanged. Re-reviewed for #1493 per-world period locks: source fingerprint changed, policy/roles/scope/details are unchanged, and the existing authorization assertions remain the applicable evidence; new #1493 tests cover per-world lock posting, batch update world checks and relock.",
       "reviewedAtRevision": "476b5fbac85eef14e902dfb914a92945060e31d6",
-      "reviewedFingerprint": "14f65484d4764b6676e5ce1f438ac69bd8fe21acf701c480176700c3632788d9",
+      "reviewedFingerprint": "afd14288e1cea8312eafd4e1f138e37a5218da6b3a2494dbc694dcb7cbc08419",
       "reviewedPolicy": "command-workspace"
     },
     {

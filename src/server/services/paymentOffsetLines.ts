@@ -10,7 +10,7 @@ import { inChartOrder, resolveAccountRole } from '../../lib/accountUtils';
 import { postedControl } from '../../lib/postedControl';
 import type { DocumentData, Firestore, Transaction } from '../db/firestore';
 import { liveStoredRowsOf } from './allocationLedger';
-import { allocateCents, labelKey, spreadLabels, type LineAccountWeight } from '../../kernel/templates/TransactionTemplates';
+import { labelKey, shareOverLines, spreadLabels, type LineAccountWeight } from '../../kernel/templates/TransactionTemplates';
 
 export type LabelShare = { cents: number; dimensions?: Record<string, string> };
 
@@ -31,7 +31,7 @@ export const hasLabels = (weightsByAlloc: LabelShare[][]) => weightsByAlloc.some
 /** One document's cleared amount on an account, shared over that document's own labels. */
 export function underLabels(part: { accountId: string; amountCents: number }, weights: LabelShare[] = []): ClearedPart[] {
   if (!weights.length) return [part];
-  return allocateCents(part.amountCents, weights.map(w => w.cents)).map((amountCents, i) => ({ ...part, amountCents, ...(weights[i].dimensions ? { dimensions: weights[i].dimensions } : {}) }));
+  return shareOverLines(part.amountCents, weights.map(w => w.cents)).map((amountCents, i) => ({ ...part, amountCents, ...(weights[i].dimensions ? { dimensions: weights[i].dimensions } : {}) }));
 }
 
 /** The parts of several documents on the same account with the same labels, as one line. */
@@ -145,9 +145,22 @@ export function assertPaymentAllocation(opts: { seenDocumentType: 'invoice' | 'b
 export function documentLabelWeights(doc: Record<string, unknown>, type: string, paidCents: number): Array<{ cents: number; dimensions?: Record<string, string> }> {
   const lines = (type === 'invoice' ? doc.items : doc.splits) as Array<{ amountCents?: number; dimensions?: Record<string, string> }> | undefined;
   if (!Array.isArray(lines) || lines.length === 0) return [{ cents: paidCents }];
-  const parts = allocateCents(paidCents, lines.map(l => Math.max(0, Number(l.amountCents) || 0)));
+  const amounts = lines.map(l => Number(l.amountCents) || 0);
+  const labelsOf = (l: { dimensions?: Record<string, string> }) => Object.fromEntries(Object.entries(l.dimensions || {}).filter(([k, v]) => k && typeof v === 'string' && v.trim() !== '').map(([k, v]) => [k, String(v).trim()]));
+  if (amounts.some(a => a < 0)) {
+    // a line below zero lowers what its own labels owe, so what is owed is added up for each set of labels first
+    const owed = new Map<string, LabelShare>();
+    lines.forEach((l, i) => {
+      const dimensions = labelsOf(l);
+      const key = labelKey(dimensions);
+      owed.set(key, { cents: (owed.get(key)?.cents || 0) + amounts[i], ...(key ? { dimensions } : {}) });
+    });
+    const shares = [...owed.values()];
+    return shareOverLines(paidCents, shares.map(s => s.cents)).map((cents, i) => ({ ...shares[i], cents })).filter(w => w.cents !== 0);
+  }
+  const parts = shareOverLines(paidCents, amounts);
   return lines.map((l, i) => {
-    const labels = Object.fromEntries(Object.entries(l.dimensions || {}).filter(([k, v]) => k && typeof v === 'string' && v.trim() !== '').map(([k, v]) => [k, String(v).trim()]));
+    const labels = labelsOf(l);
     return { cents: parts[i], ...(Object.keys(labels).length ? { dimensions: labels } : {}) };
   }).filter(w => w.cents > 0);
 }
@@ -159,10 +172,10 @@ function takeOff(open: LabelShare[], cents: number, credit: LabelShare[] = []): 
   const take = (from: LabelShare[], amount: number) => {
     const most = Math.min(amount, from.reduce((sum, s) => sum + s.cents, 0));
     if (most <= 0) return;
-    allocateCents(most, from.map(s => s.cents)).forEach((part, i) => { from[i].cents -= part; });
+    shareOverLines(most, from.map(s => s.cents)).forEach((part, i) => { from[i].cents -= part; });
     rest -= most;
   };
-  const parts = credit.some(s => s.cents > 0) ? allocateCents(cents, credit.map(s => s.cents)) : [];
+  const parts = credit.some(s => s.cents > 0) ? shareOverLines(cents, credit.map(s => s.cents)) : [];
   credit.forEach((share, i) => { if (parts[i]) take(left.filter(s => labelKey(s.dimensions) === labelKey(share.dimensions)), parts[i]); });
   take(left, rest);
   return left;
@@ -171,7 +184,7 @@ function takeOff(open: LabelShare[], cents: number, credit: LabelShare[] = []): 
 /** What a credit clears of each label a document has open: the labels both have first, the rest shared over what is left. */
 export function clearedByCredit(open: LabelShare[], cents: number, credit: LabelShare[]): LabelShare[] {
   const left = takeOff(open, cents, credit);
-  return open.map((s, i) => ({ ...s, cents: s.cents - left[i].cents })).filter(s => s.cents > 0);
+  return open.map((s, i) => ({ ...s, cents: s.cents - left[i].cents })).filter(s => s.cents !== 0);
 }
 
 /**
@@ -225,8 +238,8 @@ export async function openLabelWeights(
     open = takeOff(open, Number(row.data.amountCents) || 0, credit);
   }
   if (!open.some(s => s.cents > 0)) return plain;
-  const parts = allocateCents(alloc.amountCents, open.map(s => s.cents));
-  return open.map((s, i) => ({ ...s, cents: parts[i] })).filter(s => s.cents > 0);
+  const parts = shareOverLines(alloc.amountCents, open.map(s => s.cents));
+  return open.map((s, i) => ({ ...s, cents: parts[i] })).filter(s => s.cents !== 0);
 }
 
 /**

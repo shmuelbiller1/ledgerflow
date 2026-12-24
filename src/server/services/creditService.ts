@@ -16,7 +16,7 @@ import { formatTzDate } from '../../lib/calendarDate';
 import { addedUp, clearedByCredit, clearedLabelsOf, documentClearing, openLabelWeights, payeeLabels, paymentFxAccount, underLabels, type LabelShare } from './paymentOffsetLines';
 import { documentControl } from './postedControlService';
 import { postedControl } from '../../lib/postedControl';
-import { allocateCents, labelKey } from '../../kernel/templates/TransactionTemplates';
+import { labelKey, shareOverLines } from '../../kernel/templates/TransactionTemplates';
 import { liveDocumentPostings } from '../../services/ledgerPost/postingCore';
 import { createHash } from 'crypto';
 import { deriveScopedOperationKey } from '../utils/idempotency';
@@ -245,7 +245,7 @@ async function findControls(db: Firestore, t: DbTransaction, kind: CreditKind, a
   const { open, issued } = openShares(issuance, [...paidBack, ...moved], credit.id, {
     amountCents: inBooks(total), appliedCents: inBooks(total - remainingOf(a.credit) - (Number(a.credit.refundedCents) || 0)) - movedCents(moved, credit.id), used,
   });
-  const from = { id: credit.id, name: credit.name, shares: open.some(s => s.cents > 0) ? open.filter(s => s.cents > 0) : issued };
+  const from = { id: credit.id, name: credit.name, shares: open.some(s => s.cents > 0) ? open.filter(s => s.cents !== 0) : issued };
   if (credit.id !== document.id) a.creditControl = from;
   if (between) a.between = { account: between, credit: from, open: await openLabelWeights(db, t, a.workspaceId, a.document, { documentId: a.documentId, documentType: side.documentType, amountCents: calculateAmountDue(a.document) }, true) };
 }
@@ -310,8 +310,11 @@ const movedAcross = async (db: Firestore, t: DbTransaction, kind: CreditKind, wo
 const usedInPlace = async (db: Firestore, t: DbTransaction, kind: CreditKind, workspaceId: string, creditId: string): Promise<LabelShare[]> =>
   (await liveStoredRowsOfSource(db, t as never, workspaceId, SIDES[kind].sourceType, creditId)).filter(r => !r.data.transactionId && r.data.clearedLabels).flatMap(({ data }) => {
     const cleared = data.clearedLabels as LabelShare[];
-    return allocateCents(Number(data.baseSettledCents) || 0, cleared.map(s => s.cents)).map((cents, i) => ({ ...cleared[i], cents }));
+    return shareOverLines(Number(data.baseSettledCents) || 0, cleared.map(s => s.cents)).map((cents, i) => ({ ...cleared[i], cents }));
   });
+
+/** What is left of a label's share, never past nothing. A label that only had the discount has a share below zero. */
+const leftOf = (share: number, taken: number) => (share < 0 ? Math.min(0, share - taken) : Math.max(0, share - taken));
 
 /** A customer's credit leaves the receivable with a debit, a vendor's the payable with a credit. */
 const leaves = (kind: CreditKind, amountCents: number) => (kind === 'customer' ? amountCents > 0 : amountCents < 0);
@@ -337,7 +340,7 @@ function stageCreditRow(db: Firestore, t: Parameters<typeof recordAllocation>[1]
   }
   // the same credit used on the next document of this request starts from what is left under each label, entry or not
   const shares = a.creditOpen ?? a.creditControl?.shares ?? a.between?.credit.shares;
-  if (shares) allocateCents(row.baseSettledCents, shares.map(s => s.cents)).forEach((cents, i) => { shares[i].cents = Math.max(0, shares[i].cents - cents); });
+  if (shares) shareOverLines(row.baseSettledCents, shares.map(s => s.cents)).forEach((cents, i) => { shares[i].cents = leftOf(shares[i].cents, cents); });
   if (a.between) {
     // the next credit used on the same document in this request finds what this one left open
     const { open } = a.between;
@@ -621,18 +624,19 @@ export interface RefundCreditInput {
 export function openShares(issuance: Transaction[], out: Transaction[], controlId: string, credit: { amountCents: number; appliedCents: number; used?: LabelShare[] }): { open: LabelShare[]; issued: LabelShare[] } {
   const under = new Map<string, LabelShare>();
   const linesOf = (entries: Transaction[]) => entries.flatMap(e => e.lines || []).filter(l => l.accountId === controlId);
+  const side = linesOf(issuance).reduce((sum, l) => sum + l.amountCents, 0) < 0 ? -1 : 1;
   for (const line of linesOf(issuance)) {
     const at = under.get(labelKey(line.dimensions)) || { cents: 0, ...(line.dimensions ? { dimensions: line.dimensions } : {}) };
-    under.set(labelKey(line.dimensions), { ...at, cents: at.cents + Math.abs(line.amountCents) });
+    under.set(labelKey(line.dimensions), { ...at, cents: at.cents + side * line.amountCents });
   }
   const shares = [...under.values()];
   // the issuance is in the books' currency, the amounts may be in the credit's: its own amount is shared the same way
-  const issued = allocateCents(credit.amountCents, shares.map(s => s.cents));
+  const issued = shareOverLines(credit.amountCents, shares.map(s => s.cents));
   const used = credit.used || [];
-  const applied = allocateCents(Math.max(0, credit.appliedCents - used.reduce((sum, s) => sum + s.cents, 0)), issued);
-  const open = shares.map((share, i) => ({ ...share, cents: Math.max(0, issued[i] - applied[i]
-    - used.filter(s => labelKey(s.dimensions) === labelKey(share.dimensions)).reduce((sum, s) => sum + s.cents, 0)
-    - linesOf(out).filter(l => labelKey(l.dimensions) === labelKey(share.dimensions)).reduce((sum, l) => sum + Math.abs(l.amountCents), 0)) }));
+  const applied = shareOverLines(Math.max(0, credit.appliedCents - used.reduce((sum, s) => sum + s.cents, 0)), issued);
+  const open = shares.map((share, i) => ({ ...share, cents: leftOf(issued[i], applied[i]
+    + used.filter(s => labelKey(s.dimensions) === labelKey(share.dimensions)).reduce((sum, s) => sum + s.cents, 0)
+    + linesOf(out).filter(l => labelKey(l.dimensions) === labelKey(share.dimensions)).reduce((sum, l) => sum - side * l.amountCents, 0)) }));
   return { open, issued: shares.map((share, i) => ({ ...share, cents: issued[i] })) };
 }
 
@@ -640,8 +644,8 @@ export function openShares(issuance: Transaction[], out: Transaction[], controlI
 export function refundShares(issuance: Transaction[], out: Transaction[], controlId: string, credit: Parameters<typeof openShares>[3], amountCents: number): LabelShare[] {
   const { open, issued } = openShares(issuance, out, controlId, credit);
   if (!open.length) return [];
-  const parts = allocateCents(amountCents, (open.some(s => s.cents > 0) ? open : issued).map(s => s.cents));
-  return open.map((share, i) => ({ ...share, cents: parts[i] })).filter(s => s.cents > 0);
+  const parts = shareOverLines(amountCents, (open.some(s => s.cents > 0) ? open : issued).map(s => s.cents));
+  return open.map((share, i) => ({ ...share, cents: parts[i] })).filter(s => s.cents !== 0);
 }
 
 export async function refundCredit(db: Firestore, input: RefundCreditInput, outerTx?: DbTransaction) {

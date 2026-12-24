@@ -5,8 +5,7 @@ import { roundCents } from '../../lib/cents';
 import { Bill } from '../../types';
 import { cashPostedWithDocumentCents } from '../../lib/documentMath';
 import { claimableTaxCents, purchaseTaxClaimable } from '../../lib/tax/purchaseTax';
-import { TransactionTemplates, labelKey } from '../../kernel/templates/TransactionTemplates';
-import { allocateCents } from '../../lib/Allocation';
+import { TransactionTemplates, labelKey, shareOverLines } from '../../kernel/templates/TransactionTemplates';
 import { BILL_ACCRUAL_TYPE, billItemProblem, billStockLines, planStandardReceipt } from '../../lib/billStock';
 import {
   ensureConsignmentAccruedAccount,
@@ -270,7 +269,7 @@ export async function postBillLedger(
   // BA-03: freight and duties spread over the items go to Inventory too (without items, they stay ordinary lines)
   const splits = (billData.splits || []).map(sp => ((sp.itemId || sp.landedCost) && inventoryAccount ? { ...sp, accountId: inventoryAccount.id } : sp));
   weights = lineAccounts(splits, accounts, expenseAccount, a => !['cash', 'ar', 'ap'].includes(resolveAccountRole(a)));
-  const stockIn = itemSplits.length && weights ? billStockLines(splits, allocateCents(amount - taxAmount, weights.map(w => w.weightCents))) : [];
+  const stockIn = itemSplits.length && weights ? billStockLines(splits, shareOverLines(amount - taxAmount, weights.map(w => w.weightCents))) : [];
 
   // M-21 step 2: a workspace posting at standard receives the items at their standard cost. The lines below
   // post Inventory at quantity × standard and the difference (actual − standard) to the variance account;
@@ -333,7 +332,7 @@ export async function postBillLedger(
     // plan use (books' minor units, net of tax) — not its raw document amount, which is in the document's
     // currency and would be wrong on a foreign-currency bill or when the total minus tax differs from the
     // sum of the splits.
-    const parts = weights ? allocateCents(amount - taxAmount, weights.map(w => w.weightCents)) : [];
+    const parts = weights ? shareOverLines(amount - taxAmount, weights.map(w => w.weightCents)) : [];
     const ordinaryByLabels = new Map<string, number>();
     const landedOnlyLabels = new Set<string>();
     for (const [i, sp] of splits.entries()) {

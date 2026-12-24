@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import type { ChartAccount, InventoryItem } from '../../types';
 import { formatCurrency, formatDecimal, getLocalDateISO } from '../../lib/utils';
+import { exactUnitCostCents } from '../../lib/averageCost';
 import { TruthEngine } from '../../modules/integrity/TruthEngine';
 import { defaultOffsetAccount, inventoryAccountsOf, offsetAccountChoices, revaluationValueCents } from '../../lib/inventoryAccounts';
 import { revalueStockRequest } from '../../services/stockRequests';
@@ -55,7 +56,7 @@ export default function StockRevalueDialog({ item, workspaceId, accounts, curren
 
   const quantity = item.quantityAtHand || 0;
   const newCostCents = cost.trim() === '' ? Number.NaN : TruthEngine.parseAmountToCents(cost, currency || openBooksCurrency());
-  const valueCents = Number.isFinite(newCostCents) ? revaluationValueCents(quantity, item.unitCostCents || 0, newCostCents) : 0;
+  const valueCents = Number.isFinite(newCostCents) ? revaluationValueCents(quantity, exactUnitCostCents(item), newCostCents) : 0;
   const problem = !inventoryAccountId ? t('stockAdjustDialog.addInventoryAccountChartAccounts')
     : !offsetAccountId ? t('stockRevalueDialog.chooseAccountDifferenceGoes')
     : !Number.isFinite(newCostCents) || newCostCents < 0 ? t('stockRevalueDialog.enterNewCostPerUnit')
