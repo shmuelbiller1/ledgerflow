@@ -4,7 +4,8 @@
  * Last year (not loaded here): 12,000.00 borrowed on 1 Nov and its first payment on 1 Dec; a cheque of 45.00 on 28 Dec the
  * bank has not paid yet, one of 60.00 it has, one never posted; three lamps sold on 15 Dec at a cost of 20.00 each, one of
  * them brought back on 20 Dec, another on 21 Dec and undone on 22 Dec, so two can still come back; one transfer to a sister
- * company. This year (loaded): a sale of 100.00 on 10 Jan.
+ * company; five chairs ordered, two delivered on 5 Dec (one more on 6 Dec, undone): three are left; two consigned vases sold
+ * for a supplier at 30.00 each, one of the sales undone: 30.00 is owed. This year (loaded): a sale of 100.00 on 10 Jan.
  *   Loans: the money is in the books and one payment is recorded, so neither is offered again.
  *   January's statement: from 0.00 to 55.00 = the sale of 100.00 and the cheque of 45.00.
  */
@@ -13,12 +14,15 @@ import assert from 'node:assert/strict';
 import { after, afterEach, before, describe, test } from 'node:test';
 import React from 'react';
 import { cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
+import OrderDeliveryDialog from '../components/sales/OrderDeliveryDialog';
 import LoansView from '../components/finance/LoansView';
 import ReconciliationWizard, { type ReconciliationResult } from '../components/ledger/ReconciliationWizard';
 import { useOlderEntries } from '../hooks/useOlderEntries';
 import { LOAN_INSTALLMENT_KEY, type Loan } from '../lib/loans';
 import { withOlderEntries } from '../lib/olderEntries';
 import { INVOICE_COGS_TYPE } from '../services/invoiceCogs';
+import { CONSIGNMENT_COGS_TYPE, unsettledConsignmentSales } from '../lib/consignmentSettlement';
+import { DELIVERY_COGS_TYPE } from '../lib/deliveries';
 import { returnableLines, SALES_RETURN_TYPE } from '../lib/salesReturns';
 import { olderEntriesOf } from '../server/services/olderEntries';
 import { useAuthStore } from '../stores/useAuthStore';
@@ -39,6 +43,7 @@ const entriesOf = (ws: string): Transaction[] => {
     lines: [{ id: `${id}-1`, accountId: `${ws}_${debit}`, amountCents: cents }, { id: `${id}-2`, accountId: `${ws}_${credit}`, amountCents: -cents }], ...more,
   }) as unknown as Transaction;
   const lamps = (type: string, quantity: number, more: object = {}) => ({ metadata: { invoiceId: 'inv-1', type, quantity, ...(type === INVOICE_COGS_TYPE ? { cogsForLineId: 'l1' } : { returnForLineId: 'l1', creditNoteId: 'credit-1' }), ...more } });
+  const vase = { metadata: { type: CONSIGNMENT_COGS_TYPE, consignmentLocationId: 'shelf', vendorId: 'v1', units: 1, accruedBaseCents: 3000 } };
   const paid = { isCleared: true, clearedAt: `${P}-12-31T00:00:00.000Z` };
   return [
     entry('borrowed', `${P}-11-01`, 'bank', 'debt', 1200000, { reference: 'LOAN-1', metadata: { loanId: 'loan-1' }, ...paid }),
@@ -51,6 +56,12 @@ const entriesOf = (ws: string): Transaction[] => {
     entry('lamp back in error', `${P}-12-21`, 'stock', 'cogs', 2000, lamps(SALES_RETURN_TYPE, 1)),
     entry('error undone', `${P}-12-22`, 'cogs', 'stock', 2000, { metadata: { isReversal: true, reversesTxId: `${ws}_lamp back in error` } }),
     entry('to the sister company', `${P}-06-01`, 'rent', 'stock', 9900, { metadata: { isIntercompany: true } }),
+    entry('chairs delivered', `${P}-12-05`, 'cogs', 'stock', 8000, { metadata: { type: DELIVERY_COGS_TYPE, orderId: 'so-1', orderLine: 0, quantity: 2, deliveryId: 'd1' } }),
+    entry('chair in error', `${P}-12-06`, 'cogs', 'stock', 4000, { metadata: { type: DELIVERY_COGS_TYPE, orderId: 'so-1', orderLine: 0, quantity: 1, deliveryId: 'd2' } }),
+    entry('chair undone', `${P}-12-07`, 'stock', 'cogs', 4000, { metadata: { isReversal: true, reversesTxId: `${ws}_chair in error` } }),
+    entry('vase sold', `${P}-10-01`, 'cogs', 'debt', 3000, vase),
+    entry('vase sold in error', `${P}-10-02`, 'cogs', 'debt', 3000, vase),
+    entry('vase undone', `${P}-10-03`, 'debt', 'cogs', 3000, { metadata: { isReversal: true, reversedTransactionId: `${ws}_vase sold in error` } }),
     entry('sale', `${Y}-01-10`, 'bank', 'sales', 10000),
   ];
 };
@@ -116,13 +127,15 @@ describe('older entries from the server', { skip: url ? false : 'LF_TEST_DATABAS
     assert.deepEqual(await names({ kind: 'uncleared', id: `${h.ws}_bank` }), ['open cheque']);
     assert.deepEqual(await names({ kind: 'invoice', id: 'inv-1' }), ['error undone', 'lamp back in error', 'lamp back', 'lamps sold']);
     assert.deepEqual(await names({ kind: 'intercompany' }), ['to the sister company']);
+    assert.deepEqual(await names({ kind: 'order', id: 'so-1' }), ['chair undone', 'chair in error', 'chairs delivered']);
+    assert.deepEqual(await names({ kind: 'consignment' }), ['vase undone', 'vase sold in error', 'vase sold']);
     assert.deepEqual(await names({ kind: 'uncleared', id: `${h.ws}_bank`, through: `${P}-12-27` }), []);
     assert.deepEqual(await names({ kind: 'uncleared', id: `${h.ws}_bank`, through: `${Y}-01-10` }), ['sale', 'open cheque']);
   });
 
   test('a stranger, an unknown question and a missing record are refused; a longer list says so', async () => {
     assert.equal((await ask({ kind: 'loans' }, 'stranger')).status, 403);
-    for (const q of [{ kind: 'everything' }, { kind: 'uncleared' }, { kind: 'loans', id: 'x' }, { kind: 'loans', through: 'yesterday' }] as Array<Record<string, string>>) assert.equal((await ask(q)).status, 400, JSON.stringify(q));
+    for (const q of [{ kind: 'everything' }, { kind: 'uncleared' }, { kind: 'order' }, { kind: 'loans', id: 'x' }, { kind: 'loans', through: 'yesterday' }] as Array<Record<string, string>>) assert.equal((await ask(q)).status, 400, JSON.stringify(q));
     const { getDb } = await import('../server/db/firestore');
     const cut = await olderEntriesOf(getDb(), h.ws, `${P}-12-31`, { kind: 'loans' }, 1);
     assert.deepEqual([cut.entries.map(t => t.description), cut.more], [['payment 1'], true]);
@@ -160,5 +173,23 @@ describe('older entries from the server', { skip: url ? false : 'LF_TEST_DATABAS
     assert.deepEqual(lines(), []);
     await waitFor(() => assert.equal(result.current.state, 'complete'), { timeout: 8000 });
     assert.deepEqual(lines(), [[3, 1, 2, 2000]]);
+  });
+
+  test('the order offers the three chairs that are left, and shows last year\'s delivery', async () => {
+    connect();
+    const order = { id: 'so-1', workspaceId: h.ws, number: 'SO-1', status: 'accepted', currency: 'USD', date: `${P}-12-01`, lines: [{ id: 'c', itemId: 'chair', description: 'Chair', quantity: 5 }] };
+    render(<OrderDeliveryDialog order={order as never} canWrite onClose={() => {}} />);
+    const now = screen.getByRole('textbox', { name: /Chair/ }) as HTMLInputElement;
+    await waitFor(() => assert.equal(now.value, '3'), { timeout: 8000 });
+    assert.ok(screen.getAllByText(new RegExp(`${P}-12-05|Dec`)).length > 0);
+    fireEvent.change(now, { target: { value: '1' } });
+    assert.equal(now.value, '1', 'a typed number stays');
+  });
+
+  test('the supplier is owed for the one vase of last year', async () => {
+    connect();
+    const { result } = renderHook(() => useOlderEntries({ kind: 'consignment' }));
+    await waitFor(() => assert.equal(result.current.state, 'complete'), { timeout: 8000 });
+    assert.deepEqual(unsettledConsignmentSales({ transactions: result.current.entries, bills: [], locationId: 'shelf' }).map(s => [s.txId, s.accruedBaseCents]), [[`${h.ws}_vase sold`, 3000]]);
   });
 });

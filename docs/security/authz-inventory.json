@@ -23233,7 +23233,7 @@
       "kind": "express-route",
       "source": "src/server/routes/balanceRoutes.ts",
       "operation": "balanceRouter.get '/older-entries'",
-      "fingerprint": "9982136b033c02bb1cd75a43d50fb76418689d766c55f5dbcc7b710959602f60",
+      "fingerprint": "9463bb59fa577bc864138d5cf9aa881799846248823242a6b808ff05a7537f80",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",

@@ -444,16 +444,16 @@ export function createBalanceRouter(live = getDb(), db = live): express.Router {
   });
 
   /**
-   * GET /api/v1/balances/older-entries?workspaceId=…&through=YYYY-MM-DD&kind=loans|intercompany|invoice|uncleared[&id=…] —
+   * GET /api/v1/balances/older-entries?workspaceId=…&through=YYYY-MM-DD&kind=loans|intercompany|consignment|invoice|order|uncleared[&id=…] —
    * any member. The posted entries a screen looks for that are too old to be loaded in the browser (olderEntriesOf); `id` is
-   * the invoice, or the bank account.
+   * the invoice, the sales order, or the bank account.
    */
   balanceRouter.get('/older-entries', async (req, res) => {
     const text = (k: string) => (typeof req.query[k] === 'string' ? req.query[k] as string : '');
     const workspaceId = text('workspaceId'), through = text('through'), id = text('id');
     const kind = OLDER_ENTRY_KINDS.find(k => k === text('kind'));
     if (!workspaceId || !DATE.test(through) || !kind || olderEntriesNeedId(kind) !== Boolean(id) || id.length > 200) {
-      res.status(400).json({ status: 'error', message: 'workspaceId, through (YYYY-MM-DD) and kind (loans, intercompany, invoice or uncleared) are required; invoice and uncleared also need the id of the invoice or bank account' });
+      res.status(400).json({ status: 'error', message: 'workspaceId, through (YYYY-MM-DD) and kind (loans, intercompany, consignment, invoice, order or uncleared) are required; invoice, order and uncleared also need the id of the invoice, sales order or bank account' });
       return;
     }
     if (!(await allowMember(workspaceId, req, res))) return;

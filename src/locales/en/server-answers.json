@@ -837,7 +837,7 @@
   "balanceRoutes.workspaceidYyyyMmDdRequired": "workspaceId, from and to (YYYY-MM-DD, from ≤ to) are required",
   "balanceRoutes.coveringTwelveMonthsEnd": "covering the twelve months that end on to",
   "balanceRoutes.workspaceidYyyyMmDd000101": "workspaceId, from (YYYY-MM-DD, or 0001-01-01 for all history) and to (YYYY-MM-DD, 1900–2999, from ≤ to) and lifespan (1–20 years) are required",
-  "balanceRoutes.workspaceidThroughKindRequired": "workspaceId, through (YYYY-MM-DD) and kind (loans, intercompany, invoice or uncleared) are required; invoice and uncleared also need the id of the invoice or bank account",
+  "balanceRoutes.workspaceidThroughKindRequired": "workspaceId, through (YYYY-MM-DD) and kind (loans, intercompany, consignment, invoice, order or uncleared) are required; invoice, order and uncleared also need the id of the invoice, sales order or bank account",
   "billingRoutes.paidPlansOpenYetNothingCharged": "Paid plans are not open yet. Nothing was charged and your books keep working as they are",
   "billingRoutes.requiresRole": "requires the {roles} role",
   "billingRoutes.userDoesBelongWorkspace": "User does not belong to this workspace",

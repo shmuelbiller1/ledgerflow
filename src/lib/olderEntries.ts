@@ -5,12 +5,15 @@
  */
 import type { Transaction } from '../types';
 
-export const OLDER_ENTRY_KINDS = ['loans', 'intercompany', 'invoice', 'uncleared'] as const;
+export const OLDER_ENTRY_KINDS = ['loans', 'intercompany', 'consignment', 'invoice', 'order', 'uncleared'] as const;
 export type OlderEntryKind = typeof OLDER_ENTRY_KINDS[number];
-/** Which entries: of every loan, between companies, of one invoice (its stock and returns), or not cleared yet in one bank account. */
-export type OlderEntriesAsk = { kind: 'loans' | 'intercompany' } | { kind: 'invoice' | 'uncleared'; id: string };
+/**
+ * Which entries: of every loan, between companies, of consigned goods sold for a supplier; of one invoice (its stock and
+ * returns), of one sales order (its deliveries and returns), or not cleared yet in one bank account.
+ */
+export type OlderEntriesAsk = { kind: 'loans' | 'intercompany' | 'consignment' } | { kind: 'invoice' | 'order' | 'uncleared'; id: string };
 /** The kinds that name one record. */
-export const olderEntriesNeedId = (kind: OlderEntryKind): boolean => kind === 'invoice' || kind === 'uncleared';
+export const olderEntriesNeedId = (kind: OlderEntryKind): boolean => kind === 'invoice' || kind === 'order' || kind === 'uncleared';
 
 /** At most this many older entries in one answer, newest first. */
 export const OLDER_ENTRIES_LIMIT = 2000;
