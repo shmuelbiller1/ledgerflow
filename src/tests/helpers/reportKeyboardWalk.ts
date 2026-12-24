@@ -5,6 +5,7 @@
 import path from 'node:path';
 import { afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { getSupabase } from '../../lib/db/client';
 import { buildSampleBusinessYear } from '../../lib/sampleBusinessYear';
 import { reportScreenPaths, sampleYearReportProps, seedSampleYear, withReportScreen } from './reportScreens';
@@ -63,8 +64,8 @@ export function walkReportScreens(half: 0 | 1): void {
     assert.deepEqual(failures, [], `reports failing the C-3/C-4 contract:\n${failures.join('\n')}`);
     assert.ok(walked >= 75, `walked ${walked} of ${files.length} report modules`);
     assert.deepEqual(
-      [...unwalkable].sort(),
-      [...KNOWN_UNWALKABLE].filter(id => files.some(file => name(file) === id)).sort(),
+      [...unwalkable].sort(byCodeUnit),
+      [...KNOWN_UNWALKABLE].filter(id => files.some(file => name(file) === id)).sort(byCodeUnit),
       'a report module stopped mounting in the shared harness — teach it props here or document why it cannot be walked',
     );
   });
