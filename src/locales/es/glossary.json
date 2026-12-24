@@ -70,7 +70,7 @@
   "accountingGlossary.allocation.plainEn": "Vincular un pago a la factura o factura de proveedor que liquida.",
   "accountingGlossary.reconciliation.titleEn": "Conciliación",
   "accountingGlossary.reconciliation.categoryEn": "Documentos",
-  "accountingGlossary.reconciliation.plainEn": "Emparejar las líneas del extracto bancario con los asientos que ya están en los libros.",
+  "accountingGlossary.reconciliation.plainEn": "Conciliar las líneas del extracto bancario con los asientos que ya están en los libros.",
   "accountingGlossary.opening-balance.titleEn": "Saldo inicial",
   "accountingGlossary.opening-balance.categoryEn": "Básicos",
   "accountingGlossary.opening-balance.plainEn": "El importe con el que empieza una cuenta al abrir los libros o al cambiarlos desde otro sistema.",
