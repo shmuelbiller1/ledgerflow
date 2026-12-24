@@ -1,5 +1,4 @@
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
-import { minorUnitRate } from '../../lib/currencyMinorUnits';
 import type { DocumentData, Firestore, Transaction } from '../db/firestore';
 import { ledgerCreate, ledgerMark } from './ledgerDoor';
 import { FieldValue } from '../db/firestore';
@@ -10,8 +9,9 @@ import { workspaceRole } from '../../lib/periodLock';
 import { formatTzDate } from '../../lib/calendarDate';
 import type { ChartAccount } from '../../types';
 import { writeServerAuditLog } from './auditLogService';
-import { clearedLabelsOf, openLabelWeights, payeeLabels } from './paymentOffsetLines';
-import { documentControl } from './postedControlService';
+import { addedUp, linesOfParts } from './paymentOffsetLines';
+import { documentOpen, takeFrom } from './openAmounts';
+import { baseOf, partsToKeep } from '../../lib/openParts';
 import { allocationLedgerReady, liveStoredRowsOf, recordAllocation, reverseAllocation } from './allocationLedger';
 
 /**
@@ -97,28 +97,30 @@ export async function writeOffInvoice(db: Firestore, input: Input & { badDebtAcc
     if (CLOSED.has(String(invoice.status))) throw new BadDebtError(409, `The invoice is ${invoice.status}; only open invoices can be written off`);
     const dueCents = calculateAmountDue(invoice);
     if (dueCents <= 0) throw new BadDebtError(409, 'Nothing is left to write off');
+    // one write-off at a time is on the invoice: a second one (a payment was voided after the first) could not undo the first
+    if (Number(invoice.writtenOffCents) > 0) throw new BadDebtError(409, 'Part of this invoice is already written off. Undo that write-off first, then write off all that is open');
     const rate = typeof invoice.exchangeRate === 'number' && invoice.exchangeRate > 0 ? invoice.exchangeRate : 1;
-    // BM-04: the invoice's minor units → the books'
-    const baseCents = Math.round(dueCents * minorUnitRate(rate, String(invoice.currency || bookCurrency(workspace)), bookCurrency(workspace)));
+    // each branch or job loses exactly what it still had open, on the account it stood on
+    const open = await documentOpen(db, t, { workspaceId: input.workspaceId, type: 'invoice', id: input.invoiceId, document: invoice, books: bookCurrency(workspace), chart: accounts, mappings: workspace.defaultAccountMappings, ledgerReady });
+    const cleared = takeFrom(open, dueCents);
+    const baseCents = baseOf(cleared);
 
-    const ar = receivablesAccount(invoice, workspace, accounts, await documentControl(db, t, input.workspaceId, 'invoice', input.invoiceId, invoice, accounts));
+    const ar = receivablesAccount(invoice, workspace, accounts, accounts.find(a => a.id === open.accountId));
     const chosen = input.badDebtAccountId ? accounts.find(a => a.id === input.badDebtAccountId) : undefined;
     if (input.badDebtAccountId && (!chosen || resolveAccountRole(chosen) !== 'expense')) throw new BadDebtError(400, 'Choose an expense account for the bad debt');
     const badDebt = chosen || accounts.find(a => resolveAccountRole(a) === 'expense' && /bad debt|uncollectible|doubtful/i.test(a.name) && !a.isArchived);
     if (!badDebt) throw new BadDebtError(400, 'Choose the bad debt expense account (or add a "Bad Debt Expense" account)');
 
-    // each branch or job loses what it still had open
-    const weights = await openLabelWeights(db, t, input.workspaceId, invoice, { documentId: input.invoiceId, documentType: 'invoice', amountCents: dueCents }, ledgerReady);
     const reason = String(input.reason || '').trim().slice(0, 300);
     const label = invoice.number || input.invoiceId;
     const description = `Bad debt: invoice ${label}${invoice.customerName ? ` (${invoice.customerName})` : ''}${reason ? `: ${reason}` : ''}`;
     const ledgerTx = await post(db, t, input, workspace, {
       date, description, totalAmountCents: baseCents,
       metadata: { type: 'invoice-bad-debt-writeoff', invoiceId: input.invoiceId, customerId: invoice.customerId || null, documentCents: dueCents },
-      lines: payeeLabels(weights, dueCents, [
-        { accountId: badDebt.id, accountName: badDebt.name, amountCents: baseCents, description },
-        { accountId: ar.id, accountName: ar.name, amountCents: -baseCents, description },
-      ]),
+      lines: addedUp([
+        ...linesOfParts(cleared, 1, () => badDebt.id),
+        ...linesOfParts(cleared, -1, part => (part.kept && part.accountId ? part.accountId : ar.id)),
+      ]).map(line => ({ ...line, accountName: accounts.find(a => a.id === line.accountId)?.name, description })),
     });
 
     ledgerCreate(t, db.collection('transactions').doc(ledgerTx.id), { ...ledgerTx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
@@ -142,7 +144,7 @@ export async function writeOffInvoice(db: Firestore, input: Input & { badDebtAcc
         amountCents: dueCents, currency, documentRate: rate, settlementRate: rate,
         // the entry's own figure: cleared = settled = what left A/R
         baseClearedCents: baseCents, baseSettledCents: baseCents, realizedFxCents: 0,
-        transactionId: ledgerTx.id, fxLineIndex: null, createdBy: input.uid, ...clearedLabelsOf(weights),
+        transactionId: ledgerTx.id, fxLineIndex: null, createdBy: input.uid, clearedLabels: partsToKeep(cleared),
       }, { dueCents });
     }
     await writeServerAuditLog({

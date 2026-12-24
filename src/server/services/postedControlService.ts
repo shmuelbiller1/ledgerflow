@@ -5,14 +5,7 @@ import type { ChartAccount, Transaction } from '../../types';
 
 type Reads = { get: (q: never) => Promise<{ docs: Array<{ id: string; data: () => DocumentData | undefined }> }> };
 
-/** `postedControl` of a stored invoice or bill: its entries in force are read inside the caller's transaction, before any write. */
-export async function documentControl(db: Firestore, t: unknown, workspaceId: string, kind: 'invoice' | 'bill', id: string, document: DocumentData, accounts: ChartAccount[]): Promise<ChartAccount | undefined> {
-  const query = db.collection('transactions').where('workspaceId', '==', workspaceId).where(`metadata.${kind}Id`, '==', id);
-  const entries = (await (t as Reads).get(query as never)).docs.map(d => ({ ...(d.data() || {}), id: d.id }) as Transaction);
-  return postedControl(liveDocumentPostings(entries, () => true), accounts, document);
-}
-
-/** The same for many documents of one kind, with one read: document id → the account its own entry put it on. */
+/** `postedControl` of stored invoices (bills) of one kind, with one read inside the caller's transaction: document id → the account its own entry put it on. */
 export async function documentControls(db: Firestore, t: unknown, workspaceId: string, kind: 'invoice' | 'bill', documents: DocumentData[], accounts: ChartAccount[]): Promise<Map<string, ChartAccount>> {
   const found = new Map<string, ChartAccount>();
   if (!documents.length) return found;
