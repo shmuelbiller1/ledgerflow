@@ -124,3 +124,10 @@ PR #1592, later that day: main was merged in (#1585, #1590, #1595, then #1586, #
 The author re-checked the reviewed association of `metricsAuditRoutes.ts`: `GET /api/v1/metrics` decides which accounts are a
 cost of goods with the shared rule (`src/lib/costOfGoods.ts`). Who may read it and the workspace check did not change. This is
 the author's re-check, not an independent security review.
+
+## Paying from a bank line in another currency (#1319 ANY-21)
+
+The author re-checked the seven reviewed associations of `reconciliations.ts`: `reconciliations.banklinepay` now reads the
+day's exchange rate before its transaction, from a line, an account and a workspace it reads by the command's own workspace;
+a line of another workspace is not used and is refused as before. Roles, scopes and the workspace check did not change. This
+is the author's re-check, not an independent security review.

@@ -56,10 +56,10 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
       : (bills || []).map(b => ({ id: b.id, number: b.number, party: b.vendorId, partyName: b.vendorName, status: b.status, due: calculateAmountDue(b), currency: b.currency }));
     return list.filter(d => OPEN(d.status) && d.due > 0);
   }, [invoices, bills, isDeposit]);
-  // a bank line is the books' money, so only documents in the books' currency can be paid from it
+  // a bank line pays documents in its own currency; the server reads the day's rate when that is not the books'
   const bookCurrency = useLedgerStore(s => s.baseCurrency) || openBooksCurrency();
-  const lineCurrency = line.currency || bookCurrency;
-  const payable = documents.filter(d => !d.currency || d.currency === bookCurrency);
+  const lineCurrency = line.currency || (accounts || []).find(a => a.id === bankAccountId)?.currency || bookCurrency;
+  const payable = documents.filter(d => (d.currency || bookCurrency) === lineCurrency);
   const foreignCount = documents.length - payable.length;
   const categoryAccounts = useMemo(() => (accounts || []).filter(a => resolveAccountRole(a) !== 'cash'), [accounts]);
 
@@ -131,7 +131,7 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
             {payable.map(d => (
               <div key={d.id} className="flex items-center gap-2 text-sm">
                 <input id={`bl-doc-${d.id}`} type="checkbox" checked={amounts[d.id] !== undefined} onChange={() => toggle(d.id, d.due)} />
-                <label htmlFor={`bl-doc-${d.id}`} className="flex-1 truncate">{t('bankLineActionDialog.due', { number: d.number || d.id, partyName: d.partyName || d.party, amount: formatCurrency(d.due, bookCurrency) })}</label>
+                <label htmlFor={`bl-doc-${d.id}`} className="flex-1 truncate">{t('bankLineActionDialog.due', { number: d.number || d.id, partyName: d.partyName || d.party, amount: formatCurrency(d.due, lineCurrency) })}</label>
                 {amounts[d.id] !== undefined && (
                   <input aria-label={t('bankLineActionDialog.amount', { number: d.number || d.id })} inputMode="decimal" value={amounts[d.id]} onChange={e => setAmounts(p => ({ ...p, [d.id]: e.target.value }))} className="input-field w-28 rounded border border-[var(--line)] bg-[var(--surface)] px-2 py-1 text-right font-mono" />
                 )}

@@ -25,7 +25,7 @@ import { OWNERS, type CommandContext } from '../commands/types';
 import { CommandRefusal, runRegisteredCommand } from '../utils/commandExecutor';
 import { withEntryOrigin } from '../utils/entryOriginContext';
 import { syntheticReq } from './agentRunWorkerSupport';
-import { findBankLineMatches } from './bankLineMatchService';
+import { findBankLineMatches, type ReadRates } from './bankLineMatchService';
 import { prepareSplitBankLineBudget, splitBankLineInTransaction } from './bankLineService';
 import { notify } from './notificationService';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
@@ -40,9 +40,9 @@ type Certain = BankLineMatch & { verdict: 'clear' };
 export interface RecordedMatch { lineId: string; documentId: string; documentKind: 'invoice' | 'bill'; amountCents: number; transactionId: string }
 
 /** Inside the save: the switch still stands and the bank line is still the one that was looked at. */
-async function stillTheSame(ctx: CommandContext, tx: Transaction, on: Required<RecordMatchesSwitch>, line: Pick<WaitingBankLine, 'id' | 'amountCents' | 'date' | 'accountId' | 'description'>) {
+async function stillTheSame(ctx: CommandContext, tx: Transaction, on: Required<RecordMatchesSwitch>, line: Pick<WaitingBankLine, 'id' | 'amountCents' | 'date' | 'accountId' | 'description'>, homeCents: number) {
   const now = recordMatchesOn(ctx.workspace, bookCurrencyFrom(ctx.workspace as never) ?? '');
-  if (!now || now.byUid !== on.byUid || Math.abs(line.amountCents) > now.askAboveCents) throw stop('The switch was changed');
+  if (!now || now.byUid !== on.byUid || homeCents > now.askAboveCents) throw stop('The switch was changed');
   const ref = ctx.db.collection('bankLines').doc(line.id);
   const stored = (await tx.get(ref)).data() as BankStatementLine | undefined;
   if (stored?.workspaceId !== ctx.workspaceId || stored.status !== 'pending' || stored.bankChange || stored.recordedAlone
@@ -50,19 +50,19 @@ async function stillTheSame(ctx: CommandContext, tx: Transaction, on: Required<R
   return ref;
 }
 
-/** Certain, on a known bank account, and not above the owner's amount. */
+/** Certain, on a known bank account, and not above the owner's amount, which is in the books' currency. */
 export const mayRecordAlone = (match: BankLineMatch, on: RecordMatchesSwitch): match is Certain =>
-  match.verdict === 'clear' && match.documents.length === 1 && !!match.line.accountId && Math.abs(match.line.amountCents) <= (on.askAboveCents ?? 0);
+  match.verdict === 'clear' && match.documents.length === 1 && !!match.line.accountId && match.homeCents !== null && match.homeCents <= (on.askAboveCents ?? 0);
 
 /** One match, recorded once: the bank line's id is the key, so a second worker or a second day changes nothing. */
-export async function recordMatchAlone(db: Firestore, workspaceId: string, on: Required<RecordMatchesSwitch>, match: Certain): Promise<{ recorded: RecordedMatch } | { refused: string }> {
+export async function recordMatchAlone(db: Firestore, workspaceId: string, on: Required<RecordMatchesSwitch>, match: Certain, rates: ReadRates = new Map()): Promise<{ recorded: RecordedMatch } | { refused: string }> {
   const { line, documents: [doc] } = match;
   const definition: typeof bankLinePayCommand = {
     ...bankLinePayCommand,
     roles: OWNERS,
     async handler(ctx, tx, input) {
-      const lineRef = await stillTheSame(ctx, tx, on, line);
-      const { matches } = await findBankLineMatches(ctx.db, workspaceId, ctx.workspace, { saving: { tx, amountCents: line.amountCents } });
+      const lineRef = await stillTheSame(ctx, tx, on, line, match.homeCents!);
+      const { matches } = await findBankLineMatches(ctx.db, workspaceId, ctx.workspace, { saving: { tx, amountCents: line.amountCents }, rates });
       const now = matches.find(match => match.line.id === line.id);
       if (!now?.documents.some(({ kind, id }) => kind === doc.kind && id === doc.id)) throw stop(`The ${doc.kind} changed`);
       if (!mayRecordAlone(now, on)) throw stop(UNSURE);
@@ -93,7 +93,7 @@ export async function recordByRuleAlone(db: Firestore, workspaceId: string, on: 
     ...bankLineSplitCommand,
     roles: OWNERS,
     async handler(ctx, tx) {
-      const lineRef = await stillTheSame(ctx, tx, on, line);
+      const lineRef = await stillTheSame(ctx, tx, on, line, cents);
       // a rule changed, paused, deleted or no longer approved since this line was looked at stops it
       const { ruled } = await findBankLineMatches(ctx.db, workspaceId, ctx.workspace, { saving: { tx, amountCents: line.amountCents } });
       const now = ruled.find(each => each.line.id === line.id);
@@ -141,13 +141,14 @@ export async function recordClearMatches(db: Firestore): Promise<MatchRecordingR
     if (data.deletedAt || !on || workspaceRole(data as never, on.byUid) !== 'owner') continue;
     run.workspaces++;
     try {
-      const { matches, ruled } = await findBankLineMatches(db, workspaceId, data);
+      const rates: ReadRates = new Map();
+      const { matches, ruled } = await findBankLineMatches(db, workspaceId, data, { rates });
       const certain = matches.filter((match): match is Certain => mayRecordAlone(match, on));
       const byRule = ruled.filter(found => mayRecordByRule(found, on, data));
       run.asked += matches.length - certain.length + ruled.length - byRule.length;
       const done: Array<{ match: Certain; recorded: RecordedMatch }> = [];
       for (const match of certain.slice(0, A_DAY)) {
-        const answer = await recordMatchAlone(db, workspaceId, on, match);
+        const answer = await recordMatchAlone(db, workspaceId, on, match, rates);
         if ('recorded' in answer) done.push({ match, recorded: answer.recorded });
         else run.refused++;
       }
@@ -158,7 +159,7 @@ export async function recordClearMatches(db: Firestore): Promise<MatchRecordingR
         else run.refused++;
       }
       run.recorded += done.length + doneByRule.length;
-      if (done.length) await tell(db, workspaceId, home, done.map(({ match }) => match));
+      if (done.length) await tell(db, workspaceId, done.map(({ match }) => match));
       if (doneByRule.length) await tellByRule(db, workspaceId, home, doneByRule);
     } catch (error) {
       // one set of books must not stop the others
@@ -179,8 +180,8 @@ async function tellByRule(db: Firestore, workspaceId: string, home: string, done
   });
 }
 
-async function tell(db: Firestore, workspaceId: string, home: string, done: Certain[]) {
-  const named = done.slice(0, 5).map(({ line, documents: [doc] }) => `${doc.number || doc.id}, ${doc.partyName || doc.kind}, ${formatCurrency(line.amountCents, home)}`).join('; ');
+async function tell(db: Firestore, workspaceId: string, done: Certain[]) {
+  const named = done.slice(0, 5).map(({ line, documents: [doc] }) => `${doc.number || doc.id}, ${doc.partyName || doc.kind}, ${formatCurrency(line.amountCents, line.currency)}`).join('; ');
   await notify(db, {
     workspaceId, kind: 'workflow.ready', linkTab: 'transactions',
     title: done.length === 1 ? '1 bank payment was recorded for you' : `${done.length} bank payments were recorded for you`,
