@@ -1,7 +1,6 @@
-import { isBetweenCompanies, resolveAccountRole } from '../../lib/accountUtils';
+import { isBetweenCompanies, resolveAccountRole, tradeFirst } from '../../lib/accountUtils';
 import { postedControl } from '../../lib/postedControl';
 import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
-import { tradeFirst } from '../../lib/retainageAccount';
 import { roundCents } from '../../lib/cents';
 import { Bill } from '../../types';
 import { cashPostedWithDocumentCents } from '../../lib/documentMath';
