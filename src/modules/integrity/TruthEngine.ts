@@ -52,7 +52,7 @@ export class TruthEngine {
         return acc && acc.type === 'asset';
       });
       if (assetLines.length > 0) {
-        return assetLines.reduce((sum, l) => sum + lineAmount(l as unknown as import("../../types").TransactionLine), 0);
+        return assetLines.reduce((sum, l) => sum + lineAmount(l as unknown as import("../../types").TransactionLine, undefined, undefined), 0);
       }
       
       const liabilityLines = lines.filter(l => {
@@ -61,15 +61,15 @@ export class TruthEngine {
       });
       if (liabilityLines.length > 0) {
         // Liability increasing (credit/negative) means inflow of cash
-        return -liabilityLines.reduce((sum, l) => sum + lineAmount(l as unknown as import("../../types").TransactionLine), 0);
+        return -liabilityLines.reduce((sum, l) => sum + lineAmount(l as unknown as import("../../types").TransactionLine, undefined, undefined), 0);
       }
     }
     
     // Fallback when accounts context is absent: sum of debit legs
     const debitSum = lines
       .filter(l => (l.amountCents || 0) > 0)
-      .reduce((sum, l) => sum + lineAmount(l as unknown as import("../../types").TransactionLine), 0);
-    return debitSum || Math.abs(lineAmount(lines[0] as unknown as import("../../types").TransactionLine));
+      .reduce((sum, l) => sum + lineAmount(l as unknown as import("../../types").TransactionLine, undefined, undefined), 0);
+    return debitSum || Math.abs(lineAmount(lines[0] as unknown as import("../../types").TransactionLine, undefined, undefined));
   }
 
   /** Minor units of `currency` (BM-04: whole yen, three-decimal dinars); cents when no currency is given. */
@@ -483,7 +483,7 @@ export class TruthEngine {
     return score;
   }
 
-  static scanOrphanedAccountReferences(accounts: Array<{ id: string }>, transactions: import("../../types").Transaction[]): {
+  static scanOrphanedAccountReferences(accounts: Array<{ id: string }>, transactions: import("../../types").Transaction[], homeCurrency: string | undefined): {
     orphanedAccountIds: string[];
     orphanedLines: Array<{
       transactionId: string;
@@ -493,7 +493,7 @@ export class TruthEngine {
     }>;
     totalOrphanedAmountCents: number;
   } {
-    const { orphanedLines } = computeBalanceSheet(accounts as unknown as ChartAccount[], transactions);
+    const { orphanedLines } = computeBalanceSheet(accounts as unknown as ChartAccount[], transactions, undefined, undefined, homeCurrency);
     const orphanedAccountIdsSet = new Set<string>();
     const formattedOrphanedLines = orphanedLines.map(l => {
       orphanedAccountIdsSet.add(l.accountId);

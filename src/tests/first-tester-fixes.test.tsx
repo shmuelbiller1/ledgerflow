@@ -11,7 +11,8 @@ import { useBrowserProvenance, STATEMENT_COLLECTIONS } from '../hooks/useBrowser
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';
-import { computeSavedViewMetrics, useSavedViewsStore, type SavedView } from '../stores/useSavedViewsStore';
+import { useSavedViewsStore, type SavedView } from '../stores/useSavedViewsStore';
+import { computeSavedViewMetrics } from '../lib/savedViewMetrics';
 import { formatCurrency, getLocalDateISO } from '../lib/utils';
 import type { Bill, Invoice } from '../types';
 import { getSupabase } from '../lib/db/client';

@@ -3,6 +3,7 @@ import { normalizeSearchText, unquoteSearchValue } from './textNormalization';
 import { FilterCriteria, ChartAccount, Transaction, TransactionLine, DimensionNode } from '../types';
 import { resolveAccountRole } from './accountUtils';
 import { lineLabelIsOneOf, lineLabelText } from './dimensionUtils';
+import { createLabelSearch, entryMeetsLabels, labelTextMatches, readLabelAsks, resolveSavedLabels, searchLabelsOf, type SearchLabels } from './labelSearch';
 import type { SavedView } from '../stores/useSavedViewsStore';
 import { LedgerEngine } from '../kernel/ledger/LedgerEngine';
 import { jaroWinklerSimilarity } from '../lib/algorithms';
@@ -61,7 +62,8 @@ export interface QueryEngineOptions<T extends NormalizedTransaction = Normalized
   accounts: ChartAccount[];
   activeView: QuerySavedView | undefined | null;
   dimensionNodes: DimensionNode[];
-  reverseDimensionIndex: Map<string, Set<string>>;
+  /** the workspace's labels, so `property:house-1` is understood; the usual ones when not given */
+  dimensions?: SearchLabels;
   thresholds: {
     avg: number;
     totalVolume: number;
@@ -85,7 +87,7 @@ export class TransactionQueryEngine {
       accounts,
       activeView,
       dimensionNodes,
-      reverseDimensionIndex,
+      dimensions,
       thresholds,
       userUid,
       currency
@@ -127,11 +129,25 @@ export class TransactionQueryEngine {
       return allowSimulations ? normalized : normalized.filter(t => !isSimulationTransaction(t as Transaction));
     }
 
-    const lowerSearch = normalizeSearchText(effectiveSearchTerm).trim();
+    // #1319 LAB-1..3, 7: labels are read by the one label search (labelSearch.ts), levels beneath and split shares included
+    const searchLabels = searchLabelsOf(dimensions);
+    const { asks: labelAsks, rest: withoutLabels } = readLabelAsks(normalizeSearchText(effectiveSearchTerm), searchLabels);
+    // a number is typed on purpose: "house-2" is never a misspelt "house-1"
+    const digits = (text: string) => text.replace(/\D/g, '');
+    const sameNumbers = (typed: string, name: string) => !/\d/.test(typed) || digits(typed) === digits(name);
+    const looksLike = (typed: string, name: string, least = 0.88) => sameNumbers(typed, name) && jaroWinklerSimilarity(typed, name) > least;
+    const labelSearch = createLabelSearch(dimensionNodes, looksLike);
+    const savedLabels = resolveSavedLabels(activeView?.filter?.labels, { dimensions: searchLabels, nodes: dimensionNodes });
+    if (savedLabels.problem) return []; // a label the view was made for is gone: nothing, never everything
+
+    const viewSearch = readLabelAsks(normalizeSearchText(activeView?.filter?.searchTerm || ''), searchLabels);
+
+    const lowerSearch = withoutLabels.trim();
     // Fast path N-gram token search for single word queries
-    if (lowerSearch && !lowerSearch.includes(':') && !Object.values(PATTERNS).some(pattern => pattern.test(lowerSearch)) && !/(?:^|\s)(?:-|not\s)/i.test(lowerSearch)) {
+    if (lowerSearch && !labelAsks.length && !lowerSearch.includes(':') && !Object.values(PATTERNS).some(pattern => pattern.test(lowerSearch)) && !/(?:^|\s)(?:-|not\s)/i.test(lowerSearch)) {
       const fastMatches = searchTransactions(normalized as Transaction[], lowerSearch);
-      if (fastMatches.length > 0 && !hasFilter) {
+      // found by its words alone only when no label answers them, or entries carrying the label would be left out
+      if (fastMatches.length > 0 && !hasFilter && !normalized.some(t => lowerSearch.split(/\s+/).some(word => labelSearch.finds(t, word)))) {
         return fastMatches as T[];
       }
     }
@@ -141,7 +157,7 @@ export class TransactionQueryEngine {
     let queryText = lowerSearch;
     
     // Extract key:value filters (e.g., category:Meals, account:Checking, type:expense, status:pending, payee:Apple, is:pending, min:100, max:500)
-    const kvRegex = /\b(category|account|project|type|status|class|location|payee|vendor|customer|tag|code|id|min|max|is):\s*("[^"]*"|'[^']*'|[\p{L}\p{M}\p{N}_./-]+)/giu;
+    const kvRegex = /\b(category|account|type|status|payee|vendor|customer|tag|code|id|min|max|is):\s*("[^"]*"|'[^']*'|[\p{L}\p{M}\p{N}_./-]+)/giu;
     let kvMatch;
     while ((kvMatch = kvRegex.exec(lowerSearch)) !== null) {
       const key = normalizeSearchText(kvMatch[1]);
@@ -238,32 +254,22 @@ export class TransactionQueryEngine {
       .map((w: string) => w.trim())
       .filter((w: string) => w.length > 0 && w !== 'and' && w !== 'or');
 
-    // 6. Entity Intent Resolver (Heuristic categorization without prefixes)
-    const possibleEntityMatch = freeTextKeywords.length > 0 && !Object.values(PATTERNS).some(p => lowerSearch.match(p));
-    const recognizedAccountNames = possibleEntityMatch ? accounts.filter((a) =>
-      freeTextKeywords.some((kw: string) => normalizeSearchText((a.name || '')).includes(kw) || normalizeSearchText((a.category || '')).includes(kw)) ||
-      freeTextKeywords.some((kw: string) => jaroWinklerSimilarity(kw, normalizeSearchText((a.name || ''))) > 0.88)
-    ).map((a) => a.name) : [];
-    
-    // Convert to Set for O(1) lookup inside the 100k hot-loop
-    const recognizedAccountNamesSet = new Set(recognizedAccountNames);
-    const accountMap = new Set(accounts.map(a => a.id));
-    
-    // Dimension Node Intent Resolver
-    const recognizedDimensionNodeIds = possibleEntityMatch ? dimensionNodes.filter((n) =>
-      freeTextKeywords.some((kw: string) => normalizeSearchText((n.id || '')) === kw || normalizeSearchText((n.description || '')).includes(kw)) ||
-      freeTextKeywords.some((kw: string) => n.aliases?.some((a: string) => normalizeSearchText(a).includes(kw))) ||
-      freeTextKeywords.some((kw: string) => jaroWinklerSimilarity(kw, normalizeSearchText((n.description || ''))) > 0.88)
-    ).map((n) => n.id) : [];
-    
-    // Pull directly from O(1) reverse index for dimension matches to avoid scanning dimensions in loop
-    const matchedByDimensionTxIds = new Set<string>();
-    if (recognizedDimensionNodeIds.length > 0) {
-       recognizedDimensionNodeIds.forEach(nId => {
-          const txs = reverseDimensionIndex.get(nId);
-          if (txs) txs.forEach(tId => matchedByDimensionTxIds.add(tId));
-       });
+    const wordGroups: string[][] = [];
+    let either = false;
+    for (const word of normalizeSearchText(queryText).split(/\s+/).filter(Boolean)) {
+      if (word === 'or') { either = wordGroups.length > 0; continue; }
+      if (word === 'and') continue;
+      if (either) wordGroups[wordGroups.length - 1].push(word); else wordGroups.push([word]);
+      either = false;
     }
+
+    // 6. Accounts each word names, a misspelt one too (only when the search has no other form)
+    const possibleEntityMatch = freeTextKeywords.length > 0 && !labelAsks.length && !Object.values(PATTERNS).some(p => lowerSearch.match(p));
+    const accountNamesByWord = new Map<string, Set<string>>(possibleEntityMatch ? freeTextKeywords.map(kw => [kw, new Set(accounts.filter(a =>
+      normalizeSearchText((a.name || '')).includes(kw) || normalizeSearchText((a.category || '')).includes(kw) || looksLike(kw, normalizeSearchText((a.name || '')))
+      || (kw.length >= 5 && normalizeSearchText((a.name || '')).split(/\s+/).some(word => looksLike(kw, word)))
+    ).map(a => a.name))]) : []);
+    const accountMap = new Set(accounts.map(a => a.id));
 
     // Helper function to test keyword presence across all searchable transaction fields
     const checkKeywordMatch = (t: NormalizedTransaction, kw: string): boolean => {
@@ -271,20 +277,18 @@ export class TransactionQueryEngine {
       if (normalizeSearchText((t.description || '')).includes(kw)) return true;
       if (normalizeSearchText(t._normalized?.sanitizedDescription).includes(kw)) return true;
       if (normalizeSearchText((t.payee || '')).includes(kw)) return true;
-      if (normalizeSearchText((t.project || '')).includes(kw)) return true;
+      if (t.project && labelTextMatches(t.project, kw)) return true;
       if (normalizeSearchText((t.id || '')).includes(kw)) return true;
       if (normalizeSearchText((t.type || '')).includes(kw)) return true;
       if (normalizeSearchText((t.status || '')).includes(kw)) return true;
-      if (t.tags && t.tags.some((tag: string) => normalizeSearchText(tag).includes(kw))) return true;
+      if (t.tags && t.tags.some((tag: string) => labelTextMatches(tag, kw))) return true;
 
       if (t.lines) {
         for (const l of t.lines) {
           if (normalizeSearchText((l.description || '')).includes(kw)) return true;
           if (normalizeSearchText((l.accountName || '')).includes(kw)) return true;
           if (normalizeSearchText((l.memo || '')).includes(kw)) return true;
-          if (normalizeSearchText((lineLabelText(l, 'class', dimensionNodes) || '')).includes(kw)) return true;
-          if (normalizeSearchText((lineLabelText(l, 'location', dimensionNodes) || '')).includes(kw)) return true;
-          if (l.tags && l.tags.some((tg: string) => normalizeSearchText(tg).includes(kw))) return true;
+          if (l.tags && l.tags.some((tg: string) => labelTextMatches(tg, kw))) return true;
         }
       }
 
@@ -298,11 +302,11 @@ export class TransactionQueryEngine {
         }
       }
 
-      if (recognizedAccountNamesSet.has(t.lines?.[0]?.accountName || '') || matchedByDimensionTxIds.has(t.id)) {
+      if (accountNamesByWord.get(kw)?.has(t.lines?.[0]?.accountName || '') || labelSearch.finds(t, kw)) {
         return true;
       }
 
-      if (kw.length >= 3) {
+      if (kw.length >= 3 && sameNumbers(kw, t.description || '')) {
         const similarity = jaroWinklerSimilarity(kw, normalizeSearchText((t.description || '')), userUid, t._normalized?.sanitizedDescription);
         if (similarity >= 0.85) return true;
       }
@@ -385,10 +389,12 @@ export class TransactionQueryEngine {
         if (vFilter.type && vFilter.type !== 'all' && t.type !== vFilter.type) return false;
         if (vFilter.status && vFilter.status !== 'all' && t.status !== vFilter.status) return false;
         if (vFilter.projectId && t.project !== vFilter.projectId) return false;
+        if (savedLabels.expr && !entryMeetsLabels(t, savedLabels.expr)) return false;
 
         // View-based OR search matching any word in view's searchTerm
         if (vFilter.searchTerm) {
-          const viewWords = normalizeSearchText(vFilter.searchTerm).split(/\s+/).filter(Boolean);
+          if (viewSearch.asks.length && !labelSearch.meets(t, viewSearch.asks)) return false;
+          const viewWords = viewSearch.rest.split(/\s+/).filter(Boolean);
           if (viewWords.length > 0) {
             const matchesAnyViewWord = viewWords.some((w: string) => checkKeywordMatch(t, w));
             if (!matchesAnyViewWord) return false;
@@ -457,10 +463,7 @@ export class TransactionQueryEngine {
           }
         }
 
-        if (isMatch && keyValues['project']) {
-          const proj = normalizeSearchText((t.project || ''));
-          if (!proj.includes(keyValues['project'])) isMatch = false;
-        }
+        if (isMatch && labelAsks.length && !labelSearch.meets(t, labelAsks)) isMatch = false;
 
         if (isMatch && keyValues['type']) {
           const tType = normalizeSearchText((t.type || ''));
@@ -470,16 +473,6 @@ export class TransactionQueryEngine {
         if (isMatch && keyValues['status']) {
           const tStatus = normalizeSearchText((t.status || ''));
           if (tStatus !== keyValues['status']) isMatch = false;
-        }
-
-        if (isMatch && keyValues['class']) {
-          const hasClass = t.lines?.some((l) => normalizeSearchText((lineLabelText(l, 'class', dimensionNodes) || '')).includes(keyValues['class']));
-          if (!hasClass) isMatch = false;
-        }
-
-        if (isMatch && keyValues['location']) {
-          const hasLoc = t.lines?.some((l) => normalizeSearchText((lineLabelText(l, 'location', dimensionNodes) || '')).includes(keyValues['location']));
-          if (!hasLoc) isMatch = false;
         }
 
         if (isMatch && (keyValues['payee'] || keyValues['vendor'] || keyValues['customer'])) {
@@ -690,14 +683,9 @@ export class TransactionQueryEngine {
           }
         }
 
-        // G. Free-Text Keywords (All must match)
+        // G. Free-Text Keywords (all must match; "house-1 or house-2" is either)
         if (isMatch && freeTextKeywords.length > 0) {
-          for (const kw of freeTextKeywords) {
-            if (!checkKeywordMatch(t, kw)) {
-              isMatch = false;
-              break;
-            }
-          }
+          isMatch = wordGroups.every(words => words.some(kw => checkKeywordMatch(t, kw)));
         }
 
         return isMatch;

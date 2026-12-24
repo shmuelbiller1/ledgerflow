@@ -281,9 +281,9 @@ function ScopedDashboardWidgets({ children, afterTopBar, viewsBar }: { children?
   const openingMismatch = Boolean(snapshotForWorkspace && opening && !effectiveOpening);
   const data = useMemo(() => {
     if (!valid) return null;
-    const loadedOnly = dashboardComparison(scoped.accounts, scoped.transactions, period);
-    return effectiveOpening ? withServerBalances(loadedOnly, dashboardComparison(scoped.accounts, foldServerOpening(scoped.transactions, effectiveOpening), period), period, effectiveOpening.asOf) : loadedOnly;
-  }, [valid, scoped, period, effectiveOpening]);
+    const loadedOnly = dashboardComparison(scoped.accounts, scoped.transactions, period, currency);
+    return effectiveOpening ? withServerBalances(loadedOnly, dashboardComparison(scoped.accounts, foldServerOpening(scoped.transactions, effectiveOpening), period, currency), period, effectiveOpening.asOf) : loadedOnly;
+  }, [valid, scoped, period, effectiveOpening, currency]);
   const ar = useMemo(() => valid ? dashboardAging(scoped.customers, scoped.invoices, 'customer', period.endDate, currency) : { rows: [], top: [] }, [scoped, valid, period.endDate, currency]);
   const ap = useMemo(() => valid ? dashboardAging(scoped.vendors, scoped.bills, 'vendor', period.endDate, currency) : { rows: [], top: [] }, [scoped, valid, period.endDate, currency]);
   const recent = useMemo(() => scoped.transactions.filter(tx => isPostable(tx) && isTransactionInDateRange(tx, period.startDate, period.endDate)).sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id)).slice(0, 5), [scoped, period.startDate, period.endDate]);

@@ -52,7 +52,7 @@ function check(
   kind: Kind,
   docs: Array<(Invoice | Bill) & { party: string }>,
   transactions: Transaction[],
-  baseCurrency?: string,
+  baseCurrency: string | undefined,
   taxOf: (doc: Invoice | Bill) => number = calculateDocumentTax,
 ): TaxDifference[] {
   const key = kind === 'invoice' ? 'invoiceId' : 'billId';
@@ -72,11 +72,11 @@ function check(
     // missing or doubled entries are the repost check's job (postingCheck.ts)
     if (entries.length !== 1) continue;
     const [entry] = entries;
-    const lines = (entry.lines || []).map(line => ({ line, amount: lineAmount(line, entry) }));
+    const lines = (entry.lines || []).map(line => ({ line, amount: lineAmount(line, entry, baseCurrency) }));
     const taxLines = lines.filter(x => isTaxLine[kind](x.line.description));
     let posted = taxLines.reduce((s, x) => s + taxSide(kind, x.amount), 0);
     for (const adj of adjustments.get(doc.id) || []) {
-      for (const line of adj.lines || []) if (line.accountId === meta(adj).taxAccountId) posted += taxSide(kind, lineAmount(line, adj));
+      for (const line of adj.lines || []) if (line.accountId === meta(adj).taxAccountId) posted += taxSide(kind, lineAmount(line, adj, baseCurrency));
     }
     const rate = doc.exchangeRate && doc.exchangeRate > 0 ? doc.exchangeRate : 1;
     const booksCurrency = baseCurrency || (typeof entry.currency === 'string' && entry.currency ? entry.currency : undefined);
@@ -95,7 +95,7 @@ function check(
   return out;
 }
 
-export function findTaxDifferences(input: { invoices: Invoice[]; bills: Bill[]; transactions: Transaction[]; baseCurrency?: string; books?: PurchaseTaxBooks }): TaxDifference[] {
+export function findTaxDifferences(input: { invoices: Invoice[]; bills: Bill[]; transactions: Transaction[]; baseCurrency: string | undefined; books?: PurchaseTaxBooks }): TaxDifference[] {
   return [
     ...check('invoice', input.invoices.map(i => ({ ...i, party: i.customerName || '' })), input.transactions, input.baseCurrency),
     ...check('bill', input.bills.map(b => ({ ...b, party: b.vendorName || '' })), input.transactions, input.baseCurrency, doc => claimableTaxCents(input.books, doc)),

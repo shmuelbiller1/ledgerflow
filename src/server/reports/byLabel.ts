@@ -42,7 +42,7 @@ const column = (value: string, pl: ReturnType<typeof computeProfitAndLoss>): Lab
   accounts: Object.fromEntries(SECTIONS.flatMap(s => Object.entries(pl[s].accounts).filter(([, a]) => a.balance !== 0).map(([id, a]) => [id, a.balance]))),
 });
 
-export function profitByLabel(accounts: ChartAccount[], transactions: Transaction[], dimensionId: string, startDate: string, endDate: string, homeCurrency?: string): LabelReport {
+export function profitByLabel(accounts: ChartAccount[], transactions: Transaction[], dimensionId: string, startDate: string, endDate: string, homeCurrency: string | undefined): LabelReport {
   // each entry split into one copy per value, holding only that value's lines (ARCH-6: split lines shared out)
   const inPeriod = transactions.filter(tx => { const d = String(tx.date || '').slice(0, 10); return d >= startDate && d <= endDate; });
   const byValue = entriesByLabelValue(inPeriod, dimensionId, homeCurrency);
@@ -81,7 +81,7 @@ export interface LabelBalanceSheet {
 /** L-123: what the entries before the ones given add, for the value and for the lines with no value (`balancesAsOf` by label). */
 export interface LabelOpening { value: OpeningCents; notLabelled: OpeningCents; notLabelledLines: number }
 
-export function balanceSheetByLabel(accounts: ChartAccount[], transactions: Transaction[], dimensionId: string, value: string, endDate: string, opening?: LabelOpening, homeCurrency?: string): LabelBalanceSheet {
+export function balanceSheetByLabel(accounts: ChartAccount[], transactions: Transaction[], dimensionId: string, value: string, endDate: string, opening: LabelOpening | undefined, homeCurrency: string | undefined): LabelBalanceSheet {
   const mine: Transaction[] = [];
   const none: Transaction[] = [];
   let lines = opening?.notLabelledLines || 0;

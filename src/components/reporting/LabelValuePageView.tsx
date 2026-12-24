@@ -1,3 +1,4 @@
+import { baseAbsoluteTotal } from '../../lib/txFilters';
 import { useEffect, useState } from 'react';
 import { fetchProfitByLabel } from '../../lib/profitByLabelFetch';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -98,7 +99,7 @@ export default function LabelValuePageView() {
               rows={view.openBills.map(b => ({ key: b.id, text: `${b.number || b.id} · ${b.vendorName || ''}`, amount: formatCurrency(calculateAmountDue(b), b.currency || currency), open: () => openRecord({ type: 'bill', id: b.id }) }))} />
           </div>
           <RecordList title={reportText('r.last-entries', 'Last entries')} empty="No posted entries with this value yet."
-            rows={view.entries.map(t => ({ key: t.id, text: `${formatDate(t.date)} · ${t.description}`, amount: money(t.totalAmountCents || 0), open: () => openRecord({ type: 'transaction', id: t.id }) }))} />
+            rows={view.entries.map(t => ({ key: t.id, text: `${formatDate(t.date)} · ${t.description}`, amount: money(baseAbsoluteTotal(t, currency)), open: () => openRecord({ type: 'transaction', id: t.id }) }))} />
         </>
       )}
     </section>

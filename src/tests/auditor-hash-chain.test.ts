@@ -20,7 +20,7 @@ test('server-signed entries with no link are not a broken chain', () => {
   const result = DoubleEntryAuditor.auditLedger([
     entry('inv1', '2026-11-15T17:10:00Z', { hash: 'h1' }),
     entry('inv2', '2026-11-15T17:12:00Z', { hash: 'h2' }),
-  ], accounts);
+  ], accounts, undefined, 'USD');
   assert.equal(result.hashChainValid, true);
   assert.equal(result.brokenChainIndex, null);
   assert.equal(result.isBalanced, true);
@@ -30,12 +30,12 @@ test('linked entries whose link matches are valid; a link that does not match is
   const good = DoubleEntryAuditor.auditLedger([
     entry('a', '2026-11-01T10:00:00Z', { hash: 'ha', previousHash: 'genesis' }),
     entry('b', '2026-11-02T10:00:00Z', { hash: 'hb', previousHash: 'ha' }),
-  ], accounts);
+  ], accounts, undefined, 'USD');
   assert.equal(good.hashChainValid, true);
   const bad = DoubleEntryAuditor.auditLedger([
     entry('a', '2026-11-01T10:00:00Z', { hash: 'ha', previousHash: 'genesis' }),
     entry('b', '2026-11-02T10:00:00Z', { hash: 'hb', previousHash: 'tampered' }),
-  ], accounts);
+  ], accounts, undefined, 'USD');
   assert.equal(bad.hashChainValid, false);
   assert.equal(bad.brokenChainIndex, 1);
 });
@@ -44,7 +44,7 @@ test('a recorded link that does not match an unlinked signed entry before it is 
   const result = DoubleEntryAuditor.auditLedger([
     entry('a', '2026-11-01T10:00:00Z', { hash: 'ha' }),
     entry('b', '2026-11-02T10:00:00Z', { hash: 'hb', previousHash: 'tampered' }),
-  ], accounts);
+  ], accounts, undefined, 'USD');
   assert.equal(result.hashChainValid, false);
   assert.equal(result.brokenChainIndex, 1);
 });

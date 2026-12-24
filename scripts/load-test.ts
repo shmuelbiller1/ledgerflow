@@ -91,7 +91,7 @@ async function main() {
     const parseMs = ms(t);
     const chart = accounts.map(a => ({ ...a, workspaceId: ws, uid: 'load', balanceCents: 0 })) as unknown as ChartAccount[];
     t = process.hrtime.bigint();
-    balancesAsOf(chart, parsed, '2099-12-31');
+    balancesAsOf(chart, parsed, '2099-12-31', { homeCurrency: 'USD' });
     const balancesMs = ms(t);
     t = process.hrtime.bigint();
     runDataChecks({ transactions: parsed, accounts: chart, invoices: [], bills: [], recurring: [], today: '2026-10-07', baseCurrency: 'USD' });

@@ -73,7 +73,7 @@ export class StrategicEngine {
 
     transactions.filter(isPostable).forEach(t => {
        const vendor = (t.payee || (t.description || "Vendor").split(' ')[0]).toUpperCase();
-       const impact = Math.abs(calculateTransactionImpact(t, accountMap));
+       const impact = Math.abs(calculateTransactionImpact(t, accountMap, currency));
        if (impact === 0) return;
 
        if (!vendorActivity[vendor]) vendorActivity[vendor] = [];
@@ -187,7 +187,7 @@ export class StrategicEngine {
     // 6. Duplicate Identification
     const seen: Record<string, string[]> = {};
     transactions.forEach(t => {
-      const impact = calculateTransactionImpact(t, accountMap);
+      const impact = calculateTransactionImpact(t, accountMap, currency);
       const key = `${t.date}-${impact}-${t.description.substring(0, 8).toLowerCase()}`;
       if (!seen[key]) seen[key] = [];
       seen[key].push(t.id);
@@ -496,7 +496,7 @@ export class StrategicEngine {
     };
   }
 
-  static analyzeUnitEconomics(items: import("../types").InventoryItem[], transactions: Transaction[], accounts: ChartAccount[]) {
+  static analyzeUnitEconomics(items: import("../types").InventoryItem[], transactions: Transaction[], accounts: ChartAccount[], currency: string | undefined) {
     if (!items.length) return [];
 
     const now = new Date().getTime();
@@ -507,7 +507,7 @@ export class StrategicEngine {
     // 1. UNIT ECONOMICS LEARNING POOL
     const postableTxs = transactions.filter(isPostable);
     const expenses = postableTxs.filter(t => isOutflow(t, accountMap));
-    const absOverhead = Math.abs(expenses.reduce((sum, t) => sum + calculateTransactionImpact(t, accountMap), 0));
+    const absOverhead = Math.abs(expenses.reduce((sum, t) => sum + calculateTransactionImpact(t, accountMap, currency), 0));
 
     // 2. TEMPORAL VENDOR SOURCING GRAPH (Self-learning from history)
     const sourcingGraph: Record<string, Record<string, { price: number, weight: number, date: number }>> = {};
@@ -515,7 +515,7 @@ export class StrategicEngine {
     postableTxs.forEach(t => {
       const desc = (t.description || '').toLowerCase();
       const vendor = (t.payee || "Market Source").toUpperCase();
-      const impact = Math.abs(calculateTransactionImpact(t, accountMap));
+      const impact = Math.abs(calculateTransactionImpact(t, accountMap, currency));
       if (impact === 0) return;
       const tDate = parseLocalDate(t.date).getTime();
       
@@ -566,7 +566,7 @@ export class StrategicEngine {
         return desc.includes(itemNameLower) || (skuLower && desc.includes(skuLower));
       });
       
-      const directCostTotal = Math.abs(directExpenses.reduce((sum, t) => sum + calculateTransactionImpact(t, accountMap), 0));
+      const directCostTotal = Math.abs(directExpenses.reduce((sum, t) => sum + calculateTransactionImpact(t, accountMap, currency), 0));
       const directAllocation = item.quantityAtHand > 0 ? directCostTotal / item.quantityAtHand : 0;
 
       // VELOCITY-AWARE OVERHEAD (New)
@@ -598,7 +598,7 @@ export class StrategicEngine {
         : 0;
 
       // ANOMALY ENGINE & CONVERGENCE
-      const purchasePrices = itemTransactions.filter(t => isOutflow(t, accountMap)).map(t => Math.abs(calculateTransactionImpact(t, accountMap)));
+      const purchasePrices = itemTransactions.filter(t => isOutflow(t, accountMap)).map(t => Math.abs(calculateTransactionImpact(t, accountMap, currency)));
       let volatility = 0;
       let convergence = 0; // 1 = perfectly stable prices across sources
       

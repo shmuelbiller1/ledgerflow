@@ -145,7 +145,7 @@ test("monthly P&L includes leap day exactly once and ignores drafts, voids and M
     "pl",
     accounts,
     transactions,
-    periods,
+    periods, undefined, 'USD',
   ).map((column) => statementFigures(column.data));
   assert.deepEqual(
     figures.map((f) => [
@@ -190,7 +190,7 @@ test("fiscal quarterly P&L and closing balance sheets use the same entries and c
     accounts,
     transactions,
     periods,
-    previous,
+    previous, 'USD',
   );
   assert.deepEqual(
     pl.map((c) => statementFigures(c.data).values["total:netIncome"]),
@@ -210,7 +210,7 @@ test("fiscal quarterly P&L and closing balance sheets use the same entries and c
     accounts,
     transactions,
     periods,
-    previous,
+    previous, 'USD',
   );
   assert.deepEqual(
     bs.map((c) => {
@@ -254,7 +254,7 @@ test("CSV includes the displayed cents, percentages, comparison amounts and zero
       sale("2023-02-01", 1000),
     ],
     periods,
-    previous,
+    previous, 'USD',
   );
   const rows = statementRows(accounts, columns[0].data);
   const csv = statementColumnCsv(rows, columns, true, true, undefined, undefined, 'USD');
@@ -271,7 +271,7 @@ test("CSV includes the displayed cents, percentages, comparison amounts and zero
   assert.deepEqual(reportVariance(100, -100), { amount: 200, percent: 200 });
   const missing = statementColumnCsv(
     rows,
-    computeReportColumns("pl", accounts, [], periods),
+    computeReportColumns("pl", accounts, [], periods, undefined, 'USD'),
     false,
     true, undefined, undefined, 'USD',
   );

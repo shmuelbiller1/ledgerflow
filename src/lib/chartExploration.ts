@@ -4,8 +4,8 @@ import { toBaseCents } from '../server/reports/partyReports';
 import { validCustomReportPeriod } from './reportCustomPeriod';
 import { daysOverdue } from './aging';
 export interface ExpenseChartLeaf { id: string; label: string; cents: number; path: string[] }
-export function expenseChartLeaves(accounts: ChartAccount[], transactions: Transaction[], startDate: string, endDate: string): ExpenseChartLeaf[] {
-  const report = computeProfitAndLoss(accounts, transactions, startDate, endDate);
+export function expenseChartLeaves(accounts: ChartAccount[], transactions: Transaction[], startDate: string, endDate: string, homeCurrency: string | undefined): ExpenseChartLeaf[] {
+  const report = computeProfitAndLoss(accounts, transactions, startDate, endDate, homeCurrency);
   const byId = new Map(accounts.map(account => [account.id, account]));
   return [...Object.entries(report.cogs.accounts), ...Object.entries(report.expense.accounts)].map(([id, figure]) => {
     const account = byId.get(id); const path = [account?.category || 'Uncategorized'];

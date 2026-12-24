@@ -51,34 +51,34 @@ const payments: CashBasisPayment[] = [
 
 test('March and April on cash basis, by hand', () => {
   const { entries, leftOut } = cashBasisEntries(accounts, transactions, payments, 'USD');
-  const march = computeProfitAndLoss(accounts, entries, '2026-03-01', '2026-03-31');
+  const march = computeProfitAndLoss(accounts, entries, '2026-03-01', '2026-03-31', 'USD');
   // income: half of invoice 1 (500.00) + invoice 3 (200.00); not invoice 2, not the credit note
   assert.equal(march.income.total, 70000);
   // costs: the bank charge and the wages accrual; the rent bill is paid in April
   assert.deepEqual([march.expense.accounts.rent.balance, march.expense.accounts.fees.balance, march.expense.accounts.wages.balance], [0, 1500, 80000]);
-  const april = computeProfitAndLoss(accounts, entries, '2026-04-01', '2026-04-30');
+  const april = computeProfitAndLoss(accounts, entries, '2026-04-01', '2026-04-30', 'USD');
   assert.deepEqual([april.income.total, april.expense.accounts.rent.balance], [0, 40000]);
-  assert.equal(computeProfitAndLoss(accounts, entries, '2026-02-01', '2026-02-28').income.total, 0, 'nothing when invoice 1 was issued');
+  assert.equal(computeProfitAndLoss(accounts, entries, '2026-02-01', '2026-02-28', 'USD').income.total, 0, 'nothing when invoice 1 was issued');
   assert.equal(leftOut, 1, 'the credit note');
   // the same books on accrual basis, for contrast
-  assert.equal(computeProfitAndLoss(accounts, transactions, '2026-03-01', '2026-03-31').income.total, 30000 + 20000 - 5000);
+  assert.equal(computeProfitAndLoss(accounts, transactions, '2026-03-01', '2026-03-31', 'USD').income.total, 30000 + 20000 - 5000);
 });
 
 test('a document paid in parts adds up to the whole; a payment in another currency at its rate', () => {
   const bill = entry('bill2', '2026-05-01', [['rent', 33333], ['ap', -33333]], { type: 'bill-accrual', billId: 'b2' });
   const parts: CashBasisPayment[] = [10000, 10000, 13333].map((amountCents, i) => ({ id: `q${i}`, paymentDate: `2026-05-0${i + 2}`, allocations: [{ documentId: 'b2', documentType: 'bill' as const, amountCents }] }));
-  const pl = computeProfitAndLoss(accounts, cashBasisEntries(accounts, [bill], parts, 'USD').entries, '2026-05-01', '2026-05-31');
+  const pl = computeProfitAndLoss(accounts, cashBasisEntries(accounts, [bill], parts, 'USD').entries, '2026-05-01', '2026-05-31', 'USD');
   assert.equal(pl.expense.accounts.rent.balance, 33333);
   const euro = entry('bill3', '2026-06-01', [['rent', 22000], ['ap', -22000]], { type: 'bill-accrual', billId: 'b3' });
   const half = cashBasisEntries(accounts, [euro], [{ id: 'e', paymentDate: '2026-06-05', exchangeRate: 1.1, allocations: [{ documentId: 'b3', documentType: 'bill', amountCents: 10000 }] }], 'USD').entries;
-  assert.equal(computeProfitAndLoss(accounts, half, '2026-06-01', '2026-06-30').expense.accounts.rent.balance, 11000);
+  assert.equal(computeProfitAndLoss(accounts, half, '2026-06-01', '2026-06-30', 'USD').expense.accounts.rent.balance, 11000);
 });
 
 test('a reversed posting is not brought in; whole cents with the rounding on the largest line', () => {
   const inv = entry('inv9', '2026-07-01', [['ar', 1000], ['sales', -1000]], { type: 'invoice-accrual', invoiceId: 'i9' });
   const reversal = entry('rev9', '2026-07-02', [['ar', -1000], ['sales', 1000]], { isReversal: true, reversesTxId: 'inv9' });
   const { entries, leftOut } = cashBasisEntries(accounts, [inv, reversal], [{ id: 'x', paymentDate: '2026-07-03', allocations: [{ documentId: 'i9', documentType: 'invoice', amountCents: 1000 }] }], 'USD');
-  assert.equal(computeProfitAndLoss(accounts, entries, '2026-07-01', '2026-07-31').income.total, 0);
+  assert.equal(computeProfitAndLoss(accounts, entries, '2026-07-01', '2026-07-31', 'USD').income.total, 0);
   assert.equal(leftOut, 0, 'a reversal is not a credit note');
   assert.deepEqual(shareOfLines([{ amountCents: -100 }, { amountCents: -100 }, { amountCents: -100 }], 1 / 3).map(l => l.amountCents), [-34, -33, -33]);
 });

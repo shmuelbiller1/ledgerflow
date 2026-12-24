@@ -31,8 +31,8 @@ describe('Deferred revenue, without the database', () => {
 
   test('the biggest income line; lines without an account count for the default one', () => {
     const invoice = { amountCents: 13000, items: [{ accountId: 'other', amountCents: 3000 }, { accountId: '', amountCents: 6000 }, { accountId: 'sales', amountCents: 4000 }] };
-    assert.deepEqual(documentLine(invoice, accounts, 'revenue', 'sales'), { accountId: 'sales', baseCents: 10000 });
-    assert.deepEqual(documentLine(invoice, accounts, 'revenue'), { accountId: 'sales', baseCents: 4000 });
+    assert.deepEqual(documentLine(invoice, accounts, 'revenue', 'sales', 'USD'), { accountId: 'sales', baseCents: 10000 });
+    assert.deepEqual(documentLine(invoice, accounts, 'revenue', undefined, 'USD'), { accountId: 'sales', baseCents: 4000 });
   });
 
   test('refusals name the invoice', () => {

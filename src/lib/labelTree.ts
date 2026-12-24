@@ -25,6 +25,14 @@ export function descendants(nodes: readonly DimensionNode[], dimensionId: string
   return walkBelow(childIndex(nodes, dimensionId), nodeId);
 }
 
+/** These values and every value beneath any of them; the tree is read once however many values are given. */
+export function withDescendants(nodes: readonly DimensionNode[], dimensionId: string, ids: Iterable<string>): Set<string> {
+  const byParent = childIndex(nodes, dimensionId);
+  const out = new Set(ids);
+  if (byParent.size) for (const id of [...out]) for (const child of walkBelow(byParent, id)) out.add(child.id);
+  return out;
+}
+
 /** Each parent id → its children in the label, built once (a lookup instead of a scan per value). */
 function childIndex(nodes: readonly DimensionNode[], dimensionId: string): Map<string, DimensionNode[]> {
   const byParent = new Map<string, DimensionNode[]>();

@@ -12,6 +12,7 @@ import {
   insertUser, makeAccount, makeWorkspace, mintJwt, request, restoreEnv, saveEnv, setTestEnv, startServer,
   type ApiResult, type Db,
 } from './helpers/secHarness';
+import { holdBackgroundJobs, type BackgroundJobLock } from './helpers/backgroundJobLock';
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
 const PRIVATE_TABLES = ['agentRuns', 'backgroundJobs', 'agentGrants', 'agentClients', 'agentEvidence', 'reviewManifests', 'publicLinkCodes'];
@@ -26,6 +27,7 @@ describe('SEC-2j: newer doors between two sets of books', { skip: !hasDb && 'nee
   const turnId = crypto.randomUUID();
   const fileB = `file_b_${tag}`;
   let db: Db;
+  let jobs: BackgroundJobLock;
   let base = '';
   let server: Server | undefined;
   let savedEnv: Record<string, string | undefined> = {};
@@ -91,6 +93,7 @@ describe('SEC-2j: newer doors between two sets of books', { skip: !hasDb && 'nee
   }
 
   before(async () => {
+    jobs = await holdBackgroundJobs();
     savedEnv = saveEnv();
     setTestEnv('sec2j');
     db = (await import('../server/db/firestore')).getDb();
@@ -147,6 +150,7 @@ describe('SEC-2j: newer doors between two sets of books', { skip: !hasDb && 'nee
   });
 
   after(async () => {
+    await jobs?.release();
     if (server) await new Promise<void>(resolve => server!.close(() => resolve()));
     if (db) {
       await db.pool.query('delete from sandbox.sandboxes where workspace_id = any($1)', [[a, b]]).catch(() => {});

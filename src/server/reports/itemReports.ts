@@ -68,7 +68,7 @@ function inDocumentRange(date: string | undefined, start?: string, end?: string)
  * metadata.cogsForInvoiceId / cogsForLineId. A posting that was later reversed does not
  * count (and neither does its reversal), so the line falls back to an estimate.
  */
-export function postedCogsByInvoiceLine(transactions: Transaction[], accounts: ChartAccount[], homeCurrency?: string): Map<string, number> {
+export function postedCogsByInvoiceLine(transactions: Transaction[], accounts: ChartAccount[], homeCurrency: string | undefined): Map<string, number> {
   const accountById = new Map(accounts.map(a => [a.id, a]));
   const reversed = new Set<string>();
   for (const tx of transactions) {
@@ -309,7 +309,7 @@ export interface JournalSheet {
  * are left out via isPostable), oldest first, with debits and credits in the base currency.
  * Balance is checked on the amounts as posted, the same rule the posting validator applies.
  */
-export function computeJournalSheet(transactions: Transaction[], accounts: ChartAccount[], startDate?: string, endDate?: string, homeCurrency?: string): JournalSheet {
+export function computeJournalSheet(transactions: Transaction[], accounts: ChartAccount[], startDate: string | undefined, endDate: string | undefined, homeCurrency: string | undefined): JournalSheet {
   const accountById = new Map(accounts.map(a => [a.id, a]));
   const entries = transactions
     .filter(tx => isPostable(tx) && inDocumentRange(tx.date, startDate, endDate))
@@ -387,11 +387,11 @@ export function computeInventoryValuation(
   items: Pick<InventoryItem, 'id' | 'name' | 'sku' | 'unitCostCents' | 'quantityAtHand' | 'reorderPoint' | 'category' | 'standardCostCents'>[],
   accounts: ChartAccount[],
   transactions: Transaction[],
-  asOfDate?: string,
+  asOfDate: string | undefined,
   /** M-21 step 2: value the stock at each item's standard cost (the books post it that way then) */
-  standardCosting?: boolean,
+  standardCosting: boolean | undefined,
   /** CUR-1b: the books' currency, for lines without a stored home amount */
-  homeCurrency?: string,
+  homeCurrency: string | undefined,
 ): InventoryValuation {
   const valued = items.map(item => {
     const quantity = Number(item.quantityAtHand) || 0;

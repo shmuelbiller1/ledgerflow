@@ -206,7 +206,7 @@ function windowsFor(effect: RegistrationThresholdEffect, asOf: string): PeriodWi
   }
 }
 
-function splitLine(line: TransactionLine, tx: Transaction, homeCurrency?: string): Array<{ line: TransactionLine; signedCents: number }> | null {
+function splitLine(line: TransactionLine, tx: Transaction, homeCurrency: string | undefined): Array<{ line: TransactionLine; signedCents: number }> | null {
   const splits = line.splitAllocations || [];
   if (splits.length === 0) return [{ line, signedCents: lineAmount(line, tx, homeCurrency) }];
   if (!validateSplitAllocations(splits).valid) return null;

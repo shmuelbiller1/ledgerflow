@@ -244,12 +244,12 @@ describe('Finance Components & Modules Suite (src/components/finance)', () => {
 
       const grossIncome = yearTx.reduce((acc, tx) => {
         const incomeLines = tx.lines?.filter(l => mockAccounts.find(a => a.id === l.accountId)?.type === 'income') || [];
-        return acc + incomeLines.reduce((sum, l) => sum + Math.abs(lineAmount(l, tx)), 0);
+        return acc + incomeLines.reduce((sum, l) => sum + Math.abs(lineAmount(l, tx, 'USD')), 0);
       }, 0);
 
       const expenses = yearTx.reduce((acc, tx) => {
         const expenseLines = tx.lines?.filter(l => mockAccounts.find(a => a.id === l.accountId)?.type === 'expense') || [];
-        return acc + expenseLines.reduce((sum, l) => sum + Math.abs(lineAmount(l, tx)), 0);
+        return acc + expenseLines.reduce((sum, l) => sum + Math.abs(lineAmount(l, tx, 'USD')), 0);
       }, 0);
 
       const netProfit = grossIncome - expenses;

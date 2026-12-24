@@ -26,7 +26,8 @@ export const DoubleEntryAuditor = {
   auditLedger: (
     transactions: Transaction[], 
     accounts: ChartAccount[], 
-    journalEntries: JournalEntry[] = []
+    journalEntries: JournalEntry[] | undefined,
+    homeCurrency: string | undefined,
   ): AuditResult => {
     PerformanceTelemetry.start("DoubleEntryAuditor:auditLedger");
     let totalDebits = 0;
@@ -102,7 +103,7 @@ export const DoubleEntryAuditor = {
             missingAccounts.push({ id: t.id, accountName: line.accountName || line.accountId, lineIdx: lIdx });
           }
           
-          const amt = lineAmount(line, t);
+          const amt = lineAmount(line, t, homeCurrency);
           if (amt > 0) txDebit += amt;
           else txCredit += Math.abs(amt);
         }
@@ -141,7 +142,7 @@ export const DoubleEntryAuditor = {
     });
 
     // 2. Audit Journal Entries (F5: Defensive NaN guards)
-    journalEntries.forEach(entry => {
+    journalEntries?.forEach(entry => {
       let entryDebit = 0;
       let entryCredit = 0;
 
