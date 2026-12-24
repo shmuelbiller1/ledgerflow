@@ -32149,6 +32149,68 @@
       "reviewedAtRevision": "6e9c53023af385a0c5c8cd3ced5ee33fe363a483",
       "reviewedFingerprint": "fa502d9bf0e4cb71f660b7a023248057917ab4b4155eee4b007687356b4da5ae",
       "reviewedPolicy": "command-workspace"
+    },
+    {
+      "id": "express-mount:src/server/routes/workspaceRoutes.ts:workspaceRouter.use '/:workspaceId/flo-recording'#1",
+      "fingerprint": "3d6fd035e04f8aec435436d3aecb06af1dde68f45afb37e0fa575d9fdbd268a5",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "USE",
+        "pathExpression": "'/:workspaceId/flo-recording'",
+        "middleware": [
+          "requireWorkspaceRole(['owner'])",
+          "floRecordingRouter"
+        ],
+        "guardCallCandidates": [
+          "requireWorkspaceRole"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/flo-recording-setting-postgres.test.ts",
+        "src/tests/flo-recording-setting.test.tsx"
+      ],
+      "assertions": "E18: owner-only mount at /api/v1/workspaces/:workspaceId/flo-recording. Real PostgreSQL route tests prove the owner can GET and PATCH, each change is audited, a bookkeeper and another workspace owner get 403, a mismatched workspaceId in the body gets 400, empty or invalid bodies never turn recording on, and the saved switch decides whether an allowed Flo command records alone or waits. The route handler also enforces requireWorkspaceOwner in floRecordingSettings.ts.",
+      "reviewedAtRevision": "4122d2238e7212bddb1b5556e3abe8f03ccb2c64"
+    },
+    {
+      "id": "express-route:src/server/routes/floRecordingRoutes.ts:floRecordingRouter.get '/'#1",
+      "fingerprint": "73f5a4fbe05c036370494752cad85ce988b3cf1d5798d6c190416755870dabc8",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/flo-recording-setting-postgres.test.ts",
+        "src/tests/flo-recording-setting.test.tsx"
+      ],
+      "assertions": "E18: GET /api/v1/workspaces/:workspaceId/flo-recording inherits the owner-only mount guard. Real PostgreSQL route tests prove the owner reads the setting and non-owner callers get 403.",
+      "reviewedAtRevision": "4122d2238e7212bddb1b5556e3abe8f03ccb2c64"
+    },
+    {
+      "id": "express-route:src/server/routes/floRecordingRoutes.ts:floRecordingRouter.patch '/'#1",
+      "fingerprint": "930c5be8785e7ca92bffe5cae7a7d3435b87e9a391a082b1139ea9d7e6efd380",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "PATCH",
+        "pathExpression": "'/'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "tests": [
+        "src/tests/flo-recording-setting-postgres.test.ts",
+        "src/tests/flo-recording-setting.test.tsx"
+      ],
+      "assertions": "E18: PATCH /api/v1/workspaces/:workspaceId/flo-recording inherits the owner-only mount guard. Real PostgreSQL route tests prove the owner turns recording on and off with an audit row per change, empty or invalid bodies get 400 and leave recording off, non-owner callers get 403, a foreign workspace stays unchanged, and the saved switch controls whether an allowed Flo command records alone or waits.",
+      "reviewedAtRevision": "4122d2238e7212bddb1b5556e3abe8f03ccb2c64"
     }
   ]
 }

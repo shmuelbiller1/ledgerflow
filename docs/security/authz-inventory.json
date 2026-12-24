@@ -1694,6 +1694,14 @@
       "path": "/api/v1/workspaces/:workspaceId/facts/"
     },
     {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/flo-recording/"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/workspaces/:workspaceId/flo-recording/"
+    },
+    {
       "method": "POST",
       "path": "/api/v1/workspaces/:workspaceId/flo/feedback"
     },
@@ -19901,6 +19909,28 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-mount:src/server/routes/workspaceRoutes.ts:workspaceRouter.use '/:workspaceId/flo-recording'#1",
+      "kind": "express-mount",
+      "source": "src/server/routes/workspaceRoutes.ts",
+      "operation": "workspaceRouter.use '/:workspaceId/flo-recording'",
+      "fingerprint": "3d6fd035e04f8aec435436d3aecb06af1dde68f45afb37e0fa575d9fdbd268a5",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "USE",
+        "pathExpression": "'/:workspaceId/flo-recording'",
+        "middleware": [
+          "requireWorkspaceRole(['owner'])",
+          "floRecordingRouter"
+        ],
+        "guardCallCandidates": [
+          "requireWorkspaceRole"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-mount:src/server/routes/workspaceRoutes.ts:workspaceRouter.use '/:workspaceId/incoming-events'#1",
       "kind": "express-mount",
       "source": "src/server/routes/workspaceRoutes.ts",
@@ -24691,6 +24721,40 @@
           "auditFloAccess(live, { actorUid: uid, actorEmail: requestUser(req).email ?? '', action: 'flo.diagnostics_preference', workspaceId, details: `Diagnostics preference set to ${parsed.data.value}`, }).catch",
           "memberWorkspace"
         ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/floRecordingRoutes.ts:floRecordingRouter.get '/'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/floRecordingRoutes.ts",
+      "operation": "floRecordingRouter.get '/'",
+      "fingerprint": "73f5a4fbe05c036370494752cad85ce988b3cf1d5798d6c190416755870dabc8",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/floRecordingRoutes.ts:floRecordingRouter.patch '/'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/floRecordingRoutes.ts",
+      "operation": "floRecordingRouter.patch '/'",
+      "fingerprint": "930c5be8785e7ca92bffe5cae7a7d3435b87e9a391a082b1139ea9d7e6efd380",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "PATCH",
+        "pathExpression": "'/'",
+        "middleware": [],
+        "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
