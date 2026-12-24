@@ -22,11 +22,14 @@ because data sent through an API is not used for training. #1613 has the first o
 and tax numbers stay hidden.
 
 Checked on 24 Dec: OpenAI says it does not train on what is sent through its API unless you agree to it, and approved customers can choose a
-region. Flo now uses Arena, which passes questions on to OpenAI's models. No terms for Arena's API were found, and its general terms allow
-using and sharing what is sent. Example: a profit and loss of a customer could be kept or used by Arena.
+region. Flo now uses Arena, which passes questions on to OpenAI's models. The terms of Arena's API (16 Dec 2026, section 5.3) allow Arena to
+use what is sent to improve its services, "including by training AI models". Example: a customer's profit and loss could be used that way.
+Also in those terms: it does not sell what is sent (5.4), it deletes it when you ask in writing (5.3), you must tell your customers and have
+their consent (2.3, 5.6), and medical records, card numbers and data of children under 13 may not be sent (5.7).
 
-- [ ] Choose: move Flo to OpenAI directly (two values in Vercel: `ASSISTANT_MODEL_BASE_URL` and `ASSISTANT_MODEL_API_KEY`, then redeploy), ask
-  Arena for written API terms, or go ahead as it is while there are only test books. Default until you answer: #1613 waits.
+- [ ] Choose: move Flo to OpenAI directly (two values in Vercel: `ASSISTANT_MODEL_BASE_URL` and `ASSISTANT_MODEL_API_KEY`, then redeploy), get
+  a signed order form from Arena that says no training, or go ahead as it is while there are only test books. Default until you answer:
+  #1613 waits.
 
 ## 23 Dec — Look up the AI provider's limit before many people use Flo
 
