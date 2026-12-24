@@ -153,7 +153,7 @@ export default function BillingSettings() {
 
   // the one plan table (src/lib/plans.ts), shared with the public pricing page and the checkout
   const plans = PLANS.map(p => ({
-    id: p.id, name: p.name, price: `$${p.monthlyUsd}`, period: '/mo',
+    id: p.id, name: p.name, price: `$${p.monthlyUsd}`, period: t('billingSettings.aMonth'),
     ...(p.recommended ? { badge: t('billingSettings.popular') } : {}),
     desc: p.description, features: p.features,
   }));

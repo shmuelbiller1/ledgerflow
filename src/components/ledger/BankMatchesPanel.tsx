@@ -149,7 +149,7 @@ export function BankMatchesPanel({ onChoose, onShow }: { onChoose: (line: BankLi
           {ask.slice(0, rows).map(match => {
             const list = match.documents.slice(0, SHOWN).map(named).join(', ');
             const others = match.documents.length - SHOWN;
-            const elsewhere = match.reasons.includes('otherCurrency') || match.reasons.includes('alreadyRecorded');
+            const elsewhere = match.reasons.includes('noRate') || match.reasons.includes('alreadyRecorded');
             return row(match, <>{others > 0 ? t('fits.more', { list, count: others }) : t('fits.one', { list })}. {match.reasons.map(reason => t(`why.${reason}`)).join(' ')}</>,
               elsewhere
                 ? <button type="button" className="btn-tonal" aria-label={t('showFor', { line: lineName(match) })} onClick={() => onShow(match.line.id)}>{t('show')}</button>

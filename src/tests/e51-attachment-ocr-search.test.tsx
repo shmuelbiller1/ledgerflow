@@ -26,11 +26,12 @@ import type { RequestUser } from '../server/auth/requestUser';
 import { captureResponse, fakeRequest, MemoryDb, owner, runnerDependencies, type TestCounters } from './helpers/commandTestUtils';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { getSupabase } from '../lib/db/client';
+import { forgetKeptLists } from '../lib/keptLists';
 
 const realFetch = globalThis.fetch;
 
 afterEach(async () => {
-  cleanup();
+  cleanup(); forgetKeptLists();
   globalThis.fetch = realFetch;
   localStorage.clear();
   getSupabase().realtime.disconnect();

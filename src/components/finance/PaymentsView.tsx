@@ -1,6 +1,7 @@
 import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import React, { useMemo, useState } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
 import { usePagedRows } from '../../hooks/usePagedRows';
 import { ShowMoreRows } from '../common/ShowMoreRows';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -21,6 +22,7 @@ import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { useReportText } from '../reporting/useReportText';
 import { financeWords } from '../../locales/areas/finance';
 import { useArea } from '../../locales/useArea';
+import { stateWord } from '../../lib/stateWord';
 
 function withOccurrenceKeys<T>(items: T[], keyForItem: (item: T) => string) {
   const occurrences = new Map<string, number>();
@@ -58,7 +60,7 @@ function PaymentsView() {
   const [filesPayment, setFilesPayment] = useState<import("../../types").Payment | null>(null);
   const filesDialog = useDialog(() => setFilesPayment(null), Boolean(filesPayment));
   
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useKeptState('payments.search', '');
 
   const filteredPayments = useMemo(() => {
     const term = searchTerm.toLowerCase();
@@ -137,7 +139,7 @@ columns={[
                       </span>
                     </div>) },
 { id: 'method-ref', header: reportText('r.col-method-ref', 'Method & Ref'), accessorFn: payment => payment.method, cell: ({ row: { original: payment } }) => (<div className="flex flex-col">
-                      <span className="font-bold text-[var(--text)] capitalize">{payment.method}</span>
+                      <span className="font-bold text-[var(--text)] capitalize">{stateWord(payment.method)}</span>
                       {payment.reference && (
                         <span className="text-xs font-mono text-[var(--muted)] mt-1">{payment.reference}</span>
                       )}

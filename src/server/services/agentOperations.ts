@@ -61,7 +61,9 @@ const HIGH_RISK_STEPS: ReadonlySet<string> = new Set([
 const STEP_DENIED: ReadonlySet<string> = new Set(['estimate.signlink', 'vendor.portallinkcreate', 'vendor.portallinkrevoke', 'vendorupload.accept', 'vendorupload.reject', 'document.remove', 'record.delete', 'journal.intercompany', 'contact.merge', 'contact.delete',
   'savedlist.approvaldelegate', 'savedlist.roledashboard', 'savedlist.facts', 'period.unlock', 'period.relock',
   'payroll.approve', 'payroll.reject', 'payroll.approval', 'payroll.posting', 'payroll.import',
-  'inventory.consignmentmove']);
+  'inventory.consignmentmove',
+  // letting a rule record alone is an owner's own word, like the switch it works under
+  'autorule.recordalone']);
 const SNAPSHOT_UNDO_DENIED = new Set(['workspace.modules', 'stages.define', 'stages.move', 'time.rates']);
 
 const validDisplayLocale = (value: string) => {

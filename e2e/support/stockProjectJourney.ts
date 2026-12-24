@@ -20,7 +20,7 @@ async function scrollWithKeyboard(page: Page, table: Locator, rtl: boolean) {
 
 async function verifyProject(page: Page, table: Locator, he: boolean) {
   await expect(values(table, 0)).toHaveText(['2', '$125.00', '$31.25', '$93.75', '75.0%']);
-  await expect(values(table, 1)).toHaveText(['1', '$0.00', '$15.75', '-$15.75', '0%']);
+  await expect(values(table, 1)).toHaveText(['1', '$0.00', '$15.75', he ? '\u200E-$15.75' : '-$15.75', '0%']);
   await pressAt(page, page.getByRole('button', { name: he ? 'הפסד' : 'Loss', exact: true }));
   await expect(table.getByRole('rowheader')).toHaveText(['Jetty']);
   await pressAt(page, page.getByRole('button', { name: /40%/ }), 'Enter', true);

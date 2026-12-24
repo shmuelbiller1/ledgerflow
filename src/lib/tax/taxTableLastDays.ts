@@ -8,7 +8,7 @@ export type TaxTableFamily = 'us-federal-payroll' | 'us-1099-thresholds' | 'us-m
 
 /** The last covered day of each family. The English names are on the screen side (StaleTaxTablesNotice), so the server carries only these. */
 export const TAX_TABLES: Record<TaxTableFamily, string> = {
-  'us-federal-payroll': '2026-12-31',
+  'us-federal-payroll': '2027-12-31',
   'us-1099-thresholds': '2027-12-31',
   'us-mileage': '2026-12-31',
   'uk-vat': '2026-12-31',

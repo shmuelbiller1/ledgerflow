@@ -191,8 +191,8 @@ test.describe('E2E Smoke Suite', () => {
     await expect(page.locator('text="AI Extracted Geometry"')).toBeVisible({ timeout: 8000 });
     await expect(page.locator('text="$20.00"')).toBeVisible();
 
-    // Click "Inject & Sync Ledger"
-    const injectBtn = page.locator('button:has-text("Inject & Sync Ledger")').first();
+    // Click "Record in the books"
+    const injectBtn = page.locator('button:has-text("Record in the books")').first();
     await injectBtn.click();
 
     // Confirm the accepted write and the completed screen transition rather than an expiring toast.

@@ -30,6 +30,7 @@ import { isCollectionCapped } from '../../lib/ledgerCollections';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { stateWord } from '../../lib/stateWord';
 
 /** Edit in place (I-22): one field of an account. System accounts keep their code (the database refuses it). */
 async function saveAccountField(account: ChartAccount, field: 'name' | 'code' | 'description' | 'category', value: string | number) {
@@ -162,7 +163,7 @@ export default function ChartOfAccountsView({ accounts: allAccounts, searchTerm,
       {direct.status === 'found' && direct.record && <section id={recordElementId('account', direct.record.id)} aria-current="true" className="m-3 rounded-lg border border-[var(--brass-line)] p-4">
         <p className="text-xs font-semibold">{t('chartOfAccountsView.linkedAccountOutsideLoadedChart')}</p>
         <p className="font-bold">{direct.record.code} · {direct.record.name}</p>
-        <p className="text-sm">{direct.record.type}{direct.record.isArchived ? ` ${t('chartOfAccountsView.archived2')}` : ''}</p>
+        <p className="text-sm">{stateWord(direct.record.type)}{direct.record.isArchived ? ` ${t('chartOfAccountsView.archived2')}` : ''}</p>
         <p className="text-sm text-[var(--muted)]">{t('chartOfAccountsView.balanceAccountActionsUnavailableHere')}</p>
       </section>}
       {(archivedCount > 0 || listed.length > 0) && (
@@ -246,7 +247,7 @@ columns={[
               account.type === 'equity' ? "bg-[var(--brass-soft)] border-[var(--brass-line)] text-[var(--brass-text)]" :
               isIncomeAccount(account) ? "bg-[var(--pos)]/10 border-[var(--pos)]/30 text-[var(--pos)]" : "bg-[var(--neg)]/10 border-[var(--neg)]/30 text-[var(--neg)]"
             )}>
-              {account.type}
+              {stateWord(account.type)}
             </span>) },
 { header: reportText('r.category', 'Category'), headClassName: "p-4 font-bold text-xs text-[var(--muted)]", className: "p-4 text-[var(--muted)] text-xs font-medium", cell: ({ account, parent }) => (<><InlineEdit value={account.category} label={t('chartOfAccountsView.category', { name: account.name })} placeholder={t('chartOfAccountsView.uncategorized')} canEdit={canEdit}
               suggestions={categories} onSave={v => saveAccountField(account, 'category', v)} />

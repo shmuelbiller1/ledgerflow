@@ -1,5 +1,5 @@
 import './helpers/dom';
-import { afterEach, describe, test } from 'node:test';
+import { afterEach, beforeEach, describe, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
@@ -9,8 +9,10 @@ import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 
 describe('A-189 Israeli annual summary per customer & vendor', () => {
+  beforeEach(() => mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-20T12:00:00Z') })); // the documents are of 2026
   afterEach(() => {
     cleanup();
+    mock.timers.reset();
     useLedgerStore.setState({ customers: [], vendors: [], invoices: [], creditNotes: [], bills: [], vendorCredits: [], payments: [] });
   });
 

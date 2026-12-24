@@ -315,7 +315,7 @@ function TaxManager({
                onChange={(e) => setSelectedYear(Number.parseInt(e.target.value, 10))}
                className="input-field px-6 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-black uppercase tracking-widest text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--line)] transition-all appearance-none cursor-pointer pe-10 shadow-sm"
              >
-               {[2023, 2024, 2025, 2026].map(year => (
+               {Array.from({ length: 4 }, (_, back) => workspaceYearMonth().year - 3 + back).map(year => (
                  <option key={year} value={year}>{words('taxManager.fiscalDomain', { year })}</option>
                ))}
              </select>
@@ -491,13 +491,13 @@ function TaxManager({
                  { key: 'federal', className: "hover:bg-[var(--ink)]/50 transition-all group/row", cells: [
                    { className: "px-6 py-6", content: <><p className="text-sm font-black text-[var(--text)] tracking-tight uppercase">{words('taxManager.federalCorporateLevy')}</p><p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-1 font-mono">{words('taxManager.ircSec11Compliant')}</p></> },
                    { className: "px-6 py-6 text-right font-mono text-sm font-black text-[var(--text)] tabular-nums", content: formatCurrency(taxMetrics.netProfit, bookCurrency) },
-                   { className: "px-6 py-6 text-center", content: <div className="inline-flex h-7 items-center px-3 bg-[var(--ink)] rounded-lg text-xs font-black text-[var(--muted)] uppercase tracking-widest border border-[var(--line)]">NET_YIELD</div> },
+                   { className: "px-6 py-6 text-center", content: <div className="inline-flex h-7 items-center px-3 bg-[var(--ink)] rounded-lg text-xs font-black text-[var(--muted)] uppercase tracking-widest border border-[var(--line)]">{words('taxManager.netProfit')}</div> },
                    { className: "px-6 py-6 text-right font-mono text-base font-black text-[var(--text)] bg-[var(--ink)]/50 group-hover/row:bg-[var(--ink)] tabular-nums", content: formatCurrency(taxMetrics.netProfit > 0 ? taxMetrics.netProfit * (taxRates.find(r => r.type === 'Income')?.rate ?? 0.21) : 0, bookCurrency) },
                  ] },
                  includeSE && { key: 'self-employment', className: "hover:bg-[var(--ink)]/50 transition-all group/row", cells: [
                    { className: "px-6 py-6", content: <><p className="text-sm font-black text-[var(--text)] tracking-tight uppercase">{words('taxManager.selfEmploymentTax')}</p><p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-1 font-mono">{words('taxManager.secaProvision153')}</p></> },
                    { className: "px-6 py-6 text-right font-mono text-sm font-black text-[var(--text)] tabular-nums", content: formatCurrency(taxMetrics.netProfit, bookCurrency) },
-                   { className: "px-6 py-6 text-center", content: <div className="inline-flex h-7 items-center px-3 bg-[var(--ink)] rounded-lg text-xs font-black text-[var(--muted)] uppercase tracking-widest border border-[var(--line)]">NET_YIELD</div> },
+                   { className: "px-6 py-6 text-center", content: <div className="inline-flex h-7 items-center px-3 bg-[var(--ink)] rounded-lg text-xs font-black text-[var(--muted)] uppercase tracking-widest border border-[var(--line)]">{words('taxManager.netProfit')}</div> },
                    { className: "px-6 py-6 text-right font-mono text-base font-black text-[var(--text)] bg-[var(--ink)]/50 group-hover/row:bg-[var(--ink)] tabular-nums", content: formatCurrency(taxMetrics.netProfit > 0 ? taxMetrics.netProfit * 0.153 : 0, bookCurrency) },
                  ] },
                  { key: 'consumption', className: "hover:bg-[var(--ink)]/50 transition-all group/row", cells: [

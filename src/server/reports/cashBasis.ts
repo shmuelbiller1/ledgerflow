@@ -75,9 +75,9 @@ export function cashBasisEntries(accounts: ChartAccount[], transactions: Transac
   const role = (id: string) => { const a = byId.get(id); return a ? resolveAccountRole(a) : 'unknown'; };
   const notTrade = (id: string) => NOT_TRADE.test(String(byId.get(id)?.name || ''));
   const onArAp = (line: { accountId: string }) => (role(line.accountId) === 'ar' || role(line.accountId) === 'ap') && !notTrade(line.accountId);
-  /** what the document leaves owed: an invoice's debits on receivables, a bill's credits on payables */
+  /** what the document leaves owed on receivables (payables), all its labels together: one that only had a discount is below zero */
   const owedOn = (lines: Array<{ accountId: string; amountCents: number }>, kind: 'invoice' | 'bill') =>
-    lines.filter(onArAp).reduce((s, l) => s + (kind === 'invoice' ? Math.max(0, l.amountCents) : Math.max(0, -l.amountCents)), 0);
+    Math.max(0, lines.filter(onArAp).reduce((s, l) => s + (kind === 'invoice' ? l.amountCents : -l.amountCents), 0));
   const isCash = (line: { accountId: string }) => { const a = byId.get(line.accountId); return Boolean(a && isCashFlowCashAccount(a)); };
   const reversed = reversedTransactionIds(transactions);
 

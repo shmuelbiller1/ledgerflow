@@ -109,6 +109,7 @@ export function partnerCapabilities(context: AgentGrantContext): PartnerCapabili
       purpose: context.purpose, budget: context.budget,
       usage: context.grant.usage ?? { day: new Date().toISOString().slice(0, 10), requests: 0, evidence: 0, proposals: 0 },
       expiresAt: context.grant.expiresAt, plan: context.plan, schedules: context.grant.schedules ?? [],
+      recording: { recordAlone: context.grant.recordAlone ?? null, throughApp: context.grant.throughApp ?? null },
     },
     reports: [...PARTNER_REPORTS],
     operations,

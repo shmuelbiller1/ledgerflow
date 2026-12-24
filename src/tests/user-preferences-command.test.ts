@@ -175,3 +175,21 @@ test('#1226: the row written is always the caller’s, never the workspace’s o
   assert.deepEqual(db.read('users/someone-else')!.firstMonthProgress, { 'ws-1': { bank: true } });
   assert.equal(db.read('users/someone-else')!.createdAt, '2020-01-01T00:00:00.000Z');
 });
+
+test('#1223: the setup emails are asked for per book, and a change of language does not start the days again', async () => {
+  const db = new MemoryDb();
+  db.seed(`users/${owner.uid}`, { uid: owner.uid });
+  const choice = () => db.read(`users/${owner.uid}`)!.setupEmails as Record<string, { since: string; language: string }>;
+  await run({ setupEmails: { workspaceId: 'ws-1', on: true, language: 'en' } }, db);
+  await run({ setupEmails: { workspaceId: 'ws-2', on: true, language: 'he' } }, db);
+  const since = choice()['ws-1'].since;
+  assert.ok(Number.isFinite(Date.parse(since)));
+  await new Promise(resolve => setTimeout(resolve, 5));
+  await run({ setupEmails: { workspaceId: 'ws-1', on: true, language: 'he' } }, db);
+  assert.deepEqual(choice()['ws-1'], { since, language: 'he' });
+
+  await run({ setupEmails: { workspaceId: 'ws-1', on: false, language: 'he' } }, db);
+  assert.deepEqual(Object.keys(choice()), ['ws-2'], 'only this book was turned off');
+  assert.equal(userPreferencesInput.safeParse({ setupEmails: { workspaceId: 'ws-1', on: true, language: 'fr' } }).success, false);
+  assert.equal(userPreferencesInput.safeParse({ setupEmails: { workspaceId: 'ws-1', on: true, language: 'en', since: '2020-01-01' } }).success, false, 'the server sets the day');
+});

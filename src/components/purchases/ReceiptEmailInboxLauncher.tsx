@@ -1,4 +1,5 @@
-import React, { lazy, Suspense, useState } from 'react';
+import React, { Suspense, useState } from 'react';
+import { screenLazy as lazy } from '../../lib/screenLazy';
 import { Mail } from 'lucide-react';
 import { translateScreenString } from '../../lib/i18n/screenTranslations';
 import { useUIStore } from '../../stores/useUIStore';

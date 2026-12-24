@@ -416,7 +416,7 @@ describe('Inline label creation, renaming, and new dimensions across transaction
 
     // Commit the journal entry
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'COMMIT TO LEDGER' }));
+      fireEvent.click(screen.getByRole('button', { name: 'RECORD THE ENTRY' }));
     });
     await waitFor(() => assert.ok(rpcCalls.some(c => c.url === '/api/v1/transactions')));
     const txPost = rpcCalls.find(c => c.url === '/api/v1/transactions')!.body.transaction as { lines: TransactionLine[] };
@@ -466,7 +466,7 @@ describe('Inline label creation, renaming, and new dimensions across transaction
       assert.equal(useLedgerStore.getState().dimensionNodes.some(n => n.id === 'P6' && n.description === 'Penthouse'), true);
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Commit Atomic Split' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save the split' }));
     assert.equal(savedLines[0].amountCents, 9000, 'changing labels must not recalculate manual amount override');
     assert.equal(savedLines[0].project, 'proj_alpha', 'selecting a workspace project preserves its real Project.id');
     assert.equal(savedLines[0].dimensions?.property, 'P6');
@@ -508,7 +508,7 @@ describe('Inline label creation, renaming, and new dimensions across transaction
     });
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Record synchronized changes' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     });
     await waitFor(() => assert.ok(updatedLines));
     assert.deepEqual(updatedLines?.[0].dimensions, { property: 'P6' });
@@ -529,6 +529,18 @@ describe('Inline label creation, renaming, and new dimensions across transaction
     assert.equal(screen.queryByRole('button', { name: /Rename Property label/ }), null);
   });
 
+  test('EASY-5: an entry in books without labels asks for none, and one button brings the fields', () => {
+    useLedgerStore.setState({ dimensionNodes: [], projects: [], transactions: [] });
+    const tx = makeTransaction({ id: 'tx-plain', workspaceId: 'component-workspace', date: '2026-06-15', totalAmountCents: 8000,
+      lines: [{ accountId: 'util', accountName: 'Utilities', amountCents: 8000 }, { accountId: 'bank', accountName: 'Checking', amountCents: -8000 }] });
+    render(<TransactionEditModal isOpen transaction={tx} accounts={accounts} onClose={() => {}} onUpdate={() => {}} />);
+    assert.equal(screen.queryByLabelText('Property for line 1'), null);
+    fireEvent.click(screen.getByRole('button', { name: 'Add a label (company, project …)' }));
+    assert.ok(screen.getByLabelText('Property for line 1'));
+    assert.ok(screen.getByLabelText('Property for line 2'));
+    assert.equal(screen.queryByRole('button', { name: 'Add a label (company, project …)' }), null);
+  });
+
   test('TransactionEditModal only inherits the header project for lines without project labels', async () => {
     useLedgerStore.setState({ projects: [{ id: 'proj_alpha', name: 'Alpha' }] as ReturnType<typeof useLedgerStore.getState>['projects'] });
     const tx = makeTransaction({
@@ -545,7 +557,7 @@ describe('Inline label creation, renaming, and new dimensions across transaction
     render(<TransactionEditModal isOpen transaction={tx} accounts={accounts} onClose={() => {}}
       onUpdate={(_id, updates) => { savedLines = updates.lines; }} />);
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Record synchronized changes' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     });
     await waitFor(() => assert.ok(savedLines));
     assert.ok(savedLines);
@@ -718,7 +730,7 @@ describe('Inline label creation, renaming, and new dimensions across transaction
     fireEvent.change(screen.getByLabelText('Credit amount for line 2'), { target: { value: '90' } });
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'COMMIT TO LEDGER' }));
+      fireEvent.click(screen.getByRole('button', { name: 'RECORD THE ENTRY' }));
     });
     await waitFor(() => {
       assert.ok(rpcCalls.some(c => c.url === '/api/v1/transactions'));

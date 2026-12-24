@@ -25,6 +25,7 @@ import { useReportText, fill } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
 import { screenLocale } from '../../lib/monthTitle';
+import { stateWord } from '../../lib/stateWord';
 
 /** Code names, form numbers, paths and identifiers shown as-is: they are not words to translate (EU-G1). */
 // storedItemFallback is saved on the request record, so it stays one fixed value in every language (shown translated on screen)
@@ -336,13 +337,13 @@ export default function ReturnAuthorizationsPanel() {
           <div className="flex flex-wrap justify-between gap-3 items-start">
             <div className="min-w-0 max-w-full break-words">
               <h5 className="font-semibold"><bdi>{rma.number}</bdi> · <bdi>{customer?.name || rma.customerName}</bdi></h5>
-              <p className="text-sm">{reportText('r.invoice-2', 'Invoice')} <bdi>{rma.invoiceNumber}</bdi> · {rma.status}</p>
+              <p className="text-sm">{reportText('r.invoice-2', 'Invoice')} <bdi>{rma.invoiceNumber}</bdi> · {stateWord(rma.status)}</p>
               <p className="text-sm">{reportText('r.reason-2', 'Reason:')} <bdi>{rma.reason}</bdi></p>
               <ul className="text-sm list-disc pl-5">{rma.lines.map(line => <li key={line.invoiceLineId}>{line.description} · {line.quantity} {reportText('r.requested', 'requested')}</li>)}</ul>
               {rma.linkedCreditNoteId && <p className="text-sm">{reportText('r.linked-sales-credit-note', 'Linked sales credit note:')} {rma.linkedCreditNoteNumber || rma.linkedCreditNoteId}</p>}
               <p className="text-xs text-[var(--muted)]">{STATUS_LABEL[rma.status]}</p>
             </div>
-            <span className="text-xs px-2 py-1 rounded bg-[var(--panel)]">{rma.status}</span>
+            <span className="text-xs px-2 py-1 rounded bg-[var(--panel)]">{stateWord(rma.status)}</span>
           </div>
 
           {rma.status === 'requested' && <div className="flex flex-wrap items-end gap-2" data-print-hide>
@@ -365,7 +366,7 @@ export default function ReturnAuthorizationsPanel() {
               <select aria-label={fill(reportText('r.credit-note-for-0', 'Credit note for {0}'), { 0: rma.number })} className={`input-field ${field} max-w-lg`} value={chosenCreditId}
                 onChange={event => setSelectedCreditNotes(current => ({ ...current, [rma.id]: event.target.value }))} disabled={creditNotesPartial || !linkedCredits.length}>
                 {!linkedCredits.length && <option value="">{reportText('r.no-matching-customer-invoice-credit-note-loaded', 'No matching customer/invoice credit note loaded')}</option>}
-                {linkedCredits.map(note => <option key={note.id} value={note.id}>{note.number || note.id} · {note.status}</option>)}
+                {linkedCredits.map(note => <option key={note.id} value={note.id}>{note.number || note.id} · {stateWord(note.status)}</option>)}
               </select>
             </label>
             <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)] disabled:opacity-50" disabled={!canEdit || loading || partial || creditNotesPartial || savingRmas.has(rma.id) || !chosenCreditId}
@@ -384,7 +385,7 @@ export default function ReturnAuthorizationsPanel() {
 
           <ExpandableSection className="text-sm" title={<>{reportText('r.status-history', 'Status history (')}{rma.events.length})</>}>
             <ol className="mt-2 space-y-1 text-xs text-[var(--muted)]">
-              {rma.events.map(event => <li key={`${event.status}:${event.at}:${event.byUid}`}>{event.status} · {event.byName || event.byUid} · {new Date(event.at).toLocaleString(screenLocale())}{event.note ? ` · ${event.note}` : ''}</li>)}
+              {rma.events.map(event => <li key={`${stateWord(event.status)}:${event.at}:${event.byUid}`}>{stateWord(event.status)} · {event.byName || event.byUid} · {new Date(event.at).toLocaleString(screenLocale())}{event.note ? ` · ${event.note}` : ''}</li>)}
             </ol>
           </ExpandableSection>
         </article>;

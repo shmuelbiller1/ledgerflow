@@ -43,7 +43,7 @@ test('reconciliation screen speaks plain language, desktop light', async ({ page
     mounts: [{ module: '/src/components/ledger/Reconciliation.tsx' }],
   });
 
-  await expect(page.getByRole('heading', { name: 'Smart Matching & Bank Reconciliation' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Reconcile', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /To review \(3\)/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Matched \(1\)/ })).toBeVisible();
   await expect(page.getByText('Bank statement lines')).toBeVisible();

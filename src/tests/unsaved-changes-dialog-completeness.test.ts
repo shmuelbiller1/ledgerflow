@@ -76,6 +76,7 @@ const CLASSIFIED_UNGUARDED_USE_DIALOG_CALLERS: Record<string, string> = {
   'src/components/platform/SystemCommandCenter.tsx': 'read-only / operational command center modal',
   'src/components/platform/ToolSandbox.tsx': 'interactive developer tool sandbox runner',
   'src/components/platform/settings/BackupExportSettings.tsx': 'backup download / confirmation dialog',
+  'src/components/platform/settings/RuleRecordAlone.tsx': 'a yes or no question about one rule, nothing to type',
   'src/components/platform/settings/WorkspaceExportDialog.tsx': 'read-only export format downloader',
   'src/components/platform/useApiHubModel.ts': 'model hook superseded by guarded useDialog in ApiHubKeys.tsx',
   'src/components/purchases/ReceiptFollowUpInbox.tsx': 'read-only receipt-to-bill follow-up inbox & CSV export dialog',

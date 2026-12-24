@@ -31,6 +31,7 @@ import { lineLabelText, withLineLabel } from '../../lib/dimensionUtils';
 import { transactionsWords } from '../../locales/areas/transactions';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { stateWord } from '../../lib/stateWord';
 
 function withOccurrenceKeys<T>(items: readonly T[], identity: (item: T) => string) {
   const occurrences = new Map<string, number>();
@@ -398,7 +399,7 @@ const TransactionRow = React.memo(({
               "bg-[var(--ink)] text-[var(--muted)] border-[var(--line)] group-hover/active:bg-[var(--surface)]/10 group-hover/active:text-[var(--ink)] group-hover/active:border-[var(--ink)]/20",
               tx.lines?.some(l => l.isAnalyticalTagged) && "border-[var(--warn-line)] shadow-[0_0_8px_rgba(245,158,11,0.3)]"
             )}>
-              {tx.status || tx.type}
+              {stateWord(tx.status) || stateWord(tx.type)}
             </span>
           </div>
         )}

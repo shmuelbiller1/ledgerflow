@@ -12,6 +12,7 @@ import ReportEmptyState from './ReportEmptyState';
 import { CappedCollectionsNote } from '../common/LoadedEntriesOnlyNote';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
+import { stateWord } from '../../lib/stateWord';
 
 interface Props {
   selectedYear?: number;
@@ -95,7 +96,7 @@ export const JournalSheetReportView: React.FC<Props> = ({ selectedYear, startDat
                   <span className="font-mono text-xs font-bold text-[var(--muted)]">{entry.date}</span>
                   <span className="font-bold text-sm">{entry.description}</span>
                   {entry.type && (
-                    <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-[var(--surface)] text-[var(--muted)] uppercase">{entry.type}</span>
+                    <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-[var(--surface)] text-[var(--muted)] uppercase">{stateWord(entry.type)}</span>
                   )}
                 </div>
                 <div className="flex items-center gap-4 text-xs font-mono">

@@ -19,6 +19,7 @@ import { fillNodes } from '../../locales/fillNodes';
 import { screenLocale } from '../../lib/monthTitle';
 import { useArea } from '../../locales/useArea';
 import { serverAnswer } from '../../locales/serverAnswer';
+import { stateWord } from '../../lib/stateWord';
 
 interface Tenant { id: string; name: string }
 interface GrantRow {
@@ -198,7 +199,7 @@ export function WorkspaceDetailPanel({ tenants, selectedId: openId, onSelect }: 
                       cell: g => (
                         <span className={`text-xs font-black uppercase tracking-widest px-1.5 py-0.5 rounded-full border ${
                           g.status === 'active' ? 'bg-[var(--pos)]/10 text-[var(--pos)] border-[var(--pos)]/30' : 'bg-[var(--surface)] text-[var(--muted)] border-[var(--line)]'
-                        }`}>{g.status}</span>
+                        }`}>{stateWord(g.status)}</span>
                       ),
                     },
                     {

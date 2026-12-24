@@ -76,8 +76,10 @@ const DEFAULT_ADDITIONAL_MEDICARE = {
 };
 
 /**
- * FICA & FUTA Parameters (2025 and 2026).
+ * FICA & FUTA Parameters (2025, 2026 and 2027).
  * Sources:
+ * - 2027 Social Security Wage Base ($192,300) and rates: IRS Publication 15 (2027), sections 9 and 14
+ *   https://www.irs.gov/pub/irs-pdf/p15.pdf
  * - 2026 Social Security Wage Base ($184,500): SSA Press Release & Fact Sheet (October 2025)
  *   https://www.ssa.gov/oact/cola/cbb.html
  * - 2025 Social Security Wage Base ($176,100): SSA Fact Sheet / IRS Pub 15 (2025)
@@ -85,6 +87,27 @@ const DEFAULT_ADDITIONAL_MEDICARE = {
  * - FUTA Rates: IRC § 3301 (6.0% gross), § 3302 (5.4% credit), § 3306(b)(1) ($7,000 limit)
  */
 export const US_FICA_FUTA_HISTORY: FicaRates[] = [
+  {
+    validFrom: '2027-01-01',
+    validTo: '2027-12-31',
+    socialSecurityWageBaseCents: 19230000, // $192,300 (2027 SSA Contribution and Benefit Base)
+    socialSecurityEmployeeRate: 6.2,
+    socialSecurityEmployerRate: 6.2,
+    medicareEmployeeRate: 1.45,
+    medicareEmployerRate: 1.45,
+    additionalMedicareThresholdCents: DEFAULT_ADDITIONAL_MEDICARE,
+    additionalMedicareRate: 0.9,
+    futaWageBaseCents: 700000, // $7,000
+    futaGrossRate: 6.0,
+    futaMaxCredit: 5.4,
+    futaEffectiveRate: 0.6,
+    source: {
+      authority: 'IRS / SSA',
+      url: 'https://www.irs.gov/pub/irs-pdf/p15.pdf',
+      title: 'IRS Publication 15 (2027) Employer Tax Guide',
+      retrieved: '2026-12-24',
+    },
+  },
   {
     validFrom: '2026-01-01',
     validTo: '2026-12-31',
@@ -142,7 +165,63 @@ function makeBrackets(text: string): TaxBracket[] {
 // "Form W-4, Step 2, Checkbox" schedules — never derived from one another. Columns: at least (A), the
 // tentative amount (C) and the percentage (D), in cents; rows are matched on the Worksheet 1A adjusted
 // annual wage (line 1g: $12,900 MFJ / $8,600 otherwise when Step 2 is unchecked, $0 when it is checked).
-// 2026: https://www.irs.gov/publications/p15t  —  2025: https://www.irs.gov/pub/irs-prior/p15t--2025.pdf
+// 2027: https://www.irs.gov/publications/p15t  —  2026: https://www.irs.gov/pub/irs-prior/p15t--2026.pdf  —  2025: https://www.irs.gov/pub/irs-prior/p15t--2025.pdf
+
+// 2027 STANDARD Withholding Rate Schedules (Pub 15-T for 2027, page 12)
+const B2027_SINGLE_STD = makeBrackets(`0|0|0
+800000|0|10
+2080000|128000|12
+6002500|598700|22
+11712500|1854900|24
+21632500|4235700|32
+27255000|6034900|35
+66937500|19923775|37`);
+
+const B2027_MFJ_STD = makeBrackets(`0|0|0
+2030000|0|10
+4590000|256000|12
+12435000|1197400|22
+23855000|3709800|24
+43695000|8471400|32
+54940000|12069800|35
+81395000|21329050|37`);
+
+const B2027_HOH_STD = makeBrackets(`0|0|0
+1632500|0|10
+3457500|182500|12
+8597500|799300|22
+12542500|1667200|24
+22462500|4048000|32
+28087500|5848000|35
+67767500|19736000|37`);
+
+// 2027 Form W-4, Step 2, Checkbox Withholding Rate Schedules (same page)
+const B2027_SINGLE_STEP2 = makeBrackets(`0|0|0
+830000|0|10
+1470000|64000|12
+3431300|299350|22
+6286300|927450|24
+11246300|2117850|32
+14057500|3017450|35
+33898800|9961888|37`);
+
+const B2027_MFJ_STEP2 = makeBrackets(`0|0|0
+1660000|0|10
+2940000|128000|12
+6862500|598700|22
+12572500|1854900|24
+22492500|4235700|32
+28115000|6034900|35
+41342500|10664525|37`);
+
+const B2027_HOH_STEP2 = makeBrackets(`0|0|0
+1246300|0|10
+2158800|91250|12
+4728800|399650|22
+6701300|833600|24
+11661300|2024000|32
+14473800|2924000|35
+34313800|9868000|37`);
 
 // 2026 STANDARD Withholding Rate Schedules
 const B2026_SINGLE_STD = makeBrackets(`0|0|0
@@ -263,8 +342,9 @@ function buildYearTables(
 ): FederalWithholdingTableEntry[] {
   const validFrom = `${year}-01-01`;
   const validTo = `${year}-12-31`;
-  const url = 'https://www.irs.gov/publications/p15t';
-  const url2025 = 'https://www.irs.gov/pub/irs-prior/p15t--2025.pdf';
+  // the IRS page always shows the newest year; an older year moves to its archive
+  const url = year === 2027 ? 'https://www.irs.gov/publications/p15t' : `https://www.irs.gov/pub/irs-prior/p15t--${year}.pdf`;
+  const retrieved = year === 2027 ? '2026-12-24' : '2026-11-22';
   const title = `IRS Publication 15-T (${year}) Percentage Method Tables for Automated Payroll Systems`;
 
   const statuses: UsPayrollFilingStatus[] = ['single', 'married_filing_jointly', 'head_of_household'];
@@ -278,7 +358,7 @@ function buildYearTables(
       step2Checked: false,
       standardDeductionAdjustmentCents: status === 'married_filing_jointly' ? 1290000 : 860000,
       brackets: stdBrackets[status],
-      source: { authority: 'IRS', url: year === 2025 ? url2025 : url, title: `${title}, STANDARD Withholding Rate Schedules`, retrieved: '2026-11-22' },
+      source: { authority: 'IRS', url, title: `${title}, STANDARD Withholding Rate Schedules`, retrieved },
     },
     {
       validFrom,
@@ -288,7 +368,7 @@ function buildYearTables(
       step2Checked: true,
       standardDeductionAdjustmentCents: 0,
       brackets: step2Brackets[status],
-      source: { authority: 'IRS', url: year === 2025 ? url2025 : url, title: `${title}, Form W-4 Step 2 Checkbox Withholding Rate Schedules`, retrieved: '2026-11-22' },
+      source: { authority: 'IRS', url, title: `${title}, Form W-4 Step 2 Checkbox Withholding Rate Schedules`, retrieved },
     },
   ]);
 }
@@ -299,6 +379,11 @@ function buildYearTables(
  * Source: IRS Publication 15-T (Section 1: Percentage Method Tables for Automated Payroll Systems).
  */
 export const US_FEDERAL_WITHHOLDING_ANNUAL: FederalWithholdingTableEntry[] = [
+  ...buildYearTables(
+    2027,
+    { single: B2027_SINGLE_STD, married_filing_jointly: B2027_MFJ_STD, head_of_household: B2027_HOH_STD },
+    { single: B2027_SINGLE_STEP2, married_filing_jointly: B2027_MFJ_STEP2, head_of_household: B2027_HOH_STEP2 },
+  ),
   ...buildYearTables(
     2026,
     { single: B2026_SINGLE_STD, married_filing_jointly: B2026_MFJ_STD, head_of_household: B2026_HOH_STD },
@@ -320,7 +405,7 @@ export function getFicaRatesOn(date: string): FicaRates {
   );
   if (!match) {
     throw new Error(
-      `No FICA/FUTA rates available for date "${date}". Supported range: 2025-01-01 to 2026-12-31.`,
+      `No FICA/FUTA rates available for date "${date}". Supported range: 2025-01-01 to 2027-12-31.`,
     );
   }
   return match;
@@ -367,7 +452,7 @@ export function calculateFederalIncomeTaxWithholding(
   const table = getFederalWithholdingTable(filingStatus, step2Checked, date);
   if (!table) {
     throw new Error(
-      `No federal withholding table available for date "${date}" and status "${filingStatus}". Supported date range: 2025-01-01 to 2026-12-31.`,
+      `No federal withholding table available for date "${date}" and status "${filingStatus}". Supported date range: 2025-01-01 to 2027-12-31.`,
     );
   }
 

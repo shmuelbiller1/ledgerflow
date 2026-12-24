@@ -143,6 +143,7 @@
   "draft.journal-entry": "פקודת יומן",
   "draft.estimate": "הצעת מחיר",
   "draft.purchase-order": "הזמנת רכש",
+  "draft.expense-claim": "החזר הוצאות",
   "draft.new": "{form} – מסמך חדש",
   "draft.change": "שינויים: {form}",
   "record.invoice": "חשבונית",

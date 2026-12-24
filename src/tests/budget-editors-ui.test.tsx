@@ -24,7 +24,7 @@ function show(role: Role, budgetEditors?: 'owners' | 'bookkeepers') {
   render(<BudgetManager />);
 }
 const controls = () => [
-  screen.queryByRole('button', { name: 'Define Target' }),
+  screen.queryByRole('button', { name: 'New budget' }),
   screen.queryByRole('button', { name: 'Edit budget for cash' }),
   screen.queryByRole('button', { name: 'Delete budget for cash' }),
   screen.queryByRole('button', { name: inlineEditName('Edit Amount of budget cash') }),

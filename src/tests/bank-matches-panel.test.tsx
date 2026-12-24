@@ -15,7 +15,7 @@ const TITLE = 'Bank lines that pay an open invoice or bill';
 const match = (id: string, over: Partial<BankLineMatch> = {}, cents = 45000): BankLineMatch => ({
   line: { id, date: '2026-12-10', description: `LINE ${id}`, amountCents: cents, currency: 'USD', accountId: 'bank' },
   documents: [{ id: `inv-${id}`, kind: 'invoice', number: `INV-${id}`, partyId: 'c1', partyName: 'Blue Heron Catering', currency: 'USD', dueCents: cents }],
-  verdict: 'clear', reasons: [], ...over,
+  homeCents: Math.abs(cents), verdict: 'clear', reasons: [], ...over,
 });
 const calls: Array<{ url: string; method: string; body?: unknown }> = [];
 let answer: { matches: BankLineMatch[]; incomplete?: boolean };
