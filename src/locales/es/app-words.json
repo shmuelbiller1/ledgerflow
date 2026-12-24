@@ -1,13 +1,13 @@
 {
-  "app.title": "",
-  "common.transactions": "",
-  "common.accounts": "",
-  "common.reports": "",
-  "common.save": "",
-  "common.cancel": "",
-  "common.amount": "",
-  "common.status": "",
-  "common.date": "",
-  "common.description": "",
-  "common.balance": ""
+  "app.title": "{product} — {tagline}",
+  "common.transactions": "Transacciones",
+  "common.accounts": "Cuadro de cuentas",
+  "common.reports": "Informes y análisis",
+  "common.save": "Guardar cambios",
+  "common.cancel": "Cancelar",
+  "common.amount": "Importe",
+  "common.status": "Estado",
+  "common.date": "Fecha",
+  "common.description": "Descripción",
+  "common.balance": "Saldo"
 }
