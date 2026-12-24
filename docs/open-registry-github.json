@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T23:20:49.567Z",
+  "generatedAt": "2026-12-24T23:45:46.260Z",
   "issues": [
     {
       "number": 150,
@@ -3940,6 +3940,19 @@
           "checked": false,
           "text": "BUG-40 — SQL migration defects: world period lock case/legacy mismatch (`20261221130000`) & trigger dimension/FX/half-cent rounding bugs (`20261224040000`)",
           "grade": "P1"
+        }
+      ]
+    },
+    {
+      "number": 1697,
+      "title": "Agent board: who is working on what",
+      "state": "open",
+      "owner": "unassigned",
+      "checkboxes": [
+        {
+          "id": null,
+          "checked": true,
+          "text": "The board is open. (This ticked line keeps the board itself out of the list of open work; do not add other boxes.)"
         }
       ]
     }
