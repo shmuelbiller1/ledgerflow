@@ -39,7 +39,7 @@ export default function BooksOverviewPanel({ accounts, days }: { accounts: Chart
     {
       title: t('booksOverview.cash'), icon: Calendar, figure: money(overview.cashCents), bad: overview.cashCents < 0 || (overview.cashMonths !== null && overview.cashMonths < 6),
       line: overview.cashMonths !== null
-        ? t('booksOverview.cashLasts', { months: overview.cashMonths.toFixed(1), loss: money(overview.monthlyLossCents) })
+        ? t('booksOverview.cashLasts', { days, months: overview.cashMonths.toFixed(1), loss: money(overview.monthlyLossCents) })
         : overview.monthlyLossCents > 0 ? t('booksOverview.lossWithoutCash', { loss: money(overview.monthlyLossCents) }) 
           : overview.incomeCents === 0 && overview.costsCents === 0 ? t('booksOverview.nothingInDays') : t('booksOverview.incomeCoversCosts'),
     },

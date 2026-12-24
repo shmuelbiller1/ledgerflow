@@ -559,7 +559,7 @@
   "subsetSum.needsTwoEntries": "יש פחות משני רישומים בתקופה הזו, ולכן אין מה להתאים להפקדה.",
   "diagnosticConsole.checkBooks": "/          - מה בולט בספרים",
   "diagnosticConsole.nothingStandsOut": "שום דבר לא בולט ברישומים שבמסך הזה.",
-  "booksFindings.cashLasts": "בקצב הזה המזומן יספיק לעוד {months} חודשים בערך: יש {cash} בבנק, וההוצאות גבוהות מההכנסות ב-{loss} בחודש.",
+  "booksFindings.cashLasts": "בקצב של 12 החודשים האחרונים המזומן יספיק לעוד {months} חודשים בערך: יש {cash} בבנק, וההוצאות היו גבוהות מההכנסות ב-{loss} בחודש.",
   "booksFindings.costsOverIncome": "ב-12 החודשים האחרונים ההוצאות היו גבוהות מההכנסות ב-{amount}.",
   "booksFindings.costsUp": "ההוצאות עלו ב-{percent}% לעומת השנה שלפני: {amount} לעומת {before}.",
   "booksFindings.enteredTwice": "אולי נרשמו פעמיים: {count}, למשל {example} בתאריך {date}, עם אותו יום, סכום וטקסט.",

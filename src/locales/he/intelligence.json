@@ -155,7 +155,7 @@
   "booksOverview.noIncome": "אין הכנסות בימים האלה",
   "booksOverview.againstIncome": "מול הכנסות של {amount}",
   "booksOverview.cash": "מזומן בבנק",
-  "booksOverview.cashLasts": "יספיק לכ-{months} חודשים: ההוצאות גבוהות מההכנסות ב-{loss} לחודש",
+  "booksOverview.cashLasts": "בקצב של {days} הימים האחרונים יספיק לכ-{months} חודשים: ההוצאות היו גבוהות מההכנסות ב-{loss} לחודש",
   "booksOverview.lossWithoutCash": "ההוצאות גבוהות מההכנסות ב-{loss} לחודש",
   "booksOverview.incomeCoversCosts": "ההכנסות מכסות את ההוצאות של הימים האלה",
   "booksOverview.unbalanced": "תנועות שאינן מאוזנות",

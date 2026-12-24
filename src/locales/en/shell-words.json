@@ -559,7 +559,7 @@
   "subsetSum.needsTwoEntries": "There are fewer than two posted entries in this period, so there is nothing to match against a deposit.",
   "diagnosticConsole.checkBooks": "/          - Show what stands out in the books",
   "diagnosticConsole.nothingStandsOut": "Nothing stands out in the entries on this screen.",
-  "booksFindings.cashLasts": "At this pace the cash lasts about {months} months: {cash} in the bank, and costs are {loss} a month more than income.",
+  "booksFindings.cashLasts": "At the pace of the last 12 months the cash lasts about {months} months: {cash} in the bank, and costs were {loss} a month more than income.",
   "booksFindings.costsOverIncome": "In the last 12 months costs were {amount} more than income.",
   "booksFindings.costsUp": "Costs are up {percent}% on the year before: {amount} against {before}.",
   "booksFindings.enteredTwice": "Maybe entered twice: {count}, for example {example} on {date}, with the same day, amount and text.",

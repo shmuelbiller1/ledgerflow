@@ -155,7 +155,7 @@
   "booksOverview.noIncome": "No income in these days",
   "booksOverview.againstIncome": "Against {amount} of income",
   "booksOverview.cash": "Cash in the bank",
-  "booksOverview.cashLasts": "Lasts about {months} months: costs are {loss} a month more than income",
+  "booksOverview.cashLasts": "Lasts about {months} months at the pace of the last {days} days: costs were {loss} a month more than income",
   "booksOverview.lossWithoutCash": "Costs are {loss} a month more than income",
   "booksOverview.incomeCoversCosts": "Income covers the costs of these days",
   "booksOverview.unbalanced": "Entries that do not add up",
