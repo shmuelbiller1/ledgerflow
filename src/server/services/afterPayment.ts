@@ -5,11 +5,11 @@ import { emailRemittance, thankForPayment } from './documentEmailService';
 import { logger } from '../utils/logger';
 
 /** Intent only; recipient suppression, current preferences and delivery stay in the live callback. */
-export function paymentEffectIntents(workspace: DocumentData, payment: DocumentData, options: { remittance: boolean; thankYou?: boolean }): EffectIntent[] {
+export function paymentEffectIntents(workspace: DocumentData, payment: DocumentData, options: { remittance: boolean }): EffectIntent[] {
   if (payment.direction === 'made' && options.remittance) return [{ kind: 'email', action: 'remittance', target: String(payment.id) }];
   if (payment.direction !== 'received' || !payment.workspaceId) return [];
   const intents: EffectIntent[] = [{ kind: 'notification', action: 'payment.received', target: String(payment.id) }];
-  if (options.thankYou !== false && workspace.reminderSettings?.thankYou && Array.isArray(payment.allocations)) {
+  if (workspace.reminderSettings?.thankYou && Array.isArray(payment.allocations)) {
     for (const { documentType, documentId, amountCents } of payment.allocations) {
       if (documentType === 'invoice' && amountCents > 0) intents.push({ kind: 'email', action: 'payment-receipt', target: String(documentId) });
     }

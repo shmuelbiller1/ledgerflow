@@ -143,8 +143,7 @@ export function recordDomainEventEffectIntents(
     if (paymentId && isPlainRecord(res.payment)) {
       const paymentDoc: DocumentData = { ...res.payment, id: paymentId };
       const remittance = Boolean(inp.sendRemittance || (isPlainRecord(envelope.payload) && envelope.payload.sendRemittance === true));
-      const recordedAlone = isPlainRecord(envelope.payload) && envelope.payload.recordedAlone === true;
-      intents.push(...paymentEffectIntents(ws, paymentDoc, { remittance, ...(recordedAlone ? { thankYou: false } : {}) }));
+      intents.push(...paymentEffectIntents(ws, paymentDoc, { remittance }));
     }
   }
 

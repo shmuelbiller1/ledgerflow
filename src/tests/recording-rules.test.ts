@@ -14,6 +14,7 @@ import {
   recordingGroupOf, recordingRuleOf,
 } from '../lib/recordingRules';
 import { partnerMayRecordCommand, stepMayRecordAlone, agentRecordingSchema } from '../server/services/partnerRecording';
+import { paymentReceiveInput } from '../server/commands/payments';
 
 const HOME = 'USD';
 const limit = (askAboveCents = 5000): RecordingLimit =>
@@ -201,11 +202,16 @@ describe('recording rules (docs/PLAN.md §21)', () => {
     assert.equal(higher.ok, false, 'the higher rate pushes it above the limit');
 
     // a customer payment takes its currency and rate from the invoice allocation; paymentExchangeRate is checked too
-    const gbpPayment = (amountCents: number, paymentExchangeRate?: number) => step('payment.receive', {
-      customerId: 'c1', amountCents, paymentDate: '2026-03-20',
-      allocations: [{ documentType: 'invoice', documentId: 'inv_gbp', amountCents }],
+    const paymentInput = (documentId: string, amountCents: number, paymentExchangeRate?: number) => ({
+      customerId: 'c1', amountCents, paymentDate: '2026-03-20', cashAccountId: 'cash',
+      allocations: [{ documentType: 'invoice', documentId, amountCents }],
       ...(paymentExchangeRate === undefined ? {} : { paymentExchangeRate }),
     });
+    const gbpPayment = (amountCents: number, paymentExchangeRate?: number) => {
+      const input = paymentInput('inv_gbp', amountCents, paymentExchangeRate);
+      assert.equal(paymentReceiveInput.safeParse(input).success, true, 'the payment input is one the real schema accepts');
+      return step('payment.receive', input);
+    };
     const payWrong = await stepMayRecordAlone(db, 'ws_1', HOME, gbpPayment(5000, 1.5), limit(5000), [], { dayRate: dayRate(1.25) });
     assert.equal(payWrong.ok, false);
     assert.match(String(payWrong.reason), /5 percent/i);
@@ -215,18 +221,21 @@ describe('recording rules (docs/PLAN.md §21)', () => {
     const payInside = await stepMayRecordAlone(db, 'ws_1', HOME, gbpPayment(5000, 1.25), limit(7000), [], { dayRate: dayRate(1.25) });
     assert.equal(payInside.ok, true, payInside.reason);
     assert.equal(payInside.convertedCents, 6250);
+    const rateOnlyInput = paymentInput('inv_gbp', 5000);
+    assert.equal(paymentReceiveInput.safeParse(rateOnlyInput).success, true);
     const invoiceRateOnly = await stepMayRecordAlone(db, 'ws_1', HOME,
-      step('payment.receive', { customerId: 'c1', amountCents: 5000, paymentDate: '2026-03-20',
-        allocations: [{ documentType: 'invoice', documentId: 'inv_gbp', amountCents: 5000 }] }), limit(7000), [], { dayRate: dayRate(1.25) });
+      step('payment.receive', rateOnlyInput), limit(7000), [], { dayRate: dayRate(1.25) });
     assert.equal(invoiceRateOnly.ok, true, 'the invoice rate is used when paymentExchangeRate is absent');
+    const noRateInput = paymentInput('inv_gbp_norate', 5000);
+    assert.equal(paymentReceiveInput.safeParse(noRateInput).success, true);
     const missingRate = await stepMayRecordAlone(db, 'ws_1', HOME,
-      step('payment.receive', { customerId: 'c1', amountCents: 5000, paymentDate: '2026-03-20',
-        allocations: [{ documentType: 'invoice', documentId: 'inv_gbp_norate', amountCents: 5000 }] }), limit(7000), [], { dayRate: dayRate(1.25) });
+      step('payment.receive', noRateInput), limit(7000), [], { dayRate: dayRate(1.25) });
     assert.equal(missingRate.ok, false, 'a foreign invoice with no rate waits');
     assert.match(String(missingRate.reason), /exchange rate/i);
+    const unreadableInput = paymentInput('missing_invoice', 5000);
+    assert.equal(paymentReceiveInput.safeParse(unreadableInput).success, true);
     const unreadable = await stepMayRecordAlone(db, 'ws_1', HOME,
-      step('payment.receive', { customerId: 'c1', amountCents: 5000, paymentDate: '2026-03-20',
-        allocations: [{ documentType: 'invoice', documentId: 'missing_invoice', amountCents: 5000 }] }), limit(7000), [], { dayRate: dayRate(1.25) });
+      step('payment.receive', unreadableInput), limit(7000), [], { dayRate: dayRate(1.25) });
     assert.equal(unreadable.ok, false, 'an unreadable invoice allocation waits');
     assert.match(String(unreadable.reason), /currency/i);
   });
