@@ -2874,6 +2874,7 @@
   "aCheck.invalidUrl": "הכתובת אינה תקינה",
   "aCheck.invalidUuid": "המזהה אינו תקין",
   "aCheck.invalidNumberMultiple": "המספר חייב להיות כפולה של {step}",
+  "dimensions.formerNameClosedMonthWarning": "אזהרה: השמירה נותנת לחברה אחרת את השם הקודם {formerNames} של חברה עם חודש סגור. רשומות מושפעות: {entries}; חודשים: {months}. יש לשלוח confirmFormerName: true כדי לשמור את השינוי",
   "agentGrant.recordingGiveAmountAboveAlwaysAsks": "יש לתת את הסכום שמעליו היא תמיד שואלת",
   "agentGrant.recordingAllowPrepareRecordFirst": "יש לאפשר לחיבור הזה להכין ולרשום טיוטות קודם",
   "agentGrant.turnedOnRecordingAloneAskAbove": "הופעל רישום לבד עבור \"{clientName}\", תמיד שואל מעל {askAboveCents} {currency}",

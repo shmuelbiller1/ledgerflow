@@ -2874,6 +2874,7 @@
   "aCheck.invalidUrl": "Invalid URL",
   "aCheck.invalidUuid": "Invalid UUID",
   "aCheck.invalidNumberMultiple": "Invalid number: must be a multiple of {step}",
+  "dimensions.formerNameClosedMonthWarning": "Warning: saving gives another company the former name {formerNames} of a closed company. Entries affected: {entries}; months: {months}. Send confirmFormerName: true to save this change",
   "agentGrant.recordingGiveAmountAboveAlwaysAsks": "Give the amount above which it always asks",
   "agentGrant.recordingAllowPrepareRecordFirst": "Allow this connection to prepare and record drafts first",
   "agentGrant.turnedOnRecordingAloneAskAbove": "Turned on recording alone for \"{clientName}\", always asking above {askAboveCents} {currency}",

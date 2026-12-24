@@ -118,8 +118,8 @@ export function AdminOperationsPanel() {
 
   const loadOverview = useCallback(async () => {
     const r = await api<Overview>('/overview');
-    if (r.ok && r.data) setOverview(r.data); else setError(r.error || words('adminOperationsPanel.couldNotLoadOverview'));
-  }, [words]);
+    if (r.ok && r.data) setOverview(r.data); else setError(r.error || adminWords.t('adminOperationsPanel.couldNotLoadOverview'));
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
