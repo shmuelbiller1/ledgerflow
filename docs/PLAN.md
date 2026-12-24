@@ -610,8 +610,8 @@ together and once, and a change to a closed month is kept as a question. Left: l
 | 3. Record alone | Record without waiting, inside the limits below. What falls outside goes to level 2 by itself instead of being refused. |
 
 **Limits at level 3** (the same rules as §20, in the same code): off at the start; the owner picks an "always ask me above
-this" amount, and there is no built-in one; a new customer or vendor, and anything LedgerFlow itself is not sure about is
-asked. Another currency is allowed, with a checked exchange rate (below). **Never at any level:** pay, send, file, delete, change a closed month, change who has access. Documents
+this" amount, and there is no built-in one; anything LedgerFlow itself is not sure about is asked, and so is a new customer or
+vendor until the owner switches that on. Another currency is allowed, with a checked exchange rate (below). **Never at any level:** pay, send, file, delete, change a closed month, change who has access. Documents
 an agent reads can contain text meant to trick it, so these limits are kept by the server, never by the agent's good behaviour.
 
 **What the person sees: the books stay clean, and one page shows who did what (owner, 23 Dec)**
@@ -674,14 +674,26 @@ Steps 1 to 3 go ahead. Step 4: the owner said yes on 24 Dec. The owner of a set 
 start. What it records is marked as that app's work and can be checked, changed or undone. An amount for a whole day is optional (AI #1's
 default). The owner wants it to start with the most that is safe (24 Dec), because someone who uses an outside system for this trusts it.
 
-Which work it may record is a list of allowed names; a new kind of work is never on it by itself:
+**The owner of the books chooses with switches (owner, 24 Dec; E19).** One switch for each kind of work, changed at any time, for each app and
+for Flo. The groups below are AI #1's default:
+
+- **On, once recording alone is turned on:** sales, bills, payments from customers, bank lines and entries, stock, time and tasks, and correcting its own work.
+- **Off, and the owner can turn it on:** new customers and vendors (name and contact only), new accounts in the chart, and rules.
+- **No switch, it always asks:** paying anyone, payroll, refunds, sending, filing, deleting, bank and tax details, access, a closed month. The
+  screen shows these with a lock and one line that says why.
+
+The server checks the switch when the work is recorded, not only on the screen. Work that is switched off waits as a draft. A new kind of work
+added to LedgerFlow later starts off for everyone who already made a choice.
+
+Which work can be recorded is a list of allowed names; a new kind of work is never on it by itself:
 
 | Group | Work | Rule |
 |---|---|---|
 | Everyday bookkeeping | unpaid bills and invoices, credit notes, vendor credits, payments from customers, journal entries, a bank line over several accounts, spreading a bill or invoice over months, depreciation, stock added, delivered, returned or moved, cost of goods, landed cost, quotes and the draft invoice made from one | The amount must be known and within the owner's limits |
 | Work without money | time, tasks, projects, a link between two entries, keeping a file, questions and answers about an entry | No amount needed |
+| Off until the owner turns it on | a new customer or vendor (name and contact only), a new account in the chart, a rule | Not when it carries bank or tax details |
 | Corrections | changing, recategorizing or reversing | Only what the same connection recorded itself and no person has changed or approved since |
-| Always asks a person | paying anyone, payroll, refunds, sending, filing, deleting, write-offs, selling an asset, new customers and vendors and changes to their details, people and access, settings, the chart of accounts, rules, closing or signing off a month, finishing a bank reconciliation, a closed month | The work waits as a draft |
+| Always asks a person | paying anyone, payroll, refunds, sending, filing, deleting, write-offs, selling an asset, changes to the details of customers and vendors, people and access, settings, closing or signing off a month, finishing a bank reconciliation, a closed month | The work waits as a draft |
 
 **Another currency is allowed (owner, 24 Dec),** because many businesses work in several. Three rules keep it right:
 

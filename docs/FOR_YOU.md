@@ -31,6 +31,9 @@ on the agent's page, marked, with an undo button.
   for a whole day.
   Another currency is allowed too (you, 24 Dec). Default used by AI #1: it asks when the exchange rate is missing or more than 5 percent away
   from that day's rate.
+  The owner of the books chooses with switches which kinds of work it may record (you, 24 Dec). Default used by AI #1: the everyday work starts
+  on, new customers, vendors, accounts and rules start off, and what cannot be taken back (paying, payroll, sending, deleting, bank details,
+  access, closed months) has no switch and always asks.
 
 ## 23 Dec — Who may connect the Stripe account? (#1575)
 
