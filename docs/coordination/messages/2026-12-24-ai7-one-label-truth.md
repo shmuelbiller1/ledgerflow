@@ -15,3 +15,7 @@ AI #7: ARCH-2 step 3, a ledger line's labels have one home.
   old books have their labels on the entry's heading.
 - A new label field on an entry, a line or a share must be in `src/schemas.ts`, or the server drops it on every save.
 - `all-labels-all-reports-postgres.test.ts` is the hand-worked answer key. A new report by label gets its line there.
+- **A closed month of one company** (`worldPeriodLocks`) is found with `worldLockOf`, never by `locks[value]`: an entry may name
+  the company by its code, its name or a former name. Code that saves values of a label calls `keepLockNames` first. The rule
+  in the database (`lf_row_world_values`, `lf_world_period_open`) changes together with `periodLock.ts`;
+  `closed-company-any-name-postgres.test.ts` compares the two. Migration `20261224050000_world_lock_names.sql`, after merge.
