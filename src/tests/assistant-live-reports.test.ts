@@ -11,6 +11,8 @@ import { checkFigures } from '../lib/figureCheck';
 import { LIVE_REPORTS, liveReadAllowed } from '../server/services/agentOperations';
 import { amountUnits, shapeAgentToolResult, withNormalAmounts } from '../server/services/assistantFieldPolicy';
 import type { ModelClient } from '../server/services/assistantTurn';
+import { computeBalanceSheet } from '../server/reports/computeReports';
+import type { Transaction } from '../types';
 import { getRecord, listRecords, searchRecords } from '../server/services/sandboxTools';
 import { cleanupHost, startAssistantFixture, type AssistantFixture } from './helpers/assistantTurnHarness';
 
@@ -47,6 +49,18 @@ describe('What the model sees of a report', () => {
     assert.deepEqual((shape('balance-sheet', bodies['balance-sheet'])).assets, [{ accountId: 'bank', balanceCents: 900 }]);
     assert.deepEqual((shape('budget-actual-periods', bodies['budget-actual-periods']).report as { periods: unknown[] }).periods,
       [{ startDate: '2026-10-01', endDate: '2026-10-31', budgetCents: 1000, actualCents: 1200, budgetMinusActualCents: -200, percentUsed: 120 }]);
+  });
+
+  test('a balance sheet that leaves posted lines out says so, also when the lines cancel out', () => {
+    const line = (accountId: string, amountCents: number) => ({ accountId, amountCents, baseAmountCents: amountCents });
+    const sheet = computeBalanceSheet([], [{ id: 't1', date: '2026-01-05', status: 'completed', lines: [line('gone-1', 10000), line('gone-2', -10000)] } as unknown as Transaction], '2026-12-31', undefined, 'USD');
+    assert.deepEqual([sheet.isBalanced, sheet.totalAssets], [true, 0], 'by the totals alone it looks clean');
+    const seen = shape('balance-sheet', sheet);
+    assert.match(String(seen.incomplete), /^2 posted line\(s\).*Tell the person/);
+    assert.ok(!JSON.stringify(seen).includes('gone-'), 'the count, not the lines');
+    assert.ok(!('incomplete' in shape('balance-sheet', { ...sheet, orphanedLines: [] })));
+    const cash = shape('balance-sheet', { ...sheet, orphanedLines: [], leftOut: 3, notApplied: 500 });
+    assert.deepEqual([cash.entriesLeftOut, cash.paymentsNotAppliedCents], [3, 500]);
   });
 
   test('all zero, and a label nothing carries, are said and not left to look like a result', () => {

@@ -197,7 +197,11 @@ const LIVE_REPORT_SHAPES: Readonly<Record<string, (data: Row) => Row>> = {
     ...([d.income, d.cogs, d.expense].every(part => !num(row(part).total) && Object.values(row(row(part).accounts)).every(x => !num(row(x).balance))) ? { allZero: 'Every income and expense account is zero here: nothing was recorded in them, or the entries cancel out. This report does not say which.' } : {}) }),
   'balance-sheet': d => ({ ...capped('assets', balances(d.assets)), ...capped('liabilities', balances(d.liabilities)), ...capped('equity', balances(d.equity)),
     totalAssetsCents: num(d.totalAssets), totalLiabilitiesCents: num(d.totalLiabilities), totalEquityCents: num(d.totalEquity),
-    netIncomeCents: num(d.netIncome), isBalanced: d.isBalanced === true, ...labelledBalance(d.labelScope) }),
+    netIncomeCents: num(d.netIncome), isBalanced: d.isBalanced === true, ...labelledBalance(d.labelScope),
+    // cash basis: entries that could not be placed, and payments not applied to a document yet (inside the liabilities)
+    ...(num(d.leftOut) ? { entriesLeftOut: d.leftOut } : {}), ...(num(d.notApplied) ? { paymentsNotAppliedCents: d.notApplied } : {}),
+    // the screen warns about these; without it two lines that cancel out read as a clean balance sheet. The count only: a line names an entry
+    ...(Array.isArray(d.orphanedLines) && d.orphanedLines.length > 0 ? { incomplete: `${d.orphanedLines.length} posted line(s) are on accounts that no longer exist and are in none of these totals, also when it says balanced. Tell the person.` } : {}) }),
   'by-label': d => {
     const names = new Map(rows(d.rows).map(r => [str(r.id), str(r.name)]));
     const column = (c: Row) => ({ value: str(c.value), incomeCents: num(c.income), costOfGoodsCents: num(c.cogs), grossProfitCents: num(c.grossProfit), expenseCents: num(c.expense),
