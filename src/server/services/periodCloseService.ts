@@ -168,8 +168,19 @@ function audit(db: Firestore, t: Transaction, actor: Actor, action: string, desc
 /** Days about to be shut, for the whole books or for one company: those after `after` up to `through`, and those open again until now. */
 interface DaysShut { after: string; through: string; open?: LockException | null; world?: string; names?: string[] }
 
+type Closed = { lockDate?: string | null; softLockDate?: string | null };
+/**
+ * The last of the opened days that is closed once they are shut again and everything `through` is closed. A month reopened
+ * since can leave days open further than the books are closed; those stay open.
+ */
+const shutAgainThrough = (open: LockException, lock: Closed, through = '') => {
+  const closed = later(later(lock.lockDate, lock.softLockDate), through);
+  return open.toDate < closed ? open.toDate : closed;
+};
+
 /** The days that were open again, when shutting through this day shuts them too. */
-export const openUntilNow = (open: LockException | null | undefined, through: string): LockException | null => (open?.fromDate && open.fromDate <= through ? open : null);
+export const openUntilNow = (lock: (Closed & { lockException?: LockException | null }) | undefined, through: string): LockException | null =>
+  (lock?.lockException?.fromDate && lock.lockException.fromDate <= through ? { ...lock.lockException, toDate: shutAgainThrough(lock.lockException, lock, through) } : null);
 
 /**
  * The drafts that shutting these days would leave nobody able to post, change or delete (at most the first 25 or so).
@@ -236,8 +247,8 @@ export async function closePeriod(db: Firestore, input: Actor & { month: string;
 
     // Drafts dated in the days this close shuts would be stuck: refuse, and list them. Days opened again before are shut too.
     await refuseStuckDrafts(db, t, input.workspaceId, ws, world
-      ? closing.map(scope => ({ ...scope, after: scope.closedThrough, through: end, open: openUntilNow(locks[scope.world]?.lockException, end) }))
-      : [{ after: closedThrough, through: end, open: openUntilNow(ws.lockException, end) }]);
+      ? closing.map(scope => ({ ...scope, after: scope.closedThrough, through: end, open: openUntilNow(locks[scope.world], end) }))
+      : [{ after: closedThrough, through: end, open: openUntilNow(ws, end) }]);
 
     const now = new Date().toISOString();
     if (world) {
@@ -386,7 +397,7 @@ export async function partialUnlock(db: Firestore, input: Actor & { fromDate: st
       const shut = (from: string, through: string): DaysShut[] => (from <= through ? [{ after: dayBefore(from), through, ...(world ? { world, names: own.names } : {}) }] : []);
       await refuseStuckDrafts(db, t, input.workspaceId, ws, [
         ...shut(was.fromDate, was.toDate < input.fromDate ? was.toDate : dayBefore(input.fromDate)),
-        ...shut(was.fromDate > toDate ? was.fromDate : addDaysYMD(toDate, 1), was.toDate),
+        ...shut(was.fromDate > toDate ? was.fromDate : addDaysYMD(toDate, 1), shutAgainThrough(was, world ? own : ws)),
       ]);
     }
 
@@ -413,14 +424,14 @@ export async function relock(db: Firestore, input: Actor & { world?: string }, t
       const locks = worldLockMap(ws);
       const own = locks[world] || {};
       if (!own.lockException) throw new PeriodCloseError(409, 'Nothing is unlocked');
-      await refuseStuckDrafts(db, t, input.workspaceId, ws, [{ after: dayBefore(own.lockException.fromDate), through: own.lockException.toDate, world, names: own.names }]);
+      await refuseStuckDrafts(db, t, input.workspaceId, ws, [{ after: dayBefore(own.lockException.fromDate), through: shutAgainThrough(own.lockException, own), world, names: own.names }]);
       const worldPeriodLocks = { ...locks, [world]: { ...own, lockException: null, updatedAt: new Date().toISOString() } };
       t.update(ref, { worldPeriodLocks, updatedAt: new Date().toISOString() });
       await audit(db, t, input, 'PERIOD_RELOCKED', `Closed ${own.lockException.fromDate} to ${own.lockException.toDate} again for world ${world}`, { fromDate: own.lockException.fromDate, toDate: own.lockException.toDate, world });
       return { lockException: null as null, world, worldPeriodLocks };
     }
     if (!ws.lockException) throw new PeriodCloseError(409, 'Nothing is unlocked');
-    await refuseStuckDrafts(db, t, input.workspaceId, ws, [{ after: dayBefore(ws.lockException.fromDate), through: ws.lockException.toDate }]);
+    await refuseStuckDrafts(db, t, input.workspaceId, ws, [{ after: dayBefore(ws.lockException.fromDate), through: shutAgainThrough(ws.lockException, ws) }]);
     t.update(ref, { lockException: null, updatedAt: new Date().toISOString() });
     await audit(db, t, input, 'PERIOD_RELOCKED', `Closed ${ws.lockException.fromDate} to ${ws.lockException.toDate} again`, { fromDate: ws.lockException.fromDate, toDate: ws.lockException.toDate });
     return { lockException: null as null };
