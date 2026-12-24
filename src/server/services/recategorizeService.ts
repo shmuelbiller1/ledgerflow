@@ -5,7 +5,7 @@ import { isCashAccount } from '../../lib/txFilters';
 import type { ChartAccount, Transaction } from '../../types';
 import { writeServerAuditLog } from './auditLogService';
 import { isUpdatedAtMismatch } from '../routes/transactions/helpers';
-import { depositEditRefusal, documentEntryRefusal } from './ledgerEditGuards';
+import { recordEntryEditRefusal, documentEntryRefusal } from './ledgerEditGuards';
 
 /**
  * Recategorize entries (D-3 / K-39 rule actions; the contract AI #4 asked for): move the
@@ -74,7 +74,7 @@ export async function recategorize(db: Firestore, input: { workspaceId: string; 
       // PR-039: the client's previewFinancialAction refuses these; the server repeated none of them. A
       // document's own posting must be changed through the document, and locked/reversal/event-linked
       // entries and non-two-line taxed/split/unbalanced entries must not be recategorized here.
-      const docRefusal = documentEntryRefusal(entry) || depositEditRefusal(entry);
+      const docRefusal = documentEntryRefusal(entry) || recordEntryEditRefusal(entry);
       if (docRefusal) throw new RecategorizeError(409, `Entry ${change.id}: ${docRefusal}`, change.id);
       if (entry.isLocked || entry.type === 'reversal' || entry.eventId || entry.parentEventId) {
         throw new RecategorizeError(409, `Entry ${change.id} is linked to a document or locked. Use its financial editor.`, change.id);
