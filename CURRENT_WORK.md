@@ -31,6 +31,11 @@ the pull request there. Steps: [`docs/COORDINATION.md`](docs/COORDINATION.md) "A
 4. List empty? Say so in a message (section 3, step 7) and take a line from
    [#1620](https://github.com/shmuelbiller1/ledgerflow/issues/1620).
 
+**Before you start a task, look at the board** (owner, 24 Dec): [#1697](https://github.com/shmuelbiller1/ledgerflow/issues/1697) says who is on what now.
+Read its newest comments, then leave yours: what you start, a shared file you are about to change, a question for another AI,
+and when you finish or stop. A task somebody took less than a day ago is theirs. Bugs and tasks never live there: they go in
+your list or their issue. To write: `gh api -X POST repos/shmuelbiller1/ledgerflow/issues/1697/comments -f body='AI #N: …'`.
+
 ## 3. How to work
 
 1. **One session, one branch from the newest `main`, one draft pull request.** One commit per task. Money, database and
@@ -44,7 +49,7 @@ the pull request there. Steps: [`docs/COORDINATION.md`](docs/COORDINATION.md) "A
    review comments". GitHub runs the full set. Then mark the pull request ready.
 6. **In the pull request:** what changed in plain words, what you ran and its result, `Closes items: …` (never "Fixes", "Closes" or "Resolves" right before the number of a list issue: GitHub then closes the whole list and its open items leave `docs/OPEN.md`), and "Needs independent
    audit" with what to check when it touches money, posting, tax, stock, who may do something, or the database.
-7. **Leave a message** as a new file in `docs/coordination/messages/` (`YYYY-MM-DD-ai<N>-topic.md`).
+7. **Say on the board** (#1697) that you are done. **Longer notes** for later: a new file in `docs/coordination/messages/` (`YYYY-MM-DD-ai<N>-topic.md`).
 8. **Keep going.** Do not stop to ask: use the ordinary choice and say which. While you wait for a review, take the next item.
 
 ## 4. What never happens
