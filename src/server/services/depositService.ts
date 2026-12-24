@@ -123,8 +123,10 @@ export async function createDeposit(db: Firestore, input: CreateDepositInput, ou
       totalCents += held;
     }
     if (!Number.isSafeInteger(totalCents) || totalCents <= 0) throw new DepositError(400, 'Nothing to deposit');
-    // the deposit does not say whose money it is; the entries of its payments do
-    const lock = postingLock(depositDate, workspace, input.uid, [...payments, ...[...entriesOf.values()].flat()].flatMap(source => worldValuesOfEntry(source as never, workspace)));
+    // the deposit does not say whose money it is; the entries of its payments and what they paid do
+    const paid = new Map(payments.flatMap(p => (Array.isArray(p.allocations) ? p.allocations : []) as Array<{ documentId?: string; documentType?: string }>).filter(a => a.documentId).map(a => [a.documentId!, a.documentType]));
+    const paidDocuments = paid.size ? (await t.getAll(...[...paid].map(([id, type]) => db.collection(type === 'bill' ? 'bills' : 'invoices').doc(id)))).map(d => d.data()).filter(d => d?.workspaceId === input.workspaceId) : [];
+    const lock = postingLock(depositDate, workspace, input.uid, [...payments, ...[...entriesOf.values()].flat(), ...paidDocuments].flatMap(source => worldValuesOfEntry(source as never, workspace)));
     if (lock) throw new DepositError(409, lockMessage(depositDate, lock));
     const description = `Deposit of ${payments.length} payment${payments.length === 1 ? '' : 's'}${input.memo ? `: ${input.memo}` : ''}`;
     const ledgerTx = await TransactionValidator.validateAndPrepare({

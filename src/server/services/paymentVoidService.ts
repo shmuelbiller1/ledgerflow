@@ -128,11 +128,13 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
 
     // the payment itself does not say which company it was for: its entries and the documents it paid do
     const paymentWorlds = [payment, ...toReverse, ...paidDocuments].flatMap(source => worldValuesOfEntry(source as never, wsData as never));
-    const date = input.date || (paymentDate && !postingLock(paymentDate, wsData as never, uid, paymentWorlds) ? paymentDate : today);
+    // every entry and settlement is undone on that day, or on its own when that is later: all of those days have to be open
+    const daysOf = (day: string) => [...new Set([day, ...[...toReverse.map(e => e.date), ...rows.map(row => row.data.date)].map(own => laterOf(day, String(own || day).slice(0, 10)))])];
+    const date = input.date || (paymentDate && !daysOf(paymentDate).some(day => postingLock(day, wsData as never, uid, paymentWorlds)) ? paymentDate : today);
     if (!DAY.test(date)) throw new PaymentApplyError(400, 'Date must be YYYY-MM-DD');
     if (paymentDate && date < paymentDate) throw new PaymentApplyError(409, `The void date ${date} is before the payment's date ${paymentDate}`);
     try {
-      assertPostingOpen(date, wsData as never, uid, paymentWorlds);
+      for (const day of daysOf(date)) assertPostingOpen(day, wsData as never, uid, paymentWorlds);
     } catch (err) {
       throw new PaymentApplyError(409, err instanceof Error ? err.message : String(err));
     }
