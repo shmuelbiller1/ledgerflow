@@ -7,24 +7,60 @@ export const CONNECT_PATH = '/oauth/authorize';
 const REVIEW_HASH = '#sandbox-review';
 const KEY = 'lf.pendingConnect';
 const KEEP_MS = 15 * 60 * 1000;
+const MAX_PARAM = 200;
+const MAX_STORED = 4096;
 
 /** `/?sandboxId=…&workspaceId=…&draft=…#sandbox-review`: a draft to review, and with `draft` only what an app sent together. */
 export interface ReviewLink { sandboxId: string; workspaceId: string; draft: string }
+
+/** One query value made safe for storage: no control characters, bounded length. */
+function cleanParam(value: string | null): string {
+  if (!value) return '';
+  const visible = Array.from(value).filter(ch => { const code = ch.codePointAt(0) ?? 0; return code >= 0x20 && code !== 0x7f; }).join('');
+  return visible.trim().slice(0, MAX_PARAM);
+}
+
+function reviewFrom(params: URLSearchParams): ReviewLink | null {
+  const sandboxId = cleanParam(params.get('sandboxId'));
+  return sandboxId ? { sandboxId, workspaceId: cleanParam(params.get('workspaceId')), draft: cleanParam(params.get('draft')) } : null;
+}
+
 export function readReviewLink(): ReviewLink | null {
-  const asked = new URLSearchParams(window.location.search);
-  const sandboxId = asked.get('sandboxId');
-  return sandboxId ? { sandboxId, workspaceId: asked.get('workspaceId') ?? '', draft: asked.get('draft') ?? '' } : null;
+  return reviewFrom(new URLSearchParams(window.location.search));
+}
+
+/**
+ * The link a person may be sent to after sign-in: only this site, only the connect page or a review
+ * link, rebuilt from validated parts so a stored value cannot change where the app goes.
+ */
+export function safeConnectLink(raw: unknown): string | null {
+  if (typeof raw !== 'string' || raw.length > MAX_STORED) return null;
+  let url: URL;
+  try { url = new URL(raw, window.location.origin); } catch { return null; }
+  if (url.origin !== window.location.origin || url.username || url.password) return null;
+  if (url.pathname === CONNECT_PATH && url.search) {
+    return `${CONNECT_PATH}?${new URLSearchParams(url.search).toString()}`;
+  }
+  if (url.pathname === '/' && url.hash === REVIEW_HASH) {
+    const review = reviewFrom(url.searchParams);
+    return review ? `/?${new URLSearchParams({ ...review })}${REVIEW_HASH}` : null;
+  }
+  return null;
 }
 
 /** This page's address when it is one of the links to keep; of a review link only the parts we know. */
 function linkHere(): string | null {
   const { pathname, search, hash } = window.location;
-  if (pathname === CONNECT_PATH) return search ? `${CONNECT_PATH}${search}` : null;
-  const review = pathname === '/' && hash === REVIEW_HASH ? readReviewLink() : null;
-  return review ? `/?${new URLSearchParams({ ...review })}${REVIEW_HASH}` : null;
+  if (pathname === CONNECT_PATH) return safeConnectLink(`${CONNECT_PATH}${search}`);
+  if (pathname === '/' && hash === REVIEW_HASH) {
+    const review = readReviewLink();
+    return review ? safeConnectLink(`/?${new URLSearchParams({ ...review })}${REVIEW_HASH}`) : null;
+  }
+  return null;
 }
 
 export function rememberConnectLink(now = Date.now()): void {
+  if (!Number.isFinite(now)) return;
   const link = linkHere();
   if (!link) return;
   try { sessionStorage.setItem(KEY, JSON.stringify({ link, at: now })); } catch { /* private browsing: the person opens the link again */ }
@@ -41,10 +77,12 @@ export const onKeptLink = (): boolean => window.location.pathname === CONNECT_PA
 export function takeConnectLink(now = Date.now()): string | null {
   try {
     const raw = sessionStorage.getItem(KEY);
-    if (!raw) return null;
+    if (!raw || raw.length > MAX_STORED) return null;
     sessionStorage.removeItem(KEY);
-    const kept = JSON.parse(raw) as { link?: unknown; at?: unknown };
-    if (typeof kept.link !== 'string' || typeof kept.at !== 'number' || now - kept.at > KEEP_MS) return null;
-    return kept.link.startsWith(`${CONNECT_PATH}?`) || kept.link.startsWith('/?sandboxId=') ? kept.link : null;
+    const kept: unknown = JSON.parse(raw);
+    if (!kept || typeof kept !== 'object') return null;
+    const { link, at } = kept as { link?: unknown; at?: unknown };
+    if (typeof at !== 'number' || !Number.isFinite(at) || now - at > KEEP_MS || at > now + 60_000) return null;
+    return safeConnectLink(link);
   } catch { return null; }
 }
