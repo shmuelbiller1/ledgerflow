@@ -81,7 +81,7 @@
   "passwordPolicy.useLeastCharacters": "השתמשו ב־{minPasswordLength} תווים לפחות",
   "passwordPolicy.useMost128Characters": "יש להשתמש ב־128 תווים לכל היותר",
   "pwaUpdateManager.newVersionReady": "גרסה חדשה של {product} מוכנה.",
-  "pwaUpdateManager.saveAnyOpenWorkThen": "שמרו עבודה פתוחה, ועדכנו כשנוח.",
+  "pwaUpdateManager.saveAnyOpenWorkThen": "אפשר להמשיך לעבוד. היא תיפתח מעצמה בטעינה הבאה של הדף.",
   "pwaUpdateManager.updateNow": "עדכון עכשיו",
   "runCommand.answerFromServerWasCut": "התשובה מהשרת נקטעה. נסו שוב.",
   "runCommand.serverAnswered": "השרת ענה {status}",

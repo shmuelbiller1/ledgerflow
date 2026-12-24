@@ -8,6 +8,7 @@ import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 import { screenLocale } from '../../lib/monthTitle';
+import { sendOnEnter } from '../../lib/sendOnEnter';
 
 /**
  * One question about an entry (BD-07) as a short conversation: who asked, the answers and
@@ -103,6 +104,8 @@ export default function ClientQueryThread({ query, workspaceId, uid, role, onOpe
             id={boxId}
             value={text}
             onChange={e => setText(e.target.value)}
+            onKeyDown={sendOnEnter(() => { if (busy === '' && text.trim()) void send(); })}
+            enterKeyHint="send"
             maxLength={MAX_REPLY}
             rows={2}
             placeholder={t('clientQueryThread.writeNameTheirEmailBefore')}

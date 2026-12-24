@@ -7,7 +7,7 @@
 import { csvMoneyIn } from './csvExport';
 import type { Bill, ChartAccount, FixedAsset } from '../types';
 import { isCashAccount } from './txFilters';
-import { allocateCents } from '../kernel/templates/TransactionTemplates';
+import { shareOverLines } from '../kernel/templates/TransactionTemplates';
 import { minorUnitRate } from './currencyMinorUnits';
 import { roundCents } from './cents';
 import { claimableTaxCents, type PurchaseTaxBooks } from './tax/purchaseTax';
@@ -50,7 +50,7 @@ function billLineCostCents(bill: Bill, line: { amountCents: number }, index: num
   const rate = minorUnitRate(bill.exchangeRate || 1, String(bill.currency || baseCurrency || ''), baseCurrency);
   const totalBase = roundCents(totalCents * rate);
   const taxBase = roundCents(taxCents * rate);
-  return allocateCents(totalBase - taxBase, splits.map(s => s.amountCents))[index];
+  return shareOverLines(totalBase - taxBase, splits.map(s => s.amountCents))[index];
 }
 
 export function assetCandidates(bills: Bill[], accounts: ChartAccount[], assets: Array<Pick<FixedAsset, 'sourceBillId' | 'sourceBillLine'>>, baseCurrency?: string, books?: PurchaseTaxBooks | null): AssetCandidate[] {

@@ -44,6 +44,7 @@ import AsyncButton from '../../ui/AsyncButton';
 import { Labelled } from '../../ui/Labelled';
 import { settingsRulesWords } from '../../../locales/areas/settings-rules';
 import { fillNodes } from '../../../locales/fillNodes';
+import { isImeEnter } from '../../../lib/sendOnEnter';
 
 function EditableNodeAliases({
   initialValue,
@@ -131,7 +132,6 @@ function DimensionsSettingsContent() {
   };
 
   /** Returns true when an Enter keystroke is part of an active IME composition session. */
-  const isImeEnter = (e: React.KeyboardEvent) => e.nativeEvent.isComposing || e.keyCode === 229;
 
   /** Registers a new label node immediately, or merges newly entered aliases when the label already exists. */
   const handleAddNode = async (dimId: string): Promise<boolean> => {
