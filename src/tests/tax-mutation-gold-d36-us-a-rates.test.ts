@@ -99,7 +99,7 @@ test('D-36 us-a: the line under a suggested rate says what it is, per what, and 
   const irs = '(Internal Revenue Service, https://www.irs.gov/newsroom/irs-sets-2026-business-standard-mileage-rate-at-725-cents-per-mile-up-25-cents, read 2026-11-22)';
   assert.equal(rateSuggestionText(us, '2026-03-01'), `The table suggests USD 0.725 per mile for 2026-03-01. It fills the rate while the field is empty; what you type is what the claim records. ${irs}`);
   const onKm = mileageRateFor({ country: 'US', date: '2026-03-01', unit: 'km', currency: 'USD' })!;
-  assert.equal(rateSuggestionText(onKm, '2026-03-01'), `The table suggests USD 0.725 per mile for 2026-03-01. The rate is per mile, so it does not fill this kilometre line. ${irs}`);
+  assert.equal(rateSuggestionText(onKm, '2026-03-01'), `The table suggests USD 0.725 per mile for 2026-03-01. The rate is per mile, so it does not fill this kilometer line. ${irs}`);
   const kmRow: MileageSuggestion = { ...us, row: { ...us.row, unit: 'km' }, matchesUnit: false };
   assert.equal(rateSuggestionText(kmRow, '2026-03-01'), `The table suggests USD 0.725 per km for 2026-03-01. The rate is per km, so it does not fill this mile line. ${irs}`);
   const gsa = '(U.S. General Services Administration, https://www.gsa.gov/travel/plan-a-trip/per-diem-rates, read 2026-10-21)';

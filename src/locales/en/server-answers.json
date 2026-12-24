@@ -2295,7 +2295,7 @@
   "safeFetch.unableResolveHost": "Unable to resolve host: {hostname}",
   "safeFetch.ssrfPreventionHostResolvesForbiddenIp": "SSRF Prevention: Host {hostname} resolves to forbidden IP {address}",
   "safeFetch.ssrfPreventionHostResolvesForbiddenIpv6": "SSRF Prevention: Host {hostname} resolves to forbidden IPv6 {address}",
-  "safeFetch.ssrfPreventionHostResolvesUnrecognisedAddress": "SSRF Prevention: Host {hostname} resolves to an unrecognised address {address}",
+  "safeFetch.ssrfPreventionHostResolvesUnrecognisedAddress": "SSRF Prevention: Host {hostname} resolves to an unrecognized address {address}",
   "safeFetch.dnsResolutionFailedHost": "DNS resolution failed for host {hostname}: {err}",
   "safeFetch.ssrfPreventionUnexpectedLookup": "SSRF Prevention: unexpected lookup for {hostname}",
   "correctCurrency.twoCurrenciesDifferentNumberDecimals": "the two currencies have a different number of decimals",
@@ -2965,5 +2965,15 @@
   "recordingAlone.preparedWorkChanged": "The prepared work changed since it was shown. Show it again before recording",
   "floRecordingService.onlyOwnerCanChange": "Only the owner can change this",
   "floRecordingService.turnedOn": "Turned on recording alone for the assistant",
-  "floRecordingService.turnedOff": "Turned off recording alone for the assistant"
+  "floRecordingService.turnedOff": "Turned off recording alone for the assistant",
+  "setupPlanRoutes.aiOff": "AI is turned off for these books in Settings",
+  "setupPlanRoutes.personOnly": "Only a signed-in person can set up books",
+  "setupPlanRoutes.role": "Only an owner or accountant can set up these books",
+  "setupPlanRoutes.input": "Tell about your business in up to 8,000 characters, with up to six text files",
+  "setupPlanRoutes.filesTooLong": "The files are too long together",
+  "setupPlanRoutes.unavailable": "Setup with AI is not available now. You can set up the books yourself",
+  "setupPlanRoutes.creditUsed": "Your free setup credit is used up. You can finish the setup yourself, or ask Flo",
+  "setupPlanRoutes.failedTooOften": "Making a plan failed several times today. Try again tomorrow, or set up the books yourself",
+  "setupPlanRoutes.noPlan": "No usable plan came back. Nothing was charged. Please try again",
+  "setupPlanRoutes.noTime": "The plan could not be made in time. Nothing was charged. Please try again, or with less text"
 }

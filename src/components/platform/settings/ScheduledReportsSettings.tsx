@@ -168,20 +168,20 @@ export default function ScheduledReportsSettings() {
         <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 space-y-3">
           <h3 className="text-sm font-semibold text-[var(--text)]">{t('scheduledReportsSettings.addScheduledReport')}</h3>
           <div className="flex flex-wrap items-end gap-3 text-sm">
-            <label className="flex flex-col gap-1">
+            <label className="flex min-w-0 max-w-full flex-col gap-1">
               <span className="text-xs text-[var(--muted)]">{t('scheduledReportsSettings.report')}</span>
               <select value={report} onChange={e => { dropPreview(); setReport(e.target.value as ScheduledReportKind); }} className={['input-field', field].filter(Boolean).join(' ')}>
                 {(Object.keys(SCHEDULED_REPORTS) as ScheduledReportKind[]).map(k => <option key={k} value={k}>{SCHEDULED_REPORTS[k]}</option>)}
               </select>
             </label>
-            <label className="flex flex-col gap-1">
+            <label className="flex min-w-0 max-w-full flex-col gap-1">
               <span className="text-xs text-[var(--muted)]">{t('scheduledReportsSettings.howOften')}</span>
               <select value={frequency} onChange={e => { dropPreview(); setFrequency(e.target.value === 'weekly' ? 'weekly' : 'monthly'); setSendDay(1); }} className={['input-field', field].filter(Boolean).join(' ')}>
                 <option value="monthly">{t('scheduledReportsSettings.monthlyMonthBefore')}</option>
                 <option value="weekly">{t('scheduledReportsSettings.weeklyWeekBeforeMondaySunday')}</option>
               </select>
             </label>
-            <label className="flex flex-col gap-1">
+            <label className="flex min-w-0 max-w-full flex-col gap-1">
               <span className="text-xs text-[var(--muted)]">{t('scheduledReportsSettings.send')}</span>
               <select value={sendDay} onChange={e => setSendDay(Number(e.target.value))} className={['input-field', field].filter(Boolean).join(' ')}>
                 {frequency === 'weekly'

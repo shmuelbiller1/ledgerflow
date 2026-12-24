@@ -117,6 +117,12 @@ export interface PostRouteException {
 
 export const READ_ONLY_ROUTE_EXCEPTIONS: readonly PostRouteException[] = [
   {
+    file: 'src/server/routes/setupPlanRoutes.ts',
+    route: '/',
+    why: 'Asks the setup model for a plan for new books and returns it. It writes nothing to the books: what the person '
+      + 'accepts is saved by the ordinary commands. Only the use of the person\'s setup credit is recorded, like an assistant turn.',
+  },
+  {
     file: 'src/server/routes/sandboxRoutes.ts',
     route: '/:sandboxId/tools/:tool',
     why: 'The assistant\'s read tools (SBX-1): list, get and search records, run a report, explain a number, '

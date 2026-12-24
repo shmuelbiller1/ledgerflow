@@ -182,7 +182,7 @@ export default function PickPackShipPanel({ embedded = false }: { embedded?: boo
     <style>{CODE_NAMES.printCss}</style>
     <div>
       <h3 className="text-lg font-semibold">{reportText('r.pick-pack-and-ship', 'Pick, pack and ship')}</h3>
-      <p className="text-sm text-[var(--muted)]">{reportText('r.pick-quantities-come-from-open-sales-order-lines', 'Pick quantities come from open sales-order lines, using issued invoices when goods leave with an invoice, or posted deliveries and returns when goods leave with a delivery. Printing a packing slip is read-only. A shipped mark adds carrier and tracking details to an existing fulfilment record; it does not deliver goods, reduce stock, create an invoice, or post money.')}</p>
+      <p className="text-sm text-[var(--muted)]">{reportText('r.pick-quantities-come-from-open-sales-order-lines', 'Pick quantities come from open sales-order lines, using issued invoices when goods leave with an invoice, or posted deliveries and returns when goods leave with a delivery. Printing a packing slip is read-only. A shipped mark adds carrier and tracking details to an existing fulfillment record; it does not deliver goods, reduce stock, create an invoice, or post money.')}</p>
     </div>
 
     {loading && <p role="status" className="text-sm text-[var(--muted)]">{reportText('r.loading-orders-invoices-inventory-and-stock-move', 'Loading orders, invoices, inventory and stock movements…')}</p>}
@@ -263,7 +263,7 @@ export default function PickPackShipPanel({ embedded = false }: { embedded?: boo
     <div className="rounded border border-[var(--line)] p-3 space-y-3">
       <h4 className="font-semibold">{reportText('r.record-an-existing-shipment', 'Record an existing shipment')}</h4>
       {!shipmentSources.length
-        ? <p className="text-sm text-[var(--muted)]">{reportText('r.no-existing', 'No existing')} {mode === 'delivery' ? reportText('r.delivery', 'delivery') : reportText('r.issued-invoice', 'issued invoice')} {reportText('r.with-stock-lines-is-available-for-this-order-rec', 'with stock lines is available for this order. Record the normal fulfilment first; this form never creates it.')}</p>
+        ? <p className="text-sm text-[var(--muted)]">{reportText('r.no-existing', 'No existing')} {mode === 'delivery' ? reportText('r.delivery', 'delivery') : reportText('r.issued-invoice', 'issued invoice')} {reportText('r.with-stock-lines-is-available-for-this-order-rec', 'with stock lines is available for this order. Record the normal fulfillment first; this form never creates it.')}</p>
         : <>
           <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm max-w-2xl">{reportText('r.existing', 'Existing')} {mode === 'delivery' ? reportText('r.delivery', 'delivery') : reportText('r.issued-invoice', 'issued invoice')}
             <select aria-label={reportText('r.existing-shipment-source', 'Existing shipment source')} className={['input-field', field].filter(Boolean).join(' ')} value={currentSource ? shipmentSourceKey(currentSource.sourceType, currentSource.sourceId) : ''}
@@ -274,7 +274,7 @@ export default function PickPackShipPanel({ embedded = false }: { embedded?: boo
                 setProblem('');
               }}>
               {unshippedSources.map(source => <option key={shipmentSourceKey(source.sourceType, source.sourceId)} value={shipmentSourceKey(source.sourceType, source.sourceId)}>{source.label} · {source.date || reportText('r.date-not-recorded', 'date not recorded')}</option>)}
-              {!unshippedSources.length && <option value="">{reportText('r.all-current-fulfilments-are-marked-shipped', 'All current fulfilments are marked shipped')}</option>}
+              {!unshippedSources.length && <option value="">{reportText('r.all-current-fulfilments-are-marked-shipped', 'All current fulfillments are marked shipped')}</option>}
             </select>
           </label>
           {unshippedSources.length > 0 && <div className="flex flex-wrap items-end gap-3">
@@ -290,7 +290,7 @@ export default function PickPackShipPanel({ embedded = false }: { embedded?: boo
             <button type="button" onClick={() => { void markShipped(); }} disabled={!canEdit || !mayUseCurrentRows || !currentSource || saving}
               className="min-h-11 px-4 rounded bg-[var(--text)] text-[var(--surface)] disabled:opacity-50">{saving ? reportText('r.saving-shipment', 'Saving shipment…') : reportText('r.mark-shipped', 'Mark shipped')}</button>
           </div>}
-          {!unshippedSources.length && <p className="text-sm text-[var(--muted)]">{reportText('r.every-existing-fulfilment-source-for-this-order', 'Every existing fulfilment source for this order already has a shipment record.')}</p>}
+          {!unshippedSources.length && <p className="text-sm text-[var(--muted)]">{reportText('r.every-existing-fulfilment-source-for-this-order', 'Every existing fulfillment source for this order already has a shipment record.')}</p>}
         </>}
       {problem && <p role="alert" className="text-sm text-[var(--neg)]">{problem}</p>}
 

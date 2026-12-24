@@ -15,6 +15,7 @@ export interface WhatsNewRelease { id: string; date: string; tags: readonly Chan
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const HEBREW = /[\u0590-\u05FF]/;
+const LANGUAGE_NAMES: Record<Language, string> = { en: 'English', he: 'Hebrew', es: 'Spanish' };
 
 /** A real calendar day: 2026-02-30 has the right shape but is not a date (JavaScript would read it as March 2). */
 function isCalendarDay(value: string): boolean {
@@ -41,7 +42,6 @@ export function whatsNewProblems(releases: ReadonlyArray<Partial<WhatsNewRelease
     }
     for (const language of LANGUAGES) {
       const copy = (release as Partial<WhatsNewCopies> | undefined)?.[language] as WhatsNewCopy | undefined;
-      if (language !== 'en' && language !== 'he' && !copy) continue;
       if (!copy?.title?.trim()) problems.push(`${where}: no ${language} title`);
       if (!Array.isArray(copy?.items) || copy.items.length === 0) problems.push(`${where}: no ${language} items`);
       else if (copy.items.some(item => typeof item !== 'string' || !item.trim())) problems.push(`${where}: an empty ${language} item`);
@@ -52,7 +52,7 @@ export function whatsNewProblems(releases: ReadonlyArray<Partial<WhatsNewRelease
       const copy = (release as Partial<WhatsNewCopies> | undefined)?.[language] as WhatsNewCopy | undefined;
       if (!copy) continue;
       const count = copy.items?.length ?? 0;
-      if (count !== en) problems.push(`${where}: ${en} English items but ${count} ${language}`);
+      if (count !== en) problems.push(`${where}: ${en} English items but ${count} ${LANGUAGE_NAMES[language]}`);
     }
     const tags = release?.tags;
     if (!Array.isArray(tags) || tags.length !== en) problems.push(`${where}: needs one Help topic (tags) per item`);
