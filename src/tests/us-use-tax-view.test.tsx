@@ -39,6 +39,11 @@ describe('Use tax review screen', () => {
   test('Texas: the uncollected bill is estimated at 6.25% and the taxed bill is counted as skipped', () => {
     render(<UseTaxReportView endDate="2026-10-13" />);
     fireEvent.change(screen.getByLabelText('Use tax state'), { target: { value: 'TX' } });
+    // TAX-RESALE: stock is bought to resell unless the person says otherwise, and the screen says what it left out
+    assert.match(screen.getByText(/Left out:/).textContent || '', /\$1,000\.00 of stock bought to resell/);
+    assert.ok(screen.getAllByText(/Estimated use tax/).some(el => /\$0\.00/.test(el.textContent || '')));
+    fireEvent.click(screen.getByLabelText('Stock items are bought to resell'));
+    assert.equal(screen.queryByText(/Left out:/), null);
     const table = screen.getByRole('table');
     const rows = within(table).getAllByRole('row');
     assert.equal(rows.length, 2, 'only the bill with no tax is reviewed');

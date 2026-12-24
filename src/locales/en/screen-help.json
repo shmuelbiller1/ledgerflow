@@ -227,7 +227,7 @@
   "lenses.forensics_2": "Explore categorization checks in the shared catalog. Review algorithm suggestions against source records. A suggested category does not authorize a posting change.",
   "extra.architecture": "Explore the application architecture map. Inspect data, algorithm and view layers. The map describes software structure rather than financial results.",
   "extra.audit": "Inspect the forensic audit presentation. Review source activity and signal explanations. A finding is a reason to investigate rather than proof of fraud.",
-  "extra.time-machine": "Explore the historical ledger presentation. Choose available dates and inspect included activity. Missing loaded records can leave the view incomplete.",
+  "extra.time-machine": "Choose two days to see which account balances changed between them, or open a day to see its entries. A what-if holds planned entries; they are never posted.",
   "extra.ask": "Explore the question-driven ledger workflow. Review interpreted requests and source records. Financial changes require their normal authorized action.",
   "extra.magic": "Use assisted transaction entry. Review the interpreted amount, accounts and description before saving. A suggestion is not already a posted entry.",
   "extra.taxes": "Manage tax definitions and inspect tax workflows. Review rates and component rules before changing them. Review resulting tax totals on the affected documents.",

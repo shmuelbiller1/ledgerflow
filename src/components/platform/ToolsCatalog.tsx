@@ -82,7 +82,7 @@ const getMomentGroup = (algo: AlgorithmDefinition): Exclude<ToolGroup, 'all' | '
 
   // 5. Set me up (Auto setup, Rule induction, NL entry grammar, Inference, Token weighting, Setup)
   if (
-    ['zero_setup_books', 'auto_setup', 'ease_1', 'rule_induction', 'ops_3', 'rule-induction', 'cross_dimension_autofill', 'cross-dimension-inference', 'moat_3', 'nl_entry_grammar', 'nl_parser', 'nl-parser', 'ease_2', 'shared-transaction-identity', 'shared_transaction_identity', 'moat_4', 'receipt_capture', 'ease_4', 'tf_idf', 'tf_idf_matching', 'system_1', 'fenwick_time_travel', '1', 'dimensional_ledger', '2'].includes(id) ||
+    ['zero_setup_books', 'auto_setup', 'ease_1', 'rule_induction', 'ops_3', 'rule-induction', 'cross_dimension_autofill', 'cross-dimension-inference', 'moat_3', 'nl_entry_grammar', 'nl_parser', 'nl-parser', 'ease_2', 'receipt_capture', 'ease_4', 'tf_idf', 'tf_idf_matching', 'system_1', 'fenwick_time_travel', '1', 'dimensional_ledger', '2'].includes(id) ||
     domain === 'system' ||
     name.includes('setup') || name.includes('induction')
   ) {

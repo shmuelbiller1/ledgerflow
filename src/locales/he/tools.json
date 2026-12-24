@@ -57,7 +57,7 @@
   "toolSandbox.startDate": "{label}, תאריך התחלה",
   "toolSandbox.toolResults": "תוצאות הכלי",
   "toolSandbox.transactions": "תנועות:",
-  "toolSandbox.tuneComputationalVectors": "כוונון ערכי החישוב",
+  "toolSandbox.tuneComputationalVectors": "שינוי המספרים",
   "toolSandbox.unknownAlgorithm": "אלגוריתם לא מוכר: {toolId}",
   "toolSandbox.viewLedgerGrid": "הצגה בטבלת הספרים",
   "toolsCatalog.all": "הכול",

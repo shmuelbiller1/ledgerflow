@@ -125,8 +125,8 @@ export default function Dashboard() {
         <BooksSafeCard />
         <InviteAccountantCard />
       </DashboardWidgets>
-      <ExpandableSection title={dashText('dashboard.planner.title', 'Live tax and spending planning')}>
-        <p className="text-sm text-[var(--muted)] mb-3">{dashText('dashboard.planner.help', 'This planner uses current cash and future assumptions independently of the dashboard reporting dates.')}</p>
+      <ExpandableSection title={dashText('dashboard.planner.title', 'What you can spend')}>
+        <p className="text-sm text-[var(--muted)] mb-3">{dashText('dashboard.planner.help', 'From today\'s cash, the tax on this year\'s profit and the bills coming up. The dates chosen above do not change it.')}</p>
         <TaxReserveWidget />
       </ExpandableSection>
     </div>

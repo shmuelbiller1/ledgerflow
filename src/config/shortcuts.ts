@@ -10,7 +10,7 @@ import { shortcutsWords } from '../locales/areas/shortcuts';
 export type ShortcutId =
   | 'newInvoice' | 'newBill' | 'newJournalEntry'
   | 'palette' | 'quickEntry' | 'overview' | 'transactions' | 'ledger' | 'reports' | 'export'
-  | 'import' | 'theme' | 'focus' | 'diagnostics' | 'architecture' | 'shortcuts' | 'pinPage' | 'listSearch';
+  | 'import' | 'theme' | 'focus' | 'diagnostics' | 'healthCheck' | 'shortcuts' | 'pinPage' | 'listSearch';
 
 export interface Shortcut {
   id: ShortcutId;
@@ -35,7 +35,7 @@ export const SHORTCUTS: Shortcut[] = [
   { id: 'theme', keys: ['mod+shift+d'], get label() { return shortcutsWords.t('shortcuts.lightDarkTheme'); } },
   { id: 'focus', keys: ['mod+shift+f'], get label() { return shortcutsWords.t('shortcuts.focusMode'); } },
   { id: 'diagnostics', keys: ['mod+shift+k'], get label() { return shortcutsWords.t('shortcuts.diagnosticConsole'); } },
-  { id: 'architecture', keys: ['mod+shift+a'], get label() { return shortcutsWords.t('shortcuts.systemArchitecture'); } },
+  { id: 'healthCheck', keys: ['mod+shift+a'], get label() { return shortcutsWords.t('shortcuts.ledgerHealthCheck'); } },
   { id: 'shortcuts', keys: ['?', 'mod+/'], get label() { return shortcutsWords.t('shortcuts.keyboardShortcuts'); } },
   { id: 'pinPage', keys: ['alt+p'], get label() { return shortcutsWords.t('shortcuts.pinUnpinPagePinnedPages'); } },
 ];

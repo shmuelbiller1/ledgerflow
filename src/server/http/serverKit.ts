@@ -368,7 +368,7 @@ export const authenticate = async (req: express.Request, res: express.Response, 
 
     const isAnonymous = decodedToken.firebase?.sign_in_provider === 'anonymous';
     if (!decodedToken.email_verified && !isAnonymous && !decodedToken.admin) {
-      return sendError(res, "Access Denied: Please verify your email protocol.", 403);
+      return sendError(res, "Access Denied: Please verify your email address.", 403);
     }
 
     (req as AuthenticatedRequest).user = decodedToken;

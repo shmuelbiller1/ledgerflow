@@ -417,7 +417,7 @@ report views (`ExpenseByCategoryReportView.tsx`, `TagBreakdownReportView.tsx`,
 `IncomeBySourceReportView.tsx` and others) use white and pale grey backgrounds with no dark-mode
 or theme-variable styling in the file.
 
-**P-14. Two leftover jargon lines.** The command palette says "Amount Search Matrix active"
+**P-14. Two leftover jargon lines (the second is gone: the card was rewritten).** The command palette says "Amount Search Matrix active"
 (`CommandPalette.tsx:522`) and the tax reserve card says "You can safely deploy up to…"
 (`TaxReserveWidget.tsx:145`). *How:* "Searching by amount" and "Safe to spend:".
 

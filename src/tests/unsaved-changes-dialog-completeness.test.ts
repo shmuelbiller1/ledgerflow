@@ -72,7 +72,6 @@ const CLASSIFIED_UNGUARDED_USE_DIALOG_CALLERS: Record<string, string> = {
   'src/components/legal/LegalModal.tsx': 'read-only legal terms / privacy viewer',
   'src/components/migration/QBOMigrationWizard.tsx': 'multi-step external QBO file import wizard',
   'src/components/onboarding/tour/ProductTour.tsx': 'read-only guided product tour popover',
-  'src/components/platform/SystemArchitecture.tsx': 'read-only architecture diagram modal',
   'src/components/platform/SystemCommandCenter.tsx': 'read-only / operational command center modal',
   'src/components/platform/ToolSandbox.tsx': 'interactive developer tool sandbox runner',
   'src/components/platform/settings/BackupExportSettings.tsx': 'backup download / confirmation dialog',

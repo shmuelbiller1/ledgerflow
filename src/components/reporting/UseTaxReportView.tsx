@@ -3,7 +3,7 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
-import { reviewUseTax, reviewUseTaxCsvRows, USE_TAX_CSV_HEADERS, USE_TAX_STATES } from '../../lib/tax/usUseTax';
+import { reviewUseTax, reviewUseTaxCsvRows, USE_TAX_CSV_HEADERS, USE_TAX_STATES, type UseTaxRow } from '../../lib/tax/usUseTax';
 import { US_STATE_SALES_TAX, NO_STATE_SALES_TAX } from '../../lib/tax/usStateSalesTax';
 import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
@@ -12,7 +12,7 @@ import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import ReportTableScroll from './ReportTableScroll';
 import type { Bill } from '../../types';
 import { RowTable } from '../ui/RowTable';
-import { useReportText } from './useReportText';
+import { fill, useReportText } from './useReportText';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
@@ -37,6 +37,7 @@ export default function UseTaxReportView({ endDate = '' }: { endDate?: string })
   const { loading } = useLedgerCollections('bills', 'inventory');
   const [chosenFrom, setChosenFrom] = useState<string | null>(null);
   const [chosenState, setChosenState] = useState('');
+  const [stockForResale, setStockForResale] = useState(true);
 
   const to = endDate || getLocalDateISO();
   const valid = validCustomReportPeriod({ startDate: to, endDate: to });
@@ -44,8 +45,8 @@ export default function UseTaxReportView({ endDate = '' }: { endDate?: string })
   const homeCurrency = (workspace?.currency || openBooksCurrency()).toUpperCase();
 
   const review = useMemo(() => reviewUseTax({
-    bills: bills as Bill[], items, state: chosenState, from, to, workspaceId: workspaceId || undefined, homeCurrency,
-  }), [bills, items, chosenState, from, to, workspaceId, homeCurrency]);
+    bills: bills as Bill[], items, state: chosenState, from, to, workspaceId: workspaceId || undefined, homeCurrency, stockForResale,
+  }), [bills, items, chosenState, from, to, workspaceId, homeCurrency, stockForResale]);
 
   const partial = truncated.bills || failed.bills || truncated.inventory || failed.inventory;
   const money = (cents: number) => formatCurrency(cents, homeCurrency);
@@ -68,6 +69,10 @@ export default function UseTaxReportView({ endDate = '' }: { endDate?: string })
       <label className="flex flex-col gap-1">{reportText('r.to', 'To')}
         <input aria-label={reportText('r.use-tax-to-date', 'Use tax to date')} type="date" className={['input-field', field].filter(Boolean).join(' ')} value={to} readOnly />
       </label>
+      <label className="flex min-h-11 items-center gap-2">
+        <input type="checkbox" className="size-5" checked={stockForResale} onChange={event => setStockForResale(event.target.checked)} />
+        {reportText('r.stock-is-bought-to-resell', 'Stock items are bought to resell')}
+      </label>
       <button type="button" className="btn-tonal min-h-11 px-3" disabled={!review.rows.length} onClick={() => downloadCsv(
         `use-tax-review-${chosenState || 'state'}-${from}-${to}.csv`, [...USE_TAX_CSV_HEADERS, 'Capability'], reviewUseTaxCsvRows(review).map(row => [...row, taxCapabilityCsvValue('use-tax-review')]),
       )}>{reportText('r.export-csv', 'Export CSV')}</button>
@@ -82,6 +87,7 @@ export default function UseTaxReportView({ endDate = '' }: { endDate?: string })
     {chosenState && !review.problem && <>
       <p className="text-sm"><b>{reportText('r.estimated-use-tax', 'Estimated use tax')} {from} {reportText('r.to-2', 'to')} {to}: {money(review.totals.estimatedUseTaxCents)}</b> {reportText('r.on-2', 'on')} {money(review.totals.taxableCents)} {reportText('r.of-taxable-and-reduced-rate-bases', 'of taxable and reduced-rate bases')}{review.totals.unclearCents > 0 && <> · {money(review.totals.unclearCents)} {reportText('r.of-lines-need-a-person-s-review-and-are-not-esti', 'of lines need a person\'s review and are not estimated')}</>}.</p>
       <p className="text-sm text-[var(--muted)]">{reportText('r.skipped', 'Skipped:')} {review.skipped.taxCharged} {reportText('r.bill-s-already-carry-sales-tax', 'bill(s) already carry sales tax ·')} {review.skipped.otherCurrency} {reportText('r.in-another-currency-not-converted', 'in another currency (not converted) ·')} {review.skipped.undated} {reportText('r.without-a-date', 'without a date ·')} {review.skipped.notRecorded} {reportText('r.draft-void-or-cancelled', 'draft, void or cancelled.')}</p>
+      {review.resaleCents !== 0 && <p className="text-sm">{fill(reportText('r.resale-stock-left-out', 'Left out: {amount} of stock bought to resell. No use tax is due on it if the supplier has your resale certificate. Stock you take for your own use does owe it: untick the box to see the estimate.'), { amount: money(review.resaleCents) })}</p>}
     </>}
 
     {review.rows.length > 0 && <ReportTableScroll><RowTable
@@ -99,6 +105,7 @@ export default function UseTaxReportView({ endDate = '' }: { endDate?: string })
         { header: reportText('r.taxable', 'Taxable'), align: 'right', className: "tabular-nums", headClassName: "", cell: (row) => money(row.taxableCents) },
         { header: reportText('r.reduced', 'Reduced'), align: 'right', className: "tabular-nums", headClassName: "", cell: (row) => row.reducedCents ? money(row.reducedCents) : '—' },
         { header: reportText('r.exempt', 'Exempt'), align: 'right', className: "tabular-nums", headClassName: "", cell: (row) => row.exemptCents ? money(row.exemptCents) : '—' },
+        ...(review.resaleCents !== 0 ? [{ header: reportText('r.to-resell', 'To resell'), align: 'right' as const, className: "tabular-nums", headClassName: "", cell: (row: UseTaxRow) => row.resaleCents ? money(row.resaleCents) : '—' }] : []),
         { header: reportText('r.needs-review-2', 'Needs review'), align: 'right', className: "tabular-nums", headClassName: "", cell: (row) => row.unclearCents ? money(row.unclearCents) : '—' },
         { header: reportText('r.state-rate', 'State rate'), align: 'right', className: "tabular-nums", headClassName: "", cell: (row) => row.rate !== undefined ? `${(row.rate * 100).toFixed(3).replace(/\.?(?<!0)0+$/, '')}%` : '—' },
         { header: reportText('r.estimated-use-tax', 'Estimated use tax'), align: 'right', className: "tabular-nums", headClassName: "", cell: (row) => money(row.estimatedUseTaxCents) },

@@ -90,7 +90,7 @@ for (const theme of ['light', 'dark'] as const) for (const width of [1280, 390])
         - paragraph: ₪0.00
         - paragraph: Fiscal Period Yield
         - paragraph: "-₪200.00"
-        - heading "Rate Protocols" [level=2]
+        - heading "Tax rates" [level=2]
         - button "New tax"
         - heading "Liability Mapping" [level=2]
         - region "Tax liability accounts":

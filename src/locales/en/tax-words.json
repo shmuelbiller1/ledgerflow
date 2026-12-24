@@ -258,6 +258,7 @@
   "usQuarterJourney.taxCollected": "{state} tax collected",
   "usQuarterJourney.threshold": "Threshold",
   "usQuarterJourney.unchanged": "unchanged",
+  "usQuarterJourney.stockToResell": "Stock bought to resell (not counted)",
   "usQuarterJourney.useTaxOutStatePurchases": "Use tax on out-of-state purchases",
   "usQuarterJourney.vendorsOverThreshold": "Vendors over threshold",
   "usQuarterJourney.vendorSOverThresholdCollect": "{count} vendor(s) are at or over the {taxYear} threshold of {amount}: collect the tax ID and address, then prepare the forms outside this screen. Nothing here files a form.",

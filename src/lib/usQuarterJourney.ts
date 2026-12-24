@@ -337,7 +337,7 @@ export function usQuarterJourney(input: UsQuarterInput): UsQuarter {
   const useTax: UseTaxReview | null = useTaxState
     ? reviewUseTax({
       bills: input.bills || [], items: input.items || [], state: useTaxState,
-      from: startDate, to: endDate, homeCurrency,
+      from: startDate, to: endDate, homeCurrency, stockForResale: true,
     })
     : null;
 
@@ -442,6 +442,7 @@ export function usQuarterJourney(input: UsQuarterInput): UsQuarter {
         ? [
           { label: taxWords.t('usQuarterJourney.estimatedUseTax'), cents: useTax.totals.estimatedUseTaxCents },
           { label: taxWords.t('usQuarterJourney.baseReview'), cents: useTax.totals.unclearCents },
+          ...(useTax.resaleCents !== 0 ? [{ label: taxWords.t('usQuarterJourney.stockToResell'), cents: useTax.resaleCents }] : []),
         ]
         : [],
       returns: [],

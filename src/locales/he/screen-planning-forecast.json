@@ -8,7 +8,7 @@
   "forecast.risk.medium": "תחזית בסיכון בינוני",
   "forecast.risk.other": "תחזית בסיכון {level}",
   "forecast.recommendation": "המלצה",
-  "forecast.projections": "תחזיות נזילות (קבועות וסטטיסטיות)",
+  "forecast.projections": "מזומן צפוי",
   "forecast.col.period": "תקופה עתידית",
   "forecast.col.inflow": "כניסות",
   "forecast.col.outflow": "יציאות",

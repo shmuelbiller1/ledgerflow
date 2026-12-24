@@ -62,9 +62,9 @@ export default function DeveloperSettings() {
     toast.success(words('developerSettings.ofxExportLayerSuccessful'));
   };
 
-  const exportData = (format: 'json' | 'csv') => {
-    toast.success(words('developerSettings.archiveGeneratedTransmittedVault', { format: format.toUpperCase() }));
-  };
+  // the ledger CSV, the backup and the other files are made in Settings > Export; these cards used to say "archive
+  // transmitted" and make nothing
+  const openExport = () => useUIStore.getState().setActiveSettingsTab('export');
 
   return (
     <div className="space-y-10">
@@ -175,7 +175,7 @@ ${JSON.stringify(lexiconOverrides, null, 2)}`}
             <h3 className="text-xs font-black uppercase text-[var(--text)] tracking-widest border-l-4 border-[var(--brass)] pl-4">{words('developerSettings.institutionalExportProtocols')}</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <button 
-                onClick={() => exportData('json')}
+                onClick={openExport}
                 className="flex items-center justify-between p-5 bg-[var(--surface)] border border-[var(--line)] rounded-xl hover:border-[var(--brass-line)] transition-all group cursor-pointer"
               >
                 <div className="flex items-center gap-3">
@@ -191,7 +191,7 @@ ${JSON.stringify(lexiconOverrides, null, 2)}`}
               </button>
 
               <button 
-                onClick={() => exportData('csv')}
+                onClick={openExport}
                 className="flex items-center justify-between p-5 bg-[var(--surface)] border border-[var(--line)] rounded-xl hover:border-[var(--brass-line)] transition-all group cursor-pointer"
               >
                 <div className="flex items-center gap-3">

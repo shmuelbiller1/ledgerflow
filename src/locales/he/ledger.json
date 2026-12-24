@@ -62,11 +62,9 @@
   "auditTrailView.allActionDirectives": "כל הפעולות",
   "auditTrailView.allUsersServiceAccounts": "כל המשתמשים / חשבונות השירות",
   "auditTrailView.auditTrailMatrix": "רישום השינויים",
-  "auditTrailView.authenticityVerified": "המקוריות אומתה",
   "auditTrailView.filterAuditTrailAction": "סינון יומן הביקורת לפי פעולה",
   "auditTrailView.filterAuditTrailUser": "סינון יומן הביקורת לפי משתמש",
-  "auditTrailView.hashChainedRecordSystemActions": "תיעוד משורשר בגיבוב של פעולות המערכת: עריכה או פער מתגלים כשבודקים את השרשרת",
-  "auditTrailView.integrityHash": "גיבוב שלמות",
+  "auditTrailView.hashChainedRecordSystemActions": "כל רשומה מקושרת לזו שלפניה, ולכן שינוי או חוסר מתגלים בבדיקת השרשרת. אפשר לבדוק בהגדרות, בחבילת ראיות הביקורת.",
   "auditTrailView.loadedAuditTrailCappedBrowser": "יומן הביקורת שנטען מוגבל בדפדפן; ייצוא ה־CSV כולל רק רישומים שנטענו. הורידו חבילת ראיות לביקורת בהגדרות כדי לקבל את הארכיון המלא מהשרת.",
   "auditTrailView.noMatchingAuditDirectivesFound": "אין פעולות מתאימות",
   "auditTrailView.searchAuditTrailDescriptionEntity": "חיפוש ביומן הביקורת לפי תיאור, ישות או מזהה",
@@ -307,7 +305,7 @@
   "ledger.eGCurrentAssets": "למשל נכסים שוטפים",
   "ledger.eGMainOperatingAccount": "למשל חשבון תפעול ראשי",
   "ledger.equity": "הון עצמי",
-  "ledger.establishing": "יוצר...",
+  "ledger.establishing": "יוצר…",
   "ledger.establishNode": "הוספת חשבון",
   "ledger.expense": "הוצאות",
   "ledger.failedCompleteReconciliation": "השלמת ההתאמה נכשלה",
@@ -598,5 +596,6 @@
   "transactionColumn.balance": "יתרה מצטברת",
   "transactionColumn.status": "סטטוס",
   "transactionColumn.actions": "פעולות",
-  "ledgerGridNav.category": "קטגוריה"
+  "ledgerGridNav.category": "קטגוריה",
+  "auditTrailView.recordId": "מזהה רשומה"
 }

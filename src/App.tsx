@@ -263,8 +263,6 @@ export default function App() {
   const setDiagnosticConsoleOpen = useUIStore(state => state.setDiagnosticConsoleOpen);
   const isShortcutOverlayOpen = useUIStore(state => state.isShortcutOverlayOpen);
   const setShortcutOverlayOpen = useUIStore(state => state.setShortcutOverlayOpen);
-  const isArchitectureOpen = useUIStore(state => state.isArchitectureOpen);
-  const setArchitectureOpen = useUIStore(state => state.setArchitectureOpen);
   const toggleFocusMode = useUIStore(state => state.toggleFocusMode);
 
   // High-Performance Data Ingress
@@ -364,7 +362,7 @@ const shortcutMap = useMemo(() => {
       theme: () => useUIStore.getState().setTheme(useUIStore.getState().theme === 'dark' ? 'light' : 'dark'),
       focus: () => toggleFocusMode(),
       diagnostics: () => setDiagnosticConsoleOpen(!isDiagnosticConsoleOpen),
-      architecture: () => setArchitectureOpen(!isArchitectureOpen),
+      healthCheck: () => { const ui = useUIStore.getState(); ui.setHealthCheckOpen(!ui.isHealthCheckOpen); },
       // The help is a dialog too. Opening it over another dialog would put it behind that dialog's
       // overlay (the Saved Views manager sits at z-[200], the help at z-[100]) and trap the keyboard
       // in something the person cannot see, so a dialog that is open keeps the `?` key.
@@ -384,8 +382,8 @@ const shortcutMap = useMemo(() => {
     return base;
   }, [
     isCommandPaletteOpen, isQuickEntryOpen, isDiagnosticConsoleOpen,
-    isShortcutOverlayOpen, isArchitectureOpen, speedDials, navigateTool, canCreateRecords,
-    openExportDialog, setActiveTab, setArchitectureOpen, setCommandPaletteOpen,
+    isShortcutOverlayOpen, speedDials, navigateTool, canCreateRecords,
+    openExportDialog, setActiveTab, setCommandPaletteOpen,
     setDiagnosticConsoleOpen, setImporterOpen, setQuickEntryOpen,
     setShortcutOverlayOpen, toggleFocusMode
   ]);

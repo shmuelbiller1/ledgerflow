@@ -11,10 +11,9 @@ import { toast } from 'sonner';
 import { StrategicEngine } from '../../services/strategicEngine';
 import { TruthEngine } from '../../modules/integrity/TruthEngine';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { motion } from 'motion/react';
 import {
-  Package, Plus, Trash2, Edit2, BarChart3, Database, Zap,
-  ShieldAlert, ShoppingCart, SlidersHorizontal, ClipboardList, History } from 'lucide-react';
+  Package, Plus, Trash2, Edit2, BarChart3,
+  ShoppingCart, SlidersHorizontal, ClipboardList, History } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useGuestReady, useGuestSessionKey, useGuestSetupError } from '../../hooks/useGuestSessionKey';
 import { clearGuestSetupError, notifyGuestSetupError } from '../../lib/guestSessionLifecycle';
@@ -52,10 +51,8 @@ import { isConsigneeLocationNode, isConsignorLocationNode, isConsignment } from 
 import { deleteWithUndo, isDeletePending } from '../../lib/undoableDelete';
 import { buildInventoryColumns, type InventoryRowItem } from './inventoryColumns';
 import { removeInventoryItem, saveInventoryItem, saveInventoryItemField } from '../../lib/recordWrites';
-import { percentWidthStyle } from '../../lib/percentBar';
 import { inventoryWords } from '../../locales/areas/inventory';
 import { useArea } from '../../locales/useArea';
-import { fillNodes } from '../../locales/fillNodes';
 
 /** A-19: the bundle parts the item dialog wrote into the form (a bad value means no parts, never a crash). */
 const parseBundleParts = (raw: FormDataEntryValue | null): BundlePart[] | undefined => {
@@ -310,11 +307,14 @@ function InventoryForSession() {
     return (showRuleIntel ? economicItems : items).filter(matches);
   }, [showRuleIntel, economicItems, items, categoryFilter, taxCategoryFilter, searchTerm]);
 
-  const atRiskCount = useMemo(() => economicItems.filter(i => i.anomaly || i.resilience === 'Critical').length, [economicItems]);
-  const avgIntegrity = useMemo(
-    () => (economicItems.length > 0 ? Math.round(economicItems.reduce((acc, i) => acc + i.integrityScore, 0) / economicItems.length) : 0),
-    [economicItems],
-  );
+  const stockFacts = useMemo(() => {
+    const kept = items.filter(i => i.itemType !== 'service');
+    return [
+      { title: t('inventory.itemsKept'), count: kept.length, look: false },
+      { title: t('inventory.atReorderPoint'), count: kept.filter(i => i.quantityAtHand <= (i.reorderPoint || 0)).length, look: true },
+      { title: t('inventory.pricedBelowCost'), count: items.filter(i => i.unitPriceCents > 0 && i.unitPriceCents < i.unitCostCents).length, look: true },
+    ];
+  }, [items, t]);
 
   const inventoryColumns = useMemo(() => buildInventoryColumns({
     currency: baseCurrency,
@@ -400,70 +400,17 @@ function InventoryForSession() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
-        <div className="xl:col-span-3 bg-[var(--contrast-bg)] p-6 sm:p-10 rounded-xl text-[var(--contrast-fg)] flex flex-col md:flex-row items-center justify-between gap-8 border border-white/5 relative overflow-hidden">
-          <div className="absolute top-0 right-0 p-10 opacity-[0.03] pointer-events-none">
-            <Database aria-hidden="true" size={200} />
-          </div>
-          <div className="relative z-10 w-full md:w-2/3">
-            <div className="flex items-center gap-5 mb-4">
-              <div className="w-12 h-12 bg-[var(--surface)]/10 rounded-2xl flex items-center justify-center text-[var(--contrast-fg)] border border-white/5">
-                <Zap aria-hidden="true" size={24} />
-              </div>
-              <div>
-                <h2 className="text-2xl font-black uppercase tracking-tighter">{t('inventory.ruleInventoryCore')}</h2>
-                <p className="text-xs font-bold text-[var(--contrast-fg)]/75 uppercase tracking-widest truncate italic font-mono">{t('inventory.realTimeDataChainSynthesis')}</p>
-              </div>
+      {/* no cards while the items load: a zero then would not be true */}
+      {items.length > 0 && (
+        <dl className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {stockFacts.map(fact => (
+            <div key={fact.title} className="p-5 bg-[var(--surface)] border border-[var(--line)] rounded-xl flex flex-col-reverse gap-1">
+              <dt className="text-sm text-[var(--muted)]">{fact.title}</dt>
+              <dd className={cn('text-2xl font-bold tabular-nums', fact.look && fact.count > 0 ? 'text-[var(--warn)]' : 'text-[var(--text)]')}>{fact.count}</dd>
             </div>
-            <p className="text-sm text-[var(--contrast-fg)]/80 leading-relaxed font-medium">
-              {fillNodes(t('inventory.synthesizingTransactionNodesSkusCore'), { count: <span className="text-[var(--contrast-fg)] font-black">{activeTransactions.length}</span>, count2: <span className="text-[var(--contrast-fg)] font-black">{items.length}</span> })}
-            </p>
-          </div>
-          <div className="relative z-10 flex flex-col items-center md:items-end w-full md:w-1/3">
-            <div className="flex flex-col items-center">
-              <div className="flex items-baseline gap-3">
-                <span className="text-6xl font-black tracking-tighter text-[var(--contrast-fg)]">{avgIntegrity}</span>
-                <div className="flex flex-col">
-                  <span className="text-xs font-black text-[var(--brass-text)] uppercase tracking-widest">{t('inventory.avgIntegrity')}</span>
-                  <span className="text-xs font-bold text-[var(--contrast-fg)]/75 uppercase tracking-tighter">{t('inventory.confidenceIndex')}</span>
-                </div>
-              </div>
-              <div className="w-48 h-1.5 bg-[var(--surface)]/10 rounded-full mt-4 overflow-hidden">
-                <motion.div
-                  initial={{ width: 0 }}
-                  animate={percentWidthStyle(avgIntegrity)}
-                  className="h-full bg-[var(--brass)]"
-                  transition={{ duration: 1.5, ease: 'easeOut' }}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-[var(--surface)] p-6 sm:p-8 rounded-xl border border-[var(--line)] flex flex-col justify-between shadow-sm">
-          <div>
-            <div className="flex items-center gap-4 mb-4">
-              <div className={cn('w-11 h-11 rounded-2xl flex items-center justify-center border', atRiskCount > 0 ? 'bg-[var(--neg)]/10 text-[var(--neg)] border-[var(--neg)]/30' : 'bg-[var(--ink)] text-[var(--muted)] border-[var(--line)]')}>
-                <ShieldAlert aria-hidden="true" size={22} />
-              </div>
-              <span className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em]">{t('inventory.assetRisk')}</span>
-            </div>
-            <div className="flex items-baseline gap-3">
-              <span className="text-3xl md:text-5xl font-black text-[var(--text)]">{atRiskCount}</span>
-              <span className={cn('text-xs font-black uppercase tracking-widest', atRiskCount > 0 ? 'text-[var(--neg)] dark:text-[var(--neg)]' : 'text-[var(--muted)]')}>{t('inventory.risk')}</span>
-            </div>
-          </div>
-          <div className="pt-4 border-t border-[var(--line)]/50">
-            <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mb-2">{t('inventory.primaryRiskVector')}</p>
-            <div className="flex items-center gap-2">
-              <div className={cn('w-2 h-2 rounded-full', economicItems.some(i => i.anomaly) ? 'bg-[var(--neg)] animate-pulse' : 'bg-[var(--pos)]')} />
-              <span className="text-xs font-black text-[var(--text)] uppercase">
-                {economicItems.some(i => i.anomaly) ? t('inventory.anomalousPriceDrift') : t('inventory.optimalSourcing')}
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
+          ))}
+        </dl>
+      )}
 
       {items.length > 0 && (
         <div className="space-y-3">

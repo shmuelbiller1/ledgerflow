@@ -78,7 +78,7 @@ describe('D-52 chart palette', () => {
     const files = [
       'src/components/charts/AccountIcicle.tsx', 'src/components/charts/CashRunwayChart.tsx', 'src/components/reporting/TaxChart.tsx', 'src/components/charts/AlgorithmChart.tsx', 'src/components/charts/ChartExploration.tsx',
       'src/components/charts/FinancialChartPanels.tsx', 'src/components/charts/FinancialSeriesPlot.tsx', 'src/components/forensics/ForensicAudit.tsx',
-      'src/components/intelligence/D3LedgerVisualizer.tsx', 'src/components/intelligence/ProjectProfitMatrix.tsx', 'src/components/ledger/ProjectProfitabilityView.tsx',
+      'src/components/intelligence/BooksOverviewPanel.tsx', 'src/components/intelligence/D3LedgerVisualizer.tsx', 'src/components/intelligence/ProjectProfitMatrix.tsx', 'src/components/ledger/ProjectProfitabilityView.tsx',
     ];
     for (const file of files) {
       const source = fs.readFileSync(file, 'utf8');
@@ -87,8 +87,5 @@ describe('D-52 chart palette', () => {
       const literal = /(?:fill|stroke|background)\s*[=:]\s*\{?\s*[`'"](?:#[0-9a-f]{3,8}|hsl|rgba?\()/i.exec(source);
       assert.equal(literal, null, `${file} has its own chart colour: ${literal?.[0]}`);
     }
-    const centre = fs.readFileSync('src/components/intelligence/IntelligenceCenter.tsx', 'utf8');
-    const radar = centre.slice(centre.indexOf('<RadarChart'), centre.indexOf('</RadarChart>'));
-    assert.ok(radar.length > 0 && !/#[0-9a-f]{6}/i.test(radar), 'the metrics radar uses the palette');
   });
 });
