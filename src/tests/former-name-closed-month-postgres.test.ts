@@ -20,6 +20,8 @@ describe('a former name of a closed company', { skip: !url && 'needs LF_TEST_DAT
 
   const open = async (labels: Row[]) => {
     const c: Company = await app.company({ name: 'Two firms', currency: 'JPY', timezone: 'Asia/Tokyo', labels: {}, kinds: ['holding_company'] } as never);
+    // More companies than the Free plan includes, as the agency postgres test does.
+    await app.db.collection('workspaces').doc(c.id).update({ plan: 'growth' });
     await c.run('workspace.dimensionnodes', { nodes: labels });
     return c;
   };
