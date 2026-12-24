@@ -3,6 +3,7 @@ import { uiLanguageNow } from '../lib/i18n/uiLanguageNow';
 import { commandErrorMessage, runCommand, writeWasAccepted } from '../lib/runCommand';
 import { depositApplication } from '../lib/advancePayments';
 import { formatCurrency } from '../lib/utils';
+import { tradeWords } from '../locales/areas/trade-words';
 
 /**
  * Apply an estimate's deposits to its invoice once the invoice is issued (BE-05): each deposit still
@@ -34,6 +35,6 @@ export async function applyEstimateDeposits(
     }
     applied += part.amountCents;
   }
-  if (applied > 0) toast.success(`Deposit of ${formatCurrency(applied, invoice.currency)} applied to invoice ${invoice.number || ''}`.trim());
+  if (applied > 0) toast.success(tradeWords.t('depositActions.depositAppliedInvoice', { amount: formatCurrency(applied, invoice.currency), number: invoice.number || '' }).trim());
   return applied;
 }

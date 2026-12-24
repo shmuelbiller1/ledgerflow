@@ -868,12 +868,13 @@ export function convertFolder(options: ConvertOptions, rootDir = process.cwd()):
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
+  if (args.includes('--plain')) (await import('./i18n-plain-run')).plainCommand(args);
   const folder = args.find(arg => !arg.startsWith('--') && !(args[args.indexOf(arg) - 1] === '--review'));
   const dryRun = args.includes('--dry-run');
   const reviewIndex = args.indexOf('--review');
   const reviewFile = reviewIndex !== -1 ? args[reviewIndex + 1] : undefined;
   if (!folder) {
-    console.error('Usage: npm run i18n:convert <folder> [--dry-run] [--review <file.csv>]');
+    console.error('Usage: npm run i18n:convert <folder> [--dry-run] [--review <file.csv>]\n       npm run i18n:convert <folder or file>… --plain [--dry-run] [--hebrew <file.json>] [--also <file:line>]');
     process.exit(1);
   }
   const result = convertFolder({ folder, dryRun, reviewFile }, process.cwd());

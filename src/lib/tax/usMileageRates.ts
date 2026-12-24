@@ -1,3 +1,4 @@
+import { taxWords } from '../../locales/areas/tax-words';
 /**
  * A-108: US standard mileage rates for business use, as dated rows with the IRS source.
  *
@@ -34,43 +35,43 @@ export const US_MILEAGE_RATES: UsMileageRateRow[] = [
     validFrom: '2020-01-01', validTo: '2020-12-31',
     rateCentsPerMile: 5750, rateThousandths: 575,
     source: { authority: 'Internal Revenue Service', url: IRS_MILEAGE, retrieved: CHECKED },
-    note: '57.5¢ for 2020 (Notice 2020-05)',
+    get note() { return taxWords.t('usMileageRates.5752020Notice2020'); },
   },
   {
     validFrom: '2021-01-01', validTo: '2021-12-31',
     rateCentsPerMile: 5600, rateThousandths: 560,
     source: { authority: 'Internal Revenue Service', url: IRS_MILEAGE, retrieved: CHECKED },
-    note: '56¢ for 2021 (Notice 2021-02)',
+    get note() { return taxWords.t('usMileageRates.562021Notice202102'); },
   },
   {
     validFrom: '2022-01-01', validTo: '2022-06-30',
     rateCentsPerMile: 5850, rateThousandths: 585,
     source: { authority: 'Internal Revenue Service', url: IRS_MILEAGE, retrieved: CHECKED },
-    note: '58.5¢ for Jan 1–Jun 30, 2022 (Notice 2021-52)',
+    get note() { return taxWords.t('usMileageRates.585Jan1Jun'); },
   },
   {
     validFrom: '2022-07-01', validTo: '2022-12-31',
     rateCentsPerMile: 6250, rateThousandths: 625,
     source: { authority: 'Internal Revenue Service', url: IRS_MILEAGE, retrieved: CHECKED },
-    note: '62.5¢ for Jul 1–Dec 31, 2022 (Announcement 2022-13, IR-2022-124 mid-year increase)',
+    get note() { return taxWords.t('usMileageRates.625Jul1Dec'); },
   },
   {
     validFrom: '2023-01-01', validTo: '2023-12-31',
     rateCentsPerMile: 6550, rateThousandths: 655,
     source: { authority: 'Internal Revenue Service', url: IRS_MILEAGE, retrieved: CHECKED },
-    note: '65.5¢ for 2023 (Notice 2023-03)',
+    get note() { return taxWords.t('usMileageRates.6552023Notice2023'); },
   },
   {
     validFrom: '2024-01-01', validTo: '2024-12-31',
     rateCentsPerMile: 6700, rateThousandths: 670,
     source: { authority: 'Internal Revenue Service', url: IRS_MILEAGE, retrieved: CHECKED },
-    note: '67¢ for 2024 (Notice 2024-08)',
+    get note() { return taxWords.t('usMileageRates.672024Notice202408'); },
   },
   {
     validFrom: '2025-01-01', validTo: '2025-12-31',
     rateCentsPerMile: 7000, rateThousandths: 700,
     source: { authority: 'Internal Revenue Service', url: IRS_MILEAGE, retrieved: CHECKED },
-    note: '70¢ for 2025 (Notice 2025-05, IR-2024-312)',
+    get note() { return taxWords.t('usMileageRates.702025Notice202505'); },
   },
   {
     // AR-01 (audit #1002): the published 2026 rate, ending with the year — a later year has no rate until
@@ -78,7 +79,7 @@ export const US_MILEAGE_RATES: UsMileageRateRow[] = [
     validFrom: '2026-01-01', validTo: '2026-12-31',
     rateCentsPerMile: 7250, rateThousandths: 725,
     source: { authority: 'Internal Revenue Service', url: 'https://www.irs.gov/newsroom/irs-sets-2026-business-standard-mileage-rate-at-725-cents-per-mile-up-25-cents', retrieved: '2026-11-22' },
-    note: '72.5¢ for 2026 (Notice 2026-10, IR-2025-128)',
+    get note() { return taxWords.t('usMileageRates.7252026Notice2026'); },
   },
 ];
 

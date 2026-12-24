@@ -7,7 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildAccountantPack } from '../lib/accountantExportPack';
-import { agingTable, profitAndLossTable, reportCsv } from '../lib/scheduledReports';
+import { agingTable, profitAndLossTable, reportCsv } from '../lib/scheduledReportEmail';
 import type { AccountantPackInput } from '../lib/accountantExportPack';
 import type { ChartAccount, Transaction } from '../types';
 

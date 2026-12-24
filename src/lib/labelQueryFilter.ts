@@ -7,6 +7,7 @@
  */
 import type { Transaction, TransactionLine } from '../types';
 import { getLineDimension } from './dimensionUtils';
+import { recordShared } from '../locales/areas/record-shared';
 
 export interface LabelDef { id: string; name?: string }
 
@@ -19,9 +20,9 @@ export function parseLabelFilters(query: Record<string, unknown>, labels: readon
     if (!key.startsWith('label.')) continue;
     const name = key.slice('label.'.length).trim().toLowerCase();
     const label = labels.find(l => l.id.toLowerCase() === name || (l.name || '').trim().toLowerCase() === name);
-    if (!label) throw new LabelFilterError(`Unknown label "${key.slice('label.'.length)}". Labels in this workspace: ${labels.map(l => l.name || l.id).join(', ') || 'none'}`);
+    if (!label) throw new LabelFilterError(recordShared.t('labelQueryFilter.unknownLabelLabelsWorkspace', { key: key.slice('label.'.length), labels: labels.map(l => l.name || l.id).join(', ') || 'none' }));
     const value = Array.isArray(raw) ? raw[0] : raw;
-    if (typeof value !== 'string' || !value.trim()) throw new LabelFilterError(`Give a value for ${key}`);
+    if (typeof value !== 'string' || !value.trim()) throw new LabelFilterError(recordShared.t('labelQueryFilter.giveValue', { key }));
     out[label.id] = value.trim();
   }
   return out;

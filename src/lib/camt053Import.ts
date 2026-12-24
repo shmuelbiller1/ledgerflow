@@ -11,6 +11,7 @@ import { bankStatementDate } from './bankStatementDate';
 import type { ParsedBankLine } from './mt940Parser';
 import { firstAmtElement } from './textShape';
 import { matchOffsets, physicalLinesAt } from './statementLineNumbers';
+import { importWords } from '../locales/areas/import-words';
 
 const SIZE_LIMIT = 5_000_000;
 const MAX_ENTRIES = 50_000;
@@ -19,8 +20,8 @@ function fail(message: string): never { throw new Error('CAMT.053: ' + message);
 
 /** Reject XML features that cannot be represented by the conservative subset. */
 function cleanXml(raw: string): string {
-  if (!raw || raw.length > SIZE_LIMIT) fail('Empty or oversized XML file (5 MB maximum).');
-  if (/<!\s*(?:DOCTYPE|ENTITY)/i.test(raw)) fail('DTD and custom entities are unsupported.');
+  if (!raw || raw.length > SIZE_LIMIT) fail(importWords.t('camt053Import.emptyOversizedXmlFile5'));
+  if (/<!\s*(?:DOCTYPE|ENTITY)/i.test(raw)) fail(importWords.t('camt053Import.dtdCustomEntitiesUnsupported'));
   // XML namespace prefixes on elements only. Attributes and their values stay intact.
   return raw.replace(/(<\/?)([A-Za-z_][\w.-]*):(?=[A-Za-z_][\w.-]*[\s/>])/g, '$1')
     .replace(/^\uFEFF/, '');
@@ -34,10 +35,10 @@ function decode(value: string): string {
     const hex = name.startsWith('#x');
     const point = Number.parseInt(name.slice(hex ? 2 : 1), hex ? 16 : 10);
     if (!Number.isInteger(point) || point < 1 || point > 0x10ffff ||
-        (point >= 0xd800 && point <= 0xdfff)) fail('Invalid XML character reference.');
+        (point >= 0xd800 && point <= 0xdfff)) fail(importWords.t('camt053Import.invalidXmlCharacterReference'));
     return String.fromCodePoint(point);
   });
-  if (/&(?:#|[A-Za-z])/.test(converted)) fail('Unsupported XML entity.');
+  if (/&(?:#|[A-Za-z])/.test(converted)) fail(importWords.t('camt053Import.unsupportedXmlEntity'));
   return converted;
 }
 
@@ -47,7 +48,7 @@ function blocks(xml: string, tag: string): string[] {
   const pair = new RegExp('<' + tag + '(?:\\s[^<>]*)?>([\\s\\S]*?)<\\/' + tag + '\\s*>', 'gi');
   const opened = [...xml.matchAll(start)].length;
   const values = [...xml.matchAll(pair)].map(match => match[1]);
-  if (opened !== values.length) fail('Missing closing <' + tag + '> element.');
+  if (opened !== values.length) fail(importWords.t('camt053Import.missingClosingElement', { tag }));
   return values;
 }
 
@@ -58,22 +59,22 @@ function field(xml: string, tag: string): string | null {
 
 function amount(raw: string | null, index: number): number {
   if (raw === null || !/^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/.test(raw))
-    fail('Entry ' + index + ' needs a nonnegative amount with at most two decimal places.');
+    fail(importWords.t('camt053Import.entryNeedsNonnegativeAmountMost', { index }));
   const [whole, fraction = ''] = raw!.split('.');
   const cents = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0') || '0');
   if (cents === 0n || cents > BigInt(Number.MAX_SAFE_INTEGER))
-    fail('Entry ' + index + ' has a zero or out-of-range amount.');
+    fail(importWords.t('camt053Import.entryHasZeroOutRange', { index }));
   return Number(cents);
 }
 
 function bookDate(entry: string, index: number): string {
   const book = blocks(entry, 'BookgDt');
-  if (book.length !== 1) fail('Entry ' + index + ' needs one booking date.');
+  if (book.length !== 1) fail(importWords.t('camt053Import.entryNeedsOneBookingDate', { index }));
   const iso = field(book[0], 'Dt');
   const match = iso?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (!match) fail('Entry ' + index + ' needs an unambiguous YYYY-MM-DD booking date.');
+  if (!match) fail(importWords.t('camt053Import.entryNeedsUnambiguousYyyyMm', { index }));
   const date = bankStatementDate(Number(match![1]), Number(match![2]), Number(match![3]));
-  if (!date) fail('Entry ' + index + ' has an invalid booking date.');
+  if (!date) fail(importWords.t('camt053Import.entryHasInvalidBookingDate', { index }));
   return date;
 }
 
@@ -90,54 +91,54 @@ export function parseCamt053Import(xmlSource: string, expectedCurrency: string):
 export function parseCamt053ImportWithLines(xmlSource: string, expectedCurrency: string): { lines: ParsedBankLine[]; physicalLines: number[] } {
   const xml = cleanXml(xmlSource);
   if (!/<Document(?:\s[^<>]*)?>/i.test(xml) || !/<\/Document\s*>/i.test(xml) ||
-      !/camt\.053/i.test(xmlSource)) fail('Expected a complete CAMT.053 Document.');
+      !/camt\.053/i.test(xmlSource)) fail(importWords.t('camt053Import.expectedCompleteCamt053Document'));
   const statements = blocks(xml, 'Stmt');
-  if (statements.length !== 1) fail('Export exactly one bank statement per file.');
+  if (statements.length !== 1) fail(importWords.t('camt053Import.exportExactlyOneBankStatement'));
   const statement = statements[0];
   const accounts = blocks(statement, 'Acct');
   if (accounts.length !== 1 || !(field(accounts[0], 'IBAN') || field(accounts[0], 'Id')))
-    fail('Statement needs exactly one identified account.');
+    fail(importWords.t('camt053Import.statementNeedsExactlyOneIdentified'));
   const accountCurrency = field(accounts[0], 'Ccy');
   if (accountCurrency && accountCurrency !== expectedCurrency.toUpperCase())
-    fail('Account currency differs from workspace currency; no conversion will be guessed.');
-  if (!/^[A-Z]{3}$/.test(expectedCurrency)) fail('Invalid workspace currency.');
+    fail(importWords.t('camt053Import.accountCurrencyDiffersFromWorkspace'));
+  if (!/^[A-Z]{3}$/.test(expectedCurrency)) fail(importWords.t('camt053Import.invalidWorkspaceCurrency'));
   try {
     if (new Intl.NumberFormat('en', { style: 'currency', currency: expectedCurrency })
-      .resolvedOptions().maximumFractionDigits !== 2) fail('Only two-decimal currencies are supported.');
-  } catch { fail('Unsupported currency.'); }
+      .resolvedOptions().maximumFractionDigits !== 2) fail(importWords.t('camt053Import.onlyTwoDecimalCurrenciesSupported'));
+  } catch { fail(importWords.t('camt053Import.unsupportedCurrency')); }
 
   const entries = blocks(statement, 'Ntry');
   // PREV-6: an entry outside the statement would otherwise be dropped silently.
-  if (blocks(xml, 'Ntry').length !== entries.length) fail('An entry is outside the statement; the file is damaged.');
+  if (blocks(xml, 'Ntry').length !== entries.length) fail(importWords.t('camt053Import.entryOutsideStatementFileDamaged'));
   if (!entries.length || entries.length > MAX_ENTRIES)
-    fail('Expected 1–50,000 complete entries.');
+    fail(importWords.t('camt053Import.expected150000Complete'));
   const parsed: ParsedBankLine[] = [];
   for (const [index, entry] of entries.entries()) {
     const item = index + 1;
     const txDetails = blocks(entry, 'TxDtls');
     if (txDetails.length > 1 || blocks(entry, 'NtryDtls').length > 1)
-      fail('Entry ' + item + ' contains multiple transaction details; review a detailed export.');
+      fail(importWords.t('camt053Import.entryContainsMultipleTransactionDetails', { item }));
     if (/<(?:CcyXchg|XchgRate|CntrValAmt|RvslInd)\b/i.test(entry))
-      fail('Entry ' + item + ' has currency conversion or reversal information that needs separate review.');
+      fail(importWords.t('camt053Import.entryHasCurrencyConversionReversal', { item }));
     const statuses = blocks(entry, 'Sts');
     // CAMT may express status as <Sts>BOOK</Sts> or <Sts><Cd>BOOK</Cd></Sts>.
     const status = statuses.length === 1 ? (field(statuses[0], 'Cd') ||
       (statuses[0].trim().match(/^(BOOK|BOOKED|PDNG|INFO)$/)?.[1] ?? null)) : null;
     if (statuses.length > 1 || !status || (status !== 'BOOK' && status !== 'BOOKED'))
-      fail('Entry ' + item + ' is not booked or has an unknown status.');
+      fail(importWords.t('camt053Import.entryNotBookedHasUnknown', { item }));
 
     // Read the entry-level amount only, never a nested TxDtls amount.
     const envelope = entry.split(/<NtryDtls(?:\s[^<>]*)?>/i)[0];
     const money = firstAmtElement(envelope);
-    if (!money) fail('Entry ' + item + ' has no entry-level amount.');
+    if (!money) fail(importWords.t('camt053Import.entryHasNoEntryLevel', { item }));
     const currency = /\bCcy\s*=\s*["']([A-Z]{3})["']/i.exec(money.attributes)?.[1];
-    if (!currency) fail('Entry ' + item + ' has no currency.');
+    if (!currency) fail(importWords.t('camt053Import.entryHasNoCurrency', { item }));
     if (currency !== expectedCurrency.toUpperCase())
-      fail('Entry ' + item + ' currency ' + currency + ' differs from workspace currency.');
+      fail(importWords.t('camt053Import.entryCurrencyDiffersFromWorkspace', { item, currency }));
     const cents = amount(decode(money.value.trim()), item);
     const indicator = field(entry, 'CdtDbtInd');
     if (indicator !== 'CRDT' && indicator !== 'DBIT')
-      fail('Entry ' + item + ' needs a CRDT or DBIT direction.');
+      fail(importWords.t('camt053Import.entryNeedsCrdtDbitDirection', { item }));
     const signed = indicator === 'DBIT' ? -cents : cents;
     const reference = field(entry, 'NtryRef') || field(entry, 'AcctSvcrRef') ||
       field(entry, 'EndToEndId') || undefined;

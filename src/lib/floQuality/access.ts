@@ -12,17 +12,18 @@
  * Every admin *view* is logged, not only grants. The log is hash-chained so edits are detectable, and
  * the database refuses UPDATE/DELETE on it (see the migration).
  */
+import { floQualitySharedRows } from '../../locales/both/flo-quality-shared';
 import { createHash } from 'node:crypto';
 
 export type FloAccessMode = 'standard' | 'shared_case' | 'emergency';
 
 export const EMERGENCY_REASONS = [
-  { id: 'bug_investigation', label: 'A defect in the answer', he: 'תקלה בתשובה' },
-  { id: 'data_integrity', label: 'Suspected wrong figures', he: 'חשד לנתונים שגויים' },
-  { id: 'security_incident', label: 'Security incident', he: 'אירוע אבטחה' },
-  { id: 'customer_request', label: 'Customer asked us to look', he: 'הלקוח ביקש שנבדוק' },
-  { id: 'legal_request', label: 'Legal or regulatory request', he: 'דרישה משפטית או רגולטורית' },
-  { id: 'other', label: 'Something else', he: 'משהו אחר' },
+  { id: 'bug_investigation', label: floQualitySharedRows['access.bug_investigation.label'].en, he: floQualitySharedRows['access.bug_investigation.label'].he },
+  { id: 'data_integrity', label: floQualitySharedRows['access.data_integrity.label'].en, he: floQualitySharedRows['access.data_integrity.label'].he },
+  { id: 'security_incident', label: floQualitySharedRows['access.security_incident.label'].en, he: floQualitySharedRows['access.security_incident.label'].he },
+  { id: 'customer_request', label: floQualitySharedRows['access.customer_request.label'].en, he: floQualitySharedRows['access.customer_request.label'].he },
+  { id: 'legal_request', label: floQualitySharedRows['access.legal_request.label'].en, he: floQualitySharedRows['access.legal_request.label'].he },
+  { id: 'other', label: floQualitySharedRows['access.other.label'].en, he: floQualitySharedRows['access.other.label'].he },
 ] as const;
 
 export type EmergencyReason = (typeof EMERGENCY_REASONS)[number]['id'];

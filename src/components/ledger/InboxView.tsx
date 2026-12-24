@@ -28,8 +28,20 @@ import {
   groupSimilarUnreviewedLines,
   tryEvaluateAmountInput,
 } from '../../lib/practiceAutomation';
+import { ledgerWords } from '../../locales/areas/ledger';
+import { useArea } from '../../locales/useArea';
+
+/** What the notice says once entries are filed: which action did it, for one entry and for many. */
+const FILED = {
+  filed: { one: 'inboxView.filedOne', many: 'inboxView.filedMany' },
+  autoPosted: { one: 'inboxView.autoPostedOne', many: 'inboxView.autoPostedMany' },
+  accepted: { one: 'inboxView.acceptedOne', many: 'inboxView.acceptedMany' },
+  acceptedByRule: { one: 'inboxView.acceptedRuleOne', many: 'inboxView.acceptedRuleMany' },
+  guesses: { one: 'inboxView.guessesOne', many: 'inboxView.guessesMany' },
+} as const;
 
 export default function InboxView() {
+  const words = useArea(ledgerWords);
   const transactions = useLedgerStore(s => s.transactions);
   const accounts = useLedgerStore(s => s.accounts);
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId) || '';
@@ -87,9 +99,9 @@ export default function InboxView() {
         saved = result.rule as AutoRule;
       }
       setRules(prev => prev.some(existing => existing.id === saved.id) ? prev.map(existing => existing.id === saved.id ? saved : existing) : [...prev, saved]);
-      toast.success(`Rule saved: ${rule.name}`);
+      toast.success(words('inboxView.ruleSaved', { name: String(rule.name) }));
     } catch (err) {
-      toast.error('The entry was accepted, but the rule was not saved', { description: err instanceof Error ? err.message : String(err) });
+      toast.error(words('inboxView.entryWasAcceptedButRule'), { description: err instanceof Error ? err.message : String(err) });
     }
   };
   const [exprInput, setExprInput] = useState('');
@@ -158,7 +170,7 @@ export default function InboxView() {
     inBackground((async () => {
       try {
         // MA12: the guess is the suggestion — fileEach stamps it (and any change from it)
-        const saved = await fileEach([{ id: t.id, accountId, ...(label ? { label } : {}), suggestedAccountId: t.reason.accountId }], 'Accepted');
+        const saved = await fileEach([{ id: t.id, accountId, ...(label ? { label } : {}), suggestedAccountId: t.reason.accountId }], 'accepted');
         if (saved && alwaysFor.has(t.id)) await makeRuleFor(t, accountId, label);
       } finally { accepting.current.delete(t.id); }
     })());
@@ -166,7 +178,7 @@ export default function InboxView() {
   const lowConfidence = pendingTransactions.filter(t => t.reason.kind === 'none');
 
   /** EU-C1: file each entry to its own suggested account (a rule's, history's or the guess on the line). */
-  const fileEach = async (items: Array<{ id: string; accountId?: string; label?: { axis: string; value: string }; suggestedAccountId?: string }>, what: string): Promise<boolean> => {
+  const fileEach = async (items: Array<{ id: string; accountId?: string; label?: { axis: string; value: string }; suggestedAccountId?: string }>, what: keyof typeof FILED): Promise<boolean> => {
     if (!currentWorkspaceId) return false;
     const workspaceAtSend = currentWorkspaceId;
     // AUP-21: each update names the version it was made from, so the server refuses (409) instead of
@@ -210,7 +222,7 @@ export default function InboxView() {
         patches.set(tx.id, data);
       }
     }
-    if (!updates.length) { toast.error('Nothing to accept: the suggested accounts are missing or archived.'); return false; }
+    if (!updates.length) { toast.error(words('inboxView.nothingAcceptSuggestedAccountsMissing')); return false; }
     try {
       await sendCommand({
         path: '/api/v1/transactions/batch',
@@ -223,7 +235,7 @@ export default function InboxView() {
       if (!writeWasAccepted(error)) {
         const changedMeanwhile = error instanceof ServerCommandError && error.status === 409;
         toast.error(changedMeanwhile
-          ? 'Somebody changed one of these entries since the list was loaded, so nothing was filed. Reload the inbox and check it again.'
+          ? words('inboxView.somebodyChangedOneTheseEntries')
           : commandErrorMessage(error, uiLanguageNow()));
         return false;
       }
@@ -233,7 +245,7 @@ export default function InboxView() {
     useLedgerStore.getState().setTransactions(
       useLedgerStore.getState().transactions.map(t => (patches.has(t.id) ? { ...t, ...patches.get(t.id)! } : t)),
     );
-    toast.success(`${what}: ${updates.length} ${updates.length === 1 ? 'entry' : 'entries'}`);
+    toast.success(words(updates.length === 1 ? FILED[what].one : FILED[what].many, { count: updates.length }));
     return true;
   };
 
@@ -245,21 +257,21 @@ export default function InboxView() {
     }
     resolvedAcc = resolvedAcc || accounts.find(a => a.type === 'expense') || accounts[0];
     if (!resolvedAcc) return;
-    await fileEach(transactionIds.map(id => ({ id, accountId: resolvedAcc.id })), 'Filed');
+    await fileEach(transactionIds.map(id => ({ id, accountId: resolvedAcc.id })), 'filed');
   };
 
   const handleCalibratedAutoPost = async () => {
     if (calibratedReady.length === 0) return;
-    await fileEach(calibratedReady.map(item => ({ id: item.id, accountId: item.calibration.suggestedAccountId || undefined, suggestedAccountId: item.calibration.suggestedAccountId || undefined })), 'Auto-posted calibrated');
+    await fileEach(calibratedReady.map(item => ({ id: item.id, accountId: item.calibration.suggestedAccountId || undefined, suggestedAccountId: item.calibration.suggestedAccountId || undefined })), 'autoPosted');
   };
 
   const handleAutoFile = () => {
-    inBackground(fileEach(highConfidence.map(t => ({ id: t.id, accountId: accountOverride[t.id] ?? t.reason.accountId, ...(labelOverride[t.id] ? { label: labelOverride[t.id] } : {}), suggestedAccountId: t.reason.accountId })), 'Accepted with a rule or history'));
+    inBackground(fileEach(highConfidence.map(t => ({ id: t.id, accountId: accountOverride[t.id] ?? t.reason.accountId, ...(labelOverride[t.id] ? { label: labelOverride[t.id] } : {}), suggestedAccountId: t.reason.accountId })), 'acceptedByRule'));
   };
 
   const handleBatchConfirm = () => {
     // EU-C1: each guess keeps its own account (this used to file the whole group to a "Software / SaaS" account)
-    inBackground(fileEach(mediumConfidence.map(t => ({ id: t.id, accountId: accountOverride[t.id] ?? t.reason.accountId, ...(labelOverride[t.id] ? { label: labelOverride[t.id] } : {}), suggestedAccountId: t.reason.accountId })), 'Guesses accepted'));
+    inBackground(fileEach(mediumConfidence.map(t => ({ id: t.id, accountId: accountOverride[t.id] ?? t.reason.accountId, ...(labelOverride[t.id] ? { label: labelOverride[t.id] } : {}), suggestedAccountId: t.reason.accountId })), 'guesses'));
   };
 
   const handleResolveLow = (id: string, category: string) => {
@@ -278,9 +290,9 @@ export default function InboxView() {
         <div className="w-24 h-24 bg-[var(--pos)]/10 rounded-full flex items-center justify-center mb-6">
           <CheckCircle2 size={48} className="text-[var(--pos)]" />
         </div>
-        <h1 className="text-2xl font-black text-[var(--text)] mb-2">Inbox Zero</h1>
+        <h1 className="text-2xl font-black text-[var(--text)] mb-2">{words('inboxView.inboxZero')}</h1>
         <p className="text-[var(--muted)] text-center max-w-sm">
-          All transactions have been categorized and filed. Your books are perfectly up to date.
+          {words('inboxView.allTransactionsHaveBeenCategorized')}
         </p>
       </div>
     );
@@ -292,25 +304,25 @@ export default function InboxView() {
         <div>
           <h1 className="text-3xl font-black text-[var(--text)] tracking-tight flex items-center gap-3">
             <Zap className="text-[var(--brass-text)]" size={32} />
-            To review
+            {words('inboxView.review')}
           </h1>
           <p className="text-[var(--muted)] font-medium mt-1">
-            Entries waiting for you. Each one says why it suggests an account: a rule, the same payee before, or a guess.
+            {words('inboxView.entriesWaitingYouEachOne')}
           </p>
         </div>
         <div className="flex items-center gap-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-xs">
           <Calculator size={14} className="text-[var(--muted)]" aria-hidden="true" />
-          <label htmlFor="inbox-amount-expr" className="sr-only">Quick split calculator</label>
+          <label htmlFor="inbox-amount-expr" className="sr-only">{words('inboxView.quickSplitCalculator')}</label>
           <input
             id="inbox-amount-expr"
             value={exprInput}
             onChange={e => setExprInput(e.target.value)}
-            placeholder="Split math e.g. (120 + 45) / 3"
+            placeholder={words('inboxView.splitMathEG120')}
             className="input-field bg-transparent outline-none text-[var(--text)] w-44"
           />
           {exprResult && (
             <span className="font-mono font-bold text-[var(--text)]">
-              {exprResult.ok ? `= ${formatCurrency(exprResult.cents, homeCurrency)}` : 'Invalid'}
+              {exprResult.ok ? `= ${formatCurrency(exprResult.cents, homeCurrency)}` : words('inboxView.invalid')}
             </span>
           )}
         </div>
@@ -323,8 +335,8 @@ export default function InboxView() {
             <div className="flex items-center gap-2.5">
               <Layers size={18} className="text-[var(--brass-text)]" aria-hidden="true" />
               <div>
-                <h2 className="font-bold text-[var(--text)] text-sm">Decide once, apply to many ({similarClusters.length} merchant groups)</h2>
-                <p className="text-xs text-[var(--muted)]">Grouped by TF-IDF merchant token similarity so banking noise is ignored.</p>
+                <h2 className="font-bold text-[var(--text)] text-sm">{words('inboxView.decideOnceApplyManyMerchant', { count: similarClusters.length })}</h2>
+                <p className="text-xs text-[var(--muted)]">{words('inboxView.groupedTfIdfMerchantToken')}</p>
               </div>
             </div>
             {calibratedReady.length > 0 && (
@@ -333,7 +345,7 @@ export default function InboxView() {
                 onClick={() => inBackground(handleCalibratedAutoPost())}
                 className="px-3 py-1.5 rounded-lg bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] text-xs font-bold"
               >
-                Auto-post {calibratedReady.length} calibrated (≥99%)
+                {words('inboxView.autoPostCalibrated99', { count: calibratedReady.length })}
               </button>
             )}
           </div>
@@ -343,8 +355,7 @@ export default function InboxView() {
                 <div className="min-w-0">
                   <p className="font-bold text-[var(--text)] truncate">{cluster.label}</p>
                   <p className="text-[var(--muted)]">
-                    {cluster.count} similar lines · {formatCurrency(cluster.totalAbsAmountCents, homeCurrency)}
-                    {cluster.suggestedCategory ? ` · ${cluster.suggestedCategory}` : ''}
+                    {words('inboxView.similarLines', { count: cluster.count, amount: formatCurrency(cluster.totalAbsAmountCents, homeCurrency), value: cluster.suggestedCategory ? ` · ${cluster.suggestedCategory}` : '' })}
                   </p>
                 </div>
                 <button
@@ -352,14 +363,14 @@ export default function InboxView() {
                   onClick={() => inBackground(_handleCategorize(cluster.memberIds, cluster.suggestedCategory || 'Operating Expense'))}
                   className="px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] font-semibold text-[var(--text)] hover:border-[var(--brass)] shrink-0"
                 >
-                  Apply to all {cluster.count}
+                  {words('inboxView.applyAll', { count: cluster.count })}
                 </button>
               </div>
             ))}
           </div>
           {connectedSignals.inducedRules.length > 0 && (
             <p className="text-xs text-[var(--muted)]">
-              Suggested rule from verified history: &ldquo;{connectedSignals.inducedRules[0].condition}&rdquo; → {connectedSignals.inducedRules[0].targetAccount} ({Math.round(connectedSignals.inducedRules[0].confidence * 100)}% over {connectedSignals.inducedRules[0].support} entries)
+              {words('inboxView.suggestedRuleFromVerifiedHistory', { condition: connectedSignals.inducedRules[0].condition, targetAccount: connectedSignals.inducedRules[0].targetAccount, confidence: Math.round(connectedSignals.inducedRules[0].confidence * 100), support: connectedSignals.inducedRules[0].support })}
             </p>
           )}
         </div>
@@ -375,16 +386,16 @@ export default function InboxView() {
                   <BrainCircuit className="text-[var(--pos)]" size={20} />
                 </div>
                 <div>
-                  <h2 className="font-bold text-[var(--text)] text-lg">A rule or history says where ({highConfidence.length})</h2>
-                  <p className="text-sm text-[var(--muted)]">Each line says why. Accept them in one go, or open one to change it.</p>
+                  <h2 className="font-bold text-[var(--text)] text-lg">{words('inboxView.ruleHistorySaysWhere', { count: highConfidence.length })}</h2>
+                  <p className="text-sm text-[var(--muted)]">{words('inboxView.eachLineSaysWhyAccept')}</p>
                 </div>
               </div>
               <button 
                 onClick={handleAutoFile}
                 className="bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] px-5 py-2.5 rounded-xl font-bold text-sm transition-colors shadow-sm flex items-center gap-2"
-               aria-label="Accept all with a rule or history">
+               aria-label={words('inboxView.acceptAllRuleHistory')}>
                 <Check size={16} />
-                Accept all {highConfidence.length} with a rule or history
+                {words('inboxView.acceptAllRuleHistory2', { count: highConfidence.length })}
               </button>
             </div>
             <div className="flex flex-wrap gap-2 mt-4">
@@ -400,7 +411,7 @@ export default function InboxView() {
                   onClick={() => setShowAllHighConfidence(!showAllHighConfidence)}
                   className="bg-[var(--ink)] border border-[var(--line)] px-3 py-2 rounded-lg text-xs font-medium text-[var(--muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
                 >
-                  {showAllHighConfidence ? 'Show Less' : `+${highConfidence.length - 5} more`}
+                  {showAllHighConfidence ? words('inboxView.showLess') : words('inboxView.more', { count: highConfidence.length - 5 })}
                 </button>
               )}
             </div>
@@ -410,30 +421,30 @@ export default function InboxView() {
         {/* MEDIUM CONFIDENCE */}
         {mediumConfidence.length > 0 && (
           <div className="bg-[var(--surface)] rounded-2xl border-2 border-[var(--brass)] p-4 sm:p-6 shadow-sm relative overflow-hidden">
-            <div className="absolute top-0 right-0 bg-[var(--brass)] text-[var(--on-brass)] text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-bl-xl">Review</div>
+            <div className="absolute top-0 right-0 bg-[var(--brass)] text-[var(--on-brass)] text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-bl-xl">{words('accountantQueueView.review')}</div>
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 pt-5 sm:pt-0">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 bg-[var(--brass-soft)] rounded-xl flex items-center justify-center">
                   <AlertCircle className="text-[var(--brass-text)]" size={20} />
                 </div>
                 <div>
-                  <h2 className="font-bold text-[var(--text)] text-lg">Check these guesses ({mediumConfidence.length})</h2>
-                  <p className="text-sm text-[var(--muted)]">An account is filled in, but no rule or history backs it. Accept each, or all. Keyboard, on a focused guess: J/K or ↓/↑ to move, A or Enter to accept, C changes the account, L sets a label, R saves it as a rule.</p>
+                  <h2 className="font-bold text-[var(--text)] text-lg">{words('inboxView.checkTheseGuesses', { count: mediumConfidence.length })}</h2>
+                  <p className="text-sm text-[var(--muted)]">{words('inboxView.accountFilledButNoRule')}</p>
                 </div>
               </div>
               <button 
                 onClick={handleBatchConfirm}
                 className="bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] px-5 py-2.5 rounded-xl font-bold text-sm transition-colors shadow-sm flex items-center gap-2"
-               aria-label="Accept these guesses">
+               aria-label={words('inboxView.acceptTheseGuesses')}>
                 <CheckSquare size={16} />
-                Accept these {mediumConfidence.length}
+                {words('inboxView.acceptThese', { count: mediumConfidence.length })}
               </button>
             </div>
             
-            <div className="space-y-2" role="listbox" aria-label="Guesses to review">
+            <div className="space-y-2" role="listbox" aria-label={words('inboxView.guessesReview')}>
               {mediumConfidence.map(t => (
                 <div key={t.id} data-review-row tabIndex={0} role="option" aria-selected={false}
-                  aria-label={`${t.description}, ${t.reason.text}. A to accept, J and K to move, C account, L label, R rule`}
+                  aria-label={words('inboxView.acceptJKMoveC', { description: t.description, text: t.reason.text })}
                   onKeyDown={e => {
                     reviewKeys(e, () => acceptGuess(t));
                     // EU-C2: C, L and R act on the focused row; keys with a modifier or inside a control are left alone
@@ -453,11 +464,11 @@ export default function InboxView() {
                   </div>
                   <div className="flex flex-wrap items-center gap-3 sm:gap-6 min-w-0">
                     <div className="text-start sm:text-right">
-                      <p className="text-xs text-[var(--muted)] mb-0.5">Suggested</p>
+                      <p className="text-xs text-[var(--muted)] mb-0.5">{words('inboxView.suggested')}</p>
                       <p className="text-sm font-medium text-[var(--brass-text)] bg-[var(--brass-soft)] px-2 py-0.5 rounded-md">{t.reason.text}</p>
                     </div>
                     {/* EU-C2 (C): the account, editable in place — the row's suggestion stays the default */}
-                    <select aria-label={`Account for ${t.description}`}
+                    <select aria-label={words('inboxView.account', { description: t.description })}
                       ref={el => { accountRefs.current[t.id] = el; }}
                       value={accountOverride[t.id] ?? t.reason.accountId ?? ''}
                       onChange={e => setAccountOverride(prev => ({ ...prev, [t.id]: e.target.value }))}
@@ -473,13 +484,13 @@ export default function InboxView() {
                       const values = dimensionNodes.filter(n => n.dimensionId === axis && n.status !== 'archived');
                       return (
                         <span className="flex items-center gap-1">
-                          <select aria-label={`Label to set on ${t.description}`} value={axis}
+                          <select aria-label={words('inboxView.labelSet', { description: t.description })} value={axis}
                             onChange={e => setLabelOverride(prev => ({ ...prev, [t.id]: { axis: e.target.value, value: prev[t.id]?.value ?? '' } }))}
                             className="input-field text-xs rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)] px-1.5 py-1.5">
                             {labelDefs.map(d => <option key={d.id} value={d.id}>{displayDimensionName(d)}</option>)}
                           </select>
-                          <input aria-label={`Label value for ${t.description}`} list={`inbox-label-values-${t.id}`}
-                            placeholder="Label…" value={typed}
+                          <input aria-label={words('inboxView.labelValue', { description: t.description })} list={`inbox-label-values-${t.id}`}
+                            placeholder={words('inboxView.label')} value={typed}
                             ref={el => { labelRefs.current[t.id] = el; }}
                             onChange={e => setLabelOverride(prev => ({ ...prev, [t.id]: { axis, value: e.target.value } }))}
                             onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); (e.currentTarget as HTMLInputElement).blur(); } }}
@@ -493,16 +504,16 @@ export default function InboxView() {
                     {merchantKey(t.payee, t.description) && (
                       <label className="flex items-center gap-1 text-xs text-[var(--muted)]">
                         <input type="checkbox" checked={alwaysFor.has(t.id)} onChange={() => toggleAlways(t.id)} />
-                        Always do this for {merchantLabel(merchantKey(t.payee, t.description))}
+                        {words('inboxView.alwaysDo', { merchantLabel: merchantLabel(merchantKey(t.payee, t.description)) })}
                       </label>
                     )}
                     {/* EU-C2 (R): the row says a rule will be saved when it is accepted, however it was switched on */}
                     {alwaysFor.has(t.id) && !merchantKey(t.payee, t.description) && (
-                      <span className="text-xs font-semibold text-[var(--pos)] dark:text-[var(--pos)]">Rule on accept</span>
+                      <span className="text-xs font-semibold text-[var(--pos)] dark:text-[var(--pos)]">{words('inboxView.ruleAccept')}</span>
                     )}
                     <button type="button" onClick={() => acceptGuess(t)}
-                      aria-label={`Accept ${t.description}: ${t.reason.accountName}`}
-                      className="min-h-11 min-w-11 px-3 rounded-lg border border-[var(--line)] text-xs font-semibold hover:border-[var(--brass)]">Accept</button>
+                      aria-label={words('inboxView.accept', { description: t.description, accountName: String(t.reason.accountName) })}
+                      className="min-h-11 min-w-11 px-3 rounded-lg border border-[var(--line)] text-xs font-semibold hover:border-[var(--brass)]">{words('inboxView.accept2')}</button>
                     <p className="font-mono font-bold text-[var(--text)] tabular-nums">{formatCurrency(baseAbsoluteTotal(t, homeCurrency), homeCurrency)}</p>
                     <HandOver record={entry(t)} hand={hand} />
                   </div>
@@ -520,8 +531,8 @@ export default function InboxView() {
                   <HelpCircle className="text-[var(--warn)]" size={20} />
                 </div>
                 <div>
-                  <h2 className="font-bold text-[var(--text)] text-lg">Your Input Needed ({lowConfidence.length})</h2>
-                  <p className="text-sm text-[var(--muted)]">No rule or history yet. Answer one question; a rule can do it next time.</p>
+                  <h2 className="font-bold text-[var(--text)] text-lg">{words('inboxView.yourInputNeeded', { count: lowConfidence.length })}</h2>
+                  <p className="text-sm text-[var(--muted)]">{words('inboxView.noRuleHistoryYetAnswer')}</p>
                 </div>
               </div>
 
@@ -535,25 +546,25 @@ export default function InboxView() {
                       </div>
                       <span className="text-xs font-bold text-[var(--warn)] bg-[var(--warn-soft)] px-2 py-1 rounded-lg flex items-center gap-1">
                         <MessageSquare size={12} />
-                        Ask
+                        {words('inboxView.ask')}
                       </span>
                     </div>
                     
                     <div className="mb-2"><HandOver record={entry(t)} hand={hand} /></div>
-                    <p className="text-sm font-medium text-[var(--text)] mb-3">Was this charge for business or personal use?</p>
+                    <p className="text-sm font-medium text-[var(--text)] mb-3">{words('inboxView.wasChargeBusinessPersonalUse')}</p>
                     
                     <div className="flex gap-2">
                       <button 
                         onClick={() => handleResolveLow(t.id, 'Business')}
                         className="flex-1 bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--brass)] hover:text-[var(--brass-text)] text-[var(--text)] py-2 rounded-lg text-sm font-bold transition-all shadow-sm"
                       >
-                        Business
+                        {words('inboxView.business')}
                       </button>
                       <button 
                         onClick={() => handleResolveLow(t.id, 'Personal')}
                         className="flex-1 bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--line)] text-[var(--text)] py-2 rounded-lg text-sm font-bold transition-all shadow-sm"
                       >
-                        Personal
+                        {words('inboxView.personal')}
                       </button>
                     </div>
                   </div>

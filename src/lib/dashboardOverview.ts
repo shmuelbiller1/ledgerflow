@@ -6,6 +6,8 @@ import { getFiscalYearBounds, getFiscalQuarter, getReportPeriod, getComparePerio
 import { addToDateISO } from './calendarDate';
 import { calculateAmountDue } from './documentMath';
 import { validCustomReportPeriod } from './reportCustomPeriod';
+import { reportWords } from '../locales/areas/report-words';
+import { reportShared } from '../locales/areas/report-shared';
 
 export type DashboardRange = 'month' | 'quarter' | 'year' | 'custom';
 export interface DashboardPeriod { startDate: string; endDate: string }
@@ -21,7 +23,7 @@ export function dashboardFigures(accounts: ChartAccount[], transactions: Transac
   const bs = computeBalanceSheet(accounts, transactions, period.endDate, undefined, homeCurrency);
   const cashAccounts = accounts.filter(account => resolveAccountRole(account) === 'cash');
   const banks = cashAccounts.map(account => ({ id: account.id, name: account.name, cents: bs.assets[account.id] ?? 0 }));
-  return { networth: bs.totalAssets - bs.totalLiabilities, revenue: pl.income.total, expenses: pl.cogs.total + pl.expense.total, profit: pl.netIncome, cash: banks.reduce((sum, bank) => sum + bank.cents, 0), banks, summary: [{ label: 'Assets', cents: bs.totalAssets, scope: 'As of date' }, { label: 'Liabilities', cents: bs.totalLiabilities, scope: 'As of date' }, { label: 'Equity accounts', cents: bs.totalEquity, scope: 'As of date' }, { label: 'Profit not yet closed into equity', cents: bs.netIncome, scope: 'As of date' }, { label: 'Income', cents: pl.income.total, scope: 'Period activity' }, { label: 'Costs and expenses', cents: pl.cogs.total + pl.expense.total, scope: 'Period activity' }], balanced: bs.isBalanced, orphanCount: bs.orphanedLines.length };
+  return { networth: bs.totalAssets - bs.totalLiabilities, revenue: pl.income.total, expenses: pl.cogs.total + pl.expense.total, profit: pl.netIncome, cash: banks.reduce((sum, bank) => sum + bank.cents, 0), banks, summary: [{ label: reportWords.t('dashboardOverview.assets'), cents: bs.totalAssets, scope: reportWords.t('dashboardOverview.asDate'), ofPeriod: false }, { label: reportWords.t('dashboardOverview.liabilities'), cents: bs.totalLiabilities, scope: reportWords.t('dashboardOverview.asDate'), ofPeriod: false }, { label: reportWords.t('dashboardOverview.equityAccounts'), cents: bs.totalEquity, scope: reportWords.t('dashboardOverview.asDate'), ofPeriod: false }, { label: reportWords.t('dashboardOverview.profitNotYetClosedInto'), cents: bs.netIncome, scope: reportWords.t('dashboardOverview.asDate'), ofPeriod: false }, { label: reportWords.t('dashboardOverview.income'), cents: pl.income.total, scope: reportWords.t('dashboardOverview.periodActivity'), ofPeriod: true }, { label: reportWords.t('dashboardOverview.costsExpenses'), cents: pl.cogs.total + pl.expense.total, scope: reportWords.t('dashboardOverview.periodActivity'), ofPeriod: true }], balanced: bs.isBalanced, orphanCount: bs.orphanedLines.length };
 }
 export function dashboardComparison(accounts: ChartAccount[], transactions: Transaction[], period: DashboardPeriod, homeCurrency: string | undefined) {
   const previousPeriod = getComparePeriod(period.startDate, period.endDate, 'previous')!;
@@ -42,7 +44,7 @@ type Figures = ReturnType<typeof dashboardFigures>;
 export function withServerBalances(loaded: ReturnType<typeof dashboardComparison>, server: ReturnType<typeof dashboardComparison>, period: DashboardPeriod, asOf: string): ReturnType<typeof dashboardComparison> {
   const pick = (l: Figures, s: Figures, startDate: string): Figures => {
     const period = startDate > asOf ? s : l;
-    return { ...s, revenue: period.revenue, expenses: period.expenses, profit: period.profit, summary: s.summary.map((row, i) => row.scope === 'Period activity' ? period.summary[i] : row) };
+    return { ...s, revenue: period.revenue, expenses: period.expenses, profit: period.profit, summary: s.summary.map((row, i) => row.ofPeriod ? period.summary[i] : row) };
   };
   return {
     ...server,
@@ -57,7 +59,7 @@ export function dashboardAging(parties: Array<{ id: string; name: string }>, doc
   const names = new Map(parties.map(party => [party.id, party]));
   for (const doc of included) {
     const id = (side === 'customer' ? (doc as Invoice).customerId : (doc as Bill).vendorId) || '';
-    if (!names.has(id)) names.set(id, { id, name: id || 'Unknown party' });
+    if (!names.has(id)) names.set(id, { id, name: id || reportWords.t('dashboardOverview.unknownParty') });
   }
   const rows = computePartyAging([...names.values()], included, side, endDate, baseCurrency);
   const top = rows.map(row => ({ ...row, overdue: row.total - row.buckets.current })).filter(row => row.overdue > 0).sort((a, b) => b.overdue - a.overdue || a.partyId.localeCompare(b.partyId)).slice(0, 5);
@@ -115,12 +117,12 @@ export type DashboardRole = typeof DASHBOARD_ROLES[number];
 export type RoleDashboards = Partial<Record<DashboardRole, DashboardLayout>>;
 /** What an owner sends for one role's starting layout (null takes it away); null when it is fine. */
 export function roleDashboardProblem(role: unknown, layout: unknown): string | null {
-  if (!DASHBOARD_ROLES.includes(role as DashboardRole)) return 'Choose one of the roles';
+  if (!DASHBOARD_ROLES.includes(role as DashboardRole)) return reportShared.t('dashboardOverview.chooseOneRoles');
   if (layout === null) return null;
   const record = layout && typeof layout === 'object' ? layout as Record<string, unknown> : null;
-  if (!record || !Array.isArray(record.order) || !Array.isArray(record.hidden)) return 'The layout needs the widgets in order and the hidden ones';
+  if (!record || !Array.isArray(record.order) || !Array.isArray(record.hidden)) return reportShared.t('dashboardOverview.layoutNeedsWidgetsOrderHidden');
   const known = (items: unknown[]) => items.length <= DASHBOARD_WIDGETS.length && items.every(item => DASHBOARD_WIDGETS.includes(item as DashboardWidget));
-  return known(record.order) && known(record.hidden) ? null : 'The layout names a widget that does not exist';
+  return known(record.order) && known(record.hidden) ? null : reportShared.t('dashboardOverview.layoutNamesWidgetDoesNot');
 }
 /** BC-02: the person's own arrangement when they made one, else their role's starting layout, else the default. */
 export function startingLayout(own: unknown, roleLayouts: unknown, role: string | null | undefined): DashboardLayout {

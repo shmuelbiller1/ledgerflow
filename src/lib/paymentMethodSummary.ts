@@ -1,8 +1,9 @@
 import type {Payment,Customer} from '../types';
 import {computeTransactionsByCustomer} from '../server/reports/partyReports';
 import {validCustomReportPeriod,type CustomReportPeriod} from './reportCustomPeriod';
+import { appShared } from '../locales/areas/app-shared';
 export function paymentMethodSummary(customers:Customer[],payments:Payment[],period:CustomReportPeriod,baseCurrency: string){
- if(!validCustomReportPeriod(period))throw new Error('Choose a valid report period.');
+ if(!validCustomReportPeriod(period))throw new Error(appShared.t('paymentMethodSummary.chooseValidReportPeriod'));
  const groups=new Map<string,Payment[]>();
  for(const payment of payments){const method=payment.method||'Unspecified';groups.set(method,[...(groups.get(method)||[]),payment]);}
  return [...groups].map(([method,docs])=>{

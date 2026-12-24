@@ -13,6 +13,8 @@ import type { PriceList } from '../../lib/priceLists';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 interface Props { startDate?: string; endDate?: string }
 interface Snapshot { invoices: Invoice[]; items: InventoryItem[]; lists: PriceList[]; loadedAt: string }
@@ -21,6 +23,7 @@ export default function DiscountMismatchView(props: Props) {
   return <ScopedDiscountMismatch key={JSON.stringify([uid,workspace])} {...props} />;
 }
 function ScopedDiscountMismatch({startDate='',endDate=''}: Props) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const workspaceId = useAuthStore(state=>state.currentWorkspaceId), uid = useAuthStore(state=>state.user?.uid), guest = useAuthStore(state=>state.isGuest);
   const workspace = useAuthStore(state=>state.getCurrentWorkspace()), currency = workspace?.currency || openBooksCurrency(), priceLists = workspace?.priceLists;
@@ -32,8 +35,8 @@ function ScopedDiscountMismatch({startDate='',endDate=''}: Props) {
   const current = ()=>mounted.current && useAuthStore.getState().currentWorkspaceId===workspaceId && useAuthStore.getState().user?.uid===uid;
   const report = useMemo(()=>{
     try { return { ...discountMismatches({invoices:snapshot?.invoices||invoices,items:snapshot?.items||items,lists:snapshot?.lists||priceLists||[],workspaceId:workspaceId||'',currency,startDate,endDate}),problem:'' }; }
-    catch (reason) { return {rows:[],uncomparableLines:0,problem:reason instanceof Error?reason.message:'Could not compare current prices.'}; }
-  },[snapshot,invoices,items,priceLists,workspaceId,currency,startDate,endDate]);
+    catch (reason) { return {rows:[],uncomparableLines:0,problem:reason instanceof Error?reason.message:t('discountMismatchView.couldNotCompareCurrentPrices')}; }
+  },[snapshot,invoices,items,priceLists,workspaceId,currency,startDate,endDate, t]);
   async function refresh() {
     if (!workspaceId || !uid || guest || pending.current) return;
     pending.current=true;setBusy(true);setError('');
@@ -41,7 +44,7 @@ function ScopedDiscountMismatch({startDate='',endDate=''}: Props) {
     try {
       const [invoiceDocs,itemDocs]=await Promise.all(['invoices','inventory'].map(name=>getDocs(query(collection(db,name),where('workspaceId','==',workspaceId)))));
       if (current()) setSnapshot({invoices:invoiceDocs.docs.map(doc=>({...doc.data(),id:doc.id} as Invoice)),items:itemDocs.docs.map(doc=>({...doc.data(),id:doc.id} as InventoryItem)),lists,loadedAt:new Date().toISOString()});
-    } catch { if(current())setError('Could not refresh complete invoice and item history. Retry; no complete export is available.'); }
+    } catch { if(current())setError(t('discountMismatchView.couldNotRefreshCompleteInvoice')); }
     finally {pending.current=false;if(current())setBusy(false);}
   }
   // #910 family: every comparable line is in the book currency (a foreign-currency line is excluded above)

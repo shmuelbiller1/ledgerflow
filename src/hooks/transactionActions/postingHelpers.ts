@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { savedInOtherWorkspace, workspaceChangedSince } from '../../lib/saveWorkspace';
 import { guestSession, SAMPLE_WORKSPACE_ID } from '../../lib/db/guestDatabase';
 import type { ActionContext, RunRegisteredCommand } from './shared';
+import { actionsWords } from '../../locales/areas/actions';
 
 /** Shared by several groups: learn a categorisation from an entry, and balance entry lines. (F-05, moved from useTransactionActions.) */
 export function createPostingHelpers(ctx: ActionContext, runCommand: RunRegisteredCommand) {
@@ -112,10 +113,10 @@ export function createPostingHelpers(ctx: ActionContext, runCommand: RunRegister
             await runCommand('autorule.create', { rule });
           }
           if (workspaceChangedSince(currentWorkspaceId)) {
-            toast.info(savedInOtherWorkspace(`The rule for "${cleanDesc}"`, currentWorkspaceId));
+            toast.info(savedInOtherWorkspace(actionsWords.t('postingHelpers.rule', { cleanDesc }), currentWorkspaceId));
           } else {
-            toast.success(`Sub-ledger rule created for "${cleanDesc}"`, {
-              description: `Automated link to ${accountName} established.`
+            toast.success(actionsWords.t('postingHelpers.subLedgerRuleCreated', { cleanDesc }), {
+              description: actionsWords.t('postingHelpers.automatedLinkEstablished', { accountName })
             });
           }
         }
@@ -185,7 +186,7 @@ export function createPostingHelpers(ctx: ActionContext, runCommand: RunRegister
     // If lines already contain both debits and credits, but have an imbalance > 1 cent,
     // do NOT silently absorb into a System Offset. Reject/throw to protect ledger integrity.
     if (Math.abs(sum) > 1) {
-      throw new Error(`Double-entry balance violation: Transaction lines are out of balance by ${csvMoneyIn(openBooksCurrency())(Math.abs(sum))}.`);
+      throw new Error(actionsWords.t('postingHelpers.doubleEntryBalanceViolationTransaction', { amount: csvMoneyIn(openBooksCurrency())(Math.abs(sum)) }));
     }
 
     // Minor penny rounding adjustment (<= 1 cent)

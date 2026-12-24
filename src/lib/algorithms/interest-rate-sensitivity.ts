@@ -1,15 +1,16 @@
 import { resolveAccountRole } from '../accountUtils';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { AlgorithmDefinition, AlgoResult } from './types';
+import { insightWords } from '../../locales/areas/insight-words';
 
 export const INTEREST_RATE_SENSITIVITY_ALGO: AlgorithmDefinition = {
   id: 'treasury_2',
-  name: 'Interest Rate Sensitivity (Gap Analysis)',
+  get name() { return insightWords.t('interestRateSensitivity.interestRateSensitivityGapAnalysis'); },
   domain: 'treasury',
   tags: ['Interest', 'Rates', 'Treasury', 'Risk', 'Debt'],
-  description: 'Evaluates the impact of a sudden change in interest rates on net interest income based on variable-rate assets and liabilities.',
+  get description() { return insightWords.t('interestRateSensitivity.evaluatesImpactSuddenChangeInterest'); },
   inputs: [
-    { key: 'rateShockBps', label: 'Rate Shock (Basis Points)', min: -500, max: 500, step: 25, defaultValue: 100 }
+    { key: 'rateShockBps', get label() { return insightWords.t('interestRateSensitivity.rateShockBasisPoints'); }, min: -500, max: 500, step: 25, defaultValue: 100 }
   ],
   compute: (ctx, inputs: { "rateShockBps": number; [key: string]: unknown }): AlgoResult => {
     const { accounts } = ctx;
@@ -35,9 +36,9 @@ export const INTEREST_RATE_SENSITIVITY_ALGO: AlgorithmDefinition = {
 
     if (rsa === 0 && rsl === 0) {
       return {
-        metrics: [{ label: 'Status', value: 'No Rate-Sensitive Items Found' }],
+        metrics: [{ label: insightWords.t('assetAmortizer.status'), value: insightWords.t('interestRateSensitivity.noRateSensitiveItemsFound') }],
         charts: [],
-        insights: ['No variable-rate assets (e.g., cash sweeps) or liabilities (e.g., revolvers) were identified on the balance sheet.']
+        insights: [insightWords.t('interestRateSensitivity.noVariableRateAssetsE')]
       };
     }
 
@@ -45,9 +46,9 @@ export const INTEREST_RATE_SENSITIVITY_ALGO: AlgorithmDefinition = {
     const nmiImpact = gap * rateShock;
 
     const chartData = [
-       { Category: 'Rate Sensitive Assets', Balance: rsa / 100 },
-       { Category: 'Rate Sensitive Liab', Balance: -rsl / 100 },
-       { Category: 'Net Gap', Balance: gap / 100 }
+       { Category: insightWords.t('interestRateSensitivity.rateSensitiveAssets'), Balance: rsa / 100 },
+       { Category: insightWords.t('interestRateSensitivity.rateSensitiveLiab'), Balance: -rsl / 100 },
+       { Category: insightWords.t('interestRateSensitivity.netGap'), Balance: gap / 100 }
     ];
 
     let impactColor = 'gray';
@@ -57,22 +58,22 @@ export const INTEREST_RATE_SENSITIVITY_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Net Interest Gap', value: `${formatCurrency(gap, ctx.reportingCurrency)}` },
-        { label: 'Net Income Impact (Annualized)', value: `${formatCurrency(nmiImpact, ctx.reportingCurrency)}`, color: impactColor, trend: impactTrend }
+        { label: insightWords.t('interestRateSensitivity.netInterestGap'), value: `${formatCurrency(gap, ctx.reportingCurrency)}` },
+        { label: insightWords.t('interestRateSensitivity.netIncomeImpactAnnualized'), value: `${formatCurrency(nmiImpact, ctx.reportingCurrency)}`, color: impactColor, trend: impactTrend }
       ],
       charts: [
         {
           config: {
             xKey: 'Category',
-            yKeys: [{ key: 'Balance', name: 'Balance ($)', color: '#6366f1', type: 'bar' }]
+            yKeys: [{ key: 'Balance', name: insightWords.t('interestRateSensitivity.balance'), color: '#6366f1', type: 'bar' }]
           },
           data: chartData
         }
       ],
       insights: [
-        `The entity has a Net Interest Gap of ${formatCurrency(gap, ctx.reportingCurrency)}, meaning it is ${gap > 0 ? 'asset-sensitive' : 'liability-sensitive'}.`,
-        `A ${inputs.rateShockBps} bps (${rateShock * 100}%) parallel shift in interest rates would impact annualized Net Interest Income by ${formatCurrency(nmiImpact, ctx.reportingCurrency)}.`,
-        nmiImpact < 0 ? 'Consider entering interest rate swaps or caps to hedge against rising rates on variable debt.' : 'Entity is positioned to benefit from this rate movement.'
+        gap > 0 ? insightWords.t('interestRateSensitivity.entityHasNetInterestGap', { amount: formatCurrency(gap, ctx.reportingCurrency) }) : insightWords.t('interestRateSensitivity.entityHasNetInterestGap2', { amount: formatCurrency(gap, ctx.reportingCurrency) }),
+        insightWords.t('interestRateSensitivity.bpsParallelShiftInterestRates', { rateShockBps: inputs.rateShockBps, rateShock: rateShock * 100, amount: formatCurrency(nmiImpact, ctx.reportingCurrency) }),
+        nmiImpact < 0 ? insightWords.t('interestRateSensitivity.considerEnteringInterestRateSwaps') : insightWords.t('interestRateSensitivity.entityPositionedBenefitFromRate')
       ]
     };
   }

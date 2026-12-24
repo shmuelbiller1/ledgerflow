@@ -6,6 +6,7 @@
  * explicitly unapproved even when no row-level issues are found.
  */
 import { validCustomReportPeriod } from '../reportCustomPeriod';
+import { taxWords } from '../../locales/areas/tax-words';
 
 export type LocalRateState = 'TX' | 'CA' | 'NY' | 'WA' | 'CO';
 
@@ -68,23 +69,23 @@ const REQUIRED: Record<LocalRateState, readonly (readonly string[])[]> = {
 
 function validateHeaders(state: LocalRateState, headers: readonly string[]): void {
   if (!headers.length || headers.every(x => !String(x ?? '').trim())) {
-    throw new Error('Missing column headings.');
+    throw new Error(taxWords.t('stateLocalRateImporters.missingColumnHeadings'));
   }
   const seen = new Set<string>();
   for (const cell of headers) {
     const normalized = normalizeHeader(String(cell ?? ''));
     if (!normalized) continue;
-    if (seen.has(normalized)) throw new Error('Duplicate column heading: ' + cell);
+    if (seen.has(normalized)) throw new Error(taxWords.t('stateLocalRateImporters.duplicateColumnHeading', { cell }));
     seen.add(normalized);
   }
   for (const group of REQUIRED[state]) {
     const hits = headers.filter(column => aliases(group).includes(normalizeHeader(column))).length;
     if (hits === 0) {
-      throw new Error('Unrecognized source headings: expected ' + group.join(' / ') + '. Review the publication layout.');
+      throw new Error(taxWords.t('stateLocalRateImporters.unrecognizedSourceHeadingsExpectedReview', { group: group.join(' / ') }));
     }
     // Texas rate tables may legitimately include both a local component and a total.
     if (hits > 1 && !(state === 'TX' && group.includes('Total Rate'))) {
-      throw new Error('Ambiguous source headings for ' + group.join(' / ') + '; review column mapping.');
+      throw new Error(taxWords.t('stateLocalRateImporters.ambiguousSourceHeadingsReviewColumn', { group: group.join(' / ') }));
     }
   }
 }
@@ -113,18 +114,18 @@ export function parseRateFraction(raw: string, mode: 'decimal' | 'percentage' | 
   const mixedAscii = text.match(/^(\d+)[\s-]+(\d+)\/(\d+)$/);
   if (mixedAscii) {
     const numerator = Number(mixedAscii[2]), denominator = Number(mixedAscii[3]);
-    if (denominator === 0 || numerator >= denominator) throw new Error('Invalid fractional rate.');
+    if (denominator === 0 || numerator >= denominator) throw new Error(taxWords.t('stateLocalRateImporters.invalidFractionalRate'));
     text = String(Number(mixedAscii[1]) + numerator / denominator);
   }
-  if (!/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(text)) throw new Error('Rate is not numeric or has an unsupported format.');
+  if (!/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(text)) throw new Error(taxWords.t('stateLocalRateImporters.rateNotNumericHasUnsupported'));
   if (mode === 'auto' && !pct) {
     // Kept for external callers; never use an inferred unit in state importers.
-    throw new Error('Ambiguous rate units: provide a fraction or explicit percent mode.');
+    throw new Error(taxWords.t('stateLocalRateImporters.ambiguousRateUnitsProvideFraction'));
   }
   const asPercent = pct || mode === 'percentage';
   const rate = Number(text) / (asPercent ? 100 : 1);
   if (!Number.isFinite(rate) || rate < 0 || rate > 0.2) {
-    throw new Error('Rate exceeds the 0–20% staging validation range or has the wrong units.');
+    throw new Error(taxWords.t('stateLocalRateImporters.rateExceeds020Staging'));
   }
   return Number(rate.toFixed(8));
 }
@@ -144,8 +145,7 @@ function checkWashingtonRanges(rows: readonly StateLocalRateRow[], issues: Local
       if (furthest && (row.zip4Low ?? '') <= (furthest.zip4High ?? '')) {
         issues.push({
           row: row.sourceRow,
-          reason: 'Overlapping WA ZIP+4 coverage for ' + zip + ' (source rows ' +
-            furthest.sourceRow + ', ' + row.sourceRow + '); requires manual adjudication.',
+          reason: taxWords.t('stateLocalRateImporters.overlappingWaZip4Coverage', { zip, sourceRow: furthest.sourceRow, sourceRow2: row.sourceRow }),
         });
       }
       if (!furthest || (row.zip4High ?? '') > (furthest.zip4High ?? '')) furthest = row;
@@ -159,12 +159,12 @@ export function parseStateLocalRateRows(
   validFrom: string,
   options: LocalRateImportOptions = {},
 ): LocalRateImport {
-  if (!validDate(validFrom)) throw new Error('Supply a valid effective date from the source publication.');
+  if (!validDate(validFrom)) throw new Error(taxWords.t('stateLocalRateImporters.supplyValidEffectiveDateFrom'));
   if (options.validTo !== undefined && (!validDate(options.validTo) || options.validTo < validFrom)) {
-    throw new Error('Invalid publication end date: it must be a real date on or after validFrom.');
+    throw new Error(taxWords.t('stateLocalRateImporters.invalidPublicationEndDateMust'));
   }
-  if (!Object.prototype.hasOwnProperty.call(SOURCES, state)) throw new Error('Unsupported state source.');
-  if (!table.length) throw new Error('Missing column headings.');
+  if (!Object.prototype.hasOwnProperty.call(SOURCES, state)) throw new Error(taxWords.t('stateLocalRateImporters.unsupportedStateSource'));
+  if (!table.length) throw new Error(taxWords.t('stateLocalRateImporters.missingColumnHeadings'));
   const [headers, ...data] = table;
   validateHeaders(state, headers);
   let source = SOURCES[state];
@@ -173,14 +173,14 @@ export function parseStateLocalRateRows(
       const url = new URL(options.publicationUrl);
       const expectedHost = new URL(SOURCES[state]).hostname;
       if (url.protocol !== 'https:' || url.hostname !== expectedHost ||
-          url.username || url.password) throw new Error('Invalid authority URL.');
+          url.username || url.password) throw new Error(taxWords.t('stateLocalRateImporters.invalidAuthorityUrl'));
       source = url.toString();
     } catch {
-      throw new Error('The source publication must have an HTTPS URL.');
+      throw new Error(taxWords.t('stateLocalRateImporters.sourcePublicationMustHaveHttps'));
     }
   }
   if (options.edition !== undefined && (!options.edition.trim() || options.edition.length > 160)) {
-    throw new Error('Edition identifier must be 1–160 nonblank characters.');
+    throw new Error(taxWords.t('stateLocalRateImporters.editionIdentifierMustBe1'));
   }
   const rows: StateLocalRateRow[] = [];
   const issues: LocalRateImport['issues'] = [];
@@ -200,7 +200,7 @@ export function parseStateLocalRateRows(
           const combined = val(headers, cells, 'Total Rate');
           raw = combined || val(headers, cells, 'Local Rate');
           basis = combined ? 'combined' : 'component';
-          if (!code) throw new Error('Missing Texas local code.');
+          if (!code) throw new Error(taxWords.t('stateLocalRateImporters.missingTexasLocalCode'));
           break;
         }
         case 'CA':
@@ -212,7 +212,7 @@ export function parseStateLocalRateRows(
           jurisdiction = val(headers, cells, 'County or other locality', 'Jurisdiction', 'Taxing Jurisdiction');
           raw = val(headers, cells, 'Tax rate %', 'Tax Rate', 'Rate');
           code = val(headers, cells, 'Reporting code', 'Code');
-          if (!code) throw new Error('Missing New York reporting code.');
+          if (!code) throw new Error(taxWords.t('stateLocalRateImporters.missingNewYorkReportingCode'));
           break;
         case 'WA':
           jurisdiction = val(headers, cells, 'Location', 'Jurisdiction', 'City', 'Location Name') || 'ZIP region';
@@ -221,11 +221,11 @@ export function parseStateLocalRateRows(
           zip4High = val(headers, cells, 'ZIP+4 High', 'Zip4High', 'High', 'Plus4 High');
           code = val(headers, cells, 'Location Code', 'Location ID');
           raw = val(headers, cells, 'Rate', 'Combined Rate', 'Total Rate');
-          if (!/^\d{5}$/.test(zip)) throw new Error('Washington entry must include a five-digit ZIP (preserve leading zeroes).');
+          if (!/^\d{5}$/.test(zip)) throw new Error(taxWords.t('stateLocalRateImporters.washingtonEntryMustIncludeFive'));
           if (!/^\d{4}$/.test(zip4Low) || !/^\d{4}$/.test(zip4High) || zip4Low > zip4High) {
-            throw new Error('Washington staging requires a complete, ordered ZIP+4 interval.');
+            throw new Error(taxWords.t('stateLocalRateImporters.washingtonStagingRequiresCompleteOrdered'));
           }
-          if (!code) throw new Error('Missing Washington location code.');
+          if (!code) throw new Error(taxWords.t('stateLocalRateImporters.missingWashingtonLocationCode'));
           break;
         case 'CO':
           jurisdiction = val(headers, cells, 'Location', 'Taxing Jurisdiction', 'City County', 'Jurisdiction');
@@ -234,7 +234,7 @@ export function parseStateLocalRateRows(
           basis = 'component'; // A component is not a verified full location rate.
           break;
       }
-      if (!jurisdiction || !raw) throw new Error('Missing jurisdiction or rate.');
+      if (!jurisdiction || !raw) throw new Error(taxWords.t('stateLocalRateImporters.missingJurisdictionRate'));
       const rate = parseRateFraction(
         raw, state === 'TX' || state === 'WA' ? 'decimal' : 'percentage',
       );
@@ -246,15 +246,14 @@ export function parseStateLocalRateRows(
         ...(zip ? { zip, zip4Low, zip4High } : {}),
       };
       const identity = JSON.stringify([row.jurisdiction, row.rate, row.basis, row.code, row.zip, row.zip4Low, row.zip4High]);
-      if (distinctRows.has(identity)) throw new Error('Duplicate row in this publication edition.');
+      if (distinctRows.has(identity)) throw new Error(taxWords.t('stateLocalRateImporters.duplicateRowPublicationEdition'));
       distinctRows.add(identity);
       const locationKey = JSON.stringify([row.jurisdiction.toLowerCase(), row.code,
         row.zip, row.zip4Low, row.zip4High, row.basis]);
       const previousRate = ratesByJurisdiction.get(locationKey);
       if (previousRate && previousRate.rate !== row.rate) {
         issues.push({ row: row.sourceRow,
-          reason: 'Conflicting rates for the same location key (source rows ' +
-            previousRate.sourceRow + ', ' + row.sourceRow + '); location must be adjudicated.' });
+          reason: taxWords.t('stateLocalRateImporters.conflictingRatesSameLocationKey', { sourceRow: previousRate.sourceRow, sourceRow2: row.sourceRow }) });
       } else if (!previousRate) {
         ratesByJurisdiction.set(locationKey, { rate: row.rate, sourceRow: row.sourceRow });
       }
@@ -263,7 +262,7 @@ export function parseStateLocalRateRows(
       issues.push({ row: i + 2, reason: error instanceof Error ? error.message : String(error) });
     }
   }
-  if (rows.length === 0) issues.push({ row: 1, reason: 'No valid source rows; reject this import.' });
+  if (rows.length === 0) issues.push({ row: 1, reason: taxWords.t('stateLocalRateImporters.noValidSourceRowsReject') });
   if (state === 'WA') checkWashingtonRanges(rows, issues);
   return { rows, issues, readyForTaxCalculation: false };
 }

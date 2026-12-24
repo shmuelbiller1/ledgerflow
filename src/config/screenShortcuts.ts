@@ -1,55 +1,56 @@
+import { shortcutsWords } from '../locales/areas/shortcuts';
 /** Help for the local screen and contextual handlers. */
 export interface ScreenShortcutGroup { id: string; title: string; shortcuts: { keys: string; label: string }[] }
 export const SCREEN_SHORTCUTS: ScreenShortcutGroup[] = [
-  { id: 'related-record-details', title: 'Related record details', shortcuts: [
-    { keys: 'mod+Alt+E', label: 'Edit the selected related record in a side drawer, or choose a record' },
-    { keys: 'mod+Enter', label: 'Save details while focused inside the drawer' },
-    { keys: 'Escape', label: 'Close the drawer and return to the current form' },
+  { id: 'related-record-details', get title() { return shortcutsWords.t('screenShortcuts.relatedRecordDetails'); }, shortcuts: [
+    { keys: 'mod+Alt+E', get label() { return shortcutsWords.t('screenShortcuts.editSelectedRelatedRecordSide'); } },
+    { keys: 'mod+Enter', get label() { return shortcutsWords.t('screenShortcuts.saveDetailsWhileFocusedInside'); } },
+    { keys: 'Escape', get label() { return shortcutsWords.t('screenShortcuts.closeDrawerReturnCurrentForm'); } },
   ] },
-  { id: 'algorithm-parameters', title: 'Analytical tool parameters', shortcuts: [
-    { keys: 'Enter / blur', label: 'Apply a valid typed numeric value' },
-    { keys: 'Escape', label: 'Restore the last applied numeric value while typing' },
+  { id: 'algorithm-parameters', get title() { return shortcutsWords.t('screenShortcuts.analyticalToolParameters'); }, shortcuts: [
+    { keys: 'Enter / blur', get label() { return shortcutsWords.t('screenShortcuts.applyValidTypedNumericValue'); } },
+    { keys: 'Escape', get label() { return shortcutsWords.t('screenShortcuts.restoreLastAppliedNumericValue'); } },
   ] },
   { id: 'transactions', title: 'Transactions — focused grid cells', shortcuts: [
-    { keys: '↑ / ↓', label: 'Move to the previous / next transaction' },
-    { keys: '← / →', label: 'Move between cells' },
-    { keys: 'Home / End', label: 'Jump to the first / last transaction' },
+    { keys: '↑ / ↓', get label() { return shortcutsWords.t('screenShortcuts.movePreviousNextTransaction'); } },
+    { keys: '← / →', get label() { return shortcutsWords.t('screenShortcuts.moveBetweenCells'); } },
+    { keys: 'Home / End', get label() { return shortcutsWords.t('screenShortcuts.jumpFirstLastTransaction'); } },
     { keys: 'Tab / Shift + Tab', label: 'Leave the grid for the next / previous control (native controls keep their normal Tab behavior)' },
-    { keys: 'Enter / typing', label: 'Start editing the focused cell' },
-    { keys: 'Enter', label: 'Save an inline cell edit' },
-    { keys: 'Escape', label: 'Cancel an inline cell edit, or clear the highlighted cell' },
-    { keys: 'Tab', label: 'Accept the first account suggestion while editing an account' },
+    { keys: 'Enter / typing', get label() { return shortcutsWords.t('screenShortcuts.startEditingFocusedCell'); } },
+    { keys: 'Enter', get label() { return shortcutsWords.t('screenShortcuts.saveInlineCellEdit'); } },
+    { keys: 'Escape', get label() { return shortcutsWords.t('screenShortcuts.cancelInlineCellEditClear'); } },
+    { keys: 'Tab', get label() { return shortcutsWords.t('screenShortcuts.acceptFirstAccountSuggestionWhile'); } },
   ] },
-  { id: 'review', title: 'To review — focused guess', shortcuts: [
-    { keys: 'J / ↓', label: 'Move to the next guess' },
-    { keys: 'K / ↑', label: 'Move to the previous guess' },
-    { keys: 'A / Enter', label: 'Accept the focused guess and move on' },
-    { keys: 'C', label: 'Change the account of the focused guess' },
-    { keys: 'L', label: 'Set a label on the focused guess' },
-    { keys: 'R', label: 'Save the choice as a rule when the guess is accepted' },
+  { id: 'review', get title() { return shortcutsWords.t('screenShortcuts.reviewFocusedGuess'); }, shortcuts: [
+    { keys: 'J / ↓', get label() { return shortcutsWords.t('screenShortcuts.moveNextGuess'); } },
+    { keys: 'K / ↑', get label() { return shortcutsWords.t('screenShortcuts.movePreviousGuess'); } },
+    { keys: 'A / Enter', get label() { return shortcutsWords.t('screenShortcuts.acceptFocusedGuessMove'); } },
+    { keys: 'C', get label() { return shortcutsWords.t('screenShortcuts.changeAccountFocusedGuess'); } },
+    { keys: 'L', get label() { return shortcutsWords.t('screenShortcuts.setLabelFocusedGuess'); } },
+    { keys: 'R', get label() { return shortcutsWords.t('screenShortcuts.saveChoiceAsRuleWhen'); } },
   ] },
-  { id: 'transaction-dialog', title: 'Transaction editor', shortcuts: [
-    { keys: 'mod+Enter', label: 'Save the transaction' },
-    { keys: 'Escape', label: 'Close the editor' },
+  { id: 'transaction-dialog', get title() { return shortcutsWords.t('screenShortcuts.transactionEditor'); }, shortcuts: [
+    { keys: 'mod+Enter', get label() { return shortcutsWords.t('screenShortcuts.saveTransaction'); } },
+    { keys: 'Escape', get label() { return shortcutsWords.t('screenShortcuts.closeEditor'); } },
   ] },
-  { id: 'palette', title: 'Command palette', shortcuts: [
-    { keys: 'Enter', label: 'Execute the recognized natural-language instruction' },
-    { keys: 'Escape', label: 'Close the command palette' },
+  { id: 'palette', get title() { return shortcutsWords.t('screenShortcuts.commandPalette'); }, shortcuts: [
+    { keys: 'Enter', get label() { return shortcutsWords.t('screenShortcuts.executeRecognizedNaturalLanguageInstruction'); } },
+    { keys: 'Escape', get label() { return shortcutsWords.t('screenShortcuts.closeCommandPalette'); } },
   ] },
-  { id: 'rules', title: 'Settings — Rules', shortcuts: [{ keys: 'Enter', label: 'Generate a rule from the focused AI rule prompt' }] },
-  { id: 'dimensions', title: 'Settings — Labels', shortcuts: [{ keys: 'Enter', label: 'Finish editing a node label or aliases (commits on blur)' }] },
-  { id: 'saved-views', title: 'Saved views', shortcuts: [{ keys: 'Enter', label: 'Save the named view from the view-name field' }] },
-  { id: 'tags', title: 'Tag fields', shortcuts: [
-    { keys: 'Enter / comma', label: 'Add the typed tag' },
-    { keys: 'Backspace', label: 'Remove the last tag when the tag input is empty' },
+  { id: 'rules', get title() { return shortcutsWords.t('screenShortcuts.settingsRules'); }, shortcuts: [{ keys: 'Enter', get label() { return shortcutsWords.t('screenShortcuts.generateRuleFromFocusedAi'); } }] },
+  { id: 'dimensions', get title() { return shortcutsWords.t('screenShortcuts.settingsLabels'); }, shortcuts: [{ keys: 'Enter', get label() { return shortcutsWords.t('screenShortcuts.finishEditingNodeLabelAliases'); } }] },
+  { id: 'saved-views', get title() { return shortcutsWords.t('screenShortcuts.savedViews'); }, shortcuts: [{ keys: 'Enter', get label() { return shortcutsWords.t('screenShortcuts.saveNamedViewFromView'); } }] },
+  { id: 'tags', get title() { return shortcutsWords.t('screenShortcuts.tagFields'); }, shortcuts: [
+    { keys: 'Enter / comma', get label() { return shortcutsWords.t('screenShortcuts.addTypedTag'); } },
+    { keys: 'Backspace', get label() { return shortcutsWords.t('screenShortcuts.removeLastTagWhenTag'); } },
   ] },
-  { id: 'button-order', title: 'Your own button order — side menu and Insights tools', shortcuts: [
-    { keys: 'Alt + ↑ / ↓', label: 'Move the focused button up / down its list (or drag it with the mouse; on a touch screen, press and hold first)' },
-    { keys: 'Escape', label: 'Put a button you are dragging back where it was' },
+  { id: 'button-order', get title() { return shortcutsWords.t('screenShortcuts.yourOwnButtonOrderSide'); }, shortcuts: [
+    { keys: 'Alt + ↑ / ↓', get label() { return shortcutsWords.t('screenShortcuts.moveFocusedButtonUpDown'); } },
+    { keys: 'Escape', get label() { return shortcutsWords.t('screenShortcuts.putButtonYouDraggingBack'); } },
   ] },
-  { id: 'dialogs', title: 'Dialogs and native controls', shortcuts: [
-    { keys: 'Tab / Shift + Tab', label: 'Move through controls; dialog focus stays inside' },
-    { keys: 'Escape', label: 'Close the top dialog and return focus' },
-    { keys: 'Enter / Space', label: 'Activate a focused button; Space toggles a checkbox' },
+  { id: 'dialogs', get title() { return shortcutsWords.t('screenShortcuts.dialogsNativeControls'); }, shortcuts: [
+    { keys: 'Tab / Shift + Tab', get label() { return shortcutsWords.t('screenShortcuts.moveThroughControlsDialogFocus'); } },
+    { keys: 'Escape', get label() { return shortcutsWords.t('screenShortcuts.closeTopDialogReturnFocus'); } },
+    { keys: 'Enter / Space', get label() { return shortcutsWords.t('screenShortcuts.activateFocusedButtonSpaceToggles'); } },
   ] },
 ];

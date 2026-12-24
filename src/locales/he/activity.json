@@ -1,0 +1,21 @@
+{
+  "customerActivityTimeline.heading": "ציר פעילות לקוח",
+  "customerActivityTimeline.all": "הכל",
+  "customerActivityTimeline.invoice": "חשבוניות",
+  "customerActivityTimeline.payment": "תקבולים",
+  "customerActivityTimeline.email": "אימיילים",
+  "customerActivityTimeline.note": "הערות",
+  "customerActivityTimeline.empty": "טרם נרשמה פעילות עבור לקוח זה.",
+  "customerActivityTimeline.invoicePrefix": "חשבונית",
+  "customerActivityTimeline.open": "יתרה פתוחה",
+  "customerActivityTimeline.paymentReceived": "התקבל תשלום",
+  "customerActivityTimeline.emailInvoice": "חשבונית נשלחה באימייל",
+  "customerActivityTimeline.emailReminder": "תזכורת נשלחה באימייל",
+  "customerActivityTimeline.emailDunning": "מכתב התראה באימייל",
+  "customerActivityTimeline.emailStatement": "דף חשבון נשלח באימייל",
+  "customerActivityTimeline.emailReceipt": "אישור תשלום נשלח באימייל",
+  "customerActivityTimeline.emailGeneric": "אימייל",
+  "customerActivityTimeline.step": "שלב",
+  "customerActivityTimeline.to": "אל",
+  "customerActivityTimeline.by": "ע״י"
+}

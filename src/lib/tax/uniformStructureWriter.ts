@@ -39,6 +39,7 @@ import {
   type UniformFixtureInput,
   type UniformRecordLayout,
 } from './uniformStructure';
+import { taxWords } from '../../locales/areas/tax-words';
 
 /** BKMVDATA.TXT record order: opening, data records, closing (A000 lives in INI.TXT only). */
 export const UNIFORM_BKMV_RECORD_ORDER: readonly UniformRecordLayout[] = [
@@ -220,16 +221,16 @@ function zeros(width: number): string {
 /** Field 1003/1102/1202/…: 9(9) digits, zero-padded. An absent required value is a problem. */
 function fmtNum(ctx: Ctx, value: string | number | undefined, width: number, label: string, required = true): string {
   if (value === undefined || value === null || String(value).trim() === '') {
-    if (required) problem(ctx, `${label} is missing.`);
+    if (required) problem(ctx, taxWords.t('uniformStructureWriter.missing', { label }));
     return required ? zeros(width) : spaces(width);
   }
   const text = String(value).trim();
   if (!/^\d+$/.test(text)) {
-    problem(ctx, `${label} must be digits, got ${JSON.stringify(text)}.`);
+    problem(ctx, taxWords.t('uniformStructureWriter.mustBeDigitsGot', { label, stringify: JSON.stringify(text) }));
     return required ? zeros(width) : spaces(width);
   }
   if (text.length > width) {
-    problem(ctx, `${label} has ${text.length} digits; the field holds ${width}.`);
+    problem(ctx, taxWords.t('uniformStructureWriter.hasDigitsFieldHolds', { label, count: text.length, width }));
     return required ? zeros(width) : spaces(width);
   }
   return text.padStart(width, '0');
@@ -238,17 +239,17 @@ function fmtNum(ctx: Ctx, value: string | number | undefined, width: number, lab
 /** X(n) text: space-padded right, never truncated — an overflow is a problem. */
 function fmtText(ctx: Ctx, value: string | undefined, width: number, label: string, required = true): string {
   if (value === undefined || value === '') {
-    if (required) problem(ctx, `${label} is missing.`);
+    if (required) problem(ctx, taxWords.t('uniformStructureWriter.missing', { label }));
     return spaces(width);
   }
   const normalized = normalizeUniformText(value);
   const unmappable = [...normalized].find(ch => uniformCharByte(ch) === undefined);
   if (unmappable !== undefined) {
-    problem(ctx, `${label} contains ${JSON.stringify(unmappable)}, which ISO-8859-8 cannot hold.`);
+    problem(ctx, taxWords.t('uniformStructureWriter.containsWhichIso88598', { label, stringify: JSON.stringify(unmappable) }));
     return spaces(width);
   }
   if (normalized.length > width) {
-    problem(ctx, `${label} is ${normalized.length} characters; the field holds ${width}.`);
+    problem(ctx, taxWords.t('uniformStructureWriter.charactersFieldHolds', { label, count: normalized.length, width }));
     return spaces(width);
   }
   const substitutions = countUniformSubstitutions(value);
@@ -260,16 +261,16 @@ function fmtText(ctx: Ctx, value: string | undefined, width: number, label: stri
 function fmtAmount(ctx: Ctx, cents: number | undefined, width: number, label: string, required = true): string {
   const digits = width - 1;
   if (cents === undefined || cents === null) {
-    if (required) problem(ctx, `${label} is missing.`);
+    if (required) problem(ctx, taxWords.t('uniformStructureWriter.missing', { label }));
     return required ? `+${zeros(digits)}` : spaces(width);
   }
   if (!Number.isSafeInteger(cents)) {
-    problem(ctx, `${label} is not a whole number of minor units (${cents}).`);
+    problem(ctx, taxWords.t('uniformStructureWriter.notWholeNumberMinorUnits', { label, cents }));
     return `+${zeros(digits)}`;
   }
   const magnitude = String(Math.abs(cents));
   if (magnitude.length > digits) {
-    problem(ctx, `${label} (${magnitude} minor units) does not fit the ${width}-character amount field.`);
+    problem(ctx, taxWords.t('uniformStructureWriter.minorUnitsDoesNotFit', { label, magnitude, width }));
     return `+${zeros(digits)}`;
   }
   return `${cents < 0 ? '-' : '+'}${magnitude.padStart(digits, '0')}`;
@@ -279,17 +280,17 @@ function fmtAmount(ctx: Ctx, cents: number | undefined, width: number, label: st
 function fmtQuantity(ctx: Ctx, quantity: number | undefined, width: number, label: string, required = true): string {
   const digits = width - 1;
   if (quantity === undefined || quantity === null) {
-    if (required) problem(ctx, `${label} is missing.`);
+    if (required) problem(ctx, taxWords.t('uniformStructureWriter.missing', { label }));
     return required ? `+${zeros(digits)}` : spaces(width);
   }
   if (!Number.isFinite(quantity)) {
-    problem(ctx, `${label} is not a number (${quantity}).`);
+    problem(ctx, taxWords.t('uniformStructureWriter.notNumber', { label, quantity }));
     return `+${zeros(digits)}`;
   }
   const scaled = Math.round(quantity * 10000);
   const magnitude = String(Math.abs(scaled));
   if (magnitude.length > digits) {
-    problem(ctx, `${label} (${quantity}) does not fit the ${width}-character quantity field.`);
+    problem(ctx, taxWords.t('uniformStructureWriter.doesNotFitCharacterQuantity', { label, quantity, width }));
     return `+${zeros(digits)}`;
   }
   return `${scaled < 0 ? '-' : '+'}${magnitude.padStart(digits, '0')}`;
@@ -299,17 +300,17 @@ function fmtQuantity(ctx: Ctx, quantity: number | undefined, width: number, labe
 function fmtQuantity2(ctx: Ctx, quantity: number | undefined, width: number, label: string, required = true): string {
   const digits = width - 1;
   if (quantity === undefined || quantity === null) {
-    if (required) problem(ctx, `${label} is missing.`);
+    if (required) problem(ctx, taxWords.t('uniformStructureWriter.missing', { label }));
     return required ? `+${zeros(digits)}` : spaces(width);
   }
   if (!Number.isFinite(quantity)) {
-    problem(ctx, `${label} is not a number (${quantity}).`);
+    problem(ctx, taxWords.t('uniformStructureWriter.notNumber', { label, quantity }));
     return `+${zeros(digits)}`;
   }
   const scaled = Math.round(quantity * 100);
   const magnitude = String(Math.abs(scaled));
   if (magnitude.length > digits) {
-    problem(ctx, `${label} (${quantity}) does not fit the ${width}-character quantity field.`);
+    problem(ctx, taxWords.t('uniformStructureWriter.doesNotFitCharacterQuantity', { label, quantity, width }));
     return `+${zeros(digits)}`;
   }
   return `${scaled < 0 ? '-' : '+'}${magnitude.padStart(digits, '0')}`;
@@ -318,12 +319,12 @@ function fmtQuantity2(ctx: Ctx, quantity: number | undefined, width: number, lab
 /** 8-digit calendar date (YYYYMMDD); a real calendar day, not a shape. */
 function fmtDate8(ctx: Ctx, value: string | undefined, label: string, required = true): string {
   if (value === undefined || value === '') {
-    if (required) problem(ctx, `${label} is missing.`);
+    if (required) problem(ctx, taxWords.t('uniformStructureWriter.missing', { label }));
     return required ? zeros(8) : spaces(8);
   }
   const text = String(value).trim();
   if (!/^\d{8}$/.test(text)) {
-    problem(ctx, `${label} must be YYYYMMDD, got ${JSON.stringify(text)}.`);
+    problem(ctx, taxWords.t('uniformStructureWriter.mustBeYyyymmddGot', { label, stringify: JSON.stringify(text) }));
     return zeros(8);
   }
   const month = Number(text.slice(4, 6));
@@ -335,7 +336,7 @@ function fmtDate8(ctx: Ctx, value: string | undefined, label: string, required =
     : month === 2 ? (leap ? 29 : 28)
       : [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
   if (day < 1 || day > daysInMonth) {
-    problem(ctx, `${label} is not a real calendar day (${text}).`);
+    problem(ctx, taxWords.t('uniformStructureWriter.notRealCalendarDay', { label, text }));
     return zeros(8);
   }
   return text;
@@ -360,7 +361,7 @@ function buildRecord(ctx: Ctx, layout: UniformRecordLayout, values: Record<numbe
       continue;
     }
     if (field.required === 'Required') {
-      problem(ctx, `${layout.code} field ${field.no} (${field.key}) is required but was not written.`);
+      problem(ctx, taxWords.t('uniformStructureWriter.fieldRequiredButWasNot', { code: layout.code, no: field.no, key: field.key }));
     }
     parts.push(field.kind === 'num' && field.required === 'Required' ? zeros(field.width) : spaces(field.width));
   }
@@ -381,34 +382,34 @@ function buildRecord(ctx: Ctx, layout: UniformRecordLayout, values: Record<numbe
 export function writeUniformFiles(input: UniformFixtureInput, options: UniformWriteOptions): UniformFilesOutput {
   const ctx: Ctx = { problems: [], notes: [], substitutions: 0 };
 
-  const taxId = fmtNum(ctx, input.business.taxId, 9, 'Business tax ID (field 1003)');
-  const primaryIdentifier = fmtNum(ctx, options.primaryIdentifier, 15, 'Primary identifier (field 1004)');
-  const processDate = fmtDate8(ctx, options.processDate, 'Process start date (field 1026)');
+  const taxId = fmtNum(ctx, input.business.taxId, 9, taxWords.t('uniformStructureWriter.businessTaxIdField1003'));
+  const primaryIdentifier = fmtNum(ctx, options.primaryIdentifier, 15, taxWords.t('uniformStructureWriter.primaryIdentifierField1004'));
+  const processDate = fmtDate8(ctx, options.processDate, taxWords.t('uniformStructureWriter.processStartDateField1026'));
   if (!/^\d{4}$/.test(String(options.processTime || ''))) {
-    problem(ctx, `Process start time (field 1027) must be HHMM, got ${JSON.stringify(options.processTime)}.`);
+    problem(ctx, taxWords.t('uniformStructureWriter.processStartTimeField1027', { stringify: JSON.stringify(options.processTime) }));
   }
   const processTime = /^\d{4}$/.test(String(options.processTime || '')) ? String(options.processTime) : zeros(4);
-  const taxYear = fmtNum(ctx, input.business.taxYear, 4, 'Tax year (field 1023)');
-  const startDate = fmtDate8(ctx, input.business.startDate, 'Period start (field 1024)');
-  const endDate = fmtDate8(ctx, input.business.endDate, 'Period end (field 1025)');
+  const taxYear = fmtNum(ctx, input.business.taxYear, 4, taxWords.t('uniformStructureWriter.taxYearField1023'));
+  const startDate = fmtDate8(ctx, input.business.startDate, taxWords.t('uniformStructureWriter.periodStartField1024'));
+  const endDate = fmtDate8(ctx, input.business.endDate, taxWords.t('uniformStructureWriter.periodEndField1025'));
 
   // System identity the books do not record: written as zeros/blank with a note, never guessed.
   const software = options.software ?? {};
-  if (!software.registrationNo) note(ctx, 'The software registration number (field 1006) is not recorded; it is written as zeros.');
-  if (!software.vendorTaxId) note(ctx, "The software vendor's tax ID (field 1009) is not recorded; it is written as zeros.");
+  if (!software.registrationNo) note(ctx, taxWords.t('uniformStructureWriter.softwareRegistrationNumberField1006'));
+  if (!software.vendorTaxId) note(ctx, taxWords.t('uniformStructureWriter.softwareVendorsTaxIdField'));
   // 9(8) / 9(9), required numeric: not recorded means zeros (as the notes above say), never blanks
   const softwareRegistrationNo = software.registrationNo
-    ? fmtNum(ctx, software.registrationNo, 8, 'Software registration number (field 1006)')
+    ? fmtNum(ctx, software.registrationNo, 8, taxWords.t('uniformStructureWriter.softwareRegistrationNumberField10062'))
     : zeros(8);
-  const softwareName = fmtText(ctx, software.name, 20, 'Software name (field 1007)');
-  const softwareVersion = fmtText(ctx, software.version, 20, 'Software version (field 1008)');
-  const softwareVendorTaxId = software.vendorTaxId ? fmtNum(ctx, software.vendorTaxId, 9, 'Software vendor tax ID (field 1009)') : zeros(9);
-  const softwareVendorName = fmtText(ctx, software.vendorName, 20, 'Software vendor name (field 1010)', false);
+  const softwareName = fmtText(ctx, software.name, 20, taxWords.t('uniformStructureWriter.softwareNameField1007'));
+  const softwareVersion = fmtText(ctx, software.version, 20, taxWords.t('uniformStructureWriter.softwareVersionField1008'));
+  const softwareVendorTaxId = software.vendorTaxId ? fmtNum(ctx, software.vendorTaxId, 9, taxWords.t('uniformStructureWriter.softwareVendorTaxIdField')) : zeros(9);
+  const softwareVendorName = fmtText(ctx, software.vendorName, 20, taxWords.t('uniformStructureWriter.softwareVendorNameField1010'), false);
 
-  const businessName = fmtText(ctx, input.business.name, 50, 'Business name (field 1018)');
-  const street = fmtText(ctx, input.business.street, 50, 'Business street (field 1019)', false);
-  const houseNo = fmtText(ctx, input.business.houseNo, 10, 'Business house number (field 1020)', false);
-  const city = fmtText(ctx, input.business.city, 30, 'Business city (field 1021)', false);
+  const businessName = fmtText(ctx, input.business.name, 50, taxWords.t('uniformStructureWriter.businessNameField1018'));
+  const street = fmtText(ctx, input.business.street, 50, taxWords.t('uniformStructureWriter.businessStreetField1019'), false);
+  const houseNo = fmtText(ctx, input.business.houseNo, 10, taxWords.t('uniformStructureWriter.businessHouseNumberField1020'), false);
+  const city = fmtText(ctx, input.business.city, 30, taxWords.t('uniformStructureWriter.businessCityField1021'), false);
   const zip = fmtText(ctx, input.business.zip, 8, 'Business ZIP (field 1022)', false);
 
   // Journal balance: an export of lines that do not balance would misstate the books.
@@ -419,7 +420,7 @@ export function writeUniformFiles(input: UniformFixtureInput, options: UniformWr
     else journalCreditsCents += entry.amountCents;
   }
   if (journalDebitsCents !== journalCreditsCents) {
-    problem(ctx, `Journal lines do not balance: debits ${journalDebitsCents} vs credits ${journalCreditsCents} minor units.`);
+    problem(ctx, taxWords.t('uniformStructureWriter.journalLinesDoNotBalance', { journalDebits: journalDebitsCents, journalCredits: journalCreditsCents }));
   }
 
   // ---- BKMVDATA.TXT records, in file order, with one sequential number across the file ----
@@ -435,7 +436,7 @@ export function writeUniformFiles(input: UniformFixtureInput, options: UniformWr
   // A100 opening
   push(UNIFORM_A100, {
     1100: UNIFORM_A100.code,
-    1101: fmtNum(ctx, recordNo + 1, 9, 'A100 record number'),
+    1101: fmtNum(ctx, recordNo + 1, 9, taxWords.t('uniformStructureWriter.a100RecordNumber')),
     1102: taxId,
     1103: primaryIdentifier,
     1104: UNIFORM_SYSTEM_CONSTANT,
@@ -447,21 +448,21 @@ export function writeUniformFiles(input: UniformFixtureInput, options: UniformWr
     const lineNo = (linesByTransaction.get(entry.transactionNo) ?? 0) + 1;
     linesByTransaction.set(entry.transactionNo, lineNo);
     if (entry.debitCredit !== '1' && entry.debitCredit !== '2') {
-      problem(ctx, `Journal transaction ${entry.transactionNo} line ${lineNo}: debit/credit must be 1 or 2.`);
+      problem(ctx, taxWords.t('uniformStructureWriter.journalTransactionLineDebitCredit', { transactionNo: entry.transactionNo, lineNo }));
     }
     push(UNIFORM_B100, {
       1350: UNIFORM_B100.code,
-      1351: fmtNum(ctx, recordNo + 1, 9, 'B100 record number'),
+      1351: fmtNum(ctx, recordNo + 1, 9, taxWords.t('uniformStructureWriter.b100RecordNumber')),
       1352: taxId,
-      1353: fmtNum(ctx, entry.transactionNo, 10, 'Journal transaction number'),
-      1354: fmtNum(ctx, lineNo, 5, 'Journal transaction line number'),
-      1361: fmtText(ctx, entry.details, 50, 'Journal details (field 1361)', false),
-      1362: fmtDate8(ctx, entry.date, 'Journal date (field 1362)'),
-      1363: fmtDate8(ctx, entry.valueDate, 'Journal value date (field 1363)'),
-      1364: fmtText(ctx, entry.accountKey, 15, 'Journal account key (field 1364)'),
-      1366: fmtNum(ctx, entry.debitCredit, 1, 'Journal debit/credit indicator (field 1366)'),
-      1368: fmtAmount(ctx, entry.amountCents, 15, 'Journal amount (field 1368)'),
-      1375: fmtDate8(ctx, entry.date, 'Journal entry date (field 1375)'),
+      1353: fmtNum(ctx, entry.transactionNo, 10, taxWords.t('uniformStructureWriter.journalTransactionNumber')),
+      1354: fmtNum(ctx, lineNo, 5, taxWords.t('uniformStructureWriter.journalTransactionLineNumber')),
+      1361: fmtText(ctx, entry.details, 50, taxWords.t('uniformStructureWriter.journalDetailsField1361'), false),
+      1362: fmtDate8(ctx, entry.date, taxWords.t('uniformStructureWriter.journalDateField1362')),
+      1363: fmtDate8(ctx, entry.valueDate, taxWords.t('uniformStructureWriter.journalValueDateField1363')),
+      1364: fmtText(ctx, entry.accountKey, 15, taxWords.t('uniformStructureWriter.journalAccountKeyField1364')),
+      1366: fmtNum(ctx, entry.debitCredit, 1, taxWords.t('uniformStructureWriter.journalDebitCreditIndicatorField')),
+      1368: fmtAmount(ctx, entry.amountCents, 15, taxWords.t('uniformStructureWriter.journalAmountField1368')),
+      1375: fmtDate8(ctx, entry.date, taxWords.t('uniformStructureWriter.journalEntryDateField1375')),
     });
   }
 
@@ -469,32 +470,32 @@ export function writeUniformFiles(input: UniformFixtureInput, options: UniformWr
   const accountKeys = new Set<string>();
   for (const account of input.accounts) {
     if (accountKeys.has(account.accountKey)) {
-      problem(ctx, `Account key ${JSON.stringify(account.accountKey)} appears twice; B110 keys must be unique.`);
+      problem(ctx, taxWords.t('uniformStructureWriter.accountKeyAppearsTwiceB110', { stringify: JSON.stringify(account.accountKey) }));
     }
     accountKeys.add(account.accountKey);
     push(UNIFORM_B110, {
       1400: UNIFORM_B110.code,
-      1401: fmtNum(ctx, recordNo + 1, 9, 'B110 record number'),
+      1401: fmtNum(ctx, recordNo + 1, 9, taxWords.t('uniformStructureWriter.b110RecordNumber')),
       1402: taxId,
-      1403: fmtText(ctx, account.accountKey, 15, 'Account key (field 1403)'),
-      1404: fmtText(ctx, account.accountName, 50, 'Account name (field 1404)'),
-      1405: fmtText(ctx, account.trialBalanceCode, 15, 'Trial balance code (field 1405)'),
-      1406: fmtText(ctx, account.trialBalanceCodeDescription, 30, 'Trial balance description (field 1406)'),
+      1403: fmtText(ctx, account.accountKey, 15, taxWords.t('uniformStructureWriter.accountKeyField1403')),
+      1404: fmtText(ctx, account.accountName, 50, taxWords.t('uniformStructureWriter.accountNameField1404')),
+      1405: fmtText(ctx, account.trialBalanceCode, 15, taxWords.t('uniformStructureWriter.trialBalanceCodeField1405')),
+      1406: fmtText(ctx, account.trialBalanceCodeDescription, 30, taxWords.t('uniformStructureWriter.trialBalanceDescriptionField1406')),
       1414: account.openingBalanceCents !== undefined
-        ? fmtAmount(ctx, account.openingBalanceCents, 15, 'Account opening balance (field 1414)', false)
+        ? fmtAmount(ctx, account.openingBalanceCents, 15, taxWords.t('uniformStructureWriter.accountOpeningBalanceField1414'), false)
         : undefined,
       1415: account.totalDebitsCents !== undefined
-        ? fmtAmount(ctx, account.totalDebitsCents, 15, 'Account total debits (field 1415)', false)
+        ? fmtAmount(ctx, account.totalDebitsCents, 15, taxWords.t('uniformStructureWriter.accountTotalDebitsField1415'), false)
         : undefined,
       1416: account.totalCreditsCents !== undefined
-        ? fmtAmount(ctx, account.totalCreditsCents, 15, 'Account total credits (field 1416)', false)
+        ? fmtAmount(ctx, account.totalCreditsCents, 15, taxWords.t('uniformStructureWriter.accountTotalCreditsField1416'), false)
         : undefined,
     });
   }
   // Every journal line's account must have a B110 record, or the file references nothing.
   for (const entry of input.journalEntries) {
     if (!accountKeys.has(entry.accountKey)) {
-      problem(ctx, `Journal account ${JSON.stringify(entry.accountKey)} has no B110 account record.`);
+      problem(ctx, taxWords.t('uniformStructureWriter.journalAccountHasNoB110', { stringify: JSON.stringify(entry.accountKey) }));
     }
   }
 
@@ -502,7 +503,7 @@ export function writeUniformFiles(input: UniformFixtureInput, options: UniformWr
   const documentTypeTotals = new Map<string, UniformDocumentTypeTotal>();
   for (const doc of input.documents) {
     if (!(doc.documentType in UNIFORM_DOCUMENT_TYPES)) {
-      problem(ctx, `Document ${doc.documentNo}: unknown document type ${JSON.stringify(doc.documentType)}.`);
+      problem(ctx, taxWords.t('uniformStructureWriter.documentUnknownDocumentType', { documentNo: doc.documentNo, stringify: JSON.stringify(doc.documentType) }));
       continue;
     }
     const total = documentTypeTotals.get(doc.documentType) ?? {
@@ -515,64 +516,64 @@ export function writeUniformFiles(input: UniformFixtureInput, options: UniformWr
 
     push(UNIFORM_C100, {
       1200: UNIFORM_C100.code,
-      1201: fmtNum(ctx, recordNo + 1, 9, 'C100 record number'),
+      1201: fmtNum(ctx, recordNo + 1, 9, taxWords.t('uniformStructureWriter.c100RecordNumber')),
       1202: taxId,
-      1203: fmtNum(ctx, doc.documentType, 3, `Document type of ${doc.documentNo}`),
-      1204: fmtText(ctx, doc.documentNo, 20, `Document number ${doc.documentNo}`),
-      1205: fmtDate8(ctx, doc.issueDate, `Issue date of document ${doc.documentNo}`),
-      1207: fmtText(ctx, doc.customerName, 50, `Counterparty of document ${doc.documentNo}`, false),
+      1203: fmtNum(ctx, doc.documentType, 3, taxWords.t('uniformStructureWriter.documentType', { documentNo: doc.documentNo })),
+      1204: fmtText(ctx, doc.documentNo, 20, taxWords.t('uniformStructureWriter.documentNumber', { documentNo: doc.documentNo })),
+      1205: fmtDate8(ctx, doc.issueDate, taxWords.t('uniformStructureWriter.issueDateDocument', { documentNo: doc.documentNo })),
+      1207: fmtText(ctx, doc.customerName, 50, taxWords.t('uniformStructureWriter.counterpartyDocument', { documentNo: doc.documentNo }), false),
       1215: doc.customerTaxId
-        ? fmtNum(ctx, doc.customerTaxId, 9, `Counterparty tax ID of document ${doc.documentNo}`, false)
+        ? fmtNum(ctx, doc.customerTaxId, 9, taxWords.t('uniformStructureWriter.counterpartyTaxIdDocument', { documentNo: doc.documentNo }), false)
         : undefined,
       1221: doc.amountAfterDiscountExclVatCents !== undefined
-        ? fmtAmount(ctx, doc.amountAfterDiscountExclVatCents, 15, `Amount excl. VAT of document ${doc.documentNo}`, false)
+        ? fmtAmount(ctx, doc.amountAfterDiscountExclVatCents, 15, taxWords.t('uniformStructureWriter.amountExclVatDocument', { documentNo: doc.documentNo }), false)
         : undefined,
       1222: doc.vatAmountCents !== undefined
-        ? fmtAmount(ctx, doc.vatAmountCents, 15, `VAT of document ${doc.documentNo}`, false)
+        ? fmtAmount(ctx, doc.vatAmountCents, 15, taxWords.t('uniformStructureWriter.vatDocument', { documentNo: doc.documentNo }), false)
         : undefined,
       1223: doc.amountInclVatCents !== undefined
-        ? fmtAmount(ctx, doc.amountInclVatCents, 15, `Amount incl. VAT of document ${doc.documentNo}`, false)
+        ? fmtAmount(ctx, doc.amountInclVatCents, 15, taxWords.t('uniformStructureWriter.amountInclVatDocument', { documentNo: doc.documentNo }), false)
         : undefined,
     });
 
     doc.lines.forEach((line, index) => {
       push(UNIFORM_D110, {
         1250: UNIFORM_D110.code,
-        1251: fmtNum(ctx, recordNo + 1, 9, 'D110 record number'),
+        1251: fmtNum(ctx, recordNo + 1, 9, taxWords.t('uniformStructureWriter.d110RecordNumber')),
         1252: taxId,
-        1253: fmtNum(ctx, doc.documentType, 3, `Document type of ${doc.documentNo}`),
-        1254: fmtText(ctx, doc.documentNo, 20, `Document number ${doc.documentNo}`),
-        1255: fmtNum(ctx, index + 1, 4, `Line number of document ${doc.documentNo}`),
-        1260: fmtText(ctx, line.description, 30, `Line description of document ${doc.documentNo} line ${index + 1}`),
-        1264: fmtQuantity(ctx, line.quantity, 17, `Quantity of document ${doc.documentNo} line ${index + 1}`),
+        1253: fmtNum(ctx, doc.documentType, 3, taxWords.t('uniformStructureWriter.documentType', { documentNo: doc.documentNo })),
+        1254: fmtText(ctx, doc.documentNo, 20, taxWords.t('uniformStructureWriter.documentNumber', { documentNo: doc.documentNo })),
+        1255: fmtNum(ctx, index + 1, 4, taxWords.t('uniformStructureWriter.lineNumberDocument', { documentNo: doc.documentNo })),
+        1260: fmtText(ctx, line.description, 30, taxWords.t('uniformStructureWriter.lineDescriptionDocumentLine', { documentNo: doc.documentNo, index: index + 1 })),
+        1264: fmtQuantity(ctx, line.quantity, 17, taxWords.t('uniformStructureWriter.quantityDocumentLine', { documentNo: doc.documentNo, index: index + 1 })),
         1265: line.unitPriceExclVatCents !== undefined
-          ? fmtAmount(ctx, line.unitPriceExclVatCents, 15, `Unit price of document ${doc.documentNo} line ${index + 1}`, false)
+          ? fmtAmount(ctx, line.unitPriceExclVatCents, 15, taxWords.t('uniformStructureWriter.unitPriceDocumentLine', { documentNo: doc.documentNo, index: index + 1 }), false)
           : undefined,
         // UF2: a discount reduces the document, so it is written negative (spec note 2.4)
         1266: line.lineDiscountCents
-          ? fmtAmount(ctx, -line.lineDiscountCents, 15, `Line discount of document ${doc.documentNo} line ${index + 1}`, false)
+          ? fmtAmount(ctx, -line.lineDiscountCents, 15, taxWords.t('uniformStructureWriter.lineDiscountDocumentLine', { documentNo: doc.documentNo, index: index + 1 }), false)
           : undefined,
         1267: line.lineTotalCents !== undefined || line.unitPriceExclVatCents !== undefined
-          ? fmtAmount(ctx, line.lineTotalCents ?? Math.round((line.unitPriceExclVatCents ?? 0) * line.quantity), 15, `Line total of document ${doc.documentNo} line ${index + 1}`, false)
+          ? fmtAmount(ctx, line.lineTotalCents ?? Math.round((line.unitPriceExclVatCents ?? 0) * line.quantity), 15, taxWords.t('uniformStructureWriter.lineTotalDocumentLine', { documentNo: doc.documentNo, index: index + 1 }), false)
           : undefined,
         1268: line.vatRatePercent !== undefined
-          ? fmtNum(ctx, String(Math.round(line.vatRatePercent * 100)), 4, `VAT rate of document ${doc.documentNo} line ${index + 1}`, false)
+          ? fmtNum(ctx, String(Math.round(line.vatRatePercent * 100)), 4, taxWords.t('uniformStructureWriter.vatRateDocumentLine', { documentNo: doc.documentNo, index: index + 1 }), false)
           : undefined,
-        1272: fmtDate8(ctx, doc.issueDate, `Line date of document ${doc.documentNo}`),
+        1272: fmtDate8(ctx, doc.issueDate, taxWords.t('uniformStructureWriter.lineDateDocument', { documentNo: doc.documentNo })),
       });
     });
 
     doc.payments.forEach((payment, index) => {
       push(UNIFORM_D120, {
         1300: UNIFORM_D120.code,
-        1301: fmtNum(ctx, recordNo + 1, 9, 'D120 record number'),
+        1301: fmtNum(ctx, recordNo + 1, 9, taxWords.t('uniformStructureWriter.d120RecordNumber')),
         1302: taxId,
-        1303: fmtNum(ctx, doc.documentType, 3, `Document type of ${doc.documentNo}`),
-        1304: fmtText(ctx, doc.documentNo, 20, `Document number ${doc.documentNo}`),
-        1305: fmtNum(ctx, index + 1, 4, `Payment line of document ${doc.documentNo}`),
-        1306: fmtNum(ctx, payment.paymentMethod, 1, `Payment method of document ${doc.documentNo}`),
-        1312: fmtAmount(ctx, payment.amountCents, 15, `Payment amount of document ${doc.documentNo}`),
-        1322: fmtDate8(ctx, payment.date ?? doc.issueDate, `Payment date of document ${doc.documentNo}`),
+        1303: fmtNum(ctx, doc.documentType, 3, taxWords.t('uniformStructureWriter.documentType', { documentNo: doc.documentNo })),
+        1304: fmtText(ctx, doc.documentNo, 20, taxWords.t('uniformStructureWriter.documentNumber', { documentNo: doc.documentNo })),
+        1305: fmtNum(ctx, index + 1, 4, taxWords.t('uniformStructureWriter.paymentLineDocument', { documentNo: doc.documentNo })),
+        1306: fmtNum(ctx, payment.paymentMethod, 1, taxWords.t('uniformStructureWriter.paymentMethodDocument', { documentNo: doc.documentNo })),
+        1312: fmtAmount(ctx, payment.amountCents, 15, taxWords.t('uniformStructureWriter.paymentAmountDocument', { documentNo: doc.documentNo })),
+        1322: fmtDate8(ctx, payment.date ?? doc.issueDate, taxWords.t('uniformStructureWriter.paymentDateDocument', { documentNo: doc.documentNo })),
       });
     });
   }
@@ -581,13 +582,13 @@ export function writeUniformFiles(input: UniformFixtureInput, options: UniformWr
   for (const item of input.inventory) {
     push(UNIFORM_M100, {
       1450: UNIFORM_M100.code,
-      1451: fmtNum(ctx, recordNo + 1, 9, 'M100 record number'),
+      1451: fmtNum(ctx, recordNo + 1, 9, taxWords.t('uniformStructureWriter.m100RecordNumber')),
       1452: taxId,
-      1455: fmtText(ctx, item.internalItemCode, 20, 'Item code (field 1455)'),
-      1456: fmtText(ctx, item.itemName, 50, 'Item name (field 1456)'),
-      1460: fmtQuantity2(ctx, item.openingStockQty, 12, 'Opening stock (field 1460)'),
-      1461: fmtQuantity2(ctx, item.totalStockIn, 12, 'Total stock in (field 1461)'),
-      1462: fmtQuantity2(ctx, item.totalStockOut, 12, 'Total stock out (field 1462)'),
+      1455: fmtText(ctx, item.internalItemCode, 20, taxWords.t('uniformStructureWriter.itemCodeField1455')),
+      1456: fmtText(ctx, item.itemName, 50, taxWords.t('uniformStructureWriter.itemNameField1456')),
+      1460: fmtQuantity2(ctx, item.openingStockQty, 12, taxWords.t('uniformStructureWriter.openingStockField1460')),
+      1461: fmtQuantity2(ctx, item.totalStockIn, 12, taxWords.t('uniformStructureWriter.totalStockField1461')),
+      1462: fmtQuantity2(ctx, item.totalStockOut, 12, taxWords.t('uniformStructureWriter.totalStockOutField1462')),
     });
   }
 
@@ -595,11 +596,11 @@ export function writeUniformFiles(input: UniformFixtureInput, options: UniformWr
   const totalRecords = recordNo + 1;
   push(UNIFORM_Z900, {
     1150: UNIFORM_Z900.code,
-    1151: fmtNum(ctx, recordNo + 1, 9, 'Z900 record number'),
+    1151: fmtNum(ctx, recordNo + 1, 9, taxWords.t('uniformStructureWriter.z900RecordNumber')),
     1152: taxId,
     1153: primaryIdentifier,
     1154: UNIFORM_SYSTEM_CONSTANT,
-    1155: fmtNum(ctx, totalRecords, 15, 'Total records in file (field 1155)'),
+    1155: fmtNum(ctx, totalRecords, 15, taxWords.t('uniformStructureWriter.totalRecordsFileField1155')),
   });
   if (recordNo !== totalRecords) {
     throw new Error(`Uniform writer bug: Z900 says ${totalRecords} records but ${recordNo} were written before it.`);
@@ -612,7 +613,7 @@ export function writeUniformFiles(input: UniformFixtureInput, options: UniformWr
   const a000 = buildRecord(ctx, UNIFORM_A000, {
     1000: UNIFORM_A000.code,
     1001: spaces(5),
-    1002: fmtNum(ctx, totalRecords, 15, 'Total records in BKMVDATA (field 1002)'),
+    1002: fmtNum(ctx, totalRecords, 15, taxWords.t('uniformStructureWriter.totalRecordsBkmvdataField1002')),
     1003: taxId,
     1004: primaryIdentifier,
     1005: UNIFORM_SYSTEM_CONSTANT,
@@ -621,12 +622,12 @@ export function writeUniformFiles(input: UniformFixtureInput, options: UniformWr
     1008: softwareVersion,
     1009: softwareVendorTaxId,
     1010: softwareVendorName,
-    1011: fmtNum(ctx, '1', 1, 'Software type (field 1011)'), // 1 = single-year
-    1012: fmtText(ctx, outputPath, 50, 'File output path (field 1012)'),
-    1013: fmtNum(ctx, '2', 1, 'Accounting type (field 1013)'), // 2 = double-entry
-    1014: fmtNum(ctx, '1', 1, 'Balance required flag (field 1014)'), // required in double-entry
+    1011: fmtNum(ctx, '1', 1, taxWords.t('uniformStructureWriter.softwareTypeField1011')), // 1 = single-year
+    1012: fmtText(ctx, outputPath, 50, taxWords.t('uniformStructureWriter.fileOutputPathField1012')),
+    1013: fmtNum(ctx, '2', 1, taxWords.t('uniformStructureWriter.accountingTypeField1013')), // 2 = double-entry
+    1014: fmtNum(ctx, '1', 1, taxWords.t('uniformStructureWriter.balanceRequiredFlagField1014')), // required in double-entry
     1016: options.withholdingFileNo
-      ? fmtNum(ctx, options.withholdingFileNo, 9, 'Withholding file number (field 1016)', false)
+      ? fmtNum(ctx, options.withholdingFileNo, 9, taxWords.t('uniformStructureWriter.withholdingFileNumberField1016'), false)
       : undefined,
     1018: businessName,
     1019: street,
@@ -638,10 +639,10 @@ export function writeUniformFiles(input: UniformFixtureInput, options: UniformWr
     1025: endDate,
     1026: processDate,
     1027: processTime,
-    1028: fmtNum(ctx, '0', 1, 'Language code (field 1028)'), // 0 = Hebrew (SHAAM transcription)
-    1029: fmtNum(ctx, '1', 1, 'Character encoding (field 1029)'), // 1 = ISO-8859-8-i
-    1032: fmtText(ctx, options.baseCurrency ?? 'ILS', 3, 'Base currency (field 1032)', false),
-    1034: fmtNum(ctx, '0', 1, 'Branch info flag (field 1034)'), // 0 = no branches
+    1028: fmtNum(ctx, '0', 1, taxWords.t('uniformStructureWriter.languageCodeField1028')), // 0 = Hebrew (SHAAM transcription)
+    1029: fmtNum(ctx, '1', 1, taxWords.t('uniformStructureWriter.characterEncodingField1029')), // 1 = ISO-8859-8-i
+    1032: fmtText(ctx, options.baseCurrency ?? 'ILS', 3, taxWords.t('uniformStructureWriter.baseCurrencyField1032'), false),
+    1034: fmtNum(ctx, '0', 1, taxWords.t('uniformStructureWriter.branchInfoFlagField1034')), // 0 = no branches
   });
 
   const summaryLines: string[] = [];
@@ -657,9 +658,9 @@ export function writeUniformFiles(input: UniformFixtureInput, options: UniformWr
     .filter(entry => entry.count > 0);
 
   if (ctx.substitutions > 0) {
-    note(ctx, `${ctx.substitutions} character(s) were written with the ISO-8859-8 substitution list (gershayim, dashes, curly quotes, ellipsis, non-breaking space).`);
+    note(ctx, taxWords.t('uniformStructureWriter.characterSWereWrittenIso', { substitutions: ctx.substitutions }));
   }
-  note(ctx, 'This file has not been checked by the Tax Authority simulator; no acceptance is claimed (readyForFiling: false).');
+  note(ctx, taxWords.t('uniformStructureWriter.fileHasNotBeenChecked'));
 
   return {
     iniText,

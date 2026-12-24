@@ -1,3 +1,4 @@
+import { peopleWords } from '../locales/areas/people-words';
 /**
  * An employee's deductions (U-05 benefits and deductions, U-06 garnishments), each pay period:
  * - pre-tax (401(k), health, HSA): taken from gross pay before income tax is worked out;
@@ -29,7 +30,7 @@ export interface EmployeeDeduction {
 
 export interface DeductionLine { id: string; name: string; kind: DeductionKind; cents: number; requestedCents: number }
 
-export const KIND_LABEL: Record<DeductionKind, string> = { pre_tax: 'Pre-tax', post_tax: 'After-tax', garnishment: 'Garnishment' };
+export const KIND_LABEL: Record<DeductionKind, string> = { get pre_tax() { return peopleWords.t('payrollDeductions.preTax'); }, get post_tax() { return peopleWords.t('payrollDeductions.afterTax'); }, get garnishment() { return peopleWords.t('payrollDeductions.garnishment'); } };
 export const DEFAULT_GARNISHMENT_PERCENT = 25;
 export const MAX_GARNISHMENT_PERCENT = 65;
 
@@ -38,19 +39,19 @@ const twoDecimals = (n: number) => Math.round(n * 100) / 100 === n;
 /** Why a deduction cannot be saved, or null. */
 export function deductionProblem(d: Partial<EmployeeDeduction>): string | null {
   const name = String(d.name || '').trim();
-  if (!name) return 'Name the deduction';
-  if (name.length > 60) return 'Keep the name to 60 characters';
-  if (!d.kind || !(d.kind in KIND_LABEL)) return 'Choose pre-tax, after-tax or garnishment';
+  if (!name) return peopleWords.t('payrollDeductions.nameDeduction');
+  if (name.length > 60) return peopleWords.t('payrollDeductions.keepName60Characters');
+  if (!d.kind || !(d.kind in KIND_LABEL)) return peopleWords.t('payrollDeductions.choosePreTaxAfterTax');
   const hasAmount = d.amountCents !== undefined;
   const hasPercent = d.percent !== undefined;
-  if (hasAmount === hasPercent) return 'Enter either an amount a pay period or a percent';
-  if (hasAmount && (!Number.isSafeInteger(d.amountCents) || (d.amountCents as number) <= 0)) return 'The amount must be more than zero';
-  if (hasPercent && (!Number.isFinite(d.percent) || (d.percent as number) <= 0 || (d.percent as number) > 100 || !twoDecimals(d.percent as number))) return 'The percent must be more than 0 and at most 100, with two decimals at most';
+  if (hasAmount === hasPercent) return peopleWords.t('payrollDeductions.enterEitherAmountPayPeriod');
+  if (hasAmount && (!Number.isSafeInteger(d.amountCents) || (d.amountCents as number) <= 0)) return peopleWords.t('payrollDeductions.amountMustBeMoreThan');
+  if (hasPercent && (!Number.isFinite(d.percent) || (d.percent as number) <= 0 || (d.percent as number) > 100 || !twoDecimals(d.percent as number))) return peopleWords.t('payrollDeductions.percentMustBeMoreThan');
   if (d.maxPercent !== undefined) {
-    if (d.kind !== 'garnishment') return 'Only a garnishment has a limit';
-    if (!Number.isFinite(d.maxPercent) || d.maxPercent <= 0 || d.maxPercent > MAX_GARNISHMENT_PERCENT || !twoDecimals(d.maxPercent)) return `The limit is more than 0% and at most ${MAX_GARNISHMENT_PERCENT}% of disposable earnings`;
+    if (d.kind !== 'garnishment') return peopleWords.t('payrollDeductions.onlyGarnishmentHasLimit');
+    if (!Number.isFinite(d.maxPercent) || d.maxPercent <= 0 || d.maxPercent > MAX_GARNISHMENT_PERCENT || !twoDecimals(d.maxPercent)) return peopleWords.t('payrollDeductions.limitMoreThan0Most', { maxGarnishmentPercent: MAX_GARNISHMENT_PERCENT });
   }
-  if (d.ficaExempt && d.kind !== 'pre_tax') return 'Only a pre-tax deduction can be outside Social Security and Medicare';
+  if (d.ficaExempt && d.kind !== 'pre_tax') return peopleWords.t('payrollDeductions.onlyPreTaxDeductionCan');
   return null;
 }
 

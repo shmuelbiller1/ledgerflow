@@ -13,12 +13,15 @@ import { useArea } from '../../../locales/useArea';
 import { descendants, slashConversionSkipped, type SlashConversion } from '../../../lib/labelTree';
 import { allSettledWrites, attempt, identityScope } from '../../../lib/serverAction';
 import type { DimensionNode } from '../../../types';
+import { settingsRulesWords } from '../../../locales/areas/settings-rules';
+import { fillNodes } from '../../../locales/fillNodes';
 
 const sessionScope = () => identityScope(() => useAuthStore.getState().user?.uid, () => useAuthStore.getState().currentWorkspaceId);
 
 export function LabelParentSelect({ dimensionId, node, nodes, canWrite, onChanged }: {
   dimensionId: string; node: DimensionNode; nodes: DimensionNode[]; canWrite: boolean; onChanged: () => void;
 }) {
+  const words = useArea(settingsRulesWords);
   // the full list of choices is built only for the picker being used: one per row for every value
   // would be (values × values) options on a large label
   const [open, setOpen] = useState(false);
@@ -36,15 +39,15 @@ export function LabelParentSelect({ dimensionId, node, nodes, canWrite, onChange
     if (!scope.isCurrent()) return;
     if (!res.ok) { toast.error(res.error); return; }
     onChanged();
-    toast.success(parentId ? 'Parent saved.' : 'Moved to the top level.');
+    toast.success(parentId ? words('labelTreeControls.parentSaved') : words('labelTreeControls.movedTopLevel'));
   };
   return (
-    <select aria-label={`Parent of ${node.description}`} value={node.parentId || ''} onFocus={() => setOpen(true)} onPointerDown={() => setOpen(true)}
+    <select aria-label={words('labelTreeControls.parent', { description: node.description })} value={node.parentId || ''} onFocus={() => setOpen(true)} onPointerDown={() => setOpen(true)}
       onChange={e => { void choose(e.target.value); }}
       className="input-field min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-xs">
-      <option value="">None (top level)</option>
+      <option value="">{words('labelTreeControls.noneTopLevel')}</option>
       {choices().map(p => (
-        <option key={p.id} value={p.id} disabled={p.status === 'archived'}>{p.description}{p.status === 'archived' ? ' (archived)' : ''}</option>
+        <option key={p.id} value={p.id} disabled={p.status === 'archived'}>{p.description}{p.status === 'archived' ? ` ${words('labelTreeControls.archived')}` : ''}</option>
       ))}
     </select>
   );
@@ -87,6 +90,7 @@ export function LabelCurrencySelect({ dimensionId, node, home, canWrite, onChang
  * next id), then links and renames every child, and says exactly which ones did not go through.
  */
 export function SlashConversionOffer({ dimensionId, plan, onChanged }: { dimensionId: string; plan: SlashConversion[]; onChanged: () => void }) {
+  const words = useArea(settingsRulesWords);
   const nodes = useLedgerStore(st => st.dimensionNodes);
   const skipped = slashConversionSkipped(nodes, dimensionId);
   if (!plan.length && !skipped.length) return null;
@@ -94,7 +98,7 @@ export function SlashConversionOffer({ dimensionId, plan, onChanged }: { dimensi
   const convert = async (): Promise<boolean> => {
     // refused before anything is created: with a partial label list a "missing" parent may exist
     if (useLedgerStore.getState().truncatedCollections.dimensionNodes) {
-      toast.error('This workspace has more label values than were loaded, so parents can\'t be changed here yet.');
+      toast.error(words('labelTreeControls.workspaceHasMoreLabelValues'));
       return false;
     }
     const scope = sessionScope();
@@ -117,31 +121,31 @@ export function SlashConversionOffer({ dimensionId, plan, onChanged }: { dimensi
     if (!scope.isCurrent()) return false;
     onChanged();
     const problems = [...createFailures, ...failures.map(f => `${f.item.from}: ${f.error}`)];
-    if (problems.length) { toast.error(`Not converted: ${problems.join('; ')}`); return false; }
-    toast.success(`${links.length} value${links.length === 1 ? '' : 's'} now sit under their parent.`);
+    if (problems.length) { toast.error(words('labelTreeControls.notConverted', { problems: problems.join('; ') })); return false; }
+    toast.success(links.length === 1 ? words('labelTreeControls.1ValueNowSitUnder') : words('labelTreeControls.valuesNowSitUnderTheir', { count: links.length }));
     return true;
   };
   return (
     <ExpandableSection
       className="rounded-xl bg-[var(--surface)] text-xs"
       title={plan.length > 0
-        ? `${plan.length} value${plan.length === 1 ? '' : 's'} named like “Parent / Child” — turn them into real parents?`
-        : `${skipped.length} “Parent / Child” value${skipped.length === 1 ? '' : 's'} need unique names before converting`}
+        ? (plan.length === 1 ? words('labelTreeControls.1ValueNamedLikeParent') : words('labelTreeControls.valuesNamedLikeParentChild', { count: plan.length }))
+        : skipped.length === 1 ? words('labelTreeControls.1ParentChildValueNeed') : words('labelTreeControls.parentChildValuesNeedUnique', { count: skipped.length })}
     >
       {plan.length > 0 && (
         <>
           <ul className="mt-2 space-y-1">
-            {plan.map(p => <li key={p.nodeId}><bdi>{p.from}</bdi> → <bdi>{p.newName}</bdi>, under <bdi>{p.parentName}</bdi>{p.parentId ? '' : ' (new)'}</li>)}
+            {plan.map(p => <li key={p.nodeId}>{p.parentId ? fillNodes(words('labelTreeControls.under'), { from: <bdi>{p.from}</bdi>, newName: <bdi>{p.newName}</bdi>, parentName: <bdi>{p.parentName}</bdi> }) : fillNodes(words('labelTreeControls.underNew'), { from: <bdi>{p.from}</bdi>, newName: <bdi>{p.newName}</bdi>, parentName: <bdi>{p.parentName}</bdi> })}</li>)}
           </ul>
-          <AsyncButton onClick={convert} className="mt-3 min-h-11 rounded-lg border border-[var(--line)] px-3 font-semibold">Convert these {plan.length}</AsyncButton>
+          <AsyncButton onClick={convert} className="mt-3 min-h-11 rounded-lg border border-[var(--line)] px-3 font-semibold">{words('labelTreeControls.convertThese', { count: plan.length })}</AsyncButton>
         </>
       )}
       {skipped.length > 0 && (
         <ul className="mt-2 space-y-1 text-[var(--muted)]">
-          {skipped.map(s => <li key={s.nodeId}>Skipped <bdi>{s.from}</bdi>: {s.reason}.</li>)}
+          {skipped.map(s => <li key={s.nodeId}>{fillNodes(words('labelTreeControls.skipped'), { from: <bdi>{s.from}</bdi>, reason: s.reason })}</li>)}
         </ul>
       )}
-      <p className="mt-2 text-[var(--muted)]">Nothing changes until you press Convert. Entries keep their value ids, so reports and history are not affected.</p>
+      <p className="mt-2 text-[var(--muted)]">{words('labelTreeControls.nothingChangesUntilYouPress')}</p>
     </ExpandableSection>
   );
 }

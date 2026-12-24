@@ -7,12 +7,16 @@ import { useTimeout } from '../../hooks/useTimeout';
 
 import { BRAND_NAME } from '../../config/brand';
 import { runCommand, ServerCommandError } from '../../lib/runCommand';
+import { publicPagesWords } from '../../locales/areas/public-pages';
+import { useArea } from '../../locales/useArea';
+import { serverAnswer } from '../../locales/serverAnswer';
 /** The invoice as the public link returns it, with what is still due. */
 /** `payOnline`: the business connected its own Stripe account, so this invoice can be paid online (fail closed). */
 /** What the server sends for a pay link; it always names the currency (publicInvoiceRoutes). */
 type PublicInvoice = Invoice & { currency: string; remainingBalanceCents?: number; payOnline?: boolean };
 
 export default function PublicInvoicePage() {
+  const t = useArea(publicPagesWords);
   const [invoice, setInvoice] = useState<PublicInvoice | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -22,7 +26,7 @@ export default function PublicInvoicePage() {
   useEffect(() => {
     const token = window.location.pathname.split('/i/')[1];
     if (!token) {
-      setSafeTimeout(() => setError('Invalid invoice link'), 0);
+      setSafeTimeout(() => setError(publicPagesWords.t('publicInvoicePage.invalidInvoiceLink')), 0);
       setSafeTimeout(() => setLoading(false), 0);
       return;
     }
@@ -37,7 +41,7 @@ export default function PublicInvoicePage() {
       .catch(err => {
         const said = err instanceof ServerCommandError ? (err.body as { error?: string } | null)?.error : null;
         if (!said) console.error(err);
-        setError(said || 'Failed to load invoice');
+        setError(said || publicPagesWords.t('publicInvoicePage.failedLoadInvoice'));
       })
       .finally(() => {
         setLoading(false);
@@ -57,18 +61,18 @@ export default function PublicInvoicePage() {
       if (data.url) {
         window.location.href = data.url;
       } else {
-        toast.error(data.error || 'Failed to initiate payment');
+        toast.error(serverAnswer(data.error) || t('publicInvoicePage.failedInitiatePayment'));
         setIsPaying(false);
       }
     } catch (err) {
       console.error(err);
-      toast.error('Payment error');
+      toast.error(t('publicInvoicePage.paymentError'));
       setIsPaying(false);
     }
   };
 
   if (loading) {
-    return <div className="min-h-screen flex items-center justify-center bg-[var(--surface)]" role="status" aria-label="Loading the invoice"><div className="animate-spin w-8 h-8 border-4 border-[var(--pos)]/30 border-t-transparent rounded-full" aria-hidden="true" /></div>;
+    return <div className="min-h-screen flex items-center justify-center bg-[var(--surface)]" role="status" aria-label={t('publicInvoicePage.loadingInvoice')}><div className="animate-spin w-8 h-8 border-4 border-[var(--pos)]/30 border-t-transparent rounded-full" aria-hidden="true" /></div>;
   }
 
   if (error || !invoice) {
@@ -76,7 +80,7 @@ export default function PublicInvoicePage() {
       <div className="min-h-screen flex items-center justify-center bg-[var(--surface)] p-6">
         <div className="bg-[var(--panel)] p-8 rounded-2xl shadow-xl max-w-md w-full text-center">
           <AlertCircle className="w-16 h-16 text-[var(--neg)] mx-auto mb-4" aria-hidden="true" />
-          <h1 className="text-2xl font-bold mb-2">Unable to Load Invoice</h1>
+          <h1 className="text-2xl font-bold mb-2">{t('publicInvoicePage.unableLoadInvoice')}</h1>
           <p className="text-[var(--muted)] mb-6">{error}</p>
         </div>
       </div>
@@ -98,8 +102,8 @@ export default function PublicInvoicePage() {
               <Building2 size={24} />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-[var(--text)]">Invoice {invoice.number}</h1>
-              <p className="text-sm text-[var(--muted)]">Issued on {formatDate(invoice.date || '')}</p>
+              <h1 className="text-xl font-bold text-[var(--text)]">{t('publicInvoicePage.invoice', { number: invoice.number ?? '' })}</h1>
+              <p className="text-sm text-[var(--muted)]">{t('publicInvoicePage.issued', { date: formatDate(invoice.date || '') })}</p>
             </div>
           </div>
           
@@ -107,10 +111,10 @@ export default function PublicInvoicePage() {
             {isPaid ? (
               <div className="px-4 py-2 bg-[var(--pos)]/10 text-[var(--pos)] rounded-lg flex items-center gap-2 font-medium">
                 <CheckCircle2 size={18} />
-                Paid
+                {t('publicInvoicePage.paid')}
               </div>
             ) : invoice.payOnline !== true ? (
-              <p role="status" className="max-w-xs text-sm text-[var(--muted)]">Online payment isn't set up for this invoice. Please pay the business directly, using the details they gave you.</p>
+              <p role="status" className="max-w-xs text-sm text-[var(--muted)]">{t('publicInvoicePage.onlinePaymentIsntSetUp')}</p>
             ) : (
               <div className="flex flex-wrap items-center gap-2">
                 {currency.toUpperCase() === 'USD' && (
@@ -120,7 +124,7 @@ export default function PublicInvoicePage() {
                     disabled={isPaying}
                     className="px-4 py-2 bg-[var(--panel)] hover:bg-[var(--surface)] text-[var(--text)] border border-[var(--line)] rounded-lg text-sm font-medium shadow-sm transition-all disabled:opacity-50"
                   >
-                    Bank transfer (ACH)
+                    {t('publicInvoicePage.bankTransferAch')}
                   </button>
                 )}
                 <button
@@ -128,7 +132,7 @@ export default function PublicInvoicePage() {
                   disabled={isPaying}
                   className="px-6 py-2 bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-lg font-medium shadow-md transition-all flex items-center gap-2 disabled:opacity-50 tabular-nums"
                 >
-                  {isPaying ? 'Processing...' : `Pay ${formatCurrency(dueCents, currency)} by card`}
+                  {isPaying ? t('publicInvoicePage.processing') : t('publicInvoicePage.payCard', { amount: formatCurrency(dueCents, currency) })}
                 </button>
               </div>
             )}
@@ -140,32 +144,32 @@ export default function PublicInvoicePage() {
           <div className="p-8 sm:p-12">
             <div className="flex flex-col sm:flex-row justify-between gap-8 mb-12">
               <div>
-                <h3 className="text-sm font-semibold text-[var(--faint)] uppercase tracking-wider mb-2">Billed To</h3>
+                <h3 className="text-sm font-semibold text-[var(--faint)] uppercase tracking-wider mb-2">{t('publicInvoicePage.billed')}</h3>
                 <p className="text-lg font-medium text-[var(--text)]">{invoice.customerName}</p>
               </div>
               <div className="sm:text-right">
-                <h3 className="text-sm font-semibold text-[var(--faint)] uppercase tracking-wider mb-2">Total Amount</h3>
+                <h3 className="text-sm font-semibold text-[var(--faint)] uppercase tracking-wider mb-2">{t('publicInvoicePage.totalAmount')}</h3>
                 <p className="text-4xl font-bold text-[var(--text)] tabular-nums">{formatCurrency(invoice.amountCents, currency)}</p>
                 {(invoice.depositCents || 0) > 0 && (
-                  <p className="text-sm text-[var(--muted)] mt-1 tabular-nums">Deposit received: −{formatCurrency(invoice.depositCents || 0, currency)}</p>
+                  <p className="text-sm text-[var(--muted)] mt-1 tabular-nums">{t('publicInvoicePage.depositReceived', { amount: formatCurrency(invoice.depositCents || 0, currency) })}</p>
                 )}
                 {(invoice.amountPaidCents || 0) > 0 && (
-                  <p className="text-sm text-[var(--muted)] mt-1 tabular-nums">Paid: −{formatCurrency(invoice.amountPaidCents || 0, currency)}</p>
+                  <p className="text-sm text-[var(--muted)] mt-1 tabular-nums">{t('publicInvoicePage.paid2', { amount: formatCurrency(invoice.amountPaidCents || 0, currency) })}</p>
                 )}
                 {!isPaid && (
-                  <p className="text-sm text-[var(--text)] mt-1 tabular-nums">Amount due {formatCurrency(dueCents, currency)} by {formatDate(invoice.dueDate || '')}</p>
+                  <p className="text-sm text-[var(--text)] mt-1 tabular-nums">{t('publicInvoicePage.amountDue', { amount: formatCurrency(dueCents, currency), date: formatDate(invoice.dueDate || '') })}</p>
                 )}
               </div>
             </div>
 
             <div className="mb-8">
-              <h3 className="text-sm font-semibold text-[var(--faint)] uppercase tracking-wider mb-4">Description</h3>
-              <p className="text-[var(--text)]">{invoice.metadata?.memo || 'Services rendered'}</p>
+              <h3 className="text-sm font-semibold text-[var(--faint)] uppercase tracking-wider mb-4">{t('freeInvoiceMaker.description')}</h3>
+              <p className="text-[var(--text)]">{invoice.metadata?.memo || t('publicInvoicePage.servicesRendered')}</p>
             </div>
 
           </div>
           <div className="bg-[var(--surface)] p-6 border-t border-[var(--line)] flex justify-between items-center text-sm text-[var(--muted)]">
-            <p>Powered by {BRAND_NAME}</p>
+            <p>{t('publicInvoicePage.powered', { product: BRAND_NAME })}</p>
           </div>
         </div>
 

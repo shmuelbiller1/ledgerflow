@@ -149,9 +149,9 @@ describe('Payment dialog', () => {
     const saved = t.mock.method(toast, 'success', () => 'payment-saved');
     let closed = 0;
     render(<ReceivePaymentModal isOpen onClose={() => { closed++; }} defaultContactId="c1" defaultDocumentId="i2" />);
-    const allocation = () => (screen.getByLabelText('Allocation amount for document INV-2') as HTMLInputElement).value;
+    const allocation = () => (screen.getByLabelText('הסכום לשיוך למסמך INV-2') as HTMLInputElement).value;
     await waitFor(() => assert.equal(allocation(), '80.00'));
-    await click('Record & Post Payment');
+    await click('רישום התשלום בספרים');
     await waitFor(() => assert.equal(failed.mock.callCount(), 1));
     assert.deepEqual(failed.mock.calls[0].arguments, [
       'התשלום לא נרשם: הסכום שהוקצה גבוה מיתרת המסמך',

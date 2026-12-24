@@ -20,6 +20,7 @@ import { itemDetails } from './stockMoves';
 import { transferPairs } from './stockTransfers';
 import { valuationByLocation, valuationByLots } from './stockValuation';
 import { vendor1099Readiness, type ReadinessVendor } from './vendor1099Readiness';
+import { reportWords } from '../locales/areas/report-words';
 
 export const REPORT_BUDGET_MS = 1_000;
 
@@ -63,7 +64,7 @@ export function runSampleYearReportBenchmark(
     },
     {
       reportId: 'stock-value-by-location-lot',
-      label: 'Stock Value by Location & Lot',
+      label: reportWords.t('reportBenchmark.stockValueLocationLot'),
       run: () => {
         const history = itemDetails(fixture.stockMoves, fixture.startDate, fixture.endDate);
         const byLoc = valuationByLocation({
@@ -170,7 +171,7 @@ export function runSampleYearReportBenchmark(
     },
     {
       reportId: 'cash-forecast-13-week',
-      label: '13-Week Cash Forecast',
+      label: reportWords.t('reportBenchmark.13WeekCashForecast'),
       run: () => {
         const forecast = cashForecast13Week({
           asOf: `${fixture.year}-10-01`,
@@ -201,12 +202,12 @@ export function runSampleYearReportBenchmark(
     },
     {
       reportId: 'duplicate-bill-review',
-      label: 'Duplicate Bill Review',
+      label: reportWords.t('reportBenchmark.duplicateBillReview'),
       run: () => findDuplicateBills(fixture.bills).pairs.length + fixture.bills.length,
     },
     {
       reportId: 'duplicate-contact-review',
-      label: 'Duplicate Contact Review',
+      label: reportWords.t('reportBenchmark.duplicateContactReview'),
       run: () => {
         const contacts = [
           ...fixture.customers.map(c => ({ id: c.id, kind: 'customer' as const, name: c.name, email: c.email, phone: c.phone, metadata: c.metadata })),
@@ -217,19 +218,19 @@ export function runSampleYearReportBenchmark(
     },
     {
       reportId: 'document-number-gaps',
-      label: 'Document Number Gaps',
+      label: reportWords.t('reportBenchmark.documentNumberGaps'),
       run: () => {
         const docs = [
-          ...fixture.invoices.map(i => ({ id: i.id, collection: 'Sales invoices', number: i.number, date: i.date, status: i.status })),
+          ...fixture.invoices.map(i => ({ id: i.id, collection: reportWords.t('reportBenchmark.salesInvoices'), number: i.number, date: i.date, status: i.status })),
           ...fixture.bills.map(b => ({ id: b.id, collection: 'Purchase bills', number: b.number, date: b.date, status: b.status })),
-          ...fixture.creditNotes.map(c => ({ id: c.id, collection: 'Credit notes', number: c.number, date: c.date, status: c.status })),
+          ...fixture.creditNotes.map(c => ({ id: c.id, collection: reportWords.t('reportBenchmark.creditNotes'), number: c.number, date: c.date, status: c.status })),
         ];
         return documentNumberGaps(docs).series.length;
       },
     },
     {
       reportId: 'vendor-1099-readiness',
-      label: 'Vendor 1099 Readiness',
+      label: reportWords.t('reportBenchmark.vendor1099Readiness'),
       run: () =>
         vendor1099Readiness({
           vendors: fixture.vendors as unknown as ReadinessVendor[],
@@ -240,7 +241,7 @@ export function runSampleYearReportBenchmark(
     },
     {
       reportId: 'sales-by-territory',
-      label: 'Sales by Territory',
+      label: reportWords.t('reportBenchmark.salesTerritory'),
       run: () =>
         salesByTerritory({
           invoices: fixture.invoices,

@@ -1,6 +1,7 @@
 import { Transaction, TransactionLine } from '../types';
 import { getLineDimension, isPathSubtreeMatch } from './dimensionUtils';
 import { isPostable, lineAmount } from './txFilters';
+import { booksWords } from '../locales/areas/books-words';
 
 export interface WorldStatement {
   world: string;
@@ -69,7 +70,7 @@ export class IntercompanyEliminationEngine {
 
       (tx.lines || []).forEach(line => {
         const worldVal = getLineDimension(line, tx, 'world');
-        const worldKey = worldVal === 'Unassigned' ? 'Default Entity' : worldVal;
+        const worldKey = worldVal === 'Unassigned' ? booksWords.t('intercompanyElimination.defaultEntity') : worldVal;
 
         if (!worldMap.has(worldKey)) {
           worldMap.set(worldKey, { revenue: 0, expense: 0, txIds: new Set() });

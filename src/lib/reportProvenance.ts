@@ -13,6 +13,7 @@
  */
 import { LEDGER_COLLECTIONS, type LedgerKey } from './ledgerCollections';
 import { byCodeUnit } from './codeUnitOrder';
+import { reportShared } from '../locales/areas/report-shared';
 
 export type ReportCompleteness = 'complete' | 'partial' | { cappedAt: number; collection: LedgerKey };
 
@@ -81,19 +82,19 @@ export function describeProvenance(p: ReportProvenance): ProvenanceWords {
   if (p.source === 'server') {
     if (p.cachedAt) {
       const at = clockTime(p.cachedAt);
-      return { complete: false, headline: `Cached at ${at}`, detail: `Worked out by the server from every entry at ${at}; changes made since then show after a refresh.` };
+      return { complete: false, headline: reportShared.t('reportProvenance.cached', { at }), detail: reportShared.t('reportProvenance.workedOutServerFromEvery', { at }) };
     }
-    return { complete: true, headline: 'Complete', detail: 'Worked out by the server from every entry.' };
+    return { complete: true, headline: 'Complete', detail: reportShared.t('reportProvenance.workedOutServerFromEvery2') };
   }
-  const why = p.serverError ? ' The server report could not be loaded.' : '';
+  const why = p.serverError ? ` ${reportShared.t('reportProvenance.serverReportCouldNotBe')}` : '';
   if (p.completeness === 'complete') {
-    return { complete: true, headline: 'Complete', detail: `Worked out in this browser from every loaded entry.${why}` };
+    return { complete: true, headline: 'Complete', detail: reportShared.t('reportProvenance.workedOutBrowserFromEvery', { why }) };
   }
   if (p.completeness === 'partial') {
-    return { complete: false, headline: 'Partial', detail: `Worked out in this browser, but not everything could be loaded, so the figures may be incomplete.${why}` };
+    return { complete: false, headline: 'Partial', detail: reportShared.t('reportProvenance.workedOutBrowserButNot', { why }) };
   }
   const n = p.completeness.cappedAt.toLocaleString('en-US');
-  const noun = NOUN[p.completeness.collection] || 'records';
+  const noun = NOUN[p.completeness.collection] || reportShared.t('reportProvenance.records');
   return { complete: false, headline: `Capped at ${n} ${noun}`, detail: `Worked out in this browser from the newest ${n} ${noun} only; older ones are not loaded, so the figures may be incomplete.${why}` };
 }
 

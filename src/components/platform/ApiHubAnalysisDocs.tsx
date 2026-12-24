@@ -1,13 +1,16 @@
 import { apiOrigin } from './apiOrigin';
 import { useApiHubModel } from './useApiHubModel';
+import { apiHubWords } from '../../locales/areas/api-hub';
+import { useArea } from '../../locales/useArea';
 
 export function ApiHubDocShiftingMetrics({ model }: { model: ReturnType<typeof useApiHubModel> }) {
+ const t = useArea(apiHubWords);
  const { currentWorkspace, docLang } = model;
  return (<div className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
                  <div>
-                   <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">Shifting Telemetry & Metric Audits</h2>
-                   <p className="text-[var(--muted)] font-medium text-xs leading-relaxed">This call returns business-type telemetry based on ledger data.</p>
-                   <p role="note" className="mt-2 text-sm text-[var(--warn)]">Every figure is computed from posted entries in your book currency; a figure the books cannot support (churn, lifetime value, a ratio without its inputs, runway with no spending) is null rather than estimated. netIncomeCents is revenue minus expenses; netOperatingCashFlowCents repeats it for older integrations and is not a cash-flow statement.</p>
+                   <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">{t('apiHubAnalysisDocs.shiftingTelemetryMetricAudits')}</h2>
+                   <p className="text-[var(--muted)] font-medium text-xs leading-relaxed">{t('apiHubAnalysisDocs.callReturnsBusinessTypeTelemetry')}</p>
+                   <p role="note" className="mt-2 text-sm text-[var(--warn)]">{t('apiHubAnalysisDocs.everyFigureComputedFromPosted')}</p>
                  </div>
                  <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed">
@@ -26,7 +29,7 @@ fetch("${apiOrigin()}/api/v1/metrics?workspaceId=${currentWorkspace?.id || 'ws_1
 </pre>
                  </div>
 
-                 <h3 className="font-bold text-sm border-b border-[var(--line)] pb-2 mt-8">Example Response (SaaS Archetype example)</h3>
+                 <h3 className="font-bold text-sm border-b border-[var(--line)] pb-2 mt-8">{t('apiHubAnalysisDocs.exampleResponseSaasArchetypeExample')}</h3>
                  <div className="bg-[var(--ink)]/50 text-xs p-4 rounded-xl border border-[var(--line)] font-mono font-medium">
 {`{
   "status": "success",
@@ -58,11 +61,12 @@ fetch("${apiOrigin()}/api/v1/metrics?workspaceId=${currentWorkspace?.id || 'ws_1
 }
 
 export function ApiHubDocDeepAudit({ model }: { model: ReturnType<typeof useApiHubModel> }) {
+ const t = useArea(apiHubWords);
  const { currentWorkspace, docLang } = model;
  return (<div className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
                  <div>
-                   <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">Deep Strategic Strategy Auditing</h2>
-                   <p className="text-[var(--muted)] font-medium text-xs leading-relaxed">This high-margin endpoint launches a deep strategic simulation job examining: Velocity AR Bleed (WACC Capital Drag on outstanding invoices), Customer Overconcentration Risks, and Physical/Procurement bulk margin arbitrage. It follows an asynchronous job pattern to avoid HTTP client timeouts.</p>
+                   <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">{t('apiHubAnalysisDocs.deepStrategicStrategyAuditing')}</h2>
+                   <p className="text-[var(--muted)] font-medium text-xs leading-relaxed">{t('apiHubAnalysisDocs.highMarginEndpointLaunchesDeep')}</p>
                  </div>
                  <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed">
@@ -97,7 +101,7 @@ fetch("${apiOrigin()}/api/v1/audit/deep", {
 </pre>
                  </div>
 
-                 <h3 className="font-bold text-sm border-b border-[var(--line)] pb-2 mt-8">Example Response (Asynchronous job accepted)</h3>
+                 <h3 className="font-bold text-sm border-b border-[var(--line)] pb-2 mt-8">{t('apiHubAnalysisDocs.exampleResponseAsynchronousJobAccepted')}</h3>
                  <div className="bg-[var(--ink)]/50 text-xs p-4 rounded-xl border border-[var(--line)] font-mono font-medium">
 {`{
   "status": "processing",
@@ -110,11 +114,12 @@ fetch("${apiOrigin()}/api/v1/audit/deep", {
 }
 
 export function ApiHubDocPollAudit({ model }: { model: ReturnType<typeof useApiHubModel> }) {
+ const t = useArea(apiHubWords);
  const { currentWorkspace, docLang } = model;
  return (<div className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
                  <div>
-                   <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">Retrieve Deep Strategic Results</h2>
-                   <p className="text-[var(--muted)] font-medium text-xs leading-relaxed">Polls the status of an asynchronous deep audit job. Once the compute is completed, returns granular analytical matrices on EBITDA values, cost-of-capital receivables bleeds, multiple haircuts, and an automated Markdown Executive report.</p>
+                   <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">{t('apiHubAnalysisDocs.retrieveDeepStrategicResults')}</h2>
+                   <p className="text-[var(--muted)] font-medium text-xs leading-relaxed">{t('apiHubAnalysisDocs.pollsStatusAsynchronousDeepAudit')}</p>
                  </div>
                  <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed">
@@ -133,7 +138,7 @@ fetch("${apiOrigin()}/api/v1/audit/jobs/job_1701234567_abcd?workspaceId=${curren
 </pre>
                  </div>
 
-                 <h3 className="font-bold text-sm border-b border-[var(--line)] pb-2 mt-8">Example Response (Complete Audit Report)</h3>
+                 <h3 className="font-bold text-sm border-b border-[var(--line)] pb-2 mt-8">{t('apiHubAnalysisDocs.exampleResponseCompleteAuditReport')}</h3>
                  <div className="bg-[var(--ink)]/50 text-xs p-4 rounded-xl border border-[var(--line)] font-mono font-medium font-medium">
 {`{
   "status": "success",
@@ -168,15 +173,16 @@ fetch("${apiOrigin()}/api/v1/audit/jobs/job_1701234567_abcd?workspaceId=${curren
 }
 
 export function ApiHubDocPutTransaction({ model }: { model: ReturnType<typeof useApiHubModel> }) {
+ const t = useArea(apiHubWords);
  const { currentWorkspace, docLang } = model;
  return (<div className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
                  <div>
                     <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">
-                       Update Transaction Record
+                       {t('apiHubAnalysisDocs.updateTransactionRecord')}
                        <span className="text-xs bg-[var(--warn)] text-[var(--on-warn)] px-2 py-0.5 rounded-full tracking-widest uppercase">PUT</span>
                     </h2>
                     <p className="text-[var(--muted)]">
-                       Allows modifying an existing transaction by ID. Enforces double-entry balances, updates audit logs, and validates target period locking locks.
+                       {t('apiHubAnalysisDocs.allowsModifyingExistingTransactionId')}
                     </p>
                  </div>
 
@@ -228,14 +234,15 @@ fetch(url, {
 }
 
 export function ApiHubDocMathDepreciation({ model }: { model: ReturnType<typeof useApiHubModel> }) {
+ const t = useArea(apiHubWords);
  const { docLang } = model;
  return (<div className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
                  <div>
                     <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">
-                       Depreciation Math Engine
+                       {t('apiHubAnalysisDocs.depreciationMathEngine')}
                        <span className="text-xs bg-[var(--brass)] text-[var(--on-brass)] px-2 py-0.5 rounded-full tracking-widest uppercase">POST</span>
                     </h2>
-                    <p className="text-[var(--muted)]">Calculate straight-line or declining balance asset depreciation using the core engine.</p>
+                    <p className="text-[var(--muted)]">{t('apiHubAnalysisDocs.calculateStraightLineDecliningBalance')}</p>
                  </div>
                  <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed">
@@ -271,14 +278,15 @@ const { depreciationPerPeriodCents } = await response.json();`}
 }
 
 export function ApiHubDocMathInventory({ model }: { model: ReturnType<typeof useApiHubModel> }) {
+ const t = useArea(apiHubWords);
  const { docLang } = model;
  return (<div className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
                  <div>
                     <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">
-                       Inventory Costing Engine
+                       {t('apiHubAnalysisDocs.inventoryCostingEngine')}
                        <span className="text-xs bg-[var(--brass)] text-[var(--on-brass)] px-2 py-0.5 rounded-full tracking-widest uppercase">POST</span>
                     </h2>
-                    <p className="text-[var(--muted)]">Determine Weighted Average Cost (WAC) dynamically for inventory valuations.</p>
+                    <p className="text-[var(--muted)]">{t('apiHubAnalysisDocs.determineWeightedAverageCostWac')}</p>
                  </div>
                  <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed">
@@ -312,14 +320,15 @@ const { newAverageCostCents } = await response.json();`}
 }
 
 export function ApiHubDocMathAmortization({ model }: { model: ReturnType<typeof useApiHubModel> }) {
+ const t = useArea(apiHubWords);
  const { docLang } = model;
  return (<div className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
                  <div>
                     <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">
-                       Amortization Math Engine
+                       {t('apiHubAnalysisDocs.amortizationMathEngine')}
                        <span className="text-xs bg-[var(--brass)] text-[var(--on-brass)] px-2 py-0.5 rounded-full tracking-widest uppercase">POST</span>
                     </h2>
-                    <p className="text-[var(--muted)]">Equivalent to the PMT function. Calculates constant periodic loan amortizations.</p>
+                    <p className="text-[var(--muted)]">{t('apiHubAnalysisDocs.equivalentPmtFunctionCalculatesConstant')}</p>
                  </div>
                  <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed">

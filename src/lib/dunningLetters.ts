@@ -1,3 +1,4 @@
+import { emailsRows } from '../locales/both/emails';
 import { currencyDigits } from './currencyMinorUnits';
 import { groupThousands } from './textShape';
 /**
@@ -169,30 +170,30 @@ export interface DunningLetter {
 const TEMPLATES: Record<DunningLanguage, Record<1 | 2 | 3, { subject: string; body: string }>> = {
   en: {
     1: {
-      subject: 'Friendly reminder: invoice {number} is due',
-      body: 'Dear {customer},\n\nThis is a friendly reminder that invoice {number}, due on {due}, is still open. The outstanding amount is {amount}.\n\nIf you have already paid, please ignore this message. Otherwise, we would be grateful if you could pay it soon.\n\nKind regards,\n{company}',
+      subject: emailsRows['dunningLetters.1.subject'].en,
+      body: emailsRows['dunningLetters.1.body'].en,
     },
     2: {
-      subject: 'Second reminder: invoice {number} is overdue',
-      body: 'Dear {customer},\n\nInvoice {number} was due on {due} and is now {days} days overdue. The outstanding amount is {amount}.\n\nPlease arrange payment, or contact us today if there is a problem with the invoice.\n\nKind regards,\n{company}',
+      subject: emailsRows['dunningLetters.2.subject'].en,
+      body: emailsRows['dunningLetters.2.body'].en,
     },
     3: {
-      subject: 'Final notice: invoice {number}',
-      body: 'Dear {customer},\n\nInvoice {number} was due on {due} and remains unpaid {days} days after its due date. The outstanding amount is {amount}.\n\nThis is our final reminder before we take further steps. Please pay the amount in full, or contact us without delay.\n\nKind regards,\n{company}',
+      subject: emailsRows['dunningLetters.3.subject'].en,
+      body: emailsRows['dunningLetters.3.body'].en,
     },
   },
   he: {
     1: {
-      subject: 'תזכורת ידידותית: חשבונית {number} לתשלום',
-      body: 'שלום {customer},\n\nרצינו להזכיר שחשבונית {number}, שמועד פירעונה {due}, עדיין פתוחה. היתרה לתשלום היא {amount}.\n\nאם כבר שילמתם, אנא התעלמו מהודעה זו. אחרת, נודה לכם על התשלום בקרוב.\n\nבברכה,\n{company}',
+      subject: emailsRows['dunningLetters.1.subject'].he,
+      body: emailsRows['dunningLetters.1.body'].he,
     },
     2: {
-      subject: 'תזכורת שנייה: חשבונית {number} בפיגור',
-      body: 'שלום {customer},\n\nחשבונית {number} הייתה לתשלום ב-{due} ומאז עברו {days} ימים. היתרה לתשלום היא {amount}.\n\nאנא סדרו את התשלום, או צרו איתנו קשר היום אם יש בעיה בחשבונית.\n\nבברכה,\n{company}',
+      subject: emailsRows['dunningLetters.2.subject'].he,
+      body: emailsRows['dunningLetters.2.body'].he,
     },
     3: {
-      subject: 'הודעה אחרונה: חשבונית {number}',
-      body: 'שלום {customer},\n\nחשבונית {number} הייתה לתשלום ב-{due} ועדיין לא שולמה, {days} ימים אחרי מועד הפירעון. היתרה לתשלום היא {amount}.\n\nזו התזכורת האחרונה שלנו לפני צעדים נוספים. אנא שלמו את הסכום במלואו, או צרו איתנו קשר בהקדם.\n\nבברכה,\n{company}',
+      subject: emailsRows['dunningLetters.3.subject'].he,
+      body: emailsRows['dunningLetters.3.body'].he,
     },
   },
 };

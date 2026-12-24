@@ -17,15 +17,17 @@
 import { calculateDocumentNet, calculateDocumentTax, includedTaxExact, netFromGross } from './documentMath';
 import type { DocumentTaxInput } from './documentMath';
 import { minorUnitRate } from './currencyMinorUnits';
+import { taxWords } from '../locales/areas/tax-words';
+import { taxShared } from '../locales/areas/tax-shared';
 
 export type TaxTreatment = 'standard' | 'zero_rated' | 'exempt' | 'reverse_charge' | 'out_of_scope';
 
 export const TAX_TREATMENTS: Record<TaxTreatment, string> = {
-  standard: 'Taxed',
-  zero_rated: 'Zero-rated (0%, taxable)',
-  exempt: 'Exempt (not taxable)',
-  reverse_charge: 'Reverse charge (buyer accounts for the tax)',
-  out_of_scope: 'Out of scope (not reported)',
+  get standard() { return taxWords.t('taxCodes.taxed'); },
+  get zero_rated() { return taxWords.t('taxCodes.zeroRated0Taxable'); },
+  get exempt() { return taxWords.t('taxCodes.exemptNotTaxable'); },
+  get reverse_charge() { return taxWords.t('taxCodes.reverseChargeBuyerAccountsTax'); },
+  get out_of_scope() { return taxWords.t('taxCodes.outScopeNotReported'); },
 };
 
 export interface TaxComponent {
@@ -66,9 +68,9 @@ export interface TaxBreakdown {
 export type TaxRounding = 'half_up' | 'half_even' | 'down';
 
 export const TAX_ROUNDING: Record<TaxRounding, string> = {
-  half_up: 'Half up (0.5 cent rounds up)',
-  half_even: 'Half to even (banker\'s rounding)',
-  down: 'Down (drop the fraction)',
+  get half_up() { return taxWords.t('taxCodes.halfUp05Cent'); },
+  get half_even() { return taxWords.t('taxCodes.halfEvenBankersRounding'); },
+  get down() { return taxWords.t('taxCodes.downDropFraction'); },
 };
 
 // a product like 1005 × 10 / 100 can land a hair off its exact value in floating point
@@ -325,15 +327,15 @@ export function computeTaxReturn(input: {
   const inputTax = sum(purchases, 'taxCents', ['standard', 'zero_rated']) + reverseChargeCents - costCents;
   const box3 = outputTax + reverseChargeCents;
   const boxes: TaxReturnBox[] = [
-    { key: '1', label: 'Tax on sales', cents: outputTax },
-    { key: '2', label: 'Tax due on reverse-charge purchases', cents: reverseChargeCents },
-    { key: '3', label: 'Total tax due', cents: box3 },
-    { key: '4', label: 'Tax reclaimable on purchases', cents: inputTax },
-    { key: '5', label: 'Net tax to pay (negative: to reclaim)', cents: box3 - inputTax },
-    { key: '6', label: 'Sales excluding tax', cents: sum(sales, 'netCents', ['standard', 'zero_rated', 'exempt']) },
-    { key: '7', label: 'Purchases excluding tax', cents: sum(purchases, 'netCents', ['standard', 'zero_rated', 'exempt', 'reverse_charge']) },
-    { key: '8', label: 'Zero-rated sales', cents: sales.zero_rated.netCents },
-    { key: '9', label: 'Exempt sales', cents: sales.exempt.netCents },
+    { key: '1', label: taxShared.t('taxCodes.taxSales'), cents: outputTax },
+    { key: '2', label: taxShared.t('taxCodes.taxDueReverseChargePurchases'), cents: reverseChargeCents },
+    { key: '3', label: taxShared.t('usSalesTaxReturn.totalTaxDue'), cents: box3 },
+    { key: '4', label: taxShared.t('taxCodes.taxReclaimablePurchases'), cents: inputTax },
+    { key: '5', label: taxShared.t('taxCodes.netTaxPayNegativeReclaim'), cents: box3 - inputTax },
+    { key: '6', label: taxShared.t('taxCodes.salesExcludingTax'), cents: sum(sales, 'netCents', ['standard', 'zero_rated', 'exempt']) },
+    { key: '7', label: taxShared.t('taxCodes.purchasesExcludingTax'), cents: sum(purchases, 'netCents', ['standard', 'zero_rated', 'exempt', 'reverse_charge']) },
+    { key: '8', label: taxShared.t('israelMonthJourney.zeroRatedSales'), cents: sales.zero_rated.netCents },
+    { key: '9', label: taxShared.t('usSalesTaxReturn.exemptSales'), cents: sales.exempt.netCents },
   ];
   return { startDate: input.startDate, endDate: input.endDate, boxes, sales, purchases, documentCount };
 }

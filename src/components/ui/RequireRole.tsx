@@ -1,6 +1,8 @@
 import React from 'react';
 import { useCurrentRole, hasRoleAtLeast, WorkspaceRole } from '../../hooks/useCurrentRole';
 import { ShieldAlert } from 'lucide-react';
+import { uiWords } from '../../locales/areas/ui';
+import { useArea } from '../../locales/useArea';
 
 interface RequireRoleProps {
   role?: WorkspaceRole;
@@ -19,6 +21,7 @@ export const RequireRole: React.FC<RequireRoleProps> = ({
   disableOnly = false,
   tooltip
 }) => {
+  const t = useArea(uiWords);
   const targetRole = requiredRole || role || 'viewer';
   const currentRole = useCurrentRole();
   const allowed = hasRoleAtLeast(currentRole, targetRole);
@@ -28,7 +31,7 @@ export const RequireRole: React.FC<RequireRoleProps> = ({
   }
 
   if (disableOnly) {
-    const defaultTooltip = tooltip || `${targetRole.toUpperCase()} role required (your role: ${currentRole.toUpperCase()})`;
+    const defaultTooltip = tooltip || t('requireRole.roleRequiredYourRole', { targetRole: targetRole.toUpperCase(), currentRole: currentRole.toUpperCase() });
     return (
       // inert: the controls inside can't be clicked, focused or pressed with the keyboard either
       // (pointer-events only stopped the mouse; Tab + Enter still ran the action; L-161). The capture
@@ -59,7 +62,7 @@ export const RequireRole: React.FC<RequireRoleProps> = ({
     <div className="p-4 bg-[var(--warn)]/10 border border-[var(--warn-line)]/20 rounded-xl text-[var(--warn)] flex items-center gap-3 text-xs font-semibold">
       <ShieldAlert size={18} className="shrink-0 text-[var(--warn)]" />
       <span>
-        {tooltip || `This action requires ${targetRole.toUpperCase()} privileges. Your current role is ${currentRole.toUpperCase()}.`}
+        {tooltip || t('requireRole.actionRequiresPrivilegesYourCurrent', { targetRole: targetRole.toUpperCase(), currentRole: currentRole.toUpperCase() })}
       </span>
     </div>
   );

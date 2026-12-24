@@ -1,3 +1,5 @@
+import { shellWords } from '../locales/areas/shell-words';
+import { stockShared } from '../locales/areas/stock-shared';
 /**
  * How a customer or vendor wants documents delivered (Y-27). Every contact has one preferred
  * channel; "Email" is the default and what the app did before anyone asked, so a contact that
@@ -19,10 +21,10 @@ export const DEFAULT_DELIVERY: DeliveryMethod = 'email';
 
 /** Shown in order, in the contact form and on the contact's page. Labels stay English (decision 10). */
 export const DELIVERY_METHODS: Array<{ value: DeliveryMethod; label: string; note: string }> = [
-  { value: 'email', label: 'Email', note: 'the document is emailed as a PDF' },
-  { value: 'print', label: 'Print', note: 'someone prints it and hands it over' },
-  { value: 'post', label: 'Post', note: 'a paper copy is mailed' },
-  { value: 'none', label: 'Nothing automatic', note: 'nothing is sent by itself; the payment link still works' },
+  { value: 'email', get label() { return stockShared.t('delivery.email'); }, get note() { return stockShared.t('delivery.documentEmailedAsPdf'); } },
+  { value: 'print', get label() { return stockShared.t('delivery.print'); }, get note() { return stockShared.t('delivery.someonePrintsHandsOver'); } },
+  { value: 'post', get label() { return stockShared.t('delivery.post'); }, get note() { return stockShared.t('delivery.paperCopyMailed'); } },
+  { value: 'none', get label() { return stockShared.t('delivery.nothingAutomatic'); }, get note() { return stockShared.t('delivery.nothingSentItselfPaymentLink'); } },
 ];
 
 const BY_VALUE = new Map(DELIVERY_METHODS.map(m => [m.value as string, m]));
@@ -47,10 +49,10 @@ export function deliveryLabel(method: string | null | undefined): string {
 /** What to say about it in a sentence: "a paper copy to print", "a posted copy"… */
 export function deliveryPhrase(method: DeliveryMethod): string {
   switch (method) {
-    case 'print': return 'a printed copy';
-    case 'post': return 'a posted copy';
-    case 'none': return 'nothing automatically';
-    default: return 'an emailed copy';
+    case 'print': return shellWords.t('delivery.printedCopy');
+    case 'post': return shellWords.t('delivery.postedCopy');
+    case 'none': return shellWords.t('delivery.nothingAutomatically');
+    default: return shellWords.t('delivery.emailedCopy');
   }
 }
 

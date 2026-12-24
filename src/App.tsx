@@ -36,6 +36,8 @@ import CookieConsent from './components/legal/CookieConsent';
 import { canOpenShortcutHelp } from './lib/shortcutOverlay';
 import { createRetryableLazy } from './lib/lazyWithRetry';
 import { LazyOverlayBoundary } from './components/ui/LazyOverlayBoundary';
+import { startupWords } from './locales/areas/startup';
+import { useArea } from './locales/useArea';
 
 const loadRootLayout = () => import('./core/layout/RootLayout').then(m => ({ default: m.RootLayout }));
 const RootLayout = lazy(loadRootLayout);
@@ -80,21 +82,21 @@ function ResilientBackgroundMount({
         .catch(() => {
           if (!active) return;
           if (pendingClick) {
-            toast.error('The feedback form could not load.', {
+            toast.error(startupWords.t('app.feedbackFormCouldNotLoad'), {
               id: 'feedback-widget-load-warning',
-              description: 'Check your connection or retry loading it.',
+              description: startupWords.t('app.checkYourConnectionRetryLoading'),
               action: {
-                label: 'Retry',
+                label: startupWords.t('lazyOverlayBoundary.retry'),
                 onClick: () => retry(),
               },
             });
           }
           if (!warnOnFailure) return;
-          toast.warning('Automatic ledger checks could not load.', {
+          toast.warning(startupWords.t('app.automaticLedgerChecksCouldNot'), {
             id: 'ledger-auditor-load-warning',
-            description: 'Check your connection or retry loading them.',
+            description: startupWords.t('app.checkYourConnectionRetryLoading2'),
             action: {
-              label: 'Retry',
+              label: startupWords.t('lazyOverlayBoundary.retry'),
               onClick: () => retry(),
             },
           });
@@ -149,6 +151,7 @@ const LegalModal = createRetryableLazy(() => import('./components/legal/LegalMod
 
 /** Root application component coordinating authentication, public capability routes, and workspace shell. */
 export default function App() {
+  const t = useArea(startupWords);
   const [isPending, startTransition] = useTransition();
   usePerformanceTrace("App");
 
@@ -421,7 +424,7 @@ const shortcutMap = useMemo(() => {
 
   const handleGuest = () => {
     setIsGuest(true);
-    toast.info('Entered Guest Mode');
+    toast.info(t('app.enteredGuestMode'));
   };
 
 
@@ -435,10 +438,10 @@ const shortcutMap = useMemo(() => {
     try {
       await signInWithPopup(auth, provider);
       setIsGuest(false);
-      toast.success('SUCCESSFULLY LOGGED IN WITH GOOGLE');
+      toast.success(t('app.successfullyLoggedGoogle'));
     } catch (e) {
       console.error("Google Sign-In failed:", e);
-      toast.error('Google Sign-In failed or was cancelled.');
+      toast.error(t('app.googleSignFailedWasCancelled'));
     }
   };
 
@@ -451,10 +454,10 @@ const shortcutMap = useMemo(() => {
       const cred = await createUserWithEmailAndPassword(auth, email, pass);
       await sendEmailVerification(cred.user);
       setIsGuest(false);
-      toast.success('Account created! Please check your email for a verification link.');
+      toast.success(t('app.accountCreatedPleaseCheckYour'));
     } catch (e) {
       console.error("Signup failed:", e);
-      toast.error(errorMessage(e) || 'Signup failed');
+      toast.error(errorMessage(e) || t('app.signupFailed'));
       throw e;
     }
   };
@@ -462,9 +465,9 @@ const shortcutMap = useMemo(() => {
   const handlePasswordReset = async (email: string) => {
     try {
       await sendPasswordResetEmail(auth, email);
-      toast.success('Password reset email sent! Please check your inbox.');
+      toast.success(t('app.passwordResetEmailSentPlease'));
     } catch (e) {
-      toast.error(errorMessage(e) || 'Failed to send reset email');
+      toast.error(errorMessage(e) || t('app.failedSendResetEmail'));
     }
   };
 
@@ -476,11 +479,11 @@ const shortcutMap = useMemo(() => {
     try {
       const cred = await signInWithPasskey(auth);
       setIsGuest(false);
-      if (cred.secondFactorRequired) toast.info('Passkey accepted. Enter the code from your authenticator app.');
-      else toast.success('SUCCESSFULLY LOGGED IN');
+      if (cred.secondFactorRequired) toast.info(t('app.passkeyAcceptedEnterCodeFrom'));
+      else toast.success(t('app.successfullyLogged'));
     } catch (e) {
       console.error('Passkey sign-in failed:', e);
-      toast.error(passkeysOff(e) ? 'Passkey sign-in is not turned on yet. Sign in with your password or Google.' : 'Passkey sign-in failed or was cancelled.');
+      toast.error(passkeysOff(e) ? t('app.passkeySignNotTurnedYet') : t('app.passkeySignFailedWasCancelled'));
     }
   };
 
@@ -493,13 +496,13 @@ const shortcutMap = useMemo(() => {
       const cred = await signInWithEmailAndPassword(auth, email, pass);
       setIsGuest(false);
       if (cred.secondFactorRequired) {
-        toast.info('Password accepted. Enter the code from your authenticator app.');
+        toast.info(t('app.passwordAcceptedEnterCodeFrom'));
       } else {
-        toast.success('SUCCESSFULLY LOGGED IN');
+        toast.success(t('app.successfullyLogged'));
       }
     } catch (e) {
       console.error("Login failed:", e);
-      toast.error('Login failed: ' + errorMessage(e));
+      toast.error(t('app.loginFailed', { errorMessage: errorMessage(e) }));
       throw e;
     }
   };
@@ -548,8 +551,7 @@ const shortcutMap = useMemo(() => {
   if (window.location.pathname.startsWith('/c/')) {
     return (
       <Suspense fallback={<InitializationScreen language={language} />}>
-        {/* the portal is in English whatever this browser's app language is */}
-        <div lang="en" dir="ltr"><CustomerPortalPage /></div>
+        <CustomerPortalPage />
       </Suspense>
     );
   }
@@ -607,7 +609,7 @@ const shortcutMap = useMemo(() => {
   if (passwordRecovery && user) {
     return (
       <Suspense fallback={<InitializationScreen language={language} />}>
-        <NewPasswordScreen email={user.email || ''} onSave={async (password) => { await setNewPassword(auth, password); toast.success('New password saved'); }} onSignOut={() => { void signOut(auth); }} />
+        <NewPasswordScreen email={user.email || ''} onSave={async (password) => { await setNewPassword(auth, password); toast.success(t('app.newPasswordSaved')); }} onSignOut={() => { void signOut(auth); }} />
       </Suspense>
     );
   }
@@ -683,7 +685,7 @@ const shortcutMap = useMemo(() => {
         <CookieConsent onOpenPrivacyPolicy={() => { setLegalModalTab('privacy'); setIsLegalModalOpen(true); }} />
         {isLegalModalOpen && (
           <LazyOverlayBoundary
-            label="Legal policy"
+            label={t('policyAcceptanceScreen.legalPolicy')}
             onDismiss={() => setIsLegalModalOpen(false)}
             onRetry={() => setIsLegalModalOpen(true)}
           >

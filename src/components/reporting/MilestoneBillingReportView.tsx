@@ -13,9 +13,10 @@ import {
 } from '../../lib/milestoneBilling';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
-const statusLabels: Record<string, string> = { invoiced: 'Invoiced', due: 'Due', upcoming: 'Upcoming' };
+const statusLabels: Record<string, string> = { get invoiced() { return reportingWords.t('milestoneBillingReportView.invoiced'); }, get due() { return reportingWords.t('milestoneBillingReportView.due'); }, get upcoming() { return reportingWords.t('milestoneBillingReportView.upcoming'); } };
 
 const ORDERS_CSV_HEADERS = ['Order', 'Date', 'Customer', 'Status', 'Order total (minor units)', 'Invoiced (minor units)', 'Left to bill (minor units)', 'Next milestone', 'Next due', 'Unscheduled %'];
 

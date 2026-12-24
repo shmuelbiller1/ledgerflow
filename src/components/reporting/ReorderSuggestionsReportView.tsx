@@ -18,6 +18,8 @@ import { locationReorderSuggestions, type UnplacedItem } from '../../lib/locatio
 import type { StockMove } from '../../lib/stockMoves';
 import type { InventoryItem, PurchaseOrder } from '../../types';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const CSV_HEADERS = ['Vendor', 'Item', 'SKU', 'On hand', 'Reorder point', 'Suggested quantity', 'Unit', 'Unit cost (minor units)', 'Value (minor units)', 'Unit cost source', 'Currency'];
@@ -38,6 +40,7 @@ const PURCHASE_ORDER_CAP = 500;
  * listed with the reason and never suggested.
  */
 export default function ReorderSuggestionsReportView({ loadItemMoves }: { loadItemMoves?: (itemId: string) => Promise<StockMove[]> } = {}) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const inventory = useLedgerStore(state => state.inventory);
   const vendors = useLedgerStore(state => state.vendors);
@@ -59,7 +62,7 @@ export default function ReorderSuggestionsReportView({ loadItemMoves }: { loadIt
 
   const home = workspace?.currency || openBooksCurrency();
   const today = getLocalDateISO();
-  const locationName = useCallback((id: string) => (!id ? 'No location' : resolveDimensionLabel(nodes, 'location', id)), [nodes]);
+  const locationName = useCallback((id: string) => (!id ? reportingWords.t('cycleCountReportView.noLocation') : resolveDimensionLabel(nodes, 'location', id)), [nodes]);
 
   const inWorkspace = useCallback(<T extends { workspaceId?: string }>(row: T) => !workspaceId || !row.workspaceId || row.workspaceId === workspaceId, [workspaceId]);
   // Unit prices are read from home-currency purchases only: a bill or order in another currency
@@ -135,13 +138,13 @@ export default function ReorderSuggestionsReportView({ loadItemMoves }: { loadIt
       if (made.length) {
         setCreated(made);
         toast.success(made.length === 1
-          ? `Draft purchase order ${made[0]} created. Open it under Purchases to check and send.`
-          : `${made.length} draft purchase orders created (${made.join(', ')}). Open them under Purchases to check and send.`);
+          ? t('reorderSuggestionsReportView.draftPurchaseOrderCreatedOpen', { made: made[0] })
+          : t('reorderSuggestionsReportView.draftPurchaseOrdersCreatedOpen', { count: made.length, made: made.join(', ') }));
       }
-      if (failed.length) toast.error(`${failed.join(', ')} ${failed.length === 1 ? 'was' : 'were'} not created; check the list of drafts before trying again.`);
+      if (failed.length) toast.error(t(failed.length === 1 ? 'reorderSuggestionsReportView.wasNotCreatedCheckList' : 'reorderSuggestionsReportView.wereNotCreatedCheckList', { failed: failed.join(', ') }));
       return { made, failed };
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'The draft purchase orders were not created; no changes were saved.');
+      toast.error(err instanceof Error ? err.message : t('reorderSuggestionsReportView.draftPurchaseOrdersWereNot'));
       return { made: [], failed: [] };
     } finally {
       setBusy(false);

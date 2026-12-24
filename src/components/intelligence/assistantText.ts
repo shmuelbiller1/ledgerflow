@@ -6,6 +6,7 @@ import { registerAreaText } from '../../locales/table';
 import { ServerCommandError } from '../../lib/runCommand';
 import type { UiLanguage } from '../../lib/i18n/uiLanguage';
 import { formatDate } from '../../lib/utils';
+import { serverAnswer } from '../../locales/serverAnswer';
 
 /**
  * A-286: every string on the assistant screens (the chat panel, the drafts it lists, the drafts review screen,
@@ -74,19 +75,18 @@ export function assistantErrorText(err: unknown, t: AssistantText, language: UiL
     if (scope === 'sandbox') {
       const fallbackSandbox = 'The turn may have drafted changes. Review the draft before starting another turn.';
       if (language === 'he') return t(fallbackSandbox);
-      return typeof body?.message === 'string' && body.message ? body.message : t(fallbackSandbox);
+      return serverAnswer(body?.message) || t(fallbackSandbox);
     }
     if (scope === 'live') {
       const fallbackLive = 'The answer could not be confirmed. Start a new turn to get a fresh answer.';
       if (language === 'he') return t(fallbackLive);
-      return typeof body?.message === 'string' && body.message ? body.message : t(fallbackLive);
+      return serverAnswer(body?.message) || t(fallbackLive);
     }
   }
   const known = typeof code === 'string' ? REFUSALS[code] : undefined;
   if (known && (language === 'he' || OWN_WORDS_IN_ENGLISH.has(String(code)))) return t(known);
   if (err instanceof ServerCommandError) {
-    const said = typeof body?.message === 'string' ? body.message : typeof body?.error === 'string' ? body.error : '';
-    return said || err.message || t(fallback);
+    return serverAnswer(body?.message) || serverAnswer(body?.error) || err.message || t(fallback);
   }
   // errors raised on this screen already carry translated words
   return err instanceof Error && err.message ? err.message : t(fallback);

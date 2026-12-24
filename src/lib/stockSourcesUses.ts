@@ -14,6 +14,7 @@
  * what its move was booked at, not a lot's cost.
  */
 import type { ItemDetails } from './stockMoves';
+import { stockWords } from '../locales/areas/stock-words';
 
 export type FlowKind = 'vendor' | 'adjust-stock' | 'not-recorded' | 'adjusted' | 'customer-return' | 'customer' | 'vendor-return' | 'manual-cogs' | 'revaluation';
 
@@ -65,17 +66,17 @@ function classify(m: Move, names: FlowNames): { section: 'source' | 'use' | 'tra
   const why = m.purpose?.trim();
   switch (m.kind) {
     case 'transfer-in': case 'transfer-out':
-      return { section: 'transfer', key: 'transfer', kind: 'adjusted', label: 'Moved between locations', units: q };
+      return { section: 'transfer', key: 'transfer', kind: 'adjusted', label: stockWords.t('stockSourcesUses.movedBetweenLocations'), units: q };
     case 'purchase': case 'purchase-reversal': {
-      if (m.documentType === 'adjustment') return { section: 'source', key: 'adjust-stock', kind: 'adjust-stock', label: 'Received with Adjust stock (no bill)', units: q };
+      if (m.documentType === 'adjustment') return { section: 'source', key: 'adjust-stock', kind: 'adjust-stock', label: stockWords.t('stockSourcesUses.receivedAdjustStockNoBill'), units: q };
       const name = vendor(m.vendorId);
-      return { section: 'source', key: `vendor:${m.vendorId || ''}`, kind: 'vendor', label: name ? `Bought from ${name}` : 'Bought on bills with no vendor recorded', units: q, ...(name ? {} : { unknown: true }) };
+      return { section: 'source', key: `vendor:${m.vendorId || ''}`, kind: 'vendor', label: name ? stockWords.t('stockSourcesUses.boughtFrom', { name }) : stockWords.t('stockSourcesUses.boughtBillsNoVendorRecorded'), units: q, ...(name ? {} : { unknown: true }) };
     }
     case 'opening':
-      return { section: 'source', key: 'not-recorded', kind: 'not-recorded', label: 'Origin not recorded (opening stock, imports)', units: q, unknown: true };
+      return { section: 'source', key: 'not-recorded', kind: 'not-recorded', label: stockWords.t('stockSourcesUses.originNotRecordedOpeningStock'), units: q, unknown: true };
     case 'return': case 'return-reversal': {
       const name = customer(m.customerId);
-      return { section: 'source', key: `return:${m.customerId || ''}`, kind: 'customer-return', label: name ? `Returned by ${name}` : 'Returned by customers not recorded', units: q, ...(name ? {} : { unknown: true }) };
+      return { section: 'source', key: `return:${m.customerId || ''}`, kind: 'customer-return', label: name ? stockWords.t('stockSourcesUses.returned', { name }) : stockWords.t('stockSourcesUses.returnedCustomersNotRecorded'), units: q, ...(name ? {} : { unknown: true }) };
     }
     case 'sale': case 'sale-reversal': {
       const name = customer(m.customerId);
@@ -83,21 +84,21 @@ function classify(m: Move, names: FlowNames): { section: 'source' | 'use' | 'tra
       const where = labels.map(([dim, id]) => names.label(dim, id)).join(' · ');
       return {
         section: 'use', key: `customer:${m.customerId || ''}|${labels.map(([d, v]) => `${d}=${v}`).join(',')}`, kind: 'customer',
-        label: `${name ? `Sold to ${name}` : 'Sold, customer not recorded'}${where ? ` · ${where}` : ''}`, units: -q, ...(name ? {} : { unknown: true }),
+        label: (name ? stockWords.t('stockSourcesUses.sold', { name }) : stockWords.t('stockSourcesUses.soldCustomerNotRecorded')) + (where ? ` · ${where}` : ''), units: -q, ...(name ? {} : { unknown: true }),
       };
     }
     case 'purchase-return': case 'purchase-return-reversal': {
       const name = vendor(m.vendorId);
-      return { section: 'use', key: `vendor-return:${m.vendorId || ''}`, kind: 'vendor-return', label: name ? `Sent back to ${name}` : 'Sent back to vendors not recorded', units: -q, ...(name ? {} : { unknown: true }) };
+      return { section: 'use', key: `vendor-return:${m.vendorId || ''}`, kind: 'vendor-return', label: name ? stockWords.t('stockSourcesUses.sentBack', { name }) : stockWords.t('stockSourcesUses.sentBackVendorsNotRecorded'), units: -q, ...(name ? {} : { unknown: true }) };
     }
     case 'manual-cogs':
-      return { section: 'use', key: 'manual-cogs', kind: 'manual-cogs', label: 'Cost of goods sold recorded by hand', units: -q };
+      return { section: 'use', key: 'manual-cogs', kind: 'manual-cogs', label: stockWords.t('stockSourcesUses.costGoodsSoldRecordedHand'), units: -q };
     default: {
       // adjustments and counts, and a value-only change (a revaluation moves no units)
-      if (q === 0) return { section: 'cost', key: 'revaluation', kind: 'revaluation', label: 'Cost changes', units: 0 };
-      const reason = why ? `: ${why}` : ' (no reason written)';
-      if (q > 0) return { section: 'source', key: `adjusted-up:${why || ''}`, kind: 'adjusted', label: `${m.kind === 'count' ? 'Counted up' : 'Adjusted up'}${reason}`, units: q, ...(why ? {} : { unknown: true }) };
-      return { section: 'use', key: `adjusted-down:${why || ''}`, kind: 'adjusted', label: `${m.kind === 'count' ? 'Counted down' : 'Adjusted down'}${reason}`, units: -q, ...(why ? {} : { unknown: true }) };
+      if (q === 0) return { section: 'cost', key: 'revaluation', kind: 'revaluation', label: stockWords.t('stockSourcesUses.costChanges'), units: 0 };
+      const reason = why ? `: ${why}` : ` ${stockWords.t('stockSourcesUses.noReasonWritten')}`;
+      if (q > 0) return { section: 'source', key: `adjusted-up:${why || ''}`, kind: 'adjusted', label: (m.kind === 'count' ? stockWords.t('stockSourcesUses.countedUp') : stockWords.t('stockSourcesUses.adjustedUp')) + reason, units: q, ...(why ? {} : { unknown: true }) };
+      return { section: 'use', key: `adjusted-down:${why || ''}`, kind: 'adjusted', label: (m.kind === 'count' ? stockWords.t('stockSourcesUses.countedDown') : stockWords.t('stockSourcesUses.adjustedDown')) + reason, units: -q, ...(why ? {} : { unknown: true }) };
     }
   }
 }

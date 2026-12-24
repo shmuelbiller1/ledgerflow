@@ -10,6 +10,8 @@ import { safeConfirm } from '../../lib/utils';
 import { safeDownloadDocumentUrl, safeEmbeddedDocumentUrl } from '../../lib/documentUrl';
 import { useScreenText } from '../../lib/i18n/screenText';
 import { ATTACHMENTS_TEXT } from '../../lib/i18n/screens/attachmentsText';
+import { commonWords } from '../../locales/areas/common';
+import { useArea } from '../../locales/useArea';
 
 
 interface AttachmentsPanelProps {
@@ -42,6 +44,7 @@ function AttachmentsPanelContent({ target, className = '', workspaceId, uid, rol
   uid?: string;
   role?: string;
 }) {
+  const t = useArea(commonWords);
   const attachText = useScreenText(ATTACHMENTS_TEXT);
   const canAttach = role === 'owner' || role === 'accountant' || role === 'bookkeeper';
   const inputId = useId();
@@ -110,14 +113,14 @@ function AttachmentsPanelContent({ target, className = '', workspaceId, uid, rol
   };
 
   const remove = async (file: Attachment) => {
-    if (removingRef.current.has(file.id) || !safeConfirm(`Remove ${file.name} from ${target.label}?`)) return;
+    if (removingRef.current.has(file.id) || !safeConfirm(t('attachmentsPanel.removeFrom', { name: file.name, label: target.label }))) return;
     removingRef.current.add(file.id);
     setRemovingIds(new Set(removingRef.current));
     try {
       await removeAttachment(workspaceId, file.id);
       if (!mounted.current) return;
       setFiles(prev => (prev || []).filter(f => f.id !== file.id));
-      toast.success(`${file.name} removed`);
+      toast.success(t('attachmentsPanel.removed', { name: file.name }));
     } catch (err) {
       if (mounted.current) toast.error(err instanceof Error ? err.message : String(err));
     } finally {

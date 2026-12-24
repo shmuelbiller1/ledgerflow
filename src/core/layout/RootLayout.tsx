@@ -37,6 +37,8 @@ import { useSystemActions } from '../../hooks/useSystemActions';
 
 import { BRAND_NAME } from '../../config/brand';
 import { useLayoutSync } from '../../lib/layoutSync';
+import { layoutWords } from '../../locales/areas/layout';
+import { useArea } from '../../locales/useArea';
 const CommandPalette = createRetryableLazy(() => import('../../components/layout/CommandPalette'));
 const ShortcutOverlay = createRetryableLazy(() => import('../../components/layout/ShortcutOverlay'));
 const DiagnosticConsole = createRetryableLazy(() => import('../../components/intelligence/DiagnosticConsole'));
@@ -44,6 +46,7 @@ const FloatingAssistant = createRetryableLazy(() => import('../../components/int
 
 /** Authenticated and guest workspace shell hosting navigation, views, and global overlays. */
 export function RootLayout() {
+  const t = useArea(layoutWords);
   const { handleAction } = useCommandDispatcher();
   useMostUsedTracker();
   useServerOpeningSync(); // L-123 step 3b: the server's balances behind computedAccounts
@@ -125,7 +128,7 @@ export function RootLayout() {
     },
     handleAIQuery: async (q: string) => {
       if (ai?.handleAIQuery) return await ai.handleAIQuery(q);
-      return { response: `Analyzed query: ${q}` };
+      return { response: t('rootLayout.analyzedQuery', { q }) };
     },
     handleFilter: (filter: FilterCriteria) => {
       useUIStore.getState().setFilterCriteria(filter);
@@ -142,7 +145,7 @@ export function RootLayout() {
       {/* E-29: keyboard users skip the navigation */}
       {/* the address hash picks the screen, so this moves focus instead of changing the hash */}
       <a href="#main-content" onClick={(e) => { e.preventDefault(); document.getElementById('main-content')?.focus(); }} className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:start-2 focus:z-[1000] focus:inline-flex focus:min-h-11 focus:items-center focus:px-3 focus:rounded-lg focus:border focus:border-[var(--line)] focus:bg-[var(--surface)] focus:text-[var(--text)] focus:shadow-lg">
-        Skip to content
+        {t('rootLayout.skipContent')}
       </a>
       <div className="flex-1 flex overflow-hidden relative">
         {/* Mobile/Tablet Backdrop Dimmer */}
@@ -208,12 +211,12 @@ export function RootLayout() {
       </div>
       
       {/* Non-modal: keeps the current page mounted while the person asks for help. */}
-      {canUseAssistant && <LazyOverlayBoundary key={dialogScope} label="Ask Flo"><FloatingAssistant /></LazyOverlayBoundary>}
+      {canUseAssistant && <LazyOverlayBoundary key={dialogScope} label={t('rootLayout.askFlo')}><FloatingAssistant /></LazyOverlayBoundary>}
       {/* Overlays & Global Components */}
       <BottomNav activeTab={activeTab as unknown as string} onTabChange={setActiveTab as unknown as (tabId: string) => void} />
       {isCommandPaletteOpen && (
         <LazyOverlayBoundary
-          label="Command palette"
+          label={t('commandPalette.commandPalette')}
           onDismiss={() => setCommandPaletteOpen(false)}
           onRetry={() => setCommandPaletteOpen(true)}
         >
@@ -225,7 +228,7 @@ export function RootLayout() {
       </Suspense>
       {isShortcutOverlayOpen && (
         <LazyOverlayBoundary
-          label="Keyboard shortcuts"
+          label={t('shortcutOverlay.keyboardShortcuts')}
           onDismiss={() => setShortcutOverlayOpen(false)}
           onRetry={() => setShortcutOverlayOpen(true)}
         >
@@ -234,7 +237,7 @@ export function RootLayout() {
       )}
       {isDiagnosticConsoleOpen && (
         <LazyOverlayBoundary
-          label="Diagnostic console"
+          label={t('rootLayout.diagnosticConsole')}
           onDismiss={() => setDiagnosticConsoleOpen(false)}
           onRetry={() => setDiagnosticConsoleOpen(true)}
         >

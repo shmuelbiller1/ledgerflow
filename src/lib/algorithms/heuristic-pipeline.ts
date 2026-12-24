@@ -1,13 +1,14 @@
 import { AlgorithmDefinition, AlgoResult } from './types';
+import { insightWords } from '../../locales/areas/insight-words';
 
 export const heuristicPipeline: AlgorithmDefinition = {
   id: '2',
-  name: 'Multi-Factor Heuristic Automation Engine',
+  get name() { return insightWords.t('heuristicPipeline.multiFactorHeuristicAutomationEngine'); },
   domain: 'operations',
   tags: ['Automation', 'Machine Learning', 'Categorization'],
-  description: 'Simulates a probabilistic model analyzing transaction entropy (amounts, payee lexical tokens, and frequencies) to auto-categorize and suggest heuristic mapping rules.',
+  get description() { return insightWords.t('heuristicPipeline.simulatesProbabilisticModelAnalyzingTransaction'); },
   inputs: [
-    { key: 'automation', label: 'Confidence Threshold (%)', min: 10, max: 100, step: 5, defaultValue: 85 }
+    { key: 'automation', get label() { return insightWords.t('heuristicPipeline.confidenceThreshold'); }, min: 10, max: 100, step: 5, defaultValue: 85 }
   ],
   compute: (ctx, inputs: { "automation": number; [key: string]: unknown }): AlgoResult => {
     const { transactions: txs } = ctx;
@@ -46,17 +47,17 @@ export const heuristicPipeline: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Auto-Categorization Yield', value: `${matchRate.toFixed(1)}%`, trend: canAutomate ? 'positive' : 'negative', color: canAutomate ? 'green' : 'orange' },
-        { label: 'Recurring Payee Signatures', value: recurringSignatures },
-        { label: 'Integer Transactions (Transfers)', value: roundNumberAnomalies }
+        { label: insightWords.t('heuristicPipeline.autoCategorizationYield'), value: `${matchRate.toFixed(1)}%`, trend: canAutomate ? 'positive' : 'negative', color: canAutomate ? 'green' : 'orange' },
+        { label: insightWords.t('heuristicPipeline.recurringPayeeSignatures'), value: recurringSignatures },
+        { label: insightWords.t('heuristicPipeline.integerTransactionsTransfers'), value: roundNumberAnomalies }
       ],
       charts: [],
       insights: [
-        `The heuristic engine processed ${txs.length} transactions and successfully identified ${recurringSignatures} recurring lexical signatures.`,
+        insightWords.t('heuristicPipeline.heuristicEngineProcessedTransactionsSuccessfully', { count: txs.length, recurringSignatures }),
         canAutomate 
-          ? `With a ${matchRate.toFixed(1)}% yield (exceeding your ${threshold}% threshold), the pipeline is primed for fully autonomous categorization.`
-          : `Match yield of ${matchRate.toFixed(1)}% is below the required ${threshold}% confidence threshold. Manual categorization is still recommended for edge cases.`,
-        roundNumberAnomalies > 5 ? `Detected ${roundNumberAnomalies} round-number transactions, typical of inter-company transfers or standard monthly retainers.` : 'Transaction amounts display standard fractal variance.'
+          ? insightWords.t('heuristicPipeline.yieldExceedingYourThresholdPipeline', { matchRate: matchRate.toFixed(1), threshold })
+          : insightWords.t('heuristicPipeline.matchYieldBelowRequiredConfidence', { matchRate: matchRate.toFixed(1), threshold }),
+        roundNumberAnomalies > 5 ? insightWords.t('heuristicPipeline.detectedRoundNumberTransactionsTypical', { roundNumberAnomalies }) : insightWords.t('heuristicPipeline.transactionAmountsDisplayStandardFractal')
       ]
     };
   }

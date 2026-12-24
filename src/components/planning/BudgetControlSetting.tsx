@@ -3,12 +3,14 @@ import { toast } from 'sonner';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { runCommand, type CommandBody } from '../../lib/runCommand';
+import { planning } from '../../locales/areas/planning';
+import { useArea } from '../../locales/useArea';
 
 type BudgetControl = 'off' | 'warn' | 'block';
 const CHOICES: Array<{ value: BudgetControl; label: string }> = [
-  { value: 'warn', label: 'Warn, and post (default)' },
-  { value: 'block', label: 'Refuse the posting' },
-  { value: 'off', label: 'Do not check' },
+  { value: 'warn', get label() { return planning.t('budgetControlSetting.warnPostDefault'); } },
+  { value: 'block', get label() { return planning.t('budgetControlSetting.refusePosting'); } },
+  { value: 'off', get label() { return planning.t('budgetControlSetting.doNotCheck'); } },
 ];
 
 /**
@@ -16,6 +18,7 @@ const CHOICES: Array<{ value: BudgetControl; label: string }> = [
  * the stored value; an owner changes it through PUT /workspaces/:id/budget-control, everyone else only sees it.
  */
 export default function BudgetControlSetting() {
+  const t = useArea(planning);
   const id = useId();
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const isOwner = useCurrentRole() === 'owner';
@@ -36,7 +39,7 @@ export default function BudgetControlSetting() {
       if (latest.some(w => w.id === workspace.id)) {
         setWorkspaces(latest.map(w => (w.id === workspace.id ? { ...w, budgetControl: next } : w)));
       }
-      toast.success('Budget control saved');
+      toast.success(t('budgetControlSetting.budgetControlSaved'));
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
     } finally {
@@ -46,12 +49,12 @@ export default function BudgetControlSetting() {
 
   return (
     <div className="mt-4 flex flex-wrap items-center gap-2 text-sm text-[var(--text)]">
-      <label htmlFor={id} className="font-semibold">When a posting goes over a budget</label>
+      <label htmlFor={id} className="font-semibold">{t('budgetControlSetting.whenPostingGoesOverBudget')}</label>
       <select id={id} value={value} disabled={!isOwner || busy} onChange={e => change(e.target.value as BudgetControl)}
         className="input-field px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]">
         {CHOICES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
       </select>
-      {!isOwner && <span className="text-[var(--muted)]">Only owners change this.</span>}
+      {!isOwner && <span className="text-[var(--muted)]">{t('budgetEditors.ownersChange')}</span>}
     </div>
   );
 }

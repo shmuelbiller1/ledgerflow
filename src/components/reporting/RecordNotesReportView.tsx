@@ -17,6 +17,8 @@ import { NOTE_COLLECTIONS, noteCountsByType, notePreview, recordNotesFromMetadat
 import RecordNotesPanel from '../common/RecordNotesPanel';
 import ReportTableScroll from './ReportTableScroll';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { screenLocale } from '../../lib/monthTitle';
 
 interface CatalogRow {
   entityType: NoteableType;
@@ -27,8 +29,8 @@ interface CatalogRow {
 }
 
 const TYPE_LABELS: Record<NoteableType, string> = {
-  customer: 'Customers', vendor: 'Vendors', item: 'Items', invoice: 'Invoices',
-  bill: 'Bills', estimate: 'Estimates', transaction: 'Entries', project: 'Projects',
+  get customer() { return reportingWords.t('recordNotesReportView.customers'); }, get vendor() { return reportingWords.t('recordNotesReportView.vendors'); }, get item() { return reportingWords.t('recordNotesReportView.items'); }, get invoice() { return reportingWords.t('recordNotesReportView.invoices'); },
+  get bill() { return reportingWords.t('recordNotesReportView.bills'); }, get estimate() { return reportingWords.t('recordNotesReportView.estimates'); }, get transaction() { return reportingWords.t('recordNotesReportView.entries'); }, get project() { return reportingWords.t('recordNotesReportView.projects'); },
 };
 
 type LoadedRecord = {
@@ -168,7 +170,7 @@ export default function RecordNotesReportView() {
               {
                 header: reportText('r.when', 'When'),
                 headClassName: 'text-left py-1 px-2', className: 'py-1 px-2',
-                cell: ({ note }) => new Date(note.createdAt).toLocaleString(),
+                cell: ({ note }) => new Date(note.createdAt).toLocaleString(screenLocale()),
               },
             ]}
           />

@@ -10,8 +10,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { readScreenSource } from './helpers/screenSource';
 
-const read = (path: string) => fs.readFileSync(path, 'utf8');
+const read = (path: string) => readScreenSource(path);
 const css = read('src/index.css');
 const widgets = read('src/components/dashboard/DashboardWidgets.tsx');
 const trend = read('src/components/dashboard/DashboardTrendChart.tsx');

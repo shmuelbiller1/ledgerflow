@@ -17,6 +17,8 @@ import {
   computeContactBalanceSummary, computeCustomerBalanceSummary, computeVendorBalanceSummary, ContactBalanceSummaryRow,
 } from '../../server/reports/partyReports';
 import { useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 /**
@@ -26,6 +28,7 @@ import { useBookCurrency } from '../../hooks/useBookCurrency';
 const COLLECTIONS = ['bills', 'creditNotes', 'customers', 'invoices', 'payments', 'vendorCredits', 'vendors'] as const;
 
 export const ContactBalanceSummaryView: React.FC<{ asOfDate?: string }> = ({ asOfDate: pageAsOfDate }) => {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const customers = useLedgerStore(s => s.customers);
   const vendors = useLedgerStore(s => s.vendors);
@@ -72,14 +75,14 @@ export const ContactBalanceSummaryView: React.FC<{ asOfDate?: string }> = ({ asO
   }, [rows, searchTerm]);
 
   const netCents = rows.reduce((sum, r) => sum + r.netCents, 0);
-  const role = (r: ContactBalanceSummaryRow) => [r.customerId && 'Customer', r.vendorId && 'Vendor'].filter(Boolean).join(' & ');
+  const role = (r: ContactBalanceSummaryRow) => [r.customerId && t('contactBalanceSummaryView.customer'), r.vendorId && t('contactBalanceSummaryView.vendor')].filter(Boolean).join(' & ');
 
   const exportCsv = () => {
     if (!ready || (partial && !serverRows)) return;
     downloadCsv(`contact_balance_summary_${asOfDate}.csv`,
       ['Contact', 'Email', 'Is', 'They owe you', 'You owe them', 'Net'],
       shown.map(r => [r.name, r.email || '', role(r), moneyCell(r.receivableCents), moneyCell(r.payableCents), moneyCell(r.netCents)]));
-    toast.success('Contact Balance Summary exported to CSV');
+    toast.success(t('contactBalanceSummaryView.contactBalanceSummaryExportedCsv'));
   };
 
   const columns: ColumnDef<ContactBalanceSummaryRow>[] = [

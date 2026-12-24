@@ -10,9 +10,12 @@ import { formatCurrency } from '../../lib/utils';
 import { downloadCsv, csvMoneyForBook } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 export default function CustomerCohortsReportView({ endDate = '' }: { endDate?: string }) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const invoices = useLedgerStore(s => s.invoices);
   const truncated = useLedgerStore(s => s.truncatedCollections);
@@ -30,7 +33,7 @@ export default function CustomerCohortsReportView({ endDate = '' }: { endDate?: 
   const report = useMemo(() => valid && !loading
     ? customerCohortReport(invoices.filter(invoice => !workspaceId || invoice.workspaceId === workspaceId), endDate, windowMonths, ageMonths, currency || openBooksCurrency())
     : null, [invoices, workspaceId, endDate, windowMonths, ageMonths, currency, valid, loading]);
-  const headers = ['First invoice month', 'Customers', ...Array.from({ length: ageMonths }, (_, age) => fill(reportText('r.month-0', 'Month {0}'), { 0: String(age) }))];
+  const headers = [t('customerCohortsReportView.firstInvoiceMonth'), t('recordNotesReportView.customers'), ...Array.from({ length: ageMonths }, (_, age) => fill(reportText('r.month-0', 'Month {0}'), { 0: String(age) }))];
   const show = (cell: NonNullable<typeof report>['rows'][number]['months'][number]) => {
     if (cell.activeCustomers === null) return '—';
     if (mode === 'customers') return String(cell.activeCustomers);

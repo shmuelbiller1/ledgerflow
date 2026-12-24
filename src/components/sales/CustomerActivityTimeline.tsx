@@ -1,3 +1,4 @@
+import { activityRows } from '../../locales/both/activity';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Clock, DollarSign, FileText, Mail, StickyNote } from 'lucide-react';
 import { runCommand } from '../../lib/runCommand';
@@ -11,6 +12,8 @@ import { formatCurrency } from '../../lib/utils';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 import type { Customer, Invoice, Payment } from '../../types';
+import { salesWords } from '../../locales/areas/sales';
+import { useArea } from '../../locales/useArea';
 
 export interface CustomerActivityTimelineProps {
   customer: Customer;
@@ -23,46 +26,46 @@ type TimelineFilter = 'all' | CustomerActivityKind;
 
 const LABELS = {
   en: {
-    heading: 'Activity timeline',
-    all: 'All',
-    invoice: 'Invoices',
-    payment: 'Payments',
-    email: 'Emails',
-    note: 'Notes',
-    empty: 'No activity recorded for this customer yet.',
-    invoicePrefix: 'Invoice',
-    open: 'Open',
-    paymentReceived: 'Payment received',
-    emailInvoice: 'Invoice emailed',
-    emailReminder: 'Reminder emailed',
-    emailDunning: 'Dunning email',
-    emailStatement: 'Statement emailed',
-    emailReceipt: 'Payment receipt emailed',
-    emailGeneric: 'Email',
-    step: 'Step',
-    to: 'to',
-    by: 'by',
+    heading: activityRows['customerActivityTimeline.heading'].en,
+    all: activityRows['customerActivityTimeline.all'].en,
+    invoice: activityRows['customerActivityTimeline.invoice'].en,
+    payment: activityRows['customerActivityTimeline.payment'].en,
+    email: activityRows['customerActivityTimeline.email'].en,
+    note: activityRows['customerActivityTimeline.note'].en,
+    empty: activityRows['customerActivityTimeline.empty'].en,
+    invoicePrefix: activityRows['customerActivityTimeline.invoicePrefix'].en,
+    open: activityRows['customerActivityTimeline.open'].en,
+    paymentReceived: activityRows['customerActivityTimeline.paymentReceived'].en,
+    emailInvoice: activityRows['customerActivityTimeline.emailInvoice'].en,
+    emailReminder: activityRows['customerActivityTimeline.emailReminder'].en,
+    emailDunning: activityRows['customerActivityTimeline.emailDunning'].en,
+    emailStatement: activityRows['customerActivityTimeline.emailStatement'].en,
+    emailReceipt: activityRows['customerActivityTimeline.emailReceipt'].en,
+    emailGeneric: activityRows['customerActivityTimeline.emailGeneric'].en,
+    step: activityRows['customerActivityTimeline.step'].en,
+    to: activityRows['customerActivityTimeline.to'].en,
+    by: activityRows['customerActivityTimeline.by'].en,
   },
   he: {
-    heading: 'ציר פעילות לקוח',
-    all: 'הכל',
-    invoice: 'חשבוניות',
-    payment: 'תקבולים',
-    email: 'אימיילים',
-    note: 'הערות',
-    empty: 'טרם נרשמה פעילות עבור לקוח זה.',
-    invoicePrefix: 'חשבונית',
-    open: 'יתרה פתוחה',
-    paymentReceived: 'התקבל תשלום',
-    emailInvoice: 'חשבונית נשלחה באימייל',
-    emailReminder: 'תזכורת נשלחה באימייל',
-    emailDunning: 'מכתב התראה באימייל',
-    emailStatement: 'דף חשבון נשלח באימייל',
-    emailReceipt: 'אישור תשלום נשלח באימייל',
-    emailGeneric: 'אימייל',
-    step: 'שלב',
-    to: 'אל',
-    by: 'ע״י',
+    heading: activityRows['customerActivityTimeline.heading'].he,
+    all: activityRows['customerActivityTimeline.all'].he,
+    invoice: activityRows['customerActivityTimeline.invoice'].he,
+    payment: activityRows['customerActivityTimeline.payment'].he,
+    email: activityRows['customerActivityTimeline.email'].he,
+    note: activityRows['customerActivityTimeline.note'].he,
+    empty: activityRows['customerActivityTimeline.empty'].he,
+    invoicePrefix: activityRows['customerActivityTimeline.invoicePrefix'].he,
+    open: activityRows['customerActivityTimeline.open'].he,
+    paymentReceived: activityRows['customerActivityTimeline.paymentReceived'].he,
+    emailInvoice: activityRows['customerActivityTimeline.emailInvoice'].he,
+    emailReminder: activityRows['customerActivityTimeline.emailReminder'].he,
+    emailDunning: activityRows['customerActivityTimeline.emailDunning'].he,
+    emailStatement: activityRows['customerActivityTimeline.emailStatement'].he,
+    emailReceipt: activityRows['customerActivityTimeline.emailReceipt'].he,
+    emailGeneric: activityRows['customerActivityTimeline.emailGeneric'].he,
+    step: activityRows['customerActivityTimeline.step'].he,
+    to: activityRows['customerActivityTimeline.to'].he,
+    by: activityRows['customerActivityTimeline.by'].he,
   },
 } as const;
 
@@ -85,6 +88,7 @@ export default function CustomerActivityTimeline({
   payments,
   baseCurrency,
 }: CustomerActivityTimelineProps) {
+  const words = useArea(salesWords);
   const language = useUIStore(s => s.language);
   const t = language === 'he' ? LABELS.he : LABELS.en;
   const isGuest = useAuthStore(s => s.isGuest);
@@ -185,8 +189,7 @@ export default function CustomerActivityTimeline({
                         ) : null}
                       </div>
                       <div className="text-xs text-[var(--muted)] dark:text-[var(--faint)] mt-0.5">
-                        {item.at.slice(0, 10)}
-                        {item.dueDate ? ` · Due ${item.dueDate}` : ''}
+                        {item.dueDate ? words('customerActivityTimeline.due', { at: item.at.slice(0, 10), dueDate: item.dueDate }) : item.at.slice(0, 10)}
                       </div>
                     </>
                   )}

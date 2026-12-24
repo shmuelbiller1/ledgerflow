@@ -26,8 +26,12 @@ import { useCollection } from '../../hooks/useCollection';
 import { stockTrail, stockTrailSummary, type StockTrailDocs, type TrailStep } from '../../lib/stockTrail';
 import { notifyStockMovesChanged } from '../../lib/cycleCountApi';
 import { runCommand, type CommandBody } from '../../lib/runCommand';
+import { inventoryWords } from '../../locales/areas/inventory';
+import { useArea } from '../../locales/useArea';
+import { fillNodes } from '../../locales/fillNodes';
 
 export default function StockHistoryDialog({ item, workspaceId, currency, onClose }: { item: InventoryItem; workspaceId: string; currency: string; onClose: () => void }) {
+  const t = useArea(inventoryWords);
   const { dialogProps, titleId } = useDialog(onClose, true);
   const openRecord = useUIStore(s => s.openRecord);
   const [moves, setMoves] = useState<StockMove[] | null>(null);
@@ -35,7 +39,7 @@ export default function StockHistoryDialog({ item, workspaceId, currency, onClos
   const [reload, setReload] = useState(0);
   const canMove = ['owner', 'accountant', 'bookkeeper'].includes(useCurrentRole());
   const nodes = useLedgerStore(s => s.dimensionNodes || []);
-  const locationName = (id: string) => (id === NO_LOCATION ? 'No location' : resolveDimensionLabel(nodes, 'location', id));
+  const locationName = (id: string) => (id === NO_LOCATION ? t('stockHistoryDialog.noLocation') : resolveDimensionLabel(nodes, 'location', id));
   const [move, setMove] = useState({ from: NO_LOCATION, to: '', quantity: '', date: getLocalDateISO() });
   const [moving, setMoving] = useState(false);
 
@@ -82,7 +86,7 @@ export default function StockHistoryDialog({ item, workspaceId, currency, onClos
     try {
       await runCommand<CommandBody>({ path: '/api/v1/inventory/transfer', method: 'POST', body: { workspaceId, itemId: item.id, from: move.from, to: move.to.trim(), quantity: Number(move.quantity), date: move.date } });
       notifyStockMovesChanged(workspaceId);
-      toast.success(`Moved ${move.quantity} to ${locationName(move.to.trim())}`);
+      toast.success(t('stockHistoryDialog.moved', { quantity: move.quantity, locationName: locationName(move.to.trim()) }));
       setMove(m => ({ ...m, quantity: '' }));
       setReload(n => n + 1);
     } catch (err) {
@@ -97,18 +101,18 @@ export default function StockHistoryDialog({ item, workspaceId, currency, onClos
     <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
-          <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">Stock history: <bdi>{item.name}</bdi></h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{fillNodes(t('stockHistoryDialog.stockHistory'), { name: <bdi>{item.name}</bdi> })}</h2>
+          <button type="button" onClick={onClose} aria-label={t('stockHistoryDialog.close')} className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
         <div className="p-5 space-y-3 text-sm">
-          <p className="text-xs text-[var(--muted)]">{item.quantityAtHand} on hand now. Every change below was recorded with the entry it belongs to.</p>
-          {error && <p role="alert" className="text-xs text-[var(--neg)]">The history could not be loaded: {error}</p>}
-          {problem && <p role="alert" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{problem}. Count the stock to set it right.</p>}
-          {trail && <p className="text-xs text-[var(--muted)]" data-testid="stock-trail-summary">Where it came from: {stockTrailSummary(trail)}</p>}
+          <p className="text-xs text-[var(--muted)]">{t('stockHistoryDialog.handNowEveryChangeBelow', { quantityAtHand: item.quantityAtHand })}</p>
+          {error && <p role="alert" className="text-xs text-[var(--neg)]">{t('stockHistoryDialog.historyCouldNotBeLoaded', { error })}</p>}
+          {problem && <p role="alert" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{t('stockHistoryDialog.countStockSetRight', { problem })}</p>}
+          {trail && <p className="text-xs text-[var(--muted)]" data-testid="stock-trail-summary">{t('stockHistoryDialog.whereCameFrom', { stockTrailSummary: stockTrailSummary(trail) })}</p>}
           {(at.size > 1 || [...at.keys()].some(k => k !== NO_LOCATION)) && (
-            <ul aria-label="By location" className="flex flex-wrap gap-2 text-xs">
+            <ul aria-label={t('stockHistoryDialog.location')} className="flex flex-wrap gap-2 text-xs">
               {[...at.entries()].map(([where, n]) => (
                 <li key={where || 'none'} className="rounded-full border border-[var(--line)] px-2.5 py-0.5"><bdi>{locationName(where)}</bdi>: <span className="font-mono">{n}</span></li>
               ))}
@@ -116,31 +120,31 @@ export default function StockHistoryDialog({ item, workspaceId, currency, onClos
           )}
           {canMove && moves !== null && (
             <fieldset disabled={moving} className="flex flex-wrap items-end gap-2 text-xs rounded-lg border border-[var(--line)] p-3">
-              <legend className="px-1 font-semibold text-[var(--muted)]">Move stock between locations</legend>
-              <label className="flex flex-col gap-0.5">From
+              <legend className="px-1 font-semibold text-[var(--muted)]">{t('stockHistoryDialog.moveStockBetweenLocations')}</legend>
+              <label className="flex flex-col gap-0.5">{t('stockHistoryDialog.from')}
                 <select value={move.from} onChange={e => setMove(m => ({ ...m, from: e.target.value }))} className="input-field rounded border border-[var(--line)] bg-[var(--panel)] px-2 py-1">
                   {[...at.keys()].map(where => <option key={where || 'none'} value={where}>{locationName(where)} ({at.get(where)})</option>)}
                 </select>
               </label>
-              <label className="flex flex-col gap-0.5">To
-                <input list="stock-locations" value={move.to} onChange={e => setMove(m => ({ ...m, to: e.target.value }))} placeholder="Location" className="input-field w-32 rounded border border-[var(--line)] bg-[var(--panel)] px-2 py-1" />
+              <label className="flex flex-col gap-0.5">{t('stockHistoryDialog.to')}
+                <input list="stock-locations" value={move.to} onChange={e => setMove(m => ({ ...m, to: e.target.value }))} placeholder={t('consignmentStockPanel.location')} className="input-field w-32 rounded border border-[var(--line)] bg-[var(--panel)] px-2 py-1" />
               </label>
               <datalist id="stock-locations">{nodes.filter(n => n.dimensionId === 'location').map(n => <option key={n.id} value={n.id}>{n.description}</option>)}</datalist>
-              <label className="flex flex-col gap-0.5">How many
+              <label className="flex flex-col gap-0.5">{t('stockHistoryDialog.howMany')}
                 <input inputMode="decimal" value={move.quantity} onChange={e => setMove(m => ({ ...m, quantity: e.target.value }))} className="input-field w-20 rounded border border-[var(--line)] bg-[var(--panel)] px-2 py-1 text-right font-mono" />
               </label>
-              <label className="flex flex-col gap-0.5">Date
+              <label className="flex flex-col gap-0.5">{t('stockAccountFields.date')}
                 <input type="date" value={move.date} onChange={e => setMove(m => ({ ...m, date: e.target.value }))} className="input-field rounded border border-[var(--line)] bg-[var(--panel)] px-2 py-1" />
               </label>
-              <button type="button" onClick={() => void doMove()} disabled={!move.quantity || Boolean(moveProblem)} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50">Move</button>
+              <button type="button" onClick={() => void doMove()} disabled={!move.quantity || Boolean(moveProblem)} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50">{t('stockHistoryDialog.move')}</button>
               {moveProblem && <p role="status" className="w-full text-[var(--warn)] dark:text-[var(--warn)]">{moveProblem}</p>}
             </fieldset>
           )}
-          {moves === null ? <p className="text-xs text-[var(--muted)]">Loading…</p> : moves.length === 0 ? (
-            <p className="text-xs text-[var(--muted)]">No recorded changes yet (changes are recorded from 7 Oct 2026 on).</p>
+          {moves === null ? <p className="text-xs text-[var(--muted)]">{t('stockHistoryDialog.loading')}</p> : moves.length === 0 ? (
+            <p className="text-xs text-[var(--muted)]">{t('stockHistoryDialog.noRecordedChangesYetChanges')}</p>
           ) : (
             <ReportSchedule
-              caption={<>Changes to the stock of {item.name}, oldest first</>}
+              caption={<>{t('stockHistoryDialog.changesStockOldestFirst', { name: item.name })}</>}
               captionClassName="sr-only"
               tableClassName="w-full text-xs"
               headRowClassName="text-[var(--muted)] border-b border-[var(--line)]"
@@ -150,9 +154,9 @@ export default function StockHistoryDialog({ item, workspaceId, currency, onClos
               rowKey={(m) => m.id || m.seq}
               rowHeaderClassName="font-normal text-start"
               columns={[
-                { header: 'Date', headClassName: 'text-left font-semibold py-1', className: 'py-1', cell: (m) => formatDate(m.date) },
+                { header: t('stockAccountFields.date'), headClassName: 'text-left font-semibold py-1', className: 'py-1', cell: (m) => formatDate(m.date) },
                 {
-                  header: 'What',
+                  header: t('stockHistoryDialog.what'),
                   headClassName: 'text-left font-semibold py-1', className: 'py-1',
                   cell: (m) => (
                     <>
@@ -167,20 +171,20 @@ export default function StockHistoryDialog({ item, workspaceId, currency, onClos
                   ),
                 },
                 {
-                  header: 'Change',
+                  header: t('stockAdjustDialog.change'),
                   headClassName: 'text-right font-semibold py-1',
                   cellProps: (m) => ({ className: `py-1 text-right font-mono ${m.quantity < 0 ? 'text-[var(--neg)]' : 'text-[var(--pos)] dark:text-[var(--pos)]'}` }),
                   cell: (m) => signed(m.quantity),
                 },
-                { header: 'On hand after', headClassName: 'text-right font-semibold py-1', className: 'py-1 text-right font-mono', cell: (m) => m.quantityAfter },
-                { header: 'Value', headClassName: 'text-right font-semibold py-1', className: 'py-1 text-right font-mono', cell: (m) => formatCurrency(m.valueCents, currency) },
+                { header: t('stockHistoryDialog.handAfter'), headClassName: 'text-right font-semibold py-1', className: 'py-1 text-right font-mono', cell: (m) => m.quantityAfter },
+                { header: t('stockCountDialog.value'), headClassName: 'text-right font-semibold py-1', className: 'py-1 text-right font-mono', cell: (m) => formatCurrency(m.valueCents, currency) },
                 {
-                  header: 'From / to',
+                  header: t('stockHistoryDialog.from2'),
                   headClassName: 'text-left font-semibold py-1 pl-3', className: 'py-1 pl-3',
                   cell: (m) => <TrailCell step={stepOf.get(m.id || m.seq)} labelName={(dim, id) => resolveDimensionLabel(nodes, dim, id)} />,
                 },
                 {
-                  header: <span className="sr-only">Entry</span>,
+                  header: <span className="sr-only">{t('stockHistoryDialog.entry')}</span>,
                   headClassName: 'py-1', className: 'py-1 text-right',
                   cell: (m) =>
                     m.transactionId && (
@@ -192,7 +196,7 @@ export default function StockHistoryDialog({ item, workspaceId, currency, onClos
                         }}
                         className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
                       >
-                        Entry<span className="sr-only"> of {formatDate(m.date)}</span>
+                        {t('stockHistoryDialog.entry')}<span className="sr-only"> {t('stockHistoryDialog.of', { date: formatDate(m.date) })}</span>
                       </button>
                     ),
                 },
@@ -207,15 +211,16 @@ export default function StockHistoryDialog({ item, workspaceId, currency, onClos
 
 /** DIM-2: the document and party of one change; a missing link is named, an unrecorded origin says so. */
 function TrailCell({ step, labelName }: { step?: TrailStep; labelName: (dimensionId: string, id: string) => string }) {
+  const t = useArea(inventoryWords);
   if (!step) return null;
-  if (step.origin === 'not-recorded') return <span className="text-[var(--muted)]">Origin not recorded</span>;
-  if (step.origin === 'internal') return <span className="text-[var(--muted)]">{step.move.kind === 'purchase' || step.move.kind === 'purchase-reversal' ? 'Stock adjustment (no bill)' : 'Inside the business'}{step.purpose ? <>: <bdi>{step.purpose}</bdi></> : null}</span>;
+  if (step.origin === 'not-recorded') return <span className="text-[var(--muted)]">{t('stockHistoryDialog.originNotRecorded')}</span>;
+  if (step.origin === 'internal') return <span className="text-[var(--muted)]">{step.move.kind === 'purchase' || step.move.kind === 'purchase-reversal' ? t('stockHistoryDialog.stockAdjustmentNoBill') : t('stockHistoryDialog.insideBusiness')}{step.purpose ? <>: <bdi>{step.purpose}</bdi></> : null}</span>;
   return (
     <span>
       {step.party && <bdi>{step.party.name}</bdi>}
       {step.document && <span className="text-[var(--muted)]">{step.party ? ' · ' : ''}{step.document.label}</span>}
       {step.sourceLine && <span className="text-[var(--muted)]">{step.document?.type === 'vendor-credit' ? ' · ' : ', '}{step.sourceLine}</span>}
-      {step.purchaseOrder && <span className="text-[var(--muted)]"> · {step.purchaseOrder.label}{step.purchaseOrder.receipts.length ? ` (received ${step.purchaseOrder.receipts.join(', ')})` : ''}</span>}
+      {step.purchaseOrder && <span className="text-[var(--muted)]"> · {step.purchaseOrder.label}{step.purchaseOrder.receipts.length ? ` ${t('stockHistoryDialog.received', { receipts: step.purchaseOrder.receipts.join(', ') })}` : ''}</span>}
       {step.labels && <span className="block text-[var(--muted)]">{Object.entries(step.labels).map(([dim, id]) => <bdi key={dim}>{labelName(dim, id)}</bdi>).reduce<React.ReactNode[]>((all, el, i) => (i ? [...all, ' · ', el] : [el]), [])}</span>}
       {step.missing.map(m => <span key={m} className="block text-[var(--warn)] dark:text-[var(--warn)]">{m}</span>)}
     </span>

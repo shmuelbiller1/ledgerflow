@@ -5,12 +5,13 @@
  */
 import { US_STATE_SALES_TAX_DATED } from '../../tax/usStateSalesTax';
 import { rateRule, where, slug, type TaxRulePack } from './shared';
+import { taxWords } from '../../../locales/areas/tax-words';
 
 export function usSalesTaxPack(): TaxRulePack {
   // UT-02: the dated history too (South Dakota 4.5% until June 2023), not only the current rows
   const rules = US_STATE_SALES_TAX_DATED.map(row => rateRule({
     id: `us-sales-${slug(row.state)}-${slug(row.validFrom)}`,
-    name: `${row.stateName} state sales tax ${(row.rate * 100).toFixed(2).replace(/\.?(?<!0)0+$/, '')}%`,
+    name: taxWords.t('usSalesTaxPack.stateSalesTax', { stateName: row.stateName, rate: (row.rate * 100).toFixed(2).replace(/\.?(?<!0)0+$/, '') }),
     when: [where('country', ['US']), where('state', [row.state])],
     effect: { kind: 'rate', level: 'state', name: `${row.stateName} state sales tax`, rate: row.rate },
     validFrom: row.validFrom,
@@ -19,7 +20,7 @@ export function usSalesTaxPack(): TaxRulePack {
   }));
   return {
     id: 'us-sales-tax',
-    name: 'US state sales tax (state rate)',
+    name: taxWords.t('usSalesTaxPack.usStateSalesTaxState'),
     rules,
     unmapped: [],
   };

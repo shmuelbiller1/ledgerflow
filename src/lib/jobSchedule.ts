@@ -11,6 +11,7 @@
  */
 import { addDaysYMD } from './fiscalCalendar';
 import { formatTzDate } from './calendarDate';
+import { appHelpWords } from '../locales/areas/app-help';
 
 /** when the daily run is set for, in UTC — `vercel.json`'s cron, checked against this in a test */
 export const DAILY_RUN_AT_UTC = { hour: 6, minute: 10 } as const;
@@ -27,33 +28,33 @@ export interface DailyJobDescriptor {
 }
 
 export const DAILY_JOBS: DailyJobDescriptor[] = [
-  { id: 'maintenance', name: 'Keeping the data from growing', what: 'Job logs older than 90 days are cleared, advice lists kept to their cap, and a workspace whose 30 days of waiting are up is deleted for good.' },
-  { id: 'recurring', name: 'Recurring invoices and bills', what: 'A draft copy is made for every schedule due today — one per date, never a second time — and it is posted only when someone checks it.' },
-  { id: 'errorDigest', name: 'What went wrong', what: 'One email to the team with the errors of the last day, grouped, instead of one per fault.' },
-  { id: 'notifications', name: 'Team notices and overdue letters', what: 'Customers are told about invoices that have just gone past their due date, and notices the team has read are cleared away.' },
-  { id: 'reminders', name: 'Invoice reminders', what: 'The reminders each workspace asked for, at the spacing it set, to the address the customer prefers (Y-27). An invoice waiting on an approval is left out and resumes when it is signed.' },
-  { id: 'statements', name: 'Monthly statements', what: 'Once a month, every customer with something open who is set to receive one.' },
-  { id: 'scheduledReports', name: 'Scheduled reports', what: 'Each report set in Settings → Scheduled reports, once per finished week or month, to its addresses.' },
-  { id: 'ledgerHealth', name: 'Ledger health check', what: 'The Data Health checks on every workspace whose books changed; owners and accountants are told about serious problems that are new since the night before.' },
-  { id: 'bookAlerts', name: 'Alerts about the books', what: 'From the chosen day, a reminder to close last month; a budget overspent; cash below the amount set in Settings → Alerts. Each told once.' },
-  { id: 'assetReminders', name: 'Warranty and insurance reminders', what: 'Fixed assets whose warranty ends or whose insurance renews within 30 days: the people who keep the books are told once for each date.' },
-  { id: 'watches', name: 'Watched records', what: 'Each person watching an invoice, bill, entry, account or item is told once about each change since they were last told, and when it was deleted.' },
-  { id: 'notificationDigest', name: 'Daily summary of notices by email', what: 'People who chose one email a day get the notices they have not read since the last one (bell → gear).' },
-  { id: 'outboxSweep', name: 'Queued updates for connected tools', what: 'Updates waiting to reach connected tools are tried again in order, and any address that keeps refusing them is set aside for an owner to check.' },
-  { id: 'payoutSettlement', name: 'Vendor payouts with no answer', what: 'A vendor payout the bank never confirmed is looked up: it is marked as sent, or it is voided and its bill opens again.' },
-  { id: 'integrationSync', name: 'Syncing connected accounts', what: 'New records from connected accounts are pulled in order from the saved place, and anything that needs an account match is held for review.' },
-  { id: 'retention', name: 'What you asked to keep for less time', what: 'Expired public free invoices are removed, and email receipts, error logs and other records past the retention period each workspace sets are pruned.' },
-  { id: 'platformGrantExpiry', name: 'Access grants that ran out', what: 'A complimentary or tester grant whose end date has passed is closed and the workspace goes back to the plan it had before the grant. Access itself already stops on the end date; this is the bookkeeping that follows.' },
-  { id: 'onboardingEmails', name: 'New workspace setup emails', what: 'Day 1, 3 and 7 setup guidance is sent to the workspace owner when email delivery is configured. Repeated daily runs stop after each message is sent, so the same message is not sent twice.' },
-  { id: 'floQualityRetention', name: 'How long Flo keeps quality records', what: 'Cleaned diagnostics of an answer are cleared after 30 days, the technical quality record after 90, and what a customer shared with support 30 days after the case closes. Nothing is deleted from the books or their audit trail.' },
-  { id: 'sellerMetering', name: 'Seller metering snapshots', what: 'A seller who turned on the daily run gets one metering snapshot for last month with their own rates. It is not an invoice and no charge is made.' },
-  { id: 'utilityBills', name: 'Utility bills to review', what: 'Lists due or overdue utility bills for opted-in workspaces. Read-only: nothing is posted, paid, filed or emailed.' },
-  { id: 'recordMatches', name: 'Recording certain bank matches', what: 'Only where an owner turned it on: a bank line that is certainly the payment of one open invoice or bill is recorded, up to the amount they set. Each entry says it came in this way.' },
-  { id: 'bankMatching', name: 'Bank lines to match', what: 'Lists pending bank lines with an open matching invoice or bill for opted-in workspaces. Read-only: nothing is matched or posted.' },
-  { id: 'receiptProcessing', name: 'Receipts to process', what: 'Lists unlinked uploaded receipts for opted-in workspaces. Read-only: nothing is linked or posted.' },
-  { id: 'monthEndChecklist', name: 'Month-end checklist', what: 'Lists last month\'s close reminder and due checklist steps for opted-in workspaces. Read-only: nothing is posted, filed or closed.' },
-  { id: 'partnerWorkSchedules', name: 'Outside-assistant work schedules', what: 'Saved schedules from connected external assistants run once per due slot and only create a reminder or a draft proposal for a person to review. Nothing is accepted, posted or paid.' },
-  { id: 'backgroundJobs', name: 'Preparing bills from files', what: 'Evidence runs waiting in the queue are recovered after a restart or stopped worker, expired leases are handed to a new worker, and finished run records past their retention window are cleared.' },
+  { id: 'maintenance', get name() { return appHelpWords.t('jobSchedule.keepingDataFromGrowing'); }, get what() { return appHelpWords.t('jobSchedule.jobLogsOlderThan90'); } },
+  { id: 'recurring', get name() { return appHelpWords.t('jobSchedule.recurringInvoicesBills'); }, get what() { return appHelpWords.t('jobSchedule.draftCopyMadeEverySchedule'); } },
+  { id: 'errorDigest', get name() { return appHelpWords.t('jobSchedule.whatWentWrong'); }, get what() { return appHelpWords.t('jobSchedule.oneEmailTeamErrorsLast'); } },
+  { id: 'notifications', get name() { return appHelpWords.t('jobSchedule.teamNoticesOverdueLetters'); }, get what() { return appHelpWords.t('jobSchedule.customersToldAboutInvoicesHave'); } },
+  { id: 'reminders', get name() { return appHelpWords.t('jobSchedule.invoiceReminders'); }, get what() { return appHelpWords.t('jobSchedule.remindersEachWorkspaceAskedSpacing'); } },
+  { id: 'statements', get name() { return appHelpWords.t('jobSchedule.monthlyStatements'); }, get what() { return appHelpWords.t('jobSchedule.onceMonthEveryCustomerSomething'); } },
+  { id: 'scheduledReports', get name() { return appHelpWords.t('jobSchedule.scheduledReports'); }, get what() { return appHelpWords.t('jobSchedule.eachReportSetSettingsScheduled'); } },
+  { id: 'ledgerHealth', get name() { return appHelpWords.t('jobSchedule.ledgerHealthCheck'); }, get what() { return appHelpWords.t('jobSchedule.dataHealthChecksEveryWorkspace'); } },
+  { id: 'bookAlerts', get name() { return appHelpWords.t('jobSchedule.alertsAboutBooks'); }, get what() { return appHelpWords.t('jobSchedule.fromChosenDayReminderClose'); } },
+  { id: 'assetReminders', get name() { return appHelpWords.t('jobSchedule.warrantyInsuranceReminders'); }, get what() { return appHelpWords.t('jobSchedule.fixedAssetsWhoseWarrantyEnds'); } },
+  { id: 'watches', get name() { return appHelpWords.t('jobSchedule.watchedRecords'); }, get what() { return appHelpWords.t('jobSchedule.eachPersonWatchingInvoiceBill'); } },
+  { id: 'notificationDigest', get name() { return appHelpWords.t('jobSchedule.dailySummaryNoticesEmail'); }, get what() { return appHelpWords.t('jobSchedule.peopleWhoChoseOneEmail'); } },
+  { id: 'outboxSweep', get name() { return appHelpWords.t('jobSchedule.queuedUpdatesConnectedTools'); }, get what() { return appHelpWords.t('jobSchedule.updatesWaitingReachConnectedTools'); } },
+  { id: 'payoutSettlement', get name() { return appHelpWords.t('jobSchedule.vendorPayoutsNoAnswer'); }, get what() { return appHelpWords.t('jobSchedule.vendorPayoutBankNeverConfirmed'); } },
+  { id: 'integrationSync', get name() { return appHelpWords.t('jobSchedule.syncingConnectedAccounts'); }, get what() { return appHelpWords.t('jobSchedule.newRecordsFromConnectedAccounts'); } },
+  { id: 'retention', get name() { return appHelpWords.t('jobSchedule.whatYouAskedKeepLess'); }, get what() { return appHelpWords.t('jobSchedule.expiredPublicFreeInvoicesRemoved'); } },
+  { id: 'platformGrantExpiry', get name() { return appHelpWords.t('jobSchedule.accessGrantsRanOut'); }, get what() { return appHelpWords.t('jobSchedule.complimentaryTesterGrantWhoseEnd'); } },
+  { id: 'onboardingEmails', get name() { return appHelpWords.t('jobSchedule.newWorkspaceSetupEmails'); }, get what() { return appHelpWords.t('jobSchedule.day137Setup'); } },
+  { id: 'floQualityRetention', get name() { return appHelpWords.t('jobSchedule.howLongFloKeepsQuality'); }, get what() { return appHelpWords.t('jobSchedule.cleanedDiagnosticsAnswerClearedAfter'); } },
+  { id: 'sellerMetering', get name() { return appHelpWords.t('jobSchedule.sellerMeteringSnapshots'); }, get what() { return appHelpWords.t('jobSchedule.sellerWhoTurnedDailyRun'); } },
+  { id: 'utilityBills', get name() { return appHelpWords.t('jobSchedule.utilityBillsReview'); }, get what() { return appHelpWords.t('jobSchedule.listsDueOverdueUtilityBills'); } },
+  { id: 'recordMatches', get name() { return appHelpWords.t('jobSchedule.recordingCertainBankMatches'); }, get what() { return appHelpWords.t('jobSchedule.onlyWhereOwnerTurnedBank'); } },
+  { id: 'bankMatching', get name() { return appHelpWords.t('jobSchedule.bankLinesMatch'); }, get what() { return appHelpWords.t('jobSchedule.listsPendingBankLinesOpen'); } },
+  { id: 'receiptProcessing', get name() { return appHelpWords.t('jobSchedule.receiptsProcess'); }, get what() { return appHelpWords.t('jobSchedule.listsUnlinkedUploadedReceiptsOpted'); } },
+  { id: 'monthEndChecklist', get name() { return appHelpWords.t('jobSchedule.monthEndChecklist'); }, get what() { return appHelpWords.t('jobSchedule.listsLastMonthsCloseReminder'); } },
+  { id: 'partnerWorkSchedules', get name() { return appHelpWords.t('jobSchedule.outsideAssistantWorkSchedules'); }, get what() { return appHelpWords.t('jobSchedule.savedSchedulesFromConnectedExternal'); } },
+  { id: 'backgroundJobs', get name() { return appHelpWords.t('jobSchedule.preparingBillsFromFiles'); }, get what() { return appHelpWords.t('jobSchedule.evidenceRunsWaitingQueueRecovered'); } },
 ];
 
 /** The row the daily run writes for itself (jobRuns/daily_latest). */
@@ -64,6 +65,14 @@ export interface DailyJobRunRecord {
   failedJobs?: string[];
   /** what each job answered: 'ok', or 'failed: why'; missing on runs from before this was recorded */
   results?: Record<string, string>;
+}
+
+/** What the server answers for the screen: the run's own record, and nothing it has worded itself. */
+export interface ScheduleRecord {
+  run: DailyJobRunRecord | null;
+  cronConfigured: boolean;
+  /** the server's clock when it answered, so a wrong clock on the reader's machine cannot make a run look late */
+  now: string;
 }
 
 export type JobOutcome = 'ok' | 'failed' | 'unknown';
@@ -98,10 +107,10 @@ export function nextDailyRunAt(now: Date): string {
 
 const hoursBefore = (from: string, now: Date) => Math.floor((now.getTime() - Date.parse(from)) / 3_600_000);
 const agoWords = (hours: number) => {
-  if (hours < 1) return 'in the last hour';
-  if (hours < 48) return `${hours} hour${hours === 1 ? '' : 's'} ago`;
+  if (hours < 1) return appHelpWords.t('jobSchedule.lastHour');
+  if (hours < 48) return hours === 1 ? appHelpWords.t('jobSchedule.1HourAgo') : appHelpWords.t('jobSchedule.hoursAgo', { hours });
   const days = Math.floor(hours / 24);
-  return `${days} day${days === 1 ? '' : 's'} ago`;
+  return days === 1 ? appHelpWords.t('jobSchedule.1DayAgo') : appHelpWords.t('jobSchedule.daysAgo', { days });
 };
 
 /**
@@ -114,36 +123,35 @@ export function describeSchedule(input: { run?: DailyJobRunRecord | null; cronCo
   const run = input.run;
   const jobs = (job: DailyJobDescriptor): ScheduledJobView => {
     const answer = run?.results?.[job.id];
-    if (!run) return { ...job, outcome: 'unknown', detail: 'No run recorded yet.' };
+    if (!run) return { ...job, outcome: 'unknown', detail: appHelpWords.t('jobSchedule.noRunRecordedYet') };
     if (answer === 'ok') return { ...job, outcome: 'ok', detail: '' };
     if (answer && answer.startsWith('failed')) return { ...job, outcome: 'failed', detail: answer.replace(/^failed:\s*/, '') };
     const failed = Array.isArray(run.failedJobs) && run.failedJobs.includes(job.id);
-    if (failed) return { ...job, outcome: 'failed', detail: 'The run said it went wrong, without saying how.' };
-    return { ...job, outcome: 'unknown', detail: 'This run did not say what it did.' };
+    if (failed) return { ...job, outcome: 'failed', detail: appHelpWords.t('jobSchedule.runSaidWentWrongWithout') };
+    return { ...job, outcome: 'unknown', detail: appHelpWords.t('jobSchedule.runDidNotSayWhat') };
   };
 
   const view = (state: ScheduleState, headline: string, detail: string, ranAt: string | null, hoursSince: number | null): ScheduleView =>
     ({ state, headline, detail, ranAt, hoursSince, nextRunAt, lateAfterHours: DAILY_LATE_HOURS, jobs: DAILY_JOBS.map(jobs) });
 
-  const dueAt = `${DUE_AT_UTC} UTC`;
+  const dueAt = appHelpWords.t('jobSchedule.utc', { dueAtUtc: DUE_AT_UTC });
   if (!input.cronConfigured) {
-    return view('not_configured', 'Nothing runs on its own yet.',
-      'The daily run needs the installation to be given its cron secret (CRON_SECRET). Until then, recurring drafts, reminders, statements and clean-up wait for someone to do them by hand.',
+    return view('not_configured', appHelpWords.t('jobSchedule.nothingRunsOnItsOwn'), appHelpWords.t('jobSchedule.needsCronSecret'),
       null, null);
   }
   if (!run?.finishedAt) {
-    return view('never', 'No run has been recorded yet.', `The first one is due at ${dueAt}.`, null, null);
+    return view('never', appHelpWords.t('jobSchedule.noRunHasBeenRecorded'), appHelpWords.t('jobSchedule.firstOneDue', { dueAt }), null, null);
   }
   const hours = hoursBefore(run.finishedAt, input.now);
-  const ran = `Last ran ${agoWords(hours)} (${formatTzDate(new Date(run.finishedAt), 'UTC')} at ${run.finishedAt.slice(11, 16)}).`;
+  const ran = appHelpWords.t('jobSchedule.lastRan', { agoWords: agoWords(hours), tzDate: formatTzDate(new Date(run.finishedAt), 'UTC'), finishedAt: run.finishedAt.slice(11, 16) });
   if (run.status === 'failed') {
     const names = (run.failedJobs || []).map(id => DAILY_JOBS.find(j => j.id === id)?.name || id);
-    return view('failed', names.length ? `The last run had problems: ${names.join(', ')}.` : 'The last run said something went wrong.', ran, run.finishedAt, hours);
+    return view('failed', names.length ? appHelpWords.t('jobSchedule.lastRunHadProblems', { names: names.join(', ') }) : appHelpWords.t('jobSchedule.lastRunWentWrong'), ran, run.finishedAt, hours);
   }
   if (hours > DAILY_LATE_HOURS) {
     // a run that reported no problems and then was never heard of again: the schedule stopped, the jobs did not fail
-    const stopped = (run.failedJobs || []).length === 0 ? ' The last one reported no problems, so it is the schedule that stopped, not a job.' : '';
-    return view('late', `The daily run did not happen when it was due (every day at ${dueAt}).${stopped}`, ran, run.finishedAt, hours);
+    const stopped = (run.failedJobs || []).length === 0 ? ` ${appHelpWords.t('jobSchedule.lastOneReportedNoProblems')}` : '';
+    return view('late', `${appHelpWords.t('jobSchedule.didNotHappenWhenDue', { dueAt })}${stopped}`, ran, run.finishedAt, hours);
   }
-  return view('ok', 'The daily run is doing its work.', ran, run.finishedAt, hours);
+  return view('ok', appHelpWords.t('jobSchedule.doingItsWork'), ran, run.finishedAt, hours);
 }

@@ -7,15 +7,15 @@ import { attachFiles, readAsDataUrl } from '../../services/attachmentActions';
 import { MAX_ATTACHMENT_BYTES, formatBytes } from '../../lib/attachments';
 import { toast } from 'sonner';
 import { pageLabel } from '../../config/pageLabels';
+import { shellWords } from '../../locales/areas/shell-words';
 import { useArea } from '../../locales/useArea';
 import { featureSearch } from '../../locales/areas/featureSearch';
 import { featureCatalog, featureAreaLabel } from '../../lib/featureCatalog';
 import { searchFeatures, confidentResults, contentTokens, type FeatureSearchResult, type FeatureEntry } from '../../lib/featureSearch';
 import { canUseFeature, guidanceFor, runFeatureAction } from '../../lib/featureActions';
 import { moduleOfTab, isModuleOn } from '../../lib/modules';
-import { pageKey } from '../../lib/pinnedPages';
+import { pageKey, currentPage } from '../../lib/pinnedPages';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
-import { currentPage } from '../../lib/pinnedPages';
 import { draftData, removeDraft, saveDraft } from '../../lib/unfinishedWork';
 
 export default function FeedbackWidget() {
@@ -24,6 +24,7 @@ export default function FeedbackWidget() {
   return <FeedbackForm key={`${workspaceId}:${uid}`} workspaceId={workspaceId} uid={uid} />;
 }
 function FeedbackForm({ workspaceId, uid }: { workspaceId: string | null; uid?: string }) {
+  const t = useArea(shellWords);
   const screen = useUIStore(s => s.activeTab);
   const ft = useArea(featureSearch);
   const language = useUIStore(s => s.language);
@@ -57,7 +58,7 @@ function FeedbackForm({ workspaceId, uid }: { workspaceId: string | null; uid?: 
     if (!screenshot || feedbackScreenshotProblem(screenshot)) return;
     let cancelled = false;
     void readAsDataUrl(screenshot).then(url => { if (!cancelled) setPreview({ file: screenshot, url }); })
-      .catch(() => { if (!cancelled) { setPreviewFailed(true); setError('Could not preview the screenshot. Choose another image or remove it.'); } });
+      .catch(() => { if (!cancelled) { setPreviewFailed(true); setError(shellWords.t('feedbackWidget.couldNotPreviewScreenshotChoose')); } });
     return () => { cancelled = true; };
   }, [screenshot]);
   const inputId = useId();
@@ -141,22 +142,22 @@ function FeedbackForm({ workspaceId, uid }: { workspaceId: string | null; uid?: 
       if (screenshot) {
         const result = await attachFiles(workspaceId, uid, { collection: 'supportTickets', id: ticketId, label: feedbackSubject(origin, kind) }, [screenshot]);
         if (!current()) return;
-        if (result.saved.length !== 1 || result.refused.length) throw new Error(result.refused[0]?.reason || 'The screenshot was not attached. Retry or finish without it.');
+        if (result.saved.length !== 1 || result.refused.length) throw new Error(result.refused[0]?.reason || t('feedbackWidget.screenshotWasNotAttachedRetry'));
       }
       // G-06: a reference the tester can quote later (the ticket's short id)
-      finish(`${screenshot ? 'Feedback saved with screenshot' : 'Feedback saved as a support ticket'}. Reference: ${feedbackReference(ticketId)}`);
-    } catch (failure) { if (current()) setError(failure instanceof Error ? failure.message : 'Could not send feedback. Your text is kept; try again.'); }
+      finish(t(screenshot ? 'feedbackWidget.savedWithScreenshot' : 'feedbackWidget.savedAsTicket', { reference: feedbackReference(ticketId) }));
+    } catch (failure) { if (current()) setError(failure instanceof Error ? failure.message : t('feedbackWidget.couldNotSendFeedbackYour')); }
     finally { pending.current = false; if (current()) setBusy(false); }
   }
   return <>
     {open && <div {...dialogProps} className="fixed inset-0 z-[700] bg-black/60 flex items-center justify-center p-4">
       <form onSubmit={event => void submit(event)} className="bg-[var(--surface)] p-6 rounded-xl w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto space-y-4">
-        <h2 id={titleId} className="text-xl font-bold">Send feedback</h2>
-        <p className="text-sm">Screen: {origin} · App version: {FEEDBACK_APP_VERSION}</p>
-        <label htmlFor={inputId} className="block">{kind === 'missing' ? 'What tool or feature do you need, and what would you use it for?' : kind === 'question' ? 'Your question' : 'What happened?'}</label>
+        <h2 id={titleId} className="text-xl font-bold">{t('feedbackWidget.sendFeedback')}</h2>
+        <p className="text-sm">{t('feedbackWidget.screenAppVersion', { origin, feedbackAppVersion: FEEDBACK_APP_VERSION })}</p>
+        <label htmlFor={inputId} className="block">{kind === 'missing' ? t('feedbackWidget.whatToolFeatureDoYou') : kind === 'question' ? t('feedbackWidget.yourQuestion') : t('feedbackWidget.whatHappened')}</label>
         <textarea id={inputId} required maxLength={5000} rows={6} className="input-field w-full border rounded p-3" value={body} onChange={event => setBody(event.target.value)} readOnly={busy || Boolean(savedTicket)} />
         <fieldset className="space-y-1" disabled={busy || Boolean(savedTicket)}>
-          <legend>What is this about?</legend>
+          <legend>{t('feedbackWidget.whatAbout')}</legend>
           {FEEDBACK_KINDS.map(k => <label key={k.value} className="flex items-center gap-2 min-h-11"><input type="radio" name={`${inputId}-kind`} value={k.value} checked={kind === k.value} onChange={() => setKind(k.value)} />{k.label}</label>)}
         </fieldset>
         {suggestions.length > 0 && !savedTicket && (
@@ -194,30 +195,28 @@ function FeedbackForm({ workspaceId, uid }: { workspaceId: string | null; uid?: 
           </section>
         )}
         <div className="space-y-2">
-          <label htmlFor={`${inputId}-screenshot`} className="block">Add a screenshot (optional)</label>
+          <label htmlFor={`${inputId}-screenshot`} className="block">{t('feedbackWidget.addScreenshotOptional')}</label>
           <input ref={fileInput} id={`${inputId}-screenshot`} type="file" accept="image/png,image/jpeg,image/webp" aria-describedby={`${inputId}-file-help`}
             className="w-full min-h-11 file:min-h-11 max-w-full" disabled={busy || !uid || !workspaceId}
             onChange={event => { setScreenshot(event.target.files?.[0] || null); setPreview(null); setPreviewFailed(false); setError(''); }} />
-          <p id={`${inputId}-file-help`} className="text-sm">PNG, JPEG or WebP, up to {formatBytes(MAX_ATTACHMENT_BYTES)}. Attached when you send.</p>
+          <p id={`${inputId}-file-help`} className="text-sm">{t('feedbackWidget.pngJpegWebpUpAttached', { bytes: formatBytes(MAX_ATTACHMENT_BYTES) })}</p>
           {screenshot && <>
-            <p className="break-all text-sm"><bdi dir="auto">{screenshot.name}</bdi> <span className="text-[var(--muted)]">({formatBytes(screenshot.size)} — attached when you send)</span></p>
+            <p className="break-all text-sm"><bdi dir="auto">{screenshot.name}</bdi> <span className="text-[var(--muted)]">{t('feedbackWidget.attachedWhenYouSend', { bytes: formatBytes(screenshot.size) })}</span></p>
             {/* #1333 P0.7: choose, see, replace and remove without guessing which control does what;
                 the native input (and its themed ::file-selector-button above) stays the real picker. */}
             <div className="flex flex-wrap gap-2">
-              <button type="button" className="btn-tonal min-h-11" disabled={busy || !uid || !workspaceId} onClick={() => fileInput.current?.click()}>Replace screenshot</button>
-              <button type="button" className="btn-tonal min-h-11" disabled={busy} onClick={() => { setScreenshot(null); setPreview(null); setError(''); if (fileInput.current) fileInput.current.value = ''; }}>Remove screenshot</button>
+              <button type="button" className="btn-tonal min-h-11" disabled={busy || !uid || !workspaceId} onClick={() => fileInput.current?.click()}>{t('feedbackWidget.replaceScreenshot')}</button>
+              <button type="button" className="btn-tonal min-h-11" disabled={busy} onClick={() => { setScreenshot(null); setPreview(null); setError(''); if (fileInput.current) fileInput.current.value = ''; }}>{t('feedbackWidget.removeScreenshot')}</button>
             </div>
-            {feedbackScreenshotProblem(screenshot) ? <p role="alert">{feedbackScreenshotProblem(screenshot)}</p> : preview?.file === screenshot ? <img src={preview.url} alt="Selected screenshot preview" className="max-h-32 max-w-full object-contain" /> : previewFailed ? null : <p role="status" className="text-sm">Preparing the preview…</p>}
+            {feedbackScreenshotProblem(screenshot) ? <p role="alert">{feedbackScreenshotProblem(screenshot)}</p> : preview?.file === screenshot ? <img src={preview.url} alt={t('feedbackWidget.selectedScreenshotPreview')} className="max-h-32 max-w-full object-contain" /> : previewFailed ? null : <p role="status" className="text-sm">{t('feedbackWidget.preparingPreview')}</p>}
           </>}
         </div>
         {/* #1333 P0.7: one region that stays in place, so a screen reader hears each step as its text changes */}
-        <p role="status">{busy ? (savedTicket ? 'Feedback saved. Attaching the screenshot…' : 'Saving your feedback…')
-          : savedTicket ? 'Feedback saved. The screenshot is not attached yet; retry or finish without it.'
-          : uid ? '' : 'Sign in to a workspace to send feedback. Guest feedback cannot be saved.'}</p>
+        <p role="status">{busy ? savedTicket ? t('feedbackWidget.feedbackSavedAttachingScreenshot') : t('feedbackWidget.savingYourFeedback') : savedTicket ? t('feedbackWidget.feedbackSavedScreenshotNotAttached') : uid ? '' : t('feedbackWidget.signWorkspaceSendFeedbackGuest')}</p>
         {error && <p role="alert">{error}</p>}
-        <div className="flex flex-wrap gap-3"><button type="button" className="btn-tonal min-h-11" onClick={close} disabled={busy}>{savedTicket ? 'Close' : 'Cancel'}</button>
-          {savedTicket && <button type="button" className="btn-tonal min-h-11" disabled={busy} onClick={() => finish(`Feedback saved without a screenshot. Reference: ${feedbackReference(savedTicket)}`)}>Finish without screenshot</button>}
-          <button type="submit" className="btn-primary min-h-11" disabled={busy || !uid || !workspaceId || !body.trim() || Boolean(screenshot && feedbackScreenshotProblem(screenshot)) || Boolean(savedTicket && !screenshot)}>{busy ? (savedTicket ? 'Attaching…' : 'Sending…') : savedTicket ? 'Retry screenshot' : 'Send'}</button></div>
+        <div className="flex flex-wrap gap-3"><button type="button" className="btn-tonal min-h-11" onClick={close} disabled={busy}>{savedTicket ? t('feedbackWidget.close') : t('feedbackWidget.cancel')}</button>
+          {savedTicket && <button type="button" className="btn-tonal min-h-11" disabled={busy} onClick={() => finish(t('feedbackWidget.feedbackSavedWithoutScreenshotReference', { feedbackReference: feedbackReference(savedTicket) }))}>{t('feedbackWidget.finishWithoutScreenshot')}</button>}
+          <button type="submit" className="btn-primary min-h-11" disabled={busy || !uid || !workspaceId || !body.trim() || Boolean(screenshot && feedbackScreenshotProblem(screenshot)) || Boolean(savedTicket && !screenshot)}>{busy ? savedTicket ? t('feedbackWidget.attaching') : t('feedbackWidget.sending') : savedTicket ? t('feedbackWidget.retryScreenshot') : t('feedbackWidget.send')}</button></div>
       </form>
     </div>}
   </>;

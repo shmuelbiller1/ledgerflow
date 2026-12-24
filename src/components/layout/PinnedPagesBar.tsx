@@ -5,9 +5,12 @@ import { pageLabel } from '../../config/pageLabels';
 import { currentPage, MAX_PINNED, pageKey } from '../../lib/pinnedPages';
 import { isMacPlatform, shortcutLabel } from '../../config/shortcuts';
 import { cn } from '../../lib/utils';
+import { layoutWords } from '../../locales/areas/layout';
+import { useArea } from '../../locales/useArea';
 
 /** Pin or unpin the page being shown (header). Alt+P does the same. */
 export function PinPageButton() {
+  const t = useArea(layoutWords);
   const activeTab = useUIStore(s => s.activeTab);
   const activeReportTab = useUIStore(s => s.activeReportTab);
   const activeSettingsTab = useUIStore(s => s.activeSettingsTab);
@@ -18,15 +21,15 @@ export function PinPageButton() {
   const mac = isMacPlatform();
   const onClick = () => {
     if (!isPinned && pinned.length >= MAX_PINNED) {
-      toast.info(`Up to ${MAX_PINNED} pages can be pinned. Unpin one first.`);
+      toast.info(t('pinnedPagesBar.upPagesCanBePinned', { maxPinned: MAX_PINNED }));
       return;
     }
     toggle(page);
   };
   return (
     <button type="button" onClick={onClick} aria-pressed={isPinned}
-      aria-label={isPinned ? 'Unpin this page' : 'Pin this page'}
-      title={`${isPinned ? 'Unpin' : 'Pin'} this page (${shortcutLabel('alt+p', mac)})`}
+      aria-label={isPinned ? t('pinnedPagesBar.unpinPage') : t('pinnedPagesBar.pinPage')}
+      title={t(isPinned ? 'pinnedPagesBar.unpinPage2' : 'pinnedPagesBar.pinPage2', { shortcutLabel: shortcutLabel('alt+p', mac) })}
       className={cn('option-state btn-quiet btn-icon', isPinned ? '' : 'text-[var(--muted)]')}>
       {isPinned ? <PinOff aria-hidden="true" size={17} /> : <Pin aria-hidden="true" size={17} />}
     </button>
@@ -38,6 +41,7 @@ export function PinPageButton() {
  * Nothing is shown until a page is pinned.
  */
 export default function PinnedPagesBar() {
+  const t = useArea(layoutWords);
   const pinned = useUIStore(s => s.pinnedPages);
   const here = useUIStore(s => pageKey(currentPage(s)));
   const goToPage = useUIStore(s => s.goToPage);
@@ -46,7 +50,7 @@ export default function PinnedPagesBar() {
   const mac = isMacPlatform();
   if (pinned.length === 0) return null;
   return (
-    <nav aria-label="Pinned pages" className="flex items-center gap-1.5 px-4 sm:px-6 py-1.5 border-b border-[var(--line)] bg-[var(--surface)] overflow-x-auto">
+    <nav aria-label={t('pinnedPagesBar.pinnedPages')} className="flex items-center gap-1.5 px-4 sm:px-6 py-1.5 border-b border-[var(--line)] bg-[var(--surface)] overflow-x-auto">
       <Pin aria-hidden="true" size={12} className="text-[var(--brass-text)] shrink-0" />
       {pinned.map((page, i) => {
         const label = pageLabel(page, language);
@@ -58,7 +62,7 @@ export default function PinnedPagesBar() {
               <kbd className="font-mono text-xs text-[var(--faint)]">{i + 1}</kbd>
               <span className="whitespace-nowrap">{label}</span>
             </button>
-            <button type="button" onClick={() => toggle(page)} aria-label={`Unpin ${label}`} className="btn-quiet btn-icon">
+            <button type="button" onClick={() => toggle(page)} aria-label={t('pinnedPagesBar.unpin', { label })} className="btn-quiet btn-icon">
               <PinOff aria-hidden="true" size={14} />
             </button>
           </span>

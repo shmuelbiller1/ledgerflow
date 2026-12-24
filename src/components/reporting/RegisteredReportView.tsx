@@ -1,3 +1,4 @@
+import { registeredReportScreens } from '../../locales/both/registered-report-screens';
 import React, { useMemo, useState } from 'react';
 import { Download, ExternalLink, RefreshCw } from 'lucide-react';
 import { RowTable, type RowTableColumns } from '../ui/RowTable';
@@ -11,6 +12,8 @@ import {
   type ReportOutput,
   type ReportRow,
 } from '../../server/reports/registry';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 export interface RegisteredReportViewProps {
   output: ReportOutput | null;
@@ -39,6 +42,7 @@ export function RegisteredReportView({
   onDownloadCsv,
   onDownloadXlsx,
 }: RegisteredReportViewProps): React.ReactElement {
+  const t = useArea(reportingWords);
   const isRtl = locale === 'he';
   const [exportingXlsx, setExportingXlsx] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -82,7 +86,7 @@ export function RegisteredReportView({
       return [
         ...mapped,
         {
-          header: locale === 'he' ? 'פירוט' : 'Inspect',
+          header: registeredReportScreens.t('registeredReportView.inspect', undefined, locale),
           align: 'right' as const,
           className: 'py-2 px-2',
           cell: (row: ReportRow) =>
@@ -91,7 +95,7 @@ export function RegisteredReportView({
                 type="button"
                 onClick={() => onDrilldown(row.drilldown!)}
                 className="inline-flex items-center gap-1 text-xs underline hover:opacity-80"
-                aria-label={`${locale === 'he' ? 'פתח פירוט עבור' : 'Drill down into'} ${String(row.cells[output.columns[0]?.id ?? ''] ?? row.id)}`}
+                aria-label={`${registeredReportScreens.t('registeredReportView.drillDownInto', undefined, locale)} ${String(row.cells[output.columns[0]?.id ?? ''] ?? row.id)}`}
               >
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -111,7 +115,7 @@ export function RegisteredReportView({
         dir={isRtl ? 'rtl' : 'ltr'}
         className="rounded-lg border border-[var(--line)] p-6 text-sm text-[var(--muted)]"
       >
-        {locale === 'he' ? 'טוען דוח...' : 'Loading report…'}
+        {registeredReportScreens.t('registeredReportView.loadingReport', undefined, locale)}
       </div>
     );
   }
@@ -134,7 +138,7 @@ export function RegisteredReportView({
         dir={isRtl ? 'rtl' : 'ltr'}
         className="rounded-lg border border-[var(--line)] p-6 text-sm text-[var(--muted)]"
       >
-        {locale === 'he' ? 'בחר דוח להצגה.' : 'Select a report to view.'}
+        {registeredReportScreens.t('registeredReportView.selectReportView', undefined, locale)}
       </div>
     );
   }
@@ -161,7 +165,7 @@ export function RegisteredReportView({
       await onDownloadXlsx(output, filename);
       return true;
     } catch (err) {
-      setExportError(err instanceof Error ? err.message : 'Excel export failed.');
+      setExportError(err instanceof Error ? err.message : t('registeredReportView.excelExportFailed'));
       return false;
     } finally {
       setExportingXlsx(false);
@@ -178,7 +182,7 @@ export function RegisteredReportView({
         <div>
           <h2 className="text-base font-semibold text-[var(--ink)]">{title}</h2>
           <p className="text-xs text-[var(--muted)]" title={provenanceWords.detail}>
-            {output.scope.baseCurrency} · {output.scope.basis === 'cash' ? (locale === 'he' ? 'בסיס מזומן' : 'Cash basis') : (locale === 'he' ? 'בסיס מצטבר' : 'Accrual basis')} · {provenanceWords.headline}
+            {output.scope.baseCurrency} · {output.scope.basis === 'cash' ? (registeredReportScreens.t('registeredReportView.cashBasis', undefined, locale)) : (registeredReportScreens.t('registeredReportView.accrualBasis', undefined, locale))} · {provenanceWords.headline}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -189,7 +193,7 @@ export function RegisteredReportView({
               className="inline-flex items-center gap-1.5 rounded-md border border-[var(--line)] px-2.5 py-1.5 text-xs text-[var(--ink)] hover:bg-[var(--surface-muted)]"
             >
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{locale === 'he' ? 'רענן' : 'Refresh'}</span>
+              <span>{registeredReportScreens.t('registeredReportView.refresh', undefined, locale)}</span>
             </button>
           ) : null}
           <button
@@ -198,7 +202,7 @@ export function RegisteredReportView({
             className="inline-flex items-center gap-1.5 rounded-md border border-[var(--line)] px-2.5 py-1.5 text-xs text-[var(--ink)] hover:bg-[var(--surface-muted)]"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>CSV</span>
+            <span>{t('registeredReportView.csv')}</span>
           </button>
           {onDownloadXlsx ? (
             <button
@@ -208,7 +212,7 @@ export function RegisteredReportView({
               className="inline-flex items-center gap-1.5 rounded-md border border-[var(--line)] px-2.5 py-1.5 text-xs text-[var(--ink)] hover:bg-[var(--surface-muted)] disabled:opacity-50"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Excel</span>
+              <span>{t('registeredReportView.excel')}</span>
             </button>
           ) : null}
         </div>

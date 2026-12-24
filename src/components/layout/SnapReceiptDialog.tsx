@@ -26,13 +26,15 @@ import {
 import { receiptClaimDraft, receiptClaimProblem } from '../../lib/expenseClaims';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { RelatedRecordEditButton } from '../common/RelatedRecordEditButton';
+import { layoutWords } from '../../locales/areas/layout';
+import { useArea } from '../../locales/useArea';
 import { receiptInOwnUnits } from '../../lib/receiptIngestion';
 
 function readAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new Error('The photo could not be read.'));
+    reader.onerror = () => reject(new Error(layoutWords.t('snapReceiptDialog.photoCouldNotBeRead')));
     reader.readAsDataURL(file);
   });
 }
@@ -66,6 +68,7 @@ export interface ReceiptWrites {
 }
 
 export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => void; writes?: ReceiptWrites }) {
+  const t = useArea(layoutWords);
   // while a save is under way the dialog stays open, so its result always shows here (no second
   // save of the same receipt because the first one's outcome was never seen)
   const savingRef = useRef(false);
@@ -137,7 +140,7 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
     if (!recoveryChecked || !pendingRecovery || savingRef.current) return;
     try {
       await window.navigator.locks.request(recoveryKey, { ifAvailable: true }, lock => {
-        if (!lock) { setError('Receipt save still in progress. Try again later.'); return; }
+        if (!lock) { setError(t('snapReceiptDialog.receiptSaveStillProgressTry')); return; }
         if (window.localStorage.getItem(recoveryKey) !== pendingRecovery) {
           setPendingRecovery(window.localStorage.getItem(recoveryKey));
           setRecoveryChecked(false);
@@ -149,7 +152,7 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
         setError('');
       });
     } catch {
-      setError('The previous save checkpoint could not be cleared. Try again.');
+      setError(t('snapReceiptDialog.previousSaveCheckpointCouldNot'));
     }
   };
   // a save that finishes after this dialog was closed (or replaced by a new one) must not close
@@ -168,8 +171,8 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
   const choose = async (picked: File | undefined) => {
     if (!picked || pendingRecovery || loadingPhoto.current || savingRef.current || busy === 'reading' || billSaveIdentity.current) return;
     setError('');
-    if (!picked.type.startsWith('image/')) { setError('Choose a photo of the receipt.'); return; }
-    if (picked.size > MAX_RECEIPT_BYTES) { setError('This photo is larger than 700 KB. Take it again at a lower resolution.'); return; }
+    if (!picked.type.startsWith('image/')) { setError(t('snapReceiptDialog.choosePhotoReceipt')); return; }
+    if (picked.size > MAX_RECEIPT_BYTES) { setError(t('snapReceiptDialog.photoLargerThan700Kb')); return; }
     loadingPhoto.current = true;
     setPhotoLoading(true);
     currentPhoto.current = picked;
@@ -212,11 +215,11 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
       const foreign = receipt && receipt.currency !== currency.toUpperCase() ? receipt.currency : null;
       if (typeof receipt?.totalAmountCents === 'number' && !foreign) setAmount(receiptAmountText(receipt.totalAmountCents, currency));
       if (parsed?.date && /^\d{4}-\d{2}-\d{2}/.test(parsed.date)) setDate(parsed.date.slice(0, 10));
-      if (foreign) setError(`This receipt is in ${foreign}. Type the amount in ${currency}.`);
-      else if (typeof parsed?.totalAmountCents !== 'number') setError('The amount could not be read. Type it in.');
+      if (foreign) setError(t('snapReceiptDialog.receiptTypeAmount', { foreign, currency }));
+      else if (typeof parsed?.totalAmountCents !== 'number') setError(t('snapReceiptDialog.amountCouldNotBeRead'));
     } catch (err) {
       if (currentPhoto.current !== asked) return;
-      setError(`The receipt could not be read: ${err instanceof Error ? err.message : String(err)}. Type the amount in.`);
+      setError(t('snapReceiptDialog.receiptCouldNotBeRead', { reason: err instanceof Error ? err.message : String(err) }));
     } finally {
       setBusy('');
     }
@@ -224,8 +227,8 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
 
   const amountCents = parseReceiptAmount(amount, currency);
   const vendor = vendors.find(v => v.id === vendorId);
-  const problem = retryingDraft ? null : !file ? 'Take a photo of the receipt first.'
-    : amountCents === null ? `Type the amount as a number in ${currency}.`
+  const problem = retryingDraft ? null : !file ? t('snapReceiptDialog.takePhotoReceiptFirst')
+    : amountCents === null ? t('snapReceiptDialog.typeAmountAsNumber', { currency })
       : purpose === 'reimbursement'
         ? receiptClaimProblem({ amountCents, receiptDocId: 'pending' })
         : receiptDraftProblem({ vendorId, amountCents, date, receiptDocId: 'pending' });
@@ -233,7 +236,7 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
   const save = async () => {
     if (pendingRecovery || savingRef.current || loadingPhoto.current || busy === 'reading' || problem || !file || amountCents === null) return;
     if (!billDraftForDocument.current && purpose === 'business' && !vendor) return;
-    if (!user || !workspace?.id) { setError('Sign in to save receipts.'); return; }
+    if (!user || !workspace?.id) { setError(t('snapReceiptDialog.signSaveReceipts')); return; }
     setBusy('saving');
     savingRef.current = true;
     setError('');
@@ -241,7 +244,7 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
     try {
       // Never queue a competing capture: by the time it runs the first may have cleared its checkpoint.
       await window.navigator.locks.request(recoveryKey, { ifAvailable: true }, async lock => {
-        if (!lock) { setError('Another tab is saving a receipt. Check that save before continuing.'); return; }
+        if (!lock) { setError(t('snapReceiptDialog.anotherTabSavingReceiptCheck')); return; }
         const uuid = () => globalThis.crypto.randomUUID();
         const identity = billSaveIdentity.current || readAttempt(resume) || {
           id: uuid(),
@@ -255,7 +258,7 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
         const checkpoint = JSON.stringify(identity);
         // A resumed form is never permission to start a fresh operation, even after another tab clears it.
         if ((resume || billSaveIdentity.current) && previousAttempt !== checkpoint) {
-          setError('The previous save changed in another tab. Close this dialog and check your drafts.');
+          setError(t('snapReceiptDialog.previousSaveChangedAnotherTab'));
           return;
         }
         if (previousAttempt && previousAttempt !== checkpoint) {
@@ -273,7 +276,7 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
           billDraftForDocument.current = purpose === 'reimbursement'
             ? docId => receiptClaimDraft({ ...common, receiptDocId: docId, createdBy: user.uid, now: identity.timestamp })
             : docId => receiptDraftBill({ ...common, receiptDocId: docId, vendorId, vendorName });
-          billLinkLabel.current = purpose === 'reimbursement' ? 'Receipt claim (draft)' : `${vendorName} receipt (draft)`;
+          billLinkLabel.current = purpose === 'reimbursement' ? t('snapReceiptDialog.receiptClaimDraft') : t('snapReceiptDialog.receiptDraft', { vendorName });
         }
         if (!receiptDocId) {
           const payload = receiptDocumentPayload.current || {
@@ -295,7 +298,7 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
         const billPayload = billSavePayload.current ?? billDraftForDocument.current(receiptDocId);
         billSavePayload.current = billPayload;
         const billId = await io.saveBill(billPayload, identity);
-        if (!billId) throw new Error('the draft bill was not saved');
+        if (!billId) throw new Error(t('snapReceiptDialog.draftBillWasNotSaved'));
         // the bill exists now: a failed link must not invite a second save (and a second bill)
         try {
           await io.linkDocument(receiptDocId, {
@@ -306,10 +309,10 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
           // attempt's checkpoint (for example, another tab writing in these same books).
           if (window.localStorage.getItem(recoveryKey) === checkpoint) window.localStorage.removeItem(recoveryKey);
           if (mounted.current) toast.success(purpose === 'reimbursement'
-            ? 'Receipt saved as an expense claim draft. Say who paid in Purchases to submit it.'
-            : 'Receipt saved as a draft bill. Nothing is posted until it is approved.');
+            ? t('snapReceiptDialog.receiptSavedAsExpenseClaim')
+            : t('snapReceiptDialog.receiptSavedAsDraftBill'));
         } catch (linkErr) {
-          if (mounted.current) toast.warning(`Receipt saved as a ${purpose === 'reimbursement' ? 'claim' : 'bill'} draft, but the photo could not be linked to it (${linkErr instanceof Error ? linkErr.message : String(linkErr)}). The photo is in Documents.`);
+          if (mounted.current) toast.warning(t(purpose === 'reimbursement' ? 'snapReceiptDialog.receiptSavedAsClaimDraft' : 'snapReceiptDialog.receiptSavedAsBillDraft', { message: linkErr instanceof Error ? linkErr.message : String(linkErr) }));
         }
         if (mounted.current) onClose();
       });
@@ -317,10 +320,10 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
       const why = err instanceof Error ? err.message : String(err);
       setRetryingDraft(Boolean(billSaveIdentity.current));
       setError(receiptDocId
-        ? `The photo is saved in Documents, but ${why}. Retry the draft save; the same photo and draft identity will be reused.`
+        ? t('snapReceiptDialog.photoSavedDocumentsButRetry', { why })
         : billSaveIdentity.current
-          ? `Not saved: ${why}. Retry with the same receipt details; the photo save will be replayed safely.`
-          : 'No receipt write was started. The browser could not record a safe save checkpoint. Check browser storage and retry.');
+          ? t('snapReceiptDialog.notSavedRetrySameReceipt', { why })
+          : t('snapReceiptDialog.noReceiptWriteWasStarted'));
     } finally {
       savingRef.current = false;
       setBusy('');
@@ -331,86 +334,84 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
     <div {...dialogProps} className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-black/40 p-4">
       <div className="max-h-full w-full max-w-sm overflow-y-auto overscroll-contain rounded-2xl bg-[var(--surface)] text-[var(--text)] border border-[var(--line)] shadow-xl p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <h2 id={titleId} className="font-semibold">Snap a receipt</h2>
-          <button type="button" aria-label="Close" disabled={busy === 'saving'} className="min-h-11 min-w-11 flex items-center justify-center disabled:opacity-50" onClick={requestClose}>
+          <h2 id={titleId} className="font-semibold">{t('quickCreateMenu.snapReceipt')}</h2>
+          <button type="button" aria-label={t('notificationDrawer.close')} disabled={busy === 'saving'} className="min-h-11 min-w-11 flex items-center justify-center disabled:opacity-50" onClick={requestClose}>
             <X aria-hidden="true" size={20} />
           </button>
         </div>
-        {!locksAvailable && <p role="alert">Receipt saving requires Web Locks to prevent duplicates. Open this page over HTTPS in an up-to-date browser.</p>}
-        {resume && !pendingRecovery && <p role="status">Resuming the previous receipt. Choose the original photo and enter the same details to retry without starting a second draft.</p>}
+        {!locksAvailable && <p role="alert">{t('snapReceiptDialog.receiptSavingRequiresWebLocks')}</p>}
+        {resume && !pendingRecovery && <p role="status">{t('snapReceiptDialog.resumingPreviousReceiptChooseOriginal')}</p>}
         {pendingRecovery && (
           <div role="alert" className="space-y-2 rounded-lg border border-[var(--line)] p-3 text-sm">
-            <p className="font-semibold">A previous receipt save needs checking</p>
-            <p>Check Documents and Bills or Expense claims in these books. The previous save may already have created a draft. Complete or reconcile that receipt before starting another capture.</p>
+            <p className="font-semibold">{t('snapReceiptDialog.previousReceiptSaveNeedsChecking')}</p>
+            <p>{t('snapReceiptDialog.checkDocumentsBillsExpenseClaims')}</p>
             {!confirmed && pendingAttempt && (
               <button type="button" disabled={!locksAvailable || retryingDraft || busy === 'saving'} className="min-h-11 underline"
                 onClick={() => { setResume(pendingRecovery); setPendingRecovery(null); setRecoveryChecked(false); setError(''); }}>
-                Resume previous receipt
+                {t('snapReceiptDialog.resumePreviousReceipt')}
               </button>
             )}
-            {!confirmed && !pendingAttempt && <p>Older save: retry in the original tab or contact support with the draft reference.</p>}
-            {confirmed && <p>Draft found. Check the photo in Documents separately; the attachment link has not been verified.</p>}
-            {pendingId && /^[0-9a-f-]{36}$/i.test(pendingId) && <p className="break-all text-xs">Draft reference: {pendingId}</p>}
+            {!confirmed && !pendingAttempt && <p>{t('snapReceiptDialog.olderSaveRetryOriginalTab')}</p>}
+            {confirmed && <p>{t('snapReceiptDialog.draftFoundCheckPhotoDocuments')}</p>}
+            {pendingId && /^[0-9a-f-]{36}$/i.test(pendingId) && <p className="break-all text-xs">{t('snapReceiptDialog.draftReference', { pendingId })}</p>}
             <label className="flex min-h-11 items-center gap-2">
               <input type="checkbox" checked={recoveryChecked} onChange={e => setRecoveryChecked(e.target.checked)} />
-              I checked the previous receipt draft and want to start a different receipt.
+              {t('snapReceiptDialog.iCheckedPreviousReceiptDraft')}
             </label>
-            <button type="button" disabled={!locksAvailable || !confirmed || !recoveryChecked || busy === 'saving'} onClick={acknowledgeRecovery} className="min-h-11 w-full rounded-lg border border-[var(--line)] disabled:opacity-50">Start a new receipt</button>
+            <button type="button" disabled={!locksAvailable || !confirmed || !recoveryChecked || busy === 'saving'} onClick={acknowledgeRecovery} className="min-h-11 w-full rounded-lg border border-[var(--line)] disabled:opacity-50">{t('snapReceiptDialog.startNewReceipt')}</button>
           </div>
         )}
         <label htmlFor={ids.photo} className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--line)] px-3 py-3 text-sm cursor-pointer">
           {preview
-            ? <img src={preview} alt="Snapped receipt" className="max-h-40 rounded-lg object-contain" />
-            : <><Camera aria-hidden="true" size={18} /> Take or choose a photo</>}
+            ? <img src={preview} alt={t('snapReceiptDialog.snappedReceipt')} className="max-h-40 rounded-lg object-contain" />
+            : <><Camera aria-hidden="true" size={18} /> {t('snapReceiptDialog.takeChoosePhoto')}</>}
         </label>
         <input id={ids.photo} data-testid="snap-receipt-photo" type="file" accept="image/*" capture="environment" disabled={!locksAvailable || Boolean(pendingRecovery) || busy !== '' || photoLoading || retryingDraft} className="sr-only"
           onChange={e => { void choose(e.target.files?.[0]); e.target.value = ''; }} />
         {file && (
           <button type="button" disabled={busy !== '' || photoLoading || retryingDraft} onClick={() => void readIt()} className="w-full min-h-11 rounded-xl border border-[var(--line)] text-sm disabled:opacity-50">
-            {busy === 'reading' ? 'Reading…' : 'Read the amount and date for me'}
+            {busy === 'reading' ? t('snapReceiptDialog.reading') : t('snapReceiptDialog.readAmountDateMe')}
           </button>
         )}
         <fieldset className="space-y-1">
-          <legend className="text-sm font-medium">Who paid for it?</legend>
+          <legend className="text-sm font-medium">{t('snapReceiptDialog.whoPaid')}</legend>
           <div className="grid grid-cols-2 gap-2">
             <label className={`min-h-11 flex items-center gap-2 rounded-lg border px-2 text-sm ${purpose === 'business' ? 'border-[var(--text)] font-semibold' : 'border-[var(--line)]'}`}>
               <input type="radio" name="receipt-purpose" value="business" checked={purpose === 'business'} disabled={busy !== '' || retryingDraft} onChange={() => setPurpose('business')} />
-              The business
+              {t('snapReceiptDialog.business')}
             </label>
             <label className={`min-h-11 flex items-center gap-2 rounded-lg border px-2 text-sm ${purpose === 'reimbursement' ? 'border-[var(--text)] font-semibold' : 'border-[var(--line)]'}`}>
               <input type="radio" name="receipt-purpose" value="reimbursement" checked={purpose === 'reimbursement'} disabled={busy !== '' || retryingDraft} onChange={() => setPurpose('reimbursement')} />
-              I did, to be paid back
+              {t('snapReceiptDialog.iDidBePaidBack')}
             </label>
           </div>
         </fieldset>
         <div className={purpose === 'reimbursement' ? 'hidden' : 'space-y-1'}>
           <div className="flex items-center justify-between gap-2">
-            <label htmlFor={ids.vendor} className="text-sm font-medium">Vendor</label>
+            <label htmlFor={ids.vendor} className="text-sm font-medium">{t('quickCreateMenu.vendor')}</label>
             {vendorId && !retryingDraft && <RelatedRecordEditButton target={{ kind: 'vendors', id: vendorId }} />}
           </div>
           <select id={ids.vendor} value={vendorId} disabled={busy !== '' || retryingDraft} onChange={e => setVendorId(e.target.value)} className="input-field w-full min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2">
-            <option value="">Choose a vendor</option>
+            <option value="">{t('snapReceiptDialog.chooseVendor')}</option>
             {vendors.filter(v => !isArchivedParty(v) && v.status !== 'blocked').map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
           </select>
         </div>
         <div className="grid grid-cols-2 gap-2">
           <div className="space-y-1">
-            <label htmlFor={ids.amount} className="text-sm font-medium">Amount</label>
+            <label htmlFor={ids.amount} className="text-sm font-medium">{t('snapReceiptDialog.amount')}</label>
             <input id={ids.amount} inputMode="decimal" value={amount} disabled={busy !== '' || retryingDraft} onChange={e => setAmount(e.target.value)} placeholder="0.00" className="input-field w-full min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
           </div>
           <div className="space-y-1">
-            <label htmlFor={ids.date} className="text-sm font-medium">Date</label>
+            <label htmlFor={ids.date} className="text-sm font-medium">{t('snapReceiptDialog.date')}</label>
             <input id={ids.date} type="date" value={date} disabled={busy !== '' || retryingDraft} onChange={e => setDate(e.target.value)} className="input-field w-full min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
           </div>
         </div>
-        {photoLoading && <p role="status" className="text-xs text-[var(--muted)]">Loading receipt photo…</p>}
-        {retryingDraft && <p className="text-xs text-[var(--muted)]">Retry here before closing or refreshing. If you leave, you must reconcile the previous receipt before starting another capture in these books.</p>}
+        {photoLoading && <p role="status" className="text-xs text-[var(--muted)]">{t('snapReceiptDialog.loadingReceiptPhoto')}</p>}
+        {retryingDraft && <p className="text-xs text-[var(--muted)]">{t('snapReceiptDialog.retryHereBeforeClosingRefreshing')}</p>}
         {(error || problem) && <p role={error ? 'alert' : undefined} className="text-sm text-[var(--muted)]">{error || problem}</p>}
-        <p className="text-xs text-[var(--muted)]">{purpose === 'reimbursement'
-          ? 'Saved as an expense claim draft with the photo attached. Nothing is claimed or posted until you say who paid and it is approved.'
-          : 'Saved as a draft bill with the photo attached. Nothing is posted until it is approved; match it to the bank payment later.'}</p>
+        <p className="text-xs text-[var(--muted)]">{purpose === 'reimbursement' ? t('snapReceiptDialog.savedAsExpenseClaimDraft') : t('snapReceiptDialog.savedAsDraftBillPhoto')}</p>
         <button type="button" disabled={!locksAvailable || Boolean(pendingRecovery) || Boolean(problem) || busy !== '' || photoLoading} onClick={() => void save()} className="w-full min-h-11 rounded-xl bg-[var(--text)] text-[var(--surface)] font-semibold disabled:opacity-50">
-          {busy === 'saving' ? 'Saving…' : retryingDraft ? 'Retry draft save' : purpose === 'reimbursement' ? 'Save claim draft' : 'Save draft'}
+          {busy === 'saving' ? t('snapReceiptDialog.saving') : retryingDraft ? t('snapReceiptDialog.retryDraftSave') : purpose === 'reimbursement' ? t('snapReceiptDialog.saveClaimDraft') : t('snapReceiptDialog.saveDraft')}
         </button>
       </div>
     </div>,

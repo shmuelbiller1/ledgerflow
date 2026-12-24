@@ -2,6 +2,7 @@
 import type { ChartAccount, FixedAsset, Transaction } from '../types';
 import { depreciationLedger } from './depreciationLedger';
 import { validCustomReportPeriod } from './reportCustomPeriod';
+import { stockShared } from '../locales/areas/stock-shared';
 
 export interface AssetRegisterReportRow {
   id: string;
@@ -32,7 +33,7 @@ export interface AssetRegisterReport {
 export function assetRegisterReport(
   assets: readonly FixedAsset[], accounts: readonly ChartAccount[], transactions: readonly Transaction[], asOfDate: string,
 ): AssetRegisterReport {
-  if (!validCustomReportPeriod({ startDate: asOfDate, endDate: asOfDate })) throw new Error('Choose a valid as-of date.');
+  if (!validCustomReportPeriod({ startDate: asOfDate, endDate: asOfDate })) throw new Error(stockShared.t('assetRegisterReport.chooseValidAsDate'));
   const included = assets.filter(a => a.purchaseDate <= asOfDate && (!a.disposedOn || a.disposedOn > asOfDate));
   const accountNames = new Map(accounts.map(a => [a.id, a.name]));
   const depreciated = new Map(depreciationLedger(included, [...transactions], '1900-01-01', asOfDate).map(a => [a.assetId, a]));

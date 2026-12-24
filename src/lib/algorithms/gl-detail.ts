@@ -3,25 +3,26 @@ import { AlgorithmDefinition, AlgoResult } from './types';
 import { parseLocalDate, formatCurrency } from '../../lib/utils';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { isWithinInterval } from 'date-fns';
+import { insightWords } from '../../locales/areas/insight-words';
 
 export const GL_DETAIL_ALGO: AlgorithmDefinition = {
   id: 'gl-detail',
-  name: 'General Ledger Detail',
+  get name() { return insightWords.t('glDetail.generalLedgerDetail'); },
   domain: 'operations',
   tags: ['Audit', 'Reconciliation', 'Reporting', 'Month-End'],
-  description: 'Line-by-line detail of all transactions hitting a selected account, with debits, credits, and a running balance.',
+  get description() { return insightWords.t('glDetail.lineLineDetailAllTransactions'); },
   requires: ['transactions', 'accounts'],
   inputs: [
     {
       kind: 'dateRange',
       key: 'period',
-      label: 'Reporting Period',
+      get label() { return insightWords.t('glDetail.reportingPeriod'); },
       defaultValue: { start: '', end: '' }
     },
     {
       kind: 'account',
       key: 'accountId',
-      label: 'Filter by Account (Leave blank for all)',
+      get label() { return insightWords.t('glDetail.filterAccountLeaveBlankAll'); },
       defaultValue: ''
     }
   ],
@@ -106,7 +107,7 @@ export const GL_DETAIL_ALGO: AlgorithmDefinition = {
           id: `${t.id}_${(e as typeof e & { id?: string }).id || idx}`,
           date: t.date,
           account: account ? `${account.code ? `${account.code} - ` : ''}${account.name}` : e.accountId,
-          description: e.description || t.description || 'No description',
+          description: e.description || t.description || insightWords.t('glDetail.noDescription'),
           debit: debit > 0 ? formatCurrency(debit, ctx.reportingCurrency) : '',
           credit: credit > 0 ? formatCurrency(credit, ctx.reportingCurrency) : '',
           balance: accountId ? formatCurrency(runningBalance, ctx.reportingCurrency) : '-',
@@ -118,15 +119,15 @@ export const GL_DETAIL_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Transactions', value: sourceTransactionIds.size, color: 'text-indigo-400' },
-        { label: 'Total Debits', value: formatCurrency(totalDebits, ctx.reportingCurrency), color: 'text-emerald-400' },
-        { label: 'Total Credits', value: formatCurrency(totalCredits, ctx.reportingCurrency), color: 'text-emerald-400' },
-        { label: 'Net Change', value: formatCurrency(totalDebits - totalCredits, ctx.reportingCurrency), color: 'text-[var(--text)]' }
+        { label: insightWords.t('glDetail.transactions'), value: sourceTransactionIds.size, color: 'text-indigo-400' },
+        { label: insightWords.t('glDetail.totalDebits'), value: formatCurrency(totalDebits, ctx.reportingCurrency), color: 'text-emerald-400' },
+        { label: insightWords.t('glDetail.totalCredits'), value: formatCurrency(totalCredits, ctx.reportingCurrency), color: 'text-emerald-400' },
+        { label: insightWords.t('glDetail.netChange'), value: formatCurrency(totalDebits - totalCredits, ctx.reportingCurrency), color: 'text-[var(--text)]' }
       ],
       charts: [],
       insights: [
-        `Generated ledger detail spanning ${rows.length} entries.`,
-        accountId ? `Filtered specifically to account: ${accounts.find(a => a.id === accountId)?.name || accountId}` : 'Showing all accounts.'
+        insightWords.t('glDetail.generatedLedgerDetailSpanningEntries', { count: rows.length }),
+        accountId ? insightWords.t('glDetail.filteredSpecificallyAccount', { name: accounts.find(a => a.id === accountId)?.name || accountId }) : insightWords.t('glDetail.showingAllAccounts')
       ],
       rows,
       sourceTransactionIds: Array.from(sourceTransactionIds)

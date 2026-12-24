@@ -1,6 +1,7 @@
 import React from 'react';
 import { safeConfirm } from '../../lib/utils';
 import AsyncButton from './AsyncButton';
+import { uiWords } from '../../locales/areas/ui';
 
 interface ConfirmButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   onConfirm: () => Promise<void>;
@@ -9,7 +10,7 @@ interface ConfirmButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   size?: 'sm' | 'md' | 'lg' | 'icon';
 }
 
-export function ConfirmButton({ onConfirm, confirmMessage = "Are you sure?", children, className, variant = 'danger', size, ...props }: ConfirmButtonProps) {
+export function ConfirmButton({ onConfirm, confirmMessage = uiWords.t('confirmButton.youSure'), children, className, variant = 'danger', size, ...props }: ConfirmButtonProps) {
   const handleConfirm = async () => {
     if (safeConfirm(confirmMessage)) {
       await onConfirm();

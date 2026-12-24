@@ -1,3 +1,4 @@
+import { taxWords } from '../../locales/areas/tax-words';
 /**
  * A-51 (PLAN): when each Canadian consumption-tax return is commonly filed — GST/HST by annual
  * revenue band (CRA), QST by annual revenue band (Revenu Québec), and the three provincial sales
@@ -47,64 +48,64 @@ export const CA_GST_HST_BANDS = {
 
 export const CA_FILING_CALENDAR: CaFilingBandRow[] = [
   {
-    tax: 'GST/HST', province: '', provinceName: 'All provinces and territories (federal)', frequency: 'annual',
+    tax: 'GST/HST', province: '', get provinceName() { return taxWords.t('caFilingCalendar.allProvincesTerritoriesFederal'); }, frequency: 'annual',
     minAnnualRevenueCents: null, maxAnnualRevenueCents: CA_GST_HST_BANDS.annualUpToCents,
-    due: 'the return is due three months after the fiscal year ends; for most annual filers the balance is due the same day, and individuals with a December 31 year end pay by April 30',
+    get due() { return taxWords.t('caFilingCalendar.returnDueThreeMonthsAfter'); },
     validFrom: '2026-01-01', source: CRA, checked: CHECKED,
-    note: 'revenue band: $1.5M or less of annual revenue (excluding GST/HST); a large supplier (over $30M) may not file annually',
+    get note() { return taxWords.t('caFilingCalendar.revenueBand15mLess'); },
   },
   {
-    tax: 'GST/HST', province: '', provinceName: 'All provinces and territories (federal)', frequency: 'quarterly',
+    tax: 'GST/HST', province: '', get provinceName() { return taxWords.t('caFilingCalendar.allProvincesTerritoriesFederal'); }, frequency: 'quarterly',
     minAnnualRevenueCents: CA_GST_HST_BANDS.annualUpToCents, maxAnnualRevenueCents: CA_GST_HST_BANDS.quarterlyUpToCents,
-    due: 'one month after the end of the reporting period',
+    get due() { return taxWords.t('caFilingCalendar.oneMonthAfterEndReporting'); },
     validFrom: '2026-01-01', source: CRA, checked: CHECKED,
-    note: 'revenue band: over $1.5M up to $6M of annual revenue (excluding GST/HST); quarterly filing is not available to a large supplier (over $30M)',
+    get note() { return taxWords.t('caFilingCalendar.revenueBandOver15m'); },
   },
   {
-    tax: 'GST/HST', province: '', provinceName: 'All provinces and territories (federal)', frequency: 'monthly',
+    tax: 'GST/HST', province: '', get provinceName() { return taxWords.t('caFilingCalendar.allProvincesTerritoriesFederal'); }, frequency: 'monthly',
     minAnnualRevenueCents: CA_GST_HST_BANDS.quarterlyUpToCents, maxAnnualRevenueCents: null,
-    due: 'one month after the end of the reporting period',
+    get due() { return taxWords.t('caFilingCalendar.oneMonthAfterEndReporting'); },
     validFrom: '2026-01-01', source: CRA, checked: CHECKED,
-    note: 'revenue band: over $6M of annual revenue (excluding GST/HST)',
+    get note() { return taxWords.t('caFilingCalendar.revenueBandOver6mAnnual'); },
   },
   {
     tax: 'QST', province: 'QC', provinceName: 'Quebec', frequency: 'annual',
     minAnnualRevenueCents: null, maxAnnualRevenueCents: CA_GST_HST_BANDS.annualUpToCents,
-    due: 'three months after the end of the fiscal year',
+    get due() { return taxWords.t('caFilingCalendar.threeMonthsAfterEndFiscal'); },
     validFrom: '2026-01-01', source: RQ, checked: CHECKED,
-    note: 'total revenues of $1.5M or less for the preceding fiscal year (the same bands Revenu Québec uses for GST); Revenu Québec assigns or approves the reporting period',
+    get note() { return taxWords.t('caFilingCalendar.totalRevenues15mLess'); },
   },
   {
     tax: 'QST', province: 'QC', provinceName: 'Quebec', frequency: 'quarterly',
     minAnnualRevenueCents: CA_GST_HST_BANDS.annualUpToCents, maxAnnualRevenueCents: CA_GST_HST_BANDS.quarterlyUpToCents,
-    due: 'one month after the end of the reporting period',
+    get due() { return taxWords.t('caFilingCalendar.oneMonthAfterEndReporting'); },
     validFrom: '2026-01-01', source: RQ, checked: CHECKED,
-    note: 'total revenues over $1.5M and not over $6M for the preceding fiscal year',
+    get note() { return taxWords.t('caFilingCalendar.totalRevenuesOver15m'); },
   },
   {
     tax: 'QST', province: 'QC', provinceName: 'Quebec', frequency: 'monthly',
     minAnnualRevenueCents: 600_000_000, maxAnnualRevenueCents: null,
-    due: 'one month after the end of the reporting period',
+    get due() { return taxWords.t('caFilingCalendar.oneMonthAfterEndReporting'); },
     validFrom: '2026-01-01', source: RQ, checked: CHECKED,
-    note: 'total revenues over $6M for the preceding fiscal year',
+    get note() { return taxWords.t('caFilingCalendar.totalRevenuesOver6mPreceding'); },
   },
   {
     tax: 'BC PST', province: 'BC', provinceName: 'British Columbia', frequency: 'monthly',
     minAnnualRevenueCents: null, maxAnnualRevenueCents: null,
-    due: 'the last day of the month after the reporting month',
+    get due() { return taxWords.t('caFilingCalendar.lastDayMonthAfterReporting'); },
     validFrom: '2026-01-01', source: BC, checked: CHECKED,
-    note: 'PST is due monthly regardless of size; a commission account may have its own dates',
+    get note() { return taxWords.t('caFilingCalendar.pstDueMonthlyRegardlessSize'); },
   },
   {
     tax: 'SK PST', province: 'SK', provinceName: 'Saskatchewan', frequency: 'monthly',
     minAnnualRevenueCents: null, maxAnnualRevenueCents: null,
-    due: 'the last day of the month after the reporting month',
+    get due() { return taxWords.t('caFilingCalendar.lastDayMonthAfterReporting'); },
     validFrom: '2026-01-01', source: SK, checked: CHECKED,
   },
   {
     tax: 'MB RST', province: 'MB', provinceName: 'Manitoba', frequency: 'monthly',
     minAnnualRevenueCents: null, maxAnnualRevenueCents: null,
-    due: 'the 20th of the month after the reporting month',
+    get due() { return taxWords.t('caFilingCalendar.20thMonthAfterReportingMonth'); },
     validFrom: '2026-01-01', source: MB, checked: CHECKED,
   },
 ];

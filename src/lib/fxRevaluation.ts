@@ -27,13 +27,14 @@ import { monthEnd } from './periodLock';
 import { calculateAmountDue } from './documentMath';
 import { isOpenBill, isOpenInvoice } from './txFilters';
 import { byCodeUnit } from './codeUnitOrder';
+import { booksShared } from '../locales/areas/books-shared';
 
 /** A receivable (a customer's invoice) or a payable (a vendor's bill). */
 export type RevaluationSide = 'customer' | 'vendor';
 
 export const REVALUATION_SIDES: Record<RevaluationSide, { label: string; accountLabel: string; open: (doc: { status?: string }) => boolean }> = {
-  customer: { label: 'invoice', accountLabel: 'Accounts Receivable', open: isOpenInvoice },
-  vendor: { label: 'bill', accountLabel: 'Accounts Payable', open: isOpenBill },
+  customer: { get label() { return booksShared.t('fxRevaluation.invoice'); }, accountLabel: 'Accounts Receivable', open: isOpenInvoice },
+  vendor: { get label() { return booksShared.t('fxRevaluation.bill'); }, accountLabel: 'Accounts Payable', open: isOpenBill },
 };
 
 /** One open document, with the account its balance sits in. */
@@ -122,10 +123,10 @@ function isCalendarDate(date: string): boolean {
 
 /** A past valuation must be an actual month-end and must use rates entered for that date. */
 export function revaluationDateProblem(date: string, today: string): string | null {
-  if (!isCalendarDate(date)) return 'Date must be a real calendar date in YYYY-MM-DD format';
-  if (date > today) return `A revaluation date cannot be after ${today}.`;
+  if (!isCalendarDate(date)) return booksShared.t('fxRevaluation.dateMustBeRealCalendar');
+  if (date > today) return booksShared.t('fxRevaluation.revaluationDateCannotBeAfter', { today });
   if (date < today && date !== monthEnd(date.slice(0, 7))) {
-    return 'For a past revaluation, choose the last day of a month and enter that day’s rates.';
+    return booksShared.t('fxRevaluation.pastRevaluationChooseLastDay');
   }
   return null;
 }
@@ -151,7 +152,7 @@ export function planFxRevaluation(
   rateDate?: string,
 ): RevaluationPlan {
   const base = upper(baseCurrency);
-  const rateLabel = (currency: string) => rateDate ? `${rateDate} ${currency} rate` : `today's ${currency} rate`;
+  const rateLabel = (currency: string) => rateDate ? booksShared.t('fxRevaluation.rate', { rateDate, currency }) : booksShared.t('fxRevaluation.todaysRate', { currency });
   const details: RevaluationDetail[] = [];
   const skipped: RevaluationSkip[] = [];
   const unpriced = new Set<string>();
@@ -163,28 +164,28 @@ export function planFxRevaluation(
     const sideInfo = REVALUATION_SIDES[side];
     const short = { id: doc.id, side, number: label(doc) };
     if (!sideInfo.open({ status: doc.status })) {
-      skipped.push({ ...short, reason: `the ${sideInfo.label} is ${doc.status || 'closed'}, so nothing is owed on it` });
+      skipped.push({ ...short, reason: booksShared.t('fxRevaluation.soNothingOwed', { label: sideInfo.label, status: doc.status || 'closed' }) });
       continue;
     }
     const currency = upper(doc.currency);
     if (!currency || currency === base) continue; // not foreign: the books already hold its value
     const openCents = calculateAmountDue(doc);
     if (openCents <= 0) {
-      skipped.push({ ...short, reason: `nothing is left open on the ${sideInfo.label}` });
+      skipped.push({ ...short, reason: booksShared.t('fxRevaluation.nothingLeftOpen', { label: sideInfo.label }) });
       continue;
     }
     const bookedRate = usableRate(doc.exchangeRate);
     if (bookedRate === undefined) {
-      skipped.push({ ...short, reason: `the ${sideInfo.label} carries no exchange rate, so what was booked cannot be reproduced` });
+      skipped.push({ ...short, reason: booksShared.t('fxRevaluation.carriesNoExchangeRateSo', { label: sideInfo.label }) });
       continue;
     }
     if (!doc.accountId) {
-      skipped.push({ ...short, reason: `no ${sideInfo.accountLabel} account is set on this workspace` });
+      skipped.push({ ...short, reason: booksShared.t('fxRevaluation.noAccountSetWorkspace', { accountLabel: sideInfo.accountLabel }) });
       continue;
     }
     const accountCurrency = upper(doc.accountCurrency);
     if (accountCurrency && accountCurrency !== base) {
-      skipped.push({ ...short, reason: `${doc.accountName || 'its account'} is kept in ${accountCurrency} itself, so there is nothing to convert` });
+      skipped.push({ ...short, reason: booksShared.t('fxRevaluation.keptItselfSoThereNothing', { accountName: doc.accountName || 'its account', accountCurrency }) });
       continue;
     }
     const todayRate = usableRate(rateFor(currency));
@@ -197,7 +198,7 @@ export function planFxRevaluation(
     const todayBaseCents = convertMinorUnits(openCents, todayRate, currency, base);
     const deltaCents = todayBaseCents - bookedBaseCents;
     if (deltaCents === 0) {
-      skipped.push({ ...short, reason: `already at ${rateLabel(currency)}` });
+      skipped.push({ ...short, reason: booksShared.t('fxRevaluation.already', { rateLabel: rateLabel(currency) }) });
       continue;
     }
 
@@ -269,22 +270,22 @@ export function reversalLines(lines: RevaluationLine[]): RevaluationLine[] {
  * they do everywhere else in the app.
  */
 export function revaluationSummary(plan: RevaluationPlan, money: (cents: number) => string, rateDate?: string): string {
-  const datedRateLabel = rateDate ? `the ${rateDate} rate` : "today's rate";
+  const datedRateLabel = rateDate ? booksShared.t('fxRevaluation.rate2', { rateDate }) : booksShared.t('fxRevaluation.todaysRate2');
   if (plan.unpriced.length > 0) {
     if (rateDate) {
-      return `Type the ${plan.unpriced.join(' and ')} rate${plan.unpriced.length === 1 ? '' : 's'} for ${rateDate} to complete the preview. Nothing was posted.`;
+      return plan.unpriced.length === 1 ? booksShared.t('fxRevaluation.typeRateCompletePreviewNothing', { unpriced: plan.unpriced.join(' and '), rateDate }) : booksShared.t('fxRevaluation.typeRatesCompletePreviewNothing', { unpriced: plan.unpriced.join(' and '), rateDate });
     }
-    return `Nothing was posted: the ${plan.unpriced.join(' and ')} rate${plan.unpriced.length === 1 ? ' is' : 's are'} not available from the exchange service right now, and a revaluation cannot leave a currency out.`;
+    return plan.unpriced.length === 1 ? booksShared.t('fxRevaluation.nothingWasPostedRateNot', { unpriced: plan.unpriced.join(' and ') }) : booksShared.t('fxRevaluation.nothingWasPostedRatesNot', { unpriced: plan.unpriced.join(' and ') });
   }
   if (plan.lines.length === 0) {
     return plan.skipped.length > 0
-      ? `Nothing to post: ${plan.skipped.length} ${plan.skipped.length === 1 ? 'document' : 'documents'} looked at, and every open foreign one already stands at ${datedRateLabel}.`
-      : 'Nothing to post: this workspace has no open invoice or bill in another currency.';
+      ? (plan.skipped.length === 1 ? booksShared.t('fxRevaluation.nothingPost1DocumentLooked', { datedRateLabel }) : booksShared.t('fxRevaluation.nothingPostDocumentsLookedEvery', { count: plan.skipped.length, datedRateLabel }))
+      : booksShared.t('fxRevaluation.nothingPostWorkspaceHasNo');
   }
   const gain = plan.netGainCents === 0
-    ? 'the receivables and payables move by the same amount, so there is no gain or loss'
-    : `${plan.netGainCents > 0 ? 'an unrealized gain' : 'an unrealized loss'} of ${money(Math.abs(plan.netGainCents))}`;
-  const reversal = rateDate ? `It reverses on ${revaluationReversalDate(rateDate)}` : 'It reverses the next day';
-  const asOf = rateDate ? `at ${rateDate}` : 'at today’s rates';
-  return `${plan.documentCount} ${plan.documentCount === 1 ? 'document' : 'documents'} in ${plan.currencies.join(', ')}: ${money(plan.debitTotalCents)} of movement in the accounts ${asOf}, ${gain}. ${reversal}, so the documents keep their own rates.`;
+    ? booksShared.t('fxRevaluation.receivablesPayablesMoveSameAmount')
+    : plan.netGainCents > 0 ? booksShared.t('fxRevaluation.unrealizedGain', { amount: money(Math.abs(plan.netGainCents)) }) : booksShared.t('fxRevaluation.unrealizedLoss', { amount: money(Math.abs(plan.netGainCents)) });
+  const reversal = rateDate ? booksShared.t('fxRevaluation.reverses', { revaluationReversalDate: revaluationReversalDate(rateDate) }) : booksShared.t('fxRevaluation.reversesNextDay');
+  const asOf = rateDate ? booksShared.t('fxRevaluation.at', { rateDate }) : booksShared.t('fxRevaluation.todaysRates');
+  return plan.documentCount === 1 ? booksShared.t('fxRevaluation.1DocumentMovementAccountsSo', { currencies: plan.currencies.join(', '), amount: money(plan.debitTotalCents), asOf, gain, reversal }) : booksShared.t('fxRevaluation.documentsMovementAccountsSoDocuments', { documentCount: plan.documentCount, currencies: plan.currencies.join(', '), amount: money(plan.debitTotalCents), asOf, gain, reversal });
 }

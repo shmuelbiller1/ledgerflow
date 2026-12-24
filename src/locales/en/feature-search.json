@@ -133,6 +133,7 @@
   "bookmark.action": "Bookmark {name}",
   "bookmark.actionRemove": "Remove bookmark for {name}",
   "bookmark.saved": "Bookmarked {name}",
+  "mostUsedSetting.showYourMostVisitedPages": "Show your most visited pages in the side menu on this device.",
   "draft.offer": "Continue your unsaved {form}? (kept in this browser {time})",
   "draft.continue": "Continue",
   "draft.discard": "Discard",
