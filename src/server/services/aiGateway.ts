@@ -98,9 +98,8 @@ export function tracedClient<T extends object>(client: T | null, traces: AiCallT
  * F-27: the client with each generateContent call retried with backoff when the provider fails in passing (a dropped
  * connection, a timeout, 429 or 5xx). A model call only reads — it suggests, the server posts — so asking again is
  * safe. Wrap the TRACED client (`withModelRetry(tracedClient(...))`) so every attempt is recorded with its own time,
- * and a failed attempt has unknown provider cost unless the provider reports it. A refusal (400, 401, 403) is final. Not used by the assistant
- * turn, which already falls back from the simple model to the strong one (assistantTurn.ts) and must not repeat a
- * step after a proposal.
+ * and a failed attempt has unknown provider cost unless the provider reports it. A refusal (400, 401, 403) is final. The
+ * assistant turn uses `withBusyRetry` below instead: for any other failure it falls back to the strong model.
  */
 export function withModelRetry<T extends object>(client: T | null, options: RetryOptions = {}): T | null {
   if (!client) return null;
@@ -113,4 +112,34 @@ export function withModelRetry<T extends object>(client: T | null, options: Retr
       return inner.generateContent({ ...req, config: { ...config, abortSignal: signal } });
     }, { attempts: 3, baseDelayMs: 500, maxDelayMs: 4_000, budgetMs: 30_000, ...options });
   return new Proxy(client, { get: (target, key) => (key === 'models' ? new Proxy(inner, { get: (m, k) => (k === 'generateContent' ? generateContent : Reflect.get(m, k)) }) : Reflect.get(target, key)) });
+}
+
+/** The longest one turn may spend waiting for a busy provider, over all its model calls. */
+export const BUSY_WAIT_MS = 15_000;
+const BUSY = new Set([429, 500, 502, 503, 504]);
+/**
+ * The provider could not take the call just now: too many requests (429) or a fault on its side (5xx). Anything else is
+ * final: 402 is an empty balance, 400/401/403/422 a wrong request or key, and a timeout has used the turn's time.
+ */
+export function providerBusy(error: unknown): boolean {
+  // a failure that was charged for did start: asking again could be charged again
+  if ((error as { providerCostCents?: number } | null)?.providerCostCents) return false;
+  const status = Number((error as { status?: unknown } | null)?.status ?? /\banswered (\d{3})\b/.exec(error instanceof Error ? error.message : '')?.[1]);
+  return BUSY.has(status);
+}
+
+/**
+ * For the assistant turn: when many people ask at once and the provider is busy, the same call is made again after the
+ * wait the provider asks for (`Retry-After`; asking sooner makes it longer), plus up to 1, 2 and 4 seconds of spread so
+ * people do not all come back together. Without it one busy second ended the turn, or moved it to the strong model at
+ * about ten times the price, at the same busy provider. A wait over 10 seconds is not worth holding a person for.
+ * All the waits of one turn come out of one budget (`waitBudget`, BUSY_WAIT_MS): the server stops a turn at 60 seconds,
+ * and a stopped turn gives the person no answer at all.
+ * No step can be repeated by this: a tool runs only after a call has answered, and a busy call has not.
+ */
+export function withBusyRetry<T extends object>(client: T | null, options: RetryOptions = {}): T | null {
+  return withModelRetry(client, {
+    attempts: 4, baseDelayMs: 1_000, maxDelayMs: 4_000, budgetMs: undefined, retryable: providerBusy, longestWaitMs: 10_000,
+    retryAfterMs: error => (error as { retryAfterMs?: number } | null)?.retryAfterMs, ...options,
+  });
 }

@@ -1,6 +1,7 @@
 import { SecurityService } from '../../services/securityService';
 import type { Firestore } from '../db/firestore';
 import { openSandboxStepKeys } from '../db/pg/sandboxReviewStore';
+import { buildRunStepStages, type AgentRunStepStages } from './agentRunStages';
 import type {
   AgentRunPhase,
   AgentRunProgress,
@@ -34,7 +35,7 @@ export function scrub(value: unknown, max = 300): string {
     .slice(0, max);
 }
 
-export function toPublicAgentRun(run: AgentRunRecord, linkableStepKeys: ReadonlySet<string>): PublicAgentRun {
+export function toPublicAgentRun(run: AgentRunRecord, linkableStepKeys: ReadonlySet<string>, stagesByDocument?: Record<string, AgentRunStepStages>): PublicAgentRun {
   return {
     id: run.id,
     status: run.status,
@@ -57,6 +58,7 @@ export function toPublicAgentRun(run: AgentRunRecord, linkableStepKeys: Readonly
         ? { sandboxUrl: `/?sandboxId=${encodeURIComponent(step.sandboxId)}&workspaceId=${encodeURIComponent(run.workspaceId)}#sandbox-review` } : {}),
       ...(step.note ? { note: step.note } : {}),
       ...(step.error ? { error: step.error } : {}),
+      ...(stagesByDocument?.[step.documentId] ? { stages: stagesByDocument[step.documentId] } : {}),
     })),
     error: run.lastError ? scrub(run.lastError) : null,
     createdAt: run.createdAt,
@@ -74,6 +76,15 @@ export function isStalledRun(run: Pick<PublicAgentRun, 'status' | 'updatedAt'> &
 }
 
 /** A run view that links a draft only while its step waits in the viewer's open sandbox. */
-export async function publicAgentRunView(db: Firestore, run: AgentRunRecord, personId?: string): Promise<PublicAgentRun> {
-  return toPublicAgentRun(run, personId ? await openSandboxStepKeys(db.pool, run.workspaceId, personId) : new Set());
+export async function publicAgentRunView(
+  db: Firestore,
+  run: AgentRunRecord,
+  personId?: string,
+  stagesByDocument?: Record<string, AgentRunStepStages>,
+): Promise<PublicAgentRun> {
+  const [linkableStepKeys, stages] = await Promise.all([
+    personId ? openSandboxStepKeys(db.pool, run.workspaceId, personId) : Promise.resolve(new Set<string>()),
+    stagesByDocument ? Promise.resolve(stagesByDocument) : buildRunStepStages(db, run),
+  ]);
+  return toPublicAgentRun(run, linkableStepKeys, stages);
 }

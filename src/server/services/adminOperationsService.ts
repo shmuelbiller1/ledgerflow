@@ -299,6 +299,28 @@ export async function buildOperationalOverview(db: Firestore, now = new Date()):
   await metric('failedEmailEvents', `select count(*)::int as n from ${db.tableSource('emailEvents')} where data->>'event' = 'failed'`);
   await metric('openDataRightsRequests', `select count(*)::int as n from ${db.tableSource('dataRightsRequests')} where data->>'status' in ('open', 'in_review')`);
 
+  // #1470 H05: background queue, evidence work, partner evidence, review steps, usage and cost.
+  const dayAgo = new Date(now.getTime() - 86_400_000).toISOString();
+  await metric('backgroundJobsOpen', `select count(*)::int as n from ${db.tableSource('backgroundJobs')} where data->>'status' in ('queued', 'failed_retryable')`);
+  await metric('backgroundJobsRunning', `select count(*)::int as n from ${db.tableSource('backgroundJobs')} where data->>'status' = 'running'`);
+  await metric('backgroundJobsDeadLetter', `select count(*)::int as n from ${db.tableSource('backgroundJobs')} where data->>'status' = 'dead_letter'`);
+  await metric('oldestOpenJobAgeSeconds', `select coalesce(max(greatest(0, floor(extract(epoch from ($1::timestamptz - (data->>'createdAt')::timestamptz)))))::bigint, 0) as n from ${db.tableSource('backgroundJobs')} where data->>'status' in ('queued', 'running', 'failed_retryable') and (data->>'createdAt') ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)?Z$'`, [nowIso]);
+  await metric('agentRunsOpen', `select count(*)::int as n from ${db.tableSource('agentRuns')} where data->>'status' in ('queued', 'running', 'waiting_retry')`);
+  await metric('agentRunsWaitingRetry', `select count(*)::int as n from ${db.tableSource('agentRuns')} where data->>'status' = 'waiting_retry'`);
+  await metric('agentRunsFailedLastDay', `select count(*)::int as n from ${db.tableSource('agentRuns')} where data->>'status' = 'failed' and data->>'completedAt' >= $1`, [dayAgo]);
+  for (const status of ['prepared', 'skipped_duplicate', 'needs_reading'] as const) {
+    await metric(`agentRunSteps_${status}`, `select count(*)::int as n from ${db.tableSource('agentRuns')} r cross join lateral jsonb_array_elements(case when jsonb_typeof(r.data->'steps') = 'array' then r.data->'steps' else '[]'::jsonb end) s where s->>'status' = $1`, [status]);
+  }
+  await metric('agentEvidenceSubmitted', `select count(*)::int as n from ${db.tableSource('agentEvidence')} where data->>'status' = 'submitted'`);
+  await metric('agentEvidenceProposed', `select count(*)::int as n from ${db.tableSource('agentEvidence')} where data->>'status' = 'proposed'`);
+  await metric('agentEvidenceNeedsReview', `select count(*)::int as n from ${db.tableSource('agentEvidence')} where data->>'status' = 'needs_review'`);
+  await metric('reviewStepsNeedsRecheck', `select count(*)::int as n from sandbox."sandboxSteps" where state = 'needs-recheck'`);
+  await metric('reviewStepsFailed', `select count(*)::int as n from sandbox."sandboxSteps" where state = 'failed'`);
+  await metric('assistantTurnsLastDay', `select count(*)::int as n from ${db.tableSource('billingLedgerTraces')} where data->>'algorithmName' = 'ASSISTANT_TURN' and data->>'timestamp' >= $1`, [dayAgo]);
+  await metric('assistantModelTurnsLastDay', `select count(*)::int as n from ${db.tableSource('billingLedgerTraces')} where data->>'algorithmName' = 'ASSISTANT_TURN' and data->>'timestamp' >= $1 and coalesce((data->'assistantTurn'->>'modelCalls')::int, 0) > 0`, [dayAgo]);
+  await metric('assistantCostCentsLastDay', `select coalesce(sum(case when jsonb_typeof(data->'assistantTurn'->'costCents') = 'number' then (data->'assistantTurn'->>'costCents')::numeric else 0 end), 0)::bigint as n from ${db.tableSource('billingLedgerTraces')} where data->>'algorithmName' = 'ASSISTANT_TURN' and data->>'timestamp' >= $1`, [dayAgo]);
+  await metric('assistantUnpricedTurnsLastDay', `select count(*)::int as n from ${db.tableSource('billingLedgerTraces')} where data->>'algorithmName' = 'ASSISTANT_TURN' and data->>'timestamp' >= $1 and data->'assistantTurn'->'costCents' = 'null'::jsonb`, [dayAgo]);
+
   let lastDailyRun: OperationalOverview['lastDailyRun'] = null;
   try {
     const snap = await db.collection('jobRuns').doc('daily_latest').get();
