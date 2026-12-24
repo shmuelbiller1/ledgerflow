@@ -1,6 +1,6 @@
 import { BASE_LANGUAGE, type Language } from './config';
 import { serverAnswersReady } from './serverAnswer';
-import { areaText, chosenLanguage, definedAreas, onAreaDefined, registerAreaText, type TextTable } from './table';
+import { areaText, chosenLanguage, definedAreas, onAreaDefined, putAreaText, textChanged, type TextTable } from './table';
 
 /**
  * Downloads one area's text for one language (I18N-1: "only the chosen language is downloaded").
@@ -30,6 +30,22 @@ export function isAreaLoaded(language: Language, area: string): boolean {
   return language === BASE_LANGUAGE || areaText(language, area) !== undefined;
 }
 
+/**
+ * A first screen asks for a dozen files at once. Each re-draw is one of the whole page, so they share it: the last one in
+ * draws, and a slow connection sees what has arrived so far a few times a second.
+ */
+const REDRAW_EVERY = 250;
+let redraw: ReturnType<typeof setTimeout> | undefined;
+function arrived(): void {
+  if (pending.size > 0) { redraw ??= setTimeout(draw, REDRAW_EVERY); return; }
+  draw();
+}
+function draw(): void {
+  clearTimeout(redraw);
+  redraw = undefined;
+  textChanged();
+}
+
 /** Downloads `language`'s column for `area` once; a second call while it is in flight joins the first. */
 export async function loadAreaText(language: Language, area: string): Promise<void> {
   if (language === BASE_LANGUAGE || isAreaLoaded(language, area)) return;
@@ -39,12 +55,14 @@ export async function loadAreaText(language: Language, area: string): Promise<vo
   const task = (async () => {
     try {
       const module = await COLUMNS[language](area);
-      registerAreaText(language, area, module.default ?? module);
+      putAreaText(language, area, module.default ?? module);
     } catch {
       // An area this language has no file for yet keeps showing English; the format test lists the
       // areas and languages that exist, so a missing file is caught there rather than in a screen.
     } finally {
       pending.delete(key);
+      // also after a file that failed: the ones before it may be waiting for the last
+      arrived();
     }
   })();
   pending.set(key, task);

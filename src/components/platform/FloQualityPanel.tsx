@@ -150,9 +150,9 @@ export function FloQualityPanel() {
       setAccess(accessData);
       setGrants(grantData.grants ?? []);
     } catch (err) {
-      if (current()) setError(err instanceof Error ? err.message : t('The quality data could not be loaded.'));
+      if (current()) setError(err instanceof Error ? err.message : floQuality.t('The quality data could not be loaded.'));
     } finally { if (current()) setLoading(false); }
-  }, [days, t]);
+  }, [days]);
 
   // Loading is an external fetch keyed by the window; the effect is the subscription, not a state mirror.
   // The await keeps the first setState out of the effect body, where React forbids it.
