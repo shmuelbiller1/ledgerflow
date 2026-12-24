@@ -1,5 +1,5 @@
 import { useDialog, useUnsavedChangesGuard } from '../../../hooks/useDialog';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Users, UserPlus, Trash2, ShieldCheck, Check, RefreshCw, Copy, Shield, Activity, Clock, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../../stores/useAuthStore';
@@ -65,7 +65,12 @@ function ScopedTeamSettings() {
   const [memberLogs, setMemberLogs] = useState<AuditLog[]>([]);
   const [logsLoading, setLogsLoading] = useState<boolean>(false);
 
+  // only the newest read is shown: one that began before a change would bring back what the change took away
+  const newestRead = useRef(0);
+  const reading = useRef(false);
   const fetchTeamData = useCallback(async () => {
+    const mine = ++newestRead.current;
+    reading.current = true;
     try {
       setLoading(true);
       const [membersData, rolesData, invitesData, billingResult] = await Promise.all([
@@ -78,6 +83,7 @@ function ScopedTeamSettings() {
         runCommand<Record<string, unknown>>({ path: `/api/v1/billing/status?workspaceId=${encodeURIComponent(workspaceId)}` })
           .catch(() => null),
       ]);
+      if (mine !== newestRead.current) return;
       if (membersData.status === 'success') {
         setMembers(membersData.members || []);
         if (membersData.ownerUid) setOwnerUid(membersData.ownerUid);
@@ -104,9 +110,9 @@ function ScopedTeamSettings() {
         setInvites(invitesData.invites.filter((i: WorkspaceInvite) => i.status === 'pending'));
       }
     } catch (err) {
-      if (isCurrent()) toast.error(settingsAccessWords.t('teamSettings.failedLoadTeamSettings'), { description: (err as Error).message });
+      if (isCurrent() && mine === newestRead.current) toast.error(settingsAccessWords.t('teamSettings.failedLoadTeamSettings'), { description: (err as Error).message });
     } finally {
-      if (isCurrent()) { setLoading(false); setListShown(true); }
+      if (isCurrent() && mine === newestRead.current) { reading.current = false; setLoading(false); setListShown(true); }
     }
   }, [request, workspaceId, canManage, role, isCurrent]);
 
@@ -121,6 +127,8 @@ function ScopedTeamSettings() {
   const effectiveUnlimited = effectivePolicy?.bypassed ?? unlimitedSeats;
   const seatsRemaining = Math.max(0, effectiveSeatLimit - activeSeatCount);
   const isSeatLimitReached = !effectiveUnlimited && activeSeatCount >= effectiveSeatLimit;
+
+  const readAgainIfReading = () => { if (reading.current) void fetchTeamData(); };
 
   const handleSendInvite = async (next: string | number) => {
     const email = String(next).trim();
@@ -138,6 +146,7 @@ function ScopedTeamSettings() {
       method: 'PATCH', body: JSON.stringify({ role: newRole }),
     }, true);
     setRoles(prev => ({ ...prev, [targetUid]: newRole }));
+    readAgainIfReading();
     useAuthStore.setState(state => ({ workspaces: state.workspaces.map(workspace => workspace.id === workspaceId
       ? { ...workspace, roles: { ...workspace.roles, [targetUid]: newRole } } : workspace) }));
     toast.success(t('teamSettings.roleUpdated', { newRole: newRole.toUpperCase() }));
@@ -148,6 +157,7 @@ function ScopedTeamSettings() {
     try {
       await request(`/api/v1/workspaces/${workspaceId}/members/${encodeURIComponent(removeTarget)}`, { method: 'DELETE' }, true);
       setMembers(prev => prev.filter(uid => uid !== removeTarget));
+      readAgainIfReading();
       setRemoveTarget(null);
       toast.success(t('teamSettings.memberRemovedFromWorkspace'));
     } catch (error) {
@@ -159,6 +169,7 @@ function ScopedTeamSettings() {
     try {
       await request(`/api/v1/workspaces/${workspaceId}/invites/${encodeURIComponent(inviteId)}`, { method: 'DELETE' }, true);
       setInvites(prev => prev.filter(i => (i.id || i.inviteId) !== inviteId));
+      readAgainIfReading();
       toast.success(t('teamSettings.inviteRevokedSuccessfully'));
     } catch (err) {
       if (isCurrent()) toast.error(t('teamSettings.errorRevokingInvite'), { description: (err as Error).message });
