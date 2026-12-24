@@ -21,6 +21,15 @@ import { requestPayloadHash } from '../utils/idempotency';
 import { assertDraftOrder, rebuildDraft, saveDraftStep, saveDraftStepOrQuestion, stepFailure, type ReviewActor } from './sandboxRebuild';
 import { replayReviewedStep, safeSandboxInverse, stepCommand, stepRisk } from './sandboxStepCommands';
 import type { CommandRisk } from './types';
+import type { Runner } from '../db/pg/sql';
+import type { EntryOrigin } from '../../lib/entryOrigin';
+
+export interface SandboxReviewOptions {
+  /** Checked inside the same transaction, before the accepted steps run: turning a switch off or a revocation stops it. */
+  guard?: (runner: Runner) => Promise<void>;
+  /** E14/E16: the entries say they were recorded through this connection, never that a person approved them. */
+  recording?: Pick<EntryOrigin, 'app' | 'appId' | 'through' | 'switchedOnBy'>;
+}
 
 export interface SandboxReview extends Omit<ReviewResponse, 'steps'> {
   steps: StoredStep[];
@@ -292,7 +301,7 @@ async function rebuild(batch: SandboxBatch, actor: ReviewActor, steps: StoredSte
 }
 
 async function applySelection(batch: SandboxBatch, actor: ReviewActor, all: StoredStep[], active: StoredStep[],
-  intent: Extract<SandboxReviewIntent, { kind: 'accept' }>, callbacks: CommandAfterCommit[]): Promise<SandboxReview> {
+  intent: Extract<SandboxReviewIntent, { kind: 'accept' }>, callbacks: CommandAfterCommit[], recording?: SandboxReviewOptions['recording']): Promise<SandboxReview> {
   const id = actor.sandboxId;
   const planned = acceptanceList(all, intent, actor.workspace);
   const selected = planned.selected;
@@ -321,9 +330,13 @@ async function applySelection(batch: SandboxBatch, actor: ReviewActor, all: Stor
             });
           }
         }
-        // an accepted draft says so on what it posts: whose draft, and which one
+        // an accepted draft says so on what it posts: whose draft, and which one. Recorded alone or through the app:
+        // the owner's switch is the yes, so it is marked through the connection and never as a person's approval.
         const app = step.preview.submittedApp;
-        const replay = await withEntryOrigin({ via: app ? 'app_draft' : 'flo_draft', ...(app ? { app, ...(step.preview.submittedAppId ? { appId: step.preview.submittedAppId } : {}) } : {}), command: command.name, from: { kind: 'draft', id } },
+        const origin: Partial<EntryOrigin> = recording
+          ? { via: 'app_record', ...recording, command: command.name, from: { kind: 'draft', id } }
+          : { via: app ? 'app_draft' : 'flo_draft', ...(app ? { app, ...(step.preview.submittedAppId ? { appId: step.preview.submittedAppId } : {}) } : {}), command: command.name, from: { kind: 'draft', id } };
+        const replay = await withEntryOrigin(origin,
           () => replayReviewedStep(actor, db, tx, command, step.input, callbacks));
         const basis = (preview: typeof replay.preview) => requestPayloadHash([preview.entityId, preview.effectiveDate, preview.ledgerHash, preview.effects,
           // only a command that decides its posting without ledger rows adds anything: every other step's
@@ -463,7 +476,7 @@ async function editDraft(batch: SandboxBatch, db: Firestore, actor: ReviewActor,
 
 /** One transaction (serializable when accepting) owns the selection, all accepted ledger writes, and the remaining
  * overlay. A failed selection queues no delivery. Only the winning attempt can run callbacks. */
-export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxReviewIntent, db: Firestore = getDb(), execution?: TurnExecution): Promise<SandboxReview> {
+export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxReviewIntent, db: Firestore = getDb(), execution?: TurnExecution, options?: SandboxReviewOptions): Promise<SandboxReview> {
   const user = person(req, { allowAgentGrant: true });
   let id: string;
   try { id = validateSandboxId(scope.sandboxId); }
@@ -486,6 +499,8 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
     rememberPlanAccounts(workspace, await planAccountsOf(db, binding.workspaceId, batch.runner));
     const actor = { user, workspace, workspaceId: binding.workspaceId, sandboxId: id };
     if (!await lockBinding(batch.runner, binding)) throw new CommandRefusal('No open sandbox belongs to you in this workspace', 404, 'SANDBOX_NOT_FOUND');
+    // Inside this transaction: a switch turned off, a limit lowered or a grant revoked meanwhile stops the record.
+    if (options?.guard) await options.guard(batch.runner);
     if (execution) {
       if ((intent.kind !== 'add' && intent.kind !== 'add-batch') || execution.workspaceId !== binding.workspaceId || execution.userId !== user.uid || execution.sandboxId !== id) {
         throw new CommandRefusal('Invalid turn binding', 403, 'TURN_BINDING');
@@ -549,7 +564,7 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
       await rebuild(batch, actor, active, false);
       result = response(id, await stepsOf(batch.runner, id), 'review', [], [], { workspace, personId: user.uid, submittedBy: userLabel(user) });
     } else if (intent.kind === 'accept') {
-      result = await applySelection(batch, actor, all, active, intent, callbacks);
+      result = await applySelection(batch, actor, all, active, intent, callbacks, options?.recording);
     } else {
       const clearsCopy = intent.kind === 'reject' && handoffGuard.isCopy && active.every(step => intent.stepIds?.includes(step.id));
       result = await editDraft(batch, db, actor, all, active, clearsCopy ? { kind: 'reject', revision: intent.revision } : intent, issuedRole !== undefined || assistantClaims(req) !== undefined);

@@ -20,13 +20,22 @@ export function scheduledWorkOn(workspace: { scheduledWorkflows?: unknown } | nu
   return stored?.[work]?.enabled === true;
 }
 
+export type RecordingLimit = Required<RecordMatchesSwitch>;
+
 /**
- * The switch for recording alone, or null when it is off or not whole: without a person, an amount and the books' own
- * currency it counts as off. An amount set in another currency says nothing about these books.
+ * The one rule for recording alone (docs/PLAN.md §20 step 3, §21 level 3, §22): on only with who turned it on, when,
+ * an amount above zero and the books' own currency. Anything else is off. An amount set in another currency says
+ * nothing about these books.
  */
-export function recordMatchesOn(workspace: { scheduledWorkflows?: unknown } | null | undefined, home: string): Required<RecordMatchesSwitch> | null {
-  if (!scheduledWorkOn(workspace, RECORD_MATCHES)) return null;
-  const { byUid, at, askAboveCents, currency } = (workspace!.scheduledWorkflows as ScheduledWorkflows)[RECORD_MATCHES]!;
-  if (!byUid || !at || !Number.isSafeInteger(askAboveCents) || askAboveCents! <= 0 || !home || currency !== home) return null;
-  return { enabled: true, byUid, at, askAboveCents: askAboveCents!, currency };
+export function recordingLimitOn(sw: RecordMatchesSwitch | null | undefined, home: string): RecordingLimit | null {
+  if (!sw || sw.enabled !== true) return null;
+  const { byUid, at, askAboveCents, currency } = sw;
+  if (!byUid || !at || !Number.isSafeInteger(askAboveCents) || (askAboveCents as number) <= 0 || !home || currency !== home) return null;
+  return { enabled: true, byUid, at, askAboveCents: askAboveCents!, currency: currency! };
+}
+
+/** The switch for recording clear bank matches alone, or null when it is off or not whole. */
+export function recordMatchesOn(workspace: { scheduledWorkflows?: unknown } | null | undefined, home: string): RecordingLimit | null {
+  const stored = workspace?.scheduledWorkflows as ScheduledWorkflows | null | undefined;
+  return recordingLimitOn(stored?.[RECORD_MATCHES], home);
 }

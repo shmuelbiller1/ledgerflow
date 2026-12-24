@@ -13,11 +13,13 @@ import { formatCurrency } from '../../../lib/moneyFormat';
 import { copyWithFeedback } from '../../../lib/clipboard';
 import { useArea } from '../../../locales/useArea';
 import { connectAppWords } from '../../../locales/areas/connect-app';
+import { bookCurrencyFrom } from '../../../lib/bookCurrency';
+import { MoneyInput } from '../../ui/MoneyInput';
 import WorkKindChoices from './WorkKindChoices';
 import {
   PARTNER_API_BASE, PARTNER_DEFAULT_OPERATIONS, PARTNER_DEFAULT_FIELDS, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_GRANT_MAX_DAYS,
   PARTNER_OPERATIONS, PARTNER_SOURCES_DEFAULT, PARTNER_OPERATION_NAMES, PARTNER_WORK_KINDS,
-  type PartnerGrantPublic, type PartnerOperation, type PartnerWorkKind,
+  type PartnerGrantPublic, type PartnerOperation, type PartnerRecordingSwitch, type PartnerWorkKind,
 } from '../../../lib/agentPartnerContract';
 
 interface ConsentResponse {
@@ -31,10 +33,65 @@ interface ConsentResponse {
 
 const sourceText = (sources: string[]) => sources.join(', ');
 
+/** E14/E16: off until the owner sets an amount; the same rules and limits as recording bank matches alone. */
+function RecordingRow({ grant, workspaceId, home, busy, onSaved, onError }: {
+  grant: PartnerGrantPublic; workspaceId: string; home: string; busy: boolean;
+  onSaved: (message: string) => Promise<void> | void; onError: (message: string) => void;
+}) {
+  const modes = [
+    { mode: 'record_alone', key: 'recordAlone', title: 'Record alone', note: 'It records the work it prepared without asking you, up to this amount. Anything above, unsure or capped by the rules waits as a draft.' },
+    { mode: 'through_app', key: 'throughApp', title: 'Record what I approve in this app', note: '“What I approve in this app goes into my books.” The app prepares, then records that same work; entries say “through (name of the connection)”, never that you approved them.' },
+  ] as const;
+  return (
+    <div className="space-y-2 pt-2 border-t border-[var(--line)]">
+      <p className="text-xs font-bold text-[var(--text)]">Recording in the books</p>
+      {modes.map(({ mode, key, title, note }) => {
+        const stored = grant.recording?.[key] ?? null;
+        const on = stored?.enabled === true && Boolean(stored.askAboveCents) && stored.currency === home;
+        return <RecordingSwitch key={mode} mode={mode} title={title} note={note} stored={stored} on={on} grantId={grant.id}
+          workspaceId={workspaceId} home={home} busy={busy} onSaved={onSaved} onError={onError} />;
+      })}
+    </div>
+  );
+}
+
+function RecordingSwitch({ mode, title, note, stored, on, grantId, workspaceId, home, busy, onSaved, onError }: {
+  mode: 'record_alone' | 'through_app'; title: string; note: string;
+  stored: PartnerRecordingSwitch | null;
+  on: boolean; grantId: string; workspaceId: string; home: string; busy: boolean;
+  onSaved: (message: string) => Promise<void> | void; onError: (message: string) => void;
+}) {
+  const [cents, setCents] = useState<number>(0);
+  const value = cents || stored?.askAboveCents || 0;
+  const save = async (enabled: boolean) => {
+    try {
+      await runCommand({ path: `/api/v1/workspaces/${workspaceId}/connected-apps/${grantId}/recording`, method: 'PATCH',
+        body: { mode, enabled, ...(enabled ? { askAboveCents: value } : {}) } });
+      setCents(0);
+      await onSaved(enabled ? `${title}: on` : `${title}: off`);
+    } catch (err) { onError(err instanceof Error ? err.message : 'Recording could not be updated'); }
+  };
+  return (
+    <div className="rounded-lg border border-[var(--line)] p-3 space-y-1">
+      <p className="text-xs font-bold text-[var(--text)]">{title} · <span className={on ? 'text-[var(--pos)]' : 'text-[var(--muted)]'}>{on ? `On, always asks above ${formatCurrency(stored!.askAboveCents!, home)}` : 'Off'}</span></p>
+      <p className="text-xs text-[var(--muted)]">{note}</p>
+      {home && <div className="flex flex-wrap items-end gap-2 pt-1">
+        <label className="text-xs font-bold text-[var(--muted)]">Always ask me above ({home})
+          <MoneyInput value={value} currency={home} emptyWhenZero disabled={busy} onChange={next => setCents(next)}
+            className="w-36 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text)]" />
+        </label>
+        <button type="button" disabled={busy || value <= 0 || (on && value === stored?.askAboveCents)} className="btn-tonal text-xs min-h-8 px-2 disabled:opacity-50" onClick={() => void save(true)}>{on ? 'Save amount' : 'Turn on'}</button>
+        {on && <button type="button" disabled={busy} className="btn-quiet text-xs min-h-8 px-2" onClick={() => void save(false)}>Turn off</button>}
+      </div>}
+    </div>
+  );
+}
+
 export default function ConnectedAppsPanel() {
   const words = useArea(connectAppWords);
   const assistantAddress = `${window.location.origin}${PARTNER_API_BASE}/mcp`;
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
+  const home = useAuthStore(s => bookCurrencyFrom(s.getCurrentWorkspace() as never) ?? '');
   const userId = useAuthStore(s => s.user?.uid ?? null);
   const [grants, setGrants] = useState<PartnerGrantPublic[]>([]);
   const [loading, setLoading] = useState(false);
@@ -284,6 +341,8 @@ export default function ConnectedAppsPanel() {
                     ))}
                   </div>
                 )}
+                <RecordingRow grant={grant} workspaceId={workspaceId ?? ''} home={home} busy={busy}
+                  onSaved={async message => { toast.success(message); await load(); }} onError={message => toast.error(message)} />
                 {grant.workRequests?.length > 0 && (
                   <div className="space-y-1 pt-1">
                     <p className="text-xs font-bold text-[var(--text)]">Work requests ({grant.workRequests.length})</p>
