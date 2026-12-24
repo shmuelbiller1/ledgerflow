@@ -44,7 +44,7 @@ describe('D-38 the chart figures', () => {
     const wide = periodMonths('0001-01-01', '2026-12-31');
     assert.deepEqual([wide.length, wide[0].month, wide[23].month], [24, '2025-01', '2026-12'], 'the latest 24, without walking 25,000 months');
     assert.deepEqual(periodMonths('9999-12-01', '9999-12-31'), [{ month: '9999-12', start: '9999-12-01', end: '9999-12-31' }]);
-    assert.doesNotThrow(() => vatToPayByMonth({ invoices: [], bills: [] }, '0001-01-01', '2026-12-31', 'USD'));
+    assert.doesNotThrow(() => vatToPayByMonth({ invoices: [], bills: [] }, '0001-01-01', '2026-12-31', 'USD', () => true));
     // the window ending January 1900 has only that month in the supported calendar: one row, no throw
     const start = withholdingByMonth([], 'w', '1900-01', 'ILS');
     assert.deepEqual(start.rows.map(row => [row.label, row.withheld]), [['1900-01', 0]]);
@@ -69,7 +69,7 @@ describe('D-38 the chart figures', () => {
         doc('jul', '2026-07-05', 'USD', 1, 3300, 300, 'approved'),
       ],
     };
-    assert.deepEqual(vatToPayByMonth(documents, '2026-05-15', '2026-07-10', 'USD').map(row => [row.label, row.net]), [
+    assert.deepEqual(vatToPayByMonth(documents, '2026-05-15', '2026-07-10', 'USD', () => true).map(row => [row.label, row.net]), [
       ['2026-05', 2000], ['2026-06', -2580], ['2026-07', -300],
     ]);
   });

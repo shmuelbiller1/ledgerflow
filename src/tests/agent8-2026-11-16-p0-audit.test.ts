@@ -86,6 +86,7 @@ describe('Agent #8 (2026-11-16) — Pure Accounting & Posting Regressions', () =
     const ret = buildTaxReturn({
       invoices: [jpyInvoice],
       bills: [kwdBill],
+      claimable: () => true,
       startDate: '2026-06-01',
       endDate: '2026-06-30',
       baseCurrency: 'USD',
@@ -98,6 +99,7 @@ describe('Agent #8 (2026-11-16) — Pure Accounting & Posting Regressions', () =
     const rates = taxByRate({
       invoices: [jpyInvoice],
       bills: [kwdBill],
+      claimable: () => true,
       startDate: '2026-06-01',
       endDate: '2026-06-30',
       baseCurrency: 'USD',

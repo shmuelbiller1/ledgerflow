@@ -10,8 +10,10 @@ other AI (Codex, Arena, a new one) can take the lead role by following this file
 2. **Review before merging.** List open PRs. Green CI alone is not approval. Check the current head, unresolved findings, Contract and verification evidence in AGENTS.md, and required independent audit. For financial/reporting, billing/quota, access, recovery, database and security changes, verify actual cross-system invariants and targeted negative/real-database evidence; a helper, mock or author's claim does not establish it. Check overlapping contracts even when files differ. Do not merge drafts or materially unverified changes. For eligible PRs, merge into main locally **one at a time**; on a conflict, resolve it (shared docs: keep both
    sides; images: never take either side blindly — refresh them, step 4); stop if a conflict is in
    money code and ask its author.
-3. **Check before pushing:** type check, ESLint (warnings must not rise above the ratchet), the full
-   unit suite against a real Postgres (`docs/TRACKER.md` top says how to start it). Push to main.
+3. **Check before pushing:** type check, ESLint (warnings must not rise above the ratchet) and the
+   tests the change reaches, against a real Postgres (`docs/TRACKER.md` top says how to start it); GitHub runs the full set.
+   Before merging, test the pull request together with the newest `main` here instead of pushing `main` into it.
+   Name the agent who clears "Small findings from pull requests" in #1513 at 15 items or once a day (`AGENTS.md`).
 4. **Screenshots.** If a screen changed on purpose, run Actions → "Refresh visual baselines" with the
    screens' names. It puts the new images on a branch `visual-baselines/<run id>` (never on main):
    `git fetch origin <that branch>`, **open the images and look at them**, then merge the branch.

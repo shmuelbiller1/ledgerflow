@@ -244,6 +244,8 @@ export interface TaxReturnDocument {
   taxCents: number;
   /** Reverse charge on a purchase: the tax the buyer accounts for. */
   selfAssessedCents?: number;
+  /** A purchase whose tax cannot be claimed back: its net already holds the tax, and what the buyer owes itself is a cost. */
+  taxIsCost?: boolean;
 }
 
 export interface TaxReturnBox { key: string; label: string; cents: number }
@@ -297,13 +299,19 @@ export function computeTaxReturn(input: {
   let documentCount = 0;
   let reverseChargeCents = 0;
 
+  let costCents = 0;
+
   const add = (docs: TaxReturnDocument[] | undefined, totals: typeof sales, counted: Set<string>, sign: 1 | -1, purchase: boolean) => {
     for (const doc of docs || []) {
       if (!counted.has(String(doc.status)) || !inPeriod(doc, input.startDate, input.endDate)) continue;
       const treatment = doc.taxTreatment || (doc.taxCents > 0 ? 'standard' : 'out_of_scope');
       totals[treatment].netCents += sign * toBase(doc.netCents, doc.exchangeRate, doc.currency, input.baseCurrency);
       totals[treatment].taxCents += sign * toBase(doc.taxCents, doc.exchangeRate, doc.currency, input.baseCurrency);
-      if (purchase && treatment === 'reverse_charge') reverseChargeCents += sign * toBase(doc.selfAssessedCents || 0, doc.exchangeRate, doc.currency, input.baseCurrency);
+      if (purchase && treatment === 'reverse_charge') {
+        const owed = sign * toBase(doc.selfAssessedCents || 0, doc.exchangeRate, doc.currency, input.baseCurrency);
+        reverseChargeCents += owed;
+        if (doc.taxIsCost) costCents += owed;
+      }
       documentCount++;
     }
   };
@@ -314,7 +322,7 @@ export function computeTaxReturn(input: {
 
   const sum = (t: typeof sales, key: 'netCents' | 'taxCents', which: TaxTreatment[]) => which.reduce((s, k) => s + t[k][key], 0);
   const outputTax = sum(sales, 'taxCents', ['standard']);
-  const inputTax = sum(purchases, 'taxCents', ['standard', 'zero_rated']) + reverseChargeCents;
+  const inputTax = sum(purchases, 'taxCents', ['standard', 'zero_rated']) + reverseChargeCents - costCents;
   const box3 = outputTax + reverseChargeCents;
   const boxes: TaxReturnBox[] = [
     { key: '1', label: 'Tax on sales', cents: outputTax },

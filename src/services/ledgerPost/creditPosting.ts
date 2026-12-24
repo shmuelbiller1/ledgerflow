@@ -4,6 +4,8 @@ import { isIncomeAccount, resolveAccountRole } from '../../lib/accountUtils';
 import { CreditNote, VendorCredit } from '../../types';
 import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { getAccounts, getTransactions, getWorkspaces, inBaseCurrency, verifyLockDate, resolveAccount, postTxsServerApi, findAccount, getInvoices, postingToday, documentMinorRate, liveDocumentPostings, reversalEntries } from './postingCore';
+import { BILL_ACCRUAL_TYPE } from '../../lib/billStock';
+import { isBillTaxLine, purchaseTaxClaimable, TAX_ADJUSTMENT_TYPE } from '../../lib/tax/purchaseTax';
 import { validStandardCost } from '../../lib/standardCostSettings';
 import type { EntityMutation, LedgerPostContext, PostableTransaction } from './postingCore';
 
@@ -244,8 +246,13 @@ export async function postVendorCreditLedger(
   const rate = documentMinorRate(vendorCreditData, workspaceId, context);
   const amount = roundCents(rawAmount * rate);
   if (amount <= 0) return;
-  // The credited bill's share of input tax is no longer reclaimable (L-118)
-  const vcTax = vendorCreditData.taxVersion === 2 ? Math.min(amount, roundCents((vendorCreditData.taxAmountCents || 0) * rate)) : 0;
+  // The credited bill's share of input tax is no longer reclaimable (L-118). It goes back the way the bill posted it:
+  // tax that was part of the bill's cost comes off the cost, not off the tax owed
+  // (a bill corrected by a tax adjustment follows today's rule)
+  const ofBill = vendorCreditData.billId ? liveDocumentPostings(getTransactions(context), t => t.metadata?.billId === vendorCreditData.billId) : [];
+  const billEntry = ofBill.some(t => t.metadata?.type === TAX_ADJUSTMENT_TYPE) ? undefined : ofBill.find(t => t.metadata?.type === BILL_ACCRUAL_TYPE);
+  const taxApart = billEntry ? (billEntry.lines || []).some(line => isBillTaxLine(line.description)) : purchaseTaxClaimable(currentWs, vendorCreditData);
+  const vcTax = vendorCreditData.taxVersion === 2 && taxApart ? Math.min(amount, roundCents((vendorCreditData.taxAmountCents || 0) * rate)) : 0;
   const vcTaxAccount = vcTax > 0 ? resolveAccount(
     accounts,
     mappings,

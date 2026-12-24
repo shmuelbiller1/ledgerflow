@@ -2178,7 +2178,7 @@
       "path": "/api/workspaces/:workspaceId/export"
     }
   ],
-  "sourceRevision": "a4e9f7e007c7c282ecafbc71178e14ad6b1d4a5a",
+  "sourceRevision": "d32e1b84625ab0290bd57b9a69422128450e9d1d",
   "entries": [
     {
       "id": "api-key-scope:src/lib/apiScopes.ts:brain:analyze#1",
@@ -12238,6 +12238,7 @@
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
         "src/tests/section-d-evidence-staging.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/section-d-pause.test.ts",
         "src/tests/section-d-scheduled-preparation.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
@@ -12300,6 +12301,7 @@
         "src/tests/transaction-batch-safety.test.ts",
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
+        "src/tests/us-purchase-tax-postgres.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
         "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
@@ -12665,6 +12667,7 @@
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
         "src/tests/section-d-evidence-staging.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/section-d-pause.test.ts",
         "src/tests/section-d-scheduled-preparation.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
@@ -12727,6 +12730,7 @@
         "src/tests/transaction-batch-safety.test.ts",
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
+        "src/tests/us-purchase-tax-postgres.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
         "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
@@ -13092,6 +13096,7 @@
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
         "src/tests/section-d-evidence-staging.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/section-d-pause.test.ts",
         "src/tests/section-d-scheduled-preparation.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
@@ -13154,6 +13159,7 @@
         "src/tests/transaction-batch-safety.test.ts",
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
+        "src/tests/us-purchase-tax-postgres.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
         "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
@@ -13519,6 +13525,7 @@
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
         "src/tests/section-d-evidence-staging.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/section-d-pause.test.ts",
         "src/tests/section-d-scheduled-preparation.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
@@ -13581,6 +13588,7 @@
         "src/tests/transaction-batch-safety.test.ts",
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
+        "src/tests/us-purchase-tax-postgres.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
         "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
@@ -13946,6 +13954,7 @@
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
         "src/tests/section-d-evidence-staging.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/section-d-pause.test.ts",
         "src/tests/section-d-scheduled-preparation.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
@@ -14008,6 +14017,7 @@
         "src/tests/transaction-batch-safety.test.ts",
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
+        "src/tests/us-purchase-tax-postgres.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
         "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
@@ -14373,6 +14383,7 @@
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
         "src/tests/section-d-evidence-staging.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/section-d-pause.test.ts",
         "src/tests/section-d-scheduled-preparation.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
@@ -14435,6 +14446,7 @@
         "src/tests/transaction-batch-safety.test.ts",
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
+        "src/tests/us-purchase-tax-postgres.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
         "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
@@ -14800,6 +14812,7 @@
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
         "src/tests/section-d-evidence-staging.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/section-d-pause.test.ts",
         "src/tests/section-d-scheduled-preparation.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
@@ -14862,6 +14875,7 @@
         "src/tests/transaction-batch-safety.test.ts",
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
+        "src/tests/us-purchase-tax-postgres.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
         "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
@@ -15227,6 +15241,7 @@
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
         "src/tests/section-d-evidence-staging.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/section-d-pause.test.ts",
         "src/tests/section-d-scheduled-preparation.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
@@ -15289,6 +15304,7 @@
         "src/tests/transaction-batch-safety.test.ts",
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
+        "src/tests/us-purchase-tax-postgres.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
         "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
@@ -15654,6 +15670,7 @@
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
         "src/tests/section-d-evidence-staging.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/section-d-pause.test.ts",
         "src/tests/section-d-scheduled-preparation.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
@@ -15716,6 +15733,7 @@
         "src/tests/transaction-batch-safety.test.ts",
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
+        "src/tests/us-purchase-tax-postgres.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
         "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
@@ -16081,6 +16099,7 @@
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
         "src/tests/section-d-evidence-staging.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/section-d-pause.test.ts",
         "src/tests/section-d-scheduled-preparation.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
@@ -16143,6 +16162,7 @@
         "src/tests/transaction-batch-safety.test.ts",
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
+        "src/tests/us-purchase-tax-postgres.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
         "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
@@ -17460,6 +17480,7 @@
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
         "src/tests/section-d-evidence-staging.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/section-d-pause.test.ts",
         "src/tests/section-d-scheduled-preparation.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
@@ -17522,6 +17543,7 @@
         "src/tests/transaction-batch-safety.test.ts",
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
+        "src/tests/us-purchase-tax-postgres.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
         "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
@@ -17887,6 +17909,7 @@
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
         "src/tests/section-d-evidence-staging.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/section-d-pause.test.ts",
         "src/tests/section-d-scheduled-preparation.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
@@ -17949,6 +17972,7 @@
         "src/tests/transaction-batch-safety.test.ts",
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
+        "src/tests/us-purchase-tax-postgres.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
         "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
@@ -18314,6 +18338,7 @@
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
         "src/tests/section-d-evidence-staging.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/section-d-pause.test.ts",
         "src/tests/section-d-scheduled-preparation.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
@@ -18376,6 +18401,7 @@
         "src/tests/transaction-batch-safety.test.ts",
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
+        "src/tests/us-purchase-tax-postgres.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
         "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
@@ -18741,6 +18767,7 @@
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
         "src/tests/section-d-evidence-staging.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/section-d-pause.test.ts",
         "src/tests/section-d-scheduled-preparation.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
@@ -18803,6 +18830,7 @@
         "src/tests/transaction-batch-safety.test.ts",
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
+        "src/tests/us-purchase-tax-postgres.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
         "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
@@ -19168,6 +19196,7 @@
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
         "src/tests/section-d-evidence-staging.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/section-d-pause.test.ts",
         "src/tests/section-d-scheduled-preparation.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
@@ -19230,6 +19259,7 @@
         "src/tests/transaction-batch-safety.test.ts",
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
+        "src/tests/us-purchase-tax-postgres.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
         "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
@@ -19595,6 +19625,7 @@
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
         "src/tests/section-d-evidence-staging.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/section-d-pause.test.ts",
         "src/tests/section-d-scheduled-preparation.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
@@ -19657,6 +19688,7 @@
         "src/tests/transaction-batch-safety.test.ts",
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
+        "src/tests/us-purchase-tax-postgres.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
         "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
@@ -21374,6 +21406,7 @@
         "src/tests/sandbox-review.test.ts",
         "src/tests/sandbox-step-admission.test.ts",
         "src/tests/sdk-client.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/security-s46-sandbox-load-isolation.test.ts",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts",
@@ -21423,6 +21456,7 @@
         "src/tests/party-link.test.ts",
         "src/tests/rule-account-actions.test.tsx",
         "src/tests/sandbox-review.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/security-sec2f-sandbox-postgres.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
         "src/tests/use-command.test.tsx",
@@ -22397,6 +22431,7 @@
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
         "src/tests/transaction-batch-safety.test.ts",
+        "src/tests/us-purchase-tax-postgres.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/w1-gold.test.ts",
         "src/tests/w12-gold.test.ts",
@@ -22513,6 +22548,7 @@
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
         "src/tests/transaction-batch-safety.test.ts",
+        "src/tests/us-purchase-tax-postgres.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/w1-gold.test.ts",
         "src/tests/w12-gold.test.ts",
@@ -22629,6 +22665,7 @@
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
         "src/tests/transaction-batch-safety.test.ts",
+        "src/tests/us-purchase-tax-postgres.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/w1-gold.test.ts",
         "src/tests/w12-gold.test.ts",
@@ -22745,6 +22782,7 @@
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
         "src/tests/transaction-batch-safety.test.ts",
+        "src/tests/us-purchase-tax-postgres.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/w1-gold.test.ts",
         "src/tests/w12-gold.test.ts",
@@ -22857,6 +22895,7 @@
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
         "src/tests/transaction-batch-safety.test.ts",
+        "src/tests/us-purchase-tax-postgres.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/w1-gold.test.ts",
         "src/tests/w12-gold.test.ts",
@@ -22969,6 +23008,7 @@
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
         "src/tests/transaction-batch-safety.test.ts",
+        "src/tests/us-purchase-tax-postgres.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/w1-gold.test.ts",
         "src/tests/w12-gold.test.ts",
@@ -23105,6 +23145,7 @@
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
         "src/tests/transaction-batch-safety.test.ts",
+        "src/tests/us-purchase-tax-postgres.test.ts",
         "src/tests/use-command.test.tsx",
         "src/tests/vendor-returns.test.ts",
         "src/tests/w1-gold.test.ts",
@@ -23223,6 +23264,7 @@
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
         "src/tests/transaction-batch-safety.test.ts",
+        "src/tests/us-purchase-tax-postgres.test.ts",
         "src/tests/use-command.test.tsx",
         "src/tests/vendor-returns.test.ts",
         "src/tests/w1-gold.test.ts",
@@ -23342,6 +23384,7 @@
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
         "src/tests/transaction-batch-safety.test.ts",
+        "src/tests/us-purchase-tax-postgres.test.ts",
         "src/tests/ux-modernization-workstreams.test.tsx",
         "src/tests/vendor-returns.test.ts",
         "src/tests/w1-gold.test.ts",
@@ -23456,6 +23499,7 @@
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
         "src/tests/transaction-batch-safety.test.ts",
+        "src/tests/us-purchase-tax-postgres.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/w1-gold.test.ts",
         "src/tests/w12-gold.test.ts",
@@ -23568,6 +23612,7 @@
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
         "src/tests/transaction-batch-safety.test.ts",
+        "src/tests/us-purchase-tax-postgres.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/w1-gold.test.ts",
         "src/tests/w12-gold.test.ts",
@@ -23680,6 +23725,7 @@
         "src/tests/stock-moves.test.tsx",
         "src/tests/stock-policy.test.tsx",
         "src/tests/transaction-batch-safety.test.ts",
+        "src/tests/us-purchase-tax-postgres.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/w1-gold.test.ts",
         "src/tests/w12-gold.test.ts",
@@ -24587,7 +24633,7 @@
       "operation": "integration.dismissexception",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "48a56ad72a9c585bca87ef594c55a28b758f9ae9e6ab10b9d34d8e6cae43ac00",
+      "fingerprint": "5b38a0c7a7f9cbf9e37287d119316e75b8fb50b535226f852a456c1492a6de5e",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24615,6 +24661,7 @@
         "src/tests/layers-guard.test.ts",
         "src/tests/online-payments-settings.test.tsx",
         "src/tests/open027-stripe-sync-cursor-currency.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/stripe-invoice-payments.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -24625,7 +24672,7 @@
       "operation": "integration.gmailconnectrefresh",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "48a56ad72a9c585bca87ef594c55a28b758f9ae9e6ab10b9d34d8e6cae43ac00",
+      "fingerprint": "5b38a0c7a7f9cbf9e37287d119316e75b8fb50b535226f852a456c1492a6de5e",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24653,6 +24700,7 @@
         "src/tests/layers-guard.test.ts",
         "src/tests/online-payments-settings.test.tsx",
         "src/tests/open027-stripe-sync-cursor-currency.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/stripe-invoice-payments.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -24663,7 +24711,7 @@
       "operation": "integration.gmailconnectstart",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "48a56ad72a9c585bca87ef594c55a28b758f9ae9e6ab10b9d34d8e6cae43ac00",
+      "fingerprint": "5b38a0c7a7f9cbf9e37287d119316e75b8fb50b535226f852a456c1492a6de5e",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24691,6 +24739,7 @@
         "src/tests/layers-guard.test.ts",
         "src/tests/online-payments-settings.test.tsx",
         "src/tests/open027-stripe-sync-cursor-currency.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/stripe-invoice-payments.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -24701,7 +24750,7 @@
       "operation": "integration.gmaildisconnect",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "48a56ad72a9c585bca87ef594c55a28b758f9ae9e6ab10b9d34d8e6cae43ac00",
+      "fingerprint": "5b38a0c7a7f9cbf9e37287d119316e75b8fb50b535226f852a456c1492a6de5e",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24729,6 +24778,7 @@
         "src/tests/layers-guard.test.ts",
         "src/tests/online-payments-settings.test.tsx",
         "src/tests/open027-stripe-sync-cursor-currency.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/stripe-invoice-payments.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -24739,7 +24789,7 @@
       "operation": "integration.retryexception",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "48a56ad72a9c585bca87ef594c55a28b758f9ae9e6ab10b9d34d8e6cae43ac00",
+      "fingerprint": "5b38a0c7a7f9cbf9e37287d119316e75b8fb50b535226f852a456c1492a6de5e",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24767,6 +24817,7 @@
         "src/tests/layers-guard.test.ts",
         "src/tests/online-payments-settings.test.tsx",
         "src/tests/open027-stripe-sync-cursor-currency.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/stripe-invoice-payments.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -24777,7 +24828,7 @@
       "operation": "integration.stripeaccounts",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "48a56ad72a9c585bca87ef594c55a28b758f9ae9e6ab10b9d34d8e6cae43ac00",
+      "fingerprint": "5b38a0c7a7f9cbf9e37287d119316e75b8fb50b535226f852a456c1492a6de5e",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24806,6 +24857,7 @@
         "src/tests/layers-guard.test.ts",
         "src/tests/online-payments-settings.test.tsx",
         "src/tests/open027-stripe-sync-cursor-currency.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/stripe-invoice-payments.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -24816,7 +24868,7 @@
       "operation": "integration.stripeconnectrefresh",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "48a56ad72a9c585bca87ef594c55a28b758f9ae9e6ab10b9d34d8e6cae43ac00",
+      "fingerprint": "5b38a0c7a7f9cbf9e37287d119316e75b8fb50b535226f852a456c1492a6de5e",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24845,6 +24897,7 @@
         "src/tests/layers-guard.test.ts",
         "src/tests/online-payments-settings.test.tsx",
         "src/tests/open027-stripe-sync-cursor-currency.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/stripe-invoice-payments.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -24855,7 +24908,7 @@
       "operation": "integration.stripeconnectstart",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "48a56ad72a9c585bca87ef594c55a28b758f9ae9e6ab10b9d34d8e6cae43ac00",
+      "fingerprint": "5b38a0c7a7f9cbf9e37287d119316e75b8fb50b535226f852a456c1492a6de5e",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24885,6 +24938,7 @@
         "src/tests/layers-guard.test.ts",
         "src/tests/online-payments-settings.test.tsx",
         "src/tests/open027-stripe-sync-cursor-currency.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/stripe-invoice-payments.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -24895,7 +24949,7 @@
       "operation": "integration.sync",
       "source": "src/server/commands/integrations.ts",
       "line": 1,
-      "fingerprint": "48a56ad72a9c585bca87ef594c55a28b758f9ae9e6ab10b9d34d8e6cae43ac00",
+      "fingerprint": "5b38a0c7a7f9cbf9e37287d119316e75b8fb50b535226f852a456c1492a6de5e",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24924,6 +24978,7 @@
         "src/tests/layers-guard.test.ts",
         "src/tests/online-payments-settings.test.tsx",
         "src/tests/open027-stripe-sync-cursor-currency.test.ts",
+        "src/tests/section-d-mapping-preview-postgres.test.ts",
         "src/tests/stripe-invoice-payments.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -34323,7 +34378,8 @@
         "src/tests/l94-step2-document-post.test.ts",
         "src/tests/pdf-generation.test.ts",
         "src/tests/security-sec13h-ledger-period-and-inventory-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/us-purchase-tax-postgres.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -44188,7 +44244,8 @@
         "src/tests/l94-step2-document-post.test.ts",
         "src/tests/pdf-generation.test.ts",
         "src/tests/security-sec13h-ledger-period-and-inventory-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/us-purchase-tax-postgres.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -44220,7 +44277,8 @@
         "src/tests/l94-step2-document-post.test.ts",
         "src/tests/pdf-generation.test.ts",
         "src/tests/security-sec13h-ledger-period-and-inventory-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/us-purchase-tax-postgres.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -44252,7 +44310,8 @@
         "src/tests/l94-step2-document-post.test.ts",
         "src/tests/pdf-generation.test.ts",
         "src/tests/security-sec13h-ledger-period-and-inventory-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/us-purchase-tax-postgres.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -54645,7 +54704,7 @@
       "id": "outbound-call-candidate:src/components/forensics/Vault.tsx:fetch#1",
       "kind": "outbound-call-candidate",
       "source": "src/components/forensics/Vault.tsx",
-      "line": 213,
+      "line": 215,
       "operation": "fetch",
       "fingerprint": "e7b5fc9372f847848520d7be9d02e47e2233ea444f2cdfbe00add9ae1fe6d5ca",
       "policy": "outbound-unreviewed",
