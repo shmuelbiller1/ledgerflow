@@ -2901,7 +2901,6 @@
   "floTurn.inputNotAccepted": "לא נוצרה טיוטה: הנתונים לא התקבלו. {error}",
   "floTurn.notDraftedBill": "לא נוצרה טיוטה: {billPaidBeforeApproval}",
   "floTurn.notDraftedWhen": "לא נוצרה טיוטה: {when}",
-  "floTurn.liveReports": "הדוחות: profit-and-loss {labels}; balance-sheet {endDate} (החשבונות מופיעים לפי מזהה: את השמות קוראים מ-chartAccounts); by-label {endDate2}, רווח והפסד זה לצד זה לכל ערך של תווית אחת, למשל כל סניף; budget-actual-periods {budgetId}, תקציב אחד בכל פעם: מוצגים כל ערכי budgetId, לכן בקשו שוב עם הערך הנכון; inventory-details {endDate3}, הכמות והשווי של כל פריט במלאי (startDate 1900-01-01 נותן גם את הכמות בכל מיקום); party-aging {dueTo}, מי חייב וכמה, כמה חשבוניות פתוחות או באיחור, ולכל אחת מספר ימי האיחור והיתרה הפתוחה במטבע הספרים (למה שמגיע לפירעון בין שני תאריכים תנו dueFrom ו-dueTo: התשובה היא אז openTotal ו-openDocumentCount, כולל מה ששולם חלקית); aging {or}, רק הסכומים לפי גיל החוב, נכון להיום",
   "floTurn.moreThanOneAccount": "עדיין לא נוצרה טיוטה: בספרים יש יותר מחשבון בנק או קופה אחד, ונראה שלא צוין \"{name}\"",
   "floTurn.invalidBatch": "לא נוצרה טיוטה: הקבוצה אינה תקינה. יש לתת 1 עד 50 צעדים, לכל אחד פקודה ונתונים",
   "floTurn.batchCommandUnavailable": "לא נוצרה טיוטה: פקודה אחת בקבוצה אינה זמינה לעוזר",

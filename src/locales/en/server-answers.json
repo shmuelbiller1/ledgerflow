@@ -2901,7 +2901,6 @@
   "floTurn.inputNotAccepted": "Nothing was drafted: the input was not accepted. {error}",
   "floTurn.notDraftedBill": "Nothing was drafted: {billPaidBeforeApproval}",
   "floTurn.notDraftedWhen": "Nothing was drafted: {when}",
-  "floTurn.liveReports": "The reports: profit-and-loss {labels}; balance-sheet {endDate} (its accounts are ids: read their names from chartAccounts); by-label {endDate2}, the profit and loss side by side for every value of one label, such as each branch; budget-actual-periods {budgetId}, one budget at a time: it lists every budgetId, so ask again with the right one; inventory-details {endDate3}, quantity and value of every stock item (startDate 1900-01-01 also gives the quantity at each location); party-aging {dueTo}, who owes how much, how many invoices or bills are open or overdue, and for each one its days overdue and what is still open in the books' currency (for what falls due between two days give dueFrom and dueTo: openTotal and openDocumentCount are then the answer, partly paid ones included); aging {or}, only the totals by age, as of today",
   "floTurn.moreThanOneAccount": "Nothing was drafted yet: the books have more than one bank or cash account, and the person does not seem to have named \"{name}\"",
   "floTurn.invalidBatch": "Nothing was drafted: invalid batch. Give 1 to 50 steps with a command and its input",
   "floTurn.batchCommandUnavailable": "Nothing was drafted: a command in this batch is not available to the assistant",
