@@ -11,6 +11,7 @@ import path from 'node:path';
 import React, { act } from 'react';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import PivotSheet from '../components/ledger/PivotSheet';
+import CommandPalette from '../components/layout/CommandPalette';
 import SavedViewsManagerModal from '../components/ui/SavedViewsManagerModal';
 import { useReportLabelFilter } from '../components/reporting/ReportLabelFilter';
 import { plLabelFilterFromParams, withPlLabelParams } from '../lib/labelBreakdown';
@@ -103,6 +104,24 @@ describe('LAB-4: a saved view of a label', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save View Config' }));
     const saved = useSavedViewsStore.getState().views.find(v => v.name === 'Everything for house-1');
     assert.equal(saved?.filter.labels, 'property=H1*');
+  });
+});
+
+describe('SF-01: the quick command search reads a label too', () => {
+  test('property:house-1 finds its entries and those beneath it, with other words, and nothing without the label', () => {
+    books();
+    render(<CommandPalette isOpen onClose={() => {}} />);
+    const input = screen.getByLabelText('Search commands or enter a transaction');
+    const found = (typed: string) => {
+      fireEvent.change(input, { target: { value: typed } });
+      return entries.filter(e => screen.queryAllByText(new RegExp(`^${e.description}( - | \\(in )`)).length).map(e => e.id);
+    };
+    assert.deepEqual(found('property:house-1'), ['roof', 'gas', 'paint']);
+    assert.deepEqual(found('property:house-2'), ['paint']);
+    assert.deepEqual(found('property:house-1 gas'), ['gas']);
+    assert.deepEqual(found('-property:house-1'), []);
+    assert.deepEqual(found('property:house-9'), []);
+    assert.deepEqual(found('gas'), ['gas'], 'words alone as before');
   });
 });
 

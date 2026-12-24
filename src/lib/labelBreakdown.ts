@@ -124,6 +124,11 @@ export function plLabelFilterFromParams(params: URLSearchParams): ReportLabelFil
   return dimensionId && value ? { dimensionId, value } : null;
 }
 
+/** Whether a P&L link names labels this screen's filter cannot show (one left out, or several values of one): it says so. */
+export function plLinkedLabelsUnread(params: URLSearchParams): boolean {
+  return params.get('report') === 'pnl' && Boolean(params.get(PL_LABELS_PARAM)?.trim()) && !plLabelFilterFromParams(params);
+}
+
 /** Writes the P&L's label filter into the address (or removes it), keeping every other parameter. */
 export function replacePlLabelParams(filter: ReportLabelFilterValue | null): void {
   if (typeof window === 'undefined') return;

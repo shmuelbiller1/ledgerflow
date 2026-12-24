@@ -475,5 +475,6 @@
   "r.reading-no-rate": "No rate for {currency} on {day}, so the report is still in {home}. Type the rate to use.",
   "r.reading-shown": "Shown in {currency} at 1 {home} = {rate} {currency}, the rate of {day}. An estimate: the books, downloaded files and the entries behind a figure stay in {home}.",
   "r.reading-typed": "Shown in {currency} at 1 {home} = {rate} {currency}, the rate you typed. An estimate: the books, downloaded files and the entries behind a figure stay in {home}.",
-  "r.reading-rate": "1 {home} in {currency}"
+  "r.reading-rate": "1 {home} in {currency}",
+  "r.pl-link-labels-unread": "The link asked for labels this page cannot show, so these figures are for the whole company. Choose a label above to narrow them."
 }

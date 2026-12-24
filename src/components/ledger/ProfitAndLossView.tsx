@@ -42,7 +42,7 @@ import ProfitAndLossTrend from './ProfitAndLossTrend';
 import { filterOfRows, labelFilterWords, rowsOfFilter, type LabelFilterRow } from '../../lib/labelFilterRows';
 import { LabelFilterRows } from '../common/LabelFilterRows';
 import { useLabelFilterTexts } from '../reporting/ReportLabelFilter';
-import { plExtraLabelKinds, plLabelFilterFromParams, replacePlLabelParams } from '../../lib/labelBreakdown';
+import { plExtraLabelKinds, plLabelFilterFromParams, plLinkedLabelsUnread, replacePlLabelParams } from '../../lib/labelBreakdown';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { percentOf } from '../../lib/percentBar';
 
@@ -85,6 +85,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
   // AU-2: an optional label (e.g. location = Tel Aviv); only the lines carrying it count
   // D-56: a link from the label breakdown chart opens the P&L already filtered to one value
   const [linkedLabel] = useState(() => (typeof window === 'undefined' ? null : plLabelFilterFromParams(new URLSearchParams(window.location.search))));
+  const [unreadLink] = useState(() => typeof window !== 'undefined' && plLinkedLabelsUnread(new URLSearchParams(window.location.search)));
   const [labelRows, setLabelRows] = useState<LabelFilterRow[]>(() => rowsOfFilter(linkedLabel));
   const labelFilter = useMemo(() => filterOfRows(labelRows), [labelRows]);
   const labelTexts = useLabelFilterTexts();
@@ -615,6 +616,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
         />
       )}
 
+      {unreadLink && !labelFilter && <p role="status" data-testid="pl-link-labels" className="text-sm font-semibold text-[var(--text)]">{reportText('r.pl-link-labels-unread', 'The link asked for labels this page cannot show, so these figures are for the whole company. Choose a label above to narrow them.')}</p>}
       {/* RCC-1: the label filter the figures carry, said by the server that applied it */}
       {useServer && serverData?.labelScope && (
         <p role="status" data-testid="pl-label-scope" className="text-xs text-[var(--muted)]">{serverData.labelScope.note}</p>
