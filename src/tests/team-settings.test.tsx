@@ -114,3 +114,45 @@ test('pending mutation cannot be submitted twice and an old workspace response i
   assert.equal(screen.queryByRole('button', { name: inlineEditName(`Edit Role of ${member}`) }), null);
   assert.equal(mutations().length, 1);
 });
+
+test('the list stays on screen, and the focus in it, while it is read again after an invitation', async () => {
+  await openTeam();
+  const answer = globalThis.fetch;
+  let release = () => {};
+  const held = new Promise<void>(resolve => { release = resolve; });
+  globalThis.fetch = async (input, options = {}) => { const response = await answer(input, options); if ((options.method || 'GET') === 'GET') await held; return response; };
+  const revoke = screen.getByRole('button', { name: 'Revoke' });
+  const input = screen.getByRole('textbox', { name: 'Invite team member email' });
+  fireEvent.change(input, { target: { value: 'person@example.test' } });
+  await act(async () => { fireEvent.submit(input.closest('form')!); });
+  const reads = calls.filter(call => call.url.endsWith('/members')).length;
+  assert.equal(reads, 2, 'the team is being read again');
+  revoke.focus();
+  assert.equal(document.activeElement, revoke);
+  await act(async () => { release(); });
+  assert.equal(document.activeElement, revoke);
+});
+
+test('a read that began before a removal does not bring the member back', async () => {
+  await openTeam();
+  const answer = globalThis.fetch;
+  let release = () => {};
+  const held = new Promise<void>(resolve => { release = resolve; });
+  let removed = false;
+  globalThis.fetch = async (input, options = {}) => {
+    const method = options.method || 'GET', before = !removed;
+    if (method === 'DELETE') removed = true;
+    const response = await answer(input, options);
+    if (method !== 'GET') return response;
+    if (before) { await held; return response; }
+    return String(input).endsWith('/members') ? new Response(JSON.stringify({ status: 'success', members: [], ownerUid: 'test-user' })) : response;
+  };
+  const input = screen.getByRole('textbox', { name: 'Invite team member email' });
+  fireEvent.change(input, { target: { value: 'person@example.test' } });
+  await act(async () => { fireEvent.submit(input.closest('form')!); });
+  fireEvent.click(screen.getByRole('button', { name: 'Revoke' }));
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Remove member' })); });
+  await waitFor(() => assert.equal(screen.queryByRole('button', { name: 'Revoke' }), null));
+  await act(async () => { release(); await new Promise(resolve => { setTimeout(resolve, 20); }); });
+  assert.equal(screen.queryByRole('button', { name: 'Revoke' }), null);
+});

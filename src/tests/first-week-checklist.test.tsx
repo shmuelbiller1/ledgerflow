@@ -5,6 +5,7 @@ import React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import FirstWeekChecklist from '../components/dashboard/FirstWeekChecklist';
 import { evaluateFirstWeekChecklist, firstWeekStorageKey } from '../lib/firstWeekChecklist';
+import { forgetSetupAskedFor, requestSetupReopen } from '../lib/setupReopen';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
@@ -41,15 +42,17 @@ beforeEach(() => {
   globalThis.fetch = (async input => String(input).includes('/rest/v1/')
     ? new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } })
     : new Response(JSON.stringify({ status: 'success' }), { status: 200, headers: { 'content-type': 'application/json' } })) as typeof fetch;
-  useLedgerStore.setState({ accounts: [], customers: [], invoices: [], payments: [], bankLines: [], truncatedCollections: {} });
+  useLedgerStore.setState({ transactions: [{ id: 'entry-1', workspaceId: ws } as never], accounts: [], customers: [], invoices: [], payments: [], bankLines: [], truncatedCollections: {} });
   useDataNeedsStore.setState({ loadedWorkspaceId: ws, failed: {} });
   markComponentCollectionsLoaded('accounts', 'customers', 'invoices', 'payments', 'bankLines');
   localStorage.removeItem(firstWeekStorageKey('test-user', ws));
   localStorage.removeItem(`${firstWeekStorageKey('test-user', ws)}:pnl`);
+  localStorage.removeItem(`${firstWeekStorageKey('test-user', ws)}:fresh`);
 });
 
 afterEach(async () => {
   cleanup();
+  forgetSetupAskedFor();
   globalThis.fetch = realFetch;
   getSupabase().realtime.disconnect();
   await getSupabase().auth.dispose();
@@ -99,9 +102,9 @@ describe('N-1 first-week checklist signals', () => {
 describe('N-1 first-week checklist UI', () => {
   test('shows actionable incomplete steps and updates from saved workspace records', async () => {
     render(<FirstWeekChecklist />);
-    assert.ok(screen.getByRole('heading', { name: 'Your first week' }));
-    assert.ok(screen.getByText('Setup: 0 of 6 done — Show'));
-    fireEvent.click(screen.getByText('Setup: 0 of 6 done — Show'));
+    assert.ok(screen.getByRole('heading', { name: 'Set up your books, step by step' }));
+    assert.ok(screen.getByText('Setup: 0 of 8 done — Show'));
+    fireEvent.click(screen.getByText('Setup: 0 of 8 done — Show'));
     assert.ok(screen.getByRole('button', { name: 'Open Customers' }));
     await act(async () => {
       useLedgerStore.setState({
@@ -109,19 +112,20 @@ describe('N-1 first-week checklist UI', () => {
         bankLines: [bankLine()],
       });
     });
-    assert.match(screen.getByText('5 of 6 steps complete').textContent || '', /5 of 6/);
+    assert.match(screen.getByText('6 of 8 steps complete').textContent || '', /6 of 8/);
+    fireEvent.click(screen.getByRole('button', { name: 'Not needed' }));
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Open profit and loss' })); });
     assert.equal(useUIStore.getState().activeTab, 'reports');
     assert.equal(useUIStore.getState().activeReportTab, 'pnl');
-    assert.equal(screen.queryByRole('heading', { name: 'Your first week' }), null, 'all completed steps clear the checklist');
+    assert.equal(screen.queryByRole('heading', { name: 'Set up your books, step by step' }), null, 'all completed steps clear the checklist');
     assert.equal(localStorage.getItem(`${firstWeekStorageKey('test-user', ws)}:pnl`), 'visited');
   });
 
   test('hiding the checklist is persisted per user and workspace', async () => {
     render(<FirstWeekChecklist />);
-    fireEvent.click(screen.getByText('Setup: 0 of 6 done — Show'));
-    fireEvent.click(screen.getByRole('button', { name: 'Hide first-week checklist' }));
-    assert.equal(screen.queryByRole('heading', { name: 'Your first week' }), null);
+    fireEvent.click(screen.getByText('Setup: 0 of 8 done — Show'));
+    fireEvent.click(screen.getByRole('button', { name: 'Hide the setup list' }));
+    assert.equal(screen.queryByRole('heading', { name: 'Set up your books, step by step' }), null);
     assert.equal(localStorage.getItem(firstWeekStorageKey('test-user', ws)), 'dismissed');
     assert.notEqual(firstWeekStorageKey('test-user', ws), firstWeekStorageKey('other-user', ws));
     assert.notEqual(firstWeekStorageKey('test-user', ws), firstWeekStorageKey('test-user', 'other-books'));
@@ -138,6 +142,66 @@ describe('N-1 first-week checklist UI', () => {
   test('guest preview does not present sample records as a real first-week checklist', () => {
     useAuthStore.setState({ isGuest: true, user: null });
     render(<FirstWeekChecklist />);
-    assert.equal(screen.queryByRole('heading', { name: 'Your first week' }), null);
+    assert.equal(screen.queryByRole('heading', { name: 'Set up your books, step by step' }), null);
+  });
+
+  test('new books start with the question what to do first and an open list; with work in them it is one line', () => {
+    useLedgerStore.setState({ transactions: [] });
+    const first = render(<FirstWeekChecklist />);
+    assert.ok(screen.getByRole('heading', { name: 'What do you want to do?' }));
+    assert.equal(first.container.querySelector('details')!.open, true);
+    first.unmount();
+    useLedgerStore.setState({ transactions: [{ id: 'entry-1', workspaceId: ws } as never] });
+    const second = render(<FirstWeekChecklist />);
+    assert.equal(screen.queryByRole('heading', { name: 'What do you want to do?' }), null);
+    assert.equal(second.container.querySelector('details')!.open, false);
+  });
+
+  test('only who may set up the books sees the accounts and the opening balances', () => {
+    for (const [role, total] of [['owner', 8], ['accountant', 8], ['bookkeeper', 6], ['viewer', 6]] as const) {
+      setComponentWorkspace(role);
+      render(<FirstWeekChecklist />);
+      assert.ok(screen.getByText(`Setup: 0 of ${total} done — Show`), role);
+      assert.equal(Boolean(screen.queryByText("Bring in last year's numbers")), total === 8, role);
+      cleanup();
+    }
+  });
+
+  test('opening balances open inside the list; "Not needed" counts the step and stays, and the button stays too', () => {
+    render(<FirstWeekChecklist />);
+    fireEvent.click(screen.getByRole('button', { name: 'Not needed' }));
+    assert.ok(screen.getByText('Not needed here'));
+    assert.ok(screen.getByText('1 of 8 steps complete'));
+    cleanup();
+    render(<FirstWeekChecklist />);
+    assert.ok(screen.getByText('1 of 8 steps complete'), 'kept for the next visit');
+    fireEvent.click(screen.getByRole('button', { name: 'Add opening balances' }));
+    assert.ok(screen.getByRole('heading', { name: 'Opening balances' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    assert.ok(screen.getByRole('button', { name: 'Add opening balances' }));
+  });
+
+  test('SF-08: a finished list asked for by hand comes back, so a step marked "Not needed" can still be done', () => {
+    useLedgerStore.setState({ accounts: [account()], customers: [customer()], invoices: [invoice('sent')], payments: [payment()], bankLines: [bankLine()] });
+    localStorage.setItem(`${firstWeekStorageKey('test-user', ws)}:pnl`, 'visited');
+    localStorage.setItem(`${firstWeekStorageKey('test-user', ws)}:fresh`, 'yes');
+    render(<FirstWeekChecklist />);
+    assert.equal(screen.queryByText('8 of 8 steps complete'), null);
+    act(() => requestSetupReopen('test-user', ws));
+    assert.ok(screen.getByText('8 of 8 steps complete'));
+    cleanup();
+    render(<FirstWeekChecklist />); // asked for on another page: the Overview opens afterwards
+    fireEvent.click(screen.getByRole('button', { name: 'Add opening balances' }));
+    assert.ok(screen.getByRole('heading', { name: 'Opening balances' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Hide the setup list' }));
+    cleanup();
+    render(<FirstWeekChecklist />);
+    assert.equal(screen.queryByText('8 of 8 steps complete'), null);
+  });
+
+  test('saved opening balances tick the step without any mark of the person', () => {
+    const steps = evaluate({ setup: { openingRecorded: true, startsFresh: false } });
+    assert.deepEqual(steps.slice(0, 2).map(step => [step.id, step.done, Boolean(step.skipped)]), [['accounts', false, false], ['opening', true, false]]);
+    assert.equal(evaluate().some(step => step.id === 'opening'), false);
   });
 });

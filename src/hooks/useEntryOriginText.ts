@@ -9,10 +9,13 @@ export function useEntryOriginText() {
     person: text('way.person'),
     bank_line: text('way.bank_line'),
     auto_match: text('way.auto_match'),
+    auto_rule: text('way.auto_rule'),
     import: text('way.import'),
     recurring: text('way.recurring'),
     flo_draft: text('way.flo_draft'),
     app_draft: text('way.app_draft'),
+    app_record: text('way.app_record'),
+    flo_record: text('way.flo_record'),
     api: text('way.api'),
     system: text('way.system'),
     [ORIGIN_NOT_RECORDED]: text('way.not_recorded'),
@@ -26,6 +29,10 @@ export function useEntryOriginText() {
     /** one entry's own way in, with the app's or key's name when there is one */
     originText: (entry: { entryOrigin?: unknown }): string => {
       const origin = entryOriginOf(entry);
+      if (origin?.via === 'app_record') {
+        const name = origin.through || origin.app;
+        return name ? text('through', { name }) : wayText('app_record');
+      }
       const way = wayText(origin?.via ?? ORIGIN_NOT_RECORDED);
       return origin?.app ? text('with', { way, name: origin.app }) : way;
     },

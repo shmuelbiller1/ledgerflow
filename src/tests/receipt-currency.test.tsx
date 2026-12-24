@@ -63,7 +63,7 @@ describe('recording a scanned file from Documents', () => {
     };
     await press('Open r.png');
     await press(/Deep OCR Scan/);
-    await press('Inject & Sync Ledger');
+    await press('Record in the books');
     return posted;
   }
 

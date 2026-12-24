@@ -15,7 +15,7 @@ export class TruthEngine {
   static resolveEffectiveValue(timeSeries: TemporalValidity[], targetDateStr: string): number {
     const targetTime = parseLocalDate(targetDateStr).getTime();
     if (Number.isNaN(targetTime)) {
-      throw new Error(`Integrity Violation: Invalid target date format -> ${targetDateStr}`);
+      throw new Error(`This is not a date: ${targetDateStr}`);
     }
 
     const sortedSeries = [...timeSeries].sort((a, b) => parseLocalDate(b.validFrom).getTime() - parseLocalDate(a.validFrom).getTime());

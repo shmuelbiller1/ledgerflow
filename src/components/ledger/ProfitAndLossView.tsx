@@ -47,6 +47,7 @@ import { LabelFilterRows } from '../common/LabelFilterRows';
 import { useLabelFilterTexts } from '../common/useLabelFilterTexts';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { percentOf } from '../../lib/percentBar';
+import { stateWord } from '../../lib/stateWord';
 
 /** A P&L line as the report holds it; `parentId` is only for account groups (K-14). */
 interface PLAccount { name: string; code?: string; balance: number; parentId?: string }
@@ -666,7 +667,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
                     sortBy === field ? "bg-[var(--contrast-bg)] text-[var(--contrast-fg)]" : "text-[var(--muted)] dark:text-[var(--muted)] hover:text-[var(--text)]"
                   )}
                 >
-                  <span>{field}</span>
+                  <span>{stateWord(field)}</span>
                   {sortBy === field && (
                     sortDir === 'asc' ? <ArrowUp aria-hidden="true" size={9} /> : <ArrowDown aria-hidden="true" size={9} />
                   )}

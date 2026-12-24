@@ -55,7 +55,7 @@ export interface PayPeriodBreakdown {
  * engine inflated 2026 by 3% a year): they borrow the nearest verified year and say so, and such a
  * run cannot be posted. State and local amounts stay flat estimates (see PAYROLL_DISCLAIMER).
  */
-export const VERIFIED_PAYROLL_YEARS = [2025, 2026] as const;
+export const VERIFIED_PAYROLL_YEARS = [2025, 2026, 2027] as const;
 export const isVerifiedPayrollYear = (year: number) => (VERIFIED_PAYROLL_YEARS as readonly number[]).includes(year);
 const tablesYear = (year: number) => Math.min(Math.max(year, VERIFIED_PAYROLL_YEARS[0]), VERIFIED_PAYROLL_YEARS[VERIFIED_PAYROLL_YEARS.length - 1]);
 

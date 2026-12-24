@@ -18,6 +18,7 @@ import { useRecentRecordTracking } from '../../hooks/useRecentRecordTracking';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { layoutWords } from '../../locales/areas/layout';
 import { useArea } from '../../locales/useArea';
+import { stateWord } from '../../lib/stateWord';
 
 interface HeaderProps {
   onLogout?: () => void;
@@ -82,8 +83,8 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
             currentRole === 'accountant' ? 'bg-[var(--pos)]/10 text-[var(--pos)] border border-[var(--pos)]/25' :
             currentRole === 'bookkeeper' ? 'bg-[var(--warn)]/10 text-[var(--warn)] border border-[var(--warn-line)]/20' :
             'bg-[var(--surface)] text-[var(--muted)] border border-[var(--line)]'
-          }`} title={words('header.yourCurrentRoleWorkspace', { currentRole })}>
-            {currentRole}
+          }`} title={words('header.yourCurrentRoleWorkspace', { currentRole: stateWord(currentRole) })}>
+            {stateWord(currentRole)}
           </span>
           {collaborators.length > 0 && (
             <div className="flex items-center gap-1.5 ms-2 ps-2 border-s border-[var(--line)]">

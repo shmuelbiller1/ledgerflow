@@ -21,7 +21,7 @@ import {
 } from '../services/agentPartner';
 import { partnerGetStatus, partnerListStatus, createPartnerWorkRequest, workRequestBudget } from '../services/agentWorkRequests';
 import { partnerReadBooks, partnerReadSchema } from '../services/agentBooks';
-import { partnerFindAction, partnerFindInput, partnerPrepareDrafts, partnerPrepareInput } from '../services/agentPrepare';
+import { partnerFindAction, partnerFindInput, partnerPrepareDrafts, partnerPrepareInput, partnerRecordDraft } from '../services/agentPrepare';
 import { partnerAskInput, partnerAskQuestions } from '../services/agentQuestions';
 import { errorEnvelope, normalizeAgentError } from '../services/agentPartnerErrors';
 import { PARTNER_API_BASE, PARTNER_CONTRACT_VERSION, PARTNER_MCP_TOOL_NAMES, PARTNER_REPORTS, type PartnerBookRead, type PartnerReportName } from '../../lib/agentPartnerContract';
@@ -162,8 +162,13 @@ export function mcpToolsFor(context: AgentGrantContext): Tool[] {
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, {
     name: 'ledgerflow_prepare',
-    description: 'Prepare 1 to 50 actions as drafts for the person. Nothing is recorded: the person opens reviewUrl and accepts, changes or drops each one, so give them that link. If one step is refused, none is prepared. A step in a closed month is kept as a question for the owner (status closed_month, with the reason): do not send it again with another date unless they ask. Use the same idempotencyKey when you send the same work again.',
+    description: 'Prepare 1 to 50 actions for the person. Nothing is recorded unless the owner turned on recording alone for this connection and the work is inside the owner’s limits; anything else waits as a draft for the person, so give them reviewUrl. If one step is refused, none is prepared. A step in a closed month is kept as a question for the owner (status closed_month, with the reason): do not send it again with another date unless they ask. Use the same idempotencyKey when you send the same work again.',
     inputSchema: toolSchema(partnerPrepareInput.extend({ idempotencyKey: z.string().min(8).max(120).optional() })),
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+  }, {
+    name: 'ledgerflow_record',
+    description: 'Record work this connection prepared, by its draftId, after the person approved it in this app. Only works when the owner turned on recording what you approve in this app and the work is inside the owner’s limits; send the revision from ledgerflow_prepare. If anything changed in between it is refused with the current effect (DRAFT_CHANGED): show it again. Work outside the limits waits as a draft (OUTSIDE_LIMITS) with reviewUrl for the person. Entries are marked through this connection, never as a person’s approval.',
+    inputSchema: { type: 'object', additionalProperties: false, required: ['draftId', 'revision'], properties: { draftId: { type: 'string', maxLength: 100 }, revision: { type: 'string', minLength: 1, maxLength: 200 } } } as unknown as Tool['inputSchema'],
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   }, {
     name: 'ledgerflow_ask',
@@ -229,6 +234,12 @@ async function callMcpTool(db: Firestore, context: AgentGrantContext, name: stri
     }
     case 'ledgerflow_ask':
       return { status: 'success', ...await runPartnerOperation(db, context, 'drafts.prepare', () => partnerAskQuestions(db, context, args, now), { now }), correlationId };
+    case 'ledgerflow_record': {
+      const draftId = typeof args.draftId === 'string' ? args.draftId : '';
+      const payload = { revision: typeof args.revision === 'string' ? args.revision : '' };
+      const result = await runPartnerOperation(db, context, 'drafts.record', () => partnerRecordDraft(db, context, draftId, payload, now), { budgetKind: 'proposal', now });
+      return { status: 'success', ...result, correlationId };
+    }
     case 'ledgerflow_submit_evidence': {
       const { idempotencyKey, ...payload } = args;
       const key = typeof idempotencyKey === 'string' && idempotencyKey.trim() ? idempotencyKey : `mcp-${correlationId}`;

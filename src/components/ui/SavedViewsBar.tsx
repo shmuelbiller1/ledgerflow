@@ -10,6 +10,7 @@ import {
 import SavedViewsManagerModal from './SavedViewsManagerModal';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { focusOnMount } from '../../lib/focusOnMount';
+import { viewName } from '../../lib/savedViewWords';
 import { uiWords } from '../../locales/areas/ui';
 import { useArea } from '../../locales/useArea';
 import { useLabelCatalog } from '../../hooks/useLabelCatalog';
@@ -88,7 +89,7 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
               <Filter aria-hidden="true" size={14} className="shrink-0 text-[var(--muted)]" />
               <span className="shrink-0 font-semibold uppercase tracking-wider text-[var(--muted)]">{t('savedViewsBar.views')}</span>
               <span className="truncate font-medium text-[var(--text)]">
-                {activeView ? activeView.name : t('savedViewsBar.saved', { count: displayViews.length })}
+                {activeView ? viewName(activeView) : t('savedViewsBar.saved', { count: displayViews.length })}
               </span>
             </div>
             <button
@@ -145,7 +146,7 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
 
                   <div className="flex min-w-0 flex-col text-start">
                     <div className="flex min-w-0 flex-wrap items-center gap-1.5 leading-tight">
-                      <span className="break-words" title={view.name}>{view.name}</span>
+                      <span className="break-words" title={viewName(view)}>{viewName(view)}</span>
                       {view.isDefault && !compact && (
                         <span className="text-xs px-1 py-0.2 bg-[var(--brass)]/20 text-[var(--brass-text)] rounded font-semibold uppercase tracking-wider">
                           {t('savedViewsBar.default')}

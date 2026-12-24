@@ -14,6 +14,7 @@ import { runNamedCommand } from '../../lib/commandByName';
 import { buildOnboardingEmails, type OnboardingEmailDay } from '../../lib/onboardingEmails';
 import { supportWords } from '../../locales/areas/support';
 import { useArea } from '../../locales/useArea';
+import SetupEmailsSwitch from './SetupEmailsSwitch';
 
 export default function FirstMonthOnboardingHub() {
   const uid = useAuthStore(s => s.user?.uid);
@@ -29,7 +30,7 @@ function FirstMonthOnboardingContent() {
   const currentWorkspace = useAuthStore(s => s.getCurrentWorkspace());
   const goToPage = useUIStore(s => s.goToPage);
 
-  const [language, setLanguage] = useState<'en' | 'he'>('en');
+  const [language, setLanguage] = useState<'en' | 'he'>(() => useUIStore.getState().language === 'he' ? 'he' : 'en');
   // #1226: the marks live on the person's own profile, so they come back on a new device; the browser
   // copy is written too, as the offline fallback when the profile has none for this book yet.
   const [manual, setManual] = useState(() => firstMonthManualState(userProfile, user?.uid, currentWorkspaceId));
@@ -179,9 +180,6 @@ function FirstMonthOnboardingContent() {
               <Mail className="w-4 h-4 text-[var(--brass-text)]" aria-hidden="true" />
               {supportCopyWords.t('firstMonthOnboardingHub.ownerOnboardingEmailTemplatesDay', undefined, language)}
             </h3>
-            <p className="text-xs text-[var(--muted)] mt-0.5">
-              {supportCopyWords.t('firstMonthOnboardingHub.previewOnlyEmailsAreNot', undefined, language)}
-            </p>
           </div>
           <div className="flex gap-1.5" role="group" aria-label={t('firstMonthOnboardingHub.onboardingEmailDay')}>
             {([1, 3, 7] as const).map(day => (
@@ -197,6 +195,8 @@ function FirstMonthOnboardingContent() {
             ))}
           </div>
         </div>
+
+        <SetupEmailsSwitch />
 
         <div className="rounded-lg border border-[var(--line)] bg-[var(--surface)] p-4 space-y-2 text-xs">
           <div className="font-semibold text-sm text-[var(--text)]">

@@ -99,7 +99,7 @@ describeSaveFailures({
     type('Account for line 2', 'cash');
     type('Credit amount for line 2', '100');
   },
-  save: () => act(async () => { fireEvent.click(screen.getByRole('button', { name: /COMMIT TO LEDGER/ })); }),
+  save: () => act(async () => { fireEvent.click(screen.getByRole('button', { name: /RECORD THE ENTRY/ })); }),
   draftKept() {
     assert.equal(journalClosed, 0, 'the dialog stays open');
     assert.match(value('Account for line 1'), /Office supplies/);

@@ -17,6 +17,7 @@ import { contactsWords } from '../../locales/areas/contacts';
 import { useArea } from '../../locales/useArea';
 import { fillNodes } from '../../locales/fillNodes';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
+import { stateWord } from '../../lib/stateWord';
 
 /**
  * A customer's or vendor's opening balance (BA-02), right on their page: type what they owed on
@@ -48,7 +49,7 @@ export default function PartyOpeningBalance({ side, party }: { side: PartySide; 
   const existing = docs.find(d => d.workspaceId === workspace?.id && (side === 'customer' ? d.customerId : d.vendorId) === party.id && isOpeningBalanceDocument(d) && d.status !== 'void');
 
   if (existing) {
-    return <span>{fillNodes(t('partyOpeningBalance.on'), { amount: formatCurrency(existing.amountCents, currency), date: existing.date ?? '', part: <span className="text-[var(--muted)]">({existing.status})</span> })}</span>;
+    return <span>{fillNodes(t('partyOpeningBalance.on'), { amount: formatCurrency(existing.amountCents, currency), date: existing.date ?? '', part: <span className="text-[var(--muted)]">({stateWord(existing.status)})</span> })}</span>;
   }
   if (capped || !health.ready || loadedWorkspace !== workspace?.id || (isGuest && !docLoaded)) return <span className="text-[var(--muted)]">{t('partyOpeningBalance.cannotCheckOpeningBalanceWhile')}</span>;
   if (!canEdit) return <span className="text-[var(--muted)]">{t('partyOpeningBalance.none')}</span>;

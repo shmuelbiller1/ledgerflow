@@ -20,6 +20,7 @@ import { Labelled } from '../ui/Labelled';
 import { intelligenceWords } from '../../locales/areas/intelligence';
 import { shellWords } from '../../locales/areas/shell-words';
 import { useArea } from '../../locales/useArea';
+import { stateWord } from '../../lib/stateWord';
 
 interface AICustomBlueprintProps {
   isOpen: boolean;
@@ -258,7 +259,7 @@ export default function AICustomBlueprint({ isOpen, onClose, onGenerated }: AICu
                             acc.type === 'income' ? 'bg-[var(--pos)]/10 text-[var(--pos)]' :
                             acc.type === 'expense' ? 'bg-[var(--neg)]/10 text-[var(--neg)]' :
                             'bg-[var(--brass-soft)] text-[var(--brass-text)]'
-                          )}>{acc.type}</span>
+                          )}>{stateWord(acc.type)}</span>
                         </div>
                       ))}
                       {generatedData.chartOfAccounts.length > 8 && (

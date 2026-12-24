@@ -13,6 +13,7 @@ import JournalView, { type JournalListEntry } from '../components/ledger/Journal
 import JournalEntryModal from '../components/ledger/JournalEntryModal';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { makeChartAccount } from './fixtures';
+import { forgetKeptLists } from '../lib/keptLists';
 
 const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 const entry = (id: string, date: string, description: string, over: Partial<JournalListEntry> = {}): JournalListEntry => ({
@@ -29,7 +30,7 @@ const entries = [
 ];
 
 describe('The journal list', () => {
-  afterEach(() => cleanup());
+  afterEach(() => { cleanup(); forgetKeptLists(); });
 
   test('hand-typed entries newest first; all of them on request; search', () => {
     render(<JournalView journalEntries={entries} formatCurrency={money} canEdit />);
@@ -90,7 +91,7 @@ describe('The journal list', () => {
 });
 
 describe('Duplicating into the journal form', () => {
-  afterEach(() => cleanup());
+  afterEach(() => { cleanup(); forgetKeptLists(); });
 
   test('the form starts with the entry\'s description and lines', () => {
     const accounts = [makeChartAccount({ id: 'rent', code: '6000', name: 'Rent', type: 'expense' }), makeChartAccount({ id: 'bank', code: '1000', name: 'Checking', type: 'asset', category: 'Cash' })];
@@ -106,7 +107,7 @@ describe('Duplicating into the journal form', () => {
 });
 
 describe('Adjusting entries (BD-03)', () => {
-  afterEach(() => cleanup());
+  afterEach(() => { cleanup(); forgetKeptLists(); });
 
   test('marked in the list, and listed alone on request', () => {
     const withAdjusting = [...entries, entry('adj', '2026-12-31', 'Year-end accrual', { adjusting: true })];

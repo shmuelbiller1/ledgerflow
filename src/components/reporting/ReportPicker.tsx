@@ -1,3 +1,4 @@
+import { ClearSearchButton } from '../ui/ClearSearchButton';
 import React, { useState } from 'react';
 import { REPORT_TABS_REGISTRY } from '../../config/registry';
 import { reportQuestion } from '../../lib/reportQuestions';
@@ -158,13 +159,15 @@ const GROUP_LABEL: Record<GroupId, string> = {
 export default function ReportPicker({ activeTab, onSelect }: { activeTab: string; onSelect: (id: string) => void }) {
   const t = useArea(reportPickerWords);
   const reportText = useReportText();
+  const language = useUIStore(s => s.language);
   const [query, setQuery] = useState('');
   const recent = useUIStore(s => s.recentReports);
   const recordRecent = useUIStore(s => s.recordRecentReport);
   const syncStatus = useUIStore(s => s.reportPreferencesStatus);
   const deviceError = useUIStore(s => s.reportPreferencesDeviceError);
   const pins = useUIStore(s => s.pinnedPages);
-  const label = (id: string) => REPORT_TABS_REGISTRY.find(r => r.id === id)?.label.en || id;
+  const nameOf = (r: typeof REPORT_TABS_REGISTRY[number]) => r.label[language] || r.label.en;
+  const label = (id: string) => { const report = REPORT_TABS_REGISTRY.find(r => r.id === id); return report ? nameOf(report) : id; };
   const filtered = REPORT_TABS_REGISTRY.filter(r => `${r.label.en} ${r.label.he} ${r.id} ${reportQuestion(r.id)} ${reportQuestion(r.id, 'he')}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
   const pinned = pins.filter(p => p.tab === 'reports' && p.sub && REPORT_TABS_REGISTRY.some(r => r.id === p.sub)).map(p => p.sub!);
   // EU-F3: until the person pins their own, eight chosen for the kind of business
@@ -176,7 +179,7 @@ export default function ReportPicker({ activeTab, onSelect }: { activeTab: strin
     onSelect(id);
   };
   return <ExpandableSection
-    title={<span className="flex w-full flex-wrap items-center gap-1"><span className="text-[var(--muted)]">{reportText('r.report-2', 'Report:')}</span> <span>{label(activeTab)}</span>{reportQuestion(activeTab) && <span className="text-xs font-normal text-[var(--muted)]">· {reportQuestion(activeTab)}</span>}<span className="ms-auto text-xs font-normal text-[var(--muted)]">{reportText('r.change-2', 'Change')}</span></span>}
+    title={<span className="flex w-full flex-wrap items-center gap-1"><span className="text-[var(--muted)]">{reportText('r.report-2', 'Report:')}</span> <span>{label(activeTab)}</span>{reportQuestion(activeTab, language) && <span className="text-xs font-normal text-[var(--muted)]">· {reportQuestion(activeTab, language)}</span>}<span className="ms-auto text-xs font-normal text-[var(--muted)]">{reportText('r.change-2', 'Change')}</span></span>}
     className="rounded-lg border border-[var(--line)] bg-[var(--surface)] text-[var(--text)]"
     bodyClassName="p-2"
   >
@@ -190,11 +193,12 @@ export default function ReportPicker({ activeTab, onSelect }: { activeTab: strin
         <select id="report-picker-select" value={filtered.some(r => r.id === activeTab) ? activeTab : ''} onChange={e => select(e.target.value)} className="input-field block min-h-11 w-full max-w-full rounded border border-[var(--line)] bg-[var(--panel)] text-[var(--text)] px-2">
           <option value="" disabled>{reportText('r.select-a-report', 'Select a report')}</option>
           {GROUP_ORDER.map(group => <optgroup key={group} label={GROUP_LABEL[group]}>
-            {filtered.filter(r => (REPORT_GROUP[r.id] || 'analysis') === group).map(r => <option key={r.id} value={r.id} title={reportQuestion(r.id) || undefined}>{r.label.en}</option>)}
+            {filtered.filter(r => (REPORT_GROUP[r.id] || 'analysis') === group).map(r => <option key={r.id} value={r.id} title={reportQuestion(r.id, language) || undefined}>{nameOf(r)}</option>)}
           </optgroup>)}
         </select>
       </div>
       {filtered.length === 0 && <p role="status">{reportText('r.no-reports-match-clear-the-search-to-see-all-rep', 'No reports match. Clear the search to see all reports.')}</p>}
+      {filtered.length === 0 && query.trim() && <ClearSearchButton onClear={() => setQuery('')} />}
       {!query.trim() && pinned.length === 0 && <section aria-label={reportText('r.starred-for-your-business', 'Starred for your business')}>
         <h2 className="font-semibold">{reportText('r.starred-for-your-business', 'Starred for your business')}</h2>
         <div className="flex flex-wrap gap-2">{starred.map(id => <button type="button" key={id} onClick={() => select(id)} className="min-h-11 px-3 border border-[var(--line)] rounded text-start">{label(id)}</button>)}</div>
@@ -202,7 +206,7 @@ export default function ReportPicker({ activeTab, onSelect }: { activeTab: strin
       </section>}
       {!query.trim() && [[t('reportPicker.pinnedReports'), pinned], [t('reportPicker.recentReports'), recent]].map(([title, ids]) => <section key={title as string} aria-label={title as string}>
         <h2 className="font-semibold">{title}</h2>
-        <div className="flex flex-wrap gap-2">{(ids as string[]).length ? (ids as string[]).map(id => <button type="button" key={id} onClick={() => select(id)} className="min-h-11 px-3 border border-[var(--line)] rounded text-start">{label(id)}</button>) : <p className="text-sm">{title === 'Pinned reports' ? reportText('r.use-alt-p-to-pin-the-current-report', 'Use Alt+P to pin the current report.') : reportText('r.reports-selected-here-appear-here-on-this-device', 'Reports selected here appear here on this device.')}</p>}</div>
+        <div className="flex flex-wrap gap-2">{(ids as string[]).length ? (ids as string[]).map(id => <button type="button" key={id} onClick={() => select(id)} className="min-h-11 px-3 border border-[var(--line)] rounded text-start">{label(id)}</button>) : <p className="text-sm">{title === t('reportPicker.pinnedReports') ? reportText('r.use-alt-p-to-pin-the-current-report', 'Use Alt+P to pin the current report.') : reportText('r.reports-selected-here-appear-here-on-this-device', 'Reports selected here appear here on this device.')}</p>}</div>
       </section>)}
       {deviceError && <p role="status">{reportText('r.the-report-opened-but-this-browser-could-not-kee', 'The report opened, but this browser could not keep a device copy of your recent reports and pins.')}</p>}
       <p className="text-sm" role={syncStatus === 'error' ? 'status' : undefined}>

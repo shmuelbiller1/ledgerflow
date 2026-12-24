@@ -9,6 +9,7 @@ import { BRAND_NAME } from '../../config/brand';
 import { migrationWords } from '../../locales/areas/migration';
 import { useArea } from '../../locales/useArea';
 import { fillNodes } from '../../locales/fillNodes';
+import { stateWord } from '../../lib/stateWord';
 export function QBOMigrationWizardView({ bookCurrency, onClose, withOccurrenceKeys, overlayDialogProps, overlayTitleId, step, setStep, isProcessing, file, readError, isReading, parsedRows, accountMappings, setAccountMappings, accounts, getRootProps, getInputProps, isDragActive, handleLoadSampleQBO, metrics, handleNext }: QBOMigrationWizardModel) {
   const t = useArea(migrationWords);
   return (
@@ -202,7 +203,7 @@ columns={[
                               <optgroup label={t('qBOMigrationWizardView.existingAccounts')}>
                                 {accounts.map(a => (
                                   <option key={a.id} value={a.id}>
-                                    {a.code ? `[${a.code}] ` : ''}{a.name} ({a.type})
+                                    {a.code ? `[${a.code}] ` : ''}{a.name} ({stateWord(a.type)})
                                   </option>
                                 ))}
                               </optgroup>

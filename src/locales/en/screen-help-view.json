@@ -1,5 +1,5 @@
 {
-  "helpView.title": "Help & Operational Guide",
+  "helpView.title": "Help",
   "helpView.subtitle": "Standard operating procedures, workflows, and core architectural concepts",
   "helpView.notWorking": "Something not working?",
   "helpView.status": "System status",
@@ -14,7 +14,7 @@
   "helpView.tab.a11y": "Accessibility & language",
   "helpView.tour": "Take the tour",
   "helpView.steps": "Step-by-Step Instructions",
-  "helpView.tips": "Important Operational Tips",
+  "helpView.tips": "Good to know",
   "helpView.needHelp": "Need more help? Open a Support Ticket",
   "helpView.library.title": "{count} Step-by-Step How-To Articles (English & עברית)",
   "helpView.library.count": "{shown} of {total} articles · {screens} bilingual screen manuals",

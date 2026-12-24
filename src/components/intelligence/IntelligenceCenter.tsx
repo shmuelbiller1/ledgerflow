@@ -31,6 +31,7 @@ import { chartColor, chartColors } from '../../lib/chartPalette';
 import { intelligenceWords } from '../../locales/areas/intelligence';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { stateWord } from '../../lib/stateWord';
 
 // -------------------------------------------------------------
 // Interactive D3 Ledger Volumetric Flow & Activity Visualizer
@@ -474,7 +475,7 @@ export default function AnalyticalCenter() {
                                <div className="flex items-center justify-between">
                                  <span className="text-xs font-bold text-[var(--text)]">{item.title}</span>
                                  <span className="text-xs font-mono font-black tracking-wider uppercase bg-[var(--surface)] border px-1.5 py-0.5 rounded-sm text-[var(--muted)]">
-                                   {item.status}
+                                   {stateWord(item.status)}
                                  </span>
                                </div>
                                <p className="text-xs font-medium leading-relaxed text-[var(--muted)]">

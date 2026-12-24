@@ -103,7 +103,7 @@ test('AF-010-F3: utils.parseAmountToCents refuses a typo with a plain error, nev
   for (const typo of ['1.2.3', '1-2', '--5', '(1+2)', 'abc', '']) assert.equal(isAmountText(typo), false, typo);
   for (const amount of ['0', '0.00', '1,234.56', '-$99.95', '(100.00)', '.5', '5.', 'USD 12.50', '₪40', '100 USD', '1 234.56', "1'234.50", '+5', '12.50 CR']) assert.equal(isAmountText(amount), true, amount);
   // TruthEngine wraps the same class of failure in its own integrity error; OrZero swallows it
-  assert.throws(() => TruthEngine.parseAmountToCents('1.2.3'), /Invalid amount format/);
+  assert.throws(() => TruthEngine.parseAmountToCents('1.2.3'), /This is not an amount/);
   assert.equal(TruthEngine.parseAmountToCentsOrZero('1.2.3'), 0);
 });
 
@@ -134,7 +134,7 @@ test('AF-010: TruthEngine parser handles the notations the utils parser cannot',
   assert.equal(TruthEngine.parseAmountToCents('100.00 CR'), -10000, 'CR suffix flips to negative');
   assert.equal(TruthEngine.parseAmountToCents('100.00 DR'), 10000);
   assert.equal(TruthEngine.parseAmountToCents('−50'), -5000, 'unicode minus');
-  assert.throws(() => TruthEngine.parseAmountToCents(''), /Amount cannot be empty/, 'empty throws here, returns 0 in utils');
+  assert.throws(() => TruthEngine.parseAmountToCents(''), /Type an amount/, 'empty throws here, returns 0 in utils');
 });
 
 test('AF-010: bankCsvAmountCents refuses ambiguity and never invents a sign', () => {
