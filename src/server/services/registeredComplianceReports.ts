@@ -28,6 +28,7 @@ import {
   loadWorkspaceAccountsAndTransactions,
   loadWorkspaceCollection,
   reportCol,
+  reportColsFromRows,
 } from './registeredReportCore';
 
 const budgetVsActualParams = z
@@ -62,14 +63,7 @@ export const budgetVsActualReport = defineReport({
     dates: 'period', basis: ['accrual'], currency: 'workspace-base', figures: 'activity', openingBalances: 'not-applicable', labels: false,
     notes: 'Budgets are set per account, not per label, so a label filter is refused rather than comparing a labelled actual with a whole-company budget.',
   },
-  columns: [
-    reportCol('code', registeredReportsRows['registeredComplianceReports.code'].en, registeredReportsRows['registeredComplianceReports.code'].he, 'text', undefined, registeredReportsRows['registeredComplianceReports.code'].es),
-    reportCol('account', registeredReportsRows['registeredComplianceReports.account'].en, registeredReportsRows['registeredComplianceReports.account'].he, 'text', undefined, registeredReportsRows['registeredComplianceReports.account'].es),
-    reportCol('budgetCents', registeredReportsRows['registeredComplianceReports.budget'].en, registeredReportsRows['registeredComplianceReports.budget'].he, 'money_cents', undefined, registeredReportsRows['registeredComplianceReports.budget'].es),
-    reportCol('actualCents', registeredReportsRows['registeredComplianceReports.actual'].en, registeredReportsRows['registeredComplianceReports.actual'].he, 'money_cents', undefined, registeredReportsRows['registeredComplianceReports.actual'].es),
-    reportCol('varianceCents', registeredReportsRows['registeredComplianceReports.remainingVariance'].en, registeredReportsRows['registeredComplianceReports.remainingVariance'].he, 'money_cents', undefined, registeredReportsRows['registeredComplianceReports.remainingVariance'].es),
-    reportCol('utilizationBps', registeredReportsRows['registeredComplianceReports.utilization'].en, registeredReportsRows['registeredComplianceReports.utilization'].he, 'percent_bps', undefined, registeredReportsRows['registeredComplianceReports.utilization'].es),
-  ],
+  columns: reportColsFromRows(registeredReportsRows, 'registeredComplianceReports', [['code', 'code', 'text'], ['account', 'account', 'text'], ['budgetCents', 'budget', 'money_cents'], ['actualCents', 'actual', 'money_cents'], ['varianceCents', 'remainingVariance', 'money_cents'], ['utilizationBps', 'utilization', 'percent_bps']]),
   emptyMessage: 'No account budgets configured for the selected period.',
   async compute(ctx, params) {
     const { workspaceId, baseCurrency, timezone } = ctx.scope;
@@ -274,13 +268,7 @@ export const taxSummaryReport = defineReport({
     dates: 'period', basis: ['accrual'], currency: 'workspace-base', figures: 'documents', openingBalances: 'not-applicable', labels: false,
     notes: 'Issued invoices, bills and credits dated in the period. Label filters are refused here; the tax screens split documents by label in the browser.',
   },
-  columns: [
-    reportCol('direction', registeredReportsRows['registeredComplianceReports.category'].en, registeredReportsRows['registeredComplianceReports.category'].he, 'text', undefined, registeredReportsRows['registeredComplianceReports.category'].es),
-    reportCol('taxName', registeredReportsRows['registeredComplianceReports.taxJurisdictionRate'].en, registeredReportsRows['registeredComplianceReports.taxJurisdictionRate'].he, 'text', undefined, registeredReportsRows['registeredComplianceReports.taxJurisdictionRate'].es),
-    reportCol('documentCount', registeredReportsRows['registeredComplianceReports.documents'].en, registeredReportsRows['registeredComplianceReports.documents'].he, 'integer', undefined, registeredReportsRows['registeredComplianceReports.documents'].es),
-    reportCol('taxableBaseCents', registeredReportsRows['registeredComplianceReports.taxableBase'].en, registeredReportsRows['registeredComplianceReports.taxableBase'].he, 'money_cents', undefined, registeredReportsRows['registeredComplianceReports.taxableBase'].es),
-    reportCol('taxCents', registeredReportsRows['registeredComplianceReports.taxAmountSignedLiability'].en, registeredReportsRows['registeredComplianceReports.taxAmountSignedLiability'].he, 'money_cents', undefined, registeredReportsRows['registeredComplianceReports.taxAmountSignedLiability'].es),
-  ],
+  columns: reportColsFromRows(registeredReportsRows, 'registeredComplianceReports', [['direction', 'category', 'text'], ['taxName', 'taxJurisdictionRate', 'text'], ['documentCount', 'documents', 'integer'], ['taxableBaseCents', 'taxableBase', 'money_cents'], ['taxCents', 'taxAmountSignedLiability', 'money_cents']]),
   emptyMessage: 'No taxable sales or purchase documents in the selected period.',
   async compute(ctx, params) {
     const { workspaceId, baseCurrency } = ctx.scope;
@@ -362,15 +350,7 @@ export const inventoryValuationReport = defineReport({
     dates: 'as-of', basis: ['accrual'], currency: 'workspace-base', figures: 'balance', openingBalances: 'included', labels: false,
     notes: 'Stock on hand by item, reconciled to the inventory accounts. Label filters are refused.',
   },
-  columns: [
-    reportCol('sku', registeredReportsRows['registeredComplianceReports.sku'].en, registeredReportsRows['registeredComplianceReports.sku'].he, 'text', undefined, registeredReportsRows['registeredComplianceReports.sku'].es),
-    reportCol('item', registeredReportsRows['registeredComplianceReports.item'].en, registeredReportsRows['registeredComplianceReports.item'].he, 'text', undefined, registeredReportsRows['registeredComplianceReports.item'].es),
-    reportCol('category', registeredReportsRows['registeredComplianceReports.category2'].en, registeredReportsRows['registeredComplianceReports.category2'].he, 'text', undefined, registeredReportsRows['registeredComplianceReports.category2'].es),
-    reportCol('quantity', registeredReportsRows['registeredComplianceReports.qtyHand'].en, registeredReportsRows['registeredComplianceReports.qtyHand'].he, 'integer', undefined, registeredReportsRows['registeredComplianceReports.qtyHand'].es),
-    reportCol('unitCostCents', registeredReportsRows['registeredComplianceReports.unitCost'].en, registeredReportsRows['registeredComplianceReports.unitCost'].he, 'money_cents', undefined, registeredReportsRows['registeredComplianceReports.unitCost'].es),
-    reportCol('valueCents', registeredReportsRows['registeredComplianceReports.assetValue'].en, registeredReportsRows['registeredComplianceReports.assetValue'].he, 'money_cents', undefined, registeredReportsRows['registeredComplianceReports.assetValue'].es),
-    reportCol('shareBps', registeredReportsRows['registeredComplianceReports.share'].en, registeredReportsRows['registeredComplianceReports.share'].he, 'percent_bps', undefined, registeredReportsRows['registeredComplianceReports.share'].es),
-  ],
+  columns: reportColsFromRows(registeredReportsRows, 'registeredComplianceReports', [['sku', 'sku', 'text'], ['item', 'item', 'text'], ['category', 'category2', 'text'], ['quantity', 'qtyHand', 'integer'], ['unitCostCents', 'unitCost', 'money_cents'], ['valueCents', 'assetValue', 'money_cents'], ['shareBps', 'share', 'percent_bps']]),
   emptyMessage: 'No tracked inventory items found in this workspace.',
   async compute(ctx, params) {
     const { workspaceId, baseCurrency, timezone } = ctx.scope;
@@ -510,16 +490,7 @@ export const paymentLedgerReport = defineReport({
     dates: 'period', basis: ['accrual'], currency: 'workspace-base', figures: 'activity', openingBalances: 'not-applicable', labels: false,
     notes: 'Settlement rows (paymentAllocations) dated in the period. Label filters are refused.',
   },
-  columns: [
-    reportCol('date', registeredReportsRows['registeredComplianceReports.settlementDate'].en, registeredReportsRows['registeredComplianceReports.settlementDate'].he, 'date', undefined, registeredReportsRows['registeredComplianceReports.settlementDate'].es),
-    reportCol('kind', registeredReportsRows['registeredComplianceReports.kind'].en, registeredReportsRows['registeredComplianceReports.kind'].he, 'text', undefined, registeredReportsRows['registeredComplianceReports.kind'].es),
-    reportCol('document', registeredReportsRows['registeredComplianceReports.document'].en, registeredReportsRows['registeredComplianceReports.document'].he, 'text', undefined, registeredReportsRows['registeredComplianceReports.document'].es),
-    reportCol('source', registeredReportsRows['registeredComplianceReports.source'].en, registeredReportsRows['registeredComplianceReports.source'].he, 'text', undefined, registeredReportsRows['registeredComplianceReports.source'].es),
-    reportCol('dateSource', registeredReportsRows['registeredComplianceReports.dateProvenance'].en, registeredReportsRows['registeredComplianceReports.dateProvenance'].he, 'text', undefined, registeredReportsRows['registeredComplianceReports.dateProvenance'].es),
-    reportCol('baseClearedCents', registeredReportsRows['registeredComplianceReports.baseCleared'].en, registeredReportsRows['registeredComplianceReports.baseCleared'].he, 'money_cents', undefined, registeredReportsRows['registeredComplianceReports.baseCleared'].es),
-    reportCol('baseSettledCents', registeredReportsRows['registeredComplianceReports.baseSettled'].en, registeredReportsRows['registeredComplianceReports.baseSettled'].he, 'money_cents', undefined, registeredReportsRows['registeredComplianceReports.baseSettled'].es),
-    reportCol('realizedFxCents', registeredReportsRows['registeredComplianceReports.realizedFx'].en, registeredReportsRows['registeredComplianceReports.realizedFx'].he, 'money_cents', undefined, registeredReportsRows['registeredComplianceReports.realizedFx'].es),
-  ],
+  columns: reportColsFromRows(registeredReportsRows, 'registeredComplianceReports', [['date', 'settlementDate', 'date'], ['kind', 'kind', 'text'], ['document', 'document', 'text'], ['source', 'source', 'text'], ['dateSource', 'dateProvenance', 'text'], ['baseClearedCents', 'baseCleared', 'money_cents'], ['baseSettledCents', 'baseSettled', 'money_cents'], ['realizedFxCents', 'realizedFx', 'money_cents']]),
   emptyMessage: 'No payment-ledger allocation rows recorded in the selected scope.',
   async compute(ctx, params) {
     const { workspaceId } = ctx.scope;

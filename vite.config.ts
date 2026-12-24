@@ -329,7 +329,7 @@ export default defineConfig({
               return 'reports-text';
             }
             if (
-              /src[/\\]locales[/\\](?:en|he)[/\\](?:onboarding|startup|shortcuts|remedies|system-glossary)\.json$/.test(id) ||
+              /src[/\\]locales[/\\](?:en|he|es)[/\\](?:onboarding|startup|shortcuts|remedies|system-glossary)\.json$/.test(id) ||
               /src[/\\]locales[/\\](?:config|load|table)\.ts$/.test(id) ||
               /src[/\\]lib[/\\]i18n[/\\](?:stringTable|onboardingTranslations)\.ts$/.test(id)
             ) {

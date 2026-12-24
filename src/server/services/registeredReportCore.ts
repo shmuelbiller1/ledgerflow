@@ -57,6 +57,22 @@ export function reportCol(
   return { id, header, headerHe, ...(headerEs ? { headerEs } : {}), kind, align };
 }
 
+type ReportColumnRow = { en: string; he: string; es?: string };
+
+/** Builds a report's columns from its translated text rows in one place, keeping every language column. */
+export function reportColsFromRows(
+  rows: object,
+  prefix: string,
+  specs: ReadonlyArray<readonly [id: string, rowKey: string, kind: ReportColumnKind]>,
+): ReportColumnSpec[] {
+  const table = rows as Record<string, ReportColumnRow | undefined>;
+  return specs.map(([id, rowKey, kind]) => {
+    const row = table[`${prefix}.${rowKey}`];
+    if (!row) throw new Error(`Unknown report text row ${prefix}.${rowKey}`);
+    return reportCol(id, row.en, row.he, kind, undefined, row.es);
+  });
+}
+
 export function inOptionalDateRange(date: string | undefined, startDate?: string, endDate?: string): boolean {
   if (!date) return !startDate && !endDate;
   return (!startDate || date >= startDate) && (!endDate || date <= endDate);

@@ -168,6 +168,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   const daysOverdue = due && /^\d{4}-\d{2}-\d{2}$/.test(due) ? Math.max(0, dayNumber(today) - dayNumber(due)) : 0;
   const link = `${trimEndChar(input.baseUrl, '/')}/i/${token}`;
   const docLang = documentLanguage(labelBranding({ ...invoice, id: input.invoiceId }, workspace), customer);
+  const effectiveLanguage = input.language ?? docLang;
 
   let dunningStep: 1 | 2 | 3 | undefined;
   let existingDunningLog: DunningLogEntry[] = [];
@@ -193,7 +194,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
       throw new EmailSendError(409, 'No new dunning step is due for this invoice; each step is sent only once');
     }
     dunningStep = dueStep;
-    letterLang = input.language || docLang;
+    letterLang = effectiveLanguage;
     const letter = dunningLetter({
       invoiceNumber: String(invoice.number || input.invoiceId),
       customerName: String(invoice.customerName || customer?.name || ''),
@@ -221,9 +222,8 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
       days_overdue: String(daysOverdue),
       link,
     };
-    const emailLanguage = input.language ?? docLang;
-    const template = resolveTemplate(input.template, workspace.emailTemplates as EmailTemplates | undefined, emailLanguage);
-    message = renderEmail({ subject: input.subject?.trim() || template.subject, body: input.body?.trim() || template.body }, values, { language: emailLanguage });
+    const template = resolveTemplate(input.template, workspace.emailTemplates as EmailTemplates | undefined, effectiveLanguage);
+    message = renderEmail({ subject: input.subject?.trim() || template.subject, body: input.body?.trim() || template.body }, values, { language: effectiveLanguage });
   }
 
 
@@ -258,7 +258,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   let attachments;
   try {
     const copyMark = await takeCopyMark(db, 'invoice', input.invoiceId, workspace as { taxProfiles?: TaxProfiles });
-    const pdf = await generateDocumentPdf('invoice', { ...invoice, id: input.invoiceId }, workspace, { paymentUrl: link, language: letterLang || docLang, terms: contactTerms(customer), ...contactAddress(customer), ...(copyMark ? { copyMark } : {}) });
+    const pdf = await generateDocumentPdf('invoice', { ...invoice, id: input.invoiceId }, workspace, { paymentUrl: link, language: effectiveLanguage, terms: contactTerms(customer), ...contactAddress(customer), ...(copyMark ? { copyMark } : {}) });
     attachments = [{ filename: `invoice_${String(invoice.number || input.invoiceId)}.pdf`, content: pdf, contentType: 'application/pdf' }];
   } catch {
     attachments = undefined;

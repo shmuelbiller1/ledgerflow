@@ -9,8 +9,15 @@ import { describePaymentRefusal } from '../lib/paymentRefusals';
 import { describeError } from '../lib/errorRemedies';
 import { DEFAULT_ES_TEMPLATES, DEFAULT_HE_TEMPLATES, DEFAULT_TEMPLATES, defaultTemplateForLanguage, renderEmail, resolveTemplate } from '../lib/emailTemplates';
 import { buildOnboardingEmails } from '../lib/onboardingEmails';
+import { emailInvoice } from '../server/services/documentEmailService';
+import { setMailTransportForTests, type MailMessage } from '../server/services/mailer';
+import { MemoryDb } from './helpers/commandTestUtils';
+import { pdfText } from './helpers/pdfText';
 
-afterEach(() => setChosenLanguage('en'));
+afterEach(() => {
+  setChosenLanguage('en');
+  setMailTransportForTests(null);
+});
 
 describe('Spanish on the server, in refusals and in emails', () => {
   test('a Spanish reader gets a Spanish server answer, and an unknown sentence stays English', async () => {
@@ -58,6 +65,36 @@ describe('Spanish on the server, in refusals and in emails', () => {
     assert.match(day1.byLanguage.es.plainText, /Confirma tu moneda/);
     assert.equal(day1.plainTextHe, day1.byLanguage.he.plainText);
     assert.equal(day1.subjectHe, day1.byLanguage.he.subject);
+  });
+
+  test('an explicit Spanish email override reaches the invoice PDF attachment', async () => {
+    const outbox: MailMessage[] = [];
+    setMailTransportForTests(async msg => {
+      outbox.push(msg);
+      return { delivered: true, provider: 'test', messageId: 'msg_es' };
+    });
+    const db = new MemoryDb();
+    await db.collection('workspaces').doc('ws_es').set({
+      id: 'ws_es', uid: 'u_owner', name: 'Libros', currency: 'EUR', timezone: 'UTC',
+      members: ['u_owner'], roles: { u_owner: 'owner' },
+    });
+    await db.collection('customers').doc('c_en').set({
+      id: 'c_en', workspaceId: 'ws_es', name: 'English Co', email: 'ap@example.test',
+    });
+    await db.collection('invoices').doc('inv_es').set({
+      id: 'inv_es', workspaceId: 'ws_es', customerId: 'c_en', customerName: 'English Co', number: 'F-1',
+      amountCents: 1000, currency: 'EUR', status: 'sent', date: '2026-12-01', dueDate: '2026-12-31',
+    });
+
+    await emailInvoice(db as never, {
+      workspaceId: 'ws_es', uid: 'u_owner', invoiceId: 'inv_es', template: 'invoice', language: 'es', baseUrl: 'https://app.example.test',
+    });
+
+    assert.equal(outbox.length, 1);
+    assert.match(outbox[0].subject, /Factura F-1 de Libros/);
+    const pdf = outbox[0].attachments?.[0]?.content as Buffer;
+    assert.match(pdfText(pdf), /Factura/);
+    assert.doesNotMatch(pdfText(pdf), /Invoice/);
   });
 
   test('notices and rows without Spanish fall back to English', () => {

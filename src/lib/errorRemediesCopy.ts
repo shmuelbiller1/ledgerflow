@@ -1,191 +1,62 @@
 import { remediesRows } from '../locales/both/remedies';
+import type { Language } from '../locales/config';
 import type { DescribedError, ErrorRemedyRule } from './errorRemedies';
 
 /**
- * The sentences a refusal is explained with, in both languages (AI12-N3).
+ * The sentences a refusal is explained with, in every configured language (AI12-N3).
  *
  * Kept apart from the rules that classify a refusal so the two concerns are separate files: the
  * classifier is logic, this is copy. Every rule has a pair here, and the compiler enforces that a new
- * rule cannot be added without both languages (the record is typed by `ErrorRemedyRule`).
+ * rule cannot be added without every language (the record is typed by `ErrorRemedyRule`).
  */
 
-export const ENGLISH: Record<ErrorRemedyRule, DescribedError> = {
-  billApprovalRole: {
-    title: remediesRows['errorRemediesCopy.english.billApprovalRole.title'].en,
-    remedy: remediesRows['errorRemediesCopy.english.billApprovalRole.remedy'].en,
-  },
-  billApprovalSecondPerson: {
-    title: remediesRows['errorRemediesCopy.english.billApprovalSecondPerson.title'].en,
-    remedy: remediesRows['errorRemediesCopy.english.billApprovalSecondPerson.remedy'].en,
-  },
-  billApprovalBeforePayment: {
-    title: remediesRows['errorRemediesCopy.english.billApprovalBeforePayment.title'].en,
-    remedy: remediesRows['errorRemediesCopy.english.billApprovalBeforePayment.remedy'].en,
-  },
-  fieldNotAllowed: {
-    title: remediesRows['errorRemediesCopy.english.fieldNotAllowed.title'].en,
-    remedy: remediesRows['errorRemediesCopy.english.fieldNotAllowed.remedy'].en,
-  },
-  lockedPeriod: {
-    title: remediesRows['errorRemediesCopy.english.lockedPeriod.title'].en,
-    remedy: remediesRows['errorRemediesCopy.english.lockedPeriod.remedy'].en,
-  },
-  sessionEnded: {
-    title: remediesRows['errorRemediesCopy.english.sessionEnded.title'].en,
-    remedy: remediesRows['errorRemediesCopy.english.sessionEnded.remedy'].en,
-  },
-  permission: {
-    title: remediesRows['errorRemediesCopy.english.permission.title'].en,
-    remedy: remediesRows['errorRemediesCopy.english.permission.remedy'].en,
-  },
-  unreachable: {
-    title: remediesRows['errorRemediesCopy.english.unreachable.title'].en,
-    remedy: remediesRows['errorRemediesCopy.english.unreachable.remedy'].en,
-  },
-  alreadyExists: {
-    title: remediesRows['errorRemediesCopy.english.alreadyExists.title'].en,
-    remedy: remediesRows['errorRemediesCopy.english.alreadyExists.remedy'].en,
-  },
-  gone: {
-    title: remediesRows['errorRemediesCopy.english.gone.title'].en,
-    remedy: remediesRows['errorRemediesCopy.english.gone.remedy'].en,
-  },
-  otherWorkspace: {
-    title: remediesRows['errorRemediesCopy.english.otherWorkspace.title'].en,
-    remedy: remediesRows['errorRemediesCopy.english.otherWorkspace.remedy'].en,
-  },
-  unbalanced: {
-    title: remediesRows['errorRemediesCopy.english.unbalanced.title'].en,
-    remedy: remediesRows['errorRemediesCopy.english.unbalanced.remedy'].en,
-  },
-  invalid: {
-    // the refusal's own words are the useful part, so they are kept and quoted
-    title: remediesRows['errorRemediesCopy.english.invalid.title'].en,
-    remedy: remediesRows['errorRemediesCopy.english.invalid.remedy'].en,
-  },
-};
+const RULES: readonly ErrorRemedyRule[] = [
+  'billApprovalRole',
+  'billApprovalSecondPerson',
+  'billApprovalBeforePayment',
+  'fieldNotAllowed',
+  'lockedPeriod',
+  'sessionEnded',
+  'permission',
+  'unreachable',
+  'alreadyExists',
+  'gone',
+  'otherWorkspace',
+  'unbalanced',
+  'invalid',
+];
 
-export const HEBREW: Record<ErrorRemedyRule, DescribedError> = {
-  billApprovalRole: {
-    title: remediesRows['errorRemediesCopy.english.billApprovalRole.title'].he,
-    remedy: remediesRows['errorRemediesCopy.english.billApprovalRole.remedy'].he,
-  },
-  billApprovalSecondPerson: {
-    title: remediesRows['errorRemediesCopy.english.billApprovalSecondPerson.title'].he,
-    remedy: remediesRows['errorRemediesCopy.english.billApprovalSecondPerson.remedy'].he,
-  },
-  billApprovalBeforePayment: {
-    title: remediesRows['errorRemediesCopy.english.billApprovalBeforePayment.title'].he,
-    remedy: remediesRows['errorRemediesCopy.english.billApprovalBeforePayment.remedy'].he,
-  },
-  fieldNotAllowed: {
-    title: remediesRows['errorRemediesCopy.english.fieldNotAllowed.title'].he,
-    remedy: remediesRows['errorRemediesCopy.english.fieldNotAllowed.remedy'].he,
-  },
-  lockedPeriod: {
-    title: remediesRows['errorRemediesCopy.english.lockedPeriod.title'].he,
-    remedy: remediesRows['errorRemediesCopy.english.lockedPeriod.remedy'].he,
-  },
-  sessionEnded: {
-    title: remediesRows['errorRemediesCopy.english.sessionEnded.title'].he,
-    remedy: remediesRows['errorRemediesCopy.english.sessionEnded.remedy'].he,
-  },
-  permission: {
-    title: remediesRows['errorRemediesCopy.english.permission.title'].he,
-    remedy: remediesRows['errorRemediesCopy.english.permission.remedy'].he,
-  },
-  unreachable: {
-    title: remediesRows['errorRemediesCopy.english.unreachable.title'].he,
-    remedy: remediesRows['errorRemediesCopy.english.unreachable.remedy'].he,
-  },
-  alreadyExists: {
-    title: remediesRows['errorRemediesCopy.english.alreadyExists.title'].he,
-    remedy: remediesRows['errorRemediesCopy.english.alreadyExists.remedy'].he,
-  },
-  gone: {
-    title: remediesRows['errorRemediesCopy.english.gone.title'].he,
-    remedy: remediesRows['errorRemediesCopy.english.gone.remedy'].he,
-  },
-  otherWorkspace: {
-    title: remediesRows['errorRemediesCopy.english.otherWorkspace.title'].he,
-    remedy: remediesRows['errorRemediesCopy.english.otherWorkspace.remedy'].he,
-  },
-  unbalanced: {
-    title: remediesRows['errorRemediesCopy.english.unbalanced.title'].he,
-    remedy: remediesRows['errorRemediesCopy.english.unbalanced.remedy'].he,
-  },
-  invalid: {
-    title: remediesRows['errorRemediesCopy.english.invalid.title'].he,
-    remedy: remediesRows['errorRemediesCopy.english.invalid.remedy'].he,
-  },
-};
+type Row = Partial<Record<Language, string>> | undefined;
+const row = (key: string): Row => (remediesRows as unknown as Record<string, Row>)[key];
 
-export const SPANISH: Record<ErrorRemedyRule, DescribedError> = {
-  billApprovalRole: {
-    title: remediesRows['errorRemediesCopy.english.billApprovalRole.title'].es,
-    remedy: remediesRows['errorRemediesCopy.english.billApprovalRole.remedy'].es,
-  },
-  billApprovalSecondPerson: {
-    title: remediesRows['errorRemediesCopy.english.billApprovalSecondPerson.title'].es,
-    remedy: remediesRows['errorRemediesCopy.english.billApprovalSecondPerson.remedy'].es,
-  },
-  billApprovalBeforePayment: {
-    title: remediesRows['errorRemediesCopy.english.billApprovalBeforePayment.title'].es,
-    remedy: remediesRows['errorRemediesCopy.english.billApprovalBeforePayment.remedy'].es,
-  },
-  fieldNotAllowed: {
-    title: remediesRows['errorRemediesCopy.english.fieldNotAllowed.title'].es,
-    remedy: remediesRows['errorRemediesCopy.english.fieldNotAllowed.remedy'].es,
-  },
-  lockedPeriod: {
-    title: remediesRows['errorRemediesCopy.english.lockedPeriod.title'].es,
-    remedy: remediesRows['errorRemediesCopy.english.lockedPeriod.remedy'].es,
-  },
-  sessionEnded: {
-    title: remediesRows['errorRemediesCopy.english.sessionEnded.title'].es,
-    remedy: remediesRows['errorRemediesCopy.english.sessionEnded.remedy'].es,
-  },
-  permission: {
-    title: remediesRows['errorRemediesCopy.english.permission.title'].es,
-    remedy: remediesRows['errorRemediesCopy.english.permission.remedy'].es,
-  },
-  unreachable: {
-    title: remediesRows['errorRemediesCopy.english.unreachable.title'].es,
-    remedy: remediesRows['errorRemediesCopy.english.unreachable.remedy'].es,
-  },
-  alreadyExists: {
-    title: remediesRows['errorRemediesCopy.english.alreadyExists.title'].es,
-    remedy: remediesRows['errorRemediesCopy.english.alreadyExists.remedy'].es,
-  },
-  gone: {
-    title: remediesRows['errorRemediesCopy.english.gone.title'].es,
-    remedy: remediesRows['errorRemediesCopy.english.gone.remedy'].es,
-  },
-  otherWorkspace: {
-    title: remediesRows['errorRemediesCopy.english.otherWorkspace.title'].es,
-    remedy: remediesRows['errorRemediesCopy.english.otherWorkspace.remedy'].es,
-  },
-  unbalanced: {
-    title: remediesRows['errorRemediesCopy.english.unbalanced.title'].es,
-    remedy: remediesRows['errorRemediesCopy.english.unbalanced.remedy'].es,
-  },
-  invalid: {
-    title: remediesRows['errorRemediesCopy.english.invalid.title'].es,
-    remedy: remediesRows['errorRemediesCopy.english.invalid.remedy'].es,
-  },
-};
+function text(key: string, language: Language): string {
+  const value = row(key)?.[language];
+  return typeof value === 'string' && value.trim() ? value : (row(key)?.en ?? '');
+}
 
-export const UNKNOWN_EN: DescribedError = {
-  title: remediesRows['errorRemediesCopy.unknown_en.title'].en,
-  remedy: remediesRows['errorRemediesCopy.unknown_en.remedy'].en,
-};
+function copyIn(language: Language): Record<ErrorRemedyRule, DescribedError> {
+  const copy = {} as Record<ErrorRemedyRule, DescribedError>;
+  for (const rule of RULES) {
+    const id = `errorRemediesCopy.english.${rule}`;
+    copy[rule] = {
+      title: text(`${id}.title`, language),
+      remedy: text(`${id}.remedy`, language),
+    };
+  }
+  return copy;
+}
 
-export const UNKNOWN_HE: DescribedError = {
-  title: remediesRows['errorRemediesCopy.unknown_en.title'].he,
-  remedy: remediesRows['errorRemediesCopy.unknown_en.remedy'].he,
-};
+function unknownIn(language: Language): DescribedError {
+  return {
+    title: text('errorRemediesCopy.unknown_en.title', language),
+    remedy: text('errorRemediesCopy.unknown_en.remedy', language),
+  };
+}
 
-export const UNKNOWN_ES: DescribedError = {
-  title: remediesRows['errorRemediesCopy.unknown_en.title'].es,
-  remedy: remediesRows['errorRemediesCopy.unknown_en.remedy'].es,
-};
+export const ENGLISH: Record<ErrorRemedyRule, DescribedError> = copyIn('en');
+export const HEBREW: Record<ErrorRemedyRule, DescribedError> = copyIn('he');
+export const SPANISH: Record<ErrorRemedyRule, DescribedError> = copyIn('es');
+
+export const UNKNOWN_EN: DescribedError = unknownIn('en');
+export const UNKNOWN_HE: DescribedError = unknownIn('he');
+export const UNKNOWN_ES: DescribedError = unknownIn('es');
