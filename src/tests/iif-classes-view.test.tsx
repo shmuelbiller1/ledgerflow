@@ -24,6 +24,7 @@ function labelsIo(existing: DimensionNode[] = []) {
   return {
     written,
     io: {
+      canAddLabelType: true,
       readSaved: async () => ({ axes: DEFAULT_WORKSPACE_DIMENSIONS, nodes: [...existing] }),
       writes: {
         saveAxes: async (_ws: string, axes: DimensionDefinition[]) => { written.axes.push(axes); },
