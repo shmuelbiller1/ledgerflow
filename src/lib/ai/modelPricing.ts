@@ -30,7 +30,12 @@ const ZAI = 'https://docs.z.ai/guides/overview/pricing';
 /** OpenAI standard text rates, read 2026-11-23 (context under 272K tokens). */
 const OPENAI = 'https://openai.com/api/pricing/';
 
+/** Arena, through which these models are reached: the model pages the owner sent on 2026-12-24, and the cost it reports per call. */
+const ARENA = 'https://platform.arena.ai/';
+
 export const MODEL_PRICES: ModelPrice[] = [
+  { model: 'deepseek-v4p1-flash-1214', validFrom: '2026-12-24', inputUsdPerMillion: 0.15, outputUsdPerMillion: 0.6, cachedInputUsdPerMillion: 0.003, source: ARENA },
+  { model: 'hy4-flash', validFrom: '2026-12-24', inputUsdPerMillion: 0.07, outputUsdPerMillion: 0.281, cachedInputUsdPerMillion: 0.003, source: ARENA },
   { model: 'gpt-6-luna', validFrom: '2026-11-23', inputUsdPerMillion: 0.1, outputUsdPerMillion: 0.5, cachedInputUsdPerMillion: 0.01, source: OPENAI },
   { model: 'gpt-6.1-terra', validFrom: '2026-11-23', inputUsdPerMillion: 1, outputUsdPerMillion: 5, cachedInputUsdPerMillion: 0.05, source: OPENAI },
   { model: 'gemini-2.5-flash', validFrom: '2025-06-17', inputUsdPerMillion: 0.3, outputUsdPerMillion: 2.5, source: GOOGLE },
