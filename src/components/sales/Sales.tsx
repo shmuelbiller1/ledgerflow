@@ -274,7 +274,7 @@ export default function Sales() {
     let res;
     if (data.id) {
       const { id, ...updates } = data;
-      res = await updateEntity('invoices', id, updates);
+      res = await updateEntity('invoices', id, { ...updates, ...(newInvoiceFor?.id === id ? { openedAs: newInvoiceFor } : {}) });
       if (!res) throw new Error(t('sales.invoiceNotSaved'));
     } else {
       res = await addEntity('invoices', data);
@@ -287,7 +287,7 @@ export default function Sales() {
       await registerRecurringInvoice({ ...data, id: (res as { id?: string })?.id } as Invoice);
     }
     return res;
-  }, [addEntity, updateEntity, afterInvoiceCreated, registerRecurringInvoice, setPendingInvoiceInput, t]);
+  }, [addEntity, updateEntity, afterInvoiceCreated, registerRecurringInvoice, setPendingInvoiceInput, newInvoiceFor, t]);
 
   const onAddCustomer = (data: Partial<Customer>) => {
     if (data.id) {
