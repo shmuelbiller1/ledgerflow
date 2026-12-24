@@ -37,7 +37,7 @@ test('a capped entry opens in the existing read-only transaction dialog, and can
   assert.ok(screen.getByRole('dialog', { name: 'Loading transaction' }));
   let dialog = await screen.findByRole('dialog', { name: 'Edit Ledger Entry details' });
   assert.equal((within(dialog).getByLabelText(/description/i) as HTMLInputElement).value, 'Capped entry');
-  assert.equal(within(dialog).queryByRole('button', { name: /save changes/i }), null);
+  assert.equal((within(dialog).getByRole('button', { name: 'Save changes' }) as HTMLButtonElement).disabled, true, 'nothing can be saved from here');
   fireEvent.keyDown(dialog, { key: 'Escape' });
   assert.equal(useUIStore.getState().focusRecord, null);
   act(() => useUIStore.getState().openRecord({ type: 'transaction', id: 'entry' }));

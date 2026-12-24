@@ -1,3 +1,4 @@
+import { ClearSearchButton } from '../ui/ClearSearchButton';
 import React, { useState } from 'react';
 import { REPORT_TABS_REGISTRY } from '../../config/registry';
 import { reportQuestion } from '../../lib/reportQuestions';
@@ -197,6 +198,7 @@ export default function ReportPicker({ activeTab, onSelect }: { activeTab: strin
         </select>
       </div>
       {filtered.length === 0 && <p role="status">{reportText('r.no-reports-match-clear-the-search-to-see-all-rep', 'No reports match. Clear the search to see all reports.')}</p>}
+      {filtered.length === 0 && query.trim() && <ClearSearchButton onClear={() => setQuery('')} />}
       {!query.trim() && pinned.length === 0 && <section aria-label={reportText('r.starred-for-your-business', 'Starred for your business')}>
         <h2 className="font-semibold">{reportText('r.starred-for-your-business', 'Starred for your business')}</h2>
         <div className="flex flex-wrap gap-2">{starred.map(id => <button type="button" key={id} onClick={() => select(id)} className="min-h-11 px-3 border border-[var(--line)] rounded text-start">{label(id)}</button>)}</div>

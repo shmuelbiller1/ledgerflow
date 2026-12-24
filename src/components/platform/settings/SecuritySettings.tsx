@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { screenLazy as lazy } from '../../../lib/screenLazy';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { Lock, ShieldCheck, AlertCircle, RefreshCw } from 'lucide-react';
-import { cn, safeConfirm } from '../../../lib/utils';
+import { safeConfirm } from '../../../lib/utils';
 import { describeError } from '../../../lib/errorRemedies';
 import { uiLanguageNow } from '../../../lib/i18n/uiLanguageNow';
 import { useAuthStore } from '../../../stores/useAuthStore';
@@ -34,7 +34,6 @@ import { settingsAccessWords } from '../../../locales/areas/settings-access';
 import { useArea } from '../../../locales/useArea';
 import { fillNodes } from '../../../locales/fillNodes';
 import { screenLocale } from '../../../lib/monthTitle';
-import { stateWord } from '../../../lib/stateWord';
 type AuthenticatorFactor = Awaited<ReturnType<ReturnType<typeof multiFactor>['getFactors']>>[number];
 
 const ActiveSessionsSection = lazy(() => import('./ActiveSessionsSection'));
@@ -392,29 +391,7 @@ export default function SecuritySettings() {
         </div>
 
         <div className="flex flex-col gap-4">
-          {[
-            { label: t('securitySettings.ruleEncryption'), status: 'AES-256 GCM', desc: t('securitySettings.symmetricEncryptionAllStoredRule'), active: true },
-            { label: t('securitySettings.institutionalSync'), status: t('securitySettings.realTime'), desc: t('securitySettings.secureProfileSynchronizationFirestoreEnterprise'), active: true },
-            { label: t('securitySettings.deterministicFallback'), status: t('securitySettings.enabled'), desc: t('securitySettings.automaticallySwitchAlgorithmicLogicIf'), active: true },
-            { label: t('securitySettings.blockchainHashing'), status: t('securitySettings.queued'), desc: t('securitySettings.optionalCommitLedgerHashesImmutable'), active: false }
-          ].map((item) => (
-            <div key={item.label} className="flex items-start gap-6 p-5 bg-[var(--ink)]/40 border border-[var(--line)] rounded-xl hover:border-[var(--brass-line)] transition-all group">
-              <div className="flex-1">
-                <div className="flex items-center justify-between mb-2">
-                  <p className="text-xs font-bold text-[var(--brass-text)] uppercase tracking-widest">{item.label}</p>
-                  <span className={cn(
-                    "px-2.5 py-0.5 rounded-md text-xs font-bold uppercase tracking-wider border",
-                    item.active ? "bg-[var(--pos)]/10 text-[var(--pos)] border-[var(--pos)]/20" : "bg-[var(--surface)] text-[var(--muted)] border-[var(--line)]"
-                  )}>
-                    {stateWord(item.status)}
-                  </span>
-                </div>
-                <p className="text-xs font-semibold text-[var(--text)] leading-relaxed">{item.desc}</p>
-              </div>
-            </div>
-          ))}
-
-          <div className="pt-6 mt-4 border-t border-[var(--line)] space-y-6">
+          <div className="space-y-6">
             <TwoStepLoginSettings />
             <PasskeySettings />
 

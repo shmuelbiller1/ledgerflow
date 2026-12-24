@@ -1,9 +1,9 @@
 {
   "auth.page": "Authentication Page",
-  "auth.badge": "Multi-Entity & Dimensional Ledger",
-  "auth.hero.title": "Continuous accounting with multi-dimensional slicing.",
-  "auth.hero.body": "Slice transactions across companies, branches, projects and departments. Real-time depreciation schedules, deterministic cash forecasting, and audit-ready tax tagging.",
-  "auth.hero.footer": "DIMENSIONAL LEDGER · REAL-TIME ANALYTICS · AUDIT-READY",
+  "auth.badge": "Books for one company or many",
+  "auth.hero.title": "Always up-to-date books, seen from every side.",
+  "auth.hero.body": "See your figures by company, branch, project or department. Depreciation, cash forecasts and tax tags are worked out from your own entries.",
+  "auth.hero.footer": "DOUBLE ENTRY · LIVE REPORTS · READY FOR YOUR ACCOUNTANT",
   "auth.section.register": "Registration Form",
   "auth.section.signin": "Login Form",
   "auth.title.register": "Create Account",

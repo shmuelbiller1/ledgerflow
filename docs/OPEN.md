@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-24 · Rows scanned: 2801 · Open: 390 (source-stated P0–P2: 22, unrated: 348, backlog P3: 20) · Decided: 1 · Done: 902 · Duplicates merged: 415
+Generated: 2026-12-24 · Rows scanned: 2802 · Open: 377 (source-stated P0–P2: 20, unrated: 337, backlog P3: 20) · Decided: 1 · Done: 916 · Duplicates merged: 415
 
 ## How to read this
 
@@ -35,16 +35,16 @@ Generated: 2026-12-24 · Rows scanned: 2801 · Open: 390 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 169 | listed and unticked in the source file |
-| In progress | 117 | started, not finished ([~]) |
+| Still open in its source | 158 | listed and unticked in the source file |
+| In progress | 115 | started, not finished ([~]) |
 | Waiting for an owner | 31 | questions/decisions that need the owner first |
 | Needs re-verification | 4 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 69 | parked on purpose ([P]) |
-| **Total open** | **390** | sum of the rows above |
+| **Total open** | **377** | sum of the rows above |
 
-Severity coverage of those 390: **348 carry no severity** (no source states a grade — the check pass assigns it), 22 are source-graded P0–P2, 20 are P3 backlog.
+Severity coverage of those 377: **337 carry no severity** (no source states a grade — the check pass assigns it), 20 are source-graded P0–P2, 20 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 0 of 0 open rows that cite code have been read (so far): 0 still open in the code, 0 fixed in code (close candidates), 0 unclear; 0 cited rows not yet read. The other 390 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 0 of 0 open rows that cite code have been read (so far): 0 still open in the code, 0 fixed in code (close candidates), 0 unclear; 0 cited rows not yet read. The other 377 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the files that share these IDs, so they stay separate instead of merging by guess. Add the files to mergeIds in docs/open-registry-overrides.json once the identity is confirmed.
 
@@ -52,14 +52,14 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 |---|---|
 | P0 | 2 |
 | P1 | 11 |
-| P2 | 9 |
+| P2 | 7 |
 | P3 | 20 |
-| unrated | 348 |
+| unrated | 337 |
 
 | Owner | Open |
 |---|---|
-| AI #1 | 149 |
-| unassigned | 97 |
+| AI #1 | 150 |
+| unassigned | 83 |
 | AI #3 | 78 |
 | Owner | 31 |
 | AI #4 | 11 |
@@ -70,13 +70,13 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 
 | Status | Open |
 |---|---|
-| in-progress | 117 |
+| in-progress | 115 |
 | needs-owner | 31 |
 | needs-verification | 4 |
-| open | 169 |
+| open | 158 |
 | parked | 69 |
 
-## Open — source-stated P0–P2 (22) — work these first
+## Open — source-stated P0–P2 (20) — work these first
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -96,14 +96,12 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | OPEN-3466 | P2 | unassigned | in-progress | ANY-5 (medium) · Flo's test questions cover them too. Today all 104 are about one small company, with no question about a branch, stock or a group of companies (`scripts/eval/cases.ts`). Partly fixed in #1592 (16dab0637) | GitHub #1319 (ANY-5) | no code cited | GitHub #1319:0 · source ID ANY-5 · #1592 · GitHub #1319 closed |
 | OPEN-162 | P2 | unassigned | in-progress | P2.1 (OPEN-162) Inventory actual user-facing features from APP_TABS, report/settings registries, module definitions, help, existing screen actions and command metadata. Include enabled/disabled module status, roles, busi | GitHub #1333 (P2.1) | no code cited | GitHub #1333:0 · source ID P2.1 |
 | OPEN-163 | P2 | unassigned | in-progress | P2.2 (OPEN-163) Establish a shared customer-facing feature catalog derived from existing registries (no divergent source of truth). Every entry has stable ID, English/Hebrew names, synonyms, user-language description, bu | GitHub #1333 (P2.2) | no code cited | GitHub #1333:0 · source ID P2.2 |
-| OPEN-3474 | P2 | unassigned | in-progress | EASY-4 (medium) · One setup list that ticks itself from saved data, can be reopened, and does not show owner questions to invited people. It replaces separate guides instead of adding one more. — partly done in #1580 (e6 | GitHub #1333 (EASY-4) | no code cited | GitHub #1333:0 · source ID EASY-4 · #1580 |
-| OPEN-3475 | P2 | unassigned | in-progress | EASY-5 (medium) · Hide a choice when there is only one (one company, one bank account, no labels), and show it when a second one exists. Never guess when the books would be affected. — partly done in #1580 (e62330f00): d | GitHub #1333 (EASY-5) | no code cited | GitHub #1333:0 · source ID EASY-5 · #1580, #1619 |
-| OPEN-3476 | P2 | unassigned | in-progress | EASY-6 (medium) · Do not lose work. Unfinished forms, filters and scroll position are still there after going to another page, with one list of unfinished work, kept separate per workspace. — partly done in #1580 (e62330 | GitHub #1333 (EASY-6) | no code cited | GitHub #1333:0 · source ID EASY-6 · #1580, #1619, #163 |
 | OPEN-3555 | P2 | AI #1 | open | HARD-11 (Medium) · The screens and services that change most have no room left under the 800 lines a file may have (`Sales.tsx` 799, `estimates.ts` 799, `ReconciliationView.tsx` 787, `Purchases.tsx` 788, `BillModal.tsx`  | docs/TRACKER.md (HARD-11) | no code cited | docs/TRACKER.md:88 · source ID HARD-11 |
+| OPEN-3572 | P2 | AI #1 | open | TAX-2027-CHECK (Medium) Early in January 2027, check the tax tables that end on 31 Dec 2026 again: the US mileage rate for 2027 (not published yet on 21 Dec; `standard-mileage-rates` on irs.gov), the VAT return tables of | docs/TRACKER.md (TAX-2027) | no code cited | docs/TRACKER.md:668 · source ID TAX-2027 · #1639 |
 | OPEN-320 | P2 | AI #6 | open | #1327-b [P2] `src/server/db/pg/sandboxHousekeeping.ts:22` and `assistantTurnExecution.ts:101`: execution | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:108 · #1327 |
 | OPEN-321 | P2 | AI #6 | open | #1327-c [P2] `src/server/services/assistantTurnHandler.ts:175`: confirm the JSONB size margin before keeping the | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:111 · #1327 |
 
-## Open — unrated (348): the source states no severity — assign it in the check pass
+## Open — unrated (337): the source states no severity — assign it in the check pass
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -143,25 +141,16 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | OPEN-3380 | unrated | unassigned | in-progress | Audit current logging (error monitoring, background jobs, provider SDK logs) to confirm no question/answer text or amounts leak. Add a test. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: the test co | GitHub #1456 | no code cited | GitHub #1456:0 · #1466 |
 | OPEN-3213 | unrated | unassigned | in-progress | Accounting quality metrics: amount-verification failure rate, period and accounting-basis match rate, currency mismatch rate, entity-correction rate, draft acceptance/correction rate, paid-document and locked-period atte | GitHub #1456 | no code cited | GitHub #1456:0 · #1466 |
 | OPEN-3219 | unrated | unassigned | in-progress | Emergency access: reason category + ticket + justification, 5/15/30-minute expiry, fresh authentication + MFA, read-only, no exports, scoped to one workspace/resource, an alert on use, and a tamper-resistant audit record | GitHub #1456 | no code cited | GitHub #1456:0 · #1466 |
-| OPEN-3242 | unrated | unassigned | in-progress | C01 Extract typed readers from Express dispatch with amount, evidence, refusal and policy parity. — partly done in #1500 (6e9c530): one service runs all 15 read tools with the same limits. The outside apps use the same s | GitHub #1470 (C01) | no code cited | GitHub #1470:0 · source ID C01 · #1500, #1587 |
-| OPEN-3250 | unrated | unassigned | in-progress | D02 Introduce versioned source identity and provenance across Gmail, direct uploads and outside assistants. Support multiple documents per bill and multiple bills per document. — partly done in #1504 (5301a6e07): Gmail V | GitHub #1470 (D02) | no code cited | GitHub #1470:0 · source ID D02 · #1504, #1559 |
-| OPEN-3254 | unrated | unassigned | in-progress | D06 Separate mapping from live ingestion for existing integrations. Keep assistant input on the draft path. — preview without recording merged in #1584 (26104a06b). Left, required before any real mailbox is connected: th | GitHub #1470 (D06) | no code cited | GitHub #1470:0 · source ID D06 · #1584 |
-| OPEN-3261 | unrated | unassigned | in-progress | D13 Schedule opt-in preparation with verified runtime cadence. Integrate recovery, outbox and redacted notifications. — partly done in #1504 (5301a6e07): the daily recovery and the notice. Since #1567 (998991eb7) an owne | GitHub #1470 (D13) | no code cited | GitHub #1470:0 · source ID D13 · #1504, #1567 |
-| OPEN-3262 | unrated | unassigned | in-progress | D14 Reserve and settle actual model usage once. Separate external tool consumption, storage and Flo costs. Honor current entitlements. — partly done in #1504 (5301a6e07): a run that calls no AI model uses no allowance. # | GitHub #1470 (D14) | no code cited | GitHub #1470:0 · source ID D14 · #1504, #1616 |
-| OPEN-3271 | unrated | unassigned | in-progress | E08 Prove a real partner can submit and track work while approval, live posting and payment remain unavailable to its credentials. — partly done in #1523 (33213c5d1): the sample client and the MCP test client can send an | GitHub #1470 (E08) | no code cited | GitHub #1470:0 · source ID E08 · #1523 |
-| OPEN-3272 | unrated | unassigned | in-progress | E09 Maintain a tested compatibility matrix for additional clients and connectors. Offer file import where integration is unavailable. — partly done in #1523 (33213c5d1): the matrix is in `docs/AGENT_PROVIDER_MATRIX.md`,  | GitHub #1470 (E09) | no code cited | GitHub #1470:0 · source ID E09 · #1523, #1587 |
-| OPEN-3515 | unrated | unassigned | open | E14 Record alone inside the owner's limits, sharing the switch, limits and marks of §20 step 3; outside them the work becomes a draft. Off at the start. The owner said yes on 24 Dec; being built in #1625. — `docs/PLAN.md | GitHub #1470 (E14) | no code cited | GitHub #1470:0 · source ID E14 · #1625 |
-| OPEN-3517 | unrated | unassigned | open | E16 Recording what the person approved on the outside app's screen, in two steps (prepare, then record that same work). LedgerFlow cannot see that press, so it is off at the start, has the limits of E14 and is marked "th | GitHub #1470 (E16) | no code cited | GitHub #1470:0 · source ID E16 |
-| OPEN-3563 | unrated | unassigned | open | E18 Flo gets the same switch and the same limits as an outside app that records alone (E14): one list of allowed work, one set of limits, one piece of code for both. Off at the start, one switch for Flo in a set of books | GitHub #1470 (E18) | no code cited | GitHub #1470:0 · source ID E18 · #1625, #1625 |
-| OPEN-3564 | unrated | unassigned | open | E19 The owner chooses what an app, or Flo, may record by itself: one switch for each kind of work, changed any time, beside the kinds of work it may prepare (E12). Common work starts on when recording alone is turned on; | GitHub #1470 (E19) | no code cited | GitHub #1470:0 · source ID E19 |
-| OPEN-3289 | unrated | unassigned | open | H01 Run the test matrix below on the current head. Include real disposable PostgreSQL evidence, browser journeys, accessibility and visual checks. | GitHub #1470 (H01) | no code cited | GitHub #1470:0 · source ID H01 |
-| OPEN-3290 | unrated | unassigned | open | H02 Verify restoration and isolation with fictional data before enabling real records. | GitHub #1470 (H02) | no code cited | GitHub #1470:0 · source ID H02 |
-| OPEN-3292 | unrated | unassigned | open | H04 Roll out review, ingestion, jobs, one external client and bulk approval independently with workspace controls. | GitHub #1470 (H04) | no code cited | GitHub #1470:0 · source ID H04 |
-| OPEN-3293 | unrated | unassigned | in-progress | H05 Monitor duplicate attempts, preview mismatches, job age, retries, correction rates, usage and cost without exposing sensitive records. — partly done in #1583 (06912ad53): counts for job age, retries, duplicates, step | GitHub #1470 (H05) | no code cited | GitHub #1470:0 · source ID H05 · #1583 |
-| OPEN-3294 | unrated | unassigned | open | H06 Exercise stop switches, revoke outstanding authority, reconcile uncertain outcomes and preserve receipts during rollback. | GitHub #1470 (H06) | no code cited | GitHub #1470:0 · source ID H06 |
-| OPEN-3295 | unrated | unassigned | open | H07 Add each new source, model, command or partner through its shared owner. Retire redundant paths after migration evidence. | GitHub #1470 (H07) | no code cited | GitHub #1470:0 · source ID H07 |
-| OPEN-3296 | unrated | unassigned | in-progress | H08 Expand proven workflows to bank matching, receipts and month-end checklists. Keep high-risk actions and external delivery separately controlled. — Bank matching follows `docs/PLAN.md` §20 (owner, 23 Dec). Proof for t | GitHub #1470 (H08) | no code cited | GitHub #1470:0 · source ID H08 · #1562, #1577, #1591, #1615 |
-| OPEN-3297 | unrated | unassigned | open | H09 Link merged PRs, test evidence, release status, remaining exclusions and independent review before closing the tracker. | GitHub #1470 (H09) | no code cited | GitHub #1470:0 · source ID H09 |
+| OPEN-3242 | unrated | unassigned | in-progress | C01 Extract typed readers from Express dispatch with amount, evidence, refusal and policy parity. — partly done in #1500 (6e9c530): one service runs all 15 read tools with the same limits. The outside apps use the same s | GitHub #1470 (C01) | no code cited | GitHub #1470:0 · source ID C01 · #1500, #1587 · GitHub #1470 closed |
+| OPEN-3250 | unrated | unassigned | in-progress | D02 Introduce versioned source identity and provenance across Gmail, direct uploads and outside assistants. Support multiple documents per bill and multiple bills per document. — partly done in #1504 (5301a6e07): Gmail V | GitHub #1470 (D02) | no code cited | GitHub #1470:0 · source ID D02 · #1504, #1559 · GitHub #1470 closed |
+| OPEN-3254 | unrated | unassigned | in-progress | D06 Separate mapping from live ingestion for existing integrations. Keep assistant input on the draft path. — preview without recording merged in #1584 (26104a06b). Left, required before any real mailbox is connected: th | GitHub #1470 (D06) | no code cited | GitHub #1470:0 · source ID D06 · #1584 · GitHub #1470 closed |
+| OPEN-3261 | unrated | unassigned | in-progress | D13 Schedule opt-in preparation with verified runtime cadence. Integrate recovery, outbox and redacted notifications. — partly done in #1504 (5301a6e07): the daily recovery and the notice. Since #1567 (998991eb7) an owne | GitHub #1470 (D13) | no code cited | GitHub #1470:0 · source ID D13 · #1504, #1567 · GitHub #1470 closed |
+| OPEN-3262 | unrated | unassigned | in-progress | D14 Reserve and settle actual model usage once. Separate external tool consumption, storage and Flo costs. Honor current entitlements. — partly done in #1504 (5301a6e07): a run that calls no AI model uses no allowance. # | GitHub #1470 (D14) | no code cited | GitHub #1470:0 · source ID D14 · #1504, #1616 · GitHub #1470 closed |
+| OPEN-3271 | unrated | unassigned | in-progress | E08 Prove a real partner can submit and track work while approval, live posting and payment remain unavailable to its credentials. — partly done in #1523 (33213c5d1): the sample client and the MCP test client can send an | GitHub #1470 (E08) | no code cited | GitHub #1470:0 · source ID E08 · #1523 · GitHub #1470 closed |
+| OPEN-3272 | unrated | unassigned | in-progress | E09 Maintain a tested compatibility matrix for additional clients and connectors. Offer file import where integration is unavailable. — partly done in #1523 (33213c5d1): the matrix is in `docs/AGENT_PROVIDER_MATRIX.md`,  | GitHub #1470 (E09) | no code cited | GitHub #1470:0 · source ID E09 · #1523, #1587 · GitHub #1470 closed |
+| OPEN-3515 | unrated | unassigned | in-progress | E14 Record alone inside the owner's limits, sharing the switch, limits and marks of §20 step 3; outside them the work becomes a draft. Off at the start. The owner said yes on 24 Dec; being built in #1625. — `docs/PLAN.md | GitHub #1470 (E14) | no code cited | GitHub #1470:0 · source ID E14 · #1625, #1625, #1645, #1644 · GitHub #1470 closed |
+| OPEN-3293 | unrated | unassigned | in-progress | H05 Monitor duplicate attempts, preview mismatches, job age, retries, correction rates, usage and cost without exposing sensitive records. — partly done in #1583 (06912ad53): counts for job age, retries, duplicates, step | GitHub #1470 (H05) | no code cited | GitHub #1470:0 · source ID H05 · #1583 · GitHub #1470 closed |
+| OPEN-3296 | unrated | unassigned | in-progress | H08 Expand proven workflows to bank matching, receipts and month-end checklists. Keep high-risk actions and external delivery separately controlled. — Bank matching follows `docs/PLAN.md` §20 (owner, 23 Dec). Proof for t | GitHub #1470 (H08) | no code cited | GitHub #1470:0 · source ID H08 · #1562, #1577, #1591, #1615 · GitHub #1470 closed |
 | OPEN-3298 | unrated | unassigned | open | Q1 QuickBooks Online sample company (Craig's Design and Landscaping, Intuit's free test drive): export chart of accounts, customers, vendors, items, invoices, bills, journal entries and the trial balance (Excel/CSV). Add | GitHub #1477 (Q1) | no code cited | GitHub #1477:0 · source ID Q1 |
 | OPEN-3299 | unrated | unassigned | in-progress | Q2 Intuit's official IIF sample files (iif1.zip sales tax on, iif2.zip sales tax off) and the Import Kit header spec. Check Intuit's terms before committing; otherwise keep them out of the repo and describe them in the t | GitHub #1477 (Q2) | no code cited | GitHub #1477:0 · source ID Q2 · #1479 |
 | OPEN-3301 | unrated | unassigned | open | Q4 Import the Craig's exports through the QBO migration wizard and prove the imported trial balance equals the exported QuickBooks trial balance, account by account (in its currency; no money rounding outside the currenc | GitHub #1477 (Q4) | no code cited | GitHub #1477:0 · source ID Q4 |
@@ -173,8 +162,6 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | OPEN-614 | unrated | unassigned | open | Publish `docs/FIRST_TESTERS_GATE.md` gate evidence for Stage A synthetic tester invitations, then Stage B real-bookkeeping pilot. | GitHub #150 | no code cited | GitHub #150:0 |
 | OPEN-3459 | unrated | unassigned | open | Goal, launch steps and topics: start here | GitHub #1514 | no code cited | GitHub #1514:0 |
 | OPEN-3565 | unrated | unassigned | open | SF-05 [P3] `saves-side-by-side-postgres.test.ts`, "a turn does not get stuck on another save of the same company": on a very busy test database the *other* save is itself stopped and tried again, so the turn comes before | GitHub #1620 (SF-05) | no code cited | GitHub #1620:0 · source ID SF-05 · #1628, #1624 |
-| OPEN-3567 | unrated | unassigned | open | SF-07 [P3] The question before a closed company's former name moves ends with "Send confirmFormerName: true to save this change", a sentence for a program that a person reads on the screen. Where: `formerNameWarningText` | GitHub #1620 (SF-07) | no code cited | GitHub #1620:0 · source ID SF-07 · #1631 |
-| OPEN-3571 | unrated | unassigned | open | SF-08 [P2] When opening balances are marked "Not needed" and the other setup steps are done, the setup list is gone and "Reopen setup" does not bring it back, so there is no way on the screens to enter opening balances l | GitHub #1620 (SF-08) | no code cited | GitHub #1620:0 · source ID SF-08 · #1637 |
 | OPEN-852 | unrated | AI #1 | in-progress | G-2 Guided first month (AI #6, this branch: truthful manually marked checklist, isolated by user/workspace; local-browser-only persistence) — a checklist for a new workspace's first month (bank, opening balances, first i | docs/COORDINATION.md (G-2) | no code cited | docs/COORDINATION.md:1028 · source ID G-2 |
 | OPEN-3519 | unrated | Owner | needs-owner | 23 Dec — May an outside agent record in the books without asking you each time? (PLAN §21) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:18 |
 | OPEN-3501 | unrated | Owner | needs-owner | 23 Dec — Who may connect the Stripe account? (#1575) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:38 · #1575 |
@@ -1252,7 +1239,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 …and 236 more groups (see `--json`).
 
-## Done (902) — kept for audit, not counted as open
+## Done (916) — kept for audit, not counted as open
 
 | ID | Sev | Owner | Title | Source | Evidence |
 |---|---|---|---|---|---|
@@ -1405,7 +1392,10 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-171 | P2 | unassigned | P2.10 (OPEN-171) Add tests for synonyms, misspellings, full sentences, Hebrew, ambiguous/low-confidence terms, route validity, role/module gating, workspace switches, saved ordering and existing bookmarks. New catalog en | GitHub #1333 (P2.10) | GitHub #1333:0 · source ID P2.10 · #1580 |
 | OPEN-3471 | P2 | unassigned | EASY-1 (medium) · Side panel: the easiest order from the start. People can drag pages higher or lower and bookmark them. Pages never reorder, appear or disappear because of use. Bookmarks can be dragged too (today only w | GitHub #1333 (EASY-1) | GitHub #1333:0 · source ID EASY-1 · #1580 |
 | OPEN-3473 | P2 | unassigned | EASY-3 (medium) · Ask what the person wants to do first (send an invoice, record an expense, import a bank file, bring existing books, set up several companies) and open that exact action. — fixed in #1580 (e62330f00) | GitHub #1333 (EASY-3) | GitHub #1333:0 · source ID EASY-3 · #1580 |
-| OPEN-3486 | P2 | unassigned | H10 (medium) Saving a draft can be refused under parallel load: PostgreSQL stops one of two unrelated saves (40001) and the 16 tries in `SANDBOX_BATCH_RETRIES` can run out. Seen in CI on #1535 (one test, passed on re-run | GitHub #1470 (H10) | GitHub #1470:0 · source ID H10 · #1535, #1541 |
+| OPEN-3474 | P2 | unassigned | EASY-4 (medium) · One setup list that ticks itself from saved data, can be reopened, and does not show owner questions to invited people. It replaces separate guides instead of adding one more. — partly done in #1580 (e6 | GitHub #1333 (EASY-4) | GitHub #1333:0 · source ID EASY-4 · #1580, #1637 |
+| OPEN-3475 | P2 | unassigned | EASY-5 (medium) · Hide a choice when there is only one (one company, one bank account, no labels), and show it when a second one exists. Never guess when the books would be affected. — partly done in #1580 (e62330f00): d | GitHub #1333 (EASY-5) | GitHub #1333:0 · source ID EASY-5 · #1580, #1619, #1637 |
+| OPEN-3476 | P2 | unassigned | EASY-6 (medium) · Do not lose work. Unfinished forms, filters and scroll position are still there after going to another page, with one list of unfinished work, kept separate per workspace. — partly done in #1580 (e62330 | GitHub #1333 (EASY-6) | GitHub #1333:0 · source ID EASY-6 · #1580, #1619, #163 |
+| OPEN-3486 | P2 | unassigned | H10 (medium) Saving a draft can be refused under parallel load: PostgreSQL stops one of two unrelated saves (40001) and the 16 tries in `SANDBOX_BATCH_RETRIES` can run out. Seen in CI on #1535 (one test, passed on re-run | GitHub #1470 (H10) | GitHub #1470:0 · source ID H10 · #1535, #1541 · GitHub #1470 closed |
 | OPEN-3411 | P2 | unassigned | LB-05 [P2] Two open checkout tabs can start two subscriptions; the second replaces the first and adds credits twice. Where: `stripeWebhookRoutes.ts:74-94`. How it moved: found 10 Dec (#1325) → checked 22 Dec, still open. | GitHub #1513 (LB-05) | GitHub #1513:0 · source ID LB-05 · #1325, #1548 · GitHub #1513 closed |
 | OPEN-3412 | P2 | unassigned | LB-13 [P2] Totals and filters still fall back to US dollars when no home currency is passed. Where: `txFilters.ts:112,157`. How it moved: CUR-1, partly fixed in #1366 (#1081 CUR-1) → checked 22 Dec, still open. Fixed in  | GitHub #1513 (LB-13) | GitHub #1513:0 · source ID LB-13 · #1366, #1081, #1572 · GitHub #1513 closed |
 | OPEN-3413 | P2 | unassigned | LB-14 [P2] Work through the remaining money spots screen by screen until the count is 0, on the yen and dinar test books too. Today (23 Dec): 614 (280 dollar fallbacks, 255 with no currency, 62 fixed ×100, 17 fixed two d | GitHub #1513 (LB-14) | GitHub #1513:0 · source ID LB-14 · #1081, #1525, #1572, #1590 · GitHub #1513 closed |
@@ -1435,7 +1425,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-187 | P2 | AI #4 | silent-catch src/components/platform/useApiHubModel.ts:94 — loadBillingStatus | docs/BUG_PATTERNS.md | docs/BUG_PATTERNS.md:35 · src/components/platform/useApiHubModel.ts:94 · code check FAILED: src/components/platform/useApiHubModel.ts:94 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-188 | P2 | AI #4 | silent-catch src/components/purchases/BillModal.tsx:110 — fetchNextNumber | docs/BUG_PATTERNS.md | docs/BUG_PATTERNS.md:37 · src/components/purchases/BillModal.tsx:110 · code check FAILED: src/components/purchases/BillModal.tsx:110 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-189 | P2 | AI #4 | silent-catch src/components/purchases/ExpenseClaims.tsx:29 — saveRates | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage only, ExpenseClaims.tsx:29 · code check FAILED: src/components/purchases/ExpenseClaims.tsx:29 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
-| OPEN-190 | P2 | AI #4 | silent-catch src/components/sales/EstimatesView.tsx:169 — nextInvoiceNumber | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. now shows a toast error and stops, EstimatesView.tsx:213-219 · code check FAILED: src/components/sales/EstimatesView.tsx:169 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
+| OPEN-190 | P2 | AI #4 | silent-catch src/components/sales/EstimatesView.tsx:169 — nextInvoiceNumber | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. now shows a toast error and stops, EstimatesView.tsx:213-219 |
 | OPEN-191 | P2 | AI #4 | silent-catch src/components/sales/InvoiceModal.tsx:156 — fetchNextNumber | docs/BUG_PATTERNS.md | docs/BUG_PATTERNS.md:41 · src/components/sales/InvoiceModal.tsx:156 · code check FAILED: src/components/sales/InvoiceModal.tsx:156 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-192 | P2 | AI #4 | silent-catch src/hooks/transactionActions/postingHelpers.ts:121 — recordRulePattern | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. best-effort learning, warns, postingHelpers.ts:121 · code check FAILED: src/hooks/transactionActions/postingHelpers.ts:121 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-193 | P2 | AI #4 | silent-catch src/hooks/useCollaborators.ts:79 — updatePresence | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. best-effort presence, useCollaborators.ts:79 |
@@ -1453,10 +1443,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-205 | P2 | AI #4 | silent-catch src/stores/useSavedViewsStore.ts:262 — (anonymous) | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage pattern, useSavedViewsStore.ts:262 |
 | OPEN-206 | P2 | AI #4 | silent-catch src/stores/useSavedViewsStore.ts:274 — (anonymous) | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage pattern, useSavedViewsStore.ts:274 |
 | OPEN-207 | P2 | AI #4 | silent-catch src/stores/useSavedViewsStore.ts:295 — resetToDefaultViews | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage removeItem only, useSavedViewsStore.ts:295 |
-| OPEN-208 | P2 | AI #4 | silent-catch src/stores/useUIStore.ts:460 — setDeveloperMode | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. UI preference only, useUIStore.ts:460 · code check FAILED: src/stores/useUIStore.ts:460 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
-| OPEN-209 | P2 | AI #4 | stale-async src/components/assets/ConstructionActions.tsx:64 — placeInService | docs/BUG_PATTERNS.md | Ticked 23 Dec after AI #1 code check on main 60a3f195e: not a bug or already handled. after the save only this row's own form closes; the cost list is matched by asset id, so another company is never touched (ConstructionActions.tsx:85-98) · code check FAILED: src/components/assets/ConstructionActions.tsx:64 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
-| OPEN-210 | P2 | AI #4 | stale-async src/components/platform/SystemCommandCenter.tsx:100 — handleSaveWorkspaceLimits | docs/BUG_PATTERNS.md | docs/BUG_PATTERNS.md:61 · src/components/platform/SystemCommandCenter.tsx:100 · code check FAILED: src/components/platform/SystemCommandCenter.tsx:100 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
-| … | | | 702 more done rows (see `--json`) | | |
+| … | | | 716 more done rows (see `--json`) | | |
 
 ## Frozen audit history (1093 rows across 85 files) — pinned to old code, not live truth
 
@@ -1920,7 +1907,7 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | OPEN-2717 | needs-verification | Full-Tenant Workspace Takeover: `POST /api/v1/workspaces` accepts caller-supplied `id` and executes privileged `.doc(newId).set(newWorkspace)` (`ON CONFLICT DO UPDATE`), overwriting any victim workspace (`uid: attackerUi | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:31 | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:31 · src/server/routes/workspaceApiRoutes.ts:58-104 · code check FAILED: src/server/routes/workspaceApiRoutes.ts:58 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) · audit recorded no structured status — verbatim: “`AF6-001` **P0 Critical** Multi-Tenant Authz / DB `src/server/routes/workspaceApiRoutes.ts:58-104`, `src/schemas.ts:79-92` **Full-Tenant Workspace Takeover**: `POST /api/v1/workspa” |
 | OPEN-2718 | needs-verification | Cross-Tenant `chartAccounts` Hijack & System Overwrite: `POST /api/v1/ledger` executes unchecked `.doc(validation.data.id).set(...)` on `chartAccounts`, re-parenting victim CoA rows into attacker workspace or overwriting | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:32 | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:32 · src/server/routes/developerApiRoutes.ts:151-205 · code check FAILED: src/server/routes/developerApiRoutes.ts:151 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) · audit recorded no structured status — verbatim: “`AF6-002` **P0 Critical** Multi-Tenant Authz / CoA `src/server/routes/developerApiRoutes.ts:151-205` **Cross-Tenant `chartAccounts` Hijack & System Overwrite**: `POST /api/v1/ledge” |
 | OPEN-2719 | needs-verification | Manual Foreign-Currency Journal `exchangeRate²` Double-Conversion & Minor-Unit Bug: `JournalEntryModal` pre-multiplies `amountCents` by `appliedRate` (omitting `minorUnitRate` for `JPY`/`KWD`), sets `currency: baseCurren | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:33 | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:33 · src/components/ledger/JournalEntryModal.tsx:263-332 · code check FAILED: src/components/ledger/JournalEntryModal.tsx:263 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) · audit recorded no structured status — verbatim: “`AF6-003` **P0/P1 High** Multi-Currency / GL / Statements `src/components/ledger/JournalEntryModal.tsx:263-332`, `src/lib/txFilters.ts:90-125` **Manual Foreign-Currency Journal `ex” |
-| OPEN-2720 | needs-verification | IRS Pub 15-T W-4 Step 2 Standard Deduction Halving Error: When `step2Checked: true`, `standardDeductionAdjustmentCents` drops from `$8,600` (`$12,900` MFJ) to `$0`, AND the Step-2 table (`B2026_SINGLE_STEP2` / `B2025_SIN | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:34 | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:34 · src/lib/tax/usFederalPayroll.ts:147-168 · audit recorded no structured status — verbatim: “`AF6-004` **P1 High** US Federal Payroll Tax `src/lib/tax/usFederalPayroll.ts:147-168,200-221,272-288` **IRS Pub 15-T W-4 Step 2 Standard Deduction Halving Error**: When `step2Chec” |
+| OPEN-2720 | needs-verification | IRS Pub 15-T W-4 Step 2 Standard Deduction Halving Error: When `step2Checked: true`, `standardDeductionAdjustmentCents` drops from `$8,600` (`$12,900` MFJ) to `$0`, AND the Step-2 table (`B2026_SINGLE_STEP2` / `B2025_SIN | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:34 | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:34 · src/lib/tax/usFederalPayroll.ts:147-168 · code check FAILED: src/lib/tax/usFederalPayroll.ts:147 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) · audit recorded no structured status — verbatim: “`AF6-004` **P1 High** US Federal Payroll Tax `src/lib/tax/usFederalPayroll.ts:147-168,200-221,272-288` **IRS Pub 15-T W-4 Step 2 Standard Deduction Halving Error**: When `step2Chec” |
 | OPEN-2721 | needs-verification | 100× / 10× FX Revaluation Error on Non-2-Decimal Currencies (`JPY`/`KRW`/`KWD`): `computeUnrealizedFxRevaluation` multiplies `foreignBalanceCents * closingRate` directly without `minorUnitRate(closingRate, accountCurrenc | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:35 | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:35 · src/lib/fxRevaluation.ts:195-196 · code check FAILED: src/lib/fxRevaluation.ts:195 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) · audit recorded no structured status — verbatim: “`AF6-005` **P1 High** Multi-Currency / FX Revaluation `src/lib/fxRevaluation.ts:195-196` **100× / 10× FX Revaluation Error on Non-2-Decimal Currencies (`JPY`/`KRW`/`KWD`)**: `compu” |
 | OPEN-2722 | needs-verification | Broken `auditLogService.verifyAuditHashChain` & Rollback Cache Poisoning: `writeServerAuditLog` chains `prevHash = prev.entryHash` (`auditHashChain.ts`), whereas `auditLogService.verifyAuditHashChain` compares `prevHash` | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:36 | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:36 · src/server/services/auditLogService.ts:61-89 · code check FAILED: src/server/services/auditLogService.ts:61 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) · audit recorded no structured status — verbatim: “`AF6-006` **P1 High** Audit Trail / Tamper Evidence (`S-12`) `src/server/services/auditLogService.ts:61-89,115-160,208-216` **Broken `auditLogService.verifyAuditHashChain` & Rollba” |
 | OPEN-2723 | needs-verification | Hard-Deletion of Posted/Document-Linked/`reconciled` GL Entries: `DELETE /api/v1/transactions/:id` permanently deletes `completed` posted GL entries (instead of requiring reversal), fails to check `reconciled === true` w | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:37 | audit/agent6-2026-11-12/03-CHECKPOINT-02-DEEP-AUDIT.md:37 · src/server/routes/transactions/crudRoutes.ts:397-460 · src/server/routes/transactions/crudRoutes.ts:397 beyond EOF (337 lines) — file shrank, verify · audit recorded no structured status — verbatim: “`AF6-007` **P1 High** GL Immutability / Reconciliation / AP-AR `src/server/routes/transactions/crudRoutes.ts:397-460` **Hard-Deletion of Posted/Document-Linked/`reconciled` GL Entr” |
@@ -2564,14 +2551,14 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 
 | Source file | Open rows |
 |---|---|
-| docs/TRACKER.md | 148 |
+| docs/TRACKER.md | 149 |
 | docs/coordination/AI-3.md | 45 |
 | docs/TODO_2.md | 33 |
 | docs/FOR_YOU.md | 28 |
-| GitHub #1333 | 24 |
-| GitHub #1470 | 19 |
+| GitHub #1333 | 21 |
 | GitHub #1067 | 12 |
 | GitHub #1335 | 11 |
+| GitHub #1470 | 10 |
 | docs/coordination/AI-4.md | 10 |
 | docs/coordination/AI-7.md | 9 |
 | docs/coordination/AI-6.md | 7 |
@@ -2581,13 +2568,13 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | GitHub #1423 | 4 |
 | GitHub #1456 | 4 |
 | GitHub #150 | 4 |
-| GitHub #1620 | 3 |
 | docs/coordination/AI-10.md | 3 |
 | docs/coordination/AI-5.md | 2 |
 | FINDINGS.md | 1 |
 | GitHub #1029 | 1 |
 | GitHub #1373 | 1 |
 | GitHub #1514 | 1 |
+| GitHub #1620 | 1 |
 | docs/COORDINATION.md | 1 |
 | docs/coordination/AI-14.md | 1 |
 | docs/coordination/AI-18.md | 1 |
@@ -2595,4 +2582,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-9.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-24T11:20:26.303Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-24T13:43:30.726Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).

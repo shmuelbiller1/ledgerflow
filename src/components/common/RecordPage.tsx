@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { ArrowLeft, Check } from 'lucide-react';
+import { ArrowLeft, Check, Copy } from 'lucide-react';
+import { copyWithFeedback } from '../../lib/clipboard';
 import { cn } from '../../lib/utils';
 import { commonWords } from '../../locales/areas/common';
 import { useArea } from '../../locales/useArea';
@@ -33,6 +34,8 @@ export interface RecordPageProps {
   dir?: 'ltr' | 'rtl' | 'auto';
   lang?: string;
   title: string;
+  /** the number of the document, with a button that copies it (P2-57) */
+  copyNumber?: string;
   subtitle?: React.ReactNode;
   badge?: React.ReactNode;
   steps?: RecordStep[];
@@ -67,6 +70,7 @@ export function RecordPage({
   dir,
   lang,
   title,
+  copyNumber,
   subtitle,
   badge,
   steps,
@@ -119,6 +123,13 @@ export function RecordPage({
           <div className="space-y-1.5 min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]"><bdi>{title}</bdi></h1>
+              {copyNumber && (
+                <button type="button" data-print-hide onClick={() => void copyWithFeedback(copyNumber, t('recordPage.copied'))}
+                  aria-label={t('recordPage.copy', { value: copyNumber })} title={t('recordPage.copy', { value: copyNumber })}
+                  className="btn-icon inline-flex min-h-11 min-w-11 items-center justify-center text-[var(--muted)] hover:text-[var(--text)]">
+                  <Copy aria-hidden="true" size={16} />
+                </button>
+              )}
               {badge}
             </div>
             {subtitle && (

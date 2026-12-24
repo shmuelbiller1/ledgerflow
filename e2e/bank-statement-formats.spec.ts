@@ -16,7 +16,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/#banking');
   const guest = page.getByRole('button', { name: 'Continue as Guest' });
   if (await guest.isVisible()) await guest.click();
-  await expect(page.getByRole('heading', { name: 'Bank & Institution Connections' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Bank Connections', exact: true })).toBeVisible();
   await page.evaluate(async () => {
     const path = '/src/stores/useAuthStore.ts';
     const { useAuthStore } = await import(path);

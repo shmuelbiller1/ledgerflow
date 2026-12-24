@@ -225,7 +225,7 @@ export default function HelpGuideView() {
                 <BookOpen aria-hidden="true" size={20} />
               </div>
               <div>
-                <h1 className="text-2xl font-black tracking-tight">{helpText('helpView.title', 'Help & Operational Guide')}</h1>
+                <h1 className="text-2xl font-black tracking-tight">{helpText('helpView.title', 'Help')}</h1>
                 <p className="text-xs text-[var(--muted)] font-medium">{helpText('helpView.subtitle', 'Standard operating procedures, workflows, and core architectural concepts')}</p>
                 <p className="text-xs text-[var(--muted)] font-medium">{helpText('helpView.notWorking', 'Something not working?')} <a href="/status" target="_blank" rel="noopener noreferrer" className="underline text-[var(--text)]">{helpText('helpView.status', 'System status')}</a></p>
               </div>
@@ -396,7 +396,7 @@ export default function HelpGuideView() {
               <div className="space-y-3 bg-[var(--brass-soft)] border border-[var(--brass-line)] p-4 rounded-xl">
                 <div className="flex items-center gap-2 text-[var(--brass-text)] font-bold text-xs uppercase tracking-wider">
                   <Sparkles aria-hidden="true" size={14} />
-                  <span>{helpText('helpView.tips', 'Important Operational Tips')}</span>
+                  <span>{helpText('helpView.tips', 'Good to know')}</span>
                 </div>
                 <ul className="space-y-1.5 pl-5 list-disc text-xs text-[var(--text)] leading-relaxed">
                   {selectedSection.tips.map((tip) => (
