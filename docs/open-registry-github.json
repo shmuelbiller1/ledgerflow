@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T14:53:27.727Z",
+  "generatedAt": "2026-12-24T15:42:37.106Z",
   "issues": [
     {
       "number": 150,
@@ -3622,8 +3622,8 @@
       "checkboxes": [
         {
           "id": "SF-05",
-          "checked": false,
-          "text": "SF-05 [P3] `saves-side-by-side-postgres.test.ts`, \"a turn does not get stuck on another save of the same company\": on a very busy test database the *other* save is itself stopped and tried again, so the turn comes before it and the test fails (once in six runs, with three test groups at once). The program is right; the test should count only a run in which the other save was not stopped. In #1628. From: #1624."
+          "checked": true,
+          "text": "SF-05 [P3] `saves-side-by-side-postgres.test.ts`, \"a turn does not get stuck on another save of the same company\": on a very busy test database the *other* save is itself stopped and tried again, so the turn comes before it and the test fails (once in six runs, with three test groups at once). The program is right; the test should count only a run in which the other save was not stopped. In #1628. From: #1624. Fixed in #1628."
         },
         {
           "id": "SF-06",

@@ -14145,7 +14145,7 @@
       "kind": "command",
       "operation": "inventory.cogs",
       "source": "src/server/commands/inventoryStock.ts",
-      "fingerprint": "3d735b46237445d8051f2be8371629030df1257766826d03952cfee67c1d7976",
+      "fingerprint": "caa1ffe967e1175d285982cfb2cc5a58df26beaa1ac70ce46b9c7537f17cfa06",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14172,7 +14172,7 @@
       "kind": "command",
       "operation": "inventory.revalue",
       "source": "src/server/commands/inventoryStock.ts",
-      "fingerprint": "3d735b46237445d8051f2be8371629030df1257766826d03952cfee67c1d7976",
+      "fingerprint": "caa1ffe967e1175d285982cfb2cc5a58df26beaa1ac70ce46b9c7537f17cfa06",
       "policy": "command-workspace",
       "details": {
         "roles": [
