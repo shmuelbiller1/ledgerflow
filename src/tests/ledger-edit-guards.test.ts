@@ -224,7 +224,7 @@ test('certifyRefusal: only a platform admin moves an entry to certified', () => 
 test('an entry a record follows is refused for editing, and for reversing unless reversing puts the record right too', () => {
   const only = (type: string) => ({ metadata: { type } });
   const elsewhere = ['credit-application-fx', 'credit-application-transfer', 'fx-revaluation', 'fx-revaluation-reversal', 'pay-run', 'asset-transfer', 'asset-in-service',
-    'asset-disposal', 'asset-partial-disposal', 'prepaid-spread', 'prepaid-recognition', 'deferred-revenue', 'revenue-recognition', 'stock-transfer'];
+    'asset-disposal', 'asset-partial-disposal', 'stock-purchase', 'stock-opening', 'stock-adjustment', 'stock-count', 'opening-stock-import', 'prepaid-spread', 'prepaid-recognition', 'deferred-revenue', 'revenue-recognition', 'stock-transfer'];
   for (const type of [...elsewhere, 'bank-deposit', 'credit-refund']) {
     assert.ok(recordEntryEditRefusal(only(type)), `${type}: rewriting it is refused`);
     assert.ok(recordEntryEditRefusal(only(type), false, ['lines']), type);
