@@ -3,11 +3,15 @@
  * the plays that call this check the trial balance itself against a calculation of their own.
  */
 import assert from 'node:assert/strict';
+import type { ChartAccount, Transaction } from '../../types';
+import { dashboardFigures } from '../../lib/dashboardOverview';
 import type { Row } from './companyJourney';
 
 export interface Asked {
   /** a report under /api/v1/reports that the server must give */
   report: (path: string, params: Record<string, string>) => Promise<Row>;
+  /** the currency the books are kept in */
+  books: string;
   from: string;
   to: string;
   /** a label every entry has, or none */
@@ -21,7 +25,7 @@ type Sums = Record<string, number>;
 const kept = (sums: Sums): Sums => Object.fromEntries(Object.entries(sums).filter(([, cents]) => cents !== 0).sort(([a], [b]) => (a < b ? -1 : 1)));
 const less = (a: Sums, b: Sums): Sums => Object.fromEntries([...new Set([...Object.keys(a), ...Object.keys(b)])].map(id => [id, (a[id] ?? 0) - (b[id] ?? 0)]));
 
-export async function reportsAgree({ report, from, to, dimension, story }: Asked): Promise<void> {
+export async function reportsAgree({ report, books, from, to, dimension, story }: Asked): Promise<void> {
   const say = (what: string) => `${what}, ${from} to ${to}\n${story()}`;
   const period = { startDate: from, endDate: to }, range = { from, to };
   const [tb, before] = await Promise.all([report('trial-balance', { asOfDate: to }), report('trial-balance', { asOfDate: dayBefore(from) })]);
@@ -56,6 +60,22 @@ export async function reportsAgree({ report, from, to, dimension, story }: Asked
   assert.equal(cash.operating.total + cash.investing.total + cash.financing.total, cash.netChange, say('the parts of the cash flow are the change in cash'));
   const some = Object.keys(kept(moved));
   for (const id of some.slice(0, 2)) assert.equal((await report('explain', { ...period, accountIds: id })).totalCents, moved[id], say(`"where does this come from" of ${id}`));
+
+  // the reports a person downloads, and those sent by email
+  const file = async (id: string, params: Record<string, string>) => (await report(`registry/${id}`, params)).metadata;
+  const [plFile, sheetFile, tbFile, cashFile, ledgerFile, screen] = await Promise.all([
+    file('profit-and-loss', period), file('balance-sheet', { endDate: to }), file('trial-balance', { asOfDate: to }), file('cash-flow-statement', period), report('registry/general-ledger', period),
+    report('../balances/dashboard-snapshot', {}),
+  ]);
+  assert.deepEqual([plFile.incomeTotalCents, plFile.cogsTotalCents, plFile.expenseTotalCents, plFile.netIncomeCents], [income, pl.cogs.total, pl.expense.total, profit], say('the profit and loss as a file'));
+  assert.deepEqual([sheetFile.totalAssetsCents, sheetFile.totalLiabilitiesCents, sheetFile.totalEquityCents, sheetFile.netIncomeCents], [sheet.totalAssets, sheet.totalLiabilities, sheet.totalEquity, sheet.netIncome], say('the balance sheet as a file'));
+  assert.deepEqual([tbFile.totalDebitCents, tbFile.totalCreditCents], [tb.totalDebit, tb.totalCredit], say('the trial balance as a file'));
+  assert.deepEqual([cashFile.operatingNetCents, cashFile.investingNetCents, cashFile.financingNetCents], [cash.operating.total, cash.investing.total, cash.financing.total], say('the cash flow as a file'));
+  const filed = (ledgerFile.rows as Row[]).filter(row => row.id.startsWith('gl:account:')).map(row => [row.id.slice('gl:account:'.length), row.cells.runningBalanceCents * sign(row.id.slice('gl:account:'.length))]);
+  assert.deepEqual(kept(Object.fromEntries(filed)), kept(held), say('the general ledger as a file'));
+  // the overview works its cards out from the entries it was sent
+  const cards = dashboardFigures(screen.values.accounts as ChartAccount[], screen.values.transactions as Transaction[], { startDate: from, endDate: to }, books);
+  assert.deepEqual([cards.revenue, cards.expenses, cards.profit, cards.networth, cards.cash], [income, costs, profit, sheet.totalAssets - sheet.totalLiabilities, cash.closingCashCents], say('the cards of the overview'));
 
   if (!dimension) return;
   const labelled = await report('by-label', { ...period, dimensionId: dimension });

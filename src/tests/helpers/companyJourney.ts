@@ -234,7 +234,7 @@ export async function startCompanies(label: string) {
       const flow = await report('cash-flow', { startDate: '1970-01-01', endDate: end });
       const cash = [...chart.values()].filter(a => a.category === 'Cash').reduce((sum, a) => sum + (balances.assets[a.id] || 0), 0);
       assert.equal(flow.netChange, cash, 'the cash flow is the change in cash');
-      await reportsAgree({ report: manyReports, from: start, to: end, dimension: axis, story: () => setup.name });
+      await reportsAgree({ report: manyReports, books: setup.currency, from: start, to: end, dimension: axis, story: () => setup.name });
       return { tb, balances, profit, columns, sheets, flow };
     };
 
