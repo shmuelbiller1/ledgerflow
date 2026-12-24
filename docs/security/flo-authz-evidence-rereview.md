@@ -136,3 +136,7 @@ the author's re-check, not an independent security review.
 
 Chat reports again, 24 December, after #1603, #1604, #1607, #1612 and #1614 were merged in: the records of the same two files were re-checked. Compared with main no
 surface was added or removed and no policy or role differs.
+
+`GET /inventory-details` (`reportRoutes.ts`), 24 December: each item also says what each place holds at the end of the period, counted from the stock
+moves the route had already read for that workspace. `authorizeWorkspace` runs before the read as it did. One record, policy and guards identical; its two
+cited test files passed. This is the author's re-check, not an independent security review.

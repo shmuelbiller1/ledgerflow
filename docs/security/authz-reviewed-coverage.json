@@ -25431,7 +25431,7 @@
     },
     {
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/inventory-details\"#1",
-      "fingerprint": "4c5208769dbcc3e17c4843d2e806059dc7d76efa2f961a9035316b13eb03f91a",
+      "fingerprint": "7cc65cb30e927bdb85dd55b90569a73f1fea80465f8a5947936bc39799e09ec1",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -25449,7 +25449,7 @@
         "src/tests/af007-report-cache-bound.test.ts"
       ],
       "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedAtRevision": "740a2855468972a858d5e8c429b424d8a6960337",
       "reviewedFingerprint": "f28ca5487fc3150d9a1327d58194c8a24f1debb4a8870d3cbe3b794aa8d4febe",
       "reviewedPolicy": "route-unreviewed"
     },
