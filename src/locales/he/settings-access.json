@@ -570,5 +570,18 @@
   "connectedAppsPanel.alwaysAskAboveHome": "תמיד שאל אותי מעל ({home})",
   "connectedAppsPanel.saveAmount": "שמירת הסכום",
   "connectedAppsPanel.turnOn": "הפעלה",
-  "connectedAppsPanel.turnOff": "כיבוי"
+  "connectedAppsPanel.turnOff": "כיבוי",
+  "connectedAppsPanel.recordingKindsTitle": "מה מותר לרשום לבד",
+  "connectedAppsPanel.recordingKindsNote": "בחרו אילו סוגי עבודה החיבור הזה יכול לרשום בעצמו. עבודה שסוגה כבוי ממתינה לכם כטיוטה.",
+  "connectedAppsPanel.recordingKind.sales": "מכירות: חשבוניות, הצעות מחיר וחשבוניות זיכוי",
+  "connectedAppsPanel.recordingKind.bills": "חשבוניות ספק וזיכויי ספק",
+  "connectedAppsPanel.recordingKind.payments": "תשלומים מלקוחות",
+  "connectedAppsPanel.recordingKind.bankEntries": "שורות בנק, פקודות וחיובי פחת",
+  "connectedAppsPanel.recordingKind.stock": "מלאי",
+  "connectedAppsPanel.recordingKind.projects": "פרויקטים, שעות ומשימות",
+  "connectedAppsPanel.recordingKind.details": "קישורים, קבצים, הערות ושאלות",
+  "connectedAppsPanel.recordingKindsSaved": "סוגי הרישום נשמרו",
+  "connectedAppsPanel.recordingKindsCouldNotBeSaved": "לא ניתן היה לשמור את סוגי הרישום",
+  "connectedAppsPanel.recordingKindsOnlyOwners": "רק בעלים משנים את המתגים האלה.",
+  "connectedAppsPanel.recordingKindsNone": "שום סוג אינו מסומן, ולכן החיבור הזה לא רושם דבר בעצמו."
 }

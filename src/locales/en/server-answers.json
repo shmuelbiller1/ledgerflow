@@ -2918,5 +2918,7 @@
   "ruleRecording.ruleMayRecord": "Rule \"{rule}\" may record the bank lines it covers without asking",
   "ruleRecording.ruleAsksAgain": "Rule \"{rule}\" asks again",
   "matchRecordingService.somethingElseMayFit": "Something else may fit this bank line now",
-  "matchRecordingService.recordedByRule": "Recorded without asking: bank line {id} to {accountId}, by the approved rule \"{name}\""
+  "matchRecordingService.recordedByRule": "Recorded without asking: bank line {id} to {accountId}, by the approved rule \"{name}\"",
+  "recordingGroups.invalidRecordingKinds": "Invalid recording kinds",
+  "recordingGroups.changedWhatMayRecordAlone": "Changed what \"{clientName}\" may record alone"
 }

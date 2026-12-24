@@ -1614,6 +1614,14 @@
       "path": "/api/v1/workspaces/:workspaceId/connected-apps/:grantId/recording"
     },
     {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/connected-apps/:grantId/recording-groups"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/workspaces/:workspaceId/connected-apps/:grantId/recording-groups"
+    },
+    {
       "method": "DELETE",
       "path": "/api/v1/workspaces/:workspaceId/connected-apps/:grantId/schedules/:scheduleId"
     },
@@ -2198,7 +2206,7 @@
       "path": "/api/workspaces/:workspaceId/export"
     }
   ],
-  "sourceRevision": "88e021a8cc97d80f38aaaa11bccffde737046bd7",
+  "sourceRevision": "957f58c2b262d29603a19fe5dd1fcf338f5e62c0",
   "entries": [
     {
       "id": "api-key-scope:src/lib/apiScopes.ts:brain:analyze#1",
@@ -21882,6 +21890,28 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/server/routes/agentRoutes.ts:app.get '/api/v1/workspaces/:workspaceId/connected-apps/:grantId/recording-groups'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/agentRoutes.ts",
+      "operation": "app.get '/api/v1/workspaces/:workspaceId/connected-apps/:grantId/recording-groups'",
+      "fingerprint": "116042f94f31297063db5689bf7044dc2cc92ac604516a14319e8c748805d5da",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/api/v1/workspaces/:workspaceId/connected-apps/:grantId/recording-groups'",
+        "middleware": [
+          "authenticate",
+          "requireWorkspaceRole(['owner'])"
+        ],
+        "guardCallCandidates": [
+          "requireWorkspaceRole"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/server/routes/agentRoutes.ts:app.get PARTNER_OAUTH_CLIENT_INFO_ENDPOINT#1",
       "kind": "express-route",
       "source": "src/server/routes/agentRoutes.ts",
@@ -21948,6 +21978,28 @@
       "details": {
         "method": "PATCH",
         "pathExpression": "'/api/v1/workspaces/:workspaceId/connected-apps/:grantId/recording'",
+        "middleware": [
+          "authenticate",
+          "requireWorkspaceRole(['owner'])"
+        ],
+        "guardCallCandidates": [
+          "requireWorkspaceRole"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/agentRoutes.ts:app.patch '/api/v1/workspaces/:workspaceId/connected-apps/:grantId/recording-groups'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/agentRoutes.ts",
+      "operation": "app.patch '/api/v1/workspaces/:workspaceId/connected-apps/:grantId/recording-groups'",
+      "fingerprint": "32d8c39ba8671f4a3e063e3c9d03a05d6b9d15c4b6a0242b7b2c3c1878fad846",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "PATCH",
+        "pathExpression": "'/api/v1/workspaces/:workspaceId/connected-apps/:grantId/recording-groups'",
         "middleware": [
           "authenticate",
           "requireWorkspaceRole(['owner'])"

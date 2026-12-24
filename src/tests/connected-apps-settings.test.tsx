@@ -76,4 +76,33 @@ describe('Connected external assistants settings', () => {
     assert.equal(screen.queryByText('one-time-code-abc'), null);
     assert.ok(calls.some(call => call.url.includes('/workspaces/second-workspace/connected-apps')));
   });
+
+  test('E19: the kinds switches show the saved kinds and save a change', async () => {
+    setComponentWorkspace('owner', 'USD');
+    let saved = ['sales', 'bills'];
+    const patches: string[][] = [];
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = init?.method || 'GET';
+      if (url.includes('/connected-apps/grant-kinds/recording-groups') && method === 'GET') return json({ status: 'success', groups: saved });
+      if (url.includes('/connected-apps/grant-kinds/recording-groups') && method === 'PATCH') {
+        saved = (JSON.parse(String(init?.body)) as { groups: string[] }).groups;
+        patches.push(saved);
+        return json({ status: 'success', groups: saved });
+      }
+      if (url.includes('/workspaces/component-workspace/connected-apps') && method === 'GET') {
+        return json({ grants: [{ ...grant('grant-kinds', 'Kinds helper'), recording: { recordAlone: null, throughApp: null, groups: saved } }] });
+      }
+      return json({ status: 'error', message: `No answer for ${method} ${url}` }, 404);
+    }) as typeof fetch;
+    render(<DeveloperSettings />);
+    const sales = await screen.findByRole('checkbox', { name: 'Sales: invoices, quotes and credit notes' }) as HTMLInputElement;
+    const bills = screen.getByRole('checkbox', { name: 'Bills and vendor credits' }) as HTMLInputElement;
+    const payments = screen.getByRole('checkbox', { name: 'Payments from customers' }) as HTMLInputElement;
+    await waitFor(() => assert.equal(sales.checked, true));
+    assert.deepEqual([sales.checked, bills.checked, payments.checked], [true, true, false]);
+    fireEvent.click(payments);
+    await waitFor(() => assert.deepEqual(patches, [['sales', 'bills', 'payments']]));
+    await waitFor(() => assert.equal(payments.checked, true));
+  });
 });

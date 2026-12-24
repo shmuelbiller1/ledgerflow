@@ -570,5 +570,18 @@
   "connectedAppsPanel.alwaysAskAboveHome": "Always ask me above ({home})",
   "connectedAppsPanel.saveAmount": "Save amount",
   "connectedAppsPanel.turnOn": "Turn on",
-  "connectedAppsPanel.turnOff": "Turn off"
+  "connectedAppsPanel.turnOff": "Turn off",
+  "connectedAppsPanel.recordingKindsTitle": "What it may record alone",
+  "connectedAppsPanel.recordingKindsNote": "Choose the kinds of work this connection may record by itself. Work whose kind is off waits for you as a draft.",
+  "connectedAppsPanel.recordingKind.sales": "Sales: invoices, quotes and credit notes",
+  "connectedAppsPanel.recordingKind.bills": "Bills and vendor credits",
+  "connectedAppsPanel.recordingKind.payments": "Payments from customers",
+  "connectedAppsPanel.recordingKind.bankEntries": "Bank lines, entries and depreciation",
+  "connectedAppsPanel.recordingKind.stock": "Stock",
+  "connectedAppsPanel.recordingKind.projects": "Projects, time and tasks",
+  "connectedAppsPanel.recordingKind.details": "Links, files, notes and questions",
+  "connectedAppsPanel.recordingKindsSaved": "Recording kinds saved",
+  "connectedAppsPanel.recordingKindsCouldNotBeSaved": "Recording kinds could not be saved",
+  "connectedAppsPanel.recordingKindsOnlyOwners": "Only owners change these switches.",
+  "connectedAppsPanel.recordingKindsNone": "Nothing is ticked, so this connection records nothing by itself."
 }

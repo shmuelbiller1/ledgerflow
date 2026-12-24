@@ -2918,5 +2918,7 @@
   "ruleRecording.ruleMayRecord": "הכלל ”{rule}“ רשאי לרשום בלי לשאול את שורות הבנק שהוא מכסה",
   "ruleRecording.ruleAsksAgain": "הכלל ”{rule}“ שוב שואל",
   "matchRecordingService.somethingElseMayFit": "ייתכן שמשהו אחר מתאים עכשיו לשורת הבנק הזו",
-  "matchRecordingService.recordedByRule": "נרשם בלי לשאול: שורת הבנק {id} בחשבון {accountId}, לפי הכלל המאושר ”{name}“"
+  "matchRecordingService.recordedByRule": "נרשם בלי לשאול: שורת הבנק {id} בחשבון {accountId}, לפי הכלל המאושר ”{name}“",
+  "recordingGroups.invalidRecordingKinds": "סוגי העבודה לרישום אינם תקינים",
+  "recordingGroups.changedWhatMayRecordAlone": "שונה מה ש\"{clientName}\" רשאי לרשום לבד"
 }

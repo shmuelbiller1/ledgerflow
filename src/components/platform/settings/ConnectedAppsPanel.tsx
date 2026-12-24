@@ -14,6 +14,8 @@ import { copyWithFeedback } from '../../../lib/clipboard';
 import { useArea } from '../../../locales/useArea';
 import { connectAppWords } from '../../../locales/areas/connect-app';
 import { bookCurrencyFrom } from '../../../lib/bookCurrency';
+import { RECORDING_GROUPS, type RecordingGroup } from '../../../lib/recordingRules';
+import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { MoneyInput } from '../../ui/MoneyInput';
 import WorkKindChoices from './WorkKindChoices';
 import {
@@ -56,6 +58,59 @@ function RecordingRow({ grant, workspaceId, home, busy, onSaved, onError }: {
         return <RecordingSwitch key={mode} mode={mode} title={title} note={note} stored={stored} on={on} grantId={grant.id}
           workspaceId={workspaceId} home={home} busy={busy} onSaved={onSaved} onError={onError} />;
       })}
+      <RecordingKinds grant={grant} workspaceId={workspaceId} busy={busy} onSaved={onSaved} onError={onError} />
+    </div>
+  );
+}
+
+/** E19: one switch for each kind of work the connection may record alone. Missing means all everyday kinds. */
+function RecordingKinds({ grant, workspaceId, busy, onSaved, onError }: {
+  grant: PartnerGrantPublic; workspaceId: string; busy: boolean;
+  onSaved: (message: string) => Promise<void> | void; onError: (message: string) => void;
+}) {
+  const t = useArea(settingsAccessWords);
+  const canChange = useCurrentRole() === 'owner';
+  const initial = (grant.recording?.groups ?? [...RECORDING_GROUPS]).filter((group): group is RecordingGroup => (RECORDING_GROUPS as readonly string[]).includes(group));
+  const [groups, setGroups] = useState<RecordingGroup[]>(initial);
+  const [loaded, setLoaded] = useState(false);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    if (!workspaceId || !grant.id) return;
+    let live = true;
+    void runCommand<{ groups: RecordingGroup[] }>({ path: `/api/v1/workspaces/${workspaceId}/connected-apps/${grant.id}/recording-groups` })
+      .then(body => { if (live && Array.isArray(body.groups)) { setGroups(body.groups); setLoaded(true); } })
+      .catch(() => { if (live) setLoaded(true); });
+    return () => { live = false; };
+  }, [workspaceId, grant.id]);
+  const toggle = async (group: RecordingGroup) => {
+    if (!canChange || saving || busy) return;
+    const next = RECORDING_GROUPS.filter(item => item === group ? !groups.includes(item) : groups.includes(item));
+    setSaving(true);
+    try {
+      const body = await runCommand<{ groups: RecordingGroup[] }>({ path: `/api/v1/workspaces/${workspaceId}/connected-apps/${grant.id}/recording-groups`, method: 'PATCH', body: { groups: next } });
+      setGroups(Array.isArray(body.groups) ? body.groups : next);
+      await onSaved(t('connectedAppsPanel.recordingKindsSaved'));
+    } catch (err) {
+      onError(err instanceof Error ? err.message : t('connectedAppsPanel.recordingKindsCouldNotBeSaved'));
+    } finally { setSaving(false); }
+  };
+  return (
+    <div className="space-y-2 pt-2 border-t border-[var(--line)]">
+      <p className="text-xs font-bold text-[var(--text)]">{t('connectedAppsPanel.recordingKindsTitle')}</p>
+      <p className="text-xs text-[var(--muted)]">{t('connectedAppsPanel.recordingKindsNote')}</p>
+      <fieldset className="grid grid-cols-1 md:grid-cols-2 gap-1" disabled={!canChange || busy || saving} aria-label={t('connectedAppsPanel.recordingKindsTitle')}>
+        {RECORDING_GROUPS.map(group => {
+          const checked = groups.includes(group);
+          return (
+            <label key={group} className="flex min-h-11 items-center gap-3 rounded-lg border border-[var(--line)] px-3 text-sm text-[var(--text)]">
+              <input type="checkbox" checked={checked} disabled={!canChange || busy || saving} onChange={() => void toggle(group)} className="h-4 w-4 shrink-0 accent-[var(--brass)]" />
+              <span>{t(`connectedAppsPanel.recordingKind.${group}`)}</span>
+            </label>
+          );
+        })}
+      </fieldset>
+      {!canChange && <p className="text-xs text-[var(--muted)]">{t('connectedAppsPanel.recordingKindsOnlyOwners')}</p>}
+      {loaded && groups.length === 0 && <p className="text-xs text-[var(--muted)]">{t('connectedAppsPanel.recordingKindsNone')}</p>}
     </div>
   );
 }

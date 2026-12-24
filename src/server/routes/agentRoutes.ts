@@ -42,6 +42,7 @@ import {
   claimHandoffItem, createAccountantHandoff, listAccountantHandoffs, releaseHandoffClaim, revokeAccountantHandoff,
   revokeHandoffsForGrant,
 } from '../services/agentHandoff';
+import { getRecordingGroups, recordingGroupsSchema, setRecordingGroups } from '../services/recordingGroups';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { errorEnvelope, normalizeAgentError } from '../services/agentPartnerErrors';
 import { createMcpHandler } from '../integrations/mcpAdapter';
@@ -421,6 +422,26 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
       const grant = await setAgentRecording(db, String(req.params.workspaceId), String(req.params.grantId),
         { uid: user.uid, ...(user.email ? { email: user.email } : {}) }, parsed.data);
       res.json({ status: 'success', grant });
+    } catch (error) { sendSettingsError(res, error); }
+  });
+
+  // ── E19: the kinds of work a connected app may record alone ────────────────────────────────────
+  app.get('/api/v1/workspaces/:workspaceId/connected-apps/:grantId/recording-groups', authenticate, requireWorkspaceRole(['owner']), async (req, res) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    try {
+      res.json({ status: 'success', ...(await getRecordingGroups(db, String(req.params.workspaceId), String(req.params.grantId))) });
+    } catch (error) { sendSettingsError(res, error); }
+  });
+
+  app.patch('/api/v1/workspaces/:workspaceId/connected-apps/:grantId/recording-groups', authenticate, requireWorkspaceRole(['owner']), async (req, res) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    try {
+      const parsed = recordingGroupsSchema.safeParse(req.body);
+      if (!parsed.success) return sendSettingsError(res, new AgentGrantRefused('Invalid recording kinds', 400, 'INVALID_INPUT', parsed.error.issues));
+      const user = requestUser(req);
+      const saved = await setRecordingGroups(db, String(req.params.workspaceId), String(req.params.grantId),
+        { uid: user.uid, ...(user.email ? { email: user.email } : {}) }, parsed.data.groups);
+      res.json({ status: 'success', ...saved });
     } catch (error) { sendSettingsError(res, error); }
   });
 
