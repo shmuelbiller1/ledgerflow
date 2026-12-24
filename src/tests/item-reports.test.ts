@@ -176,7 +176,7 @@ describe('Inventory Valuation (J-09)', () => {
     ];
     const report = computeInventoryValuation(
       [item('bolts', 100, 150), item('nuts', 2.5, 1000, { reorderPoint: 5 }), item('gone', -3, 500)],
-      accounts, transactions, '2026-03-31');
+      accounts, transactions, '2026-03-31', undefined, 'USD');
     assert.deepEqual(report.rows.map(r => [r.itemId, r.valueCents, r.sharePct, r.belowReorder]), [
       ['bolts', 15000, 85.7, false],   // 100 × 1.50
       ['nuts', 2500, 14.3, true],      // 2.5 × 10.00, at or below its reorder point

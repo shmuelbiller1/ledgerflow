@@ -52,7 +52,7 @@ const transactions: Transaction[] = [
 ];
 
 const build = (overrides: Partial<Parameters<typeof buildCloseComparison>[0]> = {}): CloseComparisonResult =>
-  buildCloseComparison({ month: '2026-09', accounts, transactions, ...overrides });
+  buildCloseComparison({ homeCurrency: 'USD', month: '2026-09', accounts, transactions, ...overrides });
 
 const values = (comparisonRow: CloseComparisonRow) => [comparisonRow.current, comparisonRow.previousMonth, comparisonRow.previousYear];
 

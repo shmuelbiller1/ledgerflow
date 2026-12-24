@@ -20,7 +20,7 @@ import type { DimensionNode } from '../types';
 const purchase = makeTransaction({ id: 'hebrew-purchase', description: 'קניית מחשב Office', payee: 'ספק מחשבים', project: 'פרויקט Alpha', tags: ['מחלקה/פיתוח/צוות א'], totalAmountCents: 12345, lines: [{ accountId: 'acc-1', accountName: 'ציוד Office', description: 'מחשב ThinkPad', amountCents: 12345, class: 'מחלקה פיתוח', location: 'תל אביב' }] });
 const other = makeTransaction({ id: 'other-purchase', description: 'שכירות משרד', payee: 'בעל בית', project: 'פרויקט Beta', totalAmountCents: 20000, lines: [{ accountId: 'rent', accountName: 'שכירות', amountCents: 20000 }] });
 function query(searchTerm: string) {
-  return TransactionQueryEngine.query({ normalized: LedgerEngine.normalize([purchase, other]), filterCriteria: null, searchTerm, accounts: [makeChartAccount({ name: 'ציוד Office' })], activeView: null, dimensionNodes: [], reverseDimensionIndex: new Map(), thresholds: { avg: 0, totalVolume: 0, percentiles: { top10: 0, top25: 0, bottom10: 0 } } }).map(t => t.id);
+  return TransactionQueryEngine.query({ normalized: LedgerEngine.normalize([purchase, other]), filterCriteria: null, searchTerm, accounts: [makeChartAccount({ name: 'ציוד Office' })], activeView: null, dimensionNodes: [], thresholds: { avg: 0, totalVolume: 0, percentiles: { top10: 0, top25: 0, bottom10: 0 } } }).map(t => t.id);
 }
 
 test('Hebrew similarity retains merchant identity instead of discarding it', () => {
@@ -89,7 +89,7 @@ test('CSV round trip preserves Hebrew labels, punctuation, deep paths and docume
 
 test('dimensional balances keep distinct deep Hebrew projects in their original buckets', () => {
   const transactions = ['מחלקה/פיתוח/צוות א', 'מחלקה/פיתוח/צוות ב'].map((project, index) => makeTransaction({ id: `deep-${index}`, project, totalAmountCents: 10000, lines: [{ accountId: 'acc-1', amountCents: 10000, project }, { accountId: 'offset', amountCents: -10000, project }] }));
-  const balances = LedgerEngine.computeDimensionalBalances([makeChartAccount(), makeChartAccount({ id: 'offset' })], transactions);
+  const balances = LedgerEngine.computeDimensionalBalances([makeChartAccount(), makeChartAccount({ id: 'offset' })], transactions, undefined, 'USD');
   assert.equal(balances.get('acc-1')!.projects.get('מחלקה/פיתוח/צוות א'), 10000);
   assert.equal(balances.get('acc-1')!.projects.get('מחלקה/פיתוח/צוות ב'), 10000);
   assert.equal(balances.get('acc-1')!.total, 20000);

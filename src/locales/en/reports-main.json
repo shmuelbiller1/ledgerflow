@@ -20,6 +20,9 @@
   "r.project": "Project",
   "r.department": "Department",
   "r.label-value": "Label value",
+  "r.remove-label-n": "Remove label {n}",
+  "r.label-with-beneath": "With everything under it",
+  "r.add-another-label": "Add another label",
   "r.e-g-tel-aviv": "e.g. Tel Aviv",
   "r.basis": "Basis",
   "r.accrual-as-posted": "Accrual (as posted)",
@@ -466,5 +469,12 @@
   "r.full-range-source": "These figures are read from every entry on the server for this period.",
   "r.full-range-failed": "The full report could not be loaded. The preview uses loaded entries only and may be incomplete. CSV export is unavailable.",
   "r.full-range-unavailable": "Only part of the history is loaded. Choose a shorter period to load the full report. CSV export is unavailable.",
-  "r.load-full-range": "Load the full report"
+  "r.load-full-range": "Load the full report",
+  "r.show-in-currency": "Show in currency",
+  "r.reading-looking": "Looking up the rate of {day}. Until then the report is in {home}.",
+  "r.reading-no-rate": "No rate for {currency} on {day}, so the report is still in {home}. Type the rate to use.",
+  "r.reading-shown": "Shown in {currency} at 1 {home} = {rate} {currency}, the rate of {day}. An estimate: the books, downloaded files and the entries behind a figure stay in {home}.",
+  "r.reading-typed": "Shown in {currency} at 1 {home} = {rate} {currency}, the rate you typed. An estimate: the books, downloaded files and the entries behind a figure stay in {home}.",
+  "r.reading-rate": "1 {home} in {currency}",
+  "r.pl-link-labels-unread": "The link asked for labels this page cannot show, so these figures are for the whole company. Choose a label above to narrow them."
 }

@@ -12,7 +12,8 @@ import { typedMinorUnits } from '../lib/typedMinorUnits';
 import { blanketCsvRows, type BlanketOrderReview, type BlanketOrderRow } from '../lib/blanketOrders';
 import { scanHistoricExposure, type ExposureRecord } from '../lib/historicExposure';
 import { TransactionQueryEngine, type QueryEngineOptions } from '../lib/TransactionQueryEngine';
-import { computeSavedViewMetrics, type SavedView } from '../stores/useSavedViewsStore';
+import type { SavedView } from '../stores/useSavedViewsStore';
+import { computeSavedViewMetrics } from '../lib/savedViewMetrics';
 import { parseNaturalLanguageEntry } from '../lib/algorithms/nl-parser';
 import { PayRunHistory } from '../components/hr/PayRunHistory';
 import Us1099PreviewReportView from '../components/reporting/Us1099PreviewReportView';
@@ -78,7 +79,7 @@ describe('query bounds the currency cannot hold exactly', () => {
   }) as unknown as Transaction & { _normalized: { absAmount: number; sanitizedDescription: string } };
   const ids = (searchTerm: string) => TransactionQueryEngine.query({
     normalized: [tx('y5000', 5000), tx('y5001', 5001)], filterCriteria: null, searchTerm, accounts: [], activeView: null,
-    dimensionNodes: [], reverseDimensionIndex: new Map(), thresholds: { avg: 0, totalVolume: 0, percentiles: { top10: 0, top25: 0, bottom10: 0 } },
+    dimensionNodes: [], thresholds: { avg: 0, totalVolume: 0, percentiles: { top10: 0, top25: 0, bottom10: 0 } },
     currency: 'JPY',
   } as unknown as QueryEngineOptions).map(t => t.id);
   test('a fractional bound moves to the whole yen inside it, in the direction of the comparison', () => {

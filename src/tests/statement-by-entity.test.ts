@@ -78,7 +78,7 @@ const payments = [
   payment('PAY-2', 30000, '2026-04-26', []),
 ];
 
-const whole = computeStatement(customer, invoices, [], payments, '2026-03-01', '2026-04-30', 'customer');
+const whole = computeStatement(customer, invoices, [], payments, '2026-03-01', '2026-04-30', 'customer', undefined, 'USD');
 
 test('A-72: the entity label is read from the document, then from its lines', () => {
   assert.equal(entityLabelOf({ dimensions: { world: 'Entity A' } }), 'Entity A');
@@ -123,7 +123,7 @@ test('A-72: Entity A only: 250.00 + 1,000.00 − 400.00 = 850.00', () => {
   assert.equal(scoped.unappliedCents, 30000);
   assert.equal(scoped.mixedLabelDocuments, 0);
 
-  const statement = computeStatement(customer, scoped.invoices, [], scoped.payments, '2026-03-01', '2026-04-30', 'customer');
+  const statement = computeStatement(customer, scoped.invoices, [], scoped.payments, '2026-03-01', '2026-04-30', 'customer', undefined, 'USD');
   assert.equal(statement.openingBalanceCents, 25000);
   assert.equal(statement.endingBalanceCents, 85000);
 });
@@ -139,7 +139,7 @@ test('pre-period allocated payments remain available to compute an entity statem
   );
   assert.deepEqual(scoped.payments.map(p => p.id), ['PAY-PRIOR']);
   assert.equal(scoped.paymentsWithoutScope, 0, 'pre-period omissions do not inflate diagnostics for this period');
-  const statement = computeStatement(customer, scoped.invoices, [], scoped.payments, '2026-02-01', '2026-02-28', 'customer');
+  const statement = computeStatement(customer, scoped.invoices, [], scoped.payments, '2026-02-01', '2026-02-28', 'customer', undefined, 'USD');
   assert.equal(statement.openingBalanceCents, 0);
   assert.equal(statement.endingBalanceCents, 0);
 });
@@ -148,7 +148,7 @@ test('A-72: Entity B only: 0.00 + 600.00 − 600.00 = 0.00', () => {
   const scoped = scopeStatementDocuments({ invoices, bills: [], payments, credits: [] }, 'Entity B');
   assert.deepEqual(scoped.invoices.map(i => i.id), ['INV-B']);
   assert.equal(scoped.payments[0].amountCents, 60000);
-  const statement = computeStatement(customer, scoped.invoices, [], scoped.payments, '2026-03-01', '2026-04-30', 'customer');
+  const statement = computeStatement(customer, scoped.invoices, [], scoped.payments, '2026-03-01', '2026-04-30', 'customer', undefined, 'USD');
   assert.equal(statement.openingBalanceCents, 0);
   assert.equal(statement.endingBalanceCents, 0);
 });
@@ -156,7 +156,7 @@ test('A-72: Entity B only: 0.00 + 600.00 − 600.00 = 0.00', () => {
 test('A-72: documents with no entity label are their own scope: 90.00', () => {
   const scoped = scopeStatementDocuments({ invoices, bills: [], payments, credits: [] }, UNLABELLED_ENTITY);
   assert.deepEqual(scoped.invoices.map(i => i.id), ['INV-N']);
-  const statement = computeStatement(customer, scoped.invoices, [], scoped.payments, '2026-03-01', '2026-04-30', 'customer');
+  const statement = computeStatement(customer, scoped.invoices, [], scoped.payments, '2026-03-01', '2026-04-30', 'customer', undefined, 'USD');
   assert.equal(statement.endingBalanceCents, 9000);
 });
 
@@ -239,7 +239,7 @@ test('A-72 review: a draft or void payment is neither included nor reported as m
   assert.equal(scoped.paymentsWithoutScope, 2);
   assert.equal(scoped.paymentsWithoutScopeCents, 90000);
   // the void payment is passed through (scoped to its allocation) and computeStatement ignores it, as it does whole-account
-  const statement = computeStatement(customer, scoped.invoices, [], scoped.payments, '2026-03-01', '2026-04-30', 'customer');
+  const statement = computeStatement(customer, scoped.invoices, [], scoped.payments, '2026-03-01', '2026-04-30', 'customer', undefined, 'USD');
   assert.equal(statement.endingBalanceCents, 85000);
 });
 
@@ -265,7 +265,7 @@ test('A-72 review: a partly applied payment reports its unapplied remainder', ()
   assert.equal(scoped.unappliedCents, 5000);
   assert.equal(scoped.allocatedElsewhereCents, 0);
   assert.equal(scoped.paymentsWithoutScopeCents, 5000);
-  const statement = computeStatement(customer, scoped.invoices, [], scoped.payments, '2026-03-01', '2026-03-31', 'customer');
+  const statement = computeStatement(customer, scoped.invoices, [], scoped.payments, '2026-03-01', '2026-03-31', 'customer', undefined, 'USD');
   assert.equal(statement.endingBalanceCents, 0);
 });
 
@@ -290,7 +290,7 @@ test('A-72 review: a document split between two entities is in no single-entity 
   // its payment is money applied outside this entity's documents
   assert.equal(a.allocatedElsewhereCents, 30000);
   // the whole account still has all of it: 250 + 90 + 1,000 + 600 + 300 − 300 = 1,940.00
-  const whole = computeStatement(customer, [...invoices, split], [], pay, '2026-01-01', '2026-04-30', 'customer');
+  const whole = computeStatement(customer, [...invoices, split], [], pay, '2026-01-01', '2026-04-30', 'customer', undefined, 'USD');
   assert.equal(whole.endingBalanceCents, 194000);
 });
 

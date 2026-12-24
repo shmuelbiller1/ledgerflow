@@ -1,5 +1,6 @@
 import React, { useId, useState } from 'react';
-import { useSavedViewsStore, computeSavedViewMetrics } from '../../stores/useSavedViewsStore';
+import { useSavedViewsStore } from '../../stores/useSavedViewsStore';
+import { computeSavedViewMetrics } from '../../lib/savedViewMetrics';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { formatCurrency } from '../../lib/utils';
 import { 
@@ -10,6 +11,8 @@ import { cn } from '../../lib/utils';
 import SavedViewsManagerModal from './SavedViewsManagerModal';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { focusOnMount } from '../../lib/focusOnMount';
+import { useLabelCatalog } from '../../hooks/useLabelCatalog';
+import { savedLabelsOf } from '../../lib/labelSearch';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 const ICON_MAP: Record<string, React.ElementType> = {
@@ -48,6 +51,8 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
   const bookCurrency = useBookCurrency();
   useLedgerCollections('bills', 'invoices');
 
+  const labelCatalog = useLabelCatalog();
+
   const [isManagerOpen, setIsManagerOpen] = useState(false);
   const [isSavePromptOpen, setIsSavePromptOpen] = useState(false);
   const [newViewName, setNewViewName] = useState('');
@@ -66,9 +71,7 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
       color: '#3b82f6',
       isPinned: true,
       isDefault: false,
-      filter: {
-        searchTerm: currentSearchTerm || ''
-      }
+      filter: savedLabelsOf(currentSearchTerm || '', labelCatalog)
     });
     setNewViewName('');
     setIsSavePromptOpen(false);
@@ -114,7 +117,7 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
 
           {displayViews.map((view) => {
             const IconComponent = ICON_MAP[view.icon || 'Filter'] || Filter;
-            const metrics = computeSavedViewMetrics(view, transactions, accounts, invoices, bills, bookCurrency);
+            const metrics = computeSavedViewMetrics(view, transactions, accounts, invoices, bills, bookCurrency, labelCatalog);
             const isActive = activeViewId === view.id;
 
             return (

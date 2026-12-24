@@ -187,11 +187,11 @@ describe('M-21 step 2: receiving at standard', () => {
       { accountId: 'acc_ppv', amountCents: 10000 },
       { accountId: 'acc_ap', amountCents: -125000 },
     ] } as Transaction];
-    const atStandard = computeInventoryValuation(stockedItems(), accounts(), asPosted, undefined, true);
+    const atStandard = computeInventoryValuation(stockedItems(), accounts(), asPosted, undefined, true, 'USD');
     assert.equal(atStandard.totalValueCents, 115000);
     assert.equal(atStandard.ledgerValueCents, 115000);
     assert.equal(atStandard.differenceCents, 0);
-    const atAverage = computeInventoryValuation(stockedItems(), accounts(), asPosted, undefined, false);
+    const atAverage = computeInventoryValuation(stockedItems(), accounts(), asPosted, undefined, false, 'USD');
     assert.equal(atAverage.totalValueCents, 125000);
     assert.equal(atAverage.differenceCents, 10000, 'the stock list and the books disagree by the variance');
   });

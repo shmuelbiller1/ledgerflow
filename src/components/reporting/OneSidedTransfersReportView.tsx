@@ -25,8 +25,8 @@ export default function OneSidedTransfersReportView({ endDate = '' }: { endDate?
   const rows = useMemo(() => valid && !loading ? oneSidedTransfers(
     accounts.filter(r => !workspace || r.workspaceId === workspace),
     transactions.filter(r => !workspace || r.workspaceId === workspace),
-    lines.filter(r => !workspace || r.workspaceId === workspace), endDate,
-  ) : [], [accounts, transactions, lines, workspace, endDate, valid, loading]);
+    lines.filter(r => !workspace || r.workspaceId === workspace), endDate, currency,
+  ) : [], [accounts, transactions, lines, workspace, endDate, valid, loading, currency]);
   return <section aria-label={reportText('r.transfer-counterpart-review', 'Transfer counterpart review')} className="p-4 space-y-4 min-w-0">
     <h2 className="text-lg font-semibold">{reportText('r.transfers-needing-counterpart-review', 'Transfers needing counterpart review')}</h2>
     <p className="text-sm text-[var(--muted)]">{reportText('r.as-of-2', 'As of')} {endDate}{reportText('r.review-posted-transfers-between-your-own-cash-or', ', review posted transfers between your own cash or bank accounts when only one ledger cash side exists, the cash sides are unequal, or exactly one side has a matched bank statement line. An unmatched side does not prove the funds never arrived. Separate bank-feed records may be missing their account IDs; those cannot establish a match here.')}</p>

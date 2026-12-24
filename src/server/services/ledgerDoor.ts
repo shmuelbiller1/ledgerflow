@@ -18,8 +18,11 @@ export class LedgerDoorError extends Error {
   status = 400;
 }
 
-/** Throws a LedgerDoorError when a full entry could not be a valid ledger entry. */
-export function checkLedgerEntry(entry: Record<string, unknown>): void {
+/** Throws a LedgerDoorError when a full entry could not be a valid ledger entry.
+ * `homeCurrency` matters only for an entry with no stored home amounts: the writers below pass none, because every
+ * entry whose decimals differ from the dollar's has them by then (settleHomeCurrency).
+ */
+export function checkLedgerEntry(entry: Record<string, unknown>, homeCurrency: string | undefined): void {
   if (typeof entry.workspaceId !== 'string' || !entry.workspaceId) throw new LedgerDoorError('A ledger entry needs its workspace');
   const lines = entry.lines as Array<{ amountCents?: unknown; baseAmountCents?: unknown }> | undefined;
   if (!Array.isArray(lines) || lines.length === 0) {
@@ -37,16 +40,18 @@ export function checkLedgerEntry(entry: Record<string, unknown>): void {
   // audit F7: reports read the home-currency amounts (lineAmount prefers a stored baseAmountCents), so an entry that
   // carries them must balance in them too, not only in the document currency (BUG-07 writes them so it does)
   if (lines.some(l => Number.isInteger(l.baseAmountCents))) {
-    const home = lines.reduce((sum, l) => sum + lineAmount(l as TransactionLine, entry as unknown as Transaction), 0);
+    const home = lines.reduce((sum, l) => sum + lineAmount(l as TransactionLine, entry as unknown as Transaction, homeCurrency), 0);
     if (home !== 0) throw new LedgerDoorError(`The entry does not balance in the home currency (${home} cents over)`);
   }
   DoubleEntryValidator.validateJournalEntry(entry as unknown as Transaction);
   const debits = lines.reduce((sum, l) => sum + Math.max(0, Number(l.amountCents)), 0);
   // #654: the validator writes the total in the home currency (#88/N15, FX-aware line amounts); older writers
   // put the entry currency's debits. Either matches; anything else is a total that does not fit its lines.
-  const homeDebits = lines.reduce((sum, l) => sum + Math.max(0, lineAmount(l as TransactionLine, entry as unknown as Transaction)), 0);
+  // Before LB-13 yen and dinar books worked the total out with a dollar's decimals (home currency unknown): a backup of
+  // such an entry is still restored. Its lines are what the reports read, so the old total changes no figure.
+  const homeDebits = (home: string | undefined) => lines.reduce((sum, l) => sum + Math.max(0, lineAmount(l as TransactionLine, entry as unknown as Transaction, home)), 0);
   const total = entry.totalAmountCents;
-  if (typeof total === 'number' && total !== 0 && Math.abs(total) !== debits && Math.abs(total) !== homeDebits) {
+  if (typeof total === 'number' && total !== 0 && ![debits, homeDebits(homeCurrency), homeDebits(undefined)].includes(Math.abs(total))) {
     throw new LedgerDoorError(`The entry total (${total}) does not match its lines (${debits})`);
   }
 }
@@ -67,7 +72,7 @@ export const withOrigin = <T extends object>(entry: T): T & { entryOrigin: Entry
  * from the books and written back: it keeps how it first came in.
  */
 export async function ledgerWrite(t: Writable | null, ref: RefLike, entry: Record<string, unknown>, options: { existing?: boolean } = {}): Promise<void> {
-  checkLedgerEntry(entry);
+  checkLedgerEntry(entry, undefined);
   const stored = options.existing ? canonicalEntryDimensions(entry) : withOrigin(entry);
   if (t) t.set(ref, stored);
   else await ref.set(stored);
@@ -77,7 +82,7 @@ interface Creatable { create(ref: unknown, data: Record<string, unknown>): unkno
 
 /** Checks a new ledger entry, then creates it inside the transaction `t` (fails if it exists). */
 export function ledgerCreate(t: Creatable, ref: unknown, entry: Record<string, unknown>): void {
-  checkLedgerEntry(entry);
+  checkLedgerEntry(entry, undefined);
   t.create(ref, withOrigin(entry));
 }
 
@@ -95,7 +100,7 @@ interface Updatable { update(ref: unknown, data: Record<string, unknown>): unkno
  * status and flags this way, and refuses the write if the corrected entry would not be valid.
  */
 export function ledgerRewrite(t: Updatable, ref: unknown, entry: Record<string, unknown>): void {
-  checkLedgerEntry(entry);
+  checkLedgerEntry(entry, undefined);
   const { entryOrigin: _stored, ...next } = canonicalEntryDimensions(entry) as Record<string, unknown>;
   t.update(ref, next); // how it came in is never rewritten
 }

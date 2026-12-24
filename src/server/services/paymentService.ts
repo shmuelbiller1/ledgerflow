@@ -1,3 +1,4 @@
+import { documentControl } from './postedControlService';
 import type { PayoutTransfer } from './payoutTransferService';
 import { rateUsedFor, rateUsedId, type RateUsed } from '../../lib/rateUsed';
 import { BILL_PAID_BEFORE_APPROVAL, billAwaitsApproval } from './billApprovalGuard';
@@ -8,7 +9,7 @@ import { deriveScopedOperationKey } from '../utils/idempotency';
 import { isWithholdingAccount } from '../../lib/tax/withholding';
 import { calculateAmountDue, settledStatus } from '../../lib/documentMath';
 import { writeServerAuditLog } from './auditLogService';
-import { resolveAccountRole } from '../../lib/accountUtils';
+import { resolveAccountRole, tradeFirst } from '../../lib/accountUtils';
 import type { ChartAccount } from '../../types';
 import { assertPostingOpen, workspaceRole, worldValuesOfEntry, worldValuesOfPayload } from '../../lib/periodLock';
 import { isIsoDate } from '../../lib/warehouseRecordUtils';
@@ -28,10 +29,13 @@ import {
   computeRetainageSplit,
   assertPaymentAllocation,
   documentLabelWeights,
+  hasLabels,
   payeeLabels,
+  type LabelShare,
   documentClearing,
   paymentFxAccount,
   PaymentApplyError,
+  splitsByAccount,
 } from './paymentOffsetLines';
 
 /** The books' currency, or a refusal: these amounts are kept in it, so there is no dollar default. */
@@ -239,13 +243,26 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
     let paymentRate = 1;
     let documentRate: { recorded?: Partial<RateUsed>; date: string } | undefined;
     // DIM-1: each paid document's lines' labels, weighted by what this payment puts on that document
-    const labelWeights: Array<{ cents: number; dimensions?: Record<string, string> }> = [];
+    const labelWeights: LabelShare[][] = [];
     // EG-2: what each payment-ledger row needs from its document
     const allocDocs: Array<{ partyId: string | null; dueCents: number }> = [];
     const ledgerReady = allocations.length > 0 && await allocationLedgerReady(db, tx);
     const clearedByAlloc: number[] = [];
     let seenDocumentType: 'invoice' | 'bill' | undefined;
     const retainageSplits: { tradePartDoc: number; retainagePartDoc: number; documentType: 'invoice' | 'bill' }[] = [];
+
+    // the workspace's chart, read once when needed (every read must come before the writes)
+    let chartCache: ChartAccount[] | null = null;
+    const chartAccounts = async (): Promise<ChartAccount[]> => {
+      if (!chartCache) {
+        const chart = await tx.get(db.collection('chartAccounts').where('workspaceId', '==', workspaceId));
+        chartCache = chart.docs.map((d) => ({ ...(d.data() as ChartAccount), id: d.id }));
+      }
+      return chartCache as ChartAccount[];
+    };
+    // the receivable (or payable) each document stands on; none are looked up when the request names the account
+    const controls: Array<string | undefined> = [];
+    let chosenHere = !resolvedOffsetAccountId;
 
     for (const alloc of allocations) {
       totalAllocatedCents += alloc.amountCents;
@@ -306,30 +323,23 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
         }
       });
 
-      labelWeights.push(...documentLabelWeights(docData, alloc.documentType, alloc.amountCents));
+      labelWeights.push(documentLabelWeights(docData, alloc.documentType, alloc.amountCents));
 
-      if (!resolvedOffsetAccountId) {
-        resolvedOffsetAccountId = alloc.documentType === 'invoice'
-          ? docData.arAccountId || wsData.defaultAccountMappings?.ar
-          : docData.apAccountId || wsData.defaultAccountMappings?.ap;
-      }
+      // each document is cleared from the account its own entry put it on; only then from today's default
+      const invoice = alloc.documentType === 'invoice';
+      const control: string | undefined = resolvedOffsetAccountId && !chosenHere ? undefined
+        : (invoice ? docData.arAccountId : docData.apAccountId)
+          || (await documentControl(db, tx, workspaceId, alloc.documentType, alloc.documentId, docData, await chartAccounts()))?.id
+          || (invoice ? wsData.defaultAccountMappings?.ar : wsData.defaultAccountMappings?.ap);
+      controls.push(control);
+      if (!resolvedOffsetAccountId && control) { resolvedOffsetAccountId = control; chosenHere = true; }
     }
-
-    // the workspace's chart, read once when needed (every read must come before the writes)
-    let chartCache: ChartAccount[] | null = null;
-    const chartAccounts = async (): Promise<ChartAccount[]> => {
-      if (!chartCache) {
-        const chart = await tx.get(db.collection('chartAccounts').where('workspaceId', '==', workspaceId));
-        chartCache = chart.docs.map((d) => ({ ...(d.data() as ChartAccount), id: d.id }));
-      }
-      return chartCache as ChartAccount[];
-    };
 
     // No mapping: the chart's receivables (customer payment) or payables (vendor payment) account
     const receipt = allocations.some(a => a.documentType === 'invoice') || Boolean(customerId);
     if (!resolvedOffsetAccountId) {
       const role = receipt ? 'ar' : 'ap';
-      resolvedOffsetAccountId = (await chartAccounts()).find(a => resolveAccountRole(a) === role)?.id;
+      resolvedOffsetAccountId = tradeFirst(await chartAccounts()).find(a => resolveAccountRole(a) === role)?.id;
     }
 
     // BE-12: the part not matched to documents waits in Customer Deposits / Vendor Prepayments
@@ -424,8 +434,8 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
     // the unmatched part goes to the deposits/prepayments account when there is one (BE-12)
     const advanceBaseCents = advance ? unmatchedBaseCents : 0;
     const offsetBaseCents = baseAmountCents - advanceBaseCents;
-    const retainageAccounts = retainageSplits.some(r => r.retainagePartDoc > 0)
-      ? await buildRetainageAccounts(retainageSplits, await chartAccounts(), { tradeAccountId: resolvedOffsetAccountId, mappings: wsData.defaultAccountMappings || {} })
+    const retainageAccounts = splitsByAccount(retainageSplits, controls, resolvedOffsetAccountId)
+      ? await buildRetainageAccounts(retainageSplits, await chartAccounts(), { tradeAccountId: resolvedOffsetAccountId, tradeAccountIds: controls, mappings: wsData.defaultAccountMappings || {} })
       : [];
     let fxAccount: { id: string; name?: string } | undefined;
     if (realizedFxCents !== 0) {
@@ -455,6 +465,14 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       : bookedRate;
     const rateOn = (r: RateUsed | null) => (r ? { rateUsedId: rateUsedId(r) } : {});
 
+    // each document is cleared under its own labels; the part held as an advance belongs to none yet
+    const offsetLines = buildOffsetLines({ isReceipt, paymentId, offsetAccountId: resolvedOffsetAccountId, offsetBaseCents, hasAdvance: !!advance, retainageSplits, retainageAccounts, clearedBaseByAlloc: clearedByAlloc, weightsByAlloc: labelWeights, rateOn, bookedRate });
+    const advanceLines = advance && advanceBaseCents > 0 ? [{
+      accountId: advance.id,
+      amountCents: isReceipt ? -advanceBaseCents : advanceBaseCents,
+      description: `${isReceipt ? 'Customer deposit' : 'Vendor prepayment'} held for Payment ${paymentId}`
+    }] : [];
+
     const ledgerTxData = {
       id: ledgerTxRef.id,
       uid,
@@ -474,7 +492,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
         ...(realizedFxCents !== 0 ? { paymentExchangeRate: settlementRate, realizedFxCents, ...(settlementRate === paymentRate ? { roundingDifferenceCents: realizedFxCents } : {}) } : {}),
         ...(bookedRate ? { ratesUsed: cashRate && cashRate !== bookedRate ? [bookedRate, cashRate] : [bookedRate] } : {}),
       },
-      lines: payeeLabels(labelWeights, amountCents, [
+      lines: payeeLabels(labelWeights.flat(), amountCents, [
         {
           accountId: cashAccountId,
           amountCents: isReceipt ? cashBaseCents : -(cashBaseCents - withheld),
@@ -486,19 +504,15 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
           amountCents: -withheld,
           description: `Tax withheld at source for Payment ${paymentId}`
         }] : []),
-        ...buildOffsetLines({ isReceipt, paymentId, offsetAccountId: resolvedOffsetAccountId, offsetBaseCents, hasAdvance: !!advance, retainageSplits, retainageAccounts, clearedBaseByAlloc: clearedByAlloc, rateOn, bookedRate }),
-        ...(advance && advanceBaseCents > 0 ? [{
-          accountId: advance.id,
-          amountCents: isReceipt ? -advanceBaseCents : advanceBaseCents,
-          description: `${isReceipt ? 'Customer deposit' : 'Vendor prepayment'} held for Payment ${paymentId}`
-        }] : []),
+        ...offsetLines,
+        ...advanceLines,
         // more home currency received than booked is a gain (credit); more paid out is a loss (debit)
         ...(fxAccount ? [{
           accountId: fxAccount.id,
           amountCents: isReceipt ? -realizedFxCents : realizedFxCents,
           description: `${settlementRate === paymentRate ? 'Currency rounding difference' : 'Realized exchange ' + ((isReceipt ? realizedFxCents > 0 : realizedFxCents < 0) ? 'gain' : 'loss')} for Payment ${paymentId}`
         }] : [])
-      ])
+      ], hasLabels(labelWeights) ? [...offsetLines, ...advanceLines] : [])
     };
     // A payment may carry a world through the documents it pays (their labels are copied to its lines).
     assertPostingOpen(paymentDate, wsData, uid, worldValuesOfEntry(ledgerTxData as never, wsData as never));

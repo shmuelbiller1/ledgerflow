@@ -51,6 +51,8 @@ You said on 23 Dec: AI #1 checks each merged database update and runs it without
 
 - [x] `supabase/migrations/20261223040000_workspace_scheduled_work.sql` (from #1567) applied to the live database on 23 Dec.
 - [x] `supabase/migrations/20261223050000_dimension_nodes_default_currency.sql` (from #1570) applied to the live database on 23 Dec.
+- [ ] `supabase/migrations/20261224010000_workspace_moved_currency.sql` (from #1612): to be applied by the AI #1 session with the
+  database connection. It lets the database know the field that says books moved to another currency, and keeps browsers from changing it. It changes no data.
 - [x] `supabase/migrations/20261223120000_workspace_business_types.sql` (from #1589) applied to the live database on 23 Dec.
   session with the database connection. It lets the database know the new "kinds of business" field and keeps browsers from
   changing it. It changes no data and can run twice. Until then setup works, because it saves through the server; only a

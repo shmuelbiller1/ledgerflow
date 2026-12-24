@@ -12,7 +12,7 @@ import type { PivotSheetModel, PeriodFilter } from './PivotSheet';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 /** the period choices as the screen names them, for the workbook's header */
-export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, applyLayout, removeLayout, transactions, isEmbedded, accounts, activeDimensions, pivotMode, setPivotMode, rowDim, setRowDim, colDim, setColDim, groupBy, setGroupBy, searchTerm, setSearchTerm, period, setPeriod, customStartDate, setCustomStartDate, customEndDate, setCustomEndDate, expandedGroups, drillDownTarget, setDrillDownTarget, toggleGroup, scopedTransactions, formatDimensionDisplay, groupedData, matrixData }: PivotSheetModel) {
+export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, applyLayout, removeLayout, transactions, isEmbedded, accounts, activeDimensions, pivotMode, setPivotMode, rowDim, setRowDim, colDim, setColDim, groupBy, setGroupBy, searchTerm, setSearchTerm, hasLevels, withLevels, setWithLevels, period, setPeriod, customStartDate, setCustomStartDate, customEndDate, setCustomEndDate, expandedGroups, drillDownTarget, setDrillDownTarget, toggleGroup, scopedTransactions, formatDimensionDisplay, groupedData, matrixData }: PivotSheetModel) {
   const bookCurrency = useBookCurrency();
   const cellMoney = csvMoneyForBook(homeCurrency);
   return (
@@ -195,6 +195,12 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
                    </div>
                 </div>
               </div>
+            )}
+            {hasLevels && (
+              <label className="flex min-h-11 items-center gap-2 text-xs font-semibold text-[var(--muted)]" title="Each line still counts once in the totals.">
+                <input type="checkbox" checked={withLevels} onChange={e => setWithLevels(e.target.checked)} />
+                Add lower levels into the ones above
+              </label>
             )}
           </div>
 

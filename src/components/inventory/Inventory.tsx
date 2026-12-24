@@ -155,7 +155,7 @@ function InventoryForSession() {
   }, [workspaceId, uid, loadAttempt]);
 
   const activeTransactions = useMemo(() => storeTransactions.filter(isPostable), [storeTransactions]);
-  const economicItems = useMemo(() => StrategicEngine.analyzeUnitEconomics(items, activeTransactions, accounts), [items, activeTransactions, accounts]);
+  const economicItems = useMemo(() => StrategicEngine.analyzeUnitEconomics(items, activeTransactions, accounts, baseCurrency), [items, activeTransactions, accounts, baseCurrency]);
 
   const [editingItem, setEditingItem] = useState<InventoryItem | null>(null);
   const [imageRefresh, setImageRefresh] = useState<Record<string, number>>({});

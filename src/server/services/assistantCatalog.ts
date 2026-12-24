@@ -82,14 +82,23 @@ export function questionAreas(question: string): string[] {
   return areas;
 }
 
+const ASKS = /^\s*(?:and\s+|so\s+)?(?:how\s+(?:much|many|did|is|are|does|was|were|has|have|long|often|late)|what|which|who|when|where|why|is|are|was|were|did|does|show\s+me|compare)\b/i;
+/** Words that ask for work: after a full stop, a comma, "and", "then", "please", "to" or "you". */
+const ALSO_ACTS = /(?:[.,;:?!]\s*|\b(?:and|then|please|to|you|also|just)\s+)(?:add|adjust|apply|approve|assign|bill|book|cancel|categori[sz]e|change|charge|close|convert|copy|correct|create|credit|delete|draft|edit|enter|fix|import|invoice|issue|link|make|mark|merge|move|pay|post|prepare|receive|reclass\w*|record|refund|remind|remove|rename|reopen|reverse|save|schedule|send|set|settle|split|transfer|turn|undo|update|void|write)\b/i;
+
+/** A question that only wants an answer. Anything that might also ask for work is not one. */
+export const onlyAsks = (question: string): boolean => ASKS.test(question) && !ALSO_ACTS.test(question);
+
 /**
  * The tools offered for one question: the read tools (always, first and in a fixed order, so the start
  * of every request is byte-identical and the provider's prompt cache can hit), then the commands of
  * the question's areas — the commonly used ones first, then by name — up to ASSISTANT_TOOL_LIMIT.
+ * A question that only asks gets no command (HARD-7): their descriptions were most of what such a question sent, on
+ * every call to the model, and `find_command` still reaches every one of them.
  * Descriptions come from each command's own `describe` (commandToolSpec), never hand-copied.
  */
 export function assistantToolsFor(commands: readonly AnyCommandDefinition[], question: string) {
-  const areas = questionAreas(question);
+  const areas = onlyAsks(question) ? [] : questionAreas(question);
   const rank = (name: string) => { const i = preferred.indexOf(name); return i < 0 ? preferred.length : i; };
   const chosen = areas.flatMap(area => commands
     .filter(command => command.name.split('.')[0] === area)

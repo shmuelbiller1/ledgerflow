@@ -127,3 +127,9 @@ reports and their own record view, so opening these reports to the chat gives th
 
 24 December, on main after #1592: `/party-aging` also takes `dueFrom` and `dueTo`, which only leave documents out of the list above, after the same
 `authorize` call. 272 records, the same two files, policies identical; the 12 cited test files passed again (`39fd94888`).
+
+## Cost of goods typed as an expense (HARD-5)
+
+The author re-checked the reviewed association of `metricsAuditRoutes.ts`: `GET /api/v1/metrics` decides which accounts are a
+cost of goods with the shared rule (`src/lib/costOfGoods.ts`). Who may read it and the workspace check did not change. This is
+the author's re-check, not an independent security review.

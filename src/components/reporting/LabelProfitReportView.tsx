@@ -5,7 +5,8 @@ import type { BandCell } from '../../lib/tableBands';
 import { fetchProfitByLabel } from '../../lib/profitByLabelFetch';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency as booksMoney, getLocalDateISO } from '../../lib/utils';
+import { useReportMoney } from '../../hooks/useReportMoney';
 import { budgetedResult, budgetLabel, budgetValueKey, unattributedBudgets } from '../../lib/budgetByLabel';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import DrillDownModal, { type ExplainRequest } from '../layout/DrillDownModal';
@@ -53,6 +54,7 @@ export default function LabelProfitReportView() {
   const [result, setResult] = useState<{ key: string; report?: Report; error?: string } | null>(null);
   const [drill, setDrill] = useState<{ name: string; explain: ExplainRequest } | null>(null);
   const currency = workspace?.currency || openBooksCurrency();
+  const formatCurrency = useReportMoney({ asOf: endDate });
   const key = workspace && dimensionId && startDate && endDate && startDate <= endDate ? new URLSearchParams({ workspaceId: workspace.id, dimensionId, startDate, endDate }).toString() : '';
 
   useEffect(() => {
@@ -240,7 +242,7 @@ export default function LabelProfitReportView() {
           </section>
         );
       })()}
-      <DrillDownModal key={drill ? drill.name + JSON.stringify(drill.explain) : 'closed'} isOpen={Boolean(drill)} onClose={() => setDrill(null)} accountName={drill?.name || ''} transactions={[]} explain={drill?.explain} formatCurrency={(v: number) => formatCurrency(v, currency)} from="Profit by label" />
+      <DrillDownModal key={drill ? drill.name + JSON.stringify(drill.explain) : 'closed'} isOpen={Boolean(drill)} onClose={() => setDrill(null)} accountName={drill?.name || ''} transactions={[]} explain={drill?.explain} formatCurrency={(v: number) => booksMoney(v, currency)} from="Profit by label" />
     </section>
   );
 }

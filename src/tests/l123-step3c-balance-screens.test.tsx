@@ -79,7 +79,7 @@ describe('L-123 step 3c: balance screens read the server opening', () => {
 
   test('the hand-worked figures: balanceEntries folds the server in only for a date on or after the cut-off', () => {
     assert.equal(openingCutoff(loaded), '2026-02-05');
-    const at = (date: string) => new Map(accountBalancesAsOf(chart, balanceEntries(loaded, opening, date, ws), date).map(r => [r.id, r.cents]));
+    const at = (date: string) => new Map(accountBalancesAsOf(chart, balanceEntries(loaded, opening, date, ws), date, 'USD').map(r => [r.id, r.cents]));
     assert.deepEqual([...at('2026-03-31')], [['cash', 100_000], ['box', 16_500], ['sales', 150_000], ['rent', 33_500]]);
     assert.deepEqual([...at('2026-02-05')], [['cash', 50_000], ['box', 18_500], ['sales', 100_000], ['rent', 31_500]]);
     assert.equal(balanceEntries(loaded, opening, '2026-01-31', ws), loaded, 'before the cut-off: the loaded entries');

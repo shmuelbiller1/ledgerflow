@@ -12,7 +12,7 @@
 import type { ChartAccount, Transaction } from '../../types';
 import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import type { StockMove } from '../../lib/stockMoves';
-import { BookCurrencyMissingError } from '../../lib/bookCurrency';
+import { BookCurrencyMissingError, booksCurrency } from '../../lib/bookCurrency';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { buildStockClosing, checkStockAgainstBooks, closingFreshness, inventoryEntriesChecksum, negativeStockDays, type StockClosing } from '../../lib/stockInvariants';
 import { balancesAsOf, bookCurrencyOf, snapshotFromEntries } from './balanceService';
@@ -95,7 +95,7 @@ export async function writeStockClosingInTransaction(db: Firestore, t: DbTransac
     const inventoryBalanceCents = accounts
       .filter(a => resolveAccountRole(a) === 'inventory')
       .reduce((s, a) => s + (snapshot.accounts[a.id] || 0) + (Number(a.openingBalanceCents) || 0), 0);
-    const booksChecksum = inventoryEntriesChecksum(entries, accounts, asOf);
+    const booksChecksum = inventoryEntriesChecksum(entries, accounts, asOf, booksCurrency(ws));
     const closing = buildStockClosing({ workspaceId: input.workspaceId, asOf, moves, inventoryBalanceCents, booksChecksum, items, builtBy: input.uid, at: new Date().toISOString() });
     t.set(db.collection('stockClosings').doc(stockClosingId(input.workspaceId, asOf)), { ...closing });
     return closing;
@@ -126,7 +126,7 @@ export async function stockCheckReport(db: Firestore, input: { workspaceId: stri
   const through = picked && picked.asOf > asOf ? picked.asOf : asOf;
   const entries = await entriesThrough(db, input.workspaceId, through);
   const inventoryBalanceCents = await inventoryBalanceAsOf(db, input.workspaceId, asOf, accounts);
-  const freshness = picked ? closingFreshness(picked, moves, inventoryEntriesChecksum(entries, accounts, picked.asOf)) : null;
+  const freshness = picked ? closingFreshness(picked, moves, inventoryEntriesChecksum(entries, accounts, picked.asOf, input.currency)) : null;
   return {
     asOf,
     closing: picked && freshness ? { ...picked, fresh: freshness.fresh, freshness: freshness.message, changedItems: freshness.changedItems } : null,

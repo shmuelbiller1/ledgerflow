@@ -95,9 +95,9 @@ const figures = (r: ReturnType<typeof balanceSheetByLabel>, id: (s: string) => s
 
 test('A-210 from the real report: A 8,889 = 8,889 and B 15,111 = 15,111 on 31 Jan, nothing unlabelled', () => {
   const { id, accounts, ledger } = books();
-  const a = balanceSheetByLabel(accounts, ledger, dimension, 'A', '2026-01-31');
+  const a = balanceSheetByLabel(accounts, ledger, dimension, 'A', '2026-01-31', undefined, 'USD');
   assert.deepEqual(figures(a, id), { cash: 5_185, ar: 3_704, ap: 3_334, tax: 555, profit: 5_000, assets: 8_889, claims: 8_889, balanced: true });
-  const b = balanceSheetByLabel(accounts, ledger, dimension, 'B', '2026-01-31');
+  const b = balanceSheetByLabel(accounts, ledger, dimension, 'B', '2026-01-31', undefined, 'USD');
   assert.deepEqual(figures(b, id), { cash: 8_815, ar: 6_296, ap: 5_666, tax: 945, profit: 8_500, assets: 15_111, claims: 15_111, balanced: true });
   assert.deepEqual([a.notLabelled.lines, a.notLabelled.openings, a.notLabelled.sheet.totalAssets], [0, 0, 0]);
   assert.deepEqual(a.rows.map(r => r.code), ['1000', '1100', '2100', '2200'], 'assets, then liabilities, by code');
@@ -105,7 +105,7 @@ test('A-210 from the real report: A 8,889 = 8,889 and B 15,111 = 15,111 on 31 Ja
 
 test('what has no label is its own column, never shared out: 1,000 paid in + openings 500 → 1,500 = 1,500; A unchanged', () => {
   const { id, withOpenings, ledger, ownerIn, others } = books();
-  const r = balanceSheetByLabel(withOpenings, [...ledger, ownerIn, ...others], dimension, 'A', '2026-01-31');
+  const r = balanceSheetByLabel(withOpenings, [...ledger, ownerIn, ...others], dimension, 'A', '2026-01-31', undefined, 'USD');
   assert.deepEqual(figures(r, id), { cash: 5_185, ar: 3_704, ap: 3_334, tax: 555, profit: 5_000, assets: 8_889, claims: 8_889, balanced: true }, 'the C line, the draft and February leave A as it was');
   const n = r.notLabelled;
   assert.deepEqual([n.lines, n.openings], [2, 2]);
@@ -115,7 +115,7 @@ test('what has no label is its own column, never shared out: 1,000 paid in + ope
 
 test('an entry labelled on one side only: A shows 10,889 against 8,889 and says it does not balance; the 2,000 A/P is not labelled', () => {
   const { id, accounts, ledger, halfLabelled } = books();
-  const r = balanceSheetByLabel(accounts, [...ledger, halfLabelled], dimension, 'A', '2026-01-31');
+  const r = balanceSheetByLabel(accounts, [...ledger, halfLabelled], dimension, 'A', '2026-01-31', undefined, 'USD');
   assert.deepEqual([r.sheet.assets[id('cash')], r.sheet.totalAssets, r.sheet.totalClaims, r.sheet.isBalanced], [7_185, 10_889, 8_889, false]);
   assert.deepEqual([r.notLabelled.lines, r.notLabelled.sheet.liabilities[id('ap')], r.notLabelled.sheet.totalClaims], [1, 2_000, 2_000]);
 });
@@ -131,7 +131,7 @@ test('the screen shows A\'s sheet beside the not labelled column, and says when 
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     asked.push(String(input));
     const q = new URL(String(input), 'http://x').searchParams;
-    const report = balanceSheetByLabel(accounts, [...ledger, halfLabelled], String(q.get('dimensionId')), String(q.get('value')), String(q.get('endDate')));
+    const report = balanceSheetByLabel(accounts, [...ledger, halfLabelled], String(q.get('dimensionId')), String(q.get('value')), String(q.get('endDate')), undefined, 'USD');
     return new Response(JSON.stringify(report), { status: 200, headers: { 'Content-Type': 'application/json' } });
   }) as typeof fetch;
   render(<LabelBalanceSheetReportView />);

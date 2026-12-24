@@ -37,11 +37,11 @@ const billAccrual = makeTransaction({ currency: 'USD',
 });
 
 const asTx = (entry: NonNullable<ReturnType<typeof taxAdjustmentEntry>['entry']>, id: string): Transaction => makeTransaction({ currency: 'USD', ...entry, id });
-const sumOn = (txs: Transaction[], accountId: string) => txs.reduce((s, t) => s + (t.lines || []).filter(l => l.accountId === accountId).reduce((a, l) => a + lineAmount(l, t), 0), 0);
+const sumOn = (txs: Transaction[], accountId: string) => txs.reduce((s, t) => s + (t.lines || []).filter(l => l.accountId === accountId).reduce((a, l) => a + lineAmount(l, t, 'USD'), 0), 0);
 
 describe('Tax differences', () => {
   test('finds the invoice and the bill whose ledger tax differs, in cents', () => {
-    const diffs = findTaxDifferences({ invoices: [invoice], bills: [bill], transactions: [invoiceAccrual(1818), billAccrual] });
+    const diffs = findTaxDifferences({ baseCurrency: 'USD', invoices: [invoice], bills: [bill], transactions: [invoiceAccrual(1818), billAccrual] });
     assert.deepEqual(diffs.map(d => [d.kind, d.id, d.postedTaxCents, d.expectedTaxCents, d.differenceCents]), [
       ['invoice', 'inv1', 1818, 2000, 182],
       ['bill', 'b1', 0, 500, 500],
@@ -52,23 +52,23 @@ describe('Tax differences', () => {
   });
 
   test('a correct posting, a draft, or a document without exactly one entry is not listed', () => {
-    assert.deepEqual(findTaxDifferences({ invoices: [invoice], bills: [], transactions: [invoiceAccrual(2000)] }), []);
-    assert.deepEqual(findTaxDifferences({ invoices: [{ ...invoice, status: 'draft' }], bills: [], transactions: [invoiceAccrual(1818)] }), []);
-    assert.deepEqual(findTaxDifferences({ invoices: [invoice], bills: [], transactions: [] }), [], 'missing entry: the repost check lists it');
-    assert.deepEqual(findTaxDifferences({ invoices: [invoice], bills: [], transactions: [invoiceAccrual(1818), invoiceAccrual(1818, { id: 'dup' })] }), []);
+    assert.deepEqual(findTaxDifferences({ baseCurrency: 'USD', invoices: [invoice], bills: [], transactions: [invoiceAccrual(2000)] }), []);
+    assert.deepEqual(findTaxDifferences({ baseCurrency: 'USD', invoices: [{ ...invoice, status: 'draft' }], bills: [], transactions: [invoiceAccrual(1818)] }), []);
+    assert.deepEqual(findTaxDifferences({ baseCurrency: 'USD', invoices: [invoice], bills: [], transactions: [] }), [], 'missing entry: the repost check lists it');
+    assert.deepEqual(findTaxDifferences({ baseCurrency: 'USD', invoices: [invoice], bills: [], transactions: [invoiceAccrual(1818), invoiceAccrual(1818, { id: 'dup' })] }), []);
   });
 
   test('foreign currency: compared in the home currency at the document rate', () => {
     const eur = { ...invoice, currency: 'EUR', exchangeRate: 1.1 };
     // posted 18.18 EUR of tax as 20.00 USD; 20.00 EUR is 22.00 USD
-    const diffs = findTaxDifferences({ invoices: [eur], bills: [], transactions: [invoiceAccrual(2000)] });
+    const diffs = findTaxDifferences({ baseCurrency: 'USD', invoices: [eur], bills: [], transactions: [invoiceAccrual(2000)] });
     assert.equal(diffs[0].expectedTaxCents, 2200);
     assert.equal(diffs[0].differenceCents, 200);
   });
 
   test('the adjusting entry moves only tax and revenue/expense, and a second run finds nothing', () => {
     const transactions = [invoiceAccrual(1818), billAccrual];
-    const [invDiff, billDiff] = findTaxDifferences({ invoices: [invoice], bills: [bill], transactions });
+    const [invDiff, billDiff] = findTaxDifferences({ baseCurrency: 'USD', invoices: [invoice], bills: [bill], transactions });
     const invAdj = taxAdjustmentEntry(invDiff, '2026-10-02').entry!;
     const billAdj = taxAdjustmentEntry(billDiff, '2026-10-02', { tax: inputTax, offset: exp }).entry!;
     for (const entry of [invAdj, billAdj]) assert.equal(entry.lines.reduce((s, l) => s + l.amountCents, 0), 0, 'balanced');
@@ -79,15 +79,15 @@ describe('Tax differences', () => {
     assert.equal(sumOn(after, 'itax'), 500);
     assert.equal(sumOn(after, 'exp'), 5000);
     assert.equal(sumOn(after, 'ap'), -5500, 'payables untouched');
-    assert.deepEqual(findTaxDifferences({ invoices: [invoice], bills: [bill], transactions: after }), []);
+    assert.deepEqual(findTaxDifferences({ baseCurrency: 'USD', invoices: [invoice], bills: [bill], transactions: after }), []);
 
     // reversing the adjustment (e.g. the document is reposted) counts it out again
     const reversal = makeTransaction({ currency: 'USD', id: 'rev-adj1', metadata: { invoiceId: 'inv1', isReversal: true, reversesTxId: 'adj1' }, lines: invAdj.lines.map(l => ({ ...l, amountCents: -l.amountCents })) });
-    assert.equal(findTaxDifferences({ invoices: [invoice], bills: [bill], transactions: [...after, reversal] }).length, 1);
+    assert.equal(findTaxDifferences({ baseCurrency: 'USD', invoices: [invoice], bills: [bill], transactions: [...after, reversal] }).length, 1);
   });
 
   test('without accounts to use, the entry is refused with the reason', () => {
-    const [, billDiff] = findTaxDifferences({ invoices: [invoice], bills: [bill], transactions: [invoiceAccrual(1818), billAccrual] });
+    const [, billDiff] = findTaxDifferences({ baseCurrency: 'USD', invoices: [invoice], bills: [bill], transactions: [invoiceAccrual(1818), billAccrual] });
     assert.match(taxAdjustmentEntry(billDiff, '2026-10-02').error || '', /input tax account/);
   });
 

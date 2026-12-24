@@ -165,7 +165,7 @@ export function createOperationalReportRouter({ db, authorize }: ReportReadScope
     const { workspaceId, startDate, endDate, mode, budgetId } = parsed.data;
 
     try {
-      await authorize(workspaceId, requestUser(req));
+      const { data: workspace } = await authorize(workspaceId, requestUser(req));
       const [allBudgets, accounts, transactions] = await Promise.all([
         streamWorkspaceCollection<SavedBudget>(db, 'budgets', workspaceId),
         streamWorkspaceCollection<ChartAccount>(db, 'chartAccounts', workspaceId),
@@ -176,7 +176,7 @@ export function createOperationalReportRouter({ db, authorize }: ReportReadScope
       const budget = (budgetId ? budgets.find(b => b.id === budgetId) : undefined)
         || budgets.find(b => b.targetType === 'account');
       const periods = splitReportPeriods(startDate, endDate, mode);
-      const report = budget ? computeBudgetActual(budget, accounts, transactions, periods) : null;
+      const report = budget ? computeBudgetActual(budget, accounts, transactions, periods, booksCurrency(workspace)) : null;
       return res.json({ budgets, report, provenance: serverProvenance() });
     } catch (error) {
       return handleCommonError(res, error, 'Failed to generate budget vs actual periods report');

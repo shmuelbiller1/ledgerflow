@@ -18,7 +18,7 @@ function setup() {
   const user = useAuthStore.getState().user!;
   useAuthStore.setState({ user: { ...user, getIdToken: async () => 'token' } });
 }
-function answer(url: string) { return url.includes('profit-and-loss') ? computeProfitAndLoss([], []) : url.includes('balance-sheet') ? computeBalanceSheet([], []) : aging; }
+function answer(url: string) { return url.includes('profit-and-loss') ? computeProfitAndLoss([], [], undefined, undefined, 'USD') : url.includes('balance-sheet') ? computeBalanceSheet([], [], undefined, undefined, 'USD') : aging; }
 test('a refused section keeps choices and blocks print; retry prints only a fully prepared pack', async () => {
   setup(); let refused = true; const calls: string[] = [];
   globalThis.fetch = (async input => { const url = String(input); calls.push(url); return new Response(JSON.stringify(answer(url)), { status: refused && url.includes('/aging') ? 403 : 200 }); }) as typeof fetch;

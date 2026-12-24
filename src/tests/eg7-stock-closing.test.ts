@@ -124,10 +124,10 @@ test('EG-7 review: no stock moves still compares; a capped source is not compare
   const capped = runDataChecks({ ...ctx, stockMoves: [], truncated: ['transactions'] }, STOCK_INVARIANT_CHECKS);
   assert.deepEqual(capped.map(f => [f.checkId, f.severity]), [['stock-vs-books', 'low']]);
   assert.match(capped[0].description, /Only part of the entries could be read/);
-  const closing = buildStockClosing({ workspaceId: 'ws', asOf: '2026-03-31', moves: [], inventoryBalanceCents: 0, booksChecksum: inventoryEntriesChecksum([], accounts, '2026-03-31'), builtBy: 'u', at: 'now' });
-  const f = closingFreshness(closing, [], inventoryEntriesChecksum([journal], accounts, '2026-03-31'));
+  const closing = buildStockClosing({ workspaceId: 'ws', asOf: '2026-03-31', moves: [], inventoryBalanceCents: 0, booksChecksum: inventoryEntriesChecksum([], accounts, '2026-03-31', 'USD'), builtBy: 'u', at: 'now' });
+  const f = closingFreshness(closing, [], inventoryEntriesChecksum([journal], accounts, '2026-03-31', 'USD'));
   assert.deepEqual([f.fresh, f.booksChanged, f.changedItems], [false, true, []]);
-  assert.equal(closingFreshness(closing, [], inventoryEntriesChecksum([{ ...journal, date: '2026-04-02' }], accounts, '2026-03-31')).fresh, true, 'a journal after the date does not touch it');
+  assert.equal(closingFreshness(closing, [], inventoryEntriesChecksum([{ ...journal, date: '2026-04-02' }], accounts, '2026-03-31', 'USD')).fresh, true, 'a journal after the date does not touch it');
 });
 
 test('EG-7 review 2: a revaluation is spread at its place in the dated history; money in minor units; items with no history', () => {

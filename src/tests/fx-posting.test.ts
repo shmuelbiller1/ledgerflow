@@ -43,7 +43,7 @@ describe('Foreign-currency postings', () => {
       makeChartAccount({ id: 'ret', name: 'Sales Returns', type: 'income', category: 'Revenue' }),
     ],
   });
-  const byAccount = (tx: Posted) => Object.fromEntries(tx.lines.map(l => [l.accountId, lineAmount(l, tx)]));
+  const byAccount = (tx: Posted) => Object.fromEntries(tx.lines.map(l => [l.accountId, lineAmount(l, tx, 'USD')]));
 
   test('an invoice and its payment are posted in the base currency, once converted', async () => {
     sent.length = 0;
@@ -58,7 +58,7 @@ describe('Foreign-currency postings', () => {
     assert.equal(accrual.metadata?.documentCurrency, 'EUR');
     assert.equal(accrual.metadata?.documentExchangeRate, 1.1);
     assert.equal(byAccount(payment).cash, 11000);
-    for (const tx of sent[0]) assert.equal(tx.lines.reduce((s, l) => s + lineAmount(l, tx), 0), 0, 'balanced in the base currency');
+    for (const tx of sent[0]) assert.equal(tx.lines.reduce((s, l) => s + lineAmount(l, tx, 'USD'), 0), 0, 'balanced in the base currency');
   });
 
   test('bills, credit notes and vendor credits too', async () => {
@@ -71,7 +71,7 @@ describe('Foreign-currency postings', () => {
     assert.equal(byAccount(bill).ap, -22000);
     assert.equal(byAccount(sent[1][0]).ar, -5500);
     assert.equal(byAccount(sent[2][0]).ap, 5500);
-    for (const batch of sent) for (const tx of batch) assert.equal(tx.lines.reduce((s, l) => s + lineAmount(l, tx), 0), 0);
+    for (const batch of sent) for (const tx of batch) assert.equal(tx.lines.reduce((s, l) => s + lineAmount(l, tx, 'USD'), 0), 0);
   });
 
   const withSecondAccounts = () => {
@@ -135,7 +135,7 @@ describe('Foreign-currency postings', () => {
     assert.equal(byAccount(tx).exp, 2000);
     const rc = tx.lines.filter(l => /Reverse-charge/.test(String(l.description)));
     assert.deepEqual(rc.map(l => l.amountCents).sort((a, b) => a - b), [-400, 400]);
-    assert.equal(tx.lines.reduce((s, l) => s + lineAmount(l, tx), 0), 0);
+    assert.equal(tx.lines.reduce((s, l) => s + lineAmount(l, tx, 'USD'), 0), 0);
   });
 
   test('L-118: a credit for half of a taxed invoice reverses half the tax; a vendor credit its input tax', async () => {

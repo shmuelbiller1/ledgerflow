@@ -99,7 +99,7 @@ function FiscalPeriodManager() {
     );
 
     const accountMap = new Map(accounts.map(a => [a.id, a]));
-    const totalImpact = periodTxs.reduce((sum, t) => sum + calculateTransactionImpact(t, accountMap), 0);
+    const totalImpact = periodTxs.reduce((sum, t) => sum + calculateTransactionImpact(t, accountMap, bookCurrency), 0);
     
     // Check for unbalanced JEs in this period
     const unbalanced = periodTxs.filter(t => {

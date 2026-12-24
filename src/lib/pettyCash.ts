@@ -74,12 +74,12 @@ export function overShortChoices(accounts: ChartAccount[]): ChartAccount[] {
  * What the ledger says is in the box: every posted line on the box account, in the entry's own
  * exchange rate. This is the "book" side of a count — a draft or void entry moves nothing.
  */
-export function pettyCashBalanceCents(boxAccountId: string, transactions: Transaction[]): number {
+export function pettyCashBalanceCents(boxAccountId: string, transactions: Transaction[], homeCurrency: string | undefined): number {
   let sum = 0;
   for (const tx of transactions || []) {
     if (!isPostable(tx)) continue;
     for (const transactionLine of tx.lines || []) {
-      if (transactionLine.accountId === boxAccountId) sum += lineAmount(transactionLine, tx);
+      if (transactionLine.accountId === boxAccountId) sum += lineAmount(transactionLine, tx, homeCurrency);
     }
   }
   return sum === 0 ? 0 : sum;
@@ -94,13 +94,13 @@ export interface PettyCashMovement {
 }
 
 /** The posted entries that touched the box, newest first, with what each moved. */
-export function pettyCashMovements(boxAccountId: string, transactions: Transaction[]): PettyCashMovement[] {
+export function pettyCashMovements(boxAccountId: string, transactions: Transaction[], homeCurrency: string | undefined): PettyCashMovement[] {
   const movements: PettyCashMovement[] = [];
   for (const tx of transactions || []) {
     if (!isPostable(tx)) continue;
     const amountCents = (tx.lines || [])
       .filter(l => l.accountId === boxAccountId)
-      .reduce((sum, l) => sum + lineAmount(l, tx), 0);
+      .reduce((sum, l) => sum + lineAmount(l, tx, homeCurrency), 0);
     if (!amountCents) continue;
     const kind = tx.metadata?.[PETTY_CASH_KEY];
     movements.push({

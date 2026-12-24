@@ -1,3 +1,4 @@
+import { useBookCurrency } from './useBookCurrency';
 import { useCallback, useMemo } from 'react';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import type { ChartAccount, Transaction } from '../types';
@@ -33,9 +34,10 @@ export function useServerAccountReport<T>(
  */
 export function useServerBreakdown<Row>(
   path: string, field: string, from: string | undefined, to: string | undefined,
-  compute: (accounts: ChartAccount[], transactions: Transaction[], from?: string, to?: string) => Row[],
+  compute: (accounts: ChartAccount[], transactions: Transaction[], from: string | undefined, to: string | undefined, homeCurrency: string | undefined) => Row[],
 ): { rows: Row[] } & RangeReportRead {
-  const computeRange = useCallback((accounts: ChartAccount[], transactions: Transaction[]) => compute(accounts, transactions, from, to), [compute, from, to]);
+  const bookCurrency = useBookCurrency();
+  const computeRange = useCallback((accounts: ChartAccount[], transactions: Transaction[]) => compute(accounts, transactions, from, to, bookCurrency), [compute, from, to, bookCurrency]);
   const parse = useMemo(() => (body: Record<string, unknown>) => (Array.isArray(body[field]) ? body[field] as Row[] : null), [field]);
   const { report, ...read } = useServerAccountReport(path, from, to, computeRange, parse);
   return { rows: report, ...read };

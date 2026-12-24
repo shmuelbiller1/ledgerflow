@@ -56,7 +56,7 @@ export default function BudgetActualReportView({ selectedYear = new Date().getFu
   const transactions = current?.transactions || cachedTransactions;
   const budget = budgets.find(b => b.id === selection) || budgets.find(b => b.targetType === 'account');
   const periods = useMemo(() => splitReportPeriods(from, to, mode), [from, to, mode]);
-  const localReport = useMemo(() => budget ? computeBudgetActual(budget, accounts, transactions, periods) : null, [budget, accounts, transactions, periods]);
+  const localReport = useMemo(() => budget ? computeBudgetActual(budget, accounts, transactions, periods, bookCurrency) : null, [budget, accounts, transactions, periods, bookCurrency]);
   const report = (!current && activeServer) ? activeServer.report : localReport;
   const pending = useRef(false);
   async function load() {

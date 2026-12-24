@@ -126,7 +126,7 @@ export async function spreadDocument(db: Firestore, kind: SpreadKind, input: Doc
       throw new PrepaidError(409, `The ledger has no posted journal for this ${kind}, so the amount to spread cannot be checked. Repost the ${kind} first (Month-end close → Repost, or save the ${kind} again), then spread it.`);
     }
     const onAccount = postings.reduce((sum, e) => sum + (e.lines || [])
-      .filter(l => l.accountId === account.id).reduce((s, l) => s + lineAmount(l, e), 0), 0);
+      .filter(l => l.accountId === account.id).reduce((s, l) => s + lineAmount(l, e, bookCurrency(workspace)), 0), 0);
     const eligible = Math.max(0, side.role === 'revenue' ? -onAccount : onAccount);
     if (input.amountCents > eligible) {
       throw new PrepaidError(400, eligible === 0

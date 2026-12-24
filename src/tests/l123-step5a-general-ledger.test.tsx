@@ -34,15 +34,15 @@ describe('L-123 step 5a: general ledger (no database)', () => {
   afterEach(() => { cleanup(); useLedgerStore.setState({ truncatedCollections: {} }); });
 
   test('every entry gives the hand-worked ledger; the loaded four do not', () => {
-    assert.deepEqual(brief(computeGeneralLedger(accounts, all, from, to), 'Cash', 'Rent'), TRUTH);
-    assert.deepEqual(brief(computeGeneralLedger(accounts, loaded, from, to), 'Cash', 'Rent'), ['Cash 0 800/900 -100 3', 'Rent 0 700/0 700 1']);
+    assert.deepEqual(brief(computeGeneralLedger(accounts, all, from, to, undefined, undefined, 'USD'), 'Cash', 'Rent'), TRUTH);
+    assert.deepEqual(brief(computeGeneralLedger(accounts, loaded, from, to, undefined, undefined, 'USD'), 'Cash', 'Rent'), ['Cash 0 800/900 -100 3', 'Rent 0 700/0 700 1']);
   });
 
   test('screen: capped entries give the server\'s ledger with a note; not capped, nothing is asked', async () => {
     setComponentWorkspace('owner');
     useLedgerStore.setState({ accounts, transactions: loaded, truncatedCollections: {} } as never);
     const asked: string[] = [];
-    globalThis.fetch = (async (u: RequestInfo | URL) => { asked.push(String(u)); return Response.json({ status: 'success', ledger: computeGeneralLedger(accounts, all, from, to) }); }) as typeof fetch;
+    globalThis.fetch = (async (u: RequestInfo | URL) => { asked.push(String(u)); return Response.json({ status: 'success', ledger: computeGeneralLedger(accounts, all, from, to, undefined, undefined, 'USD') }); }) as typeof fetch;
     const view = render(<GeneralLedgerView startDate={from} endDate={to} />);
     assert.equal(screen.queryByTestId('general-ledger-source'), null);
     assert.equal(asked.length, 0);
@@ -59,7 +59,7 @@ describe('L-123 step 5a: general ledger (no database)', () => {
     useLedgerStore.setState({ accounts, transactions: loaded, truncatedCollections: { transactions: true } } as never);
     const later = `${Y}-03-01`;
     const asked: string[] = [];
-    globalThis.fetch = (async (u: RequestInfo | URL) => { asked.push(String(u)); return Response.json({ status: 'success', ledger: computeGeneralLedger(accounts, all, later, to) }); }) as typeof fetch;
+    globalThis.fetch = (async (u: RequestInfo | URL) => { asked.push(String(u)); return Response.json({ status: 'success', ledger: computeGeneralLedger(accounts, all, later, to, undefined, undefined, 'USD') }); }) as typeof fetch;
     render(<GeneralLedgerView startDate={later} endDate={to} />);
     await waitFor(() => assert.match(screen.getByTestId('general-ledger-source').textContent || '', /read from every entry on the server/), { timeout: 5000 });
     assert.ok(asked.some(u => u.includes(`from=${later}&to=${to}`)), asked.join('\n'));
@@ -70,7 +70,7 @@ describe('L-123 step 5a: general ledger (no database)', () => {
     useLedgerStore.setState({ accounts, transactions: loaded, truncatedCollections: { transactions: true } } as never);
     const later = `${Y}-03-01`;
     let asked = 0;
-    globalThis.fetch = (async () => { asked++; return Response.json({ status: 'success', ledger: computeGeneralLedger(accounts, all, later, to) }); }) as typeof fetch;
+    globalThis.fetch = (async () => { asked++; return Response.json({ status: 'success', ledger: computeGeneralLedger(accounts, all, later, to, undefined, undefined, 'USD') }); }) as typeof fetch;
     render(<GeneralLedgerView startDate={later} endDate={to} />);
     await waitFor(() => assert.equal(asked, 1), { timeout: 5000 });
     // E4 (Y-02-10, before the period) is edited

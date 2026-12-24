@@ -114,7 +114,7 @@ export function isReadablePath(path: string, policy: FieldPolicy): boolean {
   return rest.length > 0 && isReadablePath(rest.join('.'), rule.read);
 }
 
-const BUDGET_ROW: FieldPolicy = { accountId: 'read', accountCode: 'read', accountName: 'read', budget: 'read', actual: 'read', variance: 'read', percent: 'read' };
+const BUDGET_ROW: FieldPolicy = { accountId: 'read', accountCode: 'read', accountName: 'read', kind: 'read', budget: 'read', actual: 'read', variance: 'read', percent: 'read' };
 
 type Row = Record<string, unknown>;
 const row = (value: unknown): Row => (value && typeof value === 'object' && !Array.isArray(value) ? value as Row : {});

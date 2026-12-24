@@ -33,7 +33,7 @@ const entry = (date: string, account: string, cents: number, currency: string) =
     : [{ accountId: account, amountCents: cents }, { accountId: 'cash', amountCents: -cents }],
 });
 const trend = (endDate: string, transactions: ReturnType<typeof entry>[], months?: number) =>
-  plTrendRows(computeReportColumns('pl', accounts, transactions, plTrendPeriods(endDate, months)));
+  plTrendRows(computeReportColumns('pl', accounts, transactions, plTrendPeriods(endDate, months), undefined, 'USD'));
 const figures = (rows: ReturnType<typeof trend>) => rows.map(row => [row.label, row.income, row.costs, row.net]);
 
 globalThis.ResizeObserver = window.ResizeObserver; // recharts measures its box (as chart-kinds.test.tsx)
@@ -72,7 +72,7 @@ describe('D-53 the trend figures are the P&L month columns', () => {
   });
 
   test('a column that is not a P&L answer is left out, never drawn as zero', () => {
-    const [jan] = computeReportColumns('pl', accounts, [], plTrendPeriods('2026-01-31', 1));
+    const [jan] = computeReportColumns('pl', accounts, [], plTrendPeriods('2026-01-31', 1), undefined, 'USD');
     assert.equal(plTrendRows([{ ...jan, data: { assets: {}, liabilities: {}, equity: {} } as never }]).length, 0);
   });
 });
@@ -157,7 +157,7 @@ describe('D-53 the browser-side months use the books’ currency', () => {
     const jan = (currency: string, rate: number) => plTrendRows(computeReportColumns('pl', accounts, [foreignSale(rate)], plTrendPeriods('2026-01-31', 1), [], currency))[0].income;
     assert.equal(jan('JPY', 150), 150);
     assert.equal(jan('KWD', 0.307), 307);
-    assert.equal(plTrendRows(computeReportColumns('pl', accounts, [foreignSale(150)], plTrendPeriods('2026-01-31', 1)))[0].income, 15000, 'without the currency the old USD scale stays (other callers unchanged)');
+    assert.equal(plTrendRows(computeReportColumns('pl', accounts, [foreignSale(150)], plTrendPeriods('2026-01-31', 1), undefined, 'USD'))[0].income, 15000, 'without the currency the old USD scale stays (other callers unchanged)');
   });
 
   test('on the page: the trend passes the books’ currency to the months it works out itself', () => {

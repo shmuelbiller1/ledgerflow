@@ -68,7 +68,7 @@ export function closeReminderMonth(
 /** Cash today: the bank and cash accounts in the home currency, by the ledger. */
 export function cashPosition(accounts: ChartAccount[], transactions: Transaction[], today: string, currency: string): number {
   const cash = accounts.filter(a => isCashAccount(a) && !a.isArchived && (!a.currency || a.currency === currency));
-  const { balances } = balancesAsOf(cash, transactions, today);
+  const { balances } = balancesAsOf(cash, transactions, today, { homeCurrency: currency });
   return cash.reduce((sum, a) => sum + (balances[a.id] || 0), 0);
 }
 
@@ -101,7 +101,7 @@ export function budgetPeriodMonths(budget: SavedBudget, month: string): string[]
 export interface OverBudget { budget: SavedBudget; account: ChartAccount; firstMonth: string; budgetCents: number; actualCents: number }
 
 /** Account budgets whose period so far (up to today) spent more than the whole period's budget. */
-export function budgetsOver(budgets: SavedBudget[], accounts: ChartAccount[], transactions: Transaction[], today: string): OverBudget[] {
+export function budgetsOver(budgets: SavedBudget[], accounts: ChartAccount[], transactions: Transaction[], today: string, homeCurrency: string | undefined): OverBudget[] {
   const month = today.slice(0, 7);
   const over: OverBudget[] = [];
   for (const budget of budgets) {
@@ -109,7 +109,7 @@ export function budgetsOver(budgets: SavedBudget[], accounts: ChartAccount[], tr
     if (!months) continue;
     const budgetCents = months.reduce((sum, m) => sum + budgetMonthAmount(budget, m), 0);
     if (budgetCents <= 0) continue;
-    const result = computeBudgetActual(budget, accounts, transactions, [{ id: 'now', label: 'now', startDate: `${months[0]}-01`, endDate: today }]);
+    const result = computeBudgetActual(budget, accounts, transactions, [{ id: 'now', label: 'now', startDate: `${months[0]}-01`, endDate: today }], homeCurrency);
     if (!result) continue;
     const actualCents = result.columns[0].actualCents;
     if (actualCents > budgetCents) over.push({ budget, account: result.account, firstMonth: months[0], budgetCents, actualCents });

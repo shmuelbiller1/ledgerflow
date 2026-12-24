@@ -18,6 +18,8 @@ export type Row = Record<string, any>; // eslint-disable-line @typescript-eslint
 export type Labels = Record<string, string>;
 /** One line of an entry: account code, amount (debit positive, smallest unit of the books' currency), labels. */
 export type EntryLine = [code: string, amount: number, labels?: Labels];
+/** One line of a document: the same, and what more the form saves on it (an item and its quantity). */
+export type DocumentLine = [...EntryLine, more?: Row] | EntryLine;
 
 export interface CompanySetup {
   name: string;
@@ -32,14 +34,13 @@ export interface CompanySetup {
 }
 
 const ROWS = ['bankLines', 'reconciliations', 'payments', 'transactions', 'journalEntries', 'invoices', 'bills', 'creditNotes', 'vendorCredits', 'estimates', 'purchaseOrders',
-  'inventory', 'stockMoves', 'customers', 'vendors', 'budgets', 'projects', 'timeEntries', 'dimensionNodes', 'taxRates', 'periods', 'notifications', 'outboxEvents', 'idempotencyKeys', 'auditLogs', 'chartAccounts'];
+  'inventory', 'stockMoves', 'customers', 'vendors', 'budgets', 'projects', 'documents', 'dimensionNodes', 'taxRates', 'periods', 'notifications', 'outboxEvents', 'idempotencyKeys', 'auditLogs', 'chartAccounts'];
 
-/** An owner's sign-in token, signed as Supabase signs them now (a public key, not the shared secret). */
-async function signIn(uid: string, email: string): Promise<string> {
+/** Sign-in tokens, signed as Supabase signs them now (a public key, not the shared secret). */
+async function signInDesk(kid: string) {
   const { publicKey, privateKey } = await generateKeyPair('ES256', { extractable: true });
-  const kid = `any4-${uid}`;
   setSigningKeysForTests(createLocalJWKSet({ keys: [{ ...(await exportJWK(publicKey)), kid, alg: 'ES256', use: 'sig' }] }));
-  return new SignJWT({ email, email_verified: true, aal: 'aal2', role: 'authenticated', user_metadata: { email_verified: true } })
+  return (uid: string, email: string): Promise<string> => new SignJWT({ email, email_verified: true, aal: 'aal2', role: 'authenticated', user_metadata: { email_verified: true } })
     .setProtectedHeader({ alg: 'ES256', kid, typ: 'JWT' })
     .setSubject(uid).setAudience('authenticated').setIssuer(`${process.env.SUPABASE_URL}/auth/v1`).setIssuedAt().setExpirationTime('1h').sign(privateKey);
 }
@@ -51,14 +52,19 @@ export async function startCompanies(label: string) {
   const email = `${owner}@example.test`;
   const [{ getDb }, { createApp }, { checkLedgerHealth }] = await Promise.all([import('../../server/db/firestore'), import('../../../server'), import('../../server/services/ledgerHealthService')]);
   const db = getDb();
-  await db.pool.query("insert into auth.users (id,email,email_confirmed_at,raw_app_meta_data) values ($1::uuid,$2,now(),'{}'::jsonb)", [owner, email]);
-  const token = await signIn(owner, email);
+  const people = [owner];
+  const signIn = await signInDesk(`any4-${owner}`);
+  const open = async (uid: string, address: string) => {
+    await db.pool.query("insert into auth.users (id,email,email_confirmed_at,raw_app_meta_data) values ($1::uuid,$2,now(),'{}'::jsonb)", [uid, address]);
+    return signIn(uid, address);
+  };
+  const token = await open(owner, email);
   const { server, base } = await listenOnRandomPort(await createApp());
   const made: string[] = [];
 
   /** A command that may be refused: the status and the answer. */
-  const send = async (workspaceId: string, name: string, input: Row) => {
-    const answer = await callApi(base, 'POST', `/api/v1/commands/${name}`, { token, body: { workspaceId, input }, headers: { 'Idempotency-Key': randomUUID() } });
+  const send = async (workspaceId: string, name: string, input: Row, as = token) => {
+    const answer = await callApi(base, 'POST', `/api/v1/commands/${name}`, { token: as, body: { workspaceId, input }, headers: { 'Idempotency-Key': randomUUID() } });
     return { status: answer.status, body: answer.json as Row };
   };
 
@@ -68,12 +74,21 @@ export async function startCompanies(label: string) {
     const id = String(opened.body.data?.workspace?.id ?? '');
     assert.ok(id, `workspace.create says which books it opened: ${JSON.stringify(opened.body)}`);
     made.push(id);
-    const run = async (name: string, input: Row): Promise<Row> => {
-      const answer = await send(id, name, input);
+    const run = async (name: string, input: Row, as?: string): Promise<Row> => {
+      const answer = await send(id, name, input, as);
       assert.ok(answer.status < 300, `${name} answered ${answer.status}: ${JSON.stringify(answer.body)}`);
       return (answer.body.data ?? answer.body) as Row;
     };
-    const refused = (name: string, input: Row) => send(id, name, input);
+    const refused = (name: string, input: Row, as?: string) => send(id, name, input, as);
+    /** Someone with an account of their own, added to these books by their email. */
+    const colleague = async (name: string) => {
+      const uid = randomUUID();
+      people.push(uid);
+      const address = `${name}-${uid}@example.test`;
+      const key = await open(uid, address);
+      await run('workspace.addmember', { email: address });
+      return { uid, token: key };
+    };
     const get = async (path: string, params: Record<string, string> = {}): Promise<Row> => {
       const answer = await callApi(base, 'GET', `${path}?${new URLSearchParams({ workspaceId: id, ...params })}`, { token });
       assert.equal(answer.status, 200, `${path} ${JSON.stringify(params)}: ${JSON.stringify(answer.json)}`);
@@ -124,23 +139,23 @@ export async function startCompanies(label: string) {
     } });
 
     /** An invoice as the form saves it. Each line: income account, amount before tax, labels. */
-    const invoice = async (number: string, customer: string, date: string, dueDate: string, lines: EntryLine[], more: Row = {}) => {
+    const invoice = async (number: string, customer: string, date: string, dueDate: string, lines: DocumentLine[], more: Row = {}) => {
       const customerId = await idOf('customers', customer);
       const net = lines.reduce((sum, [, amount]) => sum + amount, 0);
       await run('document.post', { action: 'create', collection: 'invoices', docId: `${id}_${number}`, data: {
         number, customerId, customerName: customer, date, dueDate, status: 'sent', currency: setup.currency, amountCents: net + (Number(more.taxAmountCents) || 0),
-        items: lines.map(([code, amount, dimensions], i) => ({ id: `l${i + 1}`, description: `Line ${i + 1}`, quantity: 1, rateCents: amount, amountCents: amount, accountId: account(code), ...(dimensions ? { dimensions } : {}) })),
+        items: lines.map(([code, amount, dimensions, line], i) => ({ id: `l${i + 1}`, description: `Line ${i + 1}`, quantity: 1, rateCents: amount, amountCents: amount, accountId: account(code), ...(dimensions ? { dimensions } : {}), ...line })),
         ...more,
       } });
       return `${id}_${number}`;
     };
     /** A bill as the form saves it. */
-    const bill = async (number: string, vendor: string, date: string, dueDate: string, lines: EntryLine[], more: Row = {}) => {
+    const bill = async (number: string, vendor: string, date: string, dueDate: string, lines: DocumentLine[], more: Row = {}) => {
       const vendorId = await idOf('vendors', vendor);
       const net = lines.reduce((sum, [, amount]) => sum + amount, 0);
       await run('document.post', { action: 'create', collection: 'bills', docId: `${id}_${number}`, data: {
         number, vendorId, vendorName: vendor, date, dueDate, status: 'approved', currency: setup.currency, amountCents: net + (Number(more.taxAmountCents) || 0),
-        splits: lines.map(([code, amount, dimensions]) => ({ accountId: account(code), amountCents: amount, description: 'Line', ...(dimensions ? { dimensions } : {}) })),
+        splits: lines.map(([code, amount, dimensions, line]) => ({ accountId: account(code), amountCents: amount, description: 'Line', ...(dimensions ? { dimensions } : {}), ...line })),
         ...more,
       } });
       return `${id}_${number}`;
@@ -233,19 +248,27 @@ export async function startCompanies(label: string) {
       assert.ok(late.status >= 400 && /lock|closed/i.test(JSON.stringify(late.body)), `an entry in a closed month is refused: ${late.status} ${JSON.stringify(late.body)}`);
     };
     const closeMonth = (month: string) => run('period.close', { mode: 'hard', month });
-    return { id, run, refused, get, rows, account, codeOf, addAccount, readChart, importRows, idOf, entry, invoice, bill, importStatement, bankLine, payFromLine, matches, report, trialBalance, booksAgree, byCode, healthProblems, reconcile, refusedAsClosed, closeMonth };
+    return { id, run, refused, colleague, get, rows, account, codeOf, addAccount, readChart, importRows, idOf, entry, invoice, bill, importStatement, bankLine, payFromLine, matches, report, trialBalance, booksAgree, byCode, healthProblems, reconcile, refusedAsClosed, closeMonth };
   }
+
+  /** A group of books belongs to the person, not to one of its companies. */
+  const groupSummary = async (params: Record<string, string>): Promise<Row> => {
+    const answer = await callApi(base, 'GET', `/api/v1/reports/group-summary?${new URLSearchParams(params)}`, { token });
+    assert.equal(answer.status, 200, `group summary: ${JSON.stringify(answer.json)}`);
+    return answer.json as Row;
+  };
 
   const stop = async () => {
     await closeServer(server);
     for (const table of ROWS) await db.pool.query(`delete from public.${quoteIdent(table)} where workspace_id = any($1)`, [made]).catch(() => undefined);
+    await db.pool.query(`delete from public."workspaceGroups" where data->>'ownerUid' = $1`, [owner]);
     await db.pool.query('delete from public.workspaces where id = any($1)', [made]);
-    await db.pool.query('delete from public.users where id = $1', [owner]);
-    await db.pool.query('delete from auth.users where id = $1::uuid', [owner]);
+    await db.pool.query('delete from public.users where id = any($1)', [people]);
+    await db.pool.query('delete from auth.users where id = any($1::uuid[])', [people]);
     setSigningKeysForTests(null);
     restoreEnv(env);
   };
-  return { db, owner, base, token, company, stop };
+  return { db, owner, base, token, company, groupSummary, stop };
 }
 export type Companies = Awaited<ReturnType<typeof startCompanies>>;
 export type Company = Awaited<ReturnType<Companies['company']>>;

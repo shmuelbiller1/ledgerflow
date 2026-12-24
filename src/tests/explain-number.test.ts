@@ -43,7 +43,7 @@ const sum = (ids: string[], startDate?: string, endDate?: string) => explainFigu
 
 describe('It adds up to the report', () => {
   test('every profit and loss account and section, for the period', () => {
-    const pl = computeProfitAndLoss(accounts, ledger, '2026-03-01', '2026-03-31');
+    const pl = computeProfitAndLoss(accounts, ledger, '2026-03-01', '2026-03-31', 'USD');
     for (const [id, a] of Object.entries(pl.income.accounts)) assert.equal(-sum([id], '2026-03-01', '2026-03-31'), a.balance, id);
     for (const [id, a] of Object.entries(pl.expense.accounts)) assert.equal(sum([id], '2026-03-01', '2026-03-31'), a.balance, id);
     assert.equal(-sum(Object.keys(pl.income.accounts), '2026-03-01', '2026-03-31'), pl.income.total);
@@ -51,7 +51,7 @@ describe('It adds up to the report', () => {
   });
 
   test('every balance sheet account, as of a date, from its opening balance', () => {
-    const bs = computeBalanceSheet(accounts, ledger, '2026-03-31');
+    const bs = computeBalanceSheet(accounts, ledger, '2026-03-31', undefined, 'USD');
     for (const [id, cents] of Object.entries(bs.assets)) assert.equal(sum([id], undefined, '2026-03-31'), cents, id);
     for (const [id, cents] of Object.entries(bs.liabilities)) assert.equal(-sum([id], undefined, '2026-03-31'), cents, id);
     for (const [id, cents] of Object.entries(bs.equity)) assert.equal(-sum([id], undefined, '2026-03-31'), cents, id);
@@ -59,7 +59,7 @@ describe('It adds up to the report', () => {
   });
 
   test('every trial balance account', () => {
-    const tb = computeTrialBalance(accounts, ledger, '2026-12-31');
+    const tb = computeTrialBalance(accounts, ledger, '2026-12-31', undefined, 'USD');
     for (const a of tb.accounts) {
       const debitNature = ['asset', 'expense', 'cost_of_goods'].includes(a.type);
       assert.equal((debitNature ? 1 : -1) * sum([a.id], undefined, '2026-12-31'), a.netSigned, a.id);
@@ -74,11 +74,11 @@ describe('Opening balances in the account\'s own direction (N-13)', () => {
     const loan = makeChartAccount({ id: 'loan', name: 'Loan', type: 'liability', openingBalanceCents: 1000000 });
     assert.equal(openingDebitCents(loan), -1000000);
     assert.equal(openingDebitCents(makeChartAccount({ id: 'b', type: 'asset', openingBalanceCents: -500 })), -500, 'an overdrawn bank stays negative');
-    assert.equal(computeBalanceSheet([loan], [], '2026-12-31').totalLiabilities, 1000000);
-    const tb = computeTrialBalance([loan], [], '2026-12-31');
+    assert.equal(computeBalanceSheet([loan], [], '2026-12-31', undefined, 'USD').totalLiabilities, 1000000);
+    const tb = computeTrialBalance([loan], [], '2026-12-31', undefined, 'USD');
     assert.deepEqual([tb.accounts[0].debit, tb.accounts[0].credit, tb.accounts[0].netSigned], [0, 1000000, 1000000]);
-    assert.equal(balancesAsOf([loan], [], '2026-12-31').balances.loan, -1000000);
-    assert.equal(balancesAsOf([loan], [], '2026-12-31', { openingAsStored: true }).balances.loan, 1000000);
+    assert.equal(balancesAsOf([loan], [], '2026-12-31', { homeCurrency: 'USD' }).balances.loan, -1000000);
+    assert.equal(balancesAsOf([loan], [], '2026-12-31', { homeCurrency: 'USD', openingAsStored: true }).balances.loan, 1000000);
   });
 });
 
@@ -86,7 +86,7 @@ describe('Budget vs actual (N-12 step 2)', () => {
   test('each month\'s actual is what the explanation of that month adds up to, for a cost and for income', () => {
     for (const id of ['rent', 'sales']) {
       const budget: SavedBudget = { id: 'b', uid: 'u', targetType: 'account', targetId: id, amountCents: 5000, period: 'monthly', startDate: '2026-01-01', createdAt: '2026-01-01' } as SavedBudget;
-      const report = computeBudgetActual(budget, accounts, ledger, splitReportPeriods('2026-02-01', '2026-03-31', 'months'))!;
+      const report = computeBudgetActual(budget, accounts, ledger, splitReportPeriods('2026-02-01', '2026-03-31', 'months'), 'USD')!;
       const sign = isDebitNatureType(report.account.type) ? 1 : -1;
       for (const column of report.columns) {
         assert.equal((sign * sum([id], column.period.startDate, column.period.endDate)) || 0, column.actualCents, `${id} ${column.period.label}`);

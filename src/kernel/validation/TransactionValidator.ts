@@ -93,6 +93,7 @@ export class TransactionValidator {
     // database scope"). Falls back to the caller's handle only for a plain mock transaction with no `db`.
     const db = t?.db ?? context.db ?? getDb();
     
+    const homeCurrency = (context.wsData as { currency?: string } | undefined)?.currency;
     // Ensure ownership & workspace (N14: Unconditionally enforce ownership)
     transaction.workspaceId = context.workspaceId;
     transaction.uid = context.user.uid;
@@ -104,7 +105,7 @@ export class TransactionValidator {
 
     // #88 & N15 - Semantic contract: totalAmountCents is ALWAYS absolute positive safe integer, using FX-aware line amounts
     if (Array.isArray(transaction.lines) && transaction.lines.length > 0) {
-      const calculatedTotal = getAbsoluteTotal(transaction as Transaction);
+      const calculatedTotal = getAbsoluteTotal(transaction as Transaction, homeCurrency);
       if (!Number.isSafeInteger(calculatedTotal)) {
         throw new PostingInputError(`Validation Failed: totalAmountCents exceeds safe integer bounds.`);
       }
@@ -178,7 +179,7 @@ export class TransactionValidator {
 
     // 5. Double Entry (in the entry's currency, then in the home currency — BUG-07)
     DoubleEntryValidator.validateJournalEntry(validatedTx);
-    settleHomeCurrency(validatedTx, (context.wsData as { currency?: string } | undefined)?.currency);
+    settleHomeCurrency(validatedTx, homeCurrency);
     // Strict axis gates are opt-in. Advisory findings remain the default; an opted-in axis refuses
     // a post when any line lacks its value or a self-balancing value does not net to zero.
     const dimensions = (context.wsData as { dimensions?: DimensionDefinition[] } | undefined)?.dimensions || [];
@@ -188,7 +189,7 @@ export class TransactionValidator {
       if (strictRefusal) throw new PostingInputError(strictRefusal);
     }
     // #654: settling can move a rounding cent onto a line; the total follows the settled home amounts
-    if (Array.isArray(validatedTx.lines) && validatedTx.lines.length > 0) validatedTx.totalAmountCents = getAbsoluteTotal(validatedTx);
+    if (Array.isArray(validatedTx.lines) && validatedTx.lines.length > 0) validatedTx.totalAmountCents = getAbsoluteTotal(validatedTx, homeCurrency);
     
     // 6. Server-Authoritative Forensic Hash Stamping
     if (!process.env.SYSTEM_SALT && process.env.NODE_ENV !== 'test') {

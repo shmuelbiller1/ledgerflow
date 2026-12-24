@@ -47,7 +47,7 @@ describe('D-56 the breakdown rows', () => {
   afterEach(async () => { cleanup(); getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
 
   test('USD: each value’s income, costs and net, the lines without a value last and named, no link for them', () => {
-    const report = profitByLabel(accounts, transactions, 'property', '2026-03-01', '2026-03-31');
+    const report = profitByLabel(accounts, transactions, 'property', '2026-03-01', '2026-03-31', 'USD');
     const rows = labelBreakdownRows(report.columns, value => names[value] || value, 'Without a value');
     assert.deepEqual(rows.map(row => [row.label, row.value, row.income, row.costs, row.net]), [
       ['Property 5', 'P5', 200000, 0, 200000],
@@ -72,7 +72,7 @@ describe('D-56 the breakdown rows', () => {
       tx('h1', '2026-03-02', [{ accountId: 'cash', amountCents: 170000 }, { accountId: 'rent-in', amountCents: -120000, dimensions: { location: 'Haifa' } }, { accountId: 'rent-in', amountCents: -30000, dimensions: { location: 'haifa' } }, { accountId: 'rent-in', amountCents: -20000, dimensions: { location: 'Tel Aviv' } }]),
       tx('h2', '2026-03-03', [{ accountId: 'repairs', amountCents: 45000, dimensions: { location: 'HAIFA' } }, { accountId: 'cash', amountCents: -45000 }]),
     ];
-    const report = profitByLabel(accounts, haifaTx, 'location', '2026-03-01', '2026-03-31');
+    const report = profitByLabel(accounts, haifaTx, 'location', '2026-03-01', '2026-03-31', 'USD');
     assert.equal(report.columns.filter(c => c.value.toLowerCase() === 'haifa').length, 3, 'the server keeps the three spellings apart');
     const rows = labelBreakdownRows(report.columns, value => value, 'Without a value', matchKey([]));
     const haifa = rows.filter(row => row.value.toLowerCase() === 'haifa');
@@ -119,7 +119,7 @@ describe('D-56 on Profit by label', () => {
     const ws = setComponentWorkspace('owner');
     useAuthStore.setState({ workspaces: [{ ...ws, currency: 'USD', dimensions: [{ id: 'property', name: 'Property' }] }] });
     useLedgerStore.setState({ dimensionNodes: [{ id: 'P5', dimensionId: 'property', description: 'Property 5' }, { id: 'P6', dimensionId: 'property', description: 'Property 6' }] as never });
-    globalThis.fetch = (async () => new Response(JSON.stringify(profitByLabel(accounts, transactions, 'property', '2026-03-01', '2026-03-31')), { status: 200, headers: { 'Content-Type': 'application/json' } })) as typeof fetch;
+    globalThis.fetch = (async () => new Response(JSON.stringify(profitByLabel(accounts, transactions, 'property', '2026-03-01', '2026-03-31', 'USD')), { status: 200, headers: { 'Content-Type': 'application/json' } })) as typeof fetch;
     render(<LabelProfitReportView />);
     const breakdown = await waitFor(() => screen.getByTestId('label-breakdown'));
     const chart = within(breakdown).getByRole('region', { name: 'Net income by Property' });
@@ -212,6 +212,23 @@ describe('D-56 the P&L opens filtered from the link', () => {
     const has = (text: string) => view.queryAllByText(moneyMatcher(text)).length > 0;
     await waitFor(() => assert.ok(has(expectedMoney(55000)), 'P6 net 550.00'));
     assert.ok(!has(expectedMoney(253500)), 'not the whole month');
+  });
+
+  test('a link that asks for labels the filter cannot show says the figures are the whole company\'s', async () => {
+    stubFetch(404);
+    setComponentWorkspace('owner');
+    useLedgerStore.setState({ accounts, transactions, journalEntries: [], isDataTruncated: false } as never);
+    for (const asked of ['location=Haifa|Tel Aviv', 'location!=Haifa']) {
+      window.history.replaceState(null, '', `/?report=pnl&plLabels=${encodeURIComponent(asked)}#reports`);
+      const view = render(<ProfitAndLossView startDate="2026-03-01" endDate="2026-03-31" />);
+      assert.match(view.getByTestId('pl-link-labels').textContent!, /whole company/, asked);
+      fireEvent.change(view.getByLabelText('Label kind'), { target: { value: 'location' } });
+      fireEvent.change(view.getByLabelText('Label value'), { target: { value: 'Haifa' } });
+      await waitFor(() => assert.equal(view.queryByTestId('pl-link-labels'), null, 'a label chosen here is applied'));
+      cleanup();
+    }
+    window.history.replaceState(null, '', '/?report=pnl#reports');
+    assert.equal(render(<ProfitAndLossView startDate="2026-03-01" endDate="2026-03-31" />).queryByTestId('pl-link-labels'), null);
   });
 
   // Codex on #1170: after a link opens the P&L, the address follows the filter, so a reload or a shared link shows the

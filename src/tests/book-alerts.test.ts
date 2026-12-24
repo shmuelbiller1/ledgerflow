@@ -83,7 +83,7 @@ describe('Book alert rules', () => {
     const bank = makeChartAccount({ id: 'bank', name: 'Bank', type: 'asset' });
     const spend = (id: string, date: string, cents: number) => makeTransaction({ id, date, lines: [{ accountId: 'bank', amountCents: -cents }, { accountId: 'office', amountCents: cents }] });
     const txs = [spend('a', '2026-10-02', 6000), spend('b', '2026-10-05', 5000), spend('c', '2026-09-20', 9000)];
-    const over = budgetsOver([budget({}), budget({ id: 'b2', period: 'quarterly', amountCents: 30000 })], [office, bank], txs, '2026-10-07');
+    const over = budgetsOver([budget({}), budget({ id: 'b2', period: 'quarterly', amountCents: 30000 })], [office, bank], txs, '2026-10-07', 'USD');
     assert.deepEqual(over.map(o => [o.budget.id, o.firstMonth, o.budgetCents, o.actualCents]), [['b1', '2026-10', 10000, 11000]]);
   });
 });

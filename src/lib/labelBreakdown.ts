@@ -7,6 +7,9 @@
  */
 import { UNASSIGNED } from '../server/reports/byLabel';
 import { reportStateToParams } from './reportPermalink';
+import { formatLabelExpression, singleLabelExpression } from './labelExpression';
+import { filterOfText } from './labelFilterRows';
+import type { ReportLabelFilterValue } from './reportLabelScope';
 
 export interface LabelColumnFigures { value: string; income: number; cogs: number; expense: number; netIncome: number }
 
@@ -65,6 +68,8 @@ export function labelBreakdownRows(
 /** URL keys the P&L reads its label filter from when it opens (`plLabelFilterFromParams`). */
 export const PL_LABEL_PARAM = 'plLabel';
 export const PL_LABEL_VALUE_PARAM = 'plLabelValue';
+/** several labels, or a value with what is under it, in the reports' text form (labelExpression.ts) */
+export const PL_LABELS_PARAM = 'plLabels';
 
 /** The address of the P&L for `startDate`–`endDate`, filtered to one value of a label. */
 export function plLabelLink(filter: { dimensionId: string; value: string }, startDate: string, endDate: string): string {
@@ -78,9 +83,14 @@ export function plLabelLink(filter: { dimensionId: string; value: string }, star
  * The same address with the P&L's label filter as it is now: both keys set, or both removed when no filter applies.
  * Every other parameter (the report, its dates) is kept. Codex on #1170: a link's filter must not outlive the filter.
  */
-export function withPlLabelParams(params: URLSearchParams, filter: { dimensionId: string; value: string } | null): URLSearchParams {
+export function withPlLabelParams(params: URLSearchParams, filter: ReportLabelFilterValue | null): URLSearchParams {
   const next = new URLSearchParams(params);
-  if (filter) {
+  next.delete(PL_LABELS_PARAM);
+  if (filter?.and?.length || filter?.beneath) {
+    next.delete(PL_LABEL_PARAM);
+    next.delete(PL_LABEL_VALUE_PARAM);
+    next.set(PL_LABELS_PARAM, formatLabelExpression(singleLabelExpression(filter)!));
+  } else if (filter) {
     next.set(PL_LABEL_PARAM, filter.dimensionId);
     next.set(PL_LABEL_VALUE_PARAM, filter.value);
   } else {
@@ -96,24 +106,31 @@ export function withPlLabelParams(params: URLSearchParams, filter: { dimensionId
  * linked kind that is neither, so the selector always names the filter that is applied (Codex on #1170: a Property
  * link showed "All").
  */
-export function plExtraLabelKinds(workspaceDimensions: ReadonlyArray<{ id?: string; name?: string; isWorld?: boolean }> | null | undefined, labelDimension: string): Array<{ id: string; name: string }> {
+export function plExtraLabelKinds(workspaceDimensions: ReadonlyArray<{ id?: string; name?: string; isWorld?: boolean }> | null | undefined, inUse: readonly string[]): Array<{ id: string; name: string }> {
   const builtIn = new Set(['location', 'class', 'project', 'department']);
   const kinds = (workspaceDimensions || [])
     .filter((dimension): dimension is { id: string; name?: string } => Boolean(dimension && typeof dimension.id === 'string' && dimension.id && !builtIn.has(dimension.id) && !dimension.isWorld))
     .map(dimension => ({ id: dimension.id, name: dimension.name || dimension.id }));
-  if (labelDimension && !builtIn.has(labelDimension) && !kinds.some(kind => kind.id === labelDimension)) kinds.push({ id: labelDimension, name: labelDimension });
+  for (const id of inUse) if (id && !builtIn.has(id) && !kinds.some(kind => kind.id === id)) kinds.push({ id, name: id });
   return kinds;
 }
 
-export function plLabelFilterFromParams(params: URLSearchParams): { dimensionId: string; value: string } | null {
+export function plLabelFilterFromParams(params: URLSearchParams): ReportLabelFilterValue | null {
   if (params.get('report') !== 'pnl') return null;
+  const several = filterOfText(params.get(PL_LABELS_PARAM));
+  if (several) return several;
   const dimensionId = (params.get(PL_LABEL_PARAM) || '').trim();
   const value = (params.get(PL_LABEL_VALUE_PARAM) || '').trim();
   return dimensionId && value ? { dimensionId, value } : null;
 }
 
+/** Whether a P&L link names labels this screen's filter cannot show (one left out, or several values of one): it says so. */
+export function plLinkedLabelsUnread(params: URLSearchParams): boolean {
+  return params.get('report') === 'pnl' && Boolean(params.get(PL_LABELS_PARAM)?.trim()) && !plLabelFilterFromParams(params);
+}
+
 /** Writes the P&L's label filter into the address (or removes it), keeping every other parameter. */
-export function replacePlLabelParams(filter: { dimensionId: string; value: string } | null): void {
+export function replacePlLabelParams(filter: ReportLabelFilterValue | null): void {
   if (typeof window === 'undefined') return;
   const url = new URL(window.location.href);
   const query = withPlLabelParams(url.searchParams, filter).toString();

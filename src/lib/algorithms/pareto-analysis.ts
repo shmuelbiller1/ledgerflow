@@ -1,7 +1,7 @@
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { formatCurrency } from '../../lib/moneyFormat';
-import { convertMinorUnits, minorToMajor } from '../currencyMinorUnits';
-import { isPostable, lineAmount } from '../../lib/txFilters';
+import { minorToMajor } from '../currencyMinorUnits';
+import { baseAbsoluteTotal, isPostable, lineAmount } from '../../lib/txFilters';
 import { percentOf } from '../percentBar';
 
 export const PARETO_ANALYSIS_ALGO: AlgorithmDefinition = {
@@ -46,8 +46,8 @@ export const PARETO_ANALYSIS_ALGO: AlgorithmDefinition = {
 
       if (!isMatchingTx) return;
 
-      const rate = tx.exchangeRate || 1;
-      const relevantCents = tx.lines.filter(l => {
+      // already in the books' currency
+      const absAmount = tx.lines.filter(l => {
         const acc = accounts.find(a => a.id === l.accountId);
         if (!acc) return false;
         const catLower = (acc.category || '').toLowerCase();
@@ -57,9 +57,8 @@ export const PARETO_ANALYSIS_ALGO: AlgorithmDefinition = {
         } else {
           return typeLower === 'expense' || typeLower === 'cost_of_goods' || catLower === 'cogs' || catLower === 'expense' || catLower === 'direct costs';
         }
-      }).reduce((sum, l) => sum + Math.abs(lineAmount(l, tx, ctx.reportingCurrency)), 0) || Math.abs(convertMinorUnits(tx.totalAmountCents || 0, tx.exchangeRate || 1, tx.currency, ctx.reportingCurrency));
+      }).reduce((sum, l) => sum + Math.abs(lineAmount(l, tx, ctx.reportingCurrency)), 0) || baseAbsoluteTotal(tx, ctx.reportingCurrency);
 
-      const absAmount = Math.round(relevantCents * rate);
       if (absAmount === 0) return;
       
       const name = (tx.payee || tx.description || 'Unknown').trim();

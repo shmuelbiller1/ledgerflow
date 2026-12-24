@@ -10,6 +10,7 @@ import { Firestore } from '../server/db/firestore';
 import { postDocument } from '../server/services/documentPostService';
 import { commandOrRefuse } from '../server/services/agentRunWorkerSupport';
 import { drainBackgroundJobs, getAgentRun, startEvidenceIntakeRun } from '../server/services/agentRuns';
+import { holdBackgroundJobs, type BackgroundJobLock } from './helpers/backgroundJobLock';
 
 const url = process.env.LF_TEST_DATABASE_URL;
 /** Other tests run the daily job for every workspace in this database. Two years ahead, none of them reaches these runs. */
@@ -37,15 +38,17 @@ describe('Section D: prepared bills next to work done by hand (PostgreSQL)', { s
   const ws = `ws_sds_${tag}`;
   const [owner, helper] = [`owner_${tag}`, `helper_${tag}`];
   let db: Firestore;
+  let jobs: BackgroundJobLock;
 
   before(async () => {
+    jobs = await holdBackgroundJobs();
     db = new Firestore({ connectionString: url, max: 4 });
     await db.doc(`workspaces/${ws}`).create({ uid: owner, name: 'By hand', members: [owner, helper], roles: { [helper]: 'bookkeeper' }, currency: 'USD', timezone: 'UTC' });
     for (const [key, name, type, category] of [['ap', 'Accounts Payable', 'liability', 'Payables'], ['exp', 'Operating Expense', 'expense', 'Expense'], ['cash', 'Cash', 'asset', 'Cash']]) {
       await db.doc(`chartAccounts/${ws}_${key}`).create({ id: `${ws}_${key}`, workspaceId: ws, name, type, category });
     }
   });
-  after(() => db.terminate());
+  after(async () => { await jobs.release(); await db.terminate(); });
 
   const addFile = async (name: string, ocrText: string, extra: Record<string, unknown> = {}) => {
     const id = `${name}_${tag}`;
