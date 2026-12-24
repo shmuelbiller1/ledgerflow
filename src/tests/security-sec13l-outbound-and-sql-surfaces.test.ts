@@ -194,7 +194,9 @@ describe('SEC-13(l) Part 1 — All 104 outbound-call-candidate surfaces & SSRF/e
     }
     assert.equal(isPrivateOrReservedIPv4('93.184.216.34'), false);
 
-    for (const blockedV6 of ['::1', '::', 'fc00::1', 'fd12:3456::1', 'fe80::1', 'ff02::1', '::ffff:127.0.0.1', '::ffff:169.254.169.254', '64:ff9b::10.0.0.1', '2002:7f00:0001::']) {
+    for (const blockedV6 of ['::1', '::', 'fc00::1', 'fd12:3456::1', 'fe80::1', 'ff02::1', '::ffff:127.0.0.1', '::ffff:169.254.169.254', '64:ff9b::10.0.0.1', '2002:7f00:0001::',
+      // PR-016: local-use NAT64, IPv4-translated, Teredo, site-local, documentation, and space nobody hands out
+      '64:ff9b:1::a00:1', '::ffff:0:169.254.169.254', '2001:0:4136:e378:8000:63bf:3fff:fdd2', 'fec0::1', '2001:db8::1', '3fff::1', '4000::1', '100::1']) {
       assert.equal(isPrivateOrReservedIPv6(blockedV6), true, `Expected ${blockedV6} to be refused`);
     }
     assert.equal(isPrivateOrReservedIPv6('2606:2800:220:1:248:1893:25c8:1946'), false);

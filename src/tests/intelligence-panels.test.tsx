@@ -13,12 +13,12 @@ afterEach(cleanup);
 test('profit matrix shows empty state, then mixed-language project names and original margins', () => {
   const onAction = () => {};
   const view = render(<ProjectProfitMatrix projectStats={[]} onAction={onAction} />);
-  assert.ok(view.getByText(/No enterprise segments/));
+  assert.ok(view.getByText(/No entries carry a project yet/));
   view.rerender(<ProjectProfitMatrix projectStats={[{ id: 'p1', name: 'Project ירושלים', profit: 120, margin: 40, expense: 180 }]} onAction={onAction} />);
   assert.ok(view.getByText('Project ירושלים'));
   assert.ok(view.getByText('40.0% Margin'));
   assert.ok(view.getByText('EFFICIENT'));
-  assert.equal(view.queryByText(/No enterprise segments/), null);
+  assert.equal(view.queryByText(/No entries carry a project yet/), null);
 });
 
 test('D3 visualizer renders its transaction-volume panel with an empty ledger', () => {

@@ -90,13 +90,13 @@ for (const theme of ['light', 'dark'] as const) for (const width of [1280, 390])
         - paragraph: ₪0.00
         - paragraph: Fiscal Period Yield
         - paragraph: "-₪200.00"
-        - heading "Rate Protocols" [level=2]
+        - heading "Tax rates" [level=2]
         - button "New tax"
         - heading "Liability Mapping" [level=2]
         - region "Tax liability accounts":
           - table "Tax liability accounts":
             - rowgroup:
-              - row "Protocol Domain Basis Metric Apportionment"
+              - row "Applies to Basis Metric Apportionment"
             - rowgroup:
               - row /Federal Corporate Levy .* -₪200\\.00 Net profit ₪0\\.00/
               - row /Indirect Consumption Flow .* ₪0\\.00 GROSS_FLOW ₪0\\.00/

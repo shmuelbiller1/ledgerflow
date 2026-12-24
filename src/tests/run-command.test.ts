@@ -263,7 +263,7 @@ describe('runCommand is the one place a screen calls its server', () => {
     assert.match(commandErrorMessage(new ServerCommandError(403, 'nope')), /role cannot do that/i);
     // but a 403 that carries an instruction the person can act on keeps the server's words
     assert.match(
-      commandErrorMessage(new ServerCommandError(403, 'Access Denied: Please verify your email protocol.')),
+      commandErrorMessage(new ServerCommandError(403, 'Access Denied: Please verify your email address.')),
       /verify your email/i,
     );
     assert.match(
@@ -277,7 +277,7 @@ describe('runCommand is the one place a screen calls its server', () => {
 
   test('known authentication refusals explain the next step in the selected language', async () => {
     for (const [message, english, hebrew] of [
-      ['Access Denied: Please verify your email protocol.', /verify your email address/i, /אימות.*הדוא״ל/],
+      ['Access Denied: Please verify your email address.', /verify your email address/i, /אימות.*הדוא״ל/],
       ['Verify your email address first, then open the invitation again.', /open the invitation again/i, /לפתוח שוב את ההזמנה/],
       ['A workspace you belong to requires two-step login: set up an authenticator app to continue', /authenticator app/i, /אפליקציית אימות/],
     ] as const) {

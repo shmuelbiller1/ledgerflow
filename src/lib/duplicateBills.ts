@@ -111,6 +111,21 @@ export function looksLikeSameBill(bill: Omit<ReviewBill, 'id' | 'vendorId'>, rea
 }
 
 /**
+ * The bills in the books a new one may be entered a second time for: the same vendor, currency and amount, and either the
+ * same number or at most three days apart. `homeCurrency` stands for a bill that names none.
+ */
+export function billsLikeNew(bills: readonly ReviewBill[], fresh: Omit<ReviewBill, 'id'>, homeCurrency?: string): ReviewBill[] {
+  const currency = (bill: { currency?: string }) => (clean(bill.currency) || clean(homeCurrency)).toUpperCase();
+  const day = dayNumber(clean(fresh.date).slice(0, 10));
+  if (!clean(fresh.vendorId) || !Number.isSafeInteger(fresh.amountCents) || fresh.amountCents <= 0) return [];
+  return bills.filter(bill => {
+    if (bill.vendorId !== fresh.vendorId || bill.amountCents !== fresh.amountCents || currency(bill) !== currency(fresh) || NON_PAYABLE_STATUSES.has(clean(bill.status).toLowerCase())) return false;
+    const other = dayNumber(clean(bill.date).slice(0, 10));
+    return sameBillNumber(bill, fresh) || (day !== null && other !== null && Math.abs(day - other) <= DATE_WINDOW_DAYS);
+  });
+}
+
+/**
  * Pair bills of one vendor, one currency and one amount whose dates are at most three days apart.
  * A shared document number or order reference makes a pair 'documented'; anything else is only a
  * date-window suggestion to look at.

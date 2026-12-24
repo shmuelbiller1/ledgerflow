@@ -2,11 +2,11 @@ import React, { useState, useMemo } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { LoadedEntriesOnlyNote } from '../common/LoadedEntriesOnlyNote';
 import { useScenarioStore } from '../../lib/scenarioStore';
-import { GitMerge, GitPullRequest, GitBranch, RotateCcw, Clock, ArrowRight, Trash2, CheckCircle2, Plus, FileText, Activity } from 'lucide-react';
+import { GitMerge, GitPullRequest, GitBranch, Clock, Trash2, Plus, FileText, Activity } from 'lucide-react';
 import { parseLocalDate, formatCurrency, cn, getLocalDateISO, safeConfirm, formatDate, readAmountCents } from '../../lib/utils';
 import { baseAbsoluteTotal, isPostable } from '../../lib/txFilters';
 import { motion, AnimatePresence } from 'motion/react';
-import { toast } from 'sonner';
+import { CompareDates } from './CompareDates';
 import AsyncButton from '../ui/AsyncButton';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { Labelled } from '../ui/Labelled';
@@ -38,25 +38,22 @@ export default function TimeMachine() {
   const [ghostForm, setGhostForm] = useState({ description: '', amount: '', type: 'expense' as const });
   // MU-01: a scenario amount is in the books' currency's minor units (whole yen, three-decimal dinars)
   const bookCurrency = useBookCurrency();
-  const [expandedCommitHash, setExpandedCommitHash] = useState<string | null>(null);
+  const [openDay, setOpenDay] = useState<string | null>(null);
 
-  const [diffPeriodA, setDiffPeriodA] = useState('Tax Filing (March 15)');
-  const [diffPeriodB, setDiffPeriodB] = useState('Today (Live)');
-  const periodName = (period: string) => t(period === 'Today (Live)' ? 'timeMachine.todayLive' : period === 'Q1 Close (April 1)' ? 'timeMachine.q1CloseApril1' : 'timeMachine.taxFilingMarch15');
-  const [diffCalculated, setDiffCalculated] = useState<boolean>(false);
+  // the day the comparison starts from: the end of last year, or the day picked in the list
+  const [compareFrom, setCompareFrom] = useState(() => `${Number(getLocalDateISO().slice(0, 4)) - 1}-12-31`);
 
-  // Group transactions by date as "commits"
-  const commitList = useMemo(() => {
-    const commits = (transactions || []).filter(isPostable).reduce((acc, tx) => {
+  // The entries, a day at a time
+  const days = useMemo(() => {
+    const byDay = (transactions || []).filter(isPostable).reduce((acc, tx) => {
       const date = tx.date;
       if (!acc[date]) {
-        const stableHash = tx.verification?.hash || `commit-${date.replace(/-/g, '')}-${(tx.id || '0000').substring(0, 4)}`;
-        acc[date] = { date, id: tx.id, hash: stableHash, txs: [] };
+        acc[date] = { date, txs: [] };
       }
       acc[date].txs.push(tx);
       return acc;
-    }, {} as Record<string, { date: string; id: string; hash: string; txs: import("../../types").Transaction[] }>);
-    return Object.values(commits).sort((a, b) => parseLocalDate(b.date).getTime() - parseLocalDate(a.date).getTime());
+    }, {} as Record<string, { date: string; txs: import("../../types").Transaction[] }>);
+    return Object.values(byDay).sort((a, b) => parseLocalDate(b.date).getTime() - parseLocalDate(a.date).getTime());
   }, [transactions]);
 
   const handleCreateBranch = () => {
@@ -84,8 +81,8 @@ export default function TimeMachine() {
   return (
     <div className="space-y-6 max-w-5xl mx-auto pb-12">
       <LoadedEntriesOnlyNote testId="timemachine-loaded-only" what={t('timeMachine.postingHistory')} />
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 flex-1 basis-64">
           <h1 className="text-3xl font-black text-[var(--text)] tracking-tight flex items-center gap-3">
             <GitMerge aria-hidden="true" className="text-[var(--brass-text)]" size={32} />
             {t('timeMachine.timeMachine')}
@@ -94,7 +91,7 @@ export default function TimeMachine() {
         </div>
         <button 
           onClick={() => setShowNewBranchModal(true)}
-          className="h-10 px-4 bg-[var(--brass)] hover:opacity-90 text-[var(--on-brass)] rounded-xl font-bold text-sm flex items-center gap-2 transition-all shadow-md"
+          className="min-h-11 shrink-0 whitespace-nowrap px-4 bg-[var(--brass)] hover:opacity-90 text-[var(--on-brass)] rounded-xl font-bold text-sm flex items-center gap-2 transition-all shadow-md"
         >
           <GitBranch aria-hidden="true" size={16} />
           {t('timeMachine.trySomethingNewBranch')}
@@ -220,17 +217,6 @@ export default function TimeMachine() {
                       {t('timeMachine.checkoutViewDashboard')}
                     </button>
                   )}
-                  {isActive && !isMain && (
-                    <button 
-                      onClick={() => {
-                        toast.success(t('timeMachine.mergedScenarioBranchIntoMain', { name: scenario.name }));
-                      }}
-                      className="flex-1 bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer"
-                      aria-label={t('timeMachine.mergeMain')}
-                    >
-                      {t('timeMachine.mergeMain')}
-                    </button>
-                  )}
                   {!isMain && (
                     <button aria-label={t('timeMachine.deleteScenario')} onClick={async () => { if (await safeConfirm(t('timeMachine.deleteScenario2'))) deleteScenario(scenario.id); }} className="p-2 bg-[var(--ink)] hover:bg-[var(--neg)]/10 text-[var(--muted)] hover:text-[var(--neg)] rounded-xl transition-colors">
                       <Trash2 aria-hidden="true" size={16} />
@@ -245,46 +231,35 @@ export default function TimeMachine() {
 
       {activeTab === 'history' && (
         <div className="space-y-4">
-          <div className="bg-[var(--brass-soft)] border border-[var(--brass-line)] rounded-2xl p-6 flex gap-4">
-            <div className="w-12 h-12 bg-[var(--surface)] rounded-xl shadow-sm flex items-center justify-center shrink-0">
-              <CheckCircle2 aria-hidden="true" className="text-[var(--brass-text)]" size={24} />
-            </div>
-            <div>
-              <h3 className="font-bold text-[var(--text)] text-lg">{t('timeMachine.provableHistory')}</h3>
-              <p className="text-sm text-[var(--muted)] mt-1 max-w-2xl">{t('timeMachine.everyPostingBatchCryptographicallyChained')}</p>
-            </div>
-          </div>
-          
+          <p className="text-sm text-[var(--muted)]">{t('timeMachine.entriesByDayHelp')}</p>
+
           <div className="relative border-l-2 border-[var(--line)] ml-6 space-y-8 py-6">
-            {commitList.map((commit) => (
-              <div key={commit.id} className="relative pl-8 group">
+            {days.map((day) => (
+              <div key={day.date} className="relative pl-8 group">
                 <div className="absolute -left-[9px] top-1.5 w-4 h-4 rounded-full border-2 border-white bg-[var(--elevated)] group-hover:bg-[var(--brass)] transition-colors" />
                 <div className="bg-[var(--surface)] rounded-2xl border border-[var(--line)] p-5 shadow-sm hover:shadow-md transition-shadow">
                   <div className="flex justify-between items-start mb-4">
                     <div>
                       <div className="flex items-center gap-3">
-                        <span className="font-black text-[var(--text)] text-lg">{formatDate(commit.date)}</span>
-                        <span className="text-xs font-mono font-bold text-[var(--muted)] bg-[var(--surface)] dark:bg-[var(--elevated)] px-2 py-1 rounded-md">{commit.hash.substring(0, 7)}</span>
+                        <span className="font-black text-[var(--text)] text-lg">{formatDate(day.date)}</span>
                       </div>
                       <div className="text-sm text-[var(--muted)] mt-1 flex items-center gap-2">
                         <Activity aria-hidden="true" size={14} />
-                        {t('timeMachine.postedTransactions', { count: commit.txs.length })}
+                        {t('timeMachine.postedTransactions', { count: day.txs.length })}
                       </div>
                     </div>
                     <button 
-                      onClick={() => {
-                        toast.info(t('timeMachine.checkedOutCommit', { hash: commit.hash.substring(0, 7), date: commit.date }));
-                      }}
+                      type="button"
+                      onClick={() => { setCompareFrom(day.date); setActiveTab('diff'); }}
                       className="text-xs font-bold text-[var(--brass-text)] dark:text-[var(--brass-text)] bg-[var(--brass-soft)] hover:bg-[var(--brass-soft)] px-4 py-2 rounded-xl flex items-center gap-2 transition-colors cursor-pointer"
-                      aria-label={t('timeMachine.checkout')}
                     >
-                      <RotateCcw aria-hidden="true" size={14} />
-                      {t('timeMachine.checkout')}
+                      <GitPullRequest aria-hidden="true" size={14} />
+                      {t('timeMachine.compareWithToday')}
                     </button>
                   </div>
                   
                   <div className="space-y-1 mt-4">
-                    {(expandedCommitHash === commit.hash ? commit.txs : commit.txs.slice(0, 3)).map((tx) => (
+                    {(openDay === day.date ? day.txs : day.txs.slice(0, 3)).map((tx) => (
                       <div key={tx.id} className="text-sm py-2 flex justify-between border-t border-[var(--line)]">
                         <span className="text-[var(--text)] font-medium truncate flex items-center gap-2">
                           <FileText aria-hidden="true" size={14} className="text-[var(--muted)]" />
@@ -293,12 +268,12 @@ export default function TimeMachine() {
                         <span className="font-mono text-[var(--text)] font-bold ml-4 tabular-nums">{formatCurrency(baseAbsoluteTotal(tx, bookCurrency), bookCurrency)}</span>
                       </div>
                     ))}
-                    {commit.txs.length > 3 && (
+                    {day.txs.length > 3 && (
                       <button 
-                        onClick={() => setExpandedCommitHash(expandedCommitHash === commit.hash ? null : commit.hash)}
+                        onClick={() => setOpenDay(openDay === day.date ? null : day.date)}
                         className="text-xs text-[var(--brass-text)] dark:text-[var(--brass-text)] font-bold mt-2 pt-3 border-t border-[var(--line)] cursor-pointer hover:underline block w-full text-left"
                       >
-                        {expandedCommitHash === commit.hash ? t('timeMachine.showLess') : t('timeMachine.viewMoreEntries', { count: commit.txs.length - 3 })}
+                        {openDay === day.date ? t('timeMachine.showLess') : t('timeMachine.viewMoreEntries', { count: day.txs.length - 3 })}
                       </button>
                     )}
                   </div>
@@ -310,51 +285,7 @@ export default function TimeMachine() {
       )}
 
       {activeTab === 'diff' && (
-        <div className="bg-[var(--surface)] rounded-2xl border border-[var(--line)] p-12 text-center shadow-sm">
-          <div className="w-20 h-20 bg-[var(--ink)] rounded-full flex items-center justify-center mx-auto mb-6">
-            <GitPullRequest aria-hidden="true" className="text-[var(--muted)]" size={40} />
-          </div>
-          <h2 className="text-2xl font-black text-[var(--text)] mb-3">{t('timeMachine.periodDifferencesDiff')}</h2>
-          <p className="text-[var(--muted)] max-w-lg mx-auto text-lg">{t('timeMachine.compareChangesBetweenAnyTwo')}</p>
-          <div className="flex items-center justify-center gap-4 mt-8">
-            <select aria-label={t('timeMachine.firstComparisonPeriod')}
-              value={diffPeriodA}
-              onChange={(e) => setDiffPeriodA(e.target.value)}
-              className="input-field border border-[var(--line)] rounded-xl px-4 py-3 text-sm font-bold text-[var(--text)] shadow-sm focus:border-[var(--focus)] outline-none bg-[var(--surface)]"
-            >
-              <option value="Tax Filing (March 15)">{t('timeMachine.taxFilingMarch15')}</option>
-              <option value="Q1 Close (April 1)">{t('timeMachine.q1CloseApril1')}</option>
-            </select>
-            <ArrowRight aria-hidden="true" className="text-[var(--muted)]" size={20} />
-            <select aria-label={t('timeMachine.secondComparisonPeriod')}
-              value={diffPeriodB}
-              onChange={(e) => setDiffPeriodB(e.target.value)}
-              className="input-field border border-[var(--line)] rounded-xl px-4 py-3 text-sm font-bold text-[var(--text)] shadow-sm focus:border-[var(--focus)] outline-none bg-[var(--surface)]"
-            >
-              <option value="Today (Live)">{t('timeMachine.todayLive')}</option>
-            </select>
-          </div>
-          <button 
-            onClick={() => {
-              setDiffCalculated(true);
-              toast.success(t('timeMachine.computedLedgerDiffBetween', { diffPeriodA: periodName(diffPeriodA), diffPeriodB: periodName(diffPeriodB) }));
-            }}
-            className="mt-8 px-8 py-3 bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] font-bold text-sm rounded-xl transition-all shadow-md cursor-pointer" 
-            aria-label={t('timeMachine.computeDiff')}
-          >
-            {t('timeMachine.computeDiff')}
-          </button>
-
-          {diffCalculated && (
-            <div className="mt-8 p-6 bg-[var(--ink)] border border-[var(--line)] rounded-2xl text-left max-w-2xl mx-auto space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-[var(--pos)] uppercase tracking-widest">{t('timeMachine.0UnpostedAdjustments')}</span>
-                <span className="text-xs font-bold text-[var(--muted)] font-mono">{t('timeMachine.0Delta')}</span>
-              </div>
-              <p className="text-xs text-[var(--muted)] font-medium">{t('timeMachine.ledgerStates100SynchronizedBetween', { diffPeriodA: periodName(diffPeriodA), diffPeriodB: periodName(diffPeriodB) })}</p>
-            </div>
-          )}
-        </div>
+        <CompareDates from={compareFrom} onFrom={setCompareFrom} />
       )}
 
       {/* New Branch Modal */}

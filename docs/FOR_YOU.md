@@ -15,6 +15,14 @@ removed from this list.
 Last updated: 2026-12-24 (free and tester access rewritten as six short questions).
 
 
+## 24 Dec — US use tax: is stock bought to resell? (#1672)
+
+A shop that buys goods to sell them again normally owes no use tax on them, if the supplier has its resale certificate. The app cannot
+know whether a business has one. The use-tax report now has a tick box, "Stock items are bought to resell", which leaves stock out.
+
+- [ ] May the app leave stock out by itself, on the report and in the quarter steps? *Default: no. Stock is counted until the person ticks
+  the box, so the estimate is never too low without anyone knowing. The quarter steps always count it. Best to ask an accountant first.*
+
 ## 24 Dec — Flo sets up a new business: two settings and four answers
 
 **What it is.** In the first-run setup a person tells how the business works and can add files. Flo proposes the labels, the accounts, what goes where and rules for bank lines. They answer its questions and accept. Each person gets 250 AI points (25 cents) for this once, apart from the monthly points. Test results: `docs/eval/setup-2026-12-24.md`.

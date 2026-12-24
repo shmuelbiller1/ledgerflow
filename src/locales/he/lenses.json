@@ -1,10 +1,10 @@
 {
   "intelligenceChannels.group": "סקירת מנהלים",
-  "intelligenceChannels.items.radar.label": "רדאר מדדים",
+  "intelligenceChannels.items.radar.label": "סקירה",
   "intelligenceChannels.items.radar.desc": "משווה כמה מספרים בתמונה אחת",
   "intelligenceChannels.items.roi.label": "תשואה על השקעה",
   "intelligenceChannels.items.roi.desc": "כמה כל השקעה מרוויחה, ובאיזה קצב",
-  "intelligenceChannels.group2": "פיננסים",
+  "intelligenceChannels.group2": "כספים",
   "intelligenceChannels.items.pivot.label": "השוואה",
   "intelligenceChannels.items.pivot.desc": "כל תווית מול כל תווית, לפי חודש או משלם",
   "intelligenceChannels.items.budgets.label": "ניתוח תקציב",

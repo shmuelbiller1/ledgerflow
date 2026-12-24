@@ -385,8 +385,8 @@ export default function SecuritySettings() {
             <ShieldCheck aria-hidden="true" size={24} className="text-[var(--pos)]" />
           </div>
           <div>
-            <h2 className="text-2xl font-black text-[var(--text)] uppercase tracking-wider">{t('securitySettings.highIntegrityFirewall')}</h2>
-            <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mt-1">{t('securitySettings.zeroTrustModalConfiguration')}</p>
+            <h2 className="text-2xl font-black text-[var(--text)] uppercase tracking-wider">{t('securitySettings.signInTitle')}</h2>
+            <p className="text-sm text-[var(--muted)] mt-1">{t('securitySettings.signInHelp')}</p>
           </div>
         </div>
 

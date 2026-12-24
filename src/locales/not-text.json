@@ -193,11 +193,6 @@
     "Ready": "the ID of a row in the assistant area",
     "Separate confirmation": "the ID of a row in the assistant area"
   },
-  "src/components/ledger/TimeMachine.tsx": {
-    "Q1 Close (April 1)": "the choice's value; its name on the screen is translated where it is shown",
-    "Tax Filing (March 15)": "the choice's value; its name on the screen is translated where it is shown",
-    "Today (Live)": "the choice's value; its name on the screen is translated where it is shown"
-  },
   "src/components/ledger/TransactionGrid.tsx": {
     "Auto-categorize: {…}": "the name the rule is saved with"
   },
