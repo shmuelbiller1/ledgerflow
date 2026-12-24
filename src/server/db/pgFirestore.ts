@@ -321,11 +321,16 @@ export class Transaction {
   }
 }
 
-export interface TransactionOptions { maxAttempts?: number; readOnly?: boolean }
+export interface TransactionOptions {
+  maxAttempts?: number;
+  readOnly?: boolean;
+  /** A person waits for this save, so it may take its own turn even when it writes no line in the history. */
+  mayTakeTurn?: boolean;
+}
 interface AttemptOptions extends TransactionOptions {
   /** REPEATABLE READ, for a sandbox batch that only drafts. */
   snapshot?: boolean;
-  /** Whether the save writes the history: only such a save may take its own turn. */
+  /** Whether the save writes the history: such a save may take its own turn, as a person's command always may. */
   writesHistory?: () => boolean;
 }
 // A sandbox review re-runs every draft step in one serializable transaction; 8 attempts ran out under load.
@@ -509,7 +514,7 @@ export class Firestore {
       if (state.failure !== undefined) throw state.failure;
       await t.flush();
       return result;
-    }, { ...options, writesHistory: () => writesHistory && !this.sandbox });
+    }, { ...options, writesHistory: () => (writesHistory || options.mayTakeTurn === true) && !this.sandbox });
   }
 
   private async serializable<R>(work: (runner: Runner) => Promise<R>, options: AttemptOptions = {}): Promise<R> {

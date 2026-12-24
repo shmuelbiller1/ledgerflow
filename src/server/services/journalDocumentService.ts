@@ -17,6 +17,7 @@
  * Nothing here decides what the entry is; the caller names the account pair, the amount and the
  * audit line, so the same machinery serves a lease, a revenue recognition and anything like them.
  */
+import { workspaceIn } from '../db/oneSaving';
 import { booksCurrency } from '../../lib/bookCurrency';
 import type { z, ZodType } from 'zod';
 import { assertPeriodOpen, FieldValue, isWorkspaceMemberData, validateWorkspaceMember } from '../db/firestore';
@@ -143,7 +144,7 @@ export async function postJournalDocumentInTransaction<Schema extends ZodType>(
   t: Transaction,
 ): Promise<JournalDocumentResult> {
   const workspaceId = String((input as { workspaceId: string }).workspaceId);
-  const wsNow = (await t.get(db.collection('workspaces').doc(workspaceId))).data();
+  const wsNow = await workspaceIn(db, t, workspaceId);
   if (!isWorkspaceMemberData(wsNow, caller, workspaceId) || !mayPostEntries(wsNow, caller)) {
     throw Object.assign(new Error(POST_REFUSAL), { status: 403 });
   }

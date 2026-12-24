@@ -1,3 +1,4 @@
+import { inOneSaving, workspaceIn } from '../db/oneSaving';
 import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { FieldValue } from '../db/firestore';
 import { assertPostingOpen, workspaceRole, worldValuesOfEntry } from '../../lib/periodLock';
@@ -5,7 +6,7 @@ import { isCashAccount } from '../../lib/txFilters';
 import type { ChartAccount, Transaction } from '../../types';
 import { writeServerAuditLog } from './auditLogService';
 import { isUpdatedAtMismatch } from '../routes/transactions/helpers';
-import { depositEditRefusal, documentEntryRefusal } from './ledgerEditGuards';
+import { recordEntryEditRefusal, documentEntryRefusal } from './ledgerEditGuards';
 
 /**
  * Recategorize entries (D-3 / K-39 rule actions; the contract AI #4 asked for): move the
@@ -53,9 +54,8 @@ export async function recategorize(db: Firestore, input: { workspaceId: string; 
   if (changes.length > MAX_RECATEGORIZE) throw new RecategorizeError(400, `At most ${MAX_RECATEGORIZE} entries at a time`);
   if (new Set(changes.map(c => c.id)).size !== changes.length) throw new RecategorizeError(400, 'The same entry is listed twice');
 
-  const run = <R>(work: (t: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
-  return run(async t => {
-    const ws = (await t.get(db.collection('workspaces').doc(workspaceId))).data();
+  return inOneSaving(db, outerTx, async t => {
+    const ws = await workspaceIn(db, t, workspaceId);
     if (!ws) throw new RecategorizeError(404, 'Workspace not found');
     if (!WRITERS.includes(workspaceRole(ws as never, uid))) throw new RecategorizeError(403, 'Only owners, accountants and bookkeepers change entries');
 
@@ -74,7 +74,7 @@ export async function recategorize(db: Firestore, input: { workspaceId: string; 
       // PR-039: the client's previewFinancialAction refuses these; the server repeated none of them. A
       // document's own posting must be changed through the document, and locked/reversal/event-linked
       // entries and non-two-line taxed/split/unbalanced entries must not be recategorized here.
-      const docRefusal = documentEntryRefusal(entry) || depositEditRefusal(entry);
+      const docRefusal = documentEntryRefusal(entry) || recordEntryEditRefusal(entry);
       if (docRefusal) throw new RecategorizeError(409, `Entry ${change.id}: ${docRefusal}`, change.id);
       if (entry.isLocked || entry.type === 'reversal' || entry.eventId || entry.parentEventId) {
         throw new RecategorizeError(409, `Entry ${change.id} is linked to a document or locked. Use its financial editor.`, change.id);

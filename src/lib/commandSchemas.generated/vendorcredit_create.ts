@@ -19,7 +19,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "date": COMMAND_SCHEMA_PARTS.part27,
         "reason": COMMAND_SCHEMA_PARTS.part73,
         "status": COMMAND_SCHEMA_PARTS.part191,
-        "currency": COMMAND_SCHEMA_PARTS.part61,
+        "currency": COMMAND_SCHEMA_PARTS.part27,
         "exchangeRate": COMMAND_SCHEMA_PARTS.part83,
         "tags": COMMAND_SCHEMA_PARTS.part88,
         "metadata": COMMAND_SCHEMA_PARTS.part169,

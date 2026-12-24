@@ -6,7 +6,7 @@ import test from 'node:test';
 import { z } from 'zod';
 import { commandRegistry } from '../server/commands/defaultRegistry';
 import { COMMAND_MANIFEST } from '../lib/commands.generated';
-import { COMMAND_INPUT_SCHEMA_NAMES } from '../server/commands/openApiSchemas.generated';
+import { commandInputSchemaName } from '../server/commands/inputSchemaName';
 import { openApiDocument } from '../server/openapi';
 import { REGISTERED_COMMAND_NAMES } from '../../sdk/commands.generated';
 import { renderCommandArtifacts } from '../../scripts/generate-commands';
@@ -135,12 +135,15 @@ test('generated command metadata, OpenAPI schemas, and SDK names match the regis
       `${definition.name} scope metadata is stale`,
     );
     assert.deepEqual(definition.inputSchema, z.toJSONSchema(registered.input, { io: 'input', unrepresentable: 'any' }), `${definition.name} input schema is stale`);
-    assert.deepEqual(schemas[COMMAND_INPUT_SCHEMA_NAMES[definition.name]], definition.inputSchema,
+    assert.deepEqual(schemas[commandInputSchemaName(definition.name)], definition.inputSchema,
       `${definition.name} OpenAPI input schema is stale`);
   }
+  // the names are public: two commands never share one, and the rule that makes them does not change
+  assert.equal(new Set(COMMAND_MANIFEST.map(command => commandInputSchemaName(command.name))).size, COMMAND_MANIFEST.length);
+  assert.ok(schemas.CommandInput_account_merge && schemas.CommandInput_invoice_create, 'the published names are CommandInput_<command, dots as underscores>');
   const commandRequest = schemas.CommandRequest as { properties?: { input?: { anyOf?: Array<{ $ref?: string }>; oneOf?: Array<{ $ref?: string }> } } };
   assert.deepEqual(commandRequest.properties?.input?.anyOf, COMMAND_MANIFEST.map(command => ({
-    $ref: `#/components/schemas/${COMMAND_INPUT_SCHEMA_NAMES[command.name]}`,
+    $ref: `#/components/schemas/${commandInputSchemaName(command.name)}`,
   })));
   assert.equal(commandRequest.properties?.input?.oneOf, undefined,
     'shared requests allow inputs that match more than one registered command schema (for example, delete IDs)');

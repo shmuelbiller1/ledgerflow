@@ -11,7 +11,7 @@ import { assertPostingOpen, worldValuesOfEntry, type PostingWorlds } from '../..
 import { settleHomeCurrency } from '../../lib/txFilters';
 import type { Transaction } from '../../types';
 import { cashMovementRefusal, settlesUnpostedRefusal, unpostedEntryRefusal } from './reconciliationAudit';
-import { stripServerOwnedEntryFields } from './ledgerEditGuards';
+import { recordEntryEditRefusal, stripServerOwnedEntryFields } from './ledgerEditGuards';
 import { bookCurrencyFrom, BOOK_CURRENCY_MISSING } from '../../lib/bookCurrency';
 
 export { cashMovementRefusal } from './reconciliationAudit';
@@ -416,6 +416,8 @@ export async function reconcileInTransaction(
       if (existingLines !== undefined && (existingMeta.invoiceId || existingMeta.billId || existingMeta.paymentId || existingMeta.creditNoteId || existingMeta.vendorCreditId)) {
         throw new ReconcileError(400, `Transaction ${op.id} belongs to a source document; lines cannot be rewritten during reconciliation.`);
       }
+      const recordRefusal = existingLines !== undefined ? recordEntryEditRefusal(existingTxData, Boolean(actor.admin), ['lines']) : null;
+      if (recordRefusal) throw new ReconcileError(400, recordRefusal);
 
       // Allow reconciliation-relevant fields including status for legitimate completed/reconciled transitions.
       // status is included so match/unmatch requests that set completed or reconciled are not rejected;

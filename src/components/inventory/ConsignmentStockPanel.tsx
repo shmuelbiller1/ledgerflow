@@ -20,6 +20,8 @@ import { orderedMoves, type StockMove } from '../../lib/stockMoves';
 import type { Bill, DimensionNode, Transaction } from '../../types';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
+import { useOlderEntries } from '../../hooks/useOlderEntries';
+import { OlderEntriesNote } from '../common/OlderEntriesNote';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { hasRoleAtLeast, useCurrentRole } from '../../hooks/useCurrentRole';
 import {
@@ -53,6 +55,8 @@ export interface ConsignmentStockPanelProps {
   canEditLocations?: boolean;
 }
 
+const CONSIGNED_SALES = { kind: 'consignment' } as const;
+
 export default function ConsignmentStockPanel({
   items,
   currency,
@@ -72,7 +76,8 @@ export default function ConsignmentStockPanel({
   const setStoreNodes = useLedgerStore(s => s.setDimensionNodes);
   const storeCustomers = useLedgerStore(s => s.customers || []);
   const storeVendors = useLedgerStore(s => s.vendors || []);
-  const storeTransactions = useLedgerStore(s => s.transactions || []);
+  // what a supplier is owed counts every sale of their goods that is not settled, however old
+  const older = useOlderEntries(propTransactions ? null : CONSIGNED_SALES);
   const storeBills = useLedgerStore(s => s.bills || []);
   const role = useCurrentRole();
   const canEditLocations = propCanEdit ?? Boolean(workspaceId && hasRoleAtLeast(role, 'bookkeeper'));
@@ -81,7 +86,7 @@ export default function ConsignmentStockPanel({
   const nodes = propNodes ?? propLocationNodes ?? storeNodes;
   const customers = propCustomers ?? storeCustomers;
   const vendors = propVendors ?? storeVendors;
-  const transactions = propTransactions ?? storeTransactions;
+  const transactions = propTransactions ?? older.entries;
   const bills = propBills ?? storeBills;
   const locationNodes = useMemo(
     () => nodes.filter(n => n.dimensionId === 'location' && n.status !== 'archived'),
@@ -325,6 +330,7 @@ export default function ConsignmentStockPanel({
         </div>
       )}
 
+      <OlderEntriesNote read={older} />
       <ConsignorSupplierSection
         workspaceId={workspaceId}
         baseCurrency={currency}

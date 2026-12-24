@@ -7,6 +7,8 @@ interface LazyOverlayBoundaryProps {
   label: string;
   onDismiss?: () => void;
   onRetry?: () => void;
+  /** a part of the page nobody asked for (a side-menu group): it is left out without a message */
+  quiet?: boolean;
   children?: React.ReactNode;
 }
 
@@ -48,6 +50,7 @@ export class LazyOverlayBoundary extends React.Component<LazyOverlayBoundaryProp
     }).catch((reportErr) => { console.warn('[LazyOverlayBoundary] Telemetry delivery skipped:', reportErr); });
 
     onDismiss?.();
+    if (this.props.quiet) return;
     const loadFailure = isChunkLoadFailure(error);
     toast.error(loadFailure ? startupWords.t('lazyOverlayBoundary.couldNotLoad', { label }) : startupWords.t('lazyOverlayBoundary.encounteredUnexpectedErrorClosed', { label }), {
       id: `lazy-overlay-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,

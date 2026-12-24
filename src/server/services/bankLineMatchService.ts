@@ -130,7 +130,7 @@ async function recordedMovements(db: Firestore, read: <T>(table: string, where?:
   const amounts = [...new Set(lines.flatMap(line => [line.amountCents, -line.amountCents]))].map(String);
   const entries = await read<Transaction>('transactions',
     `and data->>'date' >= $3 and left(data->>'date', 10) <= $4 and coalesce(data->>'status','') not in ('void','draft','failed')
-      and (data->>'totalAmountCents' = any($5::text[]) or coalesce(data->>'exchangeRate','1') <> '1' or exists (
+      and (data->>'totalAmountCents' = any($5::text[]) or data->'metadata'->>'type' in ('payment-posting', 'credit-refund') or coalesce(data->>'exchangeRate','1') <> '1' or exists (
         select 1 from jsonb_array_elements(case when jsonb_typeof(data->'lines') = 'array' then data->'lines' else '[]'::jsonb end) as l
          where l->>'amountCents' = any($5::text[]) or l->>'baseAmountCents' = any($5::text[]) or l->>'accountId' = any($6::text[])))
       and not exists (select 1 from ${db.tableSource('bankLines')} m where m.workspace_id = $1 and m.data->>'matchedTransactionId' = "transactions".id and m.data->>'status' = 'matched')`,

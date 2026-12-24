@@ -42,6 +42,12 @@ export interface LabelScopeNote {
   note: string;
 }
 
+/** The values of the workspace's labels. The stored row id is `${workspace}_${label}_${code}`; what lines carry is the code (`data.id`). */
+export async function loadLabelValues(db: Firestore, workspaceId: string): Promise<DimensionNode[]> {
+  const snap = await db.collection('dimensionNodes').where('workspaceId', '==', workspaceId).get();
+  return snap.docs.map(doc => ({ id: doc.id, ...doc.data() }) as DimensionNode);
+}
+
 /** The workspace's labels and their values (the node's own code is its id, not the storage row id). */
 export async function loadLabelCatalog(db: Firestore, workspaceId: string, workspaceData: Record<string, unknown>) {
   const configured = Array.isArray(workspaceData.dimensions)
@@ -55,9 +61,7 @@ export async function loadLabelCatalog(db: Firestore, workspaceId: string, works
   const dimensions = configured.some(d => d.id !== 'category') ? configured : [...configured, ...REPORT_DEFAULT_LABELS];
   // the books' currency, as the report routes read it (bookCurrencyFrom): split lines are split after conversion in it
   const homeCurrency = bookCurrencyFrom(workspaceData);
-  const snap = await db.collection('dimensionNodes').where('workspaceId', '==', workspaceId).get();
-  // the stored row id is `${workspace}_${label}_${code}`; the value lines carry is the code (`data.id`)
-  const nodes = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }) as DimensionNode);
+  const nodes = await loadLabelValues(db, workspaceId);
   return { dimensions, nodes, ...(homeCurrency ? { homeCurrency } : {}) };
 }
 

@@ -1,3 +1,4 @@
+import { workspaceIn } from '../db/oneSaving';
 import { booksCurrency } from '../../lib/bookCurrency';
 import { ledgerWrite } from './ledgerDoor';
 import Decimal from 'decimal.js';
@@ -64,6 +65,7 @@ export interface StockAdjustmentResult {
   items: Array<{ itemId: string; name: string; before: number; after: number; valueCents: number; unitCostCents: number }>;
 }
 
+const ENTRY_KIND = { purchase: 'stock-purchase', opening: 'stock-opening', adjustment: 'stock-adjustment', count: 'stock-count' } as const;
 const KIND_LABEL = { purchase: 'Stock purchase', opening: 'Opening stock', adjustment: 'Stock adjustment', count: 'Stock count' } as const;
 
 /** What one unit changes hands at: the price given for a purchase, else the item's exact average. */
@@ -123,7 +125,7 @@ export async function adjustStockInTransaction(db: Firestore, t: Transaction, in
   // books, so an adjust/count/manual-purchase that posts Inventory at the item's actual cost (unitCostCents)
   // would leave the account out of step with the standard-valued stock. These paths were not converted to the
   // standard basis, so they are refused for standard items until they are.
-  const ws = (await t.get(db.collection('workspaces').doc(workspaceId))).data() as Record<string, unknown> | undefined;
+  const ws = await workspaceIn(db, t, workspaceId) as Record<string, unknown> | undefined;
   const standardizing = isStandardizing(ws);
   if (input.locationId) {
     const locNodes = (
@@ -209,7 +211,7 @@ export async function adjustStockInTransaction(db: Firestore, t: Transaction, in
         type: 'journal',
         status: 'approved',
         createdAt: new Date().toISOString(),
-        metadata: { type: `stock-${kind}`, reason: input.reason || null, items: moves.map(m => ({ itemId: m.itemId, before: m.before, after: m.after })) },
+        metadata: { type: ENTRY_KIND[kind], reason: input.reason || null, items: moves.map(m => ({ itemId: m.itemId, before: m.before, after: m.after })) },
         lines,
       }, { workspaceId, user: input.user, wsData: input.wsData }, undefined, t);
       transactionId = tx.id;

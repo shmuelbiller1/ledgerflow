@@ -1,5 +1,6 @@
 import type { Firestore } from '../db/firestore';
 import { effectiveLockDate } from '../../lib/periodLock';
+import { removedItemCard } from './itemCards';
 import type { LedgerPostContext } from '../../services/ledgerPost/postingCore';
 import type { Bill, ChartAccount, DimensionNode, InventoryItem, Invoice, Transaction, Workspace } from '../../types';
 
@@ -70,7 +71,8 @@ export async function loadPostingContext(db: Firestore, input: {
   const itemIds = [...new Set((docLines as Array<{ itemId?: string }>).map(l => l.itemId).filter((id): id is string => Boolean(id)))];
   const inventory = (await Promise.all(itemIds.map(async id => {
     const snap = await db.collection('inventory').doc(id).get();
-    const item = snap.data();
+    // a removed item the document still names: its card comes back when its stock moves (itemCards.ts)
+    const item = snap.exists ? snap.data() : (await removedItemCard(db, undefined, workspaceId, id))?.item;
     return item && item.workspaceId === workspaceId ? ({ ...item, id } as InventoryItem) : null;
   }))).filter((i): i is InventoryItem => i !== null);
 

@@ -102,6 +102,7 @@
   "groupCloseStatus.worldEntity": "עולם / ישות",
   "groupCloseStatus.worldsClosedThrough": "{count} מתוך {worldCount} עולמות סגורים עד {end}.",
   "groupCloseStatus.yourGroupsBooksCouldNot": "לא ניתן היה לקרוא את קבוצות הספרים שלכם, ולכן חברות אחרות אינן מוצגות: {error}",
+  "monthEndCloseView.alsoEverythingUnder": "גם כל מה שמתחת ל{activeWorld}, למשל הסניפים שלו (אתם בוחרים בכל פעם שסוגרים או פותחים מחדש)",
   "monthEndCloseView.buildingClosePackage": "בונה את חבילת הסגירה…",
   "monthEndCloseView.checked": "{doneCount} מתוך {count} נבדקו",
   "monthEndCloseView.checkedLoadedDataOnly": "{doneCount} מתוך {count} נבדקו לפי הנתונים שנטענו בלבד",

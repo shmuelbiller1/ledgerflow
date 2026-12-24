@@ -79,7 +79,7 @@ export const workspaceApplyTemplateCommand: CommandDefinition<typeof workspaceAp
   risk: 'normal',
   describe: {
     sentence: 'Replace a new workspace\'s chart of accounts with a template\'s, or add the template\'s missing accounts to a workspace that already has entries; do not use it to edit one account — use accounts.update.',
-    example: { templateId: 'consulting' },
+    example: { templateId: 'service' },
     refusals: [
       { code: 'INVALID_INPUT', when: 'More than one of templateId, templateIds and accounts is sent, or none, or no account is valid.', next: 'Send one of them: a templateId, several templateIds to merge, or the accounts, at least one with a name and a type.' },
       { code: 'NOT_FOUND', when: 'No such template, or the workspace does not exist.', next: 'Choose a listed template.' },

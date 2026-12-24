@@ -546,6 +546,8 @@
   "billingSettings.signChoosePlan": "יש להתחבר כדי לבחור תוכנית.",
   "billingSettings.planCouldNotLoadedSo": "לא ניתן היה לטעון את התוכנית, ולכן אי אפשר לשנות אותה כאן כרגע.",
   "billingSettings.loadPlanAgain": "טעינת התוכנית מחדש",
+  "billingSettings.sourceNotRecorded": "המקור לא נרשם",
+  "billingSettings.testerAccess": "(גישת בודק)",
   "connectedAppsPanel.recordingTitle": "רישום בספרים",
   "connectedAppsPanel.recordAloneTitle": "רישום לבד",
   "connectedAppsPanel.recordAloneNote": "זה רושם את העבודה שהוכינה בלי לשאול אותך, עד לסכום הזה. כל מה שמעל, לא בטוח או שמוגבל על ידי הכללים ממתין כטיוטה.",

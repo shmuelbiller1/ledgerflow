@@ -12,7 +12,7 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-23 (Launch day added; every section was compared with the code on 22 Dec).
+Last updated: 2026-12-24 (free and tester access rewritten as six short questions).
 
 
 ## 24 Dec — Flo sets up a new business: two settings and four answers
@@ -67,6 +67,10 @@ You said on 23 Dec: AI #1 checks each merged database update and runs it without
   An index only; no saved row changed.
 - [x] `supabase/migrations/20261224030000_workspace_stock_moves_account.sql` (from #1606) applied to the live database on 24 Dec.
   It lets the database know the setting "moved stock moves its value" and keeps browsers from changing it. No data changed.
+- [x] `supabase/migrations/20261224040000_transaction_lines_one_label_truth.sql` (from #1624) applied to the live database on 24 Dec.
+  Reports, filters and search read a line's branch, job and other labels the same way. It rebuilds a copy of the lines; no entry changed.
+- [x] `supabase/migrations/20261224050000_world_lock_names.sql` (from #1624) applied to the live database on 24 Dec.
+  A closed month of one company now holds under every name the company has. No entry changed.
 - [x] `supabase/migrations/20261223120000_workspace_business_types.sql` (from #1589) applied to the live database on 23 Dec.
   session with the database connection. It lets the database know the new "kinds of business" field and keeps browsers from
   changing it. It changes no data and can run twice. Until then setup works, because it saves through the server; only a
@@ -250,9 +254,16 @@ Plaid's free sandbox, which has made-up banks.
 
 The old HS256 sign-in should be unused, but Vercel keeps logs for only 1 hour, so a full day cannot be checked. **Default: it stays.** Say "remove HS256" and Claude opens the PR.
 
-## Free and tester access: which limits should it lift?
+## Free and tester access: six short questions (#1335 A4, A6, A7, C6)
 
-What the code does now is written in `docs/QUOTA_LIMIT_INVENTORY.md`: ordinary plan limits are lifted, and AI spending and request limits are not lifted for testers. A grant also covers books the person creates later. The questions still open are in `docs/ADMIN_ACCESS_MODEL.md`, "Open owner decisions" (#1335 A6, A7). **Default: as the code does now.**
+Everything works today with the defaults below. Answer with the number and a word, e.g. "1 yes, 4 only me".
+
+- [ ] **1. New books.** Someone has free access for all their books and later opens a new set. Is that one free too? **Default: yes.**
+- [ ] **2. Limits.** Free access lifts the normal plan limits, but not the AI spending and request limits (`docs/QUOTA_LIMIT_INVENTORY.md`). Keep it so? **Default: yes.**
+- [ ] **3. Free access and a paid subscription together.** The Billing screen shows the free plan first and says under it that Stripe still charges. Good? A tester who pays sees the same, with the word "tester". **Default: yes.**
+- [ ] **4. Changing someone's plan by hand.** Who may do it? **Default: every platform admin, after a fresh two-step sign-in, and it is written in the audit trail.**
+- [ ] **5. Old free access from before grants.** Some books may have had their plan overwritten, and the old plan was not kept. **Default: nothing is changed; the report lists them and you decide each one.**
+- [ ] **6. Moving old free access to the new grants on the live site.** Needs your yes. First step: run `scripts/grant-migration-export.sql` (it only reads) and give the result to Claude for the report. **Default: not done; everyone keeps what they have.**
 
 ## After you buy the domain (waiting, your decision of 16 Dec)
 

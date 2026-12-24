@@ -4,6 +4,7 @@ import { WRITERS, ACCOUNTANTS } from './types';
 import { randomUUID } from 'node:crypto';
 
 import { HttpError } from '../auth/requestUser';
+import type { Transaction } from '../db/firestore';
 import { accountParentProblem, type AccountGroupMember } from '../../lib/accountGroups';
 import { ChartAccountSchema } from '../../schemas';
 import { assertDeveloperUsageQuota } from '../services/developerUsageQuota';
@@ -72,6 +73,27 @@ async function chartOf(ctx: CommandContext, tx?: { get: (ref: never) => Promise<
       ...(typeof row.parentId === 'string' && row.parentId ? { parentId: row.parentId } : {}),
     } as AccountGroupMember;
   });
+}
+
+/** Two accounts of one chart never share a code. */
+async function assertCodeIsFree(ctx: CommandContext, tx: Transaction, code: string): Promise<void> {
+  const existing = await tx.get(ctx.db.collection('chartAccounts')
+    .where('workspaceId', '==', ctx.workspaceId)
+    .where('code', '==', code)
+    .limit(1));
+  if (!existing.empty) {
+    const clash = existing.docs[0].data() as AccountRow;
+    throw Object.assign(new HttpError(
+      `Code ${code} is already used by "${String(clash.name || existing.docs[0].id)}" in this chart.`,
+      409,
+    ), { code: 'CONFLICT' });
+  }
+}
+
+async function assertParentFits(ctx: CommandContext, tx: Transaction, input: Pick<AccountGroupMember, 'name' | 'type'>, parentId: string): Promise<void> {
+  const chart = await chartOf(ctx, tx);
+  const problem = accountParentProblem(chart, { id: '', name: input.name, type: input.type }, parentId);
+  if (problem) throw Object.assign(new HttpError(problem, 409), { code: 'CONFLICT' });
 }
 
 export const chartAccountUpdateCommand: CommandDefinition<typeof chartAccountUpdateInput, AccountSaved> = {
@@ -204,22 +226,8 @@ export const chartAccountCreateCommand: CommandDefinition<typeof chartAccountCre
   async handler(ctx: CommandContext, tx, input: CreateInput) {
     // read through the transaction, not before it: two tabs adding the same code at once both see an empty chart
     // otherwise, and both write — which is precisely the duplicate this check exists to prevent
-    const existing = await tx.get(ctx.db.collection('chartAccounts')
-      .where('workspaceId', '==', ctx.workspaceId)
-      .where('code', '==', input.code)
-      .limit(1));
-    if (!existing.empty) {
-      const clash = existing.docs[0].data() as AccountRow;
-      throw Object.assign(new HttpError(
-        `Code ${input.code} is already used by "${String(clash.name || existing.docs[0].id)}" in this chart.`,
-        409,
-      ), { code: 'CONFLICT' });
-    }
-    if (input.parentId) {
-      const chart = await chartOf(ctx, tx);
-      const problem = accountParentProblem(chart, { id: '', name: input.name, type: input.type }, input.parentId);
-      if (problem) throw Object.assign(new HttpError(problem, 409), { code: 'CONFLICT' });
-    }
+    await assertCodeIsFree(ctx, tx, input.code);
+    if (input.parentId) await assertParentFits(ctx, tx, input, input.parentId);
     const now = new Date().toISOString();
     const ref = ctx.db.collection('chartAccounts').doc();
     const id = (ref as unknown as { id: string }).id;
@@ -415,24 +423,8 @@ export const chartAccountRegisterCommand: CommandDefinition<typeof chartAccountR
     const ref = ctx.db.collection('chartAccounts').doc(id);
     if ((await tx.get(ref)).exists) throw accountIdConflict();
     // Codes are optional on legacy registration; only nonempty codes must be unique.
-    if (input.code) {
-      const existing = await tx.get(ctx.db.collection('chartAccounts')
-        .where('workspaceId', '==', ctx.workspaceId)
-        .where('code', '==', input.code)
-        .limit(1));
-      if (!existing.empty) {
-        const clash = existing.docs[0].data() as AccountRow;
-        throw Object.assign(new HttpError(
-          `Code ${input.code} is already used by "${String(clash.name || existing.docs[0].id)}" in this chart.`,
-          409,
-        ), { code: 'CONFLICT' });
-      }
-    }
-    if (input.parentId) {
-      const chart = await chartOf(ctx, tx);
-      const problem = accountParentProblem(chart, { id: '', name: input.name, type: input.type }, input.parentId);
-      if (problem) throw Object.assign(new HttpError(problem, 409), { code: 'CONFLICT' });
-    }
+    if (input.code) await assertCodeIsFree(ctx, tx, input.code);
+    if (input.parentId) await assertParentFits(ctx, tx, input, input.parentId);
     const account = {
       id, workspaceId: ctx.workspaceId, name: input.name, type: input.type, code: input.code || '',
       parentId: input.parentId || null, isActive: input.isActive ?? true, tags: input.tags || [], createdAt: new Date().toISOString(),

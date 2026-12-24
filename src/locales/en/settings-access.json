@@ -546,6 +546,8 @@
   "billingSettings.signChoosePlan": "Sign in to choose a plan.",
   "billingSettings.planCouldNotLoadedSo": "The plan could not be loaded, so it cannot be changed here right now.",
   "billingSettings.loadPlanAgain": "Load the plan again",
+  "billingSettings.sourceNotRecorded": "source not recorded",
+  "billingSettings.testerAccess": "(tester access)",
   "connectedAppsPanel.recordingTitle": "Recording in the books",
   "connectedAppsPanel.recordAloneTitle": "Record alone",
   "connectedAppsPanel.recordAloneNote": "It records the work it prepared without asking you, up to this amount. Anything above, unsure or capped by the rules waits as a draft.",
