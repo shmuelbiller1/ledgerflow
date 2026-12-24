@@ -14,6 +14,8 @@
  */
 import { rateRule, where, type FilingEffect, type TaxRulePack } from '../rules/packs/shared';
 import { monthEnd } from '../periodLock';
+import { taxWords } from '../../locales/areas/tax-words';
+import { taxShared } from '../../locales/areas/tax-shared';
 
 export type IlVatFrequency = 'monthly' | 'bimonthly';
 
@@ -41,21 +43,21 @@ export const IL_VAT_REPORT_FREQUENCY: IlVatFrequencyRow[] = [
     frequency: 'bimonthly',
     minAnnualTurnoverCents: null,
     maxAnnualTurnoverCents: IL_BIMONTHLY_TURNOVER_CEILING_CENTS,
-    due: 'by the 15th of the month after the two-month period ends',
+    get due() { return taxWords.t('ilVatFilingFrequency.15thMonthAfterTwoMonth'); },
     validFrom: '2000-01-01',
     source: ITA,
     checked: CHECKED,
-    note: 'annual turnover of ₪1,500,000 or less, excluding VAT; the authority may move a file to monthly on its own or on request',
+    get note() { return taxWords.t('ilVatFilingFrequency.annualTurnover1500000'); },
   },
   {
     frequency: 'monthly',
     minAnnualTurnoverCents: IL_BIMONTHLY_TURNOVER_CEILING_CENTS,
     maxAnnualTurnoverCents: null,
-    due: 'by the 15th of the month after the month ends',
+    get due() { return taxWords.t('ilVatFilingFrequency.15thMonthAfterMonthEnds'); },
     validFrom: '2000-01-01',
     source: ITA,
     checked: CHECKED,
-    note: 'annual turnover above ₪1,500,000, excluding VAT',
+    get note() { return taxWords.t('ilVatFilingFrequency.annualTurnoverAbove1500'); },
   },
 ];
 
@@ -100,12 +102,12 @@ export function frequencyCheck(input: {
     : assignedFrequency(input.annualTurnoverCents, input.date);
   const recorded = input.recordedFrequency || undefined;
   const matches = assigned && recorded ? (recorded === assigned ? true : recorded === 'monthly' || recorded === 'bimonthly' ? false : undefined) : undefined;
-  const note = !assigned && !recorded ? 'neither the turnover nor the recorded frequency is known; nothing is concluded'
-    : !assigned ? 'the turnover figure is missing or unusable; the recorded frequency stands unchallenged'
-    : !recorded ? 'the registration records no frequency; the authority assigns one from the turnover'
-    : matches === false ? `the turnover assigns ${assigned} but the registration records ${recorded}; the authority's own letter governs — review the file`
-    : matches === true ? `the recorded ${recorded} frequency matches what the turnover assigns`
-    : `the registration records "${recorded}", which is not a periodic-report frequency; the turnover assigns ${assigned}`;
+  const note = !assigned && !recorded ? taxWords.t('ilVatFilingFrequency.neitherTurnoverNorRecordedFrequency')
+    : !assigned ? taxWords.t('ilVatFilingFrequency.turnoverFigureMissingUnusableRecorded')
+    : !recorded ? taxWords.t('ilVatFilingFrequency.registrationRecordsNoFrequencyAuthority')
+    : matches === false ? taxWords.t('ilVatFilingFrequency.turnoverAssignsButRegistrationRecords', { assigned, recorded })
+    : matches === true ? taxWords.t('ilVatFilingFrequency.recordedFrequencyMatchesWhatTurnover', { recorded })
+    : taxShared.t('ilVatFilingFrequency.registrationRecordsWhichNotPeriodic', { recorded, assigned });
   return { assigned, recorded, matches, note };
 }
 
@@ -113,7 +115,7 @@ export function frequencyCheck(input: {
 export function ilVatFrequencyPack(): TaxRulePack {
   const rules = IL_VAT_REPORT_FREQUENCY.map(row => rateRule<FilingEffect>({
     id: `il-vat-frequency-${row.frequency}`,
-    name: `Israel: periodic VAT report, ${row.frequency}`,
+    name: taxWords.t('ilVatFilingFrequency.israelPeriodicVatReport', { frequency: row.frequency }),
     scope: 'entity-period',
     when: [where('country', ['IL']), where('taxTreatment', ['il_company', 'il_osek_murshe'])],
     effect: {
@@ -125,9 +127,9 @@ export function ilVatFrequencyPack(): TaxRulePack {
       revenueBand: { minCents: row.minAnnualTurnoverCents, maxCents: row.maxAnnualTurnoverCents, currency: 'ILS' },
     },
     validFrom: row.validFrom,
-    source: { authority: 'Israel Tax Authority', url: row.source, retrieved: row.checked },
+    source: { authority: taxWords.t('ilImportServices.israelTaxAuthority'), url: row.source, retrieved: row.checked },
   }));
-  return { id: 'il-vat-frequency', name: 'Israel periodic VAT reporting frequency', rules, unmapped: [] };
+  return { id: 'il-vat-frequency', name: taxWords.t('ilVatFilingFrequency.israelPeriodicVatReportingFrequency'), rules, unmapped: [] };
 }
 
 /** Structural problems in the table (a bug in this file, not a tax opinion). `rows` is only ever another table in a test. */

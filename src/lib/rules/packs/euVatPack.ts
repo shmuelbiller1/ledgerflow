@@ -7,6 +7,7 @@
 import { EU_VAT_RATES } from '../../tax/euVat';
 import { rateRule, where, slug, type TaxRulePack, type UnmappedRow } from './shared';
 import type { TaxCategoryId } from '../../tax/taxCategories';
+import { taxWords } from '../../../locales/areas/tax-words';
 
 /** The words a reduced row uses for a category. An exact word match; nothing inferred. */
 const CATEGORY_WORDS: Array<[TaxCategoryId, string[]]> = [
@@ -33,7 +34,7 @@ export function euVatPack(): TaxRulePack {
   const rules = EU_VAT_RATES.flatMap(row => {
     const base = {
       id: `eu-${slug(row.country)}-${row.kind}-${slug(row.validFrom)}-${slug(String(row.rate))}${row.appliesTo ? `-${slug(row.appliesTo)}` : ''}`,
-      name: `${row.countryName} ${row.kind === 'standard' ? 'standard' : 'reduced'} VAT ${(row.rate * 100).toFixed(2).replace(/\.?(?<!0)0+$/, '')}%`,
+      name: row.kind === 'standard' ? taxWords.t('euVatPack.standardVat', { countryName: row.countryName, rate: (row.rate * 100).toFixed(2).replace(/\.?(?<!0)0+$/, '') }) : taxWords.t('euVatPack.reducedVat', { countryName: row.countryName, rate: (row.rate * 100).toFixed(2).replace(/\.?(?<!0)0+$/, '') }),
       effect: { kind: 'rate' as const, level: 'country' as const, name: `${row.countryName} VAT`, rate: row.rate },
       validFrom: row.validFrom,
       ...(row.validTo ? { validTo: row.validTo } : {}),
@@ -44,14 +45,14 @@ export function euVatPack(): TaxRulePack {
     }
     const categories = categoriesInWords(row.appliesTo || '');
     if (!categories.length && row.rate !== 0) {
-      unmapped.push({ row: `${row.country} ${row.rate}: ${row.appliesTo}`, reason: 'no item tax category matches these words yet' });
+      unmapped.push({ row: `${row.country} ${row.rate}: ${row.appliesTo}`, reason: taxWords.t('euVatPack.noItemTaxCategoryMatches') });
       return [];
     }
     return [rateRule({
       ...base,
       when: [where('country', [row.country]), where('productCategory', categories)],
-      ...(categories.length ? {} : { name: `${row.countryName} zero-rated VAT` }),
+      ...(categories.length ? {} : { name: taxWords.t('euVatPack.zeroRatedVat', { countryName: row.countryName }) }),
     })];
   });
-  return { id: 'eu-vat', name: 'European Union VAT', rules, unmapped };
+  return { id: 'eu-vat', name: taxWords.t('euVatPack.europeanUnionVat'), rules, unmapped };
 }

@@ -1,0 +1,15 @@
+{
+  "pricingPage.aiCredits": "AI credits",
+  "pricingPage.commercialPlans": "Commercial Plans",
+  "pricingPage.featuresStillChangingKeepYour": "features are still changing. Keep your original records and check important figures.",
+  "pricingPage.freePlan": "Free plan:",
+  "pricingPage.helpImproveFloCleanedDiagnostics": "to help improve Flo, cleaned diagnostics are on by default once that feature launches. Names, amounts and account numbers are removed first, copies are kept for 30 days, and you can turn this off in Settings. Paid plans share diagnostics only when you report a problem.",
+  "pricingPage.mostPopular": "Most Popular",
+  "pricingPage.onePricePerWorkspaceBilled": "One price per workspace, billed monthly in US dollars. Start free and change plans any time in Settings → Billing & Plan.",
+  "pricingPage.perWorkspacePerMonthUs": "{prices} are per workspace, per month, in US dollars. There is no annual plan yet. Payments go through Stripe.",
+  "pricingPage.prices": "Prices",
+  "pricingPage.pricing": "Pricing",
+  "pricingPage.privateBeta": "Private beta:",
+  "pricingPage.reviewPlansBilling": "Review plans in billing",
+  "pricingPage.usedWhenFloAnswersQuestions": "{aiCredits} are used when Flo answers questions or reads receipts. Your balance is shown in Billing."
+}

@@ -10,10 +10,14 @@ import { Labelled } from '../ui/Labelled';
 
 import type { SystemCommandCenterModel } from './SystemCommandCenter';
 import { percentWidthStyle } from '../../lib/percentBar';
+import { adminWords } from '../../locales/areas/admin';
+import { useArea } from '../../locales/useArea';
+import { screenLocale } from '../../lib/monthTitle';
 export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterModel & { telemetry: NonNullable<SystemCommandCenterModel['telemetry']> } }) {
+ const t = useArea(adminWords);
  const { formatPlatformUsdQuota, formId, telemetry, workspacePolicyWritesAvailable, simulatedQueries, setSimulatedQueries, customKeyRatio, setCustomKeyRatio, bulkSyncing, bulkSyncProgress, bulkSyncTotal, bulkSyncStatusText, startEditing, handleBulkApplyBaseline, globalConfig, setGlobalConfig, globalConfigLoaded, updatingGlobal, handleSaveGlobalConfig, totalErrors } = model;
  return (<div className="xl:col-span-2 space-y-8">
-            <p role="status" className="text-sm text-[var(--muted)]">Telemetry includes at most 100 workspaces and transaction counts for only the first 30; balances may omit shards, defaults may be substituted, and request attribution is approximate and local to this server instance. Workspace policy editing and bulk sync are paused until complete, safe write data is available.</p>
+            <p role="status" className="text-sm text-[var(--muted)]">{t('systemTelemetryPanel.telemetryIncludesMost100Workspaces')}</p>
             {/* Stat Cards Row */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
               <div className="bg-[var(--surface)] border border-[var(--line)] p-4 md:p-8 rounded-xl shadow-3xs hover:border-[var(--line)] transition-all duration-300 relative overflow-hidden group">
@@ -24,10 +28,10 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                   <div className="w-10 h-10 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl flex items-center justify-center">
                     <Database aria-hidden="true" size={18} />
                   </div>
-                  <h2 className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">Workspaces shown</h2>
+                  <h2 className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">{t('systemTelemetryPanel.workspacesShown')}</h2>
                 </div>
                 <p className="text-2xl md:text-4xl font-black font-mono text-[var(--text)] tracking-tight">{telemetry.tenants.length}</p>
-                <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider mt-2">At most 100 returned</p>
+                <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider mt-2">{t('systemTelemetryPanel.most100Returned')}</p>
               </div>
 
               <div className="bg-[var(--surface)] border border-[var(--line)] p-4 md:p-8 rounded-xl shadow-3xs hover:border-[var(--line)] transition-all duration-300 relative overflow-hidden group">
@@ -38,12 +42,12 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                   <div className="w-10 h-10 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl flex items-center justify-center">
                     <Activity aria-hidden="true" size={18} />
                   </div>
-                  <h2 className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">Ledger Rows</h2>
+                  <h2 className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">{t('systemTelemetryPanel.ledgerRows')}</h2>
                 </div>
                 <p className="text-2xl md:text-4xl font-black font-mono text-[var(--text)] tracking-tight">
-                  Not available
+                  {t('systemTelemetryPanel.notAvailable')}
                 </p>
-                <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider mt-2">Counts are incomplete</p>
+                <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider mt-2">{t('systemTelemetryPanel.countsIncomplete')}</p>
               </div>
 
               <div className="bg-[var(--surface)] border border-[var(--line)] p-4 md:p-8 rounded-xl shadow-3xs hover:border-[var(--line)] transition-all duration-300 relative overflow-hidden group">
@@ -54,10 +58,10 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                   <div className="w-10 h-10 bg-[var(--neg)]/10 text-[var(--neg)] rounded-xl flex items-center justify-center">
                     <AlertOctagon aria-hidden="true" size={18} />
                   </div>
-                  <h2 className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">API incidents (500+)</h2>
+                  <h2 className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">{t('systemTelemetryPanel.apiIncidents500')}</h2>
                 </div>
                 <p className="text-2xl md:text-4xl font-black font-mono text-[var(--neg)] tracking-tight">{totalErrors}</p>
-                <p className="text-xs font-bold text-[var(--neg)] uppercase tracking-wider mt-2">Server errors in the live log</p>
+                <p className="text-xs font-bold text-[var(--neg)] uppercase tracking-wider mt-2">{t('systemTelemetryPanel.serverErrorsLiveLog')}</p>
               </div>
             </div>
 
@@ -71,8 +75,8 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                     <Sliders aria-hidden="true" size={24} className="text-[var(--brass-text)]" />
                   </div>
                   <div>
-                    <h2 className="text-xl font-black uppercase tracking-tight italic">Global Baseline Billing & Multiplier Registry</h2>
-                    <p className="text-xs text-[var(--contrast-fg)]/40 font-bold tracking-widest uppercase mt-1">Configure standard fallback coefficients applied automatically or synced globally</p>
+                    <h2 className="text-xl font-black uppercase tracking-tight italic">{t('systemTelemetryPanel.globalBaselineBillingMultiplierRegistry')}</h2>
+                    <p className="text-xs text-[var(--contrast-fg)]/40 font-bold tracking-widest uppercase mt-1">{t('systemTelemetryPanel.configureStandardFallbackCoefficientsApplied')}</p>
                   </div>
                 </div>
 
@@ -82,9 +86,9 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                   disabled={!workspacePolicyWritesAvailable || bulkSyncing || telemetry.tenants.length === 0}
                   onClick={handleBulkApplyBaseline}
                   className="px-4 py-2 bg-[var(--brass)] hover:bg-[var(--brass)] text-[var(--on-brass)] font-black text-xs uppercase tracking-widest rounded-xl shadow-md transition-all flex items-center gap-2 border border-[var(--brass-line)]/30 disabled:opacity-40"
-                 aria-label="Sync to All Workspaces">
+                 aria-label={t('systemTelemetryPanel.syncAllWorkspaces')}>
                   <RefreshCw aria-hidden="true" size={11} className={cn(bulkSyncing && "animate-spin")} />
-                  Sync to All Workspaces
+                  {t('systemTelemetryPanel.syncAllWorkspaces')}
                 </button>
               </div>
 
@@ -116,13 +120,13 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                 )}
               </AnimatePresence>
 
-              {!globalConfigLoaded && <p role="alert" className="text-sm text-[var(--contrast-fg)]">Global configuration was not loaded; saving is disabled.</p>}
+              {!globalConfigLoaded && <p role="alert" className="text-sm text-[var(--contrast-fg)]">{t('systemTelemetryPanel.globalConfigurationWasNotLoaded')}</p>}
               <form onSubmit={handleSaveGlobalConfig} className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-7 gap-6 items-end">
                 {/* Multiplier 1 */}
                 <div className="space-y-2">
                   <div className="flex justify-between items-center">
                     <label htmlFor={`${formId}-credit-multiplier`} className="block text-xs font-bold text-[var(--contrast-fg)]/50 uppercase tracking-widest ml-0.5">
-                      Credit Cost Multiplier
+                      {t('systemTelemetryPanel.creditCostMultiplier')}
                     </label>
                     <span className="text-xs font-mono text-[var(--brass-text)] font-bold">{globalConfig.creditCostMultiplier}x</span>
                   </div>
@@ -137,9 +141,9 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                     className="w-full h-1.5 bg-[var(--surface)]/10 rounded-lg appearance-none cursor-pointer accent-indigo-500 focus:outline-none focus:ring-1 focus:ring-[var(--focus)]"
                   />
                   <div className="flex justify-between text-xs text-[var(--contrast-fg)]/30 font-bold uppercase">
-                    <span>Free</span>
-                    <span>Standard (1.0)</span>
-                    <span>High (5.0)</span>
+                    <span>{t('systemTelemetryPanel.free')}</span>
+                    <span>{t('systemTelemetryPanel.standard10')}</span>
+                    <span>{t('systemTelemetryPanel.high50')}</span>
                   </div>
                 </div>
 
@@ -147,7 +151,7 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                 <div className="space-y-2">
                   <div className="flex justify-between items-center">
                     <label htmlFor={`${formId}-spend-multiplier`} className="block text-xs font-bold text-[var(--contrast-fg)]/50 uppercase tracking-widest ml-0.5">
-                      Platform spend Multiplier
+                      {t('systemTelemetryPanel.platformSpendMultiplier')}
                     </label>
                     <span className="text-xs font-mono text-[var(--brass-text)] font-bold">{globalConfig.quotaCentsMultiplier}x</span>
                   </div>
@@ -162,15 +166,15 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                     className="w-full h-1.5 bg-[var(--surface)]/10 rounded-lg appearance-none cursor-pointer accent-indigo-500 focus:outline-none focus:ring-1 focus:ring-[var(--focus)]"
                   />
                   <div className="flex justify-between text-xs text-[var(--contrast-fg)]/30 font-bold uppercase">
-                    <span>Free Spend</span>
+                    <span>{t('systemTelemetryPanel.freeSpend')}</span>
                     <span>1.0x</span>
-                    <span>Premium (5.0)</span>
+                    <span>{t('systemTelemetryPanel.premium50')}</span>
                   </div>
                 </div>
 
                 {/* Self API key credits */}
                 <div className="space-y-2">
-                  <Labelled labelClassName="block text-xs font-bold text-[var(--contrast-fg)]/50 uppercase tracking-widest ml-0.5" label="Key Overhead Credits">
+                  <Labelled labelClassName="block text-xs font-bold text-[var(--contrast-fg)]/50 uppercase tracking-widest ml-0.5" label={t('systemTelemetryPanel.keyOverheadCredits')}>
                     <input
                       type="number"
                       min="0"
@@ -180,12 +184,12 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                       className="input-field w-full h-11 bg-[var(--surface)]/5 border border-white/10 rounded-xl px-4 text-xs font-mono font-bold text-[var(--contrast-fg)] focus:border-[var(--focus)] outline-none transition-all"
                     />
                   </Labelled>
-                  <p className="text-xs text-[var(--contrast-fg)]/30 uppercase font-black">standard: 10 per call</p>
+                  <p className="text-xs text-[var(--contrast-fg)]/30 uppercase font-black">{t('systemTelemetryPanel.standard10PerCall')}</p>
                 </div>
 
                 {/* Self API key cents */}
                 <div className="space-y-2">
-                  <Labelled labelClassName="block text-xs font-bold text-[var(--contrast-fg)]/50 uppercase tracking-widest ml-0.5" label="Key Overhead Cents">
+                  <Labelled labelClassName="block text-xs font-bold text-[var(--contrast-fg)]/50 uppercase tracking-widest ml-0.5" label={t('systemTelemetryPanel.keyOverheadCents')}>
                     <input
                       type="number"
                       min="0"
@@ -196,12 +200,12 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                       className="input-field w-full h-11 bg-[var(--surface)]/5 border border-white/10 rounded-xl px-4 text-xs font-mono font-bold text-[var(--contrast-fg)] focus:border-[var(--focus)] outline-none transition-all"
                     />
                   </Labelled>
-                  <p className="text-xs text-[var(--contrast-fg)]/30 uppercase font-black">standard: 0 cents</p>
+                  <p className="text-xs text-[var(--contrast-fg)]/30 uppercase font-black">{t('systemTelemetryPanel.standard0Cents')}</p>
                 </div>
 
                 {/* User Limit Cap */}
                 <div className="space-y-2">
-                  <Labelled labelClassName="block text-xs font-bold text-[var(--contrast-fg)]/50 uppercase tracking-widest ml-0.5" label="User Registration Limit">
+                  <Labelled labelClassName="block text-xs font-bold text-[var(--contrast-fg)]/50 uppercase tracking-widest ml-0.5" label={t('systemTelemetryPanel.userRegistrationLimit')}>
                     <input
                       type="number"
                       min="1"
@@ -211,12 +215,12 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                       className="input-field w-full h-11 bg-[var(--surface)]/5 border border-white/10 rounded-xl px-4 text-xs font-mono font-bold text-[var(--contrast-fg)] focus:border-[var(--focus)] outline-none transition-all"
                     />
                   </Labelled>
-                  <p className="text-xs text-[var(--contrast-fg)]/30 uppercase font-black">limit total users</p>
+                  <p className="text-xs text-[var(--contrast-fg)]/30 uppercase font-black">{t('systemTelemetryPanel.limitTotalUsers')}</p>
                 </div>
 
                 {/* Free Tx Cap */}
                 <div className="space-y-2">
-                  <Labelled labelClassName="block text-xs font-bold text-[var(--contrast-fg)]/50 uppercase tracking-widest ml-0.5" label="Free Tier Tx Cap">
+                  <Labelled labelClassName="block text-xs font-bold text-[var(--contrast-fg)]/50 uppercase tracking-widest ml-0.5" label={t('systemTelemetryPanel.freeTierTxCap')}>
                     <input
                       type="number"
                       min="1"
@@ -226,7 +230,7 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                       className="input-field w-full h-11 bg-[var(--surface)]/5 border border-white/10 rounded-xl px-4 text-xs font-mono font-bold text-[var(--contrast-fg)] focus:border-[var(--focus)] outline-none transition-all"
                     />
                   </Labelled>
-                  <p className="text-xs text-[var(--contrast-fg)]/30 uppercase font-black">cap per free workspace</p>
+                  <p className="text-xs text-[var(--contrast-fg)]/30 uppercase font-black">{t('systemTelemetryPanel.capPerFreeWorkspace')}</p>
                 </div>
 
                 {/* Submit button */}
@@ -235,11 +239,11 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                     type="submit"
                     disabled={updatingGlobal || !globalConfigLoaded}
                     className="w-full h-11 bg-[var(--brass)] hover:bg-[var(--brass)]/90 text-[var(--on-brass)] rounded-xl font-black text-xs uppercase tracking-widest transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-55"
-                   aria-label="Save baseline pricing">
+                   aria-label={t('systemTelemetryPanel.saveBaselinePricing')}>
                     {updatingGlobal ? (
                       <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                     ) : (
-                      'Save Baseline Pricing'
+                      t('systemTelemetryPanel.saveBaselinePricing2')
                     )}
                   </button>
                   <div className="flex items-center gap-1.5 justify-center">
@@ -251,7 +255,7 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                       className="cursor-pointer"
                     />
                     <label htmlFor={`${formId}-global-bypass`} className="text-xs font-black uppercase tracking-wider text-[var(--neg)] cursor-pointer select-none">
-                      MASTER BYPASS FREE
+                      {t('systemTelemetryPanel.masterBypassFree')}
                     </label>
                   </div>
                 </div>
@@ -267,9 +271,9 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                   <Calculator aria-hidden="true" size={18} />
                 </div>
                 <div>
-                  <h2 className="text-lg font-black uppercase tracking-tight italic">Platform Revenue & Surcharge Modeler Simulation</h2>
+                  <h2 className="text-lg font-black uppercase tracking-tight italic">{t('systemTelemetryPanel.platformRevenueSurchargeModelerSimulation')}</h2>
                   <p className="text-xs text-[var(--muted)] font-bold tracking-wide uppercase mt-0.5">
-                    Model monetization yield based on query volume, cost multipliers, and proportion of private key users
+                    {t('systemTelemetryPanel.modelMonetizationYieldBasedQuery')}
                   </p>
                 </div>
               </div>
@@ -278,11 +282,11 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
                 <div className="space-y-4">
                   <div className="flex justify-between items-center">
-                    <span className="text-xs font-black uppercase tracking-wider text-[var(--muted)]">Load-Test Queries per Month</span>
-                    <span className="text-xs font-mono font-black text-[var(--brass-text)]">{simulatedQueries.toLocaleString()} / mo</span>
+                    <span className="text-xs font-black uppercase tracking-wider text-[var(--muted)]">{t('systemTelemetryPanel.loadTestQueriesPerMonth')}</span>
+                    <span className="text-xs font-mono font-black text-[var(--brass-text)]">{simulatedQueries.toLocaleString(screenLocale())} / mo</span>
                   </div>
                   <input
-                    aria-label="Load-test queries per month"
+                    aria-label={t('systemTelemetryPanel.loadTestQueriesPerMonth2')}
                     type="range"
                     min="10000"
                     max="5000000"
@@ -292,19 +296,19 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                     className="w-full h-2 bg-[var(--elevated)] rounded-lg appearance-none cursor-pointer accent-[var(--brass)]"
                   />
                   <div className="flex justify-between text-xs text-[var(--muted)] font-bold uppercase">
-                    <span>10k / low</span>
-                    <span>1M / mid</span>
-                    <span>5M / high-volume</span>
+                    <span>{t('systemTelemetryPanel.10kLow')}</span>
+                    <span>{t('systemTelemetryPanel.1mMid')}</span>
+                    <span>{t('systemTelemetryPanel.5mHighVolume')}</span>
                   </div>
                 </div>
 
                 <div className="space-y-4">
                   <div className="flex justify-between items-center">
-                    <span className="text-xs font-black uppercase tracking-wider text-[var(--muted)]">Proportion of Custom Key Users</span>
-                    <span className="text-xs font-mono font-black text-[var(--brass-text)]">{customKeyRatio}% of tenants</span>
+                    <span className="text-xs font-black uppercase tracking-wider text-[var(--muted)]">{t('systemTelemetryPanel.proportionCustomKeyUsers')}</span>
+                    <span className="text-xs font-mono font-black text-[var(--brass-text)]">{t('systemTelemetryPanel.tenants', { customKeyRatio })}</span>
                   </div>
                   <input
-                    aria-label="Proportion of custom key users"
+                    aria-label={t('systemTelemetryPanel.proportionCustomKeyUsers2')}
                     type="range"
                     min="0"
                     max="100"
@@ -314,9 +318,9 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                     className="w-full h-2 bg-[var(--elevated)] rounded-lg appearance-none cursor-pointer accent-[var(--brass)]"
                   />
                   <div className="flex justify-between text-xs text-[var(--muted)] font-bold uppercase">
-                    <span>0% (All System Paid)</span>
-                    <span>50% (Surcharge Hybrid)</span>
-                    <span>100% (Pure key Surcharge)</span>
+                    <span>{t('systemTelemetryPanel.0AllSystemPaid')}</span>
+                    <span>{t('systemTelemetryPanel.50SurchargeHybrid')}</span>
+                    <span>{t('systemTelemetryPanel.100PureKeySurcharge')}</span>
                   </div>
                 </div>
               </div>
@@ -325,30 +329,30 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-6 bg-[var(--ink)] rounded-xl border border-[var(--line)]">
                 {/* 1 */}
                 <div className="space-y-1">
-                  <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest block">Est. Compute Credits Burn rate</span>
+                  <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest block">{t('systemTelemetryPanel.estComputeCreditsBurnRate')}</span>
                   <div className="text-xl font-mono font-black text-[var(--text)]">
-                    {Math.round(simulatedQueries * (customKeyRatio / 100 * (globalConfig.customKeyCreditCharge) + (1 - customKeyRatio / 100) * 100) * (globalConfig.creditCostMultiplier || 1)).toLocaleString()}
+                    {Math.round(simulatedQueries * (customKeyRatio / 100 * (globalConfig.customKeyCreditCharge) + (1 - customKeyRatio / 100) * 100) * (globalConfig.creditCostMultiplier || 1)).toLocaleString(screenLocale())}
                   </div>
-                  <span className="text-xs font-bold text-[var(--muted)] leading-none">Compute credits allocated monthly</span>
+                  <span className="text-xs font-bold text-[var(--muted)] leading-none">{t('systemTelemetryPanel.computeCreditsAllocatedMonthly')}</span>
                 </div>
 
                 {/* 2 */}
                 <div className="space-y-1 border-[var(--line)] sm:border-l sm:pl-6">
-                  <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest block">Gross Platform Cent Revenue</span>
+                  <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest block">{t('systemTelemetryPanel.grossPlatformCentRevenue')}</span>
                   <div className="text-xl font-mono font-black text-[var(--pos)]">
                     {/* currency-fixed: USD (platform quotas are billed in US dollars) */}
                     ${((simulatedQueries * (1 - customKeyRatio / 100) * 0.01 * (globalConfig.quotaCentsMultiplier || 1)) + (simulatedQueries * (customKeyRatio / 100) * (globalConfig.customKeyCentsCharge / 100))).toFixed(2)}
                   </div>
-                  <span className="text-xs font-bold text-[var(--muted)] leading-none">Estimated revenue pool per month</span>
+                  <span className="text-xs font-bold text-[var(--muted)] leading-none">{t('systemTelemetryPanel.estimatedRevenuePoolPerMonth')}</span>
                 </div>
 
                 {/* 3 */}
                 <div className="space-y-1 border-[var(--line)] sm:border-l sm:pl-6">
-                  <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest block">System Key Royaltiy Yield</span>
+                  <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest block">{t('systemTelemetryPanel.systemKeyRoyaltiyYield')}</span>
                   <div className="text-xl font-mono font-black text-[var(--brass-text)]">
-                    {Math.round(simulatedQueries * (customKeyRatio / 100) * globalConfig.customKeyCreditCharge).toLocaleString()} cr
+                    {t('systemTelemetryPanel.cr', { value: Math.round(simulatedQueries * (customKeyRatio / 100) * globalConfig.customKeyCreditCharge).toLocaleString(screenLocale()) })}
                   </div>
-                  <span className="text-xs font-bold text-[var(--muted)] leading-none">Royalty fee extracted from bypass API</span>
+                  <span className="text-xs font-bold text-[var(--muted)] leading-none">{t('systemTelemetryPanel.royaltyFeeExtractedFromBypass')}</span>
                 </div>
               </div>
             </div>
@@ -360,15 +364,15 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                 <div className="flex items-center gap-3">
                   <div className="w-2.5 h-6 bg-[var(--surface)] rounded-full" />
                   <div>
-                    <h2 className="text-lg font-black uppercase tracking-tight italic">Multi-Tenant Ledger Matrix</h2>
-                    <p className="text-xs text-[var(--muted)] font-bold tracking-wide uppercase mt-0.5">Workspace policy editing is temporarily unavailable.</p>
+                    <h2 className="text-lg font-black uppercase tracking-tight italic">{t('systemTelemetryPanel.multiTenantLedgerMatrix')}</h2>
+                    <p className="text-xs text-[var(--muted)] font-bold tracking-wide uppercase mt-0.5">{t('systemTelemetryPanel.workspacePolicyEditingTemporarilyUnavailable')}</p>
                   </div>
                 </div>
               </div>
 
-              <div role="region" aria-label="Scrollable workspace ledger matrix" tabIndex={0} className="overflow-x-auto custom-scrollbar">{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
+              <div role="region" aria-label={t('systemTelemetryPanel.scrollableWorkspaceLedgerMatrix')} tabIndex={0} className="overflow-x-auto custom-scrollbar">{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
                 <RowTable
-caption={"Workspaces"}
+caption={t('systemTelemetryPanel.workspaces')}
 captionClassName={"sr-only"}
 tableClassName={"w-full text-left text-xs"}
 headRowClassName={''}
@@ -384,45 +388,45 @@ return { tenant, isSpiking, usedDollars, activeUsers, costPerUser }; })}
 rowKey={({ tenant }) => tenant.id}
 rowHeaderClassName={'font-normal text-start'}
 rowClassName={workspacePolicyWritesAvailable ? "hover:bg-[var(--brass)]/5 cursor-pointer transition-colors group" : "group"}
-rowProps={({ tenant }) => workspacePolicyWritesAvailable ? ({ "onClick": () => startEditing(tenant), "title": "Click to view and edit limits as systems administrator" }) : ({})}
+rowProps={({ tenant }) => workspacePolicyWritesAvailable ? ({ "onClick": () => startEditing(tenant), "title": t('systemTelemetryPanel.clickViewEditLimitsAs') }) : ({})}
 emptyRow={<tr>
                         <td colSpan={10} className="py-8 text-center text-[var(--muted)] font-bold uppercase tracking-widest text-xs">
-                          No workspaces detected on server
+                          {t('systemTelemetryPanel.noWorkspacesDetectedServer')}
                         </td>
                       </tr>}
 columns={[
-{ header: "Workspace Identity / Name", headClassName: "py-4 px-4", className: "py-4 px-4", cell: ({ tenant }) => (<><div className="font-mono text-xs text-[var(--muted)] font-bold tracking-tight group-hover:text-[var(--brass-text)]">
+{ header: t('systemTelemetryPanel.workspaceIdentityName'), headClassName: "py-4 px-4", className: "py-4 px-4", cell: ({ tenant }) => (<><div className="font-mono text-xs text-[var(--muted)] font-bold tracking-tight group-hover:text-[var(--brass-text)]">
                                 {tenant.id}
                               </div>
                               <div className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-0.5 truncate max-w-[200px]">
-                                {tenant.name || "Default Workspace"}
+                                {tenant.name || t('systemTelemetryPanel.defaultWorkspace')}
                               </div></>) },
-{ header: "Plan", headClassName: "py-4 px-4 text-center", className: "py-4 px-4 text-center", cell: ({ tenant }) => (<span className={cn(
+{ header: t('grantManagementPanel.plan'), headClassName: "py-4 px-4 text-center", className: "py-4 px-4 text-center", cell: ({ tenant }) => (<span className={cn(
                                 "text-xs px-2 py-0.5 rounded-md font-medium uppercase tracking-wider border",
                                 tenant.plan === 'enterprise' ? "bg-[var(--brass-soft)] text-[var(--brass-text)] border-[var(--brass-line)]" :
                                 tenant.plan === 'growth' ? "bg-[var(--pos)]/10 text-[var(--pos)] border-[var(--pos)]/30" :
                                 "bg-[var(--ink)] text-[var(--muted)] border-[var(--line)]"
                               )}>
-                                {tenant.plan || 'sandbox'}
+                                {tenant.plan || t('systemTelemetryPanel.sandbox')}
                               </span>) },
-{ header: "Max Seats", headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs font-bold", cell: ({ tenant }) => (tenant.maxSeats || 3) },
-{ header: "Compute Bal", headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs text-[var(--brass-text)] font-bold", cell: () => ('Not available') },
-{ header: "Quota ($)", headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs text-[var(--pos)] font-bold", cell: ({ tenant }) => (formatPlatformUsdQuota(tenant.apiQuotaMonthlyLimitCents || 0)) },
-{ header: "Used ($)", headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs text-[var(--neg)] font-bold", cell: ({ usedDollars }) => (<>${usedDollars}</>) },
+{ header: t('systemTelemetryPanel.maxSeats'), headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs font-bold", cell: ({ tenant }) => (tenant.maxSeats || 3) },
+{ header: t('systemTelemetryPanel.computeBal'), headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs text-[var(--brass-text)] font-bold", cell: () => (t('systemTelemetryPanel.notAvailable')) },
+{ header: t('systemTelemetryPanel.quota'), headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs text-[var(--pos)] font-bold", cell: ({ tenant }) => (formatPlatformUsdQuota(tenant.apiQuotaMonthlyLimitCents || 0)) },
+{ header: t('systemTelemetryPanel.used'), headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs text-[var(--neg)] font-bold", cell: ({ usedDollars }) => (<>${usedDollars}</>) },
 { header: "Cost/User", headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs text-[var(--brass-text)] font-bold", cell: ({ costPerUser }) => (<>${costPerUser}</>) },
-{ header: "Tx Rows", headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs text-[var(--muted)]", cell: () => ('Not available') },
-{ header: "Approx. Requests", headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs text-[var(--brass-text)]", cell: ({ tenant }) => ((tenant.requestCount || 0).toLocaleString()) },
-{ header: "Status", headClassName: "py-4 px-4 text-center", className: "py-4 px-4 text-center", cell: ({ tenant, isSpiking }) => (isSpiking ? (
+{ header: t('systemTelemetryPanel.txRows'), headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs text-[var(--muted)]", cell: () => (t('systemTelemetryPanel.notAvailable')) },
+{ header: t('systemTelemetryPanel.approxRequests'), headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs text-[var(--brass-text)]", cell: ({ tenant }) => ((tenant.requestCount || 0).toLocaleString(screenLocale())) },
+{ header: t('systemTelemetryPanel.status'), headClassName: "py-4 px-4 text-center", className: "py-4 px-4 text-center", cell: ({ tenant, isSpiking }) => (isSpiking ? (
                                 <span className="bg-[var(--neg)]/10 border border-[var(--neg)]/30 text-[var(--neg)] px-2 py-0.5 rounded-lg text-xs font-medium uppercase tracking-wider inline-flex items-center gap-1 shadow-3xs">
-                                  Spiking
+                                  {t('systemTelemetryPanel.spiking')}
                                 </span>
                               ) : tenant.errorCount > 0 ? (
                                 <span className="bg-amber-5 border border-[var(--warn-line)] text-[var(--warn)] px-2 py-0.5 rounded-lg text-xs font-medium uppercase tracking-wider">
-                                  WARNING
+                                  {t('systemTelemetryPanel.warning')}
                                 </span>
                               ) : (
                                 <span className="bg-[var(--pos)]/10 border border-[var(--pos)]/30 text-[var(--pos)] px-2 py-0.5 rounded-lg text-xs font-medium uppercase tracking-wider group-hover:bg-[var(--brass)] group-hover:text-[var(--on-brass)] group-hover:border-[var(--brass)] transition-all">
-                                  NO RECORDED 5XX
+                                  {t('systemTelemetryPanel.noRecorded5xx')}
                                 </span>
                               )) }
 ]}

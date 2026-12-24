@@ -1,3 +1,4 @@
+import { entityFactsRows, entityFactsWords } from '../../../locales/both/entity-facts';
 import { getIdToken } from '../../../firebase';
 import { useEffect, useRef, useState } from 'react';
 import { useAuthStore } from '../../../stores/useAuthStore';
@@ -12,60 +13,62 @@ import {
 import { MAX_LOGO_BYTES } from '../../../lib/brandingConstants';
 import { useUIStore } from '../../../stores/useUIStore';
 import { runCommand, ServerCommandError } from '../../../lib/runCommand';
+import { settingsWords } from '../../../locales/areas/settings';
+import { useArea } from '../../../locales/useArea';
 
 const field = 'min-h-11 w-full rounded border border-[var(--line)] bg-[var(--surface)] px-2';
 
 /** Every word on the screen as an [English, Hebrew] pair (C-99: both languages must carry the page). */
 const TEXT = {
-  title: ['Entity profiles', 'פרופילי ישויות'],
-  short: ['The legal name, tax ids, registered address and logo of these books and of each label value. This is the entity’s own registry record: it is not a fact, not document branding, and saving it posts nothing, verifies nothing and files nothing. Only owners and accountants can change a profile here.', 'השם המשפטי, מספרי המס, כתובת הרישום והלוגו של הספרים ושל כל ערך תווית. זהו רישום הרישום של הישות עצמה: אינו עובדה ואינו מיתוג מסמכים, והשמירה אינה מפרסמת, מאשרת או מגישה דבר. רק בעלים ורואי חשבון יכולים לשנות פרופיל כאן.'],
-  entity: ['Entity', 'ישות'],
-  theBooks: ['The books', 'הספרים'],
-  parent: ['Parent company', 'חברת אם'],
-  noParent: ['No parent company', 'ללא חברת אם'],
-  parentWorkspaceId: ['Parent company workspace ID (Path A)', 'מזהה סביבת העבודה של חברת האם (מסלול א׳)'],
-  parentWorkspaceHint: ['Informational only; it does not grant access or join this book to a consolidation group.', 'מידע בלבד; אינו מעניק גישה ואינו מצרף את הספרים לקבוצת איחוד.'],
-  legalName: ['Legal name', 'שם משפטי'],
-  taxIds: ['Tax ids', 'מספרי מס'],
-  address: ['Registered address', 'כתובת רשומה'],
-  logo: ['Logo', 'לוגו'],
-  notSet: ['Not set', 'לא הוגדר'],
-  edit: ['Edit this profile', 'ערוך פרופיל זה'],
-  formHint: [`Leave a field empty to clear it. A tax id needs the issuing country as two uppercase letters (e.g. IL, US). The logo is a PNG or JPEG image up to 200 KB, and all logos of the workspace together up to ${MAX_TOTAL_LOGO_BYTES / 1024} KB.`, `השאירו שדה ריק כדי למחוק אותו. מספר מס דורש את המדינה המנפקת בשתי אותיות גדולות (למשל IL, US). הלוגו הוא PNG או JPEG עד 200KB, וכל הלוגואים של סביבת העבודה יחד עד ${MAX_TOTAL_LOGO_BYTES / 1024}KB.`],
-  legalNameLabel: ['Legal name', 'שם משפטי'],
-  legalNameHint: ['Acme Ltd', 'חברה בע"מ'],
-  country: ['Country', 'מדינה'],
-  kind: ['Kind', 'סוג'],
-  value: ['Value', 'ערך'],
-  addTaxId: ['Add tax id', 'הוסף מספר מס'],
-  remove: ['Remove', 'הסר'],
-  addressLegend: ['Registered address', 'כתובת רשומה'],
-  line1: ['Address line 1', 'כתובת שורה 1'],
-  line2: ['Address line 2', 'כתובת שורה 2'],
-  city: ['City', 'עיר'],
-  region: ['Region', 'אזור'],
-  postal: ['Postal code', 'מיקוד'],
-  countryAddress: ['Country', 'מדינה'],
-  logoLegend: ['Logo', 'לוגו'],
-  removeLogo: ['Remove logo', 'הסר לוגו'],
-  save: ['Save profile', 'שמור פרופיל'],
-  saving: ['Saving…', 'שומר…'],
-  cancel: ['Cancel', 'ביטול'],
-  saved: ['Entity profile saved.', 'פרופיל הישות נשמר.'],
-  conflict: ['This profile changed while you were editing. Your draft is retained; cancel and reopen it to review the newer version.', 'פרופיל זה השתנה תוך כדי העריכה. הטיוטה נשמרה; ביטלו ופתחו מחדש כדי לבדוק את הגרסה החדשה.'],
-  onlyWriters: ['Only owners and accountants can edit entity profiles.', 'רק בעלים ורואי חשבון יכולים לערוך פרופילי ישויות.'],
-  logoType: ['Use a PNG or JPEG image for the logo.', 'השתמשו ב-PNG או JPEG עבור הלוגו.'],
-  logoSize: [(kb: number) => `The logo is ${kb} KB; use one under 200 KB.`, (kb: number) => `הלוגו הוא ${kb}KB; השתמשו בקובץ קטן מ-200KB.`],
-  notReadable: [(reason: string) => `The saved entity profiles cannot be displayed safely: ${reason}. Reload the workspace or ask an accountant to review them.`, (reason: string) => `לא ניתן להציג את פרופילי הישויות השמורים בבטחה: ${reason}. טענו מחדש את העבודה או בקשו מרואה חשבון לסקור אותם.`],
-  staleProfiles: ['The current entity profiles are not readable. Reload before editing.', 'פרופיל הישויות הנוכחי אינו ניתן לקריאה. טענו מחדש לפני העריכה.'],
-  noWorkspace: ['No workspace is selected.', 'לא נבחרה עבודה.'],
-  truncated: ['The loaded label catalogue is incomplete. Existing profiles are listed; enter an exact label:value key to edit another.', 'קטלוג התוויות שנטען אינו שלם. הפרופילים הקיימים מפורטים; הקלידו מפתח תווית:ערך מדויק כדי לערוך אחר.'],
-  saveFailed: ['The entity profile was not saved.', 'פרופיל הישות לא נשמר.'],
-  serverUnreadable: ['The server did not confirm valid entity profiles. Reload to check the saved state.', 'השרת לא אישר פרופילי ישויות תקפים. טענו מחדש כדי לבדוק את המצב השמור.'],
-  gone: ['This workspace is no longer available.', 'עבודה זו אינה זמינה עוד.'],
-  permissionsChanged: ['Your permissions changed. The draft is retained; reopen this workspace before saving.', 'ההרשאות שלכם השתנו. הטיוטה נשמרה; פתחו מחדש את העבודה הזו לפני השמירה.'],
-  signIn: ['Sign in again before saving this profile.', 'התחברו מחדש לפני שמירת הפרופיל.'],
-  taxIdRows: [(n: number) => `${n} tax id(s)`, (n: number) => `${n} מספרי מס`],
+  title: [entityFactsRows['entityProfileSettings.title'].en, entityFactsRows['entityProfileSettings.title'].he],
+  short: [entityFactsRows['entityProfileSettings.short'].en, entityFactsRows['entityProfileSettings.short'].he],
+  entity: [entityFactsRows['entityProfileSettings.entity'].en, entityFactsRows['entityProfileSettings.entity'].he],
+  theBooks: [entityFactsRows['entityProfileSettings.theBooks'].en, entityFactsRows['entityProfileSettings.theBooks'].he],
+  parent: [entityFactsRows['entityProfileSettings.parent'].en, entityFactsRows['entityProfileSettings.parent'].he],
+  noParent: [entityFactsRows['entityProfileSettings.noParent'].en, entityFactsRows['entityProfileSettings.noParent'].he],
+  parentWorkspaceId: [entityFactsRows['entityProfileSettings.parentWorkspaceId'].en, entityFactsRows['entityProfileSettings.parentWorkspaceId'].he],
+  parentWorkspaceHint: [entityFactsRows['entityProfileSettings.parentWorkspaceHint'].en, entityFactsRows['entityProfileSettings.parentWorkspaceHint'].he],
+  legalName: [entityFactsRows['entityProfileSettings.legalName'].en, entityFactsRows['entityProfileSettings.legalName'].he],
+  taxIds: [entityFactsRows['entityProfileSettings.taxIds'].en, entityFactsRows['entityProfileSettings.taxIds'].he],
+  address: [entityFactsRows['entityProfileSettings.address'].en, entityFactsRows['entityProfileSettings.address'].he],
+  logo: [entityFactsRows['entityProfileSettings.logo'].en, entityFactsRows['entityProfileSettings.logo'].he],
+  notSet: [entityFactsRows['entityProfileSettings.notSet'].en, entityFactsRows['entityProfileSettings.notSet'].he],
+  edit: [entityFactsRows['entityProfileSettings.edit'].en, entityFactsRows['entityProfileSettings.edit'].he],
+  formHint: [entityFactsWords.t('entityProfileSettings.formHint', { value: MAX_TOTAL_LOGO_BYTES / 1024 }, 'en'), entityFactsWords.t('entityProfileSettings.formHint', { value: MAX_TOTAL_LOGO_BYTES / 1024 }, 'he')],
+  legalNameLabel: [entityFactsRows['entityProfileSettings.legalNameLabel'].en, entityFactsRows['entityProfileSettings.legalNameLabel'].he],
+  legalNameHint: [entityFactsRows['entityProfileSettings.legalNameHint'].en, entityFactsRows['entityProfileSettings.legalNameHint'].he],
+  country: [entityFactsRows['entityProfileSettings.country'].en, entityFactsRows['entityProfileSettings.country'].he],
+  kind: [entityFactsRows['entityProfileSettings.kind'].en, entityFactsRows['entityProfileSettings.kind'].he],
+  value: [entityFactsRows['entityProfileSettings.value'].en, entityFactsRows['entityProfileSettings.value'].he],
+  addTaxId: [entityFactsRows['entityProfileSettings.addTaxId'].en, entityFactsRows['entityProfileSettings.addTaxId'].he],
+  remove: [entityFactsRows['entityProfileSettings.remove'].en, entityFactsRows['entityProfileSettings.remove'].he],
+  addressLegend: [entityFactsRows['entityProfileSettings.addressLegend'].en, entityFactsRows['entityProfileSettings.addressLegend'].he],
+  line1: [entityFactsRows['entityProfileSettings.line1'].en, entityFactsRows['entityProfileSettings.line1'].he],
+  line2: [entityFactsRows['entityProfileSettings.line2'].en, entityFactsRows['entityProfileSettings.line2'].he],
+  city: [entityFactsRows['entityProfileSettings.city'].en, entityFactsRows['entityProfileSettings.city'].he],
+  region: [entityFactsRows['entityProfileSettings.region'].en, entityFactsRows['entityProfileSettings.region'].he],
+  postal: [entityFactsRows['entityProfileSettings.postal'].en, entityFactsRows['entityProfileSettings.postal'].he],
+  countryAddress: [entityFactsRows['entityProfileSettings.countryAddress'].en, entityFactsRows['entityProfileSettings.countryAddress'].he],
+  logoLegend: [entityFactsRows['entityProfileSettings.logoLegend'].en, entityFactsRows['entityProfileSettings.logoLegend'].he],
+  removeLogo: [entityFactsRows['entityProfileSettings.removeLogo'].en, entityFactsRows['entityProfileSettings.removeLogo'].he],
+  save: [entityFactsRows['entityProfileSettings.save'].en, entityFactsRows['entityProfileSettings.save'].he],
+  saving: [entityFactsRows['entityProfileSettings.saving'].en, entityFactsRows['entityProfileSettings.saving'].he],
+  cancel: [entityFactsRows['entityProfileSettings.cancel'].en, entityFactsRows['entityProfileSettings.cancel'].he],
+  saved: [entityFactsRows['entityProfileSettings.saved'].en, entityFactsRows['entityProfileSettings.saved'].he],
+  conflict: [entityFactsRows['entityProfileSettings.conflict'].en, entityFactsRows['entityProfileSettings.conflict'].he],
+  onlyWriters: [entityFactsRows['entityProfileSettings.onlyWriters'].en, entityFactsRows['entityProfileSettings.onlyWriters'].he],
+  logoType: [entityFactsRows['entityProfileSettings.logoType'].en, entityFactsRows['entityProfileSettings.logoType'].he],
+  logoSize: [(kb: number) => entityFactsWords.t('entityProfileSettings.logoSize', { kb }, 'en'), (kb: number) => entityFactsWords.t('entityProfileSettings.logoSize', { kb }, 'he')],
+  notReadable: [(reason: string) => entityFactsWords.t('entityProfileSettings.notReadable', { reason }, 'en'), (reason: string) => entityFactsWords.t('entityProfileSettings.notReadable', { reason }, 'he')],
+  staleProfiles: [entityFactsRows['entityProfileSettings.staleProfiles'].en, entityFactsRows['entityProfileSettings.staleProfiles'].he],
+  noWorkspace: [entityFactsRows['entityProfileSettings.noWorkspace'].en, entityFactsRows['entityProfileSettings.noWorkspace'].he],
+  truncated: [entityFactsRows['entityProfileSettings.truncated'].en, entityFactsRows['entityProfileSettings.truncated'].he],
+  saveFailed: [entityFactsRows['entityProfileSettings.saveFailed'].en, entityFactsRows['entityProfileSettings.saveFailed'].he],
+  serverUnreadable: [entityFactsRows['entityProfileSettings.serverUnreadable'].en, entityFactsRows['entityProfileSettings.serverUnreadable'].he],
+  gone: [entityFactsRows['entityProfileSettings.gone'].en, entityFactsRows['entityProfileSettings.gone'].he],
+  permissionsChanged: [entityFactsRows['entityProfileSettings.permissionsChanged'].en, entityFactsRows['entityProfileSettings.permissionsChanged'].he],
+  signIn: [entityFactsRows['entityProfileSettings.signIn'].en, entityFactsRows['entityProfileSettings.signIn'].he],
+  taxIdRows: [(n: number) => entityFactsWords.t('entityProfileSettings.taxIdRows', { n }, 'en'), (n: number) => entityFactsWords.t('entityProfileSettings.taxIdRows', { n }, 'he')],
 } as const;
 /** The words of one language: each phrase is kept as an [English, Hebrew] pair, so the two never drift apart. */
 type Copy = { [K in keyof typeof TEXT]: (typeof TEXT)[K][0] };
@@ -84,6 +87,7 @@ export default function EntityProfileSettings() {
 }
 
 function ScopedEntityProfiles() {
+  const t = useArea(settingsWords);
   const workspace = useAuthStore(state => state.getCurrentWorkspace()), uid = useAuthStore(state => state.user?.uid);
   const language = useUIStore(state => state.language);
   const copy = COPY[language === 'he' ? 1 : 0];
@@ -215,7 +219,7 @@ function ScopedEntityProfiles() {
         <label className="block">{copy.legalNameLabel}<input className={['input-field', field].filter(Boolean).join(' ')} data-testid="entity-legal-name-input" value={editing.draft.legalName || ''} maxLength={200} placeholder={copy.legalNameHint} onChange={event => change({ ...editing.draft, legalName: event.target.value || undefined })} /></label>
         <fieldset className="rounded border p-2 space-y-2"><legend className="text-xs font-semibold">{copy.taxIds} ({copy.taxIdRows((editing.draft.taxIds || []).length)})</legend>
           {(editing.draft.taxIds || []).map((taxId, rowIndex) => <div key={editing.rowKeys[rowIndex]} className="grid grid-cols-1 sm:grid-cols-[100px_150px_1fr_auto] gap-2" data-testid={`entity-tax-id-row-${rowIndex}`}>
-            <label className="block text-xs">{copy.country}<input className={['input-field', field].filter(Boolean).join(' ')} data-testid={`entity-tax-id-country-${rowIndex}`} value={taxId.country} maxLength={2} placeholder="IL" onChange={event => setTaxId(rowIndex, { country: event.target.value.toUpperCase() })} /></label>
+            <label className="block text-xs">{copy.country}<input className={['input-field', field].filter(Boolean).join(' ')} data-testid={`entity-tax-id-country-${rowIndex}`} value={taxId.country} maxLength={2} placeholder={t('entityProfileSettings.il')} onChange={event => setTaxId(rowIndex, { country: event.target.value.toUpperCase() })} /></label>
             <label className="block text-xs">{copy.kind}<select className={['input-field', field].filter(Boolean).join(' ')} data-testid={`entity-tax-id-kind-${rowIndex}`} value={taxId.kind} onChange={event => setTaxId(rowIndex, { kind: event.target.value as TaxIdKind })}>{TAX_ID_KINDS.map(kind => <option key={kind} value={kind}>{TAX_ID_KIND_LABELS[kind][language === 'he' ? 'he' : 'en']}</option>)}</select></label>
             <label className="block text-xs">{copy.value}<input className={['input-field', field].filter(Boolean).join(' ')} data-testid={`entity-tax-id-value-${rowIndex}`} value={taxId.value} maxLength={64} onChange={event => setTaxId(rowIndex, { value: event.target.value })} /></label>
             <button type="button" onClick={() => setEditing({ ...editing, draft: { ...editing.draft, taxIds: (editing.draft.taxIds || []).filter((_, i) => i !== rowIndex) }, rowKeys: editing.rowKeys.filter((_, i) => i !== rowIndex) })} data-testid={`entity-tax-id-remove-${rowIndex}`} className="min-h-11 border rounded px-3 text-xs">{copy.remove}</button>
@@ -234,7 +238,7 @@ function ScopedEntityProfiles() {
         </fieldset>
         <fieldset className="rounded border p-2 space-y-2"><legend className="text-xs font-semibold">{copy.logoLegend}</legend>
           <input type="file" accept="image/png,image/jpeg" data-testid="entity-logo-input" className="text-xs" onChange={event => pickLogo(event.target.files?.[0])} />
-          {editing.draft.logoDataUrl && <div className="flex items-center gap-2"><img src={editing.draft.logoDataUrl} alt={`${copy.logo} preview`} data-testid="entity-logo-preview" className="max-h-10 max-w-[140px] border border-[var(--line)] rounded bg-[var(--panel)] p-1" /><button type="button" onClick={() => change({ ...editing.draft, logoDataUrl: undefined })} data-testid="entity-logo-remove" className="min-h-11 border rounded px-3 text-xs">{copy.removeLogo}</button></div>}
+          {editing.draft.logoDataUrl && <div className="flex items-center gap-2"><img src={editing.draft.logoDataUrl} alt={t('entityProfileSettings.preview', { logo: copy.logo })} data-testid="entity-logo-preview" className="max-h-10 max-w-[140px] border border-[var(--line)] rounded bg-[var(--panel)] p-1" /><button type="button" onClick={() => change({ ...editing.draft, logoDataUrl: undefined })} data-testid="entity-logo-remove" className="min-h-11 border rounded px-3 text-xs">{copy.removeLogo}</button></div>}
         </fieldset>
         <button type="submit" data-testid="entity-profile-save" className="min-h-11 border rounded px-3">{busy ? copy.saving : copy.save}</button>
       </fieldset>

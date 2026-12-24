@@ -1,4 +1,5 @@
 import type { AppNotification } from '../types';
+import { shellWords } from '../locales/areas/shell-words';
 
 export type FeedbackTag = 'Bug' | 'UX' | 'Tax' | 'Reports' | 'Onboarding' | 'Question';
 
@@ -97,12 +98,12 @@ export interface NotificationGroup {
 }
 
 const GROUP_LABELS: Record<NotificationGroupKey, string> = {
-  payment: 'Payments & settlements',
-  bank: 'Banking & feed health',
-  member: 'Team & workspace access',
-  email: 'Email delivery',
-  query: 'Questions & record watches',
-  document: 'Invoices, bills & documents',
+  get payment() { return shellWords.t('feedbackTriage.paymentsSettlements'); },
+  get bank() { return shellWords.t('feedbackTriage.bankingFeedHealth'); },
+  get member() { return shellWords.t('feedbackTriage.teamWorkspaceAccess'); },
+  get email() { return shellWords.t('feedbackTriage.emailDelivery'); },
+  get query() { return shellWords.t('feedbackTriage.questionsRecordWatches'); },
+  get document() { return shellWords.t('feedbackTriage.invoicesBillsDocuments'); },
 };
 
 const GROUP_ORDER: readonly NotificationGroupKey[] = [

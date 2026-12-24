@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { cn } from '../../lib/utils';
 import { isGridNavKey, moveGridFocus, startGridFocus, type GridFocus } from '../../lib/ledgerGridNav';
+import { ledgerWords } from '../../locales/areas/ledger';
 
 /**
  * The keyboard home of the transaction list (#104). It is one focusable region around the rows:
@@ -45,7 +46,7 @@ export function TransactionGridKeyboardRegion({
   announcement,
   onFocusChange,
   onEdit,
-  label = 'Transaction list',
+  label = ledgerWords.t('transactionGridKeyboardRegion.transactionList'),
   className,
   children,
 }: TransactionGridKeyboardRegionProps) {

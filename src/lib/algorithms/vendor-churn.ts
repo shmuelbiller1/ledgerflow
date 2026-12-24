@@ -1,16 +1,18 @@
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { parseLocalDate } from '../../lib/utils';
+import { insightWords } from '../../locales/areas/insight-words';
+import { insightShared } from '../../locales/areas/insight-shared';
 
 export const VENDOR_CHURN_ALGO: AlgorithmDefinition = {
   id: 'ops_vendor_churn',
-  name: 'Vendor Churn & Ghosting',
+  get name() { return insightWords.t('vendorChurn.vendorChurnGhosting'); },
   domain: 'operations',
   tags: ['Vendors', 'AP', 'Operations', 'Risk'],
-  description: 'Identifies vendors that were previously paid on a regular basis but have unexpectedly stopped billing, which may indicate cancelled SaaS, ghost vendors, or service interruption.',
+  get description() { return insightWords.t('vendorChurn.identifiesVendorsWerePreviouslyPaid'); },
   inputs: [
     {
       key: 'inactivityDays',
-      label: 'Inactivity Threshold (Days)',
+      get label() { return insightWords.t('vendorChurn.inactivityThresholdDays'); },
       min: 30,
       max: 180,
       step: 15,
@@ -83,34 +85,34 @@ export const VENDOR_CHURN_ALGO: AlgorithmDefinition = {
     churnRiskScores.sort((a, b) => b.txCount - a.txCount);
     
     const insights = [];
-    insights.push(`Analyzed ${Object.keys(vendorHistory).length} unique payees/vendors.`);
+    insights.push(insightWords.t('vendorChurn.analyzedUniquePayeesVendors', { count: Object.keys(vendorHistory).length }));
     
     if (churnedVendors > 0) {
-      insights.push(`Detected ${churnedVendors} vendors that established a recurring billing pattern but have gone silent for >${inactivityDays} days.`);
+      insights.push(insightWords.t('vendorChurn.detectedVendorsEstablishedRecurringBilling', { churnedVendors, inactivityDays }));
       const topChurn = churnRiskScores.slice(0, 3);
-      insights.push(`Top silent vendors: ${topChurn.map(v => `"${v.name}" (${Math.round(v.daysSince)} days ago)`).join(', ')}.`);
+      insights.push(insightWords.t('vendorChurn.topSilentVendors', { topChurn: topChurn.map(v => insightShared.t('vendorChurn.daysAgo', { name: v.name, daysSince: Math.round(v.daysSince) })).join(', ') }));
     } else {
-      insights.push(`No regular vendors have exceeded the ${inactivityDays}-day inactivity threshold.`);
+      insights.push(insightWords.t('vendorChurn.noRegularVendorsHaveExceeded', { inactivityDays }));
     }
 
     const chartData = [
-      { Category: 'Active Recurring', Count: activeVendors },
+      { Category: insightWords.t('vendorChurn.activeRecurring'), Count: activeVendors },
       { Category: 'Silent / Churned', Count: churnedVendors },
       { Category: 'One-off / Irregular', Count: singleUseVendors }
     ];
 
     return {
       metrics: [
-        { label: 'Active Vendors', value: activeVendors },
-        { label: 'Silent Vendors', value: churnedVendors, color: churnedVendors > 0 ? 'text-amber-500' : 'text-slate-500' },
-        { label: 'Top Silent Gap', value: churnRiskScores.length > 0 ? `${Math.round(churnRiskScores[0].daysSince)}d` : '0d' }
+        { label: insightWords.t('vendorChurn.activeVendors'), value: activeVendors },
+        { label: insightWords.t('vendorChurn.silentVendors'), value: churnedVendors, color: churnedVendors > 0 ? 'text-amber-500' : 'text-slate-500' },
+        { label: insightWords.t('vendorChurn.topSilentGap'), value: churnRiskScores.length > 0 ? `${Math.round(churnRiskScores[0].daysSince)}d` : '0d' }
       ],
       charts: [
         {
           config: {
             xKey: 'Category',
             yKeys: [
-              { key: 'Count', name: 'Vendor Count', color: '#8b5cf6', type: 'bar' }
+              { key: 'Count', name: insightWords.t('vendorChurn.vendorCount'), color: '#8b5cf6', type: 'bar' }
             ]
           },
           data: chartData

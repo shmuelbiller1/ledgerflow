@@ -7,6 +7,7 @@
 import { US_PRODUCT_TAXABILITY, US_PRODUCT_TAXABILITY_HISTORY, type UsProductTaxabilityRow } from '../../tax/usProductTaxability';
 import { US_STATE_SALES_TAX_DATED } from '../../tax/usStateSalesTax';
 import { percentInWords, rateRule, where, slug, type TaxRulePack, type UnmappedRow } from './shared';
+import { taxWords } from '../../../locales/areas/tax-words';
 
 /** The state's sales-tax rule(s) in force on a date — the rules an exemption switches off. */
 export function stateSalesRuleIds(state: string, date: string): string[] {
@@ -34,7 +35,7 @@ export function productTaxabilityPack(rows: readonly UsProductTaxabilityRow[] = 
   const rules = rows.flatMap(row => {
     if (row.treatment === 'taxable') return [];
     if (row.treatment === 'unclear') {
-      unmapped.push({ row: `${row.state} ${row.category}`, reason: 'the state’s answer is not established in this table; confirm before relying on it' });
+      unmapped.push({ row: `${row.state} ${row.category}`, reason: taxWords.t('productTaxabilityPack.statesAnswerNotEstablishedTable') });
       return [];
     }
     const rate = row.treatment === 'exempt' ? 0 : row.rate ?? 0;
@@ -53,5 +54,5 @@ export function productTaxabilityPack(rows: readonly UsProductTaxabilityRow[] = 
       source: { authority: `${row.state} Department of Revenue`, url: row.source, retrieved: row.checked },
     })];
   });
-  return { id: 'us-product-taxability', name: 'US state product taxability', rules, unmapped };
+  return { id: 'us-product-taxability', name: taxWords.t('productTaxabilityPack.usStateProductTaxability'), rules, unmapped };
 }

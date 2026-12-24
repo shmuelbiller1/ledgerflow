@@ -1,4 +1,4 @@
-import { useListText } from '../../lib/i18n/useListText';
+import { listsWords } from '../../locales/both/lists';
 import ReportSchedule from '../reporting/ReportSchedule';
 
 import React, { useState } from 'react';
@@ -14,6 +14,8 @@ import type { Milestone } from '../../lib/milestones';
 import { MilestoneSchedule } from './MilestoneSchedule';
 import { RowTable } from '../ui/RowTable';
 import { saveEstimate } from '../../lib/recordWrites';
+import { estimatesWords } from '../../locales/areas/estimates';
+import { useArea } from '../../locales/useArea';
 
 const field = 'w-full px-3 py-2 text-sm bg-[var(--ink)] border border-[var(--line)] rounded-lg text-[var(--text)]';
 type Mode = OrderPart['mode'];
@@ -33,9 +35,10 @@ export default function OrderInvoiceDialog({ estimate, progress, currency, onCre
   pendingAttempt?: { selection: OrderPart; cents: number; invoice: Record<string, unknown>; progress: OrderProgress };
   onClose: () => void;
 }) {
+  const t = useArea(estimatesWords);
   const byQuantity = hasItemLines(estimate);
   const lines = orderLineProgress(estimate, progress);
-  const listText = useListText();
+  const listText = useArea(listsWords);
   const initialSelection = pendingAttempt?.selection;
   const [mode, setMode] = useState<Mode>(initialSelection?.mode ?? (byQuantity ? 'quantities' : 'rest'));
   const [percent, setPercent] = useState(initialSelection?.mode === 'percent' ? String(initialSelection.percent) : '50');
@@ -45,7 +48,7 @@ export default function OrderInvoiceDialog({ estimate, progress, currency, onCre
   const [retryLocked, setRetryLocked] = useState(Boolean(pendingAttempt));
   // I-07: leaving with a part chosen but not made asks first, like the invoice and bill forms.
   const [dirty, setDirty] = useState(Boolean(pendingAttempt));
-  const close = useGuardedClose(dirty, 'order invoice', onClose);
+  const close = useGuardedClose(dirty, t('orderInvoiceDialog.orderInvoice'), onClose);
   // V-09: the order's milestone schedule, and the milestone being invoiced now
   const [milestones, setMilestones] = useState<Milestone[]>(() => estimate.milestones || []);
   const [milestone, setMilestone] = useState<Milestone | null>(null);
@@ -93,31 +96,31 @@ export default function OrderInvoiceDialog({ estimate, progress, currency, onCre
     <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-md w-full border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
-          <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">Invoice order {estimate.number || ''}</h2>
-          <button type="button" onClick={close} aria-label="Close" className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{t('orderInvoiceDialog.invoiceOrder', { number: estimate.number || '' })}</h2>
+          <button type="button" onClick={close} aria-label={t('orderDeliveryDialog.close')} className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
         <div className="p-5 space-y-4 text-sm">
           <p className="text-xs text-[var(--muted)]">
-            {estimate.customerName || 'Customer'} · order of {money(progress.totalCents)} · invoiced {money(progress.invoicedCents)}
-            {progress.invoices.length > 0 && ` (${progress.invoices.map(inv => inv.number || inv.id).join(', ')})`} · <strong className="text-[var(--text)]">left {money(progress.leftCents)}</strong>
+            {estimate.customerName || t('estimatesView.customer2')} {t('orderInvoiceDialog.orderInvoiced', { amount: money(progress.totalCents), amount2: money(progress.invoicedCents) })}
+            {progress.invoices.length > 0 && ` (${progress.invoices.map(inv => inv.number || inv.id).join(', ')})`} · <strong className="text-[var(--text)]">{t('orderInvoiceDialog.left', { amount: money(progress.leftCents) })}</strong>
           </p>
           {byQuantity ? (
             <div className="space-y-2">
-              <p className="text-xs text-[var(--muted)]">This order has stock items, so it is invoiced by quantity: stock and cost move with what is invoiced. To take money before delivery, use Deposit on the order.</p>
+              <p className="text-xs text-[var(--muted)]">{t('orderInvoiceDialog.orderHasStockItemsSo')}</p>
               <RowTable
                 rowHeaderColumn={false}
-                caption={(<>How many to invoice now</>)}
+                caption={(<>{t('orderInvoiceDialog.howManyInvoiceNow')}</>)}
                 rows={lines}
                 rowKey={line => line.position}
                 captionClassName="text-left text-xs font-semibold text-[var(--muted)] mb-1"
                 bodyClassName=""
                 columns={[
-                  { header: "Line", className: "py-0.5 pr-2", headClassName: "text-left font-semibold py-0.5", cell: (line) => (<>{line.description}{line.itemId ? '' : <span className="text-[var(--muted)]"> (not a stock item)</span>}</>) },
-                  { header: "Ordered", align: 'right', className: "py-0.5 font-mono", headClassName: "font-semibold py-0.5", cell: (line) => line.quantity },
-                  { header: "Left", align: 'right', className: "py-0.5 font-mono", headClassName: "font-semibold py-0.5", cell: (line) => line.leftQuantity },
-                  { header: "Now", align: 'right', className: "py-0.5 pl-2", headClassName: "font-semibold py-0.5", cell: (line) => <input aria-label={`How many of ${line.description || `line ${line.position + 1}`} to invoice now`} inputMode="decimal" value={quantities[line.position] ?? ''}
+                  { header: t('orderInvoiceDialog.line'), className: "py-0.5 pr-2", headClassName: "text-left font-semibold py-0.5", cell: (line) => (<>{line.description}{line.itemId ? '' : <span className="text-[var(--muted)]"> {t('orderInvoiceDialog.notStockItem')}</span>}</>) },
+                  { header: t('orderDeliveryDialog.ordered'), align: 'right', className: "py-0.5 font-mono", headClassName: "font-semibold py-0.5", cell: (line) => line.quantity },
+                  { header: t('orderInvoiceDialog.left2'), align: 'right', className: "py-0.5 font-mono", headClassName: "font-semibold py-0.5", cell: (line) => line.leftQuantity },
+                  { header: t('orderDeliveryDialog.now'), align: 'right', className: "py-0.5 pl-2", headClassName: "font-semibold py-0.5", cell: (line) => <input aria-label={t('orderInvoiceDialog.howManyInvoiceNow2', { description: line.description || t('orderInvoiceDialog.line2', { position: line.position + 1 }) })} inputMode="decimal" value={quantities[line.position] ?? ''}
                           disabled={line.leftQuantity <= 0 || locked}
                           onChange={e => { setDirty(true); setQuantities(qs => qs.map((q, i) => (i === line.position ? e.target.value : q))); }} className={`input-field ${field} w-20 font-mono text-right`} /> },
                 ]}
@@ -125,28 +128,28 @@ export default function OrderInvoiceDialog({ estimate, progress, currency, onCre
             </div>
           ) : (
           <fieldset className="space-y-2">
-            <legend className="text-xs font-semibold text-[var(--muted)] mb-1">How much to invoice now</legend>
+            <legend className="text-xs font-semibold text-[var(--muted)] mb-1">{t('orderInvoiceDialog.howMuchInvoiceNow')}</legend>
             <MilestoneSchedule estimateId={estimate.id} milestones={milestones} canWrite={canWrite && !locked} onSaved={setMilestones}
               onPick={m => { setMilestone(m); setDirty(true); setMode('percent'); setPercent(String(m.percent)); }} />
-            {choice('rest', `All that is left (${money(progress.leftCents)})`)}
+            {choice('rest', t('orderInvoiceDialog.allLeft', { amount: money(progress.leftCents) }))}
             <div className="flex items-center gap-2">
-              {choice('percent', 'A percentage of the order')}
+              {choice('percent', t('orderInvoiceDialog.percentageOrder2'))}
               {mode === 'percent' && (
-                <input aria-label="Percentage of the order" inputMode="decimal" value={percent} disabled={locked} onChange={e => { setDirty(true); setPercent(e.target.value); }} className={`input-field ${field} w-20 font-mono text-right`} />
+                <input aria-label={t('orderInvoiceDialog.percentageOrder')} inputMode="decimal" value={percent} disabled={locked} onChange={e => { setDirty(true); setPercent(e.target.value); }} className={`input-field ${field} w-20 font-mono text-right`} />
               )}
             </div>
             <div className="flex items-center gap-2">
-              {choice('amount', 'An amount')}
+              {choice('amount', t('orderInvoiceDialog.amount'))}
               {mode === 'amount' && (
-                <input aria-label={`Amount to invoice (${currency})`} inputMode="decimal" value={amount} disabled={locked} onChange={e => { setDirty(true); setAmount(e.target.value); }} className={`input-field ${field} w-28 font-mono text-right`} />
+                <input aria-label={t('orderInvoiceDialog.amountInvoice', { currency })} inputMode="decimal" value={amount} disabled={locked} onChange={e => { setDirty(true); setAmount(e.target.value); }} className={`input-field ${field} w-28 font-mono text-right`} />
               )}
             </div>
           </fieldset>
           )}
-          {pendingAttempt && <p role="status" className="rounded-lg border border-[var(--warn-line)]/40 bg-[var(--warn)]/10 p-3 text-xs text-[var(--text)]">A previous invoice request may have completed. The original selection is locked; retry it to safely recover the same invoice before choosing another part.</p>}
+          {pendingAttempt && <p role="status" className="rounded-lg border border-[var(--warn-line)]/40 bg-[var(--warn)]/10 p-3 text-xs text-[var(--text)]">{t('orderInvoiceDialog.previousInvoiceRequestMayHave')}</p>}
           {preview.length > 0 && (
             <ReportSchedule
-              caption={listText('The draft invoice')}
+              caption={listText('list.theDraftInvoice')}
               captionClassName="text-left text-xs font-semibold text-[var(--muted)] mb-1"
               tableClassName="w-full text-xs"
               bodyClassName=""
@@ -156,13 +159,13 @@ export default function OrderInvoiceDialog({ estimate, progress, currency, onCre
               headRowClassName="sr-only"
               footer={
                 <tr className="border-t border-[var(--line)] font-semibold">
-                  <td className="py-0.5">Total</td>
+                  <td className="py-0.5">{t('estimateLinesEditor.total')}</td>
                   <td className="py-0.5 text-right font-mono">{money(cents)}</td>
                 </tr>
               }
               columns={[
                 {
-                  header: listText('Description'),
+                  header: listText('list.description'),
                   headClassName: 'sr-only', className: 'py-0.5 pr-2',
                   cell: (item) => (
                     <>
@@ -171,19 +174,19 @@ export default function OrderInvoiceDialog({ estimate, progress, currency, onCre
                     </>
                   ),
                 },
-                { header: listText('Amount'), headClassName: 'sr-only', className: 'py-0.5 text-right font-mono', cell: (item) => money(item.amountCents) },
+                { header: listText('list.amount'), headClassName: 'sr-only', className: 'py-0.5 text-right font-mono', cell: (item) => money(item.amountCents) },
               ]}
             />
           )}
           {/* WCAG AA: rose-600 on the dialog's panel is 4.22:1; rose-700 reaches 6.3:1 and keeps
               the error readable in light and dark themes. */}
           {problem && <p role="alert" className="text-xs font-semibold text-[var(--neg)]">{problem}</p>}
-          <p className="text-xs text-[var(--muted)]">It is saved as a draft: review it in Sales, then send it.</p>
+          <p className="text-xs text-[var(--muted)]">{t('orderInvoiceDialog.savedAsDraftReviewSales')}</p>
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={close} className="px-3 py-2 text-[var(--muted)] hover:underline">Cancel</button>
+            <button type="button" onClick={close} className="px-3 py-2 text-[var(--muted)] hover:underline">{t('estimateDepositDialog.cancel')}</button>
             <button type="button" onClick={() => void create()} disabled={Boolean(problem) || saving}
               className="px-4 py-2 rounded-lg bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] font-semibold disabled:opacity-50">
-              {saving ? 'Creating…' : `Create ${money(cents)} invoice`}
+              {saving ? t('orderInvoiceDialog.creating') : t('orderInvoiceDialog.createInvoice', { amount: money(cents) })}
             </button>
           </div>
         </div>

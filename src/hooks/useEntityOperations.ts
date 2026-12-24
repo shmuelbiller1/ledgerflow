@@ -33,6 +33,8 @@ import { postingToday } from '../services/ledgerPost/postingCore';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import type { Customer, Estimate, Invoice } from '../types';
+import { actionsWords } from '../locales/areas/actions';
+import { useArea } from '../locales/useArea';
 import { useBookCurrency } from './useBookCurrency';
 
 interface EntityInput {
@@ -96,7 +98,7 @@ function assertCustomerHistoryServerManaged(path: string, data: Record<string, u
     return field === protectedPath || field.startsWith(`${protectedPath}.`);
   }));
   if (patchesProtectedSubtree || patchesProtectedPath) {
-    throw new Error('Warranty and return-authorization history can only be changed through their dedicated server workflows.');
+    throw new Error(actionsWords.t('useEntityOperations.warrantyReturnAuthorizationHistoryCan'));
   }
 }
 
@@ -111,6 +113,7 @@ function documentDataAndOverride(data: Record<string, unknown>): { document: Rec
 }
 
 export function useEntityOperations() {
+  const t = useArea(actionsWords);
   const user = useAuthStore(workspaceActor);
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const homeCurrency = useBookCurrency();
@@ -123,7 +126,7 @@ export function useEntityOperations() {
     input: Record<string, unknown>,
     extra?: Partial<CommandTransportContext>,
   ) => {
-    if (!user?.uid) return Promise.reject(new Error('Sign in before running a document command.'));
+    if (!user?.uid) return Promise.reject(new Error(t('useEntityOperations.signBeforeRunningDocumentCommand')));
     const sampleSession = extra && 'sampleSession' in extra ? extra.sampleSession : guestSession();
     const transport = getWorkspaceCommandTransport(workspaceId, sampleSession);
     return transport.execute(name, input, {
@@ -150,8 +153,7 @@ export function useEntityOperations() {
       );
     } catch (e) {
       console.warn(`[useEntityOperations] balanceCents sync deferred for ${entityType}/${entityId}`, e);
-      const label = entityType === 'customers' ? 'customer' : 'vendor';
-      toast.warning(`The document was saved, but the ${label} balance could not be refreshed. Confirm the displayed balance before relying on it.`);
+      toast.warning(entityType === 'customers' ? t('useEntityOperations.documentWasSavedButCustomer') : t('useEntityOperations.documentWasSavedButVendor'));
     }
   };
 
@@ -191,7 +193,7 @@ export function useEntityOperations() {
   };
 
   const announceSaved = (message: string, workspaceId: string | null | undefined) => {
-    if (workspaceId && workspaceChangedSince(workspaceId)) toast.info(savedInOtherWorkspace('It', workspaceId));
+    if (workspaceId && workspaceChangedSince(workspaceId)) toast.info(savedInOtherWorkspace(t('useEntityOperations.it'), workspaceId));
     else toast.success(message);
   };
 
@@ -346,7 +348,7 @@ export function useEntityOperations() {
           headers: { 'Idempotency-Key': attempt.operationId },
         });
       } else if (path === 'reconciliations' || path === 'payments' || path === 'journalEntries') {
-        throw new Error(`Direct browser creation on ${path} is disabled; use the server ledger API.`);
+        throw new Error(t('useEntityOperations.directBrowserCreationDisabledUse', { path }));
       } else if (path === 'chartAccounts') {
         const account = finalData as Record<string, unknown>;
         const created = await runDocumentCommand(
@@ -413,7 +415,7 @@ export function useEntityOperations() {
       onPrepared?: (prepared: { invoice: Record<string, unknown>; postingDay: string }) => void;
     } = {},
   ): Promise<{ estimateId: string; invoiceId: string; invoiceNumber: string; created: boolean }> => {
-    if (!user || !currentWorkspaceId) throw new Error('Sign in before converting a quote.');
+    if (!user || !currentWorkspaceId) throw new Error(t('useEntityOperations.signBeforeConvertingQuote'));
     const sampleSession = guestSession();
     const attempt = options.preparedAttempt ? undefined : newSaveAttemptIdentity(doc(collection(db, 'invoices')).id);
     // Keep the full stamped request envelope for ambiguous retries; regenerating it would change the
@@ -455,21 +457,21 @@ export function useEntityOperations() {
   const sendInvoiceEmail = async (id: string, invoiceData: InvoiceForEmail) => {
     if (!currentWorkspaceId) return false;
     if (currentWorkspaceId === SAMPLE_WORKSPACE_ID || useAuthStore.getState().isGuest) {
-      toast.info('Saved in the sample company. Demo invoices are not emailed.');
+      toast.info(t('useEntityOperations.savedSampleCompanyDemoInvoices'));
       return false;
     }
     if (holdsSending(invoiceData, useAuthStore.getState().getCurrentWorkspace()?.invoiceApproval, homeCurrency)) {
-      toast.info('The invoice was saved. It is not emailed yet: it is over the approval limit (Settings → Emails & Reminders), so it waits for an owner or an accountant to approve it in the invoice list.');
+      toast.info(t('useEntityOperations.invoiceWasSavedNotEmailed'));
       return false;
     }
     const customer = invoiceData.customerId ? await readSavedDocumentRecord<Customer>('customers', invoiceData.customerId) : undefined;
     if (!sendsByEmail(customer)) {
-      toast.info(`The invoice was saved. It was not emailed: ${customer?.name || 'this customer'} gets ${deliveryPhrase(preferredDelivery(customer))}.`);
+      toast.info(t('useEntityOperations.invoiceWasSavedWasNot', { name: customer?.name || t('useEntityOperations.customer2'), deliveryPhrase: deliveryPhrase(preferredDelivery(customer)) }));
       return false;
     }
     const to = String(invoiceData.metadata?.sentTo || customer?.email || '').trim();
     if (!to) {
-      toast.error('The invoice was not emailed: the customer has no email address.');
+      toast.error(t('useEntityOperations.invoiceWasNotEmailedCustomer'));
       return false;
     }
     try {
@@ -483,10 +485,10 @@ export function useEntityOperations() {
           ...(typeof invoiceData.metadata?.emailBody === 'string' ? { body: invoiceData.metadata.emailBody } : {}),
         },
       });
-      toast.success(`Invoice emailed to ${data.to}.`);
+      toast.success(t('useEntityOperations.invoiceEmailed', { to: String(data.to) }));
       return true;
     } catch (err) {
-      toast.error(`The invoice was saved but not emailed: ${err instanceof Error ? err.message : 'network error'}`);
+      toast.error(err instanceof Error ? t('useEntityOperations.invoiceWasSavedButNot', { reason: err.message }) : t('useEntityOperations.invoiceWasSavedButNot2'));
       return false;
     }
   };
@@ -530,7 +532,7 @@ export function useEntityOperations() {
       }
 
       if (path === 'invoices') {
-        if (!user || !currentWorkspaceId) throw new Error('Sign in and choose a workspace before updating an invoice.');
+        if (!user || !currentWorkspaceId) throw new Error(t('useEntityOperations.signChooseWorkspaceBeforeUpdating'));
         const existingInvoice = previousInvoice || {};
         const { document, override } = documentDataAndOverride(finalData);
         const posted = await runDocumentCommand(
@@ -553,7 +555,7 @@ export function useEntityOperations() {
           void syncEntityBalance('customers', custId, sampleSession);
         }
       } else if (path === 'bills') {
-        if (!user || !currentWorkspaceId) throw new Error('Sign in and choose a workspace before updating a bill.');
+        if (!user || !currentWorkspaceId) throw new Error(t('useEntityOperations.signChooseWorkspaceBeforeUpdating2'));
         const existingBill = (await readSavedDocumentRecord<{ vendorId?: string }>('bills', id)) || {};
         await runDocumentCommand(
           'bill.update',
@@ -567,7 +569,7 @@ export function useEntityOperations() {
           void syncEntityBalance('vendors', vendId, sampleSession);
         }
       } else if (path === 'creditNotes') {
-        if (!user || !currentWorkspaceId) throw new Error('Sign in and choose a workspace before updating a credit note.');
+        if (!user || !currentWorkspaceId) throw new Error(t('useEntityOperations.signChooseWorkspaceBeforeUpdating3'));
         await runDocumentCommand(
           'creditnote.update',
           currentWorkspaceId,
@@ -575,7 +577,7 @@ export function useEntityOperations() {
           { sampleSession, localRecord: finalData, operationId: attempt.operationId },
         );
       } else if (path === 'vendorCredits') {
-        if (!user || !currentWorkspaceId) throw new Error('Sign in and choose a workspace before updating a vendor credit.');
+        if (!user || !currentWorkspaceId) throw new Error(t('useEntityOperations.signChooseWorkspaceBeforeUpdating4'));
         await runDocumentCommand(
           'vendorcredit.update',
           currentWorkspaceId,
@@ -583,7 +585,7 @@ export function useEntityOperations() {
           { sampleSession, localRecord: finalData, operationId: attempt.operationId },
         );
       } else if (path === 'customers' || path === 'vendors') {
-        if (!user || !currentWorkspaceId) throw new Error('Sign in and choose a workspace before updating this contact.');
+        if (!user || !currentWorkspaceId) throw new Error(t('useEntityOperations.signChooseWorkspaceBeforeUpdating5'));
         const { updatedAt: _updatedAt, ...data } = finalData;
         await runDocumentCommand(
           path === 'customers' ? 'customer.update' : 'vendor.update',
@@ -599,10 +601,10 @@ export function useEntityOperations() {
           headers: { 'Idempotency-Key': attempt.operationId },
         });
       } else if (path === 'reconciliations' || path === 'payments' || path === 'journalEntries') {
-        throw new Error(`Direct browser updates on ${path} is disabled; use the server ledger API.`);
+        throw new Error(t('useEntityOperations.directBrowserUpdatesDisabledUse', { path }));
       } else {
         const localData: Record<string, unknown> = { ...finalData };
-        if (!currentWorkspaceId) throw new Error('Sign in and choose a workspace before updating this record.');
+        if (!currentWorkspaceId) throw new Error(t('useEntityOperations.signChooseWorkspaceBeforeUpdating6'));
         await savePlainRecord(currentWorkspaceId, path, id, localData, { operationId: attempt.operationId });
       }
 
@@ -624,20 +626,20 @@ export function useEntityOperations() {
     const { attempt, seq } = beginAttempt(id, identity);
     try {
       if (path === 'invoices') {
-        if (!user || !currentWorkspaceId) throw new Error('Sign in and choose a workspace before deleting an invoice.');
+        if (!user || !currentWorkspaceId) throw new Error(t('useEntityOperations.signChooseWorkspaceBeforeDeleting'));
         const existingInvoice = await readSavedDocumentRecord<Invoice>('invoices', id);
         await runDocumentCommand('invoice.delete', currentWorkspaceId, { id, postingDay: attempt.postingDay }, { sampleSession, operationId: attempt.operationId });
         if (existingInvoice?.customerId) void syncEntityBalance('customers', existingInvoice.customerId, sampleSession);
       } else if (path === 'bills') {
-        if (!user || !currentWorkspaceId) throw new Error('Sign in and choose a workspace before deleting a bill.');
+        if (!user || !currentWorkspaceId) throw new Error(t('useEntityOperations.signChooseWorkspaceBeforeDeleting2'));
         const existingBill = await readSavedDocumentRecord<{ vendorId?: string }>('bills', id);
         await runDocumentCommand('bill.delete', currentWorkspaceId, { id, postingDay: attempt.postingDay }, { sampleSession, operationId: attempt.operationId });
         if (existingBill?.vendorId) void syncEntityBalance('vendors', existingBill.vendorId, sampleSession);
       } else if (path === 'creditNotes') {
-        if (!user || !currentWorkspaceId) throw new Error('Sign in and choose a workspace before deleting a credit note.');
+        if (!user || !currentWorkspaceId) throw new Error(t('useEntityOperations.signChooseWorkspaceBeforeDeleting3'));
         await runDocumentCommand('creditnote.delete', currentWorkspaceId, { id, postingDay: attempt.postingDay }, { sampleSession, operationId: attempt.operationId });
       } else if (path === 'vendorCredits') {
-        if (!user || !currentWorkspaceId) throw new Error('Sign in and choose a workspace before deleting a vendor credit.');
+        if (!user || !currentWorkspaceId) throw new Error(t('useEntityOperations.signChooseWorkspaceBeforeDeleting4'));
         await runDocumentCommand('vendorcredit.delete', currentWorkspaceId, { id, postingDay: attempt.postingDay }, { sampleSession, operationId: attempt.operationId });
       } else if (path === 'transactions' && currentWorkspaceId) {
         await runServerCommand({
@@ -648,11 +650,11 @@ export function useEntityOperations() {
       } else if (path === 'reconciliations' || path === 'payments' || path === 'journalEntries') {
         throw new Error(
           path === 'reconciliations'
-            ? 'Completed reconciliations cannot be deleted directly from the browser.'
-            : `Direct browser deletion on ${path} is disabled; use the server ledger API.`,
+            ? t('useEntityOperations.completedReconciliationsCannotBeDeleted')
+            : t('useEntityOperations.directBrowserDeletionDisabledUse', { path }),
         );
       } else {
-        if (!currentWorkspaceId) throw new Error('Sign in and choose a workspace before deleting this record.');
+        if (!currentWorkspaceId) throw new Error(t('useEntityOperations.signChooseWorkspaceBeforeDeleting5'));
         await deletePlainRecord(currentWorkspaceId, path, id, attempt.operationId);
       }
 
@@ -669,7 +671,7 @@ export function useEntityOperations() {
   };
 
   const runCommand = async (name: string, input: Record<string, unknown>, successMsg?: string) => {
-    if (!user || !currentWorkspaceId) throw new Error('Sign in and choose a workspace before running this command.');
+    if (!user || !currentWorkspaceId) throw new Error(t('useEntityOperations.signChooseWorkspaceBeforeRunning'));
     const result = await runDocumentCommand(name, currentWorkspaceId, input);
     if (successMsg) announceSaved(successMsg, currentWorkspaceId);
     return result;

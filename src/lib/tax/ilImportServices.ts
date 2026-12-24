@@ -14,8 +14,9 @@
 import { csvMoneyIn } from '../csvExport';
 import { IL_VAT_STANDARD, rateOn } from './ilVatRates';
 import { rateRule, where, slug, type ImportVatEffect, type TaxRulePack } from '../rules/packs/shared';
+import { taxWords } from '../../locales/areas/tax-words';
 
-const ITA = { authority: 'Israel Tax Authority', url: 'https://www.gov.il/he/departments/israel_tax_authority', retrieved: '2026-10-13' };
+const ITA = { get authority() { return taxWords.t('ilImportServices.israelTaxAuthority'); }, url: 'https://www.gov.il/he/departments/israel_tax_authority', retrieved: '2026-10-13' };
 
 /* ------------------------------------------------------------------ the rules */
 
@@ -23,7 +24,7 @@ export function ilImportServicesPack(): TaxRulePack {
   const rules = IL_VAT_STANDARD.flatMap(dated => [
     rateRule<ImportVatEffect>({
       id: `il-import-services-${slug(dated.validFrom)}`,
-      name: `Israel: self-assessed VAT on services bought from abroad (${(dated.rate * 100).toFixed(0)}%)`,
+      name: taxWords.t('ilImportServices.israelSelfAssessedVatServices', { rate: (dated.rate * 100).toFixed(0) }),
       scope: 'line',
       when: [where('country', ['IL']), where('payeeResidence', ['foreign']), where('supplyKind', ['services'])],
       effect: {
@@ -32,7 +33,7 @@ export function ilImportServicesPack(): TaxRulePack {
         collectedBy: 'self-assessment',
         rate: dated.rate,
         basis: 'VAT Law Section 20 and the imported-services rules (מע״מ עסקאות): an Israeli business reports the VAT on services bought from a foreign supplier in its own periodic return',
-        note: 'the foreign supplier charges no Israeli VAT; the business self-assesses at the rate in force on the purchase date and reclaims it by the ordinary input-tax rules where it may',
+        note: taxWords.t('ilImportServices.foreignSupplierChargesNoIsraeli'),
       },
       validFrom: dated.validFrom,
       ...(dated.validTo ? { validTo: dated.validTo } : {}),
@@ -40,7 +41,7 @@ export function ilImportServicesPack(): TaxRulePack {
     }),
     rateRule<ImportVatEffect>({
       id: `il-import-goods-${slug(dated.validFrom)}`,
-      name: `Israel: customs collects the VAT on imported goods (${(dated.rate * 100).toFixed(0)}%)`,
+      name: taxWords.t('ilImportServices.israelCustomsCollectsVatImported', { rate: (dated.rate * 100).toFixed(0) }),
       scope: 'document',
       when: [where('country', ['IL']), where('payeeResidence', ['foreign']), where('supplyKind', ['goods'])],
       effect: {
@@ -48,15 +49,15 @@ export function ilImportServicesPack(): TaxRulePack {
         supply: 'goods',
         collectedBy: 'customs',
         rate: dated.rate,
-        basis: 'the VAT on imported goods is paid to customs at the import, at the rate in force on the entry date',
-        note: 'the foreign supplier’s invoice for the goods carries no Israeli VAT; the import document is the evidence for the input-tax claim',
+        basis: taxWords.t('ilImportServices.vatImportedGoodsPaidCustoms'),
+        note: taxWords.t('ilImportServices.foreignSuppliersInvoiceGoodsCarries'),
       },
       validFrom: dated.validFrom,
       ...(dated.validTo ? { validTo: dated.validTo } : {}),
       source: ITA,
     }),
   ]);
-  return { id: 'il-import-services', name: 'Israel VAT on purchases from abroad', rules, unmapped: [] };
+  return { id: 'il-import-services', name: taxWords.t('ilImportServices.israelVatPurchasesFromAbroad'), rules, unmapped: [] };
 }
 
 /* ------------------------------------------------------------- the bill review */
@@ -137,7 +138,7 @@ export function importBillsReview(input: {
   const skipped = { israeliVendor: 0, countryNotRecorded: 0, otherCurrency: 0, undated: 0, notRecorded: 0 };
   const review: ImportBillReview = { from: input.from, to: input.to, rows: [], totals: { bills: 0, amountCents: 0, referenceVatCents: 0 }, skipped };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.from) || !/^\d{4}-\d{2}-\d{2}$/.test(input.to) || input.from > input.to) {
-    return { ...review, problem: 'The period needs two dates, from first.' };
+    return { ...review, problem: taxWords.t('ilImportServices.periodNeedsTwoDatesFrom') };
   }
   const vendorsById = new Map(input.vendors.map(vendor => [vendor.id, vendor]));
   const scoped = input.bills.filter(bill => !input.workspaceId || !bill.workspaceId || bill.workspaceId === input.workspaceId);
@@ -163,9 +164,9 @@ export function importBillsReview(input: {
       vatOnBillCents: vat,
       ilRate: dated?.rate,
       referenceVatCents: dated ? Math.round(bill.amountCents * dated.rate) : 0,
-      note: vat > 0 ? 'the bill already carries VAT — review what it is before self-assessing anything'
-        : dated ? 'goods or services decides the mechanism: customs at the import, or self-assessment in the periodic return'
-        : 'no Israeli rate is known for this date in the table',
+      note: vat > 0 ? taxWords.t('ilImportServices.billAlreadyCarriesVatReview')
+        : dated ? taxWords.t('ilImportServices.goodsServicesDecidesMechanismCustoms')
+        : taxWords.t('ilImportServices.noIsraeliRateKnownDate'),
     };
     review.rows.push(row);
   }

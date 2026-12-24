@@ -1,3 +1,5 @@
+import { appHelpWords } from '../locales/areas/app-help';
+import { appShared } from '../locales/areas/app-shared';
 /**
  * The safe shared contract between the sandbox review service and the review screen.
  * The server computes every count, eligibility answer and amount; the screen only displays them.
@@ -331,7 +333,7 @@ export function withBillFields(input: unknown, fields: Partial<BillProposalField
     if (fields.amountCents !== cents(bill.amountCents)) {
       const lineAmountsChanged = fields.splits !== undefined && rawSplits.some((row, index) => cents(row.amountCents) !== fields.splits![index]?.amountCents);
       if (splits.length > 1 && !lineAmountsChanged) {
-        throw new Error('This bill has split lines. Change the split amounts before changing the total.');
+        throw new Error(appShared.t('sandboxReviewContract.billHasSplitLinesChange'));
       }
       if (splits.length === 1 && !lineAmountsChanged) {
         splits = [{ ...splits[0], amountCents: fields.amountCents }];
@@ -388,7 +390,7 @@ function requireWholeCentRate<T extends { quantity?: unknown; rateCents?: unknow
   const rate = cents(item.rateCents);
   const amount = cents(item.amountCents);
   if (qty <= 0 || Math.round(qty * rate) !== amount) {
-    throw new Error('This item amount cannot be split across its quantity at a whole-cent rate. Change the amount or quantity.');
+    throw new Error(appHelpWords.t('sandboxReviewContract.itemAmountCannotBeSplit'));
   }
   return item;
 }
@@ -420,11 +422,11 @@ export function withInvoiceFields(input: unknown, fields: Partial<InvoiceProposa
     next.amountCents = fields.amountCents;
     if (fields.amountCents !== cents(invoice.amountCents)) {
       if (rawItems.length > 0 && fields.items === undefined) {
-        throw new Error('This invoice has line items. Change the line amounts before changing the total.');
+        throw new Error(appHelpWords.t('sandboxReviewContract.invoiceHasLineItemsChange'));
       }
       const lineAmountsChanged = fields.items !== undefined && rawItems.some((row, index) => cents(row.amountCents) !== fields.items![index]?.amountCents);
       if (items.length > 1 && !lineAmountsChanged) {
-        throw new Error('This invoice has line items. Change the line amounts before changing the total.');
+        throw new Error(appHelpWords.t('sandboxReviewContract.invoiceHasLineItemsChange'));
       }
       if (items.length === 1 && !lineAmountsChanged) {
         items = [requireWholeCentRate(withInvoiceItemAmount(items[0]!, fields.amountCents))];

@@ -22,6 +22,9 @@ import ReportTableScroll from './ReportTableScroll';
 import ExpandableSection from '../ui/ExpandableSection';
 import { runCommand } from '../../lib/runCommand';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
+import { screenLocale } from '../../lib/monthTitle';
 
 /** Code names, form numbers, paths and identifiers shown as-is: they are not words to translate (EU-G1). */
 // storedItemFallback is saved on the request record, so it stays one fixed value in every language (shown translated on screen)
@@ -30,11 +33,11 @@ const CODE_NAMES = { c0: 'SKU', storedItemFallback: 'Inventory item' } as const;
 const field = 'min-h-11 min-w-0 max-w-full border rounded px-3 py-2 bg-[var(--panel)] text-[var(--text)]';
 const UNISSUED = new Set(['draft', 'rejected', 'void', 'cancelled']);
 const STATUS_LABEL: Record<ReturnAuthorizationRecord['status'], string> = {
-  requested: 'Requested — waiting for an owner or accountant',
-  approved: 'Approved — waiting for goods',
-  declined: 'Declined',
-  received: 'Received — link the existing sales credit note',
-  closed: 'Closed — credit note linked',
+  get requested() { return reportingWords.t('returnAuthorizationsPanel.requestedWaitingOwnerAccountant'); },
+  get approved() { return reportingWords.t('returnAuthorizationsPanel.approvedWaitingGoods'); },
+  get declined() { return reportingWords.t('returnAuthorizationsPanel.declined'); },
+  get received() { return reportingWords.t('returnAuthorizationsPanel.receivedLinkExistingSalesCredit'); },
+  get closed() { return reportingWords.t('returnAuthorizationsPanel.closedCreditNoteLinked'); },
 };
 
 function actorFor(user: { uid: string; displayName?: string | null; email?: string | null } | null, role: string): WorkflowActor {
@@ -42,6 +45,7 @@ function actorFor(user: { uid: string; displayName?: string | null; email?: stri
 }
 
 export default function ReturnAuthorizationsPanel() {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const customers = useLedgerStore(state => state.customers) as Customer[];
   const invoices = useLedgerStore(state => state.invoices) as Invoice[];
@@ -65,7 +69,7 @@ export default function ReturnAuthorizationsPanel() {
       method: 'POST',
       body: { ...body, requestKey: `rma-${randomWarehouseToken()}${randomWarehouseToken()}` },
     }) ?? {};
-    if (!data.record) throw new Error('The return authorization could not be saved.');
+    if (!data.record) throw new Error(t('returnAuthorizationsPanel.returnAuthorizationCouldNotBe'));
     const record = data.record;
     // saved in the workspace it was asked in; when another workspace is open by now, its list is not touched
     if (useAuthStore.getState().currentWorkspaceId !== workspaceId) return record;
@@ -118,10 +122,10 @@ export default function ReturnAuthorizationsPanel() {
     rma: ReturnAuthorizationRecord,
     action: ReturnAuthorizationAction,
   ): Promise<{ ok: true } | { ok: false; reason: string }> => {
-    if (pendingRmaActions.current.has(rma.id)) return { ok: false, reason: 'This RMA action is already being saved.' };
+    if (pendingRmaActions.current.has(rma.id)) return { ok: false, reason: t('returnAuthorizationsPanel.rmaActionAlreadyBeingSaved') };
     const customer = scopedCustomers.find(candidate => candidate.id === rma.customerId);
     if (!customer || !canEdit || loading || partial) {
-      const reason = 'The customer record is not loaded, complete, or editable right now.';
+      const reason = t('returnAuthorizationsPanel.customerRecordNotLoadedComplete');
       setActionProblems(current => ({ ...current, [rma.id]: reason }));
       return { ok: false, reason };
     }
@@ -138,11 +142,11 @@ export default function ReturnAuthorizationsPanel() {
         ...('note' in action && action.note ? { note: action.note } : {}),
         ...(action.type === 'link-credit-note' ? { creditNoteId: action.creditNote.id } : {}),
       });
-      toast.success(`${rma.number} updated: ${STATUS_LABEL[saved.status]}.`);
+      toast.success(t('returnAuthorizationsPanel.updated', { number: rma.number, statusLabel: STATUS_LABEL[saved.status] }));
       setActionProblems(current => ({ ...current, [rma.id]: '' }));
       return { ok: true };
     } catch (error) {
-      const reason = error instanceof Error ? error.message : 'The RMA update could not be saved.';
+      const reason = error instanceof Error ? error.message : t('returnAuthorizationsPanel.rmaUpdateCouldNotBe');
       setActionProblems(current => ({ ...current, [rma.id]: reason }));
       return { ok: false, reason };
     } finally {
@@ -159,7 +163,7 @@ export default function ReturnAuthorizationsPanel() {
     if (requestPending.current) return;
     setFormProblem('');
     if (!selectedInvoice || !selectedCustomer || !workspaceId || !user || !canEdit || loading || partial) {
-      setFormProblem('Choose an issued invoice with a loaded customer record.');
+      setFormProblem(t('returnAuthorizationsPanel.chooseIssuedInvoiceLoadedCustomer'));
       return;
     }
     const lines: ReturnAuthorizationRequestLine[] = requestLines.flatMap(line => {
@@ -185,7 +189,7 @@ export default function ReturnAuthorizationsPanel() {
       invoiceId: selectedInvoice.id, reason, lines, actor, at,
     });
     if (preflight) {
-      setFormProblem(lines.length ? preflight : 'Enter a quantity for at least one invoiced stock item.');
+      setFormProblem(lines.length ? preflight : t('returnAuthorizationsPanel.enterQuantityLeastOneInvoiced'));
       return;
     }
     const latestById = new Map(locallySavedRequests.current.map(rma => [rma.id, rma]));
@@ -207,13 +211,13 @@ export default function ReturnAuthorizationsPanel() {
         customerId: selectedCustomer.id, invoiceId: selectedInvoice.id, reason,
         lines: lines.map(l => ({ invoiceLineId: l.invoiceLineId, quantity: l.quantity })),
       });
-      toast.success(`${record.number} requested. An owner or accountant must approve it.`);
+      toast.success(t('returnAuthorizationsPanel.requestedOwnerAccountantMustApprove', { number: record.number }));
       locallySavedRequests.current.push(record);
       setReason('');
       setQuantityDrafts({ invoiceId: selectedInvoice.id, values: {} });
       setFormProblem('');
     } catch (error) {
-      setFormProblem(error instanceof Error ? error.message : 'The return authorization could not be saved.');
+      setFormProblem(error instanceof Error ? error.message : t('returnAuthorizationsPanel.returnAuthorizationCouldNotBe'));
     } finally {
       requestPending.current = false;
       setSavingRequest(false);
@@ -279,7 +283,7 @@ export default function ReturnAuthorizationsPanel() {
             {
               header: reportText('r.sold', 'Sold'),
               headClassName: 'text-right py-2 px-2', className: 'text-right py-2 px-2',
-              cell: ({ line }) => Number(line.quantity).toLocaleString(undefined, { maximumFractionDigits: 2 }),
+              cell: ({ line }) => Number(line.quantity).toLocaleString(screenLocale(), { maximumFractionDigits: 2 }),
             },
             {
               header: reportText('r.return-quantity', 'Return quantity'),
@@ -368,7 +372,7 @@ export default function ReturnAuthorizationsPanel() {
               onClick={() => {
                 const credit = linkedCredits.find(note => note.id === chosenCreditId);
                 if (!credit) {
-                  setActionProblems(current => ({ ...current, [rma.id]: 'Choose a loaded credit note for the same customer and invoice.' }));
+                  setActionProblems(current => ({ ...current, [rma.id]: t('returnAuthorizationsPanel.chooseLoadedCreditNoteSame') }));
                   return;
                 }
                 void updateAction(rma, { type: 'link-credit-note', creditNote: credit });
@@ -380,7 +384,7 @@ export default function ReturnAuthorizationsPanel() {
 
           <ExpandableSection className="text-sm" title={<>{reportText('r.status-history', 'Status history (')}{rma.events.length})</>}>
             <ol className="mt-2 space-y-1 text-xs text-[var(--muted)]">
-              {rma.events.map(event => <li key={`${event.status}:${event.at}:${event.byUid}`}>{event.status} · {event.byName || event.byUid} · {new Date(event.at).toLocaleString()}{event.note ? ` · ${event.note}` : ''}</li>)}
+              {rma.events.map(event => <li key={`${event.status}:${event.at}:${event.byUid}`}>{event.status} · {event.byName || event.byUid} · {new Date(event.at).toLocaleString(screenLocale())}{event.note ? ` · ${event.note}` : ''}</li>)}
             </ol>
           </ExpandableSection>
         </article>;

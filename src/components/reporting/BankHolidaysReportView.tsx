@@ -9,12 +9,14 @@ import {
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
+import { chosenLanguage } from '../../locales/table';
+import { reportingWords } from '../../locales/areas/reporting';
 
 const weekdayText = (date: string) =>
-  new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  new Date(`${date}T12:00:00Z`).toLocaleDateString(chosenLanguage() === 'he' ? 'he-IL' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 const banksText = (kind: 'closed' | 'short-day' | 'note') =>
-  kind === 'closed' ? 'Closed' : kind === 'short-day' ? 'Short day' : 'Open (see note)';
+  kind === 'closed' ? reportingWords.t('groupDashboardView.closed') : kind === 'short-day' ? reportingWords.t('bankHolidaysReportView.shortDay') : reportingWords.t('bankHolidaysReportView.openSeeNote');
 
 /**
  * A-137: bank holiday calendars and the due-date move. The lists are generated from each
@@ -81,7 +83,7 @@ export default function BankHolidaysReportView() {
         bodyClassName=""
         columns={[
           { header: reportText('r.date-2', 'Date'), className: "text-left font-normal py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (row) => row.date },
-          { header: reportText('r.day', 'Day'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => new Date(`${row.date}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' }) },
+          { header: reportText('r.day', 'Day'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => new Date(`${row.date}T12:00:00Z`).toLocaleDateString(chosenLanguage() === 'he' ? 'he-IL' : 'en-GB', { weekday: 'long', timeZone: 'UTC' }) },
           { header: reportText('r.holiday', 'Holiday'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => (<>{row.name}{row.nameHe ? <> · <bdi lang="he">{row.nameHe}</bdi></> : null}</>) },
           { header: reportText('r.banks', 'Banks'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => banksText(row.kind) },
           { header: reportText('r.note', 'Note'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.note || '—' },

@@ -1,6 +1,8 @@
 import React, { useId } from 'react';
 import { allocationNumberProblem, allocationOpenQuestion, allocationThresholdCents, assessAllocationNumber } from '../../lib/tax/ilAllocation';
 import { formatCurrency } from '../../lib/utils';
+import { salesWords } from '../../locales/areas/sales';
+import { useArea } from '../../locales/useArea';
 
 /**
  * On an Israeli invoice (PLAN IL-6): when it needs an allocation number (a business buyer, above the
@@ -17,6 +19,7 @@ export default function AllocationNumberField({ customer, date, netCents, taxCen
   value: string;
   onChange: (value: string) => void;
 }) {
+  const t = useArea(salesWords);
   const id = useId();
   const buyerVatNumber = (customer?.metadata as { vatNumber?: string } | undefined)?.vatNumber;
   const assessment = assessAllocationNumber({ date, netCents, taxCents, currency, exchangeRate, buyerVatNumber });
@@ -25,11 +28,11 @@ export default function AllocationNumberField({ customer, date, netCents, taxCen
   const open = allocationOpenQuestion(assessment);
   return (
     <div className="space-y-1 text-xs">
-      <label htmlFor={id} className="font-semibold text-[var(--text)]">Allocation number (מספר הקצאה)</label>
+      <label htmlFor={id} className="font-semibold text-[var(--text)]">{t('allocationNumberField.allocationNumber')}</label>
       <input id={id} type="text" inputMode="numeric" maxLength={9} value={value} onChange={e => onChange(e.target.value.replace(/\D/g, ''))}
         className="input-field w-40 ms-2 px-2 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-md font-mono" />
       <p role="status" className={problem ? 'text-[var(--warn)]' : 'text-[var(--muted)]'}>
-        {problem || open || `Needed: a business buyer and more than ${formatCurrency(allocationThresholdCents(date) || 0, 'ILS')} before VAT. Without it the buyer cannot deduct the VAT.`}
+        {problem || open || t('allocationNumberField.neededBusinessBuyerMoreThan', { amount: formatCurrency(allocationThresholdCents(date) || 0, 'ILS') })}
       </p>
     </div>
   );

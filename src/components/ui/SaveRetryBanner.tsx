@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { AlertTriangle, RotateCw, X } from 'lucide-react';
 import type { SaveFailure } from '../../lib/saveRetry';
+import { uiWords } from '../../locales/areas/ui';
+import { useArea } from '../../locales/useArea';
 
 interface SaveRetryBannerProps {
   failure: SaveFailure | null | undefined;
@@ -19,11 +21,10 @@ interface SaveRetryBannerProps {
  * affordance on the form itself, read politely by screen readers.
  */
 export function SaveRetryBanner({ failure, onRetry, onDismiss, busy = false }: SaveRetryBannerProps) {
+  const t = useArea(uiWords);
   const [running, setRunning] = useState(false);
   if (!failure || !failure.retryable) return null;
   const locked = busy || running;
-  const noun =
-    failure.operation === 'create' ? 'save' : failure.operation === 'update' ? 'update' : 'save';
   return (
     <div
       role="status"
@@ -34,10 +35,10 @@ export function SaveRetryBanner({ failure, onRetry, onDismiss, busy = false }: S
         <AlertTriangle size={18} className="mt-0.5 shrink-0 text-[var(--warn)]" aria-hidden="true" />
         <div className="min-w-0 flex-1 text-sm">
           <p className="font-semibold text-[var(--text)]">
-            The {noun} didn't go through.
+            {failure.operation === 'update' ? t('saveRetryBanner.updateDidntGoThrough') : t('saveRetryBanner.saveDidntGoThrough')}
           </p>
           <p className="mt-1 text-xs text-[var(--muted)]">
-            {failure.message} Your input is kept on this form — send it again when you're ready.
+            {failure.message} {t('saveRetryBanner.yourInputKeptFormSend')}
           </p>
         </div>
       </div>
@@ -56,7 +57,7 @@ export function SaveRetryBanner({ failure, onRetry, onDismiss, busy = false }: S
           className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-sm font-medium text-[var(--text)] min-h-[44px] disabled:opacity-50"
         >
           <RotateCw size={15} aria-hidden="true" />
-          Retry the {noun}
+          {failure.operation === 'update' ? t('saveRetryBanner.retryUpdate') : t('saveRetryBanner.retrySave')}
         </button>
         {onDismiss ? (
           <button
@@ -66,7 +67,7 @@ export function SaveRetryBanner({ failure, onRetry, onDismiss, busy = false }: S
             className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-[var(--muted)] min-h-[44px] disabled:opacity-50"
           >
             <X size={15} aria-hidden="true" />
-            Dismiss
+            {t('saveRetryBanner.dismiss')}
           </button>
         ) : null}
       </div>

@@ -5,6 +5,8 @@ import { toast } from 'sonner';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { safeConfirm } from '../../lib/utils';
+import { salesWords } from '../../locales/areas/sales';
+import { useArea } from '../../locales/useArea';
 
 interface Result { sent: Array<{ name: string }>; skipped: Array<{ name: string; reason: string }>; failed: Array<{ name: string; message: string }> }
 
@@ -31,13 +33,14 @@ export default function EmailStatementsButton({ className, scope, label, confirm
   label?: string;
   confirmText?: string;
 }) {
+  const t = useArea(salesWords);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const role = useCurrentRole();
   const [busy, setBusy] = useState(false);
   if (!workspaceId || role === 'viewer') return null;
 
   const run = async () => {
-    if (!safeConfirm(confirmText || 'Email a statement to every active customer with an open balance?')) return;
+    if (!safeConfirm(confirmText || t('emailStatementsButton.emailStatementEveryActiveCustomer'))) return;
     setBusy(true);
     try {
       const data = await runCommand<Partial<Result>>({
@@ -47,8 +50,8 @@ export default function EmailStatementsButton({ className, scope, label, confirm
         body: Object.fromEntries(Object.entries(scope || {}).filter(([, value]) => value !== undefined && value !== '')),
       });
       const sent = data.sent || [];
-      toast.success(sent.length ? `${sent.length} statement${sent.length === 1 ? '' : 's'} emailed` : 'No statements to send',
-        data.skipped?.length ? { description: `Not sent: ${data.skipped.map(s => `${s.name} (${s.reason})`).join('; ')}` } : undefined);
+      toast.success(sent.length ? (sent.length === 1 ? t('emailStatementsButton.1StatementEmailed') : t('emailStatementsButton.statementsEmailed', { count: sent.length })) : t('emailStatementsButton.noStatementsSend'),
+        data.skipped?.length ? { description: t('emailStatementsButton.notSent', { skipped: data.skipped.map(s => `${s.name} (${s.reason})`).join('; ') }) } : undefined);
       for (const f of data.failed || []) toast.error(`${f.name}: ${f.message}`);
     } catch (err) {
       toast.error((err as Error).message);
@@ -60,7 +63,7 @@ export default function EmailStatementsButton({ className, scope, label, confirm
   return (
     <button type="button" disabled={busy} onClick={run}
       className={className || 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--line)] text-xs font-semibold text-[var(--text)] hover:border-[var(--brass-line)] disabled:opacity-50'}>
-      <Mail aria-hidden="true" className="w-3.5 h-3.5" /> {busy ? 'Sending…' : label || 'Email statements'}
+      <Mail aria-hidden="true" className="w-3.5 h-3.5" /> {busy ? t('emailStatementsButton.sending') : label || t('emailStatementsButton.emailStatements')}
     </button>
   );
 }

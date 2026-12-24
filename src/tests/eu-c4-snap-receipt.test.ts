@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseReceiptAmount, readerCentsToMinor, receiptAmountText, receiptDraftBill, receiptDraftProblem, receiptFileName } from '../lib/snapReceipt';
+import { readScreenSource } from './helpers/screenSource';
 
 const input = { vendorId: 'v1', vendorName: 'Corner Hardware', amountCents: 4_250, date: '2026-11-12', currency: 'USD', receiptDocId: 'doc-9' };
 
@@ -72,8 +73,8 @@ test('EU-C4: a draft bill posts no ledger line', () => {
 });
 
 test('EU-C4: the + menu offers "Snap a receipt", which opens a camera input', () => {
-  const menu = readFileSync('src/components/layout/QuickCreateMenu.tsx', 'utf8');
+  const menu = readScreenSource('src/components/layout/QuickCreateMenu.tsx');
   assert.match(menu, /Snap a receipt/);
-  const dialog = readFileSync('src/components/layout/SnapReceiptDialog.tsx', 'utf8');
+  const dialog = readScreenSource('src/components/layout/SnapReceiptDialog.tsx');
   assert.match(dialog, /accept="image\/\*" capture="environment"/);
 });

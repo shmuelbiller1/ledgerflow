@@ -23,13 +23,15 @@ import { EmptyState } from '../ui/EmptyState';
 import { LoadingState } from '../ui/LoadingState';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useReportText } from '../reporting/useReportText';
+import { ledgerWords } from '../../locales/areas/ledger';
+import { useArea } from '../../locales/useArea';
 
 const KIND_LABELS: Record<'all' | AccountantQueueKind, string> = {
-  all: 'All items',
-  question: 'Entry questions',
-  approval: 'Approvals',
-  adjustment: 'Adjustments & drafts',
-  'locked-period': 'Locked-period items',
+  get all() { return ledgerWords.t('accountantQueueView.allItems'); },
+  get question() { return ledgerWords.t('accountantQueueView.entryQuestions'); },
+  get approval() { return ledgerWords.t('accountantQueueView.approvals'); },
+  get adjustment() { return ledgerWords.t('accountantQueueView.adjustmentsDrafts'); },
+  get 'locked-period'() { return ledgerWords.t('accountantQueueView.lockedPeriodItems'); },
 };
 
 export default function AccountantQueueView({
@@ -39,6 +41,7 @@ export default function AccountantQueueView({
   purchaseOrders?: PurchaseOrder[];
   queries?: ClientQuery[];
 } = {}) {
+  const t = useArea(ledgerWords);
   const reportText = useReportText();
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const workspaceId = useAuthStore(s => s.currentWorkspaceId) || '';
@@ -97,7 +100,7 @@ export default function AccountantQueueView({
         onClick={() => handleOpen(info.row.original as AccountantQueueItem)}
         className="min-h-10 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[var(--brass-soft)] text-[var(--brass-text)] hover:bg-[var(--brass-soft)] dark:text-[var(--brass-text)] inline-flex items-center gap-1"
       >
-        Review <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+        {t('accountantQueueView.review')} <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
       </button>
     ) },
   ];
@@ -116,7 +119,7 @@ export default function AccountantQueueView({
 
   if (loading) {
     // a named placeholder: the queue below can say "queue clear", so it must say "still loading" first
-    return <LoadingState what="the accountant queue" rows={5} />;
+    return <LoadingState what={t('accountantQueueView.accountantQueue')} rows={5} />;
   }
 
   return (
@@ -124,14 +127,14 @@ export default function AccountantQueueView({
       <div>
         <h1 className="text-2xl font-bold text-[var(--text)] tracking-tight flex items-center gap-2">
           <ClipboardCheck className="w-6 h-6 text-[var(--brass-text)]" aria-hidden="true" />
-          Accountant Queue
+          {t('accountantQueueView.accountantQueue2')}
         </h1>
         <p className="text-sm text-[var(--muted)] mt-1">
-          Questions on entries, held approvals across invoices, purchase orders, and expense claims, unposted manual journal adjustments, and open lock-date exceptions in one review list.
+          {t('accountantQueueView.questionsEntriesHeldApprovalsAcross')}
         </p>
       </div>
 
-      <div role="tablist" aria-label="Filter accountant queue" className="flex flex-wrap gap-2">
+      <div role="tablist" aria-label={t('accountantQueueView.filterAccountantQueue')} className="flex flex-wrap gap-2">
         {(Object.keys(KIND_LABELS) as Array<'all' | AccountantQueueKind>).map(k => {
           const count = k === 'all' ? queue.length : queue.filter(i => i.kind === k).length;
           const active = filterKind === k;
@@ -153,24 +156,24 @@ export default function AccountantQueueView({
       </div>
 
       <TanStackDataGrid
-        caption="Accountant triage queue"
+        caption={t('accountantQueueView.accountantTriageQueue')}
         data={visible}
         columns={columns}
         rowHeaderColumn="item"
         pageSize={25}
-        searchPlaceholder="Search questions, items and dates..."
-        searchLabel="Search the triage queue"
+        searchPlaceholder={t('accountantQueueView.searchQuestionsItemsDates')}
+        searchLabel={t('accountantQueueView.searchTriageQueue')}
         columnScope="accountant-queue"
-        columnLabel="Triage queue columns"
-        columnNames={['Category', 'Item', 'Date', 'Amount', 'Open']}
+        columnLabel={t('accountantQueueView.triageQueueColumns')}
+        columnNames={[t('accountantQueueView.category'), t('accountantQueueView.item'), t('accountantQueueView.date'), t('accountantQueueView.amount'), t('accountantQueueView.open')]}
         exportConfig={{
           filename: 'accountant-triage-queue.csv',
-          label: 'Export CSV',
+          label: t('accountantQueueView.exportCsv'),
           headers: ['Category', 'Item', 'Detail', 'Date', 'Amount'],
           mapRow: row => [KIND_LABELS[row.kind], row.title, row.subtitle, row.date || '', row.amountFormatted || ''],
         }}
-        emptyState={<EmptyState title="Queue clear" description="No open questions, held approvals, unposted adjustments or lock-date exceptions need attention right now." />}
-        filteredEmptyState={<EmptyState title="Nothing in the queue matches your search" description="Try another word, or clear the search." />}
+        emptyState={<EmptyState title={t('accountantQueueView.queueClear')} description={t('accountantQueueView.noOpenQuestionsHeldApprovals')} />}
+        filteredEmptyState={<EmptyState title={t('accountantQueueView.nothingQueueMatchesYourSearch')} description={t('accountantQueueView.tryAnotherWordClearSearch')} />}
       />
     </div>
   );

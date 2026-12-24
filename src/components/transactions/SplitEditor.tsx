@@ -16,6 +16,9 @@ import {
 } from '../../lib/dimensionNodeActions';
 import { Labelled } from '../ui/Labelled';
 import { useAccountRanking } from '../../hooks/useBestFirst';
+import { transactionsWords } from '../../locales/areas/transactions';
+import { useArea } from '../../locales/useArea';
+import { fillNodes } from '../../locales/fillNodes';
 import { percentOf } from '../../lib/percentBar';
 import { entryCurrencyTotal } from '../../lib/txFilters';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
@@ -47,6 +50,7 @@ export default function SplitEditor({
   onSave,
   onClose
 }: SplitEditorProps) {
+  const t = useArea(transactionsWords);
   const editorId = useId();
   const bookCurrency = useBookCurrency();
   // the lines are in the entry's own currency, so the total they must add up to is too
@@ -68,7 +72,7 @@ export default function SplitEditor({
   );
   const [initialSignature] = useState(() => JSON.stringify(lines));
   const splitDirty = JSON.stringify(lines) !== initialSignature;
-  const requestClose = useGuardedClose(splitDirty, 'split transaction', onClose, true);
+  const requestClose = useGuardedClose(splitDirty, t('splitEditor.splitTransaction'), onClose, true);
   const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(requestClose, true);
 
   // UI-only keys are initialized once and survive changes to editable line fields.
@@ -146,20 +150,20 @@ export default function SplitEditor({
           <div>
             <h2 id={overlayTitleId} className="text-xl font-medium text-[var(--text)] tracking-tight flex items-center gap-2">
                <Layers aria-hidden="true" className="text-[var(--brass-text)]" size={20} />
-               Split Transaction Lines
+               {t('splitEditor.splitTransactionLines')}
             </h2>
             <p className="text-xs text-[var(--muted)] mt-1 font-black uppercase tracking-[0.2em]">{transaction.description} • {formatCurrency(entryTotalCents, currency)}</p>
           </div>
-          <button aria-label="Close" onClick={requestClose} className="p-2 hover:bg-[var(--contrast-bg)] rounded-full transition-colors text-[var(--muted)] hover:text-[var(--contrast-fg)]"><X aria-hidden="true" size={20} /></button>
+          <button aria-label={t('splitEditor.close')} onClick={requestClose} className="p-2 hover:bg-[var(--contrast-bg)] rounded-full transition-colors text-[var(--muted)] hover:text-[var(--contrast-fg)]"><X aria-hidden="true" size={20} /></button>
         </div>
 
         <div className="flex-1 overflow-auto p-4 md:p-6 space-y-4 custom-scrollbar bg-[var(--ink)]">
           <div className="min-w-[700px]">
             <div className="grid grid-cols-[1fr_150px_150px_100px_40px] gap-4 px-2 mb-2 text-xs font-black text-[var(--muted)] uppercase tracking-[0.3em]">
-              <div>Account / Item Description</div>
-              <div>Quantity & Price</div>
-              <div>Amount (Total)</div>
-              <div className="text-right">Split %</div>
+              <div>{t('splitEditor.accountItemDescription')}</div>
+              <div>{t('splitEditor.quantityPrice')}</div>
+              <div>{t('splitEditor.amountTotal')}</div>
+              <div className="text-right">{t('splitEditor.split')}</div>
               <div></div>
             </div>
 
@@ -173,14 +177,14 @@ export default function SplitEditor({
                   <div className="flex flex-col gap-1">
                     <div className="relative">
                       <input 
-                        aria-label={`Account for split line ${idx + 1}`}
+                        aria-label={t('splitEditor.accountSplitLine', { idx: idx + 1 })}
                         list={`${editorId}-account-options-${idx}`}
                         value={resolveAccountName(accounts, line.accountId, line.accountName)}
                         onChange={(e) => {
                           const acc = accounts.find(a => a.name === e.target.value || a.id === e.target.value);
                           updateLine(idx, { accountId: acc ? acc.id : '', accountName: acc ? acc.name : e.target.value });
                         }}
-                        placeholder="Type or select account"
+                        placeholder={t('splitEditor.typeSelectAccount')}
                         className="input-field bg-transparent border-none outline-none font-bold text-sm text-[var(--text)] focus:text-[var(--brass-text)] transition-colors"
                       />
                       <datalist id={`${editorId}-account-options-${idx}`}>
@@ -190,9 +194,9 @@ export default function SplitEditor({
                       </datalist>
                     </div>
                     <input 
-                      aria-label={`Description for split line ${idx + 1}`}
+                      aria-label={t('splitEditor.descriptionSplitLine', { idx: idx + 1 })}
                       type="text"
-                      placeholder="Line item description (e.g. Milk 2%)"
+                      placeholder={t('splitEditor.lineItemDescriptionEG')}
                       value={line.description || ''}
                       onChange={(e) => updateLine(idx, { description: e.target.value })}
                       className="input-field bg-transparent border-none outline-none text-xs font-medium text-[var(--muted)] focus:text-[var(--brass-text)] placeholder:text-[var(--muted)]/30"
@@ -201,18 +205,18 @@ export default function SplitEditor({
 
                   <div className="flex items-center gap-2">
                     <input 
-                      aria-label={`Quantity for split line ${idx + 1}`}
+                      aria-label={t('splitEditor.quantitySplitLine', { idx: idx + 1 })}
                       type="number"
-                      placeholder="Qty"
+                      placeholder={t('splitEditor.qty')}
                       value={line.quantity || ''}
                       onChange={(e) => updateLine(idx, { quantity: Number.parseFloat(e.target.value) || 1 })}
                       className="input-field w-16 px-2 py-1.5 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-xs font-mono text-center text-[var(--muted)] focus:border-[var(--focus)] outline-none"
                     />
                     <span className="text-[var(--muted)] text-xs font-black uppercase">×</span>
                     <input 
-                      aria-label={`Unit price for split line ${idx + 1}`}
+                      aria-label={t('splitEditor.unitPriceSplitLine', { idx: idx + 1 })}
                       type="number"
-                      placeholder="Price"
+                      placeholder={t('splitEditor.price')}
                       step={amountStep(currency)}
                       value={line.unitPriceCents ? minorToMajor(line.unitPriceCents, currency) : ''}
                       onChange={(e) => updateLine(idx, { unitPriceCents: TruthEngine.parseAmountToCents(e.target.value || '0', currency) })}
@@ -223,7 +227,7 @@ export default function SplitEditor({
                   <div className="relative">
                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)] font-mono text-xs opacity-50">$</span>
                     <input 
-                      aria-label={`Amount for split line ${idx + 1}`}
+                      aria-label={t('splitEditor.amountSplitLine', { idx: idx + 1 })}
                       type="number"
                       step={amountStep(currency)}
                       value={minorToMajor(line.amountCents, currency)}
@@ -241,7 +245,7 @@ export default function SplitEditor({
 
                   <div className="flex items-center gap-1">
                     <button 
-                      aria-label={`Details for split line ${idx + 1}`}
+                      aria-label={t('splitEditor.detailsSplitLine', { idx: idx + 1 })}
                       aria-expanded={expandedLineKey === lineKeys[idx]}
                       onClick={() => setExpandedLineKey(expandedLineKey === lineKeys[idx] ? null : lineKeys[idx])}
                       className={cn(
@@ -252,7 +256,7 @@ export default function SplitEditor({
                       <Layers aria-hidden="true" size={14} />
                     </button>
                     <button 
-                      aria-label={`Remove split line ${idx + 1}`}
+                      aria-label={t('splitEditor.removeSplitLine', { idx: idx + 1 })}
                       onClick={() => removeLine(idx)}
                       className="text-[var(--muted)] hover:text-[var(--neg)] opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-all p-2 flex items-center justify-center hover:bg-[var(--neg)]/10 rounded-lg"
                     >
@@ -293,7 +297,7 @@ export default function SplitEditor({
                               <input
                                 id={`${editorId}-dim-${axis.id}-${idx}`}
                                 list={listId}
-                                aria-label={`${axis.name} for split line ${idx + 1}`}
+                                aria-label={t('splitEditor.splitLine', { name: axis.name, idx: idx + 1 })}
                                 value={displayVal}
                                 onChange={e =>
                                   updateLine(
@@ -309,7 +313,7 @@ export default function SplitEditor({
                                     lineKeys[idx],
                                   )
                                 }
-                                placeholder={`Type or select ${axis.name.toLowerCase()}`}
+                                placeholder={t('exchangeDifferenceReview.typeSelect', { name: axis.name.toLowerCase() })}
                                 className="input-field w-full px-4 py-2.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-bold text-[var(--text)] focus:text-[var(--brass-text)] outline-none"
                               />
                               <datalist id={listId}>
@@ -354,11 +358,10 @@ export default function SplitEditor({
                         );
                       })}
                       <div className="sm:col-span-2 space-y-1.5">
-                        <Labelled labelClassName="text-xs font-black text-[var(--muted)] uppercase tracking-widest flex items-center justify-between" label={<>Custom Labels / Tags
-                          <span className="text-xs lowercase italic font-medium opacity-50">Separate by comma</span></>}>
+                        <Labelled labelClassName="text-xs font-black text-[var(--muted)] uppercase tracking-widest flex items-center justify-between" label={<>{fillNodes(t('splitEditor.customLabelsTags'), { separateComma: <span className="text-xs lowercase italic font-medium opacity-50">{t('splitEditor.separateComma')}</span> })}</>}>
                           <input 
                             type="text"
-                            placeholder="e.g. Organic, Office Supplies, High Priority"
+                            placeholder={t('splitEditor.eGOrganicOfficeSupplies')}
                             value={line.tags?.join(', ') || ''}
                             onChange={(e) => updateLine(idx, { tags: e.target.value.split(',').map(s => s.trim()).filter(Boolean) })}
                             className="input-field w-full px-4 py-2.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-medium text-[var(--text)] focus:border-[var(--focus)] outline-none"
@@ -378,9 +381,9 @@ export default function SplitEditor({
           <button 
             onClick={addLine}
             className="flex items-center gap-3 px-6 py-4 bg-[var(--surface)]/50 hover:bg-[var(--ink)]/50 text-[var(--brass-text)] rounded-xl text-xs font-black uppercase tracking-[0.2em] transition-all mt-6 w-full justify-center border border-dashed border-[var(--line)] group"
-           aria-label="Append Split Line">
+           aria-label={t('splitEditor.appendSplitLine')}>
             <Plus aria-hidden="true" size={16} className="group-hover:scale-125 transition-transform" />
-            Append Split Line
+            {t('splitEditor.appendSplitLine')}
           </button>
           </div>
         </div>
@@ -394,12 +397,12 @@ export default function SplitEditor({
               {isBalanced ? (
                 <>
                   <div className="w-2 h-2 rounded-full bg-[var(--pos)] animate-pulse" />
-                  Chain Balanced
+                  {t('splitEditor.chainBalanced')}
                 </>
               ) : (
                 <>
                   <AlertCircle aria-hidden="true" size={14} className="animate-bounce" />
-                  Discrepancy: {formatCurrency(diff, currency)}
+                  {t('splitEditor.discrepancy', { amount: formatCurrency(diff, currency) })}
                 </>
               )}
             </div>
@@ -409,8 +412,8 @@ export default function SplitEditor({
             <button 
               onClick={requestClose} 
               className="px-6 py-2.5 text-xs font-black uppercase tracking-[0.2em] text-[var(--muted)] hover:text-[var(--text)] transition-all"
-             aria-label="Cancel">
-              Cancel
+             aria-label={t('entryLinks.cancel')}>
+              {t('entryLinks.cancel')}
             </button>
             <button 
               onClick={() => {
@@ -434,7 +437,7 @@ export default function SplitEditor({
               className="btn-primary !px-10 flex items-center gap-3 disabled:opacity-30 disabled:grayscale transition-all shadow-[0_0_20px_rgba(26,115,232,0.2)]"
             >
               <Save aria-hidden="true" size={18} />
-              Commit Atomic Split
+              {t('splitEditor.commitAtomicSplit')}
             </button>
           </div>
         </div>

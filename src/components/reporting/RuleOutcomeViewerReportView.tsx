@@ -34,6 +34,8 @@ import { filterWorkspaceRows, isValidPeriodRange } from '../../lib/reportFrameHe
 import TaxReportFrame from './TaxReportFrame';
 import { useReportDates } from './useReportDates';
 import { fill, useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 const COLLECTIONS = ['invoices', 'bills', 'customers', 'vendors', 'inventory'] as const;
 
@@ -53,6 +55,7 @@ export default function RuleOutcomeViewerReportView({
   endDate: pageEndDate,
   embedded = false,
 }: Props = {}) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const reportDates = useReportDates();
   const bookCurrency = useBookCurrency();
@@ -314,7 +317,7 @@ export default function RuleOutcomeViewerReportView({
           <ShowMoreRows
             shown={paged.visible.length}
             total={paged.total}
-            noun="entries"
+            noun={t('journalSheetReportView.entries')}
             onMore={paged.more}
             onAll={paged.all}
             labels={{

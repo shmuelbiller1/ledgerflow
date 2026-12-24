@@ -29,7 +29,10 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useScopedRecord } from '../../hooks/useScopedRecord';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
+import { salesWords } from '../../locales/areas/sales';
+import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { serverAnswer } from '../../locales/serverAnswer';
 
 interface InvoiceRecordPageProps {
   invoiceId: string;
@@ -58,11 +61,12 @@ export default function InvoiceRecordPage({
   onVoid,
   onOpenCustomer,
 }: InvoiceRecordPageProps) {
+  const words = useArea(salesWords);
   useShownRecord('invoice', invoiceId);
   const { loading } = useLedgerCollections('invoices', 'customers', 'payments', 'auditLogs', 'transactions');
   const dataHealth = useScreenDataHealth(['invoices', 'customers', 'payments', 'auditLogs', 'transactions']);
   const dataNotice = <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message}
-    onRetry={dataHealth.retry} what="this invoice" />;
+    onRetry={dataHealth.retry} what={words('invoiceRecordPage.invoice')} />;
   const isGuest = useAuthStore(s => s.isGuest && !s.user);
   const invoicesLoaded = useDataNeedsStore(s => s.loaded.invoices);
   const loadedWorkspace = useDataNeedsStore(s => s.loadedWorkspaceId);
@@ -129,61 +133,61 @@ export default function InvoiceRecordPage({
       .map(log => ({
         id: log.id,
         when: log.timestamp,
-        summary: log.details?.description || log.action,
-        actor: log.userEmail || log.email || log.uid || 'System',
+        summary: serverAnswer(log.details?.description) || log.action,
+        actor: log.userEmail || log.email || log.uid || words('invoiceRecordPage.system'),
       }));
     const derived: Array<{ id: string; when: string; summary: string; actor: string }> = [];
     if (invoice.createdAt) {
-      derived.push({ id: 'created', when: invoice.createdAt, summary: 'Invoice created', actor: 'Workspace' });
+      derived.push({ id: 'created', when: invoice.createdAt, summary: words('invoiceRecordPage.invoiceCreated'), actor: words('invoiceRecordPage.workspace') });
     }
     const lastSentAt = typeof invoice.metadata?.lastSentAt === 'string' ? invoice.metadata.lastSentAt : '';
     if (lastSentAt) {
-      derived.push({ id: 'sent', when: lastSentAt, summary: 'Invoice emailed to customer', actor: 'Workspace' });
+      derived.push({ id: 'sent', when: lastSentAt, summary: words('invoiceRecordPage.invoiceEmailedCustomer'), actor: words('invoiceRecordPage.workspace') });
     }
     if (invoice.approval?.decidedAt) {
       derived.push({
         id: 'approval',
         when: invoice.approval.decidedAt,
-        summary: `Approval: ${invoice.approval.state}`,
-        actor: invoice.approval.decidedBy || 'Approver',
+        summary: words('invoiceRecordPage.approval', { state: invoice.approval.state }),
+        actor: invoice.approval.decidedBy || words('invoiceRecordPage.approver'),
       });
     }
     if (invoice.paidAt) {
-      derived.push({ id: 'paid', when: invoice.paidAt, summary: 'Invoice marked paid', actor: 'Payment' });
+      derived.push({ id: 'paid', when: invoice.paidAt, summary: words('invoiceRecordPage.invoiceMarkedPaid'), actor: words('invoiceRecordPage.payment') });
     }
     const merged = matchedLogs.length > 0 ? matchedLogs : derived;
     return merged.sort((a, b) => String(b.when).localeCompare(String(a.when)));
-  }, [auditLogs, invoice, scopedLink, workspaceId]);
+  }, [auditLogs, invoice, scopedLink, workspaceId, words]);
 
   // A deep link may open before the invoice collection arrives. Failure is not "not found":
   // let the reader retry the failed read, then keep showing loading until a fresh snapshot lands.
-  if (!current || (scopedLink && isGuest && !invoicesLoaded)) return <div className="p-4 sm:p-6"><LoadingState what="invoice" /></div>;
+  if (!current || (scopedLink && isGuest && !invoicesLoaded)) return <div className="p-4 sm:p-6"><LoadingState what={words('invoiceModal.invoice')} /></div>;
   if (!invoice && dataHealth.failedKeys.includes('invoices')) return (
-    <div className="p-4 sm:p-6 space-y-4">{dataNotice}<EmptyState title="Invoice unavailable"
-      description="The invoice list could not be loaded yet." actionLabel="Back to invoices" onAction={onBack} /></div>
+    <div className="p-4 sm:p-6 space-y-4">{dataNotice}<EmptyState title={words('invoiceRecordPage.invoiceUnavailable')}
+      description={words('invoiceRecordPage.invoiceListCouldNotBe')} actionLabel={words('invoiceRecordPage.backInvoices')} onAction={onBack} /></div>
   );
   if (!invoice && !isGuest && ((loading && !invoicesLoaded) || dataHealth.loadingKeys.includes('invoices'))) {
-    return <div className="p-4 sm:p-6 space-y-4">{dataNotice}<LoadingState what="invoice" /></div>;
+    return <div className="p-4 sm:p-6 space-y-4">{dataNotice}<LoadingState what={words('invoiceModal.invoice')} /></div>;
   }
 
-  if (!invoice && scopedLink && direct.status === 'loading') return <div className="p-4 sm:p-6"><LoadingState what="invoice" /></div>;
-  if (!invoice && scopedLink && direct.status === 'error') return <div className="p-4 sm:p-6 space-y-3"><EmptyState title="Invoice unavailable" description="The invoice could not be checked. Try again." actionLabel="Back to invoices" onAction={onBack} /><button type="button" onClick={direct.retry}>Try again</button></div>;
-  if (!invoice && scopedLink && capped && direct.status === 'idle') return <div className="p-4 sm:p-6"><EmptyState title="Invoice not in the loaded list" description="The invoice list is incomplete, so this record could not be checked." actionLabel="Back to invoices" onAction={onBack} /></div>;
+  if (!invoice && scopedLink && direct.status === 'loading') return <div className="p-4 sm:p-6"><LoadingState what={words('invoiceModal.invoice')} /></div>;
+  if (!invoice && scopedLink && direct.status === 'error') return <div className="p-4 sm:p-6 space-y-3"><EmptyState title={words('invoiceRecordPage.invoiceUnavailable')} description={words('invoiceRecordPage.invoiceCouldNotBeChecked')} actionLabel={words('invoiceRecordPage.backInvoices')} onAction={onBack} /><button type="button" onClick={direct.retry}>{words('invoiceRecordPage.tryAgain')}</button></div>;
+  if (!invoice && scopedLink && capped && direct.status === 'idle') return <div className="p-4 sm:p-6"><EmptyState title={words('invoiceRecordPage.invoiceNotLoadedList')} description={words('invoiceRecordPage.invoiceListIncompleteSoRecord')} actionLabel={words('invoiceRecordPage.backInvoices')} onAction={onBack} /></div>;
 
   if (!invoice) {
     return (
       <div className="p-6 max-w-4xl mx-auto">
         <EmptyState
-          title="Invoice not found"
-          description="This invoice may have been deleted or belongs to another workspace."
-          actionLabel="Back to invoices"
+          title={words('invoiceRecordPage.invoiceNotFound')}
+          description={words('invoiceRecordPage.invoiceMayHaveBeenDeleted')}
+          actionLabel={words('invoiceRecordPage.backInvoices')}
           onAction={onBack}
         />
       </div>
     );
   }
 
-  const invLabel = invoice.number ? `Invoice ${invoice.number}` : `Invoice ${invoice.id}`;
+  const invLabel = invoice.number ? words('invoiceModal.invoice2', { number: invoice.number }) : words('invoiceRecordPage.invoice2', { id: invoice.id });
   const currency = invoice.currency || homeCurrency;
   const amountDue = calculateAmountDue(invoice);
   const isSettled = invoice.status === 'paid' || amountDue <= 0;
@@ -196,9 +200,9 @@ export default function InvoiceRecordPage({
 
   // U-9 Step Path: Draft → Sent → Paid
   const steps: RecordStep[] = [
-    { id: 'draft', label: 'Draft', done: !isDraft && !isClosed, current: isDraft },
-    { id: 'sent', label: 'Sent', done: isSettled && !isClosed, current: isSentOrOpen && !isSettled },
-    { id: 'paid', label: 'Paid', done: isSettled && !isClosed, current: isSettled && !isClosed },
+    { id: 'draft', label: words('invoiceRecordPage.draft'), done: !isDraft && !isClosed, current: isDraft },
+    { id: 'sent', label: words('invoiceEmailDialog.sent'), done: isSettled && !isClosed, current: isSentOrOpen && !isSettled },
+    { id: 'paid', label: words('invoiceRecordPage.paid'), done: isSettled && !isClosed, current: isSettled && !isClosed },
   ];
 
   // What comes after a draft is sent is not a decision this page makes: the manifest names it
@@ -210,12 +214,12 @@ export default function InvoiceRecordPage({
   if (canEdit && !isClosed) {
     if (isDraft) {
       nextStepAction = {
-        label: 'Send invoice',
+        label: words('invoiceRecordPage.sendInvoice'),
         onClick: () => onSendEmail(invoice),
       };
     } else if (!isSettled) {
       nextStepAction = {
-        label: paymentStep?.label ?? 'Record payment',
+        label: paymentStep?.label ?? words('invoiceRecordPage.recordPayment'),
         onClick: () => onReceivePayment(invoice),
       };
     }
@@ -224,25 +228,25 @@ export default function InvoiceRecordPage({
   const metrics: RecordMetric[] = [
     {
       id: 'total',
-      label: 'Invoice total',
+      label: words('invoiceRecordPage.invoiceTotal'),
       value: formatCurrency(invoice.amountCents || 0, currency),
     },
     {
       id: 'paid',
-      label: 'Paid',
+      label: words('invoiceRecordPage.paid'),
       value: formatCurrency(Math.max(0, (invoice.amountCents || 0) - amountDue), currency),
       tone: (invoice.amountPaidCents || 0) > 0 ? 'positive' : 'default',
     },
     {
       id: 'due',
-      label: 'Still due',
+      label: words('invoiceRecordPage.stillDue'),
       value: formatCurrency(Math.max(0, amountDue), currency),
       tone: isOverdue && amountDue > 0 ? 'danger' : amountDue > 0 ? 'warning' : 'default',
-      hint: invoice.dueDate ? `Due ${formatDate(invoice.dueDate)}` : undefined,
+      hint: invoice.dueDate ? words('invoiceRecordPage.due', { date: formatDate(invoice.dueDate) }) : undefined,
     },
     {
       id: 'status',
-      label: 'Status',
+      label: words('invoiceModalOptionsAndFooter.status'),
       value: invoice.status,
       tone: invoice.status === 'paid' ? 'positive' : isOverdue ? 'danger' : 'default',
     },
@@ -263,7 +267,7 @@ export default function InvoiceRecordPage({
 
   return (
     <RecordPage
-      backLabel="Back to invoices"
+      backLabel={words('invoiceRecordPage.backInvoices')}
       onBack={onBack}
       focusKey={invoice.id}
       dir={language === 'he' ? 'rtl' : 'ltr'}
@@ -271,11 +275,11 @@ export default function InvoiceRecordPage({
       title={invLabel}
       subtitle={
         <span className="flex flex-wrap items-center gap-2">
-          <span>{invoice.customerName || 'Customer'}</span>
+          <span>{invoice.customerName || words('invoiceModal.customer')}</span>
           {invoice.date && (
             <>
               <span aria-hidden="true">·</span>
-              <span>Issued {formatDate(invoice.date)}</span>
+              <span>{words('invoiceRecordPage.issued', { date: formatDate(invoice.date) })}</span>
             </>
           )}
         </span>
@@ -302,7 +306,7 @@ export default function InvoiceRecordPage({
               className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold hover:bg-[var(--elevated)]"
             >
               <Pencil aria-hidden="true" size={14} />
-              <span>Edit invoice</span>
+              <span>{words('invoiceRecordPage.editInvoice')}</span>
             </button>
           )}
           {canEdit && !isDraft && !isClosed && !blockedFromSending && (
@@ -312,7 +316,7 @@ export default function InvoiceRecordPage({
               className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold hover:bg-[var(--elevated)]"
             >
               <Mail aria-hidden="true" size={14} />
-              <span>Email</span>
+              <span>{words('invoiceEmailDialog.email2')}</span>
             </button>
           )}
           <button
@@ -321,7 +325,7 @@ export default function InvoiceRecordPage({
             className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold hover:bg-[var(--elevated)]"
           >
             <Eye aria-hidden="true" size={14} />
-            <span>Preview PDF</span>
+            <span>{words('invoiceModalOptionsAndFooter.previewPdf')}</span>
           </button>
           <button
             type="button"
@@ -329,7 +333,7 @@ export default function InvoiceRecordPage({
             className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold hover:bg-[var(--elevated)]"
           >
             <Download aria-hidden="true" size={14} />
-            <span>Download PDF</span>
+            <span>{words('invoiceModalOptionsAndFooter.downloadPdf')}</span>
           </button>
           {canEdit && canDraftCreditNoteFromInvoice(invoice) && (
             <button
@@ -338,81 +342,81 @@ export default function InvoiceRecordPage({
               className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold hover:bg-[var(--elevated)]"
             >
               <RotateCcw aria-hidden="true" size={14} />
-              <span>Draft credit note</span>
+              <span>{words('invoiceRecordPage.draftCreditNote')}</span>
             </button>
           )}
           {canEdit && invoice.status !== 'void' && (
             <button
               type="button"
               onClick={() => {
-                if (safeConfirm(`Void invoice ${invoice.number || ''}? It stays on record as void and its ledger entries are reversed.`)) {
+                if (safeConfirm(words('invoiceRecordPage.voidInvoiceStaysRecordAs', { number: invoice.number || '' }))) {
                   onVoid(invoice);
                 }
               }}
               className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold text-[var(--neg)] hover:bg-[var(--neg)]/10 dark:hover:bg-[var(--neg)]/30"
             >
               <Trash2 aria-hidden="true" size={14} />
-              <span>Void</span>
+              <span>{words('invoiceRecordPage.void')}</span>
             </button>
           )}
         </>
       }
       details={
         <div className="space-y-4">
-          <h2 className="text-sm font-bold text-[var(--text)]">Editable details</h2>
+          <h2 className="text-sm font-bold text-[var(--text)]">{words('invoiceRecordPage.editableDetails')}</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
             <div>
-              <p className="text-xs text-[var(--muted)] mb-1">Invoice date</p>
+              <p className="text-xs text-[var(--muted)] mb-1">{words('invoiceRecordPage.invoiceDate')}</p>
               {/* I-22: like the invoice list and a draft bill, the date changes in place only while the invoice is a draft. */}
               <InlineEdit
                 kind="date"
                 value={invoice.date?.slice(0, 10) || ''}
-                display={invoice.date ? formatDate(invoice.date) : 'Set invoice date'}
-                label={`Date of ${invLabel}`}
+                display={invoice.date ? formatDate(invoice.date) : words('invoiceRecordPage.setInvoiceDate')}
+                label={words('invoiceRecordPage.date', { invLabel })}
                 canEdit={canEdit && isDraft}
                 onSave={async v => {
                   // updateEntity reports a refusal by returning false; throwing keeps the typed date open for a retry
                   const date = String(v);
                   const dueDate = invoice.paymentTerms && isFixedTerm(invoice.paymentTerms) ? calculateDueDate(date, invoice.paymentTerms) : undefined;
-                  if (!(await updateEntity('invoices', invoice.id, { date, ...(dueDate ? { dueDate } : {}) }, 'Invoice date saved'))) throw new Error('The invoice date was not saved');
+                  if (!(await updateEntity('invoices', invoice.id, { date, ...(dueDate ? { dueDate } : {}) }, words('invoiceRecordPage.invoiceDateSaved')))) throw new Error(words('invoiceRecordPage.invoiceDateWasNotSaved'));
                 }}
                 className="font-semibold text-[var(--text)]"
               />
             </div>
             <div>
-              <p className="text-xs text-[var(--muted)] mb-1">Due date</p>
+              <p className="text-xs text-[var(--muted)] mb-1">{words('invoiceRecordPage.dueDate')}</p>
               <InlineEdit
                 kind="date"
                 value={invoice.dueDate?.slice(0, 10) || ''}
-                display={invoice.dueDate ? formatDate(invoice.dueDate) : 'Set due date'}
-                label={`Due date of ${invLabel}`}
+                display={invoice.dueDate ? formatDate(invoice.dueDate) : words('invoiceRecordPage.setDueDate')}
+                label={words('invoiceRecordPage.dueDate2', { invLabel })}
                 canEdit={canEditDue}
-                validate={v => (invoice.date && String(v) < invoice.date.slice(0, 10) ? 'The due date is before the invoice date' : null)}
-                onSave={v => updateEntity('invoices', invoice.id, { dueDate: String(v) }, 'Due date updated')}
+                validate={v => (invoice.date && String(v) < invoice.date.slice(0, 10) ? words('invoiceRecordPage.dueDateBeforeInvoiceDate') : null)}
+                onSave={v => updateEntity('invoices', invoice.id, { dueDate: String(v) }, words('invoiceRecordPage.dueDateUpdated'))}
                 className="font-semibold text-[var(--text)]"
               />
             </div>
             <div>
-              <p className="text-xs text-[var(--muted)] mb-1">Milestone / Reference</p>
+              <p className="text-xs text-[var(--muted)] mb-1">{words('invoiceRecordPage.milestoneReference')}</p>
               <InlineEdit
                 value={invoice.milestone || ''}
-                placeholder="Add milestone or reference"
+                placeholder={words('invoiceRecordPage.addMilestoneReference')}
                 suggestions={referenceSuggestions}
-                label={`Reference of ${invLabel}`}
+                label={words('invoiceRecordPage.reference', { invLabel })}
                 canEdit={canEdit && !isClosed}
-                onSave={v => updateEntity('invoices', invoice.id, { milestone: String(v) }, 'Reference updated')}
+                onSave={v => updateEntity('invoices', invoice.id, { milestone: String(v) }, words('invoiceRecordPage.referenceUpdated'))}
                 className="font-semibold text-[var(--text)]"
               />
             </div>
             <div>
-              <p className="text-xs text-[var(--muted)] mb-1">Customer memo</p>
+              <p className="text-xs text-[var(--muted)] mb-1">{words('invoiceRecordPage.customerMemo')}</p>
               <InlineEdit
                 value={invoiceNotes}
                 suggestions={memoSuggestions}
-                placeholder="Add memo for this invoice"
-                label={`Memo of ${invLabel}`}
+                placeholder={words('invoiceRecordPage.addMemoInvoice')}
+                label={words('invoiceRecordPage.memo', { invLabel })}
                 canEdit={canEdit && !isClosed}
-                onSave={v => updateEntity('invoices', invoice.id, { notes: String(v) } as Partial<Invoice>, 'Memo updated')}
+                onSave={v => updateEntity('invoices', invoice.id, { notes: String(v) } as Partial<Invoice>, words('invoiceRecordPage.memoUpdated'))}
                 className="font-semibold text-[var(--text)]"
               />
             </div>
@@ -422,11 +426,11 @@ export default function InvoiceRecordPage({
       related={
         <>
           <div className="p-5 rounded-2xl border border-[var(--line)] bg-[var(--surface)] space-y-3">
-            <h2 className="text-sm font-bold text-[var(--text)]">Customer &amp; ledger links</h2>
+            <h2 className="text-sm font-bold text-[var(--text)]">{words('invoiceRecordPage.customerLedgerLinks')}</h2>
             <div className="space-y-2 text-xs">
               {customer ? (
                 <div className="flex items-center justify-between gap-2 py-1.5 border-b border-[var(--line)]">
-                  <span className="text-[var(--muted)]">Customer</span>
+                  <span className="text-[var(--muted)]">{words('invoiceModal.customer')}</span>
                   <button
                     type="button"
                     onClick={() => onOpenCustomer(customer.id)}
@@ -437,11 +441,11 @@ export default function InvoiceRecordPage({
                   </button>
                 </div>
               ) : (
-                <p className="text-[var(--muted)]">No customer record linked.</p>
+                <p className="text-[var(--muted)]">{words('invoiceRecordPage.noCustomerRecordLinked')}</p>
               )}
               {linkedTx && (
                 <div className="flex items-center justify-between gap-2 py-1.5">
-                  <span className="text-[var(--muted)]">Journal entry</span>
+                  <span className="text-[var(--muted)]">{words('invoiceRecordPage.journalEntry')}</span>
                   <button
                     type="button"
                     onClick={() => openRecord({ type: 'transaction', id: linkedTx.id })}
@@ -456,9 +460,9 @@ export default function InvoiceRecordPage({
           </div>
 
           <div className="p-5 rounded-2xl border border-[var(--line)] bg-[var(--surface)] space-y-3">
-            <h2 className="text-sm font-bold text-[var(--text)]">Payments ({relatedPayments.length})</h2>
+            <h2 className="text-sm font-bold text-[var(--text)]">{words('invoiceRecordPage.payments', { count: relatedPayments.length })}</h2>
             {relatedPayments.length === 0 ? (
-              <p className="text-xs text-[var(--muted)]">No payments applied to this invoice yet.</p>
+              <p className="text-xs text-[var(--muted)]">{words('invoiceRecordPage.noPaymentsAppliedInvoiceYet')}</p>
             ) : (
               <ul className="divide-y divide-[var(--line)] text-xs">
                 {relatedPayments.map(p => (
@@ -493,9 +497,9 @@ export default function InvoiceRecordPage({
       }
       history={
         <div className="space-y-3">
-          <h2 className="text-sm font-bold text-[var(--text)]">History</h2>
+          <h2 className="text-sm font-bold text-[var(--text)]">{words('invoiceRecordPage.history')}</h2>
           {historyItems.length === 0 ? (
-            <p className="text-xs text-[var(--muted)]">No history entries recorded yet.</p>
+            <p className="text-xs text-[var(--muted)]">{words('invoiceRecordPage.noHistoryEntriesRecordedYet')}</p>
           ) : (
             <ul className="divide-y divide-[var(--line)] text-xs">
               {historyItems.map(item => (
@@ -514,29 +518,29 @@ export default function InvoiceRecordPage({
         </div>
       }
     >
-      <section aria-label="Invoice lines" className="p-5 rounded-2xl border border-[var(--line)] bg-[var(--surface)] space-y-3">
+      <section aria-label={words('invoiceRecordPage.invoiceLines')} className="p-5 rounded-2xl border border-[var(--line)] bg-[var(--surface)] space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-bold text-[var(--text)]">Lines ({items.length})</h2>
+          <h2 className="text-sm font-bold text-[var(--text)]">{words('invoiceRecordPage.lines', { count: items.length })}</h2>
           {canEdit && invoice.status !== 'void' && (
             <button
               type="button"
               onClick={() => onEdit(invoice)}
               className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
             >
-              Edit lines &amp; tax
+              {words('invoiceRecordPage.editLinesTax')}
             </button>
           )}
         </div>
         {items.length === 0 ? (
-          <p className="text-xs text-[var(--muted)]">No itemized lines recorded.</p>
+          <p className="text-xs text-[var(--muted)]">{words('invoiceRecordPage.noItemizedLinesRecorded')}</p>
         ) : (
           <ul className="divide-y divide-[var(--line)] text-xs">
             {items.map(line => (
               <li key={line.id} className="py-2.5 flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-[var(--text)]"><bdi>{line.description || 'Line item'}</bdi></p>
+                  <p className="font-semibold text-[var(--text)]"><bdi>{line.description || words('invoiceRecordPage.lineItem')}</bdi></p>
                   <p className="text-[var(--muted)]">
-                    Qty {line.quantity} × {formatCurrency(line.rateCents || 0, currency)}
+                    {words('invoiceRecordPage.qty', { quantity: line.quantity, amount: formatCurrency(line.rateCents || 0, currency) })}
                   </p>
                 </div>
                 <div className="font-mono font-bold tabular-nums text-[var(--text)]">

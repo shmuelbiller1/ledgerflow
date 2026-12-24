@@ -4,6 +4,9 @@ import { ChartAccount, Transaction } from '../../types';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { AlgorithmDefinition } from './types';
 import { byCodeUnit } from '../codeUnitOrder';
+import { insightWords } from '../../locales/areas/insight-words';
+import { shellWords } from '../../locales/areas/shell-words';
+import { insightShared } from '../../locales/areas/insight-shared';
 
 // A Fenwick Tree (Binary Indexed Tree) for O(log n) prefix sums
 // Allows instant "Balance as of Date" queries even with out-of-order amendments
@@ -77,10 +80,10 @@ export function buildTimeTravelLedger(transactions: readonly Transaction[], acco
 export const FENWICK_TIME_TRAVEL_ALGO: AlgorithmDefinition = {
   id: 'fenwick_time_travel',
   domain: 'system',
-  name: 'O(log n) Time Travel Ledger (Fenwick Tree)',
-  description: 'Uses a Binary Indexed Tree to compute "Balance As Of Date" in logarithmic time, enabling instant timeline scrubbing and Git-style branches.',
+  get name() { return insightWords.t('fenwick.oLogNTimeTravel'); },
+  get description() { return insightShared.t('fenwick.usesBinaryIndexedTreeCompute'); },
   inputs: [
-    { key: 'targetDayIndex', label: 'Timeline Scrub (Days from Start)', min: 1, max: 365, step: 1, defaultValue: 90 }
+    { key: 'targetDayIndex', get label() { return insightWords.t('fenwick.timelineScrubDaysFromStart'); }, min: 1, max: 365, step: 1, defaultValue: 90 }
   ],
   compute: (ctx, inputs: { "targetDayIndex": number; [key: string]: unknown }) => {
     const { transactions, accounts, reportingCurrency } = ctx;
@@ -110,9 +113,9 @@ export const FENWICK_TIME_TRAVEL_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Execution Time', value: `${ms.toFixed(2)} ms` },
-        { label: 'Timeline Span', value: `${sortedDates.length} days` },
-        { label: `Change in cash by day ${queryIdx}`, value: `${formatCurrency(balanceAsOf, ctx.reportingCurrency)}`, color: 'text-indigo-400' }
+        { label: shellWords.t('autoSetup.executionTime'), value: `${ms.toFixed(2)} ms` },
+        { label: insightWords.t('fenwick.timelineSpan'), value: `${sortedDates.length} days` },
+        { label: insightWords.t('fenwick.changeCashDay', { queryIdx }), value: `${formatCurrency(balanceAsOf, ctx.reportingCurrency)}`, color: 'text-indigo-400' }
       ],
       charts: [
          {
@@ -120,16 +123,16 @@ export const FENWICK_TIME_TRAVEL_ALGO: AlgorithmDefinition = {
              config: {
                  xKey: 'date',
                  yKeys: [
-                     { key: 'balance', color: '#8b5cf6', name: 'Change in cash', type: 'line' }
+                     { key: 'balance', color: '#8b5cf6', name: insightWords.t('fenwick.changeCash'), type: 'line' }
                  ]
              }
          }
       ],
       insights: [
-        `Constructed Binary Indexed Tree over ${sortedDates.length} distinct days.`,
-        'Queries take O(log n) time. A query over 10,000 days touches at most 14 nodes.',
-        'Updates (like an out-of-order amendment) also take O(log n) time, avoiding full recalculations.',
-        'This provides the mathematical engine for the "Git-for-Books" Time Machine.'
+        insightWords.t('fenwick.constructedBinaryIndexedTreeOver', { count: sortedDates.length }),
+        insightWords.t('fenwick.queriesTakeOLogN'),
+        insightWords.t('fenwick.updatesLikeOutOrderAmendment'),
+        insightWords.t('fenwick.providesMathematicalEngineGitBooks')
       ]
     };
   }

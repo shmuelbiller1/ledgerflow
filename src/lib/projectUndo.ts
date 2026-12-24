@@ -4,6 +4,8 @@ import { localDelete, localSet } from './db/localStore';
 import { runNamedCommand } from './commandByName';
 import { useAuthStore } from '../stores/useAuthStore';
 import { toast } from 'sonner';
+import { tradeWords } from '../locales/areas/trade-words';
+import { shellWords } from '../locales/areas/shell-words';
 
 /**
  * Deleting a project, with the ten seconds of regret that makes it safe.
@@ -28,15 +30,15 @@ export async function deleteProjectWithUndo(id: string) {
     const role = uid && workspace?.roles?.[uid];
     return Boolean(uid && workspaceId && workspaceActor(state)?.uid === uid && guestSession() === sampleSession && state.currentWorkspaceId === workspaceId && (workspace?.uid === uid || role === 'owner' || role === 'accountant' || role === 'bookkeeper'));
   }
-  if (!allowed()) throw new Error('This workspace is read-only.');
-  if (!workspaceId) throw new Error('This workspace is read-only.');
+  if (!allowed()) throw new Error(tradeWords.t('projectUndo.workspaceReadOnly'));
+  if (!workspaceId) throw new Error(tradeWords.t('projectUndo.workspaceReadOnly'));
 
   // the sample company has no workspace on the server, so its delete and its undo go to the local store
   let project: Record<string, unknown> | undefined;
   if (sampleSession) {
     const rows = guestRows('projects');
     const row = rows.find(candidate => candidate.id === id)?.data;
-    if (!row || row.workspaceId !== workspaceId) throw new Error('Project no longer exists.');
+    if (!row || row.workspaceId !== workspaceId) throw new Error(tradeWords.t('projectUndo.projectNoLongerExists'));
     project = structuredClone({ ...row, id });
     await localDelete('projects', id);
   } else {
@@ -45,7 +47,7 @@ export async function deleteProjectWithUndo(id: string) {
     const answer = await runNamedCommand<{ project: Record<string, unknown> }>('project.delete', { id }, { workspaceId })
       .catch((error: unknown) => {
         throw new Error(String((error as Error)?.message || '').includes('not in the selected workspace')
-          ? 'Project no longer exists.'
+          ? tradeWords.t('projectUndo.projectNoLongerExists')
           : (error as Error).message);
       });
     project = answer.project;
@@ -56,18 +58,18 @@ export async function deleteProjectWithUndo(id: string) {
   let busy = false;
   async function undo() {
     if (busy || restored) return;
-    if (Date.now() >= deadline || !allowed()) { toast.error('Undo expired or workspace changed.'); return; }
+    if (Date.now() >= deadline || !allowed()) { toast.error(tradeWords.t('projectUndo.undoExpiredWorkspaceChanged')); return; }
     busy = true;
     try {
-      if (!allowed() || Date.now() >= deadline) throw new Error('Undo expired or workspace changed.');
+      if (!allowed() || Date.now() >= deadline) throw new Error(tradeWords.t('projectUndo.undoExpiredWorkspaceChanged'));
       if (sampleSession) await localSet('projects', id, project!);
       else await runNamedCommand('project.restore', { id }, { workspaceId });
       restored = true;
       toast.dismiss(notification);
-      if (allowed()) toast.success('Project restored');
-    } catch (error) { toast.error(error instanceof Error ? error.message : 'Could not restore project. Retry before Undo expires.'); }
+      if (allowed()) toast.success(tradeWords.t('projectUndo.projectRestored'));
+    } catch (error) { toast.error(error instanceof Error ? error.message : tradeWords.t('projectUndo.couldNotRestoreProjectRetry')); }
     finally { busy = false; }
   }
-  const notification = toast.success('Deleted', { duration: 10000, action: { label: 'Undo', onClick: event => { event.preventDefault(); void undo(); } } });
+  const notification = toast.success(tradeWords.t('projectUndo.deleted'), { duration: 10000, action: { label: shellWords.t('projectUndo.undo'), onClick: event => { event.preventDefault(); void undo(); } } });
   return undo;
 }

@@ -1,4 +1,5 @@
 import type { AlgoInput, AlgorithmDefinition } from './algorithms/types';
+import { insightWords } from '../locales/areas/insight-words';
 
 type ParameterValue = AlgoInput['defaultValue'];
 type DateRangeValue = Extract<AlgoInput, { kind: 'dateRange' }>['defaultValue'];
@@ -29,6 +30,6 @@ export function algorithmReportPeriod(
   return {
     asOfDate,
     period,
-    label: hasRange ? `${period.start} to ${period.end}` : `Through ${period.end}`,
+    label: hasRange ? insightWords.t('algorithmReportPeriod.to', { start: period.start, end: period.end }) : insightWords.t('algorithmReportPeriod.through', { end: period.end }),
   };
 }

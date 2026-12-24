@@ -7,12 +7,13 @@ import { getLocalDateISO } from '../../lib/utils';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
 
 const CSV_HEADERS = ['Valid from', 'Valid to', 'Hundredths of a cent per mile', 'Rate per mile', 'Source', 'Note'];
 
 /** The table stores the rate in tenths of a cent (6550 = 65.5¢), because a mileage rate needs three decimals of a dollar. */
 // rateCentsPerMile is hundredths of a cent (7250 = 72.5¢); dividing by 10 showed 725.0¢
-const centsPerMile = (hundredthsOfCent: number) => `${(hundredthsOfCent / 100).toFixed(1)}¢ per mile`;
+const centsPerMile = (hundredthsOfCent: number) => reportingWords.t('mileageRatesReportView.perMile', { hundredthsOfCent: (hundredthsOfCent / 100).toFixed(1) });
 
 function rowsToCsv(rows: typeof US_MILEAGE_RATES) {
   return rows.map(r => [r.validFrom, r.validTo || '', String(r.rateCentsPerMile), centsPerMile(r.rateCentsPerMile), r.source.url, r.note || '']);

@@ -13,6 +13,8 @@ import { LoadingState } from '../ui/LoadingState';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import ReportEmptyState from './ReportEmptyState';
 import { CappedCollectionsNote } from '../common/LoadedEntriesOnlyNote';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 const COLLECTIONS = ['assets', 'transactions'] as const;
 
@@ -24,6 +26,7 @@ const field = 'px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)]
  * (src/lib/depreciationLedger.ts).
  */
 export default function DepreciationLedgerReportView() {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const bookCurrency = useBookCurrency();
   const { loading } = useLedgerCollections('assets', 'transactions');
@@ -81,7 +84,7 @@ export default function DepreciationLedgerReportView() {
               { header: reportText('r.asset', 'Asset'), className: "text-left font-normal py-1 px-2", headClassName: "text-left font-semibold py-1 px-2", cell: (r) => (<><bdi>{r.name}</bdi>
                     {(r.disposedOn || r.partlyDisposed || r.months.length > 0) && (
                       <span className="block text-xs text-[var(--muted)]">
-                        {[r.months.length ? `${r.months.length} month${r.months.length === 1 ? '' : 's'} run` : '', r.disposedOn ? `disposed ${r.disposedOn}` : '', r.partlyDisposed ? 'partly sold: the cost is what is left' : ''].filter(Boolean).join(' · ')}
+                        {[r.months.length ? `${r.months.length} month${r.months.length === 1 ? '' : 's'} run` : '', r.disposedOn ? `disposed ${r.disposedOn}` : '', r.partlyDisposed ? t('depreciationLedgerReportView.partlySoldCostWhatLeft') : ''].filter(Boolean).join(' · ')}
                       </span>
                     )}</>) },
               { header: reportText('r.cost', 'Cost'), align: 'right', className: "font-mono py-1 px-2", headClassName: "font-semibold py-1 px-2", cell: (r) => money(r.costCents) },

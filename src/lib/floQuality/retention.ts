@@ -13,6 +13,7 @@
  * D4 Training: customer content (even cleaned) is not used to train or fine-tune models. Improvement comes
  *    from tests, prompts, tools and routing; changing this needs a separate owner decision.
  */
+import { floQualitySharedRows } from '../../locales/both/flo-quality-shared';
 import type { FloDiagnosticsLevel } from './types';
 
 export const FLO_RETENTION = {
@@ -115,17 +116,17 @@ export const FLO_TRAINING_POLICY = {
 /** What the customer is told, in the reader's language, before a report is sent. */
 export const RETENTION_NOTICE = {
   en: {
-    metadata: 'Technical details of this answer (model, timing, which checks passed) are kept 90 days.',
-    cleaned: 'A cleaned copy of the question and answer is kept 30 days for quality checks. Names, amounts and contact details are replaced; it is still treated as private.',
-    support: 'What you share is kept until 30 days after your case closes, or 30 days from sharing when it opens no case.',
-    never: 'Deleting a chat never deletes your ledger or the accounting audit trail.',
-    training: 'Your content is never used to train AI models.',
+    metadata: floQualitySharedRows['retention.metadata'].en,
+    cleaned: floQualitySharedRows['retention.cleaned'].en,
+    support: floQualitySharedRows['retention.support'].en,
+    never: floQualitySharedRows['retention.never'].en,
+    training: floQualitySharedRows['retention.training'].en,
   },
   he: {
-    metadata: 'פרטים טכניים של התשובה (מודל, זמנים, אילו בדיקות עברו) נשמרים 90 יום.',
-    cleaned: 'עותק מנוקה של השאלה והתשובה נשמר 30 יום לבדיקות איכות. שמות, סכומים ופרטי קשר מוחלפים; הוא עדיין נחשב למידע פרטי.',
-    support: 'מה שתשתפו נשמר עד 30 יום לאחר סגירת הפנייה, או 30 יום מרגע השיתוף כשאין פנייה.',
-    never: 'מחיקת שיחה אינה מוחקת את הספרים או את יומן הביקורת החשבונאית.',
-    training: 'התוכן שלכם אינו משמש לאימון מודלי AI.',
+    metadata: floQualitySharedRows['retention.metadata'].he,
+    cleaned: floQualitySharedRows['retention.cleaned'].he,
+    support: floQualitySharedRows['retention.support'].he,
+    never: floQualitySharedRows['retention.never'].he,
+    training: floQualitySharedRows['retention.training'].he,
   },
 } as const;

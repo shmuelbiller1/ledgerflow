@@ -1,3 +1,4 @@
+import { savedFiltersRows, savedFiltersWords } from '../../locales/both/saved-filters';
 import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Bookmark, Plus, Trash2 } from 'lucide-react';
@@ -5,6 +6,8 @@ import { useListSavedFilters } from '../../hooks/useListSavedFilters';
 import { useUIStore } from '../../stores/useUIStore';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { cn } from '../../lib/utils';
+import { uiWords } from '../../locales/areas/ui';
+import { useArea } from '../../locales/useArea';
 
 interface ListSavedFiltersMenuProps {
   /** Which list's filters these are: `invoices`, `bills`, `payments`, … (part of the storage key). */
@@ -17,23 +20,24 @@ interface ListSavedFiltersMenuProps {
 }
 
 const TEXT = {
-  trigger: ['Saved filters', 'מסננים שמורים'],
-  noFilters: ['No saved filters on this list yet.', 'אין מסננים שמורים.'],
-  name: ['Name these filters', 'שם המסננים'],
-  placeholder: ['e.g. Unpaid this quarter', 'לדוגמה: שלא שולמו ברבעון'],
-  save: ['Save current', 'שמור את הנוכחי'],
-  saved: ['Saved.', 'נשמר.'],
-  'empty-name': ['Type a name to save these filters.', 'הזינו שם כדי לשמור.'],
-  empty: ['Set at least one filter before saving.', 'קבעו מסנן אחד לפני השמירה.'],
-  duplicate: ['That name is already used on this list.', 'השם כבר בשימוש.'],
-  full: ['This list keeps 20 saved filters — delete one first.', 'עד 20 מסננים — מחקו אחד קודם.'],
-  storage: ["Couldn't save — this browser's storage is full or blocked.", 'לא ניתן לשמור — אחסון הדפדפן מלא או חסום.'],
+  trigger: [savedFiltersRows['listSavedFiltersMenu.trigger'].en, savedFiltersRows['listSavedFiltersMenu.trigger'].he],
+  noFilters: [savedFiltersRows['listSavedFiltersMenu.noFilters'].en, savedFiltersRows['listSavedFiltersMenu.noFilters'].he],
+  name: [savedFiltersRows['listSavedFiltersMenu.name'].en, savedFiltersRows['listSavedFiltersMenu.name'].he],
+  placeholder: [savedFiltersRows['listSavedFiltersMenu.placeholder'].en, savedFiltersRows['listSavedFiltersMenu.placeholder'].he],
+  save: [savedFiltersRows['listSavedFiltersMenu.save'].en, savedFiltersRows['listSavedFiltersMenu.save'].he],
+  saved: [savedFiltersRows['listSavedFiltersMenu.saved'].en, savedFiltersRows['listSavedFiltersMenu.saved'].he],
+  'empty-name': [savedFiltersRows['listSavedFiltersMenu.empty-name'].en, savedFiltersRows['listSavedFiltersMenu.empty-name'].he],
+  empty: [savedFiltersRows['listSavedFiltersMenu.empty'].en, savedFiltersRows['listSavedFiltersMenu.empty'].he],
+  duplicate: [savedFiltersRows['listSavedFiltersMenu.duplicate'].en, savedFiltersRows['listSavedFiltersMenu.duplicate'].he],
+  full: [savedFiltersRows['listSavedFiltersMenu.full'].en, savedFiltersRows['listSavedFiltersMenu.full'].he],
+  storage: [savedFiltersRows['listSavedFiltersMenu.storage'].en, savedFiltersRows['listSavedFiltersMenu.storage'].he],
 };
 
 const PANEL_WIDTH = 288;
 
 /** Per-user list filters (C-66); bilingual EN/He (C-69); useDialog portal — the list card clips overflow. */
 export default function ListSavedFiltersMenu({ listId, current, onApply, className }: ListSavedFiltersMenuProps) {
+  const words = useArea(uiWords);
   const { filters, save, remove } = useListSavedFilters(listId);
   const language = useUIStore(s => s.language);
   const t = (k: keyof typeof TEXT) => TEXT[k][language === 'he' ? 1 : 0];
@@ -49,7 +53,7 @@ export default function ListSavedFiltersMenu({ listId, current, onApply, classNa
     setName('');
     setStatus('');
   }, []);
-  const requestClose = useGuardedClose(Boolean(name.trim()), 'saved filter', close, open);
+  const requestClose = useGuardedClose(Boolean(name.trim()), words('listSavedFiltersMenu.savedFilter'), close, open);
   const { dialogProps, titleId } = useDialog(requestClose, open);
 
   const measure = useCallback(() => {
@@ -128,7 +132,7 @@ export default function ListSavedFiltersMenu({ listId, current, onApply, classNa
               </button>
               <button
                 type="button"
-                aria-label={`${language === 'he' ? 'מחק מסנן שמור' : 'Delete saved filter'} ${filter.name}`}
+                aria-label={`${savedFiltersWords.t('listSavedFiltersMenu.deleteSavedFilter', undefined, language)} ${filter.name}`}
                 onClick={() => { if (!remove(filter.name)) setStatus(t('storage')); }}
                 className="min-h-11 w-11 shrink-0 inline-flex items-center justify-center rounded-lg text-[var(--muted)] hover:text-[var(--neg)]"
               >

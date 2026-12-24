@@ -16,11 +16,14 @@ import { useCurrentReportReadiness } from '../../hooks/useCurrentReportReadiness
 import { usePartialReportInputs } from '../../hooks/usePartialReportInputs';
 import { PartyBalanceBoundary } from './PartyBalanceBoundary';
 import { useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 const COLLECTIONS = ['bills', 'payments', 'vendorCredits', 'vendors'] as const;
 
 export const VendorBalanceSummaryView: React.FC<{ asOfDate?: string }> = ({ asOfDate: pageAsOfDate }) => {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const vendors = useLedgerStore(s => s.vendors);
   const bills = useLedgerStore(s => s.bills);
@@ -78,7 +81,7 @@ export const VendorBalanceSummaryView: React.FC<{ asOfDate?: string }> = ({ asOf
     downloadCsv(`vendor_balance_summary_${getLocalDateISO()}.csv`,
       ['Vendor Name', 'Email', 'Phone', 'Open Bills', 'Total Billed', 'Total Paid', 'Balance Due'],
       filteredRows.map(r => [r.name, r.email || '', r.phone || '', r.openBillsCount, moneyCell(r.totalBilledCents), moneyCell(r.totalPaidCents), moneyCell(r.balanceCents)]));
-    toast.success('Vendor Balance Summary exported to CSV');
+    toast.success(t('vendorBalanceSummaryView.vendorBalanceSummaryExportedCsv'));
   };
 
   const columns: ColumnDef<VendorBalanceSummaryRow>[] = [

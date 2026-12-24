@@ -10,14 +10,15 @@ import { downloadCsv } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { fill, useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 const TREND_LABEL: Record<ReturnType<typeof priceTrend>, string> = {
-  up: 'Higher',
-  down: 'Lower',
-  flat: 'Unchanged',
-  single: 'One purchase so far',
+  get up() { return reportingWords.t('vendorPriceHistoryReportView.higher'); },
+  get down() { return reportingWords.t('vendorPriceHistoryReportView.lower'); },
+  get flat() { return reportingWords.t('vendorPriceHistoryReportView.unchanged'); },
+  get single() { return reportingWords.t('vendorPriceHistoryReportView.onePurchaseSoFar'); },
 };
 
 /**

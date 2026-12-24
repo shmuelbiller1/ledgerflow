@@ -1,3 +1,4 @@
+import { appHelpWords } from '../locales/areas/app-help';
 /**
  * Moving between rows with the keyboard (prompt 2, part 1: "row keyboard movement"), kept away from
  * React so the rules can be stated once and tested on their own.
@@ -64,5 +65,5 @@ export function rowAnnouncement<T>(
   if (index === -1) return '';
   const row = data[index] as T | undefined;
   if (row === undefined) return '';
-  return `Row ${index + 1} of ${rows.length}: ${describe(row, index)}`;
+  return appHelpWords.t('rowKeyboardNav.row', { index: index + 1, count: rows.length, describe: describe(row, index) });
 }

@@ -3,16 +3,18 @@ import { requireLiveDb } from '../db/firestore';
 import crypto from 'crypto';
 import type { Firestore } from '../db/firestore';
 import { computeBalanceSheet, computeProfitAndLoss } from '../reports/computeReports';
-import { AGING_BUCKETS, computePartyAging } from '../../lib/aging';
+import { computePartyAging } from '../../lib/aging';
 import { documentVoidDates } from '../reports/documentVoidDates';
 import { loadAgingSettlements } from '../reports/agingSettlements';
 import { formatMoney as formatCurrency, type MoneyDisplaySettings } from '../../lib/moneyFormat';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { addToDateISO, formatTzDate } from '../../lib/calendarDate';
 import {
-  agingTable, balanceSheetTable, isSendDue, lastFinishedPeriod, profitAndLossTable, reportCsv, reportEmailHtml,
-  scheduleParts, scheduleProblem, SCHEDULED_REPORTS, type ReportPeriod, type ReportTable, type ScheduledReport,
+  isSendDue, lastFinishedPeriod, scheduleParts, scheduleProblem, SCHEDULED_REPORTS, type ReportPeriod, type ScheduledReport,
 } from '../../lib/scheduledReports';
+import { agingLabels, agingTable, balanceSheetTable, packTitle, profitAndLossTable, reportCsv, reportEmailHtml, yourBooks, type ReportTable } from '../../lib/scheduledReportEmail';
+import { documentLanguage } from '../../lib/documentLanguage';
+import type { Language } from '../../locales/config';
 import type { ChartAccount, Customer, Invoice, Transaction } from '../../types';
 import { isMailConfigured, sendMail } from './mailer';
 import { logger } from '../utils/logger';
@@ -42,8 +44,8 @@ async function workspaceRows<T>(db: Firestore, collection: string, workspaceId: 
 
 /** Every report a schedule's email holds (one, or the three of a report pack, R-3). */
 /** `baseCurrency`: the book's own — a scheduled report's money is kept in it, so there is no dollar default. */
-export async function buildReports(db: Firestore, workspaceId: string, schedule: Pick<ScheduledReport, 'report'>, period: ReportPeriod, baseCurrency: string): Promise<Array<{ kind: string; table: ReportTable }>> {
-  return Promise.all(scheduleParts(schedule.report).map(async kind => ({ kind, table: await buildReport(db, workspaceId, { report: kind }, period, baseCurrency) })));
+export async function buildReports(db: Firestore, workspaceId: string, schedule: Pick<ScheduledReport, 'report'>, period: ReportPeriod, baseCurrency: string, language: Language = 'en'): Promise<Array<{ kind: string; table: ReportTable }>> {
+  return Promise.all(scheduleParts(schedule.report).map(async kind => ({ kind, table: await buildReport(db, workspaceId, { report: kind }, period, baseCurrency, language) })));
 }
 
 /** The email a schedule sends for `period`: its subject, body and attachments (the same for a preview, R-3). */
@@ -51,15 +53,17 @@ export async function reportEmail(db: Firestore, workspace: { id: string; name?:
   // the email's money cells and CSV scale are the book's: a workspace with no currency cannot be emailed as dollars
   const currency = bookCurrencyFrom(workspace);
   if (!currency) throw new ScheduledReportError(409, BOOK_CURRENCY_MISSING);
-  const parts = await buildReports(db, workspace.id, schedule, period, currency);
-  const html = reportEmailHtml(parts.map(p => p.table), { workspaceName: workspace.name || 'Your books', currency, format: cents => formatCurrency(cents, currency, workspace.moneyDisplay) });
-  const title = parts.length > 1 ? `Report pack ${period.startDate} – ${period.endDate}` : parts[0].table.title;
+  // the addresses are often outside the app (a partner, the bank), so it is in the language the books' documents are in
+  const language = documentLanguage((workspace as { branding?: { language?: unknown } }).branding);
+  const parts = await buildReports(db, workspace.id, schedule, period, currency, language);
+  const html = reportEmailHtml(parts.map(p => p.table), { language, workspaceName: workspace.name || yourBooks(language), currency, format: cents => formatCurrency(cents, currency, workspace.moneyDisplay) });
+  const title = parts.length > 1 ? packTitle(period, language) : parts[0].table.title;
   // RP-02: the attachment is in the book's currency, so money cells use its minor-unit scale
   const attachments = parts.map(p => ({ filename: `${p.kind}-${period.endDate}.csv`, content: Buffer.from(`\uFEFF${reportCsv(p.table, currency)}`, 'utf8'), contentType: 'text/csv' }));
   return { subject: `${title} · ${workspace.name || `${BRAND_NAME}`}`, html, attachments };
 }
 
-export async function buildReport(db: Firestore, workspaceId: string, schedule: { report: Exclude<ScheduledReport['report'], 'report-pack'> }, period: ReportPeriod, baseCurrency: string): Promise<ReportTable> {
+export async function buildReport(db: Firestore, workspaceId: string, schedule: { report: Exclude<ScheduledReport['report'], 'report-pack'> }, period: ReportPeriod, baseCurrency: string, language: Language = 'en'): Promise<ReportTable> {
   const dayAfter = addToDateISO(period.endDate, { days: 1 });
   if (schedule.report === 'receivables-aging') {
     const [customers, invoices, settlements, voidDates] = await Promise.all([
@@ -72,14 +76,14 @@ export async function buildReport(db: Firestore, workspaceId: string, schedule: 
       // a void counts from the date its reversal was posted, not before
       documentVoidDates(db, workspaceId, 'invoice'),
     ]);
-    return agingTable(computePartyAging(customers, invoices, 'customer', period.endDate, baseCurrency, settlements, voidDates), [...AGING_BUCKETS], period);
+    return agingTable(computePartyAging(customers, invoices, 'customer', period.endDate, baseCurrency, settlements, voidDates), agingLabels(language), period, language);
   }
   const [accounts, entries] = await Promise.all([
     workspaceRows<ChartAccount>(db, 'chartAccounts', workspaceId),
     workspaceRows<Transaction>(db, 'transactions', workspaceId, dayAfter),
   ]);
-  if (schedule.report === 'profit-and-loss') return profitAndLossTable(computeProfitAndLoss(accounts, entries, period.startDate, period.endDate, baseCurrency), period);
-  return balanceSheetTable(computeBalanceSheet(accounts, entries, period.endDate, undefined, baseCurrency), accounts, period);
+  if (schedule.report === 'profit-and-loss') return profitAndLossTable(computeProfitAndLoss(accounts, entries, period.startDate, period.endDate, baseCurrency), period, language);
+  return balanceSheetTable(computeBalanceSheet(accounts, entries, period.endDate, undefined, baseCurrency), accounts, period, language);
 }
 
 export interface ReportSendResult { sent: number; failed: string[]; delivered: string[]; errors: Record<string, string> }

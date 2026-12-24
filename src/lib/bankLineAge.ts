@@ -1,13 +1,14 @@
 import { civilDateParts, dayNumber, getLocalDateISO } from './calendarDate';
+import { importWords } from '../locales/areas/import-words';
 
 export type BankLineAgeGroup = 'over30' | '7to30' | 'under7' | 'future' | 'unknown';
 
 export const bankLineAgeLabels: Record<BankLineAgeGroup, string> = {
-  over30: 'Over 30 days',
-  '7to30': '7–30 days',
-  under7: 'Under 7 days',
-  future: 'Future dates',
-  unknown: 'Unknown date',
+  get over30() { return importWords.t('bankLineAge.over30Days'); },
+  get '7to30'() { return importWords.t('bankLineAge.730Days'); },
+  get under7() { return importWords.t('bankLineAge.under7Days'); },
+  get future() { return importWords.t('bankLineAge.futureDates'); },
+  get unknown() { return importWords.t('bankLineAge.unknownDate'); },
 };
 
 /**

@@ -1,3 +1,4 @@
+import { appHelpWords } from '../../locales/areas/app-help';
 /**
  * A-139: IBAN per-country length and routing checksum table (calculation status).
  *
@@ -57,7 +58,7 @@ export const IBAN_COUNTRY_SPECS: IbanCountrySpec[] = [
   { country: 'IS', countryName: 'Iceland', length: 26, source: { authority: 'SWIFT IBAN Registry', url: SWIFT, retrieved: CHECKED } },
   { country: 'IQ', countryName: 'Iraq', length: 23, source: { authority: 'SWIFT IBAN Registry', url: SWIFT, retrieved: CHECKED } },
   { country: 'IE', countryName: 'Ireland', length: 22, source: { authority: 'SWIFT IBAN Registry', url: SWIFT, retrieved: CHECKED } },
-  { country: 'IL', countryName: 'Israel', length: 23, source: { authority: 'SWIFT IBAN Registry', url: SWIFT, retrieved: CHECKED }, note: 'IL 23 chars: 2+2+19 (Bank/Branch/Account)' },
+  { country: 'IL', countryName: 'Israel', length: 23, source: { authority: 'SWIFT IBAN Registry', url: SWIFT, retrieved: CHECKED }, get note() { return appHelpWords.t('ibanCountrySpecs.il23Chars22'); } },
   { country: 'IT', countryName: 'Italy', length: 27, source: { authority: 'SWIFT IBAN Registry', url: SWIFT, retrieved: CHECKED } },
   { country: 'JO', countryName: 'Jordan', length: 30, source: { authority: 'SWIFT IBAN Registry', url: SWIFT, retrieved: CHECKED } },
   { country: 'KZ', countryName: 'Kazakhstan', length: 20, source: { authority: 'SWIFT IBAN Registry', url: SWIFT, retrieved: CHECKED } },
@@ -109,16 +110,16 @@ export function ibanLengthFor(country: string): number | undefined {
 export function ibanProblem(value: string): string | null {
   const iban = value.replace(/[\s-]/g, '').toUpperCase();
   if (!iban) return null;
-  if (!/^[A-Z]{2}\d{2}[A-Z0-9]+$/.test(iban)) return 'An IBAN starts with 2 letters and 2 digits';
+  if (!/^[A-Z]{2}\d{2}[A-Z0-9]+$/.test(iban)) return appHelpWords.t('ibanCountrySpecs.ibanStarts2Letters2');
   const country = iban.slice(0, 2);
   const expected = LENGTH_BY_COUNTRY.get(country);
-  if (!expected) return 'This country does not use IBAN (or not in this table — check the SWIFT registry)';
-  if (iban.length !== expected) return `${country} IBANs are ${expected} characters (this one is ${iban.length})`;
+  if (!expected) return appHelpWords.t('ibanCountrySpecs.countryDoesNotUseIban');
+  if (iban.length !== expected) return appHelpWords.t('ibanCountrySpecs.ibansCharactersOne', { country, expected, count: iban.length });
   // mod97
   const digits = (iban.slice(4) + iban.slice(0, 4)).replace(/[A-Z]/g, c => String(c.charCodeAt(0) - 55));
   let rest = 0;
   for (const d of digits) rest = (rest * 10 + Number(d)) % 97;
-  if (rest !== 1) return 'This IBAN has a typo (its check digits don’t match)';
+  if (rest !== 1) return appHelpWords.t('paymentRun.ibanHasTypoItsCheck');
   return null;
 }
 

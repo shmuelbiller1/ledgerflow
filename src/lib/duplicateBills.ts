@@ -12,6 +12,7 @@
 export type DuplicateBillSignal = 'same-document-number' | 'same-reference' | 'same-day' | 'within-3-days';
 
 import { csvMoneyIn } from './csvExport';
+import { tradeWords } from '../locales/areas/trade-words';
 
 export interface ReviewBill {
   id: string;
@@ -82,8 +83,8 @@ function summary(bill: ReviewBill): DuplicateBillSummary {
   return {
     id: bill.id,
     vendor: clean(bill.vendorName) || clean(bill.vendorId),
-    number: clean(bill.number) || 'No number',
-    date: clean(bill.date) || 'No date',
+    number: clean(bill.number) || tradeWords.t('duplicateBills.noNumber'),
+    date: clean(bill.date) || tradeWords.t('duplicateBills.noDate'),
     status: clean(bill.status) || 'No status',
   };
 }

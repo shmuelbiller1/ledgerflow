@@ -12,6 +12,8 @@ import {
 import type { ReportUrlState } from '../../lib/reportPermalink';
 import { useReportText, fill } from './useReportText';
 import ExpandableSection from '../ui/ExpandableSection';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 interface Props {
   state: ReportUrlState;
@@ -40,6 +42,7 @@ function ScopedViews({ state, onUse, storageKey, user, workspace }: Props & {
   user: string;
   workspace: string;
 }) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const [views, setViews] = useState<SavedReportView[]>(() => {
     try { return parseReportViews(localStorage.getItem(storageKey)); } catch { return []; }
@@ -60,7 +63,7 @@ function ScopedViews({ state, onUse, storageKey, user, workspace }: Props & {
       localStorage.setItem(storageKey, JSON.stringify({ version: 1, views: next }));
       return true;
     } catch {
-      setError('Browser storage is unavailable. New views last until this screen reloads.');
+      setError(t('reportViewsControls.browserStorageUnavailableNewViews'));
       return false;
     }
   }
@@ -68,11 +71,11 @@ function ScopedViews({ state, onUse, storageKey, user, workspace }: Props & {
   function saveView() {
     if (!stillCurrent()) return;
     const label = name.trim();
-    if (!label || label.length > 80) { setError('Enter a view name of 1–80 characters.'); return; }
-    if (views.some(view => view.name === label)) { setError('That name already exists. Remove the old view or choose another name.'); return; }
-    if (views.length >= MAX_REPORT_VIEWS) { setError(`Up to ${MAX_REPORT_VIEWS} report views. Remove one first.`); return; }
+    if (!label || label.length > 80) { setError(t('reportViewsControls.enterViewName180')); return; }
+    if (views.some(view => view.name === label)) { setError(t('reportViewsControls.nameAlreadyExistsRemoveOld')); return; }
+    if (views.length >= MAX_REPORT_VIEWS) { setError(t('reportViewsControls.upReportViewsRemoveOne', { maxReportViews: MAX_REPORT_VIEWS })); return; }
     if (!persist([...views, { name: label, params: reportViewParams(state), createdAt: new Date().toISOString() }])) return;
-    setNotice(`Saved ${label}`);
+    setNotice(t('reportViewsControls.saved', { label }));
     setName('');
   }
 
@@ -80,12 +83,12 @@ function ScopedViews({ state, onUse, storageKey, user, workspace }: Props & {
     if (!stillCurrent()) return;
     const next = reportViewState(view.params, state);
     if (!REPORT_TABS_REGISTRY.some(tab => tab.id === next.report)) {
-      setError(`${view.name} names a report that is no longer registered.`);
+      setError(t('reportViewsControls.namesReportNoLongerRegistered', { name: view.name }));
       return;
     }
     onUse(next);
     setError('');
-    setNotice(`Using ${view.name}`);
+    setNotice(t('reportViewsControls.using', { name: view.name }));
   }
 
   return (

@@ -2,6 +2,8 @@ import React, { useId, useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight, Info } from 'lucide-react';
 import { Field } from './Field';
 import { buildCommandInput, formForCommand, type SchemaField } from '../../lib/commandFormSchema';
+import { commonWords } from '../../locales/areas/common';
+import { useArea } from '../../locales/useArea';
 
 /**
  * A form for one command, generated from the command's own input schema.
@@ -39,7 +41,7 @@ function controlFor(field: SchemaField, id: string, value: string | boolean, onC
   if (field.kind === 'choice') {
     return (
       <select id={id} value={String(value)} disabled={disabled} onChange={e => onChange(e.target.value)} className={['input-field', className].filter(Boolean).join(' ')}>
-        <option value="">-- Select --</option>
+        <option value="">{commonWords.t('commandForm.select')}</option>
         {(field.options || []).map(option => <option key={option} value={option}>{option}</option>)}
       </select>
     );
@@ -61,7 +63,8 @@ function controlFor(field: SchemaField, id: string, value: string | boolean, onC
   );
 }
 
-export default function CommandForm({ command, onSubmit, submitLabel = 'Save', showAllFields = false, disabled = false }: CommandFormProps) {
+export default function CommandForm({ command, onSubmit, submitLabel = commonWords.t('commandForm.save'), showAllFields = false, disabled = false }: CommandFormProps) {
+  const t = useArea(commonWords);
   const formId = useId();
   const form = useMemo(() => formForCommand(command), [command]);
   const [values, setValues] = useState<Record<string, string | boolean>>({});
@@ -106,7 +109,7 @@ export default function CommandForm({ command, onSubmit, submitLabel = 'Save', s
     <form onSubmit={handleSubmit} className="space-y-4" aria-describedby={`${formId}-sentence`}>
       {form.sentence && <p id={`${formId}-sentence`} className="text-xs text-[var(--muted)]">{form.sentence}</p>}
       {form.required.length === 0 && (
-        <p className="text-xs text-[var(--muted)]">Nothing here has to be filled in; every field is optional.</p>
+        <p className="text-xs text-[var(--muted)]">{t('commandForm.nothingHereHasBeFilled')}</p>
       )}
       {form.required.map(draw)}
 
@@ -119,7 +122,7 @@ export default function CommandForm({ command, onSubmit, submitLabel = 'Save', s
             className="flex items-center gap-1.5 text-xs font-semibold text-[var(--muted)] hover:text-[var(--text)]"
           >
             {more ? <ChevronDown aria-hidden="true" size={14} /> : <ChevronRight aria-hidden="true" size={14} />}
-            {more ? 'Fewer options' : `More options (${form.optional.length})`}
+            {more ? t('commandForm.fewerOptions') : t('commandForm.moreOptions', { count: form.optional.length })}
           </button>
           {more && <div className="mt-3 space-y-4">{form.optional.map(draw)}</div>}
         </div>
@@ -127,7 +130,7 @@ export default function CommandForm({ command, onSubmit, submitLabel = 'Save', s
 
       {more && form.notes.length > 0 && (
         <div className="rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3">
-          <p className="flex items-center gap-1.5 text-xs font-semibold text-[var(--muted)]"><Info aria-hidden="true" size={13} /> Not on this form</p>
+          <p className="flex items-center gap-1.5 text-xs font-semibold text-[var(--muted)]"><Info aria-hidden="true" size={13} /> {t('commandForm.notForm')}</p>
           <ul className="mt-1 list-disc pl-4 text-xs text-[var(--muted)]">
             {form.notes.map(note => <li key={note}>{note}</li>)}
           </ul>
@@ -137,7 +140,7 @@ export default function CommandForm({ command, onSubmit, submitLabel = 'Save', s
       <div className="flex items-center justify-end gap-2 pt-1">
         <button type="submit" disabled={disabled || submitting}
           className="px-4 py-2 text-sm font-semibold bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] rounded-lg disabled:opacity-50">
-          {submitting ? 'Saving…' : submitLabel}
+          {submitting ? t('commandForm.saving') : submitLabel}
         </button>
       </div>
     </form>

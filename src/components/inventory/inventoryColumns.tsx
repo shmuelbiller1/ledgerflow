@@ -13,6 +13,7 @@ import { isBundle, bundleSummary } from '../../lib/itemBundles';
 import { kitBuildableSummary } from '../../lib/kitAssembly';
 import { ItemImageThumb } from './ItemImagePanel';
 import { percentWidthStyle } from '../../lib/percentBar';
+import { inventoryWords } from '../../locales/areas/inventory';
 
 export type EconomicInventoryItem = ReturnType<typeof StrategicEngine.analyzeUnitEconomics>[number];
 export type InventoryRowItem = InventoryItem & Partial<EconomicInventoryItem>;
@@ -48,7 +49,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
   return [
     {
       accessorKey: 'name',
-      header: 'Item / SKU',
+      header: inventoryWords.t('inventory.itemSku'),
       cell: ({ row }) => {
         const item = row.original;
         return (
@@ -57,21 +58,21 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
             <div className="min-w-0">
               <InlineEdit
                 value={item.name}
-                label={`Name of ${item.name}`}
+                label={inventoryWords.t('inventory.name', { name: item.name })}
                 canEdit={canChangeStock}
-                validate={v => (String(v) ? null : 'An item needs a name')}
+                validate={v => (String(v) ? null : inventoryWords.t('inventory.itemNeedsName'))}
                 onSave={v => onSaveField(item, 'name', v)}
                 className="text-sm font-black text-[var(--text)] block"
               />
               {isBundle(item) && (
                 <p className="text-xs text-[var(--muted)] font-semibold" title={bundleSummary(item, items)}>
-                  Bundle · {bundleSummary(item, items)}{item.assembleOnDemand ? ` · ${kitBuildableSummary(item, items)}` : ''}
+                  {inventoryWords.t('inventory.bundle', { bundleSummary: bundleSummary(item, items), value: item.assembleOnDemand ? ` · ${kitBuildableSummary(item, items)}` : '' })}
                 </p>
               )}
               <InlineEdit
                 value={item.sku}
-                label={`SKU of ${item.name}`}
-                placeholder="Add SKU"
+                label={inventoryWords.t('inventoryColumns.sku', { name: item.name })}
+                placeholder={inventoryWords.t('inventoryColumns.addSku')}
                 canEdit={canChangeStock}
                 onSave={v => onSaveField(item, 'sku', v)}
                 className="text-xs text-[var(--muted)] font-bold uppercase tracking-widest block"
@@ -83,14 +84,14 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
     },
     {
       accessorKey: 'category',
-      header: 'Category',
+      header: inventoryWords.t('inventory.category'),
       cell: ({ row }) => {
         const item = row.original;
         return (
           <InlineEdit
             value={item.category}
-            label={`Category of ${item.name}`}
-            placeholder="General"
+            label={inventoryWords.t('inventoryColumns.category', { name: item.name })}
+            placeholder={inventoryWords.t('inventory.general')}
             canEdit={canChangeStock}
             suggestions={categories}
             onSave={v => onSaveField(item, 'category', v)}
@@ -101,7 +102,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
     },
     {
       accessorKey: 'quantityAtHand',
-      header: 'Stock Level',
+      header: inventoryWords.t('inventory.stockLevel'),
       cell: ({ row }) => {
         const item = row.original;
         return (
@@ -109,9 +110,9 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
             <InlineEdit
               kind="number"
               value={item.quantityAtHand}
-              label={`Quantity of ${item.name} (recorded as a stock count)`}
+              label={inventoryWords.t('inventoryColumns.quantityRecordedAsStockCount', { name: item.name })}
               canEdit={canPostStock}
-              validate={v => (Number(v) >= 0 ? null : 'Stock cannot be below zero')}
+              validate={v => (Number(v) >= 0 ? null : inventoryWords.t('inventoryColumns.stockCannotBeBelowZero'))}
               onSave={v => onCountItem(item, Number(v))}
               className={cn('text-sm font-black font-mono tabular-nums', item.quantityAtHand <= item.reorderPoint ? 'text-[var(--neg)] dark:text-[var(--neg)]' : 'text-[var(--text)]')}
             />
@@ -124,7 +125,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
     },
     {
       accessorKey: 'unitCostCents',
-      header: showRuleIntel ? 'Rule True Cost' : 'Unit Cost',
+      header: showRuleIntel ? inventoryWords.t('inventoryColumns.ruleTrueCost') : inventoryWords.t('inventory.unitCost'),
       cell: ({ row }) => {
         const item = row.original;
         if (showRuleIntel && item.landedCostStructure) {
@@ -142,18 +143,18 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
               </div>
               <div className="flex flex-col gap-0.5">
                 <p className="text-xs text-[var(--muted)] font-bold uppercase tracking-tighter tabular-nums">
-                  Base (Pack): {formatCurrency(item.landedCostStructure.base, currency)}
+                  {inventoryWords.t('inventoryColumns.basePack', { amount: formatCurrency(item.landedCostStructure.base, currency) })}
                 </p>
                 {item.unitsPerPackage && item.unitsPerPackage > 1 && (
                   <p className="text-xs font-black text-[var(--pos)] dark:text-[var(--pos)] uppercase tracking-tighter tabular-nums">
-                    {formatCurrency(Math.round(trueCost / item.unitsPerPackage), currency)} / {item.measurementUnit || 'unit'}
+                    {formatCurrency(Math.round(trueCost / item.unitsPerPackage), currency)} / {item.measurementUnit || inventoryWords.t('inventoryColumns.unit')}
                   </p>
                 )}
                 <p className={cn('text-xs font-bold uppercase tracking-tighter tabular-nums', item.landedCostStructure.direct > 0 ? 'text-[var(--brass-text)] dark:text-[var(--brass-text)]' : 'text-[var(--muted)]')}>
-                  Direct: +{formatCurrency(item.landedCostStructure.direct, currency)}
+                  {inventoryWords.t('inventoryColumns.direct', { amount: formatCurrency(item.landedCostStructure.direct, currency) })}
                 </p>
                 <p className="text-xs text-[var(--muted)] font-bold uppercase tracking-tighter tabular-nums">
-                  Indirect: +{formatCurrency(item.landedCostStructure.indirect, currency)}
+                  {inventoryWords.t('inventoryColumns.indirect', { amount: formatCurrency(item.landedCostStructure.indirect, currency) })}
                 </p>
               </div>
             </div>
@@ -165,22 +166,22 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
               kind="money"
               value={item.unitCostCents}
               display={formatCurrency(item.unitCostCents, currency)}
-              label={`Unit cost of ${item.name}`}
+              label={inventoryWords.t('inventoryColumns.unitCost', { name: item.name })}
               canEdit={canChangeStock && !(item.quantityAtHand > 0)}
               onSave={v => onSaveField(item, 'unitCostCents', v)}
               className="text-sm font-bold text-[var(--muted)] font-mono tabular-nums"
             />
             {item.itemType !== 'service' && !item.bundleParts?.length && (
-              <span className="flex flex-wrap items-center gap-1 text-xs text-[var(--muted)]" title={standardCostingEnabled && item.quantityAtHand > 0 ? 'Standard cost is locked while standard-costed stock is on hand; revalue or sell/count stock to zero first.' : undefined}>
-                <span>Standard</span>
+              <span className="flex flex-wrap items-center gap-1 text-xs text-[var(--muted)]" title={standardCostingEnabled && item.quantityAtHand > 0 ? inventoryWords.t('inventoryColumns.standardCostLockedWhileStandard') : undefined}>
+                <span>{inventoryWords.t('inventoryColumns.standard')}</span>
                 <InlineEdit
                   kind="money"
                   value={item.standardCostCents}
                   display={item.standardCostCents === undefined ? undefined : formatCurrency(item.standardCostCents, currency)}
-                  placeholder="Set standard"
-                  label={`Standard cost of ${item.name}`}
+                  placeholder={inventoryWords.t('inventoryColumns.setStandard')}
+                  label={inventoryWords.t('inventoryColumns.standardCost', { name: item.name })}
                   canEdit={canChangeStock && !(standardCostingEnabled && item.quantityAtHand > 0)}
-                  validate={v => (validStandardCost(v) === null ? 'A standard cost is zero or more' : null)}
+                  validate={v => (validStandardCost(v) === null ? inventoryWords.t('inventoryColumns.standardCostZeroMore') : null)}
                   onSave={v => onSaveField(item, 'standardCostCents', v)}
                   className="font-mono tabular-nums"
                 />
@@ -189,7 +190,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
                   return sRow ? (
                     <span
                       className={cn('tabular-nums', sRow.varianceUnitCents > 0 ? 'text-[var(--neg)] dark:text-[var(--neg)]' : sRow.varianceUnitCents < 0 ? 'text-[var(--pos)] dark:text-[var(--pos)]' : '')}
-                      title="Actual cost against the standard: above it costs more than planned"
+                      title={inventoryWords.t('inventoryColumns.actualCostAgainstStandardAbove')}
                     >
                       {formatVariancePct(sRow.variancePct)}
                     </span>
@@ -199,12 +200,12 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
             )}
             {item.quantityAtHand > 0 && canRevalue && (
               <button type="button" onClick={() => onRevalueItem(item)} className="min-h-11 self-start text-xs font-semibold text-[var(--pos)] dark:text-[var(--pos)] hover:underline">
-                Revalue {item.name}
+                {inventoryWords.t('inventoryColumns.revalue', { name: item.name })}
               </button>
             )}
             {item.unitsPerPackage && item.unitsPerPackage > 1 && (
               <span className="text-xs font-black text-[var(--pos)] dark:text-[var(--pos)] tracking-widest mt-0.5 uppercase tabular-nums">
-                {formatCurrency(Math.round(item.unitCostCents / item.unitsPerPackage), currency)} / {item.measurementUnit || 'unit'}
+                {formatCurrency(Math.round(item.unitCostCents / item.unitsPerPackage), currency)} / {item.measurementUnit || inventoryWords.t('inventoryColumns.unit')}
               </span>
             )}
           </div>
@@ -213,7 +214,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
     },
     {
       accessorKey: 'unitPriceCents',
-      header: showRuleIntel ? 'Net Margin %' : 'Unit Price',
+      header: showRuleIntel ? inventoryWords.t('inventoryColumns.netMargin') : inventoryWords.t('inventory.unitPrice'),
       cell: ({ row }) => {
         const item = row.original;
         if (showRuleIntel && item.arbitrage) {
@@ -223,7 +224,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
             <div className={cn('flex flex-col gap-1.5', !item.isAnalysisAccurate && 'opacity-30')}>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1">
-                  <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">Efficiency</span>
+                  <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">{inventoryWords.t('inventoryColumns.efficiency')}</span>
                   {item.isCoreDriver && <Crown aria-hidden="true" size={8} className="text-[var(--warn)]" />}
                   {item.anomaly && <AlertTriangle aria-hidden="true" size={8} className="text-[var(--neg)] animate-pulse" />}
                   {trajectory > 0 && <TrendingUp aria-hidden="true" size={8} className="text-[var(--neg)]" />}
@@ -231,7 +232,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
                 </div>
                 {item.arbitrage.saving > 0 && item.isAnalysisAccurate && (
                   <span className="text-xs font-black text-[var(--pos)] animate-pulse bg-[var(--pos)]/10 px-1 rounded tabular-nums">
-                    -{formatCurrency(item.arbitrage.saving, currency)} Saving
+                    -{formatCurrency(item.arbitrage.saving, currency)} {inventoryWords.t('inventoryColumns.saving')}
                   </span>
                 )}
               </div>
@@ -257,15 +258,15 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
               </div>
               <div className="flex items-center justify-between mt-1 pt-1 border-t border-[var(--line)]">
                 <div className="flex flex-col">
-                  <span className="text-xs font-bold text-[var(--muted)] uppercase">Strategic Value</span>
+                  <span className="text-xs font-bold text-[var(--muted)] uppercase">{inventoryWords.t('inventoryColumns.strategicValue')}</span>
                   <span className="text-xs font-black text-[var(--text)] font-mono">{(item.strategicValue ?? 0).toFixed(1)}</span>
                 </div>
                 <div className="flex flex-col items-center">
-                  <span className="text-xs font-bold text-[var(--muted)] uppercase">EOQ</span>
-                  <span className="text-xs font-black text-[var(--brass-text)] dark:text-[var(--brass-text)] font-mono">{(item.eoq ?? 0) > 0 ? item.eoq : '---'} units</span>
+                  <span className="text-xs font-bold text-[var(--muted)] uppercase">{inventoryWords.t('inventoryColumns.eoq')}</span>
+                  <span className="text-xs font-black text-[var(--brass-text)] dark:text-[var(--brass-text)] font-mono">{inventoryWords.t('inventoryColumns.units', { eoq: ((item.eoq ?? 0) > 0 ? item.eoq : '---') ?? '' })}</span>
                 </div>
                 <div className="text-right">
-                  <span className="text-xs font-bold text-[var(--muted)] uppercase">Maturity</span>
+                  <span className="text-xs font-bold text-[var(--muted)] uppercase">{inventoryWords.t('inventoryColumns.maturity')}</span>
                   <div className="flex items-center gap-1">
                     <div className="w-12 h-1 bg-[var(--surface)] dark:bg-[var(--surface)] rounded-full overflow-hidden">
                       <div className="h-full bg-[var(--brass)] transition-all duration-1000" style={percentWidthStyle(item.maturityIndex ?? 0)} />
@@ -283,14 +284,14 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
               kind="money"
               value={item.unitPriceCents}
               display={formatCurrency(item.unitPriceCents, currency)}
-              label={`Price of ${item.name}`}
+              label={inventoryWords.t('inventoryColumns.price', { name: item.name })}
               canEdit={canChangeStock}
               onSave={v => onSaveField(item, 'unitPriceCents', v)}
               className="text-sm font-black text-[var(--pos)] dark:text-[var(--pos)] font-mono tabular-nums"
             />
             {item.unitsPerPackage && item.unitsPerPackage > 1 && (
               <span className="text-xs font-bold text-[var(--warn)] dark:text-[var(--warn)] tracking-widest mt-0.5 uppercase tabular-nums">
-                {formatCurrency(Math.round(item.unitPriceCents / item.unitsPerPackage), currency)} / {item.measurementUnit || 'unit'}
+                {formatCurrency(Math.round(item.unitPriceCents / item.unitsPerPackage), currency)} / {item.measurementUnit || inventoryWords.t('inventoryColumns.unit')}
               </span>
             )}
           </div>
@@ -300,7 +301,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
     {
       id: 'actions',
       enableSorting: false,
-      header: () => <span className="sr-only">Actions</span>,
+      header: () => <span className="sr-only">{inventoryWords.t('inventory.actions')}</span>,
       cell: ({ row }) => {
         const item = row.original;
         return (
@@ -309,18 +310,18 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
               <button
                 type="button"
                 onClick={() => onCogsItem(item)}
-                title="Recognize COGS / Record Sale"
+                title={inventoryWords.t('cogsDialog.recognizeCogsRecordSale')}
                 className="px-2.5 py-1 bg-[var(--pos)]/10 hover:bg-[var(--pos)]/10 text-[var(--pos)] rounded-lg border border-[var(--pos)]/30 text-xs font-semibold flex items-center gap-1.5 transition-all"
               >
                 <ShoppingCart aria-hidden="true" size={12} />
-                <span className="hidden lg:inline">COGS</span>
+                <span className="hidden lg:inline">{inventoryWords.t('inventory.cogs')}</span>
               </button>
             )}
             {canChangeStock && (
               <button
                 type="button"
-                aria-label={`Adjust stock of ${item.name}`}
-                title="Adjust stock"
+                aria-label={inventoryWords.t('inventory.adjustStock', { name: item.name })}
+                title={inventoryWords.t('inventoryItemDialog.adjustStock')}
                 disabled={!canPostStock}
                 onClick={() => { if (canPostStock) onAdjustItem(item); }}
                 className="p-2 hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
@@ -330,8 +331,8 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
             )}
             <button
               type="button"
-              aria-label={`Stock history of ${item.name}`}
-              title="Stock history"
+              aria-label={inventoryWords.t('inventory.stockHistory', { name: item.name })}
+              title={inventoryWords.t('inventoryColumns.stockHistory')}
               onClick={() => onHistoryItem(item)}
               className="p-2 hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
             >
@@ -339,16 +340,16 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
             </button>
             <button
               type="button"
-              aria-label={`Edit item ${item.name}`}
+              aria-label={inventoryWords.t('inventory.editItem', { name: item.name })}
               onClick={() => onEditItem(item)}
               className="p-2 hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
             >
               <Edit2 aria-hidden="true" size={14} className="text-[var(--faint)]" />
             </button>
             <ConfirmButton
-              aria-label={`Delete ${item.name}`}
+              aria-label={inventoryWords.t('inventory.delete', { name: item.name })}
               onConfirm={async () => onDeleteItem(item.id)}
-              confirmMessage="Are you sure you want to delete this inventory item?"
+              confirmMessage={inventoryWords.t('inventory.youSureYouWantDelete')}
               className="p-2 hover:bg-[var(--neg)]/10 rounded-xl border border-transparent hover:border-[var(--neg)]/30 transition-all text-[var(--neg)]"
             >
               <Trash2 aria-hidden="true" size={14} />

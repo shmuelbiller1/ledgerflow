@@ -3,8 +3,9 @@ import { INVOICE_IS_ISSUED } from '../server/reports/computeReports';
 import { validCustomReportPeriod } from './reportCustomPeriod';
 import { isOpeningBalanceDocument } from './partyOpeningBalance';
 import { daysOverdue } from './aging';
+import { reportWords } from '../locales/areas/report-words';
 export function inactiveItemsReport(items: InventoryItem[], invoices: Invoice[], asOfDate: string, days: number) {
-  if (!validCustomReportPeriod({startDate:asOfDate,endDate:asOfDate})||!Number.isInteger(days)||days<1||days>36500) throw new Error('Choose a valid date and 1–36500 whole days.');
+  if (!validCustomReportPeriod({startDate:asOfDate,endDate:asOfDate})||!Number.isInteger(days)||days<1||days>36500) throw new Error(reportWords.t('inactiveItemsReport.chooseValidDate136500'));
   const lastSale=new Map<string,string>(),unknown=new Set<string>();
   for(const invoice of invoices){
     if(!INVOICE_IS_ISSUED.has(invoice.status)||isOpeningBalanceDocument(invoice))continue;

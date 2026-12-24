@@ -36,6 +36,7 @@ import HelpGuideView from '../components/support/HelpGuideView';
 import ScreenHelpHeader, { ScreenHelpDialog } from '../components/support/ScreenHelpHeader';
 import { currentScreenHelp } from '../lib/screenHelpIndex';
 import ReleaseNotes from '../components/support/ReleaseNotes';
+import { setChosenLanguage } from '../locales/table';
 import { useAuthStore } from '../stores/useAuthStore';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { useLedgerStore } from '../stores/useLedgerStore';
@@ -321,7 +322,7 @@ describe('UI component rendering: HelpGuideView, GuestCountrySamplePicker, First
     assert.ok(screen.getByText(/Loaded Galil Design Studio/i));
   });
 
-  test('N-13: the bill page help button opens the approving-bills guide, in English and Hebrew', () => {
+  test('N-13: the bill page help button opens the approving-bills guide, in English and Hebrew', async () => {
     // the bill page's help button is the header Help control for the Purchases screen
     render(<ScreenHelpHeader activeTab="purchases" />);
     fireEvent.click(screen.getByRole('button', { name: 'Help for Purchases' }));
@@ -341,10 +342,10 @@ describe('UI component rendering: HelpGuideView, GuestCountrySamplePicker, First
     // and the same guide in Hebrew
     cleanup();
     useUIStore.setState({ language: 'he' });
+    setChosenLanguage('he');
     try {
       render(<ScreenHelpHeader activeTab="purchases" />);
-      // the header control's aria-label is the screen's own (English) name in every language
-      fireEvent.click(screen.getByRole('button', { name: 'Help for Purchases' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'עזרה עבור כסף יוצא' }));
       const heDialog = screen.getByRole('dialog');
       const heSummary = Array.from(heDialog.querySelectorAll('summary'))
         .find(node => node.textContent === 'אישור חשבונית ספק שממתינה לאישור');
@@ -353,6 +354,7 @@ describe('UI component rendering: HelpGuideView, GuestCountrySamplePicker, First
       assert.ok(within(heDialog).getByText(/כלל שני האנשים/), 'the Hebrew guide opens with its steps');
     } finally {
       useUIStore.setState({ language: 'en' });
+      setChosenLanguage('en');
     }
   });
 

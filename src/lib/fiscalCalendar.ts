@@ -1,4 +1,5 @@
 import { addDaysYMD, addMonthsYMD, dayNumber, fromDayNumber, getLocalDateISO } from './calendarDate';
+import { appShared } from '../locales/areas/app-shared';
 
 export { addDaysYMD, addMonthsYMD, dayNumber, fromDayNumber };
 
@@ -89,7 +90,7 @@ export function getFiscalQuarter(
     quarter: quarterNumber,
     startDate: qStartDate,
     endDate: qEndDate,
-    label: `FY${bounds.fiscalYear} Q${quarterNumber}`,
+    label: appShared.t('fiscalCalendar.fyQ', { fiscalYear: bounds.fiscalYear, quarterNumber }),
     fiscalYear: bounds.fiscalYear
   };
 }

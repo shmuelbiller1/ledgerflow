@@ -1,6 +1,8 @@
 import React, { useState, KeyboardEvent } from 'react';
 import { X } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { transactionsWords } from '../../locales/areas/transactions';
+import { useArea } from '../../locales/useArea';
 
 function withOccurrenceKeys<T>(items: readonly T[], identity: (item: T) => string) {
   const occurrences = new Map<string, number>();
@@ -21,7 +23,8 @@ interface TagInputProps {
   'aria-label'?: string;
 }
 
-export default function TagInput({ tags, onChange, disabled, placeholder = "Add tag...", className, 'aria-label': ariaLabel = 'Tags' }: TagInputProps) {
+export default function TagInput({ tags, onChange, disabled, placeholder = transactionsWords.t('tagInput.addTag'), className, 'aria-label': ariaLabel = transactionsWords.t('tagInput.tags') }: TagInputProps) {
+  const t = useArea(transactionsWords);
   const [inputValue, setInputValue] = useState('');
 
   const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -51,7 +54,7 @@ export default function TagInput({ tags, onChange, disabled, placeholder = "Add 
           {tag}
           {!disabled && (
             <button
-              aria-label={`Remove tag ${tag}`}
+              aria-label={t('tagInput.removeTag', { tag })}
               type="button"
               onClick={() => removeTag(index)}
               className="text-[var(--faint)] hover:text-[var(--muted)] focus:outline-none"

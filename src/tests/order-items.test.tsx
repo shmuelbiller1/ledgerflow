@@ -14,7 +14,8 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import EstimatesView from '../components/sales/EstimatesView';
-import { ITEM_ORDER_BY_QUANTITY, orderLineProgress, orderPartInvoice, orderProgress, partCents, partLabel, partProblem, resolvePart, type OrderPart } from '../lib/salesOrders';
+import { tradeWords } from '../locales/areas/trade-words';
+import { orderLineProgress, orderPartInvoice, orderProgress, partCents, partLabel, partProblem, resolvePart, type OrderPart } from '../lib/salesOrders';
 import { convertEstimateToInvoice } from '../lib/estimateConverter';
 import { planInvoiceCogs } from '../services/invoiceCogs';
 import { blankEstimateLine, estimateLinesProblem, toEstimateLines } from '../lib/estimateLines';
@@ -75,8 +76,8 @@ describe('The rules', () => {
   test('a percentage or an amount of an order with stock items is refused; too many units too', () => {
     const est = order();
     const progress = orderProgress(est, []);
-    assert.equal(partProblem({ mode: 'percent', percent: 20 }, progress, est), ITEM_ORDER_BY_QUANTITY);
-    assert.equal(partProblem({ mode: 'amount', cents: 10000 }, progress, est), ITEM_ORDER_BY_QUANTITY);
+    assert.equal(partProblem({ mode: 'percent', percent: 20 }, progress, est), tradeWords.t('salesOrders.stockItemsByQuantity'));
+    assert.equal(partProblem({ mode: 'amount', cents: 10000 }, progress, est), tradeWords.t('salesOrders.stockItemsByQuantity'));
     assert.equal(partProblem({ mode: 'quantities', quantities: [6, 0] }, progress, est), 'Only 5 of Oak chair are left to invoice');
     assert.equal(partProblem({ mode: 'quantities', quantities: [0, 0] }, progress, est), 'Enter how many to invoice');
     assert.equal(partProblem({ mode: 'quantities', quantities: [1.255, 0] }, progress, est), 'Enter how many of Oak chair, with two decimals at most');
