@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-24 · Rows scanned: 2866 · Open: 412 (source-stated P0–P2: 62, unrated: 331, backlog P3: 19) · Decided: 1 · Done: 942 · Duplicates merged: 418
+Generated: 2026-12-24 · Rows scanned: 2867 · Open: 412 (source-stated P0–P2: 62, unrated: 331, backlog P3: 19) · Decided: 1 · Done: 943 · Duplicates merged: 418
 
 ## How to read this
 
@@ -1286,7 +1286,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 …and 239 more groups (see `--json`).
 
-## Done (942) — kept for audit, not counted as open
+## Done (943) — kept for audit, not counted as open
 
 | ID | Sev | Owner | Title | Source | Evidence |
 |---|---|---|---|---|---|
@@ -1490,7 +1490,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-196 | P2 | AI #4 | silent-catch src/hooks/useLedgerData.ts:426 — (anonymous) | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. error shown in the data status bar with "Try again", useLedgerData.ts:426 · code check FAILED: src/hooks/useLedgerData.ts:426 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-197 | P2 | AI #4 | silent-catch src/hooks/useTransactionColumnLayout.ts:18 — persistLayout | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage only, useTransactionColumnLayout.ts:18 |
 | OPEN-198 | P2 | AI #4 | silent-catch src/hooks/useTransactionColumnLayout.ts:35 — toggleColumnVisibility | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage only, useTransactionColumnLayout.ts:35 |
-| … | | | 742 more done rows (see `--json`) | | |
+| … | | | 743 more done rows (see `--json`) | | |
 
 ## Frozen audit history (1093 rows across 85 files) — pinned to old code, not live truth
 
@@ -2631,4 +2631,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-9.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-24T23:20:49.567Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-24T23:45:46.260Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
