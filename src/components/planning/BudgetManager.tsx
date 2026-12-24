@@ -181,7 +181,7 @@ function BudgetManager() {
   }), [budgets, transactions, accounts, allNodes, budgetCurrency, today, activity, serverMonths]);
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-12 p-4 sm:p-6 lg:p-8">
       <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what={budgetText('budgets.whatScreen', 'this screen')} />
       {/* Rule Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">

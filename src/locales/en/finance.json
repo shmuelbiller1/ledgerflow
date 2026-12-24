@@ -195,7 +195,7 @@
   "fiscalPeriodManager.closed2": "Closed",
   "fiscalPeriodManager.closingEmptyPeriodNoTransactions": "Closing an empty period. No transactions found.",
   "fiscalPeriodManager.closingPeriodPreventsAnyFuture": "Closing a period prevents any future modifications or deletions of transactions within this cycle.",
-  "fiscalPeriodManager.fiscalPeriodsHardClose": "Fiscal Periods & Hard Close",
+  "fiscalPeriodManager.fiscalPeriodsHardClose": "Fiscal Periods",
   "fiscalPeriodManager.hardClosePeriod": "Hard Close Period",
   "fiscalPeriodManager.integrityCheck": "Check of the books",
   "fiscalPeriodManager.manageAccountingPeriodsLockFinished": "Manage accounting periods and lock finished ones, so entries dated in them cannot be posted or changed without an override.",

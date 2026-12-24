@@ -103,13 +103,13 @@ for (const width of [390, 1280]) {
       }, theme);
 
       // 1. Standalone InventoryItemDialog: clean Escape closes without dialog; dirty Escape confirms
-      await page.getByRole("button", { name: "Enlist Asset" }).click();
+      await page.getByRole("button", { name: "Add item" }).click();
       const dialog = page.getByRole("dialog");
       await expect(dialog).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(dialog).toHaveCount(0);
 
-      await page.getByRole("button", { name: "Enlist Asset" }).click();
+      await page.getByRole("button", { name: "Add item" }).click();
       await dialog.getByLabel("Item Name", { exact: true }).fill("Precision Valve");
 
       let itemPrompt = "";

@@ -158,7 +158,7 @@ const ForensicAudit = React.memo(() => {
   }, [benfordAnalysis, auditText]);
 
   return (
-    <div className="space-y-12 pb-24">
+    <div className="space-y-12 p-4 sm:p-6 lg:p-8 pb-24">
       <LoadedEntriesOnlyNote testId="forensic-audit-loaded-only" what={auditText('audit.whatLoaded', 'the Benford analysis and transaction compliance checks')} />
       {/* Header */}
       <div className="flex items-end justify-between">

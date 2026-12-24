@@ -156,7 +156,7 @@ test.describe('Keyboard', () => {
 
   test('a project can be opened, filled in and saved with the keyboard only (A-226)', async ({ page }) => {
     await page.goto('/#projects');
-    await expect(page.getByRole('heading', { name: 'Project & Initiative Tracking' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Projects', exact: true })).toBeVisible();
 
     const openBtn = page.getByRole('button', { name: 'New project', exact: true });
     await openBtn.focus();

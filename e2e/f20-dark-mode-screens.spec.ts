@@ -15,7 +15,7 @@ const DARK_MODE_SCREENS = [
   { tab: 'credit-notes', heading: 'Credit Notes & Vendor Credits' },
   { tab: 'purchase-orders', heading: 'Purchase orders' },
   { tab: 'inventory', heading: 'Inventory' },
-  { tab: 'projects', heading: 'Project & Initiative Tracking' },
+  { tab: 'projects', heading: 'Projects' },
   { tab: 'budgets', heading: 'Budgets' },
   { tab: 'assets', heading: 'Fixed Asset Register' },
 ] as const;

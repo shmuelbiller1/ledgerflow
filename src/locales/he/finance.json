@@ -195,7 +195,7 @@
   "fiscalPeriodManager.closed2": "סגורות",
   "fiscalPeriodManager.closingEmptyPeriodNoTransactions": "סוגר תקופה ריקה. לא נמצאו תנועות.",
   "fiscalPeriodManager.closingPeriodPreventsAnyFuture": "סגירת תקופה מונעת כל שינוי או מחיקה בעתיד של תנועות במחזור הזה.",
-  "fiscalPeriodManager.fiscalPeriodsHardClose": "תקופות כספיות וסגירה סופית",
+  "fiscalPeriodManager.fiscalPeriodsHardClose": "תקופות פיסקליות",
   "fiscalPeriodManager.hardClosePeriod": "סגירה סופית של התקופה",
   "fiscalPeriodManager.integrityCheck": "בדיקת שלמות",
   "fiscalPeriodManager.manageAccountingPeriodsLockFinished": "ניהול תקופות חשבונאיות ונעילת תקופות שהסתיימו, כך שלא ניתן לרשום או לשנות בהן רישומים בלי עקיפה מאושרת.",
