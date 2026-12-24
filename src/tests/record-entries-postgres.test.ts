@@ -76,9 +76,13 @@ describe('entries a record outside the ledger follows', { skip: !process.env.LF_
     const id = `${c.id}_CN-2`;
     await c.run('document.post', { action: 'create', collection: 'creditNotes', docId: id, data: { number: 'CN-2', customerId: await c.idOf('customers', 'Birchway'), customerName: 'Birchway', date: '2026-11-04', status: 'open', currency: 'USD', amountCents: 80_00, remainingCents: 80_00 } });
     await c.run('payment.creditrefund', { kind: 'customer', creditId: id, amountCents: 80_00, cashAccountId: c.account('1010'), date: '2026-11-05' });
-    await c.run('journal.create', { transaction: { id: `${c.id}_fake`, workspaceId: c.id, date: '2026-11-06', description: 'Not a refund', currency: 'USD', status: 'completed', type: 'actual',
-      metadata: { type: 'credit-refund', refundOfCreditId: id, creditKind: 'customer', documentAmountCents: 80_00 },
-      lines: [{ accountId: receivable, amountCents: 1 }, { accountId: c.account('1010'), amountCents: -1 }] } });
+    const typed = (metadata?: Row) => c.refused('journal.create', { transaction: { id: `${c.id}_fake`, workspaceId: c.id, date: '2026-11-06', description: 'Not a refund', currency: 'USD', status: 'completed', type: 'actual',
+      ...(metadata ? { metadata } : {}), lines: [{ accountId: receivable, amountCents: 1 }, { accountId: c.account('1010'), amountCents: -1 }] } });
+    const metadata = { type: 'credit-refund', refundOfCreditId: id, creditKind: 'customer', documentAmountCents: 80_00 };
+    assert.equal((await typed(metadata)).status, 400, 'nobody types a refund');
+    // one from before that was refused
+    assert.equal((await typed()).status, 200);
+    await app.db.collection('transactions').doc(`${c.id}_fake`).update({ metadata });
     const fake = (await c.rows('transactions')).find(t => t.description === 'Not a refund')!;
     const answer = await c.refused('journal.reverse', { id: fake.id });
     assert.equal(answer.status, 409, JSON.stringify(answer.body));

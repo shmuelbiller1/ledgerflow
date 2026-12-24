@@ -409,6 +409,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
     const baseAmountCents = clearedBaseCents + unmatchedBaseCents;
     let cashBaseCents = toCashBase(amountCents);
     let realizedFxCents = cashBaseCents - baseAmountCents;
+    if (!cashBaseCents && !baseAmountCents) throw new Error(`This amount of ${paymentCurrency ?? baseCurrency} is worth less than the smallest amount of ${baseCurrency}, so there is nothing to pay. Pay it together with a larger amount.`);
     // the unmatched part goes to the deposits/prepayments account when there is one (BE-12)
     const advanceBaseCents = advance ? unmatchedBaseCents : 0;
     const offsetBaseCents = baseAmountCents - advanceBaseCents;

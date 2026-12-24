@@ -12,6 +12,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, test } from 'node:test';
 import { lineAmount } from '../lib/txFilters';
+import { minorUnitRate } from '../lib/currencyMinorUnits';
 import { startCompanies, type Companies, type Company, type Row } from './helpers/companyJourney';
 
 const BRANCHES = ['North', 'South'];
@@ -170,7 +171,9 @@ describe('settlements in a random order leave nothing open', { skip: !process.en
     for (const document of await documents()) await step(`the rest of ${document.number}`, 'payment.receive', { [side.partyId]: partyId, amountCents: due(document), paymentDate: today(), paymentMethod: 'bank_transfer', cashAccountId: cash, allocations: [{ documentId: document.id, documentType: side.type, amountCents: due(document) }] });
     for (const credit of await credits()) await step(`the rest of ${credit.number}`, 'payment.creditrefund', { kind: side.kind, creditId: credit.id, amountCents: credit.remainingCents, cashAccountId: cash, date: today() });
     if (process.env.LF_PLAY_STORY) console.log(story());
-    assert.deepEqual([(await documents()).length, (await credits()).length], [0, 0], `everything could be settled\n${story()}`);
+    // a remainder worth less than the smallest coin of the books (a fils in yen books) has nothing to post: it was refused above
+    const worthSomething = (d: Row, cents: number) => Math.round(cents * minorUnitRate(d.exchangeRate || 1, d.currency, books)) > 0;
+    assert.deepEqual([(await documents()).filter(d => worthSomething(d, due(d))).length, (await credits()).filter(n => worthSomething(n, n.remainingCents)).length], [0, 0], `everything could be settled\n${story()}`);
     await entriesBalance();
     const entries = (await c.rows('transactions')).filter(t => t.status !== 'void');
     const held = (accountId: string, branch?: string, of = entries) => of.flatMap(t => (t.lines as Row[]).filter(l => l.accountId === accountId && (branch === undefined || l.dimensions?.location === branch)).map(l => lineAmount(l as never, t as never, books))).reduce((sum, cents) => sum + cents, 0);
