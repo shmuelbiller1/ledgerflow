@@ -10,9 +10,13 @@ import { addToDateISO, formatCurrency, getLocalDateISO, cn } from '../../lib/uti
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { percentWidthStyle } from '../../lib/percentBar';
+import { taxesWords } from '../../locales/areas/taxes';
+import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { screenLocale } from '../../lib/monthTitle';
 
 export function TaxReserveWidget() {
+  const words = useArea(taxesWords);
   const transactions = useLedgerStore(s => s.transactions);
   const rawAccounts = useLedgerStore(s => s.accounts);
   const computedAccounts = useLedgerStore(s => s.computedAccounts);
@@ -36,10 +40,10 @@ export function TaxReserveWidget() {
 
   // Irregular annual expense templates with status
   const [irregularReserves, setIrregularReserves] = useState([
-    { id: 'insurance', name: 'General Business Liability Insurance', annualCost: 1200, periodDays: 365, active: false, icon: '🛡️' },
-    { id: 'software', name: 'Enterprise Software & API Subscriptions', annualCost: 480, periodDays: 365, active: false, icon: '💻' },
-    { id: 'tax-filing', name: 'Professional Corporate CPA Filing Fee', annualCost: 600, periodDays: 365, active: false, icon: '⚖️' },
-    { id: 'device-upgrade', name: 'Hardware & Device Upgrade Reserves', annualCost: 1000, periodDays: 365, active: false, icon: '🔌' },
+    { id: 'insurance', name: words('taxReserveWidget.generalBusinessLiabilityInsurance'), annualCost: 1200, periodDays: 365, active: false, icon: '🛡️' },
+    { id: 'software', name: words('taxReserveWidget.enterpriseSoftwareApiSubscriptions'), annualCost: 480, periodDays: 365, active: false, icon: '💻' },
+    { id: 'tax-filing', name: words('taxReserveWidget.professionalCorporateCpaFilingFee'), annualCost: 600, periodDays: 365, active: false, icon: '⚖️' },
+    { id: 'device-upgrade', name: words('taxReserveWidget.hardwareDeviceUpgradeReserves'), annualCost: 1000, periodDays: 365, active: false, icon: '🔌' },
   ]);
 
   const toggleIrregular = (id: string) => {
@@ -142,7 +146,7 @@ export function TaxReserveWidget() {
         };
       } else {
         return {
-          text: `Alert: Current liquid cash is insufficient to cover both tax obligations and upcoming bills due before your next payday. Consider rescheduling bill due dates or requesting receivables early.`,
+          text: words('taxReserveWidget.alertCurrentLiquidCashInsufficient'),
           severity: 'danger'
         };
       }
@@ -150,16 +154,16 @@ export function TaxReserveWidget() {
 
     if (overdraftProbability > 10) {
       return {
-        text: `Your safety margin is thin. You can safely spend up to ${formatCurrency(Math.round(safeDailyMajor * 10 ** currencyDigits(booksCurrency)), booksCurrency)}/day until your next income event on ${nextPayday} to remain fully balanced.`,
+        text: words('taxReserveWidget.yourSafetyMarginThinYou', { amount: formatCurrency(Math.round(safeDailyMajor * 10 ** currencyDigits(booksCurrency)), booksCurrency), nextPayday }),
         severity: 'caution'
       };
     }
 
     return {
-      text: `All checks passed! You can safely deploy up to ${formatCurrency(autopilotSafeToSpendCents, booksCurrency)} today without impacting tax reserves, upcoming bills, or your safety buffer.`,
+      text: words('taxReserveWidget.allChecksPassedYouCan', { amount: formatCurrency(autopilotSafeToSpendCents, booksCurrency) }),
       severity: 'safe'
     };
-  }, [autopilotSafeToSpendCents, liquidCash, estimatedTax, totalCommittedBillsCents, nextPayday, overdraftProbability, booksCurrency]);
+  }, [autopilotSafeToSpendCents, liquidCash, estimatedTax, totalCommittedBillsCents, nextPayday, overdraftProbability, booksCurrency, words]);
 
   return (
     <div className="bg-[var(--panel)] border border-[var(--brass-line)]/50 rounded-2xl p-5 relative overflow-hidden shadow-sm transition-all duration-300">
@@ -173,10 +177,10 @@ export function TaxReserveWidget() {
             <span className="p-1 rounded bg-[var(--brass-soft)] border border-[var(--brass-line)] text-[var(--brass-text)]">
               <Landmark aria-hidden="true" size={14} />
             </span>
-            <h2 className="font-bold text-sm text-[var(--text)] font-sans">Safe-to-Spend & Liquidity Autopilot</h2>
+            <h2 className="font-bold text-sm text-[var(--text)] font-sans">{words('taxReserveWidget.safeSpendLiquidityAutopilot')}</h2>
           </div>
           <p className="text-xs text-[var(--faint)] font-mono mt-0.5">
-            Running dynamic scenario check on virtual ledger envelopes
+            {words('taxReserveWidget.runningDynamicScenarioCheckVirtual')}
           </p>
         </div>
 
@@ -191,7 +195,7 @@ export function TaxReserveWidget() {
                 : "text-[var(--muted)] hover:text-[var(--text)]"
             )}
           >
-            Simple Envelope
+            {words('taxReserveWidget.simpleEnvelope')}
           </button>
           <button
             onClick={() => setMode('autopilot')}
@@ -203,7 +207,7 @@ export function TaxReserveWidget() {
             )}
           >
             <Sparkles aria-hidden="true" size={11} />
-            Autopilot Risk Contract
+            {words('taxReserveWidget.autopilotRiskContract')}
           </button>
         </div>
       </div>
@@ -213,19 +217,19 @@ export function TaxReserveWidget() {
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="p-4 bg-[var(--surface)]/60 border border-[var(--line)] rounded-xl flex flex-col justify-center">
-              <p className="font-mono text-xs uppercase tracking-widest text-[var(--muted)] font-semibold mb-1">Liquid Cash Balance</p>
+              <p className="font-mono text-xs uppercase tracking-widest text-[var(--muted)] font-semibold mb-1">{words('taxReserveWidget.liquidCashBalance')}</p>
               <p className="font-mono text-xl font-bold text-[var(--text)] tabular-nums">{formatCurrency(liquidCash, booksCurrency)}</p>
             </div>
             
             <div className="p-4 bg-[var(--surface)]/60 border border-[var(--line)] rounded-xl flex flex-col justify-center">
               <p className="font-mono text-xs uppercase tracking-widest text-[var(--muted)] font-semibold mb-1 flex items-center gap-1">
-                Est. Tax Set-Aside <span className="text-xs text-[var(--brass-text)] bg-[var(--brass-soft)] px-1 py-0.2 rounded border border-[var(--brass-line)]/40">{taxRate}%</span>
+                {words('taxReserveWidget.estTaxSetAside')} <span className="text-xs text-[var(--brass-text)] bg-[var(--brass-soft)] px-1 py-0.2 rounded border border-[var(--brass-line)]/40">{taxRate}%</span>
               </p>
               <p className="font-mono text-xl font-bold text-[var(--neg)] tabular-nums">{formatCurrency(estimatedTax, booksCurrency)}</p>
             </div>
             
             <div className="p-4 bg-gradient-to-br from-[var(--brass-soft)]/40 via-[var(--brass-soft)]/10 to-[var(--surface)] border border-[var(--brass-line)] rounded-xl flex flex-col justify-center shadow-xs">
-              <p className="font-mono text-xs uppercase tracking-widest text-[var(--brass-text)] font-bold mb-1">Safe to Spend</p>
+              <p className="font-mono text-xs uppercase tracking-widest text-[var(--brass-text)] font-bold mb-1">{words('taxReserveWidget.safeSpend')}</p>
               <p className="font-mono text-xl font-bold text-[var(--text)] tabular-nums">{formatCurrency(simpleSafeToSpendCents, booksCurrency)}</p>
             </div>
           </div>
@@ -233,13 +237,13 @@ export function TaxReserveWidget() {
           <div className="flex items-center justify-between text-xs bg-[var(--brass-soft)]/20 border border-[var(--brass-line)]/30 rounded-xl px-4 py-2.5">
             <div className="flex items-center gap-2">
               <Sparkles aria-hidden="true" size={14} className="text-[var(--brass-text)] animate-pulse shrink-0" />
-              <span className="text-[var(--muted)]">Want real-time safety buffers, committed bill protection, and irregular outlays reserving?</span>
+              <span className="text-[var(--muted)]">{words('taxReserveWidget.wantRealTimeSafetyBuffers')}</span>
             </div>
             <button
               onClick={() => setMode('autopilot')}
               className="text-[var(--brass-text)] font-bold hover:underline cursor-pointer text-xs flex items-center gap-1 shrink-0 ml-2"
             >
-              Configure Autopilot <ArrowRight aria-hidden="true" size={12} />
+              {words('taxReserveWidget.configureAutopilot')} <ArrowRight aria-hidden="true" size={12} />
             </button>
           </div>
         </div>
@@ -267,9 +271,9 @@ export function TaxReserveWidget() {
                 {dailyMessage.text}
               </p>
               <div className="flex items-center gap-2 text-xs font-mono text-[var(--muted)]">
-                <span>Confidence: 95%</span>
+                <span>{words('taxReserveWidget.confidence95')}</span>
                 <span>•</span>
-                <span>Calculated: {new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+                <span>{words('taxReserveWidget.calculated', { localeTimeString: new Date().toLocaleTimeString(screenLocale(), {hour: '2-digit', minute:'2-digit'}) })}</span>
               </div>
             </div>
           </div>
@@ -278,7 +282,7 @@ export function TaxReserveWidget() {
             
             {/* Left Hand: Controls & Formula Rollups (7/12 cols) */}
             <div className="lg:col-span-7 space-y-4">
-              <h3 className="font-semibold text-xs text-[var(--muted)] uppercase tracking-wider font-mono">Live Safe-to-Spend Breakdown</h3>
+              <h3 className="font-semibold text-xs text-[var(--muted)] uppercase tracking-wider font-mono">{words('taxReserveWidget.liveSafeSpendBreakdown')}</h3>
               
               <div className="bg-[var(--surface)] border border-[var(--line)] rounded-xl divide-y divide-[var(--line)] font-mono text-xs shadow-inner">
                 {/* 1. Liquid Cash */}
@@ -286,8 +290,8 @@ export function TaxReserveWidget() {
                   <div className="flex items-center gap-2">
                     <span className="w-5 h-5 rounded-full bg-[var(--brass)]/10 border border-[var(--brass-line)]/30 flex items-center justify-center text-xs text-[var(--brass-text)]">1</span>
                     <div>
-                      <p className="font-semibold text-[var(--text)]">Raw Liquid Cash Balance</p>
-                      <p className="text-xs text-[var(--faint)]">Sum of bank & checking accounts</p>
+                      <p className="font-semibold text-[var(--text)]">{words('taxReserveWidget.rawLiquidCashBalance')}</p>
+                      <p className="text-xs text-[var(--faint)]">{words('taxReserveWidget.sumBankCheckingAccounts')}</p>
                     </div>
                   </div>
                   <span className="font-bold text-[var(--text)] tabular-nums">{formatCurrency(liquidCash, booksCurrency)}</span>
@@ -299,16 +303,16 @@ export function TaxReserveWidget() {
                     <div className="flex items-center gap-2">
                       <span className="w-5 h-5 rounded-full bg-[var(--neg)]/10 border border-[var(--neg)]/30 flex items-center justify-center text-xs text-[var(--neg)]">2</span>
                       <div>
-                        <p className="font-semibold text-[var(--text)]">Est. Tax Envelope Set-Aside</p>
-                        <p className="text-xs text-[var(--faint)]">Running margin based on net profits</p>
+                        <p className="font-semibold text-[var(--text)]">{words('taxReserveWidget.estTaxEnvelopeSetAside')}</p>
+                        <p className="text-xs text-[var(--faint)]">{words('taxReserveWidget.runningMarginBasedNetProfits')}</p>
                       </div>
                     </div>
                     <span className="font-bold text-[var(--neg)] tabular-nums">-{formatCurrency(estimatedTax, booksCurrency)}</span>
                   </div>
                   {/* Slider */}
                   <div className="pl-7 pr-2 flex items-center gap-3">
-                    <span className="text-xs text-[var(--muted)]">Rate:</span>
-                    <input aria-label="Tax rate"
+                    <span className="text-xs text-[var(--muted)]">{words('taxReserveWidget.rate')}</span>
+                    <input aria-label={words('taxReserveWidget.taxRate')}
                       type="range" 
                       min="0" 
                       max="50" 
@@ -326,8 +330,8 @@ export function TaxReserveWidget() {
                     <div className="flex items-center gap-2">
                       <span className="w-5 h-5 rounded-full bg-[var(--warn)]/10 border border-[var(--warn-line)]/30 flex items-center justify-center text-xs text-[var(--warn)]">3</span>
                       <div>
-                        <p className="font-semibold text-[var(--text)]">Committed Bills Due Before Payday</p>
-                        <p className="text-xs text-[var(--faint)]">Unpaid outlays pre-funding safety lock</p>
+                        <p className="font-semibold text-[var(--text)]">{words('taxReserveWidget.committedBillsDueBeforePayday')}</p>
+                        <p className="text-xs text-[var(--faint)]">{words('taxReserveWidget.unpaidOutlaysPreFundingSafety')}</p>
                       </div>
                     </div>
                     <span className="font-bold text-[var(--warn)] tabular-nums">-{formatCurrency(totalCommittedBillsCents, booksCurrency)}</span>
@@ -336,8 +340,8 @@ export function TaxReserveWidget() {
                   {/* Payday Date and bill count */}
                   <div className="pl-7 pr-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs text-[var(--muted)]">Target Payday:</span>
-                      <input aria-label="Target Payday"
+                      <span className="text-xs text-[var(--muted)]">{words('taxReserveWidget.targetPayday')}</span>
+                      <input aria-label={words('taxReserveWidget.targetPayday2')}
                         type="date" 
                         value={nextPayday} 
                         onChange={(e) => setNextPayday(e.target.value)}
@@ -345,7 +349,7 @@ export function TaxReserveWidget() {
                       />
                     </div>
                     <span className="text-xs text-[var(--faint)]">
-                      {upcomingBillsList.length} bill{upcomingBillsList.length === 1 ? '' : 's'} matching filter
+                      {upcomingBillsList.length === 1 ? words('taxReserveWidget.1BillMatchingFilter') : words('taxReserveWidget.billsMatchingFilter', { count: upcomingBillsList.length })}
                     </span>
                   </div>
 
@@ -354,7 +358,7 @@ export function TaxReserveWidget() {
                     <div className="pl-7 pr-2 pt-2 space-y-1.5 max-h-[120px] overflow-y-auto">
                       {upcomingBillsList.map(b => (
                         <div key={b.id} className="flex items-center justify-between text-xs text-[var(--muted)] bg-[var(--panel)]/50 p-1.5 rounded border border-[var(--line)]/50">
-                          <span className="truncate max-w-[160px]">{b.vendorName || 'Vendor'} (#{b.number || 'Bill'})</span>
+                          <span className="truncate max-w-[160px]">{b.vendorName || words('taxReserveWidget.vendor')} (#{b.number || words('taxReserveWidget.bill')})</span>
                           <span className="shrink-0 font-semibold tabular-nums">{formatCurrency(convertMinorUnits(calculateAmountDue(b) || 0, b.exchangeRate && b.exchangeRate > 0 ? b.exchangeRate : 1, b.currency || booksCurrency, booksCurrency), booksCurrency)} <span className="text-xs text-[var(--faint)]">({b.dueDate})</span></span>
                         </div>
                       ))}
@@ -368,8 +372,8 @@ export function TaxReserveWidget() {
                     <div className="flex items-center gap-2">
                       <span className="w-5 h-5 rounded-full bg-[var(--brass)]/10 border border-[var(--brass-line)]/30 flex items-center justify-center text-xs text-[var(--brass-text)]">4</span>
                       <div>
-                        <p className="font-semibold text-[var(--text)]">Irregular/Annual Envelopes Reserve</p>
-                        <p className="text-xs text-[var(--faint)]">Holding back minor amounts for annual spikes</p>
+                        <p className="font-semibold text-[var(--text)]">{words('taxReserveWidget.irregularAnnualEnvelopesReserve')}</p>
+                        <p className="text-xs text-[var(--faint)]">{words('taxReserveWidget.holdingBackMinorAmountsAnnual')}</p>
                       </div>
                     </div>
                     <span className="font-bold text-[var(--brass-text)] tabular-nums">-{formatCurrency(totalIrregularReservesCents, booksCurrency)}</span>
@@ -410,16 +414,16 @@ export function TaxReserveWidget() {
                     <div className="flex items-center gap-2">
                       <span className="w-5 h-5 rounded-full bg-[var(--brass)]/10 border border-[var(--brass-line)]/30 flex items-center justify-center text-xs text-[var(--brass-text)]">5</span>
                       <div>
-                        <p className="font-semibold text-[var(--text)]">Interactive Safety Buffer</p>
-                        <p className="text-xs text-[var(--faint)]">Locked emergency cash safety floor</p>
+                        <p className="font-semibold text-[var(--text)]">{words('taxReserveWidget.interactiveSafetyBuffer')}</p>
+                        <p className="text-xs text-[var(--faint)]">{words('taxReserveWidget.lockedEmergencyCashSafetyFloor')}</p>
                       </div>
                     </div>
                     <span className="font-bold text-[var(--brass-text)] tabular-nums">-{formatCurrency(bufferCents, booksCurrency)}</span>
                   </div>
                   {/* Slider */}
                   <div className="pl-7 pr-2 flex items-center gap-3">
-                    <span className="text-xs text-[var(--muted)]">Buffer:</span>
-                    <input aria-label="Safety buffer"
+                    <span className="text-xs text-[var(--muted)]">{words('taxReserveWidget.buffer')}</span>
+                    <input aria-label={words('taxReserveWidget.safetyBuffer')}
                       type="range" 
                       min="0" 
                       max="1000" 
@@ -435,7 +439,7 @@ export function TaxReserveWidget() {
                 {/* Safe to Spend Output */}
                 <div className="p-4 bg-gradient-to-br from-[var(--brass-soft)]/60 via-[var(--brass-soft)]/20 to-[var(--surface)] border border-[var(--brass-line)]/30 rounded-b-xl flex items-center justify-between">
                   <div>
-                    <p className="font-sans font-bold text-xs text-[var(--brass-text)] uppercase tracking-wider">True Safe-to-Spend Balance</p>
+                    <p className="font-sans font-bold text-xs text-[var(--brass-text)] uppercase tracking-wider">{words('taxReserveWidget.trueSafeSpendBalance')}</p>
                     <p className="text-xs text-[var(--faint)] font-mono">1 - 2 - 3 - 4 - 5</p>
                   </div>
                   <span className={cn(
@@ -450,19 +454,19 @@ export function TaxReserveWidget() {
 
             {/* Right Hand: Safety Contract Dashboard & Optimization (5/12 cols) */}
             <div className="lg:col-span-5 space-y-5">
-              <h3 className="font-semibold text-xs text-[var(--muted)] uppercase tracking-wider font-mono">Probability Safety Contract</h3>
+              <h3 className="font-semibold text-xs text-[var(--muted)] uppercase tracking-wider font-mono">{words('taxReserveWidget.probabilitySafetyContract')}</h3>
               
               {/* Overdraft Risk Meter */}
               <div className="bg-[var(--panel)] border border-[var(--line)] rounded-xl p-4 space-y-3 shadow-xs relative overflow-hidden">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-[var(--muted)]">Overdraft Probability (60 Days)</span>
+                  <span className="text-xs font-semibold text-[var(--muted)]">{words('taxReserveWidget.overdraftProbability60Days')}</span>
                   <span className={cn(
                     "text-xs font-mono font-bold px-2 py-0.5 rounded border",
                     overdraftProbability < 2 ? "text-[var(--pos)] bg-[var(--pos)]/10 border-[var(--pos)]/30/20" :
                     overdraftProbability < 15 ? "text-[var(--warn)] bg-[var(--warn)]/10 border-[var(--warn-line)]/20" :
                     "text-[var(--neg)] bg-[var(--neg)]/10 border-[var(--neg)]/20"
                   )}>
-                    {overdraftProbability < 2 ? 'Autopilot Normal' : overdraftProbability < 15 ? 'Elevated Attention' : 'Critical Hazard'}
+                    {overdraftProbability < 2 ? words('taxReserveWidget.autopilotNormal') : overdraftProbability < 15 ? words('taxReserveWidget.elevatedAttention') : words('taxReserveWidget.criticalHazard')}
                   </span>
                 </div>
 
@@ -471,7 +475,7 @@ export function TaxReserveWidget() {
                     {overdraftProbability}%
                   </div>
                   <p className="text-xs text-[var(--faint)] mb-1 leading-normal font-sans">
-                    stochastic Monte Carlo simulation of variable cash income timing jitter
+                    {words('taxReserveWidget.stochasticMonteCarloSimulationVariable')}
                   </p>
                 </div>
 
@@ -485,46 +489,46 @@ export function TaxReserveWidget() {
               {/* Recommended Autopilot Decisions */}
               <div className="bg-[var(--panel)] border border-[var(--line)] rounded-xl p-4 space-y-3.5 shadow-xs">
                 <h4 className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--brass-text)] flex items-center gap-1.5">
-                  <Sparkles aria-hidden="true" size={12} /> Optimization Interventions
+                  <Sparkles aria-hidden="true" size={12} /> {words('taxReserveWidget.optimizationInterventions')}
                 </h4>
 
                 <div className="space-y-2.5">
                   {/* Decision 1 */}
                   <div className="flex gap-2.5 items-start text-xs bg-[var(--surface)] p-2.5 border border-[var(--line)]/60 rounded-lg">
-                    <input aria-label="Auto-Transfer Outlay Reserves"
+                    <input aria-label={words('taxReserveWidget.autoTransferOutlayReserves')}
                       type="checkbox" 
                       defaultChecked={autopilotSafeToSpendCents > 0} 
                       className="mt-0.5 h-3.5 w-3.5 accent-[var(--brass)] cursor-pointer" 
                     />
                     <div className="space-y-0.5">
-                      <p className="font-semibold text-[var(--text)]">Auto-Transfer Outlay Reserves</p>
-                      <p className="text-xs text-[var(--muted)]">Sweep {formatCurrency(totalIrregularReservesCents + estimatedTax, booksCurrency)} to secondary secure vault envelope.</p>
+                      <p className="font-semibold text-[var(--text)]">{words('taxReserveWidget.autoTransferOutlayReserves')}</p>
+                      <p className="text-xs text-[var(--muted)]">{words('taxReserveWidget.sweepSecondarySecureVaultEnvelope', { amount: formatCurrency(totalIrregularReservesCents + estimatedTax, booksCurrency) })}</p>
                     </div>
                   </div>
 
                   {/* Decision 2 */}
                   <div className="flex gap-2.5 items-start text-xs bg-[var(--surface)] p-2.5 border border-[var(--line)]/60 rounded-lg">
-                    <input aria-label="Lock Pre-funded Bill Balances"
+                    <input aria-label={words('taxReserveWidget.lockPreFundedBillBalances')}
                       type="checkbox" 
                       defaultChecked={upcomingBillsList.length > 0} 
                       className="mt-0.5 h-3.5 w-3.5 accent-[var(--brass)] cursor-pointer" 
                     />
                     <div className="space-y-0.5">
-                      <p className="font-semibold text-[var(--text)]">Lock Pre-funded Bill Balances</p>
-                      <p className="text-xs text-[var(--muted)]">Lock {formatCurrency(totalCommittedBillsCents, booksCurrency)} matching {upcomingBillsList.length} impending bills due before payday.</p>
+                      <p className="font-semibold text-[var(--text)]">{words('taxReserveWidget.lockPreFundedBillBalances')}</p>
+                      <p className="text-xs text-[var(--muted)]">{words('taxReserveWidget.lockMatchingImpendingBillsDue', { amount: formatCurrency(totalCommittedBillsCents, booksCurrency), count: upcomingBillsList.length })}</p>
                     </div>
                   </div>
 
                   {/* Decision 3 */}
                   <div className="flex gap-2.5 items-start text-xs bg-[var(--surface)] p-2.5 border border-[var(--line)]/60 rounded-lg">
-                    <input aria-label="Contractual Due Date Realignment"
+                    <input aria-label={words('taxReserveWidget.contractualDueDateRealignment')}
                       type="checkbox" 
                       defaultChecked={false} 
                       className="mt-0.5 h-3.5 w-3.5 accent-[var(--brass)] cursor-pointer" 
                     />
                     <div className="space-y-0.5">
-                      <p className="font-semibold text-[var(--text)]">Contractual Due Date Realignment</p>
-                      <p className="text-xs text-[var(--muted)]">Reschedule bill due dates if possible to land 2-3 days directly after target payday.</p>
+                      <p className="font-semibold text-[var(--text)]">{words('taxReserveWidget.contractualDueDateRealignment')}</p>
+                      <p className="text-xs text-[var(--muted)]">{words('taxReserveWidget.rescheduleBillDueDatesIf')}</p>
                     </div>
                   </div>
                 </div>

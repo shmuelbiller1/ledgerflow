@@ -14,6 +14,8 @@ import { useTimeout } from '../../hooks/useTimeout';
 
 import { BRAND_NAME } from '../../config/brand';
 import { useSharedReportText, fill } from './reportTextShared';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 /** Code names, form numbers, paths and identifiers shown as-is: they are not words to translate (EU-G1). */
 const CODE_NAMES = { c0: '0.05' } as const;
@@ -22,6 +24,7 @@ const CODE_NAMES = { c0: '0.05' } as const;
 const BENFORD_DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 export default function ForensicAuditor({ isEmbedded = false }: { isEmbedded?: boolean }) {
+  const words = useArea(reportingWords);
   const reportText = useSharedReportText();
   const bookCurrency = useBookCurrency();
   const transactions = useLedgerStore(s => s.transactions);
@@ -94,12 +97,12 @@ export default function ForensicAuditor({ isEmbedded = false }: { isEmbedded?: b
         link.click();
         document.body.removeChild(link);
         
-        toast.success("Audit Log Downloaded!", {
+        toast.success(words('forensicAuditor.auditLogDownloaded'), {
           description: reportText('r.your-full-transactional-integrity-audit-trail-ha', 'Your full transactional integrity audit trail has been generated and exported.')
         });
       } catch (err) {
-        toast.error("Could not generate audit report.", { 
-          description: fill(reportText('r.please-try-again-0', 'Please try again. ({0})'), { 0: (err as Error)?.message || 'Unknown network error' })
+        toast.error(words('forensicAuditor.couldNotGenerateAuditReport'), { 
+          description: fill(reportText('r.please-try-again-0', 'Please try again. ({0})'), { 0: (err as Error)?.message || words('forensicAuditor.unknownNetworkError') })
         });
       } finally {
         setIsRunning(false);
@@ -220,13 +223,13 @@ export default function ForensicAuditor({ isEmbedded = false }: { isEmbedded?: b
                </h3>
                <div className="space-y-3">
                   {(forensicData.score > 0.3 ? [
-                    "Analyze high digit frequency skewness",
-                    "Verify outlier values distribution",
-                    "Continuous transaction precision monitoring"
+                    words('forensicAuditor.analyzeHighDigitFrequencySkewness'),
+                    words('forensicAuditor.verifyOutlierValuesDistribution'),
+                    words('forensicAuditor.continuousTransactionPrecisionMonitoring')
                   ] : [
-                    "Transactional integrity verified",
-                    "Standard pattern distribution",
-                    "Autonomous scanning loops active"
+                    words('forensicAuditor.transactionalIntegrityVerified'),
+                    words('forensicAuditor.standardPatternDistribution'),
+                    words('forensicAuditor.autonomousScanningLoopsActive')
                   ]).map((rec, i) => (
                     <div key={rec} className="flex items-center gap-3">
                        <div className="w-5 h-5 bg-[var(--surface)] border border-[var(--line)]/50 rounded-md flex items-center justify-center text-xs font-bold text-[var(--text)] font-mono">

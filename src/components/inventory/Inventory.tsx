@@ -53,6 +53,9 @@ import { BRAND_NAME } from '../../config/brand';
 import { buildInventoryColumns, type InventoryRowItem } from './inventoryColumns';
 import { removeInventoryItem, saveInventoryItem, saveInventoryItemField } from '../../lib/recordWrites';
 import { percentWidthStyle } from '../../lib/percentBar';
+import { inventoryWords } from '../../locales/areas/inventory';
+import { useArea } from '../../locales/useArea';
+import { fillNodes } from '../../locales/fillNodes';
 
 /** A-19: the bundle parts the item dialog wrote into the form (a bad value means no parts, never a crash). */
 const parseBundleParts = (raw: FormDataEntryValue | null): BundlePart[] | undefined => {
@@ -75,6 +78,7 @@ export default function Inventory() {
 }
 
 function InventorySessionBoundary() {
+  const t = useArea(inventoryWords);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const uid = useAuthStore(s => workspaceActor(s)?.uid);
   const guest = useAuthStore(s => s.isGuest && !s.user);
@@ -85,7 +89,7 @@ function InventorySessionBoundary() {
   const guestSubscription = useRef<(() => void) | undefined>(undefined);
   useEffect(() => () => guestSubscription.current?.(), []);
   if (guest && (!guestKey || !guestReady)) {
-    if (guestError) return <div role="alert" className="space-y-3 p-4"><p>The sample company could not be loaded: {guestError}</p><button type="button" className="min-h-11 underline" onClick={() => {
+    if (guestError) return <div role="alert" className="space-y-3 p-4"><p>{t('inventory.sampleCompanyCouldNotBe', { guestError })}</p><button type="button" className="min-h-11 underline" onClick={() => {
       clearGuestSetupError();
       guestSubscription.current?.();
       guestSubscription.current = undefined;
@@ -93,13 +97,14 @@ function InventorySessionBoundary() {
         guestSubscription.current = subscribeGuestCompany();
         loadGuestCompany();
       }).catch(notifyGuestSetupError);
-    }}>Retry loading sample company</button></div>;
-    return <p role="status">Loading the sample company…</p>;
+    }}>{t('inventory.retryLoadingSampleCompany')}</button></div>;
+    return <p role="status">{t('inventory.loadingSampleCompany')}</p>;
   }
   return <InventoryForSession key={JSON.stringify([workspaceId, uid, identity, guest ? guestKey : null])} />;
 }
 
 function InventoryForSession() {
+  const t = useArea(inventoryWords);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const isGuest = useAuthStore(s => s.isGuest);
   const standardCostingEnabled = useAuthStore(s => s.getCurrentWorkspace()?.standardCosting?.enabled === true);
@@ -124,7 +129,7 @@ function InventoryForSession() {
   const [isManagingCategories, setIsManagingCategories] = useState(false);
   const baseCurrency = useLedgerStore(s => s.baseCurrency);
   // J-15: "Export CSV" writes the shown rows in the shown order, hidden columns left out, prices in the books' decimals
-  const itemExport = useMemo(() => itemListExport(baseCurrency, 'Export CSV'), [baseCurrency]);
+  const itemExport = useMemo(() => itemListExport(baseCurrency, t('inventory.exportCsv')), [baseCurrency, t]);
   const role = useCurrentRole();
   const canChangeStock = role !== 'viewer';
   const canPostStock = canChangeStock && !isGuest;
@@ -193,25 +198,25 @@ function InventoryForSession() {
         trade: itemTradeFromForm(formData.get('commodityCode'), formData.get('netMassKg')),
         defaultTaxCodeId: String(formData.get('defaultTaxCodeId') || '') || null });
       setEditingItem(null);
-      toast.success('Inventory item updated');
+      toast.success(t('inventory.inventoryItemUpdated'));
     } catch {
-      toast.error('Failed to update item');
+      toast.error(t('inventory.failedUpdateItem'));
     }
   };
 
   const recordOpeningStock = async (itemId: string, name: string, quantity: number) => {
-    if (isGuest) throw new Error('Opening stock needs a signed-in workspace.');
+    if (isGuest) throw new Error(t('inventory.openingStockNeedsSignedWorkspace'));
     const inventoryAcc = inventoryAccountsOf(accounts)[0];
     const equityAcc = defaultOffsetAccount(accounts, 'opening');
     if (!workspaceId || !inventoryAcc || !equityAcc) {
-      toast.warning(`${name} added with no stock`, { description: 'To record opening stock, add an Inventory and an Opening Balance Equity account, then use Adjust stock.' });
+      toast.warning(t('inventory.addedNoStock', { name }), { description: t('inventory.recordOpeningStockAddInventory') });
       return;
     }
     try {
       await adjustStockRequest({ workspaceId, itemId, quantityChange: quantity, type: 'opening', inventoryAccountId: inventoryAcc.id, offsetAccountId: equityAcc.id });
-      toast.success(`${name} added with ${quantity} in stock`);
+      toast.success(t('inventory.addedStock', { name, quantity }));
     } catch (err) {
-      toast.warning(`${name} added with no stock`, { description: `Opening stock not recorded: ${(err as Error).message}. Use Adjust stock.` });
+      toast.warning(t('inventory.addedNoStock', { name }), { description: t('inventory.openingStockNotRecordedUse', { message: (err as Error).message }) });
     }
   };
 
@@ -247,14 +252,14 @@ function InventoryForSession() {
       createdAt: new Date().toISOString() };
 
     const openingQty = newItem.itemType === 'service' ? 0 : Number(formData.get('quantity')) || 0;
-    if (isGuest && openingQty !== 0) { toast.error('Opening stock needs a signed-in workspace. The item was not saved.'); return; }
+    if (isGuest && openingQty !== 0) { toast.error(t('inventory.openingStockNeedsSignedWorkspace2')); return; }
     try {
       const saved = await saveInventoryItem(workspaceId || '', newItem as unknown as Record<string, unknown>) as { id?: string } | undefined;
       setIsAdding(false);
       if (openingQty > 0 && saved?.id) await recordOpeningStock(saved.id, newItem.name, openingQty);
-      else toast.success('Inventory item added');
+      else toast.success(t('inventory.inventoryItemAdded'));
     } catch {
-      toast.error('Failed to add item');
+      toast.error(t('inventory.failedAddItem'));
     }
   };
 
@@ -262,31 +267,31 @@ function InventoryForSession() {
     await saveInventoryItem(workspaceId || '', {
       name, sku: '', description: '', unitPriceCents: 0, unitCostCents: 0, reorderPoint: 0,
       category: categoryFilter || '' });
-    toast.success(`"${name}" added`);
+    toast.success(t('inventory.added', { name }));
   };
 
   const saveItemField = useCallback(async (item: InventoryItem, field: 'name' | 'sku' | 'category' | 'unitPriceCents' | 'unitCostCents' | 'standardCostCents', value: string | number) => {
     await saveInventoryItemField(workspaceId || '', item.id, field, value);
-    toast.success('Saved');
+    toast.success(inventoryWords.t('inventory.saved'));
   }, [workspaceId]);
 
   const countItem = useCallback(async (item: InventoryItem, counted: number) => {
-    if (isGuest) throw new Error('Stock counts need a signed-in workspace.');
+    if (isGuest) throw new Error(inventoryWords.t('inventory.stockCountsNeedSignedWorkspace'));
     const inventoryAcc = inventoryAccountsOf(accounts)[0];
     const varianceAcc = defaultOffsetAccount(accounts, 'count');
-    if (!workspaceId || !inventoryAcc || !varianceAcc) throw new Error('Add an Inventory account and a variance (or Cost of Goods Sold) account first');
+    if (!workspaceId || !inventoryAcc || !varianceAcc) throw new Error(inventoryWords.t('inventory.addInventoryAccountVarianceCost'));
     const result = await countStockRequest({ workspaceId, inventoryAccountId: inventoryAcc.id, offsetAccountId: varianceAcc.id, reason: 'Corrected in the inventory list', counts: [{ itemId: item.id, counted }] });
-    toast.success(`${item.name}: ${counted} in stock`, { description: `Difference ${formatCurrency(result.valueCents, baseCurrency)} recorded to ${varianceAcc.name}` });
+    toast.success(inventoryWords.t('inventory.stock', { name: item.name, counted }), { description: inventoryWords.t('inventory.differenceRecorded', { amount: formatCurrency(result.valueCents, baseCurrency), name: varianceAcc.name }) });
   }, [isGuest, accounts, workspaceId, baseCurrency]);
 
   const handleDelete = useCallback(async (id: string) => {
     const item = items.find(i => i.id === id);
     if (!item) return;
-    if (item.quantityAtHand > 0 && !safeConfirm(`"${item.name}" has ${item.quantityAtHand} units on hand representing asset value. Delete this item anyway?`)) return;
+    if (item.quantityAtHand > 0 && !safeConfirm(inventoryWords.t('inventory.hasUnitsHandRepresentingAsset', { name: item.name, quantityAtHand: item.quantityAtHand }))) return;
     const at = items.findIndex(i => i.id === id);
     deleteWithUndo({
       key: `inventory/${id}`,
-      label: `Item "${item.name}"`,
+      label: inventoryWords.t('inventory.item', { name: item.name }),
       hide: () => setItems(prev => prev.filter(i => i.id !== id)),
       restore: () => setItems(prev => {
         const rows = prev.filter(i => i.id !== id);
@@ -335,9 +340,9 @@ function InventoryForSession() {
 
   return (
     <div className="space-y-8 p-4 sm:p-6 lg:p-8">
-      {loadFailed && <div role="status">Inventory could not be loaded. <button type="button" onClick={() => { setLoading(true); setLoadFailed(false); setLoadAttempt(n => n + 1); }}>Try again</button></div>}
-      {focusedItem && loading && <p role="status">Loading the linked item…</p>}
-      {focusedItem && !loading && !loadFailed && workspaceId && uid && !items.some(item => item.id === focusedItem) && <p role="status">That item was not found in these books.</p>}
+      {loadFailed && <div role="status">{t('inventory.inventoryCouldNotBeLoaded')} <button type="button" onClick={() => { setLoading(true); setLoadFailed(false); setLoadAttempt(n => n + 1); }}>{t('inventory.tryAgain')}</button></div>}
+      {focusedItem && loading && <p role="status">{t('inventory.loadingLinkedItem')}</p>}
+      {focusedItem && !loading && !loadFailed && workspaceId && uid && !items.some(item => item.id === focusedItem) && <p role="status">{t('inventory.itemWasNotFoundThese')}</p>}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 py-6 px-2 border-b border-[var(--line)]/30">
         <div className="space-y-4">
           <div className="flex items-center gap-5">
@@ -346,15 +351,15 @@ function InventoryForSession() {
             </div>
             <div>
               <h1 className="text-3xl md:text-5xl font-display font-black text-[var(--text)] tracking-tight">
-                Inventory
+                {t('inventory.inventory')}
               </h1>
               <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.35em] font-mono">
-                Real-time stock management.
+                {t('inventory.realTimeStockManagement')}
               </p>
             </div>
           </div>
           {!isGuest && <StockPolicySwitch />}
-          {isGuest && <p className="text-sm text-[var(--muted)]">Items save locally. Opening stock, adjustments, counts and revaluations need a signed-in workspace.</p>}
+          {isGuest && <p className="text-sm text-[var(--muted)]">{t('inventory.itemsSaveLocallyOpeningStock')}</p>}
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -369,7 +374,7 @@ function InventoryForSession() {
             )}
           >
             <BarChart3 aria-hidden="true" size={16} />
-            {showRuleIntel ? `${BRAND_NAME} AI Active` : 'Rule Intel'}
+            {showRuleIntel ? t('inventory.aiActive', { product: BRAND_NAME }) : t('inventory.ruleIntel')}
           </button>
 
           {canChangeStock && items.length > 0 && (
@@ -380,7 +385,7 @@ function InventoryForSession() {
               className="min-h-11 px-5 py-2.5 rounded-2xl font-bold text-xs uppercase tracking-wider border bg-[var(--surface)] text-[var(--text)] border-[var(--line)] hover:bg-[var(--elevated)] disabled:opacity-50 flex items-center gap-2"
             >
               <ClipboardList aria-hidden="true" size={16} />
-              Stock count
+              {t('inventory.stockCount')}
             </button>
           )}
 
@@ -390,7 +395,7 @@ function InventoryForSession() {
             className="min-h-11 px-6 py-2.5 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-2xl text-xs font-bold uppercase tracking-wider shadow-md hover:opacity-95 transition-all flex items-center gap-2 border border-white/10 active:scale-95"
           >
             <Plus aria-hidden="true" size={18} />
-            Enlist Asset
+            {t('inventory.enlistAsset')}
           </button>
         </div>
       </div>
@@ -406,13 +411,12 @@ function InventoryForSession() {
                 <Zap aria-hidden="true" size={24} />
               </div>
               <div>
-                <h2 className="text-2xl font-black uppercase tracking-tighter">Rule Inventory Core</h2>
-                <p className="text-xs font-bold text-[var(--contrast-fg)]/75 uppercase tracking-widest truncate italic font-mono">Real-time Data Chain Synthesis Enabled</p>
+                <h2 className="text-2xl font-black uppercase tracking-tighter">{t('inventory.ruleInventoryCore')}</h2>
+                <p className="text-xs font-bold text-[var(--contrast-fg)]/75 uppercase tracking-widest truncate italic font-mono">{t('inventory.realTimeDataChainSynthesis')}</p>
               </div>
             </div>
             <p className="text-sm text-[var(--contrast-fg)]/80 leading-relaxed font-medium">
-              Synthesizing <span className="text-[var(--contrast-fg)] font-black">{activeTransactions.length}</span> transaction nodes for <span className="text-[var(--contrast-fg)] font-black">{items.length}</span> SKUs.
-              The &ldquo;Core Integrity&rdquo; engine has cross-referenced historical sourcing, overhead vectors, and market arbitrage with weighted recency bias.
+              {fillNodes(t('inventory.synthesizingTransactionNodesSkusCore'), { count: <span className="text-[var(--contrast-fg)] font-black">{activeTransactions.length}</span>, count2: <span className="text-[var(--contrast-fg)] font-black">{items.length}</span> })}
             </p>
           </div>
           <div className="relative z-10 flex flex-col items-center md:items-end w-full md:w-1/3">
@@ -420,8 +424,8 @@ function InventoryForSession() {
               <div className="flex items-baseline gap-3">
                 <span className="text-6xl font-black tracking-tighter text-[var(--contrast-fg)]">{avgIntegrity}</span>
                 <div className="flex flex-col">
-                  <span className="text-xs font-black text-[var(--brass-text)] uppercase tracking-widest">Avg. Integrity</span>
-                  <span className="text-xs font-bold text-[var(--contrast-fg)]/75 uppercase tracking-tighter">Confidence Index</span>
+                  <span className="text-xs font-black text-[var(--brass-text)] uppercase tracking-widest">{t('inventory.avgIntegrity')}</span>
+                  <span className="text-xs font-bold text-[var(--contrast-fg)]/75 uppercase tracking-tighter">{t('inventory.confidenceIndex')}</span>
                 </div>
               </div>
               <div className="w-48 h-1.5 bg-[var(--surface)]/10 rounded-full mt-4 overflow-hidden">
@@ -442,19 +446,19 @@ function InventoryForSession() {
               <div className={cn('w-11 h-11 rounded-2xl flex items-center justify-center border', atRiskCount > 0 ? 'bg-[var(--neg)]/10 text-[var(--neg)] border-[var(--neg)]/30' : 'bg-[var(--ink)] text-[var(--muted)] border-[var(--line)]')}>
                 <ShieldAlert aria-hidden="true" size={22} />
               </div>
-              <span className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em]">Asset Risk</span>
+              <span className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em]">{t('inventory.assetRisk')}</span>
             </div>
             <div className="flex items-baseline gap-3">
               <span className="text-3xl md:text-5xl font-black text-[var(--text)]">{atRiskCount}</span>
-              <span className={cn('text-xs font-black uppercase tracking-widest', atRiskCount > 0 ? 'text-[var(--neg)] dark:text-[var(--neg)]' : 'text-[var(--muted)]')}>At Risk</span>
+              <span className={cn('text-xs font-black uppercase tracking-widest', atRiskCount > 0 ? 'text-[var(--neg)] dark:text-[var(--neg)]' : 'text-[var(--muted)]')}>{t('inventory.risk')}</span>
             </div>
           </div>
           <div className="pt-4 border-t border-[var(--line)]/50">
-            <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mb-2">Primary Risk Vector</p>
+            <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mb-2">{t('inventory.primaryRiskVector')}</p>
             <div className="flex items-center gap-2">
               <div className={cn('w-2 h-2 rounded-full', economicItems.some(i => i.anomaly) ? 'bg-[var(--neg)] animate-pulse' : 'bg-[var(--pos)]')} />
               <span className="text-xs font-black text-[var(--text)] uppercase">
-                {economicItems.some(i => i.anomaly) ? 'Anomalous Price Drift' : 'Optimal Sourcing'}
+                {economicItems.some(i => i.anomaly) ? t('inventory.anomalousPriceDrift') : t('inventory.optimalSourcing')}
               </span>
             </div>
           </div>
@@ -463,7 +467,7 @@ function InventoryForSession() {
 
       {items.length > 0 && (
         <div className="space-y-3">
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by tax category">
+          <div className="flex flex-wrap gap-2" role="group" aria-label={t('inventory.filterTaxCategory')}>
             {(['', ...TAX_CATEGORIES.map(c => c.id)] as const).map(id => (
               <button
                 key={id || 'all-tax-categories'}
@@ -472,13 +476,13 @@ function InventoryForSession() {
                 onClick={() => setTaxCategoryFilter(id)}
                 className="option-state min-h-11 px-3 py-1.5 rounded-full text-xs font-semibold border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] transition-colors"
               >
-                {id ? taxCategoryLabel(id) : 'All tax categories'}
+                {id ? taxCategoryLabel(id) : t('inventory.allTaxCategories')}
               </button>
             ))}
           </div>
 
           {categories.length > 0 && (
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by category">
+            <div className="flex flex-wrap gap-2" role="group" aria-label={t('inventory.filterCategory')}>
               {['', ...categories].map(c => (
                 <button
                   key={c || 'all'}
@@ -487,12 +491,12 @@ function InventoryForSession() {
                   onClick={() => setCategoryFilter(c)}
                   className="option-state min-h-11 px-3 py-1.5 rounded-full text-xs font-semibold border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] transition-colors"
                 >
-                  {c || 'All categories'}
+                  {c || t('inventory.allCategories')}
                 </button>
               ))}
               {canChangeStock && (
                 <button type="button" onClick={() => setIsManagingCategories(true)} className="px-3 py-1.5 rounded-full text-xs font-semibold text-[var(--pos)] hover:underline">
-                  Manage categories
+                  {t('inventory.manageCategories')}
                 </button>
               )}
             </div>
@@ -502,8 +506,8 @@ function InventoryForSession() {
 
       {canChangeStock && (
         <InlineAdd
-          label="New item name"
-          placeholder="Add an item: type a name and press Enter, then fill in price and cost in the list"
+          label={t('inventory.newItemName')}
+          placeholder={t('inventory.addItemTypeNamePress')}
           existing={items.map(i => i.name)}
           onAdd={quickAddItem}
         />
@@ -511,23 +515,23 @@ function InventoryForSession() {
 
       <div className="bg-[var(--surface)] rounded-xl border border-[var(--line)] p-3 sm:p-4 overflow-hidden shadow-sm">
         <TanStackDataGrid
-          caption="Inventory items"
+          caption={t('inventory.inventoryItems')}
           data={displayItems}
           columns={inventoryColumns}
           totalCount={items.length}
           loading={loading}
-          loadingWhat="inventory items"
-          loadingState={<LoadingState what="inventory items" />}
+          loadingWhat={t('inventory.inventoryItems2')}
+          loadingState={<LoadingState what={t('inventory.inventoryItems2')} />}
           searchValue={searchTerm}
           onSearchChange={setSearchTerm}
           manualFilter
-          searchLabel="Search inventory by SKU or item"
-          searchPlaceholder="Scan sku or entity DNA..."
+          searchLabel={t('inventory.searchInventorySkuItem')}
+          searchPlaceholder={t('inventory.scanSkuEntityDna')}
           pageSize={50}
           hidePaginationOnSinglePage
           columnScope="inventory-items"
-          columnLabel="Inventory"
-          columnNames={['Item / SKU', 'Category', 'Stock Level', 'Unit Cost', 'Unit Price', 'Actions']}
+          columnLabel={t('inventory.inventory')}
+          columnNames={[t('inventory.itemSku'), t('inventory.category'), t('inventory.stockLevel'), t('inventory.unitCost'), t('inventory.unitPrice'), t('inventory.actions')]}
           exportConfig={itemExport}
           mobileLayout="cards"
           renderCard={item => (
@@ -538,16 +542,16 @@ function InventoryForSession() {
                   <div className="min-w-0">
                     <InlineEdit
                       value={item.name}
-                      label={`Name of ${item.name}`}
+                      label={t('inventory.name', { name: item.name })}
                       canEdit={canChangeStock}
-                      validate={v => (String(v) ? null : 'An item needs a name')}
+                      validate={v => (String(v) ? null : t('inventory.itemNeedsName'))}
                       onSave={v => saveItemField(item, 'name', v)}
                       className="text-sm font-black text-[var(--text)] block"
                     />
-                    <span className="text-xs text-[var(--muted)]">{item.sku || item.category || 'General'}</span>
+                    <span className="text-xs text-[var(--muted)]">{item.sku || item.category || t('inventory.general')}</span>
                     {isBundle(item) && (
                       <p className="text-xs text-[var(--muted)] font-semibold">
-                        Bundle · {bundleSummary(item, items)}{item.assembleOnDemand ? ` · ${kitBuildableSummary(item, items)}` : ''}
+                        {t('inventory.bundle', { bundleSummary: bundleSummary(item, items), value: item.assembleOnDemand ? ` · ${kitBuildableSummary(item, items)}` : '' })}
                       </p>
                     )}
                   </div>
@@ -555,7 +559,7 @@ function InventoryForSession() {
                 <div className="text-right shrink-0">
                   <div className="text-sm font-black text-[var(--pos)] dark:text-[var(--pos)] font-mono tabular-nums">{formatCurrency(item.unitPriceCents, baseCurrency)}</div>
                   <div className={cn('text-xs font-mono font-bold', item.quantityAtHand <= item.reorderPoint ? 'text-[var(--neg)] dark:text-[var(--neg)]' : 'text-[var(--muted)]')}>
-                    Qty: {item.quantityAtHand}
+                    {t('inventory.qty', { quantityAtHand: item.quantityAtHand })}
                   </div>
                 </div>
               </div>
@@ -567,13 +571,13 @@ function InventoryForSession() {
                     className="min-h-11 px-3 py-1.5 bg-[var(--pos)]/10 hover:bg-[var(--pos)]/10 text-[var(--pos)] rounded-lg border border-[var(--pos)]/30 text-xs font-semibold inline-flex items-center gap-1.5"
                   >
                     <ShoppingCart aria-hidden="true" size={14} />
-                    COGS
+                    {t('inventory.cogs')}
                   </button>
                 )}
                 {canChangeStock && (
                   <button
                     type="button"
-                    aria-label={`Adjust stock of ${item.name}`}
+                    aria-label={t('inventory.adjustStock', { name: item.name })}
                     disabled={!canPostStock}
                     onClick={() => { if (canPostStock) setAdjustItem(item); }}
                     className="min-h-11 min-w-11 p-2 hover:bg-[var(--elevated)] rounded-xl border border-[var(--line)] inline-flex items-center justify-center"
@@ -583,7 +587,7 @@ function InventoryForSession() {
                 )}
                 <button
                   type="button"
-                  aria-label={`Stock history of ${item.name}`}
+                  aria-label={t('inventory.stockHistory', { name: item.name })}
                   onClick={() => setHistoryItem(item)}
                   className="min-h-11 min-w-11 p-2 hover:bg-[var(--elevated)] rounded-xl border border-[var(--line)] inline-flex items-center justify-center"
                 >
@@ -591,16 +595,16 @@ function InventoryForSession() {
                 </button>
                 <button
                   type="button"
-                  aria-label={`Edit item ${item.name}`}
+                  aria-label={t('inventory.editItem', { name: item.name })}
                   onClick={() => setEditingItem(item)}
                   className="min-h-11 min-w-11 p-2 hover:bg-[var(--elevated)] rounded-xl border border-[var(--line)] inline-flex items-center justify-center"
                 >
                   <Edit2 aria-hidden="true" size={16} className="text-[var(--muted)]" />
                 </button>
                 <ConfirmButton
-                  aria-label={`Delete ${item.name}`}
+                  aria-label={t('inventory.delete', { name: item.name })}
                   onConfirm={async () => handleDelete(item.id)}
-                  confirmMessage="Are you sure you want to delete this inventory item?"
+                  confirmMessage={t('inventory.youSureYouWantDelete')}
                   className="min-h-11 min-w-11 p-2 hover:bg-[var(--neg)]/10 rounded-xl border border-[var(--line)] text-[var(--neg)] inline-flex items-center justify-center"
                 >
                   <Trash2 aria-hidden="true" size={16} />
@@ -612,16 +616,16 @@ function InventoryForSession() {
           getRowProps={item => ({ id: recordElementId('item', item.id), className: cn('group', focusedItem === item.id && 'ring-2 ring-inset ring-[var(--focus)]') })}
           emptyState={!loadFailed && !focusedItem ? (
             <EmptyState
-              title="No items yet"
-              description="Items are what you sell or buy — stock, services, parts. Each can carry price, cost and stock level."
-              actionLabel={canChangeStock ? 'Add your first item' : undefined}
+              title={t('inventory.noItemsYet')}
+              description={t('inventory.itemsWhatYouSellBuy')}
+              actionLabel={canChangeStock ? t('inventory.addYourFirstItem') : undefined}
               onAction={canChangeStock ? () => setIsAdding(true) : undefined}
             />
           ) : null}
           filteredEmptyState={!loadFailed && !focusedItem ? (
             <EmptyState
-              title="No items match these filters"
-              description="Choose another search, category or tax category above to widen the list."
+              title={t('inventory.noItemsMatchTheseFilters')}
+              description={t('inventory.chooseAnotherSearchCategoryTax')}
             />
           ) : null}
         />

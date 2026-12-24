@@ -1,9 +1,12 @@
 import type { EntryOriginFilter as EntryOriginFilterValue } from '../../lib/entryOrigin';
 import { useEntryOriginText } from '../../hooks/useEntryOriginText';
 import type { FilterCriteria } from '../../types';
+import { ledgerWords } from '../../locales/areas/ledger';
+import { useArea } from '../../locales/useArea';
 
-const LABELS: Record<keyof FilterCriteria, string> = { searchTerm: 'Search', startDate: 'From', endDate: 'To', minAmount: 'Minimum amount', maxAmount: 'Maximum amount', category: 'Category', account: 'Account', project: 'Project', status: 'Status', type: 'Type', selectedCategories: 'Account', selectedProjects: 'Project', selectedStatuses: 'Status', selectedTypes: 'Type', selectedClasses: 'Class', selectedLocations: 'Location', enteredVia: 'How it was entered', includeSimulations: 'Include simulations' };
+const LABELS: Record<keyof FilterCriteria, string> = { get searchTerm() { return ledgerWords.t('activeFilterChips.search'); }, get startDate() { return ledgerWords.t('activeFilterChips.from'); }, get endDate() { return ledgerWords.t('activeFilterChips.to'); }, get minAmount() { return ledgerWords.t('activeFilterChips.minimumAmount'); }, get maxAmount() { return ledgerWords.t('activeFilterChips.maximumAmount'); }, get category() { return ledgerWords.t('accountantQueueView.category'); }, get account() { return ledgerWords.t('activeFilterChips.account'); }, get project() { return ledgerWords.t('activeFilterChips.project'); }, get status() { return ledgerWords.t('activeFilterChips.status'); }, get type() { return ledgerWords.t('activeFilterChips.type'); }, get selectedCategories() { return ledgerWords.t('activeFilterChips.account'); }, get selectedProjects() { return ledgerWords.t('activeFilterChips.project'); }, get selectedStatuses() { return ledgerWords.t('activeFilterChips.status'); }, get selectedTypes() { return ledgerWords.t('activeFilterChips.type'); }, get selectedClasses() { return ledgerWords.t('activeFilterChips.class'); }, get selectedLocations() { return ledgerWords.t('activeFilterChips.location'); }, get enteredVia() { return ledgerWords.t('activeFilterChips.howWasEntered'); }, get includeSimulations() { return ledgerWords.t('activeFilterChips.includeSimulations'); } };
 export function ActiveFilterChips({ filters, search, onFilters, onSearch }: { filters: FilterCriteria | null; search: string; onFilters: (filters: FilterCriteria) => void; onSearch: (search: string) => void }) {
+  const t = useArea(ledgerWords);
   const { wayText } = useEntryOriginText();
   const chips = (Object.keys(filters || {}) as (keyof FilterCriteria)[]).flatMap(key => {
     const value = filters?.[key];
@@ -18,11 +21,11 @@ export function ActiveFilterChips({ filters, search, onFilters, onSearch }: { fi
       onFilters(next);
     } }));
   });
-  if (search) chips.unshift({ id: 'local-search', label: `List search: ${search}`, remove: () => onSearch('') });
+  if (search) chips.unshift({ id: 'local-search', label: t('activeFilterChips.listSearch', { search }), remove: () => onSearch('') });
   if (!chips.length) return null;
-  return <section aria-label="Active filters" className="flex flex-wrap items-center gap-2 px-4 py-1.5 border-b border-[var(--line)]">
-    <span className="text-xs font-semibold text-[var(--muted)]">Filters:</span>
-    {chips.map(chip => <button type="button" key={chip.id} aria-label={`Remove ${chip.label} filter`} onClick={chip.remove} className="min-h-11 md:min-h-7 rounded-full border border-[var(--line)] bg-[var(--ink)] px-3 text-sm md:text-xs">{chip.label} <span aria-hidden="true">×</span></button>)}
-    <button type="button" onClick={() => { onSearch(''); onFilters({}); }} className="min-h-11 md:min-h-7 px-2 text-sm md:text-xs underline">Clear All</button>
+  return <section aria-label={t('activeFilterChips.activeFilters')} className="flex flex-wrap items-center gap-2 px-4 py-1.5 border-b border-[var(--line)]">
+    <span className="text-xs font-semibold text-[var(--muted)]">{t('activeFilterChips.filters')}</span>
+    {chips.map(chip => <button type="button" key={chip.id} aria-label={t('activeFilterChips.removeFilter', { label: chip.label })} onClick={chip.remove} className="min-h-11 md:min-h-7 rounded-full border border-[var(--line)] bg-[var(--ink)] px-3 text-sm md:text-xs">{chip.label} <span aria-hidden="true">×</span></button>)}
+    <button type="button" onClick={() => { onSearch(''); onFilters({}); }} className="min-h-11 md:min-h-7 px-2 text-sm md:text-xs underline">{t('activeFilterChips.clearAll')}</button>
   </section>;
 }

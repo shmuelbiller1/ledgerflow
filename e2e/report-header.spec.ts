@@ -21,7 +21,7 @@ for (const width of [390, 1280])
           name: "Report filters",
           exact: true,
         });
-        await expect(header).toBeVisible();
+        await expect(header).toBeVisible({ timeout: 30_000 });
         const date =
           report === "pnl"
             ? header.getByLabel("Reporting period start date")

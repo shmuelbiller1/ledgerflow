@@ -10,6 +10,7 @@ import { LoadingState } from '../ui/LoadingState';
 import BalanceBreakPanel from './BalanceBreakPanel';
 import { useScreenText } from '../../lib/i18n/screenText';
 import { DATA_HEALTH_TEXT } from '../../lib/i18n/screens/dataHealthText';
+import { screenLocale } from '../../lib/monthTitle';
 
 type HealthText = ReturnType<typeof useScreenText>;
 
@@ -29,7 +30,7 @@ const SEVERITY: Record<CheckSeverity, { className: string }> = {
 function nightlyLine(health: LedgerHealth | undefined, healthText: HealthText): string {
   const told = healthText('health.nightly.told', 'Owners and accountants are told about new serious problems.');
   if (!health?.checkedAt) return healthText('health.nightly.never', 'The server also checks the whole ledger every night. {told}', { told: told });
-  const when = new Date(health.checkedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  const when = new Date(health.checkedAt).toLocaleString(screenLocale(), { dateStyle: 'medium', timeStyle: 'short' });
   const { high, medium, low } = health.counts;
   const found = high + medium + low === 0 ? healthText('health.nightly.nothing', 'nothing to fix') : healthText('health.nightly.found', '{high} serious, {medium} to look at, {low} minor', { high: high, medium: medium, low: low });
   return healthText('health.nightly.last', 'Last nightly check of the whole ledger: {when}, {found}. {told}', { when: when, found: found, told: told });

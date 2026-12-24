@@ -7,6 +7,9 @@ import React from 'react';
  * choices are sent with the import (`duplicates`); a row left alone is skipped, as before.
  */
 import type { DuplicateChoice, ImportMatch } from '../../../lib/importDuplicateChoices';
+import { settingsImportWords } from '../../../locales/areas/settings-import';
+import { useArea } from '../../../locales/useArea';
+import { andList } from '../../../locales/andList';
 export type { DuplicateChoice, ImportMatch } from '../../../lib/importDuplicateChoices';
 
 export interface ImportDuplicateChoicesProps {
@@ -17,19 +20,19 @@ export interface ImportDuplicateChoicesProps {
   disabled?: boolean;
 }
 
-const ON_WORDS: Record<ImportMatch['on'][number], string> = { name: 'name', email: 'email', taxId: 'tax number' };
+const ON_WORDS: Record<ImportMatch['on'][number], string> = { get name() { return settingsImportWords.t('importDuplicateChoices.name'); }, get email() { return settingsImportWords.t('importDuplicateChoices.email'); }, get taxId() { return settingsImportWords.t('importDuplicateChoices.taxNumber'); } };
 
-export default function ImportDuplicateChoices({ noun, matches, choices, onChange, disabled }: ImportDuplicateChoicesProps) {
+export default function ImportDuplicateChoices({ noun: side, matches, choices, onChange, disabled }: ImportDuplicateChoicesProps) {
+  const t = useArea(settingsImportWords);
   if (matches.length === 0) return null;
   const chosen = matches.map(m => choices[m.row] || 'skip');
   const updates = chosen.filter(c => c === 'update').length;
   const creates = chosen.filter(c => c === 'create').length;
   return (
     <fieldset disabled={disabled} data-testid="import-duplicate-choices" className="min-w-0 rounded-xl border border-[var(--line)] bg-[var(--panel)] p-3 space-y-2">
-      <legend className="px-1 text-xs font-bold text-[var(--text)]">Already there: {matches.length} row{matches.length === 1 ? '' : 's'}</legend>
+      <legend className="px-1 text-xs font-bold text-[var(--text)]">{matches.length === 1 ? t('importDuplicateChoices.alreadyThere1Row') : t('importDuplicateChoices.alreadyThereRows', { count: matches.length })}</legend>
       <p className="text-xs text-[var(--muted)]">
-        These rows match a {noun} you already have. Each is skipped unless you choose otherwise. Update writes only the
-        cells the row fills in (never the name, never a balance) and can be undone; add anyway makes a second {noun}.
+        {side === 'customer' ? t('importDuplicateChoices.theseRowsMatchCustomerYou') : t('importDuplicateChoices.theseRowsMatchVendorYou')}
       </p>
       <ul className="space-y-2">
         {matches.map(match => {
@@ -40,20 +43,20 @@ export default function ImportDuplicateChoices({ noun, matches, choices, onChang
           return (
             <li key={match.row} className="text-xs text-[var(--text)] space-y-1">
               <p id={`${name}-label`}>
-                Row {match.row}: &ldquo;{match.label}&rdquo; — already there as &ldquo;{existingName}&rdquo; (same {match.on.map(f => ON_WORDS[f]).join(' and ')})
+                {t('importDuplicateChoices.rowAlreadyThereAsSame', { row: match.row, label: match.label, existingName, on: andList(match.on.map(f => ON_WORDS[f])) })}
               </p>
               <div role="radiogroup" aria-labelledby={`${name}-label`} className="flex flex-wrap gap-x-4 gap-y-1">
                 <label className="inline-flex items-center gap-1.5 min-h-11">
                   <input type="radio" name={name} value="skip" checked={choice === 'skip'} onChange={() => onChange(match.row, 'skip')} />
-                  Skip
+                  {t('importDuplicateChoices.skip')}
                 </label>
                 <label className={`inline-flex items-center gap-1.5 min-h-11 ${single ? '' : 'text-[var(--muted)]'}`}>
                   <input type="radio" name={name} value="update" checked={choice === 'update'} disabled={!single} onChange={() => onChange(match.row, 'update')} />
-                  {single ? <>Update &ldquo;{existingName}&rdquo;</> : <>Update (matches {match.existing.length} {noun}s: choose one by hand)</>}
+                  {single ? <>{t('importDuplicateChoices.update', { existingName })}</> : <>{side === 'customer' ? t('importDuplicateChoices.updateMatchesCustomersChooseOne', { count: match.existing.length }) : t('importDuplicateChoices.updateMatchesVendorsChooseOne', { count: match.existing.length })}</>}
                 </label>
                 <label className="inline-flex items-center gap-1.5 min-h-11">
                   <input type="radio" name={name} value="create" checked={choice === 'create'} onChange={() => onChange(match.row, 'create')} />
-                  Add anyway
+                  {t('importDuplicateChoices.addAnyway')}
                 </label>
               </div>
             </li>
@@ -61,7 +64,7 @@ export default function ImportDuplicateChoices({ noun, matches, choices, onChang
         })}
       </ul>
       <p className="text-xs text-[var(--muted)]" role="status">
-        {matches.length - updates - creates} skipped, {updates} to update, {creates} to add anyway.
+        {t('importDuplicateChoices.skippedUpdateAddAnyway', { value: matches.length - updates - creates, updates, creates })}
       </p>
     </fieldset>
   );

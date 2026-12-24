@@ -7,13 +7,14 @@
  */
 import { CA_FILING_CALENDAR } from '../../tax/caFilingCalendar';
 import { rateRule, where, slug, type FilingEffect, type TaxRulePack } from './shared';
+import { taxWords } from '../../../locales/areas/tax-words';
 
 const FORM: Record<string, string> = {
   'GST/HST': 'GST/HST return (GST34)',
   'QST': 'QST return (LM-1.V)',
-  'BC PST': 'British Columbia PST return',
-  'SK PST': 'Saskatchewan PST return',
-  'MB RST': 'Manitoba Retail Sales Tax return',
+  get 'BC PST'() { return taxWords.t('caFilingPack.britishColumbiaPstReturn'); },
+  get 'SK PST'() { return taxWords.t('caFilingPack.saskatchewanPstReturn'); },
+  get 'MB RST'() { return taxWords.t('caFilingPack.manitobaRetailSalesTaxReturn'); },
 };
 
 const FREQUENCY: Record<string, FilingEffect['frequency']> = { monthly: 'monthly', quarterly: 'quarterly', annual: 'yearly' };
@@ -46,5 +47,5 @@ export function caFilingPack(): TaxRulePack {
       source: { authority: AUTHORITY[row.tax] || 'Canada', url: row.source, retrieved: row.checked },
     });
   });
-  return { id: 'ca-filing-calendar', name: 'Canada consumption-tax filing calendar', rules, unmapped: [] };
+  return { id: 'ca-filing-calendar', name: taxWords.t('caFilingPack.canadaConsumptionTaxFilingCalendar'), rules, unmapped: [] };
 }

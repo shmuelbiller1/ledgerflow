@@ -12,7 +12,7 @@ import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers
 import { makeChartAccount, makeCustomer, makeInvoice, makeVendor } from './fixtures';
 import { balancedInCurrency, documentInCurrency, linesInCurrency, mustAskForRate, sameNumberIn } from '../lib/documentCurrencyChange';
 import { savePersonalCurrency } from '../lib/personalCurrency';
-import { draftKey } from '../hooks/useFormDraft';
+import { draftKey } from '../lib/formDrafts';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import InvoiceModal from '../components/sales/InvoiceModal';

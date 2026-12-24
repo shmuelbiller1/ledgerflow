@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'fs';
 import { serverSource } from './helpers/serverSource';
 import { isTabVisible } from '../config/tabVisibility';
+import { readScreenSource } from './helpers/screenSource';
 
 describe('Developer switch', () => {
   test('the Admin Panel shows to the platform admin without the developer switch, and to no one else (owner, 6 Dec)', () => {
@@ -31,7 +32,7 @@ describe('Developer switch', () => {
   });
 
   test('Support is one press away in the top bar; for the platform admin it is the inbox of all users', () => {
-    const header = readFileSync('src/components/layout/Header.tsx', 'utf8');
+    const header = readScreenSource('src/components/layout/Header.tsx');
     assert.match(header, /setActiveTab\('support'/);
     assert.match(header, /'Support inbox'/);
     // on phones the header is already full: the button shows from the sm width up

@@ -1,3 +1,4 @@
+import { AccountChoice } from '../ui/AccountChoice';
 import React, { useRef, useMemo, useState } from 'react';
 import { operationIdFor } from '../../lib/serverAction';
 import { X } from 'lucide-react';
@@ -10,6 +11,8 @@ import { advanceAccount } from '../../lib/advancePayments';
 import { formatCurrency, formatDecimal, getLocalDateISO, readAmountCents } from '../../lib/utils';
 import type { Estimate } from '../../types';
 import { runCommand } from '../../lib/runCommand';
+import { estimatesWords } from '../../locales/areas/estimates';
+import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'w-full px-3 py-2 text-sm bg-[var(--ink)] border border-[var(--line)] rounded-lg text-[var(--text)]';
@@ -23,6 +26,7 @@ const percentOf = (minorUnits: number, share: number) => Math.round((minorUnits 
  * ("Apply deposit" on that invoice). The server checks the estimate, the customer and the month.
  */
 export default function EstimateDepositDialog({ estimate, onClose }: { estimate: Estimate & { currency?: string }; onClose: () => void }) {
+  const t = useArea(estimatesWords);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId) || '';
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const currency = estimate.currency || workspace?.currency || openBooksCurrency();
@@ -40,10 +44,10 @@ export default function EstimateDepositDialog({ estimate, onClose }: { estimate:
   const [method, setMethod] = useState('bank_transfer');
   const [saving, setSaving] = useState(false);
   const dirty = amount !== initialAmount || date !== initialDate || cashAccountId !== defaultCashAccountId || method !== 'bank_transfer';
-  const requestClose = useGuardedClose(dirty, 'deposit', onClose, true);
+  const requestClose = useGuardedClose(dirty, t('estimateDepositDialog.deposit'), onClose, true);
   const { dialogProps, titleId } = useDialog(requestClose, true);
   const cents = readAmountCents(amount, { currency }) ?? 0; // MU-01: the estimate's minor units
-  const problem = cents <= 0 ? 'Enter the deposit' : cents > estimate.amountCents ? 'That is more than the estimate' : !cashAccountId ? 'Choose the bank account it came into' : null;
+  const problem = cents <= 0 ? t('estimateDepositDialog.enterDeposit') : cents > estimate.amountCents ? t('estimateDepositDialog.moreThanEstimate') : !cashAccountId ? t('estimateDepositDialog.chooseBankAccountCameInto') : null;
 
   const save = async () => {
     if (problem || saving) return;
@@ -52,6 +56,7 @@ export default function EstimateDepositDialog({ estimate, onClose }: { estimate:
       const paymentBody = JSON.stringify({
           workspaceId, amountCents: cents, paymentDate: date, cashAccountId, paymentMethod: method,
           customerId: estimate.customerId, entityName: estimate.customerName || '', estimateId: estimate.id,
+          // kept in the books, so the same words whatever language the screen is in
           memo: `Deposit for estimate ${estimate.number || estimate.id}`, allocations: [],
         });
       const operationId = operationIdFor(paymentOps.current, paymentBody);
@@ -62,7 +67,7 @@ export default function EstimateDepositDialog({ estimate, onClose }: { estimate:
         headers: { 'x-operation-id': operationId },
         rawBody: paymentBody,
       });
-      toast.success(`Deposit of ${formatCurrency(cents, currency)} recorded`);
+      toast.success(t('estimateDepositDialog.depositRecorded', { amount: formatCurrency(cents, currency) }));
       onClose();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
@@ -75,57 +80,53 @@ export default function EstimateDepositDialog({ estimate, onClose }: { estimate:
     <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-md w-full border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
-          <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">Deposit for estimate {estimate.number || ''}</h2>
-          <button type="button" onClick={requestClose} aria-label="Close deposit" className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{t('estimateDepositDialog.depositEstimate', { number: estimate.number || '' })}</h2>
+          <button type="button" onClick={requestClose} aria-label={t('estimateDepositDialog.closeDeposit')} className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
         <div className="p-5 space-y-4 text-sm">
           <p className="text-xs text-[var(--muted)]">
-            From {estimate.customerName || 'the customer'}, of {formatCurrency(estimate.amountCents, currency)}.{' '}
-            {depositsAccount ? `It waits in ${depositsAccount.name} until the invoice is issued.` : 'Without a Customer Deposits account it stays on the customer’s balance as a credit until the invoice is issued.'}
+            {depositsAccount ? t('estimateDepositDialog.fromWaitsUntilInvoiceIssued', { customerName: estimate.customerName || t('estimateDepositDialog.customer'), amount: formatCurrency(estimate.amountCents, currency), name: depositsAccount.name }) : t('estimateDepositDialog.fromWithoutCustomerDepositsAccount', { customerName: estimate.customerName || t('estimateDepositDialog.customer'), amount: formatCurrency(estimate.amountCents, currency) })}
           </p>
           <div>
-            <label htmlFor="deposit-amount" className="block text-xs font-semibold text-[var(--muted)] mb-1">Deposit ({currency})</label>
+            <label htmlFor="deposit-amount" className="block text-xs font-semibold text-[var(--muted)] mb-1">{t('estimateDepositDialog.deposit2', { currency })}</label>
             <input id="deposit-amount" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} className={`input-field ${field} font-mono text-right`} />
             <div className="mt-1 flex gap-2">
               {SHARES.map(share => (
                 <button key={share} type="button" onClick={() => setAmount(formatDecimal(percentOf(estimate.amountCents, share), currency))}
                   className="px-2 py-0.5 text-xs rounded border border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]">
-                  {share === 100 ? 'All of it' : `${share}%`}
+                  {share === 100 ? t('estimateDepositDialog.all') : `${share}%`}
                 </button>
               ))}
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
-              <span className="block text-xs font-semibold text-[var(--muted)] mb-1">Received on</span>
+              <span className="block text-xs font-semibold text-[var(--muted)] mb-1">{t('estimateDepositDialog.received')}</span>
               <input type="date" value={date} onChange={e => setDate(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} />
             </label>
             <label className="block">
-              <span className="block text-xs font-semibold text-[var(--muted)] mb-1">Method</span>
+              <span className="block text-xs font-semibold text-[var(--muted)] mb-1">{t('estimateDepositDialog.method')}</span>
               <select value={method} onChange={e => setMethod(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')}>
-                <option value="bank_transfer">Bank transfer</option>
-                <option value="card">Card</option>
-                <option value="check">Check</option>
-                <option value="cash">Cash</option>
-                <option value="other">Other</option>
+                <option value="bank_transfer">{t('estimateDepositDialog.bankTransfer')}</option>
+                <option value="card">{t('estimateDepositDialog.card')}</option>
+                <option value="check">{t('estimateDepositDialog.check')}</option>
+                <option value="cash">{t('estimateDepositDialog.cash')}</option>
+                <option value="other">{t('estimateDepositDialog.other')}</option>
               </select>
             </label>
           </div>
-          <label className="block">
-            <span className="block text-xs font-semibold text-[var(--muted)] mb-1">Into bank account</span>
-            <select value={cashAccountId} onChange={e => setCashAccountId(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')}>
-              {bankAccounts.length === 0 && <option value="">No bank account in the chart</option>}
-              {bankAccounts.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} – ` : ''}{a.name}</option>)}
-            </select>
+          <label htmlFor="estimate-deposit-account" className="block">
+            <span className="block text-xs font-semibold text-[var(--muted)] mb-1">{t('estimateDepositDialog.intoBankAccount')}</span>
+            <AccountChoice id="estimate-deposit-account" accounts={bankAccounts} value={cashAccountId} onPick={setCashAccountId} none={t('estimateDepositDialog.noBankAccountChart')} className={field} />
           </label>
           {problem && <p role="alert" className="text-xs text-[var(--neg)]">{problem}</p>}
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={requestClose} className="px-3 py-2 text-[var(--muted)] hover:underline">Cancel</button>
+            <button type="button" onClick={requestClose} className="px-3 py-2 text-[var(--muted)] hover:underline">{t('estimateDepositDialog.cancel')}</button>
             <button type="button" onClick={() => void save()} disabled={Boolean(problem) || saving}
               className="px-4 py-2 rounded-lg bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] font-semibold disabled:opacity-50">
-              {saving ? 'Recording…' : `Record ${formatCurrency(cents > 0 ? cents : 0, currency)} deposit`}
+              {saving ? t('estimateDepositDialog.recording') : t('estimateDepositDialog.recordDeposit', { amount: formatCurrency(cents > 0 ? cents : 0, currency) })}
             </button>
           </div>
         </div>

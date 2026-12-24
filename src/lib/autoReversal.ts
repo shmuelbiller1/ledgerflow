@@ -1,3 +1,4 @@
+import { booksWords } from '../locales/areas/books-words';
 /**
  * Entries that undo themselves (R-05): a month-end accrual ("electricity used in September, the
  * bill comes in October") is posted with its reversal on the first day of the next month, so the
@@ -13,8 +14,8 @@ export function firstOfNextMonth(date: string): string {
 
 /** Why a reversal date can't be used, or null when it can. */
 export function reversalDateProblem(entryDate: string, reverseOn: string): string | null {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(reverseOn)) return 'Choose the date the entry reverses on';
-  if (reverseOn <= entryDate) return 'The reversal must come after the entry';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(reverseOn)) return booksWords.t('autoReversal.chooseDateEntryReverses');
+  if (reverseOn <= entryDate) return booksWords.t('autoReversal.reversalMustComeAfterEntry');
   return null;
 }
 

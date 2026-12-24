@@ -4,6 +4,7 @@
  */
 import type { PurchaseOrder } from '../types';
 import { normalizePoApproval } from './invoiceApproval';
+import { tradeShared } from '../locales/areas/trade-shared';
 
 /**
  * Purchase requisitions & amount thresholds (K-23, A-120):
@@ -47,9 +48,9 @@ export function awaitingApproval(po: Pick<PurchaseOrder, 'status'>): boolean {
 
 /** Why this person can't approve or decline the request, or null. */
 export function orderDecisionProblem(po: Pick<PurchaseOrder, 'status' | 'uid'> & { requestedBy?: string | null }, role: string, uid: string): string | null {
-  if (!awaitingApproval(po)) return 'Not waiting for approval';
-  if (role !== 'owner' && role !== 'accountant') return 'Waiting for an owner or accountant';
+  if (!awaitingApproval(po)) return tradeShared.t('purchaseOrderApproval.notWaitingApproval');
+  if (role !== 'owner' && role !== 'accountant') return tradeShared.t('purchaseOrderApproval.waitingOwnerAccountant');
   // whoever put it in review (a raise counts, #980), else whoever made it — the same person the server checks
-  if ((po.requestedBy || po.uid) === uid && role !== 'owner') return 'Someone else must approve your own request';
+  if ((po.requestedBy || po.uid) === uid && role !== 'owner') return tradeShared.t('purchaseOrderApproval.someoneElseMustApproveYour');
   return null;
 }

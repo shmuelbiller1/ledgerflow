@@ -11,7 +11,11 @@ import ArchitectureMonitor from './ArchitectureMonitor';
 import { useAuditTelemetry } from '../../hooks/useAuditTelemetry';
 
 import { BRAND_NAME } from '../../config/brand';
+import { adminWords } from '../../locales/areas/admin';
+import { useArea } from '../../locales/useArea';
+import { fillNodes } from '../../locales/fillNodes';
 export default function SystemArchitecture({ isOpen, onClose, transactions, accounts }: { isOpen: boolean; onClose: () => void; transactions?: import("../../types").Transaction[]; accounts: import("../../types").ChartAccount[] }) {
+  const t = useArea(adminWords);
   const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(onClose, isOpen);
   const telemetry = useAuditTelemetry(transactions!, accounts);
 
@@ -39,11 +43,11 @@ export default function SystemArchitecture({ isOpen, onClose, transactions, acco
                     <Layers size={24} />
                   </div>
                   <div>
-                    <h2 id={overlayTitleId} className="text-2xl font-bold text-[var(--text)] tracking-tight">System Architecture</h2>
-                    <p className="text-xs text-[var(--muted)] font-bold uppercase tracking-widest mt-1">High-Level Deterministic Data Flow</p>
+                    <h2 id={overlayTitleId} className="text-2xl font-bold text-[var(--text)] tracking-tight">{t('systemArchitecture.systemArchitecture')}</h2>
+                    <p className="text-xs text-[var(--muted)] font-bold uppercase tracking-widest mt-1">{t('systemArchitecture.highLevelDeterministicDataFlow')}</p>
                   </div>
                </div>
-               <button aria-label="Close" onClick={onClose} className="p-2 hover:bg-[var(--elevated)] rounded-full transition-all"><X size={20} /></button>
+               <button aria-label={t('systemArchitecture.close')} onClick={onClose} className="p-2 hover:bg-[var(--elevated)] rounded-full transition-all"><X size={20} /></button>
             </div>
 
             <ArchitectureMonitor layerStatus={telemetry.layerStatus} />
@@ -55,11 +59,9 @@ export default function SystemArchitecture({ isOpen, onClose, transactions, acco
                <div className="flex items-start gap-4 relative z-10">
                   <Terminal size={18} className="text-[var(--pos)] mt-1" />
                   <div>
-                     <h3 className="text-[var(--faint)] text-xs font-medium uppercase tracking-wider mb-2">Analytical Summary</h3>
+                     <h3 className="text-[var(--faint)] text-xs font-medium uppercase tracking-wider mb-2">{t('systemArchitecture.analyticalSummary')}</h3>
                      <p className="text-xs leading-relaxed text-[var(--faint)]">
-                        The {BRAND_NAME} data pipeline implements a <span className="text-[var(--text)] font-bold italic">Deterministic Intelligence</span> protocol. 
-                        Every transaction passes through O(1) Bloom filters, MinHash Entity Resolution, and Trend Analysis 
-                        before being committed to the ledger.
+                        {fillNodes(t('systemArchitecture.dataPipelineImplementsProtocolEvery'), { product: BRAND_NAME, deterministicIntelligenc: <span className="text-[var(--text)] font-bold italic">{t('systemArchitecture.deterministicIntelligence')}</span> })}
                      </p>
                   </div>
                </div>
@@ -71,7 +73,7 @@ export default function SystemArchitecture({ isOpen, onClose, transactions, acco
                         </div>
                      ))}
                   </div>
-                  <span className="text-xs font-bold uppercase tracking-widest text-[var(--muted)]">All Nodes Certified & Signed</span>
+                  <span className="text-xs font-bold uppercase tracking-widest text-[var(--muted)]">{t('systemArchitecture.allNodesCertifiedSigned')}</span>
                </div>
             </div>
           </motion.div>

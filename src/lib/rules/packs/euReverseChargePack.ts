@@ -16,6 +16,7 @@ import { EU_VAT_RATES } from '../../tax/euVat';
 import type { Condition } from '../rules';
 import type { FactAttribute } from '../facts';
 import { rateRule, where, slug, type ReverseChargeEffect, type TaxRulePack } from './shared';
+import { taxShared } from '../../../locales/areas/tax-shared';
 
 /** A condition that an attribute is stated and is none of these (the buyer is in another member state). */
 const whereNot = (attribute: FactAttribute, values: string[]): Condition => ({ attribute, op: 'notIn', values });
@@ -50,26 +51,26 @@ function reverseChargeRules(): TaxRulePack['rules'] {
       rateRule<ReverseChargeEffect>({
         ...base,
         id: `eu-rc-services-${slug(state.country)}`,
-        name: `${state.countryName}: B2B services to a VAT-registered buyer in another member state — the buyer accounts`,
+        name: taxShared.t('euReverseChargePack.b2bServicesVatRegisteredBuyer', { countryName: state.countryName }),
         when: [...base.when, where('supplyKind', ['services'])],
         effect: {
           kind: 'reverse-charge', supplierCountry: state.country, supply: 'services',
-          basis: 'Directive 2006/112/EC Art. 44 (the place of supply is where the buyer belongs) and Art. 196 (the buyer pays the VAT)',
+          basis: taxShared.t('euReverseChargePack.directive2006112EcArt'),
           taxedBy: 'buyer',
-          note: 'The supplier issues no own-country VAT and the invoice says "reverse charge"; the buyer self-assesses in their member state.',
+          note: taxShared.t('euReverseChargePack.supplierIssuesNoOwnCountry'),
         },
         validFrom: '2010-01-01',
       }),
       rateRule<ReverseChargeEffect>({
         ...base,
         id: `eu-rc-goods-${slug(state.country)}`,
-        name: `${state.countryName}: intra-community B2B supply of goods to a VAT-registered buyer — exempt with credit`,
+        name: taxShared.t('euReverseChargePack.intraCommunityB2bSupplyGoods', { countryName: state.countryName }),
         when: [...base.when, where('supplyKind', ['goods'])],
         effect: {
           kind: 'reverse-charge', supplierCountry: state.country, supply: 'goods',
-          basis: 'Directive 2006/112/EC Art. 138 (the supply is exempt with credit) and Arts 2 and 20 (the buyer accounts for acquisition VAT)',
+          basis: taxShared.t('euReverseChargePack.directive2006112EcArt2'),
           taxedBy: 'buyer',
-          note: 'The goods must be transported out of the supplier\'s member state and the buyer\'s VAT number must be valid in another member state; the supplier\'s report keeps the evidence.',
+          note: taxShared.t('euReverseChargePack.goodsMustBeTransportedOut'),
         },
         validFrom: '1993-01-01',
       }),
@@ -78,5 +79,5 @@ function reverseChargeRules(): TaxRulePack['rules'] {
 }
 
 export function euReverseChargePack(): TaxRulePack {
-  return { id: 'eu-reverse-charge', name: 'EU cross-border B2B reverse charge', rules: reverseChargeRules(), unmapped: [] };
+  return { id: 'eu-reverse-charge', name: taxShared.t('euReverseChargePack.euCrossBorderB2bReverse'), rules: reverseChargeRules(), unmapped: [] };
 }

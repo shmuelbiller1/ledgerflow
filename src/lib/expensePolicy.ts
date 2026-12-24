@@ -16,6 +16,7 @@
  */
 import { csvMoneyIn } from './csvExport';
 import type { ClaimLine } from './expenseClaims';
+import { peopleWords } from '../locales/areas/people-words';
 
 export interface ExpensePolicyRow {
   id: string;
@@ -163,7 +164,7 @@ export function checkExpenseClaim(policy: ExpensePolicy, input: {
       if (isCents(rule.maxAmountCents) && amount > rule.maxAmountCents) {
         breaches.push({
           line: index + 1, ruleId: rule.id, kind: 'over-max', amountCents: amount, limitCents: rule.maxAmountCents,
-          message: `Line ${index + 1} is ${money(amount)}; ${rule.note || rule.id} allows up to ${money(rule.maxAmountCents)}`,
+          message: peopleWords.t('expensePolicy.lineAllowsUp', { index: index + 1, amount: money(amount), note: rule.note || rule.id, amount2: money(rule.maxAmountCents) }),
         });
       }
     }
@@ -178,13 +179,13 @@ export function checkExpenseClaim(policy: ExpensePolicy, input: {
       if (entry.receipts === undefined) {
         notices.push({
           line: index + 1, ruleId: threshold!.id, kind: 'receipt-not-checked', limitCents: thresholdCents,
-          message: `Line ${index + 1} is ${money(amount)}; a receipt is needed from ${money(thresholdCents)} — not counted here`,
+          message: peopleWords.t('expensePolicy.lineReceiptNeededFromNot', { index: index + 1, amount: money(amount), amount2: money(thresholdCents) }),
         });
       } else if (entry.receipts < 1) {
         breaches.push({
           line: index + 1, ruleId: threshold!.id, kind: 'receipt-missing', amountCents: amount,
           limitCents: thresholdCents,
-          message: `Line ${index + 1} is ${money(amount)}; a receipt is needed from ${money(thresholdCents)}`,
+          message: peopleWords.t('expensePolicy.lineReceiptNeededFrom', { index: index + 1, amount: money(amount), amount2: money(thresholdCents) }),
         });
       }
     }

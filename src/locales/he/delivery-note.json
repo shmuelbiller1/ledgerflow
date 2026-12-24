@@ -1,0 +1,18 @@
+{
+  "deliveryNoteDocument.title": "תעודת משלוח",
+  "deliveryNoteDocument.number": "מספר",
+  "deliveryNoteDocument.date": "תאריך",
+  "deliveryNoteDocument.customer": "לקוח",
+  "deliveryNoteDocument.order": "הזמנה",
+  "deliveryNoteDocument.customerReference": "האסמכתא שלכם",
+  "deliveryNoteDocument.item": "פריט",
+  "deliveryNoteDocument.quantity": "כמות",
+  "deliveryNoteDocument.unitPrice": "מחיר ליחידה",
+  "deliveryNoteDocument.amount": "סכום",
+  "deliveryNoteDocument.total": "סה\"כ",
+  "deliveryNoteDocument.receivedBy": "התקבל על ידי (שם וחתימה)",
+  "deliveryNoteDocument.receivedDate": "תאריך קבלה",
+  "deliveryNoteDocument.noPrices": "סחורה בלבד; המחירים מופיעים בחשבונית.",
+  "deliveryNoteDocument.serials": "מספרים סידוריים",
+  "deliveryNoteDocument.lot": "סידרה"
+}

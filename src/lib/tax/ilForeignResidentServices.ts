@@ -28,23 +28,24 @@ import {
 } from '../rules/packs/shared';
 import type { TaxPlace } from './profile';
 import { IL_VAT_STANDARD, rateOn } from './ilVatRates';
+import { taxWords } from '../../locales/areas/tax-words';
 
 const ITA_SOURCE = {
-  authority: 'Israel Tax Authority — VAT Law 5736-1975 §30(a)(5), §30(c) & VAT Reg. §12A',
+  get authority() { return taxWords.t('ilForeignResidentServices.israelTaxAuthorityVatLaw'); },
   url: 'https://www.gov.il/he/departments/israel_tax_authority',
   retrieved: '2026-12-04',
 };
 
-const EXCLUSION_RULES = [
+const EXCLUSION_RULES = () => [
   '§30(a)(5) proviso (סייג נהנה ישראלי): disqualified if the service is actually rendered, in addition to the foreign resident, to an Israeli resident in Israel',
-  '§30(a)(5) asset exclusion: disqualified if the service is rendered in respect of an asset situated in Israel',
-  '§30(c) corporate residence test: a body corporate whose business is controlled and managed in Israel, or registered/operating through a permanent Israeli activity, is not a foreign resident for §30(a)(5)',
-  '§30(a)(8) carve-out: hospitality, car hire, and other inbound tourism services follow §30(a)(8) rather than §30(a)(5)',
+  taxWords.t('ilForeignResidentServices.305AssetExclusionDisqualified'),
+  taxWords.t('ilForeignResidentServices.30CCorporateResidenceTest'),
+  taxWords.t('ilForeignResidentServices.308CarveOutHospitality'),
 ];
 
-const REG_12A_DOCS = [
-  'Reg. §12A(a): written agreement or order naming the foreign resident, their foreign address, and the nature of the service',
-  'Reg. §12A(a)-(b): payment documentation and foreign-resident declaration showing no disqualifying Israeli beneficiary or Israeli asset',
+const REG_12A_DOCS = () => [
+  taxWords.t('ilForeignResidentServices.reg12aWrittenAgreementOrder'),
+  taxWords.t('ilForeignResidentServices.reg12aBPaymentDocumentation'),
 ];
 
 /* ------------------------------------------------------------------ rule pack */
@@ -53,7 +54,7 @@ export function ilForeignResidentServicesPack(): TaxRulePack {
   const rules = IL_VAT_STANDARD.map(dated =>
     rateRule<ForeignResidentServicesEffect>({
       id: `il-foreign-resident-services-${slug(dated.validFrom)}`,
-      name: `Israel: §30(a)(5) zero-rating on services to a foreign resident (fallback ${(dated.rate * 100).toFixed(0)}%)`,
+      name: taxWords.t('ilForeignResidentServices.israel305ZeroRating', { rate: (dated.rate * 100).toFixed(0) }),
       scope: 'line',
       when: [
         where('country', ['IL']),
@@ -66,10 +67,10 @@ export function ilForeignResidentServicesPack(): TaxRulePack {
         kind: 'il-foreign-resident-service',
         zeroRate: 0,
         ordinaryRate: dated.rate,
-        basis: 'VAT Law 5736-1975 §30(a)(5) & §30(c); VAT Regulations 5736-1976 §12A',
-        exclusions: EXCLUSION_RULES,
-        reg12ADocuments: REG_12A_DOCS,
-        note: 'calculation only: 0% applies solely when no Israeli co-beneficiary in Israel exists, no asset in Israel is involved, and Reg. §12A records are held; otherwise standard Israeli VAT applies',
+        basis: taxWords.t('ilForeignResidentServices.vatLaw5736197530'),
+        exclusions: EXCLUSION_RULES(),
+        reg12ADocuments: REG_12A_DOCS(),
+        note: taxWords.t('ilForeignResidentServices.calculationOnly0AppliesSolely'),
       },
       validFrom: dated.validFrom,
       ...(dated.validTo ? { validTo: dated.validTo } : {}),
@@ -78,7 +79,7 @@ export function ilForeignResidentServicesPack(): TaxRulePack {
   );
   return {
     id: 'il-foreign-resident-services',
-    name: 'Israel VAT §30(a)(5) services to foreign residents',
+    name: taxWords.t('ilForeignResidentServices.israelVat305Services'),
     rules,
     unmapped: [],
   };
@@ -136,27 +137,27 @@ export function evaluateIlForeignResidentService(
   const missingReg12ADocs: string[] = [];
 
   if (!buyerCountry) {
-    disqualifyingReasons.push('Buyer country is not recorded; §30(a)(5) requires a verified foreign resident (§30(c)).');
+    disqualifyingReasons.push(taxWords.t('ilForeignResidentServices.buyerCountryNotRecorded30'));
   } else if (buyerCountry === 'IL') {
     disqualifyingReasons.push('Buyer country is Israel (IL); §30(a)(5) applies only to a foreign resident (תושב חוץ).');
   }
   if (input.isManagedOutsideIsrael === false) {
-    disqualifyingReasons.push('§30(c): recipient’s business or activity is managed in Israel, so it is not treated as a foreign resident.');
+    disqualifyingReasons.push(taxWords.t('ilForeignResidentServices.30CRecipientsBusinessActivity'));
   }
   if (input.hasIsraeliBeneficiary) {
     disqualifyingReasons.push('§30(a)(5) proviso (סייג נהנה ישראלי): an Israeli resident in Israel also benefits from the service.');
   }
   if (input.tiesToAssetInIsrael) {
-    disqualifyingReasons.push('§30(a)(5) asset exclusion: the service is rendered in respect of an asset situated in Israel.');
+    disqualifyingReasons.push(taxWords.t('ilForeignResidentServices.305AssetExclusionService'));
   }
   if (input.isTourismSection30a8) {
-    disqualifyingReasons.push('§30(a)(8) carve-out: inbound tourism services are governed by §30(a)(8), not §30(a)(5).');
+    disqualifyingReasons.push(taxWords.t('ilForeignResidentServices.308CarveOutInbound'));
   }
   if (input.hasWrittenAgreement === false) {
-    missingReg12ADocs.push('Reg. §12A(a): written agreement or order naming the foreign resident and foreign address.');
+    missingReg12ADocs.push(taxWords.t('ilForeignResidentServices.reg12aWrittenAgreementOrder2'));
   }
   if (input.hasForeignPaymentDocs === false) {
-    missingReg12ADocs.push('Reg. §12A(a)-(b): foreign-resident declaration and payment documentation.');
+    missingReg12ADocs.push(taxWords.t('ilForeignResidentServices.reg12aBForeignResident'));
   }
 
   const eligible =
@@ -179,7 +180,7 @@ export function evaluateIlForeignResidentService(
     grossMinor: net + vatMinor,
     disqualifyingReasons,
     missingReg12ADocs,
-    citations: ['VAT Law 5736-1975 §30(a)(5)', 'VAT Law 5736-1975 §30(c)', 'VAT Regulations 5736-1976 §12A'],
+    citations: [taxWords.t('ilForeignResidentServices.vatLaw57361975302'), taxWords.t('ilForeignResidentServices.vatLaw57361975303'), 'VAT Regulations 5736-1976 §12A'],
     sourceUrl: ITA_SOURCE.url,
   };
 }
@@ -277,7 +278,7 @@ export function foreignResidentInvoicesReview(input: {
       : 0;
     const reasons = [...evalResult.disqualifyingReasons, ...evalResult.missingReg12ADocs];
     if (evalResult.ordinaryRate === undefined) {
-      reasons.push('Ordinary IL VAT rate is unknown for this date; zero-rate eligibility and fallback VAT cannot be established.');
+      reasons.push(taxWords.t('ilForeignResidentServices.ordinaryIlVatRateUnknown'));
     }
     rows.push({
       invoiceId: inv.id,
@@ -293,7 +294,7 @@ export function foreignResidentInvoicesReview(input: {
       fallbackVatMinor,
       note: reasons.length > 0
         ? reasons.join(' ')
-        : 'Calculation: meets §30(a)(5) conditions; verify Reg. §12A agreement and payment documentation before zero-rated filing.',
+        : taxWords.t('ilForeignResidentServices.calculationMeets305Conditions'),
     });
   }
   return rows.sort((a, b) => a.date.localeCompare(b.date) || a.invoiceId.localeCompare(b.invoiceId));

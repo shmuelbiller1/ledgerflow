@@ -14,9 +14,12 @@ import { calculateAccountRegisterBalances, visibleAccountRegisterEntries } from 
 import { useServerOpening } from '../../hooks/useServerOpening';
 import { BookOpen, Search, CheckCircle2, Circle, Filter, Building2 } from 'lucide-react';
 import { useReportText } from '../reporting/useReportText';
+import { financeWords } from '../../locales/areas/finance';
+import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 export const AccountRegisterView: React.FC = () => {
+  const words = useArea(financeWords);
   const reportText = useReportText();
   const accounts = useLedgerStore(s => s.accounts);
   const transactions = useLedgerStore(s => s.transactions);
@@ -94,7 +97,7 @@ export const AccountRegisterView: React.FC = () => {
             date: tx.date,
             reference: (tx as typeof tx & { reference?: string; checkNumber?: string; entity?: string; isReconciled?: boolean }).reference || (tx as typeof tx & { reference?: string; checkNumber?: string; entity?: string; isReconciled?: boolean }).checkNumber || '',
             payee: (tx as typeof tx & { reference?: string; checkNumber?: string; entity?: string; isReconciled?: boolean }).payee || (tx as typeof tx & { reference?: string; checkNumber?: string; entity?: string; isReconciled?: boolean }).entity || '',
-            description: line.description || tx.description || 'Transaction',
+            description: line.description || tx.description || words('accountRegisterView.transaction'),
             accountId: line.accountId,
             deltaMinor: delta,
             debitMinor: amt > 0 ? amt : 0,
@@ -127,7 +130,7 @@ export const AccountRegisterView: React.FC = () => {
       entries: rawEntries,
       registerCalculation: calc
     };
-  }, [selectedAccount, transactions, serverOpening, homeCurrency]);
+  }, [selectedAccount, transactions, serverOpening, homeCurrency, words]);
 
   // Filter entries based on search and uncleared filter
   const displayedEntries = useMemo(() => {
@@ -168,7 +171,7 @@ export const AccountRegisterView: React.FC = () => {
     try {
       await setCleared(workspaceId, [txId], { cleared: false });
       updateTransaction(txId, { isCleared: false, isReconciled: false, clearanceDate: undefined, clearedAt: undefined } as Partial<Transaction>);
-      toast.success('Marked as not cleared');
+      toast.success(words('accountRegisterView.markedAsNotCleared'));
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
     }
@@ -179,7 +182,7 @@ export const AccountRegisterView: React.FC = () => {
       await setCleared(workspaceId, [txId], { cleared: true, clearanceDate: clearOn });
       updateTransaction(txId, { isCleared: true, clearanceDate: clearOn } as Partial<Transaction>);
       setClearing(null);
-      toast.success(`Cleared on ${clearOn}`);
+      toast.success(words('accountRegisterView.cleared', { clearOn }));
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
     }
@@ -194,8 +197,8 @@ export const AccountRegisterView: React.FC = () => {
             <BookOpen aria-hidden="true" className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-lg font-bold tracking-tight">Account Register</h1>
-            <p className="text-xs text-[var(--text-muted)]">Checkbook-style running ledger with transactional clearance</p>
+            <h1 className="text-lg font-bold tracking-tight">{words('accountRegisterView.accountRegister')}</h1>
+            <p className="text-xs text-[var(--text-muted)]">{words('accountRegisterView.checkbookStyleRunningLedgerTransactional')}</p>
           </div>
         </div>
 
@@ -203,7 +206,7 @@ export const AccountRegisterView: React.FC = () => {
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
             <Building2 aria-hidden="true" className="w-4 h-4 text-[var(--text-muted)]" />
-            <select aria-label="Register account"
+            <select aria-label={words('accountRegisterView.registerAccount')}
               id="select-register-account"
               value={selectedAccount?.id || ''}
               onChange={e => setSelectedAccountId(e.target.value)}
@@ -228,27 +231,25 @@ export const AccountRegisterView: React.FC = () => {
             )}
           >
             <Filter aria-hidden="true" className="w-3.5 h-3.5" />
-            <span>{unclearedOnly ? "Uncleared Only" : "All Entries"}</span>
+            <span>{unclearedOnly ? words('accountRegisterView.unclearedOnly') : words('accountRegisterView.allEntries')}</span>
           </button>
         </div>
       </div>
 
       {/* L-123: the balances are totals of every entry, the rows are the loaded entries */}
       <p className="px-4 pt-3 text-xs text-[var(--text-muted)]" data-testid="register-balances-source">
-        {serverOpening
-          ? `Balances include every entry through ${serverOpening.asOf} (summed by the server); the rows below are the loaded entries.`
-          : 'Balances and rows: the loaded entries.'}
+        {serverOpening ? words('accountRegisterView.balancesIncludeEveryEntryThrough', { asOf: serverOpening.asOf }) : words('accountRegisterView.balancesRowsLoadedEntries')}
       </p>
       {/* Metric Cards Banner */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4 border-b border-[var(--border)] bg-[var(--surface)]">
         <div className="bg-[var(--surface-sunken)] p-3 rounded-lg border border-[var(--border)]">
-          <span className="text-xs text-[var(--text-muted)] font-medium">Opening Balance</span>
+          <span className="text-xs text-[var(--text-muted)] font-medium">{words('accountRegisterView.openingBalance')}</span>
           <p className="text-base font-semibold mt-0.5 tabular-nums">
             {formatCurrency(selectedAccount?.openingBalanceCents || 0, homeCurrency)}
           </p>
         </div>
         <div className="bg-[var(--surface-sunken)] p-3 rounded-lg border border-[var(--border)]">
-          <span className="text-xs text-[var(--text-muted)] font-medium">Period Activity</span>
+          <span className="text-xs text-[var(--text-muted)] font-medium">{words('accountRegisterView.periodActivity')}</span>
           <p className={cn(
             "text-base font-semibold mt-0.5",
             (registerCalculation.endingBalanceMinor - (selectedAccount?.openingBalanceCents || 0)) >= 0 ? "text-[var(--pos)]" : "text-[var(--neg)]"
@@ -257,15 +258,15 @@ export const AccountRegisterView: React.FC = () => {
           </p>
         </div>
         <div className="bg-[var(--surface-sunken)] p-3 rounded-lg border border-[var(--border)]">
-          <span className="text-xs text-[var(--text-muted)] font-medium">Current Register Balance</span>
+          <span className="text-xs text-[var(--text-muted)] font-medium">{words('accountRegisterView.currentRegisterBalance')}</span>
           <p className="text-base font-bold text-[var(--accent)] mt-0.5 tabular-nums">
             {formatCurrency(registerCalculation.endingBalanceMinor, homeCurrency)}
           </p>
         </div>
         <div className="bg-[var(--surface-sunken)] p-3 rounded-lg border border-[var(--border)]">
-          <span className="text-xs text-[var(--text-muted)] font-medium">Total Registered Rows</span>
+          <span className="text-xs text-[var(--text-muted)] font-medium">{words('accountRegisterView.totalRegisteredRows')}</span>
           <p className="text-base font-semibold mt-0.5">
-            {displayedEntries.length} rows
+            {words('accountRegisterView.rows', { count: displayedEntries.length })}
           </p>
         </div>
       </div>
@@ -273,12 +274,12 @@ export const AccountRegisterView: React.FC = () => {
       {/* Search Input */}
       <div className="px-4 py-2 border-b border-[var(--border)] flex items-center gap-2 bg-[var(--surface-sunken)]">
         <Search aria-hidden="true" className="w-4 h-4 text-[var(--text-muted)]" />
-        <input aria-label="Filter register by payee, reference, or description"
+        <input aria-label={words('accountRegisterView.filterRegisterPayeeReferenceDescription')}
           id="input-register-search"
           type="text"
           value={searchQuery}
           onChange={e => setSearchQuery(e.target.value)}
-          placeholder="Filter register by payee, reference, or description..."
+          placeholder={words('accountRegisterView.filterRegisterPayeeReferenceDescription2')}
           className="input-field bg-transparent border-none text-sm w-full focus:outline-none placeholder:text-[var(--text-muted)]"
         />
       </div>
@@ -287,7 +288,7 @@ export const AccountRegisterView: React.FC = () => {
       <div className="flex-1 overflow-auto custom-scrollbar">
         <RowTable
           windowed /* D-61: long list, drawn near the screen only */
-caption={"Account Register"}
+caption={words('accountRegisterView.accountRegister')}
 captionClassName={"sr-only"}
 tableClassName={"w-full text-left border-collapse text-xs sm:text-sm"}
 headRowClassName={"sticky top-0 bg-[var(--surface-sunken)] border-b border-[var(--border)] text-[var(--text-muted)] uppercase tracking-wider font-semibold text-xs z-10"}
@@ -301,23 +302,23 @@ rowClassName={entry => cn(
                   )}
 emptyRow={<tr>
                 <td colSpan={8} className="py-12 text-center text-[var(--text-muted)]">
-                  No register entries found for this account.
+                  {words('accountRegisterView.noRegisterEntriesFoundAccount')}
                 </td>
               </tr>}
 renderDetail={entry => (clearing === entry.txId && (<div className="flex flex-wrap items-center gap-2 text-xs">
-                        <label className="flex items-center gap-1.5">Cleared the bank on
+                        <label className="flex items-center gap-1.5">{words('accountRegisterView.clearedBank')}
                           <input type="date" value={clearOn} min={String(entry.date).slice(0, 10)} onChange={e => setClearOn(e.target.value)}
                             className="input-field px-2 py-1 border border-[var(--border)] rounded bg-[var(--surface)]" />
                         </label>
                         <button type="button" disabled={!clearOn || clearOn < String(entry.date).slice(0, 10)} onClick={() => void confirmCleared(entry.txId)}
-                          className="px-2 py-1 rounded bg-[var(--pos)] text-[var(--on-pos)] font-semibold disabled:opacity-50">Mark cleared</button>
-                        <button type="button" onClick={() => setClearing(null)} className="text-[var(--text-muted)] hover:underline">Cancel</button>
+                          className="px-2 py-1 rounded bg-[var(--pos)] text-[var(--on-pos)] font-semibold disabled:opacity-50">{words('accountRegisterView.markCleared')}</button>
+                        <button type="button" onClick={() => setClearing(null)} className="text-[var(--text-muted)] hover:underline">{words('accountRegisterView.cancel')}</button>
                       </div>))}
 columns={[
-{ header: reportText('r.col-clr', 'Clr'), headClassName: "py-2.5 px-3 w-10 text-center", className: "py-2.5 px-3 text-center", cell: entry => (<button aria-label={entry.isCleared ? "Mark transaction as uncleared" : "Mark transaction as cleared"}
+{ header: reportText('r.col-clr', 'Clr'), headClassName: "py-2.5 px-3 w-10 text-center", className: "py-2.5 px-3 text-center", cell: entry => (<button aria-label={entry.isCleared ? words('accountRegisterView.markTransactionAsUncleared') : words('accountRegisterView.markTransactionAsCleared')}
                       onClick={() => void handleToggleCleared(entry.txId, entry.isCleared)}
                       disabled={!canClear}
-                      title={entry.isCleared ? `Cleared${entry.clearanceDate ? ` on ${entry.clearanceDate}` : ''}${canClear ? ' (click to unmark)' : ''}` : canClear ? 'Not cleared (click to mark cleared)' : 'Not cleared'}
+                      title={entry.isCleared ? (entry.clearanceDate ? canClear ? words('accountRegisterView.clearedClickUnmark', { clearanceDate: entry.clearanceDate }) : words('accountRegisterView.cleared2', { clearanceDate: entry.clearanceDate }) : canClear ? words('accountRegisterView.clearedClickUnmark2') : words('accountRegisterView.cleared3')) : canClear ? words('accountRegisterView.notClearedClickMarkCleared') : words('accountRegisterView.notCleared')}
                       className="text-[var(--text-muted)] hover:text-[var(--pos)] transition disabled:cursor-default"
                     >
                       {entry.isCleared ? (
@@ -327,7 +328,7 @@ columns={[
                       )}
                     </button>) },
 { header: reportText('r.rov.col.date', 'Date'), headClassName: "py-2.5 px-3 w-28", className: "py-2.5 px-3 font-mono text-xs", cell: entry => (<>{entry.date}
-                    {entry.isCleared && entry.clearanceDate && <div className="text-xs text-[var(--pos)]">cleared {entry.clearanceDate}</div>}</>) },
+                    {entry.isCleared && entry.clearanceDate && <div className="text-xs text-[var(--pos)]">{words('accountRegisterView.cleared4', { clearanceDate: entry.clearanceDate })}</div>}</>) },
 { header: reportText('r.col-ref-chk', 'Ref / Chk'), headClassName: "py-2.5 px-3 w-24", className: "py-2.5 px-3 font-mono text-xs text-[var(--text-muted)] truncate max-w-[96px]", cell: entry => (entry.reference || '—') },
 { header: reportText('r.col-payee', 'Payee'), headClassName: "py-2.5 px-3 w-40", className: "py-2.5 px-3 truncate max-w-[160px] font-medium", cell: entry => (entry.payee || '—') },
 { header: reportText('r.col-description-memo', 'Description / Memo'), rowHeader: true, headClassName: "py-2.5 px-3", className: "py-2.5 px-3 truncate max-w-[280px] text-[var(--text-muted)]", cell: entry => (entry.description) },
@@ -336,7 +337,7 @@ columns={[
 { header: reportText('r.col-running-balance', 'Running Balance'), headClassName: "py-2.5 px-3 text-right w-32", className: "py-2.5 px-3 text-right font-mono font-semibold tabular-nums", cell: entry => (formatDecimal(entry.runningBalanceMinor)) }
 ]}
 />
-        <ShowMoreRows shown={paged.visible.length} total={paged.total} noun="lines" onMore={paged.more} onAll={paged.all} />
+        <ShowMoreRows shown={paged.visible.length} total={paged.total} noun={words('accountRegisterView.lines')} onMore={paged.more} onAll={paged.all} />
       </div>
     </div>
   );

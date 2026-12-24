@@ -1,25 +1,26 @@
 import type { WorkspaceRole } from '../../../hooks/useCurrentRole';
+import { settingsAccessWords } from '../../../locales/areas/settings-access';
 
 /** What each role may do, for the team settings screen. Kept apart so it is not part of the app's first download. */
 export const ROLE_DESCRIPTIONS: Record<WorkspaceRole, { title: string; summary: string; permissions: string[] }> = {
   owner: {
-    title: 'Workspace Owner',
-    summary: 'Full access to all financial data, billing, settings, and team management.',
-    permissions: ['Everything in Accountant role', 'Manage team members & roles', 'Billing & subscription controls', 'Delete workspace']
+    get title() { return settingsAccessWords.t('roleDescriptions.workspaceOwner'); },
+    get summary() { return settingsAccessWords.t('roleDescriptions.fullAccessAllFinancialData'); },
+    get permissions() { return [settingsAccessWords.t('roleDescriptions.everythingAccountantRole'), settingsAccessWords.t('roleDescriptions.manageTeamMembersRoles'), settingsAccessWords.t('roleDescriptions.billingSubscriptionControls'), settingsAccessWords.t('securitySettings.deleteWorkspace2')]; }
   },
   accountant: {
-    title: 'Accountant',
-    summary: 'Full ledger management, period locks, month-end closing, and chart of accounts controls.',
-    permissions: ['Everything in Bookkeeper role', 'Close periods & lock dates', 'Manage Chart of Accounts', 'Run forensic & consolidated reports']
+    get title() { return settingsAccessWords.t('roleDescriptions.accountant'); },
+    get summary() { return settingsAccessWords.t('roleDescriptions.fullLedgerManagementPeriodLocks'); },
+    get permissions() { return [settingsAccessWords.t('roleDescriptions.everythingBookkeeperRole'), settingsAccessWords.t('roleDescriptions.closePeriodsLockDates'), settingsAccessWords.t('roleDescriptions.manageChartAccounts'), settingsAccessWords.t('roleDescriptions.runForensicConsolidatedReports')]; }
   },
   bookkeeper: {
-    title: 'Bookkeeper',
-    summary: 'Daily transaction logging, invoices, bills, payments, and bank reconciliation.',
-    permissions: ['Create/edit transactions, invoices & bills', 'Record payments & match receipts', 'Manage vendors & customers', 'Cannot lock periods or manage users']
+    get title() { return settingsAccessWords.t('roleDescriptions.bookkeeper'); },
+    get summary() { return settingsAccessWords.t('roleDescriptions.dailyTransactionLoggingInvoicesBills'); },
+    get permissions() { return [settingsAccessWords.t('roleDescriptions.createEditTransactionsInvoicesBills'), settingsAccessWords.t('roleDescriptions.recordPaymentsMatchReceipts'), settingsAccessWords.t('roleDescriptions.manageVendorsCustomers'), settingsAccessWords.t('roleDescriptions.cannotLockPeriodsManageUsers')]; }
   },
   viewer: {
-    title: 'Viewer',
-    summary: 'Read-only access to view financial reports, statements, and ledger records.',
-    permissions: ['View general ledger & balance sheet', 'Export reports', 'Read-only access across all views', 'Cannot edit data or change settings']
+    get title() { return settingsAccessWords.t('teamSettings.viewer'); },
+    get summary() { return settingsAccessWords.t('roleDescriptions.readOnlyAccessViewFinancial'); },
+    get permissions() { return [settingsAccessWords.t('roleDescriptions.viewGeneralLedgerBalanceSheet'), settingsAccessWords.t('roleDescriptions.exportReports'), settingsAccessWords.t('roleDescriptions.readOnlyAccessAcrossAll'), settingsAccessWords.t('roleDescriptions.cannotEditDataChangeSettings')]; }
   }
 };

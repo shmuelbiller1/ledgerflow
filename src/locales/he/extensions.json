@@ -1,0 +1,16 @@
+{
+  "catalog.loans.meta.label": "הלוואות",
+  "catalog.loans.meta.description": "ניהול הלוואות, לוחות סילוקין ותשלומים חודשיים.",
+  "catalog.loans.views.sidebarTabs.loans.label": "הלוואות",
+  "catalog.loans.views.recordActions.record-loan-installment.label": "רישום תשלום הלוואה",
+  "catalog.vertical-accounting.meta.label": "חכירות והכרה בהכנסה",
+  "catalog.vertical-accounting.meta.description": "היוון חכירות (ASC 842) והכרה מדורגת בהכנסה נדחית (ASC 606).",
+  "catalog.vertical-accounting.views.recordTabs.compliance-schedule.label": "לוח הכרה בהכנסה",
+  "catalog.vertical-accounting.views.recordActions.recognize-deferred-revenue.label": "הכרה בהכנסה נדחית",
+  "manifest.customFields.lenderReference.label": "אסמכתת מלווה",
+  "manifest.customFields.collateralNote.label": "בטוחה",
+  "manifest.customFields.leaseContractRef.label": "מספר חוזה חכירה",
+  "manifest.customFields.performanceObligationCode.label": "קוד מחויבות ביצוע",
+  "manifest.reports.ext-lease-schedule-preview.label": "לוח התחייבות חכירה ASC 842",
+  "manifest.reports.ext-deferred-revenue-slice.label": "מנת הכנסה נדחית ASC 606"
+}

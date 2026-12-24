@@ -116,7 +116,6 @@
   "page.taxes.synonyms": "taxes, tax, vat, מסים, מס",
   "page.transactions.synonyms": "transactions, transaction, entries, ledger entries, money in, money out, תנועות, הכנסות, הוצאות",
   "page.purchase-orders.synonyms": "purchase orders, buy stock, supplier order, הזמנות רכש, הזמנת ספק",
-
   "page.reports.synonyms": "reports, profit and loss, balance sheet, דוחות, רווח והפסד, מאזן",
   "page.settings.synonyms": "settings, preferences, modules, branding, הגדרות, העדפות, מודולים",
   "page.customers.synonyms": "customers, clients, people who buy, לקוחות, קונים",
@@ -133,5 +132,22 @@
   "feedback.intentWords": "cannot find, can't find, cant find, where is, where do i, how do i, how can i, looking for, לא מוצא, לא מצליח, איך, איפה",
   "bookmark.action": "Bookmark {name}",
   "bookmark.actionRemove": "Remove bookmark for {name}",
-  "bookmark.saved": "Bookmarked {name}"
+  "bookmark.saved": "Bookmarked {name}",
+  "mostUsedSetting.showYourMostVisitedPages": "Show your most visited pages in the side menu on this device.",
+  "draft.offer": "Continue your unsaved {form}? (kept in this browser {time})",
+  "draft.continue": "Continue",
+  "draft.discard": "Discard",
+  "draft.invoice": "invoice",
+  "draft.sale-receipt": "sale receipt",
+  "draft.bill": "bill",
+  "draft.journal-entry": "journal entry",
+  "draft.estimate": "estimate",
+  "draft.purchase-order": "purchase order",
+  "draft.new": "New {form}",
+  "draft.change": "Changes to {form}",
+  "record.invoice": "Invoice",
+  "record.bill": "Bill",
+  "record.customer": "Customer",
+  "record.vendor": "Vendor",
+  "bookmark.record": "Bookmark: {name}"
 }

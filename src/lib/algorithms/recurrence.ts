@@ -5,6 +5,7 @@ import { formatCurrency } from '../../lib/moneyFormat';
 import { AlgorithmDefinition } from './types';
 import { parseLocalDate } from '../calendarDate';
 import { isPostable } from '../../lib/txFilters';
+import { shellWords } from '../../locales/areas/shell-words';
 
 export function detectRecurrences(transactions: readonly Transaction[], homeCurrency: string | undefined, minOccurrences = 2) {
     // 1. Group by entity/vendor (using description or simple hash)
@@ -79,10 +80,10 @@ export function detectRecurrences(transactions: readonly Transaction[], homeCurr
 export const RECURRENCE_DETECTION: AlgorithmDefinition = {
   id: 'recurrence_detection',
   domain: 'planning',
-  name: 'Discrete Event Recurrence Engine',
-  description: 'Uses Median Absolute Deviation (MAD) to detect recurring discrete cash flow events without relying on continuous smoothing models.',
+  get name() { return shellWords.t('recurrence.discreteEventRecurrenceEngine'); },
+  get description() { return shellWords.t('recurrence.usesMedianAbsoluteDeviationMad'); },
   inputs: [
-    { key: 'minOccurrences', label: 'Min Occurrences', min: 2, max: 10, step: 1, defaultValue: 3 }
+    { key: 'minOccurrences', get label() { return shellWords.t('recurrence.minOccurrences'); }, min: 2, max: 10, step: 1, defaultValue: 3 }
   ],
   compute: (ctx, inputs: { "minOccurrences": number; [key: string]: unknown }) => {
     const { transactions } = ctx;
@@ -109,9 +110,9 @@ export const RECURRENCE_DETECTION: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Active Subscriptions', value: filtered.length },
-        { label: 'Estimated Mo. Run Rate', value: `${formatCurrency(monthlyImpact, ctx.reportingCurrency)}` },
-        { label: 'Execution Time', value: `${ms.toFixed(2)} ms` }
+        { label: shellWords.t('nicheTools.activeSubscriptions'), value: filtered.length },
+        { label: shellWords.t('recurrence.estimatedMoRunRate'), value: `${formatCurrency(monthlyImpact, ctx.reportingCurrency)}` },
+        { label: shellWords.t('autoSetup.executionTime'), value: `${ms.toFixed(2)} ms` }
       ],
       charts: [
          {
@@ -123,8 +124,8 @@ export const RECURRENCE_DETECTION: AlgorithmDefinition = {
              config: {
                  xKey: 'name',
                  yKeys: [
-                     { key: 'amount', color: '#6366f1', name: 'Median Amount', type: 'bar' },
-                     { key: 'interval', color: '#10b981', name: 'Interval (Days)', type: 'line' }
+                     { key: 'amount', color: '#6366f1', name: shellWords.t('recurrence.medianAmount'), type: 'bar' },
+                     { key: 'interval', color: '#10b981', name: shellWords.t('recurrence.intervalDays'), type: 'line' }
                  ]
              }
          }

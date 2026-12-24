@@ -18,6 +18,7 @@ export const RECORD_TABS: Record<RecordType, string> = {
 /** Creation links are separate from saved-record IDs; no durable record uses the sentinel. */
 export const NEW_RECORD_TABS = {
   invoice: 'sales', customer: 'sales', bill: 'purchases', vendor: 'purchases', journalEntry: 'ledger',
+  estimate: 'estimates', purchaseOrder: 'purchase-orders',
 } as const;
 export type NewRecordType = keyof typeof NEW_RECORD_TABS;
 export function newRecordHash(type: NewRecordType): string {

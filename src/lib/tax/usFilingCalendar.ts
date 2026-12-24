@@ -10,6 +10,7 @@
  * posts or pays anything. Rates and schedules are the taxpayer's; this table never concludes one.
  */
 import { US_STATE_SALES_TAX } from './usStateSalesTax';
+import { taxWords } from '../../locales/areas/tax-words';
 
 export type FilingFrequency = 'monthly' | 'quarterly' | 'semiannual' | 'annual';
 
@@ -30,9 +31,9 @@ export interface UsFilingCalendarRow {
 
 const CHECKED = '2026-10-11';
 const SOURCE_BY_STATE = new Map(US_STATE_SALES_TAX.map(row => [row.state, { name: row.stateName, source: row.source }]));
-const row = (state: string, frequencies: FilingFrequency[], dueDay: FilingDueDay, note?: string): UsFilingCalendarRow => {
+const row = (state: string, frequencies: FilingFrequency[], dueDay: FilingDueDay, note?: () => string): UsFilingCalendarRow => {
   const base = SOURCE_BY_STATE.get(state);
-  return { state, stateName: base?.name || state, frequencies, dueDay, validFrom: '2026-01-01', source: base?.source || '', checked: CHECKED, ...(note ? { note } : {}) };
+  return { state, stateName: base?.name || state, frequencies, dueDay, validFrom: '2026-01-01', source: base?.source || '', checked: CHECKED, get note() { return note?.(); } };
 };
 
 /**
@@ -41,57 +42,57 @@ const row = (state: string, frequencies: FilingFrequency[], dueDay: FilingDueDay
  * sales tax at all ('none').
  */
 export const US_FILING_CALENDAR: UsFilingCalendarRow[] = [
-  row('AL', ['monthly', 'quarterly', 'annual'], 20, 'monthly above $1,000 of tax a year; the state may move a low-liability account to quarterly or annual'),
-  row('AK', [], 'none', 'no state sales tax or state return; boroughs and cities set their own filings'),
-  row('AZ', ['monthly'], 20, 'electronic filers may have a different deadline in the same month'),
-  row('AR', ['monthly', 'quarterly', 'annual'], 20, 'the frequency is reassigned each year from the previous year’s tax'),
-  row('CA', ['monthly', 'quarterly', 'annual'], 'last-day', 'most accounts file quarterly; larger sellers monthly; small sellers annual, due 31 January'),
-  row('CO', ['monthly'], 20, 'home-rule cities file separately and set their own dates'),
-  row('CT', ['monthly', 'quarterly', 'annual'], 'last-day', 'the state assigns the frequency from the tax collected'),
-  row('DC', ['monthly', 'quarterly', 'annual'], 20, 'a low-liability account may be moved off monthly'),
-  row('DE', [], 'none', 'no state sales tax; a gross receipts tax applies to sellers on its own schedule'),
-  row('FL', ['monthly', 'quarterly', 'annual'], 20, 'the state assigns; larger businesses file monthly, the smallest annual'),
-  row('GA', ['monthly'], 20, 'the state assigns the frequency'),
-  row('HI', ['monthly', 'quarterly', 'annual'], 20, 'general excise tax; the state assigns the frequency and large filers file electronically'),
-  row('ID', ['monthly', 'quarterly', 'annual'], 20, 'a lower frequency needs the state’s approval'),
-  row('IL', ['monthly', 'quarterly', 'annual'], 20, 'quarterly or annual for lower liability'),
-  row('IN', ['monthly'], 20, 'larger accounts file by the 20th; lower-liability accounts by the 30th'),
-  row('IA', ['monthly', 'annual'], 'last-day', 'the state assigns; monthly filers pay by the last day of the following month'),
-  row('KS', ['monthly', 'quarterly', 'annual'], 25, 'the state assigns the frequency'),
-  row('KY', ['monthly', 'quarterly', 'annual'], 20, 'the state assigns the frequency'),
-  row('LA', ['monthly', 'quarterly'], 20, 'quarterly allowed at low averages'),
-  row('ME', ['monthly', 'quarterly', 'semiannual'], 15, 'one of the earliest deadlines; the frequency follows sales'),
-  row('MD', ['monthly', 'quarterly'], 20, 'the frequency may change with activity'),
-  row('MA', ['monthly', 'quarterly', 'annual'], 30, 'the frequency follows the annual tax liability'),
-  row('MI', ['monthly', 'quarterly', 'annual'], 20, 'the state assigns the frequency'),
-  row('MN', ['monthly', 'quarterly', 'annual'], 20, 'the state assigns the frequency'),
-  row('MS', ['monthly'], 20, 'the state assigns the frequency'),
-  row('MO', ['monthly', 'quarterly', 'annual'], 20, 'the state assigns monthly, quarterly or annual from liability; confirm on the return'),
-  row('MT', [], 'none', 'no state sales tax; resort-area local taxes file locally'),
-  row('NE', ['monthly', 'quarterly', 'annual'], 20, 'the state assigns the frequency'),
-  row('NV', ['monthly', 'quarterly', 'annual'], 'last-day', 'the state assigns; the return is due the last day of the following month'),
-  row('NH', [], 'none', 'no state sales tax; meals and rentals taxes run on their own returns'),
-  row('NJ', ['monthly', 'quarterly', 'annual'], 20, 'the state assigns the frequency'),
-  row('NM', ['monthly'], 25, 'gross receipts tax; the 25th of the following month'),
-  row('NY', ['quarterly', 'monthly', 'annual'], 20, 'quarterly is the common case and the quarters are not the calendar ones; the state assigns'),
-  row('NC', ['monthly', 'quarterly', 'annual'], 20, 'the state assigns the frequency'),
-  row('ND', ['monthly', 'quarterly', 'annual'], 'last-day', 'the state assigns; the return is due the last day of the following month'),
-  row('OH', ['monthly', 'quarterly', 'annual'], 23, 'the state assigns; the 23rd of the following month'),
-  row('OK', ['monthly', 'quarterly', 'annual'], 20, 'the state assigns the frequency'),
-  row('OR', [], 'none', 'no state sales tax'),
-  row('PA', ['monthly', 'quarterly', 'semiannual'], 20, 'assigned each November from July–September tax: $600+ monthly, $75–599.99 quarterly, under $75 semiannual'),
-  row('RI', ['monthly', 'quarterly', 'annual'], 20, 'a quarterly option exists'),
-  row('SC', ['monthly', 'quarterly', 'annual'], 20, 'the state assigns the frequency'),
-  row('SD', ['monthly', 'quarterly', 'annual'], 20, 'the state assigns the frequency'),
-  row('TN', ['monthly', 'quarterly', 'annual'], 20, 'the state assigns the frequency'),
-  row('TX', ['quarterly', 'monthly', 'annual'], 20, 'quarterly is common; monthly above $500,000 of tax a year; annual for the smallest'),
-  row('UT', ['monthly', 'quarterly', 'annual'], 'last-day', 'the state assigns; the return is due the last day of the following month'),
-  row('VT', ['monthly', 'quarterly', 'annual'], 25, 'the 25th of the following month'),
-  row('VA', ['monthly', 'quarterly', 'annual'], 20, 'the state assigns the frequency'),
-  row('WA', ['monthly', 'quarterly', 'annual'], 25, 'the state assigns; the 25th of the following month'),
-  row('WV', ['monthly', 'quarterly', 'annual'], 20, 'the state assigns the frequency'),
-  row('WI', ['monthly', 'quarterly', 'annual'], 'last-day', 'the state assigns; early monthly filers are due by the 20th'),
-  row('WY', ['monthly', 'quarterly', 'annual'], 'last-day', 'the state assigns; the return is due the last day of the following month'),
+  row('AL', ['monthly', 'quarterly', 'annual'], 20, () => taxWords.t('usFilingCalendar.monthlyAbove1000Tax')),
+  row('AK', [], 'none', () => taxWords.t('usFilingCalendar.noStateSalesTaxState')),
+  row('AZ', ['monthly'], 20, () => taxWords.t('usFilingCalendar.electronicFilersMayHaveDifferent')),
+  row('AR', ['monthly', 'quarterly', 'annual'], 20, () => taxWords.t('usFilingCalendar.frequencyReassignedEachYearFrom')),
+  row('CA', ['monthly', 'quarterly', 'annual'], 'last-day', () => taxWords.t('usFilingCalendar.mostAccountsFileQuarterlyLarger')),
+  row('CO', ['monthly'], 20, () => taxWords.t('usFilingCalendar.homeRuleCitiesFileSeparately')),
+  row('CT', ['monthly', 'quarterly', 'annual'], 'last-day', () => taxWords.t('usFilingCalendar.stateAssignsFrequencyFromTax')),
+  row('DC', ['monthly', 'quarterly', 'annual'], 20, () => taxWords.t('usFilingCalendar.lowLiabilityAccountMayBe')),
+  row('DE', [], 'none', () => taxWords.t('usFilingCalendar.noStateSalesTaxGross')),
+  row('FL', ['monthly', 'quarterly', 'annual'], 20, () => taxWords.t('usFilingCalendar.stateAssignsLargerBusinessesFile')),
+  row('GA', ['monthly'], 20, () => taxWords.t('usFilingCalendar.stateAssignsFrequency')),
+  row('HI', ['monthly', 'quarterly', 'annual'], 20, () => taxWords.t('usFilingCalendar.generalExciseTaxStateAssigns')),
+  row('ID', ['monthly', 'quarterly', 'annual'], 20, () => taxWords.t('usFilingCalendar.lowerFrequencyNeedsStatesApproval')),
+  row('IL', ['monthly', 'quarterly', 'annual'], 20, () => taxWords.t('usFilingCalendar.quarterlyAnnualLowerLiability')),
+  row('IN', ['monthly'], 20, () => taxWords.t('usFilingCalendar.largerAccountsFile20thLower')),
+  row('IA', ['monthly', 'annual'], 'last-day', () => taxWords.t('usFilingCalendar.stateAssignsMonthlyFilersPay')),
+  row('KS', ['monthly', 'quarterly', 'annual'], 25, () => taxWords.t('usFilingCalendar.stateAssignsFrequency')),
+  row('KY', ['monthly', 'quarterly', 'annual'], 20, () => taxWords.t('usFilingCalendar.stateAssignsFrequency')),
+  row('LA', ['monthly', 'quarterly'], 20, () => taxWords.t('usFilingCalendar.quarterlyAllowedLowAverages')),
+  row('ME', ['monthly', 'quarterly', 'semiannual'], 15, () => taxWords.t('usFilingCalendar.oneEarliestDeadlinesFrequencyFollows')),
+  row('MD', ['monthly', 'quarterly'], 20, () => taxWords.t('usFilingCalendar.frequencyMayChangeActivity')),
+  row('MA', ['monthly', 'quarterly', 'annual'], 30, () => taxWords.t('usFilingCalendar.frequencyFollowsAnnualTaxLiability')),
+  row('MI', ['monthly', 'quarterly', 'annual'], 20, () => taxWords.t('usFilingCalendar.stateAssignsFrequency')),
+  row('MN', ['monthly', 'quarterly', 'annual'], 20, () => taxWords.t('usFilingCalendar.stateAssignsFrequency')),
+  row('MS', ['monthly'], 20, () => taxWords.t('usFilingCalendar.stateAssignsFrequency')),
+  row('MO', ['monthly', 'quarterly', 'annual'], 20, () => taxWords.t('usFilingCalendar.stateAssignsMonthlyQuarterlyAnnual')),
+  row('MT', [], 'none', () => taxWords.t('usFilingCalendar.noStateSalesTaxResort')),
+  row('NE', ['monthly', 'quarterly', 'annual'], 20, () => taxWords.t('usFilingCalendar.stateAssignsFrequency')),
+  row('NV', ['monthly', 'quarterly', 'annual'], 'last-day', () => taxWords.t('usFilingCalendar.stateAssignsReturnDueLast')),
+  row('NH', [], 'none', () => taxWords.t('usFilingCalendar.noStateSalesTaxMeals')),
+  row('NJ', ['monthly', 'quarterly', 'annual'], 20, () => taxWords.t('usFilingCalendar.stateAssignsFrequency')),
+  row('NM', ['monthly'], 25, () => taxWords.t('usFilingCalendar.grossReceiptsTax25thFollowing')),
+  row('NY', ['quarterly', 'monthly', 'annual'], 20, () => taxWords.t('usFilingCalendar.quarterlyCommonCaseQuartersNot')),
+  row('NC', ['monthly', 'quarterly', 'annual'], 20, () => taxWords.t('usFilingCalendar.stateAssignsFrequency')),
+  row('ND', ['monthly', 'quarterly', 'annual'], 'last-day', () => taxWords.t('usFilingCalendar.stateAssignsReturnDueLast')),
+  row('OH', ['monthly', 'quarterly', 'annual'], 23, () => taxWords.t('usFilingCalendar.stateAssigns23rdFollowingMonth')),
+  row('OK', ['monthly', 'quarterly', 'annual'], 20, () => taxWords.t('usFilingCalendar.stateAssignsFrequency')),
+  row('OR', [], 'none', () => taxWords.t('usFilingCalendar.noStateSalesTax')),
+  row('PA', ['monthly', 'quarterly', 'semiannual'], 20, () => taxWords.t('usFilingCalendar.assignedEachNovemberFromJuly')),
+  row('RI', ['monthly', 'quarterly', 'annual'], 20, () => taxWords.t('usFilingCalendar.quarterlyOptionExists')),
+  row('SC', ['monthly', 'quarterly', 'annual'], 20, () => taxWords.t('usFilingCalendar.stateAssignsFrequency')),
+  row('SD', ['monthly', 'quarterly', 'annual'], 20, () => taxWords.t('usFilingCalendar.stateAssignsFrequency')),
+  row('TN', ['monthly', 'quarterly', 'annual'], 20, () => taxWords.t('usFilingCalendar.stateAssignsFrequency')),
+  row('TX', ['quarterly', 'monthly', 'annual'], 20, () => taxWords.t('usFilingCalendar.quarterlyCommonMonthlyAbove500')),
+  row('UT', ['monthly', 'quarterly', 'annual'], 'last-day', () => taxWords.t('usFilingCalendar.stateAssignsReturnDueLast')),
+  row('VT', ['monthly', 'quarterly', 'annual'], 25, () => taxWords.t('usFilingCalendar.25thFollowingMonth')),
+  row('VA', ['monthly', 'quarterly', 'annual'], 20, () => taxWords.t('usFilingCalendar.stateAssignsFrequency')),
+  row('WA', ['monthly', 'quarterly', 'annual'], 25, () => taxWords.t('usFilingCalendar.stateAssigns25thFollowingMonth')),
+  row('WV', ['monthly', 'quarterly', 'annual'], 20, () => taxWords.t('usFilingCalendar.stateAssignsFrequency')),
+  row('WI', ['monthly', 'quarterly', 'annual'], 'last-day', () => taxWords.t('usFilingCalendar.stateAssignsEarlyMonthlyFilers')),
+  row('WY', ['monthly', 'quarterly', 'annual'], 'last-day', () => taxWords.t('usFilingCalendar.stateAssignsReturnDueLast')),
 ];
 
 export const US_FILING_CALENDAR_STATES = US_FILING_CALENDAR.map(r => r.state);

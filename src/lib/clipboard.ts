@@ -1,4 +1,5 @@
 import { toast } from 'sonner';
+import { appHelpWords } from '../locales/areas/app-help';
 
 /** The pre-Clipboard-API copy, through a hidden text field: it often still works where writeText is refused. */
 function legacyCopy(text: string): boolean {
@@ -42,7 +43,7 @@ export async function copyText(text: string): Promise<boolean> {
  * Copies text and confirms with `success`, or says the copy failed. The text itself never goes into a toast: toasts
  * outlive the screen (and, in Sonner, a sign-out), so a key or link there could reach the next user (CodeRabbit on #453).
  */
-export async function copyWithFeedback(text: string, success: string, failure = 'The browser blocked copying. Try again, or use another browser.'): Promise<boolean> {
+export async function copyWithFeedback(text: string, success: string, failure = appHelpWords.t('clipboard.browserBlockedCopyingTryAgain')): Promise<boolean> {
   const ok = await copyText(text);
   if (ok) toast.success(success);
   else toast.error(failure);

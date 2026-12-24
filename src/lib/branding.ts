@@ -1,9 +1,7 @@
 import { optionalBool, z } from './validation';
 import {
   BRANDED_DOCUMENTS,
-  BRANDED_DOCUMENT_LABELS,
   DEFAULT_BRAND_COLOR,
-  DOCUMENT_STYLES,
   LOGO_DATA_URL,
   MAX_LOGO_BYTES,
   brandColor,
@@ -19,9 +17,7 @@ import {
  */
 export {
   BRANDED_DOCUMENTS,
-  BRANDED_DOCUMENT_LABELS,
   DEFAULT_BRAND_COLOR,
-  DOCUMENT_STYLES,
   LOGO_DATA_URL,
   MAX_LOGO_BYTES,
   brandColor,

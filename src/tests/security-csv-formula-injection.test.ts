@@ -18,7 +18,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { looksLikeFormula, parseCsv, sanitizeCsvCell, unguardCsvCell } from '../lib/csv';
 import { toCsv } from '../lib/csvExport';
-import { reportCsv } from '../lib/scheduledReports';
+import { reportCsv } from '../lib/scheduledReportEmail';
 
 /** The bytes a spreadsheet would receive for one cell, without the surrounding quotes. */
 const cellText = (value: string): string => sanitizeCsvCell(value).slice(1, -1).replace(/""/g, '"');

@@ -7,6 +7,7 @@
 import { bankStatementDate } from './bankStatementDate';
 import type { ParsedBankLine } from './mt940Parser';
 import { matchOffsets, physicalLinesAt } from './statementLineNumbers';
+import { importWords } from '../locales/areas/import-words';
 
 const MAX_FILE_SIZE = 5_000_000;
 const MAX_TRANSACTIONS = 50_000;
@@ -19,7 +20,7 @@ function decodeEntities(value: string): string {
   return value.replace(/&(?:#x([0-9a-f]+)|#([0-9]+)|amp|lt|gt|quot|apos);/gi, (whole, hex: string | undefined, dec: string | undefined) => {
     if (hex || dec) {
       const point = Number.parseInt((hex || dec)!, hex ? 16 : 10);
-      if (!Number.isInteger(point) || point < 1 || point > 0x10ffff || (point >= 0xd800 && point <= 0xdfff)) refuse('Invalid character reference.');
+      if (!Number.isInteger(point) || point < 1 || point > 0x10ffff || (point >= 0xd800 && point <= 0xdfff)) refuse(importWords.t('ofxParser.invalidCharacterReference'));
       return String.fromCodePoint(point);
     }
     const names: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'" };
@@ -33,18 +34,18 @@ function leaf(block: string, tag: string): string | null {
   const match = new RegExp('<' + tag + '(?:\\s[^<>]*)?>\\s*([^<]*)', 'i').exec(block);
   if (!match) return null;
   const text = decodeEntities(match[1].trim());
-  if (/&(?:#|[a-z])[a-z0-9#]*;/i.test(text)) refuse('Unsupported XML entity.');
+  if (/&(?:#|[a-z])[a-z0-9#]*;/i.test(text)) refuse(importWords.t('camt053Import.unsupportedXmlEntity'));
   return text;
 }
 
 function signedMinorUnits(raw: string | null, item: number): number {
-  if (raw === null || !/^[+-]?\d+(?:\.\d{1,2})?$/.test(raw)) refuse('Transaction ' + item + ' needs a two-decimal numeric TRNAMT.');
+  if (raw === null || !/^[+-]?\d+(?:\.\d{1,2})?$/.test(raw)) refuse(importWords.t('ofxParser.transactionNeedsTwoDecimalNumeric', { item }));
   const negative = raw!.startsWith('-');
   const noSign = raw!.replace(/^[+-]/, '');
   const [whole, fraction = ''] = noSign.split('.');
   const cents = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0') || '0');
-  if (cents === 0n) refuse('Transaction ' + item + ' has a zero amount; review the source file.');
-  if (cents > BigInt(Number.MAX_SAFE_INTEGER)) refuse('Transaction ' + item + ' exceeds safe integer cents.');
+  if (cents === 0n) refuse(importWords.t('ofxParser.transactionHasZeroAmountReview', { item }));
+  if (cents > BigInt(Number.MAX_SAFE_INTEGER)) refuse(importWords.t('ofxParser.transactionExceedsSafeIntegerCents', { item }));
   return Number(cents) * (negative ? -1 : 1);
 }
 
@@ -63,42 +64,42 @@ export function parseOFXStatement(source: string, expectedCurrency?: string): Pa
  * refuses a file with a transaction outside its one list, so the n-th <STMTTRN> in the file is the n-th line.
  */
 export function parseOFXStatementWithLines(source: string, expectedCurrency?: string): { lines: ParsedBankLine[]; physicalLines: number[] } {
-  if (!source || source.length > MAX_FILE_SIZE) refuse('Empty or oversized file (5 MB maximum).');
+  if (!source || source.length > MAX_FILE_SIZE) refuse(importWords.t('ofxParser.emptyOversizedFile5Mb'));
   const text = source.replace(/^\uFEFF/, '');
-  if (/<!\s*(DOCTYPE|ENTITY)/i.test(text)) refuse('DTD and XML entities are unsupported.');
-  if (!/<OFX(?:\s[^<>]*)?>/i.test(text) || !/<\/OFX\s*>/i.test(text)) refuse('Missing OFX document wrapper.');
+  if (/<!\s*(DOCTYPE|ENTITY)/i.test(text)) refuse(importWords.t('ofxParser.dtdXmlEntitiesUnsupported'));
+  if (!/<OFX(?:\s[^<>]*)?>/i.test(text) || !/<\/OFX\s*>/i.test(text)) refuse(importWords.t('ofxParser.missingOfxDocumentWrapper'));
 
   const statementOpenings = text.match(/<(?:STMTRS|CCSTMTRS)(?:\s[^<>]*)?>/gi) || [];
   const statements = [...text.matchAll(/<(STMTRS|CCSTMTRS)(?:\s[^<>]*)?>([\s\S]*?)<\/\1\s*>/gi)];
-  if (statementOpenings.length !== 1 || statements.length !== 1) refuse('Export exactly one complete bank or credit-card account per file.');
+  if (statementOpenings.length !== 1 || statements.length !== 1) refuse(importWords.t('ofxParser.exportExactlyOneCompleteBank'));
   const statement = statements[0][2];
   if (!/<(?:BANKACCTFROM|CCACCTFROM)(?:\s[^<>]*)?>/i.test(statement) ||
-      !leaf(statement, 'ACCTID')) refuse('Account identifier is missing.');
+      !leaf(statement, 'ACCTID')) refuse(importWords.t('ofxParser.accountIdentifierMissing'));
   const currency = leaf(statement, 'CURDEF');
-  if (!currency || !/^[A-Z]{3}$/.test(currency)) refuse('Statement currency CURDEF is missing or invalid.');
+  if (!currency || !/^[A-Z]{3}$/.test(currency)) refuse(importWords.t('ofxParser.statementCurrencyCurdefMissingInvalid'));
   if (expectedCurrency && currency !== expectedCurrency.toUpperCase()) {
-    refuse('Statement currency ' + currency + ' differs from workspace currency ' + expectedCurrency.toUpperCase() + '. No conversion is guessed.');
+    refuse(importWords.t('ofxParser.statementCurrencyDiffersFromWorkspace', { currency, expectedCurrency: expectedCurrency.toUpperCase() }));
   }
   try {
     if (new Intl.NumberFormat('en-US', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits !== 2) {
-      refuse('Only two-decimal statement currencies are supported.');
+      refuse(importWords.t('bai2Parser.onlyTwoDecimalStatementCurrencies'));
     }
   } catch {
-    refuse('Unsupported statement currency.');
+    refuse(importWords.t('ofxParser.unsupportedStatementCurrency'));
   }
 
   const lists = [...statement.matchAll(/<BANKTRANLIST(?:\s[^<>]*)?>([\s\S]*?)<\/BANKTRANLIST\s*>/gi)];
   const listOpenings = statement.match(/<BANKTRANLIST(?:\s[^<>]*)?>/gi) || [];
-  if (listOpenings.length !== 1 || lists.length !== 1) refuse('A complete BANKTRANLIST is required.');
+  if (listOpenings.length !== 1 || lists.length !== 1) refuse(importWords.t('ofxParser.completeBanktranlistRequired'));
   const bankLines = lists[0][1];
   const txOpenings = bankLines.match(/<STMTTRN(?:\s[^<>]*)?>/gi) || [];
   // PREV-6: a transaction outside the statement's BANKTRANLIST would otherwise be dropped silently.
   if ((text.match(/<STMTTRN(?:\s[^<>]*)?>/gi) || []).length !== txOpenings.length) {
-    refuse('A transaction is outside the statement transaction list; the file is damaged or has several lists.');
+    refuse(importWords.t('ofxParser.transactionOutsideStatementTransactionList'));
   }
   const txBlocks = [...bankLines.matchAll(/<STMTTRN(?:\s[^<>]*)?>([\s\S]*?)<\/STMTTRN\s*>/gi)];
   if (!txBlocks.length || txOpenings.length !== txBlocks.length || txBlocks.length > MAX_TRANSACTIONS) {
-    refuse('Transaction blocks are missing, truncated or exceed the 50,000-entry limit.');
+    refuse(importWords.t('ofxParser.transactionBlocksMissingTruncatedExceed'));
   }
   const ids = new Set<string>();
   const result: ParsedBankLine[] = [];
@@ -106,17 +107,17 @@ export function parseOFXStatementWithLines(source: string, expectedCurrency?: st
     const i = index + 1;
     const block = tx[1];
     if (/<(?:CURRENCY|ORIGCURRENCY|CORRECTACTION|CORRECTFITID)(?:\s|>)/i.test(block)) {
-      refuse('Transaction ' + i + ' requires separate currency or correction review.');
+      refuse(importWords.t('ofxParser.transactionRequiresSeparateCurrencyCorrection', { i }));
     }
     const fitid = leaf(block, 'FITID');
-    if (!fitid) refuse('Transaction ' + i + ' is missing FITID.');
-    if (ids.has(fitid)) refuse('Duplicate FITID in file: ' + fitid);
+    if (!fitid) refuse(importWords.t('ofxParser.transactionMissingFitid', { i }));
+    if (ids.has(fitid)) refuse(importWords.t('ofxParser.duplicateFitidFile', { fitid }));
     ids.add(fitid);
     const posted = leaf(block, 'DTPOSTED');
     const match = posted?.match(/^(\d{4})(\d{2})(\d{2})(?:\d{6}(?:\.\d+)?(?:\[[^\]]+\])?)?$/);
-    if (!match) refuse('Transaction ' + i + ' has an unsupported posting date.');
+    if (!match) refuse(importWords.t('ofxParser.transactionHasUnsupportedPostingDate', { i }));
     const date = bankStatementDate(Number(match![1]), Number(match![2]), Number(match![3]));
-    if (!date) refuse('Transaction ' + i + ' has an invalid calendar date.');
+    if (!date) refuse(importWords.t('ofxParser.transactionHasInvalidCalendarDate', { i }));
     const amountCents = signedMinorUnits(leaf(block, 'TRNAMT'), i);
     const name = leaf(block, 'NAME') || '';
     const memo = leaf(block, 'MEMO') || '';

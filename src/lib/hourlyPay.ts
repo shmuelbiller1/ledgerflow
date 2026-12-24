@@ -8,6 +8,8 @@
  */
 import type { Employee } from '../types';
 import { getPeriodsPerYear } from './payroll-engine';
+import { peopleWords } from '../locales/areas/people-words';
+import { peopleShared } from '../locales/areas/people-shared';
 
 export const isHourly = (e: Pick<Employee, 'payType'>) => e.payType === 'hourly';
 
@@ -54,14 +56,14 @@ export function sharedTime(employees: Employee[], entries: PayableTime[], payDat
 
 /** The sentence a run refuses with when time is shared (U-12). */
 export function sharedTimeMessage(groups: Array<{ employees: Pick<Employee, 'name'>[] }>): string {
-  const names = (g: { employees: Pick<Employee, 'name'>[] }) => g.employees.map(e => e.name || 'an employee').join(' and ');
-  return `${groups.map(names).join('; ')} are paid from the same person's time, so it would be paid twice: in Payroll, choose whose time pays each of them, then run payroll again.`;
+  const names = (g: { employees: Pick<Employee, 'name'>[] }) => g.employees.map(e => e.name || peopleShared.t('hourlyPay.employee')).join(' and ');
+  return peopleShared.t('hourlyPay.paidFromSamePersonsTime', { groups: groups.map(names).join('; ') });
 }
 
 /** What an hourly employee needs; null when it is fine (or they are paid a salary). */
 export function hourlyProblem(e: Pick<Employee, 'payType' | 'hourlyRateCents' | 'timeUid'>): string | null {
   if (!isHourly(e)) return null;
-  if (!Number.isSafeInteger(e.hourlyRateCents) || (e.hourlyRateCents as number) <= 0) return 'An hourly employee needs their hourly rate';
-  if (!e.timeUid) return 'Choose whose time pays them (the person in this workspace who logs it)';
+  if (!Number.isSafeInteger(e.hourlyRateCents) || (e.hourlyRateCents as number) <= 0) return peopleWords.t('hourlyPay.hourlyEmployeeNeedsTheirHourly');
+  if (!e.timeUid) return peopleWords.t('hourlyPay.chooseWhoseTimePaysThem');
   return null;
 }

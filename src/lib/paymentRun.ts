@@ -7,6 +7,7 @@
 import { calculateAmountDue } from './documentMath';
 import { csvMoneyForCurrency, toCsv } from './csvExport';
 import type { PlannedPayment } from './bulkDocuments';
+import { appHelpWords } from '../locales/areas/app-help';
 
 export interface VendorBankDetails {
   accountName?: string;
@@ -57,8 +58,8 @@ export function ibanValid(value: string): boolean {
 export function accountNumberProblem(value: string): string | null {
   const v = normalizeAccountNumber(value);
   if (!v) return null;
-  if (!/^[A-Z0-9]{4,34}$/.test(v)) return 'Use letters and digits only (4 to 34)';
-  if (/^[A-Z]{2}\d{2}/.test(v) && !ibanValid(v)) return 'This IBAN has a typo (its check digits don’t match)';
+  if (!/^[A-Z0-9]{4,34}$/.test(v)) return appHelpWords.t('paymentRun.useLettersDigitsOnly4');
+  if (/^[A-Z]{2}\d{2}/.test(v) && !ibanValid(v)) return appHelpWords.t('paymentRun.ibanHasTypoItsCheck');
   return null;
 }
 

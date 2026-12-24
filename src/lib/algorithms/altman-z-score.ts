@@ -1,12 +1,13 @@
 import { AlgorithmDefinition } from './types';
 import { isPostable, lineAmount } from '../../lib/txFilters';
+import { insightWords } from '../../locales/areas/insight-words';
 
 export const ALTMAN_Z_SCORE_ALGO: AlgorithmDefinition = {
   id: 'valuation_2',
-  name: 'Altman Z-Score (Solvency Risk)',
+  get name() { return insightWords.t('altmanZScore.altmanZScoreSolvencyRisk'); },
   domain: 'finance',
   tags: ['Solvency', 'Risk', 'Bankruptcy', 'Z-Score'],
-  description: 'Calculates the Altman Z-Score to predict the probability of bankruptcy or severe financial distress based on balance sheet and income statement ratios.',
+  get description() { return insightWords.t('altmanZScore.calculatesAltmanZScorePredict'); },
   inputs: [],
   compute: (ctx, _inputs) => {
     const { transactions, accounts, accounting } = ctx;
@@ -70,7 +71,7 @@ export const ALTMAN_Z_SCORE_ALGO: AlgorithmDefinition = {
           { label: 'Z-Score', value: 'N/A' }
         ],
         charts: [],
-        insights: ['Total Assets are zero or negative. Altman Z-Score requires a capitalized balance sheet to calculate meaningful solvency metrics.']
+        insights: [insightWords.t('altmanZScore.totalAssetsZeroNegativeAltman')]
       };
     }
 
@@ -91,33 +92,33 @@ export const ALTMAN_Z_SCORE_ALGO: AlgorithmDefinition = {
     let trend: string;
     
     if (zScore > 2.9) {
-      zone = 'Safe Zone';
+      zone = insightWords.t('altmanZScore.safeZone');
       color = 'green';
       trend = 'positive';
     } else if (zScore > 1.23 && zScore <= 2.9) {
-      zone = 'Grey Zone';
+      zone = insightWords.t('altmanZScore.greyZone');
       color = 'orange';
       trend = 'neutral';
     } else {
-      zone = 'Distress Zone';
+      zone = insightWords.t('altmanZScore.distressZone');
       color = 'red';
       trend = 'negative';
     }
 
     return {
       metrics: [
-        { label: 'Altman Z-Score', value: zScore.toFixed(2), trend, color },
-        { label: 'Risk Zone', value: zone, color },
-        { label: 'Working Capital / Assets', value: (t1 * 100).toFixed(1) + '%' },
-        { label: 'EBIT / Assets', value: (t3 * 100).toFixed(1) + '%' }
+        { label: insightWords.t('altmanZScore.altmanZScore'), value: zScore.toFixed(2), trend, color },
+        { label: insightWords.t('altmanZScore.riskZone'), value: zone, color },
+        { label: insightWords.t('altmanZScore.workingCapitalAssets'), value: (t1 * 100).toFixed(1) + '%' },
+        { label: insightWords.t('altmanZScore.ebitAssets'), value: (t3 * 100).toFixed(1) + '%' }
       ],
       charts: [],
       insights: [
-        `The entity scored ${zScore.toFixed(2)}, placing it in the ${zone}.`,
-        zone === 'Distress Zone' ? 'CRITICAL: The Z-Score indicates a high statistical probability of insolvency or bankruptcy within the next 24 months based on current balance sheet ratios.' : 
-        zone === 'Safe Zone' ? 'The balance sheet shows strong solvency characteristics, indicating very low risk of financial distress.' :
-        'The entity is in the Grey Zone, indicating mixed financial signals. Close monitoring of working capital and EBIT is recommended.',
-        `Working capital constitutes ${(t1 * 100).toFixed(1)}% of total assets, which is a key driver of short-term liquidity.`
+        insightWords.t('altmanZScore.entityScoredPlacing', { zScore: zScore.toFixed(2), zone }),
+        zScore <= 1.23 ? insightWords.t('altmanZScore.criticalZScoreIndicatesHigh') : 
+        zScore > 2.9 ? insightWords.t('altmanZScore.balanceSheetShowsStrongSolvency') :
+        insightWords.t('altmanZScore.entityGreyZoneIndicatingMixed'),
+        insightWords.t('altmanZScore.workingCapitalConstitutesTotalAssets', { t1: (t1 * 100).toFixed(1) })
       ]
     };
   }

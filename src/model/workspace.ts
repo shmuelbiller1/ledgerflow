@@ -120,6 +120,8 @@ export interface Workspace {
   refuseNegativeStock?: boolean;
   /** BF-08 step 2: when stock leaves, with the invoice (default) or with a delivery (src/lib/deliveries.ts; server only, owners) */
   goodsLeaveWith?: 'invoice' | 'delivery';
+  /** The balance-sheet account a move of stock between locations passes its value through; none (the default) moves the units only */
+  stockMovesAccountId?: string | null;
   /** M-21 step 2: post receipts and sales at the item's standard cost, differences to a variance account
    * (src/lib/standardCost.ts; server only, owners and accountants). Off by default. */
   standardCosting?: import('../lib/standardCostSettings').StandardCostingSettings;

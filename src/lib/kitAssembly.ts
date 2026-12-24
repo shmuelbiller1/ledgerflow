@@ -8,6 +8,7 @@
  * Pure: the Kit Assembly report and the item dialog call it. Nothing here writes.
  */
 import { isBundle, type BundleHost, type BundlePart } from './itemBundles';
+import { stockWords } from '../locales/areas/stock-words';
 
 /** The stock fields a part's status needs (a subset, so tests need no full records). */
 export interface KitPartStock {
@@ -89,21 +90,26 @@ export function kitBuildPlan(kit: BundleHost & { name: string }, items: KitPartS
   }));
   const short = plan.consumption.filter(c => c.remaining < 0);
   plan.problem = !whole(n) && n !== 0
-    ? 'Enter how many kits to build (a whole number, zero or more)'
+    ? stockWords.t('kitAssembly.enterHowManyKitsBuild')
     : short.length
-      ? `Only ${buildableKits} ${buildableKits === 1 ? 'kit' : 'kits'} can be built from what is on hand; ${short.map(c => `${c.name} is short ${-c.remaining}`).join(', ')}`
+      ? tooFew(buildableKits, short.map(c => stockWords.t('kitAssembly.isShort', { name: c.name, count: -c.remaining })).join(', '))
       : null;
   return plan;
 }
 
+function tooFew(kits: number, missing: string): string {
+  return kits === 1 ? stockWords.t('kitAssembly.only1KitCanBe', { missing }) : stockWords.t('kitAssembly.onlyKitsCanBeBuilt', { kits, missing });
+}
+
 /** The "can we build N?" line for the inventory list: "5 kits from stock" or what is missing. */
 export function kitBuildableSummary(kit: BundleHost & { name: string }, items: KitPartStock[]): string {
-  if (!kit.bundleParts?.length) return 'no parts';
+  if (!kit.bundleParts?.length) return stockWords.t('kitAssembly.noParts');
   const plan = kitBuildPlan(kit, items);
-  if (!plan.parts.length) return 'no parts';
+  if (!plan.parts.length) return stockWords.t('kitAssembly.noParts');
   const short = plan.parts.filter(p => p.shortfallPerKit > 0);
-  const ready = `${plan.buildableKits} ${plan.buildableKits === 1 ? 'kit' : 'kits'} from stock`;
-  return short.length ? `${ready}; missing ${short.map(p => `${p.shortfallPerKit} ${p.name}`).join(', ')} per kit` : ready;
+  const missing = short.map(p => `${p.shortfallPerKit} ${p.name}`).join(', ');
+  if (plan.buildableKits === 1) return missing ? stockWords.t('kitAssembly.1KitFromStockMissing', { missing }) : stockWords.t('kitAssembly.oneKitFromStock');
+  return missing ? stockWords.t('kitAssembly.kitsFromStockMissingPer', { buildableKits: plan.buildableKits, missing }) : stockWords.t('kitAssembly.kitsFromStock', { count: plan.buildableKits });
 }
 
 const round6 = (n: number) => Math.round(n * 1e6) / 1e6;
@@ -116,6 +122,6 @@ export const assembleOnDemandOf = (item: { assembleOnDemand?: boolean } | null |
 
 /** Why the mark may not be saved, or null: only a bundle can be assembled on demand. */
 export function assembleOnDemandProblem(item: BundleHost, on: boolean): string | null {
-  if (on && !isBundle(item)) return 'Only a bundle (an item with parts) can be assembled on demand.';
+  if (on && !isBundle(item)) return stockWords.t('kitAssembly.onlyBundleItemPartsCan');
   return null;
 }

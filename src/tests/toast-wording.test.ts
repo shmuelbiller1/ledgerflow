@@ -9,8 +9,8 @@
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import { filesIn } from './helpers/repoScan';
+import { readScreenSource } from './helpers/screenSource';
 
 const BARE = /^(error|failed|failure|oops|something went wrong|invalid|problem)\.?$/i;
 
@@ -28,7 +28,7 @@ describe('F-16 toast wording', () => {
     const bad: string[] = [];
     let checked = 0;
     for (const file of [...filesIn('src/components'), ...filesIn('src/hooks')]) {
-      for (const { message, line } of literalToastMessages(fs.readFileSync(file, 'utf8'))) {
+      for (const { message, line } of literalToastMessages(readScreenSource(file))) {
         checked += 1;
         if (BARE.test(message.trim()) || message.trim().split(/\s+/).length < 2) {
           bad.push(`${file}:${line} — "${message}"`);

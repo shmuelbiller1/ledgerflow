@@ -16,11 +16,14 @@ import { useVisibilityPolling } from '../../hooks/useVisibilityPolling';
 
 import { AVAILABLE_SCOPES, ApiLogEntry, PublicKeyRow } from './ApiHubShared';
 import { copyText } from '../../lib/clipboard';
+import { apiHubWords } from '../../locales/areas/api-hub';
+import { useArea } from '../../locales/useArea';
 /** The part of GET /billing/status this page shows. */
 export type ApiBilling = { plan?: string; effectivePlan?: string; effectiveSeatLimit?: number; effectiveBillingBypassed?: boolean };
 
 /** Provides state, API key lifecycle actions, sandbox runner, and visibility-gated log polling for ApiHub. */
 export function useApiHubModel() {
+  const t = useArea(apiHubWords);
   const formId = useId();
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const getCurrentWorkspace = useAuthStore(s => s.getCurrentWorkspace);
@@ -55,6 +58,7 @@ export function useApiHubModel() {
 
   // Corporate Billing and Computational Resource Metering
   const [billing, setBilling] = useState<ApiBilling | null>(null);
+  const [billingError, setBillingError] = useState<string | null>(null);
   useState<string | null>(null);
 
   // Live Interactive Playground Sandbox State
@@ -84,6 +88,25 @@ export function useApiHubModel() {
   const workspaceId = currentWorkspace?.id ?? null;
   const userUid = user?.uid ?? null;
 
+  // Another company was opened: its page starts empty. A failed read must not leave the first company's keys, requests
+  // or plan under the second one's name, and the first one's key must not be used for the second.
+  const [shownFor, setShownFor] = useState(workspaceId);
+  if (shownFor !== workspaceId) {
+    setShownFor(workspaceId);
+    setApiKey('');
+    setIsCopied(false);
+    setApiLogs([]);
+    setLogsError(null);
+    setPublicKeys([]);
+    setKeysError(null);
+    setBilling(null);
+    setBillingError(null);
+    setSandboxSelectedKey('');
+    setSandboxResult(null);
+    setSandboxStatus(null);
+    setSandboxLatency(null);
+  }
+
   const loadBillingStatus = useCallback(async function loadBillingStatus() {
     if (!workspaceId || !userUid) return;
     try {
@@ -92,8 +115,11 @@ export function useApiHubModel() {
       });
       if (useAuthStore.getState().currentWorkspaceId !== workspaceId) return;
       setBilling(data ?? null);
+      setBillingError(null);
     } catch (e) {
-      console.error("Failed to load billing status", e);
+      if (useAuthStore.getState().currentWorkspaceId !== workspaceId) return;
+      setBilling(null); // unknown, not the last answer
+      setBillingError(errorMessage(e) || apiHubWords.t('useApiHubModel.planCouldNotLoaded'));
     }
   }, [workspaceId, userUid]);
 
@@ -123,7 +149,7 @@ export function useApiHubModel() {
       setKeysError(null);
     } catch (e) {
       if (useAuthStore.getState().currentWorkspaceId !== workspaceId) return;
-      setKeysError(errorMessage(e) || 'The API keys could not be loaded.');
+      setKeysError(errorMessage(e) || apiHubWords.t('useApiHubModel.apiKeysCouldNotBe'));
     }
   }, [workspaceId, userUid]);
 
@@ -142,7 +168,7 @@ export function useApiHubModel() {
       setLogsError(null);
     } catch (e) {
       if (useAuthStore.getState().currentWorkspaceId !== workspaceId) return;
-      setLogsError(errorMessage(e) || 'The request log could not be loaded.');
+      setLogsError(errorMessage(e) || apiHubWords.t('useApiHubModel.requestLogCouldNotBe'));
     }
   }, [apiKey, workspaceId, userUid]);
 
@@ -204,21 +230,21 @@ export function useApiHubModel() {
         },
       });
       if (useAuthStore.getState().currentWorkspaceId !== requestedWorkspace || useAuthStore.getState().user?.uid !== requestedUser) {
-        toast.info('A key was created in the previous workspace. Its secret is not shown after a workspace change; revoke it if it is not needed.');
+        toast.info(t('useApiHubModel.keyWasCreatedPreviousWorkspace'));
         return;
       }
-      if (!data.apiKey) throw new Error('The server did not return the new key secret. Check the key list before trying again.');
+      if (!data.apiKey) throw new Error(t('useApiHubModel.serverDidNotReturnNew'));
       keyGeneration.current += 1;
       setApiKey(data.apiKey);
       setIsCopied(false);
-      toast.success('Developer API Key Provisioned', {
-        description: 'New deep authentication token is ready for use. Store this safely.'
+      toast.success(t('useApiHubModel.developerApiKeyProvisioned'), {
+        description: t('useApiHubModel.newDeepAuthenticationTokenReady')
       });
       void loadWorkspaceKeys();
       setShowCreateModal(false);
     } catch (e) {
       console.error(e);
-      toast.error('Failed to generate key', { description: errorMessage(e) });
+      toast.error(t('useApiHubModel.failedGenerateKey'), { description: errorMessage(e) });
     } finally {
       setIsRegenerating(false);
     }
@@ -232,7 +258,7 @@ export function useApiHubModel() {
         method: 'DELETE',
       });
 
-      toast.success('Key Revoked.');
+      toast.success(t('useApiHubModel.keyRevoked'));
       void loadWorkspaceKeys();
       if (sandboxSelectedKey.startsWith(`${keyId}.`)) setSandboxSelectedKey('');
       if (apiKey.startsWith(`${keyId}.`)) {
@@ -242,14 +268,14 @@ export function useApiHubModel() {
       }
     } catch (e) {
       console.error(e);
-      toast.error('Failed to revoke key', { description: errorMessage(e) });
+      toast.error(t('useApiHubModel.failedRevokeKey'), { description: errorMessage(e) });
     }
   };
 
   // I-22: a key's name changes in place; a refusal throws, and InlineEdit keeps the box open with it
   const renameKey = async (keyId: string, name: string) => {
     const requestedWorkspace = currentWorkspace?.id;
-    if (!requestedWorkspace || !user) throw new Error('Choose a workspace first.');
+    if (!requestedWorkspace || !user) throw new Error(t('useApiHubModel.chooseWorkspaceFirst'));
     const data = await runCommand<{ key?: { id: string; name: string } }>({
       path: `/api/v1/keys/${encodeURIComponent(keyId)}`,
       method: 'PATCH',
@@ -265,11 +291,17 @@ export function useApiHubModel() {
     const generation = keyGeneration.current;
     void copyText(apiKey).then(ok => {
       if (generation !== keyGeneration.current) return;
-      if (!ok) { toast.error('The browser blocked copying. Select the key above and copy it by hand.'); return; }
+      if (!ok) { toast.error(t('useApiHubModel.browserBlockedCopyingSelectKey')); return; }
       setIsCopied(true);
       setSafeTimeout(() => { if (generation === keyGeneration.current) setIsCopied(false); }, 2000);
-      toast.success('Key copied to clipboard');
+      toast.success(t('useApiHubModel.keyCopiedClipboard'));
     });
+  };
+
+  /** For an answer on its way: true once another company is open, whose page it must not appear on. */
+  const companyChangedSince = () => {
+    const asked = useAuthStore.getState().currentWorkspaceId;
+    return () => useAuthStore.getState().currentWorkspaceId !== asked;
   };
 
   /**
@@ -281,6 +313,7 @@ export function useApiHubModel() {
    * exactly what a screen would see — including the refusal sentence, not a bare status.
    */
   const runSandboxCommand = async (command: string, input: Record<string, unknown>) => {
+    const moved = companyChangedSince();
     setSandboxLoading(true);
     setSandboxResult(null);
     setSandboxStatus(null);
@@ -290,20 +323,22 @@ export function useApiHubModel() {
       const auth = sandboxCredType === 'session'
         ? (user ? await getIdToken() : '')
         : sandboxSelectedKey.trim();
-      if (!auth) throw new Error('Enter the full API key, including its secret, or choose User Session.');
-      if (sandboxCredType === 'key' && (!auth.startsWith('lf_id_') || auth.split('.').length !== 2 || !auth.split('.')[1])) throw new Error('Enter the full API key in KeyID.SecretKey format.');
+      if (!auth) throw new Error(t('useApiHubModel.enterFullApiKeyIncluding'));
+      if (sandboxCredType === 'key' && (!auth.startsWith('lf_id_') || auth.split('.').length !== 2 || !auth.split('.')[1])) throw new Error(t('useApiHubModel.enterFullApiKeyKeyid'));
       const answer = await runCommand({
         path: `/api/v1/commands/${command}`,
         method: 'POST',
         token: auth,
         body: { workspaceId: currentWorkspace?.id, input },
       });
+      if (moved()) return true;
       setSandboxLatency(Math.round(performance.now() - startedAt));
       // runCommand hides the exact successful HTTP status; do not invent one.
       setSandboxStatus(-1);
       setSandboxResult(answer ?? { ok: true });
       return true;
     } catch (error) {
+      if (moved()) return false;
       setSandboxLatency(Math.round(performance.now() - startedAt));
       setSandboxStatus(error instanceof ServerCommandError ? error.status : 0);
       setSandboxResult({
@@ -418,15 +453,15 @@ export function useApiHubModel() {
 
   const runSandboxRequest = async () => {
     if (!currentWorkspace?.id) {
-      toast.error("Please select a workspace before running queries.");
+      toast.error(t('useApiHubModel.pleaseSelectWorkspaceBeforeRunning'));
       return;
     }
     if (sandboxEndpoint === 'POST_v1_transactions' || sandboxEndpoint === 'POST_v1_transactions_bulk') {
-      toast.error('This form is unavailable: it does not provide the required balanced journal lines.');
+      toast.error(t('useApiHubModel.formUnavailableDoesNotProvide'));
       return;
     }
     if (sandboxEndpoint === 'POST_ledger_match' && sandboxCredType === 'key') {
-      toast.error('Ledger matching requires a signed-in user session, not a developer API key.');
+      toast.error(t('useApiHubModel.ledgerMatchingRequiresSignedUser'));
       return;
     }
     setSandboxLoading(true);
@@ -434,6 +469,7 @@ export function useApiHubModel() {
     setSandboxStatus(null);
     setSandboxLatency(null);
 
+    const moved = companyChangedSince();
     const startTime = performance.now();
     let responseStatus: number | null = null;
     try {
@@ -550,7 +586,7 @@ export function useApiHubModel() {
           };
           break;
         default:
-          throw new Error('Unsupported sandbox endpoint selective pathway.');
+          throw new Error(t('useApiHubModel.unsupportedSandboxEndpointSelectivePathway'));
       }
 
       let authHeader = '';
@@ -560,7 +596,7 @@ export function useApiHubModel() {
       } else {
         const tokenToUse = sandboxSelectedKey.trim();
         if (!tokenToUse.startsWith('lf_id_') || tokenToUse.split('.').length !== 2 || !tokenToUse.split('.')[1]) {
-          throw new Error('Enter the full API key in KeyID.SecretKey format, or choose User Session.');
+          throw new Error(t('useApiHubModel.enterFullApiKeyKeyid2'));
         }
         authHeader = `Bearer ${tokenToUse}`;
       }
@@ -579,6 +615,7 @@ export function useApiHubModel() {
         body: bodyData ? JSON.stringify(bodyData) : undefined
       });
 
+      if (moved()) return;
       responseStatus = res.status;
       const endTime = performance.now();
       const duration = Math.round(endTime - startTime);
@@ -586,7 +623,8 @@ export function useApiHubModel() {
       setSandboxStatus(res.status);
 
       const text = await res.text();
-      let data: unknown = { message: 'Empty response' };
+      if (moved()) return;
+      let data: unknown = { message: t('useApiHubModel.emptyResponse') };
       if (text) {
         try { data = JSON.parse(text); } catch { data = { responseText: text }; }
       }
@@ -595,22 +633,23 @@ export function useApiHubModel() {
       void fetchLogs();
       void loadBillingStatus();
       if (res.ok) {
-        toast.success(`API request completed in ${duration}ms`, { description: `HTTP status ${res.status}` });
+        toast.success(t('useApiHubModel.apiRequestCompletedMs', { duration }), { description: t('useApiHubModel.httpStatus', { status: res.status }) });
       } else {
-        toast.error('API request refused', { description: `HTTP status ${res.status}. See the response below.` });
+        toast.error(t('useApiHubModel.apiRequestRefused'), { description: t('useApiHubModel.httpStatusSeeResponseBelow', { status: res.status }) });
       }
 
     } catch (e) {
+      if (moved()) return;
       console.error(e);
       const endTime = performance.now();
       setSandboxLatency(Math.round(endTime - startTime));
       setSandboxStatus(responseStatus ?? 0); // Keep a received status even if reading its body failed.
       setSandboxResult({ error: errorMessage(e) });
-      toast.error('Sandbox Execution Faulted', { description: errorMessage(e) });
+      toast.error(t('useApiHubModel.sandboxExecutionFaulted'), { description: errorMessage(e) });
     } finally {
       setSandboxLoading(false);
     }
   };
 
-  return { keysError, logsError, loadWorkspaceKeys, overlayDialogProps, overlayTitleId, formId, currentWorkspaceId, workspaces, setCurrentWorkspaceId, currentWorkspace, nowMs, apiKey, apiLogs, isRegenerating, isCopied, activeTab, setActiveTab, keysSubTab, setKeysSubTab, activeDoc, setActiveDoc, docLang, setDocLang, publicKeys, newKeyName, setNewKeyName, selectedScopes, setSelectedScopes, expiration, setExpiration, perMinute, setPerMinute, showCreateModal, setShowCreateModal, billing, sandboxEndpoint, setSandboxEndpoint, sandboxCredType, setSandboxCredType, sandboxSelectedKey, setSandboxSelectedKey, sandboxResult, setSandboxResult, sandboxStatus, setSandboxStatus, sandboxLatency, setSandboxLatency, sandboxLoading, sandboxLang, setSandboxLang, fieldDesc, setFieldDesc, fieldAmountCents, setFieldAmountCents, fieldDate, setFieldDate, fieldDryRun, setFieldDryRun, fieldIdempotencyKey, setFieldIdempotencyKey, fieldCOAName, setFieldCOAName, fieldCOAType, setFieldCOAType, fieldCOACode, setFieldCOACode, fieldProjectName, setFieldProjectName, fieldProjectCode, setFieldProjectCode, fieldMatchDesc, setFieldMatchDesc, fieldAIPrompt, setFieldAIPrompt, loadBillingStatus, fetchLogs, generateNewKey, revokeKey, renameKey, copyKey, getEndpointPath, getSandboxPayload, runSandboxRequest, runSandboxCommand, sandboxMethod };
+  return { keysError, logsError, loadWorkspaceKeys, overlayDialogProps, overlayTitleId, formId, currentWorkspaceId, workspaces, setCurrentWorkspaceId, currentWorkspace, nowMs, apiKey, apiLogs, isRegenerating, isCopied, activeTab, setActiveTab, keysSubTab, setKeysSubTab, activeDoc, setActiveDoc, docLang, setDocLang, publicKeys, newKeyName, setNewKeyName, selectedScopes, setSelectedScopes, expiration, setExpiration, perMinute, setPerMinute, showCreateModal, setShowCreateModal, billing, billingError, sandboxEndpoint, setSandboxEndpoint, sandboxCredType, setSandboxCredType, sandboxSelectedKey, setSandboxSelectedKey, sandboxResult, setSandboxResult, sandboxStatus, setSandboxStatus, sandboxLatency, setSandboxLatency, sandboxLoading, sandboxLang, setSandboxLang, fieldDesc, setFieldDesc, fieldAmountCents, setFieldAmountCents, fieldDate, setFieldDate, fieldDryRun, setFieldDryRun, fieldIdempotencyKey, setFieldIdempotencyKey, fieldCOAName, setFieldCOAName, fieldCOAType, setFieldCOAType, fieldCOACode, setFieldCOACode, fieldProjectName, setFieldProjectName, fieldProjectCode, setFieldProjectCode, fieldMatchDesc, setFieldMatchDesc, fieldAIPrompt, setFieldAIPrompt, loadBillingStatus, fetchLogs, generateNewKey, revokeKey, renameKey, copyKey, getEndpointPath, getSandboxPayload, runSandboxRequest, runSandboxCommand, sandboxMethod };
 }

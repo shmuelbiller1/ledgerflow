@@ -14,6 +14,8 @@ import React from 'react';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useLedgerStore } from '../stores/useLedgerStore';
+import type { ChartAccount } from '../types';
 import StockPolicySwitch from '../components/inventory/StockPolicySwitch';
 import { planInvoiceCogs } from '../services/invoiceCogs';
 import { setComponentWorkspace } from './helpers/componentFixtures';
@@ -130,6 +132,23 @@ describe('On Inventory', () => {
     const put = calls.find(c => c.url === '/api/v1/inventory/stock-policy')!;
     assert.equal(put.method, 'PUT');
     assert.deepEqual(put.body, { workspaceId: 'component-workspace', refuseNegativeStock: true });
+  });
+
+  test('an owner chooses the account moved stock passes its value through, and goes back to units only', async () => {
+    setComponentWorkspace('owner');
+    withPolicy(false);
+    const account = (id: string, name: string, type: string, category: string) => ({ id, uid: 'u', workspaceId: 'component-workspace', code: id, name, type, category }) as ChartAccount;
+    useLedgerStore.setState({ accounts: [account('1010', 'Bank', 'asset', 'Cash'), account('1300', 'Inventory', 'asset', 'Inventory'), account('1390', 'Between shops', 'asset', 'Other'), account('4000', 'Sales', 'income', 'Income')] });
+    const calls = stubFetchWithBodies(200, { status: 'ok' });
+    render(<StockPolicySwitch />);
+    const choice = screen.getByLabelText(/When stock moves between locations/) as HTMLSelectElement;
+    assert.deepEqual([...choice.options].map(o => o.value), ['', '1390'], 'units only comes first; no bank, stock or income account');
+    await act(async () => { fireEvent.change(choice, { target: { value: '1390' } }); });
+    await waitFor(() => assert.equal(choice.value, '1390'));
+    await act(async () => { fireEvent.change(choice, { target: { value: '' } }); });
+    await waitFor(() => assert.equal(choice.value, ''));
+    assert.deepEqual(calls.filter(c => c.url === '/api/v1/inventory/stock-policy').map(c => c.body), [{ workspaceId: 'component-workspace', stockMovesAccountId: '1390' }, { workspaceId: 'component-workspace', stockMovesAccountId: null }]);
+    useLedgerStore.setState({ accounts: [] });
   });
 
   test('others have no switch; they are told when sales beyond stock are refused', () => {

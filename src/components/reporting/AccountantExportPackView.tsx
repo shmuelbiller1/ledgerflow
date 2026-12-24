@@ -26,6 +26,8 @@ import { formatCurrency, getLocalDateISO, workspaceYearMonth } from '../../lib/u
 import ReportTableScroll from './ReportTableScroll';
 import ExpandableSection from '../ui/ExpandableSection';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /** A ledger can hold tens of thousands of lines; the screen and the printed pack show this many, the CSV has every row. */
@@ -101,6 +103,7 @@ function SectionPreview({ section, currency }: { section: AccountantPackSection;
 }
 
 export default function AccountantExportPackView({ startDate: pageStartDate, endDate: pageEndDate }: { startDate?: string; endDate?: string } = {}) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
@@ -145,13 +148,13 @@ export default function AccountantExportPackView({ startDate: pageStartDate, end
   const capped = useMemo(() => isGuest || loading ? [] : ([...COLLECTIONS, 'transactions', 'accounts'] as LedgerKey[])
     .filter(key => isCollectionCapped(truncated, key) || failed[key] || !loaded[key]), [isGuest, loading, truncated, failed, loaded]);
   const blockers = useMemo(() => [
-    ...(isGuest ? ['This is the demo workspace: sign in to a real workspace to download an accountant pack.'] : []),
-    ...(!workspaceId ? ['Choose a workspace before preparing a pack.'] : []),
-    ...(loading ? ['Waiting for this workspace\'s customers, vendors, invoices and bills to load.'] : []),
-    ...(!loading && loadedWorkspaceId !== workspaceId ? ['The loaded lists belong to another workspace; open this workspace again before downloading.'] : []),
-    ...(capped.length ? [`The browser list is incomplete or failed to load: ${capped.map(key => LEDGER_COLLECTIONS[key].collection).join(', ')}. Retry the load before downloading.`] : []),
-    ...(!validPeriod ? ['Choose a valid period: both dates filled in, the start not after the end.'] : []),
-  ], [isGuest, workspaceId, loading, loadedWorkspaceId, capped, validPeriod]);
+    ...(isGuest ? [t('accountantExportPackView.demoWorkspaceSignRealWorkspace')] : []),
+    ...(!workspaceId ? [t('accountantExportPackView.chooseWorkspaceBeforePreparingPack')] : []),
+    ...(loading ? [t('accountantExportPackView.waitingWorkspacesCustomersVendorsInvoices')] : []),
+    ...(!loading && loadedWorkspaceId !== workspaceId ? [t('accountantExportPackView.loadedListsBelongAnotherWorkspace')] : []),
+    ...(capped.length ? [t('accountantExportPackView.browserListIncompleteFailedLoad', { capped: capped.map(key => LEDGER_COLLECTIONS[key].collection).join(', ') })] : []),
+    ...(!validPeriod ? [t('accountantExportPackView.chooseValidPeriodBothDates')] : []),
+  ], [isGuest, workspaceId, loading, loadedWorkspaceId, capped, validPeriod, t]);
 
   const canPrepare = blockers.length === 0 && !preparing;
 
@@ -183,7 +186,7 @@ export default function AccountantExportPackView({ startDate: pageStartDate, end
         });
         if (alive.current) setPrepared({ pack: built, startDate, endDate, includeEmptyAccounts, workspaceId });
       } catch (cause) {
-        if (alive.current) setError(cause instanceof Error ? cause.message : 'The pack could not be prepared.');
+        if (alive.current) setError(cause instanceof Error ? cause.message : t('accountantExportPackView.packCouldNotBePrepared'));
       } finally {
         if (alive.current) setPreparing(false);
       }

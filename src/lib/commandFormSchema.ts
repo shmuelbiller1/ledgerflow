@@ -20,6 +20,8 @@
  * honestly render, and the caller gets a single note instead of a broken field.
  */
 import { COMMAND_MANIFEST } from './commands.generated';
+import { appHelpWords } from '../locales/areas/app-help';
+import { appShared } from '../locales/areas/app-shared';
 
 export interface SchemaField {
   /** the key in the command's input object */
@@ -100,10 +102,10 @@ function fieldFrom(name: string, path: string, field: JsonSchema, required: bool
   const kind = kindOf(field);
   if (!kind) return null;
   const hints: string[] = [];
-  if (field.minimum !== undefined) hints.push(`at least ${String(field.minimum)}`);
-  if (field.maximum !== undefined) hints.push(`at most ${String(field.maximum)}`);
-  if (field.maxLength !== undefined) hints.push(`up to ${String(field.maxLength)} characters`);
-  if (Array.isArray(field.enum)) hints.push(`one of ${(field.enum as string[]).join(', ')}`);
+  if (field.minimum !== undefined) hints.push(appHelpWords.t('commandFormSchema.least', { minimum: String(field.minimum) }));
+  if (field.maximum !== undefined) hints.push(appHelpWords.t('commandFormSchema.most', { maximum: String(field.maximum) }));
+  if (field.maxLength !== undefined) hints.push(appHelpWords.t('commandFormSchema.upCharacters', { maxLength: String(field.maxLength) }));
+  if (Array.isArray(field.enum)) hints.push(appHelpWords.t('commandFormSchema.one', { value: (field.enum as string[]).join(', ') }));
   return {
     name,
     path,
@@ -127,14 +129,14 @@ function fieldFrom(name: string, path: string, field: JsonSchema, required: bool
  */
 export function formForCommand(command: string): CommandForm {
   const entry = manifestEntries().find(candidate => candidate.name === command);
-  if (!entry) throw new Error(`"${command}" is not a registered command.`);
+  if (!entry) throw new Error(appShared.t('commandFormSchema.notRegisteredCommand', { command }));
   const required: SchemaField[] = [];
   const optional: SchemaField[] = [];
   const notes: string[] = [];
   const schema = entry.inputSchema;
   const properties = (schema.properties || {}) as Record<string, JsonSchema>;
   const rootRequired = new Set((schema.required as string[] | undefined) || []);
-  if (Object.keys(properties).length === 0) notes.push('This command takes no input fields.');
+  if (Object.keys(properties).length === 0) notes.push(appHelpWords.t('commandFormSchema.commandTakesNoInputFields'));
 
   for (const [name, field] of Object.entries(properties)) {
     const isRequired = rootRequired.has(name);
@@ -142,7 +144,7 @@ export function formForCommand(command: string): CommandForm {
       const inner = (field.properties || {}) as Record<string, JsonSchema>;
       const innerRequired = new Set((field.required as string[] | undefined) || []);
       if (Object.keys(inner).length === 0) {
-        notes.push(`"${name}" is an object with no described fields, so the form leaves it out.`);
+        notes.push(appHelpWords.t('commandFormSchema.objectNoDescribedFieldsSo', { name }));
         continue;
       }
       for (const [innerName, innerField] of Object.entries(inner)) {
@@ -151,9 +153,9 @@ export function formForCommand(command: string): CommandForm {
         const built = fieldFrom(innerName, `${name}.${innerName}`, innerField, isRequired && innerRequired.has(innerName), true);
         if (!built) {
           if (innerField.type === 'object' || innerField.type === 'array' || innerField.$ref) {
-            notes.push(`"${name}.${innerName}" is a list or a nested record; it is edited on its own screen.`);
+            notes.push(appHelpWords.t('commandFormSchema.listNestedRecordEditedIts', { name, innerName }));
           } else {
-            notes.push(`"${name}.${innerName}" is not a plain field, so the form leaves it out.`);
+            notes.push(appHelpWords.t('commandFormSchema.notPlainFieldSoForm', { name, innerName }));
           }
           continue;
         }
@@ -163,8 +165,8 @@ export function formForCommand(command: string): CommandForm {
     }
     const built = fieldFrom(name, name, field, isRequired, false);
     if (!built) {
-      if (field.type === 'array') notes.push(`"${name}" is a list; it is edited on its own screen.`);
-      else notes.push(`"${name}" is not a plain field, so the form leaves it out.`);
+      if (field.type === 'array') notes.push(appHelpWords.t('commandFormSchema.listEditedItsOwnScreen', { name }));
+      else notes.push(appHelpWords.t('commandFormSchema.notPlainFieldSoForm2', { name }));
       continue;
     }
     (built.required ? required : optional).push(built);
@@ -204,22 +206,22 @@ export function buildCommandInput(
     const raw = values[field.path];
     const empty = raw === undefined || raw === '' || raw === null;
     if (empty) {
-      if (field.required && field.kind !== 'checkbox') problems.push({ path: field.path, message: `${field.label} is needed.` });
+      if (field.required && field.kind !== 'checkbox') problems.push({ path: field.path, message: appHelpWords.t('commandFormSchema.needed', { label: field.label }) });
       continue;
     }
     let value: unknown = raw;
     if (field.kind === 'number') {
       const number = typeof raw === 'string' ? Number(raw) : Number.NaN;
       if (!Number.isFinite(number)) {
-        problems.push({ path: field.path, message: `${field.label} must be a number.` });
+        problems.push({ path: field.path, message: appHelpWords.t('commandFormSchema.mustBeNumber', { label: field.label }) });
         continue;
       }
       if (field.minimum !== undefined && number < field.minimum) {
-        problems.push({ path: field.path, message: `${field.label} must be at least ${field.minimum}.` });
+        problems.push({ path: field.path, message: appHelpWords.t('commandFormSchema.mustBeLeast', { label: field.label, minimum: field.minimum }) });
         continue;
       }
       if (field.maximum !== undefined && number > field.maximum) {
-        problems.push({ path: field.path, message: `${field.label} must be at most ${field.maximum}.` });
+        problems.push({ path: field.path, message: appHelpWords.t('commandFormSchema.mustBeMost', { label: field.label, maximum: field.maximum }) });
         continue;
       }
       value = number;

@@ -8,21 +8,23 @@
 import type { ChartAccount } from '../types';
 
 import { BRAND_NAME } from '../config/brand';
+import { booksWords } from '../locales/areas/books-words';
+import { booksShared } from '../locales/areas/books-shared';
 /** Why the two accounts cannot be merged, or null. */
 export function mergeProblem(from: ChartAccount | undefined, into: ChartAccount | undefined): string | null {
-  if (!from || !into) return 'Both accounts must be in this workspace';
-  if (from.id === into.id) return 'Choose two different accounts';
-  if (from.type !== into.type) return `"${from.name}" is ${article(from.type)} and "${into.name}" is ${article(into.type)}; only accounts of the same kind can be merged`;
-  if (from.currency && into.currency && from.currency !== into.currency) return `"${from.name}" is in ${from.currency} and "${into.name}" in ${into.currency}`;
-  if (from.isSystem || from.role) return `"${from.name}" is used by ${BRAND_NAME} itself and cannot be merged away; merge the other account into it instead`;
+  if (!from || !into) return booksShared.t('accountMerge.bothAccountsMustBeWorkspace');
+  if (from.id === into.id) return booksShared.t('accountMerge.chooseTwoDifferentAccounts');
+  if (from.type !== into.type) return booksShared.t('accountMerge.onlyAccountsSameKindCan', { name: from.name, article: article(from.type), name2: into.name, article2: article(into.type) });
+  if (from.currency && into.currency && from.currency !== into.currency) return booksShared.t('accountMerge.isInAndIn', { name: from.name, currency: from.currency, name2: into.name, currency2: into.currency });
+  if (from.isSystem || from.role) return booksShared.t('accountMerge.usedItselfCannotBeMerged', { name: from.name, product: BRAND_NAME });
   if (from.asOfDate && into.asOfDate && from.asOfDate.slice(0, 10) !== into.asOfDate.slice(0, 10) && (from.openingBalanceCents || 0) !== 0 && (into.openingBalanceCents || 0) !== 0) {
-    return `The two opening balances are on different dates (${from.asOfDate.slice(0, 10)} and ${into.asOfDate.slice(0, 10)})`;
+    return booksShared.t('accountMerge.twoOpeningBalancesDifferentDates', { asOfDate: from.asOfDate.slice(0, 10), asOfDate2: into.asOfDate.slice(0, 10) });
   }
   return null;
 }
 
 function article(type: string): string {
-  return /^[aeiou]/i.test(type) ? `an ${type} account` : `a ${type} account`;
+  return /^[aeiou]/i.test(type) ? booksShared.t('accountMerge.account', { type }) : booksShared.t('accountMerge.account2', { type });
 }
 
 /**
@@ -89,6 +91,6 @@ const WHAT: Record<string, [string, string]> = {
 /** What a merge moves, in words: "12 entries, 1 bill, 2 rules". */
 export function describeChanges(changes: Record<string, number>): string {
   const parts = Object.entries(changes).filter(([, n]) => n > 0)
-    .map(([table, n]) => { const [one, many] = WHAT[table] || ['other record', 'other records']; return `${n} ${n === 1 ? one : many}`; });
-  return parts.length ? parts.join(', ') : 'nothing else';
+    .map(([table, n]) => { const [one, many] = WHAT[table] || [booksWords.t('accountMerge.otherRecord'), booksWords.t('accountMerge.otherRecords')]; return `${n} ${n === 1 ? one : many}`; });
+  return parts.length ? parts.join(', ') : booksWords.t('accountMerge.nothingElse');
 }

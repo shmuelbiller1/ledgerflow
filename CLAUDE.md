@@ -5,7 +5,7 @@
 Owner's rule (27 Oct): anything that can turn CI red (code, tests, migrations, workflows, config) goes on
 a branch with a pull request into `main`. Let CI run, read the review comments, and handle them as `AGENTS.md`
 "Fewer test runs, and review comments" says (owner, 23 Dec): test only what you touched, push once, after green push
-only for serious findings, put small ones on the list in #1513, and do not bring in `main` without a reason. Merge only when the lead's review and contract evidence requirements are satisfied as well as CI. Merge other AIs' PRs only when current-head CI, review threads and independent verification required by AGENTS.md and docs/LEAD_RUNBOOK.md are satisfied. Apply a migration to the live database only after its PR is merged. Docs-only changes (docs/, *.md, and model-test
+only for serious findings, put small ones on the list in #1620, and do not bring in `main` without a reason. Merge only when the lead's review and contract evidence requirements are satisfied as well as CI. Merge other AIs' PRs only when current-head CI, review threads and independent verification required by AGENTS.md and docs/LEAD_RUNBOOK.md are satisfied. Apply a migration to the live database only after its PR is merged. Docs-only changes (docs/, *.md, and model-test
 results in docs/eval/) go straight to `main` with no pull request and no waiting for CI; this holds for every AI
 that can push to this repository, not only AI #1 (owner, 23 Nov). A red Vercel preview (deployment protection) does not block a merge.
 
@@ -25,7 +25,7 @@ enough: read the diff, check the risky parts (money and currency, dates, securit
 anything suspicious, and leave a review comment with what you checked and found. Count open threads from the
 `resolved` field of `ccr/review_threads`.
 
-(This is for AI #1, the lead. Every other AI — including AI #9 and the AIs working from the fork `Chaim-Richard/ledgerflow` — works on its own branch and opens a pull request into `shmuelbiller1/ledgerflow` `main`, as `CURRENT_WORK.md` "Start of every session" says.)
+(This is for AI #1, the lead. Every other AI — including AI #9 and the AIs working from the fork `Chaim-Richard/ledgerflow` — works on its own branch and opens a pull request into `shmuelbiller1/ledgerflow` `main`, as `CURRENT_WORK.md` says.)
 
 ## One list: docs/OPEN.md (owner, 13 Dec 2026)
 
@@ -52,7 +52,7 @@ keep their detail, but they are **not** the truth about what is open — OPEN.md
   `docs/open-registry-overrides.json` and re-run the script (AI #1 or the refresh workflow commits
   the result). Never hand-edit `docs/OPEN.md`.
 - **Each agent ticks its own items (owner, 15 Dec).** When your PR merges, you tick every item it fixed in every
-  source (GitHub issue checkbox, queue, tracker) with "fixed in #NNNN" — see `CURRENT_WORK.md` step 1b. PRs list
+  source (GitHub issue checkbox, queue, tracker) with "fixed in #NNNN" — see `CURRENT_WORK.md` section 2. PRs list
   them under "Closes items:"; AI #1 checks that list at merge and ticks anything the author missed. Never create a
   new status/audit/to-do list file — fix the source instead.
 - **Tick a source checkbox only when the fix is merged** (with the PR number). If sources disagree

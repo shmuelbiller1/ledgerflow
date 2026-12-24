@@ -43,11 +43,15 @@ import { copyText } from '../../lib/clipboard';
 import { secureId } from '../../lib/secureId';
 import { useScreenText } from '../../lib/i18n/screenText';
 import { SUPPORT_VIEW_TEXT } from '../../lib/i18n/screens/supportViewText';
+import { supportWords } from '../../locales/areas/support';
+import { useArea } from '../../locales/useArea';
+import { shortMoment } from '../../lib/monthTitle';
 
 /** shown when a diagnostic carries no release; a version, the same in both languages */
 const UNKNOWN_RELEASE = 'v1.0.0';
 
 export default function SupportView() {
+  const words = useArea(supportWords);
   const formId = useId();
   const supportText = useScreenText(SUPPORT_VIEW_TEXT);
   const filterLabel: Record<string, string> = {
@@ -152,7 +156,7 @@ export default function SupportView() {
     setIsSending(true);
     try {
       const ticketId = secureId('ticket-');
-      if (!ticketId) throw new Error('Secure random identifiers are unavailable');
+      if (!ticketId) throw new Error(words('supportView.secureRandomIdentifiersUnavailable'));
       const safeSubject = maskCardNumbers(newTicketSubject);
       const safeInitialMessage = maskCardNumbers(initialMessage);
       // The buffer can change (or be cleared on a scope change) without this
@@ -209,18 +213,33 @@ export default function SupportView() {
     }
   };
 
+  /** The last status the server is known to have, while changes of a ticket are on their way. */
+  const savedStatus = useRef(new Map<string, { status: SupportTicket['status']; open: number }>());
+
   const updateStatus = async (status: SupportTicket['status']) => {
-    if (!selectedTicketId || !canTriage) return;
-    useSupportStore.setState(prev => ({
+    const ticketId = selectedTicketId;
+    const before = useSupportStore.getState().tickets.find(ticket => ticket.id === ticketId)?.status;
+    if (!ticketId || !before || !canTriage) return;
+    const saved = savedStatus.current.get(ticketId) || { status: before, open: 0 };
+    saved.open += 1;
+    savedStatus.current.set(ticketId, saved);
+    const show = (next: SupportTicket['status'], onlyFrom?: SupportTicket['status']) => useSupportStore.setState(prev => ({
       tickets: prev.tickets.map(ticket =>
-        ticket.id === selectedTicketId ? { ...ticket, status } : ticket,
+        ticket.id === ticketId && (!onlyFrom || ticket.status === onlyFrom) ? { ...ticket, status: next } : ticket,
       ),
     }));
+    show(status);
     try {
-      await runNamedCommand('support.status', { ticketId: selectedTicketId, status }, { workspaceId: currentWorkspace?.id || '' });
+      await runNamedCommand('support.status', { ticketId, status }, { workspaceId: currentWorkspace?.id || '' });
+      saved.status = status;
     } catch (err) {
       console.error(err);
+      // nothing was saved: a ticket must not stay "done" on screen (a newer status set meanwhile is left alone)
+      show(saved.status, status);
       alert(supportText('supportView.failedStatus', 'Failed to update status'));
+    } finally {
+      saved.open -= 1;
+      if (!saved.open) savedStatus.current.delete(ticketId);
     }
   };
 
@@ -353,7 +372,7 @@ export default function SupportView() {
                 </div>
                 <div className="flex items-center text-xs text-[var(--muted)] gap-2">
                   <Clock aria-hidden="true" className="w-3 h-3" />
-                  {format(new Date(ticket.lastMessageAt), 'MMM d, HH:mm')}
+                  {shortMoment(new Date(ticket.lastMessageAt))}
                   {ticket.errorDiagnostics && (
                     <span className="inline-flex items-center gap-1 text-xs text-[var(--neg)] font-medium bg-[var(--neg)]/10 px-1.5 py-0.5 rounded border border-[var(--neg)]/30">
                       <Bug aria-hidden="true" className="w-2.5 h-2.5" /> {supportText('supportView.stack', 'Stack')}
@@ -586,7 +605,7 @@ export default function SupportView() {
               )}
 
               {/* BO-05: screenshots and files kept with the ticket (feedback adds its screenshot here) */}
-              <AttachmentsPanel target={{ collection: 'supportTickets', id: selectedTicket.id, label: `Ticket "${selectedTicket.subject}"` }} workspaceId={selectedTicket.workspaceId} className="mx-4 mt-3" />
+              <AttachmentsPanel target={{ collection: 'supportTickets', id: selectedTicket.id, label: words('supportView.ticket', { subject: selectedTicket.subject }) }} workspaceId={selectedTicket.workspaceId} className="mx-4 mt-3" />
 
               {/* Chat Messages */}
               <div className="flex-1 overflow-y-auto p-4 space-y-4">

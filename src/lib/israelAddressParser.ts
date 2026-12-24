@@ -1,4 +1,5 @@
 import { headBeforeFiveDigits } from './textShape';
+import { taxWords } from '../locales/areas/tax-words';
 /**
  * E-36: conservative suggestions for free-text Israeli contact addresses.
  * This is a preview-only parser, not an address verifier or a source of tax jurisdiction. It keeps
@@ -83,8 +84,8 @@ export function parseIsraeliAddress(source: string | null | undefined): IsraeliA
 
   const postal = stripPostalCode(original);
   const text = postal.text;
-  if (postal.ambiguous) warnings.push('More than one possible postal code was found; none was selected.');
-  else if (postal.postalCode) warnings.push('Postal code is a suggestion only; check it against the original address.');
+  if (postal.ambiguous) warnings.push(taxWords.t('israelAddressParser.moreThanOnePossiblePostal'));
+  else if (postal.postalCode) warnings.push(taxWords.t('israelAddressParser.postalCodeSuggestionOnlyCheck'));
 
   let segments = text
     .replace(/[\r\n]+/gu, ',')
@@ -118,22 +119,22 @@ export function parseIsraeliAddress(source: string | null | undefined): IsraeliA
         const possibleCity = headBeforeFiveDigits(remaining[0]);
         if (possibleCity && /\p{L}/u.test(possibleCity)) {
           city = possibleCity.trim();
-          warnings.push('An unlabelled five-digit value was left unclassified, not treated as a postal code.');
-        } else warnings.push('City could not be separated unambiguously; review the original address.');
-      } else if (remaining.length > 0) warnings.push('City could not be separated unambiguously; review the original address.');
+          warnings.push(taxWords.t('israelAddressParser.unlabelledFiveDigitValueWas'));
+        } else warnings.push(taxWords.t('israelAddressParser.cityCouldNotBeSeparated'));
+      } else if (remaining.length > 0) warnings.push(taxWords.t('israelAddressParser.cityCouldNotBeSeparated'));
     } else if (markedStreets.length > 1 || numericStreets.length > 1) {
-      warnings.push('More than one street-like part was found; no street or city was selected.');
+      warnings.push(taxWords.t('israelAddressParser.moreThanOneStreetLike'));
     } else {
-      warnings.push('The address has multiple parts but no street marker; city and street were not guessed.');
+      warnings.push(taxWords.t('israelAddressParser.addressHasMultiplePartsBut'));
     }
   }
 
   if (!street && !city && !postal.postalCode && !postal.ambiguous && warnings.length === 0) {
-    warnings.push('City, street and postal code could not be separated; keep the original address for review.');
+    warnings.push(taxWords.t('israelAddressParser.cityStreetPostalCodeCould'));
   } else if (street && !city) {
-    warnings.push('Street suggested, but city could not be identified.');
+    warnings.push(taxWords.t('israelAddressParser.streetSuggestedButCityCould'));
   } else if (city && !street) {
-    warnings.push('City suggested, but street could not be identified.');
+    warnings.push(taxWords.t('israelAddressParser.citySuggestedButStreetCould'));
   }
 
   return { source: original, ...(street ? { street } : {}), ...(city ? { city } : {}), ...(postal.postalCode ? { postalCode: postal.postalCode } : {}), warnings };

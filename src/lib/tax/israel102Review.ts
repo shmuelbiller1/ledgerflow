@@ -1,3 +1,4 @@
+import { taxWords } from '../../locales/areas/tax-words';
 /**
  * E-18: read-only review totals for Israeli employer payroll.
  *
@@ -83,19 +84,19 @@ export function israel102Review(
   let nationalEmployerCents = 0;
   let healthEmployeeCents = 0;
   let runCount = 0;
-  if (!MONTH.test(period)) errors.push('Choose a valid YYYY-MM payroll month.');
+  if (!MONTH.test(period)) errors.push(taxWords.t('israel102Review.chooseValidYyyyMmPayroll'));
   const processed = runs.filter(r => r.period === period && r.status === 'processed');
   const seen = new Set<string>();
   for (const run of processed) {
-    if (!run.id.trim() || seen.has(run.id)) errors.push('Duplicate or missing pay-run identifier.');
+    if (!run.id.trim() || seen.has(run.id)) errors.push(taxWords.t('israel102Review.duplicateMissingPayRunIdentifier'));
     seen.add(run.id);
     if (run.currency.trim().toUpperCase() !== 'ILS') {
-      errors.push('Only independently reviewed ILS payroll amounts are supported.');
+      errors.push(taxWords.t('israel102Review.onlyIndependentlyReviewedIlsPayroll'));
     }
-    if (!run.sourceReviewed) errors.push('One or more runs lack confirmation of source figures and Israeli-resident employee scope.');
-    if (!Number.isSafeInteger(run.employeeCount) || run.employeeCount <= 0) errors.push('Each run needs a valid positive employee count.');
+    if (!run.sourceReviewed) errors.push(taxWords.t('israel102Review.oneMoreRunsLackConfirmation'));
+    if (!Number.isSafeInteger(run.employeeCount) || run.employeeCount <= 0) errors.push(taxWords.t('israel102Review.eachRunNeedsValidPositive'));
     for (const key of AMOUNTS) {
-      if (!isMinorUnits(run[key])) errors.push('Missing or invalid exact-cent ' + key + ' on a posted run.');
+      if (!isMinorUnits(run[key])) errors.push(taxWords.t('israel102Review.missingInvalidExactCentPosted', { key }));
     }
     if (!errors.length) {
       employeeOccurrences += run.employeeCount;
@@ -105,14 +106,14 @@ export function israel102Review(
       healthEmployeeCents += run.healthEmployeeCents!;
       runCount++;
       if (![employeeOccurrences, incomeTaxWithheldCents, nationalEmployeeCents, nationalEmployerCents, healthEmployeeCents]
-        .every(Number.isSafeInteger)) errors.push('Total exceeds safe integer minor units.');
+        .every(Number.isSafeInteger)) errors.push(taxWords.t('israel102Review.totalExceedsSafeIntegerMinor'));
     }
   }
-  if (processed.length === 0) warnings.push('No posted reviewed payroll runs are available for this month.');
+  if (processed.length === 0) warnings.push(taxWords.t('israel102Review.noPostedReviewedPayrollRuns'));
   const nationalAndHealthCents = nationalEmployeeCents + nationalEmployerCents + healthEmployeeCents;
-  if (!Number.isSafeInteger(nationalAndHealthCents)) errors.push('National Insurance and health total is outside safe integer minor units.');
+  if (!Number.isSafeInteger(nationalAndHealthCents)) errors.push(taxWords.t('israel102Review.nationalInsuranceHealthTotalOutside'));
   if (runs.some(r => r.period === period && r.status !== 'processed')) {
-    warnings.push('Draft, awaiting-approval, reversed or rejected runs are excluded.');
+    warnings.push(taxWords.t('israel102Review.draftAwaitingApprovalReversedRejected'));
   }
   return {
     readyForFiling: false,

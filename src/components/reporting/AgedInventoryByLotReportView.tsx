@@ -23,6 +23,8 @@ import { LoadingState } from '../ui/LoadingState';
 import { EmptyState } from '../ui/EmptyState';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 const field = 'w-full px-3 py-2 text-sm bg-[var(--panel)] border border-[var(--line)] rounded-lg text-[var(--text)]';
@@ -30,6 +32,7 @@ const field = 'w-full px-3 py-2 text-sm bg-[var(--panel)] border border-[var(--l
 export default function AgedInventoryByLotReportView({
   purchaseOrders: purchaseOrdersProp,
 }: { purchaseOrders?: PurchaseOrder[] } = {}) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const inventory = useLedgerStore(s => s.inventory);
   const invoices = useLedgerStore(s => s.invoices);
@@ -142,10 +145,10 @@ export default function AgedInventoryByLotReportView({
         rowHeaderColumn="lot"
         pageSize={25}
         searchPlaceholder={reportText('r.search-items-lots-and-buckets', 'Search items, lots and buckets...')}
-        searchLabel="Search items, lots and buckets"
+        searchLabel={t('agedInventoryByLotReportView.searchItemsLotsBuckets')}
         columnScope="report-aged-inventory-by-lot"
-        columnLabel="Aged inventory columns"
-        columnNames={['Item', 'Lot number', 'Received date', 'Age (days)', 'Bucket', 'Received units', 'Receipt value', 'Expiry', 'Sold refs']}
+        columnLabel={t('agedInventoryByLotReportView.agedInventoryColumns')}
+        columnNames={[t('agedInventoryByLotReportView.item'), t('agedInventoryByLotReportView.lotNumber'), t('agedInventoryByLotReportView.receivedDate'), t('agedInventoryByLotReportView.ageDays'), t('agedInventoryByLotReportView.bucket'), t('agedInventoryByLotReportView.receivedUnits'), t('agedInventoryByLotReportView.receiptValue'), t('agedInventoryByLotReportView.expiry'), t('agedInventoryByLotReportView.soldRefs')]}
         exportConfig={{
           filename: `aged-inventory-by-lot-${asOfDate}.csv`,
           label: reportText('r.export-csv', 'Export CSV'),

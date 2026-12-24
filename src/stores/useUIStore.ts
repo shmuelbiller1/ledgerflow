@@ -53,6 +53,8 @@ interface UIState {
   focusRecord: RecordRef | null;
   openRecord: (record: RecordRef) => void;
   clearFocusRecord: () => void;
+  /** the record whose own page is on screen (useShownRecord), so it can be bookmarked */
+  shownRecord: RecordRef | null;
   newRecord: NewRecordType | null;
   openNewRecord: (type: NewRecordType) => void;
   clearNewRecord: () => void;
@@ -179,6 +181,7 @@ interface UIState {
 export const useUIStore = create<UIState>((set, get) => ({
   activeTab: (initialHash.tab || 'dashboard') as AppTab,
   focusRecord: initialHash.record || null,
+  shownRecord: null,
   newRecord: initialHash.create || null,
   openNewRecord: (type) => {
     // pushState avoids a delayed hashchange re-delivering a consumed creation request.

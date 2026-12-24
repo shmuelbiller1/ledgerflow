@@ -2,6 +2,7 @@ import { toast } from 'sonner';
 import { safeConfirm } from './utils';
 
 import { BRAND_NAME } from '../config/brand';
+import { startupWords } from '../locales/areas/startup';
 export type RegisterSWFn = (options?: {
   immediate?: boolean;
   onNeedReload?: () => void;
@@ -213,7 +214,7 @@ export async function requestSafePWAUpdate(options?: {
   const doc = options?.doc === undefined ? (typeof document !== 'undefined' ? document : null) : options.doc;
 
   if (hasUnsavedDocumentWork(doc)) {
-    const proceed = confirmFn(`You have an open editor or unsaved changes in this tab. Reload now to finish updating ${BRAND_NAME}?`);
+    const proceed = confirmFn(startupWords.t('pwaUpdateManager.youHaveOpenEditorUnsaved', { product: BRAND_NAME }));
     if (!proceed) {
       return false;
     }
@@ -268,12 +269,12 @@ export function initPWAUpdateManager(
     });
 
   const notify = options?.notify ?? ((onAccept: () => void) => {
-    toast.info(`A new version of ${BRAND_NAME} is ready.`, {
+    toast.info(startupWords.t('pwaUpdateManager.newVersionReady', { product: BRAND_NAME }), {
       id: 'ledgerflow-pwa-update',
       duration: Infinity,
-      description: 'Save any open work, then update when convenient.',
+      description: startupWords.t('pwaUpdateManager.saveAnyOpenWorkThen'),
       action: {
-        label: 'Update now',
+        label: startupWords.t('pwaUpdateManager.updateNow'),
         onClick: (event) => {
           event.preventDefault();
           onAccept();

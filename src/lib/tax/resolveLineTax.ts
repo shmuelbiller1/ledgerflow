@@ -12,6 +12,7 @@ import { ilVatAreaKeyFor, ilVatRateTable, isIlZeroArea } from './ilVat';
 import { IL_VAT_STANDARD, rateOn } from './ilVatRates';
 import { byCodeUnit } from '../codeUnitOrder';
 import { placeState, registrationKey, registrationsOn, type ResolvedProfile, type TaxPlace } from './profile';
+import { taxWords } from '../../locales/areas/tax-words';
 
 export interface TaxComponent {
   /** country, state, county, city or district */
@@ -68,17 +69,17 @@ export const builtInRateTables: RateTables = {
 
 // CON-3 review: when each relief applies (Eilat Free Trade Zone Law, 1985, s.5; the export areas as exports)
 const IL_AREA_CONDITIONS: Record<string, string> = {
-  eilat: 'goods sold to a dealer resident in Eilat for its business there (Eilat Free Trade Zone Law, s.5); services, sales to private buyers and goods on the law\'s excluded list are taxed at the ordinary rate',
-  'eilat-local': 'the seller is a dealer resident in Eilat and the goods or services are supplied and used in Eilat (Eilat Free Trade Zone Law, s.5); goods on the law\'s excluded list are taxed at the ordinary rate',
-  'duty-free': 'a sale to a traveller leaving the country, with the travel document kept',
-  export: 'the buyer is in the area and the documents the Tax Authority asks for are kept (treated as an export)',
-  abroad: 'goods leave Israel, or a service is given to a foreign resident and used abroad as VAT Law s.30 sets out, with the export documents kept; a service used in Israel is taxed',
+  get eilat() { return taxWords.t('resolveLineTax.goodsSoldDealerResidentEilat'); },
+  get 'eilat-local'() { return taxWords.t('resolveLineTax.sellerDealerResidentEilatGoods'); },
+  get 'duty-free'() { return taxWords.t('resolveLineTax.saleTravellerLeavingCountryTravel'); },
+  get export() { return taxWords.t('resolveLineTax.buyerAreaDocumentsTaxAuthority'); },
+  get abroad() { return taxWords.t('resolveLineTax.goodsLeaveIsraelServiceGiven'); },
 };
 
 // TX-01 (audit #1002): exports of goods are zero-rated taxable supplies, never exempt ones (input VAT stays reclaimable)
-const VAT_EXPORT_CONDITIONS = 'the goods leave the country and the export evidence is kept (UK VATA 1994 s.30(6), EU VAT Directive art. 146, Canada ETA Sch. VI Part V); a service follows its place-of-supply rules and can be taxed';
+const VAT_EXPORT_CONDITIONS = () => taxWords.t('resolveLineTax.goodsLeaveCountryExportEvidence');
 // TX-01: a sale between two EU countries stays inside the EU VAT area, so it is not an export
-const INTRA_EU_CONDITIONS = 'the buyer is a business whose EU VAT number is verified (VIES) and the goods are sent to its country (VAT Directive art. 138), listed on the EC Sales List; to a consumer it is taxed at this rate while the seller\'s EU distance sales stay under €10,000 a year, and at the customer\'s country\'s rate through OSS above that';
+const INTRA_EU_CONDITIONS = () => taxWords.t('resolveLineTax.buyerBusinessWhoseEuVat');
 /**
  * EU member states, by ISO code (and EL, the VAT code for Greece). ARCH-1: kept here so the line resolver's
  * chunk does not pull in the rule packs, and held to the packs' list (EU_MEMBER_STATE_CODES, from the EU VAT
@@ -142,9 +143,9 @@ export function resolveLineTax(input: {
     if (EU_MEMBERS.has(sellerCountry.toUpperCase()) && EU_MEMBERS.has(String(buyer.country).toUpperCase())) {
       // TX-01: the expected tax is the seller's own VAT; the intra-Community zero rate is the user's choice on its conditions
       if (!domestic || ordinaryRate === undefined) return none('no-rate-table', key);
-      return { reason: 'intra-eu', components: domestic, rate: ordinaryRate, registration: key, treatment: 'zero_rated', conditions: INTRA_EU_CONDITIONS, ordinaryRate };
+      return { reason: 'intra-eu', components: domestic, rate: ordinaryRate, registration: key, treatment: 'zero_rated', conditions: INTRA_EU_CONDITIONS(), ordinaryRate };
     }
-    return { ...none('export', key), treatment: 'zero_rated', conditions: VAT_EXPORT_CONDITIONS, ...(ordinaryRate !== undefined ? { ordinaryRate } : {}) };
+    return { ...none('export', key), treatment: 'zero_rated', conditions: VAT_EXPORT_CONDITIONS(), ...(ordinaryRate !== undefined ? { ordinaryRate } : {}) };
   }
   if (input.exempt) return none('exempt-certificate', key);
   const components = table(sellerCountry)?.(buyer, input.date, input.category);

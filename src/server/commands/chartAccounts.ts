@@ -317,7 +317,7 @@ export const chartAccountDeleteCommand: CommandDefinition<typeof chartAccountDel
       throw Object.assign(new HttpError('A system account cannot be deleted; archive it instead.', 409), { code: 'CONFLICT' });
     }
     for (const { collection, fields } of ACCOUNT_REFERENCES) {
-      const rows = await ctx.db.collection(collection).where('workspaceId', '==', ctx.workspaceId).get();
+      const rows = await tx.get(ctx.db.collection(collection).where('workspaceId', '==', ctx.workspaceId));
       const named = rows.docs.find(doc => {
         const row = doc.data() as Record<string, unknown>;
         return fields.some(field => row[field] === input.id);
@@ -332,7 +332,7 @@ export const chartAccountDeleteCommand: CommandDefinition<typeof chartAccountDel
     // PR-026: a posting names its accounts only in lines[].accountId (TransactionSchema has no top-level
     // account field), so the field-level check above never sees a posted line. Refuse when any line of
     // any posted entry names this account.
-    const txRows = await ctx.db.collection('transactions').where('workspaceId', '==', ctx.workspaceId).get();
+    const txRows = await tx.get(ctx.db.collection('transactions').where('workspaceId', '==', ctx.workspaceId));
     const namedLine = txRows.docs.find(doc => {
       const row = doc.data() as Record<string, unknown>;
       return Array.isArray(row.lines) && row.lines.some((l: { accountId?: unknown } | null) => Boolean(l && l.accountId === input.id));

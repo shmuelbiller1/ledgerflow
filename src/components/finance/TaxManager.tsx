@@ -36,6 +36,8 @@ import { useServerActivity } from '../../hooks/useServerActivity';
 import { sumActivity, type ActivityByMonth } from '../../lib/periodActivity';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
+import { taxesWords } from '../../locales/areas/taxes';
+import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { percentOf } from '../../lib/percentBar';
 
@@ -65,6 +67,7 @@ const fieldClass = 'w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)]
  * for older screens.
  */
 function TaxRateForm({ initial, onSave, onCancel, onDirtyChange }: { initial: TaxRate | null; onSave: (data: Partial<TaxRate>) => Promise<void>; onCancel: () => void; onDirtyChange?: (dirty: boolean) => void }) {
+  const words = useArea(taxesWords);
   const initialParts = useMemo<TaxComponent[]>(
     () => (initial?.components?.length ? initial.components : [{ name: initial?.name || 'Tax', rate: Math.round((initial?.rate ?? 0) * 100 * 1000) / 1000 }]),
     [initial],
@@ -102,63 +105,63 @@ function TaxRateForm({ initial, onSave, onCancel, onDirtyChange }: { initial: Ta
     >
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label htmlFor="tax-name" className="block text-xs font-semibold mb-1">Name</label>
-          <input id="tax-name" required value={name} onChange={e => setName(e.target.value)} placeholder="e.g. VAT 20% or GST + PST" className={['input-field', fieldClass].filter(Boolean).join(' ')} />
+          <label htmlFor="tax-name" className="block text-xs font-semibold mb-1">{words('taxManager.name')}</label>
+          <input id="tax-name" required value={name} onChange={e => setName(e.target.value)} placeholder={words('taxManager.eGVat20Gst')} className={['input-field', fieldClass].filter(Boolean).join(' ')} />
         </div>
         <div>
-          <label htmlFor="tax-type" className="block text-xs font-semibold mb-1">Kind</label>
+          <label htmlFor="tax-type" className="block text-xs font-semibold mb-1">{words('taxManager.kind')}</label>
           <select id="tax-type" value={type} onChange={e => setType(e.target.value as TaxRate['type'])} className={['input-field', fieldClass].filter(Boolean).join(' ')}>
-            <option value="Sales">Sales tax / VAT / GST (on invoices and bills)</option>
-            <option value="Income">Income tax (estimate only)</option>
-            <option value="Payroll">Payroll tax</option>
+            <option value="Sales">{words('taxManager.salesTaxVatGstInvoices')}</option>
+            <option value="Income">{words('taxManager.incomeTaxEstimateOnly')}</option>
+            <option value="Payroll">{words('taxManager.payrollTax')}</option>
           </select>
         </div>
       </div>
       {type === 'Sales' && (
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label htmlFor="tax-treatment" className="block text-xs font-semibold mb-1">How it is reported</label>
+            <label htmlFor="tax-treatment" className="block text-xs font-semibold mb-1">{words('taxManager.howReported')}</label>
             <select id="tax-treatment" value={treatment} onChange={e => setTreatment(e.target.value as TaxTreatment)} className={['input-field', fieldClass].filter(Boolean).join(' ')}>
               {(Object.keys(TAX_TREATMENTS) as TaxTreatment[]).map(t => <option key={t} value={t}>{TAX_TREATMENTS[t]}</option>)}
             </select>
           </div>
           <div>
-            <label htmlFor="tax-applies" className="block text-xs font-semibold mb-1">Used on</label>
+            <label htmlFor="tax-applies" className="block text-xs font-semibold mb-1">{words('taxManager.used')}</label>
             <select id="tax-applies" value={appliesTo} onChange={e => setAppliesTo(e.target.value as NonNullable<TaxRate['appliesTo']>)} className={['input-field', fieldClass].filter(Boolean).join(' ')}>
-              <option value="both">Sales and purchases</option>
-              <option value="sales">Sales only</option>
-              <option value="purchases">Purchases only</option>
+              <option value="both">{words('taxManager.salesPurchases')}</option>
+              <option value="sales">{words('taxManager.salesOnly')}</option>
+              <option value="purchases">{words('taxManager.purchasesOnly')}</option>
             </select>
           </div>
         </div>
       )}
       <fieldset className="space-y-2">
-        <legend className="text-xs font-semibold">{type === 'Sales' ? 'Parts (a single tax has one part)' : 'Rate'}</legend>
+        <legend className="text-xs font-semibold">{type === 'Sales' ? words('taxManager.partsSingleTaxHasOne') : words('taxManager.rate')}</legend>
         {parts.slice(0, type === 'Sales' ? parts.length : 1).map((p, n) => (
           <div key={p.key} className="flex items-center gap-2">
-            {type === 'Sales' && <input aria-label={`Part ${n + 1} name`} value={p.name} onChange={e => setPart(p.key, { name: e.target.value })} className={`input-field ${fieldClass} flex-1`} />}
-            <input aria-label={`Part ${n + 1} rate (%)`} type="number" step="0.001" min="0" max="100" value={p.rate} onChange={e => setPart(p.key, { rate: Number.parseFloat(e.target.value || '0') })} className={`input-field ${fieldClass} w-28 text-right font-mono`} />
+            {type === 'Sales' && <input aria-label={words('taxManager.partName', { n: n + 1 })} value={p.name} onChange={e => setPart(p.key, { name: e.target.value })} className={`input-field ${fieldClass} flex-1`} />}
+            <input aria-label={words('taxManager.partRate', { n: n + 1 })} type="number" step="0.001" min="0" max="100" value={p.rate} onChange={e => setPart(p.key, { rate: Number.parseFloat(e.target.value || '0') })} className={`input-field ${fieldClass} w-28 text-right font-mono`} />
             <span aria-hidden="true">%</span>
             {type === 'Sales' && n > 0 && (
               <label className="flex items-center gap-1 text-xs whitespace-nowrap">
-                <input type="checkbox" checked={Boolean(p.compound)} onChange={e => setPart(p.key, { compound: e.target.checked })} /> on top of the others
+                <input type="checkbox" checked={Boolean(p.compound)} onChange={e => setPart(p.key, { compound: e.target.checked })} /> {words('taxManager.topOthers')}
               </label>
             )}
             {type === 'Sales' && parts.length > 1 && (
-              <button type="button" aria-label={`Remove part ${n + 1}`} onClick={() => setParts(ps => ps.filter(x => x.key !== p.key))} className="p-2 text-[var(--muted)]"><Trash2 size={14} aria-hidden="true" /></button>
+              <button type="button" aria-label={words('taxManager.removePart', { n: n + 1 })} onClick={() => setParts(ps => ps.filter(x => x.key !== p.key))} className="p-2 text-[var(--muted)]"><Trash2 size={14} aria-hidden="true" /></button>
             )}
           </div>
         ))}
         {type === 'Sales' && (
           <button type="button" onClick={() => setParts(ps => [...ps, { key: crypto.randomUUID(), name: '', rate: 0 }])} className="text-xs font-semibold inline-flex items-center gap-1">
-            <Plus size={12} aria-hidden="true" /> Add a part
+            <Plus size={12} aria-hidden="true" /> {words('taxManager.addPart')}
           </button>
         )}
-        {type === 'Sales' && <p className="text-xs text-[var(--muted)]">Total: {percentOf(total, 1).toFixed(3).replace(/\.?(?<!0)0+$/, '')}% of the amount before tax{treatment !== 'standard' ? ` · ${TAX_TREATMENTS[treatment]}` : ''}</p>}
+        {type === 'Sales' && <p className="text-xs text-[var(--muted)]">{words('taxManager.totalAmountBeforeTax', { total: percentOf(total, 1).toFixed(3).replace(/\.?(?<!0)0+$/, ''), value: treatment !== 'standard' ? ` · ${TAX_TREATMENTS[treatment]}` : '' })}</p>}
       </fieldset>
       <div className="pt-4 flex gap-3 border-t border-[var(--line)]">
-        <button type="button" onClick={onCancel} className="flex-1 py-3 border border-[var(--line)] rounded-xl font-semibold">Cancel</button>
-        <AsyncButton type="submit" loadingText="Saving…" className="flex-[2] py-3 bg-[var(--brass)] hover:bg-[var(--brass)] hover:opacity-90 text-[var(--ink)] rounded-xl font-bold">Save</AsyncButton>
+        <button type="button" onClick={onCancel} className="flex-1 py-3 border border-[var(--line)] rounded-xl font-semibold">{words('taxManager.cancel')}</button>
+        <AsyncButton type="submit" loadingText={words('taxManager.saving')} className="flex-[2] py-3 bg-[var(--brass)] hover:bg-[var(--brass)] hover:opacity-90 text-[var(--ink)] rounded-xl font-bold">{words('taxManager.save')}</AsyncButton>
       </div>
     </form>
   );
@@ -183,6 +186,7 @@ function TaxManager({
   onUpdateTaxRate: onUpdateProp,
   onDeleteTaxRate: onDeleteProp
 }: TaxManagerProps = {}) {
+  const words = useArea(taxesWords);
   const bookCurrency = useBookCurrency();
   const transactions = useLedgerStore(state => state.transactions || []);
   const homeCurrency = useAuthStore(state => state.getCurrentWorkspace()?.currency);
@@ -197,12 +201,12 @@ function TaxManager({
   const taxRates = taxRatesProp ?? storeTaxRates;
   const { addEntity, updateEntity, deleteEntity } = useEntityOperations();
   const canEdit = useCurrentRole() !== 'viewer';
-  const onAddTaxRate = onAddProp ?? (async (data: Partial<TaxRate>) => { await addEntity('taxRates', data, `Tax "${data.name}" added`); });
-  const onUpdateTaxRate = onUpdateProp ?? (async (id: string, data: Partial<TaxRate>) => { await updateEntity('taxRates', id, data, 'Tax saved'); });
+  const onAddTaxRate = onAddProp ?? (async (data: Partial<TaxRate>) => { await addEntity('taxRates', data, words('taxManager.taxAdded', { name: String(data.name) })); });
+  const onUpdateTaxRate = onUpdateProp ?? (async (id: string, data: Partial<TaxRate>) => { await updateEntity('taxRates', id, data, words('taxManager.taxSaved')); });
   const onDeleteTaxRate = onDeleteProp ?? (async (id: string) => {
     const rate = taxRates.find(r => r.id === id);
-    if (!safeConfirm(`Delete the tax "${rate?.name || ''}"? Invoices and bills that used it keep their amounts.`)) return;
-    await deleteEntity('taxRates', id, 'Tax deleted');
+    if (!safeConfirm(words('taxManager.deleteTaxInvoicesBillsUsed', { name: rate?.name || '' }))) return;
+    await deleteEntity('taxRates', id, words('taxManager.taxDeleted'));
   });
   /** A one-part tax's percentage, edited in place (documents already saved keep their tax). */
   const saveRatePercent = (rate: TaxRate, percent: number) => {
@@ -215,7 +219,7 @@ function TaxManager({
   const [taxFormDirty, setTaxFormDirty] = useState(false);
   const requestCloseTaxModal = useGuardedClose(
     isModalOpen && taxFormDirty,
-    'tax rate',
+    words('taxManager.taxRate'),
     () => {
       setTaxFormDirty(false);
       setIsModalOpen(false);
@@ -291,36 +295,36 @@ function TaxManager({
 
   return (
     <div className="space-y-12 p-4 md:p-6 lg:p-10 w-full max-w-[1550px] mx-auto pb-20 animate-in fade-in duration-500">
-      <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what="this screen" />
+      <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what={words('taxManager.screen')} />
       {/* Rule Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 border-b border-[var(--line)] pb-8">
         <div>
           <div className="flex items-center gap-2 text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate mb-2">
             <Receipt size={24} className="text-[var(--muted)]" />
-            Fiscal Compliance Protocol
+            {words('taxManager.fiscalComplianceProtocol')}
           </div>
-          <h1 className="text-3xl font-black text-[var(--text)] tracking-tight uppercase font-display">Tax Reserve Estimator</h1>
-          <p className="text-xs text-[var(--muted)] font-bold uppercase tracking-wider mt-1">Rough tax reserve estimate — not tax advice. Confirm with your accountant.</p>
+          <h1 className="text-3xl font-black text-[var(--text)] tracking-tight uppercase font-display">{words('taxManager.taxReserveEstimator')}</h1>
+          <p className="text-xs text-[var(--muted)] font-bold uppercase tracking-wider mt-1">{words('taxManager.roughTaxReserveEstimateNot')}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-4">
           <div className="relative">
              <select 
-               aria-label="Tax reserve fiscal year"
+               aria-label={words('taxManager.taxReserveFiscalYear')}
                value={selectedYear}
                onChange={(e) => setSelectedYear(Number.parseInt(e.target.value, 10))}
                className="input-field px-6 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-black uppercase tracking-widest text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--line)] transition-all appearance-none cursor-pointer pe-10 shadow-sm"
              >
                {[2023, 2024, 2025, 2026].map(year => (
-                 <option key={year} value={year}>{year} Fiscal Domain</option>
+                 <option key={year} value={year}>{words('taxManager.fiscalDomain', { year })}</option>
                ))}
              </select>
           </div>
-          <div className="min-w-0 space-y-1"><button className="disabled:cursor-not-allowed disabled:opacity-50 flex items-center gap-2 px-6 py-3.5 bg-[var(--brass)] text-[var(--ink)] rounded-xl text-xs font-black uppercase tracking-widest hover:opacity-90 transition-all active:scale-95 shadow-md cursor-pointer" type="button" disabled aria-describedby="fiscal-export-help" title="Fiscal export is not available. Review the tax reports before preparing a filing." aria-label="Fiscal Export">
+          <div className="min-w-0 space-y-1"><button className="disabled:cursor-not-allowed disabled:opacity-50 flex items-center gap-2 px-6 py-3.5 bg-[var(--brass)] text-[var(--ink)] rounded-xl text-xs font-black uppercase tracking-widest hover:opacity-90 transition-all active:scale-95 shadow-md cursor-pointer" type="button" disabled aria-describedby="fiscal-export-help" title={words('taxManager.fiscalExportNotAvailableReview')} aria-label={words('taxManager.fiscalExport')}>
             <Download size={16} />
-            Fiscal Export
+            {words('taxManager.fiscalExport')}
           </button>
-            <p id="fiscal-export-help" className="text-xs text-[var(--muted)] max-w-sm">Fiscal export is not available. Review the tax reports before preparing a filing.</p></div>
+            <p id="fiscal-export-help" className="text-xs text-[var(--muted)] max-w-sm">{words('taxManager.fiscalExportNotAvailableReview')}</p></div>
         </div>
       </div>
 
@@ -333,7 +337,7 @@ function TaxManager({
             activeTab === 'rates' ? "bg-[var(--brass)] text-[var(--ink)] font-bold shadow-md" : "text-[var(--muted)] hover:text-[var(--text)]"
           )}
         >
-          Federal Rates & Provisions
+          {words('taxManager.federalRatesProvisions')}
         </button>
         
         
@@ -346,10 +350,10 @@ function TaxManager({
         <div className="p-6 md:p-8 bg-[var(--surface)] rounded-xl border border-[var(--line)] shadow-sm relative overflow-hidden group">
           <div className="absolute technical-grid inset-0 opacity-[0.02] pointer-events-none" />
           <div className="flex justify-between items-start relative z-10 mb-4">
-            <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">Estimated Liability</p>
+            <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">{words('taxManager.estimatedLiability')}</p>
             <label className="flex items-center gap-2 cursor-pointer">
               <input type="checkbox" checked={includeSE} onChange={e => setIncludeSE(e.target.checked)} className="accent-[var(--brass)] w-3 h-3 cursor-pointer" />
-              <span className="text-xs font-black text-[var(--text)] uppercase tracking-widest">Incl. SE Tax</span>
+              <span className="text-xs font-black text-[var(--text)] uppercase tracking-widest">{words('taxManager.inclSeTax')}</span>
             </label>
           </div>
           <p className="text-3xl md:text-4xl font-black text-[var(--text)] font-mono tracking-tighter relative z-10 tabular-nums">
@@ -357,48 +361,46 @@ function TaxManager({
           </p>
           <div className="mt-4 flex items-center gap-2 text-xs font-black text-[var(--brass-text)] uppercase tracking-widest bg-[var(--brass-soft)] p-2 rounded-lg border border-[var(--brass-line)] w-fit">
              <Calculator size={12} />
-             Basis: {(percentOf(taxMetrics.estimatedTax, Math.max(1, taxMetrics.netProfit))).toFixed(1)}% Eff. Factor
+             {words('taxManager.basisEffFactor', { value: (percentOf(taxMetrics.estimatedTax, Math.max(1, taxMetrics.netProfit))).toFixed(1) })}
           </div>
           {taxMetrics.rateSource !== 'set' && (
             <p role="note" className="mt-3 text-xs text-[var(--text)] relative z-10">
-              {taxMetrics.rateSource === 'default'
-                ? `No income tax rate is set, so this uses a default ${Math.round(taxMetrics.effectiveTaxRate * 1000) / 10}% rate. Add an Income tax rate below for your own.`
-                : `The dated income tax rate for ${selectedYear} could not be worked out, so this uses the rate of ${Math.round(taxMetrics.effectiveTaxRate * 1000) / 10}%. Check the rate's dates below.`}
+              {words(taxMetrics.rateSource === 'default' ? 'taxManager.noIncomeTaxRateSet' : 'taxManager.datedIncomeTaxRateCould', { selectedYear, value: Math.round(taxMetrics.effectiveTaxRate * 1000) / 10 })}
             </p>
           )}
         </div>
 
         <div className="p-6 md:p-8 bg-[var(--surface)] rounded-xl border border-[var(--line)] shadow-sm relative overflow-hidden group">
           <div className="absolute technical-grid inset-0 opacity-[0.02] pointer-events-none" />
-          <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mb-4 relative z-10">Indirect Provisioning</p>
+          <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mb-4 relative z-10">{words('taxManager.indirectProvisioning')}</p>
           <p className="text-3xl md:text-4xl font-black text-[var(--text)] font-mono tracking-tighter relative z-10 tabular-nums">
             {formatCurrency(taxMetrics.salesTaxCollected, bookCurrency)}
           </p>
           <div className="mt-4 flex items-center gap-2 text-xs font-black text-[var(--pos)] uppercase tracking-widest bg-[var(--pos)]/10 p-2 rounded-lg border border-[var(--pos)]/20 w-fit">
              <ShieldCheck size={12} />
-             100% Locked for Filing
+             {words('taxManager.100LockedFiling')}
           </div>
         </div>
 
         <div className="p-6 md:p-8 bg-[var(--surface)] rounded-xl border border-[var(--line)] shadow-sm relative overflow-hidden group">
           <div className="absolute technical-grid inset-0 opacity-[0.02] pointer-events-none" />
-          <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mb-4 relative z-10">Fiscal Period Yield</p>
+          <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mb-4 relative z-10">{words('taxManager.fiscalPeriodYield')}</p>
           <p className="text-3xl md:text-4xl font-black text-[var(--text)] font-mono tracking-tighter relative z-10 tabular-nums">
             {formatCurrency(taxMetrics.netProfit, bookCurrency)}
           </p>
           <div className="mt-4 flex items-center gap-2 text-xs font-black text-[var(--muted)] uppercase tracking-widest bg-[var(--ink)] p-2 rounded-lg border border-[var(--line)] w-fit">
              <Activity size={12} />
-             Net Taxable Momentum
+             {words('taxManager.netTaxableMomentum')}
           </div>
         </div>
 
         <div className="p-6 md:p-8 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl shadow-xl relative overflow-hidden group border border-[var(--line)]">
           <div className="absolute technical-grid inset-0 opacity-[0.03] pointer-events-none" />
-          <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mb-4 relative z-10">Audit Deadline</p>
-          <p className="text-3xl md:text-4xl font-black text-[var(--warn)] tracking-tighter font-display relative z-10">April 15</p>
+          <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mb-4 relative z-10">{words('taxManager.auditDeadline')}</p>
+          <p className="text-3xl md:text-4xl font-black text-[var(--warn)] tracking-tighter font-display relative z-10">{words('taxManager.april15')}</p>
           <div className="mt-4 flex items-center gap-2 text-xs font-black text-[var(--warn)] uppercase tracking-widest bg-[var(--warn)]/10 p-2 rounded-lg border border-[var(--warn-line)]/20 w-fit">
              <Zap size={12} />
-             T-Minus 84d Critical
+             {words('taxManager.tMinus84dCritical')}
           </div>
         </div>
       </div>
@@ -407,8 +409,8 @@ function TaxManager({
         {/* Rate Matrix */}
         <div className="lg:col-span-4 space-y-6">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-black text-[var(--text)] tracking-tight uppercase font-display">Rate Protocols</h2>
-            {canEdit && <button type="button" aria-label="New tax"
+            <h2 className="text-lg font-black text-[var(--text)] tracking-tight uppercase font-display">{words('taxManager.rateProtocols')}</h2>
+            {canEdit && <button type="button" aria-label={words('taxManager.newTax')}
               onClick={() => {
                 setEditingRate(null);
                 setIsModalOpen(true);
@@ -422,9 +424,9 @@ function TaxManager({
           <div className="space-y-4">
             {taxRates.length === 0 && (
               <EmptyState
-                title="No tax codes yet"
-                description={canEdit ? 'Add the sales, purchase, income, or payroll tax codes used in this workspace.' : 'No tax codes are configured. Ask an owner or accountant to add one.'}
-                actionLabel={canEdit ? 'Add first tax code' : undefined}
+                title={words('taxManager.noTaxCodesYet')}
+                description={canEdit ? words('taxManager.addSalesPurchaseIncomePayroll') : words('taxManager.noTaxCodesConfiguredAsk')}
+                actionLabel={canEdit ? words('taxManager.addFirstTaxCode') : undefined}
                 onAction={canEdit ? () => { setEditingRate(null); setIsModalOpen(true); } : undefined}
               />
             )}
@@ -437,24 +439,24 @@ function TaxManager({
                 <div className="absolute technical-grid inset-0 opacity-[0.02] pointer-events-none" />
                 <div className="flex items-center justify-between relative z-10">
                   <div className="space-y-1">
-                    <InlineEdit value={rate.name} label={`Name of tax ${rate.name}`} canEdit={canEdit}
-                      validate={v => (String(v).trim() ? null : 'A tax needs a name')} onSave={v => onUpdateTaxRate(rate.id, { name: String(v) })}
+                    <InlineEdit value={rate.name} label={words('taxManager.nameTax', { name: rate.name })} canEdit={canEdit}
+                      validate={v => (String(v).trim() ? null : words('taxManager.taxNeedsName'))} onSave={v => onUpdateTaxRate(rate.id, { name: String(v) })}
                       className="text-sm font-black text-[var(--text)] leading-none uppercase tracking-tight" />
-                    <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">{rate.type} Classification</p>
+                    <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">{words('taxManager.classification', { type: rate.type })}</p>
                   </div>
                   <div className="text-right">
                     {/* one-part taxes: type a new percentage; taxes with several parts change in the dialog */}
-                    <InlineEdit kind="number" value={Math.round(rate.rate * 100000) / 1000} label={`Rate of tax ${rate.name} (%)`}
+                    <InlineEdit kind="number" value={Math.round(rate.rate * 100000) / 1000} label={words('taxManager.rateTax', { name: rate.name })}
                       canEdit={canEdit && (rate.components?.length ?? 0) <= 1}
                       display={`${(rate.rate * 100).toFixed(rate.components?.some(c => !Number.isInteger(c.rate)) ? 3 : 1)}%`}
-                      validate={v => (Number(v) >= 0 && Number(v) <= 100 ? null : 'Between 0 and 100')}
+                      validate={v => (Number(v) >= 0 && Number(v) <= 100 ? null : words('taxManager.between0100'))}
                       onSave={v => saveRatePercent(rate, Number(v))}
                       className="text-2xl font-black font-mono text-[var(--text)] tracking-tighter" />
-                    {rate.components && rate.components.length > 1 && <p className="text-xs text-[var(--muted)]">{rate.components.map(c => `${c.name} ${c.rate}%${c.compound ? ' (on top)' : ''}`).join(' + ')}</p>}
+                    {rate.components && rate.components.length > 1 && <p className="text-xs text-[var(--muted)]">{rate.components.map(c => (c.compound ? words('taxManager.componentOnTop', { name: c.name, rate: c.rate }) : `${c.name} ${c.rate}%`)).join(' + ')}</p>}
                     {rate.treatment && rate.treatment !== 'standard' && <p className="text-xs text-[var(--muted)]">{TAX_TREATMENTS[rate.treatment]}</p>}
                     <div className="flex items-center justify-end gap-3 mt-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
-                      {canEdit && <button type="button" aria-label={`Edit tax ${rate.name}`} onClick={() => { setEditingRate(rate); setIsModalOpen(true); }} className="text-[var(--muted)] hover:text-[var(--text)] transition-colors"><Edit2 aria-hidden="true" size={14} /></button>}
-                      {canEdit && <button type="button" aria-label={`Delete tax ${rate.name}`} onClick={() => { void onDeleteTaxRate(rate.id); }} className="text-[var(--muted)] hover:text-[var(--neg)] transition-colors"><Trash2 aria-hidden="true" size={14} /></button>}
+                      {canEdit && <button type="button" aria-label={words('taxManager.editTax', { name: rate.name })} onClick={() => { setEditingRate(rate); setIsModalOpen(true); }} className="text-[var(--muted)] hover:text-[var(--text)] transition-colors"><Edit2 aria-hidden="true" size={14} /></button>}
+                      {canEdit && <button type="button" aria-label={words('taxManager.deleteTax', { name: rate.name })} onClick={() => { void onDeleteTaxRate(rate.id); }} className="text-[var(--muted)] hover:text-[var(--neg)] transition-colors"><Trash2 aria-hidden="true" size={14} /></button>}
                     </div>
                   </div>
                 </div>
@@ -466,40 +468,40 @@ function TaxManager({
         {/* Forensic Breakdown */}
         <div className="lg:col-span-8 space-y-6">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-black text-[var(--text)] tracking-tight uppercase font-display">Liability Mapping</h2>
+            <h2 className="text-lg font-black text-[var(--text)] tracking-tight uppercase font-display">{words('taxManager.liabilityMapping')}</h2>
             <div className="flex items-center gap-2 text-xs font-black text-[var(--muted)] uppercase tracking-widest">
                <Layers size={14} />
-               Cross-Analysis active
+               {words('taxManager.crossAnalysisActive')}
             </div>
           </div>
 
           <div className="bg-[var(--surface)] rounded-xl border border-[var(--line)] overflow-hidden shadow-sm relative group">
             <div className="absolute technical-grid inset-0 opacity-[0.01] pointer-events-none" />
-            <div className="overflow-x-auto" role="region" aria-label="Tax liability accounts" tabIndex={0}>{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
+            <div className="overflow-x-auto" role="region" aria-label={words('taxManager.taxLiabilityAccounts')} tabIndex={0}>{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
               <GroupedRowTable
-               caption="Tax liability accounts"
+               caption={words('taxManager.taxLiabilityAccounts')}
                tableClassName="w-full text-start relative z-10 min-w-[700px]"
                head={[{ className: "bg-[var(--ink)] border-b border-[var(--line)]", cells: [
-                 { scope: 'col', className: "px-6 py-5 text-xs font-black text-[var(--muted)] uppercase tracking-widest", content: 'Protocol Domain' },
-                 { scope: 'col', className: "px-6 py-5 text-xs font-black text-[var(--muted)] uppercase tracking-widest text-right", content: 'Basis' },
-                 { scope: 'col', className: "px-6 py-5 text-xs font-black text-[var(--muted)] uppercase tracking-widest text-center", content: 'Metric' },
-                 { scope: 'col', className: "px-6 py-5 text-xs font-black text-[var(--text)] uppercase tracking-widest text-right bg-[var(--ink)]", content: 'Apportionment' },
+                 { scope: 'col', className: "px-6 py-5 text-xs font-black text-[var(--muted)] uppercase tracking-widest", content: words('taxManager.protocolDomain') },
+                 { scope: 'col', className: "px-6 py-5 text-xs font-black text-[var(--muted)] uppercase tracking-widest text-right", content: words('taxManager.basis') },
+                 { scope: 'col', className: "px-6 py-5 text-xs font-black text-[var(--muted)] uppercase tracking-widest text-center", content: words('taxManager.metric') },
+                 { scope: 'col', className: "px-6 py-5 text-xs font-black text-[var(--text)] uppercase tracking-widest text-right bg-[var(--ink)]", content: words('taxManager.apportionment') },
                ] }]}
                groups={[{ className: "divide-y divide-[var(--line)]", rows: [
                  { key: 'federal', className: "hover:bg-[var(--ink)]/50 transition-all group/row", cells: [
-                   { className: "px-6 py-6", content: <><p className="text-sm font-black text-[var(--text)] tracking-tight uppercase">Federal Corporate Levy</p><p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-1 font-mono">IRC SEC 11 COMPLIANT</p></> },
+                   { className: "px-6 py-6", content: <><p className="text-sm font-black text-[var(--text)] tracking-tight uppercase">{words('taxManager.federalCorporateLevy')}</p><p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-1 font-mono">{words('taxManager.ircSec11Compliant')}</p></> },
                    { className: "px-6 py-6 text-right font-mono text-sm font-black text-[var(--text)] tabular-nums", content: formatCurrency(taxMetrics.netProfit, bookCurrency) },
                    { className: "px-6 py-6 text-center", content: <div className="inline-flex h-7 items-center px-3 bg-[var(--ink)] rounded-lg text-xs font-black text-[var(--muted)] uppercase tracking-widest border border-[var(--line)]">NET_YIELD</div> },
                    { className: "px-6 py-6 text-right font-mono text-base font-black text-[var(--text)] bg-[var(--ink)]/50 group-hover/row:bg-[var(--ink)] tabular-nums", content: formatCurrency(taxMetrics.netProfit > 0 ? taxMetrics.netProfit * (taxRates.find(r => r.type === 'Income')?.rate ?? 0.21) : 0, bookCurrency) },
                  ] },
                  includeSE && { key: 'self-employment', className: "hover:bg-[var(--ink)]/50 transition-all group/row", cells: [
-                   { className: "px-6 py-6", content: <><p className="text-sm font-black text-[var(--text)] tracking-tight uppercase">Self-Employment Tax</p><p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-1 font-mono">SECA PROVISION (15.3%)</p></> },
+                   { className: "px-6 py-6", content: <><p className="text-sm font-black text-[var(--text)] tracking-tight uppercase">{words('taxManager.selfEmploymentTax')}</p><p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-1 font-mono">{words('taxManager.secaProvision153')}</p></> },
                    { className: "px-6 py-6 text-right font-mono text-sm font-black text-[var(--text)] tabular-nums", content: formatCurrency(taxMetrics.netProfit, bookCurrency) },
                    { className: "px-6 py-6 text-center", content: <div className="inline-flex h-7 items-center px-3 bg-[var(--ink)] rounded-lg text-xs font-black text-[var(--muted)] uppercase tracking-widest border border-[var(--line)]">NET_YIELD</div> },
                    { className: "px-6 py-6 text-right font-mono text-base font-black text-[var(--text)] bg-[var(--ink)]/50 group-hover/row:bg-[var(--ink)] tabular-nums", content: formatCurrency(taxMetrics.netProfit > 0 ? taxMetrics.netProfit * 0.153 : 0, bookCurrency) },
                  ] },
                  { key: 'consumption', className: "hover:bg-[var(--ink)]/50 transition-all group/row", cells: [
-                   { className: "px-6 py-6", content: <><p className="text-sm font-black text-[var(--text)] tracking-tight uppercase">Indirect Consumption Flow</p><p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-1 font-mono">SALES & USE PASS-THROUGH</p></> },
+                   { className: "px-6 py-6", content: <><p className="text-sm font-black text-[var(--text)] tracking-tight uppercase">{words('taxManager.indirectConsumptionFlow')}</p><p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-1 font-mono">{words('taxManager.salesUsePassThrough')}</p></> },
                    { className: "px-6 py-6 text-right font-mono text-sm font-black text-[var(--text)] tabular-nums", content: formatCurrency(taxMetrics.salesTaxCollected, bookCurrency) },
                    { className: "px-6 py-6 text-center", content: <div className="inline-flex h-7 items-center px-3 bg-[var(--ink)] rounded-lg text-xs font-black text-[var(--muted)] uppercase tracking-widest border border-[var(--line)]">GROSS_FLOW</div> },
                    { className: "px-6 py-6 text-right font-mono text-base font-black text-[var(--pos)] dark:text-[var(--pos)] bg-[var(--pos)]/10 group-hover/row:bg-[var(--pos)]/10 dark:group-hover/row:bg-[var(--pos)]/50 tabular-nums", content: formatCurrency(taxMetrics.salesTaxCollected, bookCurrency) },
@@ -531,8 +533,8 @@ function TaxManager({
               className="relative w-full max-w-xl bg-[var(--surface)] rounded-xl shadow-2xl border border-[var(--line)] overflow-hidden p-8 md:p-12"
             >
               <div className="flex items-center justify-between mb-6">
-                 <h2 id="tax-rate-form-title" className="text-xl font-bold text-[var(--text)]">{editingRate ? 'Edit tax' : 'New tax'}</h2>
-                 <button type="button" aria-label="Close" onClick={requestCloseTaxModal} className="w-10 h-10 rounded-full flex items-center justify-center text-[var(--muted)] border border-[var(--line)]">
+                 <h2 id="tax-rate-form-title" className="text-xl font-bold text-[var(--text)]">{editingRate ? words('taxManager.editTax2') : words('taxManager.newTax')}</h2>
+                 <button type="button" aria-label={words('taxManager.close')} onClick={requestCloseTaxModal} className="w-10 h-10 rounded-full flex items-center justify-center text-[var(--muted)] border border-[var(--line)]">
                     <Plus size={20} className="rotate-45" aria-hidden="true" />
                  </button>
               </div>

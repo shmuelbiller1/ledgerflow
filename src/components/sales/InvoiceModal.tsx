@@ -42,6 +42,7 @@ import { ConsigneeInvoiceWarning } from './ConsigneeInvoiceWarning';
 import CustomFieldInputs from '../ui/CustomFieldInputs';
 import { customFieldRequiredProblem, type CustomFieldDef } from '../../lib/customFields';
 import { addUse, rankBest, todayKey, type Uses } from '../../lib/suggestionRanking';
+import { salesWords } from '../../locales/areas/sales';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 interface InvoiceModalProps {
@@ -82,6 +83,7 @@ function createInvoiceFormState(initialInvoice?: Partial<Invoice>): Partial<Invo
 // percentShown / percentStored are the shared tax percent helpers (taxCodes.ts)
 
 export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], accounts = [], initialInvoice, receipt = false, saveFailure, onRetrySave, onDismissSaveFailure }: InvoiceModalProps) {
+  const t = useArea(salesWords);
   const isGuest = useAuthStore(s => s.isGuest && !s.user);
   // Ensure we have arrays even if props were passed as null
   // archived contacts aren't offered for new documents; one already on this document stays (I-22)
@@ -180,7 +182,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
         } catch (e) {
           console.error('Failed to fetch next invoice number', e);
           // OPEN-191: say so under the number instead of keeping a made-up one silently
-          setFieldErrors(prev => ({ ...prev, 'inv-number': 'The next number in your series could not be read. Check this number before saving, or close and reopen to try again.' }));
+          setFieldErrors(prev => ({ ...prev, 'inv-number': salesWords.t('invoiceModal.nextNumberYourSeriesCould') }));
         }
       };
       void fetchNextNumber();
@@ -273,7 +275,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
     const customProblem = customFieldRequiredProblem(invoiceCustomFields, 'invoice', invoiceCustomValues);
     if (customProblem) { toast.error(customProblem); return; }
     if (!invoice.customerId) {
-      showFieldError('inv-customer', 'Please select a customer');
+      showFieldError('inv-customer', t('invoiceModal.pleaseSelectCustomer'));
       return;
     }
     if (mustAskForRate({ document: invoice, currency, home: workspaceCurrency, savingAs: actionStatus, saved: initialInvoice })) {
@@ -281,11 +283,11 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
       return;
     }
     if ((invoice.depositCents || 0) > totals.amountCents) {
-      showFieldError('inv-deposit', "The deposit can't be more than the invoice total");
+      showFieldError('inv-deposit', t('invoiceModal.depositCantBeMoreThan'));
       return;
     }
     if (receipt && !paidIntoId) {
-      showFieldError('inv-paid-into', 'Add a bank account (or Undeposited Funds) to the chart first: a sale receipt needs somewhere the money went');
+      showFieldError('inv-paid-into', t('invoiceModal.addBankAccountUndepositedFunds'));
       return;
     }
 
@@ -350,7 +352,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
   // I-07: closing with unsaved edits asks first
   const [dirty, setDirty] = useState(false);
   // F-9/P2-63: refresh, back and closing the tab ask here; armed only for an open form with edits (Gitar #1033)
-  useUnsavedChangesGuard(dirty, 'You have unsaved changes to this invoice. Leave anyway?', isOpen);
+  useUnsavedChangesGuard(dirty, t('invoiceModal.youHaveUnsavedChangesInvoice'), isOpen);
   // EU-B3: the open form is kept in this browser until it is saved or discarded (files are not kept)
   const draftValue = { invoice, items, memo, terms, currencyPicked: starting.picked, catalogueLines: catalogue.followed };
   const restoreDraft = (kept: typeof draftValue) => {
@@ -365,12 +367,12 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
       typed ? { rate: kept.invoice.exchangeRate ?? 1, used: kept.invoice.metadata?.rateUsed as Record<string, unknown> } : undefined);
   };
   const draft = useFormDraft({
-    form: receipt ? 'sale-receipt' : 'invoice', label: receipt ? 'sale receipt' : 'invoice', workspaceId: currentWorkspaceId,
+    form: receipt ? 'sale-receipt' : 'invoice', workspaceId: currentWorkspaceId,
     documentId: initialInvoice?.id, open: isOpen, dirty, value: draftValue, restore: restoreDraft,
     valid: (v: unknown): v is typeof draftValue => typeof v === 'object' && v !== null && typeof (v as { invoice?: unknown }).invoice === 'object' && (v as { invoice?: unknown }).invoice !== null && Array.isArray((v as { items?: unknown }).items),
   });
   const requestClose = () => {
-    if (!dirty || safeConfirm('Discard your changes to this invoice?')) { draft.clear(); setDirty(false); onClose(); }
+    if (!dirty || safeConfirm(t('invoiceModal.discardYourChangesInvoice'))) { draft.clear(); setDirty(false); onClose(); }
   };
 
   const { dialogProps, titleId } = useDialog(requestClose, isOpen);
@@ -394,14 +396,14 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
       >
         <div data-print-hide className="p-4 md:p-8 border-b border-[var(--line)] flex items-center justify-between bg-[var(--ink)]/50">
           <div>
-            <h2 id={titleId} className="text-2xl font-black text-[var(--text)] tracking-tight">{receipt ? 'New sale receipt' : editingExisting ? `Edit invoice ${invoice.number || ''}`.trim() : 'New invoice'}</h2>
-            <p className="text-xs text-[var(--muted)] font-bold uppercase tracking-widest">Sales & Receivables</p>
+            <h2 id={titleId} className="text-2xl font-black text-[var(--text)] tracking-tight">{receipt ? t('invoiceModal.newSaleReceipt') : editingExisting ? t('invoiceModal.editInvoice', { number: invoice.number || '' }).trim() : t('invoiceModal.newInvoice')}</h2>
+            <p className="text-xs text-[var(--muted)] font-bold uppercase tracking-widest">{t('invoiceModal.salesReceivables')}</p>
           </div>
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => printElementById('invoice-form-sheet')} className="min-h-11 min-w-11 flex items-center justify-center p-2 hover:bg-[var(--elevated)] rounded-full transition-colors text-[var(--faint)]" title="Print invoice" aria-label="Print invoice">
+            <button type="button" onClick={() => printElementById('invoice-form-sheet')} className="min-h-11 min-w-11 flex items-center justify-center p-2 hover:bg-[var(--elevated)] rounded-full transition-colors text-[var(--faint)]" title={t('invoiceModal.printInvoice')} aria-label={t('invoiceModal.printInvoice')}>
               <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
             </button>
-            <button title="Close" aria-label="Close" onClick={requestClose} className="min-h-11 min-w-11 flex items-center justify-center p-2 hover:bg-[var(--elevated)] rounded-full transition-colors text-[var(--faint)]"><X size={24} /></button>
+            <button title={t('customerTaxCertificatesButton.close')} aria-label={t('customerTaxCertificatesButton.close')} onClick={requestClose} className="min-h-11 min-w-11 flex items-center justify-center p-2 hover:bg-[var(--elevated)] rounded-full transition-colors text-[var(--faint)]"><X size={24} /></button>
           </div>
         </div>
 
@@ -417,7 +419,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
           {/* D-71: on a phone the two dates share a row, so a whole invoice (customer, dates, a line, total, save) fits one screen */}
           <div className="grid grid-cols-2 gap-3 md:gap-4">
             <div className="space-y-2 col-span-2 md:col-span-1">
-              <label htmlFor="inv-customer" className="micro-label">Customer</label>
+              <label htmlFor="inv-customer" className="micro-label">{t('invoiceModal.customer')}</label>
               <div className="relative">
                 <input id="inv-customer" aria-invalid={Boolean(fieldErrors["inv-customer"])} aria-describedby={fieldErrors["inv-customer"] ? 'inv-customer-error' : undefined}
                   required
@@ -442,7 +444,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
                     // a new invoice starts in the customer's currency (Y-22); an existing one keeps its own
                     starting.partyChanged(cust);
                   }}
-                  placeholder="Type or select customer"
+                  placeholder={t('invoiceModal.typeSelectCustomer')}
                   className="input-field w-full px-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-bold"
                 />{fieldError("inv-customer")}
                 <datalist id="invoice-customer-list">
@@ -451,7 +453,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
               </div>
             </div>
             <div className="space-y-2 min-w-0">
-              <label htmlFor="inv-date" className="micro-label">Invoice Date</label>
+              <label htmlFor="inv-date" className="micro-label">{t('invoiceModal.invoiceDate')}</label>
               <input id="inv-date" aria-invalid={Boolean(fieldErrors["inv-date"])} aria-describedby={fieldErrors["inv-date"] ? 'inv-date-error' : undefined}
                 type="date"
                 required
@@ -466,7 +468,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
               />{fieldError("inv-date")}
             </div>
             <div className="space-y-2 min-w-0">
-              <label htmlFor="inv-due-date" className="micro-label">Due Date</label>
+              <label htmlFor="inv-due-date" className="micro-label">{t('invoiceModal.dueDate')}</label>
               <input id="inv-due-date" aria-invalid={Boolean(fieldErrors["inv-due-date"])} aria-describedby={fieldErrors["inv-due-date"] ? 'inv-due-date-error' : undefined}
                 type="date"
                 required
@@ -499,7 +501,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
               repeatAction={lastForCustomer && linesEmpty ? (
                 <button type="button" onClick={repeatLast}
                   className="ms-auto me-2 px-3 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider border border-[var(--line)] text-[var(--text)] hover:border-[var(--brass-line)]">
-                  Same as last time ({lastForCustomer.number || 'last invoice'}, {lastForCustomer.items?.length} line{lastForCustomer.items?.length === 1 ? '' : 's'})
+                  {t(lastForCustomer.items?.length === 1 ? 'invoiceModal.sameAsLastTime1' : 'invoiceModal.sameAsLastTimeLines', { number: lastForCustomer.number || t('invoiceModal.lastInvoice'), count: lastForCustomer.items?.length ?? '' })}
                 </button>
               ) : undefined}
             />
@@ -507,23 +509,23 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-                <label htmlFor="inv-tax-code" className="micro-label">Tax</label>
+                <label htmlFor="inv-tax-code" className="micro-label">{t('invoiceModal.tax')}</label>
                 <select id="inv-tax-code" aria-invalid={Boolean(fieldErrors["inv-tax-code"])} aria-describedby={fieldErrors["inv-tax-code"] ? 'inv-tax-code-error' : undefined}
                   value={taxChoice}
                   onChange={(e) => { defaults.markTax(); setCustomTax(e.target.value === 'custom'); setInvoice({ ...invoice, taxCodeId: e.target.value === 'custom' || e.target.value === '' ? undefined : e.target.value, taxRate: e.target.value === 'custom' ? (invoice.taxRate || 0) : 0, metadata: { ...invoice.metadata, customTaxParts: undefined, customTaxSource: undefined } }); }}
                   className="input-field w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-bold"
                 >
-                  <option value="">No tax</option>
+                  <option value="">{t('invoiceModal.noTax')}</option>
                   {salesCodes.map(c => <option key={c.id} value={c.id}>{c.name}{c.treatment !== 'standard' ? ` (${TAX_TREATMENTS[c.treatment]})` : ''}</option>)}
-                  <option value="custom">Other rate…</option>
+                  <option value="custom">{t('invoiceModal.otherRate')}</option>
                 </select>{fieldError("inv-tax-code")}
-                {salesCodes.length === 0 && <p className="text-xs text-[var(--muted)]">No sales tax rates are set up yet. Add them in Settings → Tax, or choose “Other rate…” and type the rate.</p>}
+                {salesCodes.length === 0 && <p className="text-xs text-[var(--muted)]">{t('invoiceModal.noSalesTaxRatesSet')}</p>}
                 {/* C-46: what the saved documents suggest for this customer and item — the person accepts. */}
                 <TaxCodeSuggestionPanel contactId={invoice.customerId} itemId={items[0]?.itemId} currentTaxCodeId={invoice.taxCodeId} codes={salesCodes}
                   onAccept={id => { defaults.markTax(); setCustomTax(false); setInvoice({ ...invoice, taxCodeId: id, taxRate: 0, metadata: { ...invoice.metadata, customTaxParts: undefined, customTaxSource: undefined } }); }} />
                 {taxChoice === 'custom' && (
                   <input id="inv-custom-tax-rate" aria-invalid={Boolean(fieldErrors['inv-custom-tax-rate'])} aria-describedby={fieldErrors['inv-custom-tax-rate'] ? 'inv-custom-tax-rate-error' : undefined}
-                    aria-label="Tax rate (%)"
+                    aria-label={t('invoiceModal.taxRate')}
                     type="number" step="0.001" min="0" max="100" value={percentShown(invoice.taxRate)}
                     onChange={(e) => setInvoice({ ...invoice, taxRate: percentStored(Number.parseFloat(e.target.value || '0')), metadata: { ...invoice.metadata, customTaxParts: undefined, customTaxSource: undefined } })}
                     className="input-field w-full min-h-11 px-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl outline-none font-mono"
@@ -536,7 +538,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
             <div className="space-y-2 flex flex-col justify-end pb-3">
               <label htmlFor="inv-tax-inclusive" className="flex items-center gap-2 cursor-pointer">
                 <input id="inv-tax-inclusive" aria-invalid={Boolean(fieldErrors["inv-tax-inclusive"])} aria-describedby={fieldErrors["inv-tax-inclusive"] ? 'inv-tax-inclusive-error' : undefined} type="checkbox" checked={pricesIncludeTax} onChange={e => setInvoice({ ...invoice, pricesIncludeTax: e.target.checked })} className="w-5 h-5 rounded border-[var(--line)] text-[var(--text)] focus:ring-[var(--line)]" />{fieldError("inv-tax-inclusive")}
-                <span className="text-sm font-bold text-[var(--text)]">Prices include tax</span>
+                <span className="text-sm font-bold text-[var(--text)]">{t('invoiceModal.pricesIncludeTax')}</span>
               </label>
             </div>
           </div>
@@ -621,7 +623,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
         <PdfPreviewModal
           isOpen={showPdfPreview}
           onClose={() => setShowPdfPreview(false)}
-          title={`Invoice ${invoice.number || invoice.id}`}
+          title={t('invoiceModal.invoice2', { number: invoice.number || invoice.id })}
           documentType="invoice"
           documentId={invoice.id}
           workspaceId={currentWorkspaceId || 'default'}

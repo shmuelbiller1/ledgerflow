@@ -1,3 +1,4 @@
+import { appShared } from '../locales/areas/app-shared';
 /**
  * Apply a top-level metadata patch. `null` removes one editable key; protected subtrees are
  * preserved from the saved record and cannot be written through profile metadata updates.
@@ -13,7 +14,7 @@ export function mergeMetadataPatch(
   const protectedFields = new Set(protectedKeys);
   for (const key of Object.keys(updates)) {
     if (protectedFields.has(key)) {
-      throw new Error('Protected metadata can only be changed through its dedicated workflow.');
+      throw new Error(appShared.t('metadataPatch.protectedMetadataCanOnlyBe'));
     }
   }
   const merged = new Map(Object.entries(current));

@@ -4,12 +4,13 @@ import type { DocumentData, Firestore, Transaction } from '../db/firestore';
 import { ledgerCreate, ledgerMark } from './ledgerDoor';
 import { FieldValue } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
-import { resolveAccountRole, tradeFirst } from '../../lib/accountUtils';
+import { inChartOrder, resolveAccountRole, tradeFirst } from '../../lib/accountUtils';
 import { calculateAmountDue } from '../../lib/documentMath';
 import { workspaceRole } from '../../lib/periodLock';
 import { formatTzDate } from '../../lib/calendarDate';
 import type { ChartAccount } from '../../types';
 import { writeServerAuditLog } from './auditLogService';
+import { clearedLabelsOf, openLabelWeights, payeeLabels } from './paymentOffsetLines';
 import { documentControl } from './postedControlService';
 import { allocationLedgerReady, liveStoredRowsOf, recordAllocation, reverseAllocation } from './allocationLedger';
 
@@ -53,7 +54,7 @@ async function prepare(db: Firestore, t: Transaction, input: Input) {
   if (!invoice || invoice.workspaceId !== input.workspaceId) throw new BadDebtError(404, 'Invoice not found');
   const date = input.date || formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC');
   if (!DAY.test(date)) throw new BadDebtError(400, 'Date must be YYYY-MM-DD');
-  const accounts = (await t.get(db.collection('chartAccounts').where('workspaceId', '==', input.workspaceId))).docs.map(d => ({ ...d.data(), id: d.id }) as ChartAccount);
+  const accounts = inChartOrder((await t.get(db.collection('chartAccounts').where('workspaceId', '==', input.workspaceId))).docs.map(d => ({ ...d.data(), id: d.id }) as ChartAccount));
   return { workspace, ref, invoice, date, accounts };
 }
 
@@ -106,16 +107,18 @@ export async function writeOffInvoice(db: Firestore, input: Input & { badDebtAcc
     const badDebt = chosen || accounts.find(a => resolveAccountRole(a) === 'expense' && /bad debt|uncollectible|doubtful/i.test(a.name) && !a.isArchived);
     if (!badDebt) throw new BadDebtError(400, 'Choose the bad debt expense account (or add a "Bad Debt Expense" account)');
 
+    // each branch or job loses what it still had open
+    const weights = await openLabelWeights(db, t, input.workspaceId, invoice, { documentId: input.invoiceId, documentType: 'invoice', amountCents: dueCents }, ledgerReady);
     const reason = String(input.reason || '').trim().slice(0, 300);
     const label = invoice.number || input.invoiceId;
     const description = `Bad debt: invoice ${label}${invoice.customerName ? ` (${invoice.customerName})` : ''}${reason ? `: ${reason}` : ''}`;
     const ledgerTx = await post(db, t, input, workspace, {
       date, description, totalAmountCents: baseCents,
       metadata: { type: 'invoice-bad-debt-writeoff', invoiceId: input.invoiceId, customerId: invoice.customerId || null, documentCents: dueCents },
-      lines: [
+      lines: payeeLabels(weights, dueCents, [
         { accountId: badDebt.id, accountName: badDebt.name, amountCents: baseCents, description },
         { accountId: ar.id, accountName: ar.name, amountCents: -baseCents, description },
-      ],
+      ]),
     });
 
     ledgerCreate(t, db.collection('transactions').doc(ledgerTx.id), { ...ledgerTx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
@@ -139,7 +142,7 @@ export async function writeOffInvoice(db: Firestore, input: Input & { badDebtAcc
         amountCents: dueCents, currency, documentRate: rate, settlementRate: rate,
         // the entry's own figure: cleared = settled = what left A/R
         baseClearedCents: baseCents, baseSettledCents: baseCents, realizedFxCents: 0,
-        transactionId: ledgerTx.id, fxLineIndex: null, createdBy: input.uid,
+        transactionId: ledgerTx.id, fxLineIndex: null, createdBy: input.uid, ...clearedLabelsOf(weights),
       }, { dueCents });
     }
     await writeServerAuditLog({
@@ -171,12 +174,13 @@ export async function reverseWriteOff(db: Firestore, input: Input, outerTx?: Tra
 
     const reason = String(input.reason || '').trim().slice(0, 300);
     const description = `Bad debt recovered: invoice ${invoice.number || input.invoiceId}${reason ? `: ${reason}` : ''}`;
-    const lines = (original.lines as Array<{ accountId: string; accountName?: string; amountCents: number; baseAmountCents?: number }>).map(l => ({
+    const lines = (original.lines as Array<{ accountId: string; accountName?: string; amountCents: number; baseAmountCents?: number; dimensions?: Record<string, string> }>).map(l => ({
       accountId: l.accountId,
       accountName: l.accountName,
       amountCents: -l.amountCents,
       ...(typeof l.baseAmountCents === 'number' && Number.isFinite(l.baseAmountCents) ? { baseAmountCents: -l.baseAmountCents } : {}),
       description,
+      ...(l.dimensions ? { dimensions: l.dimensions } : {}),
     }));
     const ledgerTx = await post(db, t, input, workspace, {
       date, description, totalAmountCents: Number(original.totalAmountCents) || 0,
