@@ -2965,5 +2965,15 @@
   "recordingAlone.preparedWorkChanged": "",
   "floRecordingService.onlyOwnerCanChange": "",
   "floRecordingService.turnedOn": "",
-  "floRecordingService.turnedOff": ""
+  "floRecordingService.turnedOff": "",
+  "setupPlanRoutes.aiOff": "",
+  "setupPlanRoutes.personOnly": "",
+  "setupPlanRoutes.role": "",
+  "setupPlanRoutes.input": "",
+  "setupPlanRoutes.filesTooLong": "",
+  "setupPlanRoutes.unavailable": "",
+  "setupPlanRoutes.creditUsed": "",
+  "setupPlanRoutes.failedTooOften": "",
+  "setupPlanRoutes.noPlan": "",
+  "setupPlanRoutes.noTime": ""
 }
