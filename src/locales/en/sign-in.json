@@ -14,7 +14,7 @@
   "acceptInviteView.signCreateAccount": "Sign In / Create Account",
   "acceptInviteView.signedAsInvitationWasSent": "Signed in as {email}. This invitation was sent to {email2}.",
   "acceptInviteView.successfullyJoinedWorkspaceAs": "Successfully joined workspace as {role}!",
-  "acceptInviteView.verifyingCryptographicallySignedInviteToken": "Verifying cryptographically signed invite token...",
+  "acceptInviteView.verifyingCryptographicallySignedInviteToken": "Checking your invitation...",
   "acceptInviteView.welcome": "Welcome to {workspaceName}!",
   "acceptInviteView.workspace": "Workspace:",
   "acceptInviteView.workspaceInvitation": "Workspace Invitation",

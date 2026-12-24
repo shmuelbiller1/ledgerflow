@@ -8,7 +8,7 @@ import { purchases } from '../locales/areas/purchases';
 import { useArea } from '../locales/useArea';
 import { isAreaLoaded, loadAreaText } from '../locales/load';
 import { defineArea } from '../locales/area';
-import { blankRows, fillPlaceholders, readText, registerAreaText, setChosenLanguage } from '../locales/table';
+import { blankRows, fillPlaceholders, readText, registerAreaText, setChosenLanguage, textVersion } from '../locales/table';
 import { useUIStore } from '../stores/useUIStore';
 
 /**
@@ -57,6 +57,17 @@ describe('the text table in the app', () => {
     assert.equal(isAreaLoaded('he', 'purchases'), true);
     assert.equal(readText('purchases', 'billApproval.approve', undefined, 'he'), 'אישור');
     assert.equal(isAreaLoaded('he', 'reports'), false, 'another area is still not downloaded');
+  });
+
+  test('files asked for together re-draw the page together, not once each; one that fails holds nothing back', async () => {
+    const before = textVersion();
+    const areas = ['banking', 'dashboard', 'reporting', 'no-such-area', 'settings'];
+    await Promise.all(areas.map(area => loadAreaText('he', area)));
+    assert.deepEqual(areas.filter(area => isAreaLoaded('he', area)), areas.filter(area => area !== 'no-such-area'));
+    assert.ok(textVersion() - before >= 1 && textVersion() - before <= 2, `${textVersion() - before} re-draws for ${areas.length} files`);
+    const now = textVersion();
+    await loadAreaText('he', 'banking');
+    assert.equal(textVersion(), now, 'and none for what is in the page already');
   });
 
   test('the language a caller passes wins over the one screens are showing (the server reads this way)', async () => {

@@ -156,6 +156,7 @@ test('presets preserve existing custom labels and roles, and new funds are self-
 test('previous-year figures are reachable on the completed overview, but not for viewers', async () => {
   const ws = useAuthStore.getState().getCurrentWorkspace()!;
   useAuthStore.setState({ workspaces: [{ ...ws, setupCompletedAt: '2026-11-01' }] });
+  markComponentCollectionsLoaded('accounts', 'transactions', 'customers', 'invoices', 'payments', 'bankLines');
   const view = render(<Dashboard />);
   fireEvent.click(screen.getByRole('button', { name: 'Add opening balances' }));
   assert.ok(screen.getByRole('heading', { name: 'Opening balances' }));
@@ -163,6 +164,7 @@ test('previous-year figures are reachable on the completed overview, but not for
   assert.ok(screen.getByRole('button', { name: 'Add opening balances' }));
   view.unmount();
   setComponentWorkspace('viewer');
+  markComponentCollectionsLoaded('accounts', 'transactions', 'customers', 'invoices', 'payments', 'bankLines');
   const viewerWorkspace = useAuthStore.getState().getCurrentWorkspace()!;
   useAuthStore.setState({ workspaces: [{ ...viewerWorkspace, setupCompletedAt: '2026-11-01' }] });
   render(<Dashboard />);

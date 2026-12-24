@@ -12,7 +12,7 @@
  *    in no case.
  */
 import './helpers/dom';
-import test, { afterEach, beforeEach, describe } from 'node:test';
+import test, { afterEach, beforeEach, describe, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, render } from '@testing-library/react';
@@ -58,6 +58,10 @@ function renderPartyLayout(data: Row[], opts: { currency?: string; capped?: read
 }
 
 const rows: Row[] = [{ id: 'a', name: 'Acme', balanceCents: 123456 }];
+
+// the documents of these tests are of 2026
+beforeEach(() => mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-20T12:00:00Z') }));
+afterEach(() => mock.timers.reset());
 
 describe('the party-report totals row follows the report currency', () => {
   beforeEach(() => {

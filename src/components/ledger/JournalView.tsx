@@ -1,6 +1,8 @@
+import { ClearSearchButton } from '../ui/ClearSearchButton';
 import { RowTable } from '../ui/RowTable';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronRight, Copy, Paperclip, Printer, Undo2 } from 'lucide-react';
+import { useKeptState } from '../../hooks/useKeptState';
 import { JournalEntry } from '../../types';
 import { getLocalDateISO } from '../../lib/utils';
 import { EmptyState } from '../ui/EmptyState';
@@ -65,7 +67,7 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
   const reportText = useReportText();
   const [manualOnly, setManualOnly] = useState(true);
   const [adjustingOnly, setAdjustingOnly] = useState(false);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useKeptState('journal.search', '');
   const [open, setOpen] = useState<string | null>(null);
   const [filesOpenId, setFilesOpenId] = useState<string | null>(null);
   const [reversing, setReversing] = useState<string | null>(null);
@@ -144,7 +146,7 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
           ? (manualOnly ? words('journalView.noManualEntriesMatchThese') : words('journalView.noEntriesMatch'))
           : (manualOnly ? words('journalView.noJournalEntriesTypedHand') : words('journalView.noEntriesMatch'));
         return (
-          <EmptyState
+          <><EmptyState
             title={title}
             description={hidExisting
               ? words('journalView.entriesExistBeyondTheseFilters')
@@ -153,7 +155,7 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
                 : words('journalView.chooseAnotherSearchFilterWiden')}
             actionLabel={!hidExisting && manualOnly && canEdit && onAddEntry ? words('journalView.addYourFirstJournalEntry') : undefined}
             onAction={!hidExisting && manualOnly && canEdit ? onAddEntry : undefined}
-          />
+          />{search.trim() && <ClearSearchButton onClear={() => setSearch('')} />}</>
         );
       })() : (
         <ul className="divide-y divide-[var(--line)]">

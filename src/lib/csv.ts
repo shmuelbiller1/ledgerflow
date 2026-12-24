@@ -180,7 +180,9 @@ export function sanitizeCsvCell(value: unknown): string {
   if (value === null || value === undefined) return '""';
   if (typeof value === 'number') return String(value);
 
-  let str = String(value);
+  // The mark that keeps "-$12.00" in reading order on a Hebrew screen (formatCurrency) is for the screen only.
+  // It goes before the formula check, so it cannot hide what follows it.
+  let str = String(value).replace(/\u200E(?=[-+(\u2212])/g, '');
 
   if (looksLikeFormula(str)) {
     str = "'" + str;

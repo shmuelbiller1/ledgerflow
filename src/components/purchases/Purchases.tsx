@@ -1,3 +1,4 @@
+import { useKeptState } from '../../hooks/useKeptState';
 import { useNewRecord } from '../../hooks/useNewRecord';
 import { PartyDetailButton } from '../common/PartyDetailButton';
 import { PageHeader } from '../ui/PageHeader';
@@ -91,7 +92,7 @@ export default function Purchases() {
   const [activeSubTab, setActiveSubTab] = useState<'bills' | 'vendors'>('bills');
   const [selectedVendorId, setSelectedVendorId] = useState<string | null>(null);
   const detailOpenerId = useDetailReturnFocus(selectedVendorId);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useKeptState('purchases.search', '');
 
   const [isBillModalOpen, setIsBillModalOpen] = useState(false);
   const [editingBill, setEditingBill] = useState<Partial<Bill> | undefined>(undefined);
@@ -116,6 +117,10 @@ export default function Purchases() {
   useNewRecord('vendor', canEditContacts, () => {
     setActiveSubTab('vendors'); setSelectedVendorId(null); setIsVendorModalOpen(true);
   });
+
+  // the claims stand above the bills; the panel itself opens the form
+  const claimAsked = useUIStore(s => s.newRecord === 'expenseClaim');
+  if (claimAsked && (activeSubTab !== 'bills' || selectedVendorId)) { setActiveSubTab('bills'); setSelectedVendorId(null); }
 
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [paymentDocumentId, setPaymentDocumentId] = useState<string | null>(null);
@@ -233,7 +238,7 @@ export default function Purchases() {
     let payee: { id: string; name: string } | undefined = vendors.find(v => v.name.trim().toLowerCase() === c.payeeName.toLowerCase());
     if (!payee) {
       const created = await addEntity('vendors', { name: c.payeeName, type: 'employee', category: 'Employee', status: 'active' }, t('purchases.addedAsSomeonePayBack', { payeeName: c.payeeName }));
-      if (!created) return;
+      if (!created) return false;
       payee = { id: created.id, name: c.payeeName };
     }
     // G-18: a receipt the person already snapped is this claim, not a second copy of it. Answering
@@ -244,17 +249,16 @@ export default function Purchases() {
         payee, date: c.date, lines: c.lines, note: c.note, currency: homeCurrency, now: new Date().toISOString(),
         submittedBy: currentUser?.uid || '', submittedByName: currentUser?.displayName || currentUser?.email || undefined,
       });
-      await updateEntity('bills', snapped.id, {
+      return await updateEntity('bills', snapped.id, {
         vendorId: submitted.vendorId, vendorName: submitted.vendorName, date: submitted.date, dueDate: submitted.dueDate,
         status: submitted.status, amountCents: submitted.amountCents, splits: submitted.splits,
         metadata: { ...(snapped.metadata || {}), ...submitted.metadata, receiptDocId: snapped.metadata?.receiptDocId },
       }, t('purchases.expenseClaimSubmittedApproval'));
-      return;
     }
-    await addEntity('bills', claimBill({
+    return Boolean(await addEntity('bills', claimBill({
       payee, date: c.date, lines: c.lines, note: c.note, currency: homeCurrency, now: new Date().toISOString(),
       submittedBy: currentUser?.uid || '', submittedByName: currentUser?.displayName || currentUser?.email || undefined,
-    }), t('purchases.expenseClaimSubmittedApproval'));
+    }), t('purchases.expenseClaimSubmittedApproval')));
   };
   const decideClaim = (b: Bill, approve: boolean, reason?: string) =>
     updateEntity('bills', b.id, claimDecision(b, approve, currentUser?.uid || '', new Date().toISOString(), reason), approve ? t('purchases.claimApprovedNowBillPay') : t('purchases.claimRejected'));
@@ -536,7 +540,7 @@ export default function Purchases() {
       <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what={purchasesText('what.screen', 'this screen')} />
       <PageHeader
         icon={<ShoppingBag className="w-6 h-6 text-[var(--pos)]" aria-hidden="true" />}
-        title={purchasesText('page.title', 'Purchases & AP')}
+        title={purchasesText('page.title', 'Purchases')}
         description={purchasesText('page.description', 'Bills from vendors, the vendors themselves and what you owe them.')}
       >
         {activeSubTab === 'bills' && <ReceiptFollowUpInbox />}

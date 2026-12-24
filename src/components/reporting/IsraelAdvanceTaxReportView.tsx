@@ -12,6 +12,7 @@ import {
   ilAdvanceTaxPeriodStatus,
   type IlAdvanceTaxFrequency,
 } from '../../lib/tax/ilAdvanceTaxCalendar';
+import { workspaceYearMonth } from '../../lib/calendarDate';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';
@@ -47,7 +48,8 @@ export default function IsraelAdvanceTaxReportView() {
   }, [profiles.labels]);
 
   const [target, setTarget] = useState('books');
-  const [year, setYear] = useState<number>(2026);
+  const thisYear = workspaceYearMonth().year;
+  const [year, setYear] = useState<number>(thisYear);
   const [asOfDate, setAsOfDate] = useState<string>(getLocalDateISO());
 
   // Resolve profile for the selected target
@@ -124,7 +126,7 @@ export default function IsraelAdvanceTaxReportView() {
             value={year}
             onChange={e => setYear(Number(e.target.value))}
           >
-            {[2024, 2025, 2026, 2027].map(y => (
+            {[thisYear - 2, thisYear - 1, thisYear, thisYear + 1].map(y => (
               <option key={y} value={y}>{y}</option>
             ))}
           </select>

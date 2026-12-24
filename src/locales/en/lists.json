@@ -49,6 +49,7 @@
   "list.columnVisibility": "Column {number} visibility",
   "list.column": "{name} column",
   "list.description": "Description",
+  "list.clearSearch": "Clear the search",
   "list.total": "Total",
   "list.theDraftInvoice": "The draft invoice"
 }

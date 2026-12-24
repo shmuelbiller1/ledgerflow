@@ -40,6 +40,7 @@ import { useReportText, fill } from '../reporting/useReportText';
 import { statementsWords } from '../../locales/areas/statements';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { stateWord } from '../../lib/stateWord';
 
 /** the trial balance worked out here also reads the journal entries */
 const TB_COLLECTIONS = [...STATEMENT_COLLECTIONS, 'journalEntries'] as const;
@@ -578,7 +579,7 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
                         {row.member.name}
                       </p>
                       <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">
-                        {row.member.type} {reportText('r.classification', 'Classification •')} {((row.member as typeof row.member & { category?: string }).category) || reportText('r.standard', 'Standard')}
+                        {stateWord(row.member.type)} {reportText('r.classification', 'Classification •')} {((row.member as typeof row.member & { category?: string }).category) || reportText('r.standard', 'Standard')}
                       </p>
                     </div>
                   </div>

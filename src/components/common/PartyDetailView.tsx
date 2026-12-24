@@ -32,6 +32,7 @@ import UnappliedPayments from './UnappliedPayments';
 import { contactsWords } from '../../locales/areas/contacts';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { stateWord } from '../../lib/stateWord';
 
 export interface PartyDetailViewProps {
   partyId: string;
@@ -178,7 +179,7 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
                             ? 'bg-[var(--neg)]/10 text-[var(--neg)]'
                             : 'bg-[var(--warn-soft)] text-[var(--warn)]'
                       }`}>
-                        {document.status || t('partyDetailView.pending')}
+                        {stateWord(document.status) || t('partyDetailView.pending')}
                       </span>
                     </div>
                     <div className="text-xs text-[var(--muted)] dark:text-[var(--faint)] mt-1">

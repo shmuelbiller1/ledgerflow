@@ -1,6 +1,6 @@
 import { useEntryOriginText } from '../../hooks/useEntryOriginText';
 import { rateUsedId, rateUsedText, type RateUsed } from '../../lib/rateUsed';
-import React from 'react';
+import React, { useState } from 'react';
 import { X, Calendar, FileText, Building2, Trash2, Plus, ShieldAlert, Hash, Sliders, RefreshCcw } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { toast } from 'sonner';
@@ -9,6 +9,7 @@ import { amountStep, formatCurrency, formatDecimal, getLocalDateISO, parseAmount
 import CategoryWhyPopover from '../common/CategoryWhyPopover';
 import { DimensionValueActions, InlineAddDimensionAxis } from '../common/DimensionValueActions';
 import { getLineDimension, extractUniqueDimensionPaths } from '../../lib/dimensionUtils';
+import { requiredLabelRules } from '../../lib/requiredLabels';
 import { buildTransactionLineDimensionPatch } from '../../lib/dimensionNodeActions';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import TagInput from './TagInput';
@@ -41,6 +42,12 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
     ? transaction.currency
     : (originalCurrency || transaction.currency || baseCurrency);
   const currencyOptions = Array.from(new Set([baseCurrency, originalCurrency, 'USD', 'EUR', 'GBP', 'ILS', 'JPY', 'CAD', 'KWD'].filter(Boolean)));
+  // EASY-5: books that use no labels are not asked for one on every line; one button brings the fields
+  const [labelsWanted, setLabelsWanted] = useState(false);
+  const labelAxes = activeDimensions.filter(d => d.id !== 'category');
+  const labelsInUse = workspaceProjects.length > 0 || (dimensionNodes || []).some(n => n.status !== 'archived') || requiredLabelRules(activeDimensions).length > 0
+    || labelAxes.some(d => extractUniqueDimensionPaths([transaction, ...transactions], d.id).length > 0);
+  const shownAxes = labelsWanted || labelsInUse ? labelAxes : [];
   return (
     <AnimatePresence>
       <div {...dialogProps} className="fixed inset-0 z-[210] flex items-center justify-center p-4">
@@ -475,7 +482,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                     </div>
 
                     {/* Bottom Row: Additional Dimensions */}
-                    {activeDimensions.filter(d => d.id !== 'category').map(dim => {
+                    {shownAxes.map(dim => {
                       const dimVal = getLineDimension(line, transaction, dim.id, dimensionNodes);
                       const resolvedDimVal =
                         dim.id === 'project' && dimVal !== 'Unassigned'
@@ -557,6 +564,10 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                         </div>
                       );
                     })}
+
+                    {shownAxes.length < labelAxes.length && !isLocked && idx === 0 && <div className="md:col-span-2 flex items-end">
+                      <button type="button" onClick={() => setLabelsWanted(true)} className="btn-quiet min-h-11">{t('transactionEditModalView.addLabels')}</button>
+                    </div>}
 
                     <div className="md:col-span-3 space-y-1">
                       <div className="text-xs font-bold text-[var(--faint)] uppercase tracking-wider">{t('tagInput.tags')}</div>

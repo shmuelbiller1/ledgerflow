@@ -3,8 +3,9 @@
  * (invoices, purchase orders, submitted expense claims), draft/pending manual journal adjustments,
  * and active period-lock exceptions, linking directly to the owning screen & record.
  */
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { ArrowRight, ClipboardCheck } from 'lucide-react';
+import { useKeptState } from '../../hooks/useKeptState';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useUIStore } from '../../stores/useUIStore';
@@ -61,7 +62,7 @@ export default function AccountantQueueView({
   const purchaseOrders = purchaseOrdersProp ?? loadedOrders;
   const queries = queriesProp ?? loadedQueries;
 
-  const [filterKind, setFilterKind] = useState<'all' | AccountantQueueKind>('all');
+  const [filterKind, setFilterKind] = useKeptState<'all' | AccountantQueueKind>('accountantQueue.kind', 'all');
 
   const queue = useMemo(
     () => buildAccountantQueue({

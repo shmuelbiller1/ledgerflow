@@ -8,6 +8,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { apiHubWords } from '../../locales/areas/api-hub';
 import { useArea } from '../../locales/useArea';
 import { fillNodes } from '../../locales/fillNodes';
+import { stateWord } from '../../lib/stateWord';
 
 export interface ClientIntegrationConnection {
   id: string;
@@ -368,7 +369,7 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
                               : 'bg-[var(--neg)]/10 text-[var(--neg)] border-[var(--neg)]/30',
                         )}
                       >
-                        {conn.status}
+                        {stateWord(conn.status)}
                       </span>
                       {conn.credentialLastFour && (
                         <span className="font-mono text-xs text-[var(--muted)]">••••{conn.credentialLastFour}</span>
@@ -515,7 +516,7 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
               <div key={run.id} className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <span className="font-semibold text-[var(--text)]">{run.provider}</span>
-                  <span className="font-mono text-xs text-[var(--muted)]">{run.status}</span>
+                  <span className="font-mono text-xs text-[var(--muted)]">{stateWord(run.status)}</span>
                 </div>
                 <div className="text-xs text-[var(--muted)]">
                   {t('apiHubIntegrations.newUpdatedUnchangedQuarantined', { importedCount: run.importedCount, updatedCount: run.updatedCount, skippedCount: run.skippedCount, quarantinedCount: run.quarantinedCount })}

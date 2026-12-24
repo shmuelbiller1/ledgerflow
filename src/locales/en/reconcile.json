@@ -157,7 +157,7 @@
   "reconciliationView.selectLedgerEntryMatchCreate": "Select a ledger entry to match, or create an entry from this bank line",
   "reconciliationView.showMoreBankLines": "Show more bank lines ({count} of {count2})",
   "reconciliationView.showMoreLedgerEntries": "Show more ledger entries ({count} of {count2})",
-  "reconciliationView.smartMatchingBankReconciliation": "Smart Matching & Bank Reconciliation",
+  "reconciliationView.smartMatchingBankReconciliation": "Reconcile",
   "reconciliationView.splitOverSeveralAccounts": "Split over several accounts",
   "reconciliationView.statementAmount": "Statement amount: {amount}",
   "reconciliationView.strongMatch": "Strong match",

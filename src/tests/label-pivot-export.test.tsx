@@ -85,7 +85,7 @@ test('labels out: the pivot by Property downloads the screen\'s own rows and tot
 
 test('labels out: the cross-tab Property × Category downloads every cell, row total and column total', async () => {
   showPivot();
-  fireEvent.click(screen.getByRole('button', { name: /Cross-Tab Matrix/ }));
+  fireEvent.click(screen.getByRole('button', { name: /Table by two groups/ }));
   fireEvent.click(screen.getAllByRole('button', { name: 'Property' })[0]);
   fireEvent.click(screen.getAllByRole('button', { name: 'Category' })[1]);
   const { name, blob } = await download('Pivot CSV');

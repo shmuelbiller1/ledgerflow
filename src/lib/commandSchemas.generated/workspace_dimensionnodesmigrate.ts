@@ -9,6 +9,7 @@ export const COMMAND_INPUT_SCHEMA = {
       "type": "array",
       "items": COMMAND_SCHEMA_PARTS.part_11553a5189ccb79b3892e21e53b9adf237bfdaed188179c786c227f99ff8f9c7
     },
+    "confirmFormerName": COMMAND_SCHEMA_PARTS.part30,
     "clearLegacy": COMMAND_SCHEMA_PARTS.part30
   },
   "required": COMMAND_SCHEMA_PARTS.part4,

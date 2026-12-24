@@ -28,7 +28,6 @@
   "why.namesAnother": "The bank line points to someone else.",
   "why.alreadyRecorded": "This money may be in the books already. Match the line to that entry instead.",
   "why.beforeDocument": "The money moved before the invoice or bill date.",
-  "why.otherCurrency": "It is in another currency. Record the payment on the invoice or bill itself.",
   "why.ruleSaysOther": "A bank rule puts this line in an account.",
   "why.bankChanged": "The bank changed this line.",
   "why.tooMany": "Not everything could be compared.",
@@ -41,5 +40,7 @@
   "alone.on": "Payments up to {amount} that fit exactly one are recorded for you once a day.",
   "alone.offer": "These can be recorded for you once a day.",
   "alone.open": "See the setting",
-  "why.otherSplit": "It could also be part of another one, or two of them together."
+  "why.otherSplit": "It could also be part of another one, or two of them together.",
+  "why.noRate": "The exchange rate of that day, or of the document, is not there. Record the payment on the invoice or bill itself.",
+  "why.rateApart": "The exchange rate on the invoice or bill is far from the rate of its day."
 }

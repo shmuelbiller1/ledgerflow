@@ -17,6 +17,7 @@ import { useReportText } from '../reporting/useReportText';
 import { financeWords } from '../../locales/areas/finance';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { stateWord } from '../../lib/stateWord';
 
 export const AccountRegisterView: React.FC = () => {
   const words = useArea(financeWords);
@@ -214,7 +215,7 @@ export const AccountRegisterView: React.FC = () => {
             >
               {accounts.map(acc => (
                 <option key={acc.id} value={acc.id}>
-                  {acc.code ? `${acc.code} — ` : ''}{acc.name} ({acc.type})
+                  {acc.code ? `${acc.code} — ` : ''}{acc.name} ({stateWord(acc.type)})
                 </option>
               ))}
             </select>

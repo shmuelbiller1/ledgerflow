@@ -22,9 +22,9 @@
       "overview": { "firstRenderMs": 800, "tab": "dashboard", "heading": "Dashboard" },
       "transactions": { "firstRenderMs": 600, "tab": "transactions", "heading": "Journal Entries" },
       "sales": { "firstRenderMs": 600, "tab": "sales", "heading": "Sales" },
-      "purchases": { "firstRenderMs": 600, "tab": "purchases", "heading": "Purchases & AP" },
+      "purchases": { "firstRenderMs": 600, "tab": "purchases", "heading": "Purchases" },
       "reports": { "firstRenderMs": 600, "tab": "reports", "heading": "Reports" },
-      "banking": { "firstRenderMs": 500, "tab": "banking", "heading": "Bank & Institution Connections" },
+      "banking": { "firstRenderMs": 500, "tab": "banking", "heading": "Bank Connections" },
       "reconciliation": { "firstRenderMs": 800, "tab": "reconciliation" },
       "monthEndClose": { "firstRenderMs": 600, "tab": "month-end-close", "heading": "Month-End Close" },
       "settings": { "firstRenderMs": 400, "tab": "settings", "heading": "Settings" },
@@ -35,8 +35,8 @@
       "creditNotes": { "firstRenderMs": 600, "tab": "credit-notes", "heading": "Credit Notes & Vendor Credits" },
       "purchaseOrders": { "firstRenderMs": 600, "tab": "purchase-orders", "heading": "Purchase orders" },
       "inventory": { "firstRenderMs": 600, "tab": "inventory", "heading": "Inventory" },
-      "projects": { "firstRenderMs": 600, "tab": "projects", "heading": "Project & Initiative Tracking" },
-      "budgets": { "firstRenderMs": 600, "tab": "budgets", "heading": "Budget Protocol" },
+      "projects": { "firstRenderMs": 600, "tab": "projects", "heading": "Projects" },
+      "budgets": { "firstRenderMs": 600, "tab": "budgets", "heading": "Budgets" },
       "fixedAssets": { "firstRenderMs": 600, "tab": "assets", "heading": "Fixed Asset Register" },
       "taxes": { "firstRenderMs": 600, "tab": "taxes", "heading": "Tax Reserve Estimator" }
     }

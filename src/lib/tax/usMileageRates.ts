@@ -11,8 +11,8 @@ import { taxWords } from '../../locales/areas/tax-words';
  * a medical/moving/charitable rate, or a decision that a particular trip is deductible — business purpose, substantiation
  * and the rest of the rules are the taxpayer's and the accountant's call.
  *
- * Every row is `status: 'calculation'` and names the IRS page where it was read. 2026 is the published 72.5¢
- * (Notice 2026-10); a later year has no row until the IRS publishes it, and `mileageRateOn` returns undefined.
+ * Every row is `status: 'calculation'` and names the IRS page where it was read. 2026 is 72.5¢ until 30 June
+ * (Notice 2026-10) and 76¢ from 1 July (IR-2026-29); a later year has no row until the IRS publishes it, and `mileageRateOn` returns undefined.
  */
 
 export interface UsMileageRateRow {
@@ -76,10 +76,17 @@ export const US_MILEAGE_RATES: UsMileageRateRow[] = [
   {
     // AR-01 (audit #1002): the published 2026 rate, ending with the year — a later year has no rate until
     // the IRS publishes it, never the last one carried forward
-    validFrom: '2026-01-01', validTo: '2026-12-31',
+    validFrom: '2026-01-01', validTo: '2026-06-30',
     rateCentsPerMile: 7250, rateThousandths: 725,
     source: { authority: 'Internal Revenue Service', url: 'https://www.irs.gov/newsroom/irs-sets-2026-business-standard-mileage-rate-at-725-cents-per-mile-up-25-cents', retrieved: '2026-11-22' },
     get note() { return taxWords.t('usMileageRates.7252026Notice2026'); },
+  },
+  {
+    // the IRS raised the rate in the middle of the year (IR-2026-29), as in 2022
+    validFrom: '2026-07-01', validTo: '2026-12-31',
+    rateCentsPerMile: 7600, rateThousandths: 760,
+    source: { authority: 'Internal Revenue Service', url: IRS_MILEAGE, retrieved: '2026-12-24' },
+    get note() { return taxWords.t('usMileageRates.76Jul1Dec2026'); },
   },
 ];
 

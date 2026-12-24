@@ -1,8 +1,7 @@
 import { resolveAccountRole } from './accountUtils';
 import type { BankStatementLine, ChartAccount, Customer, Invoice, Payment } from '../types';
-import { appHelpWords } from '../locales/areas/app-help';
 
-export type FirstWeekStepId = 'bank' | 'bank-line' | 'customer' | 'invoice' | 'payment' | 'profit-and-loss';
+export type FirstWeekStepId = 'accounts' | 'opening' | 'bank' | 'bank-line' | 'customer' | 'invoice' | 'payment' | 'profit-and-loss';
 
 export interface FirstWeekSignals {
   workspaceId: string;
@@ -13,15 +12,17 @@ export interface FirstWeekSignals {
   /** EU-A3 (§A-3): a bank line imported from a statement is its own tick, not the account's. */
   bankLines: readonly BankStatementLine[];
   profitAndLossVisited: boolean;
+  /** Only for who may set up the books (owner, accountant): the list of accounts and the opening balances. */
+  setup?: { openingRecorded: boolean; startsFresh: boolean };
 }
 
 export interface FirstWeekStep {
   id: FirstWeekStepId;
-  title: string;
-  description: string;
-  action: string;
-  page: { tab: string; sub?: string };
+  /** the page the step opens; the two steps of the owner open their own window instead */
+  page?: { tab: string; sub?: string };
   done: boolean;
+  /** the person said this business does not need it */
+  skipped?: boolean;
 }
 
 /**
@@ -54,51 +55,37 @@ export function evaluateFirstWeekChecklist(input: FirstWeekSignals): FirstWeekSt
   const bankLineImported = inWorkspace(input.bankLines).length > 0;
 
   return [
+    ...(input.setup ? [
+      { id: 'accounts' as const, done: inWorkspace(input.accounts).length > 0 },
+      { id: 'opening' as const, done: input.setup.openingRecorded || input.setup.startsFresh, skipped: input.setup.startsFresh && !input.setup.openingRecorded },
+    ] : []),
     {
       id: 'bank',
-      title: appHelpWords.t('firstWeekChecklist.addBankAccount'),
-      description: appHelpWords.t('firstWeekChecklist.setUpBankAccountYour'),
-      action: appHelpWords.t('firstWeekChecklist.openBanking'),
       page: { tab: 'banking' },
       done: bankAdded,
     },
     {
       id: 'bank-line',
-      title: appHelpWords.t('firstWeekChecklist.importBankStatement'),
-      description: appHelpWords.t('firstWeekChecklist.lineImportedFromStatementCounts'),
-      action: appHelpWords.t('firstWeekChecklist.openBankImport'),
       page: { tab: 'banking' },
       done: bankLineImported,
     },
     {
       id: 'customer',
-      title: appHelpWords.t('firstWeekChecklist.addCustomer'),
-      description: appHelpWords.t('firstWeekChecklist.saveCustomerRecordWorkspace'),
-      action: appHelpWords.t('firstWeekChecklist.openCustomers'),
       page: { tab: 'sales' },
       done: customerAdded,
     },
     {
       id: 'invoice',
-      title: appHelpWords.t('firstWeekChecklist.sendYourFirstInvoice'),
-      description: appHelpWords.t('firstWeekChecklist.sentPostedInvoiceCountsDraft'),
-      action: appHelpWords.t('firstWeekChecklist.openSales'),
       page: { tab: 'sales' },
       done: invoiceIssued,
     },
     {
       id: 'payment',
-      title: appHelpWords.t('firstWeekChecklist.recordCustomerPayment'),
-      description: appHelpWords.t('firstWeekChecklist.postedPaymentReceivedFromCustomer'),
-      action: appHelpWords.t('firstWeekChecklist.openPayments'),
       page: { tab: 'payments' },
       done: paymentRecorded,
     },
     {
       id: 'profit-and-loss',
-      title: appHelpWords.t('firstWeekChecklist.seeProfitLossReport'),
-      description: appHelpWords.t('firstWeekChecklist.openReportReviewActivityYour'),
-      action: appHelpWords.t('firstWeekChecklist.openProfitLoss'),
       page: { tab: 'reports', sub: 'pnl' },
       done: input.profitAndLossVisited,
     },
@@ -131,6 +118,17 @@ export function clearFirstWeekDismissed(userId: string | null | undefined, works
   } catch {
     // The reopened checklist still works for this render if storage is unavailable.
   }
+}
+
+/** "Not needed": this business starts fresh, there are no numbers of an earlier year. */
+const startsFreshKey = (userId: string | null | undefined, workspaceId: string | null | undefined) => `${firstWeekStorageKey(userId, workspaceId)}:fresh`;
+
+export function loadStartsFresh(userId: string | null | undefined, workspaceId: string | null | undefined): boolean {
+  try { return localStorage.getItem(startsFreshKey(userId, workspaceId)) === 'yes'; } catch { return false; }
+}
+
+export function saveStartsFresh(userId: string | null | undefined, workspaceId: string | null | undefined): void {
+  try { localStorage.setItem(startsFreshKey(userId, workspaceId), 'yes'); } catch { /* it counts for this visit */ }
 }
 
 export function loadProfitAndLossVisited(userId: string | null | undefined, workspaceId: string | null | undefined): boolean {

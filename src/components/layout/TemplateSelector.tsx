@@ -37,6 +37,7 @@ import { CustomTemplate } from '../../types';
 import { BRAND_NAME } from '../../config/brand';
 import { layoutWords } from '../../locales/areas/layout';
 import { useArea } from '../../locales/useArea';
+import { stateWord } from '../../lib/stateWord';
 function withOccurrenceKeys<T>(items: T[], keyForItem: (item: T) => string) {
   const occurrences = new Map<string, number>();
   return items.map(item => {
@@ -388,7 +389,7 @@ export default function TemplateSelector({
                         </span>
                       </div>
                       <span className="text-xs font-black uppercase text-[var(--muted)] tracking-wide">
-                        {acc.category || acc.type}
+                        {acc.category || stateWord(acc.type)}
                       </span>
                     </div>
                   ))}

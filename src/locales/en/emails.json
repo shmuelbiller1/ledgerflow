@@ -80,5 +80,6 @@
   "supportReply.subject": "Support Update: {subject}",
   "supportReply.replied": "A support agent has replied to your ticket:",
   "supportReply.logIn": "Please log in to the application to view the full thread and reply.",
-  "supportReply.automated": "This is an automated notification from {product} Support."
+  "supportReply.automated": "This is an automated notification from {product} Support.",
+  "onboardingEmails.turnOff": "You asked for these emails. Turn them off under Help, First month: {base}/#help"
 }
