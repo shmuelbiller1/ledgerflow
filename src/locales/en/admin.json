@@ -498,7 +498,7 @@
   "systemTelemetryPanel.standard10PerCall": "standard: 10 per call",
   "systemTelemetryPanel.status": "Status",
   "systemTelemetryPanel.syncAllWorkspaces": "Sync to All Workspaces",
-  "systemTelemetryPanel.systemKeyRoyaltiyYield": "System Key Royaltiy Yield",
+  "systemTelemetryPanel.systemKeyRoyaltiyYield": "System Key Royalty Yield",
   "systemTelemetryPanel.telemetryIncludesMost100Workspaces": "Telemetry includes at most 100 workspaces and transaction counts for only the first 30; balances may omit shards, defaults may be substituted, and request attribution is approximate and local to this server instance. Workspace policy editing and bulk sync are paused until complete, safe write data is available.",
   "systemTelemetryPanel.tenants": "{customKeyRatio}% of tenants",
   "systemTelemetryPanel.txRows": "Tx Rows",

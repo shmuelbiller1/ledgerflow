@@ -85,9 +85,9 @@ export function GoldenTaxFixturesPanel({ invoices, bills, failures }: {
           { header: reportText('r.date-2', 'Date'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (c) => c.date },
           { header: reportText('r.place', 'Place'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (c) => (<>{c.country} · {c.place}</>) },
           { header: reportText('r.treatment', 'Treatment'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (c) => c.treatment },
-          { header: reportText('r.net', 'Net'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (c) => money(c.lines.reduce((s, l) => s + l.netCents, 0), c.currency) },
-          { header: reportText('r.expected-tax', 'Expected tax'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (c) => money(c.expectedTaxTotalCents, c.currency) },
-          { header: reportText('r.gross', 'Gross'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (c) => money(c.expectedGrossCents, c.currency) },
+          { header: reportText('r.net', 'Net'), className: "text-end py-1 px-2 tabular-nums", headClassName: "text-end py-1 px-2", cell: (c) => money(c.lines.reduce((s, l) => s + l.netCents, 0), c.currency) },
+          { header: reportText('r.expected-tax', 'Expected tax'), className: "text-end py-1 px-2 tabular-nums", headClassName: "text-end py-1 px-2", cell: (c) => money(c.expectedTaxTotalCents, c.currency) },
+          { header: reportText('r.gross', 'Gross'), className: "text-end py-1 px-2 tabular-nums", headClassName: "text-end py-1 px-2", cell: (c) => money(c.expectedGrossCents, c.currency) },
           { header: reportText('r.check', 'Check'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (c) => failedIds.has(c.id) ? t('goldenTaxFixturesReportView.failsSeeAbove') : t('goldenTaxFixturesReportView.matchesTable') },
         ]}
       />
@@ -109,7 +109,7 @@ export function GoldenTaxFixturesPanel({ invoices, bills, failures }: {
           { header: reportText('r.case', 'Case'), className: "text-left font-normal py-1 px-2 font-mono", headClassName: "text-left py-1 px-2", cell: (b) => b.id },
           { header: reportText('r.date-2', 'Date'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (b) => b.date },
           { header: reportText('r.kind', 'Kind'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (b) => b.country === 'IL' ? `IL withholding · ${b.paymentType} · ${b.residence}` : t('goldenTaxFixturesReportView.usBox', { form: String(b.form), box: String(b.box) }) },
-          { header: reportText('r.paid', 'Paid'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (b) => money(b.paidCents, b.currency) },
+          { header: reportText('r.paid', 'Paid'), className: "text-end py-1 px-2 tabular-nums", headClassName: "text-end py-1 px-2", cell: (b) => money(b.paidCents, b.currency) },
           { header: reportText('r.expected', 'Expected'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (b) => b.country === 'IL'
               ? t('goldenTaxFixturesReportView.withheld', { expectedRatePercent: String(b.expectedRatePercent), amount: money(b.expectedWithheldCents ?? 0, b.currency) })
               : t(b.expectedReportable ? 'goldenTaxFixturesReportView.thresholdReportable' : 'goldenTaxFixturesReportView.thresholdBelowThreshold', { amount: money(b.expectedThresholdCents ?? 0, b.currency) }) },

@@ -172,8 +172,8 @@ export default function Us1099PreviewReportView() {
           columns={[
             { header: reportText('r.vendor', 'Vendor'), className: "text-left font-normal py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => (<><bdi>{row.vendorName}</bdi><div className="text-xs text-[var(--muted)]"><code>{row.vendorId}</code></div></>) },
             { header: reportText('r.form-box', 'Form/Box'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => (<>{row.form} · {row.box}</>) },
-            { header: reportText('r.amount', 'Amount'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (row) => formatCurrency(row.amountCents, workspace?.currency || openBooksCurrency()) },
-            { header: reportText('r.threshold', 'Threshold'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (row) => formatCurrency(row.thresholdCents, workspace?.currency || openBooksCurrency()) },
+            { header: reportText('r.amount', 'Amount'), className: "text-end py-1 px-2 tabular-nums", headClassName: "text-end py-1 px-2", cell: (row) => formatCurrency(row.amountCents, workspace?.currency || openBooksCurrency()) },
+            { header: reportText('r.threshold', 'Threshold'), className: "text-end py-1 px-2 tabular-nums", headClassName: "text-end py-1 px-2", cell: (row) => formatCurrency(row.thresholdCents, workspace?.currency || openBooksCurrency()) },
             { header: reportText('r.tin-last-4', 'TIN (last 4)'), className: "py-1 px-2 font-mono", headClassName: "text-left py-1 px-2", cell: (row) => row.tinLastFour ? `****${row.tinLastFour}` : 'MISSING' },
             { header: reportText('r.needs-details', 'Needs details'), className: "py-1 px-2 text-xs", headClassName: "text-left py-1 px-2", cell: (row) => row.needsTaxDetails ? words('us1099PreviewReportView.yesNeedsPayerRecipientDetails') : words('us1099PreviewReportView.no') },
           ]}

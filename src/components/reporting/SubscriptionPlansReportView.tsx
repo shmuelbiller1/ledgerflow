@@ -53,7 +53,7 @@ export function SubscriptionPlansPanel({ from = '', to = '' }: { from?: string; 
   return <section aria-label={reportText('r.subscription-plans', 'Subscription plans')} className="p-4 space-y-4 min-w-0">
     <h2>{reportText('r.subscription-plans', 'Subscription plans')}</h2>
     <p className="text-sm text-[var(--muted)]">
-      {reportText('r.the-recurring-invoices-grouped-as-plans', 'The recurring invoices, grouped as plans:')} {report.window.from || '—'} {reportText('r.to-2', 'to')} {report.window.to || '—'}{reportText('r.the-monthly-value-normalises-each-plan-s-own-amo', '. The monthly value normalises each plan\'s own amount to a month (quarterly ÷ 3, yearly ÷ 12, weekly × 52 ÷ 12, daily × 365.25 ÷ 12); weekly and daily plans are marked approximate because a month is not a whole number of weeks. Currencies are never added together — every total is per currency. Read-only: nothing here sends, posts or changes a plan.')}
+      {reportText('r.the-recurring-invoices-grouped-as-plans', 'The recurring invoices, grouped as plans:')} {report.window.from || '—'} {reportText('r.to-2', 'to')} {report.window.to || '—'}{reportText('r.the-monthly-value-normalises-each-plan-s-own-amo', '. The monthly value normalizes each plan\'s own amount to a month (quarterly ÷ 3, yearly ÷ 12, weekly × 52 ÷ 12, daily × 365.25 ÷ 12); weekly and daily plans are marked approximate because a month is not a whole number of weeks. Currencies are never added together — every total is per currency. Read-only: nothing here sends, posts or changes a plan.')}
     </p>
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
@@ -102,9 +102,9 @@ export function SubscriptionPlansPanel({ from = '', to = '' }: { from?: string; 
           { header: reportText('r.plan', 'Plan'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => <bdi>{row.description}</bdi> },
           { header: reportText('r.frequency', 'Frequency'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.frequency },
           { header: reportText('r.status', 'Status'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.status === 'completed' ? t('subscriptionPlansReportView.stopped') : row.status },
-          { header: reportText('r.amount', 'Amount'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => formatCurrency(row.amountCents, row.currency) },
-          { header: reportText('r.per-month', 'Per month'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => (<>{formatCurrency(row.monthlyCents, row.currency)}{row.approximate ? ` ${reportText('r.approx', '(approx.)')}` : ''}</>) },
-          { header: reportText('r.per-year', 'Per year'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => formatCurrency(row.annualCents, row.currency) },
+          { header: reportText('r.amount', 'Amount'), className: "text-end py-1 px-2", headClassName: "text-end py-1 px-2", cell: (row) => formatCurrency(row.amountCents, row.currency) },
+          { header: reportText('r.per-month', 'Per month'), className: "text-end py-1 px-2", headClassName: "text-end py-1 px-2", cell: (row) => (<>{formatCurrency(row.monthlyCents, row.currency)}{row.approximate ? ` ${reportText('r.approx', '(approx.)')}` : ''}</>) },
+          { header: reportText('r.per-year', 'Per year'), className: "text-end py-1 px-2", headClassName: "text-end py-1 px-2", cell: (row) => formatCurrency(row.annualCents, row.currency) },
           { header: reportText('r.next-occurrence', 'Next occurrence'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.nextOccurrence?.slice(0, 10) || '—' },
           { header: reportText('r.drafts-generated', 'Drafts generated'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.generatedCount },
         ]}
@@ -127,7 +127,7 @@ export function SubscriptionPlansPanel({ from = '', to = '' }: { from?: string; 
           { header: reportText('r.currency-2', 'Currency'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.currency },
           { header: reportText('r.plans', 'Plans'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.plans },
           { header: reportText('r.active', 'Active'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.activePlans },
-          { header: reportText('r.per-month', 'Per month'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => formatCurrency(row.monthlyCents, row.currency) },
+          { header: reportText('r.per-month', 'Per month'), className: "text-end py-1 px-2", headClassName: "text-end py-1 px-2", cell: (row) => formatCurrency(row.monthlyCents, row.currency) },
         ]}
       />
       <p className="text-xs text-[var(--muted)]">{reportText('r.a-stopped-plan-s-month-is-when-it-last-ran-the-r', 'A stopped plan\'s month is when it last ran: the rules record the last occurrence, not a cancellation date. Nothing here proves a plan is still wanted.')}</p>

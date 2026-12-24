@@ -141,7 +141,7 @@ export default function MilestoneBillingReportView() {
           columns={[
             { header: reportText('r.milestone', 'Milestone'), className: "text-start font-normal py-1 px-2", headClassName: "text-start py-1 px-2", cell: (row) => <bdi>{row.label}</bdi> },
             { header: reportText('r.percent', 'Percent'), className: "py-1 px-2", headClassName: "text-start py-1 px-2", cell: (row) => (<>{row.percent}%</>) },
-            { header: reportText('r.amount', 'Amount'), className: "py-1 px-2", headClassName: "text-start py-1 px-2", cell: (row) => formatCurrency(row.amountCents, home) },
+            { header: reportText('r.amount', 'Amount'), className: "text-end py-1 px-2", headClassName: "text-end py-1 px-2", cell: (row) => formatCurrency(row.amountCents, home) },
             { header: reportText('r.due-2', 'Due'), className: "py-1 px-2", headClassName: "text-start py-1 px-2", cell: (row) => row.due || '—' },
             { header: reportText('r.status', 'Status'), className: "py-1 px-2", headClassName: "text-start py-1 px-2", cell: (row) => statusLabels[row.status] },
             { header: reportText('r.invoiced-on', 'Invoiced on'), className: "py-1 px-2", headClassName: "text-start py-1 px-2", cell: (row) => row.invoicedAt || '—' },

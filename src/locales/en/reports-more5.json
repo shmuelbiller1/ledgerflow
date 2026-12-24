@@ -165,7 +165,7 @@
   "r.no-posted-vendor-payments-are-recorded-for-this": "No posted vendor payments are recorded for this month. Choose another month or record a vendor payment through its existing payment editor.",
   "r.no-posted-vendor-payments-appear-in-this-preview": "No posted vendor payments appear in this preview for the month. Refresh complete history before concluding that none are recorded.",
   "r.standard-cost-variance": "Standard cost variance",
-  "r.compares-each-stock-item-s-moving-weighted-avera": "Compares each stock item’s moving weighted average cost against its planned standard cost. A positive variance means the stock cost more than planned (unfavourable). This screen is read-only.",
+  "r.compares-each-stock-item-s-moving-weighted-avera": "Compares each stock item’s moving weighted average cost against its planned standard cost. A positive variance means the stock cost more than planned (unfavorable). This screen is read-only.",
   "r.wait-until-every-item-is-loaded-a-partial-list-i": "Wait until every item is loaded; a partial list is not exported.",
   "r.items-are-only-partly-loaded-items-outside-the-l": "Items are only partly loaded; items outside the loaded list are not shown.",
   "r.go-to-inventory": "Go to Inventory",

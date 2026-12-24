@@ -127,7 +127,7 @@ export function DuplicateBillsReviewPanel({ review, currency = openBooksCurrency
               <div className="text-xs text-[var(--muted)]">{pair.strength === 'documented' ? reportText('r.shared-document-evidence', 'Shared document evidence') : reportText('r.date-window-only-review', 'Date window only — review')}</div></>) },
           { header: reportText('r.first-bill', 'First bill'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (pair) => (<><bdi>{pair.left.number}</bdi><div className="text-xs text-[var(--muted)]">{pair.left.date} · {stateWord(pair.left.status)}</div></>) },
           { header: reportText('r.second-bill', 'Second bill'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (pair) => (<><bdi>{pair.right.number}</bdi><div className="text-xs text-[var(--muted)]">{pair.right.date} · {stateWord(pair.right.status)}</div></>) },
-          { header: reportText('r.amount', 'Amount'), className: "py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (pair) => formatCurrency(pair.amountCents, currency) },
+          { header: reportText('r.amount', 'Amount'), className: "text-end py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-end py-1 px-2", cell: (pair) => formatCurrency(pair.amountCents, currency) },
           { header: reportText('r.days-apart', 'Days apart'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (pair) => pair.daysApart },
           { header: reportText('r.evidence', 'Evidence'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (pair) => evidence(pair) },
         ]}

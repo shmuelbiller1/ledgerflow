@@ -105,9 +105,9 @@ export default function BudgetActualReportView({ selectedYear = new Date().getFu
       bodyClassName=""
       columns={[
         { header: reportText('r.col-period', 'Period'), className: "p-3", headClassName: "p-3", cell: (column) => column.period.label },
-        { header: reportText('r.col-budget', 'Budget'), className: "p-3", headClassName: "p-3", cell: (column) => formatCurrency(column.budgetCents, bookCurrency) },
+        { header: reportText('r.col-budget', 'Budget'), className: "p-3", headClassName: "p-3", align: 'right', cell: (column) => formatCurrency(column.budgetCents, bookCurrency) },
         { header: reportText('r.col-actual', 'Actual'), headClassName: "p-3", cell: (column) => <button type="button" className="min-h-11 px-3 underline tabular-nums" aria-label={fill(reportText('r.budget-drill', '{amount}: entries for {account}, {period}'), { amount: formatCurrency(column.actualCents, bookCurrency), account: report.account.name, period: column.period.label })} onClick={() => setDrill({ key, name: report.account.name, transactions: column.drillTransactions, explain: { accountIds: [report.account.id], startDate: column.period.startDate, endDate: column.period.endDate, expectedCents: column.actualCents, sign: isDebitNatureType(report.account.type) ? 1 : -1, label: column.period.label } })}>{formatCurrency(column.actualCents, bookCurrency)}</button> },
-        { header: reportText('r.col-difference', 'Difference'), className: "p-3", headClassName: "p-3", cell: (column) => formatCurrency(column.differenceCents, bookCurrency) },
+        { header: reportText('r.col-difference', 'Difference'), className: "p-3", headClassName: "p-3", align: 'right', cell: (column) => formatCurrency(column.differenceCents, bookCurrency) },
         { header: reportText('r.col-pct-used', '% used'), className: "p-3", headClassName: "p-3", cell: (column) => column.percentUsed === null ? '—' : `${column.percentUsed.toFixed(1)}%` },
       ]}
     /></div>}

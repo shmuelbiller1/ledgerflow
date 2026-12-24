@@ -76,7 +76,7 @@
   "accountingGlossary.opening-balance.plainEn": "The amount an account starts with when books are opened or moved from another system.",
   "accountingGlossary.period-lock.titleEn": "Period lock",
   "accountingGlossary.period-lock.categoryEn": "Controls",
-  "accountingGlossary.period-lock.plainEn": "A rule that stops changes to posted records in a closed period without an authorised reopen.",
+  "accountingGlossary.period-lock.plainEn": "A rule that stops changes to posted records in a closed period without an authorized reopen.",
   "accountingGlossary.audit-trail.titleEn": "Audit trail",
   "accountingGlossary.audit-trail.categoryEn": "Controls",
   "accountingGlossary.audit-trail.plainEn": "A record of who changed what and when. It is not an opinion on whether the figures are correct.",
