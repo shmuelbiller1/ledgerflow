@@ -42,7 +42,8 @@ import type { ReportOutput } from '../reports/registry';
 import { buildServerMigrationControls } from '../services/migrationVerificationService';
 import { reportReadScope } from '../reports/readScope';
 import { enforceRouteContract } from '../reports/reportContracts';
-import { chartWithoutOpenings, historyNote, activityNote, LabelFilterRefusal, labelExpressionFromParams, resolveRequestLabels, scopeCashFlowEntries, type LabelScopeNote } from '../reports/labelledReports';
+import { stableLabelValue } from '../../lib/dimensionUtils';
+import { chartWithoutOpenings, historyNote, activityNote, LabelFilterRefusal, labelExpressionFromParams, loadLabelValues, resolveRequestLabels, scopeCashFlowEntries, type LabelScopeNote } from '../reports/labelledReports';
 import { FULL_LABEL_SUPPORT, LabelExpressionError, scopeTransactionsToExpression, type LabelExpression, type ResolvedLabelExpression } from '../../lib/labelExpression';
 
 import { REPORT_CACHE, remember, withProvenance, getCacheKey } from '../reports/reportCache';
@@ -403,7 +404,7 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
     const q = parsed.data;
     try {
       const { accounts, transactions, baseCurrency } = await getReportContext(authReq, q.workspaceId, q.startDate, q.endDate);
-      res.json(profitByLabel(accounts, transactions, q.dimensionId, q.startDate, q.endDate, baseCurrency));
+      res.json(profitByLabel(accounts, transactions, q.dimensionId, q.startDate, q.endDate, baseCurrency, await loadLabelValues(db, q.workspaceId)));
     } catch (error) {
       reportError(res, error, 'Could not make the report by label');
     }
@@ -417,10 +418,11 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
     try {
       // L-123: the opening by label from balancesAsOf, then the entries of the day
       const day = await getReportContext(authReq, q.workspaceId, q.endDate, q.endDate);
+      const values = await loadLabelValues(db, q.workspaceId);
       const opening = await openingBefore(db, q.workspaceId, day.accounts, q.endDate, { byLabel: true, gross: true });
-      if (opening) return res.json(balanceSheetByLabel(day.accounts, day.transactions, q.dimensionId, q.value, q.endDate, labelOpeningOf(opening, q.dimensionId, q.value), day.baseCurrency));
+      if (opening) return res.json(balanceSheetByLabel(day.accounts, day.transactions, q.dimensionId, q.value, q.endDate, labelOpeningOf(opening, q.dimensionId, stableLabelValue(q.value, q.dimensionId, values)), day.baseCurrency, values));
       const { accounts, transactions, baseCurrency } = await getReportContext(authReq, q.workspaceId, undefined, q.endDate);
-      res.json(balanceSheetByLabel(accounts, transactions, q.dimensionId, q.value, q.endDate, undefined, baseCurrency));
+      res.json(balanceSheetByLabel(accounts, transactions, q.dimensionId, q.value, q.endDate, undefined, baseCurrency, values));
     } catch (error) {
       reportError(res, error, 'Could not make the balance sheet by label');
     }
@@ -663,7 +665,7 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
         budgets: loaded.budgets, accounts: loaded.accounts, transactions: loaded.transactions,
         month: loaded.targetMonth, bookCurrency: loaded.bookCurrency,
         ...(resolvedDimensionId ? { dimension: { dimensionId: resolvedDimensionId, ...(value ? { value } : {}) } } : {}),
-      });
+      }, resolvedDimensionId ? await loadLabelValues(db, workspaceId) : []);
       // Paged evidence covers every reported activity line: budgeted account rows and accounts
       // with activity but no saved budget (their lines are kept out of budgeted rows/variance).
       const allLines = [

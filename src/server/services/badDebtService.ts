@@ -1,3 +1,4 @@
+import { inOneSaving, workspaceIn } from '../db/oneSaving';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { minorUnitRate } from '../../lib/currencyMinorUnits';
 import type { DocumentData, Firestore, Transaction } from '../db/firestore';
@@ -46,7 +47,7 @@ interface Input {
 }
 
 async function prepare(db: Firestore, t: Transaction, input: Input) {
-  const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
+  const workspace = await workspaceIn(db, t, input.workspaceId);
   if (!workspace) throw new BadDebtError(404, 'Workspace not found');
   if (!ADMIN_ROLES.includes(workspaceRole(workspace, input.uid))) throw new BadDebtError(403, 'Only owners and accountants write off bad debt');
   const ref = db.collection('invoices').doc(input.invoiceId);
@@ -91,8 +92,7 @@ async function post(db: Firestore, t: Transaction, input: Input, workspace: Docu
 
 export async function writeOffInvoice(db: Firestore, input: Input & { badDebtAccountId?: string }, outerTx?: Transaction) {
   const ledgerReady = await allocationLedgerReady(db, outerTx);
-  const run = <R>(work: (t: Transaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
-  return run(async (t) => {
+  return inOneSaving(db, outerTx, async (t) => {
     const { workspace, ref, invoice, date, accounts } = await prepare(db, t, input);
     if (CLOSED.has(String(invoice.status))) throw new BadDebtError(409, `The invoice is ${invoice.status}; only open invoices can be written off`);
     const dueCents = calculateAmountDue(invoice);
@@ -155,8 +155,7 @@ export async function writeOffInvoice(db: Firestore, input: Input & { badDebtAcc
 
 export async function reverseWriteOff(db: Firestore, input: Input, outerTx?: Transaction) {
   const ledgerReady = await allocationLedgerReady(db, outerTx);
-  const run = <R>(work: (t: Transaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
-  return run(async (t) => {
+  return inOneSaving(db, outerTx, async (t) => {
     const { workspace, ref, invoice, date } = await prepare(db, t, input);
     const writtenOff = Number(invoice.writtenOffCents) || 0;
     if (!writtenOff || !invoice.writeOffTransactionId) throw new BadDebtError(409, 'This invoice is not written off');

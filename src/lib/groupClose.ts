@@ -4,7 +4,7 @@
  * close itself uses, so the two cannot disagree.
  */
 import { byCodeUnit } from './codeUnitOrder';
-import { monthCloseState, type MonthCloseState, type PeriodLockSettings } from './periodLock';
+import { monthCloseState, worldLockOf, type MonthCloseState, type PeriodLockSettings } from './periodLock';
 import type { WorkspaceGroup } from './workspaceGroups';
 import type { Transaction } from '../types';
 
@@ -54,7 +54,7 @@ export function worldCloseRows(
   transactions: readonly Transaction[],
 ): WorldCloseRow[] {
   return worldValues(transactions, worldId, ws).map(worldIdValue => {
-    const own = ws.worldPeriodLocks?.[worldIdValue];
+    const own = worldLockOf(ws.worldPeriodLocks, worldIdValue)?.[1];
     const closedThrough = [ws.lockDate || '', ws.softLockDate || '', own?.lockDate || '', own?.softLockDate || ''].sort(byCodeUnit).pop() || '';
     return { worldId: worldIdValue, state: monthCloseState(month, ws as PeriodLockSettings, worldIdValue), closedThrough };
   });

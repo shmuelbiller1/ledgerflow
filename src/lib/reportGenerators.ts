@@ -68,16 +68,20 @@ function reversalPairIds(transactions: Transaction[]): Set<string> {
   return ids;
 }
 
-export function computeExpenseByCategory(
+/** The lines of one kind of account added up under a name, each with its share of the whole, largest first. */
+function totalsByName(
   accounts: ChartAccount[],
   transactions: Transaction[],
   startDate: string | undefined,
   endDate: string | undefined,
-  homeCurrency: string | undefined
-): CategoryExpenseBreakdown[] {
+  homeCurrency: string | undefined,
+  counts: (account: ChartAccount | undefined) => boolean,
+  sign: 1 | -1,
+  nameOf: (tx: Transaction, line: Transaction['lines'][number], account: ChartAccount | undefined) => string,
+) {
   const accountMap = new Map(accounts.map(a => [a.id, a]));
-  // keyed by text from entries (a line's category): no prototype, so "__proto__" is an ordinary key (CodeRabbit on #496)
-  const catTotals: Record<string, { total: number; count: number }> = Object.create(null);
+  // keyed by text from entries (a line's category, a payee): no prototype, so "__proto__" is an ordinary key (CodeRabbit on #496)
+  const totals: Record<string, { total: number; count: number }> = Object.create(null);
   const paired = reversalPairIds(transactions);
   let grandTotal = 0;
 
@@ -88,30 +92,38 @@ export function computeExpenseByCategory(
     tx.lines?.forEach(line => {
       if (line.isTransfer) return;
       const acc = accountMap.get(line.accountId);
-      const isExp = isExpenseAccount(acc);
-
-      if (isExp) {
-        const amt = lineAmount(line, tx, homeCurrency);
-        if (!amt) return;
-        const cat = line.category || acc?.category || acc?.name || 'General Expense';
-        if (!catTotals[cat]) catTotals[cat] = { total: 0, count: 0 };
-        catTotals[cat].total += amt;
-        if (!paired.has(tx.id)) catTotals[cat].count += 1;
-        grandTotal += amt;
-      }
+      if (!counts(acc)) return;
+      const amt = sign * lineAmount(line, tx, homeCurrency);
+      if (!amt) return;
+      const name = nameOf(tx, line, acc);
+      if (!totals[name]) totals[name] = { total: 0, count: 0 };
+      totals[name].total += amt;
+      if (!paired.has(tx.id)) totals[name].count += 1;
+      grandTotal += amt;
     });
   }
 
-  return Object.entries(catTotals)
+  return Object.entries(totals)
     .filter(([, data]) => data.total !== 0)
-    .map(([category, data]) => ({
-      category,
+    .map(([name, data]) => ({
+      name,
       totalAmountCents: data.total,
       transactionCount: data.count,
       // #923: a net below zero (refunds over charges) still gives each row its share of the size of the net, sign kept
       percentage: grandTotal !== 0 ? percentOf(data.total, Math.abs(grandTotal)) : 0
     }))
     .sort((a, b) => b.totalAmountCents - a.totalAmountCents);
+}
+
+export function computeExpenseByCategory(
+  accounts: ChartAccount[],
+  transactions: Transaction[],
+  startDate: string | undefined,
+  endDate: string | undefined,
+  homeCurrency: string | undefined
+): CategoryExpenseBreakdown[] {
+  return totalsByName(accounts, transactions, startDate, endDate, homeCurrency, isExpenseAccount, 1,
+    (_tx, line, acc) => line.category || acc?.category || acc?.name || 'General Expense').map(({ name, ...row }) => ({ category: name, ...row }));
 }
 
 export function computeIncomeBySource(
@@ -121,43 +133,8 @@ export function computeIncomeBySource(
   endDate: string | undefined,
   homeCurrency: string | undefined
 ): IncomeBySourceBreakdown[] {
-  const accountMap = new Map(accounts.map(a => [a.id, a]));
-  // keyed by text from entries (payee, line description): no prototype, so "__proto__" is an ordinary key (CodeRabbit on #496)
-  const sourceTotals: Record<string, { total: number; count: number }> = Object.create(null);
-  const paired = reversalPairIds(transactions);
-  let grandTotal = 0;
-
-  for (const tx of transactions) {
-    if (!isPostable(tx) || isTransferTransaction(tx)) continue;
-    if (!isTransactionInDateRange(tx, startDate, endDate)) continue;
-
-    tx.lines?.forEach(line => {
-      if (line.isTransfer) return;
-      const acc = accountMap.get(line.accountId);
-      const isRev = isRevenueAccount(acc);
-
-      if (isRev) {
-        const amt = -lineAmount(line, tx, homeCurrency);
-        if (!amt) return;
-        const source = tx.payee || line.description || acc?.name || 'Direct Revenue';
-        if (!sourceTotals[source]) sourceTotals[source] = { total: 0, count: 0 };
-        sourceTotals[source].total += amt;
-        if (!paired.has(tx.id)) sourceTotals[source].count += 1;
-        grandTotal += amt;
-      }
-    });
-  }
-
-  return Object.entries(sourceTotals)
-    .filter(([, data]) => data.total !== 0)
-    .map(([source, data]) => ({
-      source,
-      totalAmountCents: data.total,
-      transactionCount: data.count,
-      // #923: a net below zero (refunds over charges) still gives each row its share of the size of the net, sign kept
-      percentage: grandTotal !== 0 ? percentOf(data.total, Math.abs(grandTotal)) : 0
-    }))
-    .sort((a, b) => b.totalAmountCents - a.totalAmountCents);
+  return totalsByName(accounts, transactions, startDate, endDate, homeCurrency, isRevenueAccount, -1,
+    (tx, line, acc) => tx.payee || line.description || acc?.name || 'Direct Revenue').map(({ name, ...row }) => ({ source: name, ...row }));
 }
 
 export function computeTopExpensesAndIncome(

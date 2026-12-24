@@ -1,3 +1,4 @@
+import { workspaceIn } from '../db/oneSaving';
 import type { Firestore, Transaction as FirestoreTransaction } from '../db/firestore';
 import { workspaceRole } from '../../lib/periodLock';
 import { ENTRY_LINK_KIND, MAX_LINK_NOTE, MAX_LINKS_PER_ENTRY, type EntryLink } from '../../lib/entryLinks';
@@ -86,7 +87,7 @@ export async function linkEntriesInTransaction(
   if (input.note !== undefined && (typeof input.note !== 'string' || input.note.length > MAX_LINK_NOTE)) {
     throw new LinkError(400, `Keep the note under ${MAX_LINK_NOTE} characters`);
   }
-  const workspace = (await tx.get(db.collection('workspaces').doc(input.workspaceId))).data();
+  const workspace = await workspaceIn(db, tx, input.workspaceId);
   if (!workspace) throw new LinkError(404, 'Workspace not found');
   if (!WRITERS.includes(workspaceRole(workspace as never, input.uid))) {
     throw new LinkError(403, 'Only owners, accountants and bookkeepers link entries');
@@ -139,7 +140,7 @@ export async function unlinkEntriesInTransaction(
   tx: FirestoreTransaction,
   input: Actor & { linkId: string },
 ): Promise<EntryLink> {
-  const workspace = (await tx.get(db.collection('workspaces').doc(input.workspaceId))).data();
+  const workspace = await workspaceIn(db, tx, input.workspaceId);
   if (!workspace) throw new LinkError(404, 'Workspace not found');
   if (!WRITERS.includes(workspaceRole(workspace as never, input.uid))) {
     throw new LinkError(403, 'Only owners, accountants and bookkeepers link entries');

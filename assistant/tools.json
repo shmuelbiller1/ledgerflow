@@ -7148,6 +7148,9 @@
                       "project": {
                         "type": "string"
                       },
+                      "department": {
+                        "type": "string"
+                      },
                       "dimensions": {
                         "type": "object",
                         "propertyNames": {
@@ -7174,6 +7177,13 @@
                             },
                             "projectId": {
                               "type": "string"
+                            },
+                            "dimensions": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {}
                             },
                             "weight": {
                               "type": "number",
@@ -7274,7 +7284,20 @@
                   "type": "string",
                   "maxLength": 100
                 },
+                "dimensions": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {}
+                },
                 "projectId": {
+                  "type": "string"
+                },
+                "classId": {
+                  "type": "string"
+                },
+                "locationId": {
                   "type": "string"
                 },
                 "isCleared": {
@@ -7548,6 +7571,9 @@
                     "project": {
                       "type": "string"
                     },
+                    "department": {
+                      "type": "string"
+                    },
                     "dimensions": {
                       "type": "object",
                       "propertyNames": {
@@ -7574,6 +7600,13 @@
                           },
                           "projectId": {
                             "type": "string"
+                          },
+                          "dimensions": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {}
                           },
                           "weight": {
                             "type": "number",
@@ -7674,7 +7707,20 @@
                 "type": "string",
                 "maxLength": 100
               },
+              "dimensions": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              },
               "projectId": {
+                "type": "string"
+              },
+              "classId": {
+                "type": "string"
+              },
+              "locationId": {
                 "type": "string"
               },
               "isCleared": {
@@ -8829,6 +8875,9 @@
             "minLength": 1,
             "maxLength": 120
           },
+          "beneath": {
+            "type": "boolean"
+          },
           "month": {
             "type": "string",
             "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
@@ -8964,6 +9013,9 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 120
+          },
+          "beneath": {
+            "type": "boolean"
           },
           "month": {
             "type": "string",
@@ -12343,7 +12395,7 @@
     },
     {
       "name": "propose_workspace_applytemplate",
-      "description": "Propose workspace.applytemplate for review; never apply it to the live books. Replace a new workspace's chart of accounts with a template's, or add the template's missing accounts to a workspace that already has entries; do not use it to edit one account — use accounts.update.\nExample input: {\"templateId\":\"consulting\"}\nINVALID_INPUT: More than one of templateId, templateIds and accounts is sent, or none, or no account is valid. Send one of them: a templateId, several templateIds to merge, or the accounts, at least one with a name and a type.\nNOT_FOUND: No such template, or the workspace does not exist. Choose a listed template.\nROLE_REQUIRED: The caller is not an owner or accountant. Ask an owner or accountant to apply it.",
+      "description": "Propose workspace.applytemplate for review; never apply it to the live books. Replace a new workspace's chart of accounts with a template's, or add the template's missing accounts to a workspace that already has entries; do not use it to edit one account — use accounts.update.\nExample input: {\"templateId\":\"service\"}\nINVALID_INPUT: More than one of templateId, templateIds and accounts is sent, or none, or no account is valid. Send one of them: a templateId, several templateIds to merge, or the accounts, at least one with a name and a type.\nNOT_FOUND: No such template, or the workspace does not exist. Choose a listed template.\nROLE_REQUIRED: The caller is not an owner or accountant. Ask an owner or accountant to apply it.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
