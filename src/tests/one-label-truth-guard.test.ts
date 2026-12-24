@@ -20,7 +20,6 @@ const ALLOWED: Record<string, number> = {
   'src/lib/dimensionUtils.ts': 8,
   'src/lib/projectLines.ts': 3,
   'src/lib/projectRenameGuard.ts': 1,
-  'src/lib/verticalAccounting.ts': 2,
   'src/services/auditor.ts': 3,
 };
 const DIRECT = /(?:\b(?:l|ln|line|leg|orig|original|labelLine|firstLine)|\blines(?:\?\.)?\[[^\]]*\])[!?]*\.(?:project|class|location|department)\b/g;
