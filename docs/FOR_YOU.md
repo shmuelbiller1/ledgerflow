@@ -26,7 +26,7 @@ Last updated: 2026-12-23 (Launch day added; every section was compared with the 
 | `ASSISTANT_MODEL_SETUP` | `gpt-6-luna` |
 | `ASSISTANT_MODEL_SETUP_THINKING` | `low` |
 
-1. **Which model reads real people's setup?** DeepSeek V4.1 Flash with thinking off (`deepseek-v4p1-flash-1214`, `none`) did about as well and is twice as fast. But you decided that real customers' data goes to OpenAI, not Arena, and OpenAI does not have DeepSeek. *Default: Luna on low.*
+1. **Which model reads real people's setup?** DeepSeek V4.1 Flash with thinking off (`deepseek-v4p1-flash-1214`, `none`) did as well and is a little faster. But you decided that real customers' data goes to OpenAI, not Arena, and OpenAI does not have DeepSeek. *Default: Luna on low.*
 2. **Which model reads receipts?** DeepSeek V4.1 Flash read 19 of 20 test receipts fully right, Luna 11 to 13, for about 0.1¢ against 0.04¢ each. The same question about whose servers applies. *Default: Luna stays until you choose.*
 3. **May Terra go?** You asked to drop it. It is only the backup when Luna fails. Astra in its place costs 8 times as much per word. *Default: nothing changes until you name the backup.*
 
