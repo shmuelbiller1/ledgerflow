@@ -68,6 +68,7 @@
     "test:mutation:tax-d36": "stryker run stryker.tax-d36.config.mjs",
     "check:tax-tables": "tsx scripts/validate-tax-tables.ts",
     "eval:receipts": "tsx scripts/receipt-fixture-eval.ts",
+    "eval:assistant-hard": "NODE_ENV=test NODE_USE_ENV_PROXY=1 SYSTEM_SALT=test-ledgerflow-salt-32b-deterministic tsx scripts/assistant-complex-eval.ts",
     "eval:models": "tsx scripts/eval/run-eval.ts",
     "load:signin": "k6 run scripts/load/sign-in.js",
     "load:read": "k6 run scripts/load/dashboard-read.js",
