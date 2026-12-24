@@ -85,6 +85,8 @@ function useSystemCommandCenterModel() {
   // slow older response may neither overwrite the list/cursor nor append stale rows.
   const usersFetchSeq = useRef(0);
   const telemetrySeq = useRef(0);
+  /** The filter as it is now: a save that ends after the filter was changed re-reads the new one, not the one it began with. */
+  const usersQueryNow = useRef(usersQuery);
   const [activeMainTab, setActiveMainTab] = useState<'workspaces' | 'users' | 'global' | 'lexicon' | 'audit' | 'flo'>('workspaces');
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
   const [savingUser, setSavingUser] = useState(false);
@@ -285,7 +287,7 @@ function useSystemCommandCenterModel() {
       toast.success('User updated successfully');
 
       // Re-fetch users instantly so the row shows the confirmed after-state.
-      await fetchUsersData(usersQuery);
+      await fetchUsersData(usersQueryNow.current);
       // another person's form opened while this one was saving stays open
       setEditingUser(open => (open?.uid === editingUser.uid ? null : open));
     } catch (err) {
@@ -330,7 +332,7 @@ function useSystemCommandCenterModel() {
         `Suspended — sessions ${result.sessionsRevoked ? 'revoked' : 'revocation FAILED'}, ` +
         `sign-in ${result.authBanned ? 'blocked' : 'ban FAILED'} ` +
         `(accountStatus: ${result.accountStatus || 'suspended'}, enforcement: ${result.enforcement || 'complete'})`);
-      await fetchUsersData(usersQuery);
+      await fetchUsersData(usersQueryNow.current);
       if (userDetail?.user.uid === u.uid) void openUserDetail(u.uid);
       return true;
     } catch (err) {
@@ -359,7 +361,7 @@ function useSystemCommandCenterModel() {
       if (requestId !== suspendSeq.current) return false;
       const result = data.data || {};
       toast.success(`Reactivated — accountStatus: ${result.accountStatus || 'active'}, enforcement: ${result.enforcement || 'complete'}`);
-      await fetchUsersData(usersQuery);
+      await fetchUsersData(usersQueryNow.current);
       if (userDetail?.user.uid === u.uid) void openUserDetail(u.uid);
       return true;
     } catch (err) {
@@ -473,6 +475,7 @@ function useSystemCommandCenterModel() {
     /** B1: apply a filter/search change — always a fresh first page, never a stale merge. */
     const setUsersFilter = (patch: Partial<UsersQuery>) => {
       const next: UsersQuery = { ...usersQuery, ...patch };
+      usersQueryNow.current = next;
       setUsersQuery(next);
       setUsersPaged(false); // a new query starts back at the un-paged view
       void fetchUsersData(next);

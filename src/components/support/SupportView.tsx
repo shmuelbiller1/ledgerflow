@@ -209,22 +209,33 @@ export default function SupportView() {
     }
   };
 
+  /** The last status the server is known to have, while changes of a ticket are on their way. */
+  const savedStatus = useRef(new Map<string, { status: SupportTicket['status']; open: number }>());
+
   const updateStatus = async (status: SupportTicket['status']) => {
-    if (!selectedTicketId || !canTriage) return;
-    const before = useSupportStore.getState().tickets.find(ticket => ticket.id === selectedTicketId)?.status;
+    const ticketId = selectedTicketId;
+    const before = useSupportStore.getState().tickets.find(ticket => ticket.id === ticketId)?.status;
+    if (!ticketId || !before || !canTriage) return;
+    const saved = savedStatus.current.get(ticketId) || { status: before, open: 0 };
+    saved.open += 1;
+    savedStatus.current.set(ticketId, saved);
     const show = (next: SupportTicket['status'], onlyFrom?: SupportTicket['status']) => useSupportStore.setState(prev => ({
       tickets: prev.tickets.map(ticket =>
-        ticket.id === selectedTicketId && (!onlyFrom || ticket.status === onlyFrom) ? { ...ticket, status: next } : ticket,
+        ticket.id === ticketId && (!onlyFrom || ticket.status === onlyFrom) ? { ...ticket, status: next } : ticket,
       ),
     }));
     show(status);
     try {
-      await runNamedCommand('support.status', { ticketId: selectedTicketId, status }, { workspaceId: currentWorkspace?.id || '' });
+      await runNamedCommand('support.status', { ticketId, status }, { workspaceId: currentWorkspace?.id || '' });
+      saved.status = status;
     } catch (err) {
       console.error(err);
       // nothing was saved: a ticket must not stay "done" on screen (a newer status set meanwhile is left alone)
-      if (before && before !== status) show(before, status);
+      show(saved.status, status);
       alert(supportText('supportView.failedStatus', 'Failed to update status'));
+    } finally {
+      saved.open -= 1;
+      if (!saved.open) savedStatus.current.delete(ticketId);
     }
   };
 

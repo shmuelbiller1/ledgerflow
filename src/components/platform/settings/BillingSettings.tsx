@@ -1,6 +1,6 @@
 import { runCommand, commandErrorMessage } from '../../../lib/runCommand';
 import { uiLanguageNow } from '../../../lib/i18n/uiLanguageNow';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { PLANS, planFor } from '../../../lib/plans';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { CreditCard, ChevronRight, CheckCircle2, AlertTriangle } from 'lucide-react';
@@ -23,19 +23,22 @@ export default function BillingSettings() {
   const billingStatus = read && read.workspaceId === currentWorkspace?.id ? read.status : null;
   const statusFailed = !!read && read.workspaceId === currentWorkspace?.id && !read.status;
   const [attempt, setAttempt] = useState(0);
-  const [isVerifying, setIsVerifying] = useState(false);
+  const [verifyingFor, setVerifyingFor] = useState<string | null>(null);
+  const isVerifying = !!verifyingFor && verifyingFor === currentWorkspace?.id;
+  // the payment the person came back from belongs to the company it was started for: it is checked once
+  const checkedSession = useRef('');
 
   useEffect(() => {
     if (!currentWorkspace?.id || !auth.currentUser) return;
 
     const workspaceId = currentWorkspace.id;
-    let current = true;
+    const isOpen = () => useAuthStore.getState().currentWorkspaceId === workspaceId;
     const fetchStatus = async () => {
       try {
         const data = await runCommand<Record<string, unknown>>({ path: `/api/v1/billing/status?workspaceId=${encodeURIComponent(currentWorkspace.id)}` });
-        if (current) setRead({ workspaceId, status: data as BillingStatus });
+        if (isOpen()) setRead({ workspaceId, status: data as BillingStatus });
       } catch {
-        if (current) setRead({ workspaceId, status: null });
+        if (isOpen()) setRead({ workspaceId, status: null });
       }
     };
     
@@ -45,8 +48,9 @@ export default function BillingSettings() {
         const checkoutStatus = params.get('checkout');
         const session_id = params.get('session_id');
 
-        if (checkoutStatus === 'success' && session_id) {
-          setIsVerifying(true);
+        if (checkoutStatus === 'success' && session_id && checkedSession.current !== session_id) {
+          checkedSession.current = session_id;
+          setVerifyingFor(workspaceId);
           try {
             const data = await runCommand<{ status?: string; message?: string }>({
               path: '/api/v1/billing/verify-session',
@@ -65,7 +69,7 @@ export default function BillingSettings() {
             // a refused checkout (a second one, refunded) still leaves a plan to show
             await fetchStatus();
           } finally {
-            setIsVerifying(false);
+            setVerifyingFor(null);
             window.history.replaceState({}, document.title, window.location.pathname);
           }
         } else if (checkoutStatus === 'canceled') {
@@ -79,7 +83,6 @@ export default function BillingSettings() {
     };
 
     inBackground(verifyCheckout());
-    return () => { current = false; };
   }, [currentWorkspace?.id, attempt]);
 
   const handleCheckout = async (plan: string) => {

@@ -295,6 +295,12 @@ export function useApiHubModel() {
     });
   };
 
+  /** For an answer on its way: true once another company is open, whose page it must not appear on. */
+  const companyChangedSince = () => {
+    const asked = useAuthStore.getState().currentWorkspaceId;
+    return () => useAuthStore.getState().currentWorkspaceId !== asked;
+  };
+
   /**
    * Runs one registered command from the sandbox, with the same credentials the endpoint list uses.
    *
@@ -304,6 +310,7 @@ export function useApiHubModel() {
    * exactly what a screen would see — including the refusal sentence, not a bare status.
    */
   const runSandboxCommand = async (command: string, input: Record<string, unknown>) => {
+    const moved = companyChangedSince();
     setSandboxLoading(true);
     setSandboxResult(null);
     setSandboxStatus(null);
@@ -321,12 +328,14 @@ export function useApiHubModel() {
         token: auth,
         body: { workspaceId: currentWorkspace?.id, input },
       });
+      if (moved()) return true;
       setSandboxLatency(Math.round(performance.now() - startedAt));
       // runCommand hides the exact successful HTTP status; do not invent one.
       setSandboxStatus(-1);
       setSandboxResult(answer ?? { ok: true });
       return true;
     } catch (error) {
+      if (moved()) return false;
       setSandboxLatency(Math.round(performance.now() - startedAt));
       setSandboxStatus(error instanceof ServerCommandError ? error.status : 0);
       setSandboxResult({
@@ -457,6 +466,7 @@ export function useApiHubModel() {
     setSandboxStatus(null);
     setSandboxLatency(null);
 
+    const moved = companyChangedSince();
     const startTime = performance.now();
     let responseStatus: number | null = null;
     try {
@@ -602,6 +612,7 @@ export function useApiHubModel() {
         body: bodyData ? JSON.stringify(bodyData) : undefined
       });
 
+      if (moved()) return;
       responseStatus = res.status;
       const endTime = performance.now();
       const duration = Math.round(endTime - startTime);
@@ -609,6 +620,7 @@ export function useApiHubModel() {
       setSandboxStatus(res.status);
 
       const text = await res.text();
+      if (moved()) return;
       let data: unknown = { message: 'Empty response' };
       if (text) {
         try { data = JSON.parse(text); } catch { data = { responseText: text }; }
@@ -624,6 +636,7 @@ export function useApiHubModel() {
       }
 
     } catch (e) {
+      if (moved()) return;
       console.error(e);
       const endTime = performance.now();
       setSandboxLatency(Math.round(endTime - startTime));

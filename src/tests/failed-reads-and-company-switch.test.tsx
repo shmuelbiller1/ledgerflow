@@ -84,6 +84,24 @@ test('API page: opening another company clears the first one\'s plan and request
   assert.ok(screen.getByRole('button', { name: 'Try again' }));
 });
 
+test('API page: a sandbox answer for the first company does not show under the second one', async t => {
+  const { second } = twoCompanies();
+  let answer: (r: Response) => void = () => {};
+  t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => (String(input).includes('/api/v1/status')
+    ? new Promise<Response>(resolve => { answer = resolve; }) : json([])));
+  const { result } = renderHook(() => useApiHubModel());
+  let run: Promise<unknown> = Promise.resolve();
+  act(() => { run = result.current.runSandboxRequest(); });
+  await waitFor(() => assert.equal(result.current.sandboxLoading, true));
+  act(() => result.current.setSandboxSelectedKey('lf_id_first.secret'));
+  act(() => useAuthStore.setState({ currentWorkspaceId: second.id }));
+  assert.equal(result.current.sandboxSelectedKey, '', 'the first company\'s key is not kept for the second');
+  await act(async () => { answer(json({ company: 'first' })); await run; });
+  assert.equal(result.current.sandboxResult, null);
+  assert.equal(result.current.sandboxStatus, null);
+  assert.equal(result.current.sandboxLoading, false);
+});
+
 test('Support: a status that was not saved goes back to what it was', async t => {
   const workspace = setComponentWorkspace('owner');
   useAuthStore.setState({ isAdmin: true });
@@ -101,7 +119,13 @@ test('Support: a status that was not saved goes back to what it was', async t =>
     render(<SupportView />);
     fireEvent.click(await screen.findByRole('button', { name: 'Mark done' }));
     await waitFor(() => assert.equal(said.length, 1), { timeout: 15_000 });
-    assert.equal(useSupportStore.getState().tickets.find(row => row.id === ticket.id)?.status, 'open');
+    const status = () => useSupportStore.getState().tickets.find(row => row.id === ticket.id)?.status;
+    assert.equal(status(), 'open');
+    // two changes on their way, both refused: back to what the server has, not to the first change
+    fireEvent.click(screen.getByRole('button', { name: 'Mark done' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await waitFor(() => assert.equal(said.length, 3));
+    assert.equal(status(), 'open');
   } finally {
     globalThis.alert = window.alert = realAlert;
     useAuthStore.setState({ isAdmin: false });
@@ -131,4 +155,30 @@ test('Admin console: a price typed while the last save is on its way is kept', a
   fireEvent.change(field(), { target: { value: '3' } });
   await act(async () => { answer(json({ status: 'success', data: { ...config, creditCostMultiplier: 2 } })); await new Promise(r => setTimeout(r, 20)); });
   assert.equal(Number(field().value), 3);
+});
+
+test('Admin console: a save that ends after the filter was changed re-reads the new filter', async t => {
+  setComponentWorkspace('owner');
+  const person = { uid: 'person-1', email: 'person@example.test', role: 'client', accountStatus: 'active' };
+  const reads: string[] = [];
+  let answer: ((r: Response) => void) | undefined;
+  t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    if (url === '/api/v1/admin/telemetry') return json({ status: 'success', tenants: [], liveLogs: [] });
+    if (init?.method === 'PUT') return new Promise<Response>(resolve => { answer = resolve; });
+    if (url.startsWith('/api/v1/admin/users')) { reads.push(url); return json({ status: 'success', users: [person] }); }
+    return json({ status: 'success' });
+  });
+  render(<SystemCommandCenter />);
+  fireEvent.click(screen.getByRole('button', { name: 'Deep User Matrix' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Modify' }));
+  fireEvent.submit(screen.getByRole('button', { name: 'Deploy Directives' }).closest('form')!);
+  await waitFor(() => assert.ok(answer, 'the save is on its way'));
+  const status = screen.getAllByRole('combobox', { hidden: true }).find(box => [...box.querySelectorAll('option')].some(o => o.textContent === 'Any status'))!;
+  fireEvent.change(status, { target: { value: 'suspended' } });
+  await waitFor(() => assert.match(reads.at(-1)!, /status=suspended/));
+  const before = reads.length;
+  await act(async () => { answer?.(json({ status: 'success' })); });
+  await waitFor(() => assert.ok(reads.length > before));
+  for (const url of reads.slice(before)) assert.match(url, /status=suspended/);
 });

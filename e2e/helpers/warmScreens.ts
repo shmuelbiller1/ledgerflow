@@ -41,10 +41,13 @@ export default async function warmScreens(config: FullConfig): Promise<void> {
     const page = await browser.newPage({ baseURL });
     await page.goto('/', { timeout: 60_000 });
     const modules = screenModules(process.cwd());
-    const failed = await page.evaluate(async urls => {
-      const results = await Promise.allSettled(urls.map(url => import(/* @vite-ignore */ url)));
-      return urls.filter((_, i) => results[i].status === 'rejected');
-    }, modules);
+    const failed = await page.evaluate(async ({ urls, limit }) => {
+      const ready = new Set<string>();
+      const all = Promise.allSettled(urls.map(url => import(/* @vite-ignore */ url).then(() => ready.add(url))));
+      // one file that never answers must not hold up the whole run
+      await Promise.race([all, new Promise(resolve => { setTimeout(resolve, limit); })]);
+      return urls.filter(url => !ready.has(url));
+    }, { urls: modules, limit: 120_000 });
     console.log(`Prepared ${modules.length - failed.length} of ${modules.length} screens in ${Math.round((Date.now() - started) / 1000)} s.`);
     if (failed.length) console.warn(`Not prepared: ${failed.slice(0, 5).join(', ')}`);
   } catch (error) {
