@@ -9911,7 +9911,7 @@
       "kind": "browser-db-function",
       "source": "src/lib/db/auth.ts",
       "operation": "multiFactor",
-      "fingerprint": "fd428ef8a62b3927f2331b9f2f41d1aac187eb2eae173811936793fc511f5449",
+      "fingerprint": "c432e9934a4774f6bff1523bed062dc45d28f5fe2f1673ef29db1a51ee78b150",
       "policy": "browser-rls",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -10001,7 +10001,7 @@
       "kind": "browser-db-function",
       "source": "src/lib/db/auth.ts",
       "operation": "renamePasskey",
-      "fingerprint": "052ffac0d95c60dbec5e895df752a6e531cce23e290800dcf32af925e38cbfcf",
+      "fingerprint": "f393142594d5fa0867abca49fc1c31c70e8cb64e4125a6ada08147d063686f71",
       "policy": "browser-rls",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -10041,7 +10041,7 @@
       "kind": "browser-db-function",
       "source": "src/lib/db/auth.ts",
       "operation": "signInWithEmailAndPassword",
-      "fingerprint": "b8e4adb25a8e85ce21c7188d90eb2451da15f26259d8c2ca832af38f78fa6d71",
+      "fingerprint": "dc85c81e64d6c197ef1abc3146447a1f4b928534e985bc6e1967466b79176a61",
       "policy": "browser-rls",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -10381,7 +10381,7 @@
       "kind": "browser-db-function",
       "source": "src/lib/db/guestDatabase.ts",
       "operation": "assertGuestSession",
-      "fingerprint": "d76c078f2eebabf4a7fe1eb69594d1379b52c7fcc39aa88594697a959abbbd8e",
+      "fingerprint": "06074bda8847d4b8de008bdd3db0cdc3b67bbe0a636dbdae1ac7f174f87a1a5e",
       "policy": "browser-rls",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -10421,7 +10421,7 @@
       "kind": "browser-db-function",
       "source": "src/lib/db/guestDatabase.ts",
       "operation": "guestRpc",
-      "fingerprint": "2b12f7e30ce9d4de52e8f2391acfd41df2eee3769ed5a64c1d4c01edb9ea33c1",
+      "fingerprint": "9b628a2e46e808d2d66063073b0dc210c3fabece499a87a79f9d0208094171a2",
       "policy": "browser-rls",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -10451,7 +10451,7 @@
       "kind": "browser-db-function",
       "source": "src/lib/db/guestDatabase.ts",
       "operation": "initializeGuestDatabase",
-      "fingerprint": "22e2a1dfe8736dcbda3055d7aaeabf305b3cdc4a531d277cdf410db6287620d1",
+      "fingerprint": "53f563aab970f7ac2512281577eb9ba8ee5fc211358f45eb27a749cd680817bf",
       "policy": "browser-rls",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -10461,7 +10461,7 @@
       "kind": "browser-db-function",
       "source": "src/lib/db/guestDatabase.ts",
       "operation": "queryGuestRows",
-      "fingerprint": "06245d8439878069d40fe1cfc32f7e956d6e8e63b3acc8ae9af15d6adb81b895",
+      "fingerprint": "ffee03585f532a6d1f9c026d2c0f62e80cdc667dde08180d3d0fdd553c75b8a5",
       "policy": "browser-rls",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -10501,7 +10501,7 @@
       "kind": "browser-db-function",
       "source": "src/lib/db/guestDatabase.ts",
       "operation": "writeGuestBatch",
-      "fingerprint": "d9880e942e0031497b3067fc83f0c9c3bc962fca5116093ad6432dec273bad7d",
+      "fingerprint": "30b3e995a5cc98c0b3e1cbb61705c0c77f4df33429d6ed7f79e3e5653c688fab",
       "policy": "browser-rls",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -10581,7 +10581,7 @@
       "kind": "browser-db-function",
       "source": "src/lib/db/localStore.ts",
       "operation": "localCreateOrReplay",
-      "fingerprint": "92268e7260822b5cfebe210e21aeead621efd9a5bb44dd8ea22c9744d810a067",
+      "fingerprint": "f845939dda2968ca69bc303a943e8c7f559f96e02535855bd3501f967e23ccec",
       "policy": "browser-rls",
       "details": {},
       "evidence": "SOURCE_PATTERN"
