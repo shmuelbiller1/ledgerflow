@@ -49,6 +49,7 @@ import { notificationsReadCommand } from '../notifications';
 import { recordDeleteCommand, recordSaveCommand } from '../plainRecords';
 import { presenceBeatCommand, presenceLeaveCommand } from '../presence';
 import { recordFieldsCommand } from '../records';
+import { ruleRecordAloneCommand } from '../ruleRecording';
 import { autoRuleLearnCommand, autoRuleResetCommand } from '../rulePatterns';
 import {
   allocationRulesSaveCommand,
@@ -130,6 +131,7 @@ export const WORKSPACE_AND_PLATFORM_COMMANDS: readonly AnyCommandDefinition[] = 
   autoRuleGroupCommand,
   autoRuleLearnCommand,
   autoRuleRecordHitsCommand,
+  ruleRecordAloneCommand,
   notificationsReadCommand,
   supportTicketCommand,
   supportMessageCommand,

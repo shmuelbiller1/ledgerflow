@@ -34,7 +34,7 @@ const WHO = `case ${ORIGIN}->>'via'
   when 'app_record' then 'app:' || coalesce(${ORIGIN}->>'appId', ${ORIGIN}->>'app', '')
   when 'flo_draft' then 'flo'
   when 'api' then 'api:' || coalesce(${ORIGIN}->>'app', '')
-  when 'auto_match' then 'self' when 'recurring' then 'self' when 'system' then 'self'
+  when 'auto_match' then 'self' when 'auto_rule' then 'self' when 'recurring' then 'self' when 'system' then 'self'
   else case when coalesce(data->>'uid', '') in ('', 'system') then 'self' else 'person:' || (data->>'uid') end end`;
 
 const kindOf = (key: string): WhoKind => (key.includes(':') ? key.slice(0, key.indexOf(':')) : key) as WhoKind;
@@ -123,7 +123,7 @@ export async function whoDidWhat(db: Firestore, workspaceId: string, query: WhoD
   const draftIds = [...new Set(logs.map(row => draftOf(row)).filter((id): id is string => Boolean(id)))];
   const changes = new Map((draftIds.length === 0 ? [] : await db.readRows<{ id: string; n: number }>(`select ${ORIGIN}->'from'->>'id' as id, count(*)::int as n from ${db.tableSource('auditLogs')}
     where workspace_id = $1 and ${ORIGIN}->'from'->>'kind' = 'draft' and ${ORIGIN}->'from'->>'id' = any($2) group by 1`, [workspaceId, draftIds])).map(row => [row.id, row.n]));
-  const undo = new Map(logs.map(row => [row.id, undoOf({ action: text(row.data.action), entityType: text(row.data.entityType), entityId: text(row.data.entityId), paymentId: detailsOf(row).paymentId })]));
+  const undo = new Map(logs.map(row => [row.id, undoOf({ action: text(row.data.action), entityType: text(row.data.entityType), entityId: text(row.data.entityId), paymentId: detailsOf(row).paymentId, transactionId: detailsOf(row).transactionId, entryDate: detailsOf(row).entryDate })]));
   const undone = await undoneTargets(db, workspaceId, [...undo.values()].filter((target): target is UndoTarget => Boolean(target)));
   const rows = logs.map((row): WhoRow => {
     const { data } = row;
@@ -131,7 +131,7 @@ export async function whoDidWhat(db: Firestore, workspaceId: string, query: WhoD
     const target = undo.get(row.id);
     const draft = draftOf(row);
     const origin = entryOriginOf(details);
-    const agent = row.who === 'flo' || row.who.startsWith('app:') || origin?.via === 'auto_match' || origin?.via === 'app_record';
+    const agent = row.who === 'flo' || row.who.startsWith('app:') || origin?.via === 'auto_match' || origin?.via === 'auto_rule' || origin?.via === 'app_record';
     const record = recordOf(text(data.entityType), text(data.entityId));
     return {
       id: row.id, at: text(data.timestamp), who: row.who, action: text(data.action), text: text(details.description) || text(data.entityId),

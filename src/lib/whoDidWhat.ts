@@ -81,9 +81,15 @@ const CREATED: Record<string, { type: string; collection: UndoTarget['collection
  * reversing entry, a document is removed and its entries reversed. Only for something new; a change to an existing record
  * has no single way back, so the page only opens it. That action checks the role, the closed month and what depends on it.
  */
-export function undoOf(row: { action: string; entityType: string; entityId: string; paymentId?: unknown }): UndoTarget | undefined {
+export function undoOf(row: { action: string; entityType: string; entityId: string; paymentId?: unknown; transactionId?: unknown; entryDate?: unknown }): UndoTarget | undefined {
   const payment = (id: string): UndoTarget => ({ command: 'payment.void', input: { paymentId: id }, collection: 'payments', id });
   if (row.action === 'BANK_LINE_PAID') return typeof row.paymentId === 'string' && row.paymentId ? payment(row.paymentId) : undefined;
+  // a bank line recorded by a rule: reversed on its own day, so the line waits for a person again
+  if (row.action === 'BANK_LINE_SPLIT') {
+    const { transactionId: id, entryDate } = row;
+    return typeof id === 'string' && id && typeof entryDate === 'string' && entryDate
+      ? { command: 'journal.reverse', input: { id, reversalDate: entryDate }, collection: 'transactions', id } : undefined;
+  }
   if (!row.entityId) return undefined;
   if (row.action === 'PAYMENT_RECORDED' && row.entityType === 'payment') return payment(row.entityId);
   const made = Object.hasOwn(CREATED, row.action) ? CREATED[row.action] : undefined;

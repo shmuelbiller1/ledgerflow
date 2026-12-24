@@ -107,7 +107,7 @@ describe('Odoo bank-statement matrix over HTTP command routes (MemoryDb)', () =>
     });
     assert.equal(payRes.status, 409);
     const payBody = await payRes.json() as { error?: { message?: string }; message?: string };
-    assert.match(payBody.error?.message || payBody.message || '', new RegExp(`in ${foreign}, not ${TEST_CURRENCY.toUpperCase()}`));
+    assert.match(payBody.error?.message || payBody.message || '', new RegExp(`in ${TEST_CURRENCY.toUpperCase()}, not ${foreign}`));
 
     const splitRes = await h.run(OWNER, 'reconciliations.banklinesplit', {
       id: 'bl_foreign',
