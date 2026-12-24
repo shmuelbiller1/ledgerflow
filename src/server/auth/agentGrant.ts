@@ -29,7 +29,6 @@ import {
 } from '../../lib/agentPartnerContract';
 import { effectivePlanLimits } from '../services/planLimitEnforcement';
 import { derivePartnerAllowedOperations, isPartnerOperationDeclared, needsWriterRole } from '../services/partnerPolicy';
-import { bookCurrencyFrom } from '../../lib/bookCurrency';
 import type { RecordMatchesSwitch } from '../../lib/scheduledWork';
 
 export const AGENT_GRANTS_COLLECTION = 'agentGrants';
@@ -315,7 +314,7 @@ async function findAgentClient(find: FindIn): Promise<{ id: string; grantId?: st
 const appIn = (db: Firestore, collection: string, workspaceId: string, clientId: string) =>
   db.collection(collection).where('workspaceId', '==', workspaceId).where('clientId', '==', clientId);
 
-async function requireWorkspaceOwner(db: Firestore, workspaceId: string, actorUid: string): Promise<Record<string, unknown>> {
+export async function requireWorkspaceOwner(db: Firestore, workspaceId: string, actorUid: string): Promise<Record<string, unknown>> {
   const workspace = (await db.collection('workspaces').doc(workspaceId).get()).data() as Record<string, unknown> | undefined;
   if (!workspace || !isWorkspaceMemberData(workspace, { uid: actorUid }, workspaceId)) {
     throw new AgentGrantRefused('Workspace not found', 404, 'NOT_FOUND');
@@ -468,61 +467,6 @@ export async function revokeAgentGrant(
     }, { db, tx });
   });
   return publicGrantView(revoked!, now);
-}
-
-export const agentRecordingSchema = z.object({
-  mode: z.enum(['record_alone', 'through_app']),
-  enabled: z.boolean(),
-  /** required when turning on: the amount above which LedgerFlow always asks, in the books' own currency's smallest unit */
-  askAboveCents: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).optional(),
-}).strict().superRefine((value, ctx) => {
-  if (value.enabled && value.askAboveCents === undefined) ctx.addIssue({ code: 'custom', path: ['askAboveCents'], message: 'Give the amount above which it always asks' });
-});
-export type AgentRecordingInput = z.infer<typeof agentRecordingSchema>;
-
-/**
- * E14/E16 (docs/PLAN.md §21, §22): the owner sets, changes or turns off recording for one connection. Off at the start;
- * turning it on asks for one amount, with no built-in one. The same rule and limits as §20 step 3 (`recordingLimitOn`).
- */
-export async function setAgentRecording(
-  db: Firestore,
-  workspaceId: string,
-  grantId: string,
-  actor: { uid: string; email?: string },
-  input: AgentRecordingInput,
-  now = Date.now(),
-): Promise<PartnerGrantPublic> {
-  const workspace = await requireWorkspaceOwner(db, workspaceId, actor.uid);
-  const ref = db.collection(AGENT_GRANTS_COLLECTION).doc(grantId);
-  const at = new Date(now).toISOString();
-  let saved: AgentGrantRecord | undefined;
-  await db.runTransaction(async tx => {
-    const grant = (await tx.get(ref)).data() as AgentGrantRecord | undefined;
-    if (!grant || grant.workspaceId !== workspaceId) throw new AgentGrantRefused('Connected app not found', 404, 'NOT_FOUND');
-    if (grantEffectiveStatus(grant, now) === 'revoked') throw new AgentGrantRefused('This grant was revoked', 409, 'AGENT_GRANT_REVOKED');
-    const currency = bookCurrencyFrom(workspace as never) ?? '';
-    const key = input.mode === 'record_alone' ? 'recordAlone' : 'throughApp';
-    if (input.enabled && !currency) throw new AgentGrantRefused('Set the currency of these books first', 409, 'CURRENCY_REQUIRED');
-    if (input.enabled && (!grant.operations.includes('drafts.prepare') || !grant.operations.includes('drafts.record'))) {
-      throw new AgentGrantRefused('Allow this connection to prepare and record drafts first', 409, 'OPERATION_NOT_GRANTED', { required: ['drafts.prepare', 'drafts.record'] });
-    }
-    const previous = grant[key];
-    const next: RecordMatchesSwitch = { ...(previous ?? {}), enabled: input.enabled, byUid: actor.uid, at,
-      ...(input.enabled ? { askAboveCents: input.askAboveCents!, currency } : {}) };
-    const nextGrant: AgentGrantRecord = { ...grant, [key]: next, updatedAt: at };
-    saved = nextGrant;
-    tx.set(ref, nextGrant, { merge: false });
-    await writeServerAuditLog({
-      workspaceId, uid: actor.uid, ...(actor.email ? { email: actor.email } : {}),
-      action: 'AGENT_RECORDING_CHANGED', entityType: 'agentGrant', entityId: grantId,
-      details: {
-        description: `${input.enabled ? 'Turned on' : 'Turned off'} recording ${input.mode === 'record_alone' ? 'alone' : 'through the app'} for "${grant.clientName}"${input.enabled ? `, always asking above ${input.askAboveCents} ${currency}` : ''}`,
-        mode: input.mode, enabled: input.enabled, askAboveCents: input.enabled ? input.askAboveCents : previous?.askAboveCents ?? null,
-        currency: input.enabled ? currency : previous?.currency ?? null, clientId: grant.clientId, clientName: grant.clientName,
-      },
-    }, { db, tx });
-  });
-  return publicGrantView(saved!, now);
 }
 
 interface TokenExchangeInput { grantId?: string; clientId?: string; code?: string; refreshToken?: string; codeVerifier?: string; redirectUri?: string }

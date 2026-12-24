@@ -208,7 +208,7 @@ async function recordPreparedSteps(db: Firestore, context: AgentGrantContext, li
   if (!limit) return 0;
   const personReq = { user: { uid: context.personId, ...(live.personEmail ? { email: live.personEmail } : {}), admin: false }, headers: {} } as unknown as express.Request;
   const guard = async (runner: Runner) => {
-    const { rows } = await runner.query<{ data: AgentGrantRecord }>(`select data from public."agentGrants" where id = $1`, [live.id]);
+    const { rows } = await runner.query<{ data: AgentGrantRecord }>(`select data from ${db.tableSource('agentGrants')} where id = $1`, [live.id]);
     const fresh = rows[0]?.data;
     if (!fresh || fresh.workspaceId !== context.workspaceId || fresh.revokedAt || fresh.status !== 'active'
       || Date.parse(fresh.expiresAt) <= now || fresh.tokenVersion !== live.tokenVersion) {

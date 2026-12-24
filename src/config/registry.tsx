@@ -12,7 +12,7 @@ import { navigationFor } from './businessNavigation';
  * - *_TABS_REGISTRY: Inner navigation tabs for specific views (Reports, Settings, etc).
  */
 
-import { lazy } from 'react';
+import { lazy as reactLazy } from 'react';
 import { withScreenHelp } from './screenHelp';
 import heOnlinePayments from '../locales/he/online-payments.json' with { type: 'json' };
 import { SYSTEM_GLOSSARY as sharedSystemGlossary } from './systemGlossary';
@@ -29,6 +29,13 @@ import {
   Home, CreditCard, Clock, FileSignature, Zap, ShoppingCart, Headphones, Search, Package, CalendarDays, Globe, Truck, Handshake, ClipboardCheck, GitMerge, Scale, Barcode, RotateCcw, Coins, Wallet, Filter, MailWarning, Blocks, PackageCheck, ArrowLeftRight
 , Receipt, Tag , PieChart, Inbox, BookOpen, FileSpreadsheet, Upload, Mail, Palette, Hash, MessageCircleQuestion, BellRing, FolderTree, MessageSquareText, Split, BadgePercent, UserCheck, ListChecks, MapPin, LayoutGrid } from 'lucide-react';
 import { shellWords } from '../locales/areas/shell-words';
+
+/** Starts an import when a component is first rendered, and keeps the loader so a direct link can start it sooner. */
+function lazy(factory: () => Promise<{ default: ElementType }>) {
+  const Component = reactLazy(factory as Parameters<typeof reactLazy>[0]) as ReturnType<typeof reactLazy> & { preload?: () => Promise<unknown> };
+  Component.preload = factory;
+  return Component;
+}
 
 // Plugin Discovery Engine (Upgraded to dynamic code-splitting and bundle optimization - Point 5)
 // Vite replaces the call at build time; outside Vite (unit tests) there are simply no plugins.
@@ -713,6 +720,14 @@ export const SETTINGS_COMPONENTS: Record<string, ElementType> = {
   'PriceListImportView': lazy(() => import('../components/platform/settings/PriceListImportView')),
   'CustomFieldsSettingsView': lazy(() => import('../components/platform/settings/CustomFieldsSettings'))
 };
+
+/** A direct report link names the report in the URL: start that component's import with the registry, not after Reports mounts. */
+if (typeof window !== 'undefined') {
+  const requestedReport = new URLSearchParams(window.location.search).get('report');
+  const requestedTab = requestedReport ? REPORT_TABS_REGISTRY.find(tab => tab.id === requestedReport) : undefined;
+  const requestedComponent = requestedTab ? REPORT_COMPONENTS[requestedTab.componentName] as { preload?: () => Promise<unknown> } : undefined;
+  void requestedComponent?.preload?.().catch(() => {});
+}
 
 export const INTELLIGENCE_TABS_REGISTRY = withScreenHelp([
   { id: 'intelligence', label: menuRows['registry.intelligence.label'], componentName: 'UnifiedIntelligenceCore' }

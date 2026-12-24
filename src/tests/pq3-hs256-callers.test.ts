@@ -109,6 +109,8 @@ const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
   // #1470 C01/C02/E03/E07/E09/E10: outside-assistant suites mint person JWTs with the test harness
   'src/tests/outside-assistant-c-e-postgres.test.ts',
   'src/tests/outside-assistant-sdk-postgres.test.ts',
+  // #1470 E14/E16: recording inside the owner's limits boots the live route harness and mints person JWTs
+  'src/tests/partner-record-limits-postgres.test.ts',
   // QT1 × #1335 (#1340): boots the live route harness for a revoke/expiry between the middleware read and the save
   'src/tests/qt1-entitlement-contract-pg.test.ts',
   // QT1 (#1337): the same harness, for the monthly quota's concurrency/batch/route cases

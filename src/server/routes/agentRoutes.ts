@@ -19,10 +19,11 @@ import { requireWorkspaceRole } from './workspaceRoutes';
 import { LEDGER_WRITER_ROLES } from '../middleware/requireLedgerWriter';
 import { getDb } from '../db/firestore';
 import {
-  AgentGrantRefused, agentConsentSchema, agentGrantContext, agentRecordingSchema, consentAgentGrant, createAgentAuthenticate,
-  exchangeAgentGrantCode, listAgentGrants, recordAgentGrantError, refreshAgentGrantToken, revokeAgentGrant, setAgentRecording,
+  AgentGrantRefused, agentConsentSchema, agentGrantContext, consentAgentGrant, createAgentAuthenticate,
+  exchangeAgentGrantCode, listAgentGrants, recordAgentGrantError, refreshAgentGrantToken, revokeAgentGrant,
   type AgentRequest,
 } from '../auth/agentGrant';
+import { agentRecordingSchema, setAgentRecording } from '../services/partnerRecording';
 import {
   partnerCapabilities, parsePartnerReportQuery,
   partnerReadReport, partnerReportDefinition, partnerReportParamsFor, proposePartnerBill, runPartnerOperation, submitPartnerEvidence,
