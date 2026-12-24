@@ -1,4 +1,5 @@
 import { AnalyticalMetrics } from "../types";
+import { insightWords } from '../locales/areas/insight-words';
 
 export interface StrategicFlag {
   id: string;
@@ -46,16 +47,16 @@ export class StrategicExpertSystem {
       flags.push({
         id: 'liq_critical',
         type: 'critical',
-        title: 'Critical Liquidity Alert',
-        directive: 'Freeze all non-essential OpEx. Initiate emergency A/R collection process.',
+        title: insightWords.t('strategicExpertSystem.criticalLiquidityAlert'),
+        directive: insightWords.t('strategicExpertSystem.freezeAllNonEssentialOpex'),
         logic: 'Runway < 90 days. Burn rate exceeds sustainable capital buffer.'
       });
     } else if (kpis.runwayMonths < 6) {
       flags.push({
         id: 'liq_warning',
         type: 'warning',
-        title: 'Liquidity Threshold Warning',
-        directive: 'Optimize cash conversion cycle. Review 180-day growth commitments.',
+        title: insightWords.t('strategicExpertSystem.liquidityThresholdWarning'),
+        directive: insightWords.t('strategicExpertSystem.optimizeCashConversionCycleReview'),
         logic: 'Runway < 180 days. Defensive posture recommended.'
       });
     }
@@ -67,8 +68,8 @@ export class StrategicExpertSystem {
       flags.push({
         id: 'negative_ebitda',
         type: 'warning',
-        title: 'Negative Operating Margin',
-        directive: 'Audit unit economics. Direct cost reduction of 15% required for stabilization.',
+        title: insightWords.t('strategicExpertSystem.negativeOperatingMargin'),
+        directive: insightWords.t('strategicExpertSystem.auditUnitEconomicsDirectCost'),
         logic: 'Expenses > Revenue in Stability mode. Structural burn detected.'
       });
     }
@@ -77,8 +78,8 @@ export class StrategicExpertSystem {
       flags.push({
         id: 'hyper_growth_burn',
         type: 'warning',
-        title: 'Inefficient Scaling Detected',
-        directive: 'Operating leverage is negative. Burn is outpacing revenue acceleration.',
+        title: insightWords.t('strategicExpertSystem.inefficientScalingDetected'),
+        directive: insightWords.t('strategicExpertSystem.operatingLeverageNegativeBurnOutpacing'),
         logic: 'Burn trend (30%+) > Revenue trend (20%). Inefficient capital deployment.'
       });
     }
@@ -89,8 +90,8 @@ export class StrategicExpertSystem {
       flags.push({
         id: 'low_periodicity',
         type: 'info',
-        title: 'High Transaction Variance',
-        directive: 'Implement fixed billing cycles. Unpredictability in expenditure prevents deterministic forecasting.',
+        title: insightWords.t('strategicExpertSystem.highTransactionVariance'),
+        directive: insightWords.t('strategicExpertSystem.implementFixedBillingCyclesUnpredictability'),
         logic: 'Statistical confidence < 40%. High variance in cash outflow signals.'
       });
     }
@@ -105,9 +106,9 @@ export class StrategicExpertSystem {
       flags.push({
         id: 'flow_imbalance',
         type: 'warning',
-        title: 'Account flow imbalance',
-        directive: 'Review capital allocation strategy. Resource distribution is highly skewed towards specific accounts.',
-        logic: 'Flow variance exceeds safety threshold.'
+        title: insightWords.t('strategicExpertSystem.accountFlowImbalance'),
+        directive: insightWords.t('strategicExpertSystem.reviewCapitalAllocationStrategyResource'),
+        logic: insightWords.t('strategicExpertSystem.flowVarianceExceedsSafetyThreshold')
       });
     }
 
@@ -116,9 +117,9 @@ export class StrategicExpertSystem {
       flags.push({
         id: 'positive_momentum',
         type: 'positive',
-        title: 'Positive Financial Outlook',
-        directive: 'Maximize R&D allocation. Surplus capital should be deployed into acquisition channels.',
-        logic: 'Positive Net Cash + 10% Revenue Growth. Opportunity window open.'
+        title: insightWords.t('strategicExpertSystem.positiveFinancialOutlook'),
+        directive: insightWords.t('strategicExpertSystem.maximizeRDAllocationSurplus'),
+        logic: insightWords.t('strategicExpertSystem.positiveNetCash10Revenue')
       });
     }
 
@@ -127,9 +128,9 @@ export class StrategicExpertSystem {
       flags.push({
         id: 'exit_directive',
         type: 'info',
-        title: 'Exit strategy preparation',
-        directive: 'Focus on 12-month EBITDA multiples. Clean up all non-operating balance sheet items.',
-        logic: 'Exit mode active.'
+        title: insightWords.t('strategicExpertSystem.exitStrategyPreparation'),
+        directive: insightWords.t('strategicExpertSystem.focus12MonthEbitdaMultiples'),
+        logic: insightWords.t('strategicExpertSystem.exitModeActive')
       });
     }
 
@@ -139,9 +140,9 @@ export class StrategicExpertSystem {
       flags.push({
         id: 'graph_concentration',
         type: 'warning',
-        title: 'High Account Concentration',
-        directive: `Diversify vendor dependency. ${topNode.name} represents a systemic concentration risk.`,
-        logic: `Flow score (${(topNode.score * 100).toFixed(1)}%) exceeds 40% threshold.`
+        title: insightWords.t('strategicExpertSystem.highAccountConcentration'),
+        directive: insightWords.t('strategicExpertSystem.diversifyVendorDependencyRepresentsSystemic', { name: topNode.name }),
+        logic: insightWords.t('strategicExpertSystem.flowScoreExceeds40Threshold', { score: (topNode.score * 100).toFixed(1) })
       });
     }
 
@@ -158,14 +159,14 @@ export class StrategicExpertSystem {
     if (metrics.kpis.runwayMonths < 6) {
       playbooks.push({
         id: 'runway_extension',
-        title: 'Runway Extension Plan',
+        title: insightWords.t('strategicExpertSystem.runwayExtensionPlan'),
         objective: 'Preserve liquidity and extend operational horizon to >9 months.',
         icon: 'ShieldCheck',
         isTriggered: true,
         steps: [
-          { id: '1', title: 'Identify Discretionary Outflow', description: 'Audit all non-essential vendor subscriptions.', status: 'pending', priority: 'high' },
-          { id: '2', title: 'Vendor Renegotiation', description: 'Target top 3 vendors for payment deferment or discount.', status: 'pending', priority: 'medium' },
-          { id: '3', title: 'Inflow Acceleration', description: 'Automate collection reminders for all A/R balances >30 days.', status: 'pending', priority: 'high' }
+          { id: '1', title: insightWords.t('strategicExpertSystem.identifyDiscretionaryOutflow'), description: insightWords.t('strategicExpertSystem.auditAllNonEssentialVendor'), status: 'pending', priority: 'high' },
+          { id: '2', title: insightWords.t('strategicExpertSystem.vendorRenegotiation'), description: insightWords.t('strategicExpertSystem.targetTop3VendorsPayment'), status: 'pending', priority: 'medium' },
+          { id: '3', title: insightWords.t('strategicExpertSystem.inflowAcceleration'), description: insightWords.t('strategicExpertSystem.automateCollectionRemindersAllR'), status: 'pending', priority: 'high' }
         ]
       });
     }
@@ -174,13 +175,13 @@ export class StrategicExpertSystem {
     if (metrics.trends.revenue > 20 && metrics.kpis.revenue > metrics.kpis.expenses) {
       playbooks.push({
         id: 'growth_efficiency',
-        title: 'Scalability Audit',
-        objective: 'Ensure operational infrastructure scales efficiently relative to revenue.',
+        title: insightWords.t('strategicExpertSystem.scalabilityAudit'),
+        objective: insightWords.t('strategicExpertSystem.ensureOperationalInfrastructureScalesEfficiently'),
         icon: 'Zap',
         isTriggered: true,
         steps: [
-          { id: '1', title: 'CAC Analysis', description: 'Verify Customer Acquisition Cost remains below LTV threshold.', status: 'pending', priority: 'high' },
-          { id: '2', title: 'Automation Opportunities', description: 'Identify manual financial workflows that can be automated.', status: 'pending', priority: 'medium' }
+          { id: '1', title: insightWords.t('strategicExpertSystem.cacAnalysis'), description: insightWords.t('strategicExpertSystem.verifyCustomerAcquisitionCostRemains'), status: 'pending', priority: 'high' },
+          { id: '2', title: insightWords.t('strategicExpertSystem.automationOpportunities'), description: insightWords.t('strategicExpertSystem.identifyManualFinancialWorkflowsCan'), status: 'pending', priority: 'medium' }
         ]
       });
     }

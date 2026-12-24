@@ -4,16 +4,17 @@
  */
 import { staleTaxTable, type TaxTableFamily } from '../../lib/tax/taxTableLastDays';
 import { fill, useReportText } from '../reporting/useReportText';
+import { commonWords } from '../../locales/areas/common';
 
 /** The English sentence (translated through the report text table); kept out of the server bundle. */
 const NAMES: Record<TaxTableFamily, string> = {
-  'us-federal-payroll': 'US federal payroll tables',
-  'us-1099-thresholds': '1099 reporting thresholds',
-  'us-mileage': 'US standard mileage rates',
-  'uk-vat': 'UK VAT rates',
-  'il-self-employment-ni': 'Israel self-employed National Insurance rates',
+  get 'us-federal-payroll'() { return commonWords.t('staleTaxTablesNotice.usFederalPayrollTables'); },
+  get 'us-1099-thresholds'() { return commonWords.t('staleTaxTablesNotice.1099ReportingThresholds'); },
+  get 'us-mileage'() { return commonWords.t('staleTaxTablesNotice.usStandardMileageRates'); },
+  get 'uk-vat'() { return commonWords.t('staleTaxTablesNotice.ukVatRates'); },
+  get 'il-self-employment-ni'() { return commonWords.t('staleTaxTablesNotice.israelSelfEmployedNationalInsurance'); },
 };
-const STALE_TAX_TABLES_TEXT = 'These tax tables need updating: the {name} have rows up to {lastDay}, and {date} is after that. Figures for that date are not shown, rather than reusing the last row.';
+const STALE_TAX_TABLES_TEXT = () => commonWords.t('staleTaxTablesNotice.theseTaxTablesNeedUpdating');
 
 export function StaleTaxTablesNotice({ family, date }: { family: TaxTableFamily; date: string }) {
   const reportText = useReportText();
@@ -21,7 +22,7 @@ export function StaleTaxTablesNotice({ family, date }: { family: TaxTableFamily;
   if (!stale) return null;
   return (
     <p role="status" className="rounded-xl border border-[var(--warn-line)]/30 bg-[var(--warn)]/5 px-4 py-3 text-sm" data-testid="stale-tax-tables">
-      {fill(reportText('r.tax-tables-need-updating', STALE_TAX_TABLES_TEXT), { name: reportText(`r.table-${family}`, NAMES[family]), lastDay: stale.lastDay, date })}
+      {fill(reportText('r.tax-tables-need-updating', STALE_TAX_TABLES_TEXT()), { name: reportText(`r.table-${family}`, NAMES[family]), lastDay: stale.lastDay, date })}
     </p>
   );
 }

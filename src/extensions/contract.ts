@@ -10,6 +10,7 @@ import type { z } from 'zod';
 import type { AlgorithmDefinition } from '../lib/algorithms/types';
 import type { AnyCommandDefinition } from '../server/commands/types';
 import type { DomainEventEnvelope, DomainEventType } from '../server/events/domainEvents';
+import { modulesWords } from '../locales/areas/modules';
 
 export type ExtensionBusinessType =
   | 'freelance'
@@ -190,7 +191,7 @@ export function writeExtensionCustomFields(
   for (const [key, rawValue] of Object.entries(patch)) {
     const spec = specs.get(key);
     if (!spec) {
-      throw new Error(`Unknown custom field "${key}" for extension "${manifest.id}" on ${target}`);
+      throw new Error(modulesWords.t('contract.unknownCustomFieldExtension', { key, id: manifest.id, target }));
     }
     if (rawValue === undefined) {
       delete nextNs[key];

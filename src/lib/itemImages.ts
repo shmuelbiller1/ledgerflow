@@ -3,6 +3,7 @@
  * they never affect price, stock, tax, or a posted document.
  */
 import { attachmentProblem, type Attachment } from './attachments';
+import { appHelpWords } from '../locales/areas/app-help';
 
 export const ITEM_IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 
@@ -10,7 +11,7 @@ export function itemImageProblem(file: { name: string; size: number; type?: stri
   const fileProblem = attachmentProblem(file);
   if (fileProblem) return fileProblem;
   if (!ITEM_IMAGE_MIME_TYPES.includes(file.type as (typeof ITEM_IMAGE_MIME_TYPES)[number])) {
-    return `${file.name} must be a JPEG, PNG, or WebP image`;
+    return appHelpWords.t('itemImages.mustBeJpegPngWebp', { name: file.name });
   }
   return null;
 }

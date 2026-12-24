@@ -1,3 +1,4 @@
+import { appHelpWords } from '../locales/areas/app-help';
 /**
  * Translation rates for a group in one currency (Z-17): for each member currency, how much 1 unit
  * is in the reporting currency at the end date (closing, for assets and liabilities), on average over
@@ -29,7 +30,7 @@ export function parseRates(currencies: string[], entered: Record<string, Partial
   for (const currency of currencies) {
     const e = entered[currency] || {};
     const r = { closing: Number(e.closing), average: Number(e.average), historical: Number(e.historical) };
-    if (![r.closing, r.average, r.historical].every(x => Number.isFinite(x) && x > 0)) return { problem: `Enter the closing, average and historical rates for ${currency}` };
+    if (![r.closing, r.average, r.historical].every(x => Number.isFinite(x) && x > 0)) return { problem: appHelpWords.t('translationRates.enterClosingAverageHistoricalRates', { currency }) };
     rates[currency] = r;
   }
   return { rates };

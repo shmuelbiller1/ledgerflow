@@ -8,6 +8,7 @@ import type { ChartAccount, Transaction } from '../types';
 import { budgetMonthAmount, computeBudgetActual, type SavedBudget } from './budgetActual';
 import { budgetPeriodMonths } from './bookAlerts';
 import { naturalNet, sumActivity, withoutReplacedPostings, type ActivityByMonth, type PreviewLock } from './periodActivity';
+import { reportWords } from '../locales/areas/report-words';
 
 export interface AvailableBudget {
   name: string;
@@ -76,7 +77,7 @@ export function availableBudget(input: {
       const leftCents = budgetCents - spentCents;
       return { name: budget.name || account.name, period: label(months), budgetCents, spentCents, leftCents, wouldExceed: (input.addingCents || 0) > leftCents };
     }
-    const result = computeBudgetActual(budget, input.accounts, transactions, [{ id: 'period', label: 'period', startDate: `${months[0]}-01`, endDate: lastDay(months[months.length - 1]) }], input.homeCurrency);
+    const result = computeBudgetActual(budget, input.accounts, transactions, [{ id: 'period', label: reportWords.t('availableBudget.period'), startDate: `${months[0]}-01`, endDate: lastDay(months[months.length - 1]) }], input.homeCurrency);
     if (!result) continue;
     const spentCents = result.columns[0].actualCents;
     const leftCents = budgetCents - spentCents;

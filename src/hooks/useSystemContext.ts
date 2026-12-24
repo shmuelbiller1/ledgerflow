@@ -6,6 +6,7 @@ import { useEntityOperations } from './useEntityOperations';
 import { useTransactionActions } from './useTransactionActions';
 import { useAIActions } from './useAIActions';
 import { VIEW_COMPONENTS, APP_TABS } from '../config/registry';
+import { actionsWords } from '../locales/areas/actions';
 
 export function useCommandDispatcher() {
   const setQuickEntryOpen = useUIStore(state => state.setQuickEntryOpen);
@@ -41,7 +42,7 @@ export function useCommandDispatcher() {
       'fix-ledger-imbalances': () => {
         // Usually handled by bulk update, or directly in UI
         if((details as CommandDetails)?.imbalances) {
-          toast.info('Fixing imbalances');
+          toast.info(actionsWords.t('useSystemContext.fixingImbalances'));
         }
       },
       'export': () => {
@@ -93,11 +94,11 @@ export function useCommandDispatcher() {
     } else if (action === 'print') {
       window.print();
     } else if (action === 'generate') {
-      toast.success('Report updated successfully.');
+      toast.success(actionsWords.t('useSystemContext.reportUpdatedSuccessfully'));
     } else if (action === 'filter_project') {
       if ((details as CommandDetails)?.projectId) {
         useAuthStore.setState({ currentProjectId: (details as { projectId: string }).projectId });
-        toast.info('Filtered view by selected project');
+        toast.info(actionsWords.t('useSystemContext.filteredViewSelectedProject'));
       }
     } else {
       console.warn(`Unmapped command received: ${action}`);

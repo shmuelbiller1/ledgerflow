@@ -12,6 +12,8 @@ import { useCommand } from '../hooks/useCommand';
 import { COMMAND_MANIFEST } from '../lib/commands.generated';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useUIStore } from '../stores/useUIStore';
+import { loadAreaText } from '../locales/load';
+import { setChosenLanguage } from '../locales/table';
 
 /**
  * A workspace this person owns, which is what every real screen has behind it: `useCurrentRole` reads
@@ -162,6 +164,8 @@ test('a request that never reached the server says so, rather than blaming a cod
 
       const prevLang = useUIStore.getState().language;
       useUIStore.setState({ language: 'he' });
+      setChosenLanguage('he'); // what main.tsx does when the saved language changes
+      await loadAreaText('he', 'actions'); // a reader has the column by the time a command answers
       try {
         await act(async () => {
           await result.current.run({ customer: { name: 'Stalled Co HE' } });
@@ -169,6 +173,7 @@ test('a request that never reached the server says so, rather than blaming a cod
         assert.match(result.current.refusal?.next || '', /לא תשמור פעמיים/);
       } finally {
         useUIStore.setState({ language: prevLang });
+        setChosenLanguage(prevLang);
       }
     } finally {
       clearInterval(keepAlive);

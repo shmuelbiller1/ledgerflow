@@ -1,10 +1,12 @@
 import { BRAND } from '../../config/brand';
 import { requireLiveDb } from '../db/firestore';
 import type { Firestore, Transaction } from '../db/firestore';
-import { digestEmail, emailMode, noticeEmail, type NotificationEmailMode } from '../../lib/notificationEmail';
+import { digestEmail, noticeEmail } from '../../lib/noticeEmailBody';
+import { emailMode, type NotificationEmailMode } from '../../lib/notificationEmail';
 import { isMailConfigured, sendMail } from './mailer';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { logger } from '../utils/logger';
+import { noticeIn, personLanguage } from './noticeWords';
 import { assertEmailAllowance, PlanLimitError } from './planLimitEnforcement';
 
 /**
@@ -51,7 +53,8 @@ export async function emailNoticeNow(
     if (!to || emailMode(user?.notificationEmail) !== 'immediate') continue;
     try {
       await assertEmailAllowance(db, notice.workspaceId, notice.workspace);
-      const result = await sendMail({ to, ...noticeEmail(notice, appUrl()) });
+      const language = personLanguage(user);
+      const result = await sendMail({ to, ...noticeEmail({ ...notice, ...noticeIn(language, notice) }, appUrl(), language) });
       await logNoticeEmail(db, {
         workspaceId: notice.workspaceId, event: 'sent', kind: 'notice', uid,
         provider: result.provider, messageId: result.messageId || null,
@@ -111,7 +114,8 @@ export async function runNotificationDigest(db: Firestore, now = new Date()): Pr
         }
         if (check.allowed) allowedRows.push(row);
       }
-      const email = digestEmail(allowedRows.map(r => ({ workspaceName: names.get(r.workspace_id) || '', title: r.title, message: r.message, createdAt: r.created })), appUrl());
+      const language = personLanguage(person.data);
+      const email = digestEmail(allowedRows.map(r => ({ workspaceName: names.get(r.workspace_id) || '', ...noticeIn(language, r), createdAt: r.created })), appUrl(), language);
       const digestWorkspaceIds = Array.from(new Set(allowedRows.map(r => r.workspace_id).filter(Boolean)));
       if (email) {
         const result = await sendMail({ to, ...email });

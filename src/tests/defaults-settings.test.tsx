@@ -35,7 +35,7 @@ describe('Which account each posting uses', () => {
   test('automatic follows the posting rules; a chosen one wins while it exists', () => {
     assert.deepEqual(DEFAULT_ACCOUNT_SLOTS.map(s => [s.key, s.automatic(accounts)?.id]), [
       ['ar', 'ar'], ['ap', 'ap'], ['revenue', 'sales'], ['expense', 'rent'], ['cash', 'bank'],
-      ['tax payable', undefined], ['tax paid', undefined], ['customer deposits', 'dep'], ['vendor prepayments', 'pre'], ['prepaid expenses', 'pre'], ['deferred revenue', undefined],
+      ['tax payable', undefined], ['tax paid', undefined], ['customer deposits', 'dep'], ['vendor prepayments', 'pre'], ['prepaid expenses', 'pre'], ['deferred revenue', undefined], ['between labels', undefined],
       // CA-28: one per payment method, automatically the bank
       ['payment cash', 'bank'], ['payment check', 'bank'], ['payment bank_transfer', 'bank'], ['payment card', 'bank'], ['payment other', 'bank'],
     ]);
@@ -92,6 +92,19 @@ describe('The Defaults page', () => {
     assert.deepEqual((writes[0].body as { input?: unknown }).input, { defaultAccountMappings: { Travel: 'rent', ar: 'ar2' } });
     assert.deepEqual(useAuthStore.getState().getCurrentWorkspace()?.defaultAccountMappings, { Travel: 'rent', ar: 'ar2' });
     assert.equal((screen.getByLabelText('Accounts receivable') as HTMLSelectElement).value, 'ar2');
+  });
+
+  test('what branches owe each other is off until an account is chosen (#1319 ANY-17)', async () => {
+    setComponentWorkspace('owner');
+    withMappings({ ar: 'ar2' });
+    render(<DefaultsSettings />);
+    const between = screen.getByLabelText('What branches owe each other') as HTMLSelectElement;
+    assert.equal(between.value, '');
+    assert.deepEqual([...between.options].map(o => o.value), ['', 'pre', 'dep', 'ahead'], 'no bank, receivable, payable, income or cost account');
+    assert.match(between.options[0].textContent || '', /^Off/);
+    await act(async () => { fireEvent.change(between, { target: { value: 'dep' } }); });
+    await waitFor(() => assert.deepEqual((writes[0]?.body as { input?: unknown })?.input, { defaultAccountMappings: { ar: 'ar2', 'between labels': 'dep' } }));
+    assert.equal(accountInUse(slot('between labels'), accounts, { 'between labels': 'bank' }).account, undefined, 'an account that does not fit is not used');
   });
 
   test('a bookkeeper reads them without changing', () => {

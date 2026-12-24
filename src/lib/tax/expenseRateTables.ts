@@ -21,6 +21,7 @@
  */
 import { formatDecimal } from '../moneyFormat';
 import { US_MILEAGE_RATES } from './usMileageRates';
+import { taxWords } from '../../locales/areas/tax-words';
 
 export type RateCountry = 'US' | 'GB';
 export type VehicleKind = 'car' | 'motorcycle' | 'bicycle';
@@ -75,60 +76,60 @@ export const MILEAGE_RATE_ROWS: MileageRateRow[] = [
     validFrom: r.validFrom,
     ...(r.validTo ? { validTo: r.validTo } : {}),
     source: { authority: r.source.authority, url: r.source.url, retrieved: r.source.retrieved, status: 'calculation' },
-    ...(r.note ? { note: `${r.note} (business rate; medical, moving and charitable rates differ)` } : {}),
+    get note() { return r.note && taxWords.t('expenseRateTables.businessRateMedicalMovingCharitable', { note: r.note }); },
   })),
   // HMRC approved mileage allowance payments (AMAP): cars and vans, 45p until the 2026 change.
   {
     country: 'GB', vehicle: 'car', unit: 'mi', currency: 'GBP', rateThousandths: 450,
     validFrom: '2011-04-06', validTo: '2026-04-05',
     source: { authority: 'HM Revenue & Customs', url: HMRC_MILEAGE, retrieved: CHECKED, status: 'calculation' },
-    note: '45p per mile for the first 10,000 business miles in the tax year, 25p for each mile after; 5p per mile for each fellow employee carried',
+    get note() { return taxWords.t('expenseRateTables.45pPerMileFirst10'); },
   },
   {
     country: 'GB', vehicle: 'car', unit: 'mi', currency: 'GBP', rateThousandths: 550,
     validFrom: '2026-04-06',
     source: { authority: 'HM Revenue & Customs', url: HMRC_MILEAGE, retrieved: CHECKED, status: 'calculation' },
-    note: '55p per mile for the first 10,000 business miles in the tax year, 25p for each mile after (the 2026/27 rate, set 21 May 2026 and backdated to 6 April 2026); 5p per mile for each fellow employee carried',
+    get note() { return taxWords.t('expenseRateTables.55pPerMileFirst10'); },
   },
   {
     country: 'GB', vehicle: 'motorcycle', unit: 'mi', currency: 'GBP', rateThousandths: 240,
     validFrom: '2011-04-06',
     source: { authority: 'HM Revenue & Customs', url: HMRC_MILEAGE, retrieved: CHECKED, status: 'calculation' },
-    note: '24p per mile, unchanged from 2011/12 through 2026/27',
+    get note() { return taxWords.t('expenseRateTables.24pPerMileUnchangedFrom'); },
   },
   {
     country: 'GB', vehicle: 'bicycle', unit: 'mi', currency: 'GBP', rateThousandths: 200,
     validFrom: '2011-04-06',
     source: { authority: 'HM Revenue & Customs', url: HMRC_MILEAGE, retrieved: CHECKED, status: 'calculation' },
-    note: '20p per mile, unchanged from 2011/12 through 2026/27',
+    get note() { return taxWords.t('expenseRateTables.20pPerMileUnchangedFrom'); },
   },
 ];
 
 /** A-76: the per-diem rows (daily meals-and-incidental / full-day allowances only). */
 export const PER_DIEM_ROWS: PerDiemRow[] = [
   {
-    country: 'US', area: 'standard CONUS, meals and incidental expenses (M&IE)', currency: 'USD', dailyCents: 6_800,
+    country: 'US', get area() { return taxWords.t('expenseRateTables.standardConusMealsIncidentalExpenses'); }, currency: 'USD', dailyCents: 6_800,
     validFrom: '2024-10-01', validTo: '2025-09-30',
     source: { authority: 'U.S. General Services Administration', url: GSA_PER_DIEM, retrieved: CHECKED, status: 'calculation' },
-    note: 'FY2025 standard rate. Lodging is separate; the first and last day of travel are 75% ($51.00); listed localities run $68–$92 a day',
+    get note() { return taxWords.t('expenseRateTables.fy2025StandardRateLodgingSeparate'); },
   },
   {
-    country: 'US', area: 'standard CONUS, meals and incidental expenses (M&IE)', currency: 'USD', dailyCents: 6_800,
+    country: 'US', get area() { return taxWords.t('expenseRateTables.standardConusMealsIncidentalExpenses'); }, currency: 'USD', dailyCents: 6_800,
     validFrom: '2025-10-01', validTo: '2026-09-30',
     source: { authority: 'U.S. General Services Administration', url: GSA_PER_DIEM, retrieved: CHECKED, status: 'calculation' },
-    note: 'FY2026 standard rate (Bulletin FTR 26-01: the FY2025 levels were held). Lodging is separate; the first and last day of travel are 75% ($51.00); listed localities run $68–$92 a day',
+    get note() { return taxWords.t('expenseRateTables.fy2026StandardRateBulletinFtr'); },
   },
   {
-    country: 'US', area: 'standard CONUS, meals and incidental expenses (M&IE)', currency: 'USD', dailyCents: 6_800,
+    country: 'US', get area() { return taxWords.t('expenseRateTables.standardConusMealsIncidentalExpenses'); }, currency: 'USD', dailyCents: 6_800,
     validFrom: '2026-10-01', validTo: '2027-09-30',
     source: { authority: 'U.S. General Services Administration', url: GSA_PER_DIEM, retrieved: CHECKED, status: 'calculation' },
-    note: 'FY2027 standard rate (Bulletin FTR 27-01: M&IE held at $68; the standard lodging rate rose to $113 and is separate). The first and last day of travel are 75% ($51.00); listed localities run $68–$92 a day',
+    get note() { return taxWords.t('expenseRateTables.fy2027StandardRateBulletinFtr'); },
   },
   {
-    country: 'GB', area: 'benchmark scale rate, full day', currency: 'GBP', dailyCents: 2_500,
+    country: 'GB', get area() { return taxWords.t('expenseRateTables.benchmarkScaleRateFullDay'); }, currency: 'GBP', dailyCents: 2_500,
     validFrom: '2016-04-06',
     source: { authority: 'HM Revenue & Customs', url: HMRC_SUBSISTENCE, retrieved: CHECKED, status: 'calculation' },
-    note: '£25.00 for a journey of 15 hours or more that is still going at 8pm (covers the 24-hour period); £5.00 one meal (5 hours away), £10.00 two meals (10 hours); rates unchanged since 6 April 2016',
+    get note() { return taxWords.t('expenseRateTables.2500Journey15Hours'); },
   },
 ];
 
@@ -203,14 +204,14 @@ export const COUNTRY_NAMES: Record<RateCountry, string> = {
 
 /** The line the claim form shows under a suggested rate: what the table suggests and its source. */
 export function rateSuggestionText(s: MileageSuggestion | PerDiemSuggestion, date: string): string {
-  const source = `${s.row.source.authority}, ${s.row.source.url}, read ${s.row.source.retrieved}`;
+  const source = taxWords.t('expenseRateTables.read', { authority: s.row.source.authority, url: s.row.source.url, retrieved: s.row.source.retrieved });
   const amount = 'rateText' in s
-    ? `${s.row.currency} ${s.rateText} per ${s.row.unit === 'mi' ? 'mile' : 'km'}`
-    : `${s.row.currency} ${formatDecimal(s.row.dailyCents, s.row.currency)} a day (${s.row.area})`;
+    ? (s.row.unit === 'mi' ? taxWords.t('expenseRateTables.perMile', { currency: s.row.currency, rateText: s.rateText }) : taxWords.t('expenseRateTables.perKm', { currency: s.row.currency, rateText: s.rateText }))
+    : taxWords.t('expenseRateTables.day', { currency: s.row.currency, daily: formatDecimal(s.row.dailyCents, s.row.currency), area: s.row.area });
   const notFilled = 'matchesUnit' in s && !s.matchesUnit
-    ? ` The rate is per ${s.row.unit === 'mi' ? 'mile' : 'km'}, so it does not fill this ${s.row.unit === 'mi' ? 'kilometre' : 'mile'} line.`
+    ? (s.row.unit === 'mi' ? ` ${taxWords.t('expenseRateTables.ratePerMileSoDoes')}` : ` ${taxWords.t('expenseRateTables.ratePerKmSoDoes')}`)
     : !s.matchesCurrency
-      ? ` It is in ${s.row.currency}, not this claim's currency, so it is shown only — no conversion is made.`
-      : ' It fills the rate while the field is empty; what you type is what the claim records.';
-  return `The table suggests ${amount} for ${date}.${notFilled} (${source})`;
+      ? ` ${taxWords.t('expenseRateTables.notClaimsCurrencySoShown', { currency: s.row.currency })}`
+      : ` ${taxWords.t('expenseRateTables.fillsRateWhileFieldEmpty')}`;
+  return taxWords.t('expenseRateTables.tableSuggests', { amount, date, notFilled, source });
 }

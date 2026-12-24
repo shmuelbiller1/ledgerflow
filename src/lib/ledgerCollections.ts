@@ -1,4 +1,6 @@
 import { byCodeUnit } from './codeUnitOrder';
+import { andList } from '../locales/andList';
+import { startupWords } from '../locales/areas/startup';
 /**
  * What the browser loads into useLedgerStore, and when (launch step 9: C-14 C-15 C-16 AA-06).
  *
@@ -59,20 +61,14 @@ export type LedgerKey = keyof typeof LEDGER_COLLECTIONS;
  * and for the notice a screen shows when its data could not be loaded (A-235), so the words a
  * reader sees are the same everywhere.
  */
-export const COLLECTION_LABELS: Record<LedgerKey, string> = {
-  transactions: 'entries', accounts: 'accounts', taxRates: 'tax codes', autoRules: 'rules',
-  customers: 'customers', vendors: 'vendors', invoices: 'invoices', creditNotes: 'credit notes',
-  payments: 'payments', estimates: 'estimates', bills: 'bills', vendorCredits: 'vendor credits',
-  inventory: 'items', budgets: 'budgets', projects: 'projects', journalEntries: 'journal entries',
-  payRuns: 'pay runs', employees: 'employees', bankLines: 'bank lines', reconciliations: 'reconciliations',
-  auditLogs: 'activity', recurring: 'recurring schedules', assets: 'fixed assets', loans: 'loans',
-  scenarios: 'scenarios',
-};
+export function collectionLabel(key: LedgerKey): string {
+  return startupWords.t(`collections.${key}`);
+}
 
 /** "customers", "customers and vendors", "entries, accounts and bills" */
 export function collectionList(keys: readonly LedgerKey[]): string {
-  const labels = keys.map(k => COLLECTION_LABELS[k]);
-  return labels.length <= 1 ? labels.join('') : `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}`;
+  const labels = keys.map(collectionLabel);
+  return labels.length <= 1 ? labels.join('') : andList([labels.slice(0, -1).join(', '), labels[labels.length - 1]]);
 }
 
 /** Loaded as soon as a workspace opens. */

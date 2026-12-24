@@ -14,6 +14,7 @@ import { recordExportTable } from './workspaceExports';
 import { byCodeUnit } from './codeUnitOrder';
 
 import { BRAND_NAME } from '../config/brand';
+import { importWords } from '../locales/areas/import-words';
 export type JsonObject = Record<string, unknown>;
 const textEncoder = new TextEncoder();
 const obj = (v: unknown): v is JsonObject => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -41,7 +42,7 @@ export interface ZipEntry { path: string; content?: string; bytes?: Uint8Array }
 
 /** A portable UTF-8 ZIP archive with stored entries and correct central directory. */
 export function makeStoredZip(files: readonly ZipEntry[]): Blob {
-  if (!files.length || files.length > 65535) throw new Error('The archive has an invalid number of files.');
+  if (!files.length || files.length > 65535) throw new Error(importWords.t('workspaceArchive.archiveHasInvalidNumberFiles'));
   const seen = new Set<string>();
   const chunks: ArrayBuffer[] = [];
   const central: ArrayBuffer[] = [];
@@ -54,13 +55,13 @@ export function makeStoredZip(files: readonly ZipEntry[]): Blob {
     const { path } = entry;
     if (!path || path.startsWith('/') || path.includes('\\') || path.split('/').some(part => !part || part === '.' || part === '..')
       || Array.from(path).some(character => character.charCodeAt(0) < 32) || seen.has(path)) {
-      throw new Error('Unsafe or duplicate ZIP entry name.');
+      throw new Error(importWords.t('workspaceArchive.unsafeDuplicateZipEntryName'));
     }
     seen.add(path);
     const name = textEncoder.encode(path);
-    if (entry.bytes === undefined && entry.content === undefined) throw new Error('A ZIP entry has no content.');
+    if (entry.bytes === undefined && entry.content === undefined) throw new Error(importWords.t('workspaceArchive.zipEntryHasNoContent'));
     const bytes = entry.bytes ?? textEncoder.encode(entry.content ?? '');
-    if (name.length > 65535 || bytes.length > 0xffffffff) throw new Error('ZIP entry is too large.');
+    if (name.length > 65535 || bytes.length > 0xffffffff) throw new Error(importWords.t('workspaceArchive.zipEntryTooLarge'));
     const crc = zipCrc32(bytes);
     const local = new Uint8Array(30 + name.length);
     const lv = new DataView(local.buffer);
@@ -100,7 +101,7 @@ export function makeStoredZip(files: readonly ZipEntry[]): Blob {
     centralSize += directory.length;
     offset += local.length + bytes.length;
     if (offset > 0xffffffff || centralSize > 0xffffffff || offset + centralSize + 22 > 0xffffffff) {
-      throw new Error('Archive exceeds ZIP32 limits; request a server-side streamed archive.');
+      throw new Error(importWords.t('workspaceArchive.archiveExceedsZip32LimitsRequest'));
     }
   }
   const end = new Uint8Array(22);
@@ -135,15 +136,15 @@ export interface WorkspaceArchiveResult {
 async function verifyWorkspaceBackupPayload(payload: unknown, workspaceId: string): Promise<JsonObject> {
   if (!obj(payload) || payload.schemaVersion !== 1 || !obj(payload.workspace)
     || payload.workspace.id !== workspaceId || !obj(payload.metadata)) {
-    throw new Error('The server backup belongs to a different workspace or has an unsupported format.');
+    throw new Error(importWords.t('workspaceArchive.serverBackupBelongsDifferentWorkspace'));
   }
   const meta = payload.metadata;
   if (meta.serverAuthoritative !== true || !obj(meta.counts) || typeof meta.checksum !== 'string'
     || !/^[a-f0-9]{64}$/.test(meta.checksum) || typeof payload.exportedAt !== 'string'
     || !Number.isFinite(Date.parse(payload.exportedAt))) {
-    throw new Error('A verified server-authored backup is required; cached browser records are not sufficient.');
+    throw new Error(importWords.t('workspaceArchive.verifiedServerAuthoredBackupRequired'));
   }
-  if (!await backupChecksumMatches(payload)) throw new Error('Server backup checksum verification failed.');
+  if (!await backupChecksumMatches(payload)) throw new Error(importWords.t('workspaceArchive.serverBackupChecksumVerificationFailed'));
   return payload;
 }
 
@@ -155,11 +156,11 @@ export async function buildWorkspaceArchive(payload: unknown, workspaceId: strin
 
   const keys = Object.keys(meta.counts as JsonObject).sort(byCodeUnit);
   if (!keys.length || !keys.includes('transactions') || !keys.includes('accounts')) {
-    throw new Error('The backup is missing required ledger collections.');
+    throw new Error(importWords.t('workspaceArchive.backupMissingRequiredLedgerCollections'));
   }
   const topArrays = Object.keys(backup).filter(key => Array.isArray(backup[key])).sort(byCodeUnit);
   if (JSON.stringify(topArrays) !== JSON.stringify(keys)) {
-    throw new Error('Backup collection inventory is incomplete or differs from its counts.');
+    throw new Error(importWords.t('workspaceArchive.backupCollectionInventoryIncompleteDiffers'));
   }
   const collections: WorkspaceArchiveResult['collections'] = [];
   const files: ZipEntry[] = [
@@ -167,15 +168,15 @@ export async function buildWorkspaceArchive(payload: unknown, workspaceId: strin
     { path: 'workspace.json', content: JSON.stringify(backup.workspace, null, 2) },
   ];
   for (const key of keys) {
-    if (!safeKey(key) || key === 'workspace' || key === 'metadata') throw new Error('Invalid collection name in backup.');
+    if (!safeKey(key) || key === 'workspace' || key === 'metadata') throw new Error(importWords.t('workspaceArchive.invalidCollectionNameBackup'));
     const counts = meta.counts as JsonObject;
     const count = counts[key];
     const records = backup[key] as unknown[];
     if (!Array.isArray(records) || typeof count !== 'number' || !Number.isSafeInteger(count) || count < 0 || records.length !== count) {
-      throw new Error('Backup row count mismatch for ' + key + '.');
+      throw new Error(importWords.t('workspaceArchive.backupRowCountMismatch', { key }));
     }
     if (!records.every(record => obj(record) && typeof record.id === 'string' && record.workspaceId === workspaceId)) {
-      throw new Error('Backup contains an invalid or other-workspace row in ' + key + '.');
+      throw new Error(importWords.t('workspaceArchive.backupContainsInvalidOtherWorkspace', { key }));
     }
     collections.push({ key, count });
     const table = recordExportTable(records as JsonObject[]);
@@ -222,7 +223,7 @@ export async function verifiedBackupCollections(payload: unknown, workspaceId: s
 /** The stored entries of a ZIP made by makeStoredZip, CRC-checked, by name. */
 export function readStoredZip(bytes: Uint8Array): Map<string, Uint8Array> {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const bad = () => new Error('This file is not a readable workspace archive.');
+  const bad = () => new Error(importWords.t('workspaceArchive.fileNotReadableWorkspaceArchive'));
   let end = bytes.length - 22;
   while (end >= 0 && view.getUint32(end, true) !== 0x06054b50) end--;
   if (end < 0 || bytes.length - end > 22 + 65535) throw bad();
@@ -242,7 +243,7 @@ export function readStoredZip(bytes: Uint8Array): Map<string, Uint8Array> {
     if (local + 30 > bytes.length || view.getUint32(local, true) !== 0x04034b50) throw bad();
     const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
     const data = bytes.subarray(start, start + size);
-    if (data.length !== size || zipCrc32(data) !== crc) throw new Error('The archive is damaged: ' + name + ' does not match its checksum.');
+    if (data.length !== size || zipCrc32(data) !== crc) throw new Error(importWords.t('workspaceArchive.archiveDamagedDoesNotMatch', { name }));
     entries.set(name, data);
     at += 46 + nameLength + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);
   }
@@ -258,18 +259,18 @@ export async function backupFromWorkspaceArchive(bytes: Uint8Array): Promise<{ t
   const decoder = new TextDecoder();
   const read = (name: string): unknown => {
     const data = entries.get(name);
-    if (!data) throw new Error('The archive has no ' + name + '.');
-    try { return JSON.parse(decoder.decode(data)); } catch { throw new Error('The archive\'s ' + name + ' is not readable.'); }
+    if (!data) throw new Error(importWords.t('workspaceArchive.archiveHasNo', { name }));
+    try { return JSON.parse(decoder.decode(data)); } catch { throw new Error(importWords.t('workspaceArchive.archivesNotReadable', { name })); }
   };
   const manifest = read('manifest.json');
   if (!obj(manifest) || manifest.format !== 'ledgerflow-backup-archive-v1' || manifest.restoreFile !== 'backup.json') {
-    throw new Error(`This ZIP is not a ${BRAND_NAME} workspace archive.`);
+    throw new Error(importWords.t('workspaceArchive.zipNotWorkspaceArchive', { product: BRAND_NAME }));
   }
   const backup = read('backup.json');
   if (!obj(backup) || !obj(backup.metadata) || backup.metadata.checksum !== manifest.sourceChecksumSha256
     || !obj(backup.workspace) || backup.workspace.id !== manifest.workspaceId) {
-    throw new Error('The archive\'s backup does not match its manifest.');
+    throw new Error(importWords.t('workspaceArchive.archivesBackupDoesNotMatch'));
   }
-  if (!await backupChecksumMatches(backup)) throw new Error('Backup file corrupted: Checksum verification failed.');
+  if (!await backupChecksumMatches(backup)) throw new Error(importWords.t('workspaceArchive.backupFileCorruptedChecksumVerification'));
   return { text: decoder.decode(entries.get('backup.json')), backup };
 }

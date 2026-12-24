@@ -3,6 +3,7 @@ import { parseMoneyCents } from './recordImport';
 import { compareImport, readSourceTrialBalance, type Acceptance, type AcceptanceLine } from './importAcceptance';
 import { formatDecimal } from './moneyFormat';
 import type { ChartAccount } from '../types';
+import { importWords } from '../locales/areas/import-words';
 
 /**
  * E-57: read-only comparison of a QuickBooks Trial Balance CSV with the full-history
@@ -43,7 +44,7 @@ const keyOf = (name: string) => name.trim().replace(/\s+/g, ' ').toLocaleLowerCa
 const safeCents = (n: number): boolean => Number.isSafeInteger(n) && Math.abs(n) <= 900_000_000_000_000;
 const addSafe = (a: number, b: number): number => {
   const result = a + b;
-  if (!safeCents(result)) throw new Error('Trial balance totals exceed safe integer cents.');
+  if (!safeCents(result)) throw new Error(importWords.t('migrationTrialBalanceProof.trialBalanceTotalsExceedSafe'));
   return result;
 };
 
@@ -53,24 +54,24 @@ function readAmount(raw: string, row: number, field: string): number {
   // amount to cents: that can make genuinely different books appear equal.
   // QuickBooks US Trial Balance exports use a dot as decimal separator.
   if (!/^\$?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(raw.trim())) {
-    throw new Error(`Row ${row}: ${field} must be a nonnegative amount with at most two decimals.`);
+    throw new Error(importWords.t('migrationTrialBalanceProof.rowMustBeNonnegativeAmount', { row, field }));
   }
   const cents = parseMoneyCents(raw);
   if (cents === null || !safeCents(cents) || cents < 0) {
-    throw new Error(`Row ${row}: ${field} must be a nonnegative amount with at most two decimals.`);
+    throw new Error(importWords.t('migrationTrialBalanceProof.rowMustBeNonnegativeAmount', { row, field }));
   }
   return cents;
 }
 
 export function parseQuickBooksTrialBalance(text: string): SourceTrialBalance {
-  if (text.length > 2_000_000) throw new Error('Trial balance file exceeds 2 MB.');
+  if (text.length > 2_000_000) throw new Error(importWords.t('migrationTrialBalanceProof.trialBalanceFileExceeds2'));
   const table = parseCsv(text);
   const header = table.findIndex(row => {
     const cells = row.map(keyOf);
     return cells.includes('account') && cells.includes('debit') && cells.includes('credit');
   });
   if (header < 0 || header > 12) {
-    throw new Error('Expected QuickBooks Trial Balance columns: Account, Debit, Credit.');
+    throw new Error(importWords.t('migrationTrialBalanceProof.expectedQuickbooksTrialBalanceColumns'));
   }
   const fields = table[header].map(keyOf);
   const accountCol = fields.indexOf('account');
@@ -86,27 +87,27 @@ export function parseQuickBooksTrialBalance(text: string): SourceTrialBalance {
     const row = table[i];
     const name = String(row[accountCol] ?? '').trim();
     if (!name && row.every(cell => !cell.trim())) continue;
-    if (!name) throw new Error(`Row ${i + 1}: account name is missing.`);
+    if (!name) throw new Error(importWords.t('migrationTrialBalanceProof.rowAccountNameMissing', { i: i + 1 }));
     const debit = readAmount(row[debitCol] ?? '', i + 1, 'Debit');
     const credit = readAmount(row[creditCol] ?? '', i + 1, 'Credit');
     if (keyOf(name) === 'total' || keyOf(name) === 'total for all accounts') {
       if (declaredTotals || i !== table.length - 1) {
-        throw new Error('Only one final total row is supported.');
+        throw new Error(importWords.t('migrationTrialBalanceProof.onlyOneFinalTotalRow'));
       }
       declaredTotals = { debit, credit };
       continue;
     }
-    if (debit && credit) throw new Error(`Row ${i + 1}: one account cannot have both debit and credit balances.`);
+    if (debit && credit) throw new Error(importWords.t('migrationTrialBalanceProof.rowOneAccountCannotHave', { i: i + 1 }));
     const key = keyOf(name);
-    if (seen.has(key)) throw new Error(`Row ${i + 1}: duplicate account ${name}; use a unique account name or export format.`);
+    if (seen.has(key)) throw new Error(importWords.t('migrationTrialBalanceProof.rowDuplicateAccountUseUnique', { i: i + 1, name }));
     seen.add(key);
     totalDebitCents = addSafe(totalDebitCents, debit);
     totalCreditCents = addSafe(totalCreditCents, credit);
     accounts.push({ name, debitCents: debit, creditCents: credit });
   }
-  if (!accounts.length) throw new Error('The Trial Balance file has no accounts.');
+  if (!accounts.length) throw new Error(importWords.t('migrationTrialBalanceProof.trialBalanceFileHasNo'));
   if (declaredTotals && (declaredTotals.debit !== totalDebitCents || declaredTotals.credit !== totalCreditCents)) {
-    throw new Error('QuickBooks total row does not match its account rows.');
+    throw new Error(importWords.t('migrationTrialBalanceProof.quickbooksTotalRowDoesNot'));
   }
   return { accounts, totalDebitCents, totalCreditCents };
 }
@@ -115,7 +116,7 @@ export function compareTrialBalances(source: SourceTrialBalance, server: ServerT
   if (!server || !Array.isArray(server.accounts) ||
       !safeCents(server.totalDebit) || !safeCents(server.totalCredit) ||
       typeof server.isBalanced !== 'boolean') {
-    throw new Error('Server trial balance is unavailable or invalid.');
+    throw new Error(importWords.t('migrationTrialBalanceProof.serverTrialBalanceUnavailableInvalid'));
   }
   const ledgerByName = new Map<string, { id: string; name: string; net: number; repeated: boolean }>();
   const seenAccountIds = new Set<string>();
@@ -127,9 +128,9 @@ export function compareTrialBalances(source: SourceTrialBalance, server: ServerT
     if (!acc || typeof acc.id !== 'string' || !acc.id.trim() ||
         typeof acc.name !== 'string' || !acc.name.trim() ||
         !safeCents(acc.debit) || !safeCents(acc.credit) || acc.debit < 0 || acc.credit < 0) {
-      throw new Error('Server returned an invalid account balance.');
+      throw new Error(importWords.t('migrationTrialBalanceProof.serverReturnedInvalidAccountBalance'));
     }
-    if (seenAccountIds.has(acc.id)) throw new Error('Server returned a duplicate account id.');
+    if (seenAccountIds.has(acc.id)) throw new Error(importWords.t('migrationTrialBalanceProof.serverReturnedDuplicateAccountId'));
     seenAccountIds.add(acc.id);
     rawDebit = addSafe(rawDebit, acc.debit);
     rawCredit = addSafe(rawCredit, acc.credit);
@@ -145,7 +146,7 @@ export function compareTrialBalances(source: SourceTrialBalance, server: ServerT
   // Do not silently accept a partial, malformed or internally inconsistent response.
   if (rawDebit !== server.totalDebit || rawCredit !== server.totalCredit ||
       server.isBalanced !== (rawDebit === rawCredit)) {
-    throw new Error('Server trial balance does not reconcile to its account rows.');
+    throw new Error(importWords.t('migrationTrialBalanceProof.serverTrialBalanceDoesNot'));
   }
 
   const differences: TrialBalanceDifference[] = [];
@@ -240,7 +241,7 @@ export function evaluateMigrationReadiness(
   if (!server || !Array.isArray(server.accounts) ||
       !safeCents(server.totalDebit) || !safeCents(server.totalCredit) ||
       typeof server.isBalanced !== 'boolean') {
-    throw new Error('Server trial balance is unavailable or invalid.');
+    throw new Error(importWords.t('migrationTrialBalanceProof.serverTrialBalanceUnavailableInvalid'));
   }
   const seenAccountIds = new Set<string>();
   let rawDebit = 0;
@@ -251,9 +252,9 @@ export function evaluateMigrationReadiness(
     if (!acc || typeof acc.id !== 'string' || !acc.id.trim() ||
         typeof acc.name !== 'string' || !acc.name.trim() ||
         !safeCents(acc.debit) || !safeCents(acc.credit) || acc.debit < 0 || acc.credit < 0) {
-      throw new Error('Server returned an invalid account balance.');
+      throw new Error(importWords.t('migrationTrialBalanceProof.serverReturnedInvalidAccountBalance'));
     }
-    if (seenAccountIds.has(acc.id)) throw new Error('Server returned a duplicate account id.');
+    if (seenAccountIds.has(acc.id)) throw new Error(importWords.t('migrationTrialBalanceProof.serverReturnedDuplicateAccountId'));
     seenAccountIds.add(acc.id);
     rawDebit = addSafe(rawDebit, acc.debit);
     rawCredit = addSafe(rawCredit, acc.credit);
@@ -263,14 +264,14 @@ export function evaluateMigrationReadiness(
   }
   if (rawDebit !== server.totalDebit || rawCredit !== server.totalCredit ||
       server.isBalanced !== (rawDebit === rawCredit)) {
-    throw new Error('Server trial balance does not reconcile to its account rows.');
+    throw new Error(importWords.t('migrationTrialBalanceProof.serverTrialBalanceDoesNot'));
   }
 
   const controls = server.migrationControls;
   const currency = controls?.currency || fallbackCurrency;
   const source = readSourceTrialBalance(sourceCsv, currency);
   if (source.lines.length === 0) {
-    throw new Error(source.problems[0] || 'The Trial Balance file has no accounts.');
+    throw new Error(source.problems[0] || importWords.t('migrationTrialBalanceProof.trialBalanceFileHasNo'));
   }
 
   const chart: ChartAccount[] = controls
@@ -301,12 +302,12 @@ export function evaluateMigrationReadiness(
     const { glControls, subledgerControls } = controls;
     if (subledgerControls.openArCount > 0 && subledgerControls.openArCents !== glControls.arCents) {
       subledgerProblems.push(
-        `Open A/R documents (${formatDecimal(subledgerControls.openArCents, currency)}) do not match the ledger A/R control (${formatDecimal(glControls.arCents, currency)}).`,
+        importWords.t('migrationTrialBalanceProof.openRDocumentsDoNot', { openAr: formatDecimal(subledgerControls.openArCents, currency), ar: formatDecimal(glControls.arCents, currency) }),
       );
     }
     if (subledgerControls.openApCount > 0 && subledgerControls.openApCents !== glControls.apCents) {
       subledgerProblems.push(
-        `Open A/P documents (${formatDecimal(subledgerControls.openApCents, currency)}) do not match the ledger A/P control (${formatDecimal(glControls.apCents, currency)}).`,
+        importWords.t('migrationTrialBalanceProof.openPDocumentsDoNot', { openAp: formatDecimal(subledgerControls.openApCents, currency), ap: formatDecimal(glControls.apCents, currency) }),
       );
     }
   }

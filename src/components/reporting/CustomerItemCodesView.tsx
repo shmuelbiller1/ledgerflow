@@ -20,6 +20,8 @@ import {
   upsertCustomerItemCode,
 } from '../../lib/customerItemCodes';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 /** Code names, form numbers, paths and identifiers shown as-is: they are not words to translate (EU-G1). */
 const CODE_NAMES = { c0: 'ACME-PN-402' } as const;
@@ -28,6 +30,7 @@ const CODE_NAMES = { c0: 'ACME-PN-402' } as const;
 const field = 'w-full px-3 py-2 text-sm bg-[var(--panel)] border border-[var(--line)] rounded-lg text-[var(--text)]';
 
 export default function CustomerItemCodesView() {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const inventory = useLedgerStore(s => s.inventory);
   const customers = useLedgerStore(s => s.customers);
@@ -59,15 +62,15 @@ export default function CustomerItemCodesView() {
     e.preventDefault();
     const targetItem = (inventory || []).find(i => i.id === itemId);
     if (!targetItem) {
-      toast.error('Choose an internal item.');
+      toast.error(t('customerItemCodesView.chooseInternalItem'));
       return;
     }
     if (!customerId) {
-      toast.error('Choose a customer.');
+      toast.error(t('customerItemCodesView.chooseCustomer'));
       return;
     }
     if (!customerCode.trim()) {
-      toast.error('Enter the customer part code.');
+      toast.error(t('customerItemCodesView.enterCustomerPartCode'));
       return;
     }
     const next = upsertCustomerItemCode(customerItemCodesFromItem(targetItem), {

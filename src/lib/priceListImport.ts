@@ -12,6 +12,7 @@
 import { currencyDigits } from './currencyMinorUnits';
 import { parseCsv } from './csv';
 import { priceListsProblem, PRICE_LIST_CURRENCY, type PriceList } from './priceLists';
+import { importWords } from '../locales/areas/import-words';
 
 export interface PriceListImportRow {
   /** the record number in the file: the header is record 1; blank lines are skipped and not counted */
@@ -55,7 +56,7 @@ export function readPriceListCsv(text: string, items: Array<{ id: string; sku: s
   const find = (names: readonly string[]) => header.findIndex(h => (names as readonly string[]).includes(h));
   const at = { item: find(COLUMNS.item), list: find(COLUMNS.list), price: find(COLUMNS.price), discount: find(COLUMNS.discount), currency: find(COLUMNS.currency) };
   if (at.item < 0 || at.list < 0 || (at.price < 0 && at.discount < 0)) {
-    return { rows: [], problems: [], headerProblem: 'The first row needs the columns Item, List and Price (or Discount %).' };
+    return { rows: [], problems: [], headerProblem: importWords.t('priceListImport.firstRowNeedsColumnsItem') };
   }
   const bySku = new Map<string, string>();
   const dupes = new Set<string>();
@@ -71,28 +72,28 @@ export function readPriceListCsv(text: string, items: Array<{ id: string; sku: s
     if (cells.every(c => !String(c || '').trim())) return;
     const sku = String(cells[at.item] || '').trim();
     const list = String(cells[at.list] || '').trim();
-    if (!sku) return problems.push({ line, message: 'The item (SKU) is empty' });
-    if (!list) return problems.push({ line, message: 'The list name is empty' });
+    if (!sku) return problems.push({ line, message: importWords.t('priceListImport.itemSkuEmpty') });
+    if (!list) return problems.push({ line, message: importWords.t('priceListImport.listNameEmpty') });
     const key = sku.toLocaleLowerCase();
-    if (dupes.has(key)) return problems.push({ line, message: `The SKU “${sku}” is on more than one item` });
+    if (dupes.has(key)) return problems.push({ line, message: importWords.t('priceListImport.skuMoreThanOneItem', { sku }) });
     const itemId = bySku.get(key);
-    if (!itemId) return problems.push({ line, message: `No item has the SKU “${sku}”` });
+    if (!itemId) return problems.push({ line, message: importWords.t('priceListImport.noItemHasSku', { sku }) });
     const row: PriceListImportRow = { line, itemId, list };
     if (at.price >= 0 && String(cells[at.price] || '').trim()) {
       const currency = (at.currency >= 0 && String(cells[at.currency] || '').trim().toUpperCase()) || homeCurrency;
       const cents = parseMoneyCents(String(cells[at.price]), currency);
-      if (cents === null) return problems.push({ line, message: `The price “${cells[at.price]}” is not an amount (up to ${currencyDigits(currency)} decimals)` });
+      if (cents === null) return problems.push({ line, message: importWords.t('priceListImport.priceNotAmountUpDecimals', { cells: cells[at.price], currencyDigits: currencyDigits(currency) }) });
       row.priceCents = cents;
     }
     if (at.discount >= 0 && String(cells[at.discount] || '').trim()) {
       const d = Number(String(cells[at.discount]).replace('%', '').trim());
-      if (!Number.isFinite(d) || d <= 0 || d >= 100) return problems.push({ line, message: 'The discount is a percentage above 0 and below 100' });
+      if (!Number.isFinite(d) || d <= 0 || d >= 100) return problems.push({ line, message: importWords.t('priceListImport.discountPercentageAbove0Below') });
       row.discountPercent = d;
     }
-    if (row.priceCents === undefined && row.discountPercent === undefined) return problems.push({ line, message: 'Give a price or a discount for this row' });
+    if (row.priceCents === undefined && row.discountPercent === undefined) return problems.push({ line, message: importWords.t('priceListImport.givePriceDiscountRow') });
     if (at.currency >= 0 && String(cells[at.currency] || '').trim()) {
       const code = String(cells[at.currency]).trim().toUpperCase();
-      if (!PRICE_LIST_CURRENCY.test(code)) return problems.push({ line, message: `The currency “${cells[at.currency]}” is not a three-letter code` });
+      if (!PRICE_LIST_CURRENCY.test(code)) return problems.push({ line, message: importWords.t('priceListImport.currencyNotThreeLetterCode', { cells: cells[at.currency] }) });
       row.currency = code;
     }
     rows.push(row);

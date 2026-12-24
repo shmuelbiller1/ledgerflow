@@ -69,3 +69,16 @@ test('storage that cannot be read gives no snapshot, never an empty one that wou
   const broken = { get length(): number { throw new Error('blocked'); }, key: () => null, getItem: () => null, setItem: () => undefined, removeItem: () => undefined };
   assert.equal(snapshotLayout('u', broken), null);
 });
+
+test('the language follows the person, and a setup saved before it was part of it does not turn the app back to English', () => {
+  assert.ok(isSyncedKey('lf_language'));
+  assert.equal(isLayoutKey('lf_language'), false, 'Reset layout keeps it');
+  const here = new Mem();
+  here.setItem('lf_language', 'he'); here.setItem('lf_theme', 'dark');
+  assert.equal(applyLayout({ lf_theme: 'dark' }, 'u', here), false);
+  assert.equal(here.getItem('lf_language'), 'he');
+  assert.equal(snapshotLayout('u', here)?.lf_language, 'he', 'and the next save carries it to the profile');
+  const elsewhere = new Mem();
+  assert.equal(applyLayout({ lf_language: 'he' }, 'u', elsewhere), true);
+  assert.equal(elsewhere.getItem('lf_language'), 'he');
+});

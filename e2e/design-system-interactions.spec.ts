@@ -1,3 +1,4 @@
+import { words } from './helpers/words';
 import { test, expect, type Locator } from '@playwright/test';
 import { initGuest } from './helpers/phase9Matrix';
 
@@ -181,9 +182,9 @@ test('selection keeps its contract in Hebrew RTL', async ({ page }) => {
   expect(selected.backgroundColor).not.toBe(unselected.backgroundColor);
   expect(selected.borderColor).not.toBe(unselected.borderColor);
   // Pinning in RTL keeps the same square icon control and toggles aria-pressed.
-  const pin = page.getByRole('button', { name: 'Pin this page' });
+  const pin = page.getByRole('button', { name: words('he', 'layout', 'pinnedPagesBar.pinPage') });
   await pin.click();
-  const unpin = page.getByRole('button', { name: 'Unpin this page' });
+  const unpin = page.getByRole('button', { name: words('he', 'layout', 'pinnedPagesBar.unpinPage') });
   await expect(unpin).toHaveAttribute('aria-pressed', 'true');
   const box = await unpin.boundingBox();
   expect(box!.width).toBeGreaterThanOrEqual(43.5);
@@ -287,6 +288,7 @@ for (const viewport of VIEWPORTS) {
   for (const theme of ['light', 'dark'] as const) {
     for (const language of ['en', 'he'] as const) {
       test(`module tabs move aria-current and selected weight together: ${viewport.label} ${theme} ${language}`, async ({ page }) => {
+        test.setTimeout(60_000); // opens a page and changes its language, each of which may take up to 30 s
         await initGuest(page);
         await page.setViewportSize({ width: viewport.width, height: viewport.height });
         await page.goto('/#sales', { waitUntil: 'domcontentloaded' });

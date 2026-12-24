@@ -17,6 +17,8 @@ import AsyncButton from '../ui/AsyncButton';
 import { focusOnMount } from '../../lib/focusOnMount';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { accountUses, fieldUses, rankBest, rankStrings, todayKey } from '../../lib/suggestionRanking';
+import { ledgerWords } from '../../locales/areas/ledger';
+import { useArea } from '../../locales/useArea';
 
 const CURRENCY_SIGNS: Record<string, string> = { '€': 'EUR', '£': 'GBP', '₪': 'ILS', '¥': 'JPY', '₹': 'INR' };
 const PREFIXED_DOLLARS: Record<string, string> = { US: 'USD', C: 'CAD', CA: 'CAD', A: 'AUD', AU: 'AUD', NZ: 'NZD', HK: 'HKD', S: 'SGD', SG: 'SGD', R: 'BRL', MX: 'MXN' };
@@ -48,13 +50,14 @@ function typedCurrencyProblem(text: string, books?: string): string | null {
   // a dollar sign with letters in front names its currency ('R$' reais, 'CA$', 'MX$'); an unknown prefix is refused
   for (const m of text.matchAll(/\b([A-Za-z]{1,3})\$/g)) named.add(PREFIXED_DOLLARS[m[1].toUpperCase()] ?? `${m[1].toUpperCase()}$`);
   const dollar = /(?<![A-Za-z])\$/.test(text);
-  if (named.size > 1 || (dollar && [...named].some(c => !DOLLAR_BOOKS.has(c)))) return 'This sentence names more than one currency. Enter one amount in one currency.';
+  if (named.size > 1 || (dollar && [...named].some(c => !DOLLAR_BOOKS.has(c)))) return ledgerWords.t('magicEntry.sentenceNamesMoreThanOne');
   const currency = [...named][0] ?? (dollar ? (DOLLAR_BOOKS.has(books ?? '') ? books : 'USD') : null);
-  if (currency && currency !== books) return `This amount is in ${currency} but your books are in ${books}. Use the full entry form to record it with an exchange rate.`;
+  if (currency && currency !== books) return ledgerWords.t('magicEntry.amountButYourBooksUse', { currency, books: String(books) });
   return null;
 }
 
 export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onClose?: () => void; onAdd?: (data: Partial<import("../../types").Transaction> & { amount: number }) => void; categories?: string[]; accounts?: import("../../types").ChartAccount[]; projects?: string[]; autoRules?: import("../../types").AutoRule[]; patternCache?: Record<string, unknown> }) {
+  const words = useArea(ledgerWords);
   const formId = useId();
   const [isAiParsing, setIsAiParsing] = useState(false);
   const [text, setText] = useState('');
@@ -97,7 +100,7 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
   const entryDirty = Boolean(text.trim() || parsed || chosenAccountId || chosenMoneyAccountId);
   const requestClose = useGuardedClose(
     entryDirty,
-    'entry',
+    words('magicEntry.entry'),
     () => {
       setText('');
       setParsed(null);
@@ -188,7 +191,7 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
 
        const amt = Math.abs(parsed.amount || 0);
        if (!amt) {
-         toast.error('Enter an amount, for example "Paid $45 for lunch".');
+         toast.error(words('magicEntry.enterAmountExamplePaid45'));
          return;
        }
        // the sentence's money is posted as-is: '$80' in euro books must not become €80
@@ -200,16 +203,16 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
        }
        // quick entry reads amounts in cents; books kept in whole yen or in 3-decimal units would be scaled wrongly
        if (getCurrencyFractionDigits(booksCurrency) !== 2) {
-         toast.error(`Quick entry works with two-decimal currencies. Use the full entry form for ${booksCurrency} books.`);
+         toast.error(words('magicEntry.quickEntryWorksTwoDecimal', { booksCurrency: String(booksCurrency) }));
          return;
        }
        // EU-B6: post only to the accounts the plan shows; when it asks, the person answers first
        if (!plan || !plan.moneyAccounts.length) {
-         toast.error(`Cannot post this entry: add a cash or bank account to your chart of accounts first.`);
+         toast.error(words('magicEntry.cannotPostEntryAddCash'));
          return;
        }
        if (plan.question || !plan.accountId || !plan.cashAccountId || plan.accountId === plan.cashAccountId) {
-         toast.error(plan.question || 'Choose the account first.');
+         toast.error(plan.question || words('magicEntry.chooseAccountFirst'));
          return;
        }
        const labels = Object.keys(plan.labels).length ? plan.labels : undefined;
@@ -255,16 +258,16 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
     <div className="p-6 space-y-6">
       <div className="relative">
         <input 
-          aria-label="Describe the transaction"
+          aria-label={words('magicEntry.describeTransaction')}
           ref={focusOnMount}
           className="input-field w-full text-lg py-6 pl-12 pr-32 rounded-xl border border-[var(--line)] bg-[var(--panel)] text-[var(--text)] shadow-sm focus:outline-none focus:ring-2 focus:ring-[var(--focus)] focus:border-[var(--focus)] placeholder:text-[var(--faint)]"
-          placeholder="e.g., paid $40 gas cash yesterday"
+          placeholder={words('magicEntry.eGPaid40Gas')}
           value={text}
           onChange={(e) => handleParse(e.target.value)}
         />
         {isAiParsing ? <Loader2 aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--brass-text)] w-5 h-5 animate-spin" /> : <Wand2 aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--brass-text)] w-5 h-5" />}
         <label htmlFor={`${formId}-receipt`} className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--elevated)] px-3 py-2 rounded-lg font-medium text-sm flex items-center transition-colors cursor-pointer">
-          <Camera aria-hidden="true" className="w-4 h-4 mr-2" /> Snap Receipt
+          <Camera aria-hidden="true" className="w-4 h-4 mr-2" /> {words('magicEntry.snapReceipt')}
           <input id={`${formId}-receipt`} type="file" accept="image/*" className="hidden" onChange={handleUploadReceipt} />
         </label>
       </div>
@@ -272,14 +275,14 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
       {parsed && (
         <div className="mt-8 bg-[var(--panel)] border border-[var(--line)] rounded-xl p-6">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-semibold text-[var(--muted)] uppercase tracking-wider">We understood:</h3>
+            <h3 className="text-sm font-semibold text-[var(--muted)] uppercase tracking-wider">{words('magicEntry.weUnderstood')}</h3>
           </div>
           {isEditing ? (
             <div className="grid grid-cols-2 gap-y-4 gap-x-8">
               <div>
-                <p className="text-xs text-[var(--faint)] mb-1">Amount ({booksCurrency})</p>
+                <p className="text-xs text-[var(--faint)] mb-1">{words('magicEntry.amount', { booksCurrency: booksCurrency ?? '' })}</p>
                 <input 
-                  aria-label="Amount"
+                  aria-label={words('accountantQueueView.amount')}
                   type="number" 
                   step={amountStep(booksCurrency)}
                   className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded p-2 text-sm focus:outline-none focus:border-[var(--focus)] text-[var(--text)]"
@@ -288,21 +291,21 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
                 />
               </div>
               <div>
-                <p className="text-xs text-[var(--faint)] mb-1">Action</p>
+                <p className="text-xs text-[var(--faint)] mb-1">{words('magicEntry.action')}</p>
                 <select 
-                  aria-label="Action"
+                  aria-label={words('magicEntry.action')}
                   className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded p-2 text-sm focus:outline-none focus:border-[var(--focus)] text-[var(--text)]"
                   value={parsed.action}
                   onChange={(e) => { setParsed({...parsed, action: e.target.value}); setChosenAccountId(''); }}
                 >
-                  <option value="expense">Expense (Out)</option>
-                  <option value="revenue">Revenue (In)</option>
+                  <option value="expense">{words('magicEntry.expenseOut')}</option>
+                  <option value="revenue">{words('magicEntry.revenue')}</option>
                 </select>
               </div>
               <div>
-                <p className="text-xs text-[var(--faint)] mb-1">Method</p>
+                <p className="text-xs text-[var(--faint)] mb-1">{words('magicEntry.method')}</p>
                 <input 
-                  aria-label="Method"
+                  aria-label={words('magicEntry.method')}
                   list={`${formId}-methods`}
                   type="text" 
                   className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded p-2 text-sm focus:outline-none focus:border-[var(--focus)] text-[var(--text)]"
@@ -312,9 +315,9 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
                 <datalist id={`${formId}-methods`}>{methodChoices.map(m => <option key={m} value={m} />)}</datalist>
               </div>
               <div>
-                <p className="text-xs text-[var(--faint)] mb-1">Date</p>
+                <p className="text-xs text-[var(--faint)] mb-1">{words('accountantQueueView.date')}</p>
                 <input 
-                  aria-label="Date"
+                  aria-label={words('accountantQueueView.date')}
                   type="date" 
                   className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded p-2 text-sm focus:outline-none focus:border-[var(--focus)] text-[var(--text)]"
                   value={parsed.dateStr}
@@ -322,9 +325,9 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
                 />
               </div>
               <div className="col-span-2">
-                <p className="text-xs text-[var(--faint)] mb-1">Description / Category</p>
+                <p className="text-xs text-[var(--faint)] mb-1">{words('magicEntry.descriptionCategory')}</p>
                 <input 
-                  aria-label="Description / Category"
+                  aria-label={words('magicEntry.descriptionCategory')}
                   list={`${formId}-descriptions`}
                   type="text" 
                   className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded p-2 text-sm focus:outline-none focus:border-[var(--focus)] text-[var(--text)]"
@@ -337,49 +340,48 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
           ) : (
             <div className="grid grid-cols-2 gap-y-4 gap-x-8">
               <div>
-                <p className="text-xs text-[var(--faint)] mb-1">Amount</p>
+                <p className="text-xs text-[var(--faint)] mb-1">{words('accountantQueueView.amount')}</p>
                 <p className={`text-xl font-bold tabular-nums ${parsed.action === 'expense' ? 'text-[var(--neg)]' : 'text-[var(--pos)]'}`}>
-                  {formatCurrency(Math.abs(parsed.amount), booksCurrency)} {parsed.action === 'expense' ? 'Out' : 'In'}
+                  {words(parsed.action === 'expense' ? 'magicEntry.out' : 'magicEntry.in', { amount: formatCurrency(Math.abs(parsed.amount), booksCurrency) })}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-[var(--faint)] mb-1">Method</p>
+                <p className="text-xs text-[var(--faint)] mb-1">{words('magicEntry.method')}</p>
                 <p className="text-lg font-medium text-[var(--text)]">{parsed.method}</p>
               </div>
               <div>
-                <p className="text-xs text-[var(--faint)] mb-1">Description / Category</p>
-                <p className="text-lg font-medium text-[var(--text)] capitalize">{parsed.description || 'General'}</p>
+                <p className="text-xs text-[var(--faint)] mb-1">{words('magicEntry.descriptionCategory')}</p>
+                <p className="text-lg font-medium text-[var(--text)] capitalize">{parsed.description || words('magicEntry.general')}</p>
               </div>
               <div>
-                <p className="text-xs text-[var(--faint)] mb-1">Date</p>
+                <p className="text-xs text-[var(--faint)] mb-1">{words('accountantQueueView.date')}</p>
                 <p className="text-lg font-medium text-[var(--text)]">{parsed.dateStr}</p>
               </div>
             </div>
           )}
           {plan && (
             <div className="mt-4 space-y-2">
-              <p className="text-xs text-[var(--faint)]">Posts to</p>
+              <p className="text-xs text-[var(--faint)]">{words('magicEntry.posts')}</p>
               <p className="text-base font-semibold text-[var(--text)]" data-testid="magic-entry-preview">{plan.preview}</p>
               {(plan.question || plan.because || plan.unknownLabels.length > 0) && (
                 <p className={`text-xs ${plan.question ? 'text-[var(--warn)]' : 'text-[var(--muted)]'}`} role={plan.question ? 'status' : undefined}>
-                  {plan.question || `${plan.because}${plan.cashBecause ? ` · ${plan.cashAccountName}: ${plan.cashBecause}` : ''}`}
-                  {plan.unknownLabels.length > 0 ? ` · no label value "${plan.unknownLabels.join('", "')}"` : ''}
+                  {plan.unknownLabels.length > 0 ? words('magicEntry.noLabelValue', { question: plan.question || `${plan.because}${plan.cashBecause ? ` · ${plan.cashAccountName}: ${plan.cashBecause}` : ''}`, unknownLabels: plan.unknownLabels.join('", "') }) : plan.question || `${plan.because}${plan.cashBecause ? ` · ${plan.cashAccountName}: ${plan.cashBecause}` : ''}`}
                 </p>
               )}
               {plan.amountCents > 0 && (!plan.accountId || chosenAccountId) && (
-                <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">Account
-                  <select aria-label="Account for the entry" value={chosenAccountId} onChange={e => setChosenAccountId(e.target.value)}
+                <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{words('activeFilterChips.account')}
+                  <select aria-label={words('magicEntry.accountEntry')} value={chosenAccountId} onChange={e => setChosenAccountId(e.target.value)}
                     className="input-field min-h-11 bg-[var(--surface)] border border-[var(--line)] rounded p-2 text-sm text-[var(--text)]">
-                    <option value="">Choose…</option>
+                    <option value="">{words('journalEntryModal.choose')}</option>
                     {typedAccounts.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} ` : ''}{a.name}</option>)}
                   </select>
                 </label>
               )}
               {plan.amountCents > 0 && (plan.moneyAccounts.length > 1 || (!plan.cashAccountId && plan.moneyAccounts.length > 0)) && (
-                <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{plan.isExpense ? 'Paid from' : 'Paid into'}
-                  <select aria-label="Bank, cash or card account for the entry" value={chosenMoneyAccountId || plan.cashAccountId || ''} onChange={e => setChosenMoneyAccountId(e.target.value)}
+                <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{plan.isExpense ? words('magicEntry.paidFrom') : words('magicEntry.paidInto')}
+                  <select aria-label={words('magicEntry.bankCashCardAccountEntry')} value={chosenMoneyAccountId || plan.cashAccountId || ''} onChange={e => setChosenMoneyAccountId(e.target.value)}
                     className="input-field min-h-11 bg-[var(--surface)] border border-[var(--line)] rounded p-2 text-sm text-[var(--text)]">
-                    {!plan.cashAccountId && <option value="">Choose…</option>}
+                    {!plan.cashAccountId && <option value="">{words('journalEntryModal.choose')}</option>}
                     {plan.moneyAccounts.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} ` : ''}{a.name}</option>)}
                   </select>
                 </label>
@@ -393,29 +395,29 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
                 className="w-full sm:w-1/3 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] font-medium py-3 px-4 rounded-xl transition-colors hover:bg-[var(--elevated)] shadow-sm flex items-center justify-center"
                 onClick={() => setIsEditing(true)}
               >
-                <Edit2 aria-hidden="true" className="w-4 h-4 mr-2" /> Edit Details
+                <Edit2 aria-hidden="true" className="w-4 h-4 mr-2" /> {words('magicEntry.editDetails')}
               </button>
             ) : (
               <button 
                 className="w-full sm:w-1/3 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] font-medium py-3 px-4 rounded-xl transition-colors hover:bg-[var(--elevated)] shadow-sm flex items-center justify-center"
                 onClick={() => setIsEditing(false)}
               >
-                Done Editing
+                {words('magicEntry.doneEditing')}
               </button>
             )}
             <AsyncButton 
               className="w-full sm:flex-1 bg-[var(--brass)] text-[var(--ink)] font-bold py-3 px-4 rounded-xl flex items-center justify-center transition-opacity hover:opacity-90 shadow-md"
               onClick={handleSave}
-              loadingText="Saving..."
+              loadingText={words('magicEntry.saving')}
             >
-              <Check aria-hidden="true" className="w-4 h-4 mr-2" /> Looks Right - Save It
+              <Check aria-hidden="true" className="w-4 h-4 mr-2" /> {words('magicEntry.looksRightSave')}
             </AsyncButton>
           </div>
         </div>
       )}
       
       <div className="flex flex-wrap gap-2 justify-center pt-4">
-        <span className="text-xs text-[var(--muted)]">Try typing:</span>
+        <span className="text-xs text-[var(--muted)]">{words('magicEntry.tryTyping')}</span>
         <button className="text-xs bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] px-2 py-0.5 rounded cursor-pointer hover:bg-[var(--elevated)]" type="button" onClick={() => handleParse("earned $1500 client retainer check today")}>earned $1500 client retainer check today</button>
         <button className="text-xs bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] px-2 py-0.5 rounded cursor-pointer hover:bg-[var(--elevated)]" type="button" onClick={() => handleParse("paid $80 lunch card yesterday")}>paid $80 lunch card yesterday</button>
       </div>
@@ -431,11 +433,11 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
         <div className="relative w-full max-w-2xl bg-[var(--surface)] rounded-2xl shadow-2xl border border-[var(--line)] overflow-hidden">
           <div className="flex items-center justify-between p-6 border-b border-[var(--line)]">
             <div>
-              <h2 id={overlayTitleId} className="text-2xl font-bold tracking-tight">Magic Entry</h2>
-              <p className="text-[var(--muted)]">Just type what happened. No debit/credit knowledge required.</p>
+              <h2 id={overlayTitleId} className="text-2xl font-bold tracking-tight">{words('magicEntry.magicEntry')}</h2>
+              <p className="text-[var(--muted)]">{words('magicEntry.justTypeWhatHappenedNo')}</p>
             </div>
             {onClose && (
-              <button aria-label="Close" onClick={requestClose} className="p-2 hover:bg-[var(--surface)] rounded-full text-[var(--muted)]"><X aria-hidden="true" className="w-5 h-5" /></button>
+              <button aria-label={words('journalEntryModal.close')} onClick={requestClose} className="p-2 hover:bg-[var(--surface)] rounded-full text-[var(--muted)]"><X aria-hidden="true" className="w-5 h-5" /></button>
             )}
           </div>
           {content}
@@ -448,8 +450,8 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
   return (
     <div className="p-6 max-w-2xl mx-auto space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Magic Entry</h1>
-        <p className="text-[var(--muted)]">Just type what happened. No debit/credit knowledge required.</p>
+        <h1 className="text-2xl font-bold tracking-tight">{words('magicEntry.magicEntry')}</h1>
+        <p className="text-[var(--muted)]">{words('magicEntry.justTypeWhatHappenedNo')}</p>
       </div>
       <div className="bg-[var(--surface)] rounded-xl shadow-sm border border-[var(--line)] overflow-hidden">
         {content}

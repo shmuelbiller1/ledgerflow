@@ -4,6 +4,7 @@
  * nothing; Flo then drafts the bill through its normal tools, and only the person's accept changes the books.
  */
 import { currencyDigits } from './currencyMinorUnits';
+import { importWords } from '../locales/areas/import-words';
 
 /** The OCR service accepts about 10 MB decoded (receiptOcr.ts OCR_MAX_BASE64_LENGTH); the file is read, not stored. */
 export const RECEIPT_READ_MAX_BYTES = 10_000_000;
@@ -49,9 +50,9 @@ export function receiptRequest(draft: DocumentDraft, booksCurrency: string): str
   if (lines.length) parts.push('Lines:', ...lines);
   // a long receipt is shortened, and says so: the breakdown is incomplete and must be checked (Codex #1082)
   const omitted = draft.lines.length - lines.length;
-  if (omitted > 0) parts.push(`${omitted} more line${omitted === 1 ? ' is' : 's are'} on the document but not listed here: the line breakdown is incomplete, check it before accepting.`);
+  if (omitted > 0) parts.push(omitted === 1 ? importWords.t('floReceipt.1MoreLineDocumentBut') : importWords.t('floReceipt.moreLinesDocumentButNot', { omitted }));
   // the OCR service fills in the books' currency itself and flags it for review (receiptOcr.ts draftFromReply) (Codex #1082)
-  if (!draft.currency || draft.needsReview.includes('currency')) parts.push(`The document shows no currency; ${currency} (the books' currency) is assumed.`);
-  if (draft.needsReview.length) parts.push(`Check before accepting: ${draft.needsReview.slice(0, 8).map(f => clean(f, 40)).join(', ')}.`);
+  if (!draft.currency || draft.needsReview.includes('currency')) parts.push(importWords.t('floReceipt.documentShowsNoCurrencyBooks', { currency }));
+  if (draft.needsReview.length) parts.push(importWords.t('floReceipt.checkBeforeAccepting', { needsReview: draft.needsReview.slice(0, 8).map(f => clean(f, 40)).join(', ') }));
   return parts.join('\n').slice(0, 1900);
 }

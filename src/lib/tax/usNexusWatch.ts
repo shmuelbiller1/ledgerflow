@@ -19,6 +19,7 @@ import { convertMinorUnits } from '../currencyMinorUnits';
 import { taxReturnDocument, type TaxableDocument } from '../taxReturnDocs';
 import { nexusWatch, type NexusWatchResult } from './usNexus';
 import { placeState, registrationsOn, resolveSellerProfile, type TaxPlace, type TaxProfiles } from './profile';
+import { taxWords } from '../../locales/areas/tax-words';
 
 /** The states whose tables LedgerFlow has checked (AI #1, 20 Oct); the same list as the invoice suggestion's. */
 export const US_NEXUS_SUPPORTED_STATES = ['TX', 'CA', 'NY', 'WA', 'CO'] as const;
@@ -91,7 +92,7 @@ export function usNexusWatch(input: {
   const asOf = input.asOf.slice(0, 10);
   const currency = input.currency.toUpperCase();
   if (currency !== 'USD') {
-    return { asOf, states: [], unplacedDocuments: 0, problem: `The state thresholds are in US dollars and these books are kept in ${currency}, so the sales cannot be compared with them here. Nothing is converted at a guessed rate.` };
+    return { asOf, states: [], unplacedDocuments: 0, problem: taxWords.t('usNexusWatch.stateThresholdsUsDollarsThese', { currency }) };
   }
   const year = Number(asOf.slice(0, 4));
   const windows = [

@@ -149,11 +149,11 @@ export async function openOperationsScreen(
   switch (id) {
     case 'PriceListImportView':
       await page.locator('textarea').fill('Item,List,Price\nV-7,Wholesale,12.50\nMissing,Wholesale,1');
-      await page.getByRole('button', { name: 'Read the file' }).press('Enter');
+      await page.getByRole('button', { name: /^(Read the file|קריאת הקובץ)$/ }).press('Enter');
       break;
     case 'OpeningDocumentsDialog':
       await page.locator('textarea').fill('Dana דנה\tOPEN-3\t2026-01-10\t2026-02-15\t12.50');
-      await page.getByRole('button', { name: /Check/ }).press('Enter');
+      await page.getByRole('button', { name: /^(Check|בדיקה)$/ }).press('Enter');
       break;
     case 'PayrollImportDialog':
       await upload(
@@ -166,7 +166,7 @@ export async function openOperationsScreen(
     case 'MigrationTrialBalanceProof':
       await upload('balance.csv', 'Account,Debit,Credit\nCash,12.50,\nSales,,12.50');
       await page.locator('input[type=date]').fill('2026-02-28');
-      await page.getByRole('button', { name: /Compare/ }).press('Enter');
+      await page.getByRole('button', { name: /^(Compare saved trial balances|השוואת מאזני הבוחן השמורים)$/ }).press('Enter');
       break;
     case 'PayrollView':
       await page.getByRole('button', { name: /Employee Directory/ }).press('Enter');

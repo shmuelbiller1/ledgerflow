@@ -28,6 +28,8 @@ import { isLockedDate } from '../../lib/periodLock';
 import { formatRate } from '../../lib/rateFormat';
 import { lineLabel } from '../../lib/canonicalLineDimensions';
 import { lineLabelText, withLineLabel } from '../../lib/dimensionUtils';
+import { transactionsWords } from '../../locales/areas/transactions';
+import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 function withOccurrenceKeys<T>(items: readonly T[], identity: (item: T) => string) {
@@ -122,6 +124,7 @@ const TransactionRow = React.memo(({
   internalConflict,
   searchTerm
 }: TransactionRowProps) => {
+  const t = useArea(transactionsWords);
   const bookCurrency = useBookCurrency();
   const show = (column: string) => !hiddenColumns?.has(column);
   const layout = { mobile: isMobileGrid, tablet: isTabletGrid, compact: Boolean(isProMode || isCompactMode) };
@@ -185,7 +188,7 @@ const TransactionRow = React.memo(({
       >
         <div className={cn("px-4 relative h-full flex items-center justify-center border-r border-[var(--line)]/50", isProMode && "px-2", isCompactMode && "px-1")}>
           {isFocused && <div className="absolute inset-y-0 left-0 w-1 bg-[var(--surface)] shadow-[0_0_10px_rgba(0,0,0,0.2)]" />}
-          <input aria-label={`Select transaction ${tx.description}`}
+          <input aria-label={t('transactionRow.selectTransaction', { description: tx.description })}
             type="checkbox" 
             checked={isSelected}
             onChange={(e) => { e.stopPropagation(); onToggleSelection(tx.id); }}
@@ -201,9 +204,9 @@ const TransactionRow = React.memo(({
           isCompactMode && "px-1 text-xs",
           isFocused && focusedField === 'date' && "ring-2 ring-inset ring-[var(--focus)] bg-[var(--brass)]/5"
         )}>
-          <InlineEdit kind="date" value={displayTx.date} label={`Date of ${displayTx.description || 'this entry'}`} canEdit={canEditDate}
+          <InlineEdit kind="date" value={displayTx.date} label={t('transactionRow.date', { description: displayTx.description || t('transactionRow.entry') })} canEdit={canEditDate}
             display={displayTx.date ? formatDate(displayTx.date) : 'N/A'} onSave={v => onUpdate?.(tx.id, { date: String(v) })}
-            validate={v => (v ? null : 'Enter a date')} />
+            validate={v => (v ? null : t('transactionRow.enterDate'))} />
         </div>
         <div 
           className={cn(
@@ -217,16 +220,16 @@ const TransactionRow = React.memo(({
         >
           <>
               <div className="text-left w-full min-w-0 font-sans tracking-tight flex items-center gap-1.5">
-                <InlineEdit value={displayTx.description} label={`Description of ${displayTx.description || 'this entry'}`}
+                <InlineEdit value={displayTx.description} label={t('transactionRow.description', { description: displayTx.description || t('transactionRow.entry') })}
                   canEdit={!isLocked && !!onUpdate && tx.status !== 'void'} suggestions={descriptions}
                   display={<span className="line-clamp-2 break-words">{<HighlightMatch text={displayTx.description} match={searchTerm} />}</span>}
-                  validate={v => (String(v).trim() ? null : 'Enter a description')}
+                  validate={v => (String(v).trim() ? null : t('transactionRow.enterDescription'))}
                   onSave={v => onUpdate?.(tx.id, { description: String(v) })} className="leading-tight min-w-0" />
                 {displayTx.fileUrls && displayTx.fileUrls.length > 0 && (
                   <span 
                     data-testid="attachment-badge"
-                    title={`${displayTx.fileUrls.length} attachment${displayTx.fileUrls.length === 1 ? '' : 's'}`}
-                    aria-label={`${displayTx.fileUrls.length} attachment${displayTx.fileUrls.length === 1 ? '' : 's'}`}
+                    title={displayTx.fileUrls.length === 1 ? t('transactionRow.1Attachment') : t('transactionRow.attachments', { count: displayTx.fileUrls.length })}
+                    aria-label={displayTx.fileUrls.length === 1 ? t('transactionRow.1Attachment') : t('transactionRow.attachments', { count: displayTx.fileUrls.length })}
                     className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium uppercase tracking-wider border bg-[var(--brass)]/10 text-[var(--brass-text)] dark:text-[var(--brass-text)] border-[var(--brass)]/20 shrink-0 select-none group-hover/active:bg-[var(--brass)] group-hover/active:text-[var(--on-brass)] group-hover/active:border-[var(--ink)]/20"
                   >
                     <Paperclip aria-hidden="true" size={10} className="shrink-0" />
@@ -234,7 +237,7 @@ const TransactionRow = React.memo(({
                   </span>
                 )}
                 {isLocked && (
-                  <span title="Locked under Absolute Integrity">
+                  <span title={t('transactionRow.lockedUnderAbsoluteIntegrity')}>
                     <Lock aria-hidden="true" className="text-[var(--warn)] inline shrink-0 animate-pulse" size={11} />
                   </span>
                 )}
@@ -242,7 +245,7 @@ const TransactionRow = React.memo(({
               {!isCompactMode && tx.verification?.hash && (
                 <span className="text-xs text-[var(--muted)] font-mono flex items-center gap-1 transition-colors group-hover/active:text-[var(--ink)]/40">
                   <Zap aria-hidden="true" size={9} className={isLocked ? "text-[var(--warn)]" : "text-[var(--pos)]"} />
-                  {tx.verification.hash.slice(0, 8)} {isLocked && <span className="text-xs font-black tracking-widest uppercase bg-[var(--warn-soft)] text-[var(--warn)] dark:text-[var(--warn)] px-1.5 py-0.5 border border-[var(--warn-line)]/20 rounded font-sans scale-90 origin-left">SEALED</span>}
+                  {tx.verification.hash.slice(0, 8)} {isLocked && <span className="text-xs font-black tracking-widest uppercase bg-[var(--warn-soft)] text-[var(--warn)] dark:text-[var(--warn)] px-1.5 py-0.5 border border-[var(--warn-line)]/20 rounded font-sans scale-90 origin-left">{t('transactionRow.sealed')}</span>}
                 </span>
               )}
           </>
@@ -268,7 +271,7 @@ const TransactionRow = React.memo(({
                   <div className="flex items-center gap-1 w-full min-w-0" title={others.length ? `${name} · ${others.join(', ')}` : name}>
                     <span dir="auto" className="line-clamp-2 break-words leading-tight min-w-0 flex-1 text-xs font-medium text-[var(--text)] group-hover/active:text-[var(--surface)]">
                       {shown === categoryLine ? (
-                        <InlineEdit kind="select" value={shown.accountId} label={`Category of ${displayTx.description || 'this entry'}`}
+                        <InlineEdit kind="select" value={shown.accountId} label={t('transactionRow.category', { description: displayTx.description || t('transactionRow.entry') })}
                           options={choices.some(c => c.value === shown.accountId) ? choices : [{ value: shown.accountId, label: name }, ...choices]}
                           display={<span className="line-clamp-2 break-words">{<HighlightMatch text={name} match={searchTerm} />}</span>}
                           onSave={setCategory} className="leading-tight min-w-0" />
@@ -324,7 +327,7 @@ const TransactionRow = React.memo(({
             isFocused && focusedField === 'class' && "ring-2 ring-inset ring-[var(--focus)] bg-[var(--brass)]/5"
           )}>
             <div className="flex flex-wrap gap-1 w-full">
-              <InlineEdit value={classText} label={`Class of ${displayTx.description || 'this entry'}`} canEdit={canEditLines}
+              <InlineEdit value={classText} label={t('transactionRow.class', { description: displayTx.description || t('transactionRow.entry') })} canEdit={canEditLines}
                 placeholder="—" suggestions={classes} onSave={v => setOnLines('class', v)}
                 display={classText ? (
                   <span className="px-2 py-0.5 bg-[var(--ink)] text-[var(--muted)] rounded text-xs font-bold border border-[var(--line)] truncate uppercase group-hover/active:text-[var(--ink)] group-hover/active:border-[var(--ink)]/20 group-hover/active:bg-[var(--surface)]/10">
@@ -341,7 +344,7 @@ const TransactionRow = React.memo(({
             isFocused && focusedField === 'location' && "ring-2 ring-inset ring-[var(--focus)] bg-[var(--brass)]/5"
           )}>
             <div className="flex flex-wrap gap-1 w-full">
-              <InlineEdit value={locationText} label={`Location of ${displayTx.description || 'this entry'}`} canEdit={canEditLines}
+              <InlineEdit value={locationText} label={t('transactionRow.location', { description: displayTx.description || t('transactionRow.entry') })} canEdit={canEditLines}
                 placeholder="—" suggestions={locations} onSave={v => setOnLines('location', v)}
                 display={locationText ? (
                   <span className="px-2 py-0.5 bg-[var(--ink)] text-[var(--muted)] rounded text-xs font-bold border border-[var(--line)] truncate uppercase group-hover/active:text-[var(--ink)] group-hover/active:border-[var(--ink)]/20 group-hover/active:bg-[var(--surface)]/10">
@@ -362,9 +365,9 @@ const TransactionRow = React.memo(({
         >
           <span data-testid="tx-amount" className={cn("relative z-10 tabular-nums tracking-tight whitespace-nowrap", isPrivacyMode && "blur-[6px] select-none pointer-events-none opacity-20 transition-all")}>
             {/* sign as well as colour (E-26): money in +, money out − */}
-            <InlineEdit kind="money" currency={displayTx.currency} value={displayTx.totalAmountCents} label={`Amount of ${displayTx.description || 'this entry'}`} canEdit={canEditAmount}
+            <InlineEdit kind="money" currency={displayTx.currency} value={displayTx.totalAmountCents} label={t('transactionRow.amount', { description: displayTx.description || t('transactionRow.entry') })} canEdit={canEditAmount}
               display={formatSignedAmount(baseAbsoluteTotal(displayTx, bookCurrency), isInflow(tx, accounts) ? 'in' : 'out', bookCurrency)}
-              validate={v => (Number(v) > 0 ? null : 'Enter an amount above 0')} onSave={setAmount} inputClassName="text-right w-28" />
+              validate={v => (Number(v) > 0 ? null : t('inlineEntryRow.enterAmountAbove0'))} onSave={setAmount} inputClassName="text-right w-28" />
           </span>
           {tx.originalCurrency && tx.exchangeRate && (
             <span className={cn("text-xs font-sans font-bold uppercase tracking-wider text-[var(--muted)] mt-0.5 truncate whitespace-nowrap", isPrivacyMode && "blur-[6px] select-none pointer-events-none opacity-20 transition-all")}>
@@ -404,7 +407,7 @@ const TransactionRow = React.memo(({
             {isLocked ? (
               <div className="flex items-center justify-end gap-1.5">
                 <div className="flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-[var(--muted)] bg-[var(--warn-soft)] px-2 py-1 rounded border border-[var(--warn-line)]/20 shrink-0 select-none">
-                  <Lock aria-hidden="true" size={10} className="text-[var(--muted)]" /> Immutable
+                  <Lock aria-hidden="true" size={10} className="text-[var(--muted)]" /> {t('transactionRow.immutable')}
                 </div>
                 {!tx.reversalEventId && tx.type !== 'reversal' && (
                   <button
@@ -417,15 +420,15 @@ const TransactionRow = React.memo(({
                       }
                     }}
                     className="flex items-center gap-1 px-2 py-1 bg-[var(--brass)]/10 hover:bg-[var(--brass-hover)] text-[var(--brass-text)] hover:text-[var(--on-brass)] dark:text-[var(--brass-text)] dark:hover:text-[var(--on-brass)] rounded border border-[var(--brass)]/20 text-xs font-bold transition-all shrink-0 cursor-pointer"
-                    title="Reverse & Correct (Sanctioned closed-period correction)"
+                    title={t('transactionRow.reverseCorrectSanctionedClosedPeriod')}
                   >
                     <RefreshCcw aria-hidden="true" size={10} />
-                    <span className="hidden sm:inline">Reverse & Correct</span>
+                    <span className="hidden sm:inline">{t('transactionEditModalView.reverseCorrect')}</span>
                   </button>
                 )}
                 {tx.reversalEventId && (
                   <span className="px-1.5 py-0.5 rounded text-xs font-mono font-bold uppercase tracking-wider bg-[var(--neg)]/10 text-[var(--neg)] border border-[var(--neg)]/30/20 select-none">
-                    Reversed
+                    {t('transactionRow.reversed')}
                   </span>
                 )}
               </div>
@@ -434,52 +437,52 @@ const TransactionRow = React.memo(({
                 "flex items-center justify-end gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity",
                 (isProMode || isCompactMode) && "opacity-100"
               )}>
-                <button aria-label="Edit Transaction Details"
+                <button aria-label={t('transactionRow.editTransactionDetails')}
                   onClick={(e) => { e.stopPropagation(); onEditDetails?.(tx); }}
                   className="p-1 text-[var(--muted)] hover:text-[var(--brass-text)] rounded transition-all"
-                  title="Edit Transaction Details"
+                  title={t('transactionRow.editTransactionDetails')}
                 >
                   <Edit3 aria-hidden="true" size={14} />
                 </button>
-                <button aria-label="Split Transaction"
+                <button aria-label={t('transactionRow.splitTransaction')}
                   onClick={(e) => { e.stopPropagation(); onSplit(tx.id); }}
                   className="p-1 text-[var(--muted)] hover:text-[var(--brass-text)] rounded transition-all"
-                  title="Split Transaction"
+                  title={t('transactionRow.splitTransaction')}
                 >
                   <Columns aria-hidden="true" size={14} />
                 </button>
-                <button aria-label="Duplicate Transaction"
+                <button aria-label={t('transactionRow.duplicateTransaction')}
                   onClick={(e) => { e.stopPropagation(); onDuplicate?.(tx.id); }}
                   className="p-1 text-[var(--muted)] hover:text-[var(--brass-text)] rounded transition-all"
-                  title="Duplicate Transaction"
+                  title={t('transactionRow.duplicateTransaction')}
                 >
                   <Copy aria-hidden="true" size={14} />
                 </button>
                 <button 
                   onClick={(e) => { e.stopPropagation(); onCreateRule(tx); }}
                   className="p-1 text-[var(--muted)] hover:text-[var(--brass-text)] rounded transition-all cursor-pointer"
-                  title="Create Auto-Categorization Rule"
-                  aria-label="Create Auto-Categorization Rule"
+                  title={t('transactionRow.createAutoCategorizationRule')}
+                  aria-label={t('transactionRow.createAutoCategorizationRule')}
                 >
                   <Zap aria-hidden="true" size={14} />
                 </button>
-                <button aria-label={tx.isFlagged ? "Unflag transaction" : "Flag for Review"}
+                <button aria-label={tx.isFlagged ? t('transactionRow.unflagTransaction') : t('transactionRow.flagReview')}
                   onClick={(e) => { e.stopPropagation(); onToggleFlag?.(tx.id); }}
                   className={cn(
                     "p-1 rounded transition-all",
                     tx.isFlagged ? "text-[var(--warn)]" : "text-[var(--muted)] hover:text-[var(--warn)]"
                   )}
-                  title="Flag for Review"
+                  title={t('transactionRow.flagReview')}
                 >
                   <AlertCircle aria-hidden="true" size={14} />
                 </button>
-                <AsyncButton aria-label="Reverse transaction"
+                <AsyncButton aria-label={t('transactionRow.reverseTransaction')}
                   onClick={(e) => { e.stopPropagation(); return onVoid(tx.id); }}
                   className="p-1 text-[var(--muted)] hover:text-[var(--neg)] rounded transition-all"
                   variant="ghost"
                   size="icon"
                   disabled={tx.type === 'reversal' || !!tx.reversalEventId || isDocumentEntry(tx)}
-                  title={isDocumentEntry(tx) ? 'Change this entry through its document' : 'Reverse transaction'}
+                  title={isDocumentEntry(tx) ? t('transactionRow.changeEntryThroughItsDocument') : t('transactionRow.reverseTransaction')}
                 >
                   <RotateCcw aria-hidden="true" size={14} />
                 </AsyncButton>
@@ -497,7 +500,7 @@ const TransactionRow = React.memo(({
               <BrainCircuit aria-hidden="true" className="text-[var(--brass-text)]" size={16} />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-[var(--brass-text)]">Anomaly Detected</h2>
+              <h2 className="text-sm font-bold text-[var(--brass-text)]">{t('transactionRow.anomalyDetected')}</h2>
               <p className="text-xs text-[var(--brass-text)]/80 mt-0.5">{anomaly.reason}</p>
             </div>
           </div>
@@ -506,13 +509,13 @@ const TransactionRow = React.memo(({
               onClick={(e) => { e.stopPropagation(); onUpdate?.(tx.id, { isFlagged: false }); /* mark reviewed */ }}
               className="px-3 py-1.5 bg-[var(--panel)] border border-[var(--brass-line)] text-[var(--brass-text)] text-xs font-bold rounded-lg hover:bg-[var(--brass-soft)] transition-colors shadow-sm"
             >
-              Mark Reviewed
+              {t('transactionRow.markReviewed')}
             </button>
             <button 
               onClick={(e) => { e.stopPropagation(); onUpdate?.(tx.id, { isFlagged: false }); /* dismiss */ }}
               className="px-3 py-1.5 bg-[var(--panel)] border border-[var(--brass-line)] text-[var(--muted)] text-xs font-bold rounded-lg hover:bg-[var(--surface)] transition-colors shadow-sm"
             >
-              Dismiss
+              {t('transactionRow.dismiss')}
             </button>
           </div>
         </div>

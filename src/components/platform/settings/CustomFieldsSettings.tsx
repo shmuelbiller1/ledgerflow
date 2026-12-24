@@ -24,10 +24,12 @@ import {
   coerceCustomField, customFieldColumns, customFieldCsvRow, customFieldProblem, customFieldValues,
   CUSTOM_FIELD_CSV_HEADERS, fieldValueProblem,
   type CustomFieldDef, type CustomFieldEntity, type CustomFieldType } from '../../../lib/customFields';
+import { settingsRulesWords } from '../../../locales/areas/settings-rules';
+import { useArea } from '../../../locales/useArea';
 
-const ENTITY_LABELS: Record<CustomFieldEntity, string> = { customer: 'Customers', vendor: 'Vendors', item: 'Items', invoice: 'Invoices', bill: 'Bills', journal: 'Journal entries' };
+const ENTITY_LABELS: Record<CustomFieldEntity, string> = { get customer() { return settingsRulesWords.t('customFieldsSettings.customers'); }, get vendor() { return settingsRulesWords.t('customFieldsSettings.vendors'); }, get item() { return settingsRulesWords.t('customFieldsSettings.items'); }, get invoice() { return settingsRulesWords.t('customFieldsSettings.invoices'); }, get bill() { return settingsRulesWords.t('customFieldsSettings.bills'); }, get journal() { return settingsRulesWords.t('customFieldsSettings.journalEntries'); } };
 const TYPE_LABELS: Record<CustomFieldType, string> = {
-  text: 'Text', number: 'Number', date: 'Date (YYYY-MM-DD)', choice: 'Choice' };
+  get text() { return settingsRulesWords.t('customFieldsSettings.text'); }, get number() { return settingsRulesWords.t('customFieldsSettings.number'); }, get date() { return settingsRulesWords.t('customFieldsSettings.dateYyyyMmDd'); }, get choice() { return settingsRulesWords.t('customFieldsSettings.choice'); } };
 const field = 'px-2 py-1.5 text-sm border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
 
 interface RecordLike {
@@ -40,6 +42,7 @@ interface RecordLike {
  * custom-field columns.
  */
 export default function CustomFieldsSettings() {
+  const words = useArea(settingsRulesWords);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const workspaces = useAuthStore(s => s.workspaces);
   const setWorkspaces = useAuthStore(s => s.setWorkspaces);
@@ -83,9 +86,9 @@ export default function CustomFieldsSettings() {
       await saveWorkspaceSettings(workspace.id, { customFields: defs });
       setWorkspaces(workspaces.map(w => (w.id === workspace.id ? { ...w, customFields: defs } : w)));
       setDraft(null);
-      toast.success('Custom fields saved');
+      toast.success(words('customFieldsSettings.customFieldsSaved'));
     } catch {
-      toast.error('Could not save the custom fields (owners and accountants can change settings).');
+      toast.error(words('customFieldsSettings.couldNotSaveCustomFields'));
     } finally {
       setBusy(false);
     }
@@ -104,23 +107,21 @@ export default function CustomFieldsSettings() {
       valuesType === 'customer' ? 'customers' : valuesType === 'vendor' ? 'vendors' : 'inventory',
       record.id,
       { metadata: { ...(record.metadata || {}), customFields: nextValues } },
-      `${def.label} saved on ${record.name}`,
+      words('customFieldsSettings.saved', { label: def.label, name: String(record.name) }),
     );
   };
 
   return (
-    <section aria-label="Custom fields" className="p-4 space-y-4 min-w-0">
-      <h2>Custom fields</h2>
+    <section aria-label={words('customFieldsSettings.customFields')} className="p-4 space-y-4 min-w-0">
+      <h2>{words('customFieldsSettings.customFields')}</h2>
       <p className="text-sm text-[var(--muted)]">
-        Extra fields your business needs on customers, vendors and items — text, number, date or a choice. The
-        definitions are kept on this workspace and each record&apos;s value on the record itself, so values survive
-        exports and lists. Nothing here changes an amount, a quantity or a posting.
+        {words('customFieldsSettings.extraFieldsYourBusinessNeeds')}
       </p>
 
-      <h3 className="text-sm font-semibold text-[var(--text)]">Definitions</h3>
+      <h3 className="text-sm font-semibold text-[var(--text)]">{words('customFieldsSettings.definitions')}</h3>
       <ReportTableScroll nameFromCaption>
         <RowTable
-caption={"Custom field definitions"}
+caption={words('customFieldsSettings.customFieldDefinitions')}
 captionClassName={''}
 tableClassName={"w-full text-sm"}
 headRowClassName={''}
@@ -130,29 +131,29 @@ rowKey={({ def }) => def.id}
 rowHeaderClassName={'font-normal text-start'}
 rowClassName={"border-b border-[var(--line)]/50"}
 columns={[
-{ header: 'Name', headClassName: "text-left py-1 px-2", className: "py-1 px-2", cell: ({ def, index }) => (<input aria-label={`Name of field ${index + 1}`} className={`input-field ${field} w-40`} dir="auto" disabled={!canChange}
+{ header: words('allocationRulesSettings.name'), headClassName: "text-left py-1 px-2", className: "py-1 px-2", cell: ({ def, index }) => (<input aria-label={words('customFieldsSettings.nameField', { index: index + 1 })} className={`input-field ${field} w-40`} dir="auto" disabled={!canChange}
                     value={def.label} onChange={e => change(defs.map(d => (d.id === def.id ? { ...d, label: e.target.value } : d)))} />) },
-{ header: 'Key', headClassName: "text-left py-1 px-2", className: "py-1 px-2", cell: ({ def, index }) => (<input aria-label={`Key of field ${index + 1}`} className={`input-field ${field} w-32`} disabled={!canChange}
+{ header: words('customFieldsSettings.key'), headClassName: "text-left py-1 px-2", className: "py-1 px-2", cell: ({ def, index }) => (<input aria-label={words('customFieldsSettings.keyField', { index: index + 1 })} className={`input-field ${field} w-32`} disabled={!canChange}
                     value={def.key} onChange={e => change(defs.map(d => (d.id === def.id ? { ...d, key: e.target.value } : d)))} />) },
-{ header: 'Kind', headClassName: "text-left py-1 px-2", className: "py-1 px-2", cell: ({ def, index }) => (<select aria-label={`Kind of field ${index + 1}`} className={['input-field', field].filter(Boolean).join(' ')} disabled={!canChange} value={def.type}
+{ header: words('customFieldsSettings.kind'), headClassName: "text-left py-1 px-2", className: "py-1 px-2", cell: ({ def, index }) => (<select aria-label={words('customFieldsSettings.kindField', { index: index + 1 })} className={['input-field', field].filter(Boolean).join(' ')} disabled={!canChange} value={def.type}
                     onChange={e => change(defs.map(d => (d.id === def.id ? { ...d, type: e.target.value as CustomFieldType } : d)))}>
                     {(Object.keys(TYPE_LABELS) as CustomFieldType[]).map(t => <option key={t} value={t}>{TYPE_LABELS[t]}</option>)}
                   </select>) },
-{ header: 'Options (a choice field)', headClassName: "text-left py-1 px-2", className: "py-1 px-2", cell: ({ def, index }) => (<input aria-label={`Options of field ${index + 1}`} className={`input-field ${field} w-48`} dir="auto" disabled={!canChange || def.type !== 'choice'}
-                    placeholder={def.type === 'choice' ? 'A, B, C' : 'Only for a choice field'}
+{ header: words('customFieldsSettings.optionsChoiceField'), headClassName: "text-left py-1 px-2", className: "py-1 px-2", cell: ({ def, index }) => (<input aria-label={words('customFieldsSettings.optionsField', { index: index + 1 })} className={`input-field ${field} w-48`} dir="auto" disabled={!canChange || def.type !== 'choice'}
+                    placeholder={def.type === 'choice' ? 'A, B, C' : words('customFieldsSettings.onlyChoiceField')}
                     value={(def.choices || []).join(', ')}
                     onChange={e => change(defs.map(d => (d.id === def.id
                       ? { ...d, choices: e.target.value.split(',').map(c => c.trim()).filter(Boolean) } : d)))} />) },
-{ header: 'Required', headClassName: "text-left py-1 px-2", className: "py-1 px-2", cell: ({ def, index }) => (<input type="checkbox" aria-label={`Required field ${index + 1}`} disabled={!canChange}
+{ header: words('customFieldsSettings.required'), headClassName: "text-left py-1 px-2", className: "py-1 px-2", cell: ({ def, index }) => (<input type="checkbox" aria-label={words('customFieldsSettings.requiredField', { index: index + 1 })} disabled={!canChange}
                     checked={Boolean(def.required)}
                     onChange={e => change(defs.map(d => (d.id === def.id ? { ...d, required: e.target.checked } : d)))} />) },
-{ header: <span className="sr-only">Actions</span>, headClassName: "text-left py-1 px-2", className: "py-1 px-2", cell: ({ def, index }) => (<button type="button" aria-label={`Remove field ${index + 1}`} disabled={!canChange}
+{ header: <span className="sr-only">{words('customFieldsSettings.actions')}</span>, headClassName: "text-left py-1 px-2", className: "py-1 px-2", cell: ({ def, index }) => (<button type="button" aria-label={words('customFieldsSettings.removeField', { index: index + 1 })} disabled={!canChange}
                     onClick={() => change(defs.filter(d => d.id !== def.id))} className="text-[var(--neg)] hover:underline">
-                    <Trash2 size={16} aria-hidden="true" /> Remove
+                    <Trash2 size={16} aria-hidden="true" /> {words('allocationRulesSettings.remove')}
                   </button>) }
 ]}
 />
-        {defs.length === 0 && <p className="text-sm text-[var(--muted)]">No custom fields yet.</p>}
+        {defs.length === 0 && <p className="text-sm text-[var(--muted)]">{words('customFieldsSettings.noCustomFieldsYet')}</p>}
       </ReportTableScroll>
 
       {canChange && (
@@ -161,29 +162,29 @@ columns={[
             <button key={entityType} type="button" disabled={busy}
               onClick={() => {
                 const id = secureId('cf_');
-                if (!id) { toast.error('Could not create a secure identifier. Try a different browser.'); return; }
+                if (!id) { toast.error(words('customFieldsSettings.couldNotCreateSecureIdentifier')); return; }
                 change([...defs, {
                   id, entityType, key: `field${defs.length + 1}`,
-                  label: `Field ${defs.length + 1}`, type: 'text' }]);
+                  label: words('customFieldsSettings.field', { count: defs.length + 1 }), type: 'text' }]);
               }}
               className="min-h-11 px-4 rounded border border-[var(--line)] inline-flex items-center gap-1">
-              <Plus size={16} aria-hidden="true" /> Add on {ENTITY_LABELS[entityType].toLocaleLowerCase()}
+              <Plus size={16} aria-hidden="true" /> {words('customFieldsSettings.add', { localeLowerCase: ENTITY_LABELS[entityType].toLocaleLowerCase() })}
             </button>
           ))}
           <button type="button" disabled={!dirty || busy} onClick={save}
             className="min-h-11 px-4 rounded border border-[var(--line)] disabled:opacity-50">
-            {busy ? 'Saving…' : 'Save definitions'}
+            {busy ? words('customFieldsSettings.saving') : words('customFieldsSettings.saveDefinitions')}
           </button>
           {dirty && <button type="button" disabled={busy} onClick={() => setDraft(null)}
-            className="min-h-11 px-4 rounded border border-[var(--line)]">Discard changes</button>}
+            className="min-h-11 px-4 rounded border border-[var(--line)]">{words('customFieldsSettings.discardChanges')}</button>}
         </div>
       )}
-      {!canChange && <p className="text-sm text-[var(--muted)]">Owners and accountants can change these definitions.</p>}
+      {!canChange && <p className="text-sm text-[var(--muted)]">{words('customFieldsSettings.ownersAccountantsCanChangeThese')}</p>}
 
-      <h3 className="text-sm font-semibold text-[var(--text)]">Values</h3>
+      <h3 className="text-sm font-semibold text-[var(--text)]">{words('customFieldsSettings.values')}</h3>
       <div className="flex flex-wrap items-end gap-3" data-print-hide>
-        <label className="flex flex-col gap-1 text-sm">Records
-          <select aria-label="Which records" className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
+        <label className="flex flex-col gap-1 text-sm">{words('customFieldsSettings.records')}
+          <select aria-label={words('customFieldsSettings.whichRecords')} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
             value={valuesType} onChange={e => setValuesType(e.target.value as CustomFieldEntity)}>
             {(Object.keys(ENTITY_LABELS) as CustomFieldEntity[]).map(t =>
               <option key={t} value={t}>{ENTITY_LABELS[t]}</option>)}
@@ -193,17 +194,17 @@ columns={[
           onClick={() => downloadCsv(`custom-fields-${valuesType}`,
             ['Name', ...CUSTOM_FIELD_CSV_HEADERS(defs, valuesType)],
             records.map(r => [r.name, ...customFieldCsvRow(defs, valuesType, (r.metadata?.customFields || {}) as Record<string, unknown>)]))}>
-          Export CSV
+          {words('customFieldsSettings.exportCsv')}
         </button>
       </div>
 
       {columns.length === 0 && <p className="text-sm text-[var(--muted)]">
-        No custom fields are defined for {ENTITY_LABELS[valuesType].toLocaleLowerCase()} yet. Add one above.
+        {words('customFieldsSettings.noCustomFieldsDefinedYet', { localeLowerCase: ENTITY_LABELS[valuesType].toLocaleLowerCase() })}
       </p>}
       {columns.length > 0 && (
         <ReportTableScroll nameFromCaption>
           <RowTable
-caption={<>Custom field values on {ENTITY_LABELS[valuesType].toLocaleLowerCase()}</>}
+caption={<>{words('customFieldsSettings.customFieldValues', { localeLowerCase: ENTITY_LABELS[valuesType].toLocaleLowerCase() })}</>}
 captionClassName={''}
 tableClassName={"w-full text-sm"}
 headRowClassName={''}
@@ -213,7 +214,7 @@ rowKey={record => record.id}
 rowHeaderClassName={''}
 rowClassName={"border-b border-[var(--line)]/50"}
 columns={[
-{ header: "Name", headClassName: "text-left py-1 px-2", className: "text-left font-normal py-1 px-2", cell: record => (<bdi>{record.name}</bdi>) },
+{ header: words('allocationRulesSettings.name'), headClassName: "text-left py-1 px-2", className: "text-left font-normal py-1 px-2", cell: record => (<bdi>{record.name}</bdi>) },
 { over: columns, head: column => (column.label), headClassName: "text-left py-1 px-2", className: "py-1 px-2", cell: (record, column) => { const def = defs.find(d => d.entityType === valuesType && d.key === column.key);
                     const values = (record.metadata?.customFields || {}) as Record<string, unknown>;
                     const entry = def ? customFieldValues([def], valuesType, values)[0] : undefined;
@@ -222,7 +223,7 @@ return (def ? (
                             kind={def.type === 'choice' ? 'select' : def.type}
                             options={def.type === 'choice' ? (def.choices || []).map(c => ({ value: c, label: c })) : undefined}
                             value={entry?.value}
-                            label={`${def.label} of ${record.name}`}
+                            label={words('customFieldsSettings.of', { label: def.label, name: record.name })}
                             canEdit={canChange}
                             placeholder="—"
                             // I-23: a text field suggests what the records of this kind already hold for it
@@ -233,14 +234,12 @@ return (def ? (
                         ) : '—'); } }
 ]}
 />
-          {records.length === 0 && <p className="text-sm text-[var(--muted)]">No records are loaded for this workspace.</p>}
+          {records.length === 0 && <p className="text-sm text-[var(--muted)]">{words('customFieldsSettings.noRecordsLoadedWorkspace')}</p>}
         </ReportTableScroll>
       )}
 
       <p className="text-xs text-[var(--muted)]">
-        A required field must carry a value before its record can be saved elsewhere; here an empty value is shown as
-        missing rather than invented. A choice field keeps only its listed options. Values live in each record&apos;s
-        own metadata; exports and lists read them from there.
+        {words('customFieldsSettings.requiredFieldMustCarryValue')}
       </p>
     </section>
   );

@@ -14,10 +14,12 @@ import ReportTableScroll from './ReportTableScroll';
 import type { PurchaseOrder } from '../../types';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
-const percent = (pct: number | null | undefined) => (pct === null || pct === undefined ? 'Not measured' : `${pct.toFixed(2)}%`);
+const percent = (pct: number | null | undefined) => (pct === null || pct === undefined ? reportingWords.t('vendorScorecardReportView.notMeasured') : `${pct.toFixed(2)}%`);
 
 /**
  * A-47: vendor scorecard. Per vendor: on-time delivery against the expected date, price changes
@@ -38,6 +40,7 @@ export function VendorScorecardPanel(props: { endDate?: string; orders: Purchase
 }
 
 function VendorScorecardContent({ endDate = '', orders, ordersLoading = false }: { endDate?: string; orders: PurchaseOrder[]; ordersLoading?: boolean }) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const bills = useLedgerStore(state => state.bills);
   const vendors = useLedgerStore(state => state.vendors);
@@ -113,11 +116,11 @@ function VendorScorecardContent({ endDate = '', orders, ordersLoading = false }:
           </ExpandableSection></>) },
         { header: reportText('r.orders-with-dates', 'Orders with dates'), align: 'right', className: "tabular-nums", headClassName: "", cell: (row) => (<>{row.orders.withDates}{row.orders.withDates ? ` ${fill(reportText('r.pct-on-time', '({pct} on time)'), { pct: percent(row.orders.onTimeRate) })}` : ''}</>) },
         { header: reportText('r.on-time', 'On time'), align: 'right', className: "tabular-nums", headClassName: "", cell: (row) => (<>{row.orders.onTime} {reportText('r.on-time-2', 'on time,')} {row.orders.late} {reportText('r.late', 'late')}</>) },
-        { header: reportText('r.average-days-late', 'Average days late'), align: 'right', className: "tabular-nums", headClassName: "", cell: (row) => row.orders.averageDaysLate ?? 'Not measured' },
+        { header: reportText('r.average-days-late', 'Average days late'), align: 'right', className: "tabular-nums", headClassName: "", cell: (row) => row.orders.averageDaysLate ?? t('vendorScorecardReportView.notMeasured') },
         { header: reportText('r.price-changes', 'Price changes'), headClassName: "", cell: (row) => row.priceChanges.length ? <ul className="space-y-1">{row.priceChanges.map(p => <li key={`${p.itemId}-${p.currency}`}>
           <code>{p.itemId}</code> ({p.currency}): {money(p.firstUnitCents, p.currency)} {reportText('r.to-2', 'to')} {money(p.lastUnitCents, p.currency)} {reportText('r.per-unit', 'per unit,')} {fill(p.changes === 1 ? reportText('r.n-change', '{n} change') : reportText('r.n-changes', '{n} changes'), { n: p.changes })}{p.changePercent !== undefined ? ` (${p.changePercent}%)` : ''}
-        </li>)}</ul> : 'No price changes' },
-        { header: reportText('r.returns', 'Returns'), align: 'right', className: "tabular-nums", headClassName: "", cell: (row) => row.returns.credits ? `${row.returns.credits} credit${row.returns.credits === 1 ? '' : 's'}, ${row.returns.units} unit${row.returns.units === 1 ? '' : 's'}, ${money(row.returns.cents)}` : 'None' },
+        </li>)}</ul> : t('vendorScorecardReportView.noPriceChanges') },
+        { header: reportText('r.returns', 'Returns'), align: 'right', className: "tabular-nums", headClassName: "", cell: (row) => row.returns.credits ? (t(row.returns.credits === 1 ? row.returns.units === 1 ? 'vendorScorecardReportView.1Credit1Unit' : 'vendorScorecardReportView.1CreditUnits' : row.returns.units === 1 ? 'vendorScorecardReportView.credits1Unit' : 'vendorScorecardReportView.creditsUnits', { credits: row.returns.credits, units: row.returns.units, amount: money(row.returns.cents) })) : t('documentNumberGapsReportView.none') },
       ]}
     /></ReportTableScroll>}
 

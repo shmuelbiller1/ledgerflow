@@ -1,3 +1,4 @@
+import { taxWords } from '../../locales/areas/tax-words';
 /**
  * A-55 (PLAN): US sales-tax exemption certificate **types** and the two multistate forms — dated
  * rows with official sources — plus the type vocabulary the customer certificate (T-05) carries.
@@ -41,49 +42,49 @@ const MTC = { authority: 'Multistate Tax Commission', url: 'https://www.mtc.gov/
 
 export const US_EXEMPTION_CERTIFICATE_TYPES: ExemptionCertificateTypeRow[] = [
   {
-    id: 'resale', name: 'Resale', validFrom: '2000-01-01', issuer: 'each state\'s own revenue department',
-    whatItClaims: 'the buyer holds the goods for resale, so the sale is not a retail sale; every sales-tax state has its own resale certificate and form',
+    id: 'resale', get name() { return taxWords.t('usExemptionCertificates.resale'); }, validFrom: '2000-01-01', get issuer() { return taxWords.t('usExemptionCertificates.eachStatesOwnRevenueDepartment'); },
+    get whatItClaims() { return taxWords.t('usExemptionCertificates.buyerHoldsGoodsResaleSo'); },
     source: MTC,
-    note: 'the form and its wording are the state\'s own; the MTC uniform certificate (below) is accepted for resale in many states on their own terms',
+    get note() { return taxWords.t('usExemptionCertificates.formItsWordingStatesOwn'); },
   },
   {
-    id: 'manufacturing', name: 'Manufacturing / raw materials', validFrom: '2000-01-01', issuer: 'each state\'s own revenue department',
-    whatItClaims: 'the goods become an ingredient or component of a manufactured product, or are machinery used directly in manufacturing, which the state exempts on its own terms',
+    id: 'manufacturing', get name() { return taxWords.t('usExemptionCertificates.manufacturingRawMaterials'); }, validFrom: '2000-01-01', get issuer() { return taxWords.t('usExemptionCertificates.eachStatesOwnRevenueDepartment'); },
+    get whatItClaims() { return taxWords.t('usExemptionCertificates.goodsBecomeIngredientComponentManufactured'); },
     source: MTC,
-    note: 'which purchases qualify, and the certificate that proves it, are the state\'s own rules',
+    get note() { return taxWords.t('usExemptionCertificates.whichPurchasesQualifyCertificateProves'); },
   },
   {
-    id: 'nonprofit', name: 'Nonprofit / charitable organisation', validFrom: '2000-01-01', issuer: 'each state\'s own revenue department',
-    whatItClaims: 'the buyer is an exempt organisation; most states require their own exemption certificate or letter, and recognition of the organisation, before purchases are exempt',
+    id: 'nonprofit', get name() { return taxWords.t('usExemptionCertificates.nonprofitCharitableOrganisation'); }, validFrom: '2000-01-01', get issuer() { return taxWords.t('usExemptionCertificates.eachStatesOwnRevenueDepartment'); },
+    get whatItClaims() { return taxWords.t('usExemptionCertificates.buyerExemptOrganisationMostStates'); },
     source: MTC,
-    note: 'a federal determination letter alone does not exempt a state sale; the state\'s own certificate governs',
+    get note() { return taxWords.t('usExemptionCertificates.federalDeterminationLetterAloneDoes'); },
   },
   {
-    id: 'government', name: 'Government body', validFrom: '2000-01-01', issuer: 'each state\'s own revenue department',
-    whatItClaims: 'the buyer is a federal, state or local government entity, whose purchases many (not all) states exempt on their own forms',
-    source: MTC,
-  },
-  {
-    id: 'agricultural', name: 'Agricultural / farming', validFrom: '2000-01-01', issuer: 'each state\'s own revenue department',
-    whatItClaims: 'the goods are used in agricultural production, which many states exempt on their own certificate',
+    id: 'government', get name() { return taxWords.t('usExemptionCertificates.governmentBody'); }, validFrom: '2000-01-01', get issuer() { return taxWords.t('usExemptionCertificates.eachStatesOwnRevenueDepartment'); },
+    get whatItClaims() { return taxWords.t('usExemptionCertificates.buyerFederalStateLocalGovernment'); },
     source: MTC,
   },
   {
-    id: 'educational', name: 'Educational institution', validFrom: '2000-01-01', issuer: 'each state\'s own revenue department',
-    whatItClaims: 'the buyer is a school or educational institution whose purchases the state exempts on its own terms',
+    id: 'agricultural', get name() { return taxWords.t('usExemptionCertificates.agriculturalFarming'); }, validFrom: '2000-01-01', get issuer() { return taxWords.t('usExemptionCertificates.eachStatesOwnRevenueDepartment'); },
+    get whatItClaims() { return taxWords.t('usExemptionCertificates.goodsUsedAgriculturalProductionWhich'); },
     source: MTC,
   },
   {
-    id: 'sst-multistate', name: 'SST multistate exemption certificate', validFrom: '2010-01-01', issuer: 'Streamlined Sales Tax Governing Board',
-    whatItClaims: 'one form a buyer registered under the Streamlined Sales Tax agreement uses to claim exemption in every full member state',
+    id: 'educational', get name() { return taxWords.t('usExemptionCertificates.educationalInstitution'); }, validFrom: '2000-01-01', get issuer() { return taxWords.t('usExemptionCertificates.eachStatesOwnRevenueDepartment'); },
+    get whatItClaims() { return taxWords.t('usExemptionCertificates.buyerSchoolEducationalInstitutionWhose'); },
+    source: MTC,
+  },
+  {
+    id: 'sst-multistate', get name() { return taxWords.t('usExemptionCertificates.sstMultistateExemptionCertificate'); }, validFrom: '2010-01-01', issuer: 'Streamlined Sales Tax Governing Board',
+    get whatItClaims() { return taxWords.t('usExemptionCertificates.oneFormBuyerRegisteredUnder'); },
     source: SST,
-    note: 'for buyers registered through SST (SSTRS); membership changes — the governing board\'s list governs',
+    get note() { return taxWords.t('usExemptionCertificates.buyersRegisteredThroughSstSstrs'); },
   },
   {
-    id: 'mtc-uniform-resale', name: 'MTC Uniform Sales & Use Tax Resale Certificate', validFrom: '2000-01-01', issuer: 'Multistate Tax Commission',
-    whatItClaims: 'one resale form many states accept from an out-of-state buyer; each accepting state is listed in the MTC\'s own instructions for the form',
+    id: 'mtc-uniform-resale', get name() { return taxWords.t('usExemptionCertificates.mtcUniformSalesUseTax'); }, validFrom: '2000-01-01', issuer: 'Multistate Tax Commission',
+    get whatItClaims() { return taxWords.t('usExemptionCertificates.oneResaleFormManyStates'); },
     source: MTC,
-    note: 'the accepting-states list is maintained by the MTC and changes; this file does not restate it',
+    get note() { return taxWords.t('usExemptionCertificates.acceptingStatesListMaintainedMtc'); },
   },
 ];
 
@@ -125,7 +126,15 @@ export function certificateAcceptance(state: string): CertificateAcceptance {
   return 'see-mtc-list';
 }
 
-export const CERTIFICATE_TYPE_IDS: UsExemptionCertificateType[] = US_EXEMPTION_CERTIFICATE_TYPES.map(row => row.id);
+export const CERTIFICATE_TYPE_IDS: UsExemptionCertificateType[] = /* @__PURE__ */ US_EXEMPTION_CERTIFICATE_TYPES.map(row => row.id);
+
+const KNOWN_TYPES: Record<UsExemptionCertificateType, true> = {
+  resale: true, manufacturing: true, nonprofit: true, government: true, agricultural: true, educational: true,
+  'sst-multistate': true, 'mtc-uniform-resale': true,
+};
+
+/** Whether a recorded type is one of ours: the check on its own, for the server, which does not show the rows' words. */
+export const isCertificateType = (id: string): id is UsExemptionCertificateType => Object.prototype.hasOwnProperty.call(KNOWN_TYPES, id);
 
 /** The row for a type id. */
 export function exemptionCertificateType(id: string | null | undefined): ExemptionCertificateTypeRow | undefined {

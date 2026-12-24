@@ -8,6 +8,7 @@
  */
 import type { RateTable, TaxComponent } from './resolveLineTax';
 import type { TaxPlace } from './profile';
+import { taxWords } from '../../locales/areas/tax-words';
 
 export type UkVatKind = 'standard' | 'reduced' | 'zero';
 
@@ -28,15 +29,15 @@ const HMRC = 'https://www.gov.uk/vat-rates';
 
 export const UK_VAT_RATES: UkVatRow[] = [
   { kind: 'standard', rate: 0.175, validFrom: '1991-04-01', validTo: '2008-11-30', source: HMRC, checked: CHECKED },
-  { kind: 'standard', rate: 0.15, validFrom: '2008-12-01', validTo: '2009-12-31', source: HMRC, checked: CHECKED, note: 'the 2008–2009 temporary reduction' },
+  { kind: 'standard', rate: 0.15, validFrom: '2008-12-01', validTo: '2009-12-31', source: HMRC, checked: CHECKED, get note() { return taxWords.t('ukVat.20082009TemporaryReduction'); } },
   { kind: 'standard', rate: 0.175, validFrom: '2010-01-01', validTo: '2011-01-03', source: HMRC, checked: CHECKED },
-  { kind: 'standard', rate: 0.2, validFrom: '2011-01-04', source: HMRC, checked: CHECKED, note: '20% since 4 Jan 2011' },
+  { kind: 'standard', rate: 0.2, validFrom: '2011-01-04', source: HMRC, checked: CHECKED, get note() { return taxWords.t('ukVat.20Since4Jan2011'); } },
 
-  { kind: 'reduced', appliesTo: 'domestic fuel and power, children’s car seats', rate: 0.05, validFrom: '1997-09-01', source: HMRC, checked: CHECKED },
-  { kind: 'reduced', appliesTo: 'hospitality, holiday accommodation, attractions', rate: 0.05, validFrom: '2020-07-15', validTo: '2021-09-30', source: HMRC, checked: CHECKED, note: 'the COVID-19 support rate' },
-  { kind: 'reduced', appliesTo: 'hospitality, holiday accommodation, attractions', rate: 0.125, validFrom: '2021-10-01', validTo: '2022-03-31', source: HMRC, checked: CHECKED },
+  { kind: 'reduced', get appliesTo() { return taxWords.t('ukVat.domesticFuelPowerChildrensCar'); }, rate: 0.05, validFrom: '1997-09-01', source: HMRC, checked: CHECKED },
+  { kind: 'reduced', get appliesTo() { return taxWords.t('ukVat.hospitalityHolidayAccommodationAttractions'); }, rate: 0.05, validFrom: '2020-07-15', validTo: '2021-09-30', source: HMRC, checked: CHECKED, get note() { return taxWords.t('ukVat.covid19SupportRate'); } },
+  { kind: 'reduced', get appliesTo() { return taxWords.t('ukVat.hospitalityHolidayAccommodationAttractions'); }, rate: 0.125, validFrom: '2021-10-01', validTo: '2022-03-31', source: HMRC, checked: CHECKED },
 
-  { kind: 'zero', appliesTo: 'food, books and newspapers, children’s clothes, medicines, exports', rate: 0, validFrom: '1973-04-01', source: HMRC, checked: CHECKED, note: 'zero-rated is not exempt: input VAT stays recoverable' },
+  { kind: 'zero', get appliesTo() { return taxWords.t('ukVat.foodBooksNewspapersChildrensClothes'); }, rate: 0, validFrom: '1973-04-01', source: HMRC, checked: CHECKED, get note() { return taxWords.t('ukVat.zeroRatedNotExemptInput'); } },
 ];
 
 const inForce = (r: UkVatRow, date: string) => r.validFrom <= date && (!r.validTo || date <= r.validTo);

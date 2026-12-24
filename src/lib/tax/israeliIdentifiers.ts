@@ -1,3 +1,4 @@
+import { taxWords } from '../../locales/areas/tax-words';
 /**
  * E-13 — Structural validation of Israeli identity and company registration IDs.
  *
@@ -18,11 +19,11 @@ export type IdentifierCheck =
   | { state: 'valid-format'; isValid: true; reason: null; masked: string };
 
 const REASON_TEXT: Record<IdentifierWarningReason, string> = {
-  'not-digits': 'Use digits only, optionally separated by spaces or hyphens.',
-  length: 'An Israeli ID has up to 9 digits; a company number must have exactly 9.',
-  'company-prefix': 'A company registration number must begin with 5.',
-  checksum: 'The check digit does not match. Please review the number.',
-  'zero-number': 'An all-zero identifier is not accepted.',
+  get 'not-digits'() { return taxWords.t('israeliIdentifiers.useDigitsOnlyOptionallySeparated'); },
+  get length() { return taxWords.t('israeliIdentifiers.israeliIdHasUp9'); },
+  get 'company-prefix'() { return taxWords.t('israeliIdentifiers.companyRegistrationNumberMustBegin'); },
+  get checksum() { return taxWords.t('israeliIdentifiers.checkDigitDoesNotMatch'); },
+  get 'zero-number'() { return taxWords.t('israeliIdentifiers.allZeroIdentifierNotAccepted'); },
 };
 
 function checksumValid(digits: string): boolean {

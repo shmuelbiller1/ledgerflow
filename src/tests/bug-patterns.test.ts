@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { scan, scanFinancialIntegrity, counts, tickedRows, type Kind } from '../../scripts/bug-patterns';
 import { runOnce, workspaceScope, attempt, allSettledWrites } from '../lib/serverAction';
+import { readScreenSource } from './helpers/screenSource';
 
 const found = scan();
 
@@ -104,7 +105,7 @@ test('all 13 issue mechanisms have explicit call-site recall (not just any findi
   assert.equal(ISSUE_MECHANISMS.length, 13);
   assert.equal(new Set(ISSUE_MECHANISMS.map(x => x.issue)).size, 13);
   const missing = ISSUE_MECHANISMS.flatMap(({ issue, file, markers }) => {
-    const source = fs.readFileSync(file, 'utf8');
+    const source = readScreenSource(file);
     return markers.filter(marker => !source.includes(marker)).map(marker => `#${issue} ${file}: missing ${marker}`);
   });
   assert.deepEqual(missing, [], 'Update issue-specific regression coverage whenever an implementation changes');

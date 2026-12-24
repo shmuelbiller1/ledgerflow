@@ -7,6 +7,7 @@ import { openingCutoff } from '../lib/serverBalances';
 import { getLocalDateISO } from '../lib/utils';
 import { addPendingReversals, mergedActivity, overlapRevision, withoutReplacedPostings, type ActivityByMonth, type PendingReversals, type ServerActivity } from '../lib/periodActivity';
 import { runCommand } from '../lib/runCommand';
+import { actionsWords } from '../locales/areas/actions';
 
 /**
  * L-123 step 3e: the activity per account per month over `from`…`to` that a period screen sums
@@ -44,7 +45,7 @@ export function useServerActivity(from: string, to: string, excludeDocumentId?: 
       const body = await runCommand<{ months?: ActivityByMonth; pendingReversal?: PendingReversals }>({
         path: `/api/v1/balances/activity?${query}`,
       }) ?? {};
-      if (!body.months || typeof body.months !== 'object') throw new Error('activity: no months in the answer');
+      if (!body.months || typeof body.months !== 'object') throw new Error(actionsWords.t('useServerActivity.activityNoMonthsAnswer'));
       return { workspaceId, from, to, months: body.months, ...(body.pendingReversal ? { pendingReversal: body.pendingReversal } : {}) };
     })().then(server => {
       if (live && scope.isCurrent()) setAnswer({ key, server });

@@ -20,10 +20,13 @@ import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
 import { LoadingState } from '../ui/LoadingState';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 const th = 'font-semibold py-1 px-2';
 
 export default function Form856ReportView() {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const { loading } = useLedgerCollections('payments');
   const payments = useLedgerStore(s => s.payments);
@@ -73,12 +76,12 @@ export default function Form856ReportView() {
   }, [dataset, year, fileNoInput]);
   const scopeKey = `${currentWorkspaceId ?? 'none'}:${year}`;
   const sourceBlockers = [
-    ...(isGuest ? ['Demo data cannot be exported as a verified yearly record.'] : []),
-    ...(!currentWorkspaceId ? ['Choose a workspace before downloading.'] : []),
-    ...(loading || !paymentsLoaded || loadedWorkspaceId !== currentWorkspaceId ? ['The payment list has not finished loading for this workspace.'] : []),
-    ...(paymentLoadError ? ['The payments read failed; retry the collection load first.'] : []),
-    ...((payments || []).length >= LEDGER_COLLECTIONS.payments.cap ? ['The payments list hit its limit; older payments may be missing.'] : []),
-    ...(!isGuest && (payments || []).some(payment => payment.workspaceId !== currentWorkspaceId) ? ['The payment cache contains records from a different workspace.'] : []),
+    ...(isGuest ? [t('form856ReportView.demoDataCannotBeExported')] : []),
+    ...(!currentWorkspaceId ? [t('form856ReportView.chooseWorkspaceBeforeDownloading')] : []),
+    ...(loading || !paymentsLoaded || loadedWorkspaceId !== currentWorkspaceId ? [t('form856ReportView.paymentListHasNotFinished')] : []),
+    ...(paymentLoadError ? [t('form856ReportView.paymentsReadFailedRetryCollection')] : []),
+    ...((payments || []).length >= LEDGER_COLLECTIONS.payments.cap ? [t('form856ReportView.paymentsListHitItsLimit')] : []),
+    ...(!isGuest && (payments || []).some(payment => payment.workspaceId !== currentWorkspaceId) ? [t('form856ReportView.paymentCacheContainsRecordsFrom')] : []),
     ...worksheet.blockers,
   ];
   const canDownloadWorksheet = worksheet.canDownloadForReview && sourceBlockers.length === 0 && acknowledgedScope === scopeKey;

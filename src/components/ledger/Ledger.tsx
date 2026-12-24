@@ -46,9 +46,9 @@ interface LedgerSubTabConfig {
 }
 
 const LEDGER_SUB_TABS: LedgerSubTabConfig[] = [
-  { id: 'coa', label: 'Chart of Accounts', icon: BookOpen, cardKey: 'ledger.tab.coa' },
-  { id: 'journal', label: 'General Journal', icon: ArrowRightLeft, cardKey: 'ledger.tab.journal' },
-  { id: 'trial', label: 'Trial Balance', icon: Scale, cardKey: 'ledger.tab.trial' }
+  { id: 'coa', get label() { return ledgerWords.t('ledger.chartAccounts'); }, icon: BookOpen, cardKey: 'ledger.tab.coa' },
+  { id: 'journal', get label() { return ledgerWords.t('ledger.generalJournal'); }, icon: ArrowRightLeft, cardKey: 'ledger.tab.journal' },
+  { id: 'trial', get label() { return ledgerWords.t('ledger.trialBalance'); }, icon: Scale, cardKey: 'ledger.tab.trial' }
 ];
 
 const TabButton = ({ label, icon: Icon, active, onClick, cardKey }: { id: SubTab, label: string, icon: LucideIcon, active: boolean, onClick: () => void, cardKey?: string }) => (
@@ -74,9 +74,13 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { Labelled } from '../ui/Labelled';
 import { useServerOpening } from '../../hooks/useServerOpening';
 import { entriesAfter, withServerOpening } from '../../lib/serverBalances';
+import { ledgerWords } from '../../locales/areas/ledger';
+import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { monthTitle } from '../../lib/monthTitle';
 
 const Ledger = React.memo(() => {
+  const words = useArea(ledgerWords);
   const formId = useId();
   const user = useAuthStore(s => s.user);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
@@ -92,8 +96,8 @@ const Ledger = React.memo(() => {
     return computedAccounts && computedAccounts.length > 0 ? computedAccounts : rawAccounts;
   }, [computedAccounts, rawAccounts, serverOpening, transactions, bookCurrency]);
   const balancesNote = serverOpening
-    ? `Balances: every entry through ${serverOpening.asOf} as summed by the server, plus the ${entriesAfter(transactions || [], serverOpening.asOf).length} loaded entries after it. The journal lists the loaded entries only.`
-    : 'Balances: the loaded entries only (the server balances are not available).';
+    ? words('ledger.balancesEveryEntryThroughAs', { asOf: serverOpening.asOf, count: entriesAfter(transactions || [], serverOpening.asOf).length })
+    : words('ledger.balancesLoadedEntriesOnlyServer');
   const journalEntries = React.useMemo<JournalListEntry[]>(() => (transactions || []).filter(isPostable).map(tx => ({
     id: tx.id,
     kind: tx.type,
@@ -131,7 +135,7 @@ const Ledger = React.memo(() => {
   const txActions = useTransactionActions();
 
   const onCompleteReconciliation = async (data: ReconciliationResult) => {
-    if (!workspaceId) throw new Error('Workspace context required');
+    if (!workspaceId) throw new Error(words('ledger.workspaceContextRequired'));
     try {
       try {
         await runCommand({
@@ -147,11 +151,11 @@ const Ledger = React.memo(() => {
         });
       } catch (err) {
         // the route answers { error } for a refusal and { message } for a failure
-        if (err instanceof ServerCommandError) throw new Error(err.message || 'Failed to complete reconciliation', { cause: err });
+        if (err instanceof ServerCommandError) throw new Error(err.message || words('ledger.failedCompleteReconciliation'), { cause: err });
         throw err;
       }
 
-      toast.success(`Reconciliation finalized: ${(data.reconciledIds || []).length} transactions marked reconciled.`);
+      toast.success(words('ledger.reconciliationFinalizedTransactionsMarkedReconciled', { count: (data.reconciledIds || []).length }));
     } catch (err) {
       console.error('Failed to persist reconciliation:', err);
       toast.error(commandErrorMessage(err, uiLanguageNow()));
@@ -196,7 +200,7 @@ const Ledger = React.memo(() => {
   );
   const closeAccountModal = useGuardedClose(
     accountDirty,
-    'account',
+    words('ledger.account'),
     () => {
       setActiveModal(null);
       setNewAccount({
@@ -217,13 +221,13 @@ const Ledger = React.memo(() => {
   const handleAddAccount = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!workspaceId) {
-      toast.error('Workspace context required');
+      toast.error(words('ledger.workspaceContextRequired'));
       return;
     }
     // K-14: the parent offered by the form is checked again here (same type, no loop, three levels)
     const parentProblem = accountParentProblem(accounts, { id: '', name: newAccount.name, type: newAccount.type }, newAccount.parentId);
     if (parentProblem) {
-      toast.error('Parent account refused', { description: parentProblem });
+      toast.error(words('ledger.parentAccountRefused'), { description: parentProblem });
       return;
     }
     const targetWorkspaceId = workspaceId;
@@ -285,10 +289,10 @@ const Ledger = React.memo(() => {
           },
         });
         } catch (err) {
-          throw new Error(err instanceof ServerCommandError && err.message ? err.message : 'Opening balance entry refused', { cause: err });
+          throw new Error(err instanceof ServerCommandError && err.message ? err.message : words('ledger.openingBalanceEntryRefused'), { cause: err });
         }
       }
-      toast.success('System Node Established');
+      toast.success(words('ledger.systemNodeEstablished'));
       if (!isCurrent()) return;
       setActiveModal(null);
       setNewAccount({ 
@@ -332,14 +336,14 @@ const Ledger = React.memo(() => {
             />
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <button aria-label="New journal entry"
+            <button aria-label={words('ledger.newJournalEntry')}
               onClick={() => setActiveModal('journal')}
               className="h-10 px-4 bg-[var(--surface)]/90 text-[var(--text)] rounded-xl text-xs font-bold hover:bg-[var(--elevated)] transition-all border border-[var(--line)] shadow-xs flex items-center gap-2 cursor-pointer"
             >
               <ArrowRightLeft aria-hidden="true" size={14} />
               <LexiconText cardKey="ledger.button.journalEntry" defaultVal="Journal Entry" />
             </button>
-            <button aria-label="Append Node: add account"
+            <button aria-label={words('ledger.appendNodeAddAccount')}
               onClick={() => setActiveModal('account')}
               className="h-10 px-5 bg-gradient-to-r from-[var(--brass)] via-[var(--brass-hover)] to-[var(--brass)] text-[var(--on-brass)] hover:opacity-95 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-md hover:shadow-lg cursor-pointer active:scale-95"
             >
@@ -433,8 +437,8 @@ const Ledger = React.memo(() => {
             <Search aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--muted)] group-focus-within:text-[var(--muted)] transition-colors" size={16} />
             <input 
               type="text"
-              aria-label="Search accounts by name, code, or type"
-              placeholder="Search accounts by name, code, or type..."
+              aria-label={words('ledger.searchAccountsNameCodeType')}
+              placeholder={words('ledger.searchAccountsNameCodeType2')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="input-field w-full pl-11 pr-4 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:border-[var(--line)] focus:bg-[var(--surface)] transition-all text-sm font-medium text-[var(--text)] placeholder:text-[var(--faint)]"
@@ -465,7 +469,7 @@ const Ledger = React.memo(() => {
                 />
               ))}
             </div>
-            <p className="text-xs font-black uppercase text-[var(--muted)] tracking-[0.2em]">Synchronizing real-time ledger layers...</p>
+            <p className="text-xs font-black uppercase text-[var(--muted)] tracking-[0.2em]">{words('ledger.synchronizingRealTimeLedgerLayers')}</p>
           </div>
         }>
           
@@ -520,8 +524,8 @@ const Ledger = React.memo(() => {
           <ModalShell dialogProps={overlay1DialogProps} onClose={closeAccountModal}
             panelClassName="w-full max-w-lg bg-[var(--ink)] rounded-[40px] shadow-2xl border border-[var(--line)] overflow-hidden p-4 md:p-10">
               <div className="flex items-center justify-between mb-8">
-                <h2 id={overlay1TitleId} className="text-3xl font-black text-[var(--text)] tracking-tight uppercase italic">Add New Account</h2>
-                <button aria-label="Close add account" onClick={closeAccountModal} className="p-2 hover:bg-[var(--ink)] rounded-full transition-colors">
+                <h2 id={overlay1TitleId} className="text-3xl font-black text-[var(--text)] tracking-tight uppercase italic">{words('ledger.addNewAccount')}</h2>
+                <button aria-label={words('ledger.closeAddAccount')} onClick={closeAccountModal} className="p-2 hover:bg-[var(--ink)] rounded-full transition-colors">
                   <Plus aria-hidden="true" className="rotate-45 text-[var(--muted)]" size={24} />
                 </button>
               </div>
@@ -529,7 +533,7 @@ const Ledger = React.memo(() => {
               <form onSubmit={handleAddAccount} className="space-y-6">
                 <div className="grid grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label="Account Code">
+                    <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label={words('ledger.accountCode')}>
                       <input 
                         type="text" 
                         required
@@ -541,53 +545,53 @@ const Ledger = React.memo(() => {
                     </Labelled>
                   </div>
                   <div className="space-y-2">
-                    <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label="Account Type">
+                    <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label={words('ledger.accountType')}>
                       <select 
                         value={newAccount.type}
                         onChange={(e) => setNewAccount({ ...newAccount, type: e.target.value as ChartAccount['type'] })}
                         className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] focus:bg-[var(--ink)] transition-all font-bold text-[var(--text)] appearance-none cursor-pointer"
                       >
-                        <option value="asset">Asset</option>
-                        <option value="liability">Liability</option>
-                        <option value="equity">Equity</option>
-                        <option value="income">Income</option>
-                        <option value="expense">Expense</option>
+                        <option value="asset">{words('ledger.asset')}</option>
+                        <option value="liability">{words('ledger.liability')}</option>
+                        <option value="equity">{words('ledger.equity')}</option>
+                        <option value="income">{words('ledger.income')}</option>
+                        <option value="expense">{words('ledger.expense')}</option>
                       </select>
                     </Labelled>
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label="Account Name">
+                  <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label={words('ledger.accountName')}>
                     <input 
                       type="text" 
                       required
                       value={newAccount.name}
                       onChange={(e) => setNewAccount({ ...newAccount, name: e.target.value })}
-                      placeholder="e.g. Main Operating Account"
+                      placeholder={words('ledger.eGMainOperatingAccount')}
                       className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] focus:bg-[var(--ink)] transition-all font-bold text-[var(--text)]"
                     />
                   </Labelled>
                 </div>
 
                 <div className="space-y-2">
-                  <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label="Category (Optional)">
+                  <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label={words('ledger.categoryOptional')}>
                     <input 
                       type="text" 
                       value={newAccount.category}
                       onChange={(e) => setNewAccount({ ...newAccount, category: e.target.value })}
-                      placeholder="e.g. Current Assets"
+                      placeholder={words('ledger.eGCurrentAssets')}
                       className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] focus:bg-[var(--ink)] transition-all text-[var(--text)]"
                     />
                   </Labelled>
                 </div>
 
                 <div className="space-y-2">
-                  <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label="Description">
+                  <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label={words('journalEntryModal.description')}>
                     <textarea 
                       value={newAccount.description}
                       onChange={(e) => setNewAccount({ ...newAccount, description: e.target.value })}
-                      placeholder="Briefly describe the purpose of this account..."
+                      placeholder={words('ledger.brieflyDescribePurposeAccount')}
                       rows={3}
                       className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] focus:bg-[var(--ink)] transition-all resize-none text-[var(--text)]"
                     />
@@ -596,7 +600,7 @@ const Ledger = React.memo(() => {
 
                 <div className="grid grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <label htmlFor={`${formId}-parent-account`} className="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50">Parent Account</label>
+                    <label htmlFor={`${formId}-parent-account`} className="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50">{words('ledger.parentAccount')}</label>
                     <div className="relative">
                       <input 
                         id={`${formId}-parent-account`}
@@ -606,7 +610,7 @@ const Ledger = React.memo(() => {
                           const acc = accounts.find(a => a.name === e.target.value || a.id === e.target.value);
                           setNewAccount({ ...newAccount, parentId: acc ? acc.id : e.target.value });
                         }}
-                        placeholder="None (Root)"
+                        placeholder={words('ledger.noneRoot')}
                         className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] focus:bg-[var(--ink)] transition-all font-bold text-[var(--text)]"
                       />
                       {/* K-14: only the accounts this one may sit inside are offered */}
@@ -618,7 +622,7 @@ const Ledger = React.memo(() => {
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label={`Opening Balance (${bookCurrency})`}>
+                    <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label={words('ledger.openingBalance', { bookCurrency })}>
                       <input 
                         type="number" 
                         step={amountStep(bookCurrency)}
@@ -631,12 +635,12 @@ const Ledger = React.memo(() => {
                       />
                     </Labelled>
                     {/* N-13: the rule every report uses (src/lib/accountUtils.ts openingDebitCents) */}
-                    <p className="text-xs text-[var(--muted)] px-2">As the account shows it: what a loan owes, what a bank holds (negative if overdrawn).</p>
+                    <p className="text-xs text-[var(--muted)] px-2">{words('ledger.asAccountShowsWhatLoan')}</p>
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label="As of Date">
+                  <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest opacity-50" label={words('ledger.asDate')}>
                     <input 
                       type="date" 
                       value={newAccount.asOfDate}
@@ -652,14 +656,14 @@ const Ledger = React.memo(() => {
                     onClick={closeAccountModal}
                     className="flex-1 py-4 bg-[var(--ink)] text-[var(--muted)] rounded-xl font-black hover:text-[var(--text)] transition-all uppercase tracking-widest text-xs"
                   >
-                    Cancel
+                    {words('journalEntryModal.cancel')}
                   </button>
                   <AsyncButton 
                     type="submit"
-                    loadingText="Establishing..."
+                    loadingText={words('ledger.establishing')}
                     className="flex-1 py-4 btn-tonal rounded-xl font-black hover:opacity-90 transition-all shadow-xl shadow-ledger-accent/20 uppercase tracking-widest text-xs"
                   >
-                    Establish Node
+                    {words('ledger.establishNode')}
                   </AsyncButton>
                 </div>
               </form>
@@ -677,19 +681,19 @@ const Ledger = React.memo(() => {
                   <ShieldCheck aria-hidden="true" size={32} />
                 </div>
                 <div>
-                  <h2 id={overlay2TitleId} className="text-2xl font-black text-[var(--text)] tracking-tight">Close Period</h2>
-                  <p className="text-sm text-[var(--muted)]">Locking {format(new Date(), 'MMMM yyyy')}</p>
+                  <h2 id={overlay2TitleId} className="text-2xl font-black text-[var(--text)] tracking-tight">{words('ledger.closePeriod')}</h2>
+                  <p className="text-sm text-[var(--muted)]">{words('ledger.locking', { date: monthTitle(format(new Date(), 'yyyy-MM')) })}</p>
                 </div>
               </div>
 
               <div className="space-y-8">
                 <div className="p-4 md:p-8 bg-[var(--ink)] rounded-xl border border-[var(--line)] space-y-6">
                   <div className="flex justify-between items-center">
-                    <span className="text-[var(--muted)] text-sm font-medium">Net Income</span>
+                    <span className="text-[var(--muted)] text-sm font-medium">{words('ledger.netIncome')}</span>
                     <span className="font-black text-[var(--text)] text-lg tabular-nums">{formatCurrency(totalProfitCents, bookCurrency)}</span>
                   </div>
                   <div className="flex justify-between items-center">
-                    <span className="text-[var(--muted)] text-sm font-medium">Unreconciled Items</span>
+                    <span className="text-[var(--muted)] text-sm font-medium">{words('ledger.unreconciledItems')}</span>
                     <span className="font-black text-[var(--warn)]">
                       {transactions.filter(t => !t.clearedAt).length}
                     </span>
@@ -699,7 +703,7 @@ const Ledger = React.memo(() => {
                 <div className="p-5 bg-[var(--warn-soft)] border border-[var(--warn-line)] rounded-xl flex gap-4">
                   <AlertCircle aria-hidden="true" className="text-[var(--warn)] shrink-0" size={20} />
                   <p className="text-xs text-[var(--warn)] leading-relaxed font-medium">
-                    Closing a period will lock all transactions and journal entries. This action is usually performed by a professional accountant after tax verification.
+                    {words('ledger.closingPeriodWillLockAll')}
                   </p>
                 </div>
 
@@ -708,17 +712,17 @@ const Ledger = React.memo(() => {
                     onClick={() => setActiveModal(null)}
                     className="flex-1 py-4 bg-[var(--surface)] text-[var(--muted)] rounded-xl font-black hover:bg-[var(--elevated)] transition-all"
                   >
-                    Cancel
+                    {words('journalEntryModal.cancel')}
                   </button>
                   <AsyncButton 
                     onClick={async () => {
                       setActiveModal(null);
-                      toast.success('Period closed successfully');
+                      toast.success(words('ledger.periodClosedSuccessfully'));
                     }}
-                    loadingText="Closing..."
+                    loadingText={words('ledger.closing')}
                     className="flex-1 py-4 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl font-black hover:brightness-95 transition-all shadow-xl shadow-zinc-900/20"
                   >
-                    Confirm Close
+                    {words('ledger.confirmClose')}
                   </AsyncButton>
                 </div>
               </div>

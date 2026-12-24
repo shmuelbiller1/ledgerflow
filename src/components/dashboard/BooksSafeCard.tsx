@@ -5,9 +5,12 @@ import { useUIStore } from '../../stores/useUIStore';
 import { useDataCheckFindings } from '../../hooks/useDataCheckFindings';
 import { getBackupHealth } from '../../lib/ledgerBackupHealth';
 import { booksSafety } from '../../lib/booksSafety';
+import { dashboardWords } from '../../locales/areas/dashboard';
+import { useArea } from '../../locales/useArea';
 
 /** EU-H2: "Your books are safe" on the overview — last backup, months closed, problems found, each with a link. Read-only. */
 export default function BooksSafeCard() {
+  const t = useArea(dashboardWords);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const goToPage = useUIStore(s => s.goToPage);
   const { findings, loading, failed, partial } = useDataCheckFindings();
@@ -19,7 +22,7 @@ export default function BooksSafeCard() {
     <section aria-labelledby="books-safe-title" className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4">
       <h2 id="books-safe-title" className="flex items-center gap-2 text-sm font-bold text-[var(--text)]">
         {allOk ? <ShieldCheck aria-hidden="true" size={16} className="text-[var(--pos)]" /> : <AlertTriangle aria-hidden="true" size={16} className="text-[var(--warn)]" />}
-        {allOk ? 'Your books are safe' : 'Keeping your books safe'}
+        {allOk ? t('booksSafeCard.yourBooksSafe') : t('booksSafeCard.keepingYourBooksSafe')}
       </h2>
       <ul className="mt-2 divide-y divide-[var(--line)]">
         {rows.map(row => (

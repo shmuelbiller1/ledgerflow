@@ -6,6 +6,7 @@
  * PUT /api/v1/workspaces/:id/facts — the fresh-read, conflict-checked flow of Settings → Tax profiles;
  * a refusal keeps the draft.
  */
+import { entityFactsRows, entityFactsWords } from '../../../locales/both/entity-facts';
 import { useEffect, useRef, useState } from 'react';
 import { db, getIdToken } from '../../../firebase';
 import { doc, getDoc } from '../../../lib/db/firestore';
@@ -19,6 +20,9 @@ import { TanStackDataGrid } from '../../ui/TanStackDataGrid';
 import type { ColumnDef } from '@tanstack/react-table';
 import { FACT_ATTRIBUTES } from '../../../lib/rules/factSourcesSave';
 import type { Evidence, Fact, FactAttribute, FactSources } from '../../../lib/rules/facts';
+import { settingsWords } from '../../../locales/areas/settings';
+import { useArea } from '../../../locales/useArea';
+import { screenLocale } from '../../../lib/monthTitle';
 
 const field = 'min-h-11 w-full rounded border border-[var(--line)] bg-[var(--surface)] px-2';
 const pick = 'min-h-9 rounded border border-[var(--line)] bg-[var(--surface)] px-1';
@@ -27,106 +31,106 @@ const btnWide = 'min-h-11 border rounded px-3';
 
 /** Attribute names in the reader's language; the raw id stays in the value column. */
 const ATTRIBUTE_LABELS: Record<FactAttribute, readonly [string, string]> = {
-  legalForm: ['Legal form', 'סוג ישות'],
-  taxTreatment: ['Tax treatment', 'מעמד מס'],
-  exemptStatus: ['Exempt status', 'סטטוס פטור'],
-  country: ['Country', 'מדינה'],
-  state: ['State / region', 'אזור / מדינה'],
-  county: ['County', 'מחוז'],
-  city: ['City', 'עיר'],
-  district: ['District', 'רובע'],
-  activity: ['Activity', 'פעילות'],
-  productCategory: ['Product category', 'מוצר'],
-  accountingMethod: ['Accounting method', 'שיטת חשבונאות'],
-  channel: ['Sales channel', 'ערוץ מכירה'],
-  paymentType: ['Payment type', 'סוג תשלום'],
-  payeeResidence: ['Payee residence', 'תושבות נמען'],
-  buyerCountry: ['Buyer country', 'ארץ קונה'],
-  buyerVatStatus: ['Buyer VAT status', 'סטטוס מע"מ של קונה'],
-  supplyKind: ['Supply kind', 'סוג אספקה'],
-  taxCollectedBySeller: ['Tax collected by seller', 'מס שנגבה במוכר'],
-  schemeCategory: ['Scheme category', 'מדרגת הסדר'],
-  registration: ['Registration', 'רישום'],
+  legalForm: [entityFactsRows['factsSettings.legalForm'].en, entityFactsRows['factsSettings.legalForm'].he],
+  taxTreatment: [entityFactsRows['factsSettings.taxTreatment'].en, entityFactsRows['factsSettings.taxTreatment'].he],
+  exemptStatus: [entityFactsRows['factsSettings.exemptStatus'].en, entityFactsRows['factsSettings.exemptStatus'].he],
+  country: [entityFactsRows['factsSettings.country'].en, entityFactsRows['factsSettings.country'].he],
+  state: [entityFactsRows['factsSettings.state'].en, entityFactsRows['factsSettings.state'].he],
+  county: [entityFactsRows['factsSettings.county'].en, entityFactsRows['factsSettings.county'].he],
+  city: [entityFactsRows['factsSettings.city'].en, entityFactsRows['factsSettings.city'].he],
+  district: [entityFactsRows['factsSettings.district'].en, entityFactsRows['factsSettings.district'].he],
+  activity: [entityFactsRows['factsSettings.activity'].en, entityFactsRows['factsSettings.activity'].he],
+  productCategory: [entityFactsRows['factsSettings.productCategory'].en, entityFactsRows['factsSettings.productCategory'].he],
+  accountingMethod: [entityFactsRows['factsSettings.accountingMethod'].en, entityFactsRows['factsSettings.accountingMethod'].he],
+  channel: [entityFactsRows['factsSettings.channel'].en, entityFactsRows['factsSettings.channel'].he],
+  paymentType: [entityFactsRows['factsSettings.paymentType'].en, entityFactsRows['factsSettings.paymentType'].he],
+  payeeResidence: [entityFactsRows['factsSettings.payeeResidence'].en, entityFactsRows['factsSettings.payeeResidence'].he],
+  buyerCountry: [entityFactsRows['factsSettings.buyerCountry'].en, entityFactsRows['factsSettings.buyerCountry'].he],
+  buyerVatStatus: [entityFactsRows['factsSettings.buyerVatStatus'].en, entityFactsRows['factsSettings.buyerVatStatus'].he],
+  supplyKind: [entityFactsRows['factsSettings.supplyKind'].en, entityFactsRows['factsSettings.supplyKind'].he],
+  taxCollectedBySeller: [entityFactsRows['factsSettings.taxCollectedBySeller'].en, entityFactsRows['factsSettings.taxCollectedBySeller'].he],
+  schemeCategory: [entityFactsRows['factsSettings.schemeCategory'].en, entityFactsRows['factsSettings.schemeCategory'].he],
+  registration: [entityFactsRows['factsSettings.registration'].en, entityFactsRows['factsSettings.registration'].he],
 };
 
 const EVIDENCE_KINDS: ReadonlyArray<Evidence['kind']> = ['declared', 'document', 'registration', 'authority'];
 const EVIDENCE_LABELS: Record<Evidence['kind'], readonly [string, string]> = {
-  declared: ['Declared', 'הצהרה'],
-  document: ['Document', 'מסמך'],
-  registration: ['Registration', 'רישום'],
-  authority: ['Authority letter', 'מכתב רשות'],
+  declared: [entityFactsRows['factsSettings.declared'].en, entityFactsRows['factsSettings.declared'].he],
+  document: [entityFactsRows['factsSettings.document'].en, entityFactsRows['factsSettings.document'].he],
+  registration: [entityFactsRows['factsSettings.registration'].en, entityFactsRows['factsSettings.registration'].he],
+  authority: [entityFactsRows['factsSettings.authority'].en, entityFactsRows['factsSettings.authority'].he],
 };
 
 const TEXT = {
   en: {
-    title: 'Facts',
-    short: 'Declared facts and their evidence for the books and each label value.',
-    target: 'Target',
-    attribute: 'Attribute',
-    value: 'Value',
-    valid: 'Valid',
-    evidence: 'Evidence',
-    status: 'Status',
-    actions: 'Actions',
-    declared: 'Declared',
-    verified: 'Verified',
-    verifiedLine: (by: string, at: string) => `Checked by ${by} on ${at}`,
-    noFacts: 'No facts on this target yet.',
-    declare: 'Declare fact',
-    verify: 'Verify…',
-    markVerified: 'Mark verified',
-    remove: 'Remove',
-    cancel: 'Cancel',
-    add: 'Add fact',
-    valueHint: 'e.g. llc, accrual, US, IL…',
-    validFrom: 'Valid from',
-    validTo: 'Valid to',
-    kind: 'Evidence kind',
-    ref: 'Evidence reference',
-    refHint: 'Document id, registration number or letter reference',
-    verifyCheck: 'I checked this evidence — record me as the verifier',
-    saving: 'Saving…',
-    saved: 'Facts saved.',
-    lastEdit: (who: string, when: string) => `Last saved by ${who} on ${when}`,
-    conflict: 'These facts changed while you were editing. Your draft is retained; review the newer version before saving.',
-    onlyWriters: 'Only owners and accountants can change facts.',
-    emptyValue: 'Enter what is true before adding the fact.',
-    notDeclaredKind: 'A declared fact cannot be verified — choose a document, a registration or an authority letter.',
+    title: entityFactsRows['factsSettings.title'].en,
+    short: entityFactsRows['factsSettings.short'].en,
+    target: entityFactsRows['factsSettings.target'].en,
+    attribute: entityFactsRows['factsSettings.attribute'].en,
+    value: entityFactsRows['factsSettings.value'].en,
+    valid: entityFactsRows['factsSettings.valid'].en,
+    evidence: entityFactsRows['factsSettings.evidence'].en,
+    status: entityFactsRows['factsSettings.status'].en,
+    actions: entityFactsRows['factsSettings.actions'].en,
+    declared: entityFactsRows['factsSettings.declared'].en,
+    verified: entityFactsRows['factsSettings.verified'].en,
+    verifiedLine: (by: string, at: string) => entityFactsWords.t('factsSettings.verifiedLine', { by, at }, 'en'),
+    noFacts: entityFactsRows['factsSettings.noFacts'].en,
+    declare: entityFactsRows['factsSettings.declare'].en,
+    verify: entityFactsRows['factsSettings.verify'].en,
+    markVerified: entityFactsRows['factsSettings.markVerified'].en,
+    remove: entityFactsRows['factsSettings.remove'].en,
+    cancel: entityFactsRows['factsSettings.cancel'].en,
+    add: entityFactsRows['factsSettings.add'].en,
+    valueHint: entityFactsRows['factsSettings.valueHint'].en,
+    validFrom: entityFactsRows['factsSettings.validFrom'].en,
+    validTo: entityFactsRows['factsSettings.validTo'].en,
+    kind: entityFactsRows['factsSettings.kind'].en,
+    ref: entityFactsRows['factsSettings.ref'].en,
+    refHint: entityFactsRows['factsSettings.refHint'].en,
+    verifyCheck: entityFactsRows['factsSettings.verifyCheck'].en,
+    saving: entityFactsRows['factsSettings.saving'].en,
+    saved: entityFactsRows['factsSettings.saved'].en,
+    lastEdit: (who: string, when: string) => entityFactsWords.t('factsSettings.lastEdit', { who, when }, 'en'),
+    conflict: entityFactsRows['factsSettings.conflict'].en,
+    onlyWriters: entityFactsRows['factsSettings.onlyWriters'].en,
+    emptyValue: entityFactsRows['factsSettings.emptyValue'].en,
+    notDeclaredKind: entityFactsRows['factsSettings.notDeclaredKind'].en,
   },
   he: {
-    title: 'עובדות',
-    short: 'עובדות מוצהרות והראיות שלהן לספרים ולכל ערך תווית.',
-    target: 'יעד',
-    attribute: 'שדה',
-    value: 'ערך',
-    valid: 'בתוקף',
-    evidence: 'ראיה',
-    status: 'סטטוס',
-    actions: 'פעולות',
-    declared: 'הצהרה',
-    verified: 'מאומתת',
-    verifiedLine: (by: string, at: string) => `נבדק על ידי ${by} בתאריך ${at}`,
-    noFacts: 'אין עובדות עדיין ביעד הזה.',
-    declare: 'הצהרת עובדה',
-    verify: 'אימות…',
-    markVerified: 'סמן כמאומתת',
-    remove: 'הסר',
-    cancel: 'ביטול',
-    add: 'הוסף עובדה',
-    valueHint: 'למשל llc, accrual, US, IL…',
-    validFrom: 'בתוקף מ',
-    validTo: 'בתוקף עד',
-    kind: 'סוג ראיה',
-    ref: 'הפניית ראיה',
-    refHint: 'מזהה מסמך, מספר רישום או הפניית מכתב',
-    verifyCheck: 'בדקתי את הראיה — רשמו אותי כמאמת',
-    saving: 'שומר…',
-    saved: 'העובדות נשמרו.',
-    lastEdit: (who: string, when: string) => `נשמר לאחרונה על ידי ${who} בתאריך ${when}`,
-    conflict: 'עובדות אלו השתנו תוך כדי העריכה. הטיוטה נשמרה; בדקו את הגרסה החדשה לפני השמירה.',
-    onlyWriters: 'רק בעלים ורואי חשבון יכולים לשנות עובדות.',
-    emptyValue: 'הזינו מה נכון לפני הוספת העובדה.',
-    notDeclaredKind: 'עובדת הצהרה לא יכולה להיות מאומתת — בחרו מסמך, רישום או מכתב רשות.',
+    title: entityFactsRows['factsSettings.title'].he,
+    short: entityFactsRows['factsSettings.short'].he,
+    target: entityFactsRows['factsSettings.target'].he,
+    attribute: entityFactsRows['factsSettings.attribute'].he,
+    value: entityFactsRows['factsSettings.value'].he,
+    valid: entityFactsRows['factsSettings.valid'].he,
+    evidence: entityFactsRows['factsSettings.evidence'].he,
+    status: entityFactsRows['factsSettings.status'].he,
+    actions: entityFactsRows['factsSettings.actions'].he,
+    declared: entityFactsRows['factsSettings.declared'].he,
+    verified: entityFactsRows['factsSettings.verified'].he,
+    verifiedLine: (by: string, at: string) => entityFactsWords.t('factsSettings.verifiedLine', { by, at }, 'he'),
+    noFacts: entityFactsRows['factsSettings.noFacts'].he,
+    declare: entityFactsRows['factsSettings.declare'].he,
+    verify: entityFactsRows['factsSettings.verify'].he,
+    markVerified: entityFactsRows['factsSettings.markVerified'].he,
+    remove: entityFactsRows['factsSettings.remove'].he,
+    cancel: entityFactsRows['factsSettings.cancel'].he,
+    add: entityFactsRows['factsSettings.add'].he,
+    valueHint: entityFactsRows['factsSettings.valueHint'].he,
+    validFrom: entityFactsRows['factsSettings.validFrom'].he,
+    validTo: entityFactsRows['factsSettings.validTo'].he,
+    kind: entityFactsRows['factsSettings.kind'].he,
+    ref: entityFactsRows['factsSettings.ref'].he,
+    refHint: entityFactsRows['factsSettings.refHint'].he,
+    verifyCheck: entityFactsRows['factsSettings.verifyCheck'].he,
+    saving: entityFactsRows['factsSettings.saving'].he,
+    saved: entityFactsRows['factsSettings.saved'].he,
+    lastEdit: (who: string, when: string) => entityFactsWords.t('factsSettings.lastEdit', { who, when }, 'he'),
+    conflict: entityFactsRows['factsSettings.conflict'].he,
+    onlyWriters: entityFactsRows['factsSettings.onlyWriters'].he,
+    emptyValue: entityFactsRows['factsSettings.emptyValue'].he,
+    notDeclaredKind: entityFactsRows['factsSettings.notDeclaredKind'].he,
   },
 } as const;
 
@@ -151,6 +155,7 @@ export default function FactsSettings() {
 }
 
 function ScopedFacts() {
+  const words = useArea(settingsWords);
   const workspace = useAuthStore(state => state.getCurrentWorkspace()), uid = useAuthStore(state => state.user?.uid);
   const user = useAuthStore(state => state.user);
   const language = useUIStore(state => state.language);
@@ -188,7 +193,7 @@ function ScopedFacts() {
     if (!current()) return false;
     const fresh = await getDoc(doc(db, 'workspaces', workspace.id));
     if (!current()) return false;
-    if (!fresh.exists()) throw new Error('This workspace is no longer available.');
+    if (!fresh.exists()) throw new Error(words('brandingProfilesSettings.workspaceNoLongerAvailable'));
     const data = fresh.data();
     const freshRole = data.uid === uid ? 'owner' : data.roles?.[uid];
     if (freshRole !== 'owner' && freshRole !== 'accountant') throw new Error(t.onlyWriters);
@@ -203,7 +208,7 @@ function ScopedFacts() {
       method: 'PUT', body: { facts: merged }, token,
     });
     if (!current()) return false;
-    if (result.status !== 'success') throw new Error('The server did not confirm the facts. Reload to check the saved state.');
+    if (result.status !== 'success') throw new Error(words('factsSettings.serverDidNotConfirmFacts'));
     const auth = useAuthStore.getState();
     auth.setWorkspaces(auth.workspaces.map(row => row.id === workspace.id ? { ...row, factSources: result.facts || merged } : row));
     return true;
@@ -217,7 +222,7 @@ function ScopedFacts() {
         setNotice(savedMessage); setAdding(false); setDraft(EMPTY_DRAFT); setVerifying(null);
       }
     } catch (reason) {
-      if (current()) setError(reason instanceof Error ? reason.message : 'The facts were not saved.');
+      if (current()) setError(reason instanceof Error ? reason.message : words('factsSettings.factsWereNotSaved'));
     } finally {
       pending.current = false; if (current()) setBusy(false);
     }
@@ -307,12 +312,12 @@ function ScopedFacts() {
       </div>
       {lastEdit && !auditLoading && (
         <p className="text-xs text-[var(--muted)]" data-testid="facts-last-editor">
-          {t.lastEdit(editorOf(lastEdit), new Date(lastEdit.timestamp).toLocaleDateString())}
+          {t.lastEdit(editorOf(lastEdit), new Date(lastEdit.timestamp).toLocaleDateString(screenLocale()))}
         </p>
       )}
       <label className="block text-sm">{t.target}
         <select className={['input-field', field].filter(Boolean).join(' ')} value={target} disabled={busy || adding || Boolean(verifying)} onChange={event => { setTarget(event.target.value); setError(''); setNotice(''); setVerifying(null); }}>
-          {targets.map(key => <option key={key} value={key}>{key === 'books' ? 'The books' : `${names.get(key) || key} (${key})`}</option>)}
+          {targets.map(key => <option key={key} value={key}>{key === 'books' ? words('factsSettings.books') : `${names.get(key) || key} (${key})`}</option>)}
         </select>
       </label>
 

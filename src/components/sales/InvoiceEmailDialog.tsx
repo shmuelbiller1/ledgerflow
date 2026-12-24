@@ -10,6 +10,8 @@ import { deliveryLabel, deliveryPhrase, preferredDelivery } from '../../lib/deli
 import { approvalDetail, approvalStatus, isApproverRole } from '../../lib/invoiceApproval';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
+import { salesWords } from '../../locales/areas/sales';
+import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /**
@@ -19,7 +21,7 @@ import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 interface LogEvent { event: string; recipient: string; subject: string | null; template: string | null; error: string | null; againstPreference: string | null; timestamp: string }
 
-const EVENT_LABEL: Record<string, string> = { sent: 'Sent', failed: 'Failed', bounced: 'Bounced', complaint: 'Marked as spam', delivered: 'Delivered' };
+const EVENT_LABEL: Record<string, string> = { get sent() { return salesWords.t('invoiceEmailDialog.sent'); }, get failed() { return salesWords.t('invoiceEmailDialog.failed'); }, get bounced() { return salesWords.t('invoiceEmailDialog.bounced'); }, get complaint() { return salesWords.t('invoiceEmailDialog.markedAsSpam'); }, get delivered() { return salesWords.t('invoiceEmailDialog.delivered'); } };
 
 interface SendAnswer { to?: string }
 interface LogAnswer { events?: LogEvent[] }
@@ -28,6 +30,7 @@ async function authorized(path: string, init?: { method?: 'POST' | 'PUT'; body?:
 }
 
 export default function InvoiceEmailDialog({ invoice, onClose }: { invoice: Invoice; onClose: () => void }) {
+  const t = useArea(salesWords);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId) || '';
   const uid = useAuthStore(s => s.user?.uid || '');
   const customer = useLedgerStore(s => s.customers).find(c => c.id === invoice.customerId);
@@ -52,7 +55,7 @@ export default function InvoiceEmailDialog({ invoice, onClose }: { invoice: Invo
   const [busy, setBusy] = useState(false);
   const [version, setVersion] = useState(0);
   const dirty = to !== savedDraft.to || template !== savedDraft.template;
-  const requestClose = useGuardedClose(dirty, 'email', onClose);
+  const requestClose = useGuardedClose(dirty, t('invoiceEmailDialog.email'), onClose);
   const { dialogProps, titleId } = useDialog(requestClose);
   const base = `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/emails`;
   const logKey = JSON.stringify([base, invoice.id, uid, version]);
@@ -63,10 +66,10 @@ export default function InvoiceEmailDialog({ invoice, onClose }: { invoice: Invo
     let cancelled = false;
     authorized(`${base}/log/${encodeURIComponent(invoice.id)}`)
       .then(data => {
-        if (!Array.isArray(data?.events)) throw new Error('The server returned an invalid send log.');
+        if (!Array.isArray(data?.events)) throw new Error(salesWords.t('invoiceEmailDialog.serverReturnedInvalidSendLog'));
         if (!cancelled) setLog({ key: logKey, events: data.events });
       })
-      .catch(err => { if (!cancelled) setLog({ key: logKey, error: err instanceof Error ? err.message : 'The send log could not be loaded.' }); });
+      .catch(err => { if (!cancelled) setLog({ key: logKey, error: err instanceof Error ? err.message : salesWords.t('invoiceEmailDialog.sendLogCouldNotBe') }); });
     return () => { cancelled = true; };
   }, [base, invoice.id, logKey]);
 
@@ -74,11 +77,11 @@ export default function InvoiceEmailDialog({ invoice, onClose }: { invoice: Invo
     setBusy(true);
     try {
       const data = await authorized(`${base}/invoices/${encodeURIComponent(invoice.id)}`, { method: 'POST', body: { template, to } });
-      toast.success(`${template === 'reminder' ? 'Reminder' : 'Invoice'} emailed to ${data.to}.`);
+      toast.success(t(template === 'reminder' ? 'invoiceEmailDialog.reminderEmailed' : 'invoiceEmailDialog.invoiceEmailed', { to: String(data.to) }));
       setSavedDraft({ to, template });
       setVersion(v => v + 1);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'The email could not be sent');
+      toast.error(err instanceof Error ? err.message : t('invoiceEmailDialog.emailCouldNotBeSent'));
     } finally {
       setBusy(false);
     }
@@ -89,59 +92,55 @@ export default function InvoiceEmailDialog({ invoice, onClose }: { invoice: Invo
       <div className="w-full max-w-lg rounded-xl border border-[var(--line)] bg-[var(--surface)] shadow-xl">
         <div className="flex items-center justify-between border-b border-[var(--line)] p-4">
           <h2 id={titleId} className="text-sm font-bold text-[var(--text)] inline-flex items-center gap-2">
-            <Mail className="w-4 h-4" aria-hidden="true" /> Email invoice {invoice.number || invoice.id}
+            <Mail className="w-4 h-4" aria-hidden="true" /> {t('invoiceEmailDialog.emailInvoice', { number: invoice.number || invoice.id })}
           </h2>
-          <button type="button" onClick={requestClose} className="p-1 text-[var(--muted)]" aria-label="Close"><X className="w-4 h-4" aria-hidden="true" /></button>
+          <button type="button" onClick={requestClose} className="p-1 text-[var(--muted)]" aria-label={t('customerTaxCertificatesButton.close')}><X className="w-4 h-4" aria-hidden="true" /></button>
         </div>
         <div className="space-y-3 p-4 text-sm">
           <div>
-            <label htmlFor="email-to" className="mb-1 block text-xs font-semibold text-[var(--text)]">To</label>
+            <label htmlFor="email-to" className="mb-1 block text-xs font-semibold text-[var(--text)]">{t('invoiceEmailDialog.to')}</label>
             <input id="email-to" type="email" value={to} onChange={e => setTo(e.target.value)} className="input-field w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--text)]" />
           </div>
           <div>
-            <label htmlFor="email-template" className="mb-1 block text-xs font-semibold text-[var(--text)]">Email</label>
+            <label htmlFor="email-template" className="mb-1 block text-xs font-semibold text-[var(--text)]">{t('invoiceEmailDialog.email2')}</label>
             <select id="email-template" value={template} onChange={e => setTemplate(e.target.value as 'invoice' | 'reminder')} className="input-field w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--text)]">
-              <option value="invoice">The invoice</option>
-              <option value="reminder">Payment reminder</option>
+              <option value="invoice">{t('invoiceEmailDialog.invoice')}</option>
+              <option value="reminder">{t('invoiceEmailDialog.paymentReminder')}</option>
             </select>
-            <p className="mt-1 text-xs text-[var(--muted)]">The text comes from Settings → Emails & Reminders. The PDF is attached.</p>
+            <p className="mt-1 text-xs text-[var(--muted)]">{t('invoiceEmailDialog.textComesFromSettingsEmails')}</p>
           </div>
           {paperCopy && (
             <p className="text-xs text-[var(--neg)]">
-              This customer asked for {deliveryPhrase(preferredDelivery(customer))} (Settings → {customer?.name || 'the customer'} → Documents go out by).
-              Pressing send emails it anyway, and the log below says it went against their choice.
+              {t('invoiceEmailDialog.customerAskedSettingsDocumentsGo', { deliveryPhrase: deliveryPhrase(preferredDelivery(customer)), name: customer?.name || t('invoiceEmailDialog.customer') })}
             </p>
           )}
           {held && (
             <p className="text-xs text-[var(--neg)]">
-              {approvalDetail(approvalState, workspace?.invoiceApproval, invoice.approval, workspace?.currency)}
-              {canSign
-                ? ' Pressing send emails it and records your approval.'
-                : ' An owner or an accountant approves it from the invoice list; until then it stays here.'}
+              {t(canSign ? 'invoiceEmailDialog.pressingSendEmailsRecordsYour' : 'invoiceEmailDialog.ownerAccountantApprovesFromInvoice', { approvalDetail: approvalDetail(approvalState, workspace?.invoiceApproval, invoice.approval, workspace?.currency) })}
             </p>
           )}
           <button type="button" disabled={busy || !to.includes('@') || invoice.status === 'draft'} onClick={send}
             className="rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold text-[var(--on-brass)] disabled:opacity-50">
-            {busy ? 'Sending…' : held && canSign ? 'Approve and send' : paperCopy ? 'Email anyway' : 'Send'}
+            {busy ? t('emailStatementsButton.sending') : held && canSign ? t('invoiceEmailDialog.approveSend') : paperCopy ? t('invoiceEmailDialog.emailAnyway') : t('invoiceEmailDialog.send')}
           </button>
-          {invoice.status === 'draft' && <p className="text-xs text-[var(--muted)]">Save the invoice as final before emailing it.</p>}
+          {invoice.status === 'draft' && <p className="text-xs text-[var(--muted)]">{t('invoiceEmailDialog.saveInvoiceAsFinalBefore')}</p>}
 
           <div className="border-t border-[var(--line)] pt-3">
-            <p className="mb-2 text-xs font-semibold text-[var(--muted)]">Emails for this invoice</p>
+            <p className="mb-2 text-xs font-semibold text-[var(--muted)]">{t('invoiceEmailDialog.emailsInvoice')}</p>
             {logError ? (
               <div role="alert" className="text-xs text-[var(--neg)]">
-                <p>Could not load the send log: {logError}</p>
-                <button type="button" onClick={() => setVersion(v => v + 1)} className="min-h-11 underline">Retry loading send log</button>
+                <p>{t('invoiceEmailDialog.couldNotLoadSendLog', { logError })}</p>
+                <button type="button" onClick={() => setVersion(v => v + 1)} className="min-h-11 underline">{t('invoiceEmailDialog.retryLoadingSendLog')}</button>
               </div>
-            ) : !events ? <p className="text-xs text-[var(--muted)]">Loading…</p>
-              : events.length === 0 ? <p className="text-xs text-[var(--muted)]">None yet.</p>
+            ) : !events ? <p className="text-xs text-[var(--muted)]">{t('invoiceEmailDialog.loading')}</p>
+              : events.length === 0 ? <p className="text-xs text-[var(--muted)]">{t('invoiceEmailDialog.noneYet')}</p>
               : (
                 <ul className="max-h-48 space-y-1 overflow-auto text-xs">
                   {events.map(e => (
                     <li key={`${e.timestamp}:${e.event}:${e.recipient}`} className="flex justify-between gap-3">
                       <span className={e.event === 'sent' || e.event === 'delivered' ? 'text-[var(--text)]' : 'text-[var(--neg)]'}>
-                        {EVENT_LABEL[e.event] || e.event}{e.template === 'reminder' ? ' (reminder)' : ''} · {e.recipient}{e.error ? ` · ${e.error}` : ''}
-                        {e.againstPreference ? <span className="text-[var(--neg)]"> · against their choice ({deliveryLabel(e.againstPreference)})</span> : null}
+                        {EVENT_LABEL[e.event] || e.event}{e.template === 'reminder' ? ` ${t('invoiceEmailDialog.reminder', { recipient: e.recipient, value: e.error ? ` · ${e.error}` : '' })}` : ` · ${e.recipient}${e.error ? ` · ${e.error}` : ''}`}
+                        {e.againstPreference ? <span className="text-[var(--neg)]"> {t('invoiceEmailDialog.againstTheirChoice', { deliveryLabel: deliveryLabel(e.againstPreference) })}</span> : null}
                       </span>
                       <span className="shrink-0 text-[var(--muted)]">{e.timestamp.slice(0, 16).replace('T', ' ')}</span>
                     </li>

@@ -1,6 +1,8 @@
 import { toast } from 'sonner';
 import { getIdToken } from '../firebase';
 import { PRINT_PAPER_STORAGE_KEY, isPrintPaper, type PrintPaper } from '../lib/printPaper';
+import { tradeWords } from '../locales/areas/trade-words';
+import { serverAnswer } from '../locales/serverAnswer';
 
 /**
  * H-11/H-12 (#1222): the paper these print on is the one the person chose for reports (A-218,
@@ -30,8 +32,8 @@ async function requestDocumentPdfResponse(
   period?: StatementPdfScope,
   options?: { preview?: boolean; paper?: PrintPaper }
 ): Promise<Response> {
-  if (!workspaceId) throw new Error('Workspace ID is required to generate PDF');
-  if (!id) throw new Error('Document ID is required');
+  if (!workspaceId) throw new Error(tradeWords.t('documentDownloads.workspaceIdRequiredGeneratePdf'));
+  if (!id) throw new Error(tradeWords.t('documentDownloads.documentIdRequired'));
 
   const token = await getIdToken().catch(() => null);
   const headers: Record<string, string> = {};
@@ -51,7 +53,7 @@ async function requestDocumentPdfResponse(
 
   if (!res.ok) {
     const errorData = await res.json().catch(() => ({}));
-    throw new Error(errorData.message || `Server returned ${res.status}: Failed to generate document PDF`);
+    throw new Error(errorData.message || tradeWords.t('documentDownloads.serverReturnedFailedGenerateDocument', { status: res.status }));
   }
 
   return res;
@@ -86,7 +88,7 @@ export async function downloadDocumentPdf(
   filename?: string,
   period?: StatementPdfScope
 ): Promise<void> {
-  const toastId = toast.loading('Generating document PDF...');
+  const toastId = toast.loading(tradeWords.t('documentDownloads.generatingDocumentPdf'));
   try {
     const blob = await fetchDocumentPdfBlob(type, id, workspaceId, period);
     const url = URL.createObjectURL(blob);
@@ -97,9 +99,9 @@ export async function downloadDocumentPdf(
     a.click();
     document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 10000);
-    toast.success('PDF downloaded successfully', { id: toastId });
+    toast.success(tradeWords.t('documentDownloads.pdfDownloadedSuccessfully'), { id: toastId });
   } catch (err) {
-    toast.error((err as Error).message || 'Failed to download PDF', { id: toastId });
+    toast.error((err as Error).message || tradeWords.t('documentDownloads.failedDownloadPdf'), { id: toastId });
   }
 }
 
@@ -112,7 +114,7 @@ export async function downloadDocumentsZip(type: Exclude<PdfDocumentKind, 'state
   });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new Error(data.message || 'The PDFs could not be downloaded');
+    throw new Error(serverAnswer(data.message) || tradeWords.t('documentDownloads.pdfsCouldNotBeDownloaded'));
   }
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);

@@ -12,10 +12,13 @@ import { failed, identityScope, ok } from '../../lib/serverAction';
 import { BRAND_NAME } from '../../config/brand';
 import { runCommand } from '../../lib/runCommand';
 import { RowTable } from '../ui/RowTable';
+import { onboardingScreensWords } from '../../locales/areas/onboarding-screens';
+import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /** Existing opening-entry preview/API, moved out of first-run setup; no posting rules change. */
 export default function OpeningBalancesSetup({ onClose }: { onClose: () => void }) {
+  const t = useArea(onboardingScreensWords);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const role = useCurrentRole();
   const accounts = useLedgerStore(s => s.accounts);
@@ -34,21 +37,21 @@ export default function OpeningBalancesSetup({ onClose }: { onClose: () => void 
   const money = (cents: number) => formatCurrency(cents, currency);
   if (!workspace || (role !== 'owner' && role !== 'accountant')) return null;
   const recordBalances = async () => {
-    if (pending.current) return failed('Opening balances are already being recorded');
+    if (pending.current) return failed(t('openingBalancesSetup.openingBalancesAlreadyBeingRecorded'));
     pending.current = true;
     const scope = identityScope(() => useAuthStore.getState().user?.uid, () => useAuthStore.getState().currentWorkspaceId);
     const isCurrent = () => live.current && scope.isCurrent();
     setBusy(true);
     try {
-      if (!isCurrent()) return failed('The workspace or signed-in account changed');
+      if (!isCurrent()) return failed(t('openingBalancesSetup.workspaceSignedAccountChanged'));
       const result = await runCommand<{ debitsCents?: number }>({
         path: `/api/v1/workspaces/${encodeURIComponent(workspace.id)}/opening-balances`,
         method: 'POST',
         body: { date: startDate, balances: balances.filter(b => b.amountCents !== 0) },
       }) ?? {};
-      if (!isCurrent()) return failed('The workspace or signed-in account changed');
+      if (!isCurrent()) return failed(t('openingBalancesSetup.workspaceSignedAccountChanged'));
       setPosted(result.debitsCents || 0);
-      toast.success('Opening balances recorded');
+      toast.success(t('openingBalancesSetup.openingBalancesRecorded'));
       const store = useAuthStore.getState();
       store.setWorkspaces(store.workspaces.map(w => w.id === workspace.id ? { ...w, openingBalanceDate: startDate } : w));
       return ok(undefined);
@@ -59,48 +62,47 @@ export default function OpeningBalancesSetup({ onClose }: { onClose: () => void 
     } finally { pending.current = false; if (isCurrent()) setBusy(false); }
   };
   const field = 'w-full min-h-11 px-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-sm';
-  if (posted !== null) return <section className="space-y-3" aria-label="Opening balances recorded"><p>Opening balances recorded on {startDate}: debits and credits are both {money(posted)}.</p><button className="btn-tonal min-h-11" onClick={onClose}>Done</button></section>;
+  if (posted !== null) return <section className="space-y-3" aria-label={t('openingBalancesSetup.openingBalancesRecorded')}><p>{t('openingBalancesSetup.openingBalancesRecordedDebitsCredits', { startDate, amount: money(posted) })}</p><button className="btn-tonal min-h-11" onClick={onClose}>{t('openingBalancesSetup.done')}</button></section>;
   return (
           <section className="space-y-4" aria-labelledby="setup-opening">
-            <h2 id="setup-opening" className="text-lg font-semibold">Opening balances</h2>
+            <h2 id="setup-opening" className="text-lg font-semibold">{t('openingBalancesSetup.openingBalances')}</h2>
             <p className="text-sm text-[var(--muted)]">
-              What the business had and owed on the day you start using {BRAND_NAME} (from your last balance sheet or bank statements).
-              Customers&apos; and vendors&apos; unpaid amounts are added as invoices and bills instead, so you know who owes what.
+              {t('openingBalancesSetup.whatBusinessHadOwedDay', { product: BRAND_NAME })}
             </p>
             <div className="space-y-1">
-              <label htmlFor="setup-start" className="micro-label">Start date</label>
+              <label htmlFor="setup-start" className="micro-label">{t('openingBalancesSetup.startDate')}</label>
               <input id="setup-start" type="date" className={`input-field ${field} sm:w-48`} value={startDate} onChange={e => setStartDate(e.target.value)} />
             </div>
             {!equity ? (
-              <p className="text-sm text-[var(--neg)]">Add an &quot;Opening Balance Equity&quot; account to the chart of accounts first, or start from zero.</p>
+              <p className="text-sm text-[var(--neg)]">{t('openingBalancesSetup.addOpeningBalanceEquityAccount')}</p>
             ) : (
               <RowTable
                 rowHeaderColumn={false}
                 rowClassName="border-t border-[var(--line)]"
-                caption={(<>Opening balance per account</>)}
+                caption={(<>{t('openingBalancesSetup.openingBalancePerAccount')}</>)}
                 rows={eligible}
                 rowKey={a => a.id}
                 tableClassName="w-full text-sm"
                 headRowClassName="text-left text-xs text-[var(--muted)]"
                 bodyClassName=""
                 columns={[
-                  { header: "Account", className: "py-1.5", headClassName: "py-1", cell: (a) => <label htmlFor={`ob-${a.id}`}>{a.code ? `${a.code} · ` : ''}{a.name}</label> },
-                  { header: (<>Balance ({currency})</>), align: 'right', className: "py-1.5", headClassName: "py-1", cell: (a) => <input id={`ob-${a.id}`} type="number" step="0.01" inputMode="decimal" className={`input-field ${field} w-36 text-right font-mono`}
+                  { header: t('openingBalancesSetup.account'), className: "py-1.5", headClassName: "py-1", cell: (a) => <label htmlFor={`ob-${a.id}`}>{a.code ? `${a.code} · ` : ''}{a.name}</label> },
+                  { header: (<>{t('openingBalancesSetup.balance', { currency })}</>), align: 'right', className: "py-1.5", headClassName: "py-1", cell: (a) => <input id={`ob-${a.id}`} type="number" step="0.01" inputMode="decimal" className={`input-field ${field} w-36 text-right font-mono`}
                           value={amounts[a.id] || ''} placeholder="0.00" onChange={e => setAmounts({ ...amounts, [a.id]: e.target.value })} /> },
                 ]}
               />
             )}
             {preview && preview.lines.length > 0 && (
               <p className="text-sm tabular-nums" aria-live="polite">
-                Debits {money(preview.debitsCents)} = credits {money(preview.creditsCents)}.{' '}
-                {preview.equityCents !== 0 && <>{money(Math.abs(preview.equityCents))} goes to {equity?.name} {preview.equityCents > 0 ? '(what the business is worth)' : '(it owes more than it has)'}.</>}
+                {t('openingBalancesSetup.debitsCredits', { amount: money(preview.debitsCents), amount2: money(preview.creditsCents) })}{' '}
+                {preview.equityCents !== 0 && <>{t(preview.equityCents > 0 ? 'openingBalancesSetup.goesWhatBusinessWorth' : 'openingBalancesSetup.goesOwesMoreThanHas', { amount: money(Math.abs(preview.equityCents)), name: equity?.name ?? '' })}</>}
               </p>
             )}
             <div className="flex flex-wrap justify-between gap-2">
-              <button type="button" className="btn-tonal min-h-11" onClick={onClose} disabled={busy}>Cancel</button>
+              <button type="button" className="btn-tonal min-h-11" onClick={onClose} disabled={busy}>{t('openingBalancesSetup.cancel')}</button>
               <div className="flex gap-2">
                 <button type="button" className="btn-primary min-h-11 bg-[var(--text)] text-[var(--surface)]" onClick={recordBalances} disabled={busy || !equity || !preview || preview.lines.length === 0}>
-                  {busy ? 'Recording…' : 'Record opening balances'}
+                  {busy ? t('openingBalancesSetup.recording') : t('openingBalancesSetup.recordOpeningBalances')}
                 </button>
               </div>
             </div>

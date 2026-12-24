@@ -8,7 +8,16 @@ import {
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
+/** The name of each kind on the screen; the words themselves are the reference list's own. */
+const KIND_ROWS = {
+  bank: 'israeliBankCodesReportView.bank', 'foreign bank': 'israeliBankCodesReportView.foreignBank',
+  'bank group brand': 'israeliBankCodesReportView.bankGroupBrand', 'postal bank': 'israeliBankCodesReportView.postalBank',
+  clearing: 'israeliBankCodesReportView.clearing', 'central bank': 'israeliBankCodesReportView.centralBank',
+  'payment service provider': 'israeliBankCodesReportView.paymentServiceProvider', retired: 'israeliBankCodesReportView.retired',
+} as const satisfies Record<IsraeliBankKind, string>;
 const KINDS: Array<'all' | IsraeliBankKind> = ['all', 'bank', 'foreign bank', 'bank group brand', 'postal bank', 'clearing', 'central bank', 'payment service provider', 'retired'];
 
 /**
@@ -19,6 +28,7 @@ const KINDS: Array<'all' | IsraeliBankKind> = ['all', 'bank', 'foreign bank', 'b
  */
 export default function IsraeliBankCodesReportView() {
   const reportText = useReportText();
+  const t = useArea(reportingWords);
   const [search, setSearch] = useState('');
   const [kind, setKind] = useState<'all' | IsraeliBankKind>('all');
   const [iban, setIban] = useState('');
@@ -88,7 +98,7 @@ export default function IsraeliBankCodesReportView() {
       <label className="flex flex-col gap-1 text-sm">{reportText('r.kind', 'Kind')}
         <select aria-label={reportText('r.kind-of-institution', 'Kind of institution')} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
           value={kind} onChange={e => setKind(e.target.value as 'all' | IsraeliBankKind)}>
-          {KINDS.map(k => <option key={k} value={k}>{k === 'all' ? reportText('r.all-kinds', 'All kinds') : k}</option>)}
+          {KINDS.map(k => <option key={k} value={k}>{k === 'all' ? reportText('r.all-kinds', 'All kinds') : t(KIND_ROWS[k])}</option>)}
         </select>
       </label>
       <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!rows.length}
@@ -110,7 +120,7 @@ export default function IsraeliBankCodesReportView() {
           { header: reportText('r.code', 'Code'), className: "text-left font-normal py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (row) => row.code },
           { header: reportText('r.bank', 'Bank'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.name },
           { header: reportText('r.name-hebrew', 'Name (Hebrew)'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.nameHe ? <bdi lang="he">{row.nameHe}</bdi> : '—' },
-          { header: reportText('r.kind', 'Kind'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.kind },
+          { header: reportText('r.kind', 'Kind'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => t(KIND_ROWS[row.kind]) },
           { header: reportText('r.note', 'Note'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.note || '—' },
         ]}
       />

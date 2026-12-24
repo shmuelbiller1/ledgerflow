@@ -9,6 +9,7 @@
  */
 
 import { maskCardNumbers } from './cardNumberMask';
+import { appHelpWords } from '../locales/areas/app-help';
 
 export type NoteableType = 'customer' | 'vendor' | 'item' | 'invoice' | 'bill' | 'estimate' | 'transaction' | 'project';
 
@@ -49,8 +50,8 @@ export function recordNotesFromMetadata(metadata: Record<string, unknown> | null
 /** Why this text cannot be a note, in plain words, or null when it can. */
 export function noteProblem(body: string): string | null {
   const text = String(body ?? '').trim();
-  if (!text) return 'Write something first.';
-  if (text.length > NOTE_MAX_LENGTH) return `A note can be up to ${NOTE_MAX_LENGTH} characters.`;
+  if (!text) return appHelpWords.t('recordNotes.writeSomethingFirst');
+  if (text.length > NOTE_MAX_LENGTH) return appHelpWords.t('recordNotes.noteCanBeUpCharacters', { noteMaxLength: NOTE_MAX_LENGTH });
   return null;
 }
 

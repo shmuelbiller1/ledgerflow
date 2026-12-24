@@ -13,6 +13,7 @@ import { ServerCommandError } from '../../../lib/runCommand';
 import { todayKey } from '../../../lib/suggestionRanking';
 import { formatDate } from '../../../lib/utils';
 import { moveCurrency } from '../../../locales/areas/move-currency';
+import { shellWords } from '../../../locales/areas/shell-words';
 import { useArea } from '../../../locales/useArea';
 import type { Workspace } from '../../../types';
 import ExpandableSection from '../../ui/ExpandableSection';
@@ -27,6 +28,7 @@ const LEFT = ['draftDocuments', 'recurring', 'budgets', 'estimates', 'purchaseOr
  */
 export default function MoveHomeCurrency() {
   const t = useArea(moveCurrency);
+  const tShell = useArea(shellWords);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const me = useAuthStore(s => s.user?.uid);
   const oldBooks = useAuthStore(s => s.workspaces.some(w => w.id === workspace?.movedFrom?.workspaceId));
@@ -112,7 +114,7 @@ export default function MoveHomeCurrency() {
     return (
       <div className="space-y-3 rounded-lg border border-[var(--line)] p-3 text-sm text-[var(--text)]">
         {continues}
-        <p>{t('banner', { date: formatDate(workspace.movedTo.date), currency: workspace.movedTo.currency })}</p>
+        <p>{tShell('banner', { date: formatDate(workspace.movedTo.date), currency: workspace.movedTo.currency })}</p>
         {isOwner && <><p className="text-[var(--muted)]">{t('back')}</p><button type="button" className="btn-tonal min-h-11" disabled={busy !== null} onClick={reopen}>{t('reopen')}</button></>}
       </div>
     );

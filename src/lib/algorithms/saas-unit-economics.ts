@@ -3,16 +3,17 @@ import { formatCurrency } from '../../lib/moneyFormat';
 import { minorToMajor } from '../../lib/currencyMinorUnits';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { byCodeUnit } from '../codeUnitOrder';
+import { insightWords } from '../../locales/areas/insight-words';
 
 export const SAAS_UNIT_ECONOMICS_ALGO: AlgorithmDefinition = {
   id: 'planning_6',
-  name: 'SaaS Unit Economics (LTV/CAC)',
+  get name() { return insightWords.t('saasUnitEconomics.saasUnitEconomicsLtvCac'); },
   domain: 'planning',
   tags: ['SaaS', 'LTV', 'CAC', 'Churn', 'Gross Margin'],
-  description: 'Evaluates SaaS business model viability by approximating Customer Acquisition Cost (CAC) vs Lifetime Value (LTV).',
+  get description() { return insightWords.t('saasUnitEconomics.evaluatesSaasBusinessModelViability'); },
   inputs: [
-    { key: 'assumedChurnPct', label: 'Assumed Monthly Churn (%)', min: 1, max: 20, step: 1, defaultValue: 3 },
-    { key: 'newCustomers', label: 'New Customers Acquired (Count)', min: 1, max: 1000, step: 10, defaultValue: 50 }
+    { key: 'assumedChurnPct', get label() { return insightWords.t('saasUnitEconomics.assumedMonthlyChurn'); }, min: 1, max: 20, step: 1, defaultValue: 3 },
+    { key: 'newCustomers', get label() { return insightWords.t('saasUnitEconomics.newCustomersAcquiredCount'); }, min: 1, max: 1000, step: 10, defaultValue: 50 }
   ],
   compute: (ctx, inputs: { "assumedChurnPct": number; "newCustomers": number; [key: string]: unknown }): AlgoResult => {
     const { transactions, accounts } = ctx;
@@ -80,9 +81,9 @@ export const SAAS_UNIT_ECONOMICS_ALGO: AlgorithmDefinition = {
 
     if (avgMarketingSpend === 0 || mrr === 0) {
       return {
-        metrics: [{ label: 'Status', value: 'Insufficient SaaS Data' }],
+        metrics: [{ label: insightWords.t('assetAmortizer.status'), value: insightWords.t('saasUnitEconomics.insufficientSaasData') }],
         charts: [],
-        insights: ['Unit economics calculation requires Sales & Marketing expenses and recorded Revenue in the evaluation window to compute CAC and LTV.'],
+        insights: [insightWords.t('saasUnitEconomics.unitEconomicsCalculationRequiresSales')],
         sourceTransactionIds: Array.from(sourceTransactionIds)
       };
     }
@@ -112,24 +113,24 @@ export const SAAS_UNIT_ECONOMICS_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'LTV:CAC Ratio', value: `${ltvCacRatio.toFixed(1)}x`, color: ratioColor },
-        { label: 'Customer Lifetime Value', value: `${formatCurrency(ltv, ctx.reportingCurrency)}` },
-        { label: 'Customer Acquisition Cost', value: `${formatCurrency(cac, ctx.reportingCurrency)}` },
-        { label: 'Payback Period', value: `${paybackMonths.toFixed(1)} Mos` }
+        { label: insightWords.t('saasUnitEconomics.ltvCacRatio'), value: `${ltvCacRatio.toFixed(1)}x`, color: ratioColor },
+        { label: insightWords.t('saasUnitEconomics.customerLifetimeValue'), value: `${formatCurrency(ltv, ctx.reportingCurrency)}` },
+        { label: insightWords.t('saasUnitEconomics.customerAcquisitionCost'), value: `${formatCurrency(cac, ctx.reportingCurrency)}` },
+        { label: insightWords.t('saasUnitEconomics.paybackPeriod'), value: `${paybackMonths.toFixed(1)} Mos` }
       ],
       charts: [
         {
           config: {
             xKey: 'Metric',
-            yKeys: [{ key: 'Value', name: 'Per customer', color: '#14b8a6', type: 'bar' }]
+            yKeys: [{ key: 'Value', name: insightWords.t('saasUnitEconomics.perCustomer'), color: '#14b8a6', type: 'bar' }]
           },
           data: chartData
         }
       ],
       insights: [
-        `For every 1 spent on acquisition (CAC: ${formatCurrency(cac, ctx.reportingCurrency)}), the entity expects to generate ${formatCurrency(ltv, ctx.reportingCurrency)} in lifetime value.`,
-        `The LTV:CAC ratio is ${ltvCacRatio.toFixed(1)}x. A ratio > 3.0x is considered healthy for a SaaS business.`,
-        `It takes approximately ${paybackMonths.toFixed(1)} months to recover the CAC based on current gross margins (${(grossMarginPct*100).toFixed(1)}%).`
+        insightWords.t('saasUnitEconomics.every1SpentAcquisitionCac', { amount: formatCurrency(cac, ctx.reportingCurrency), amount2: formatCurrency(ltv, ctx.reportingCurrency) }),
+        insightWords.t('saasUnitEconomics.ltvCacRatioXRatio', { ltvCacRatio: ltvCacRatio.toFixed(1) }),
+        insightWords.t('saasUnitEconomics.takesApproximatelyMonthsRecoverCac', { paybackMonths: paybackMonths.toFixed(1), grossMarginPct: (grossMarginPct*100).toFixed(1) })
       ],
       sourceTransactionIds: Array.from(sourceTransactionIds)
     };

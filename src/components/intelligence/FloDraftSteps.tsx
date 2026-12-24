@@ -8,6 +8,9 @@ import { formatCurrency } from '../../lib/moneyFormat';
 import { assistantDate, assistantErrorText, assistantTextIn, useAssistantText } from './assistantText';
 import { useUiLanguage } from '../../lib/i18n/useUiLanguage';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
+import { intelligenceWords } from '../../locales/areas/intelligence';
+import { useArea } from '../../locales/useArea';
+import { serverAnswer } from '../../locales/serverAnswer';
 
 /**
  * Flo agent-first (#1067): the steps Flo drafted, accepted or removed right in the chat, so a person can work
@@ -34,6 +37,7 @@ const isMissing = (err: unknown) => err instanceof ServerCommandError && err.sta
 const OPEN: ReadonlySet<StepState> = new Set(['pending', 'needs-recheck', 'failed']);
 
 export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, locked = false, onBeforeChange, onAfterChange, draftId }: { /** only the work a connected app sent together (#1470 E15) */ draftId?: string; base: string; sandboxId: string; tick: number; onChanged?: () => void; currency?: string; locked?: boolean; onBeforeChange?: () => boolean; onAfterChange?: () => void }) {
+  const words = useArea(intelligenceWords);
   const [review, setReview] = useState<Review | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -66,8 +70,8 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, lock
 
   /** `stepIds` left out means every ready step the server lets through together; high-risk ones stay for their own confirmation (Codex #1075). */
   const act = async (kind: 'accept' | 'reject', stepIds?: string[], confirmHighRisk?: string): Promise<ActionResult> => {
-    if (!review || review.id !== sandboxId) return failed('No draft is open');
-    if (busy || (onBeforeChange && !onBeforeChange())) return failed('Another assistant action is in progress');
+    if (!review || review.id !== sandboxId) return failed(words('floDraftSteps.noDraftOpen'));
+    if (busy || (onBeforeChange && !onBeforeChange())) return failed(words('floDraftSteps.anotherAssistantActionProgress'));
     setBusy(true); setError('');
     try {
       const rechecked = (stepIds ?? []).filter(id => review.steps.find(s => s.id === id)?.state === 'needs-recheck');
@@ -120,7 +124,7 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, lock
       case 'high-risk': return t('High-risk: confirm separately');
       case 'dependency': return t('Depends on an earlier step that is not ready');
       case 'needs-recheck': return t('Books changed: recheck');
-      default: return entry.message;
+      default: return serverAnswer(entry.message);
     }
   };
   const ready = plan ? open.filter(s => categoryOf(s) === 'ready') : open.filter(s => s.state !== 'failed');
@@ -170,7 +174,7 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, lock
         {step.preview.effectiveDate && <p className="text-xs text-[var(--muted)]">{t('Dated {day}', { day: assistantDate(step.preview.effectiveDate, language) })}</p>}
         {step.preview.accounts?.length ? <ul aria-label={t('Posting lines')} className="mt-1 space-y-0.5 text-xs">
           {step.preview.accounts.map(line => <li key={`${line.accountId}:${line.amountCents}:${line.description ?? ''}`} className="flex justify-between gap-2">
-            <bdi>{line.accountName || line.accountId}</bdi><span className="tabular-nums">{currency ? formatCurrency(line.amountCents, currency) : 'Currency unavailable'}</span></li>)}
+            <bdi>{line.accountName || line.accountId}</bdi><span className="tabular-nums">{currency ? formatCurrency(line.amountCents, currency) : words('floDraftSteps.currencyUnavailable')}</span></li>)}
         </ul> : null}
         <div className="mt-2 flex flex-wrap gap-2">
           {acceptable(step) && !(draftId && ready.length === 1 && ready[0].id === step.id) && <button type="button" className={button} disabled={busy || locked} onClick={() => void act('accept', [step.id])}><Check aria-hidden="true" size={16} /> {t('Accept')}</button>}

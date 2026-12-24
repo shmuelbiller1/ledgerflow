@@ -2,6 +2,8 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import type { MouseEvent, ReactNode } from 'react';
 import { cn } from '../../lib/utils';
 import { ACCOUNT_GROUP_INDENT_PX } from '../../lib/accountGroups';
+import { ledgerWords } from '../../locales/areas/ledger';
+import { useArea } from '../../locales/useArea';
 
 /**
  * Account groups (K-14): the chevron that hides or shows the accounts inside a group. Each report
@@ -17,7 +19,8 @@ export function AccountGroupToggle({ label, expanded, onToggle, className }: {
   onToggle: (event: MouseEvent<HTMLButtonElement>) => void;
   className?: string;
 }) {
-  const text = `${expanded ? 'Hide' : 'Show'} the accounts inside ${label}`;
+  const t = useArea(ledgerWords);
+  const text = expanded ? t('accountGroupControls.hideAccountsInside', { label }) : t('accountGroupControls.showAccountsInside', { label });
   return (
     <button type="button" onClick={onToggle} aria-expanded={expanded} aria-label={text} title={text}
       className={cn('p-1 rounded text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--ink)] transition-colors shrink-0 cursor-pointer self-center', className)}>

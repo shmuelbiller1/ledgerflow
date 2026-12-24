@@ -6,6 +6,7 @@
 import { UK_VAT_RATES } from '../../tax/ukVat';
 import { rateRule, where, slug, type TaxRulePack, type UnmappedRow } from './shared';
 import { categoriesInWords } from './euVatPack';
+import { taxWords } from '../../../locales/areas/tax-words';
 
 export function ukVatPack(): TaxRulePack {
   const unmapped: UnmappedRow[] = [];
@@ -21,10 +22,10 @@ export function ukVatPack(): TaxRulePack {
     if (row.kind === 'standard') return [rateRule({ ...base, when: [where('country', ['GB'])] })];
     const categories = categoriesInWords(row.appliesTo || '');
     if (!categories.length) {
-      unmapped.push({ row: `UK ${row.kind}: ${row.appliesTo}`, reason: 'no item tax category matches these words yet' });
+      unmapped.push({ row: `UK ${row.kind}: ${row.appliesTo}`, reason: taxWords.t('euVatPack.noItemTaxCategoryMatches') });
       return [];
     }
     return [rateRule({ ...base, when: [where('country', ['GB']), where('productCategory', categories)] })];
   });
-  return { id: 'uk-vat', name: 'United Kingdom VAT', rules, unmapped };
+  return { id: 'uk-vat', name: taxWords.t('ukVatPack.unitedKingdomVat'), rules, unmapped };
 }
