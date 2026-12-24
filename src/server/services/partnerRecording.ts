@@ -59,9 +59,10 @@ export function partnerMayRecordCommand(command: string, input?: unknown): boole
 /** Own-work refusal for one prepared correction, or null when the same connection recorded the target. */
 export async function correctionStepProblem(db: Firestore, workspaceId: string, step: StoredStep, app: CorrectionApp | undefined,
   options: { skipMissing?: boolean } = {}): Promise<string | null> {
+  if (recordingRuleOf(step.command) !== 'correction') return null;
   if (options.skipMissing) {
     const read = await readCorrectionEntriesForStep(db, workspaceId, step);
-    if (read?.missing) return null;
+    if (!read || read.missing) return null;
     return correctionOwnWorkProblem(read, app);
   }
   return correctionTargetProblem(db, workspaceId, step, app);

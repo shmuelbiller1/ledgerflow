@@ -128,6 +128,7 @@ export function correctionOwnWorkProblem(read: CorrectionRead | null, app: Corre
 
 /** Check on the pre-check path (inside the prepare decision). */
 export async function correctionTargetProblem(db: Firestore, workspaceId: string, step: Pick<StoredStep, 'command' | 'input'>, app: CorrectionApp | undefined): Promise<string | null> {
+  if (!correctionTargetOf(step.command, step.input)) return null;
   const read = await readCorrectionEntriesForStep(db, workspaceId, step);
   return correctionOwnWorkProblem(read, app);
 }
@@ -139,6 +140,7 @@ export async function correctionReadWithRunner(db: Firestore, runner: Runner, wo
 }
 
 export async function correctionTargetProblemWithRunner(db: Firestore, runner: Runner, workspaceId: string, step: Pick<StoredStep, 'command' | 'input'>, app: CorrectionApp | undefined): Promise<string | null> {
+  if (!correctionTargetOf(step.command, step.input)) return null;
   const read = await correctionReadWithRunner(db, runner, workspaceId, step);
   return correctionOwnWorkProblem(read, app);
 }

@@ -436,6 +436,7 @@ export async function partnerRecordDraft(db: Firestore, context: AgentGrantConte
   // A correction of a person's entry or another app's entry waits for a person before any rebuild or save.
   for (const step of mine) {
     if (step.state !== 'pending' && step.state !== 'needs-recheck') continue;
+    if (recordingRuleOf(step.command) !== 'correction') continue;
     // Missing targets may be created by an earlier step of the same draft; the record loop below waits for those.
     const problem = await correctionStepProblem(db, context.workspaceId, step, app, { skipMissing: true });
     if (problem) {
