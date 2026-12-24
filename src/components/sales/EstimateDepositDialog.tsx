@@ -56,7 +56,8 @@ export default function EstimateDepositDialog({ estimate, onClose }: { estimate:
       const paymentBody = JSON.stringify({
           workspaceId, amountCents: cents, paymentDate: date, cashAccountId, paymentMethod: method,
           customerId: estimate.customerId, entityName: estimate.customerName || '', estimateId: estimate.id,
-          memo: t('estimateDepositDialog.depositEstimate', { number: estimate.number || estimate.id }), allocations: [],
+          // kept in the books, so the same words whatever language the screen is in
+          memo: `Deposit for estimate ${estimate.number || estimate.id}`, allocations: [],
         });
       const operationId = operationIdFor(paymentOps.current, paymentBody);
       // the id is a hash of this exact text, so the text is what goes on the wire (see ReceivePaymentModal)

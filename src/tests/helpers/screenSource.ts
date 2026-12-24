@@ -27,7 +27,10 @@ function column(language: string, area: string): Record<string, string> {
   return rows;
 }
 
-const quoted = (text: string) => (text.includes("'") && !text.includes('"') ? `"${text}"` : `'${text.replace(/'/g, "\\'")}'`);
+const quoted = (text: string) => {
+  const safe = text.replace(/\\/g, '\\\\');
+  return safe.includes("'") && !safe.includes('"') ? `"${safe}"` : `'${safe.replace(/'/g, "\\'")}'`;
+};
 
 export function withShownText(source: string, file = 'screen.tsx'): string {
   const areas = [...source.matchAll(/locales\/(?:areas|both)\/([\w-]+)'/g)].map(found => found[1]);

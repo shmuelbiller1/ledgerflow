@@ -4,7 +4,7 @@ import { ShieldCheck, History, User, Activity, Search, Filter, Download } from '
 import { FixedSizeList as List } from 'react-window';
 import AutoSizer from 'react-virtualized-auto-sizer';
 import { cn, getLocalDateISO } from '../../lib/utils';
-import { auditDescription, auditTime } from '../../lib/auditFormat';
+import { auditDescription, auditTime, recordedDescription } from '../../lib/auditFormat';
 import { downloadCsv } from '../../lib/csvExport';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -99,7 +99,8 @@ const AuditTrailView = React.memo(({ auditLogs = [] }: AuditTrailViewProps) => {
         log.action?.toLowerCase().includes(search) ||
         log.entityId?.toLowerCase().includes(search) ||
         log.email?.toLowerCase().includes(search) ||
-        auditDescription(log).toLowerCase().includes(search);
+        auditDescription(log).toLowerCase().includes(search) ||
+        recordedDescription(log).toLowerCase().includes(search);
 
       return userMatch && actionMatch && textMatch;
     }).sort((a, b) => {
@@ -112,7 +113,7 @@ const AuditTrailView = React.memo(({ auditLogs = [] }: AuditTrailViewProps) => {
   const handleExportCSV = () => {
     downloadCsv(`audit_trail_export_${getLocalDateISO()}.csv`,
       ['Timestamp', 'Action', 'User/Email', 'Entity Type', 'Entity ID', 'Description'],
-      filteredLogs.map(l => [auditTime(l)?.toISOString() || '', l.action || '', l.email || l.userEmail || l.uid || '', l.entityType || '', l.entityId || '', auditDescription(l)]));
+      filteredLogs.map(l => [auditTime(l)?.toISOString() || '', l.action || '', l.email || l.userEmail || l.uid || '', l.entityType || '', l.entityId || '', recordedDescription(l)]));
   };
 
   return (

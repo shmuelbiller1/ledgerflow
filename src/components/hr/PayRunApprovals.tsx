@@ -18,6 +18,7 @@ import { formatCurrency, formatDate, safeConfirm } from '../../lib/utils';
 import { mayApprove, twoPersonOn } from '../../lib/twoPersonRule';
 import type { PayRun } from '../../types';
 import { hrWords } from '../../locales/areas/hr';
+import { serverWords } from '../../locales/serverAnswer';
 import { useArea } from '../../locales/useArea';
 import { payFrequencyWord } from './payFrequencyWord';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
@@ -85,7 +86,7 @@ export default function PayRunApprovals() {
       toast.success(t('payRunApprovals.payRunApprovedPosted', { date: formatDate(run.date) }));
     } catch (err) {
       const status = (err as { status?: number }).status;
-      if (status === 409 && !again && /already posted/.test(errorText(err)) && safeConfirm(t('payRunApprovals.approvePostOneAsWell', { errorText: errorText(err) }))) {
+      if (status === 409 && !again && /already posted/.test(serverWords(errorText(err))) && safeConfirm(t('payRunApprovals.approvePostOneAsWell', { errorText: errorText(err) }))) {
         setBusy('');
         return approve(run, true);
       }
