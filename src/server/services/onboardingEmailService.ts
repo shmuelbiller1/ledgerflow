@@ -1,24 +1,17 @@
 import { getDb, type Firestore } from '../db/firestore';
 import { sendMail, isMailConfigured, configuredMailProvider, mailProviderHonorsIdempotency } from './mailer';
-import { buildOnboardingEmails, type OnboardingEmailDay } from '../../lib/onboardingEmails';
+import { buildOnboardingEmails, setupEmailChoice, type OnboardingEmailDay } from '../../lib/onboardingEmails';
+import { getDateInTimezoneISO } from '../../lib/calendarDate';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { logger } from '../utils/logger';
-import { personLanguage } from './noticeWords';
 
 const DAY_MS = 86_400_000;
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!);
 
-/** Explicit revocation/opt-out markers that stop onboarding mail when present (absent keeps existing behaviour). */
-function onboardingOptedOut(workspace: Record<string, unknown>, user?: Record<string, unknown>): boolean {
-  return workspace.onboardingEmailsEnabled === false
-    || workspace.onboardingEmailsOptOut === true
-    || workspace.emailOptOut === true
-    || user?.onboardingEmailsOptOut === true
-    || user?.emailOptOut === true;
-}
-
 /**
- * G-8: daily onboarding delivery. Delivery is bound to the CURRENT workspace owner (uid, then the
+ * G-8: daily onboarding delivery, only to an owner who asked for it (`setupEmails` on their own profile, #1223), in the
+ * language they chose, one message a run. The days are counted from the day they asked, in the books' time zone.
+ * Delivery is bound to the CURRENT workspace owner (uid, then the
  * owner's user profile email), never to the stale creation-time ownerEmail after an ownership transfer.
  * A delivery intent is saved before each send and its outcome is recorded in `onboardingEmailsSent`.
  * If an attempt is interrupted, only Resend (which honors the idempotency key) retries automatically;
@@ -35,26 +28,18 @@ export async function runDailyOnboardingEmails(db: Firestore = getDb(), now = ne
   for (const doc of workspaces.docs) {
     try {
       const workspace = doc.data() as Record<string, unknown>;
-      const createdAt = Date.parse(String(workspace.createdAt || ''));
-      const ownerUid = typeof workspace.uid === 'string' && workspace.uid.trim() ? workspace.uid.trim() : '';
-      let currentOwner: Record<string, unknown> | undefined;
-      let email = '';
-      if (ownerUid) {
-        // The creator/current owner uid is authoritative; after an ownership transfer the old
-        // ownerEmail must not receive mail for the successor's workspace.
-        try {
-          currentOwner = (await db.collection('users').doc(ownerUid).get()).data() as Record<string, unknown> | undefined;
-        } catch { currentOwner = undefined; }
-        email = typeof currentOwner?.email === 'string' ? currentOwner.email.trim() : '';
-      } else {
-        // Legacy/test rows without an owner uid keep the stored contact.
-        email = String(workspace.ownerEmail || '').trim();
-      }
-      if (!email || !email.includes('@') || !Number.isFinite(createdAt) || onboardingOptedOut(workspace, currentOwner)) { skipped++; continue; }
-      const ageDays = Math.floor((Date.parse(`${today}T00:00:00.000Z`) - Date.parse(new Date(createdAt).toISOString().slice(0, 10) + 'T00:00:00.000Z')) / DAY_MS);
+      const ownerUid = typeof workspace.uid === 'string' ? workspace.uid.trim() : '';
+      if (!ownerUid) { skipped++; continue; }
+      const owner = (await db.collection('users').doc(ownerUid).get()).data() as Record<string, unknown> | undefined;
+      const email = typeof owner?.email === 'string' ? owner.email.trim() : '';
+      const choice = setupEmailChoice(owner, doc.id);
+      if (!choice || !email.includes('@')) { skipped++; continue; }
+      const timezone = typeof workspace.timezone === 'string' && workspace.timezone.trim() ? workspace.timezone : 'UTC';
+      const dayOf = (moment: Date) => Date.parse(`${getDateInTimezoneISO(moment, timezone)}T00:00:00.000Z`);
+      const ageDays = Math.round((dayOf(now) - dayOf(new Date(choice.since))) / DAY_MS);
       if (ageDays < 1 || ageDays > 30) continue;
       const templates = buildOnboardingEmails({
-        ownerName: String(currentOwner?.name || workspace.ownerName || 'Owner'),
+        ownerName: String(owner?.name || workspace.ownerName || 'Owner'),
         workspaceName: String(workspace.name || 'Your workspace'),
         appOrigin,
       });
@@ -80,10 +65,10 @@ export async function runDailyOnboardingEmails(db: Firestore = getDb(), now = ne
           skipped++;
           continue;
         }
-        const language = personLanguage(currentOwner);
-        const subject = language === 'he' ? template.subjectHe : template.subjectEn;
-        const body = language === 'he' ? template.plainTextHe : template.plainTextEn;
-        const html = `<div${language === 'he' ? ' dir="rtl" lang="he"' : ''}>${body.split('\n').map(line => `<p>${escapeHtml(line) || '&nbsp;'}</p>`).join('')}</div>`;
+        const he = choice.language === 'he';
+        const subject = he ? template.subjectHe : template.subjectEn;
+        const body = he ? template.plainTextHe : template.plainTextEn;
+        const html = `<div dir="${he ? 'rtl' : 'ltr'}">${body.split('\n').map(line => `<p>${escapeHtml(line) || '&nbsp;'}</p>`).join('')}</div>`;
         const startedAt = now.toISOString();
         await doc.ref.update({ [`onboardingEmailDeliveries.${key}`]: { status: 'sending', startedAt, provider } });
         await sendMail({ to: email, subject, text: body, html, idempotencyKey: `onboarding:${doc.id}:${template.slug}` });
@@ -95,6 +80,7 @@ export async function runDailyOnboardingEmails(db: Firestore = getDb(), now = ne
           [`onboardingEmailDeliveries.${key}`]: { status: 'sent', startedAt, completedAt: now.toISOString(), provider },
         });
         sent++;
+        break; // a day the job did not run never brings two at once
       }
     } catch (err) {
       // One workspace's send or marker failure must not stop later workspaces' onboarding.
