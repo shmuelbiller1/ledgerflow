@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
@@ -44,7 +45,7 @@ export function VendorPriceHistoryPanel({ from = '', to = '' }: { from?: string;
 
   const windowValid = validCustomReportPeriod({ startDate: from, endDate: to });
   const valid = windowValid || (!from && !to);
-  const [vendorId, setVendorId] = useState('');
+  const [vendorId, setVendorId] = useKeptState('report.vendor-price-history.vendorId', '');
   const [itemFilter, setItemFilter] = useState('');
   const [chartKey, setChartKey] = useState('');
 
@@ -111,10 +112,10 @@ export function VendorPriceHistoryPanel({ from = '', to = '' }: { from?: string;
           { header: reportText('r.currency-2', 'Currency'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.currency },
           { header: reportText('r.purchases', 'Purchases'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.points.length },
           { header: reportText('r.units', 'Units'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.units },
-          { header: reportText('r.first', 'First'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => formatCurrency(row.firstUnitCents, row.currency) },
-          { header: reportText('r.last', 'Last'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => formatCurrency(row.lastUnitCents, row.currency) },
-          { header: reportText('r.lowest-2', 'Lowest'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => formatCurrency(row.minUnitCents, row.currency) },
-          { header: reportText('r.highest', 'Highest'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => formatCurrency(row.maxUnitCents, row.currency) },
+          { header: reportText('r.first', 'First'), className: "text-end py-1 px-2", headClassName: "text-end py-1 px-2", cell: (row) => formatCurrency(row.firstUnitCents, row.currency) },
+          { header: reportText('r.last', 'Last'), className: "text-end py-1 px-2", headClassName: "text-end py-1 px-2", cell: (row) => formatCurrency(row.lastUnitCents, row.currency) },
+          { header: reportText('r.lowest-2', 'Lowest'), className: "text-end py-1 px-2", headClassName: "text-end py-1 px-2", cell: (row) => formatCurrency(row.minUnitCents, row.currency) },
+          { header: reportText('r.highest', 'Highest'), className: "text-end py-1 px-2", headClassName: "text-end py-1 px-2", cell: (row) => formatCurrency(row.maxUnitCents, row.currency) },
           { header: reportText('r.change-2', 'Change'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => (<>{row.changePercent === undefined ? '—' : `${row.changePercent > 0 ? '+' : ''}${row.changePercent.toFixed(2)}%`}{row.changes > 0 ? ` ${fill(reportText('r.0-moves', '({0} moves)'), { 0: row.changes })}` : ''}</>) },
           { header: reportText('r.trend', 'Trend'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => TREND_LABEL[priceTrend(row)] },
         ]}

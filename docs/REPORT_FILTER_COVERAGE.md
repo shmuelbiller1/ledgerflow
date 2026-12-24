@@ -47,7 +47,7 @@ Never a filter: `workspaceId` (every route) and `_read` (cache bypass, on every 
 | GET `/group-summary` | `groupId`, `startDate`, `endDate`, `reportCurrency`, `rates`, `detail` | period | accrual | activity | n/a | ⛔ refused |  |
 | GET `/inventory-details` | `startDate`, `endDate` | period | accrual | activity-and-balance | n/a | ⛔ refused |  |
 | GET `/stock-aging` | `asOf` | as-of | accrual | balance | n/a | ⛔ refused |  |
-| GET `/party-aging` | `side`, `asOfDate` | as-of | accrual | documents | n/a | ⛔ refused |  |
+| GET `/party-aging` | `side`, `asOfDate`, `detail`, `dueFrom`, `dueTo` | as-of | accrual | documents | n/a | ⛔ refused |  |
 | GET `/party-balances` | `asOfDate` | as-of | accrual | documents | n/a | ⛔ refused |  |
 | GET `/payment-methods` | `startDate`, `endDate`, `compareStartDate`, `compareEndDate` | period | accrual | activity | n/a | ⛔ refused |  |
 | GET `/budget-actual-periods` | `startDate`, `endDate`, `mode`, `budgetId` | period | accrual | activity | n/a | ⛔ refused |  |
@@ -94,6 +94,7 @@ Never a filter: `workspaceId` (every route) and `_read` (cache bypass, on every 
 | GET `/transactions-by-reference` | `from`, `to` | period | accrual | activity | n/a | ⛔ refused |  |
 | GET `/general-ledger` | `from`, `to` | period | accrual | activity-and-balance | included | ⛔ refused |  |
 | GET `/entry-query` | `from`, `to`, `q`, `min`, `max`, `accounts` | period | accrual | activity | n/a | ⛔ refused |  |
+| GET `/older-entries` | `through`, `kind`, `id` | none | accrual | activity | n/a | ⛔ refused |  |
 | GET `/entry-years` | — | none | accrual | activity | n/a | ⛔ refused |  |
 
 - GET `/`: Per-account cents of every postable entry to asOf, without the accounts' own opening balances; byLabel=1 adds label → value → account, never a filter.

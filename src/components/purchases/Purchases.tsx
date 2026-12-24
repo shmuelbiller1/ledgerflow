@@ -201,7 +201,7 @@ export default function Purchases() {
     }
     if (data.id) {
       const { id, ...updates } = data;
-      if (!await updateEntity('bills', id, updates, t('purchases.billUpdated'))) throw new Error(t('purchases.billUpdateWasNotSaved'));
+      if (!await updateEntity('bills', id, { ...updates, ...(editingBill?.id === id ? { openedAs: editingBill } : {}) }, t('purchases.billUpdated'))) throw new Error(t('purchases.billUpdateWasNotSaved'));
     } else {
       const created = await addEntity('bills', data, t('purchases.billSuccessfullyRecorded'));
       if (!created) throw new Error(t('purchases.billWasNotSaved'));

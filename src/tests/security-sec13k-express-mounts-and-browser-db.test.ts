@@ -170,6 +170,7 @@ const EXPECTED_MOUNT_COUNTS_BY_SOURCE: Record<string, number> = {
   'src/server/routes/publicInvoiceRoutes.ts': 2,
   'src/server/routes/reportRoutes.ts': 4,
   'src/server/routes/sandboxRoutes.ts': 5,
+  'src/server/routes/setupPlanRoutes.ts': 1,
   'src/server/routes/statusRoutes.ts': 1,
   'src/server/routes/taskRoutes.ts': 4,
   'src/server/routes/transactionRoutes.ts': 1,

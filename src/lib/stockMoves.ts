@@ -235,6 +235,13 @@ export function itemDetails(moves: StockMove[], startDate: string, endDate: stri
   return out.sort((a, b) => a.itemName.localeCompare(b.itemName));
 }
 
+/** `itemDetails` with where each item is at the end, from its whole history: the period's own moves do not show what a place held before. */
+export function itemDetailsWithPlaces(moves: StockMove[], startDate: string, endDate: string) {
+  const history = new Map<string, StockMove[]>();
+  for (const m of moves) if (String(m.date).slice(0, 10) <= endDate) { const own = history.get(m.itemId); if (own) own.push(m); else history.set(m.itemId, [m]); }
+  return itemDetails(moves, startDate, endDate).map(item => ({ ...item, atLocations: [...stockByLocation(history.get(item.itemId) ?? [])].map(([location, quantity]) => ({ location, quantity })) }));
+}
+
 /** J-08: what was bought of each item in the period (purchases on bills or on Inventory, less those undone).
  * M-21 step 2: the purchase cost is what the receipt actually cost — under standard-cost posting the
  * carrying value is the standard, so the actual value (the average-cost basis) carries the totals. */

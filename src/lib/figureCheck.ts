@@ -5,7 +5,7 @@ import { isRateContext } from './tidyFigures';
 /**
  * Checks, in code, that the amounts in an assistant answer come from the books (27 Nov 2026 model tests:
  * Luna once stated a balance no tool returned, and mixed overdue with total owed). An amount in the answer
- * is a number written next to a currency sign or code. It is traced when it matches, within rounding:
+ * is a number written next to a currency sign or code, or the way money is written (1,234.50). It is traced when it matches, within rounding:
  * - a number in a tool result, as stored or converted from minor units (cents);
  * - the sum, average or count-free total of a list of numbers in one tool result field;
  * - the sum or difference of two numbers found above;
@@ -17,6 +17,9 @@ const SCALE = String.raw`(?:\s?(k|K|thousand|m|M|million|bn|billion)\b)?`;
 // a percentage is never an amount; three capitals are a currency only when ISO 4217 lists them ("VAT 17.5")
 const BEFORE = new RegExp(String.raw`(?:([$€£₪¥])\s?|\b([A-Z]{3})\s)${NUMBER}${SCALE}(?!\d|\.\d|\s?%)`, 'g');
 const AFTER = new RegExp(String.raw`(?<![\w.,])${NUMBER}${SCALE}\s?(?:([₪€])|\b([A-Z]{3})\b|(ש["״]ח))`, 'g');
+// An amount with its currency spelled out in any language ("15,625.00 dollars"), or with none: written the way money is, with
+// a thousands comma or three digits, and decimals. In the workspace's currency, as no other is named.
+const BARE = new RegExp(String.raw`(?<![\w.,/])(-?\d{1,3}(?:,\d{3})+\.\d{2,3}|-?\d{3,}\.\d{2,3})(?![\w%]|[.,/]\d|\s?%)()`, 'g');
 const SIGN_CURRENCY: Record<string, string> = { '€': 'EUR', '£': 'GBP', '₪': 'ILS', $: 'USD', '¥': 'JPY' };
 const SHARED_SIGN: Record<string, readonly string[]> = { $: ['USD', 'CAD', 'AUD', 'NZD', 'SGD', 'HKD', 'MXN'], '¥': ['JPY', 'CNY'] };
 /** The currency an amount is written in: its code, or its sign (a shared sign takes the workspace currency when it can mean it). */
@@ -36,6 +39,7 @@ export function answerAmounts(text: string, workspace?: string | null): AnswerAm
   const reads: Array<[RegExp, (m: RegExpMatchArray) => [string | undefined, string | undefined, string, string | undefined]]> = [
     [BEFORE, m => [m[1], m[2], m[3], m[4]]],
     [AFTER, m => [m[3] ?? m[5], m[4], m[1], m[2]]],
+    [BARE, m => [undefined, undefined, m[1], undefined]],
   ];
   const spans: Array<[number, number]> = [];
   for (const [re, parts] of reads) {

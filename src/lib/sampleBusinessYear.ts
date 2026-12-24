@@ -254,7 +254,7 @@ export function buildSampleBusinessYear(options: SampleBusinessYearOptions = {})
       id: `item-${padN(i + 1, 3)}`, workspaceId: wsId,
       sku: isService ? `SRV-${padN(i - 35, 3)}` : `SKU-${padN(i + 1, 3)}`,
       name: isService ? `Field Calibration Service ${i - 35}` : `Precision Valve & Sensor ${i + 1}`,
-      category: isService ? 'Services' : i < 12 ? 'Serialised Hardware' : i < 24 ? 'Batch Consumables' : 'Fittings & Spares',
+      category: isService ? 'Services' : i < 12 ? 'Serialized Hardware' : i < 24 ? 'Batch Consumables' : 'Fittings & Spares',
       itemType: isService ? 'service' : 'stock',
       unitCostCents, unitPriceCents, quantityAtHand: 0,
       reorderPoint: isService ? 0 : 18 + (i % 5) * 6,

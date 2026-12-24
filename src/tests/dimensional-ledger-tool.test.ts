@@ -25,7 +25,7 @@ for (const [trade, label, first, second, currency, expected] of [
       entry('b', currency, [line('cost', 3_000, { [label]: second }), line('bank', -3_000, { [label]: second })]),
     ];
     const result = run(books, currency);
-    assert.equal(result.metrics.find(m => m.label === 'Label analysed')?.value, label);
+    assert.equal(result.metrics.find(m => m.label === 'Label analyzed')?.value, label);
     const rows = result.charts![0].data as Array<{ name: string; volume: number }>;
     assert.deepEqual(rows, [{ name: first, volume: expected[0] }, { name: second, volume: expected[1] }]);
     assert.equal(run(books, currency, expected[0]).charts![0].data.length, 1, 'the smaller value is under the minimum');
@@ -34,7 +34,7 @@ for (const [trade, label, first, second, currency, expected] of [
 
 test('with no label on any line it says so instead of naming one', () => {
   const result = run([entry('a', 'USD', [line('cost', 100), line('bank', -100)])], 'USD');
-  assert.equal(result.metrics.find(m => m.label === 'Label analysed')?.value, 'None');
+  assert.equal(result.metrics.find(m => m.label === 'Label analyzed')?.value, 'None');
   assert.deepEqual(result.charts![0].data, []);
   assert.match(result.insights![0], /No line carries a label yet/);
 });

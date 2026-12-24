@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
 import ExpandableSection from '../ui/ExpandableSection';
 import { getLocalDateISO } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
@@ -36,7 +37,7 @@ const KIND_WORDS: Record<string, string> = {
 export default function SalesTaxHolidaysReportView({ today = '' }: { today?: string }) {
   const reportText = useReportText();
   const [asOf, setAsOf] = useState(today || getLocalDateISO());
-  const [stateFilter, setStateFilter] = useState<string>('all');
+  const [stateFilter, setStateFilter] = useKeptState<string>('report.sales-tax-holidays.stateFilter', 'all');
   const [checkState, setCheckState] = useState<string>('TX');
   const [checkBand, setCheckBand] = useState<string>('clothing-footwear');
   const [checkPrice, setCheckPrice] = useState<string>('45.00');

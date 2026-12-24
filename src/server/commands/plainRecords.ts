@@ -1,6 +1,7 @@
 import { trimmedNonempty, optionalBool, trimmedId200, z } from '../../lib/validation';
 
 import { HttpError } from '../auth/requestUser';
+import { removeItemCard } from '../services/itemCards';
 import { guardPlainRecordDelete, guardPlainRecordSave } from './plainRecordGuards';
 import { deleteExternalEntityLinksByDocIdsInTx } from '../integrations/importerLinks';
 import { guardPurchaseOrderApproval } from './purchaseOrderApprovalGuard';
@@ -196,7 +197,8 @@ export const recordDeleteCommand: CommandDefinition<typeof recordDeleteInput, Re
       && externalLink.workspaceId === record.workspaceId
       && externalLink.internalId === record.id
       && externalLink.entityType === expectedExternalType);
-    tx.delete(ref);
+    if (input.collection === 'inventory') await removeItemCard(ctx.db, tx, { workspaceId: ctx.workspaceId, itemId: input.id, actor: ctx.actor, item: record });
+    else tx.delete(ref);
     if (ownsExternalLink && typeof externalLinkId === 'string' && externalLinkId) deleteExternalEntityLinksByDocIdsInTx(ctx.db, tx, [externalLinkId]);
     return { collection: input.collection, id: input.id, deleted: true as const };
   },

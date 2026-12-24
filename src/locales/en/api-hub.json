@@ -244,7 +244,7 @@
   "apiHubSandbox.postApiV1BrainAnalyze": "POST /api/v1/brain/analyze (Query {product} AI Cognitive AI)",
   "apiHubSandbox.postApiV1BrainClassify": "POST /api/v1/brain/classify-batch (10x Cognitive NLP Batch Categorizer)",
   "apiHubSandbox.postApiV1LedgerMatch": "POST /api/v1/ledger/match (Parallel Rule Matching)",
-  "apiHubSandbox.postApiV1LedgerProvison": "POST /api/v1/ledger (Provison COA Ledger Node)",
+  "apiHubSandbox.postApiV1LedgerProvison": "POST /api/v1/ledger (Provision COA Ledger Node)",
   "apiHubSandbox.postApiV1ProjectsMap": "POST /api/v1/projects (Map Corporate Scenario Submodule)",
   "apiHubSandbox.postApiV1TransactionsBulk": "POST /api/v1/transactions/bulk (form unavailable)",
   "apiHubSandbox.postApiV1TransactionsForm": "POST /api/v1/transactions (form unavailable)",

@@ -1,5 +1,6 @@
 import { RowTable } from '../ui/RowTable';
-import React, { useMemo, useState } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
+import React, { useMemo } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -21,7 +22,7 @@ const BUCKETS: AgeBucket[] = ['0-30', '31-60', '61-90', '90+'];
 export default function OpenAdvancesView({ endDate = '' }: { startDate?: string; endDate?: string }) {
   const t = useArea(reportingWords);
   const reportText = useReportText();
-  const [direction, setDirection] = useState<PaymentDirection>('received');
+  const [direction, setDirection] = useKeptState<PaymentDirection>('report.open-advances.direction', 'received');
   const payments = useLedgerStore(s => s.payments);
   const truncated = useLedgerStore(s => s.truncatedCollections);
   const failed = useDataNeedsStore(s => s.failed);

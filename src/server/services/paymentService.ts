@@ -288,7 +288,8 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       allocDocs.push({ partyId: (alloc.documentType === 'invoice' ? docData.customerId : docData.vendorId) || null, dueCents: remainingBalance });
 
       if (alloc.amountCents > remainingBalance) {
-        throw new Error(`Overpayment not allowed: allocation of ${alloc.amountCents} cents exceeds remaining balance of ${remainingBalance} cents for document ${alloc.documentId}`);
+        const [number, left, asked] = [docData.number || alloc.documentType, formatCurrency(remainingBalance, docCurrency), formatCurrency(alloc.amountCents, docCurrency)];
+        throw new Error(`Overpayment not allowed: ${number} has only ${left} left to pay, not ${asked}`);
       }
 
       const newPaid = currentPaid + alloc.amountCents;
@@ -328,7 +329,8 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
     const advance = unmatchedCents > 0 ? advanceAccount(await chartAccounts(), receipt ? 'received' : 'made', wsData.defaultAccountMappings) : undefined;
 
     if (totalAllocatedCents > amountCents) {
-      throw new Error(`Total allocated amount (${totalAllocatedCents} cents) exceeds payment amount (${amountCents} cents)`);
+      const [allocated, paid] = [totalAllocatedCents, amountCents].map(cents => formatCurrency(cents, paymentCurrency || baseCurrency));
+      throw new Error(`Total allocated amount (${allocated}) exceeds payment amount (${paid})`);
     }
 
     if (!resolvedOffsetAccountId) {

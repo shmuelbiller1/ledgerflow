@@ -1,5 +1,6 @@
 import { RowTable } from '../ui/RowTable';
-import React, { useState } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
+import React from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
@@ -23,7 +24,7 @@ import { useArea } from '../../locales/useArea';
 export default function SpreadWaterfallView({ startDate = '', endDate = '' }: { startDate?: string; endDate?: string }) {
   const t = useArea(reportingWords);
   const reportText = useReportText();
-  const [side, setSide] = useState<SpreadSide>('invoice');
+  const [side, setSide] = useKeptState<SpreadSide>('report.spread-waterfall.side', 'invoice');
   const truncated = useLedgerStore(s => s.truncatedCollections);
   const failed = useDataNeedsStore(s => s.failed);
   const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency);

@@ -15,7 +15,7 @@
   "r.billed-2": "Billed",
   "r.subscription-plans": "Subscription plans",
   "r.the-recurring-invoices-grouped-as-plans": "The recurring invoices, grouped as plans:",
-  "r.the-monthly-value-normalises-each-plan-s-own-amo": ". The monthly value normalises each plan's own amount to a month (quarterly ÷ 3, yearly ÷ 12, weekly × 52 ÷ 12, daily × 365.25 ÷ 12); weekly and daily plans are marked approximate because a month is not a whole number of weeks. Currencies are never added together — every total is per currency. Read-only: nothing here sends, posts or changes a plan.",
+  "r.the-monthly-value-normalises-each-plan-s-own-amo": ". The monthly value normalizes each plan's own amount to a month (quarterly ÷ 3, yearly ÷ 12, weekly × 52 ÷ 12, daily × 365.25 ÷ 12); weekly and daily plans are marked approximate because a month is not a whole number of weeks. Currencies are never added together — every total is per currency. Read-only: nothing here sends, posts or changes a plan.",
   "r.plan-status": "Plan status",
   "r.all-plans": "All plans",
   "r.paused": "Paused",

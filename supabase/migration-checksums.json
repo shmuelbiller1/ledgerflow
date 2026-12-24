@@ -131,7 +131,8 @@
     "20261224020000_audit_chain_head_index.sql",
     "20261224030000_workspace_stock_moves_account.sql",
     "20261224040000_transaction_lines_one_label_truth.sql",
-    "20261224050000_world_lock_names.sql"
+    "20261224050000_world_lock_names.sql",
+    "20261224080000_deleted_items.sql"
   ],
   "migrations": {
     "20260924190000_init.sql": "db3bde7a701f02f289ba73c814a27e3f39d690ad14c310c5ae4f9395a54c6754",
@@ -264,6 +265,7 @@
     "20261224020000_audit_chain_head_index.sql": "5732b10052b9f73e7d3df99afc713b11f02eb14d0fb5eca0eca4736feabecd3f",
     "20261224030000_workspace_stock_moves_account.sql": "73ef4cfdfa18728f537cead108e3ce20d58cb5cf19ba87bf7f9643fb73750d29",
     "20261224040000_transaction_lines_one_label_truth.sql": "5482078c12e0df3322d72a30891a8768f469347da2fd26ae88994c698a038c37",
-    "20261224050000_world_lock_names.sql": "db8e3e9cda8467f6b06bbb9220701ebc2400860725a48fdc08b14506074025e1"
+    "20261224050000_world_lock_names.sql": "db8e3e9cda8467f6b06bbb9220701ebc2400860725a48fdc08b14506074025e1",
+    "20261224080000_deleted_items.sql": "d883949dcf91c59af1a218c8032a7d6541098009f85326d39cc9aafc9e782ecc"
   }
 }

@@ -211,7 +211,7 @@
   "partyTransactionsShared.listTransactions": "this list of transactions",
   "pickPackShipPanel.chooseExistingDeliveryIssuedInvoice": "Choose an existing delivery or issued invoice first.",
   "pickPackShipPanel.secureIdGenerationUnavailable": "Secure ID generation is unavailable.",
-  "pickPackShipPanel.selectedFulfilmentRecordHasInvalid": "The selected fulfilment record has an invalid identifier.",
+  "pickPackShipPanel.selectedFulfilmentRecordHasInvalid": "The selected fulfillment record has an invalid identifier.",
   "pickPackShipPanel.shipmentRecordsReadOnlyWhile": "Shipment records are read-only while one of the required lists is still loading, capped, or failed.",
   "pickPackShipPanel.shipmentTrackingCouldNotBe": "Shipment tracking could not be saved.",
   "pickPackShipPanel.shipmentTrackingRecorded": "Shipment tracking recorded for {number}.",
