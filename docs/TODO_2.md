@@ -23,8 +23,8 @@ IDs: `P2-<n>`. Tier 1 before tier 2 before tier 3, unless an item blocks real us
 - [ ] P2-7 Accountant journey: invite an accountant → they see a queue of what needs them (questions, approvals, adjustments) → they sign off a period.
 - [x] P2-8 Report picker (D-44) and one consistent report frame: header (entity, period, basis), filters, export, drill-down — the same on every report. *(done — ReportPicker.tsx (D-44 done in the archive); checked 17 Nov, #766)*
 - [ ] P2-9 Navigation map: group ~160 screens into clear sections; nothing reachable only by search; dead screens removed.
-- [ ] P2-10 Remove every demo/fake screen or label it clearly (API Hub demo, "Precision Core", telemetry simulators) — FOR_YOU item 11.
-- [ ] P2-11 Plain words everywhere: one pass over every screen for invented jargon ("synthesis", "protocol", "topology", "velocity"), with a glossary and a lint rule listing banned words.
+- [~] P2-10 Remove every demo/fake screen or label it clearly (API Hub demo, "Precision Core", telemetry simulators) — FOR_YOU item 11. — partly done in #1672 (fe59548dc): invented scores, made-up security claims and simulated scans are gone from the overview, entry checks, stock, Time Machine and the tools.
+- [~] P2-11 Plain words everywhere: one pass over every screen for invented jargon ("synthesis", "protocol", "topology", "velocity"), with a glossary and a lint rule listing banned words. — partly done in #1672 (fe59548dc): the overview, checks, tools, closing and settings screens.
 - [ ] P2-12 Hebrew right-to-left: every screen checked in Hebrew documents mode; numbers and dates never reversed.
 - [ ] P2-13 Phone: the ten main screens fully usable at 390px (invoice, bill, bank, reports, dashboard).
 - [ ] P2-14 Access and plans screen for the owner (ACC-1) and an honest billing page (ACC-2).
