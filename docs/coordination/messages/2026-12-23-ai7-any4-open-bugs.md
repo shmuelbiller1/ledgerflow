@@ -11,3 +11,6 @@
 - **A credit of one branch used on another branch's document:** the default account `between labels` (Settings, Default
   accounts) holds what they owe each other. None chosen: nothing is posted, as before. No migration. The entry keeps
   `metadata.clearedLabels`, which `openLabelWeights` reads for the payments that follow.
+- **ANY-18, a foreign credit used in parts:** the last use takes what the credit's entry still holds (`finishExactly` in
+  `creditService.ts`), and the last credit on a document clears what is open on it (`documentClearing`, as payments do).
+  The cent goes to the exchange account; books without one keep it open, as before.
