@@ -35,7 +35,7 @@ export const PAYROLL_SUMMARY_ALGO: AlgorithmDefinition = {
       return {
         metrics: [],
         charts: [],
-        insights: ["No active employees found in this workspace."],
+        insights: [insightWords.t('payrollSummary.noActiveEmployeesFoundWorkspace')],
         rows: []
       };
     }

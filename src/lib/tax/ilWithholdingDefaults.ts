@@ -181,7 +181,7 @@ export function suggestedWithholdingRate(input: IlWithholdingSuggestionInput): I
       reason: certificate.ratePercent === 0
         ? taxWords.t('ilWithholdingDefaults.vendorsApprovalExemptionApplies')
         : taxWords.t('ilWithholdingDefaults.vendorsApprovalSets', { ratePercent: certificate.ratePercent }),
-      caveats: certificate.expires ? [`The approval is good to ${certificate.expires}`] : [],
+      caveats: certificate.expires ? [taxWords.t('ilWithholdingDefaults.approvalGood', { expires: certificate.expires })] : [],
     };
   }
   const row = ilWithholdingDefault(input.paymentType, input.residence, input.payeeKind);
@@ -196,7 +196,7 @@ export function suggestedWithholdingRate(input: IlWithholdingSuggestionInput): I
     reason: certificate ? taxWords.t('ilWithholdingDefaults.defaultSourceVendorsApprovalHas', { ratePercent: row.ratePercent }) : taxWords.t('ilWithholdingDefaults.defaultSourceVendorHasNo', { ratePercent: row.ratePercent }),
     caveats: [
       row.note,
-      'A person confirms the classification and the rate before the payment goes out; this is a suggestion, not a decision.',
+      taxWords.t('ilWithholdingDefaults.personConfirmsClassificationRateBefore'),
     ],
   };
 }

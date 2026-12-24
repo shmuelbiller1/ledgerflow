@@ -4,6 +4,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { fetchWithAuth } from './SystemCommandCenterShared';
 import { adminWords } from '../../locales/areas/admin';
 import { useArea } from '../../locales/useArea';
+import { screenLocale } from '../../lib/monthTitle';
 
 const PLATFORM_GRANTS_ENDPOINT = '/api/v1/admin/platform-grants';
 const ADMIN_USERS_ENDPOINT = '/api/v1/admin/users';
@@ -519,7 +520,7 @@ export function GrantManagementPanel() {
     if (!iso) return t('grantManagementPanel.noExpiry');
     const when = new Date(iso);
     if (Number.isNaN(when.getTime())) return iso;
-    return when.toLocaleString();
+    return when.toLocaleString(screenLocale());
   };
 
   const submitOverride = async (e: React.FormEvent) => {
@@ -626,7 +627,7 @@ export function GrantManagementPanel() {
                 </ul>
               )}
               {activePreview.aiCredits && activePreview.aiCredits.grant > 0 && (
-                <p className="text-[var(--muted)]"><bdi>{activePreview.aiCredits.grant.toLocaleString()}</bdi> {t('grantManagementPanel.aiCreditsEachCoveredWorkspace', { month: activePreview.aiCredits.month, appliesTo: activePreview.aiCredits.appliesTo })}</p>
+                <p className="text-[var(--muted)]"><bdi>{activePreview.aiCredits.grant.toLocaleString(screenLocale())}</bdi> {t('grantManagementPanel.aiCreditsEachCoveredWorkspace', { month: activePreview.aiCredits.month, appliesTo: activePreview.aiCredits.appliesTo })}</p>
               )}
               {activePreview.stillBilled.length > 0 && <p className="text-[var(--warn)]">{t('grantManagementPanel.stripeSubscriptionsStayActiveStill', { stillBilled: activePreview.stillBilled.join(', ') })}</p>}
               {activePreview.expiresAt && <p className="text-[var(--muted)]">{t('grantManagementPanel.ends', { when: formatWhen(activePreview.expiresAt) })}</p>}

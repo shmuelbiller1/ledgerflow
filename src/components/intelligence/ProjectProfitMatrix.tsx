@@ -12,6 +12,7 @@ import { chartColor, chartColors, chartTick } from '../../lib/chartPalette';
 import { intelligenceWords } from '../../locales/areas/intelligence';
 import { useArea } from '../../locales/useArea';
 import { fillNodes } from '../../locales/fillNodes';
+import { screenLocale } from '../../lib/monthTitle';
 
 interface ProjectProfitMatrixProps {
  projectStats: { id: string; name: string; profit: number; margin: number; expense: number }[];
@@ -62,7 +63,7 @@ export function ProjectProfitMatrix({ projectStats, onAction }: ProjectProfitMat
                                <div>
                                   <p className="text-xs font-bold text-[var(--text)]">{p.name}</p>
                                   <p className="text-xs text-[var(--muted)] mt-0.5 leading-none">
-                                     {fillNodes(t('projectProfitMatrix.operatingProfitBounds'), { part: <span className="font-semibold text-[var(--text)] whitespace-nowrap">${p.profit.toLocaleString()}</span> })}
+                                     {fillNodes(t('projectProfitMatrix.operatingProfitBounds'), { part: <span className="font-semibold text-[var(--text)] whitespace-nowrap">${p.profit.toLocaleString(screenLocale())}</span> })}
                                   </p>
                                </div>
                             </div>

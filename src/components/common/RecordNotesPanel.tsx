@@ -30,6 +30,7 @@ import { useScreenText } from '../../lib/i18n/screenText';
 import { RECORD_NOTES_TEXT } from '../../lib/i18n/screens/recordNotesText';
 import { commonWords } from '../../locales/areas/common';
 import { useArea } from '../../locales/useArea';
+import { screenLocale } from '../../lib/monthTitle';
 
 const COMMENT_THREAD_METADATA_KEY = 'commentThread';
 
@@ -60,7 +61,7 @@ export interface RecordNotesPanelProps {
 
 const when = (iso: string) => {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString();
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(screenLocale());
 };
 
 /** Notes on one record: newest first, with add and edit-own, plus @mention comment thread (A-21). */

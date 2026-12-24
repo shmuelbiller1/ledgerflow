@@ -155,5 +155,18 @@
   "brandingConstants.minimalNoColouredFills": "Minimal (no coloured fills)",
   "brandingConstants.paymentReceipts": "Payment receipts",
   "brandingConstants.purchaseOrders": "Purchase orders",
-  "brandingConstants.statements": "Statements"
+  "brandingConstants.statements": "Statements",
+  "customerItemCodes.duplicateCodeCustomer": "duplicate code for customer",
+  "proposals.optionalItemsWouldAddThem": "Optional items would add {amount} ({amount2} with them).",
+  "proposals.prepared": "Prepared for {customerName}",
+  "vendorWithholdingReport.postedVendorPaymentHasUnreadable": "A posted vendor payment has an unreadable date.",
+  "vendorWithholdingReport.postedVendorPaymentHasUnreadable2": "A posted vendor payment has unreadable amounts, currency or vendor identity.",
+  "vendorWithholdingReport.vendorTotalExceedsSupportedInteger": "A vendor total exceeds the supported integer range.",
+  "proposals.optional": "{description} (optional)",
+  "proposals.proposalCustomer": "Proposal for the customer",
+  "proposals.total": "Total: {amount}",
+  "proposals.proposalFor": "Proposal for {name}",
+  "proposals.theWork": "The work",
+  "bulkDocuments.anotherCurrency": "another currency",
+  "depositActions.depositAppliedInvoice": "Deposit of {amount} applied to invoice {number}"
 }

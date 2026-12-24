@@ -26,6 +26,7 @@
  * — a moved due date must still be checked before it is promised to anyone.
  */
 import { helpersRows } from '../locales/both/helpers';
+import { appHelpWords } from '../locales/areas/app-help';
 
 export type BankCalendarId = 'US' | 'IL' | 'GB-EW' | 'TARGET';
 
@@ -59,28 +60,28 @@ export const BANK_CALENDARS: Record<BankCalendarId, BankCalendar> = {
     name: 'United States (Federal Reserve Banks)',
     weekend: [0, 6],
     source: { authority: 'Federal Reserve — Holidays Observed, K.8', url: 'https://www.federalreserve.gov/aboutthefed/k8.htm', retrieved: RETRIEVED },
-    note: 'For a holiday on Saturday the Federal Reserve Banks are open the preceding Friday, but the Board of Governors is closed; many commercial banks close that Friday too. Check the bank before relying on it.',
+    get note() { return appHelpWords.t('bankHolidays.usNote'); },
   },
   IL: {
     id: 'IL',
     name: 'Israel (Bank of Israel)',
     weekend: [6],
     source: { authority: 'Bank of Israel — Markets Department business days', url: 'https://www.boi.org.il/en/economic-roles/financial-markets/', retrieved: RETRIEVED },
-    note: 'Fridays, holiday eves and the intermediate days of Passover and Sukkot are short banking days (the Bank of Israel works until 13:15) and count as working days here. Election days are bank holidays too but are announced separately and are not in this list.',
+    get note() { return appHelpWords.t('bankHolidays.ilNote'); },
   },
   'GB-EW': {
     id: 'GB-EW',
     name: 'United Kingdom (England and Wales)',
     weekend: [0, 6],
     source: { authority: 'GOV.UK — UK bank holidays', url: 'https://www.gov.uk/bank-holidays', retrieved: RETRIEVED },
-    note: 'England and Wales only: Scotland and Northern Ireland have their own bank holidays. A fixed day at a weekend moves to a substitute weekday.',
+    get note() { return appHelpWords.t('bankHolidays.gbNote'); },
   },
   TARGET: {
     id: 'TARGET',
     name: 'Euro area (TARGET)',
     weekend: [0, 6],
     source: { authority: 'European Central Bank — TARGET closing days', url: 'https://www.ecb.europa.eu/press/pr/date/2000/html/pr001214_4.en.html', retrieved: RETRIEVED },
-    note: 'The days the TARGET system itself is closed; each euro-area country also has national bank holidays that are not in this list.',
+    get note() { return appHelpWords.t('bankHolidays.euNote'); },
   },
 };
 
@@ -154,8 +155,8 @@ function usHolidays(year: number): BankHoliday[] {
   const fixed = (month: number, day: number, name: string) => {
     const date = iso(year, month, day);
     const weekday = weekdayOf(date);
-    if (weekday === 0) out.push({ date: plusDays(date, 1), name, kind: 'closed', note: `Observed on Monday: ${name} falls on Sunday this year` });
-    else if (weekday === 6) out.push({ date, name, kind: 'note', note: 'Falls on Saturday: Federal Reserve Banks are open the preceding Friday; the Board of Governors is closed' });
+    if (weekday === 0) out.push({ date: plusDays(date, 1), name, kind: 'closed', note: appHelpWords.t('bankHolidays.observedMonday', { name }) });
+    else if (weekday === 6) out.push({ date, name, kind: 'note', note: appHelpWords.t('bankHolidays.fallsSaturday') });
     else out.push({ date, name, kind: 'closed' });
   };
   fixed(1, 1, "New Year's Day");
@@ -182,7 +183,7 @@ function ukHolidays(year: number): BankHoliday[] {
     const weekday = weekdayOf(date);
     if (weekday === 6 || weekday === 0) {
       do { date = plusDays(date, 1); } while (weekdayOf(date) === 6 || weekdayOf(date) === 0 || taken.has(date));
-      out.push({ date, name, kind: 'closed', note: `Substitute day: ${name} falls at the weekend this year` });
+      out.push({ date, name, kind: 'closed', note: appHelpWords.t('bankHolidays.substituteDay', { name }) });
     } else out.push({ date, name, kind: 'closed' });
     taken.add(date);
   };
@@ -237,7 +238,7 @@ function israelHolidays(year: number): BankHoliday[] {
   };
   const shortDay = (month: string, day: number, name: string, nameHe: string) => {
     const date = find(month, day);
-    if (date) out.push({ date, name, nameHe, kind: 'short-day', note: 'Short banking day: the Bank of Israel works until 13:15' });
+    if (date) out.push({ date, name, nameHe, kind: 'short-day', note: appHelpWords.t('bankHolidays.shortDay') });
   };
 
   closed('Tishri', 1, helpersRows['bankHolidays.roshHashanahNewYear1st'].en, helpersRows['bankHolidays.roshHashanahNewYear1st'].he);
@@ -248,7 +249,7 @@ function israelHolidays(year: number): BankHoliday[] {
   closed('Nisan', 15, helpersRows['bankHolidays.passoverPesach1stDay'].en, helpersRows['bankHolidays.passoverPesach1stDay'].he);
   closed('Nisan', 21, helpersRows['bankHolidays.passoverPesachLastDay'].en, helpersRows['bankHolidays.passoverPesachLastDay'].he);
   closed('Sivan', 6, helpersRows['bankHolidays.shavuotPentecost'].en, helpersRows['bankHolidays.shavuotPentecost'].he);
-  closed('Av', 9, helpersRows['bankHolidays.fastTishaBavNinthAv'].en, helpersRows['bankHolidays.fastTishaBavNinthAv'].he, 'A chosen holiday for many employers; the Bank of Israel lists it among its bank holidays');
+  closed('Av', 9, helpersRows['bankHolidays.fastTishaBavNinthAv'].en, helpersRows['bankHolidays.fastTishaBavNinthAv'].he, appHelpWords.t('bankHolidays.chosenHolidayManyEmployersBank'));
 
   // Purim is in Adar, or in the second Adar of a leap year; Jerusalem keeps the day after
   const purimMonth = days.some(d => d.month === 'Adar II') ? 'Adar II' : 'Adar';
@@ -266,7 +267,7 @@ function israelHolidays(year: number): BankHoliday[] {
       : iyar5;
     out.push({
       date: observed, name: helpersRows['bankHolidays.closed.name'].en, nameHe: helpersRows['bankHolidays.closed.name'].he, kind: 'closed',
-      ...(observed !== iyar5 ? { note: `Observed on this day: 5 Iyar falls on a ${weekday === 1 ? 'Monday' : weekday === 5 ? 'Friday' : 'Saturday'} this year` } : {}),
+      ...(observed !== iyar5 ? { note: weekday === 1 ? appHelpWords.t('bankHolidays.iyarMonday') : weekday === 5 ? appHelpWords.t('bankHolidays.iyarFriday') : appHelpWords.t('bankHolidays.iyarSaturday') } : {}),
     });
   }
 

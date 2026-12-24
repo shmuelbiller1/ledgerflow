@@ -32,6 +32,7 @@ import { BRAND_NAME, BRAND } from '../../../config/brand';
 import { settingsAccessWords } from '../../../locales/areas/settings-access';
 import { useArea } from '../../../locales/useArea';
 import { fillNodes } from '../../../locales/fillNodes';
+import { screenLocale } from '../../../lib/monthTitle';
 type AuthenticatorFactor = Awaited<ReturnType<ReturnType<typeof multiFactor>['getFactors']>>[number];
 
 const ActiveSessionsSection = React.lazy(() => import('./ActiveSessionsSection'));
@@ -86,7 +87,7 @@ export function RecentSignInsSection() {
           {audits.slice(0, 8).map(entry => (
             <li key={entry.id} className="py-2 flex items-center justify-between gap-4">
               <span className="font-semibold text-[var(--text)]">{eventLabel(entry.event)}{entry.provider ? ` (${entry.provider})` : ''}</span>
-              <span className="text-[var(--muted)] tabular-nums">{entry.ip ? `${entry.ip} · ` : ''}{entry.timestamp ? new Date(entry.timestamp).toLocaleString() : ''}</span>
+              <span className="text-[var(--muted)] tabular-nums">{entry.ip ? `${entry.ip} · ` : ''}{entry.timestamp ? new Date(entry.timestamp).toLocaleString(screenLocale()) : ''}</span>
             </li>
           ))}
         </ul>

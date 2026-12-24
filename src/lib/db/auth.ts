@@ -13,6 +13,7 @@ import { totpDigits } from '../totpCode';
 import { policyAcceptanceRecord, readPolicyAcceptance, type PolicyAcceptance } from '../legal/policy';
 import type { Session, User as SupabaseUser } from '@supabase/supabase-js';
 import { getSupabase } from './client';
+import { appHelpWords } from '../../locales/areas/app-help';
 
 export interface UserInfo {
   providerId: string;
@@ -57,7 +58,7 @@ export class AuthError extends Error {
 }
 
 function fail(error: { message: string; code?: string; status?: number } | null, fallbackCode: string): never {
-  throw new AuthError(`auth/${error?.code || fallbackCode}`, error?.message || 'Sign-in failed');
+  throw new AuthError(`auth/${error?.code || fallbackCode}`, error?.message || appHelpWords.t('auth.signFailed'));
 }
 
 function decodeJwt(token: string): Record<string, unknown> {
@@ -80,7 +81,7 @@ async function currentAccessToken(forceRefresh = false): Promise<string> {
     return data.session.access_token;
   }
   const { data } = await supabase.auth.getSession();
-  if (!data.session) throw new AuthError('auth/no-current-user', 'Not signed in');
+  if (!data.session) throw new AuthError('auth/no-current-user', appHelpWords.t('auth.notSigned'));
   return data.session.access_token;
 }
 
@@ -250,7 +251,7 @@ export async function signInWithEmailAndPassword(_auth: Auth, email: string, pas
     const capUnchecked = res.status === 503 && ((await res.clone().json().catch(() => ({}))) as { code?: string }).code === 'sign-in-unavailable';
     if (res.status === 400 || res.status === 401 || res.status === 429 || capUnchecked) {
       const errBody = (await res.json().catch(() => ({}))) as { error?: string; code?: string };
-      fail({ message: errBody.error || 'Invalid login credentials' }, errBody.code || 'invalid-credential');
+      fail({ message: errBody.error || appHelpWords.t('auth.invalidLoginCredentials') }, errBody.code || 'invalid-credential');
     }
   } catch (err) {
     if (err && typeof err === 'object' && 'code' in err && String((err as { code?: unknown }).code).startsWith('auth/')) {
@@ -399,12 +400,12 @@ export interface MultiFactorAssertion { readonly factorId: string; readonly code
 async function requireMfaUser(userId: string): Promise<void> {
   const { data, error } = await getSupabase().auth.getUser();
   if (error) fail(error, 'mfa-user-check-failed');
-  if (!data.user || data.user.id !== userId) throw new AuthError('auth/user-changed', 'Your sign-in changed. Reload Security settings.');
+  if (!data.user || data.user.id !== userId) throw new AuthError('auth/user-changed', appHelpWords.t('auth.yourSignChangedReloadSecurity'));
 }
 
 function requireTotpCode(code: string): string {
   const trimmed = totpDigits(code);
-  if (!/^\d{6}$/.test(trimmed)) throw new AuthError('auth/invalid-verification-code', 'Enter the current 6-digit authenticator code.');
+  if (!/^\d{6}$/.test(trimmed)) throw new AuthError('auth/invalid-verification-code', appHelpWords.t('auth.enterCurrent6DigitAuthenticator'));
   return trimmed;
 }
 
@@ -467,7 +468,7 @@ export function multiFactor(user: User) {
     getFactors,
     async remove(factorId: string, code: string): Promise<void> {
       const currentCode = requireTotpCode(code);
-      if (!(await getFactors()).some(f => f.id === factorId && f.status === 'verified')) throw new AuthError('auth/mfa-factor-not-found', 'This authenticator is no longer enrolled. Reload Security settings.');
+      if (!(await getFactors()).some(f => f.id === factorId && f.status === 'verified')) throw new AuthError('auth/mfa-factor-not-found', appHelpWords.t('auth.authenticatorNoLongerEnrolledReload'));
       await requireMfaUser(user.uid);
       const { error: verificationError } = await getSupabase().auth.mfa.challengeAndVerify({ factorId, code: currentCode });
       if (verificationError) fail(verificationError, 'invalid-verification-code');
@@ -476,7 +477,7 @@ export function multiFactor(user: User) {
       if (error) fail(error, 'mfa-remove-failed');
     },
     async cancelEnrollment(factorId: string): Promise<void> {
-      if (!(await getFactors()).some(f => f.id === factorId && f.status === 'unverified')) throw new AuthError('auth/mfa-factor-not-pending', 'Only an unfinished authenticator setup can be canceled.');
+      if (!(await getFactors()).some(f => f.id === factorId && f.status === 'unverified')) throw new AuthError('auth/mfa-factor-not-pending', appHelpWords.t('auth.onlyUnfinishedAuthenticatorSetupCan'));
       await requireMfaUser(user.uid);
       const { error } = await getSupabase().auth.mfa.unenroll({ factorId });
       if (error) fail(error, 'mfa-cancel-failed');
@@ -545,7 +546,7 @@ export async function addPasskey(name?: string): Promise<{ id: string; named: bo
 
 export async function renamePasskey(id: string, name: string): Promise<void> {
   const clean = passkeyName(name, '');
-  if (!clean) throw new AuthError('auth/passkey-name-empty', 'Give the passkey a name.');
+  if (!clean) throw new AuthError('auth/passkey-name-empty', appHelpWords.t('auth.givePasskeyName'));
   const { error } = await getSupabase().auth.passkey.update({ passkeyId: id, friendlyName: clean });
   if (error) fail(error, 'passkey-rename-failed');
 }

@@ -14,13 +14,12 @@ export const CUSTOMER_COHORTS: AlgorithmDefinition = {
   get description() { return insightWords.t('customerCohorts.groupCustomersMonthTheirFirst'); },
   help: {
     get scope() { return insightWords.t('customerCohorts.suppliedInvoiceHistoryThroughContext'); },
-    method:
-      "Each customer belongs to the earliest observed invoice month. For each later age month, count distinct cohort members invoiced in that month and divide by the original cohort size. Repeat invoices in one month count once.",
+    get method() { return insightWords.t('customerCohorts.eachCustomerBelongsEarliestObserved'); },
     get example() { return insightWords.t('customerCohorts.twoCustomersFirstInvoicedJanuary'); },
     get limits() { return insightWords.t('customerCohorts.firstObservedNotNecessarilyFirst'); },
   },
   inputs: [
-    numberInput("months", "Months after first invoice to show", 12, 24, 1),
+    numberInput("months", () => insightWords.t('customerCohorts.monthsAfterFirstInvoiceToShow'), 12, 24, 1),
   ],
   compute: (ctx, inputs) =>
     guardedPreview(() => {
@@ -93,8 +92,8 @@ export const CUSTOMER_COHORTS: AlgorithmDefinition = {
         charts: [],
         rows,
         insights: [
-          `${ignored} issued invoices lack a usable date or customer ID and were excluded. First observed may differ from first ever when history is incomplete.`,
-          "Blank cells are future months; the current month can be partial. This measures distinct-customer invoice activity, not collections or revenue.",
+          insightWords.t('customerCohorts.issuedInvoicesLackUsableDate', { ignored }),
+          insightWords.t('customerCohorts.blankCellsFutureMonthsCurrent'),
         ],
       };
     }),

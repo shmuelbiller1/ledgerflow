@@ -51,7 +51,7 @@ export const BENFORDS_LAW_ALGO: AlgorithmDefinition = {
         ],
         charts: [],
         insights: [
-          'Not enough data. Benford\'s Law analysis requires at least ~30 transactions to be statistically meaningful.'
+          insightWords.t('benfordsLaw.notEnoughDataBenfordsLaw')
         ]
       };
     }
@@ -97,7 +97,7 @@ export const BENFORDS_LAW_ALGO: AlgorithmDefinition = {
       conformity = insightWords.t('benfordsLaw.nonconformityHighRisk');
       conformityColor = 'text-rose-500';
     } else if (madScale > 0.012) {
-      conformity = 'Marginal (Monitor)';
+      conformity = insightWords.t('benfordsLaw.marginalMonitor');
       conformityColor = 'text-amber-500';
     } else if (madScale > 0.006) {
       conformity = 'Acceptable';
@@ -105,13 +105,13 @@ export const BENFORDS_LAW_ALGO: AlgorithmDefinition = {
     }
     
     const insights = [];
-    insights.push(`Analyzed ${totalCount} transactions using Benford's Law distribution.`);
+    insights.push(insightWords.t('benfordsLaw.analyzedTransactionsUsingBenfordsLaw', { totalCount }));
     
     if (madScale > 0.012) {
-      insights.push(`⚠️ The dataset shows significant deviation from expected natural numbers. High risk of fabricated data or systemic rounding rules.`);
-      insights.push(`The digit "${maxDeviationDigit}" appears ${chartData[maxDeviationDigit - 1].Actual.toFixed(1)}% of the time, deviating heavily from the expected ${chartData[maxDeviationDigit - 1].Expected.toFixed(1)}%.`);
+      insights.push(insightWords.t('benfordsLaw.datasetShowsSignificantDeviationFrom'));
+      insights.push(insightWords.t('benfordsLaw.digitAppearsTimeDeviatingHeavily', { maxDeviationDigit, actual: chartData[maxDeviationDigit - 1].Actual.toFixed(1), expected: chartData[maxDeviationDigit - 1].Expected.toFixed(1) }));
     } else {
-      insights.push(`The dataset conforms well to naturally occurring financial distributions. No obvious mathematical anomalies detected.`);
+      insights.push(insightWords.t('benfordsLaw.datasetConformsWellNaturallyOccurring'));
     }
 
     return {

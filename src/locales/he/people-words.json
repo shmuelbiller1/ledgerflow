@@ -41,5 +41,9 @@
   "timeEntries.invoiced": "חויב",
   "timeEntries.notSubmitted": "לא נשלח",
   "timeEntries.waitingApproval": "ממתין לאישור",
-  "payrollEngine.disclaimer": "אומדנים לצורך תחזית, תקציב ותכנון התחייבויות בלבד. זה אינו חישוב מס מאושר לדוחות רשמיים ל־IRS או למדינה."
+  "payrollEngine.disclaimer": "אומדנים לצורך תחזית, תקציב ותכנון התחייבויות בלבד. זה אינו חישוב מס מאושר לדוחות רשמיים ל־IRS או למדינה.",
+  "fetchWithTimeout.requestDidNotFinishWithin": "הבקשה לא הסתיימה בתוך {timeoutMs} שניות. יש לבדוק את החיבור ולנסות שוב.",
+  "ptoAccrual.zeroOrMore": "{what}: יש להזין אפס שעות או יותר",
+  "ptoAccrual.atMost": "{what}: לכל היותר {count} שעות",
+  "ptoAccrual.twoDecimals": "{what}: עד שתי ספרות אחרי הנקודה"
 }

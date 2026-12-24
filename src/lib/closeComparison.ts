@@ -271,12 +271,12 @@ export function buildCloseComparison(input: {
   ] as [StatementValues, StatementValues, StatementValues];
 
   const plRows: CloseComparisonRow[] = [];
-  const sections: Array<{ section: 'income' | 'cogs' | 'expense'; title: string }> = [
-    { section: 'income', title: booksWords.t('closeComparison.income') },
-    { section: 'cogs', title: booksWords.t('closeComparison.costGoodsSold') },
-    { section: 'expense', title: booksWords.t('closeComparison.expenses') },
+  const sections: Array<{ section: 'income' | 'cogs' | 'expense'; totalLabel: string }> = [
+    { section: 'income', totalLabel: booksWords.t('closeComparison.totalIncome') },
+    { section: 'cogs', totalLabel: booksWords.t('closeComparison.totalCostGoodsSold') },
+    { section: 'expense', totalLabel: booksWords.t('closeComparison.totalExpenses') },
   ];
-  for (const { section, title } of sections) {
+  for (const { section, totalLabel } of sections) {
     const members = accounts
       .filter(account => `${section}:${account.id}` in plPeriods[0].accounts)
       .sort(accountOrder);
@@ -297,7 +297,7 @@ export function buildCloseComparison(input: {
       percent,
     ));
     plRows.push(...statementRows(
-      [{ id: `total:${section}`, label: booksWords.t('closeComparison.total', { title: title.toLowerCase() }), kind: 'total', read: (values: StatementValues) => values.totals[`total:${section}`] }],
+      [{ id: `total:${section}`, label: totalLabel, kind: 'total', read: (values: StatementValues) => values.totals[`total:${section}`] }],
       plPeriods,
       thresholdCents,
       percent,
@@ -319,7 +319,7 @@ export function buildCloseComparison(input: {
   ));
 
   const bsRows: CloseComparisonRow[] = [];
-  const bsSection = (type: 'asset' | 'liability', title: string, totalId: string) => {
+  const bsSection = (type: 'asset' | 'liability', totalLabel: string, totalId: string) => {
     const members = accounts.filter(account => account.type === type).sort(accountOrder);
     const active = members.filter(account => {
       const id = `${type}:${account.id}`;
@@ -338,14 +338,14 @@ export function buildCloseComparison(input: {
       percent,
     ));
     bsRows.push(...statementRows(
-      [{ id: totalId, label: booksWords.t('closeComparison.total', { title: title.toLowerCase() }), kind: 'total', read: (values: StatementValues) => values.totals[totalId] }],
+      [{ id: totalId, label: totalLabel, kind: 'total', read: (values: StatementValues) => values.totals[totalId] }],
       bsPeriods,
       thresholdCents,
       percent,
     ));
   };
-  bsSection('asset', 'Assets', 'total:assets');
-  bsSection('liability', 'Liabilities', 'total:liabilities');
+  bsSection('asset', booksWords.t('closeComparison.totalAssets'), 'total:assets');
+  bsSection('liability', booksWords.t('closeComparison.totalLiabilities'), 'total:liabilities');
   const equityAccounts = accounts.filter(account => account.type === 'equity').sort(accountOrder)
     .filter(account => bsPeriods.some(values => (values.accounts[`equity:${account.id}`] || 0) !== 0));
   bsRows.push(...statementRows(

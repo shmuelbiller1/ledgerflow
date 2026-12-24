@@ -99,7 +99,6 @@ export interface CloseJourneyInput {
 
 const MONTH_TEXT = /^\d{4}-(0[1-9]|1[0-2])$/;
 const inMonth = (date: string | undefined, month: string) => String(date || '').slice(0, 7) === month;
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 const itemOf = (items: CloseJourneyInput['items'], id: string) => items.find(i => i.id === id);
 
@@ -120,10 +119,27 @@ function openDocuments(docs: OpenDocument[] | undefined, endDate: string, curren
   return { count, cents, otherCurrency };
 }
 
+function unpaidInvoices({ count, otherCurrency }: { count: number; otherCurrency: number }): string {
+  if (!otherCurrency) return count === 1 ? booksWords.t('closeJourney.1InvoiceCurrentlyUnpaid') : booksWords.t('closeJourney.invoicesCurrentlyUnpaid', { count });
+  if (count === 1) return booksWords.t('closeJourney.1InvoiceCurrentlyUnpaidIncluding');
+  return otherCurrency === 1 ? booksWords.t('closeJourney.invoicesCurrentlyUnpaidIncluding1', { count }) : booksWords.t('closeJourney.invoicesCurrentlyUnpaidIncludingInvoices', { count, otherCurrency });
+}
+
+function unpaidBills({ count, otherCurrency }: { count: number; otherCurrency: number }): string {
+  if (!otherCurrency) return count === 1 ? booksWords.t('closeJourney.1BillCurrentlyUnpaid') : booksWords.t('closeJourney.billsCurrentlyUnpaid', { count });
+  if (count === 1) return booksWords.t('closeJourney.1BillCurrentlyUnpaidIncluding');
+  return otherCurrency === 1 ? booksWords.t('closeJourney.billsCurrentlyUnpaidIncluding1', { count }) : booksWords.t('closeJourney.billsCurrentlyUnpaidIncludingBills', { count, otherCurrency });
+}
+
+function allMatched(lines: number, banks: number, month: string): string {
+  if (lines === 1) return banks === 1 ? booksWords.t('closeJourney.all1BankLineReconcile', { month }) : booksWords.t('closeJourney.all1BankLineReconcile2', { month, banks });
+  return banks === 1 ? booksWords.t('closeJourney.allBankLinesReconcileMatched', { lines, month }) : booksWords.t('closeJourney.allBankLinesReconcileMatched2', { lines, month, banks });
+}
+
 export function closeJourney(input: CloseJourneyInput): CloseJourney {
   const currency = input.currency;
   const problems: string[] = [];
-  if (!MONTH_TEXT.test(String(input.month || ''))) problems.push('A month is written as 2026-09.');
+  if (!MONTH_TEXT.test(String(input.month || ''))) problems.push(booksWords.t('closeJourney.monthWrittenAs202609'));
   const month = String(input.month || '');
   const endDate = MONTH_TEXT.test(month) ? monthEnd(month) : '';
   const items = input.items || [];
@@ -142,7 +158,7 @@ export function closeJourney(input: CloseJourneyInput): CloseJourney {
   });
   const unassigned = lines.filter(l => !l.accountId || !bankAccounts.some(a => a.id === l.accountId));
   if (unassigned.length) banks.push({
-    accountId: '', accountName: 'Lines with no bank account', lines: unassigned.length,
+    accountId: '', accountName: booksWords.t('closeJourney.linesNoBankAccount'), lines: unassigned.length,
     unmatched: unassigned.filter(needsBankMatch).length, unassigned: true,
   });
   const unmatched = banks.reduce((sum, b) => sum + b.unmatched, 0);
@@ -172,9 +188,9 @@ export function closeJourney(input: CloseJourneyInput): CloseJourney {
       detail: !banks.length
         ? booksWords.t('closeJourney.noBankCashAccountChart')
         : unmatched
-          ? `${plural(unmatched, 'bank line')} of ${lineCount} in ${month} not matched: ${banks.filter(b => b.unmatched).map(b => `${b.accountName} (${b.unmatched})`).join(', ')}.`
+          ? (unmatched === 1 ? booksWords.t('closeJourney.1BankLineNotMatched', { lineCount, month, filter: banks.filter(b => b.unmatched).map(b => `${b.accountName} (${b.unmatched})`).join(', ') }) : booksWords.t('closeJourney.bankLinesNotMatched', { unmatched, lineCount, month, filter: banks.filter(b => b.unmatched).map(b => `${b.accountName} (${b.unmatched})`).join(', ') }))
           : lineCount
-            ? `All ${plural(lineCount, 'bank line')} to reconcile in ${month} are matched, across ${plural(banks.length, 'account')}.`
+            ? allMatched(lineCount, banks.length, month)
             : booksWords.t('closeJourney.noBankLinesReconcileIgnored', { month }),
       figures: [
         { label: booksWords.t('closeJourney.bankLinesReconcileMonth'), count: lineCount },
@@ -186,7 +202,7 @@ export function closeJourney(input: CloseJourneyInput): CloseJourney {
       id: 'categorize',
       title: booksWords.t('closeJourney.giveEveryEntryAccount'),
       ...checklistStep(categorize, 'categorize'),
-      screen: 'ledger', tab: 'ledger', screenLabel: 'Ledger & Journal',
+      screen: 'ledger', tab: 'ledger', screenLabel: booksWords.t('closeJourney.ledgerJournal'),
       banks: [],
     },
     {
@@ -195,7 +211,7 @@ export function closeJourney(input: CloseJourneyInput): CloseJourney {
       what: booksWords.t('closeJourney.theseTodaysUnpaidAmountsInvoices', { endDate }),
       status: 'review',
       detail: receivables.count
-        ? `${plural(receivables.count, 'invoice')} currently unpaid${receivables.otherCurrency ? `, including ${plural(receivables.otherCurrency, 'invoice')} in another currency (not converted)` : ''}.`
+        ? unpaidInvoices(receivables)
         : booksWords.t('closeJourney.noCurrentlyUnpaidInvoicesChecked'),
       figures: [
         { label: booksWords.t('closeJourney.invoicesOpen'), count: receivables.count },
@@ -209,7 +225,7 @@ export function closeJourney(input: CloseJourneyInput): CloseJourney {
       what: booksWords.t('closeJourney.theseTodaysUnpaidAmountsBills', { endDate }),
       status: 'review',
       detail: payables.count
-        ? `${plural(payables.count, 'bill')} currently unpaid${payables.otherCurrency ? `, including ${plural(payables.otherCurrency, 'bill')} in another currency (not converted)` : ''}.`
+        ? unpaidBills(payables)
         : booksWords.t('closeJourney.noCurrentlyUnpaidBillsChecked'),
       figures: [
         { label: booksWords.t('closeJourney.billsOpen'), count: payables.count },
@@ -222,15 +238,15 @@ export function closeJourney(input: CloseJourneyInput): CloseJourney {
       title: booksWords.t('closeJourney.reviewAccrualsPrepayments'),
       what: booksWords.t('closeJourney.checkCostsBelongMonthBut'),
       status: 'review',
-      detail: `${plural(journals, 'journal entry', 'journal entries')} dated in ${month}. This screen cannot decide which costs belong to the month; review them on the journal and the asset register, then sign off the depreciation item on Month-End Close when it is posted.`,
+      detail: (journals === 1 ? booksWords.t('closeJourney.1JournalEntryDatedScreen', { month }) : booksWords.t('closeJourney.journalEntriesDatedScreenCannot', { journals, month })),
       figures: [{ label: booksWords.t('closeJourney.journalEntriesMonth'), count: journals }],
-      screen: 'ledger', tab: 'ledger', screenLabel: 'Ledger & Journal', banks: [],
+      screen: 'ledger', tab: 'ledger', screenLabel: booksWords.t('closeJourney.ledgerJournal'), banks: [],
     },
     {
       id: 'drafts',
       title: booksWords.t('closeJourney.clearDraftsDatedMonth'),
       ...checklistStep(drafts, 'drafts'),
-      screen: 'ledger', tab: 'ledger', screenLabel: 'Ledger & Journal',
+      screen: 'ledger', tab: 'ledger', screenLabel: booksWords.t('closeJourney.ledgerJournal'),
       banks: [],
     },
     {

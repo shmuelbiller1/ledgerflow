@@ -67,7 +67,30 @@ export interface StockTrail {
 }
 
 const round6 = (n: number) => Math.round(n * 1e6) / 1e6;
-const label = (prefix: string, d: Doc) => `${prefix} ${d.number || d.id}`;
+type TrailDocument = NonNullable<TrailStep['document']>['type'];
+/** The document as the trail names it: "Bill B-9". */
+function docLabel(type: TrailDocument, d: Doc): string {
+  const number = d.number || d.id;
+  if (type === 'bill') return stockWords.t('stockTrail.bill', { number });
+  if (type === 'invoice') return stockWords.t('stockTrail.invoice', { number });
+  if (type === 'credit-note') return stockWords.t('stockTrail.creditNote', { number });
+  if (type === 'vendor-credit') return stockWords.t('stockTrail.vendorCredit', { number });
+  return stockWords.t('stockTrail.order', { number });
+}
+/** Why a named document cannot be shown: its list was not loaded whole, or the books do not have it. */
+function absentText(type: TrailDocument, id: string, notLoaded: boolean): string {
+  if (type === 'bill') return notLoaded ? stockWords.t('stockTrail.billNamesNotAmongDocuments', { id }) : stockWords.t('stockTrail.billNamesNotBooks', { id });
+  if (type === 'invoice') return notLoaded ? stockWords.t('stockTrail.invoiceNamesNotAmongDocuments', { id }) : stockWords.t('stockTrail.invoiceNamesNotBooks', { id });
+  if (type === 'credit-note') return notLoaded ? stockWords.t('stockTrail.creditNoteNamesNotAmong', { id }) : stockWords.t('stockTrail.creditNoteNamesNotBooks', { id });
+  if (type === 'vendor-credit') return notLoaded ? stockWords.t('stockTrail.vendorCreditNamesNotAmong', { id }) : stockWords.t('stockTrail.vendorCreditNamesNotBooks', { id });
+  return notLoaded ? stockWords.t('stockTrail.salesOrderNamesNotAmong', { id }) : stockWords.t('stockTrail.salesOrderNamesNotBooks', { id });
+}
+function notLinkedText(type: TrailDocument): string {
+  if (type === 'bill') return stockWords.t('stockTrail.noBillLinkedChange');
+  if (type === 'invoice') return stockWords.t('stockTrail.noInvoiceLinkedChange');
+  if (type === 'credit-note') return stockWords.t('stockTrail.noCreditNoteLinkedChange');
+  return stockWords.t('stockTrail.noVendorCreditLinkedChange');
+}
 const byId = <T extends { id: string }>(list: T[]) => new Map(list.map(x => [x.id, x]));
 
 /** The lists indexed once, so a long history does not search every list for every move (#260 review). */
@@ -97,77 +120,77 @@ function step(move: StockMove, ix: TrailIndex): TrailStep {
   const direction: TrailStep['direction'] = move.quantity > 0 ? 'in' : move.quantity < 0 ? 'out' : 'none';
   const s: TrailStep = { move, direction, origin: 'known', missing: [] };
   let notLoaded = false;
-  const absent = (what: string, id: string, list: TrailList) => {
-    if (ix.partial[list]) { notLoaded = true; s.missing.push(`The ${what} it names (${id}) is not among the documents loaded.`); }
-    else s.missing.push(`The ${what} it names (${id}) is not in the books.`);
+  const absent = (type: TrailDocument, id: string, list: TrailList) => {
+    if (ix.partial[list]) notLoaded = true;
+    s.missing.push(absentText(type, id, !!ix.partial[list]));
   };
-  const lookFor = (type: NonNullable<TrailStep['document']>['type'], list: TrailList & keyof TrailIndex, prefix: string, what: string) => {
-    if (!move.documentId) { s.missing.push(`No ${what} is linked to this change.`); return undefined; }
+  const lookFor = (type: TrailDocument, list: TrailList & keyof TrailIndex) => {
+    if (!move.documentId) { s.missing.push(notLinkedText(type)); return undefined; }
     const doc = (ix[list] as Map<string, Doc>).get(move.documentId);
-    if (!doc) { absent(what, move.documentId, list); return undefined; }
-    s.document = { type, id: doc.id, label: label(prefix, doc) };
+    if (!doc) { absent(type, move.documentId, list); return undefined; }
+    s.document = { type, id: doc.id, label: docLabel(type, doc) };
     return doc;
   };
   const viaOrder = () => {
     const entry = move.transactionId ? ix.transactions.get(move.transactionId) : undefined;
     const orderId = typeof entry?.metadata?.orderId === 'string' ? entry.metadata.orderId : undefined;
     if (!orderId) {
-      if (!entry && move.transactionId && ix.partial.transactions) { notLoaded = true; s.missing.push('Its entry is not among the documents loaded, so its sales order is not shown.'); }
-      else s.missing.push('No sales order is linked to this delivery.');
+      if (!entry && move.transactionId && ix.partial.transactions) { notLoaded = true; s.missing.push(stockWords.t('stockTrail.itsEntryNotAmongDocuments')); }
+      else s.missing.push(stockWords.t('stockTrail.noSalesOrderLinkedDelivery'));
       return;
     }
     const order = ix.orders.get(orderId);
-    if (!order) { absent('sales order', orderId, 'orders'); return; }
-    s.document = { type: 'sales-order', id: order.id, label: label('Order', order) };
+    if (!order) { absent('sales-order', orderId, 'orders'); return; }
+    s.document = { type: 'sales-order', id: order.id, label: docLabel('sales-order', order) };
     s.party = party('customer', order.customerId, order.customerName, ix.customers);
-    if (!s.party) s.missing.push(`${s.document.label} names no customer.`);
+    if (!s.party) s.missing.push(stockWords.t('stockTrail.namesNoCustomer', { label: s.document.label }));
   };
 
   if ((move.kind === 'purchase' || move.kind === 'purchase-reversal') && move.documentType === 'adjustment') {
     // #260 review: stock received with Adjust stock (no bill): recorded, but inside the business, not a missing bill
     s.origin = 'internal';
   } else if (move.kind === 'purchase' || move.kind === 'purchase-reversal') {
-    const bill = lookFor('bill', 'bills', 'Bill', 'bill');
+    const bill = lookFor('bill', 'bills');
     if (move.documentLine !== undefined) s.sourceLine = stockWords.t('stockTrail.line', { documentLine: move.documentLine + 1 });
     // phase 2: the vendor kept with the move names the source even when its bill is not found
     if (!bill && move.vendorId) s.party = party('vendor', move.vendorId, undefined, ix.vendors);
     if (bill) {
       s.party = party('vendor', bill.vendorId || move.vendorId, bill.vendorName, ix.vendors);
-      if (!s.party) s.missing.push(`${s.document!.label} names no vendor.`);
+      if (!s.party) s.missing.push(stockWords.t('stockTrail.namesNoVendor', { label: s.document!.label }));
       // #260 review: the order the bill names (metadata.poId) when the order does not name the bill
       const poId = typeof bill.metadata?.poId === 'string' ? bill.metadata.poId : undefined;
       const po = ix.purchaseOrderOfBill.get(bill.id) || (poId ? ix.purchaseOrders.get(poId) : undefined);
       if (po) s.purchaseOrder = { id: po.id, label: stockWords.t('stockTrail.purchaseOrder', { poNumber: po.poNumber || po.id }), receipts: (po.receipts || []).map(r => [r.receiptNumber, r.receivedDate].filter(Boolean).join(' · ')) };
     }
   } else if (move.kind === 'purchase-return' || move.kind === 'purchase-return-reversal') {
-    const credit = lookFor('vendor-credit', 'vendorCredits', 'Vendor credit', 'vendor credit');
+    const credit = lookFor('vendor-credit', 'vendorCredits');
     if (!credit && move.vendorId) s.party = party('vendor', move.vendorId, undefined, ix.vendors);
     if (credit) {
       s.party = party('vendor', credit.vendorId || move.vendorId, credit.vendorName, ix.vendors);
-      if (!s.party) s.missing.push(`${s.document!.label} names no vendor.`);
+      if (!s.party) s.missing.push(stockWords.t('stockTrail.namesNoVendor', { label: s.document!.label }));
     }
     // phase 2: the bill (and line) the units go back from
     if (move.sourceBillId) {
       const from = ix.bills.get(move.sourceBillId);
-      s.sourceLine = (from ? move.documentLine !== undefined ? stockWords.t('stockTrail.fromLine', { label: label('Bill', from), documentLine: move.documentLine + 1 }) : stockWords.t('stockTrail.from', { label: label('Bill', from) }) : move.documentLine !== undefined ? stockWords.t('stockTrail.fromBillLine', { sourceBillId: move.sourceBillId, documentLine: move.documentLine + 1 }) : stockWords.t('stockTrail.fromBill', { sourceBillId: move.sourceBillId }));
+      s.sourceLine = (from ? move.documentLine !== undefined ? stockWords.t('stockTrail.fromLine', { label: docLabel('bill', from), documentLine: move.documentLine + 1 }) : stockWords.t('stockTrail.from', { label: docLabel('bill', from) }) : move.documentLine !== undefined ? stockWords.t('stockTrail.fromBillLine', { sourceBillId: move.sourceBillId, documentLine: move.documentLine + 1 }) : stockWords.t('stockTrail.fromBill', { sourceBillId: move.sourceBillId }));
     }
   } else if ((move.kind === 'sale' || move.kind === 'sale-reversal' || move.kind === 'return' || move.kind === 'return-reversal') && move.documentType === 'delivery') {
     // a delivery, or goods returned against one (#260 review): the delivery's entry names the sales order
     viaOrder();
   } else if (move.kind === 'sale' || move.kind === 'sale-reversal') {
-    const invoice = lookFor('invoice', 'invoices', 'Invoice', 'invoice');
+    const invoice = lookFor('invoice', 'invoices');
     // phase 3: the customer kept with the move names the destination even when its invoice is not found
     if (!invoice && move.customerId) s.party = party('customer', move.customerId, undefined, ix.customers);
     if (invoice) {
       s.party = party('customer', invoice.customerId || move.customerId, invoice.customerName, ix.customers);
-      if (!s.party) s.missing.push(`${s.document!.label} names no customer.`);
+      if (!s.party) s.missing.push(stockWords.t('stockTrail.namesNoCustomer', { label: s.document!.label }));
     }
   } else if (move.kind === 'return' || move.kind === 'return-reversal') {
-    const credit = lookFor('credit-note', 'creditNotes', 'Credit note', 'credit note');
+    const credit = lookFor('credit-note', 'creditNotes');
     if (!credit && move.customerId) s.party = party('customer', move.customerId, undefined, ix.customers);
     if (credit) {
       s.party = party('customer', credit.customerId || move.customerId, credit.customerName, ix.customers);
-      if (!s.party) s.missing.push(`${s.document!.label} names no customer.`);
+      if (!s.party) s.missing.push(stockWords.t('stockTrail.namesNoCustomer', { label: s.document!.label }));
     }
   } else if (move.kind === 'opening' || move.documentType === 'import') {
     s.origin = 'not-recorded';
@@ -205,9 +228,9 @@ export function stockTrail(moves: StockMove[], docs: StockTrailDocs): StockTrail
 export function stockTrailSummary(trail: StockTrail): string {
   const { known, notRecorded, adjusted, missingLink, notLoaded } = trail.unitsIn;
   const parts = [stockWords.t('stockTrail.cameDocumentItsVendorCustomer', { known })];
-  if (adjusted) parts.push(`${adjusted} by a stock adjustment (no bill)`);
-  if (notRecorded) parts.push(`${notRecorded} with no recorded origin (opening stock, an import${trail.beforeHistory ? ', or on hand before the history began' : ''})`);
-  if (missingLink) parts.push(`${missingLink} whose document is missing`);
-  if (notLoaded) parts.push(`${notLoaded} whose document is not loaded`);
+  if (adjusted) parts.push(stockWords.t('stockTrail.stockAdjustmentNoBill', { adjusted }));
+  if (notRecorded) parts.push(trail.beforeHistory ? stockWords.t('stockTrail.noRecordedOriginOpeningStock', { notRecorded }) : stockWords.t('stockTrail.noRecordedOriginOpeningStock2', { notRecorded }));
+  if (missingLink) parts.push(stockWords.t('stockTrail.whoseDocumentMissing', { missingLink }));
+  if (notLoaded) parts.push(stockWords.t('stockTrail.whoseDocumentNotLoaded', { notLoaded }));
   return `${parts.join('; ')}.`;
 }

@@ -239,5 +239,9 @@
   "useEntityOperations.directBrowserDeletionDisabledUse": "Direct browser deletion on {path} is disabled; use the server ledger API.",
   "useEntityOperations.directBrowserUpdatesDisabledUse": "Direct browser updates on {path} is disabled; use the server ledger API.",
   "useSystemActions.template": "the template",
-  "useTeamRequests.onlyOwnerCanChangeTeam": "Only an owner can change the team; wait for the current change."
+  "useTeamRequests.onlyOwnerCanChangeTeam": "Only an owner can change the team; wait for the current change.",
+  "useDragReorder.movedAfter": "{moved} moved after {beside}.",
+  "useDragReorder.movedBefore": "{moved} moved before {beside}.",
+  "useDragReorder.movedEarlierNow": "{label} moved earlier: now {value} of {count}.",
+  "useDragReorder.movedLaterNow": "{label} moved later: now {value} of {count}."
 }

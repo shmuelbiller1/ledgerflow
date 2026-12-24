@@ -37,7 +37,7 @@ export const BUDGET_VS_ACTUAL_ALGO: AlgorithmDefinition = {
       return {
         metrics: [],
         charts: [],
-        insights: [`No account-level budgets found for period "${targetPeriod}".`],
+        insights: [insightWords.t('budgetVsActual.noAccountLevelBudgetsFound', { targetPeriod })],
         rows: []
       };
     }
@@ -113,8 +113,8 @@ export const BUDGET_VS_ACTUAL_ALGO: AlgorithmDefinition = {
         }
       ],
       insights: [
-        `Overall budget completion is ${totalBudget > 0 ? (percentOf(totalActual, totalBudget)).toFixed(1) : 0}%.`,
-        totalVariance >= 0 ? 'Currently operating within budget.' : 'Warning: Total actuals exceed budget.'
+        insightWords.t('budgetVsActual.overallBudgetCompletion', { percentOf: totalBudget > 0 ? (percentOf(totalActual, totalBudget)).toFixed(1) : 0 }),
+        totalVariance >= 0 ? insightWords.t('budgetVsActual.currentlyOperatingWithinBudget') : insightWords.t('budgetVsActual.warningTotalActualsExceedBudget')
       ],
       rows,
       sourceTransactionIds: Array.from(sourceTransactionIds)

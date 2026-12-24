@@ -73,10 +73,10 @@ export const MULTIDIMENSIONAL_MATRIX: AlgorithmDefinition = {
       ],
       insights: label
         ? [
-            `Grouped ${transactions.length} transactions by '${label}', the label used on the most lines.`,
-            'Any label works the same way: add one in Settings, put it on your lines, and it can be analysed here.'
+            insightWords.t('multidimensionalMatrix.groupedTransactionsLabelUsedMost', { count: transactions.length, label }),
+            insightWords.t('multidimensionalMatrix.anyLabelWorksSameWay')
           ]
-        : ['No line carries a label yet. Add a label in Settings (a project, branch, vehicle or client job, for example) and put it on your lines.']
+        : [insightWords.t('multidimensionalMatrix.noLineCarriesLabelYet')]
     };
   }
 };

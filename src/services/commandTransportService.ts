@@ -30,6 +30,7 @@ import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import type { Bill, CreditNote, Invoice, Transaction, VendorCredit } from '../types';
 import { LedgerPostService, type EntityMutation, type LedgerPostContext } from './LedgerPostService';
+import { appHelpWords } from '../locales/areas/app-help';
 
 type StoredDocumentPath = 'invoices' | 'bills' | 'creditNotes' | 'vendorCredits' | 'customers' | 'vendors';
 
@@ -53,7 +54,7 @@ async function mergeLocalPartyMetadata(
   const snapshot = await getDoc(doc(db, path, id));
   const saved = snapshot.data();
   if (!isRecord(saved) || saved.workspaceId !== workspaceId) {
-    throw new Error('Contact not found in this workspace.');
+    throw new Error(appHelpWords.t('commandTransportService.contactNotFoundWorkspace'));
   }
   return mergeMetadataPatch(
     saved.metadata,
@@ -95,7 +96,7 @@ async function computeGuestPartyBalance(
   assertGuestSession(ctx.sampleSession ?? null);
   const homeCurrency = ctx.homeCurrency || useLedgerStore.getState().baseCurrency;
   if (!homeCurrency) {
-    throw new Error('Workspace currency is required to compute party balance.');
+    throw new Error(appHelpWords.t('commandTransportService.workspaceCurrencyRequiredComputeParty'));
   }
   let balanceCents: number;
 

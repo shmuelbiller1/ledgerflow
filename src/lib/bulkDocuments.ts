@@ -59,7 +59,7 @@ export function paymentPlan(docs: BulkDocument[], side: BulkSide, workspaceCurre
     const reason = notIssued(doc, side)
       ?? (due <= 0 ? tradeWords.t('bulkDocuments.nothingDue') : null)
       ?? (!partyId ? (side === 'invoice' ? tradeWords.t('bulkDocuments.noCustomer') : tradeWords.t('bulkDocuments.noVendor')) : null)
-      ?? ((doc.currency && doc.currency !== workspaceCurrency) || (doc.exchangeRate ?? 1) !== 1 ? tradeWords.t('bulkDocuments.recordFrom', { currency: doc.currency || 'another currency', side }) : null);
+      ?? ((doc.currency && doc.currency !== workspaceCurrency) || (doc.exchangeRate ?? 1) !== 1 ? tradeWords.t('bulkDocuments.recordFrom', { currency: doc.currency || tradeWords.t('bulkDocuments.anotherCurrency'), side }) : null);
     if (reason || !partyId) { skipped.push({ id: doc.id, label, reason: reason || tradeWords.t('bulkDocuments.noContact') }); continue; }
     const payment = byParty.get(partyId) ?? { partyId, partyName: (side === 'invoice' ? doc.customerName : doc.vendorName) || 'Contact', amountCents: 0, allocations: [] };
     payment.allocations.push({ documentId: doc.id, documentType: side, amountCents: due, label });

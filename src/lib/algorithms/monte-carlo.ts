@@ -73,11 +73,11 @@ export const MONTE_CARLO_ALGO: AlgorithmDefinition = {
     if (historicalDailyFlows.length < 5) {
       return {
         metrics: [
-          { label: insightWords.t('assetAmortizer.status'), value: 'Insufficient Data', color: 'red' }
+          { label: insightWords.t('assetAmortizer.status'), value: insightWords.t('assetAmortizer.insufficientData'), color: 'red' }
         ],
         charts: [],
         insights: [
-          'The Monte Carlo engine requires at least 5 days of transaction history to establish drift and volatility.'
+          insightWords.t('monteCarlo.monteCarloEngineRequiresLeast')
         ]
       };
     }
@@ -155,9 +155,9 @@ export const MONTE_CARLO_ALGO: AlgorithmDefinition = {
         }
       ],
       insights: [
-        `Running ${runs.toLocaleString()} probabilistic futures, there is a ${probabilityOfRuin.toFixed(1)}% chance of cash exhaustion within ${horizon} days.`,
-        `Historical daily drift is ${muCents > 0 ? 'positive' : 'negative'} at ${formatCurrency(Math.abs(muCents), ctx.reportingCurrency)}/day with a volatility (1σ) of ${formatCurrency(sigmaCents, ctx.reportingCurrency)}.`,
-        probabilityOfRuin > 20 ? 'URGENT: Structural cash flow deficit detected. High risk of insolvency without intervention.' : 'Cash reserves appear resilient against standard historical volatility shocks.'
+        insightWords.t('monteCarlo.runningProbabilisticFuturesThereChance', { runs: runs.toLocaleString(), probabilityOfRuin: probabilityOfRuin.toFixed(1), horizon }),
+        muCents > 0 ? insightWords.t('monteCarlo.historicalDailyDriftPositiveDay', { amount: formatCurrency(Math.abs(muCents), ctx.reportingCurrency), amount2: formatCurrency(sigmaCents, ctx.reportingCurrency) }) : insightWords.t('monteCarlo.historicalDailyDriftNegativeDay', { amount: formatCurrency(Math.abs(muCents), ctx.reportingCurrency), amount2: formatCurrency(sigmaCents, ctx.reportingCurrency) }),
+        probabilityOfRuin > 20 ? insightWords.t('monteCarlo.urgentStructuralCashFlowDeficit') : insightWords.t('monteCarlo.cashReservesAppearResilientAgainst')
       ]
     };
   }

@@ -17,6 +17,7 @@ import { LoadingState } from '../ui/LoadingState';
 import { purchases } from '../../locales/areas/purchases';
 import { useArea } from '../../locales/useArea';
 import { fillNodes } from '../../locales/fillNodes';
+import { screenLocale } from '../../lib/monthTitle';
 
 type LoadState = 'loading' | 'ready' | 'failed';
 type BankStatusFilter = 'all' | 'unmatched' | 'not-checked';
@@ -221,7 +222,7 @@ function ReceiptFollowUpDialog({
           )}
           {state === 'ready' && result && (
             <>
-              <p className="mb-3 text-xs text-[var(--muted)]">{t('receiptFollowUpInbox.checkedFollowUpAgeCutoff', { value: new Date(result.asOf).toLocaleString(), date: new Date(result.cutoffAt).toLocaleDateString() })}</p>
+              <p className="mb-3 text-xs text-[var(--muted)]">{t('receiptFollowUpInbox.checkedFollowUpAgeCutoff', { value: new Date(result.asOf).toLocaleString(screenLocale()), date: new Date(result.cutoffAt).toLocaleDateString(screenLocale()) })}</p>
               {result.truncated && (
                 <div role="status" className="mb-4 flex gap-2 rounded-xl border border-[var(--warn-line)]/60 bg-[var(--warn-soft)] p-3 text-sm text-[var(--warn)] dark:text-[var(--warn)]">
                   <AlertTriangle size={17} className="mt-0.5 shrink-0" aria-hidden="true" />

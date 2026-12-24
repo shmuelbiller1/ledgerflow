@@ -22,6 +22,7 @@ import { FACT_ATTRIBUTES } from '../../../lib/rules/factSourcesSave';
 import type { Evidence, Fact, FactAttribute, FactSources } from '../../../lib/rules/facts';
 import { settingsWords } from '../../../locales/areas/settings';
 import { useArea } from '../../../locales/useArea';
+import { screenLocale } from '../../../lib/monthTitle';
 
 const field = 'min-h-11 w-full rounded border border-[var(--line)] bg-[var(--surface)] px-2';
 const pick = 'min-h-9 rounded border border-[var(--line)] bg-[var(--surface)] px-1';
@@ -311,7 +312,7 @@ function ScopedFacts() {
       </div>
       {lastEdit && !auditLoading && (
         <p className="text-xs text-[var(--muted)]" data-testid="facts-last-editor">
-          {t.lastEdit(editorOf(lastEdit), new Date(lastEdit.timestamp).toLocaleDateString())}
+          {t.lastEdit(editorOf(lastEdit), new Date(lastEdit.timestamp).toLocaleDateString(screenLocale()))}
         </p>
       )}
       <label className="block text-sm">{t.target}

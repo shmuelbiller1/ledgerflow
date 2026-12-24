@@ -26,6 +26,7 @@ import type { PartySide } from './PartyModal';
 import type { Customer, Vendor } from '../../types';
 import { contactsWords } from '../../locales/areas/contacts';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
+import { screenLocale } from '../../lib/monthTitle';
 
 /** Scoped to one party by its React key: switching customer/vendor resets the draft to that party's
  * stored values, while a failed save for the same party keeps the user's edits and blocks re-entry. */
@@ -255,7 +256,7 @@ export default function PartyProfilePanel({ side, party }: { side: PartySide; pa
             {notes.map(n => (
               <li key={n.id} className="text-xs border-l-2 border-[var(--brass-line)] pl-3">
                 <p className="whitespace-pre-line text-[var(--text)]">{n.text}</p>
-                <p className="text-[var(--muted)]">{formatDate(n.at)} {new Date(n.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}{n.by ? ` · ${n.by}` : ''}</p>
+                <p className="text-[var(--muted)]">{formatDate(n.at)} {new Date(n.at).toLocaleTimeString(screenLocale(), { hour: '2-digit', minute: '2-digit' })}{n.by ? ` · ${n.by}` : ''}</p>
               </li>
             ))}
           </ol>

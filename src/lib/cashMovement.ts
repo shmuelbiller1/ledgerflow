@@ -38,15 +38,13 @@ export interface CashMovementLabels {
   verb: string;
   /** what to ask for the account the money belongs to */
   whatFor: string;
-  /** "from" / "to" in front of a name */
-  who: string;
   /** the button that posts it */
   button: string;
 }
 
 export const CASH_MOVEMENT_LABELS: Record<CashMovementDirection, CashMovementLabels> = {
-  in: { get title() { return booksWords.t('cashMovement.money'); }, get verb() { return booksWords.t('cashMovement.moneyReceived'); }, get whatFor() { return booksWords.t('cashMovement.what'); }, who: 'from', get button() { return booksWords.t('cashMovement.recordMoney'); } },
-  out: { get title() { return booksWords.t('cashMovement.moneyOut'); }, get verb() { return booksWords.t('cashMovement.moneyPaid'); }, get whatFor() { return booksWords.t('cashMovement.whatWas'); }, who: 'to', get button() { return booksWords.t('cashMovement.recordMoneyOut'); } },
+  in: { get title() { return booksWords.t('cashMovement.money'); }, get verb() { return booksWords.t('cashMovement.moneyReceived'); }, get whatFor() { return booksWords.t('cashMovement.what'); }, get button() { return booksWords.t('cashMovement.recordMoney'); } },
+  out: { get title() { return booksWords.t('cashMovement.moneyOut'); }, get verb() { return booksWords.t('cashMovement.moneyPaid'); }, get whatFor() { return booksWords.t('cashMovement.whatWas'); }, get button() { return booksWords.t('cashMovement.recordMoneyOut'); } },
 };
 
 const accountName = (a: ChartAccount) => (a.code ? `${a.code} · ${a.name}` : a.name);
@@ -126,9 +124,10 @@ export interface CashMovementInput {
 export function createCashMovement(input: CashMovementInput): Partial<Transaction> {
   const amountCents = Math.abs(Math.round(input.amountCents));
   const moneyIn = input.direction === 'in';
-  const labels = CASH_MOVEMENT_LABELS[input.direction];
-  const who = input.contactName ? `${labels.verb} ${labels.who} ${input.contactName.trim()}` : labels.verb;
-  const description = input.description?.trim() || (input.contactName ? who : `${labels.verb}: ${input.counterAccount.name}`);
+  // what the dialog shows as the description when none is typed, in the person's language like one they type
+  const who = input.contactName?.trim();
+  const description = input.description?.trim() || (!who ? `${CASH_MOVEMENT_LABELS[input.direction].verb}: ${input.counterAccount.name}`
+    : moneyIn ? booksWords.t('cashMovement.moneyReceivedFrom', { who }) : booksWords.t('cashMovement.moneyPaid2', { who }));
   const lines: TransactionLine[] = [
     {
       accountId: input.cashAccount.id,
@@ -165,7 +164,13 @@ export function createCashMovement(input: CashMovementInput): Partial<Transactio
 /** What to tell the person afterwards, in their money format. */
 export function cashMovementSentence(input: CashMovementInput, money: (cents: number) => string): string {
   const amount = money(Math.abs(Math.round(input.amountCents)));
-  const where = `${input.direction === 'in' ? 'into' : 'out of'} ${input.cashAccount.name}`;
-  const who = input.contactName ? ` ${CASH_MOVEMENT_LABELS[input.direction].who} ${input.contactName.trim()}` : '';
-  return `${CASH_MOVEMENT_LABELS[input.direction].verb}${who}: ${amount} ${where}.`;
+  const account = input.cashAccount.name, who = input.contactName?.trim();
+  if (input.direction === 'in') {
+    return who
+      ? booksWords.t('cashMovement.moneyReceivedFromInto', { who, amount, account })
+      : booksWords.t('cashMovement.moneyReceivedInto', { amount, account });
+  }
+  return who
+    ? booksWords.t('cashMovement.moneyPaidOut', { who, amount, account })
+    : booksWords.t('cashMovement.moneyPaidOut2', { amount, account });
 }

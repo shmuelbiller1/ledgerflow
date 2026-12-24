@@ -72,7 +72,7 @@ export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
       return {
         metrics: [],
         charts: [],
-        insights: ["No vendors are marked as 'is1099' in this workspace."],
+        insights: [insightWords.t('compliance1099.noVendorsMarkedAsIs1099')],
         rows: []
       };
     }
@@ -184,9 +184,9 @@ export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
       ],
       charts: [],
       insights: [
-        `Found ${qualifyingVendorCount} vendors exceeding the ${formatCurrency(thresholdCents, baseCurrency)} threshold (${thresholdNote}) for tax year ${year}.`,
-        'Ensure you have valid W-9s on file for these vendors prior to filing 1099-NEC forms.',
-        ...(undatedBills ? [`${undatedBills} paid bill(s) have no payment record for some or all of the amount, so it is counted in the year on the bill. Check when it was really paid.`] : []),
+        insightWords.t('compliance1099.foundVendorsExceedingThresholdTax', { qualifyingVendorCount, amount: formatCurrency(thresholdCents, baseCurrency), thresholdNote, year }),
+        insightWords.t('compliance1099.ensureYouHaveValidW'),
+        ...(undatedBills ? [insightWords.t('compliance1099.paidBillSHaveNo', { undatedBills })] : []),
       ],
       rows,
       sourceTransactionIds: Array.from(sourceTransactionIds)

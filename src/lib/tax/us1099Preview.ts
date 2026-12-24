@@ -61,7 +61,7 @@ export function threshold1099Cents(year: number, form: Form1099Kind, box: Form10
   }
   if (box === '2') return threshold1099CentsFor('1099-MISC-royalties', year);
   if (box === '10') return threshold1099CentsFor('1099-MISC-attorney', year);
-  if (box !== '1' && box !== '3') throw new Error('Unsupported 1099-MISC box.');
+  if (box !== '1' && box !== '3') throw new Error(taxWords.t('us1099Preview.unsupported1099MiscBox'));
   return threshold1099CentsFor('1099-MISC-ordinary', year);
 }
 export function build1099Preview(totals: readonly Form1099Total[], taxYear: number): Form1099Preview {

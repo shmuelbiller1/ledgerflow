@@ -88,9 +88,9 @@ export const CUSTOMER_CHURN_ALGO: AlgorithmDefinition = {
 
     if (totalCustomers === 0) {
       return {
-        metrics: [{ label: insightWords.t('assetAmortizer.status'), value: 'No Customer Data' }],
+        metrics: [{ label: insightWords.t('assetAmortizer.status'), value: insightWords.t('customerChurn.noCustomerData') }],
         charts: [],
-        insights: ['No recognizable revenue/customer transactions found to analyze churn.']
+        insights: [insightWords.t('customerChurn.noRecognizableRevenueCustomerTransactions')]
       };
     }
 
@@ -123,9 +123,9 @@ export const CUSTOMER_CHURN_ALGO: AlgorithmDefinition = {
         }
       ],
       insights: [
-        `Of ${totalCustomers} historically active customers, ${churnedCustomers} have not purchased in over ${inputs.churnThresholdDays} days (Churn Rate: ${churnRate.toFixed(1)}%).`,
-        `There are ${atRiskCustomers} customers currently "At Risk" (approaching the threshold). Targeted retention campaigns recommended.`,
-        lostRevenue > 0 ? `The historical lifetime value associated with currently churned customers is ${formatCurrency(lostRevenue, ctx.reportingCurrency)}.` : ''
+        insightWords.t('customerChurn.historicallyActiveCustomersHaveNot', { totalCustomers, churnedCustomers, churnThresholdDays: inputs.churnThresholdDays, churnRate: churnRate.toFixed(1) }),
+        insightWords.t('customerChurn.thereCustomersCurrentlyRiskApproaching', { atRiskCustomers }),
+        lostRevenue > 0 ? insightWords.t('customerChurn.historicalLifetimeValueAssociatedCurrently', { amount: formatCurrency(lostRevenue, ctx.reportingCurrency) }) : ''
       ]
     };
   }

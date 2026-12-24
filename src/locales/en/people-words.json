@@ -41,5 +41,9 @@
   "timeEntries.invoiced": "Invoiced",
   "timeEntries.notSubmitted": "Not submitted",
   "timeEntries.waitingApproval": "Waiting for approval",
-  "payrollEngine.disclaimer": "Estimations for financial forecasting, budgeting, and enterprise liability planning only. Not a certified tax calculation for official IRS/state tax returns."
+  "payrollEngine.disclaimer": "Estimations for financial forecasting, budgeting, and enterprise liability planning only. Not a certified tax calculation for official IRS/state tax returns.",
+  "fetchWithTimeout.requestDidNotFinishWithin": "The request did not finish within {timeoutMs} seconds. Check the connection and try again.",
+  "ptoAccrual.zeroOrMore": "{what} must be zero or more hours",
+  "ptoAccrual.atMost": "{what} is at most {count} hours",
+  "ptoAccrual.twoDecimals": "{what} has at most two decimals"
 }

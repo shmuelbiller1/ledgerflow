@@ -56,7 +56,6 @@ export interface CloseChecklistInput {
   assets?: FixedAsset[];
 }
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const inMonth = (date: string | undefined, month: string) => !!date && date.slice(0, 7) === month;
 
 /** Ignored duplicates were reviewed and are outside both close reconciliation counts. */
@@ -103,28 +102,28 @@ export function buildCloseChecklist(input: CloseChecklistInput): CloseItem[] {
   return [
     { id: 'drafts', title: title('drafts'), count: drafts,
       status: drafts ? 'blocker' : 'done',
-      detail: drafts ? `${plural(drafts, 'draft')} dated in this month. Post, re-date or delete them first: once the month closes they can't be changed.` : booksWords.t('closeChecklist.noDraftsDatedMonth') },
+      detail: drafts ? (drafts === 1 ? booksWords.t('closeChecklist.1DraftDatedMonthPost') : booksWords.t('closeChecklist.draftsDatedMonthPostRe', { drafts })) : booksWords.t('closeChecklist.noDraftsDatedMonth') },
     { id: 'categorize', title: title('categorize'), count: uncategorized,
       status: uncategorized ? 'attention' : 'done',
-      detail: uncategorized ? `${plural(uncategorized, 'transaction')} without an account.` : booksWords.t('closeChecklist.allTransactionsHaveAccount') },
+      detail: uncategorized ? (uncategorized === 1 ? booksWords.t('closeChecklist.1TransactionWithoutAccount') : booksWords.t('closeChecklist.transactionsWithoutAccount', { uncategorized })) : booksWords.t('closeChecklist.allTransactionsHaveAccount') },
     { id: 'reconcile', title: title('reconcile'), count: unmatched,
       status: unmatched ? 'attention' : 'done',
-      detail: countedBankLines === 0 ? (input.bankLines.some(l => inMonth(l.date, month)) ? booksWords.t('closeChecklist.noBankLinesLeftMatch') : booksWords.t('closeChecklist.noBankLinesMonth')) : unmatched ? `${plural(unmatched, 'bank line')} not matched yet.` : `All ${plural(countedBankLines, 'bank line')} matched.` },
+      detail: countedBankLines === 0 ? (input.bankLines.some(l => inMonth(l.date, month)) ? booksWords.t('closeChecklist.noBankLinesLeftMatch') : booksWords.t('closeChecklist.noBankLinesMonth')) : unmatched ? (unmatched === 1 ? booksWords.t('closeChecklist.1BankLineNotMatched') : booksWords.t('closeChecklist.bankLinesNotMatchedYet', { unmatched })) : (countedBankLines === 1 ? booksWords.t('closeChecklist.all1BankLineMatched') : booksWords.t('closeChecklist.allBankLinesMatched', { countedBankLines })) },
     { id: 'trial-balance', title: title('trial-balance'), count: balance === 0 ? 0 : 1,
       status: balance === 0 ? 'done' : 'blocker',
       detail: balance === 0 ? booksWords.t('closeChecklist.debitsEqualCreditsThroughEnd') : booksWords.t('closeChecklist.outBalanceCentsThroughEnd', { balance }) },
     { id: 'anomalies', title: title('anomalies'), count: flagged,
       status: flagged ? 'attention' : 'done',
-      detail: flagged ? `${plural(flagged, 'flagged transaction')} to review.` : booksWords.t('closeChecklist.noFlaggedTransactions') },
+      detail: flagged ? (flagged === 1 ? booksWords.t('closeChecklist.1FlaggedTransactionReview') : booksWords.t('closeChecklist.flaggedTransactionsReview', { flagged })) : booksWords.t('closeChecklist.noFlaggedTransactions') },
     { id: 'aging', title: title('aging'), count: old,
       status: old ? 'attention' : 'done',
-      detail: old ? `${plural(old, 'invoice or bill', 'invoices or bills')} more than 60 days overdue using ${end} as the due-date reference and today’s unpaid balances.` : booksWords.t('closeChecklist.noCurrentlyUnpaidDocumentMore', { end }) },
+      detail: old ? (old === 1 ? booksWords.t('closeChecklist.1InvoiceBillMoreThan', { end }) : booksWords.t('closeChecklist.invoicesBillsMoreThan60', { old, end })) : booksWords.t('closeChecklist.noCurrentlyUnpaidDocumentMore', { end }) },
     { id: 'depreciation', title: title('depreciation'), count: undepreciated,
       status: undepreciated ? 'attention' : 'done',
-      detail: undepreciated ? `${plural(undepreciated, 'fixed asset')} not depreciated through this month yet (Fixed Asset Register → Post depreciation).` : booksWords.t('closeChecklist.fixedAssetsDepreciatedThroughMonth') },
+      detail: undepreciated ? (undepreciated === 1 ? booksWords.t('closeChecklist.1FixedAssetNotDepreciated') : booksWords.t('closeChecklist.fixedAssetsNotDepreciatedThrough', { undepreciated })) : booksWords.t('closeChecklist.fixedAssetsDepreciatedThroughMonth') },
     { id: 'postings', title: title('postings'), count: mismatches.length,
       status: mismatches.length ? 'attention' : 'done',
-      detail: mismatches.length ? `${plural(mismatches.length, 'document')} whose ledger entry is missing, doubled or wrong. Repost them below.` : booksWords.t('closeChecklist.everyInvoiceBillCreditNote') },
+      detail: mismatches.length ? (mismatches.length === 1 ? booksWords.t('closeChecklist.1DocumentWhoseLedgerEntry') : booksWords.t('closeChecklist.documentsWhoseLedgerEntryMissing', { count: mismatches.length })) : booksWords.t('closeChecklist.everyInvoiceBillCreditNote') },
   ];
 }
 

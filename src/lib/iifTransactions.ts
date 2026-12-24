@@ -15,6 +15,7 @@
  */
 import { parseMoneyCents } from './recordImport';
 import { formatMoney } from './moneyFormat';
+import { importWords } from '../locales/areas/import-words';
 
 export interface IifSplitLine {
   /** 1-based line number of the SPL row in the file. */
@@ -183,13 +184,13 @@ export function parseIifTransactions(content: string, currency: string): IifTran
     const group = current;
     current = null;
     const issues = [...group.issues];
-    if (missingEof) issues.push(`line ${group.line}: missing ENDTRNS — this transaction was never closed`);
+    if (missingEof) issues.push(importWords.t('iifTransactions.lineMissingEndtrnsTransactionWas', { line: group.line }));
     const splitSum = group.splits.reduce((sum, split) => sum + split.amountCents, 0);
     const total = group.amountCents + splitSum;
-    if (!group.date) issues.push(`line ${group.line}: the DATE cell is missing or not a date`);
-    if (!group.account) issues.push(`line ${group.line}: the TRNS row has no ACCNT to post`);
-    if (group.amountCents !== 0 && group.splits.length === 0) issues.push(`line ${group.line}: a transaction with no splits must post nothing`);
-    if (total !== 0) issues.push(`line ${group.line}: this transaction does not balance — the TRNS row (${formatAmount(group.amountCents, currency)}) and its ${group.splits.length} split${group.splits.length === 1 ? '' : 's'} (${formatAmount(splitSum, currency)}) add up to ${formatAmount(total, currency)}, not zero`);
+    if (!group.date) issues.push(importWords.t('iifTransactions.lineDateCellMissingNot', { line: group.line }));
+    if (!group.account) issues.push(importWords.t('iifTransactions.lineTrnsRowHasNo', { line: group.line }));
+    if (group.amountCents !== 0 && group.splits.length === 0) issues.push(importWords.t('iifTransactions.lineTransactionNoSplitsMust', { line: group.line }));
+    if (total !== 0) issues.push(group.splits.length === 1 ? importWords.t('iifTransactions.lineTransactionDoesNotBalance', { line: group.line, amount: formatAmount(group.amountCents, currency), amount2: formatAmount(splitSum, currency), amount3: formatAmount(total, currency) }) : importWords.t('iifTransactions.lineTransactionDoesNotBalance2', { line: group.line, amount: formatAmount(group.amountCents, currency), count: group.splits.length, amount2: formatAmount(splitSum, currency), amount3: formatAmount(total, currency) }));
     groups.push({
       line: group.line,
       type: group.type,
@@ -246,13 +247,13 @@ export function parseIifTransactions(content: string, currency: string): IifTran
       const rawAmount = cell(header, parts, AMOUNT_KEYS);
       const issues: string[] = [];
       let amountCents = 0;
-      if (!rawAmount) issues.push(`line ${lineNumber}: the TRNS row has no AMOUNT to post`);
+      if (!rawAmount) issues.push(importWords.t('iifTransactions.lineTrnsRowHasNo2', { lineNumber }));
       else {
         const parsed = parseIifAmount(rawAmount, currency);
-        if (parsed === null) issues.push(`line ${lineNumber}: the TRNS amount "${rawAmount}" is not an amount`);
+        if (parsed === null) issues.push(importWords.t('iifTransactions.lineTrnsAmountNotAmount', { lineNumber, rawAmount }));
         else amountCents = parsed;
       }
-      if (!typeValue) issues.push(`line ${lineNumber}: the TRNS row has no TRNSTYPE`);
+      if (!typeValue) issues.push(importWords.t('iifTransactions.lineTrnsRowHasNo3', { lineNumber }));
       current = {
         line: lineNumber,
         type: typeValue,
@@ -275,7 +276,7 @@ export function parseIifTransactions(content: string, currency: string): IifTran
         groups.push({
           line: lineNumber, type: 'SPL', date: '', account: cell(header, parts, ACCOUNT_KEYS), name: '',
           amountCents: 0, memo: '', refnum: '', splits: [], balanced: false,
-          issues: [`line ${lineNumber}: an SPL row with no TRNS before it cannot post`],
+          issues: [importWords.t('iifTransactions.lineSplRowNoTrns', { lineNumber })],
         });
         continue;
       }
@@ -285,13 +286,13 @@ export function parseIifTransactions(content: string, currency: string): IifTran
       const rawAmount = cell(header, parts, AMOUNT_KEYS);
       let amountCents = 0;
       if (!rawAmount) {
-        current.issues.push(`line ${lineNumber}: the SPL row has no AMOUNT to post`);
+        current.issues.push(importWords.t('iifTransactions.lineSplRowHasNo', { lineNumber }));
       } else {
         const parsed = parseIifAmount(rawAmount, currency);
-        if (parsed === null) current.issues.push(`line ${lineNumber}: the SPL amount "${rawAmount}" is not an amount`);
+        if (parsed === null) current.issues.push(importWords.t('iifTransactions.lineSplAmountNotAmount', { lineNumber, rawAmount }));
         else amountCents = parsed;
       }
-      if (!account) current.issues.push(`line ${lineNumber}: the SPL row has no ACCNT to post`);
+      if (!account) current.issues.push(importWords.t('iifTransactions.lineSplRowHasNo2', { lineNumber }));
       current.splits.push({ line: lineNumber, account, name, amountCents, memo });
       continue;
     }

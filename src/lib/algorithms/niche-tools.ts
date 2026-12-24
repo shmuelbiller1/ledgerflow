@@ -81,8 +81,8 @@ export const LOAN_AMORTIZATION_ALGO: AlgorithmDefinition = {
         }
       ],
       insights: [
-        `Monthly principal + interest payment is ${formatCurrency(Math.round(monthlyPayment * scale), ctx.reportingCurrency)}.`,
-        `In Year 1, ${formatCurrency(Math.round((schedule[0] ? schedule[0].Interest : 0) * scale), ctx.reportingCurrency)} goes to interest (deductible operating expense) vs ${formatCurrency(Math.round((schedule[0] ? schedule[0].Principal : 0) * scale), ctx.reportingCurrency)} to equity/principal.`
+        insightWords.t('nicheTools.monthlyPrincipalInterestPayment', { amount: formatCurrency(Math.round(monthlyPayment * scale), ctx.reportingCurrency) }),
+        insightWords.t('nicheTools.year1GoesInterestDeductible', { amount: formatCurrency(Math.round((schedule[0] ? schedule[0].Interest : 0) * scale), ctx.reportingCurrency), amount2: formatCurrency(Math.round((schedule[0] ? schedule[0].Principal : 0) * scale), ctx.reportingCurrency) })
       ]
     };
   }
@@ -147,8 +147,8 @@ export const SUBSCRIPTION_AUDIT_ALGO: AlgorithmDefinition = {
         }
       ],
       insights: [
-        `Identified ${recurringList.length} recurring vendors totaling ${formatCurrency(Math.round(annualRunrateCents / 12), ctx.reportingCurrency)}/month in fixed commitment.`,
-        `Top recurring vendor: ${recurringList[0] ? recurringList[0].payee : 'None'} (${formatCurrency(Math.round((recurringList[0] ? recurringList[0].AnnualEst : 0) * 10 ** currencyDigits(ctx.reportingCurrency)), ctx.reportingCurrency)}/yr).`
+        insightWords.t('nicheTools.identifiedRecurringVendorsTotalingMonth', { count: recurringList.length, amount: formatCurrency(Math.round(annualRunrateCents / 12), ctx.reportingCurrency) }),
+        recurringList[0] ? insightWords.t('nicheTools.topRecurringVendorYr', { payee: recurringList[0].payee, amount: formatCurrency(Math.round(recurringList[0].AnnualEst * 10 ** currencyDigits(ctx.reportingCurrency)), ctx.reportingCurrency) }) : insightWords.t('nicheTools.topRecurringVendorNoneYr', { amount: formatCurrency(0, ctx.reportingCurrency) })
       ]
     };
   }
@@ -216,8 +216,8 @@ export const DEDUCTION_FINDER_ALGO: AlgorithmDefinition = {
         }
       ],
       insights: [
-        `Scanned ledger and isolated ${formatCurrency(deductibleCents, ctx.reportingCurrency)} in write-off eligible expenses.`,
-        `At a ${inputs.taxRate ?? 25}% tax bracket, this reduces federal/state tax liability by approximately ${formatCurrency(estSavingsCents, ctx.reportingCurrency)}.`
+        insightWords.t('nicheTools.scannedLedgerIsolatedWriteOff', { amount: formatCurrency(deductibleCents, ctx.reportingCurrency) }),
+        insightWords.t('nicheTools.taxBracketReducesFederalState', { taxRate: inputs.taxRate ?? 25, amount: formatCurrency(estSavingsCents, ctx.reportingCurrency) })
       ]
     };
   }
@@ -296,8 +296,8 @@ export const PROPERTY_PNL_ALGO: AlgorithmDefinition = {
         }
       ],
       insights: [
-        `Portfolio generates ${formatCurrency(totalNOICents, ctx.reportingCurrency)} in aggregate Net Operating Income (NOI).`,
-        `At a target ${inputs.targetCapRate ?? 6.5}% cap rate, implied portfolio asset valuation is ${formatCurrency(estValuationCents, ctx.reportingCurrency)}.`
+        insightWords.t('nicheTools.portfolioGeneratesAggregateNetOperating', { amount: formatCurrency(totalNOICents, ctx.reportingCurrency) }),
+        insightWords.t('nicheTools.targetCapRateImpliedPortfolio', { targetCapRate: inputs.targetCapRate ?? 6.5, amount: formatCurrency(estValuationCents, ctx.reportingCurrency) })
       ]
     };
   }
@@ -357,7 +357,7 @@ export const RESTRICTED_FUND_ALGO: AlgorithmDefinition = {
       metrics: [
         { label: insightWords.t('nicheTools.unspentRestrictedFunds'), value: `${formatCurrency(totalRemainingCents, ctx.reportingCurrency)}`, color: 'emerald' },
         { label: insightWords.t('nicheTools.activeRestrictedGrants'), value: chartData.length, color: 'blue' },
-        { label: insightWords.t('nicheTools.complianceStatus'), value: '100% Audit Ready', color: 'brass' }
+        { label: insightWords.t('nicheTools.complianceStatus'), value: insightWords.t('nicheTools.100AuditReady'), color: 'brass' }
       ],
       charts: [
         {
@@ -373,8 +373,8 @@ export const RESTRICTED_FUND_ALGO: AlgorithmDefinition = {
         }
       ],
       insights: [
-        `Currently holding ${formatCurrency(totalRemainingCents, ctx.reportingCurrency)} in unspent donor-restricted funds across ${chartData.length} active programs.`,
-        `All disbursements are linked to specific ledger dimensions to fulfill 501(c)(3) / audit requirements.`
+        insightWords.t('nicheTools.currentlyHoldingUnspentDonorRestricted', { amount: formatCurrency(totalRemainingCents, ctx.reportingCurrency), count: chartData.length }),
+        insightWords.t('nicheTools.allDisbursementsLinkedSpecificLedger')
       ]
     };
   }
@@ -449,8 +449,8 @@ export const PROJECT_PROFITABILITY_ALGO: AlgorithmDefinition = {
         }
       ],
       insights: [
-        `Top performing job is "${list[0] ? list[0].Project : 'N/A'}" generating $${list[0] ? list[0].NetProfit.toLocaleString() : 0} net profit (${list[0] ? list[0].MarginPct : 0}% margin).`,
-        `Target margin threshold set to ${inputs.minMargin ?? 30}%.`
+        list[0] ? insightWords.t('nicheTools.topPerformingJobGeneratingNet', { project: list[0].Project, netProfit: list[0].NetProfit.toLocaleString(), marginPct: list[0].MarginPct }) : insightWords.t('nicheTools.topPerformingJobNGenerating', { netProfit: 0, marginPct: 0 }),
+        insightWords.t('nicheTools.targetMarginThresholdSet', { minMargin: inputs.minMargin ?? 30 })
       ]
     };
   }

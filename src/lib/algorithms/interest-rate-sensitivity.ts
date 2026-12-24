@@ -36,9 +36,9 @@ export const INTEREST_RATE_SENSITIVITY_ALGO: AlgorithmDefinition = {
 
     if (rsa === 0 && rsl === 0) {
       return {
-        metrics: [{ label: insightWords.t('assetAmortizer.status'), value: 'No Rate-Sensitive Items Found' }],
+        metrics: [{ label: insightWords.t('assetAmortizer.status'), value: insightWords.t('interestRateSensitivity.noRateSensitiveItemsFound') }],
         charts: [],
-        insights: ['No variable-rate assets (e.g., cash sweeps) or liabilities (e.g., revolvers) were identified on the balance sheet.']
+        insights: [insightWords.t('interestRateSensitivity.noVariableRateAssetsE')]
       };
     }
 
@@ -71,9 +71,9 @@ export const INTEREST_RATE_SENSITIVITY_ALGO: AlgorithmDefinition = {
         }
       ],
       insights: [
-        `The entity has a Net Interest Gap of ${formatCurrency(gap, ctx.reportingCurrency)}, meaning it is ${gap > 0 ? 'asset-sensitive' : 'liability-sensitive'}.`,
-        `A ${inputs.rateShockBps} bps (${rateShock * 100}%) parallel shift in interest rates would impact annualized Net Interest Income by ${formatCurrency(nmiImpact, ctx.reportingCurrency)}.`,
-        nmiImpact < 0 ? 'Consider entering interest rate swaps or caps to hedge against rising rates on variable debt.' : 'Entity is positioned to benefit from this rate movement.'
+        gap > 0 ? insightWords.t('interestRateSensitivity.entityHasNetInterestGap', { amount: formatCurrency(gap, ctx.reportingCurrency) }) : insightWords.t('interestRateSensitivity.entityHasNetInterestGap2', { amount: formatCurrency(gap, ctx.reportingCurrency) }),
+        insightWords.t('interestRateSensitivity.bpsParallelShiftInterestRates', { rateShockBps: inputs.rateShockBps, rateShock: rateShock * 100, amount: formatCurrency(nmiImpact, ctx.reportingCurrency) }),
+        nmiImpact < 0 ? insightWords.t('interestRateSensitivity.considerEnteringInterestRateSwaps') : insightWords.t('interestRateSensitivity.entityPositionedBenefitFromRate')
       ]
     };
   }

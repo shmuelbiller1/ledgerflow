@@ -16,17 +16,16 @@ export const DEPRECIATION_CONVENTIONS: AlgorithmDefinition = {
   get description() { return insightWords.t('depreciationConventions.compareStraightLineCalendarYear'); },
   help: {
     get scope() { return insightWords.t('depreciationConventions.typedCostSalvageServiceYear'); },
-    method:
-      "Spread cost less salvage over useful-life months. Full month includes the service month; half month includes half of it; half year uses six first-year months; mid-quarter uses the midpoint of the service quarter. The final year takes the rounding remainder.",
+    get method() { return insightWords.t('depreciationConventions.spreadCostLessSalvageOver'); },
     get example() { return insightWords.t('depreciationConventions.1200MinorUnitBasis'); },
     get limits() { return insightWords.t('depreciationConventions.calendarYearsStraightLineDepreciation'); },
   },
   inputs: [
-    numberInput("costCents", "Asset cost (minor units)", 120000),
-    numberInput("salvageCents", "Salvage value (minor units)", 0),
-    numberInput("lifeYears", "Useful life (years)", 5, 100, 1),
-    numberInput("serviceYear", "Service year", 2026, 2899, 1900),
-    numberInput("serviceMonth", "Service month (1–12)", 4, 12, 1),
+    numberInput("costCents", () => insightWords.t('depreciationConventions.assetCostMinorUnits'), 120000),
+    numberInput("salvageCents", () => insightWords.t('depreciationConventions.salvageValueMinorUnits'), 0),
+    numberInput("lifeYears", () => insightWords.t('depreciationConventions.usefulLifeYears'), 5, 100, 1),
+    numberInput("serviceYear", () => insightWords.t('depreciationConventions.serviceYear'), 2026, 2899, 1900),
+    numberInput("serviceMonth", () => insightWords.t('depreciationConventions.serviceMonth112'), 4, 12, 1),
     {
       kind: "select",
       key: "convention",
@@ -108,7 +107,7 @@ export const DEPRECIATION_CONVENTIONS: AlgorithmDefinition = {
           },
         ],
         insights: [
-          "Full useful-life basis is allocated exactly; the final calendar year receives rounding residue. Calendar-year straight-line preview only; nothing is posted.",
+          insightWords.t('depreciationConventions.fullUsefulLifeBasisAllocated'),
         ],
       };
     }),

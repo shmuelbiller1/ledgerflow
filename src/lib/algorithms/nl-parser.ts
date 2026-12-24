@@ -222,9 +222,9 @@ export const NL_PARSER_ALGO: AlgorithmDefinition = {
       ],
       charts: [],
       insights: [
-        `Parsed successfully using deterministic grammar in ${ms.toFixed(2)}ms.`,
+        insightWords.t('nlParser.parsedSuccessfullyUsingDeterministicGrammar', { ms: ms.toFixed(2) }),
         `Summary: ${result.displaySummary}`,
-        'PEG-lite grammar executes instantly and local-first with zero API latency.'
+        insightWords.t('nlParser.pegLiteGrammarExecutesInstantly')
       ]
     };
   }

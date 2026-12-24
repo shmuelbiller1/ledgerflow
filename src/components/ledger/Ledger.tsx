@@ -77,6 +77,7 @@ import { entriesAfter, withServerOpening } from '../../lib/serverBalances';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { monthTitle } from '../../lib/monthTitle';
 
 const Ledger = React.memo(() => {
   const words = useArea(ledgerWords);
@@ -681,7 +682,7 @@ const Ledger = React.memo(() => {
                 </div>
                 <div>
                   <h2 id={overlay2TitleId} className="text-2xl font-black text-[var(--text)] tracking-tight">{words('ledger.closePeriod')}</h2>
-                  <p className="text-sm text-[var(--muted)]">{words('ledger.locking', { date: format(new Date(), 'MMMM yyyy') })}</p>
+                  <p className="text-sm text-[var(--muted)]">{words('ledger.locking', { date: monthTitle(format(new Date(), 'yyyy-MM')) })}</p>
                 </div>
               </div>
 

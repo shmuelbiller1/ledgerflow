@@ -79,12 +79,12 @@ const parsePropLine = (line: string): VCardProp | null => {
 const decodedValue = (prop: VCardProp, problems: string[], cardIndex: number): string => {
   if (prop.params.ENCODING === 'QUOTED-PRINTABLE') {
     if (prop.params.CHARSET && prop.params.CHARSET !== 'UTF-8') {
-      problems.push(`Card ${cardIndex}: ${prop.name} uses character set ${prop.params.CHARSET}, which was read as plain text and may look wrong.`);
+      problems.push(importWords.t('contactFileImport.cardUsesCharacterSetWhich', { cardIndex, name: prop.name, charset: prop.params.CHARSET }));
       return unescapeValue(prop.value);
     }
     const decoded = decodeQuotedPrintableUtf8(prop.value);
     if (decoded === null) {
-      problems.push(`Card ${cardIndex}: ${prop.name} could not be decoded (quoted-printable), so it was read as plain text.`);
+      problems.push(importWords.t('contactFileImport.cardCouldNotBeDecoded', { cardIndex, name: prop.name }));
       return unescapeValue(prop.value);
     }
     return unescapeValue(decoded);
@@ -118,7 +118,7 @@ export function vCardToContactTable(text: string): ContactFileRead {
     const org = all('ORG')[0]?.split(';')[0]?.trim() ?? '';
     const name = fn || fromN || org;
     if (!name) {
-      problems.push(`Card ${cardIndex}: no name (FN, N or ORG), so it was skipped.`);
+      problems.push(importWords.t('contactFileImport.cardNoNameFnN', { cardIndex }));
       return;
     }
     const emails = all('EMAIL');
@@ -145,7 +145,7 @@ export function vCardToContactTable(text: string): ContactFileRead {
     if (prop) card.push(prop);
   }
   finishCard();
-  if (cardIndex === 0) problems.push('No vCard contacts (BEGIN:VCARD … END:VCARD) were found in this file.');
+  if (cardIndex === 0) problems.push(importWords.t('contactFileImport.noVcardContactsBeginVcard'));
   return { table: [[...CONTACT_IMPORT_HEADERS], ...rows], problems };
 }
 
@@ -177,7 +177,7 @@ export function googleContactsToContactTable(cells: string[][]): ContactFileRead
       || joinPresent([get(row, col('First Name')), get(row, col('Middle Name')), get(row, col('Last Name'))], ' ')
       || get(row, col('Organization 1 - Name'));
     if (!name) {
-      problems.push(`Row ${i + 2}: no name (Name, First/Last Name, or Organization 1 - Name), so it was skipped.`);
+      problems.push(importWords.t('contactFileImport.rowNoNameNameFirst', { i: i + 2 }));
       return;
     }
     const emails = numbered(row, 'E-mail');

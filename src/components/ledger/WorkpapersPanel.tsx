@@ -27,11 +27,7 @@ import AttachmentsPanel from '../common/AttachmentsPanel';
 import { saveChartAccount } from '../../lib/recordWrites';
 import { closeWords } from '../../locales/areas/close';
 import { useArea } from '../../locales/useArea';
-
-function monthLabel(month: string): string {
-  const [year, index] = month.split('-').map(Number);
-  return new Date(year, (index || 1) - 1, 1).toLocaleString(undefined, { month: 'long', year: 'numeric' });
-}
+import { monthTitle } from '../../lib/monthTitle';
 
 /**
  * Save one month's workpaper on the account. Until the database change is applied the guard
@@ -116,19 +112,19 @@ export default function WorkpapersPanel({ month, currency }: { month: string; cu
             <ClipboardList className="w-5 h-5 text-[var(--brass-text)]" aria-hidden="true" /> {t('workpapersPanel.workpapers')}
           </h2>
           <p className="text-sm text-[var(--muted)] mt-1">
-            {t('workpapersPanel.perAccountBalanceEndNote', { monthLabel: monthLabel(month) })}
+            {t('workpapersPanel.perAccountBalanceEndNote', { monthLabel: monthTitle(month) })}
           </p>
         </div>
         <p className="text-sm text-[var(--muted)]">{t('workpapersPanel.reviewed', { reviewedCount, count: rows.length })}</p>
       </div>
 
       {rows.length === 0 ? (
-        <p className="text-sm text-[var(--muted)]">{t('workpapersPanel.noAccountHasBalanceEnd', { monthLabel: monthLabel(month) })}</p>
+        <p className="text-sm text-[var(--muted)]">{t('workpapersPanel.noAccountHasBalanceEnd', { monthLabel: monthTitle(month) })}</p>
       ) : (
         // a table that scrolls sideways can be reached and scrolled with the keyboard
-        <div className="overflow-x-auto rounded-xl border border-[var(--line)]" tabIndex={0} role="region" aria-label={t('workpapersPanel.workpapers2', { monthLabel: monthLabel(month) })}>{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
+        <div className="overflow-x-auto rounded-xl border border-[var(--line)]" tabIndex={0} role="region" aria-label={t('workpapersPanel.workpapers2', { monthLabel: monthTitle(month) })}>{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
           <RowTable
-caption={<>{t('workpapersPanel.workpapersEachAccountsBalanceIts', { monthLabel: monthLabel(month), endDate })}</>}
+caption={<>{t('workpapersPanel.workpapersEachAccountsBalanceIts', { monthLabel: monthTitle(month), endDate })}</>}
 captionClassName={"sr-only"}
 tableClassName={"w-full border-collapse text-sm"}
 headRowClassName={"bg-[var(--ink)]"}

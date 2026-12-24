@@ -162,7 +162,7 @@ export function mapBankCsvRows(rows: readonly (readonly string[])[], mapping: Ba
     const rowNumber = skip + index + 1;
     const extra = row.slice(width).some(cell => cell.trim() !== '');
     if (extra) {
-      problems.push(`row ${rowNumber} has ${row.length} cells but the header has ${width} (a comma inside an unquoted description?)`);
+      problems.push(importWords.t('bankCsvRows.rowHasCellsButHeader', { rowNumber, count: row.length, width }));
       return;
     }
     const cell = (column: number | undefined) => (column !== undefined && column >= 0 ? row[column] : undefined);
@@ -182,12 +182,12 @@ export function mapBankCsvRows(rows: readonly (readonly string[])[], mapping: Ba
     const description = [cell(mapping.description), cell(mapping.payee), cell(mapping.memo)]
       .map(part => part?.trim() ?? '').filter(Boolean).join(' - ');
     const issues = [
-      !date && (rawDate.trim() ? `the date "${rawDate.trim().slice(0, 30)}" is not a real date` : 'the date is empty'),
-      amountCents === null && (digits === 0 ? `the amount is empty, not a number, or has decimals (${currency.toUpperCase()} has none)` : `the amount is empty, not a number with at most ${digits} decimals, or could be read two ways`),
-      !description && 'the description is empty',
+      !date && (rawDate.trim() ? importWords.t('bankCsvRows.dateNotRealDate', { rawDate: rawDate.trim().slice(0, 30) }) : importWords.t('bankCsvRows.dateEmpty')),
+      amountCents === null && (digits === 0 ? importWords.t('bankCsvRows.amountEmptyNotNumberHas', { currency: currency.toUpperCase() }) : importWords.t('bankCsvRows.amountEmptyNotNumberMost', { digits })),
+      !description && importWords.t('bankCsvRows.descriptionEmpty'),
     ].filter(Boolean);
     if (issues.length || amountCents === null) {
-      problems.push(`row ${rowNumber}: ${issues.join(', ')}`);
+      problems.push(importWords.t('bankCsvRows.row', { rowNumber, issues: issues.join(', ') }));
       return;
     }
     result.push({ date, description, amountCents, _originalDate: rawDate });

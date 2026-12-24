@@ -67,7 +67,7 @@ export function ilForeignResidentServicesPack(): TaxRulePack {
         kind: 'il-foreign-resident-service',
         zeroRate: 0,
         ordinaryRate: dated.rate,
-        basis: 'VAT Law 5736-1975 §30(a)(5) & §30(c); VAT Regulations 5736-1976 §12A',
+        basis: taxWords.t('ilForeignResidentServices.vatLaw5736197530'),
         exclusions: EXCLUSION_RULES(),
         reg12ADocuments: REG_12A_DOCS(),
         note: taxWords.t('ilForeignResidentServices.calculationOnly0AppliesSolely'),
@@ -137,27 +137,27 @@ export function evaluateIlForeignResidentService(
   const missingReg12ADocs: string[] = [];
 
   if (!buyerCountry) {
-    disqualifyingReasons.push('Buyer country is not recorded; §30(a)(5) requires a verified foreign resident (§30(c)).');
+    disqualifyingReasons.push(taxWords.t('ilForeignResidentServices.buyerCountryNotRecorded30'));
   } else if (buyerCountry === 'IL') {
     disqualifyingReasons.push('Buyer country is Israel (IL); §30(a)(5) applies only to a foreign resident (תושב חוץ).');
   }
   if (input.isManagedOutsideIsrael === false) {
-    disqualifyingReasons.push('§30(c): recipient’s business or activity is managed in Israel, so it is not treated as a foreign resident.');
+    disqualifyingReasons.push(taxWords.t('ilForeignResidentServices.30CRecipientsBusinessActivity'));
   }
   if (input.hasIsraeliBeneficiary) {
     disqualifyingReasons.push('§30(a)(5) proviso (סייג נהנה ישראלי): an Israeli resident in Israel also benefits from the service.');
   }
   if (input.tiesToAssetInIsrael) {
-    disqualifyingReasons.push('§30(a)(5) asset exclusion: the service is rendered in respect of an asset situated in Israel.');
+    disqualifyingReasons.push(taxWords.t('ilForeignResidentServices.305AssetExclusionService'));
   }
   if (input.isTourismSection30a8) {
-    disqualifyingReasons.push('§30(a)(8) carve-out: inbound tourism services are governed by §30(a)(8), not §30(a)(5).');
+    disqualifyingReasons.push(taxWords.t('ilForeignResidentServices.308CarveOutInbound'));
   }
   if (input.hasWrittenAgreement === false) {
-    missingReg12ADocs.push('Reg. §12A(a): written agreement or order naming the foreign resident and foreign address.');
+    missingReg12ADocs.push(taxWords.t('ilForeignResidentServices.reg12aWrittenAgreementOrder2'));
   }
   if (input.hasForeignPaymentDocs === false) {
-    missingReg12ADocs.push('Reg. §12A(a)-(b): foreign-resident declaration and payment documentation.');
+    missingReg12ADocs.push(taxWords.t('ilForeignResidentServices.reg12aBForeignResident'));
   }
 
   const eligible =
@@ -180,7 +180,7 @@ export function evaluateIlForeignResidentService(
     grossMinor: net + vatMinor,
     disqualifyingReasons,
     missingReg12ADocs,
-    citations: ['VAT Law 5736-1975 §30(a)(5)', 'VAT Law 5736-1975 §30(c)', 'VAT Regulations 5736-1976 §12A'],
+    citations: [taxWords.t('ilForeignResidentServices.vatLaw57361975302'), taxWords.t('ilForeignResidentServices.vatLaw57361975303'), 'VAT Regulations 5736-1976 §12A'],
     sourceUrl: ITA_SOURCE.url,
   };
 }
@@ -278,7 +278,7 @@ export function foreignResidentInvoicesReview(input: {
       : 0;
     const reasons = [...evalResult.disqualifyingReasons, ...evalResult.missingReg12ADocs];
     if (evalResult.ordinaryRate === undefined) {
-      reasons.push('Ordinary IL VAT rate is unknown for this date; zero-rate eligibility and fallback VAT cannot be established.');
+      reasons.push(taxWords.t('ilForeignResidentServices.ordinaryIlVatRateUnknown'));
     }
     rows.push({
       invoiceId: inv.id,

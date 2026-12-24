@@ -126,8 +126,8 @@ export const GL_DETAIL_ALGO: AlgorithmDefinition = {
       ],
       charts: [],
       insights: [
-        `Generated ledger detail spanning ${rows.length} entries.`,
-        accountId ? `Filtered specifically to account: ${accounts.find(a => a.id === accountId)?.name || accountId}` : 'Showing all accounts.'
+        insightWords.t('glDetail.generatedLedgerDetailSpanningEntries', { count: rows.length }),
+        accountId ? insightWords.t('glDetail.filteredSpecificallyAccount', { name: accounts.find(a => a.id === accountId)?.name || accountId }) : insightWords.t('glDetail.showingAllAccounts')
       ],
       rows,
       sourceTransactionIds: Array.from(sourceTransactionIds)

@@ -135,10 +135,10 @@ export const FENWICK_TIME_TRAVEL_ALGO: AlgorithmDefinition = {
          }
       ],
       insights: [
-        `Constructed Binary Indexed Tree over ${sortedDates.length} distinct days.`,
-        'Queries take O(log n) time. A query over 10,000 days touches at most 14 nodes.',
-        'Updates (like an out-of-order amendment) also take O(log n) time, avoiding full recalculations.',
-        'This provides the mathematical engine for the "Git-for-Books" Time Machine.'
+        insightWords.t('fenwick.constructedBinaryIndexedTreeOver', { count: sortedDates.length }),
+        insightWords.t('fenwick.queriesTakeOLogN'),
+        insightWords.t('fenwick.updatesLikeOutOrderAmendment'),
+        insightWords.t('fenwick.providesMathematicalEngineGitBooks')
       ]
     };
   }

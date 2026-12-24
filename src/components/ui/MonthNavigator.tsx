@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { ChevronLeft, ChevronRight, Calendar, RotateCcw } from 'lucide-react';
 import { calendarDateISO, getLocalDateISO, monthBoundsISO, parseLocalDate } from '../../lib/utils';
 import { uiWords } from '../../locales/areas/ui';
+import { monthTitle } from '../../lib/monthTitle';
 import { useArea } from '../../locales/useArea';
 
 export interface MonthNavigatorProps {
@@ -23,10 +24,7 @@ export const MonthNavigator: React.FC<MonthNavigatorProps> = ({
     return iso.split('-').map(Number);
   }, [currentDate]);
 
-  const monthLabel = useMemo(
-    () => new Date(year, month - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
-    [year, month],
-  );
+  const monthLabel = monthTitle(`${year}-${month}`);
 
   const stepMonth = (offset: number) => {
     const nextDate = new Date(year, month - 1 + offset, 1);

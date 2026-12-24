@@ -45,6 +45,7 @@ import { useScreenText } from '../../lib/i18n/screenText';
 import { SUPPORT_VIEW_TEXT } from '../../lib/i18n/screens/supportViewText';
 import { supportWords } from '../../locales/areas/support';
 import { useArea } from '../../locales/useArea';
+import { shortMoment } from '../../lib/monthTitle';
 
 /** shown when a diagnostic carries no release; a version, the same in both languages */
 const UNKNOWN_RELEASE = 'v1.0.0';
@@ -356,7 +357,7 @@ export default function SupportView() {
                 </div>
                 <div className="flex items-center text-xs text-[var(--muted)] gap-2">
                   <Clock aria-hidden="true" className="w-3 h-3" />
-                  {format(new Date(ticket.lastMessageAt), 'MMM d, HH:mm')}
+                  {shortMoment(new Date(ticket.lastMessageAt))}
                   {ticket.errorDiagnostics && (
                     <span className="inline-flex items-center gap-1 text-xs text-[var(--neg)] font-medium bg-[var(--neg)]/10 px-1.5 py-0.5 rounded border border-[var(--neg)]/30">
                       <Bug aria-hidden="true" className="w-2.5 h-2.5" /> {supportText('supportView.stack', 'Stack')}

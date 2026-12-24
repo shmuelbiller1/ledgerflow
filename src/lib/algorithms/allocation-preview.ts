@@ -16,13 +16,12 @@ export const ALLOCATION_PREVIEW: AlgorithmDefinition = {
   get description() { return insightWords.t('allocationPreview.allocateOneCostAcrossThree'); },
   help: {
     get scope() { return insightWords.t('allocationPreview.typedTotalWeightsOptionalAccount'); },
-    method:
-      "Each share is total × weight / sum of weights, floored to whole minor units. The last recipient with a positive weight receives the remaining units; zero-weight recipients receive zero.",
+    get method() { return insightWords.t('allocationPreview.eachShareTotalWeightSum'); },
     get example() { return insightWords.t('allocationPreview.101MinorUnitCost50'); },
     get limits() { return insightWords.t('allocationPreview.threeRecipientsNonnegativeCostsTwo'); },
   },
   inputs: [
-    numberInput("totalCents", "Total cost (minor units)", 101),
+    numberInput("totalCents", () => insightWords.t('allocationPreview.totalCostMinorUnits'), 101),
     {
       kind: "select",
       key: "method",
@@ -108,7 +107,7 @@ export const ALLOCATION_PREVIEW: AlgorithmDefinition = {
         charts: [],
         rows,
         insights: [
-          "The allocation adds up exactly to the entered total. Recipient labels, balances and saved rules are unchanged.",
+          insightWords.t('allocationPreview.allocationAddsUpExactlyEntered'),
         ],
       };
     }),

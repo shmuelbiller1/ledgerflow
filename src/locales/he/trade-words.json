@@ -155,5 +155,18 @@
   "brandingConstants.minimalNoColouredFills": "מינימלי (בלי מילוי צבע)",
   "brandingConstants.paymentReceipts": "קבלות על תשלום",
   "brandingConstants.purchaseOrders": "הזמנות רכש",
-  "brandingConstants.statements": "דפי חשבון"
+  "brandingConstants.statements": "דפי חשבון",
+  "customerItemCodes.duplicateCodeCustomer": "קוד כפול ללקוח",
+  "proposals.optionalItemsWouldAddThem": "פריטים אופציונליים יוסיפו {amount} ({amount2} איתם).",
+  "proposals.prepared": "הוכן עבור {customerName}",
+  "vendorWithholdingReport.postedVendorPaymentHasUnreadable": "בתשלום לספק שנרשם יש תאריך שאי אפשר לקרוא.",
+  "vendorWithholdingReport.postedVendorPaymentHasUnreadable2": "בתשלום לספק שנרשם יש סכומים, מטבע או זיהוי ספק שאי אפשר לקרוא.",
+  "vendorWithholdingReport.vendorTotalExceedsSupportedInteger": "הסכום הכולל של ספק חורג מהטווח הנתמך.",
+  "proposals.optional": "{description} (אופציונלי)",
+  "proposals.proposalCustomer": "הצעת מחיר ללקוח",
+  "proposals.total": "סך הכול: {amount}",
+  "proposals.proposalFor": "הצעת מחיר ל{name}",
+  "proposals.theWork": "העבודה",
+  "bulkDocuments.anotherCurrency": "מטבע אחר",
+  "depositActions.depositAppliedInvoice": "המקדמה {amount} הוחלה על חשבונית {number}"
 }

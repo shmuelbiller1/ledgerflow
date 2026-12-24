@@ -5,6 +5,7 @@ import { runCommand } from '../../../lib/runCommand';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { settingsAccessWords } from '../../../locales/areas/settings-access';
 import { useArea } from '../../../locales/useArea';
+import { screenLocale } from '../../../lib/monthTitle';
 
 export interface ActiveAuthSessionItem {
   id: string;
@@ -245,7 +246,7 @@ function ActiveSessionsPanel({ uid, available }: { uid: string | null; available
                       )}
                     </div>
                     <div className="text-[var(--muted)] tabular-nums break-words">
-                      {session.ip ? t('activeSessionsSection.ip', { ip: session.ip }) : t('activeSessionsSection.ipUnavailable')}{session.lastActiveAt ? ` ${t('activeSessionsSection.lastActive', { value: new Date(session.lastActiveAt).toLocaleString() })}` : ''}
+                      {session.ip ? t('activeSessionsSection.ip', { ip: session.ip }) : t('activeSessionsSection.ipUnavailable')}{session.lastActiveAt ? ` ${t('activeSessionsSection.lastActive', { value: new Date(session.lastActiveAt).toLocaleString(screenLocale()) })}` : ''}
                     </div>
                   </div>
                 </div>

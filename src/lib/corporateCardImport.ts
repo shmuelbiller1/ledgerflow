@@ -178,9 +178,9 @@ export function parseCorporateCardCsv(
   const refCol = pickColumn(headers, ['reference', 'transaction id', 'ref', 'card last 4', 'card']);
 
   const missing: string[] = [];
-  if (dateCol < 0) missing.push('Date');
-  if (descCol < 0) missing.push('Description / Merchant');
-  if (amountCol < 0 && debitCol < 0) missing.push('Amount (or Debit)');
+  if (dateCol < 0) missing.push(importWords.t('corporateCardImport.date'));
+  if (descCol < 0) missing.push(importWords.t('corporateCardImport.descriptionMerchant'));
+  if (amountCol < 0 && debitCol < 0) missing.push(importWords.t('corporateCardImport.amountDebit'));
   if (missing.length > 0) {
     throw new Error(importWords.t('corporateCardImport.corporateCardCsvMissingRequired', { missing: missing.join(', ') }));
   }
@@ -197,12 +197,12 @@ export function parseCorporateCardCsv(
     const rawDate = cols[dateCol] ?? '';
     const date = parseCardStatementDate(rawDate);
     if (!date) {
-      problems.push(`Row ${lineNo}: invalid date "${rawDate.trim() || '(empty)'}" (use YYYY-MM-DD or MM/DD/YYYY)`);
+      problems.push(importWords.t('corporateCardImport.rowInvalidDateUseYyyy', { lineNo, rawDate: rawDate.trim() || '(empty)' }));
       continue;
     }
     const rawDesc = String(cols[descCol] ?? '').trim();
     if (!rawDesc) {
-      problems.push(`Row ${lineNo}: missing merchant / description`);
+      problems.push(importWords.t('corporateCardImport.rowMissingMerchantDescription', { lineNo }));
       continue;
     }
 
@@ -213,14 +213,14 @@ export function parseCorporateCardCsv(
       const dVal = dRaw ? parseSignedAmountCents(dRaw, expectedCurrency) : 0;
       const cVal = cRaw ? parseSignedAmountCents(cRaw, expectedCurrency) : 0;
       if (dVal === null || cVal === null) {
-        problems.push(`Row ${lineNo}: unreadable debit/credit amount`);
+        problems.push(importWords.t('corporateCardImport.rowUnreadableDebitCreditAmount', { lineNo }));
         continue;
       }
       signedCents = Math.abs(dVal) - Math.abs(cVal);
     } else {
       const parsed = parseSignedAmountCents(cols[amountCol] ?? '', expectedCurrency);
       if (parsed === null) {
-        problems.push(`Row ${lineNo}: invalid amount "${String(cols[amountCol] ?? '').trim() || '(empty)'}"`);
+        problems.push(importWords.t('corporateCardImport.rowInvalidAmount', { lineNo, cols: String(cols[amountCol] ?? '').trim() || '(empty)' }));
         continue;
       }
       signedCents = parsed;
@@ -228,7 +228,7 @@ export function parseCorporateCardCsv(
 
     const rowCurrency = currencyCol >= 0 ? String(cols[currencyCol] ?? '').trim().toUpperCase() : '';
     if (rowCurrency && expectedCurrency && rowCurrency !== expectedCurrency) {
-      problems.push(`Row ${lineNo}: card currency ${rowCurrency} differs from claim currency ${expectedCurrency} (no exchange rate is guessed)`);
+      problems.push(importWords.t('corporateCardImport.rowCardCurrencyDiffersFrom', { lineNo, rowCurrency, expectedCurrency }));
       continue;
     }
 

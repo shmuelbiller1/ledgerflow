@@ -71,9 +71,9 @@ export const CASH_CONVERSION_CYCLE_ALGO: AlgorithmDefinition = {
 
     if (cogs === 0 || revenue === 0) {
       return {
-        metrics: [{ label: insightWords.t('assetAmortizer.status'), value: 'Missing P&L Data' }],
+        metrics: [{ label: insightWords.t('assetAmortizer.status'), value: insightWords.t('cashConversionCycle.missingPLData') }],
         charts: [],
-        insights: ['CCC calculation requires non-zero Revenue and Cost of Goods Sold to determine turnover ratios.']
+        insights: [insightWords.t('cashConversionCycle.cccCalculationRequiresNonZero')]
       };
     }
 
@@ -120,10 +120,10 @@ export const CASH_CONVERSION_CYCLE_ALGO: AlgorithmDefinition = {
         }
       ],
       insights: [
-        `The entity takes approximately ${Math.round(ccc)} days to convert its inventory investments and other resources into cash flows from sales.`,
-        `Capital is tied up in inventory for ~${Math.round(dio)} days, and customers take ~${Math.round(dso)} days to pay.`,
-        `The entity defers its own payments to suppliers by ~${Math.round(dpo)} days, providing working capital relief.`,
-        ccc < 0 ? 'Excellent: A negative CCC means suppliers are funding operations before the entity pays for inventory.' : 'Monitor receivables collection and inventory turnover to lower the cash cycle.'
+        insightWords.t('cashConversionCycle.entityTakesApproximatelyDaysConvert', { ccc: Math.round(ccc) }),
+        insightWords.t('cashConversionCycle.capitalTiedUpInventoryDays', { dio: Math.round(dio), dso: Math.round(dso) }),
+        insightWords.t('cashConversionCycle.entityDefersItsOwnPayments', { dpo: Math.round(dpo) }),
+        ccc < 0 ? insightWords.t('cashConversionCycle.excellentNegativeCccMeansSuppliers') : insightWords.t('cashConversionCycle.monitorReceivablesCollectionInventoryTurnover')
       ],
       sourceTransactionIds: Array.from(sourceTransactionIds)
     };

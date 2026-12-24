@@ -21,6 +21,7 @@ import {
 } from '../../../lib/agentPartnerContract';
 import { settingsAccessWords } from '../../../locales/areas/settings-access';
 import { fillNodes } from '../../../locales/fillNodes';
+import { screenLocale } from '../../../lib/monthTitle';
 
 interface ConsentResponse {
   grant: PartnerGrantPublic;
@@ -203,7 +204,7 @@ export default function ConnectedAppsPanel() {
 
       {consent && consent.workspaceId === workspaceId && consent.userId === userId && (
         <div role="status" className="p-4 rounded-xl border border-[var(--brass-line)] bg-[var(--brass)]/10 space-y-2">
-          <p className="text-xs font-bold text-[var(--text)]">{t('connectedAppsPanel.oneTimeConsentCodeExpires', { clientName: consent.grant.clientName, clientId: consent.grant.clientId, localeTimeString: new Date(consent.codeExpiresAt).toLocaleTimeString() })}</p>
+          <p className="text-xs font-bold text-[var(--text)]">{t('connectedAppsPanel.oneTimeConsentCodeExpires', { clientName: consent.grant.clientName, clientId: consent.grant.clientId, localeTimeString: new Date(consent.codeExpiresAt).toLocaleTimeString(screenLocale()) })}</p>
           <p className="text-xs text-[var(--muted)]">{fillNodes(t('connectedAppsPanel.grantIdClientId'), { id: <code className="font-mono text-[var(--text)]">{consent.grant.id}</code>, clientId: <code className="font-mono text-[var(--text)]">{consent.grant.clientId}</code> })}</p>
           <div className="flex flex-wrap items-center gap-2">
             <code className="text-xs font-mono break-all bg-[var(--surface)] border border-[var(--line)] rounded px-2 py-1">{consent.authorizationCode}</code>
@@ -271,16 +272,16 @@ export default function ConnectedAppsPanel() {
                 <p className="text-sm font-bold text-[var(--text)]">{grant.clientName} <span className="font-mono text-xs text-[var(--muted)]">({grant.clientId})</span></p>
                 <p className="text-xs text-[var(--muted)]">{t('connectedAppsPanel.purpose', { purpose: grant.purpose })}</p>
                 <p className="text-xs text-[var(--muted)]">{fillNodes(t('connectedAppsPanel.grantIdClientId2'), { id: <code className="font-mono text-[var(--text)]">{grant.id}</code>, clientId: <code className="font-mono text-[var(--text)]">{grant.clientId}</code> })}</p>
-                <p className="text-xs text-[var(--muted)]">{fillNodes(t('connectedAppsPanel.statusExpiresSources'), { status: <span className="font-bold uppercase">{grant.status}</span>, value: new Date(grant.expiresAt).toLocaleString(), sources: grant.sources.join(', ') })}</p>
+                <p className="text-xs text-[var(--muted)]">{fillNodes(t('connectedAppsPanel.statusExpiresSources'), { status: <span className="font-bold uppercase">{grant.status}</span>, value: new Date(grant.expiresAt).toLocaleString(screenLocale()), sources: grant.sources.join(', ') })}</p>
                 <p className="text-xs text-[var(--muted)]">{t('connectedAppsPanel.operationsFields', { operations: `${grant.operations.join(', ')}${grant.work ? ` (${grant.work.join(', ')})` : ''}`, fields: grant.fields.join(', ') })}</p>
-                <p className="text-xs text-[var(--muted)]">{grant.lastAccessAt ? t('connectedAppsPanel.lastAccessTodayRequestsEvidence', { value: new Date(grant.lastAccessAt).toLocaleString(), requests: grant.usage?.requests ?? 0, requestsPerDay: grant.budget.requestsPerDay, evidence: grant.usage?.evidence ?? 0, evidencePerDay: grant.budget.evidencePerDay, proposals: grant.usage?.proposals ?? 0, proposalsPerDay: grant.budget.proposalsPerDay }) : t('connectedAppsPanel.lastAccessNeverTodayRequests', { requests: grant.usage?.requests ?? 0, requestsPerDay: grant.budget.requestsPerDay, evidence: grant.usage?.evidence ?? 0, evidencePerDay: grant.budget.evidencePerDay, proposals: grant.usage?.proposals ?? 0, proposalsPerDay: grant.budget.proposalsPerDay })}</p>
-                <p className="text-xs text-[var(--muted)]">{grant.lastError ? t('connectedAppsPanel.lastError', { code: grant.lastError.code, value: new Date(grant.lastError.at).toLocaleString() }) : t('connectedAppsPanel.lastErrorNone')}</p>
+                <p className="text-xs text-[var(--muted)]">{grant.lastAccessAt ? t('connectedAppsPanel.lastAccessTodayRequestsEvidence', { value: new Date(grant.lastAccessAt).toLocaleString(screenLocale()), requests: grant.usage?.requests ?? 0, requestsPerDay: grant.budget.requestsPerDay, evidence: grant.usage?.evidence ?? 0, evidencePerDay: grant.budget.evidencePerDay, proposals: grant.usage?.proposals ?? 0, proposalsPerDay: grant.budget.proposalsPerDay }) : t('connectedAppsPanel.lastAccessNeverTodayRequests', { requests: grant.usage?.requests ?? 0, requestsPerDay: grant.budget.requestsPerDay, evidence: grant.usage?.evidence ?? 0, evidencePerDay: grant.budget.evidencePerDay, proposals: grant.usage?.proposals ?? 0, proposalsPerDay: grant.budget.proposalsPerDay })}</p>
+                <p className="text-xs text-[var(--muted)]">{grant.lastError ? t('connectedAppsPanel.lastError', { code: grant.lastError.code, value: new Date(grant.lastError.at).toLocaleString(screenLocale()) }) : t('connectedAppsPanel.lastErrorNone')}</p>
                 {grant.schedules?.length > 0 && (
                   <div className="space-y-1 pt-1">
                     <p className="text-xs font-bold text-[var(--text)]">{t('connectedAppsPanel.schedules', { count: grant.schedules.length })}</p>
                     {grant.schedules.map(schedule => (
                       <div key={schedule.id} className="flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
-                        <span className="font-mono">{t(schedule.enabled ? 'connectedAppsPanel.scheduleActive' : 'connectedAppsPanel.schedulePausedNext', { kind: schedule.kind, frequency: schedule.frequency, time: schedule.timeUtc, next: new Date(schedule.nextRunAt).toLocaleString() })}</span>
+                        <span className="font-mono">{t(schedule.enabled ? 'connectedAppsPanel.scheduleActive' : 'connectedAppsPanel.schedulePausedNext', { kind: schedule.kind, frequency: schedule.frequency, time: schedule.timeUtc, next: new Date(schedule.nextRunAt).toLocaleString(screenLocale()) })}</span>
                         <button type="button" disabled={busy || grant.status === 'revoked'} className="btn-tonal text-xs min-h-7 px-2 disabled:opacity-50" onClick={() => void toggleSchedule(grant.id, schedule.id, !schedule.enabled)}>{t(schedule.enabled ? 'connectedAppsPanel.pause' : 'connectedAppsPanel.resume')}</button>
                         <button type="button" disabled={busy || grant.status === 'revoked'} className="btn-tonal text-xs min-h-7 px-2 text-[var(--neg)] disabled:opacity-50" onClick={() => void removeSchedule(grant.id, schedule.id)}>{t('connectedAppsPanel.delete')}</button>
                       </div>

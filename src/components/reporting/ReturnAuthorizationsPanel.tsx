@@ -24,6 +24,7 @@ import { runCommand } from '../../lib/runCommand';
 import { useReportText, fill } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
+import { screenLocale } from '../../lib/monthTitle';
 
 /** Code names, form numbers, paths and identifiers shown as-is: they are not words to translate (EU-G1). */
 // storedItemFallback is saved on the request record, so it stays one fixed value in every language (shown translated on screen)
@@ -282,7 +283,7 @@ export default function ReturnAuthorizationsPanel() {
             {
               header: reportText('r.sold', 'Sold'),
               headClassName: 'text-right py-2 px-2', className: 'text-right py-2 px-2',
-              cell: ({ line }) => Number(line.quantity).toLocaleString(undefined, { maximumFractionDigits: 2 }),
+              cell: ({ line }) => Number(line.quantity).toLocaleString(screenLocale(), { maximumFractionDigits: 2 }),
             },
             {
               header: reportText('r.return-quantity', 'Return quantity'),
@@ -383,7 +384,7 @@ export default function ReturnAuthorizationsPanel() {
 
           <ExpandableSection className="text-sm" title={<>{reportText('r.status-history', 'Status history (')}{rma.events.length})</>}>
             <ol className="mt-2 space-y-1 text-xs text-[var(--muted)]">
-              {rma.events.map(event => <li key={`${event.status}:${event.at}:${event.byUid}`}>{event.status} · {event.byName || event.byUid} · {new Date(event.at).toLocaleString()}{event.note ? ` · ${event.note}` : ''}</li>)}
+              {rma.events.map(event => <li key={`${event.status}:${event.at}:${event.byUid}`}>{event.status} · {event.byName || event.byUid} · {new Date(event.at).toLocaleString(screenLocale())}{event.note ? ` · ${event.note}` : ''}</li>)}
             </ol>
           </ExpandableSection>
         </article>;

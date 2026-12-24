@@ -50,9 +50,9 @@ export const VENDOR_CONCENTRATION_ALGO: AlgorithmDefinition = {
 
     if (totalSpend === 0) {
       return {
-        metrics: [{ label: insightWords.t('assetAmortizer.status'), value: 'Insufficient Expense Data' }],
+        metrics: [{ label: insightWords.t('assetAmortizer.status'), value: insightWords.t('vendorConcentration.insufficientExpenseData') }],
         charts: [],
-        insights: ['Not enough outgoing transactions to calculate vendor concentration.']
+        insights: [insightWords.t('vendorConcentration.notEnoughOutgoingTransactionsCalculate')]
       };
     }
 
@@ -120,9 +120,9 @@ export const VENDOR_CONCENTRATION_ALGO: AlgorithmDefinition = {
         }
       ],
       insights: [
-        `The Herfindahl-Hirschman Index (HHI) for operating expenses is ${Math.round(hhi)}.`,
-        hhi > 2500 ? 'CRITICAL: The index exceeds 2,500, indicating a highly concentrated and risky supply chain.' : 'The supply chain shows a healthy distribution of vendor dependencies.',
-        `The largest single vendor (${topVendors[0]?.[0] || 'N/A'}) accounts for ${topVendorReliance.toFixed(1)}% of all operating expenditures.`
+        insightWords.t('vendorConcentration.herfindahlHirschmanIndexHhiOperating', { hhi: Math.round(hhi) }),
+        hhi > 2500 ? insightWords.t('vendorConcentration.criticalIndexExceeds2500') : insightWords.t('vendorConcentration.supplyChainShowsHealthyDistribution'),
+        insightWords.t('vendorConcentration.largestSingleVendorAccountsAll', { topVendors: topVendors[0]?.[0] || 'N/A', topVendorReliance: topVendorReliance.toFixed(1) })
       ]
     };
   }

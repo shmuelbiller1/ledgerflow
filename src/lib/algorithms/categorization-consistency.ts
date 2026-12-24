@@ -126,9 +126,9 @@ export const CATEGORIZATION_CONSISTENCY_ALGO: AlgorithmDefinition = {
 
     const insights: string[] = [];
     if (exactMatchAnomalies.length > 0) {
-      insights.push(`Found ${exactMatchAnomalies.length} transactions that violate established categorization patterns.`);
+      insights.push(insightWords.t('categorizationConsistency.foundTransactionsViolateEstablishedCategorization', { count: exactMatchAnomalies.length }));
     } else {
-      insights.push("All recurring transaction patterns appear to be consistently categorized.");
+      insights.push(insightWords.t('categorizationConsistency.allRecurringTransactionPatternsAppear'));
     }
 
     const charts = [];

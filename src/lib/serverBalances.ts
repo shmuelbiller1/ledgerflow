@@ -10,6 +10,7 @@
 import type { ChartAccount, Transaction } from '../types';
 import { LedgerEngine } from '../kernel/ledger/LedgerEngine';
 import { isPostable, lineAmount, transactionDate } from './txFilters';
+import { appHelpWords } from '../locales/areas/app-help';
 
 /** What the server answered: base-currency cents per account id, debit positive, entries dated ≤ asOf (no account openings). */
 export interface ServerOpening {
@@ -86,7 +87,7 @@ export function foldServerOpening(transactions: Transaction[], opening: ServerOp
   const lines = Object.entries(opening.accounts).filter(([, cents]) => cents).map(([accountId, amountCents]) => ({ accountId, amountCents }));
   const total = lines.reduce((sum, l) => sum + Math.max(0, lineAmount(l)), 0);
   const folded = {
-    id: SERVER_OPENING_ENTRY_ID, workspaceId: opening.workspaceId, date: opening.asOf, description: `Balances through ${opening.asOf} (server)`,
+    id: SERVER_OPENING_ENTRY_ID, workspaceId: opening.workspaceId, date: opening.asOf, description: appHelpWords.t('serverBalances.balancesThroughServer', { asOf: opening.asOf }),
     totalAmountCents: total, status: 'completed', type: 'journal', lines,
   } as unknown as Transaction;
   return [folded, ...entriesAfter(transactions, opening.asOf).filter(isPostable)];

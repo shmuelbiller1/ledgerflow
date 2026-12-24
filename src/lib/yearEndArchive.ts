@@ -338,7 +338,7 @@ export async function fetchYearArchivePdfBatches({
         response = current;
         break;
       }
-      onProgress?.(`${at}: the server makes about 10 PDF batches a minute, waiting to continue…`);
+      onProgress?.(importWords.t('yearEndArchive.serverMakesAbout10Pdf', { progress: at }));
       if (!(await pauseImpl(pdfRetryDelayMs(current.headers), signal))) {
         return { aborted: true, entries: [], pdfCount: 0, missing: [] };
       }

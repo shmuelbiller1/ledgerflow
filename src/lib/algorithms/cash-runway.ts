@@ -125,7 +125,7 @@ export const CASH_RUNWAY_ALGO: AlgorithmDefinition = {
     const cashFormatted = formatCurrency(currentCashCents, ctx.reportingCurrency);
     const burnFormatted = avgMonthlyBurnCents > 0 ? `${formatCurrency(avgMonthlyBurnCents, ctx.reportingCurrency)}/mo` : `${formatCurrency(0, ctx.reportingCurrency)}/mo`;
     
-    let runwayText = 'Infinite (Profitable)';
+    let runwayText = insightWords.t('cashRunway.infiniteProfitable');
     let runwayColor = 'text-emerald-500';
     
     // Bug 1 - robust check for empty workspace
@@ -143,19 +143,19 @@ export const CASH_RUNWAY_ALGO: AlgorithmDefinition = {
     }
     
     const insights = [];
-    insights.push(`Current liquid cash position is ${cashFormatted} across ${cashAccounts.length} cash accounts.`);
+    insights.push(insightWords.t('cashRunway.currentLiquidCashPositionAcross', { cashFormatted, count: cashAccounts.length }));
     if (accounts.length > 0 && transactions.length > 0 && cashAccounts.length > 0) {
       if (avgMonthlyBurnCents > 0) {
-        insights.push(`Based on the last ${burnMonthsCount} calendar month(s), the average net monthly burn rate is ${burnFormatted}.`);
+        insights.push(insightWords.t('cashRunway.basedLastCalendarMonthS', { burnMonthsCount, burnFormatted }));
       } else {
-        insights.push(`The company has generated net positive cash flow overall across the last ${burnMonthsCount} calendar month(s). No active net burn rate.`);
+        insights.push(insightWords.t('cashRunway.companyHasGeneratedNetPositive', { burnMonthsCount }));
       }
     } else {
-      insights.push(`No transaction history found in the evaluation window.`);
+      insights.push(insightWords.t('cashRunway.noTransactionHistoryFoundEvaluation'));
     }
     
     if (runwayMonths > 0 && runwayMonths < 3) {
-      insights.push(`CRITICAL: Cash runway is critically short (${runwayMonths.toFixed(1)} months). Immediate capital injection or expense reduction required.`);
+      insights.push(insightWords.t('cashRunway.criticalCashRunwayCriticallyShort', { runwayMonths: runwayMonths.toFixed(1) }));
     }
 
     // Prepare chart data

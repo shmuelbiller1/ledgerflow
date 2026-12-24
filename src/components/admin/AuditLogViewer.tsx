@@ -8,6 +8,7 @@ import { Labelled } from '../ui/Labelled';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { adminWords } from '../../locales/areas/admin';
 import { useArea } from '../../locales/useArea';
+import { screenLocale } from '../../lib/monthTitle';
 
 const fetchWithAuth = async (url: string, options: RequestInit & { headers?: Record<string, string> } = {}) => {
   const token = await auth.currentUser?.getIdToken();
@@ -228,7 +229,7 @@ function AuditLogViewerForUser() {
                     <div className="flex items-center gap-2 mb-1">
                       <span className="text-xs font-black uppercase tracking-widest text-[var(--text)]">{log.action}</span>
                       <span className="text-xs font-bold text-[var(--muted)]">•</span>
-                      <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">{auditTime(log)?.toLocaleString() || ''}</span>
+                      <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">{auditTime(log)?.toLocaleString(screenLocale()) || ''}</span>
                     </div>
                     <p className="text-sm font-medium text-[var(--muted)] truncate">{auditDescription(log)}</p>
                     <div className="flex items-center gap-3 mt-1.5">

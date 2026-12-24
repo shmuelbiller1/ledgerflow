@@ -7,6 +7,7 @@ import { closeQuery, replyToQuery } from '../../services/clientQueryActions';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
+import { screenLocale } from '../../lib/monthTitle';
 
 /**
  * One question about an entry (BD-07) as a short conversation: who asked, the answers and
@@ -32,7 +33,7 @@ const STATUS_STYLE: Record<ClientQuery['status'], string> = {
 
 const when = (iso: string) => {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleString(screenLocale(), { dateStyle: 'medium', timeStyle: 'short' });
 };
 
 export default function ClientQueryThread({ query, workspaceId, uid, role, onOpenEntry, onChanged }: Props) {

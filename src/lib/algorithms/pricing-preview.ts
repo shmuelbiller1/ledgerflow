@@ -11,18 +11,17 @@ export const PRICING_PREVIEW: AlgorithmDefinition = {
   get description() { return insightWords.t('pricingPreview.compareGraduatedTierChargesVolume'); },
   help: {
     get scope() { return insightWords.t('pricingPreview.typedQuantityTwoCumulativeTier'); },
-    method:
-      "Graduated pricing charges each band separately. Volume pricing selects the band containing the total quantity and applies its price to every unit. Limits are inclusive.",
+    get method() { return insightWords.t('pricingPreview.graduatedPricingChargesEachBand'); },
     get example() { return insightWords.t('pricingPreview.quantity15First10Units'); },
     get limits() { return insightWords.t('pricingPreview.wholeQuantitiesThreeBandsPre'); },
   },
   inputs: [
-    numberInput("quantity", "Quantity (whole units)", 15, 1e9),
-    numberInput("limit1", "First tier ends at quantity", 10, 1e9, 1),
-    numberInput("limit2", "Second tier ends at quantity", 100, 1e9, 2),
-    numberInput("price1", "First tier unit price (minor units)", 100),
-    numberInput("price2", "Second tier unit price (minor units)", 80),
-    numberInput("price3", "Third tier unit price (minor units)", 60),
+    numberInput("quantity", () => insightWords.t('pricingPreview.quantityWholeUnits'), 15, 1e9),
+    numberInput("limit1", () => insightWords.t('pricingPreview.firstTierEndsAtQuantity'), 10, 1e9, 1),
+    numberInput("limit2", () => insightWords.t('pricingPreview.secondTierEndsAtQuantity'), 100, 1e9, 2),
+    numberInput("price1", () => insightWords.t('pricingPreview.firstTierUnitPriceMinorUnits'), 100),
+    numberInput("price2", () => insightWords.t('pricingPreview.secondTierUnitPriceMinorUnits'), 80),
+    numberInput("price3", () => insightWords.t('pricingPreview.thirdTierUnitPriceMinorUnits'), 60),
     {
       kind: "select",
       key: "method",
@@ -89,7 +88,7 @@ export const PRICING_PREVIEW: AlgorithmDefinition = {
         charts: [],
         rows,
         insights: [
-          `Volume pricing uses tier ${selected + 1} for all ${quantity} units. Table rows show graduated bands. No invoice, price list or tax is changed.`,
+          insightWords.t('pricingPreview.volumePricingUsesTierAll', { selected: selected + 1, quantity }),
         ],
       };
     }),

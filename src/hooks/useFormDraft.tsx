@@ -12,6 +12,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useAuthStore } from '../stores/useAuthStore';
 import { actionsWords } from '../locales/areas/actions';
 import { useArea } from '../locales/useArea';
+import { screenLocale } from '../lib/monthTitle';
 
 export const DRAFT_PREFIX = 'lf_form_draft';
 /** a kept draft older than this is not offered (and is removed) */
@@ -77,7 +78,7 @@ export function useFormDraft<T>(opts: { form: string; label: string; workspaceId
 
   const banner = offer ? (
     <div role="status" className="mx-4 mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-[var(--warn-line)] bg-[var(--warn-soft)] px-3 py-2 text-sm text-[var(--warn)]">
-      <span className="flex-1">{t('useFormDraft.continueYourUnsavedKeptBrowser', { label, value: new Date(offer.savedAt).toLocaleString() })}</span>
+      <span className="flex-1">{t('useFormDraft.continueYourUnsavedKeptBrowser', { label, value: new Date(offer.savedAt).toLocaleString(screenLocale()) })}</span>
       <button type="button" onClick={accept} className="min-h-11 min-w-11 rounded border border-[var(--warn-line)] bg-[var(--panel)] px-2.5 py-1 font-semibold">{t('useFormDraft.continue')}</button>
       <button type="button" onClick={decline} className="min-h-11 min-w-11 rounded px-2.5 py-1 font-semibold underline">{t('useFormDraft.discard')}</button>
     </div>

@@ -13,6 +13,7 @@ import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
+import { screenLocale } from '../../lib/monthTitle';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 
@@ -23,7 +24,7 @@ function previousMonth(today: string): string {
   return month === 1 ? `${year - 1}-12` : `${year}-${String(month - 1).padStart(2, '0')}`;
 }
 
-const kg = (grams: number) => (grams / 1000).toLocaleString(undefined, { maximumFractionDigits: 3 });
+const kg = (grams: number) => (grams / 1000).toLocaleString(screenLocale(), { maximumFractionDigits: 3 });
 
 export default function IntrastatReportView() {
   const reportText = useReportText();

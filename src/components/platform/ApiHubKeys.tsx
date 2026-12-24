@@ -19,6 +19,7 @@ import { BRAND_NAME } from '../../config/brand';
 import { fillNodes } from '../../locales/fillNodes';
 import { useArea } from '../../locales/useArea';
 import { apiHubWords } from '../../locales/areas/api-hub';
+import { screenLocale } from '../../lib/monthTitle';
 
 const serializeScopes = (scopes: readonly string[]) =>
   [...scopes].sort((a, b) => a.localeCompare(b)).join(',');
@@ -153,7 +154,7 @@ getRowProps={() => ({ className: "hover:bg-[var(--ink)]/40 transition-colors" })
 columns={[
 { id: 'details', header: t('apiHubKeys.details'), accessorFn: ({ k }) => k.name, cell: ({ row: { original: { k } } }) => (<><div className="font-bold text-[var(--text)] text-xs"><InlineEdit value={k.name} label={t('apiHubKeys.nameApiKey', { id: k.id })} onSave={next => renameKey(k.id, String(next))} validate={next => (String(next).trim() ? null : t('apiHubKeys.giveKeyName'))} suggestions={keyNames} canEdit={canRename} /></div>
                                      <div className="font-mono text-xs text-[var(--muted)] mt-0.5">{k.id}</div>
-                                     <div className="text-xs text-[var(--faint)]/90 mt-1">{t('apiHubKeys.created', { date: k.createdAt ? new Date(k.createdAt).toLocaleDateString() : '—' })}</div></>) },
+                                     <div className="text-xs text-[var(--faint)]/90 mt-1">{t('apiHubKeys.created', { date: k.createdAt ? new Date(k.createdAt).toLocaleDateString(screenLocale()) : '—' })}</div></>) },
 { id: 'granted-scopes', header: t('apiHubKeys.grantedScopes'), enableSorting: false, cell: ({ row: { original: { k } } }) => (<div className="flex flex-wrap gap-1">
                                         {k.scopes.length === 0 ? (
                                            <span className="text-xs bg-[var(--ink)] text-[var(--muted)] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border border-[var(--line)]">{t('apiHubKeys.noScopes')}</span>
@@ -176,7 +177,7 @@ columns={[
 { id: 'usage-telemetry', header: t('apiHubKeys.usageTelemetry'), accessorFn: ({ k }) => k.totalRequests, cell: ({ row: { original: { k } } }) => (<><div className="font-bold">{t('apiHubKeys.apiCalls', { count: k.totalRequests })}</div>
                                      <div className="text-xs text-[var(--muted)] mt-1 flex items-center gap-1">
                                         <Clock aria-hidden="true" size={10} />
-                                        {k.lastUsedAt ? t('apiHubKeys.lastUsed', { value: new Date(k.lastUsedAt).toLocaleString() }) : t('apiHubKeys.lastUsedNever')}
+                                        {k.lastUsedAt ? t('apiHubKeys.lastUsed', { value: new Date(k.lastUsedAt).toLocaleString(screenLocale()) }) : t('apiHubKeys.lastUsedNever')}
                                      </div></>) },
 { id: 'expiration', header: t('apiHubKeys.expiration'), accessorFn: ({ k }) => k.expiresAt, cell: ({ row: { original: { k, isExpired } } }) => (isExpired ? (
                                         <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase bg-[var(--neg)]/10 border border-[var(--neg)]/30/20 text-[var(--neg)] px-2.5 py-1 rounded-full">
@@ -188,8 +189,8 @@ columns={[
                                         </span>
                                      ) : (
                                         <div className="text-xs">
-                                          <div className="font-bold text-[var(--text)]">{new Date(k.expiresAt).toLocaleDateString()}</div>
-                                          <div className="text-xs text-[var(--muted)] mt-0.5">{new Date(k.expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+                                          <div className="font-bold text-[var(--text)]">{new Date(k.expiresAt).toLocaleDateString(screenLocale())}</div>
+                                          <div className="text-xs text-[var(--muted)] mt-0.5">{new Date(k.expiresAt).toLocaleTimeString(screenLocale(), { hour: '2-digit', minute: '2-digit' })}</div>
                                         </div>
                                      )) },
 { id: 'actions', header: t('apiHubKeys.actions'), enableSorting: false, cell: ({ row: { original: { k } } }) => (<div className="text-end tabular-nums">{<button

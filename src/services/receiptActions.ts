@@ -17,6 +17,7 @@ export async function recordReceiptPayment(
 ): Promise<boolean> {
   const due = calculateAmountDue(invoice);
   if (due <= 0) return true;
+  const savedAndPaid = () => (invoice.number ? importWords.t('receiptActions.saleReceiptSavedPaid', { number: invoice.number }) : importWords.t('receiptActions.saleReceiptSavedPaid2'));
   try {
     await runCommand({
       path: '/api/v1/payments',
@@ -32,11 +33,11 @@ export async function recordReceiptPayment(
   } catch (error) {
     // A 2xx whose body was cut off still means the payment was recorded. Saying otherwise would send the person to
     // "Receive payment", which does not carry the `sale-receipt:` key — and the invoice would be paid twice.
-    if (writeWasAccepted(error)) { toast.success(`Sale receipt ${invoice.number || ''} saved and paid`.replace('  ', ' ')); return true; }
+    if (writeWasAccepted(error)) { toast.success(savedAndPaid()); return true; }
     // the invoice is saved; only the payment failed, and the reason is the server's
     toast.error(importWords.t('receiptActions.savedAsOpenInvoiceBut', { commandErrorMessage: commandErrorMessage(error, uiLanguageNow()) }));
     return false;
   }
-  toast.success(`Sale receipt ${invoice.number || ''} saved and paid`.replace('  ', ' '));
+  toast.success(savedAndPaid());
   return true;
 }

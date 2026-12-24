@@ -4,12 +4,12 @@ import { insightWords } from '../../locales/areas/insight-words';
 export const MAX_PREVIEW_CENTS = 1_000_000_000_000;
 export function numberInput(
   key: string,
-  label: string,
+  label: () => string,
   defaultValue: number,
   max = MAX_PREVIEW_CENTS,
   min = 0,
 ): AlgoInput {
-  return { kind: "number", key, label, min, max, step: 1, defaultValue };
+  return { kind: "number", key, get label() { return label(); }, min, max, step: 1, defaultValue };
 }
 export function integer(
   inputs: Record<string, unknown>,
@@ -78,7 +78,7 @@ export function guardedPreview(compute: () => AlgoResult): AlgoResult {
       insights: [
         error instanceof Error
           ? error.message
-          : "Unable to calculate this preview.",
+          : insightWords.t('previewMath.unableCalculatePreview'),
       ],
     };
   }

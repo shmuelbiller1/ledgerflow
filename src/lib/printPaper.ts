@@ -1,4 +1,3 @@
-import { appHelpWords } from '../locales/areas/app-help';
 /**
  * The print paper itself: its name, the CSS keyword for it, and the browser-only key it is remembered
  * under (A-218). Kept apart from `printLayout.ts` so a module that only needs to *ask for* the paper —
@@ -27,7 +26,7 @@ const SIZES: readonly (readonly [PrintPaper, string, number, number])[] = [
 ];
 
 export const PRINT_PAPER_SIZES: readonly PrintPaperSize[] = SIZES.map(([value, cssName, widthMm, heightMm]) => ({
-  value, cssName, widthMm, heightMm, label: cssName === 'A4' ? appHelpWords.t('printPaper.a4210297Mm') : appHelpWords.t('printPaper.usLetter8511'),
+  value, cssName, widthMm, heightMm, label: cssName === 'A4' ? 'A4 (210 × 297 mm)' : 'US Letter (8.5 × 11 in)',
 }));
 
 /** Where the chosen paper is remembered; a browser-only preference, not a workspace setting. */

@@ -64,5 +64,5 @@ const PERIOD_NAMES = { get all() { return reportWords.t('pivotSheetExport.allDat
  */
 export function pivotPeriodLabel(period: keyof typeof PERIOD_NAMES | 'custom', start: string, end: string): string {
   if (period !== 'custom') return PERIOD_NAMES[period];
-  return reportWords.t('pivotSheetExport.to', { start: start || 'no start date', end: end || 'no end date' });
+  return reportWords.t('pivotSheetExport.to', { start: start || reportWords.t('pivotSheetExport.noStartDate'), end: end || reportWords.t('pivotSheetExport.noEndDate') });
 }

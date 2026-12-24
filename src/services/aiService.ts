@@ -158,7 +158,7 @@ class AIService {
     try {
       return await this.callBackend<{ trends: unknown[]; anomalies: unknown[]; strategicAdvice: string[] }>('analyze-trends', { transactions, context });
     } catch {
-      return { trends: [], anomalies: [], strategicAdvice: ["AI analysis layer encountered an anomaly."] };
+      return { trends: [], anomalies: [], strategicAdvice: [appHelpWords.t('aiService.aiAnalysisCouldNotRun')] };
     }
   }
 

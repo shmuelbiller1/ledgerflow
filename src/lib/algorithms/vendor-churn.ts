@@ -85,14 +85,14 @@ export const VENDOR_CHURN_ALGO: AlgorithmDefinition = {
     churnRiskScores.sort((a, b) => b.txCount - a.txCount);
     
     const insights = [];
-    insights.push(`Analyzed ${Object.keys(vendorHistory).length} unique payees/vendors.`);
+    insights.push(insightWords.t('vendorChurn.analyzedUniquePayeesVendors', { count: Object.keys(vendorHistory).length }));
     
     if (churnedVendors > 0) {
-      insights.push(`Detected ${churnedVendors} vendors that established a recurring billing pattern but have gone silent for >${inactivityDays} days.`);
+      insights.push(insightWords.t('vendorChurn.detectedVendorsEstablishedRecurringBilling', { churnedVendors, inactivityDays }));
       const topChurn = churnRiskScores.slice(0, 3);
-      insights.push(`Top silent vendors: ${topChurn.map(v => insightShared.t('vendorChurn.daysAgo', { name: v.name, daysSince: Math.round(v.daysSince) })).join(', ')}.`);
+      insights.push(insightWords.t('vendorChurn.topSilentVendors', { topChurn: topChurn.map(v => insightShared.t('vendorChurn.daysAgo', { name: v.name, daysSince: Math.round(v.daysSince) })).join(', ') }));
     } else {
-      insights.push(`No regular vendors have exceeded the ${inactivityDays}-day inactivity threshold.`);
+      insights.push(insightWords.t('vendorChurn.noRegularVendorsHaveExceeded', { inactivityDays }));
     }
 
     const chartData = [

@@ -43,5 +43,13 @@
   "taxCodes.salesExcludingTax": "מכירות ללא מע״מ",
   "taxCodes.taxDueReverseChargePurchases": "מס לתשלום על רכישות בחיוב הפוך",
   "taxCodes.taxReclaimablePurchases": "מס תשומות לקיזוז על רכישות",
-  "taxCodes.taxSales": "מס עסקאות"
+  "taxCodes.taxSales": "מס עסקאות",
+  "euReverseChargePack.b2bServicesVatRegisteredBuyer": "{countryName}: שירותים בין עסקים לקונה הרשום למע״מ במדינה חברה אחרת — הקונה מדווח",
+  "euReverseChargePack.directive2006112EcArt": "דירקטיבה 2006/112/EC סעיף 44 (מקום האספקה הוא מקום הקונה) וסעיף 196 (הקונה משלם את המע״מ)",
+  "euReverseChargePack.directive2006112EcArt2": "דירקטיבה 2006/112/EC סעיף 138 (האספקה פטורה עם זכות לניכוי) וסעיפים 2 ו-20 (הקונה מדווח על מע״מ רכישה)",
+  "euReverseChargePack.euCrossBorderB2bReverse": "חיוב הפוך בעסקאות חוצות גבולות בין עסקים באיחוד האירופי",
+  "euReverseChargePack.goodsMustBeTransportedOut": "הסחורה צריכה לצאת מהמדינה של הספק, ומספר המע״מ של הקונה צריך להיות תקף במדינה חברה אחרת; הדוח של הספק שומר את הראיות.",
+  "euReverseChargePack.intraCommunityB2bSupplyGoods": "{countryName}: אספקת סחורה בין עסקים בתוך האיחוד לקונה הרשום למע״מ — פטורה עם זכות לניכוי",
+  "euReverseChargePack.supplierIssuesNoOwnCountry": "הספק לא מחייב מע״מ של המדינה שלו, ובחשבונית כתוב \"reverse charge\"; הקונה מדווח על המע״מ במדינה שלו.",
+  "registrationThresholdPack.registrationOssRelatedTurnoverThresholds": "ספי מחזור לרישום ול-OSS"
 }

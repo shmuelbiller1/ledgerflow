@@ -74,14 +74,14 @@ export function parseReceiptOCR(ocrLines: string[], existingMerchants: string[])
     const match = existingMerchants.find(m => m && hasWords(line, m));
     if (match) { merchant = match; break; }
   }
-  if (!lines.length) warnings.push('The receipt has no text.');
+  if (!lines.length) warnings.push(insightWords.t('receiptCapture.receiptHasNoText'));
 
   // 2. Date: the first valid one; a second, different one is a warning; impossible dates are refused
   const found = [...new Set(lines.flatMap(l => l.match(DATE) || []))];
   const dates = found.filter(isDate);
   const dateStr = dates[0] || '';
-  if (!dateStr) warnings.push(found.length ? `No valid date was found (${found.join(', ')} cannot be a calendar date).` : 'No date was found.');
-  if (dates.length > 1) warnings.push(`More than one date (${dates.join(', ')}): the first is used — check it.`);
+  if (!dateStr) warnings.push(found.length ? insightWords.t('receiptCapture.noValidDateWasFound', { found: found.join(', ') }) : insightWords.t('receiptCapture.noDateWasFound'));
+  if (dates.length > 1) warnings.push(insightWords.t('receiptCapture.moreThanOneDateFirst', { dates: dates.join(', ') }));
 
   // 3. Total: the amount on a payable "total" line (not subtotal, tax, savings, items…), from the bottom; else the largest
   const totals = lines.filter(l => PAYABLE.test(l) && !QUALIFIED.test(l)).map(readAmount).filter((a): a is Amount => Boolean(a));
@@ -89,13 +89,13 @@ export function parseReceiptOCR(ocrLines: string[], existingMerchants: string[])
   let chosen: Amount | undefined = totals[totals.length - 1];
   if (!chosen) {
     chosen = [...amounts].sort((a, b) => cents(b) - cents(a))[0];
-    if (chosen) warnings.push('No line says "total": the largest amount is used — check it.');
+    if (chosen) warnings.push(insightWords.t('receiptCapture.noLineSaysTotalLargest'));
   } else if (new Set(totals.map(cents)).size > 1) {
-    warnings.push(`More than one total (${totals.map(shown).join(', ')}): the last is used — check it.`);
+    warnings.push(insightWords.t('receiptCapture.moreThanOneTotalLast', { totals: totals.map(shown).join(', ') }));
   }
-  if (!chosen) warnings.push('No amount was found.');
+  if (!chosen) warnings.push(insightWords.t('receiptCapture.noAmountWasFound'));
   const spaced = lines.filter(l => SPACED.test(l) && !readAmount(l));
-  if (spaced.length) warnings.push(`Digits split by a space without a currency symbol were not read (${spaced.join('; ')}) — check them.`);
+  if (spaced.length) warnings.push(insightWords.t('receiptCapture.digitsSplitSpaceWithoutCurrency', { spaced: spaced.join('; ') }));
   const totalCents = chosen ? cents(chosen) : 0;
 
   // 4. Currency: a code on the total line, else on the receipt, overrides "$"; a symbol and code that disagree is a warning
@@ -104,17 +104,17 @@ export function parseReceiptOCR(ocrLines: string[], existingMerchants: string[])
   const lineCodes = [...(chosen?.line.match(CODE) || [])].map(norm);
   const allCodes = [...new Set(lines.flatMap(l => l.match(CODE) || []).map(norm))];
   const code = lineCodes[0] || allCodes[0];
-  if (allCodes.length > 1) warnings.push(`More than one currency code (${allCodes.join(', ')}): ${code} is used — check it.`);
+  if (allCodes.length > 1) warnings.push(insightWords.t('receiptCapture.moreThanOneCurrencyCode', { allCodes: allCodes.join(', '), code }));
   let currency = symbol ? SYMBOLS[symbol] : code;
   if (symbol && code && SYMBOLS[symbol] !== code) {
     if (symbol === '$' && DOLLAR_CODES.has(code)) {
       currency = code;
-      warnings.push(`"$" alone is ambiguous and the receipt says ${code}: ${code} is used — check it.`);
+      warnings.push(insightWords.t('receiptCapture.aloneAmbiguousReceiptSaysUsed', { code }));
     } else {
-      warnings.push(`The symbol ${symbol} and the code ${code} disagree: ${currency} is used — check it.`);
+      warnings.push(insightWords.t('receiptCapture.symbolCodeDisagreeUsedCheck', { symbol, code, currency }));
     }
   }
-  if (!currency) warnings.push('The receipt states no currency: check which it is in.');
+  if (!currency) warnings.push(insightWords.t('receiptCapture.receiptStatesNoCurrencyCheck'));
 
   return { merchant, dateStr, totalCents, ...(chosen ? { totalText: shown(chosen) } : {}), ...(currency ? { currency } : {}), warnings };
 }
@@ -139,7 +139,7 @@ export const RECEIPT_CAPTURE_ALGO: AlgorithmDefinition = {
   get description() { return insightWords.t('receiptCapture.readsMerchantDateTotalFrom'); },
   help: {
     get scope() { return insightWords.t('receiptCapture.textOneReceiptYouPaste'); },
-    method: 'Positional rules, no vision model. Merchant: a known payee whose words appear whole in the first five lines, else the first line. Date: the first dd/mm/yyyy, mm/dd/yyyy (also with . or -, two- or four-digit year) or yyyy-mm-dd that is a real calendar date. Total: the amount on the last TOTAL, GRAND TOTAL, AMOUNT DUE, BALANCE DUE or TOTAL DUE line, skipping subtotal, tax, savings, discount, items and qty totals; else the largest amount, with a warning. Currency: $, €, £, ₪ or a code; a code (CAD, AUD…) overrides "$".',
+    get method() { return insightWords.t('receiptCapture.positionalRulesNoVisionModel'); },
     get example() { return insightShared.t('receiptCapture.linesShop15092026'); },
     get limits() { return insightShared.t('receiptCapture.dotDecimalsOnly1234'); },
   },
@@ -162,16 +162,16 @@ export const RECEIPT_CAPTURE_ALGO: AlgorithmDefinition = {
     return {
       metrics: [
         { label: insightWords.t('receiptCapture.merchant'), value: result.merchant },
-        { label: insightWords.t('receiptCapture.date'), value: result.dateStr || 'Not found' },
+        { label: insightWords.t('receiptCapture.date'), value: result.dateStr || insightWords.t('receiptCapture.notFound') },
         { label: insightWords.t('receiptCapture.total'), value: money },
         { label: insightWords.t('receiptCapture.warnings'), value: result.warnings.length },
       ],
       charts: [],
       insights: [
-        ...(example ? ['Example only: no receipt text was pasted, so this reads a built-in sample receipt. Paste a receipt\'s text to read yours.'] : []),
+        ...(example ? [insightWords.t('receiptCapture.exampleOnlyNoReceiptText')] : []),
         ...result.warnings,
-        'How it reads: merchant from a known payee (whole words) in the first lines, else the first line; the first valid date; total from the last payable "total" line (not subtotal, tax, savings or items), else the largest amount.',
-        `Read in ${ms.toFixed(2)} ms. Nothing is posted: check the figures before using them.`,
+        insightWords.t('receiptCapture.howReadsMerchantFromKnown'),
+        insightWords.t('receiptCapture.readMsNothingPostedCheck', { ms: ms.toFixed(2) }),
       ],
     };
   },

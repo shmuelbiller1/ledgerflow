@@ -220,8 +220,8 @@ export const SALES_TAX_LIABILITY_ALGO: AlgorithmDefinition = {
         }
       ],
       insights: [
-        `Generated ${basis.toUpperCase()} sales tax liability report across ${rows.length} jurisdictions.`,
-        `Effective blended sales tax rate across taxable sales: ${totalTaxableSales > 0 ? (percentOf(totalTaxCollected, totalTaxableSales)).toFixed(2) : 0}%.`
+        insightWords.t('salesTaxLiability.generatedSalesTaxLiabilityReport', { basis: basis.toUpperCase(), count: rows.length }),
+        insightWords.t('salesTaxLiability.effectiveBlendedSalesTaxRate', { percentOf: totalTaxableSales > 0 ? (percentOf(totalTaxCollected, totalTaxableSales)).toFixed(2) : 0 })
       ],
       rows,
       sourceTransactionIds: Array.from(sourceTransactionIds)

@@ -302,12 +302,12 @@ export function evaluateMigrationReadiness(
     const { glControls, subledgerControls } = controls;
     if (subledgerControls.openArCount > 0 && subledgerControls.openArCents !== glControls.arCents) {
       subledgerProblems.push(
-        `Open A/R documents (${formatDecimal(subledgerControls.openArCents, currency)}) do not match the ledger A/R control (${formatDecimal(glControls.arCents, currency)}).`,
+        importWords.t('migrationTrialBalanceProof.openRDocumentsDoNot', { openAr: formatDecimal(subledgerControls.openArCents, currency), ar: formatDecimal(glControls.arCents, currency) }),
       );
     }
     if (subledgerControls.openApCount > 0 && subledgerControls.openApCents !== glControls.apCents) {
       subledgerProblems.push(
-        `Open A/P documents (${formatDecimal(subledgerControls.openApCents, currency)}) do not match the ledger A/P control (${formatDecimal(glControls.apCents, currency)}).`,
+        importWords.t('migrationTrialBalanceProof.openPDocumentsDoNot', { openAp: formatDecimal(subledgerControls.openApCents, currency), ap: formatDecimal(glControls.apCents, currency) }),
       );
     }
   }

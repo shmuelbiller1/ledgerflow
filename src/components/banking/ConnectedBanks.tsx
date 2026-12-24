@@ -12,6 +12,7 @@ import PlaidConnectButton from '../finance/PlaidConnectButton';
 import { LoadingState } from '../ui/LoadingState';
 import { bankingWords } from '../../locales/areas/banking';
 import { useArea } from '../../locales/useArea';
+import { screenLocale } from '../../lib/monthTitle';
 
 const tone = { ok: 'text-[var(--muted)]', behind: 'text-[var(--warn)] dark:text-[var(--warn)]', action: 'text-[var(--neg)]' } as const;
 
@@ -103,7 +104,7 @@ export default function ConnectedBanks() {
             <span>
               <bdi className="font-semibold text-[var(--text)]">{bank.institutionName}</bdi>
               <span className={`block text-xs ${tone[bankHealth(bank, now).level]}`}>
-                {bankHealth(bank, now).words} · {bankText('connected.lastSync', 'last good sync:')} {bank.lastSyncedAt ? new Date(bank.lastSyncedAt).toLocaleString() : bankText('connected.never', 'never')}
+                {bankHealth(bank, now).words} · {bankText('connected.lastSync', 'last good sync:')} {bank.lastSyncedAt ? new Date(bank.lastSyncedAt).toLocaleString(screenLocale()) : bankText('connected.never', 'never')}
               </span>
               {bank.syncLog && bank.syncLog.length > 0 && (
                 <ExpandableSection
@@ -112,7 +113,7 @@ export default function ConnectedBanks() {
                 >
                   <ol className="mt-1 space-y-0.5">
                     {bank.syncLog.map(e => (
-                      <li key={e.at}><time dateTime={e.at}>{new Date(e.at).toLocaleString()}</time>: {resultText(e.result)}{e.result === 'ok' ? `, ${e.lines ?? 0} ${e.lines === 1 ? bankText('connected.line', 'bank line') : bankText('connected.lines', 'bank lines')}` : ''}{e.error ? ` (${e.error})` : ''}</li>
+                      <li key={e.at}><time dateTime={e.at}>{new Date(e.at).toLocaleString(screenLocale())}</time>: {resultText(e.result)}{e.result === 'ok' ? `, ${e.lines ?? 0} ${e.lines === 1 ? bankText('connected.line', 'bank line') : bankText('connected.lines', 'bank lines')}` : ''}{e.error ? ` (${e.error})` : ''}</li>
                     ))}
                   </ol>
                 </ExpandableSection>

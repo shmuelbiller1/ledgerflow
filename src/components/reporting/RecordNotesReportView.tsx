@@ -18,6 +18,7 @@ import RecordNotesPanel from '../common/RecordNotesPanel';
 import ReportTableScroll from './ReportTableScroll';
 import { useReportText, fill } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
+import { screenLocale } from '../../lib/monthTitle';
 
 interface CatalogRow {
   entityType: NoteableType;
@@ -169,7 +170,7 @@ export default function RecordNotesReportView() {
               {
                 header: reportText('r.when', 'When'),
                 headClassName: 'text-left py-1 px-2', className: 'py-1 px-2',
-                cell: ({ note }) => new Date(note.createdAt).toLocaleString(),
+                cell: ({ note }) => new Date(note.createdAt).toLocaleString(screenLocale()),
               },
             ]}
           />

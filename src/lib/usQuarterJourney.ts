@@ -253,8 +253,8 @@ const CLOSED: UsPeriodCloseState[] = ['soft', 'hard', 'partly-open'];
 export function usQuarterJourney(input: UsQuarterInput): UsQuarter {
   const quarter = usQuarterOf(input.quarter);
   const problems: string[] = [];
-  if (!quarter) problems.push(usQuarterProblem(input.quarter) || 'A quarter is written as 2026-Q3.');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(input.today || ''))) problems.push('Today is a YYYY-MM-DD date.');
+  if (!quarter) problems.push(usQuarterProblem(input.quarter) || taxWords.t('usQuarterJourney.quarterWrittenAs2026Q3'));
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(input.today || ''))) problems.push(taxWords.t('israelMonthJourney.todayYyyyMmDdDate'));
   const startDate = quarter?.startDate || '';
   const endDate = quarter?.endDate || '';
   const months = quarter?.months || [];
@@ -329,7 +329,7 @@ export function usQuarterJourney(input: UsQuarterInput): UsQuarter {
 
   const unplaced = { documentCount: unplacedDocuments.size, taxCents: [...unplacedDocuments.values()].reduce((sum, cents) => sum + cents, 0) };
   if (unplaced.documentCount > 0) {
-    problems.push(`${unplaced.documentCount} US sale${unplaced.documentCount === 1 ? ' has' : 's have'} no state on the invoice or the customer, with ${formatCurrency(unplaced.taxCents, currency)} of tax: ${unplaced.documentCount === 1 ? 'it is' : 'they are'} in no state's return. Add the state to the customer or the invoice.`);
+    problems.push(unplaced.documentCount === 1 ? taxWords.t('usQuarterJourney.1UsSaleHasNo', { amount: formatCurrency(unplaced.taxCents, currency) }) : taxWords.t('usQuarterJourney.usSalesHaveNoState', { documentCount: unplaced.documentCount, amount: formatCurrency(unplaced.taxCents, currency) }));
   }
 
   // 3. use tax on purchases used in the permit state
@@ -472,7 +472,7 @@ export function usQuarterJourney(input: UsQuarterInput): UsQuarter {
       what: taxWords.t('usQuarterJourney.compareYearsPostedPayments1099'),
       screen: 'vendor-1099-readiness',
       tab: 'reports',
-      screenLabel: 'Reports → Vendor 1099 readiness',
+      screenLabel: taxWords.t('usQuarterJourney.reportsVendor1099Readiness'),
       status: missing1099Threshold ? 'attention' : !readiness ? 'not-applicable' : readiness.rows.some(r => r.overThreshold) ? 'attention' : 'done',
       detail: missing1099Threshold
         ? taxWords.t('usQuarterJourney.irs1099ThresholdNotRecorded', { taxYear })
@@ -502,10 +502,10 @@ export function usQuarterJourney(input: UsQuarterInput): UsQuarter {
       detail: !months.length
         ? taxWords.t('usQuarterJourney.quarterNotReadableSoIts')
         : [
-          openMonths.length ? `Still open: ${openMonths.join(', ')}.` : `All of ${months.join(', ')} are closed.`,
+          openMonths.length ? taxWords.t('usQuarterJourney.stillOpen', { months: openMonths.join(', ') }) : taxWords.t('usQuarterJourney.allClosed', { months: months.join(', ') }),
           unfiled.length
-            ? `Waiting to be recorded as filed: ${unfiled.map(r => `${r.state} ${r.permitNumber}`).join(', ')} — close the month after the return is recorded.`
-            : 'No state return for the quarter is waiting to be recorded.',
+            ? taxWords.t('usQuarterJourney.waitingBeRecordedAsFiled', { returns: unfiled.map(r => `${r.state} ${r.permitNumber}`).join(', ') })
+            : taxWords.t('usQuarterJourney.noStateReturnQuarterWaiting'),
         ].join(' '),
       figures: [
         { label: taxWords.t('israelMonthJourney.monthsStillOpen'), count: openMonths.length },

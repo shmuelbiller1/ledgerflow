@@ -88,9 +88,9 @@ export function computeLocalizedForensics(transactions: readonly Transaction[], 
 
     if (score >= 25) {
       const reasons: string[] = [];
-      if (benfordChiSquare > 12) reasons.push(`First digits fail Benford (χ²=${benfordChiSquare.toFixed(1)})`);
-      if (zScoreSpike > 2.0) reasons.push(`Reimbursements/spend spiked ${zScoreSpike.toFixed(1)}σ above mean`);
-      if (roundNumDensity > 0.4) reasons.push(`${Math.round(roundNumDensity * 100)}% round-number invoices`);
+      if (benfordChiSquare > 12) reasons.push(insightWords.t('localizedForensics.firstDigitsFailBenford', { benfordChiSquare: benfordChiSquare.toFixed(1) }));
+      if (zScoreSpike > 2.0) reasons.push(insightWords.t('localizedForensics.reimbursementsSpendSpikedAboveMean', { zScoreSpike: zScoreSpike.toFixed(1) }));
+      if (roundNumDensity > 0.4) reasons.push(insightWords.t('localizedForensics.roundNumberInvoices', { roundNumDensity: Math.round(roundNumDensity * 100) }));
 
       results.push({
         coordinatePath: node.path,
@@ -123,9 +123,9 @@ export const LOCALIZED_FORENSICS_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: insightWords.t('localizedForensics.coordinateNodesAnalyzed'), value: `${transactions.length * 2} sub-nodes` },
+        { label: insightWords.t('localizedForensics.coordinateNodesAnalyzed'), value: insightWords.t('localizedForensics.subNodes', { count: transactions.length * 2 }) },
         { label: insightWords.t('localizedForensics.highRiskNodesIdentified'), value: `${anomalies.filter(a => a.score >= 50).length}` },
-        { label: insightWords.t('localizedForensics.topRiskCoordinate'), value: anomalies[0]?.coordinatePath || 'None (Clean)' },
+        { label: insightWords.t('localizedForensics.topRiskCoordinate'), value: anomalies[0]?.coordinatePath || insightWords.t('localizedForensics.noneClean') },
         { label: insightWords.t('localizedForensics.scanLatency'), value: `${ms.toFixed(2)} ms` }
       ],
       charts: [
@@ -142,7 +142,7 @@ export const LOCALIZED_FORENSICS_ALGO: AlgorithmDefinition = {
       ],
       insights: anomalies.length > 0
         ? anomalies.slice(0, 4).map(a => insightWords.t('localizedForensics.score100', { coordinatePath: a.coordinatePath, score: a.score, flaggedReason: a.flaggedReason }))
-        : ['✔ All coordinate subtrees passed localized Benford and Z-score integrity checks with 0 high-risk nodes.']
+        : [insightWords.t('localizedForensics.allCoordinateSubtreesPassedLocalized')]
     };
   }
 };

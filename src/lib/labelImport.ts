@@ -131,22 +131,22 @@ export function planLabelImport(rows: readonly LabelImportRow[], axes: readonly 
     const label = entry.label.trim();
     const name = entry.name.trim();
     const code = entry.code?.trim();
-    if (!label) { problem(row, 'has no label (the Label column is empty).'); continue; }
-    if (label.length > MAX_LABEL_NAME) { problem(row, `the label name is longer than ${MAX_LABEL_NAME} characters.`); continue; }
-    if (!name) { problem(row, 'has no value name (the Name column is empty).'); continue; }
-    if (name.length > MAX_VALUE_NAME) { problem(row, `the value name is longer than ${MAX_VALUE_NAME} characters.`); continue; }
-    if (code && (code.length > MAX_CODE || /[/\\]/.test(code))) { problem(row, `the code "${code}" is longer than ${MAX_CODE} characters or has a slash.`); continue; }
+    if (!label) { problem(row, importWords.t('labelImport.hasNoLabelLabelColumn')); continue; }
+    if (label.length > MAX_LABEL_NAME) { problem(row, importWords.t('labelImport.labelNameLongerThanCharacters', { maxLabelName: MAX_LABEL_NAME })); continue; }
+    if (!name) { problem(row, importWords.t('labelImport.hasNoValueNameName')); continue; }
+    if (name.length > MAX_VALUE_NAME) { problem(row, importWords.t('labelImport.valueNameLongerThanCharacters', { maxValueName: MAX_VALUE_NAME })); continue; }
+    if (code && (code.length > MAX_CODE || /[/\\]/.test(code))) { problem(row, importWords.t('labelImport.codeLongerThanCharactersHas', { code, maxCode: MAX_CODE })); continue; }
     const aliases = entry.aliases ?? [];
-    if (aliases.length > MAX_ALIASES) { problem(row, `has ${aliases.length} aliases; at most ${MAX_ALIASES} are kept per value.`); continue; }
+    if (aliases.length > MAX_ALIASES) { problem(row, importWords.t('labelImport.hasAliasesMostKeptPer', { count: aliases.length, maxAliases: MAX_ALIASES })); continue; }
     const longAlias = aliases.find(alias => alias.length > MAX_ALIAS);
-    if (longAlias) { problem(row, `the alias "${longAlias.slice(0, 40)}…" is longer than ${MAX_ALIAS} characters.`); continue; }
+    if (longAlias) { problem(row, importWords.t('labelImport.aliasLongerThanCharacters', { longAlias: longAlias.slice(0, 40), maxAlias: MAX_ALIAS })); continue; }
     const axisId = axisFor(label);
     const byCode = code ? all.find(node => node.dimensionId === axisId && labelFold(node.id) === labelFold(code)) : undefined;
     const byName = matchDimensionNode(all, axisId, name) ?? findByFoldedName(all, axisId, name);
     if (byCode && labelFold(byCode.description) !== labelFold(name) && !byCode.aliases?.some(alias => labelFold(alias) === labelFold(name))) {
-      problem(row, `the code "${code}" is already the value "${byCode.description}" in ${label}.`); continue;
+      problem(row, importWords.t('labelImport.codeAlreadyValue', { code: String(code), description: byCode.description, label })); continue;
     }
-    if (code && !byCode && byName) { problem(row, `"${name}" is already a value in ${label}, with the code "${byName.id}".`); continue; }
+    if (code && !byCode && byName) { problem(row, importWords.t('labelImport.alreadyValueCode', { name, label, id: byName.id })); continue; }
     const existing = byCode ?? byName;
     if (existing) {
       plan.valueIds.set(labelValueKey(axisId, name), existing.id);
@@ -169,15 +169,15 @@ export function planLabelImport(rows: readonly LabelImportRow[], axes: readonly 
   for (const { node, parent, row } of parents) {
     const target = all.find(candidate => candidate.dimensionId === node.dimensionId && labelFold(candidate.id) === labelFold(parent))
       ?? matchDimensionNode(all, node.dimensionId, parent) ?? findByFoldedName(all, node.dimensionId, parent);
-    if (!target) { problem(row, `the parent "${parent}" is not a value of the same label.`); continue; }
-    if (target.id === node.id) { problem(row, 'a value cannot sit under itself.'); continue; }
+    if (!target) { problem(row, importWords.t('labelImport.parentNotValueSameLabel', { parent })); continue; }
+    if (target.id === node.id) { problem(row, importWords.t('labelImport.valueCannotSitUnderItself')); continue; }
     node.parentId = target.id;
   }
   for (const { node, row } of parents) {
     const seen = new Set<string>([node.id]);
     let step = node.parentId ? all.find(candidate => candidate.dimensionId === node.dimensionId && candidate.id === node.parentId) : undefined;
     while (step) {
-      if (seen.has(step.id)) { problem(row, `the parents of "${node.description}" go round in a circle.`); break; }
+      if (seen.has(step.id)) { problem(row, importWords.t('labelImport.parentsGoRoundCircle', { description: node.description })); break; }
       seen.add(step.id);
       const next = step.parentId;
       step = next ? all.find(candidate => candidate.dimensionId === node.dimensionId && candidate.id === next) : undefined;

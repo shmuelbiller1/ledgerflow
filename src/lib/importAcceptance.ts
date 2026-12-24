@@ -73,7 +73,7 @@ export function readSourceTrialBalance(csv: string, currency?: string): SourceTr
     r.some(c => /^(?:ytd\s+)?debit$/i.test(c.trim())) &&
     r.some(c => /^(?:ytd\s+)?credit$/i.test(c.trim())),
   );
-  if (headerAt < 0) return { lines: [], totalDebitCents: 0, totalCreditCents: 0, problems: ['No header row with "Debit" and "Credit" columns was found'] };
+  if (headerAt < 0) return { lines: [], totalDebitCents: 0, totalCreditCents: 0, problems: [importWords.t('importAcceptance.noHeaderRowDebitCredit')] };
   const header = rows[headerAt].map(c => c.trim().replace(/\s+/g, ' ').toLowerCase());
   const debitCol = header.findIndex(h => h === 'debit' || h === 'ytd debit');
   const creditCol = header.findIndex(h => h === 'credit' || h === 'ytd credit');
@@ -87,9 +87,9 @@ export function readSourceTrialBalance(csv: string, currency?: string): SourceTr
     if (!name && !r.some(c => c.trim())) return;
     const debit = amountCents(r[debitCol] || '', currency);
     const credit = amountCents(r[creditCol] || '', currency);
-    if (debit === null || credit === null) { problems.push(`Row ${row}: "${r[debitCol] || ''}" / "${r[creditCol] || ''}" is not an amount`); return; }
+    if (debit === null || credit === null) { problems.push(importWords.t('importAcceptance.rowNotAmount', { row, r: r[debitCol] || '', r2: r[creditCol] || '' })); return; }
     if (/^total\b/i.test(name)) { fileTotal = { debit, credit }; return; }
-    if (!name) { problems.push(`Row ${row}: an amount with no account`); return; }
+    if (!name) { problems.push(importWords.t('importAcceptance.rowAmountNoAccount', { row })); return; }
     // QuickBooks writes "1200 Accounts Receivable (A/R)": a leading number is the account's code
     const lead = splitLeadingCode(name);
     const code = codeCol >= 0 ? (r[codeCol] || '').trim() || undefined : lead?.code;
@@ -99,7 +99,7 @@ export function readSourceTrialBalance(csv: string, currency?: string): SourceTr
   const totalCreditCents = lines.reduce((s, l) => s + Math.max(0, -l.debitCents), 0);
   const total = fileTotal as { debit: number; credit: number } | null;
   if (total && (total.debit !== totalDebitCents || total.credit !== totalCreditCents)) {
-    problems.push(`The file's own total row (${money(total.debit)} / ${money(total.credit)}) is not the sum of its lines (${money(totalDebitCents)} / ${money(totalCreditCents)})`);
+    problems.push(importWords.t('importAcceptance.filesOwnTotalRowNot', { amount: money(total.debit), amount2: money(total.credit), amount3: money(totalDebitCents), amount4: money(totalCreditCents) }));
   }
   return { ...(currency ? { currency } : {}), lines, totalDebitCents, totalCreditCents, problems };
 }
@@ -127,7 +127,7 @@ export function compareImport(source: SourceTrialBalance, accounts: ChartAccount
     // code's own account has another name and the name points to exactly one account
     const nameIsUnique = (nameCount.get(norm(line.account)) || 0) === 1;
     if (byItsCode && byItsName && nameIsUnique && byItsCode.id !== byItsName.id && norm(byItsCode.name) !== norm(line.account)) {
-      ambiguity.push(`Row ${line.row}: "${line.account}" has code ${line.code} (${byItsCode.name}) but its name is ${byItsName.code ? `${byItsName.code} ` : ''}${byItsName.name}`);
+      ambiguity.push(importWords.t('importAcceptance.rowHasCodeButIts', { row: line.row, account: line.account, code: String(line.code), name: byItsCode.name, value: byItsName.code ? `${byItsName.code} ` : '', name2: byItsName.name }));
     }
     const account = byItsCode || byItsName;
     if (!account) { unmatched.push(line); continue; }
@@ -139,7 +139,7 @@ export function compareImport(source: SourceTrialBalance, accounts: ChartAccount
   for (const [accountId, seen] of namesAt) {
     if (new Set(seen.map(s => s.name)).size < 2) continue;
     const a = accounts.find(x => x.id === accountId)!;
-    ambiguity.push(`Rows ${seen.map(s => s.row).join(', ')} are different source accounts that all match ${a.code ? `${a.code} ` : ''}${a.name}; map each to its own account (or merge them in the source) before accepting`);
+    ambiguity.push(importWords.t('importAcceptance.rowsDifferentSourceAccountsAll', { seen: seen.map(s => s.row).join(', '), value: a.code ? `${a.code} ` : '', name: a.name }));
   }
   let agreeing = 0;
   const ordered = [...accounts].sort((a, b) => String(a.code || '￿').localeCompare(String(b.code || '￿'), 'en', { numeric: true }) || a.name.localeCompare(b.name, 'en'));
@@ -167,12 +167,12 @@ export function compareImport(source: SourceTrialBalance, accounts: ChartAccount
   const ledgerDebits = ledger.reduce((s, r) => s + Math.max(0, r.debit - r.credit), 0);
   const checks: Acceptance['checks'] = [
     { key: 'trial-balance', label: importWords.t('importAcceptance.trialBalanceDebits'), sourceCents: source.totalDebitCents, ledgerCents: ledgerDebits, differenceCents: ledgerDebits - source.totalDebitCents },
-    roll('ar', 'Accounts receivable', a => resolveAccountRole(a) === 'ar', 1),
+    roll('ar', importWords.t('importAcceptance.accountsReceivable'), a => resolveAccountRole(a) === 'ar', 1),
     // tax payable is its own line, not a trade payable (resolveAccountRole reads "payable" in its name as A/P)
-    roll('ap', 'Accounts payable', a => resolveAccountRole(a) === 'ap' && a.id !== tax?.id, -1),
-    roll('cash', 'Cash and bank', a => resolveAccountRole(a) === 'cash', 1),
-    roll('tax', tax ? `Tax payable (${tax.name})` : 'Tax payable (no account set)', a => a.id === tax?.id, -1),
+    roll('ap', importWords.t('importAcceptance.accountsPayable'), a => resolveAccountRole(a) === 'ap' && a.id !== tax?.id, -1),
+    roll('cash', importWords.t('importAcceptance.cashBank'), a => resolveAccountRole(a) === 'cash', 1),
+    roll('tax', tax ? importWords.t('importAcceptance.taxPayable', { name: tax.name }) : importWords.t('importAcceptance.taxPayableNoAccountSet'), a => a.id === tax?.id, -1),
   ];
-  const problems = [...source.problems, ...ambiguity, ...(source.totalDebitCents !== source.totalCreditCents ? [`The source file does not balance: debits ${money(source.totalDebitCents)}, credits ${money(source.totalCreditCents)}`] : [])];
+  const problems = [...source.problems, ...ambiguity, ...(source.totalDebitCents !== source.totalCreditCents ? [importWords.t('importAcceptance.sourceFileDoesNotBalance', { amount: money(source.totalDebitCents), amount2: money(source.totalCreditCents) })] : [])];
   return { checks, differences, agreeing, accepted: differences.length === 0 && checks.every(c => c.differenceCents === 0) && problems.length === 0, problems };
 }

@@ -20,11 +20,7 @@ import {
 import type { CloseComparisonResult, CloseComparisonRow, CloseComparisonStatement } from '../../lib/closeComparison';
 import { closeWords } from '../../locales/areas/close';
 import { useArea } from '../../locales/useArea';
-
-function monthLabel(month: string): string {
-  const [year, index] = month.split('-').map(Number);
-  return new Date(year, (index || 1) - 1, 1).toLocaleString(undefined, { month: 'long', year: 'numeric' });
-}
+import { monthTitle } from '../../lib/monthTitle';
 
 /** "+$250.00" / "−$250.00" / "$0.00" — the direction is in the text, not only in the colour. */
 function signedMoney(cents: number, currency?: string): string {
@@ -54,8 +50,8 @@ function ComparisonTable({
     // a table that scrolls sideways can be reached and scrolled with the keyboard
     <div className="overflow-x-auto rounded-xl border border-[var(--line)]" tabIndex={0} role="region" aria-label={statement.title}>{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
       <RowTable
-caption={<>{t('closeComparisonPanel.beside', { title: statement.title, monthLabel: monthLabel(periods.current.month), monthLabel2: monthLabel(periods.previousMonth.month) })}{' '}
-          {monthLabel(periods.previousYear.month)}</>}
+caption={<>{t('closeComparisonPanel.beside', { title: statement.title, monthLabel: monthTitle(periods.current.month), monthLabel2: monthTitle(periods.previousMonth.month) })}{' '}
+          {monthTitle(periods.previousYear.month)}</>}
 captionClassName={"sr-only"}
 tableClassName={"w-full border-collapse text-sm tabular-nums"}
 headRowClassName={"bg-[var(--ink)]"}
@@ -72,15 +68,15 @@ columns={[
                     <AlertTriangle className="w-3 h-3" aria-hidden="true" /> {t('closeComparisonPanel.bigMove')}
                   </span>
                 )}</>) },
-{ header: <>{monthLabel(periods.current.month)}
+{ header: <>{monthTitle(periods.current.month)}
               <span className="block text-xs font-normal">{statement.id === 'bs' ? periods.current.endDate : t('closeComparisonPanel.month')}</span>
               {statement.incomplete.current && <span data-testid={`close-comparison-incomplete-${statement.id}-current`} className="block text-xs font-normal text-[var(--neg)]">{t('closeComparisonPanel.incompleteLoadedEntriesOnly')}</span>}</>, headClassName: "p-3 text-right whitespace-nowrap", className: "p-3 text-right whitespace-nowrap", cell: row => (formatCurrency(row.current, currency)) },
 { header: <>{t('closeComparisonPanel.previousMonth')}
-              <span className="block text-xs font-normal">{statement.id === 'bs' ? periods.previousMonth.endDate : monthLabel(periods.previousMonth.month)}</span>
+              <span className="block text-xs font-normal">{statement.id === 'bs' ? periods.previousMonth.endDate : monthTitle(periods.previousMonth.month)}</span>
               {statement.incomplete.previousMonth && <span data-testid={`close-comparison-incomplete-${statement.id}-previousMonth`} className="block text-xs font-normal text-[var(--neg)]">{t('closeComparisonPanel.incompleteLoadedEntriesOnly')}</span>}</>, headClassName: "p-3 text-right whitespace-nowrap", className: "p-3 text-right whitespace-nowrap", cell: row => (formatCurrency(row.previousMonth, currency)) },
 { header: t('closeComparisonPanel.change'), headClassName: "p-3 text-right whitespace-nowrap", className: "p-3 text-right whitespace-nowrap", cell: row => (changeText(row.changePreviousMonth, row.percentPreviousMonth, currency, row.comparablePreviousMonth)) },
 { header: <>{t('closeComparisonPanel.sameMonthLastYear')}
-              <span className="block text-xs font-normal">{statement.id === 'bs' ? periods.previousYear.endDate : monthLabel(periods.previousYear.month)}</span>
+              <span className="block text-xs font-normal">{statement.id === 'bs' ? periods.previousYear.endDate : monthTitle(periods.previousYear.month)}</span>
               {statement.incomplete.previousYear && <span data-testid={`close-comparison-incomplete-${statement.id}-previousYear`} className="block text-xs font-normal text-[var(--neg)]">{t('closeComparisonPanel.incompleteLoadedEntriesOnly')}</span>}</>, headClassName: "p-3 text-right whitespace-nowrap", className: "p-3 text-right whitespace-nowrap", cell: row => (formatCurrency(row.previousYear, currency)) },
 { header: t('closeComparisonPanel.change'), headClassName: "p-3 text-right whitespace-nowrap", className: "p-3 text-right whitespace-nowrap", cell: row => (changeText(row.changePreviousYear, row.percentPreviousYear, currency, row.comparablePreviousYear)) }
 ]}
@@ -138,7 +134,7 @@ export default function CloseComparisonPanel({ month, currency }: { month: strin
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <div>
           <h2 id="close-comparison" className="text-lg font-medium text-[var(--text)] flex items-center gap-2">
-            <TrendingUp className="w-5 h-5 text-[var(--brass-text)]" aria-hidden="true" /> {t('closeComparisonPanel.compare', { monthLabel: monthLabel(result.month) })}
+            <TrendingUp className="w-5 h-5 text-[var(--brass-text)]" aria-hidden="true" /> {t('closeComparisonPanel.compare', { monthLabel: monthTitle(result.month) })}
           </h2>
           <p className="text-sm text-[var(--muted)] mt-1">
             {t('closeComparisonPanel.monthBesideMonthBeforeSame', { closeComparisonPercent: CLOSE_COMPARISON_PERCENT })}

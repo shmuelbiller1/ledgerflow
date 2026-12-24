@@ -161,7 +161,7 @@ export const ANOMALY_DETECTION_ALGO: AlgorithmDefinition = {
               lineId: (line as typeof line & { id?: string }).id || `${tx.id}-${idx}`,
               date: tx.date,
               amountCents: amt,
-              description: line.description || tx.description || 'Expense line'
+              description: line.description || tx.description || insightWords.t('anomalyDetection.expenseLine')
             });
             byAccountLines.set(line.accountId, group);
           }
@@ -211,17 +211,17 @@ export const ANOMALY_DETECTION_ALGO: AlgorithmDefinition = {
 
     const insights: string[] = [];
     if (duplicates.length > 0) {
-      insights.push(`Detected ${duplicates.length} cluster(s) of potential duplicate transactions.`);
+      insights.push(insightWords.t('anomalyDetection.detectedClusterSPotentialDuplicate', { count: duplicates.length }));
     }
     if (allOutliers.length > 0) {
-      insights.push(`Identified ${allOutliers.length} line-level statistical outlier(s) across expense accounts based on modified Z-score.`);
+      insights.push(insightWords.t('anomalyDetection.identifiedLineLevelStatisticalOutlier', { count: allOutliers.length }));
     }
     if (benford) {
       insights.push(benford.suspicious 
-        ? `Expense line amounts deviate significantly from Benford's Law (Chi-Square: ${benford.chiSquare.toFixed(2)}), suggesting potential un-natural distribution.`
-        : `Expense line leading digits conform to Benford's Law distribution (Chi-Square: ${benford.chiSquare.toFixed(2)}).`);
+        ? insightWords.t('anomalyDetection.expenseLineAmountsDeviateSignificantly', { chiSquare: benford.chiSquare.toFixed(2) })
+        : insightWords.t('anomalyDetection.expenseLineLeadingDigitsConform', { chiSquare: benford.chiSquare.toFixed(2) }));
     } else {
-      insights.push(`Insufficient expense line items to run Benford's Law analysis (need at least 30, found ${allExpenseLineAmounts.length}).`);
+      insights.push(insightWords.t('anomalyDetection.insufficientExpenseLineItemsRun', { count: allExpenseLineAmounts.length }));
     }
 
     const metrics = [

@@ -12,6 +12,7 @@ import type { SystemCommandCenterModel } from './SystemCommandCenter';
 import { percentWidthStyle } from '../../lib/percentBar';
 import { adminWords } from '../../locales/areas/admin';
 import { useArea } from '../../locales/useArea';
+import { screenLocale } from '../../lib/monthTitle';
 export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterModel & { telemetry: NonNullable<SystemCommandCenterModel['telemetry']> } }) {
  const t = useArea(adminWords);
  const { formatPlatformUsdQuota, formId, telemetry, workspacePolicyWritesAvailable, simulatedQueries, setSimulatedQueries, customKeyRatio, setCustomKeyRatio, bulkSyncing, bulkSyncProgress, bulkSyncTotal, bulkSyncStatusText, startEditing, handleBulkApplyBaseline, globalConfig, setGlobalConfig, globalConfigLoaded, updatingGlobal, handleSaveGlobalConfig, totalErrors } = model;
@@ -282,7 +283,7 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                 <div className="space-y-4">
                   <div className="flex justify-between items-center">
                     <span className="text-xs font-black uppercase tracking-wider text-[var(--muted)]">{t('systemTelemetryPanel.loadTestQueriesPerMonth')}</span>
-                    <span className="text-xs font-mono font-black text-[var(--brass-text)]">{simulatedQueries.toLocaleString()} / mo</span>
+                    <span className="text-xs font-mono font-black text-[var(--brass-text)]">{simulatedQueries.toLocaleString(screenLocale())} / mo</span>
                   </div>
                   <input
                     aria-label={t('systemTelemetryPanel.loadTestQueriesPerMonth2')}
@@ -330,7 +331,7 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                 <div className="space-y-1">
                   <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest block">{t('systemTelemetryPanel.estComputeCreditsBurnRate')}</span>
                   <div className="text-xl font-mono font-black text-[var(--text)]">
-                    {Math.round(simulatedQueries * (customKeyRatio / 100 * (globalConfig.customKeyCreditCharge) + (1 - customKeyRatio / 100) * 100) * (globalConfig.creditCostMultiplier || 1)).toLocaleString()}
+                    {Math.round(simulatedQueries * (customKeyRatio / 100 * (globalConfig.customKeyCreditCharge) + (1 - customKeyRatio / 100) * 100) * (globalConfig.creditCostMultiplier || 1)).toLocaleString(screenLocale())}
                   </div>
                   <span className="text-xs font-bold text-[var(--muted)] leading-none">{t('systemTelemetryPanel.computeCreditsAllocatedMonthly')}</span>
                 </div>
@@ -349,7 +350,7 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                 <div className="space-y-1 border-[var(--line)] sm:border-l sm:pl-6">
                   <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest block">{t('systemTelemetryPanel.systemKeyRoyaltiyYield')}</span>
                   <div className="text-xl font-mono font-black text-[var(--brass-text)]">
-                    {t('systemTelemetryPanel.cr', { value: Math.round(simulatedQueries * (customKeyRatio / 100) * globalConfig.customKeyCreditCharge).toLocaleString() })}
+                    {t('systemTelemetryPanel.cr', { value: Math.round(simulatedQueries * (customKeyRatio / 100) * globalConfig.customKeyCreditCharge).toLocaleString(screenLocale()) })}
                   </div>
                   <span className="text-xs font-bold text-[var(--muted)] leading-none">{t('systemTelemetryPanel.royaltyFeeExtractedFromBypass')}</span>
                 </div>
@@ -414,7 +415,7 @@ columns={[
 { header: t('systemTelemetryPanel.used'), headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs text-[var(--neg)] font-bold", cell: ({ usedDollars }) => (<>${usedDollars}</>) },
 { header: "Cost/User", headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs text-[var(--brass-text)] font-bold", cell: ({ costPerUser }) => (<>${costPerUser}</>) },
 { header: t('systemTelemetryPanel.txRows'), headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs text-[var(--muted)]", cell: () => (t('systemTelemetryPanel.notAvailable')) },
-{ header: t('systemTelemetryPanel.approxRequests'), headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs text-[var(--brass-text)]", cell: ({ tenant }) => ((tenant.requestCount || 0).toLocaleString()) },
+{ header: t('systemTelemetryPanel.approxRequests'), headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs text-[var(--brass-text)]", cell: ({ tenant }) => ((tenant.requestCount || 0).toLocaleString(screenLocale())) },
 { header: t('systemTelemetryPanel.status'), headClassName: "py-4 px-4 text-center", className: "py-4 px-4 text-center", cell: ({ tenant, isSpiking }) => (isSpiking ? (
                                 <span className="bg-[var(--neg)]/10 border border-[var(--neg)]/30 text-[var(--neg)] px-2 py-0.5 rounded-lg text-xs font-medium uppercase tracking-wider inline-flex items-center gap-1 shadow-3xs">
                                   {t('systemTelemetryPanel.spiking')}

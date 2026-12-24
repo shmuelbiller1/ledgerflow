@@ -136,11 +136,11 @@ export const TAX_SET_ASIDE_ALGO: AlgorithmDefinition = {
           }
       ],
       insights: [
-        `Calculated an effective tax rate of ${result.effectiveTaxRate.toFixed(2)}% resulting in a ${formatCurrency(result.estimatedTaxCents, ctx.reportingCurrency)} projected liability on ${formatCurrency(result.netProfitCents, ctx.reportingCurrency)} YTD net profit (${result.expensesCents > 0 ? `${formatCurrency(result.expensesCents, ctx.reportingCurrency)} recognized expenses` : 'zero expenses'}).`,
-        `Automatically modeled a 60-day operating expense buffer of ${formatCurrency(result.recommendedReserveCents, ctx.reportingCurrency)} based on trailing transactional averages.`,
+        result.expensesCents > 0 ? insightWords.t('taxSetAside.calculatedEffectiveTaxRateResulting', { effectiveTaxRate: result.effectiveTaxRate.toFixed(2), amount: formatCurrency(result.estimatedTaxCents, ctx.reportingCurrency), amount2: formatCurrency(result.netProfitCents, ctx.reportingCurrency), amount3: formatCurrency(result.expensesCents, ctx.reportingCurrency) }) : insightWords.t('taxSetAside.calculatedEffectiveTaxRateResulting2', { effectiveTaxRate: result.effectiveTaxRate.toFixed(2), amount: formatCurrency(result.estimatedTaxCents, ctx.reportingCurrency), amount2: formatCurrency(result.netProfitCents, ctx.reportingCurrency) }),
+        insightWords.t('taxSetAside.automaticallyModeled60DayOperating', { amount: formatCurrency(result.recommendedReserveCents, ctx.reportingCurrency) }),
         result.safeToSpendCents < 0 
-          ? 'WARNING: Current liquidity is insufficient to cover accrued tax liabilities and standard operating reserves. Immediate capital intervention required.'
-          : 'By surfacing "Safe to Spend" instead of "Cash Balance", structural insolvency anxiety is removed. The books are mathematically clear.'
+          ? insightWords.t('taxSetAside.warningCurrentLiquidityInsufficientCover')
+          : insightWords.t('taxSetAside.surfacingSafeSpendInsteadCash')
       ]
     };
   }

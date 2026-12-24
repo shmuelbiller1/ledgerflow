@@ -10,6 +10,7 @@ import { resolveAccountRole } from '../lib/accountUtils';
 import { actionsWords } from '../locales/areas/actions';
 import { useArea } from '../locales/useArea';
 import { percentOf } from '../lib/percentBar';
+import { shortDay } from '../lib/monthTitle';
 
 /**
  * A pure pseudo-uniform in [0, 1) from two coordinates (sine-hash). Deterministic, so the runway
@@ -366,7 +367,7 @@ export function useAuditTelemetry(transactions: Transaction[] = [], accounts: Ch
       cumulativeBalance += net;
 
       metrics.timeSeries.push({
-        date: format(date, 'MMM dd'),
+        date: shortDay(date),
         inflow: minorToMajor(day.inflow, openBooksCurrency()),
         outflow: minorToMajor(day.outflow, openBooksCurrency()),
         net: minorToMajor(net, openBooksCurrency()),

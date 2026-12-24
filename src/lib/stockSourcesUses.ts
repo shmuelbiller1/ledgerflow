@@ -84,7 +84,7 @@ function classify(m: Move, names: FlowNames): { section: 'source' | 'use' | 'tra
       const where = labels.map(([dim, id]) => names.label(dim, id)).join(' · ');
       return {
         section: 'use', key: `customer:${m.customerId || ''}|${labels.map(([d, v]) => `${d}=${v}`).join(',')}`, kind: 'customer',
-        label: `${name ? `Sold to ${name}` : 'Sold, customer not recorded'}${where ? ` · ${where}` : ''}`, units: -q, ...(name ? {} : { unknown: true }),
+        label: (name ? stockWords.t('stockSourcesUses.sold', { name }) : stockWords.t('stockSourcesUses.soldCustomerNotRecorded')) + (where ? ` · ${where}` : ''), units: -q, ...(name ? {} : { unknown: true }),
       };
     }
     case 'purchase-return': case 'purchase-return-reversal': {
@@ -97,8 +97,8 @@ function classify(m: Move, names: FlowNames): { section: 'source' | 'use' | 'tra
       // adjustments and counts, and a value-only change (a revaluation moves no units)
       if (q === 0) return { section: 'cost', key: 'revaluation', kind: 'revaluation', label: stockWords.t('stockSourcesUses.costChanges'), units: 0 };
       const reason = why ? `: ${why}` : ` ${stockWords.t('stockSourcesUses.noReasonWritten')}`;
-      if (q > 0) return { section: 'source', key: `adjusted-up:${why || ''}`, kind: 'adjusted', label: `${m.kind === 'count' ? 'Counted up' : 'Adjusted up'}${reason}`, units: q, ...(why ? {} : { unknown: true }) };
-      return { section: 'use', key: `adjusted-down:${why || ''}`, kind: 'adjusted', label: `${m.kind === 'count' ? 'Counted down' : 'Adjusted down'}${reason}`, units: -q, ...(why ? {} : { unknown: true }) };
+      if (q > 0) return { section: 'source', key: `adjusted-up:${why || ''}`, kind: 'adjusted', label: (m.kind === 'count' ? stockWords.t('stockSourcesUses.countedUp') : stockWords.t('stockSourcesUses.adjustedUp')) + reason, units: q, ...(why ? {} : { unknown: true }) };
+      return { section: 'use', key: `adjusted-down:${why || ''}`, kind: 'adjusted', label: (m.kind === 'count' ? stockWords.t('stockSourcesUses.countedDown') : stockWords.t('stockSourcesUses.adjustedDown')) + reason, units: -q, ...(why ? {} : { unknown: true }) };
     }
   }
 }

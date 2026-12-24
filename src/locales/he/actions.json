@@ -239,5 +239,9 @@
   "useEntityOperations.directBrowserDeletionDisabledUse": "מחיקה ישירה מהדפדפן ב־{path} מושבתת; השתמשו ב־API של ספר החשבונות בשרת.",
   "useEntityOperations.directBrowserUpdatesDisabledUse": "עדכון ישיר מהדפדפן ב־{path} מושבת; השתמשו ב־API של ספר החשבונות בשרת.",
   "useSystemActions.template": "התבנית",
-  "useTeamRequests.onlyOwnerCanChangeTeam": "רק בעלים יכולים לשנות את הצוות; המתינו לסיום השינוי הנוכחי."
+  "useTeamRequests.onlyOwnerCanChangeTeam": "רק בעלים יכולים לשנות את הצוות; המתינו לסיום השינוי הנוכחי.",
+  "useDragReorder.movedAfter": "{moved} עבר אחרי {beside}.",
+  "useDragReorder.movedBefore": "{moved} עבר לפני {beside}.",
+  "useDragReorder.movedEarlierNow": "{label} הוקדם: עכשיו במקום {value} מתוך {count}.",
+  "useDragReorder.movedLaterNow": "{label} עבר למקום מאוחר יותר: עכשיו {value} מתוך {count}."
 }

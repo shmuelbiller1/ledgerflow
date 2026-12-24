@@ -3,6 +3,7 @@ import { resolveAccountRole } from './accountUtils';
 import type { CustomReportPeriod } from './reportCustomPeriod';
 import { lineAmount } from './txFilters';
 import { currencyDigits, minorToMajor } from './currencyMinorUnits';
+import { appHelpWords } from '../locales/areas/app-help';
 
 /**
  * Open Financial Exchange (OFX) Export Utility
@@ -15,7 +16,7 @@ export function generateOFX(transactions: Transaction[], account: ChartAccount, 
 
   // PR-052 / money rule: never assume a currency. The caller passes the account's (book) currency.
   const curDef = String(account.currency || '').trim().toUpperCase();
-  if (!/^[A-Z]{3}$/.test(curDef)) throw new Error('OFX export needs the account currency');
+  if (!/^[A-Z]{3}$/.test(curDef)) throw new Error(appHelpWords.t('ofxExporter.ofxExportNeedsAccountCurrency'));
   const bankId = account.bankId || '999999999';
   const acctId = account.code || account.id;
 

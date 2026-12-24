@@ -11,21 +11,20 @@ export const STANDARD_COST_VARIANCE: AlgorithmDefinition = {
   get description() { return insightWords.t('standardCostVariance.splitActualVersusAllowedStandard'); },
   help: {
     get scope() { return insightWords.t('standardCostVariance.typedActualQuantityAllowedStandard'); },
-    method:
-      "Price variance = actual quantity × (actual price − standard price). Quantity variance = standard price × (actual quantity − allowed standard quantity). Their sum equals actual cost less allowed standard cost.",
+    get method() { return insightWords.t('standardCostVariance.priceVarianceActualQuantityActual'); },
     get example() { return insightWords.t('standardCostVariance.actual12Units110Allowed'); },
     get limits() { return insightWords.t('standardCostVariance.wholeMaterialQuantitiesOnlyStandard'); },
   },
   inputs: [
-    numberInput("actualUnits", "Actual quantity (whole units)", 12, 1e9),
+    numberInput("actualUnits", () => insightWords.t('standardCostVariance.actualQuantityWholeUnits'), 12, 1e9),
     numberInput(
       "standardUnits",
-      "Allowed standard quantity (whole units)",
+      () => insightWords.t('standardCostVariance.allowedStandardQuantityWholeUnits'),
       10,
       1e9,
     ),
-    numberInput("actualPriceCents", "Actual unit price (minor units)", 110),
-    numberInput("standardPriceCents", "Standard unit price (minor units)", 100),
+    numberInput("actualPriceCents", () => insightWords.t('standardCostVariance.actualUnitPriceMinorUnits'), 110),
+    numberInput("standardPriceCents", () => insightWords.t('standardCostVariance.standardUnitPriceMinorUnits'), 100),
   ],
   compute: (ctx, inputs) =>
     guardedPreview(() => {
@@ -69,7 +68,7 @@ export const STANDARD_COST_VARIANCE: AlgorithmDefinition = {
         charts: [],
         rows,
         insights: [
-          "Price plus quantity variance equals total variance exactly. Standards and actual costs are scenario inputs, not saved stock valuations.",
+          insightWords.t('standardCostVariance.pricePlusQuantityVarianceEquals'),
         ],
       };
     }),

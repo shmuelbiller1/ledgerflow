@@ -53,11 +53,11 @@ export const heuristicPipeline: AlgorithmDefinition = {
       ],
       charts: [],
       insights: [
-        `The heuristic engine processed ${txs.length} transactions and successfully identified ${recurringSignatures} recurring lexical signatures.`,
+        insightWords.t('heuristicPipeline.heuristicEngineProcessedTransactionsSuccessfully', { count: txs.length, recurringSignatures }),
         canAutomate 
-          ? `With a ${matchRate.toFixed(1)}% yield (exceeding your ${threshold}% threshold), the pipeline is primed for fully autonomous categorization.`
-          : `Match yield of ${matchRate.toFixed(1)}% is below the required ${threshold}% confidence threshold. Manual categorization is still recommended for edge cases.`,
-        roundNumberAnomalies > 5 ? `Detected ${roundNumberAnomalies} round-number transactions, typical of inter-company transfers or standard monthly retainers.` : 'Transaction amounts display standard fractal variance.'
+          ? insightWords.t('heuristicPipeline.yieldExceedingYourThresholdPipeline', { matchRate: matchRate.toFixed(1), threshold })
+          : insightWords.t('heuristicPipeline.matchYieldBelowRequiredConfidence', { matchRate: matchRate.toFixed(1), threshold }),
+        roundNumberAnomalies > 5 ? insightWords.t('heuristicPipeline.detectedRoundNumberTransactionsTypical', { roundNumberAnomalies }) : insightWords.t('heuristicPipeline.transactionAmountsDisplayStandardFractal')
       ]
     };
   }

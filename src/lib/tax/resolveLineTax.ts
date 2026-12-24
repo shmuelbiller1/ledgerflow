@@ -77,7 +77,7 @@ const IL_AREA_CONDITIONS: Record<string, string> = {
 };
 
 // TX-01 (audit #1002): exports of goods are zero-rated taxable supplies, never exempt ones (input VAT stays reclaimable)
-const VAT_EXPORT_CONDITIONS = 'the goods leave the country and the export evidence is kept (UK VATA 1994 s.30(6), EU VAT Directive art. 146, Canada ETA Sch. VI Part V); a service follows its place-of-supply rules and can be taxed';
+const VAT_EXPORT_CONDITIONS = () => taxWords.t('resolveLineTax.goodsLeaveCountryExportEvidence');
 // TX-01: a sale between two EU countries stays inside the EU VAT area, so it is not an export
 const INTRA_EU_CONDITIONS = () => taxWords.t('resolveLineTax.buyerBusinessWhoseEuVat');
 /**
@@ -145,7 +145,7 @@ export function resolveLineTax(input: {
       if (!domestic || ordinaryRate === undefined) return none('no-rate-table', key);
       return { reason: 'intra-eu', components: domestic, rate: ordinaryRate, registration: key, treatment: 'zero_rated', conditions: INTRA_EU_CONDITIONS(), ordinaryRate };
     }
-    return { ...none('export', key), treatment: 'zero_rated', conditions: VAT_EXPORT_CONDITIONS, ...(ordinaryRate !== undefined ? { ordinaryRate } : {}) };
+    return { ...none('export', key), treatment: 'zero_rated', conditions: VAT_EXPORT_CONDITIONS(), ...(ordinaryRate !== undefined ? { ordinaryRate } : {}) };
   }
   if (input.exempt) return none('exempt-certificate', key);
   const components = table(sellerCountry)?.(buyer, input.date, input.category);

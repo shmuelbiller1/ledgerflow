@@ -10,6 +10,7 @@ import RecentAssistantTurns from './RecentAssistantTurns';
 import { settingsAccessWords } from '../../../locales/areas/settings-access';
 import { useArea } from '../../../locales/useArea';
 import { fillNodes } from '../../../locales/fillNodes';
+import { screenLocale } from '../../../lib/monthTitle';
 
 interface Meter {
   used: number;
@@ -54,7 +55,7 @@ function MeterRows({ rows }: { rows: UsageMeterRow[] }) {
   return <ul className="space-y-2 text-sm">
     {rows.map(({ label, used, limit, formatValue, refusal, warning }) => {
       const share = limit > 0 ? used / limit : 0;
-      const fmt = formatValue || ((n: number) => n.toLocaleString());
+      const fmt = formatValue || ((n: number) => n.toLocaleString(screenLocale()));
       return <li key={label}>
         <div className="flex justify-between gap-2">
           <span>{label}</span>
@@ -155,7 +156,7 @@ export default function UsagePanel() {
     label: t('usagePanel.documentStorage'),
     used: usage.storageMb.used,
     limit: usage.storageMb.limit,
-    formatValue: n => t('usagePanel.mb', { n: n.toLocaleString() }),
+    formatValue: n => t('usagePanel.mb', { n: n.toLocaleString(screenLocale()) }),
   });
   if (usage.assistant?.limits) {
     // only answers that needed an AI model count; answers read straight from the books are free
@@ -167,7 +168,7 @@ export default function UsagePanel() {
       // compared unrounded with the limit, as the server does; rounded only for display
       used: credits.used,
       limit: credits.included + credits.granted,
-      formatValue: n => t('usagePanel.credits', { n: Math.round(n).toLocaleString() }),
+      formatValue: n => t('usagePanel.credits', { n: Math.round(n).toLocaleString(screenLocale()) }),
       assistant: true, refusal,
     });
     else rows.push({
@@ -187,7 +188,7 @@ export default function UsagePanel() {
         </h3>
         {usage.entries && usage.entries.limit === null && (
           <span className="text-xs text-[var(--pos)] dark:text-[var(--pos)] font-medium">
-            {t('usagePanel.journalEntriesMonthUnlimitedEntries', { used: usage.entries.used.toLocaleString() })}
+            {t('usagePanel.journalEntriesMonthUnlimitedEntries', { used: usage.entries.used.toLocaleString(screenLocale()) })}
           </span>
         )}
       </div>

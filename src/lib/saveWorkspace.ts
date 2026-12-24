@@ -1,3 +1,4 @@
+import { appHelpWords } from '../locales/areas/app-help';
 import { useAuthStore } from '../stores/useAuthStore';
 
 /**
@@ -12,5 +13,5 @@ export function workspaceChangedSince(workspaceId: string | null | undefined): b
 /** "… was saved in Acme Books." — what to say instead of a success message, naming where it went. */
 export function savedInOtherWorkspace(what: string, workspaceId: string): string {
   const name = useAuthStore.getState().workspaces.find(w => w.id === workspaceId)?.name;
-  return `${what} was saved in ${name ? `“${name}”` : 'the workspace you were in'}, not in this one.`;
+  return name ? appHelpWords.t('saveWorkspace.savedInNamed', { what, name }) : appHelpWords.t('saveWorkspace.savedInOther', { what });
 }

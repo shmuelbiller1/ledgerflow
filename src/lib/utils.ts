@@ -18,6 +18,7 @@ import {
   workspaceToday,
 } from './calendarDate';
 import { appHelpWords } from '../locales/areas/app-help';
+import { chosenLanguage } from '../locales/table';
 
 export { roundCents, calculateFXCents } from './cents';
 export { THREE_DECIMAL_CURRENCIES, amountStep, minorToMajor } from './currencyMinorUnits';
@@ -81,6 +82,8 @@ function currentDateDisplay(): string {
   }
   return dateDisplay;
 }
+/** "5 בספט׳ 2026": the first format in Hebrew. The calendar date is given in UTC, so the zone cannot move it. */
+const hebrewDay = /* @__PURE__ */ new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 /** Called when the user picks another format. */
 export function setDateDisplayFormat(pref: string): void {
   dateDisplay = (DATE_DISPLAY_FORMATS as readonly string[]).includes(pref) ? pref : DEFAULT_DATE_DISPLAY;
@@ -107,7 +110,9 @@ export function formatDate(dateStr: string | Date | undefined | null, pref: stri
     case 'YYYY-MM-DD': return `${y}-${m}-${day}`;
     case 'MM/DD/YYYY': return `${m}/${day}/${y}`;
     case 'DD/MM/YYYY': return `${day}/${m}/${y}`;
-    default: return `${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][monthIndex]} ${day}, ${y}`;
+    default:
+      if (chosenLanguage() === 'he') return hebrewDay.format(Date.UTC(year, monthIndex, dayOfMonth));
+      return `${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][monthIndex]} ${day}, ${y}`;
   }
 }
 

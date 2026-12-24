@@ -16,17 +16,16 @@ export const PRODUCTION_DEPRECIATION: AlgorithmDefinition = {
   get description() { return insightWords.t('productionDepreciation.previewDepreciationFromAssetCost'); },
   help: {
     get scope() { return insightWords.t('productionDepreciation.onlyTypedScenarioInputsWorkspace'); },
-    method:
-      "Depreciable basis is cost minus salvage. Round cumulative depreciation at the start and end of the period; their difference is this period’s charge.",
+    get method() { return insightWords.t('productionDepreciation.depreciableBasisCostMinusSalvage'); },
     get example() { return insightWords.t('productionDepreciation.cost1001MinorUnits'); },
     get limits() { return insightWords.t('productionDepreciation.expectedLifetimeUnitsMustBe'); },
   },
   inputs: [
-    numberInput("costCents", "Asset cost (minor units)", 100001),
-    numberInput("salvageCents", "Salvage value (minor units)", 1),
-    numberInput("capacity", "Expected lifetime units", 10000, 1e9, 1),
-    numberInput("priorUnits", "Units produced before this period", 0, 1e9),
-    numberInput("units", "Units produced this period", 1000, 1e9),
+    numberInput("costCents", () => insightWords.t('depreciationConventions.assetCostMinorUnits'), 100001),
+    numberInput("salvageCents", () => insightWords.t('depreciationConventions.salvageValueMinorUnits'), 1),
+    numberInput("capacity", () => insightWords.t('productionDepreciation.expectedLifetimeUnits'), 10000, 1e9, 1),
+    numberInput("priorUnits", () => insightWords.t('productionDepreciation.unitsProducedBeforeThisPeriod'), 0, 1e9),
+    numberInput("units", () => insightWords.t('productionDepreciation.unitsProducedThisPeriod'), 1000, 1e9),
   ],
   compute: (ctx, inputs) =>
     guardedPreview(() => {
@@ -65,7 +64,7 @@ export const PRODUCTION_DEPRECIATION: AlgorithmDefinition = {
           },
         ],
         insights: [
-          "Cumulative rounding keeps a complete production schedule equal to cost less salvage. This preview never posts depreciation.",
+          insightWords.t('productionDepreciation.cumulativeRoundingKeepsCompleteProduction'),
         ],
       };
     }),

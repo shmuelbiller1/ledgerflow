@@ -81,9 +81,9 @@ export const SAAS_UNIT_ECONOMICS_ALGO: AlgorithmDefinition = {
 
     if (avgMarketingSpend === 0 || mrr === 0) {
       return {
-        metrics: [{ label: insightWords.t('assetAmortizer.status'), value: 'Insufficient SaaS Data' }],
+        metrics: [{ label: insightWords.t('assetAmortizer.status'), value: insightWords.t('saasUnitEconomics.insufficientSaasData') }],
         charts: [],
-        insights: ['Unit economics calculation requires Sales & Marketing expenses and recorded Revenue in the evaluation window to compute CAC and LTV.'],
+        insights: [insightWords.t('saasUnitEconomics.unitEconomicsCalculationRequiresSales')],
         sourceTransactionIds: Array.from(sourceTransactionIds)
       };
     }
@@ -128,9 +128,9 @@ export const SAAS_UNIT_ECONOMICS_ALGO: AlgorithmDefinition = {
         }
       ],
       insights: [
-        `For every 1 spent on acquisition (CAC: ${formatCurrency(cac, ctx.reportingCurrency)}), the entity expects to generate ${formatCurrency(ltv, ctx.reportingCurrency)} in lifetime value.`,
-        `The LTV:CAC ratio is ${ltvCacRatio.toFixed(1)}x. A ratio > 3.0x is considered healthy for a SaaS business.`,
-        `It takes approximately ${paybackMonths.toFixed(1)} months to recover the CAC based on current gross margins (${(grossMarginPct*100).toFixed(1)}%).`
+        insightWords.t('saasUnitEconomics.every1SpentAcquisitionCac', { amount: formatCurrency(cac, ctx.reportingCurrency), amount2: formatCurrency(ltv, ctx.reportingCurrency) }),
+        insightWords.t('saasUnitEconomics.ltvCacRatioXRatio', { ltvCacRatio: ltvCacRatio.toFixed(1) }),
+        insightWords.t('saasUnitEconomics.takesApproximatelyMonthsRecoverCac', { paybackMonths: paybackMonths.toFixed(1), grossMarginPct: (grossMarginPct*100).toFixed(1) })
       ],
       sourceTransactionIds: Array.from(sourceTransactionIds)
     };

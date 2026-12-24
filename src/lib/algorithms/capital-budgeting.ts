@@ -90,8 +90,8 @@ export const CAPITAL_BUDGETING_ALGO: AlgorithmDefinition = {
         ],
         charts: [],
         insights: [
-          `The enterprise hurdle rate (WACC) is calculated at ${waccPct}%.`,
-          'No transaction cash flows or initial project outlay specified in ledger or inputs. Provide an initial outlay or record project transactions to evaluate NPV/IRR.'
+          insightWords.t('capitalBudgeting.enterpriseHurdleRateWaccCalculated2', { waccPct }),
+          insightWords.t('capitalBudgeting.noTransactionCashFlowsInitial')
         ]
       };
     }
@@ -142,14 +142,14 @@ export const CAPITAL_BUDGETING_ALGO: AlgorithmDefinition = {
         ? (isIrrViable ? insightWords.t('capitalBudgeting.internalRateReturnIrrClearing', { irrFormatted, waccPct }) : insightWords.t('capitalBudgeting.internalRateReturnIrrFailing', { irrFormatted, waccPct }))
         : insightWords.t('capitalBudgeting.internalRateReturnIrrCould'),
       profitabilityIndex >= 1 
-        ? `Profitability Index is ${profitabilityIndex.toFixed(2)} (> 1.0), indicating the present value of future cash flows exceeds the initial investment.`
-        : `Profitability Index is ${profitabilityIndex.toFixed(2)} (< 1.0), signaling wealth destruction. Project should be rejected.`,
+        ? insightWords.t('capitalBudgeting.profitabilityIndex10Indicating', { profitabilityIndex: profitabilityIndex.toFixed(2) })
+        : insightWords.t('capitalBudgeting.profitabilityIndex10Signaling', { profitabilityIndex: profitabilityIndex.toFixed(2) }),
     ];
 
     if (discountedPayback !== -1) {
-       insights.push(`The Discounted Payback Period is ${discountedPayback.toFixed(1)} years.`);
+       insights.push(insightWords.t('capitalBudgeting.discountedPaybackPeriodYears', { discountedPayback: discountedPayback.toFixed(1) }));
     } else {
-       insights.push(`The project does not reach discounted payback within the modeled ${cashFlowArray.length}-year horizon.`);
+       insights.push(insightWords.t('capitalBudgeting.projectDoesNotReachDiscounted', { count: cashFlowArray.length }));
     }
 
     return {

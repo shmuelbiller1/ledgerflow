@@ -18,6 +18,7 @@ import { percentWidthStyle } from '../../../lib/percentBar';
 import { settingsAccessWords } from '../../../locales/areas/settings-access';
 import { useArea } from '../../../locales/useArea';
 import { fillNodes } from '../../../locales/fillNodes';
+import { screenLocale } from '../../../lib/monthTitle';
 
 export default function TeamSettings() {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
@@ -311,7 +312,7 @@ function ScopedTeamSettings() {
                     </span>
                   </div>
                   <div className="text-xs text-[var(--muted)] flex items-center gap-2">
-                    <span>{t('teamSettings.expires', { date: new Date(inv.expiresAt).toLocaleDateString() })}</span>
+                    <span>{t('teamSettings.expires', { date: new Date(inv.expiresAt).toLocaleDateString(screenLocale()) })}</span>
                   </div>
                 </div>
 
@@ -493,7 +494,7 @@ function ScopedTeamSettings() {
                       </p>
                     </div>
                     <div className="text-xs text-[var(--muted)] font-mono">
-                      {new Date(log.timestamp).toLocaleString()}
+                      {new Date(log.timestamp).toLocaleString(screenLocale())}
                     </div>
                   </div>
                 ))

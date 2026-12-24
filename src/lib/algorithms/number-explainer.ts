@@ -72,9 +72,9 @@ export function explainNetProfit(transactions: readonly Transaction[], month: st
     const monthStr = monthNames[monthIndex] || month;
 
     let sentence = insightWords.t('numberExplainer.youGeneratedNetEarningsOperating', { amount: formatCurrency(netProfit, homeCurrency), monthStr, amount2: formatCurrency(revenue, homeCurrency) });
-    if (biggestRev.amt > 0) sentence += ` (top driver: ${biggestRev.payee}, ${formatCurrency(biggestRev.amt, homeCurrency)})`;
+    if (biggestRev.amt > 0) sentence += ` ${insightWords.t('numberExplainer.topDriver', { payee: biggestRev.payee, amount: formatCurrency(biggestRev.amt, homeCurrency) })}`;
     
-    sentence += ` minus ${formatCurrency(expenses, homeCurrency)} in expenses`;
+    sentence += ` ${insightWords.t('numberExplainer.minusExpenses', { amount: formatCurrency(expenses, homeCurrency) })}`;
     if (biggestExp.amt > 0) sentence += ` (largest: ${biggestExp.payee}, ${formatCurrency(biggestExp.amt, homeCurrency)}).`;
 
     return { sentence, netProfit, revenue, expenses };
@@ -108,9 +108,9 @@ export const NUMBER_EXPLAINER_ALGO: AlgorithmDefinition = {
       ],
       charts: [],
       insights: [
-        `Explanation generated: "${result.sentence}"`,
-        'By layering a template generator over existing data, we convert the app from "for accountants" to "for anyone".',
-        'Adds glossary layers implicitly (e.g. framing money in vs money out).'
+        insightWords.t('numberExplainer.explanationGenerated', { sentence: result.sentence }),
+        insightWords.t('numberExplainer.layeringTemplateGeneratorOverExisting'),
+        insightWords.t('numberExplainer.addsGlossaryLayersImplicitlyE')
       ]
     };
   }

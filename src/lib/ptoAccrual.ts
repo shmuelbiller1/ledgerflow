@@ -51,9 +51,9 @@ export function ptoBalance(employee: Employee, runs: RunLike[], asOf = '9999-12-
 
 /** Why a yearly allowance or opening balance cannot be saved, or null. */
 export function allowanceProblem(value: number, what = peopleWords.t('ptoAccrual.yearlyAllowance')): string | null {
-  if (!Number.isFinite(value) || value < 0) return `${what} must be zero or more hours`;
-  if (value > MAX_HOURS_PER_YEAR) return `${what} is at most ${MAX_HOURS_PER_YEAR} hours`;
-  if (hours(value) !== value) return `${what} has at most two decimals`;
+  if (!Number.isFinite(value) || value < 0) return peopleWords.t('ptoAccrual.zeroOrMore', { what });
+  if (value > MAX_HOURS_PER_YEAR) return peopleWords.t('ptoAccrual.atMost', { what, count: MAX_HOURS_PER_YEAR });
+  if (hours(value) !== value) return peopleWords.t('ptoAccrual.twoDecimals', { what });
   return null;
 }
 

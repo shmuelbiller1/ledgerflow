@@ -13,6 +13,7 @@ import { percentWidthStyle } from '../../lib/percentBar';
 import { taxesWords } from '../../locales/areas/taxes';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { screenLocale } from '../../lib/monthTitle';
 
 export function TaxReserveWidget() {
   const words = useArea(taxesWords);
@@ -272,7 +273,7 @@ export function TaxReserveWidget() {
               <div className="flex items-center gap-2 text-xs font-mono text-[var(--muted)]">
                 <span>{words('taxReserveWidget.confidence95')}</span>
                 <span>•</span>
-                <span>{words('taxReserveWidget.calculated', { localeTimeString: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) })}</span>
+                <span>{words('taxReserveWidget.calculated', { localeTimeString: new Date().toLocaleTimeString(screenLocale(), {hour: '2-digit', minute:'2-digit'}) })}</span>
               </div>
             </div>
           </div>

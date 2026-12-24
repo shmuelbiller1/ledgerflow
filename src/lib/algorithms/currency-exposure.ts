@@ -61,7 +61,7 @@ export const CURRENCY_EXPOSURE_ALGO: AlgorithmDefinition = {
       return {
         metrics: [{ label: insightWords.t('currencyExposure.fxExposure'), value: formatCurrency(0, ctx.reportingCurrency) }],
         charts: [],
-        insights: ['No foreign currency transactions detected. Entity operates purely in base currency with 0% FX risk.']
+        insights: [insightWords.t('currencyExposure.noForeignCurrencyTransactionsDetected')]
       };
     }
 
@@ -82,9 +82,9 @@ export const CURRENCY_EXPOSURE_ALGO: AlgorithmDefinition = {
         }
       ],
       insights: [
-        `Entity has ${formatCurrency(totalBaseExposure, ctx.reportingCurrency)} net exposed to non-base currencies across ${currencyExposureData.length} foreign currencies.`,
-        `A ${inputs.shockPct}% adverse move in FX rates would result in a ${formatCurrency(shockImpact, ctx.reportingCurrency)} realized shock loss.`,
-        `Consider implementing forward contracts or natural hedging to mitigate currency concentration.`
+        insightWords.t('currencyExposure.entityHasNetExposedNon', { amount: formatCurrency(totalBaseExposure, ctx.reportingCurrency), count: currencyExposureData.length }),
+        insightWords.t('currencyExposure.adverseMoveFxRatesWould', { shockPct: inputs.shockPct, amount: formatCurrency(shockImpact, ctx.reportingCurrency) }),
+        insightWords.t('currencyExposure.considerImplementingForwardContractsNatural')
       ],
       sourceTransactionIds: Array.from(sourceTransactionIds)
     };

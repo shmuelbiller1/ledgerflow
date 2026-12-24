@@ -36,6 +36,7 @@ import { closePackageSheets } from '../../lib/closePackage';
 import { computeNoTouchRate } from '../../lib/practiceAutomation';
 import type { ClientQuery } from '../../lib/clientQueries';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
+import { monthTitle } from '../../lib/monthTitle';
 import { closeWords } from '../../locales/areas/close';
 import { useArea } from '../../locales/useArea';
 
@@ -336,7 +337,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
 
   const doneCount = items.filter(i => i.status === 'done' || signOffs[i.id]).length + stepItems.filter(i => signOffs[i.id]).length;
   const noTouchMonth = useMemo(() => computeNoTouchRate((bankLines || []) as never, transactions || [], month), [bankLines, transactions, month]);
-  const monthLabel = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1, 1).toLocaleString(undefined, { month: 'long', year: 'numeric' });
+  const monthLabel = monthTitle(month);
 
   return (
     <div className="h-full overflow-auto p-6 md:p-8">

@@ -292,6 +292,6 @@
   "periodClosingPanel.costGoods": "עלות המכר",
   "periodClosingPanel.expenses": "הוצאות",
   "periodClosingPanel.server": "השרת",
-  "monthEndCloseView.removeSignOffFrom": "ביטול האישור: {title}",
+  "monthEndCloseView.removeSignOffFrom": "הסרת האישור: {title}",
   "monthEndCloseView.signOffFor": "אישור: {title}"
 }

@@ -19,14 +19,13 @@ export const SEASONAL_BUDGET: AlgorithmDefinition = {
   get description() { return insightWords.t('seasonalBudget.spreadTypedAnnualBudgetUsing'); },
   help: {
     get scope() { return insightWords.t('seasonalBudget.suppliedPostedTransactionsExpenseCogs'); },
-    method:
-      "Monthly net debits become allocation weights. Floor each positive share to minor units; the last positive month receives the rounding remainder. Zero months receive zero.",
+    get method() { return insightWords.t('seasonalBudget.monthlyNetDebitsBecomeAllocation'); },
     get example() { return insightWords.t('seasonalBudget.januaryCosts100February300'); },
     get limits() { return insightWords.t('seasonalBudget.zeroAnnualPatternNegativeNet'); },
   },
   inputs: [
-    numberInput("annualCents", "Annual budget (minor units)", 120000),
-    numberInput("priorYear", "Prior pattern year", 2025, 2998, 1900),
+    numberInput("annualCents", () => insightWords.t('seasonalBudget.annualBudgetMinorUnits'), 120000),
+    numberInput("priorYear", () => insightWords.t('seasonalBudget.priorPatternYear'), 2025, 2998, 1900),
     { kind: "account", key: "accountId", get label() { return insightWords.t('seasonalBudget.optionalExpenseAccount'); } },
   ],
   compute: (ctx, inputs) =>
@@ -118,7 +117,7 @@ export const SEASONAL_BUDGET: AlgorithmDefinition = {
           },
         ],
         insights: [
-          "Only supplied history is used; unloaded months are not proven to have zero costs. Net expense weights include reversals and shared FX conversion. This preview never saves a budget.",
+          insightWords.t('seasonalBudget.onlySuppliedHistoryUsedUnloaded'),
         ],
       };
     }),

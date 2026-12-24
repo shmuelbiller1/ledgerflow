@@ -171,7 +171,8 @@ export function useDragReorder(options: DragReorderOptions): DragReorder {
     if (!commit || !target) return;
     const { labelFor } = latest.current;
     if (current.onMove(current.id, target.id, target.position) === false) return;
-    setStatus(`${labelFor(current.id)} moved ${target.position} ${labelFor(target.id)}.`);
+    const moved = labelFor(current.id), beside = labelFor(target.id);
+    setStatus(target.position === 'before' ? actionsWords.t('useDragReorder.movedBefore', { moved, beside }) : actionsWords.t('useDragReorder.movedAfter', { moved, beside }));
   }, [clearTarget]);
 
   /** Move the dragged button to the pointer and mark where it would land. */
@@ -337,7 +338,7 @@ export function useDragReorder(options: DragReorderOptions): DragReorder {
       setStatus(delta === -1 ? actionsWords.t('useDragReorder.alreadyFirst', { label }) : actionsWords.t('useDragReorder.alreadyLast', { label }));
       return;
     }
-    setStatus(`${label} moved ${delta === -1 ? 'earlier' : 'later'}: now ${index + delta + 1} of ${ids.length}.`);
+    setStatus(delta === -1 ? actionsWords.t('useDragReorder.movedEarlierNow', { label, value: index + delta + 1, count: ids.length }) : actionsWords.t('useDragReorder.movedLaterNow', { label, value: index + delta + 1, count: ids.length }));
     // the button keeps the keyboard focus in its new place, so the next press moves it again
     if (focusFrame.current !== null) cancelAnimationFrame(focusFrame.current);
     focusFrame.current = requestAnimationFrame(() => {

@@ -18,8 +18,8 @@ export function typedMinorUnits(text: string, currency?: string | null): TypedMi
   if (fraction.length > digits) {
     // the message names the currency it is talking about; with none given it says so instead of saying dollars
     const code = String(currency || '').trim().toUpperCase();
-    const what = code || 'This book\'s';
-    return { problem: digits ? `${what} amounts have at most ${digits} decimal places.` : `${what} amounts are whole numbers.` };
+    if (!digits) return { problem: code ? stockWords.t('typedMinorUnits.amountsWholeNumbers', { code }) : stockWords.t('typedMinorUnits.booksAmountsWholeNumbers') };
+    return { problem: code ? stockWords.t('typedMinorUnits.amountsHaveMostDecimalPlaces', { code, digits }) : stockWords.t('typedMinorUnits.booksAmountsHaveMostDecimal', { digits }) };
   }
   const cents = Number(m[1]) * 10 ** digits + (digits ? Number(fraction.padEnd(digits, '0')) : 0);
   return Number.isSafeInteger(cents) ? { cents } : { problem: stockWords.t('typedMinorUnits.amountTooLarge') };

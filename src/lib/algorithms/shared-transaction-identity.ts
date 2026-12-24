@@ -70,7 +70,7 @@ export const SHARED_TRANSACTION_IDENTITY_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: insightWords.t('sharedTransactionIdentity.reconciliationDiscrepancies'), value: '0 (Eliminated by Identity)' },
+        { label: insightWords.t('sharedTransactionIdentity.reconciliationDiscrepancies'), value: insightWords.t('sharedTransactionIdentity.0EliminatedIdentity') },
         { label: insightWords.t('sharedTransactionIdentity.sharedSingleObjectRecords'), value: `${res.totalSharedCount}` },
         { label: insightWords.t('sharedTransactionIdentity.interEntityValueEliminated'), value: formatCurrency(res.eliminatedCents, ctx.reportingCurrency) },
         { label: insightWords.t('sharedTransactionIdentity.networkVerificationLatency'), value: `${ms.toFixed(2)} ms` }
@@ -78,8 +78,8 @@ export const SHARED_TRANSACTION_IDENTITY_ALGO: AlgorithmDefinition = {
       charts: [
         {
           data: [
-            { method: 'Traditional 2-Record Matching', hours: 42 },
-            { method: 'Shared Identity Ledger', hours: 0 }
+            { method: insightWords.t('sharedTransactionIdentity.traditional2RecordMatching'), hours: 42 },
+            { method: insightWords.t('sharedTransactionIdentity.sharedIdentityLedger'), hours: 0 }
           ],
           config: {
             xKey: 'method',
@@ -88,9 +88,9 @@ export const SHARED_TRANSACTION_IDENTITY_ALGO: AlgorithmDefinition = {
         }
       ],
       insights: [
-        '✔ One shared object with two permissioned perspectives: AR ≡ AP automatically by cryptographic identity.',
-        '✔ Zero inter-company discrepancy risk across worlds, entities, and external vendors.',
-        '✔ Bilateral dual-signature hash-chain guarantees neither side can unilaterally alter transaction state.'
+        insightWords.t('sharedTransactionIdentity.oneSharedObjectTwoPermissioned'),
+        insightWords.t('sharedTransactionIdentity.zeroInterCompanyDiscrepancyRisk'),
+        insightWords.t('sharedTransactionIdentity.bilateralDualSignatureHashChain')
       ]
     };
   }

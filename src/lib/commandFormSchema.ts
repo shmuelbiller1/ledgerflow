@@ -102,10 +102,10 @@ function fieldFrom(name: string, path: string, field: JsonSchema, required: bool
   const kind = kindOf(field);
   if (!kind) return null;
   const hints: string[] = [];
-  if (field.minimum !== undefined) hints.push(`at least ${String(field.minimum)}`);
-  if (field.maximum !== undefined) hints.push(`at most ${String(field.maximum)}`);
-  if (field.maxLength !== undefined) hints.push(`up to ${String(field.maxLength)} characters`);
-  if (Array.isArray(field.enum)) hints.push(`one of ${(field.enum as string[]).join(', ')}`);
+  if (field.minimum !== undefined) hints.push(appHelpWords.t('commandFormSchema.least', { minimum: String(field.minimum) }));
+  if (field.maximum !== undefined) hints.push(appHelpWords.t('commandFormSchema.most', { maximum: String(field.maximum) }));
+  if (field.maxLength !== undefined) hints.push(appHelpWords.t('commandFormSchema.upCharacters', { maxLength: String(field.maxLength) }));
+  if (Array.isArray(field.enum)) hints.push(appHelpWords.t('commandFormSchema.one', { value: (field.enum as string[]).join(', ') }));
   return {
     name,
     path,
@@ -136,7 +136,7 @@ export function formForCommand(command: string): CommandForm {
   const schema = entry.inputSchema;
   const properties = (schema.properties || {}) as Record<string, JsonSchema>;
   const rootRequired = new Set((schema.required as string[] | undefined) || []);
-  if (Object.keys(properties).length === 0) notes.push('This command takes no input fields.');
+  if (Object.keys(properties).length === 0) notes.push(appHelpWords.t('commandFormSchema.commandTakesNoInputFields'));
 
   for (const [name, field] of Object.entries(properties)) {
     const isRequired = rootRequired.has(name);
@@ -144,7 +144,7 @@ export function formForCommand(command: string): CommandForm {
       const inner = (field.properties || {}) as Record<string, JsonSchema>;
       const innerRequired = new Set((field.required as string[] | undefined) || []);
       if (Object.keys(inner).length === 0) {
-        notes.push(`"${name}" is an object with no described fields, so the form leaves it out.`);
+        notes.push(appHelpWords.t('commandFormSchema.objectNoDescribedFieldsSo', { name }));
         continue;
       }
       for (const [innerName, innerField] of Object.entries(inner)) {
@@ -153,9 +153,9 @@ export function formForCommand(command: string): CommandForm {
         const built = fieldFrom(innerName, `${name}.${innerName}`, innerField, isRequired && innerRequired.has(innerName), true);
         if (!built) {
           if (innerField.type === 'object' || innerField.type === 'array' || innerField.$ref) {
-            notes.push(`"${name}.${innerName}" is a list or a nested record; it is edited on its own screen.`);
+            notes.push(appHelpWords.t('commandFormSchema.listNestedRecordEditedIts', { name, innerName }));
           } else {
-            notes.push(`"${name}.${innerName}" is not a plain field, so the form leaves it out.`);
+            notes.push(appHelpWords.t('commandFormSchema.notPlainFieldSoForm', { name, innerName }));
           }
           continue;
         }
@@ -165,8 +165,8 @@ export function formForCommand(command: string): CommandForm {
     }
     const built = fieldFrom(name, name, field, isRequired, false);
     if (!built) {
-      if (field.type === 'array') notes.push(`"${name}" is a list; it is edited on its own screen.`);
-      else notes.push(`"${name}" is not a plain field, so the form leaves it out.`);
+      if (field.type === 'array') notes.push(appHelpWords.t('commandFormSchema.listEditedItsOwnScreen', { name }));
+      else notes.push(appHelpWords.t('commandFormSchema.notPlainFieldSoForm2', { name }));
       continue;
     }
     (built.required ? required : optional).push(built);

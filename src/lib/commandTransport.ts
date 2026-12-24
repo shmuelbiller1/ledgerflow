@@ -7,10 +7,11 @@
  */
 import { getIdToken } from '../firebase';
 import { runCommand, ServerCommandError, writeWasAccepted } from './runCommand';
+import { appHelpWords } from '../locales/areas/app-help';
 
 export class StaleDocumentCommandContextError extends Error {
   constructor(options?: ErrorOptions) {
-    super('The signed-in user or workspace changed before the command was sent.', options);
+    super(appHelpWords.t('commandTransport.signedUserWorkspaceChangedBefore'), options);
     this.name = 'StaleDocumentCommandContextError';
   }
 }
@@ -141,12 +142,12 @@ export class ServerCommandTransport implements CommandTransport {
           ) {
             this.hooks.onCreditLimitRefusal?.({
               docId: String(input.id || (isPlainRecord(input.invoice) ? input.invoice.id : '')),
-              message: String(details.error || answer.message || error.message || 'The customer credit limit was exceeded.'),
+              message: String(details.error || answer.message || error.message || appHelpWords.t('commandTransport.customerCreditLimitWasExceeded')),
               canOverride: details.canOverride === true,
             });
           }
           throw new Error(
-            String(answer.message || answer.error || error.message || 'Server rejected the document command'),
+            String(answer.message || answer.error || error.message || appHelpWords.t('commandTransport.serverRejectedDocumentCommand')),
             { cause: error },
           );
         }
@@ -185,7 +186,7 @@ export class GuestCommandTransport implements CommandTransport {
   ): Promise<Record<string, unknown>> {
     const handler = this.handlers[name];
     if (!handler) {
-      throw new Error('This command is available only in a live workspace.');
+      throw new Error(appHelpWords.t('commandTransport.commandAvailableOnlyLiveWorkspace'));
     }
     return handler(input, ctx);
   }

@@ -76,9 +76,9 @@ export const PARETO_ANALYSIS_ALGO: AlgorithmDefinition = {
     
     if (sortedEntities.length === 0 || totalVolume === 0) {
       return {
-        metrics: [{ label: insightWords.t('assetAmortizer.status'), value: 'No Data' }],
+        metrics: [{ label: insightWords.t('assetAmortizer.status'), value: insightWords.t('cashRunway.noData') }],
         charts: [],
-        insights: ['No relevant transactions found for the selected analysis mode.']
+        insights: [insightWords.t('paretoAnalysis.noRelevantTransactionsFoundSelected')]
       };
     }
     
@@ -120,12 +120,12 @@ export const PARETO_ANALYSIS_ALGO: AlgorithmDefinition = {
     const concentrationPct = sortedEntities.length > 0 ? (entitiesTo80 / sortedEntities.length) * 100 : 0;
     
     const insights = [];
-    insights.push(`Analyzed ${sortedEntities.length} unique entities generating ${formatCurrency(totalVolume, ctx.reportingCurrency)}.`);
+    insights.push(insightWords.t('paretoAnalysis.analyzedUniqueEntitiesGenerating', { count: sortedEntities.length, amount: formatCurrency(totalVolume, ctx.reportingCurrency) }));
     
     if (concentrationPct <= 20) {
-      insights.push(`⚠️ High Concentration Risk: 80% of volume comes from just ${entitiesTo80} entities (${concentrationPct.toFixed(1)}% of total pool).`);
+      insights.push(insightWords.t('paretoAnalysis.highConcentrationRisk80Volume', { entitiesTo80, concentrationPct: concentrationPct.toFixed(1) }));
     } else {
-      insights.push(`Volume is well-distributed. It takes ${entitiesTo80} entities (${concentrationPct.toFixed(1)}% of total pool) to reach 80% of volume.`);
+      insights.push(insightWords.t('paretoAnalysis.volumeWellDistributedTakesEntities', { entitiesTo80, concentrationPct: concentrationPct.toFixed(1) }));
     }
 
     return {

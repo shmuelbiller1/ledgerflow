@@ -83,12 +83,12 @@ export const assetAmortizer: AlgorithmDefinition = {
       return {
         metrics: [
           { label: insightWords.t('assetAmortizer.identifiedCapitalBase'), value: formatCurrency(0, ctx.reportingCurrency), color: 'gray' },
-          { label: insightWords.t('assetAmortizer.status'), value: 'Insufficient Data', color: 'amber' }
+          { label: insightWords.t('assetAmortizer.status'), value: insightWords.t('assetAmortizer.insufficientData'), color: 'amber' }
         ],
         charts: [],
         insights: [
-          'No fixed or depreciable asset accounts (equipment, machinery, vehicles, buildings, leasehold) identified in the ledger.',
-          'Please configure fixed asset accounts in the Chart of Accounts or record asset additions to model depreciation schedules.'
+          insightWords.t('assetAmortizer.noFixedDepreciableAssetAccounts'),
+          insightWords.t('assetAmortizer.pleaseConfigureFixedAssetAccounts')
         ]
       };
     }
@@ -174,9 +174,9 @@ export const assetAmortizer: AlgorithmDefinition = {
         }
       ],
       insights: [
-        `Isolated ${formatCurrency(assetBaseCents, ctx.reportingCurrency)} in gross fixed assets from the ledger.`,
-        `Employing a Double-Declining Balance (DDB) method front-loads depreciation, creating an additional ${formatCurrency(earlyYearAdvantage * getCurrencyDivisor(ctx.reportingCurrency), ctx.reportingCurrency)} in Year 1 expenses.`,
-        `At a ${inputs.taxRate}% corporate tax rate, DDB provides a Year 1 cash flow (tax shield) advantage of ${formatCurrency(taxShieldAdvantage * getCurrencyDivisor(ctx.reportingCurrency), ctx.reportingCurrency)} over Straight-Line.`
+        insightWords.t('assetAmortizer.isolatedGrossFixedAssetsFrom', { amount: formatCurrency(assetBaseCents, ctx.reportingCurrency) }),
+        insightWords.t('assetAmortizer.employingDoubleDecliningBalanceDdb', { amount: formatCurrency(earlyYearAdvantage * getCurrencyDivisor(ctx.reportingCurrency), ctx.reportingCurrency) }),
+        insightWords.t('assetAmortizer.corporateTaxRateDdbProvides', { taxRate: inputs.taxRate, amount: formatCurrency(taxShieldAdvantage * getCurrencyDivisor(ctx.reportingCurrency), ctx.reportingCurrency) })
       ]
     };
   }

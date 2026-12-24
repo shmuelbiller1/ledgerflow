@@ -165,9 +165,9 @@ export const WORKING_CAPITAL_AGING_ALGO: AlgorithmDefinition = {
 
     if (arPending === 0 && apPending === 0) {
       return {
-        metrics: [{ label: insightWords.t('assetAmortizer.status'), value: 'No Pending Invoices' }],
+        metrics: [{ label: insightWords.t('assetAmortizer.status'), value: insightWords.t('workingCapitalAging.noPendingInvoices') }],
         charts: [],
-        insights: ['No open customer invoices or supplier bills were found in the system.']
+        insights: [insightWords.t('workingCapitalAging.noOpenCustomerInvoicesSupplier')]
       };
     }
 
@@ -197,10 +197,10 @@ export const WORKING_CAPITAL_AGING_ALGO: AlgorithmDefinition = {
         }
       ],
       insights: [
-        `There is ${money(arPending)} tied up in unpaid customer invoices (AR) and ${money(apPending)} outstanding in supplier bills (AP).`,
-        arOverdue > 0 ? `WARNING: ${money(arOverdue)} of Accounts Receivable is significantly overdue (> ${inputs.lateThresholdDays} days past due date). Immediate collection efforts recommended.` : 'Receivables collection is healthy with no severely overdue invoices.',
-        ...(estimatedLateFeesCents > 0 ? [`Contractual late-fee benchmark (18% APR + ${money(2500)} flat per overdue invoice): ${money(estimatedLateFeesCents)}.`] : []),
-        netPending < 0 ? 'Short-term liquidity crunch: Pending payables exceed pending receivables.' : 'Working capital structure is positive.'
+        insightWords.t('workingCapitalAging.thereTiedUpUnpaidCustomer', { amount: money(arPending), amount2: money(apPending) }),
+        arOverdue > 0 ? insightWords.t('workingCapitalAging.warningAccountsReceivableSignificantlyOverdue', { amount: money(arOverdue), lateThresholdDays: inputs.lateThresholdDays }) : insightWords.t('workingCapitalAging.receivablesCollectionHealthyNoSeverely'),
+        ...(estimatedLateFeesCents > 0 ? [insightWords.t('workingCapitalAging.contractualLateFeeBenchmark18', { amount: money(2500), amount2: money(estimatedLateFeesCents) })] : []),
+        netPending < 0 ? insightWords.t('workingCapitalAging.shortTermLiquidityCrunchPending') : insightWords.t('workingCapitalAging.workingCapitalStructurePositive')
       ]
     };
   }

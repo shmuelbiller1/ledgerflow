@@ -11,6 +11,7 @@ import { EmptyState } from '../ui/EmptyState';
 import type { ColumnDef } from '@tanstack/react-table';
 import { apiHubWords } from '../../locales/areas/api-hub';
 import { useArea } from '../../locales/useArea';
+import { screenLocale } from '../../lib/monthTitle';
 
 /** One row of the API request log, as the model keeps it. */
 type ApiLog = ReturnType<typeof useApiHubModel>['apiLogs'][number];
@@ -25,7 +26,7 @@ export function ApiHubLogs({ model }: { model: ReturnType<typeof useApiHubModel>
    */
   const columns: ColumnDef<ApiLog, unknown>[] = [
     { id: 'timestamp', accessorFn: row => row.timestamp ?? '', header: t('apiHubLogs.timestamp'), cell: info => (
-      <span className="whitespace-nowrap font-mono text-xs">{info.getValue() ? new Date(String(info.getValue())).toLocaleTimeString() : new Date().toLocaleTimeString()}</span>
+      <span className="whitespace-nowrap font-mono text-xs">{info.getValue() ? new Date(String(info.getValue())).toLocaleTimeString(screenLocale()) : new Date().toLocaleTimeString(screenLocale())}</span>
     ) },
     { id: 'specs', accessorFn: row => `${row.method || 'GET'} ${row.path || '/api/v1/status'}`, header: t('apiHubLogs.requestSpecs'), cell: info => {
       const row = info.row.original as ApiLog;

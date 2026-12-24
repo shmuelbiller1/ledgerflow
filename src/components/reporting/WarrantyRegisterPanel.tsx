@@ -20,6 +20,7 @@ import InlineEdit from '../ui/InlineEdit';
 import { useReportText, fill } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
+import { screenLocale } from '../../lib/monthTitle';
 
 const field = 'min-h-11 min-w-0 max-w-full border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 const CSV_HEADERS = ['Customer', 'Invoice', 'Invoice date', 'Item', 'SKU', 'Serial number', 'Warranty end date', 'Status', 'Last updated', 'Updated by'];
@@ -183,7 +184,7 @@ export default function WarrantyRegisterPanel() {
                 )}
                 {warranty && (
                   <span className="block text-xs text-[var(--muted)]">
-                    {reportText('r.updated', 'Updated')} {new Date(warranty.updatedAt).toLocaleDateString()} {reportText('r.by-2', 'by')}{' '}
+                    {reportText('r.updated', 'Updated')} {new Date(warranty.updatedAt).toLocaleDateString(screenLocale())} {reportText('r.by-2', 'by')}{' '}
                     {warranty.updatedByName || warranty.updatedByUid}
                   </span>
                 )}

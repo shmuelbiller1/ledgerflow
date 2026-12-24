@@ -5,6 +5,7 @@ import { BRAND_NAME } from '../../config/brand';
 import { runCommand } from '../../lib/runCommand';
 import { systemWords } from '../../locales/areas/system';
 import { useArea } from '../../locales/useArea';
+import { screenLocale } from '../../lib/monthTitle';
 /**
  * Public status page at /status (L-17, BO-06, G-14): each part of LedgerFlow and whether it works,
  * from GET /api/v1/public/status. Needs no sign-in, so people can check it when they can't log in.
@@ -107,7 +108,7 @@ export default function StatusPage() {
                 </p>
                 {status && !unreachable && (
                   <p className="text-sm text-[var(--text)] mt-1">
-                    {latencyMs !== null ? t('statusPage.checkedMs', { value: new Date(status.checkedAt).toLocaleString(), latencyMs }) : t('statusPage.checked', { value: new Date(status.checkedAt).toLocaleString() })}
+                    {latencyMs !== null ? t('statusPage.checkedMs', { value: new Date(status.checkedAt).toLocaleString(screenLocale()), latencyMs }) : t('statusPage.checked', { value: new Date(status.checkedAt).toLocaleString(screenLocale()) })}
                   </p>
                 )}
               </div>

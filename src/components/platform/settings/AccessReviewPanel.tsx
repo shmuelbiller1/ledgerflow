@@ -18,6 +18,7 @@ import { LoadingState } from '../../ui/LoadingState';
 import { printElementById } from '../../../lib/printRoot';
 import { settingsAccessWords } from '../../../locales/areas/settings-access';
 import { useArea } from '../../../locales/useArea';
+import { screenLocale } from '../../../lib/monthTitle';
 
 /**
  * Settings → Security → Access review (BJ-03 / C-35). Read-only: who is in the workspace, their
@@ -107,7 +108,7 @@ function ScopedAccessReview({ workspaceId }: { workspaceId: string }) {
     { id: 'signIn', accessorFn: row => (row.lastSignInAt ? row.lastSignInAt.toISOString() : ''), header: t('accessReviewPanel.lastSign'), cell: info => {
       const row = info.row.original as AccessReviewRow;
       return row.lastSignInAt
-        ? <time dateTime={row.lastSignInAt.toISOString()}>{row.lastSignInAt.toLocaleString()}</time>
+        ? <time dateTime={row.lastSignInAt.toISOString()}>{row.lastSignInAt.toLocaleString(screenLocale())}</time>
         : <span className="text-[var(--muted)]">{t('accessReviewPanel.notRecentAuditEntries')}</span>;
     } },
     { id: 'twoStep', accessorFn: row => TWO_STEP_LABELS[row.twoStep], header: t('accessReviewPanel.twoStepLogin') },
@@ -116,7 +117,7 @@ function ScopedAccessReview({ workspaceId }: { workspaceId: string }) {
       if (!row.roleChangedAt) return <span className="text-[var(--muted)]">{t('accessReviewPanel.noRoleChangeRecorded')}</span>;
       return (
         <>
-          <time dateTime={row.roleChangedAt.toISOString()}>{row.roleChangedAt.toLocaleString()}</time>
+          <time dateTime={row.roleChangedAt.toISOString()}>{row.roleChangedAt.toLocaleString(screenLocale())}</time>
           {row.roleChangedFrom && row.roleChangedTo && (
             <div className="text-xs text-[var(--muted)]">{ACCESS_ROLE_LABELS[row.roleChangedFrom]} → {ACCESS_ROLE_LABELS[row.roleChangedTo]}{row.roleChangedBy ? ` ${t('accessReviewPanel.by', { roleChangedBy: row.roleChangedBy })}` : ''}</div>
           )}

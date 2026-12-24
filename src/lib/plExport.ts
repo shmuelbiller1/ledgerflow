@@ -34,10 +34,10 @@ export async function exportPlToExcel(input: {
   const reportContext = {
     ...currentReportExportContext(
       labels.title,
-      `${start} to ${end}${cash ? ' (cash basis)' : ''}`,
+      cash ? appHelpWords.t('plExport.cashBasis', { start, end }) : appHelpWords.t('releaseNotes.to', { start, end }),
       cash ? 'Cash' : 'Accrual',
     ),
-    ...(input.labelScope ? { filters: [`only the lines where ${input.labelScope} (activity in the period)`] } : {}),
+    ...(input.labelScope ? { filters: [appHelpWords.t('plExport.onlyLinesWhereActivityPeriod', { labelScope: input.labelScope })] } : {}),
   };
   const toMajor = (cents: number | undefined | null) => minorToMajor(cents || 0, reportContext.currency);
 
@@ -68,7 +68,7 @@ export async function exportPlToExcel(input: {
   // RCC-1: cost of sales is part of net income, so the sheet lists it (it was left out, so the lines did not add up)
   if (Object.keys(data.cogs?.accounts || {}).length > 0 || (data.cogs?.total || 0) !== 0) {
     rows.push([]);
-    section('cogs', 'Cost of sales', 'Total Cost of Sales');
+    section('cogs', appHelpWords.t('plExport.costSales'), appHelpWords.t('plExport.totalCostSales'));
   }
   rows.push([]);
   section('expense', labels.expenseClusters, `Total ${labels.expenseClusters}`);

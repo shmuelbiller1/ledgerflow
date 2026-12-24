@@ -7,6 +7,7 @@ import { withOccurrenceKeys } from './SystemCommandCenterShared';
 import type { SystemCommandCenterModel } from './SystemCommandCenter';
 import { adminWords } from '../../locales/areas/admin';
 import { useArea } from '../../locales/useArea';
+import { screenLocale } from '../../lib/monthTitle';
 export function StressTestPanel({ model }: { model: SystemCommandCenterModel }) {
  const t = useArea(adminWords);
  const { simulatedLogs, setSimulatedLogs, handleTriggerStressEvent, liveErrors } = model;
@@ -112,7 +113,7 @@ export function StressTestPanel({ model }: { model: SystemCommandCenterModel }) 
                             {log.simulated ? t('stressTestPanel.httpSimulated', { statusCode: log.statusCode }) : `${t('stressTestPanel.http', { statusCode: log.statusCode })} `}
                           </span>
                           <span className="text-[var(--muted)] text-xs uppercase font-bold">
-                            {new Date(log.timestamp).toLocaleTimeString()}
+                            {new Date(log.timestamp).toLocaleTimeString(screenLocale())}
                           </span>
                         </div>
                         <div className="mb-2 font-black text-[var(--text)] break-all leading-tight text-xs">
@@ -136,7 +137,7 @@ export function StressTestPanel({ model }: { model: SystemCommandCenterModel }) 
                       <div key={key} className="p-3 border border-dashed border-[var(--warn-line)] rounded-xl bg-[var(--warn-soft)]">
                         <div className="flex justify-between items-center mb-1">
                           <span className="text-xs font-bold px-1.5 py-0.5 rounded-md border bg-[var(--warn)]/10 text-[var(--warn)] border-[var(--warn-line)]">{t('stressTestPanel.httpSimulated', { statusCode: log.statusCode })}</span>
-                          <span className="text-[var(--muted)] text-xs">{new Date(log.timestamp).toLocaleTimeString()}</span>
+                          <span className="text-[var(--muted)] text-xs">{new Date(log.timestamp).toLocaleTimeString(screenLocale())}</span>
                         </div>
                         <div className="font-black text-[var(--text)] break-all text-xs">{log.method} {log.path}</div>
                       </div>

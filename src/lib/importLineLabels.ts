@@ -105,7 +105,7 @@ function importLabelsSummary(plan: LabelImportPlan, axes: readonly DimensionDefi
   const nameOf = (id: string) => axes.find(axis => axis.id === id)?.name ?? id;
   const perAxis = new Map<string, number>();
   for (const node of [...plan.create, ...plan.reactivate] as DimensionNode[]) perAxis.set(node.dimensionId, (perAxis.get(node.dimensionId) ?? 0) + 1);
-  const parts = [...perAxis].map(([axisId, count]) => `${count} label value${count === 1 ? '' : 's'} in ${nameOf(axisId)}`);
-  if (plan.addAxes.length) parts.push(`${plan.addAxes.length} new label${plan.addAxes.length === 1 ? '' : 's'} (${plan.addAxes.map(axis => axis.name).join(', ')})`);
+  const parts = [...perAxis].map(([axisId, count]) => (count === 1 ? importWords.t('importLineLabels.oneLabelValue', { name: nameOf(axisId) }) : importWords.t('importLineLabels.labelValues', { count, name: nameOf(axisId) })));
+  if (plan.addAxes.length) parts.push(plan.addAxes.length === 1 ? importWords.t('importLineLabels.1NewLabel', { addAxes: plan.addAxes.map(axis => axis.name).join(', ') }) : importWords.t('importLineLabels.newLabels', { count: plan.addAxes.length, addAxes: plan.addAxes.map(axis => axis.name).join(', ') }));
   return parts.join(', ');
 }

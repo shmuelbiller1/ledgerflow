@@ -26,6 +26,7 @@ import { countActivity, sumActivity } from '../../lib/periodActivity';
 import { financeWords } from '../../locales/areas/finance';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { monthTitle } from '../../lib/monthTitle';
 
 function FiscalPeriodManager() {
   const words = useArea(financeWords);
@@ -54,7 +55,7 @@ function FiscalPeriodManager() {
       const isLocked = monthCloseState(pId, workspace) !== 'open';
       list.push({
         id: pId,
-        label: format(curr, 'MMMM yyyy'),
+        label: monthTitle(pId),
         startDate: format(startOfMonth(curr), 'yyyy-MM-dd'),
         endDate: format(endOfMonth(curr), 'yyyy-MM-dd'),
         isLocked

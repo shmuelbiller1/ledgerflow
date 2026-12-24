@@ -12,6 +12,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import type { SystemCommandCenterModel } from './SystemCommandCenter';
 import { adminWords } from '../../locales/areas/admin';
 import { useArea } from '../../locales/useArea';
+import { screenLocale } from '../../lib/monthTitle';
 export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel }) {
  const t = useArea(adminWords);
  const { usersList, usersError, editingUser, setEditingUser, savingUser, userFormState, setUserFormState, startEditingUser, handleSaveUser, suspendingUid, handleSuspendUser, handleReactivateUser, usersQuery, setUsersFilter, usersNextStartAfter, usersCounts, loadMoreUsers, loadingUsers, userDetail, userDetailError, loadingUserDetail, openUserDetail, closeUserDetail } = model;
@@ -75,7 +76,7 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
       if (!raw) return <span className="text-xs text-[var(--muted)]">{t('systemUsersPanel.unknown')}</span>;
       const when = new Date(raw);
       if (Number.isNaN(when.getTime())) return <span className="text-xs text-[var(--muted)]">{t('systemUsersPanel.unknown')}</span>;
-      return <span className="text-xs font-mono text-[var(--muted)]">{when.toLocaleString()}</span>;
+      return <span className="text-xs font-mono text-[var(--muted)]">{when.toLocaleString(screenLocale())}</span>;
     } },
     { id: 'actions', header: t('systemUsersPanel.actions'), cell: info => {
       const row = info.row.original as (typeof usersList)[number];

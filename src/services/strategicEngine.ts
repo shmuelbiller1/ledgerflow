@@ -2,7 +2,7 @@ import { Transaction, Project, TransactionLine, AnalyticalMetrics, ChartAccount 
 import { lineLabel } from '../lib/canonicalLineDimensions';
 import { TruthEngine } from '../modules/integrity/TruthEngine';
 
-import { format, addMonths } from "date-fns";
+import { addMonths } from "date-fns";
 
 import { predictHoltWinters } from "../lib/algorithms";
 import { parseLocalDate } from '../lib/utils';
@@ -12,6 +12,7 @@ import { minorToMajor } from '../lib/currencyMinorUnits';
 import { formatMoney } from '../lib/moneyFormat';
 import { percentOf } from '../lib/percentBar';
 import { insightWords } from '../locales/areas/insight-words';
+import { screenLocale } from '../lib/monthTitle';
 
 export interface Insight {
   type: string;
@@ -475,7 +476,7 @@ export class StrategicEngine {
       currentBalance += (inflow - outflow);
       
       projections.push({
-        month: format(futureMonth, 'MMM yyyy'),
+        month: futureMonth.toLocaleDateString(screenLocale(), { month: 'short', year: 'numeric' }),
         inflow: inflow,
         outflow: outflow,
         balance: currentBalance
@@ -487,12 +488,12 @@ export class StrategicEngine {
     return {
       projections,
       insights: [
-        "Forecast generated via Holt-Winters Triple Exponential Smoothing.",
-        trend > 0 ? "Momentum indicates positive capital growth." : "Caution: Net deficit projected in future cycles."
+        insightWords.t('strategicEngine.forecastGeneratedViaHoltWinters'),
+        trend > 0 ? insightWords.t('strategicEngine.momentumIndicatesPositiveCapitalGrowth') : insightWords.t('strategicEngine.cautionNetDeficitProjectedFuture')
       ],
       riskLevel: trend > 0 ? "low" : "medium",
       recommendations: [
-        trend < 0 ? "Review variable costs to offset projected deficit." : "Allocate surplus to long-term capital initiatives."
+        trend < 0 ? insightWords.t('strategicEngine.reviewVariableCostsOffsetProjected') : insightWords.t('strategicEngine.allocateSurplusLongTermCapital')
       ]
     };
   }

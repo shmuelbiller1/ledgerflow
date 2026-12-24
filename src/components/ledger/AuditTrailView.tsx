@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { AuditLog } from '../../types';
 import { ShieldCheck, History, User, Activity, Search, Filter, Download } from 'lucide-react';
-import { format } from 'date-fns';
 import { FixedSizeList as List } from 'react-window';
 import AutoSizer from 'react-virtualized-auto-sizer';
 import { cn, getLocalDateISO } from '../../lib/utils';
@@ -11,6 +10,7 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
+import { shortMoment } from '../../lib/monthTitle';
 
 interface AuditTrailViewProps {
   auditLogs: AuditLog[];
@@ -44,7 +44,7 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
               </p>
             </div>
             <div className="flex items-center gap-4 text-xs font-bold text-[var(--muted)] uppercase tracking-wider italic">
-              <span className="flex items-center gap-1.5"><History aria-hidden="true" size={11} className="text-[var(--brass-text)]" />{auditTime(log) ? format(auditTime(log)!, 'MMM dd, HH:mm:ss') : 'N/A'}</span>
+              <span className="flex items-center gap-1.5"><History aria-hidden="true" size={11} className="text-[var(--brass-text)]" />{auditTime(log) ? shortMoment(auditTime(log)!, true) : 'N/A'}</span>
               <span className="flex items-center gap-1.5"><User aria-hidden="true" size={11} className="text-[var(--brass-text)]" />{log.email || log.userEmail || (log.uid && log.uid.substring(0, 8)) || t('auditTrailView.system')}</span>
             </div>
           </div>

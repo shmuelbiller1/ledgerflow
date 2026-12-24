@@ -214,7 +214,7 @@ export async function requestSafePWAUpdate(options?: {
   const doc = options?.doc === undefined ? (typeof document !== 'undefined' ? document : null) : options.doc;
 
   if (hasUnsavedDocumentWork(doc)) {
-    const proceed = confirmFn(`You have an open editor or unsaved changes in this tab. Reload now to finish updating ${BRAND_NAME}?`);
+    const proceed = confirmFn(appHelpWords.t('pwaUpdateManager.youHaveOpenEditorUnsaved', { product: BRAND_NAME }));
     if (!proceed) {
       return false;
     }

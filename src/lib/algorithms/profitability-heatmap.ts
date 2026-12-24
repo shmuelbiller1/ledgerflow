@@ -48,9 +48,9 @@ export const PROFITABILITY_HEATMAP_ALGO: AlgorithmDefinition = {
 
     if (totalRevenue === 0) {
       return {
-        metrics: [{ label: insightWords.t('assetAmortizer.status'), value: 'No Revenue Data' }],
+        metrics: [{ label: insightWords.t('assetAmortizer.status'), value: insightWords.t('profitabilityHeatmap.noRevenueData') }],
         charts: [],
-        insights: ['Profitability heatmap requires recorded revenue tied to projects.']
+        insights: [insightWords.t('profitabilityHeatmap.profitabilityHeatmapRequiresRecordedRevenue')]
       };
     }
 
@@ -94,9 +94,9 @@ export const PROFITABILITY_HEATMAP_ALGO: AlgorithmDefinition = {
         }
       ],
       insights: [
-        `Overall entity operating margin is ${(overallMargin * 100).toFixed(1)}%.`,
-        `${lossMakers} project(s) are operating below the ${inputs.minMarginThreshold}% warning threshold, dragging down total profitability.`,
-        chartData.length > 0 ? `The most profitable segment is ${chartData[0].Project} with a ${chartData[0].MarginPct}% margin.` : ''
+        insightWords.t('profitabilityHeatmap.overallEntityOperatingMargin', { overallMargin: (overallMargin * 100).toFixed(1) }),
+        insightWords.t('profitabilityHeatmap.projectSOperatingBelowWarning', { lossMakers, minMarginThreshold: inputs.minMarginThreshold }),
+        chartData.length > 0 ? insightWords.t('profitabilityHeatmap.mostProfitableSegmentMargin', { project: chartData[0].Project, marginPct: chartData[0].MarginPct }) : ''
       ]
     };
   }

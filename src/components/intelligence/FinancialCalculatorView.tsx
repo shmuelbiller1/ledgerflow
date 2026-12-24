@@ -9,6 +9,7 @@ import { minorToMajor } from '../../lib/currencyMinorUnits';
 import { intelligenceWords } from '../../locales/areas/intelligence';
 import { useArea } from '../../locales/useArea';
 import { percentOf } from '../../lib/percentBar';
+import { screenLocale } from '../../lib/monthTitle';
 
 interface FinancialCalculatorViewProps {
   type: 'breakeven' | 'compound' | 'rule72' | 'ltv' | 'npv' | 'cac' | 'wacc' | 'roas' | 'caprate' | 'ratios' | 'ebitda';
@@ -118,12 +119,12 @@ export default function FinancialCalculatorView({ type }: FinancialCalculatorVie
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5 p-6 bg-[var(--panel)] text-[var(--text)] rounded-xl border border-[var(--line)] shadow-lg">
               <div>
                 <span className="text-xs font-bold uppercase tracking-widest text-[var(--brass-text)]">{words('financialCalculatorView.requiredBreakEvenUnits')}</span>
-                <p className="text-3xl font-black mt-1">{words('financialCalculatorView.units', { units: breakEvenUnits.toLocaleString() })}</p>
-                <p className="text-xs text-[var(--muted)] mt-1">{words('financialCalculatorView.contributionMarginPerUnit', { cm: cm.toLocaleString() })}</p>
+                <p className="text-3xl font-black mt-1">{words('financialCalculatorView.units', { units: breakEvenUnits.toLocaleString(screenLocale()) })}</p>
+                <p className="text-xs text-[var(--muted)] mt-1">{words('financialCalculatorView.contributionMarginPerUnit', { cm: cm.toLocaleString(screenLocale()) })}</p>
               </div>
               <div>
                 <span className="text-xs font-bold uppercase tracking-widest text-[var(--pos)]">{words('financialCalculatorView.breakEvenRevenueVolume')}</span>
-                <p className="text-3xl font-black mt-1">${breakEvenRev.toLocaleString()}</p>
+                <p className="text-3xl font-black mt-1">${breakEvenRev.toLocaleString(screenLocale())}</p>
                 <p className="text-xs text-[var(--muted)] mt-1">{words('financialCalculatorView.revenueNeededCoverFixedVariable')}</p>
               </div>
             </div>
@@ -158,12 +159,12 @@ export default function FinancialCalculatorView({ type }: FinancialCalculatorVie
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5 p-6 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl border border-[var(--line)]">
               <div>
                 <span className="text-xs font-bold uppercase tracking-widest text-[var(--pos)]">{words('financialCalculatorView.futureValue')}</span>
-                <p className="text-3xl font-black mt-1">${Math.round(futureVal).toLocaleString()}</p>
+                <p className="text-3xl font-black mt-1">${Math.round(futureVal).toLocaleString(screenLocale())}</p>
                 <p className="text-xs text-[var(--muted)] mt-1">{words('financialCalculatorView.totalAccumulatedValueAfterYears', { years })}</p>
               </div>
               <div>
                 <span className="text-xs font-bold uppercase tracking-widest text-[var(--brass-text)]">{words('financialCalculatorView.compoundedInterestYield')}</span>
-                <p className="text-3xl font-black mt-1">${Math.round(totalInterest).toLocaleString()}</p>
+                <p className="text-3xl font-black mt-1">${Math.round(totalInterest).toLocaleString(screenLocale())}</p>
                 <p className="text-xs text-[var(--muted)] mt-1">{words('financialCalculatorView.gainOverInitialPrincipal')}</p>
               </div>
             </div>
@@ -214,7 +215,7 @@ export default function FinancialCalculatorView({ type }: FinancialCalculatorVie
 
             <div className="p-6 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl border border-[var(--line)]">
               <span className="text-xs font-bold uppercase tracking-widest text-[var(--pos)]">{words('financialCalculatorView.customerLifetimeValueLtv')}</span>
-              <p className="text-4xl font-black mt-2">${Math.round(ltvVal).toLocaleString()}</p>
+              <p className="text-4xl font-black mt-2">${Math.round(ltvVal).toLocaleString(screenLocale())}</p>
               <p className="text-xs text-[var(--muted)] mt-2">{words('financialCalculatorView.expectedNetProfitGeneratedPer')}</p>
             </div>
           </div>
@@ -240,7 +241,7 @@ export default function FinancialCalculatorView({ type }: FinancialCalculatorVie
 
             <div className="p-6 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl border border-[var(--line)]">
               <span className="text-xs font-bold uppercase tracking-widest text-[var(--neg)]">{words('financialCalculatorView.customerAcquisitionCostCac')}</span>
-              <p className="text-4xl font-black mt-2">${cacVal.toLocaleString()}</p>
+              <p className="text-4xl font-black mt-2">${cacVal.toLocaleString(screenLocale())}</p>
               <p className="text-xs text-[var(--muted)] mt-2">{words('financialCalculatorView.averageCostRequiredAcquireOne')}</p>
             </div>
           </div>
@@ -365,7 +366,7 @@ export default function FinancialCalculatorView({ type }: FinancialCalculatorVie
 
             <div className="p-6 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl border border-[var(--line)]">
               <span className="text-xs font-bold uppercase tracking-widest text-[var(--pos)]">{words('financialCalculatorView.netPresentValueNpv')}</span>
-              <p className="text-4xl font-black mt-2">${Math.round(npvVal).toLocaleString()}</p>
+              <p className="text-4xl font-black mt-2">${Math.round(npvVal).toLocaleString(screenLocale())}</p>
               <p className="text-xs text-[var(--muted)] mt-2">{npvVal >= 0 ? words('financialCalculatorView.projectCreatesValueAboveRequired') : words('financialCalculatorView.projectDestroysValueCurrentDiscount')}</p>
             </div>
           </div>
@@ -400,7 +401,7 @@ export default function FinancialCalculatorView({ type }: FinancialCalculatorVie
               </div>
               <div className="p-5 bg-[var(--surface)] border border-[var(--line)] rounded-2xl">
                 <span className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">{words('financialCalculatorView.estimatedEbitda')}</span>
-                <p className="text-2xl font-black text-[var(--text)] mt-1">${ebitdaVal.toLocaleString()}</p>
+                <p className="text-2xl font-black text-[var(--text)] mt-1">${ebitdaVal.toLocaleString(screenLocale())}</p>
                 <p className="text-xs text-[var(--muted)] mt-1">{words('financialCalculatorView.operationalEarningsIndicator')}</p>
               </div>
             </div>

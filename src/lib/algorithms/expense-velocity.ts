@@ -80,10 +80,10 @@ export const EXPENSE_VELOCITY_ALGO: AlgorithmDefinition = {
        return {
           metrics: [
             { label: insightWords.t('expenseVelocity.recentSpikes'), value: 0, color: 'text-slate-500' },
-            { label: insightWords.t('assetAmortizer.status'), value: 'Insufficient Data' }
+            { label: insightWords.t('assetAmortizer.status'), value: insightWords.t('assetAmortizer.insufficientData') }
           ],
           charts: [],
-          insights: ['Not enough expense transaction history to establish a baseline moving average.']
+          insights: [insightWords.t('expenseVelocity.notEnoughExpenseTransactionHistory')]
        };
     }
 
@@ -102,7 +102,7 @@ export const EXPENSE_VELOCITY_ALGO: AlgorithmDefinition = {
       return {
         metrics: [],
         charts: [],
-        insights: ['Date range is shorter than the configured moving average window.']
+        insights: [insightWords.t('expenseVelocity.dateRangeShorterThanConfigured')]
       };
     }
 
@@ -148,11 +148,11 @@ export const EXPENSE_VELOCITY_ALGO: AlgorithmDefinition = {
     }
     
     const insights = [];
-    insights.push(`Analyzed daily operational expense velocity across ${contiguousDates.length} calendar days.`);
+    insights.push(insightWords.t('expenseVelocity.analyzedDailyOperationalExpenseVelocity', { count: contiguousDates.length }));
     if (recentSpikes > 0) {
-      insights.push(`Detected ${recentSpikes} day(s) where expense outflow spiked more than ${inputs['spikeThresholdPct'] ?? 50}% above the trailing ${windowDays}-day moving average.`);
+      insights.push(insightWords.t('expenseVelocity.detectedDaySWhereExpense', { recentSpikes, inputs: inputs['spikeThresholdPct'] ?? 50, windowDays }));
     } else {
-      insights.push(`Expense velocity is within normal bounds. No anomalous spikes detected above the ${inputs['spikeThresholdPct'] ?? 50}% threshold.`);
+      insights.push(insightWords.t('expenseVelocity.expenseVelocityWithinNormalBounds', { inputs: inputs['spikeThresholdPct'] ?? 50 }));
     }
 
     return {

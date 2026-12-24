@@ -72,11 +72,11 @@ export const EXPENSE_POLICY_ALGO: AlgorithmDefinition = {
     
     const insights = [];
     if (weekendCount === 0 && roundNumberCount === 0) {
-      insights.push('No significant policy violations detected. Expenses appear natural and within standard operating days.');
+      insights.push(insightWords.t('expensePolicyViolator.noSignificantPolicyViolationsDetected'));
     } else {
-      insights.push(`Detected ${weekendCount} transactions occurring on weekends.`);
-      insights.push(`Detected ${roundNumberCount} round-number transactions (multiples of $100) over the threshold.`);
-      insights.push(`Total potential out-of-policy spending at risk: ${formatCurrency(totalRiskAmount, ctx.reportingCurrency)}`);
+      insights.push(insightWords.t('expensePolicyViolator.detectedTransactionsOccurringWeekends', { weekendCount }));
+      insights.push(insightWords.t('expensePolicyViolator.detectedRoundNumberTransactionsMultiples', { roundNumberCount }));
+      insights.push(insightWords.t('expensePolicyViolator.totalPotentialOutPolicySpending', { amount: formatCurrency(totalRiskAmount, ctx.reportingCurrency) }));
     }
 
     return {

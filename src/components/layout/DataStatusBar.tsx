@@ -12,6 +12,7 @@ import { fillNodes } from '../../locales/fillNodes';
 import { useArea } from '../../locales/useArea';
 import { andList } from '../../locales/andList';
 import { layoutWords } from '../../locales/areas/layout';
+import { screenLocale } from '../../lib/monthTitle';
 
 /**
  * One line above every screen about the workspace's data (I-01, I-02, AA-02): what is still
@@ -72,7 +73,7 @@ export default function DataStatusBar() {
       )}
       {cut.length > 0 && (
         <div role="status" className="text-[var(--brass-text)]">
-          {t('dataStatusBar.onlyMostRecentLoadedTotals', { cut: andList(cut.map(k => `${LEDGER_COLLECTIONS[k].cap.toLocaleString()} ${collectionLabel(k)}`)) })}
+          {t('dataStatusBar.onlyMostRecentLoadedTotals', { cut: andList(cut.map(k => `${LEDGER_COLLECTIONS[k].cap.toLocaleString(screenLocale())} ${collectionLabel(k)}`)) })}
           {/* F-2: the server's reports count every record */}
           {fullReportsFor(cut).map(report => (
             <button key={report.tab} type="button" onClick={() => useUIStore.getState().setActiveTab(report.tab as AppTab)} className="ml-2 underline font-semibold">

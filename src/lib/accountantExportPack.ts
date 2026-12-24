@@ -164,9 +164,9 @@ function trialBalanceSection(input: AccountantPackInput): { section: AccountantP
         ['', 'Total', '', money(totalDebit), money(totalCredit), ''],
       ],
       notes: [
-        `As of ${input.endDate}; posted entries only (draft, void and parked entries are left out).`,
-        input.includeEmptyAccounts ? 'Every account in the chart is listed.' : 'Accounts with no opening balance and no movement in the books are left out.',
-        'Opening balances use the account\'s own direction, as the Trial Balance screen does: a positive balance is a debit for assets, expenses and cost of goods, and a credit for liabilities, equity and revenue.',
+        reportWords.t('accountantExportPack.asPostedEntriesOnlyDraft', { endDate: input.endDate }),
+        input.includeEmptyAccounts ? reportWords.t('accountantExportPack.everyAccountChartListed') : reportWords.t('accountantExportPack.accountsNoOpeningBalanceNo'),
+        reportWords.t('accountantExportPack.openingBalancesUseAccountsOwn'),
       ],
     },
   };
@@ -207,9 +207,9 @@ function generalLedgerSection(input: AccountantPackInput): { section: Accountant
       headers: ['Account code', 'Account name', 'Date', 'Row type', 'Transaction', 'Description', 'Reference', `Debit (${currency})`, `Credit (${currency})`, `Running balance (${currency})`],
       rows,
       notes: [
-        `Posted entries from ${input.startDate} to ${input.endDate}, one block per account with its opening balance.`,
-        'The account total row carries the closing balance in the Running balance column.',
-        'Rows follow the General Ledger screen (posted only, home currency).',
+        reportWords.t('accountantExportPack.postedEntriesFromOneBlock', { startDate: input.startDate, endDate: input.endDate }),
+        reportWords.t('accountantExportPack.accountTotalRowCarriesClosing'),
+        reportWords.t('accountantExportPack.rowsFollowGeneralLedgerScreen'),
       ],
     },
   };
@@ -265,9 +265,9 @@ function agingSection(
         money(buckets),
       ]],
       notes: [
-        `What is still open on ${input.asOfDate}, in the home currency: this is the current position, not the balance at ${input.endDate}.`,
-        'Open documents only, after deposits, payments and applied credits; the buckets follow days past the due date (the document date when there is none), as the aging screens do.',
-        key === 'receivables' ? 'Customers with nothing open are left out.' : 'Vendors with nothing open are left out.',
+        reportWords.t('accountantExportPack.whatStillOpenHomeCurrency', { asOfDate: input.asOfDate, endDate: input.endDate }),
+        reportWords.t('accountantExportPack.openDocumentsOnlyAfterDeposits'),
+        key === 'receivables' ? reportWords.t('accountantExportPack.customersNothingOpenLeftOut') : reportWords.t('accountantExportPack.vendorsNothingOpenLeftOut'),
       ],
     },
   };
@@ -327,9 +327,9 @@ function taxSection(input: AccountantPackInput): { section: AccountantPackSectio
       ],
       rows,
       notes: [
-        'Calendar months inside the chosen period, from the same figures as the Tax return screen: invoices, bills, credit notes and vendor credits, home currency.',
-        'Draft and voided documents are left out; nothing here files a return or claims a rate is verified.',
-        'A document is counted in the month of its date (or issue date when it has none).',
+        reportWords.t('accountantExportPack.calendarMonthsInsideChosenPeriod'),
+        reportWords.t('accountantExportPack.draftVoidedDocumentsLeftOut'),
+        reportWords.t('accountantExportPack.documentCountedMonthItsDate'),
       ],
     },
   };
@@ -349,13 +349,13 @@ export function buildAccountantPack(input: AccountantPackInput): AccountantPack 
 
   const warnings: string[] = [];
   if (!trial.isBalanced) {
-    warnings.push(`The trial balance at ${input.endDate} does not balance: debits and credits differ. Check the books before sending this pack.`);
+    warnings.push(reportWords.t('accountantExportPack.trialBalanceDoesNotBalance', { endDate: input.endDate }));
   }
   if (trial.totalDebit === 0 && trial.totalCredit === 0) {
-    warnings.push('No posted entry falls in this period or before it: the pack has no ledger figures.');
+    warnings.push(reportWords.t('accountantExportPack.noPostedEntryFallsPeriod'));
   }
   if (input.invoices.length + input.bills.length === 0) {
-    warnings.push('No invoice or bill is loaded for this workspace, so A/R, A/P and tax liability are empty.');
+    warnings.push(reportWords.t('accountantExportPack.noInvoiceBillLoadedWorkspace'));
   }
 
   return {
@@ -386,32 +386,32 @@ export function sectionCsv(section: AccountantPackSection): string {
 /** The README that travels with the CSVs: who, when, what is included and what is not. */
 export function packReadme(pack: AccountantPack): string {
   const money = (cents: number) => csvMoneyForBook(pack.currency)(cents);
+  const trial = { debits: money(pack.totals.debitCents), credits: money(pack.totals.creditCents) };
   const lines = [
-    `Accountant export pack — ${pack.workspaceName}`,
+    reportWords.t('accountantExportPack.readmeTitle', { workspaceName: pack.workspaceName }),
     '',
-    `Period: ${pack.startDate} to ${pack.endDate}`,
-    `A/R and A/P open balances read on: ${pack.asOfDate}`,
-    `Currency: ${pack.currency}`,
-    `Generated: ${pack.generatedAt}`,
-    `Format: ${pack.format}`,
+    reportWords.t('accountantExportPack.readmePeriod', { startDate: pack.startDate, endDate: pack.endDate }),
+    reportWords.t('accountantExportPack.readmeOpenBalances', { asOfDate: pack.asOfDate }),
+    reportWords.t('accountantExportPack.currency', { currency: pack.currency }),
+    reportWords.t('accountantExportPack.generated', { generatedAt: pack.generatedAt }),
+    reportWords.t('accountantExportPack.format', { format: pack.format }),
     '',
-    'Files in this ZIP (each CSV starts with a UTF-8 byte-order mark, so Excel shows accents and Hebrew):',
+    reportWords.t('accountantExportPack.readmeFiles'),
     ...pack.sections.map(section => `- ${section.fileName}: ${section.title}`),
     '',
-    'Cross-checks',
-    `- Trial balance debits ${money(pack.totals.debitCents)} / credits ${money(pack.totals.creditCents)}${pack.totals.debitCents === pack.totals.creditCents ? ' (equal)' : ' (NOT equal — see warnings)'}.`,
-    `- Accounts receivable open total ${money(pack.totals.receivableCents)}; accounts payable open total ${money(pack.totals.payableCents)}.`,
-    `- Tax liability for the period ${money(pack.totals.taxDueCents)} (negative: to reclaim).`,
+    reportWords.t('accountantExportPack.crossChecks'),
+    ...[
+      pack.totals.debitCents === pack.totals.creditCents ? reportWords.t('accountantExportPack.readmeTrialBalanceEqual', trial) : reportWords.t('accountantExportPack.readmeTrialBalanceNotEqual', trial),
+      reportWords.t('accountantExportPack.readmeOpenTotals', { receivable: money(pack.totals.receivableCents), payable: money(pack.totals.payableCents) }),
+      reportWords.t('accountantExportPack.readmeTaxLiability', { taxDue: money(pack.totals.taxDueCents) }),
+    ].map(line => `- ${line}`),
     '',
-    'What this pack is not',
-    '- It is built from the records loaded in the browser for this workspace. A list that reached its limit blocks the download on screen instead of shipping an incomplete pack.',
-    '- A/R and A/P are the open balances on the day the pack was prepared, not a dated snapshot at the period end.',
-    '- Tax liability is a calculation from recorded documents, not a filed return and not a claim that a rate is verified.',
-    '- Nothing here is a statutory filing. Review the figures with your accountant before using them.',
+    reportWords.t('accountantExportPack.readmeNotTitle'),
+    ...[reportWords.t('accountantExportPack.readmeNotRecords'), reportWords.t('accountantExportPack.readmeNotSnapshot'), reportWords.t('accountantExportPack.readmeNotReturn'), reportWords.t('accountantExportPack.readmeNotFiling')].map(line => `- ${line}`),
     '',
   ];
   if (pack.warnings.length) {
-    lines.push('Warnings', ...pack.warnings.map(warning => `- ${warning}`), '');
+    lines.push(reportWords.t('accountantExportPack.readmeWarnings'), ...pack.warnings.map(warning => `- ${warning}`), '');
   }
   for (const section of pack.sections) {
     lines.push(`${section.title} (${section.fileName})`, ...section.notes.map(note => `- ${note}`), '');

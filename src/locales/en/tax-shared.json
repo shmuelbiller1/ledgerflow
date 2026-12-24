@@ -43,5 +43,13 @@
   "taxCodes.salesExcludingTax": "Sales excluding tax",
   "taxCodes.taxDueReverseChargePurchases": "Tax due on reverse-charge purchases",
   "taxCodes.taxReclaimablePurchases": "Tax reclaimable on purchases",
-  "taxCodes.taxSales": "Tax on sales"
+  "taxCodes.taxSales": "Tax on sales",
+  "euReverseChargePack.b2bServicesVatRegisteredBuyer": "{countryName}: B2B services to a VAT-registered buyer in another member state — the buyer accounts",
+  "euReverseChargePack.directive2006112EcArt": "Directive 2006/112/EC Art. 44 (the place of supply is where the buyer belongs) and Art. 196 (the buyer pays the VAT)",
+  "euReverseChargePack.directive2006112EcArt2": "Directive 2006/112/EC Art. 138 (the supply is exempt with credit) and Arts 2 and 20 (the buyer accounts for acquisition VAT)",
+  "euReverseChargePack.euCrossBorderB2bReverse": "EU cross-border B2B reverse charge",
+  "euReverseChargePack.goodsMustBeTransportedOut": "The goods must be transported out of the supplier's member state and the buyer's VAT number must be valid in another member state; the supplier's report keeps the evidence.",
+  "euReverseChargePack.intraCommunityB2bSupplyGoods": "{countryName}: intra-community B2B supply of goods to a VAT-registered buyer — exempt with credit",
+  "euReverseChargePack.supplierIssuesNoOwnCountry": "The supplier issues no own-country VAT and the invoice says \"reverse charge\"; the buyer self-assesses in their member state.",
+  "registrationThresholdPack.registrationOssRelatedTurnoverThresholds": "Registration and OSS-related turnover thresholds"
 }

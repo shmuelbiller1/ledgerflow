@@ -1,5 +1,0 @@
-import fs from 'node:fs'; import { execSync } from 'node:child_process'; import { scanPlainSource, readNotText, isNotText } from './i18n-plain-scan';
-const roots = process.argv[2].split(','); const files = execSync(`git ls-files ${roots.join(' ')}`, { encoding: 'utf8' }).trim().split('\n').filter(f => /\.tsx?$/.test(f) && !/\.test\.|\.d\.ts|generated|src\/tests/.test(f));
-const nt = readNotText(); let n = 0; const per: [string, number][] = []; const all: { f: string; l: number; k: string; t: string }[] = [];
-for (const f of files) { const x = scanPlainSource(f, fs.readFileSync(f, 'utf8')).filter(s => !isNotText(nt, f, s.text)); if (x.length) per.push([f, x.length]); n += x.length; for (const s of x) all.push({ f, l: s.line, k: s.kind, t: s.text }); }
-per.sort((a, b) => b[1] - a[1]); console.log(n, per.length); if (process.argv[3]) fs.writeFileSync(process.argv[3], all.map(a => `${a.f.replace('src/', '')}:${a.l}\t${a.k}\t${a.t.replace(/\s+/g, ' ')}`).join('\n')); else console.log(per.map(p => p.join(' ')).join('\n'));

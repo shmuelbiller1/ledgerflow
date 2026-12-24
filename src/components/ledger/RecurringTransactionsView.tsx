@@ -20,8 +20,8 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { RecurringTransaction, Transaction } from '../../types';
 import { baseAbsoluteTotal } from '../../lib/txFilters';
 import { scheduleMoney } from '../../lib/recurringBills';
-import { formatCurrency } from '../../lib/utils';
-import { format, parseISO, addDays } from 'date-fns';
+import { formatCurrency, formatDate } from '../../lib/utils';
+import { addDays } from 'date-fns';
 import { cn } from '../../lib/utils';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
@@ -238,13 +238,13 @@ columns={[
                         onSave={v => updateEntity('recurring', rule.id, { frequency: String(v) as RecurringTransaction['frequency'] }, t('chartOfAccountsView.saved'))} />
                     </div>) },
 { header: reportText('r.col-last-run', 'Last Run'), headClassName: "px-6 py-4", className: "px-6 py-4", cell: rule => (<p className="text-sm text-[var(--text)]">
-                      {rule.lastOccurrence ? format(parseISO(rule.lastOccurrence), 'MMM dd, yyyy') : t('recurringTransactionsView.never')}
+                      {rule.lastOccurrence ? formatDate(rule.lastOccurrence) : t('recurringTransactionsView.never')}
                     </p>) },
 { header: reportText('r.col-next-occurrence', 'Next Occurrence'), headClassName: "px-6 py-4", className: "px-6 py-4", cell: rule => (<div className="flex items-center gap-2 text-sm font-medium text-[var(--brass-text)]">
                       <Calendar aria-hidden="true" size={14} />
                       {/* the next date also sets the day of the month it keeps to */}
                       <InlineEdit kind="date" value={rule.nextOccurrence} label={t('recurringTransactionsView.nextDate', { description: rule.description })} canEdit={canEdit}
-                        display={rule.nextOccurrence ? format(parseISO(rule.nextOccurrence), 'MMM dd, yyyy') : t('recurringTransactionsView.notScheduled')}
+                        display={rule.nextOccurrence ? formatDate(rule.nextOccurrence) : t('recurringTransactionsView.notScheduled')}
                         validate={v => (!v ? t('recurringTransactionsView.enterDate') : rule.lastOccurrence && String(v) <= rule.lastOccurrence ? t('recurringTransactionsView.afterLastRun', { lastOccurrence: rule.lastOccurrence }) : null)}
                         onSave={v => updateEntity('recurring', rule.id, { nextOccurrence: String(v), anchorDay: Number(String(v).slice(8, 10)) }, t('recurringTransactionsView.nextDateSaved'))} />
                     </div>) },

@@ -72,8 +72,8 @@ export const LIQUIDITY_STRESS_ALGO: AlgorithmDefinition = {
     const currentRatio = currentLiabilities > 0 ? ((cash + receivables) / currentLiabilities) : 0;
 
     const chartData = [
-       { category: 'Available Liquidity (HQLA)', Nominal: minorToMajor(cash + receivables, ctx.reportingCurrency), Stressed: minorToMajor(hqla, ctx.reportingCurrency) },
-       { category: 'Required Funding (30-Day)', Nominal: minorToMajor(currentLiabilities, ctx.reportingCurrency), Stressed: minorToMajor(stressedOutflows, ctx.reportingCurrency) }
+       { category: insightWords.t('liquidityStress.availableLiquidityHqla'), Nominal: minorToMajor(cash + receivables, ctx.reportingCurrency), Stressed: minorToMajor(hqla, ctx.reportingCurrency) },
+       { category: insightWords.t('liquidityStress.requiredFunding30Day'), Nominal: minorToMajor(currentLiabilities, ctx.reportingCurrency), Stressed: minorToMajor(stressedOutflows, ctx.reportingCurrency) }
     ];
 
     let lcrStatus = 'Deficient';
@@ -82,7 +82,7 @@ export const LIQUIDITY_STRESS_ALGO: AlgorithmDefinition = {
       lcrStatus = insightWords.t('liquidityStress.fullyFundedSurvives');
       lcrColor = 'green';
     } else if (lcr >= 80) {
-      lcrStatus = 'Marginal (Monitor)';
+      lcrStatus = insightWords.t('benfordsLaw.marginalMonitor');
       lcrColor = 'orange';
     }
 
@@ -105,9 +105,9 @@ export const LIQUIDITY_STRESS_ALGO: AlgorithmDefinition = {
         }
       ],
       insights: [
-        `Subjected balance sheet to a ${inputs.haircutPct}% haircut on receivables and a ${inputs.outflowShockPct}% unexpected cash drain.`,
-        `The Liquidity Coverage Ratio (LCR) under stress is ${lcr.toFixed(1)}%. Basel III guidelines require an LCR >= 100% to survive a 30-day liquidity shock.`,
-        lcr >= 100 ? 'Treasury reserves are structurally sound and capable of absorbing severe market disruptions.' : 'CRITICAL: The entity would default on short-term obligations under stressed conditions.'
+        insightWords.t('liquidityStress.subjectedBalanceSheetHaircutReceivables', { haircutPct: inputs.haircutPct, outflowShockPct: inputs.outflowShockPct }),
+        insightWords.t('liquidityStress.liquidityCoverageRatioLcrUnder', { lcr: lcr.toFixed(1) }),
+        lcr >= 100 ? insightWords.t('liquidityStress.treasuryReservesStructurallySoundCapable') : insightWords.t('liquidityStress.criticalEntityWouldDefaultShort')
       ]
     };
   }

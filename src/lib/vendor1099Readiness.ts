@@ -125,12 +125,12 @@ export function vendor1099Readiness(input: {
     const addressRecorded = Boolean(vendor?.address && vendor.address.trim());
     const overThreshold = total.cents >= thresholdCents;
     const missing: string[] = [];
-    if (!vendor) missing.push('The vendor record is not loaded or was removed; the payment cannot be attributed.');
-    if (!taxId) missing.push('No tax ID is recorded on the vendor.');
-    if (!addressRecorded) missing.push('No address is recorded on the vendor.');
-    if (vendor && !vendor.is1099 && !vendor.isForeign) missing.push('The vendor is not marked as a 1099 vendor.');
-    if (!countryOf(vendor || { id: vendorId, name: '' })) missing.push('No tax country is recorded; “US” is not assumed.');
-    missing.push('No W-9 or tax form is recorded in this workspace (there is no such field yet).');
+    if (!vendor) missing.push(taxWords.t('vendor1099Readiness.vendorRecordNotLoadedRemoved'));
+    if (!taxId) missing.push(taxWords.t('vendor1099Readiness.noTaxIdRecordedVendor'));
+    if (!addressRecorded) missing.push(taxWords.t('vendor1099Readiness.noAddressRecordedVendor'));
+    if (vendor && !vendor.is1099 && !vendor.isForeign) missing.push(taxWords.t('vendor1099Readiness.vendorNotMarkedAs1099'));
+    if (!countryOf(vendor || { id: vendorId, name: '' })) missing.push(taxWords.t('vendor1099Readiness.noTaxCountryRecordedUs'));
+    missing.push(taxWords.t('vendor1099Readiness.noW9TaxForm'));
     rows.push({
       vendorId,
       vendor: vendor?.name || total.name || vendorId,

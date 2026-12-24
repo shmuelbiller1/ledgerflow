@@ -474,7 +474,7 @@ function Vault() {
               <div className="space-y-2">
                 <h3 className="text-base font-black text-[var(--text)] line-clamp-1 leading-none tracking-tight">{docItem.name}</h3>
                 <div className="flex items-center gap-3 text-xs font-bold text-[var(--muted)] uppercase tracking-[0.1em] font-mono">
-                  <span>{formatDocDate(docItem.createdAt, 'MMM dd, yyyy', words('vault.noDate'))}</span>
+                  <span>{formatDocDate(docItem.createdAt, '', words('vault.noDate'))}</span>
                   <span className="w-1 h-1 bg-[var(--surface)] rounded-full" />
                   <span>{words('vault.kb.ofSize', { size: ((docItem.sizeBytes || 0) / 1024).toFixed(1) })}</span>
                   <span className="w-1 h-1 bg-[var(--surface)] rounded-full" />

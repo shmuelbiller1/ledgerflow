@@ -35,7 +35,7 @@ export const ISOLATION_FOREST_ALGO: AlgorithmDefinition = {
           { label: insightWords.t('isolationForestAlgo.isolationScoreAvg'), value: '0.00', color: 'text-slate-500' }
         ],
         charts: [],
-        insights: ['No transactions present in current period to analyze.'],
+        insights: [insightWords.t('isolationForestAlgo.noTransactionsPresentCurrentPeriod')],
         rows: []
       };
     }
@@ -110,8 +110,8 @@ export const ISOLATION_FOREST_ALGO: AlgorithmDefinition = {
       ],
       insights: [
         flagged.length > 0
-          ? `Isolation Forest flagged ${flagged.length} transaction(s) exceeding contamination threshold ${threshold}.`
-          : `No structural anomalies detected across ${transactions.length} transactions in current scope.`
+          ? insightWords.t('isolationForestAlgo.isolationForestFlaggedTransactionS', { count: flagged.length, threshold })
+          : insightWords.t('isolationForestAlgo.noStructuralAnomaliesDetectedAcross', { count: transactions.length })
       ],
       rows: flagged,
       sourceTransactionIds
