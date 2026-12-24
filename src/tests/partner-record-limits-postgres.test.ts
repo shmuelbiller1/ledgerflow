@@ -15,6 +15,7 @@ import { reviewSandbox } from '../server/commands/sandboxReview';
 import { stepsOf } from '../server/db/pg/sandboxReviewStore';
 import { PARTNER_OPERATION_NAMES } from '../lib/agentPartnerContract';
 import { partnerMayRecordCommand } from '../server/services/partnerRecording';
+import { dayRateSource } from '../server/services/dayRateService';
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
 
@@ -31,6 +32,7 @@ describe('Partner recording inside the owner’s limits (PostgreSQL)', { skip: !
   const mail = (name: string) => `${name}_${tag}@partnerlimits.test`;
   let db: Db; let server: Server | undefined; let base = ''; let ownerToken = ''; let viewerToken = '';
   let savedEnv: Record<string, string | undefined> = {};
+  const readRate = dayRateSource.read;
 
   const post = async (path: string, body: unknown, token: string, headers: Record<string, string> = {}) => {
     const response = await fetch(`${base}/api/v1/agent/v1${path}`, {
@@ -63,6 +65,8 @@ describe('Partner recording inside the owner’s limits (PostgreSQL)', { skip: !
   before(async () => {
     savedEnv = { ...saveEnv(), LF_AGENT_RATE_LIMIT_PER_MIN: process.env.LF_AGENT_RATE_LIMIT_PER_MIN, APP_URL: process.env.APP_URL };
     setTestEnv('partnerlimits');
+    // no live rate service: a rate for another currency is missing unless a test gives one
+    dayRateSource.read = async () => undefined;
     process.env.SESSION_SECRET = 'test-partner-limits-session-secret-0000000000000001';
     process.env.LF_AGENT_RATE_LIMIT_PER_MIN = '1000';
     const { getDb } = await import('../server/db/firestore');
@@ -83,6 +87,7 @@ describe('Partner recording inside the owner’s limits (PostgreSQL)', { skip: !
   });
 
   after(async () => {
+    dayRateSource.read = readRate;
     if (server) await new Promise<void>(resolve => server!.close(() => resolve()));
     restoreEnv(savedEnv);
     if (!db) return;
@@ -222,11 +227,13 @@ describe('Partner recording inside the owner’s limits (PostgreSQL)', { skip: !
     const refused = await record(app.token, edited.json.draftId, { revision: edited.json.revision });
     assert.equal(refused.status, 409, refused.text);
     assert.equal(refused.json.code, 'DRAFT_CHANGED');
-    assert.notEqual(refused.json.revision, edited.json.revision);
+    const refreshed = refused.json.details?.draft;
+    assert.ok(refreshed?.revision, 'the changed draft is shown again with its revision');
+    assert.notEqual(refreshed.revision, edited.json.revision);
     assert.equal((await entries()).length, before + 1);
 
     // after showing the refreshed revision and confirming again, the changed draft can be recorded
-    const confirmed = await record(app.token, edited.json.draftId, { revision: refused.json.revision });
+    const confirmed = await record(app.token, edited.json.draftId, { revision: refreshed.revision });
     assert.equal(confirmed.status, 200, confirmed.text);
     assert.equal(confirmed.json.recorded, true);
     assert.equal((await entries()).length, before + 2);
