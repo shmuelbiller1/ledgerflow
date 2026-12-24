@@ -499,7 +499,7 @@ moves to a new country. What each of them needs:
 | Several currencies at once | Works: each invoice, bill, entry and bank account can have its own; totals are in the home currency. |
 | A label value or company (an LLC, a branch) that brings its own currency | Works for new invoices, bills and entries, and a branch follows its company (#1570). It is optional and can be changed on every form. |
 | Companies with separate books in different currencies, added up in one | Works: Group Summary. |
-| A report of one set of books, or of one label value, in another currency | Built, in review (#1607). |
+| A report of one set of books, or of one label value, in another currency | Built (#1607): pick a currency on a report; the rate and its date are named, it is an estimate, and nothing stored changes. |
 | The wrong home currency was picked at the start | Built (#1599): the owner corrects it in Settings and the numbers stay the same. Refused, with the reason, once the old currency was really used (another currency in the books, a bank feed, online payments, a closed month). |
 | The business moves to another home currency | Not built, refused today: ANY-8 (b): new books from a chosen day, the balances carried over, the old years kept and one click away. |
 

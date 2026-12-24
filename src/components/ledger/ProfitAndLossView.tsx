@@ -4,7 +4,8 @@ import type { Transaction } from '../../types';
 import React, { useId, useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { TrendingUp, TrendingDown, FileSpreadsheet, Activity, Target, Zap, ArrowUp, ArrowDown } from 'lucide-react';
 import { motion } from 'motion/react';
-import { cn, getLocalDateISO, monthBoundsISO, formatCurrency } from '../../lib/utils';
+import { cn, getLocalDateISO, monthBoundsISO, formatCurrency as booksMoney } from '../../lib/utils';
+import { useReportMoney } from '../../hooks/useReportMoney';
 import { toast } from 'sonner';
 import { exportPlToExcel } from '../../lib/plExport';
 import { isPostable, lineAmount, calculateNetIncome, isTransactionInDateRange } from '../../lib/txFilters';
@@ -115,6 +116,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
   const [dateRange, setDateRange] = usePageSyncedState(
     JSON.stringify([startDate, endDate]), startDate && endDate ? { start: startDate, end: endDate } : undefined,
     () => ({ start: monthBoundsISO(getLocalDateISO()).start, end: getLocalDateISO() }));
+  const formatCurrency = useReportMoney({ asOf: dateRange.end });
   const [isComparative, setIsComparative] = usePageSyncedState(
     JSON.stringify([startDate, compareStartDate]), startDate ? Boolean(compareStartDate) : undefined, false);
   const columnsActive = columnMode !== 'total' || showPercent || isComparative;
@@ -780,7 +782,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
           accountName={drillDownTarget.accountName}
           from="Profit & Loss"
           transactions={drillDownTarget.transactions}
-          formatCurrency={formatCurrency}
+          formatCurrency={booksMoney}
           explain={drillDownTarget.explain}
         />
       )}

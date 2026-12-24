@@ -52,7 +52,8 @@ function splitByAccount(totalCents: number, fallback: AccountRef, lineAccounts: 
  * DIM-1: the other side of an entry (receivable/payable, tax, discount, retainage) carries the
  * document lines' labels too, in the same proportions as the lines, so every label's part of the
  * entry balances on its own. Lines that already have labels are left as they are; each split adds
- * up exactly to the line it replaces, so the entry still balances.
+ * up exactly to the line it replaces, so the entry still balances. `labelledAlready`: lines that keep the labels they
+ * have, also when that is none.
  */
 function assertBalancedDocumentLines(kind: 'invoice' | 'bill', lines: TransactionLine[]): TransactionLine[] {
   const total = lines.reduce((sum, line) => sum + Number(line.amountCents || 0), 0);
@@ -62,7 +63,7 @@ function assertBalancedDocumentLines(kind: 'invoice' | 'bill', lines: Transactio
   return lines;
 }
 
-export function spreadLabels(lines: TransactionLine[], lineAccounts: LineAccountWeight[] | undefined): TransactionLine[] {
+export function spreadLabels(lines: TransactionLine[], lineAccounts: LineAccountWeight[] | undefined, labelledAlready: readonly TransactionLine[] = []): TransactionLine[] {
   if (!lineAccounts || !lineAccounts.some(l => labelKey(l.dimensions))) return lines;
   const groups = new Map<string, { dimensions?: Record<string, string>; weight: number }>();
   for (const l of lineAccounts) {
@@ -76,7 +77,7 @@ export function spreadLabels(lines: TransactionLine[], lineAccounts: LineAccount
   // the document lines' own revenue/expense lines keep exactly the labels they were given
   const ownAccounts = new Set(lineAccounts.map(l => l.account.id));
   const isLabelled = (l: TransactionLine) => Object.keys((l as { dimensions?: Record<string, string> }).dimensions || {}).length > 0;
-  const toSpread = lines.filter(l => !ownAccounts.has(l.accountId) && !isLabelled(l));
+  const toSpread = lines.filter(l => !ownAccounts.has(l.accountId) && !isLabelled(l) && !labelledAlready.includes(l));
   if (toSpread.length === 0) return lines;
   // #152: the largest of those lines takes, per label, whatever makes that label's slice balance;
   // the others are split by weight. Each label then balances exactly, and every account's total is

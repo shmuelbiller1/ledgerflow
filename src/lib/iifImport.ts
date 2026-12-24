@@ -1,6 +1,7 @@
 /**
  * E-29: QuickBooks Desktop **IIF** (Intuit Interchange Format) → the existing validated record-import
- * tables (Settings → Import data). Lists: accounts, customers, vendors, items.
+ * tables (Settings → Import data). Lists: accounts, customers, vendors, items, and the classes of
+ * the books' Class label — a class is a label, never a list record (the QBO/Xero label import wires it the same way).
  *
  * IIF is tab-separated. A line beginning with `!` is a section: `!ACCNT` followed by the column names
  * of that section, then one row per record starting with the same word. QuickBooks also writes
@@ -19,10 +20,30 @@ import { parseIifTransactions, type IifTransactionGroup } from './iifTransaction
 
 export type IifKind = ImportKind;
 
+/**
+ * One class the file carries, read from its !CLASS section. The name is the class's NAME cell,
+ * never a guess; the parent and description cells are kept when the file carries those columns.
+ */
+export interface IifClass {
+  /** 1-based line number of the CLASS row in the file. */
+  row: number;
+  /** the CLASS row's NAME cell (never empty — a row with no NAME is skipped). */
+  name: string;
+  /** the CLASS row's PARENT cell ('' when the file carries no such column or the cell is empty). */
+  parent: string;
+  /** the CLASS row's DESCRIPTION cell ('' when the file carries no such column or the cell is empty). */
+  description: string;
+}
+
 export interface IifReadResult {
   /** Ready-to-import tables, one per kind: a header row plus records, in the app's own column names. */
   tables: Record<IifKind, string[][]>;
   counts: Record<IifKind, number>;
+  /**
+   * The class rows of the file's !CLASS section, in file order. Classes are the books' Class label:
+   * each entry is one value, with its parent when the file names one.
+   */
+  classes: IifClass[];
   /**
    * The transaction groups the file carries: every TRNS/SPL/ENDTRNS block, read with its line
    * numbers. `transactionsRefused` is the number of those that are refused (unbalanced or unreadable).
@@ -32,7 +53,7 @@ export interface IifReadResult {
   transactionsRefused: number;
   /** Rows and sections that could not be read, with the file line number and the reason. */
   skipped: Array<{ line: number; type: string; reason: string }>;
-  /** Section words this reader does not import (e.g. `!CLASS`, `!BUD`), reported once each. */
+  /** Section words this reader does not import (e.g. `!BUD`), reported once each. */
   unknownSections: string[];
 }
 
@@ -112,6 +133,7 @@ export function readIif(content: string, currency: string): IifReadResult {
   const headers = new Map<string, string[]>();
   const skipped: IifReadResult['skipped'] = [];
   const unknownSections: string[] = [];
+  const classes: IifClass[] = [];
   let sawHeader = false;
   let sawTransactionSection = false;
 
@@ -135,7 +157,7 @@ export function readIif(content: string, currency: string): IifReadResult {
 
     if (type.startsWith('!')) {
       const name = type.slice(1);
-      if (SECTION_KIND[name]) {
+      if (SECTION_KIND[name] || name === 'CLASS') {
         // The section's own column names follow the section word; keep them for the data rows.
         headers.set(name, parts.slice(1).map(cell => clean(cell).toUpperCase()));
       } else if (!unknownSections.includes(type) && name !== 'HDR') {
@@ -144,9 +166,29 @@ export function readIif(content: string, currency: string): IifReadResult {
       continue;
     }
 
+    // The CLASS section is a list too, but a class is the books' Class label, not an import record.
+    if (type === 'CLASS') {
+      const classHeader = headers.get('CLASS');
+      if (!classHeader) {
+        skipped.push({ line: lineNumber, type, reason: `this CLASS row comes before its !CLASS column header, so its fields cannot be read.` });
+        continue;
+      }
+      const value = (name: string): string => {
+        const position = classHeader.indexOf(name);
+        return position < 0 ? '' : clean(parts[position + 1]);
+      };
+      const className = value('NAME');
+      if (!className) {
+        skipped.push({ line: lineNumber, type, reason: `a CLASS row with no NAME was skipped; nothing could be identified to import.` });
+        continue;
+      }
+      classes.push({ row: lineNumber, name: className, parent: value('PARENT'), description: value('DESC') || value('DESCRIPTION') });
+      continue;
+    }
+
     const kind = SECTION_KIND[type];
     if (!kind) {
-      // A data row of a section we do not import (a class, a budget…): reported, not imported.
+      // A data row of a section we do not import (a budget…): reported, not imported.
       if (type && !unknownSections.includes(type)) unknownSections.push(type);
       continue;
     }
@@ -212,5 +254,5 @@ export function readIif(content: string, currency: string): IifReadResult {
     vendors: tables.vendors.length - 1,
     items: tables.items.length - 1,
   };
-  return { tables, counts, transactions, transactionsRefused, skipped, unknownSections };
+  return { tables, counts, classes, transactions, transactionsRefused, skipped, unknownSections };
 }

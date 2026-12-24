@@ -4,12 +4,13 @@ import type { DocumentData, Firestore, Transaction } from '../db/firestore';
 import { ledgerCreate, ledgerMark } from './ledgerDoor';
 import { FieldValue } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
-import { resolveAccountRole } from '../../lib/accountUtils';
+import { resolveAccountRole, tradeFirst } from '../../lib/accountUtils';
 import { calculateAmountDue } from '../../lib/documentMath';
 import { workspaceRole } from '../../lib/periodLock';
 import { formatTzDate } from '../../lib/calendarDate';
 import type { ChartAccount } from '../../types';
 import { writeServerAuditLog } from './auditLogService';
+import { documentControl } from './postedControlService';
 import { allocationLedgerReady, liveStoredRowsOf, recordAllocation, reverseAllocation } from './allocationLedger';
 
 /**
@@ -56,10 +57,10 @@ async function prepare(db: Firestore, t: Transaction, input: Input) {
   return { workspace, ref, invoice, date, accounts };
 }
 
-function receivablesAccount(invoice: DocumentData, workspace: DocumentData, accounts: ChartAccount[]) {
+function receivablesAccount(invoice: DocumentData, workspace: DocumentData, accounts: ChartAccount[], posted?: ChartAccount) {
   const byId = new Map(accounts.map(a => [a.id, a]));
-  const mapped = byId.get(String(invoice.arAccountId || '')) || byId.get(String(workspace.defaultAccountMappings?.ar || ''));
-  const ar = mapped || accounts.find(a => resolveAccountRole(a) === 'ar' && !a.isArchived);
+  const mapped = byId.get(String(invoice.arAccountId || '')) || posted || byId.get(String(workspace.defaultAccountMappings?.ar || ''));
+  const ar = mapped || tradeFirst(accounts).find(a => resolveAccountRole(a) === 'ar' && !a.isArchived);
   if (!ar) throw new BadDebtError(400, 'Add an Accounts Receivable account first');
   return ar;
 }
@@ -99,7 +100,7 @@ export async function writeOffInvoice(db: Firestore, input: Input & { badDebtAcc
     // BM-04: the invoice's minor units → the books'
     const baseCents = Math.round(dueCents * minorUnitRate(rate, String(invoice.currency || bookCurrency(workspace)), bookCurrency(workspace)));
 
-    const ar = receivablesAccount(invoice, workspace, accounts);
+    const ar = receivablesAccount(invoice, workspace, accounts, await documentControl(db, t, input.workspaceId, 'invoice', input.invoiceId, invoice, accounts));
     const chosen = input.badDebtAccountId ? accounts.find(a => a.id === input.badDebtAccountId) : undefined;
     if (input.badDebtAccountId && (!chosen || resolveAccountRole(chosen) !== 'expense')) throw new BadDebtError(400, 'Choose an expense account for the bad debt');
     const badDebt = chosen || accounts.find(a => resolveAccountRole(a) === 'expense' && /bad debt|uncollectible|doubtful/i.test(a.name) && !a.isArchived);
