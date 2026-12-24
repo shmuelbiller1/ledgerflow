@@ -5,7 +5,7 @@
   "budgetLeft.leftGoesOver": "{name}, {period}: {amount} left of {amount2}; this goes {amount3} over",
   "budgetLeft.over": "{name}, {period}: {amount} over of {amount2}",
   "budgetLeft.overGoesOver": "{name}, {period}: {amount} over of {amount2}; this goes {amount3} over",
-  "categoryWhyPopover.100DeterministicMatchingPipelineCost": "100% deterministic matching pipeline — cost-ordered rule execution.",
+  "categoryWhyPopover.100DeterministicMatchingPipelineCost": "The category comes from your rules and your earlier entries, in the order below.",
   "categoryWhyPopover.categoryResolutionAuditTrailWhy": "Category Resolution Audit Trail (Why?)",
   "categoryWhyPopover.description": "Description: {part}",
   "categoryWhyPopover.extractedLabels": "Extracted Labels",
@@ -141,7 +141,7 @@
   "categoryWhyPopover.layer.exact": "Exact Cache Pattern Match",
   "categoryWhyPopover.layer.partial": "Partial Cache Pattern",
   "categoryWhyPopover.layer.fuzzy": "Fuzzy Jaro-Winkler Metric",
-  "categoryWhyPopover.layer.learned": "Bayesian Auto-Learning Model",
+  "categoryWhyPopover.layer.learned": "Learned from your earlier entries",
   "categoryWhyPopover.layer.typo": "Typo Correction: {name}",
   "categoryWhyPopover.layer.manual": "Fallback Manual Intervention",
   "categoryWhyPopover.layer.noEvidence": "Fallback Manual Intervention (Abstained: uniform prior, no discriminative evidence)",
@@ -156,5 +156,7 @@
   "labelFilterTexts.example": "e.g. Tel Aviv",
   "labelFilterTexts.beneath": "With everything under it",
   "labelFilterTexts.add": "Add another label",
-  "labelFilterTexts.remove": "Remove label {n}"
+  "labelFilterTexts.remove": "Remove label {n}",
+  "recordPage.copy": "Copy {value}",
+  "recordPage.copied": "Copied"
 }

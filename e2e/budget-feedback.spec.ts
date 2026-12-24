@@ -37,6 +37,6 @@ test('feedback from the current report keeps its context and restores keyboard f
  const axe=await new AxeBuilder({page}).include('[role="dialog"]').disableRules(['color-contrast']).analyze();expect(axe.violations.map(v=>v.id)).toEqual([]);
 });
 test('Help Send feedback opens the same named dialog',async({page})=>{
- await page.goto('/#help');await expect(page.getByRole('heading',{name:'Help & Operational Guide'})).toBeVisible();
+ await page.goto('/#help');await expect(page.getByRole('heading',{name:'Help',exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Send feedback',exact:true}).click();await expect(page.getByRole('dialog',{name:'Send feedback'})).toBeVisible();
 });

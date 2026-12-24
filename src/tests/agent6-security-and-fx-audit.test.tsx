@@ -78,7 +78,7 @@ describe('Agent #6 (2026-11-12) — Multi-Currency Journal & Auto-Reversal Integ
     fireEvent.change(screen.getByLabelText('Credit amount for line 2'), { target: { value: opts.majorAmount } });
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /COMMIT TO LEDGER/ }));
+      fireEvent.click(screen.getByRole('button', { name: /RECORD THE ENTRY/ }));
     });
     await waitFor(() => assert.equal(capturedEntries.length, 1));
     const entry = capturedEntries[0];

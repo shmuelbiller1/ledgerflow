@@ -82,7 +82,7 @@ test('W4 browser: a bank CSV is previewed and imported exactly, line by line', a
   await setLedgerField(page, 'transactions', ledgerEntries);
   await remountJourney(page, [{ module: '/src/components/ledger/Reconciliation.tsx' }]);
 
-  await expect(page.getByRole('heading', { name: 'Smart Matching & Bank Reconciliation' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Reconcile', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /To review \(3\)/ })).toBeVisible();
   await page.getByRole('button', { name: 'Auto-match all' }).click();
 

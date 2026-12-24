@@ -315,7 +315,7 @@ describe('Account/type settings controls', () => {
   it('offers current active chart records only and saves their IDs with explicit classification', async () => {
     render(<RulesSettings />);
     fireEvent.click(screen.getByRole('button', { name: 'Create Rule' }));
-    const select = screen.getByLabelText('Counterparty account (existing chart)');
+    const select = screen.getByLabelText('Other account (from your chart)');
     assert.ok(select.textContent?.includes('שכירות / Rent'));
     assert.equal(select.textContent?.includes('foreign'), false); assert.equal(select.textContent?.includes('old'), false);
     fireEvent.change(select, { target: { value: 'savings' } });
@@ -332,7 +332,7 @@ describe('Account/type settings controls', () => {
   it('mixed-action save is refused with its draft retained; blocked layouts are visible in the dry run', async () => {
     render(<RulesSettings />);
     fireEvent.click(screen.getByRole('button', { name: 'Create Rule' }));
-    fireEvent.change(screen.getByLabelText('Counterparty account (existing chart)'), { target: { value: 'rent' } });
+    fireEvent.change(screen.getByLabelText('Other account (from your chart)'), { target: { value: 'rent' } });
     fireEvent.change(screen.getByLabelText('Add Tags (comma-separated)'), { target: { value: 'cloud' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save Rule' }));
     assert.match(screen.getByRole('alert').textContent!, /separate rule/);

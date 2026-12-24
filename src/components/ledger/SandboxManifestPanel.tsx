@@ -2,6 +2,7 @@ import React from 'react';
 import type { ReviewManifestView } from '../../lib/reviewManifestContract';
 import { useUiLanguage } from '../../lib/i18n/useUiLanguage';
 import { useAssistantText } from '../intelligence/assistantText';
+import { stateWord } from '../../lib/stateWord';
 
 const button = 'btn-tonal text-xs min-h-9 px-2.5';
 const primary = 'btn-primary text-sm';
@@ -53,7 +54,7 @@ export default function SandboxManifestPanel({
                   {group.blockedBy.length > 0 && <p className="text-xs text-[var(--muted)]">{t('Waits for {groups}', { groups: group.blockedBy.join(', ') })}</p>}
                   {receipt && (
                     <div className="text-xs text-[var(--muted)] space-y-1">
-                      <p>{t('Receipt')}: {receipt.status}{receipt.reason ? ` · ${receipt.reason}` : ''} · {t('{count} accepted', { count: receipt.acceptedSteps.length })} · {t('Delivery')}: {receipt.delivery}</p>
+                      <p>{t('Receipt')}: {stateWord(receipt.status)}{receipt.reason ? ` · ${receipt.reason}` : ''} · {t('{count} accepted', { count: receipt.acceptedSteps.length })} · {t('Delivery')}: {receipt.delivery}</p>
                       <p>{receipt.note}</p>
                       {receipt.changedSinceFreeze.length > 0 && (
                         <div>{t('Changed since freeze')}:<ul className="list-disc ps-5">{receipt.changedSinceFreeze.map(change => <li key={change.itemId}>{change.kind} · {change.command}{change.liveVersion ? '' : ` · ${t('removed')}`}</li>)}</ul></div>

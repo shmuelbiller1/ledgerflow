@@ -29,7 +29,8 @@ function tableKey(language: Language, area: string): string {
   return `${language}/${area}`;
 }
 
-function notify(): void {
+/** Re-draws everything that shows text. */
+export function textChanged(): void {
   version++;
   for (const listener of listeners) listener();
 }
@@ -39,8 +40,13 @@ function notify(): void {
  * (`loadAreaText`) or from a caller that already holds it (the server, and tests).
  */
 export function registerAreaText(language: Language, area: string, table: TextTable): void {
+  putAreaText(language, area, table);
+  textChanged();
+}
+
+/** The same without the re-draw: the caller has more to come and says `textChanged` once. */
+export function putAreaText(language: Language, area: string, table: TextTable): void {
   tables.set(tableKey(language, area), table);
-  notify();
 }
 
 /**
@@ -80,7 +86,7 @@ export function chosenLanguage(): Language {
  * a message built in a helper, a test — says which column to read.
  */
 export function setChosenLanguage(language: Language): void {
-  if (adoptLanguage(language)) notify();
+  if (adoptLanguage(language)) textChanged();
 }
 
 /**

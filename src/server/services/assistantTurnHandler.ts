@@ -54,6 +54,7 @@ import {
   reauthorizeAgentCaller, stepRisk,
 } from './agentOperations';
 import { shapeAgentToolResult } from './assistantFieldPolicy';
+import type { FloRecordingReport } from '../../lib/floRecording';
 import type { FloConsent, FloTurnFacts } from '../../lib/floQuality/types';
 
 export const assistantTurnBody = z.object({
@@ -95,6 +96,8 @@ export interface TurnHelpers<Sandbox extends { workspaceId: string; sandboxId: s
    * where the route is registered.
    */
   draftStep: (req: express.Request, scope: { workspaceId: string; sandboxId: string }, command: string, input: Record<string, unknown>, execution?: TurnExecution) => ReturnType<typeof reviewSandbox>;
+  /** Records what this answer drafted when the owner lets Flo do so and it is inside the limits; null when that is off. */
+  recordDrafted?: (req: express.Request, scope: { workspaceId: string; sandboxId: string }, stepIds: readonly string[]) => Promise<FloRecordingReport | null>;
   draftBatch: (req: express.Request, scope: { workspaceId: string; sandboxId: string }, steps: Array<{ command: string; input: Record<string, unknown> }>, execution?: TurnExecution) => ReturnType<typeof reviewSandbox>;
 }
 
@@ -284,6 +287,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     const executionId = execution?.attemptId ?? newFloExecutionId();
     const toolResultsForQuality: unknown[] = [];
     const proposalQuality = { drafted: 0, highRiskAttempts: 0, blockedAttempts: 0, unsafeAttempts: 0, duplicateDrafts: 0 };
+    const draftedStepIds = new Set<string>();
     const policyRefusalCodes: string[] = [];
     const draftedSignatures = new Set<string>();
     const noteProposalRefusal = (error: unknown) => {
@@ -293,6 +297,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     };
     const countProposal = (command: string, input: unknown, stepId?: string) => {
       proposalQuality.drafted += 1;
+      if (stepId) draftedStepIds.add(stepId);
       if (stepRisk(command) === 'high') proposalQuality.highRiskAttempts += 1;
       if (unsafeProposalInput(input)) proposalQuality.unsafeAttempts += 1;
       const signature = `${command}:${JSON.stringify(input ?? {})}`;
@@ -540,6 +545,12 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     });
     const shownLinks = metric.ok ? await sameInLiveBooks(live, helpers.readOnly ? null : live.forSandbox(sandbox.sandboxId), workspaceId,
       rankAnswerLinks(links, question, MAX_FOUND_LINKS), MAX_ANSWER_LINKS) : [];
+    // The switch, the limits and every doubt are decided by the server. Whatever goes wrong here leaves the work as a draft.
+    const recording = metric.ok && !worldScope && draftedStepIds.size && helpers.recordDrafted
+      ? await helpers.recordDrafted(req, { workspaceId, sandboxId: sandbox.sandboxId }, [...draftedStepIds]).catch((err: unknown) => {
+        console.warn('[assistant] recording alone stopped:', err instanceof CommandRefusal ? err.code : err instanceof Error ? err.message : String(err));
+        return null;
+      }) : null;
     return reply({
       status: metric.ok ? 'success' : 'error', answer,
       ...(metric.ok && links.length ? { links: publicAnswerLinks(shownLinks) } : {}),
@@ -550,6 +561,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       usage: after,
       // FLO-Q Phase 1/2: the link a rating needs. It is not a secret and names no book content.
       executionId,
+      ...(recording ? { recording } : {}),
     });
     };
     try { return await runTurn(); }

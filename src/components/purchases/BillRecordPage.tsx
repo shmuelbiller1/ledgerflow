@@ -33,6 +33,7 @@ import { useArea } from '../../locales/useArea';
 import { purchases } from '../../locales/areas/purchases';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { serverAnswer } from '../../locales/serverAnswer';
+import { stateWord } from '../../lib/stateWord';
 
 export interface BillRecordPageProps {
   billId: string;
@@ -260,8 +261,9 @@ export default function BillRecordPage({
     <RecordPage backLabel={t('billRecordPage.backBills')} onBack={onBack} focusKey={bill.id}
       dir={language === 'he' ? 'rtl' : 'ltr'} lang={language}
       title={label}
+      copyNumber={bill.number}
       subtitle={<>{bill.vendorName || vendor?.name || t('billModal.vendor')}{bill.date && <> {t('billRecordPage.entered2', { date: formatDate(bill.date) })}</>}</>}
-      badge={<span className="px-2.5 py-1 rounded-lg text-xs font-bold uppercase tracking-wider border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]">{bill.status.replace(/_/g, ' ')}</span>}
+      badge={<span className="px-2.5 py-1 rounded-lg text-xs font-bold uppercase tracking-wider border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]">{stateWord(bill.status)}</span>}
       steps={isClosed ? undefined : steps}
       nextStepAction={nextStepAction}
       banner={<>{dataNotice}{approvalNotice && <p role="status" data-testid="bill-approval-notice"
@@ -328,7 +330,7 @@ export default function BillRecordPage({
           {relatedPayments.length === 0 ? <p className="text-xs text-[var(--muted)]">{t('billRecordPage.noPaymentsAppliedBillYet')}</p> :
             <ul className="divide-y divide-[var(--line)] text-xs">
               {relatedPayments.map(payment => <li key={payment.id} className="py-2 flex items-center justify-between gap-2">
-                <div><p className="font-semibold text-[var(--text)]">{payment.reference || payment.method.replace('_', ' ')}</p>
+                <div><p className="font-semibold text-[var(--text)]">{payment.reference || stateWord(payment.method)}</p>
                   <p className="text-[var(--muted)]">{formatDate(payment.date)}</p></div>
                 <span className="font-mono font-bold tabular-nums text-[var(--pos)]">{formatCurrency(payment.appliedToBillCents, payment.currency || currency)}</span>
               </li>)}

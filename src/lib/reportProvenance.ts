@@ -84,14 +84,14 @@ export function describeProvenance(p: ReportProvenance): ProvenanceWords {
       const at = clockTime(p.cachedAt);
       return { complete: false, headline: reportShared.t('reportProvenance.cached', { at }), detail: reportShared.t('reportProvenance.workedOutServerFromEvery', { at }) };
     }
-    return { complete: true, headline: 'Complete', detail: reportShared.t('reportProvenance.workedOutServerFromEvery2') };
+    return { complete: true, headline: reportShared.t('reportProvenance.complete'), detail: reportShared.t('reportProvenance.workedOutServerFromEvery2') };
   }
   const why = p.serverError ? ` ${reportShared.t('reportProvenance.serverReportCouldNotBe')}` : '';
   if (p.completeness === 'complete') {
-    return { complete: true, headline: 'Complete', detail: reportShared.t('reportProvenance.workedOutBrowserFromEvery', { why }) };
+    return { complete: true, headline: reportShared.t('reportProvenance.complete'), detail: reportShared.t('reportProvenance.workedOutBrowserFromEvery', { why }) };
   }
   if (p.completeness === 'partial') {
-    return { complete: false, headline: 'Partial', detail: reportShared.t('reportProvenance.workedOutBrowserButNot', { why }) };
+    return { complete: false, headline: reportShared.t('reportProvenance.partial'), detail: reportShared.t('reportProvenance.workedOutBrowserButNot', { why }) };
   }
   const n = p.completeness.cappedAt.toLocaleString('en-US');
   const noun = NOUN[p.completeness.collection] || reportShared.t('reportProvenance.records');

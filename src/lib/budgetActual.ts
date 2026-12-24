@@ -63,6 +63,7 @@ export function computeBudgetActual(budget: SavedBudget, accounts: ChartAccount[
   if (budget.targetType !== 'account' || typeof budget.targetId !== 'string') return null;
   const account = budgetAccount(budget.targetId, accounts);
   if (!account) return null;
+  const originals = new Map(transactions.map(tx => [tx.id, tx]));
   return { account, columns: periods.map(period => {
     const ledger = computeGeneralLedger([account], transactions, period.startDate, period.endDate, account.id, undefined, homeCurrency).accounts[0];
     const actualCents = ledger.endingBalanceCents - ledger.openingBalanceCents;
@@ -75,7 +76,7 @@ export function computeBudgetActual(budget: SavedBudget, accounts: ChartAccount[
       const existing = byId.get(entry.transactionId);
       if (existing) { existing.lines[0].amountCents += impact; existing.totalAmountCents = Math.abs(existing.lines[0].amountCents); }
       else {
-        const original = transactions.find(tx => tx.id === entry.transactionId)!;
+        const original = originals.get(entry.transactionId)!;
         byId.set(entry.transactionId, { ...original, lines: [{ accountId: account.id, accountName: account.name, amountCents: impact }], totalAmountCents: Math.abs(impact) });
       }
     }

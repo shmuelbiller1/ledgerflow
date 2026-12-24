@@ -12,6 +12,7 @@ import {
 import { toast } from 'sonner';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { Labelled } from './Labelled';
+import { viewAbout, viewName } from '../../lib/savedViewWords';
 import { uiWords } from '../../locales/areas/ui';
 import { useArea } from '../../locales/useArea';
 import { fillNodes } from '../../locales/fillNodes';
@@ -23,6 +24,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { LabelFilterRows } from '../common/LabelFilterRows';
 import { useLabelFilterTexts } from '../common/useLabelFilterTexts';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { stateWord } from '../../lib/stateWord';
 
 const AVAILABLE_ICONS = [
   { name: 'Wallet', icon: Wallet, get label() { return uiWords.t('savedViewsManagerModal.walletCash'); } },
@@ -124,8 +126,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
     if (!searchQuery.trim()) return views;
     const q = searchQuery.toLowerCase();
     return views.filter(v => 
-      v.name.toLowerCase().includes(q) || 
-      (v.description || '').toLowerCase().includes(q) ||
+      `${v.name} ${viewName(v)} ${viewAbout(v)}`.toLowerCase().includes(q) ||
       (v.filter.searchTerm || '').toLowerCase().includes(q)
     );
   }, [views, searchQuery]);
@@ -228,7 +229,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
       targetTab: view.targetTab,
       filter: { ...view.filter }
     });
-    toast.success(t('savedViewsManagerModal.duplicated', { name: view.name }));
+    toast.success(t('savedViewsManagerModal.duplicated', { name: viewName(view) }));
   };
 
   if (!isOpen) return null;
@@ -300,7 +301,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
             <div className="bg-[var(--elevated)] p-5 rounded-2xl border border-[var(--brass)]/40 shadow-xs space-y-5 animate-in fade-in duration-150">
               <div className="flex items-center justify-between border-b border-[var(--line)] pb-3">
                 <h3 className="text-sm font-bold text-[var(--brass-text)]">
-                  {editingView ? t('savedViewsManagerModal.editView', { name: editingView.name }) : t('savedViewsManagerModal.createNewSavedView')}
+                  {editingView ? t('savedViewsManagerModal.editView', { name: viewName(editingView) }) : t('savedViewsManagerModal.createNewSavedView')}
                 </h3>
                 <button
                   type="button"
@@ -592,7 +593,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
 
                         <div className="flex flex-col min-w-0">
                           <div className="flex items-center gap-2">
-                            <span className="font-bold text-sm text-[var(--text)] truncate">{view.name}</span>
+                            <span className="font-bold text-sm text-[var(--text)] truncate">{viewName(view)}</span>
 
                             {view.isDefault && (
                               <span className="text-xs px-1.5 py-0.5 bg-[var(--brass)]/20 text-[var(--brass-text)] rounded font-semibold uppercase tracking-wider">
@@ -609,7 +610,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                           </div>
 
                           <p className="text-xs text-[var(--muted)] truncate mt-0.5">
-                            {view.description || t('savedViewsManagerModal.customLedgerView')}
+                            {viewAbout(view) || t('savedViewsManagerModal.customLedgerView')}
                           </p>
 
                           <div className="flex items-center gap-3 mt-2 text-xs text-[var(--muted)] font-mono">
@@ -620,7 +621,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                               <span>{fillNodes(t('savedViewsManagerModal.min'), { amount: <strong className="text-[var(--text)]">{formatCurrency(view.filter.minAmountCents, bookCurrency)}</strong> })}</span>
                             )}
                             {view.filter.type && view.filter.type !== 'all' && (
-                              <span>{fillNodes(t('savedViewsManagerModal.type'), { type: <strong className="text-[var(--text)] uppercase">{view.filter.type}</strong> })}</span>
+                              <span>{fillNodes(t('savedViewsManagerModal.type'), { type: <strong className="text-[var(--text)] uppercase">{stateWord(view.filter.type)}</strong> })}</span>
                             )}
                           </div>
                         </div>
@@ -656,7 +657,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
 
                           <button
                             onClick={() => toggleDefaultView(view.id)}
-                            aria-label={view.isDefault ? t('savedViewsManagerModal.unsetAsDefaultView', { name: view.name }) : t('savedViewsManagerModal.setAsDefaultView', { name: view.name })}
+                            aria-label={view.isDefault ? t('savedViewsManagerModal.unsetAsDefaultView', { name: viewName(view) }) : t('savedViewsManagerModal.setAsDefaultView', { name: viewName(view) })}
                             aria-pressed={view.isDefault}
                             title={view.isDefault ? t('savedViewsManagerModal.unsetAsDefault') : t('savedViewsManagerModal.setAsDefaultView2')}
                             className={cn(
@@ -669,7 +670,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
 
                           <button
                             onClick={() => togglePinView(view.id)}
-                            aria-label={t(view.isPinned ? 'savedViewsManagerModal.unpinNamed' : 'savedViewsManagerModal.pinNamed', { name: view.name })}
+                            aria-label={t(view.isPinned ? 'savedViewsManagerModal.unpinNamed' : 'savedViewsManagerModal.pinNamed', { name: viewName(view) })}
                             aria-pressed={view.isPinned}
                             title={view.isPinned ? t('savedViewsManagerModal.unpinFromHeaderBar') : t('savedViewsManagerModal.pinHeaderBar')}
                             className={cn(
@@ -682,7 +683,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
 
                           <button
                             onClick={() => handleDuplicate(view)}
-                            aria-label={t('savedViewsManagerModal.duplicateView', { name: view.name })}
+                            aria-label={t('savedViewsManagerModal.duplicateView', { name: viewName(view) })}
                             title={t('savedViewsManagerModal.duplicateView2')}
                             className="p-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
                           >
@@ -691,7 +692,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
 
                           <button
                             onClick={() => handleStartEdit(view)}
-                            aria-label={t('savedViewsManagerModal.editRulesView', { name: view.name })}
+                            aria-label={t('savedViewsManagerModal.editRulesView', { name: viewName(view) })}
                             title={t('savedViewsManagerModal.editViewRules')}
                             className="p-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
                           >
@@ -700,12 +701,12 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
 
                           <button
                             onClick={() => {
-                              if (confirm(t('savedViewsManagerModal.deleteSavedView', { name: view.name }))) {
+                              if (confirm(t('savedViewsManagerModal.deleteSavedView', { name: viewName(view) }))) {
                                 deleteSavedView(view.id);
                               }
                             }}
                             title={t('savedViewsManagerModal.deleteView')}
-                            aria-label={t('savedViewsManagerModal.deleteView2', { name: view.name })}
+                            aria-label={t('savedViewsManagerModal.deleteView2', { name: viewName(view) })}
                             className="p-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--neg)] transition-colors cursor-pointer"
                           >
                             <Trash2 aria-hidden="true" size={14} />

@@ -339,7 +339,8 @@ describe('L-123 step 3e: GET /api/v1/balances/activity', { skip: !url && 'LF_TES
     assert.equal((await get({ workspaceId: ws, from, to, excludeDocumentId: 'x'.repeat(201) })).status, 400);
   });
 
-  test('#444: with the books locked, the server keeps the edited posting in its month and reverses it today', async () => {
+  test('#444: with the books locked, the server keeps the edited posting in its month and reverses it today', async t => {
+    t.mock.timers.enable({ apis: ['Date'], now: new Date(`${Y}-06-15T12:00:00Z`) }); // after the locked month, also in January
     // E2 (Y-01-20, rent 400 / cash −400) is being edited; the books are locked through Y-01-31.
     // January keeps E2 (rent 450, as every entry); today's month gets its pending reversal (rent −400).
     await db.collection('workspaces').doc(ws).update({ lockDate: `${Y}-01-31` });
@@ -355,7 +356,8 @@ describe('L-123 step 3e: GET /api/v1/balances/activity', { skip: !url && 'LF_TES
     }
   });
 
-  test('#444 (Codex on #447): a bookkeeper\'s soft close counts; the reversal is returned on its own too', async () => {
+  test('#444 (Codex on #447): a bookkeeper\'s soft close counts; the reversal is returned on its own too', async t => {
+    t.mock.timers.enable({ apis: ['Date'], now: new Date(`${Y}-06-15T12:00:00Z`) }); // after the locked month, also in January
     // softLockDate Y-01-31 binds a bookkeeper (not the owner): for them E2 stays in January and is reversed today
     await db.collection('workspaces').doc(ws).update({ softLockDate: `${Y}-01-31`, members: [OWNER, 'keeper-1'], roles: { 'keeper-1': 'bookkeeper' } });
     try {

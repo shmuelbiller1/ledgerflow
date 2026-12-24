@@ -158,17 +158,17 @@ const ForensicAudit = React.memo(() => {
   }, [benfordAnalysis, auditText]);
 
   return (
-    <div className="space-y-12 pb-24">
+    <div className="space-y-12 p-4 sm:p-6 lg:p-8 pb-24">
       <LoadedEntriesOnlyNote testId="forensic-audit-loaded-only" what={auditText('audit.whatLoaded', 'the Benford analysis and transaction compliance checks')} />
       {/* Header */}
       <div className="flex items-end justify-between">
         <div className="space-y-2">
           <div className="inline-flex items-center gap-2 px-3 py-1 bg-[var(--neg)]/10 text-[var(--neg)] rounded-lg text-xs font-black uppercase tracking-[0.2em] border border-[var(--neg)]/30/20">
             <ShieldAlert size={12} />
-            {auditText('audit.kicker', 'Forensic Integrity Suite')}
+            {auditText('audit.kicker', 'Checks')}
           </div>
-          <h1 className="text-2xl md:text-4xl font-black text-[var(--text)] tracking-tight">{auditText('audit.title', 'Audit Intelligence')}</h1>
-          <p className="text-[var(--muted)] font-medium text-sm">{auditText('audit.subtitle', 'Automated fraud detection and anomaly projection across the general ledger.')}</p>
+          <h1 className="text-2xl md:text-4xl font-black text-[var(--text)] tracking-tight">{auditText('audit.title', 'Audit checks')}</h1>
+          <p className="text-[var(--muted)] font-medium text-sm">{auditText('audit.subtitle', 'Entries that look different from the others and are worth a check.')}</p>
         </div>
       </div>
 

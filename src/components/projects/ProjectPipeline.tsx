@@ -13,6 +13,7 @@ import { percentWidthStyle, percentOf } from '../../lib/percentBar';
 import { projectsWords } from '../../locales/areas/projects';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { stateWord } from '../../lib/stateWord';
 
 interface ProjectPipelineProps {
   projects: Project[];
@@ -158,7 +159,7 @@ export default function ProjectPipeline({ projects, onUpdateProject }: ProjectPi
                   >
                     <div className="flex items-start justify-between mb-4">
                       <div>
-                        <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-1">{project.type}</p>
+                        <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-1">{stateWord(project.type)}</p>
                         <h3 className="font-black text-[var(--text)] leading-tight"><RecordInlineField collection="projects" record={project} field="name" label={words('projectPipeline.name', { name: project.name })} /></h3>
                         <ProjectInlineDetails project={project} />
                       </div>

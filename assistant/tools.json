@@ -1580,6 +1580,33 @@
       }
     },
     {
+      "name": "propose_autorule_recordalone",
+      "description": "Propose autorule.recordalone for review; never apply it to the live books. Let one bank rule record the bank lines it covers without asking, or ask again. Changing what the rule catches or does ends the approval; do not use it to change the rule itself.\nExample input: {\"id\":\"rule_123\",\"on\":true}\nNOT_FOUND: The rule is not in the selected workspace. Reload the rules list and choose an existing rule.\nRULE_NOT_CERTAIN: The rule names no words, no usable income or cost account, or asks for a review. Change the rule, then approve it.\nROLE_REQUIRED: The caller is not the workspace owner. Ask the owner to approve the rule.\nPERSON_ONLY: The call came from an API key. Sign in and approve it in Settings → Rules.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "workspaceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "on": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "on"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "propose_autorule_recordhits",
       "description": "Propose autorule.recordhits for review; never apply it to the live books. Manage workspace automation rules with server-side membership and workspace checks; do not use this command to apply a rule to ledger entries.\nExample input: {\"rules\":[{\"id\":\"rule_123\",\"hits\":3}]}\nINVALID_INPUT: The rule or group input is malformed or exceeds supported limits. Correct the rule fields and retry.\nNOT_FOUND: The rule or group is not in the selected workspace. Reload the rules list and choose an existing rule or group.\nROLE_REQUIRED: The caller is not an owner, accountant, or bookkeeper. Ask a workspace owner to grant an appropriate role.",
       "parametersJsonSchema": {
@@ -9405,6 +9432,19 @@
                 "description": {
                   "type": "string",
                   "maxLength": 500
+                },
+                "dimensions": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "additionalProperties": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
                 }
               },
               "required": [
@@ -11191,6 +11231,32 @@
               "steps"
             ],
             "additionalProperties": false
+          },
+          "setupEmails": {
+            "type": "object",
+            "properties": {
+              "workspaceId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "on": {
+                "type": "boolean"
+              },
+              "language": {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "he"
+                ]
+              }
+            },
+            "required": [
+              "workspaceId",
+              "on",
+              "language"
+            ],
+            "additionalProperties": false
           }
         },
         "additionalProperties": false
@@ -12567,7 +12633,7 @@
     },
     {
       "name": "propose_workspace_dimensionnode",
-      "description": "Propose workspace.dimensionnode for review; never apply it to the live books. Save one value of a workspace label, or change its name, aliases, parent or status; do not use it to move or relabel transactions that already carry the value.\nExample input: {\"node\":{\"id\":\"V12\",\"dimensionId\":\"vehicle\",\"description\":\"Delivery van 12\"}}\nINVALID_INPUT: The value has no code or axis, or the change names fields the label does not have. Send the whole value, or only the fields a label carries.\nDUPLICATE_RECORD: The chosen code is already in use on a create-only request. Reload the values or choose another code.\nNOT_FOUND: The value is not in the selected workspace. Reload the labels and choose a value in this workspace.\nROLE_REQUIRED: The caller is not an owner, accountant, or bookkeeper. Ask a workspace owner to grant an appropriate role.",
+      "description": "Propose workspace.dimensionnode for review; never apply it to the live books. Save one value of a workspace label, or change its name, aliases, parent or status; do not use it to move or relabel transactions that already carry the value.\nExample input: {\"node\":{\"id\":\"V12\",\"dimensionId\":\"vehicle\",\"description\":\"Delivery van 12\"}}\nINVALID_INPUT: The value has no code or axis, or the change names fields the label does not have. Send the whole value, or only the fields a label carries.\nDUPLICATE_RECORD: The chosen code is already in use on a create-only request. Reload the values or choose another code.\nCONFIRM_REQUIRED: The saved value takes a former name of a company with a closed month, and confirmFormerName was not sent. Show how many entries and which months change company, then send confirmFormerName: true when the person agrees.\nNOT_FOUND: The value is not in the selected workspace. Reload the labels and choose a value in this workspace.\nROLE_REQUIRED: The caller is not an owner, accountant, or bookkeeper. Ask a workspace owner to grant an appropriate role.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -12705,6 +12771,9 @@
           },
           "createOnly": {
             "description": "Refuse an existing label instead of replacing it.",
+            "type": "boolean"
+          },
+          "confirmFormerName": {
             "type": "boolean"
           },
           "dimensionId": {
@@ -12983,6 +13052,9 @@
               ],
               "additionalProperties": false
             }
+          },
+          "confirmFormerName": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -13132,6 +13204,9 @@
               ],
               "additionalProperties": false
             }
+          },
+          "confirmFormerName": {
+            "type": "boolean"
           },
           "clearLegacy": {
             "type": "boolean"

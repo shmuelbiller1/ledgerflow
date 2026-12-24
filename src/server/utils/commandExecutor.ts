@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { withCommandOrigin } from './entryOriginContext';
+import { withCommandOrigin, isRecordedAlone } from './entryOriginContext';
 import { errorMessage, HttpError, requestUser } from '../auth/requestUser';
 import { Request, Response } from 'express';
 import type { Firestore, Transaction as CommandTransaction } from '../db/firestore';
@@ -474,7 +474,7 @@ export async function handlePreparedCommand(command: AnyCommandDefinition, ctx: 
     ?? ((ctx.db.sandboxId || !outboxWriter) ? (index: number) => `sandbox_evt_${index}` : undefined);
   const envelopes = deriveCommandDomainEvents(
     command,
-    effectiveAllocator ? { ...ctx, allocateEventId: effectiveAllocator } : ctx,
+    { ...(effectiveAllocator ? { ...ctx, allocateEventId: effectiveAllocator } : ctx), ...(isRecordedAlone() ? { recordedAlone: true } : {}) },
     input,
     result,
     summaries,

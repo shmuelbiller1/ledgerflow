@@ -238,7 +238,7 @@ test("financial charts expose supported kinds independently; pie charts keep cat
   assert.match(mix.getByRole("table").textContent || "", /5.00/);
   const pie = within(
     screen.getByRole("region", {
-      name: "Cash Balance Allocation",
+      name: "Where your cash is",
     }),
   );
   assert.equal(pie.queryByRole("group", { name: /chart style/ }), null);

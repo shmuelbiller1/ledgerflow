@@ -1,5 +1,6 @@
 import { useServerEntryYears } from '../../hooks/useServerEntryYears';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { screenLazy as lazy } from '../../lib/screenLazy';
 import ReportSkeleton from './ReportSkeleton';
 import { usePerformanceTrace } from '../../hooks/usePerformanceTrace';
 import { Transaction } from '../../types';
@@ -10,9 +11,9 @@ import {
 } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import { cn, formatCurrency, workspaceYearMonth } from '../../lib/utils';
-const ReportPackDialog = React.lazy(() => import('./reportPack/ReportPackDialog'));
-const RegisteredReportExplorer = React.lazy(() => import('./RegisteredReportExplorer'));
-const DrillDownModal = React.lazy(() => import('../layout/DrillDownModal'));
+const ReportPackDialog = lazy(() => import('./reportPack/ReportPackDialog'));
+const RegisteredReportExplorer = lazy(() => import('./RegisteredReportExplorer'));
+const DrillDownModal = lazy(() => import('../layout/DrillDownModal'));
 type ExplainRequest = import('../layout/DrillDownModal').ExplainRequest;
 
 import { REPORT_TABS_REGISTRY, REPORT_COMPONENTS } from '../../config/registry';
@@ -328,7 +329,7 @@ const Reports = React.memo(() => {
     <div className="sentence-case-controls w-full max-w-[1400px] mx-auto px-4 sm:px-6 py-6 space-y-6" data-print-root>
       {/* Printed / PDF heading: the report and its period */}
       <div className="hidden print:block">
-        <h1 className="text-xl font-bold">{(REPORT_TABS_REGISTRY.find(t => t.id === activeTab)?.label as Record<string, string> | undefined)?.en || reportText('r.report', 'Report')}</h1>
+        <h1 className="text-xl font-bold">{(REPORT_TABS_REGISTRY.find(t => t.id === activeTab)?.label as Record<string, string> | undefined)?.[useUIStore.getState().language] || reportText('r.report', 'Report')}</h1>
         <p className="text-sm">{customPeriod ? reportText('r.custom-range', 'Custom range') : periodLabel}</p>
         {/* A-220: the printed period in the reader's own date format, with the comparison when there is one */}
         <ReportPeriodHeading
@@ -403,7 +404,7 @@ const Reports = React.memo(() => {
                       : "text-[var(--muted)] hover:text-[var(--text)]"
                   )}
                 >
-                  {t[0].toUpperCase() + t.slice(1)}
+                  {t === 'month' ? reportText('r.month', 'Month') : t === 'quarter' ? reportText('r.quarter', 'Quarter') : reportText('r.year', 'Year')}
                 </button>
               ))}
             </div>

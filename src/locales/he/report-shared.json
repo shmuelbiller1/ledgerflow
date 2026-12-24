@@ -59,5 +59,7 @@
   "scheduledReports.sunday": "יום ראשון",
   "scheduledReports.monthDay": "ה-{day} בחודש",
   "scheduledReports.everyWeekday": "בכל {weekday}",
-  "scheduledReports.everyMonthOn": "ב-{day} בכל חודש"
+  "scheduledReports.everyMonthOn": "ב-{day} בכל חודש",
+  "reportProvenance.complete": "מלא",
+  "reportProvenance.partial": "חלקי"
 }

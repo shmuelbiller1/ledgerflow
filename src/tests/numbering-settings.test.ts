@@ -59,7 +59,8 @@ describe('Numbering settings (database)', { skip: !url && 'LF_TEST_DATABASE_URL 
     await db.terminate();
   });
 
-  test('lists each series with the next number and the highest used', async () => {
+  test('lists each series with the next number and the highest used', async t => {
+    t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-10-05T12:00:00Z') }); // the year is part of a number
     const res = await call('owner', 'GET', '/');
     assert.equal(res.status, 200);
     const { series } = await res.json();

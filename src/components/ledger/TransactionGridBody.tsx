@@ -2,7 +2,6 @@ import { TransactionTotalsRow } from './TransactionTotalsRow';
 
 
 import { Search, Sparkles, Filter, TrendingUp, ArrowUpRight, ArrowDownRight, TrendingDown } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
 
 import React, { useEffect, useRef } from 'react';
 import { TransactionColumnGrid } from './TransactionColumnGrid';
@@ -18,6 +17,7 @@ import AutoSizer from 'react-virtualized-auto-sizer';
 
 import PivotView from '../transactions/PivotView';
 
+import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 
 import { VirtualRow } from './TransactionGridShared';
@@ -30,7 +30,11 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
   const bookCurrency = useBookCurrency();
  const incomplete = useLedgerStore(state => state.isDataTruncated);
  const baseCurrency = useLedgerStore(state => state.baseCurrency);
- const { naturalColumnOrder, columnOrder, stats, formId, filterCriteria, onFilterApplied, setSearchTerm, viewMode, selectedIds, setSelectedIds, sortConfig, handleSort, transactionsWithBalance, totalBalancedSum, selectedMetricsResult, activeFilterColumn, setActiveFilterColumn, columnSearchTerms, setColumnSearchTerms, show, columnFilterValues, toggleColumnFilter, pivotData, isMobileGrid, isTabletGrid, rowHeight, gridCols, itemData, itemKey, navigationFields, gridAnnouncement, onGridFocusChange, onGridEdit, focusedCell, editingCell } = model;
+ const { naturalColumnOrder, columnOrder, stats, formId, filterCriteria, onFilterApplied, searchTerm, setSearchTerm, viewMode, selectedIds, setSelectedIds, sortConfig, handleSort, transactionsWithBalance, totalBalancedSum, selectedMetricsResult, activeFilterColumn, setActiveFilterColumn, columnSearchTerms, setColumnSearchTerms, show, columnFilterValues, toggleColumnFilter, pivotData, isMobileGrid, isTabletGrid, rowHeight, gridCols, itemData, itemKey, navigationFields, gridAnnouncement, onGridFocusChange, onGridEdit, focusedCell, editingCell } = model;
+ // an empty list says why it is empty, once the entries are here
+ const loaded = useDataNeedsStore(state => state.loaded.transactions);
+ const nothingToShow = loaded && transactionsWithBalance.length === 0;
+ const filtered = Boolean(searchTerm.trim()) || Object.values(filterCriteria || {}).some(value => Array.isArray(value) ? value.length > 0 : Boolean(value));
  // the highlight is logical (the list draws only the rows on screen): scroll it into view
  const listRef = useRef<List>(null);
  const focusedIndex = focusedCell?.index ?? -1;
@@ -493,20 +497,6 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                  )}
               </div>
               <div className="flex items-center gap-4 relative z-10">
-                 <AnimatePresence>
-                   {selectedIds.size === 2 && (
-                     <motion.div
-                       initial={{ opacity: 0, x: 20 }}
-                       animate={{ opacity: 1, x: 0 }}
-                       exit={{ opacity: 0, x: 20 }}
-                       className="flex items-center gap-3 px-4 py-2 bg-[var(--pos)]/10 border border-[var(--pos)]/30/20 rounded-xl"
-                     >
-                        <Sparkles aria-hidden="true" size={14} className="text-[var(--pos)]" />
-                        <span className="text-xs font-black text-[var(--pos)] uppercase tracking-widest">{words('transactionGridBody.duplicateProbability94')}</span>
-                     </motion.div>
-                   )}
-                 </AnimatePresence>
-
                  <div className="flex items-center gap-3">
                     <div className={cn(
                       "w-2 h-2 rounded-full",
@@ -523,7 +513,12 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
             )}
             {/* the list takes the rest of the window and scrolls itself; a small floor keeps a few rows on short screens */}
             <div className="flex-1 min-h-[10rem]">
-              <AutoSizer>
+              {nothingToShow ? (
+                <div role="status" className="p-8 text-center">
+                  <p className="text-sm font-semibold text-[var(--text)]">{words(filtered ? 'transactionGridBody.nothingMatches' : 'transactionGridBody.noEntriesYet')}</p>
+                  {filtered && <button type="button" onClick={() => { setSearchTerm(''); onFilterApplied({}); }} className="btn-tonal mt-3 min-h-11 px-4 text-xs font-bold">{words('transactionGridBody.clearSearchAndFilters')}</button>}
+                </div>
+              ) : <AutoSizer>
                 {({ height, width }: { height: number; width: number }) => (
                   <List
                     ref={listRef}
@@ -538,7 +533,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                     {VirtualRow}
                   </List>
                 )}
-              </AutoSizer>
+              </AutoSizer>}
             </div>
             <TransactionTotalsRow inflowCents={stats.inflowCents} outflowCents={stats.outflowCents} count={stats.count} incomplete={incomplete} />
           </div>
