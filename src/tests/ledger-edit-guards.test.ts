@@ -22,6 +22,8 @@ import { certifyRefusal,
   isPostedEntry,
   postedDeletionRefusal,
   postedStatusRefusal,
+  recordEntryEditRefusal,
+  recordEntryReverseRefusal,
   touchesFinancialField,
 } from '../server/services/ledgerEditGuards';
 
@@ -217,4 +219,17 @@ test('certifyRefusal: only a platform admin moves an entry to certified', () => 
   assert.equal(certifyRefusal('completed', 'certified', true), null);
   assert.equal(certifyRefusal('certified', 'certified'), null);
   assert.equal(certifyRefusal('completed', 'reviewed'), null);
+});
+
+test('an entry a record follows is refused for editing, and for reversing unless reversing puts the record right too', () => {
+  const only = (type: string) => ({ metadata: { type } });
+  const elsewhere = ['credit-application-fx', 'credit-application-transfer', 'fx-revaluation', 'fx-revaluation-reversal', 'pay-run', 'asset-transfer', 'asset-in-service',
+    'asset-disposal', 'asset-partial-disposal', 'prepaid-spread', 'prepaid-recognition', 'deferred-revenue', 'revenue-recognition', 'stock-transfer'];
+  for (const type of [...elsewhere, 'bank-deposit', 'credit-refund']) {
+    assert.ok(recordEntryEditRefusal(only(type)), `${type}: rewriting it is refused`);
+    assert.ok(recordEntryEditRefusal(only(type), false, ['lines']), type);
+    assert.equal(recordEntryEditRefusal(only(type), false, ['isCleared', 'notes', 'isFlagged']), null, `${type}: it can be cleared against the bank and noted`);
+    assert.equal(Boolean(recordEntryReverseRefusal(only(type))), elsewhere.includes(type), `${type}: reversing it`);
+  }
+  for (const type of ['payroll-import', 'depreciation-run', 'invoice-cogs-auto', 'toString']) assert.equal(recordEntryReverseRefusal(only(type)), null, `${type} is undone by reversing it`);
 });

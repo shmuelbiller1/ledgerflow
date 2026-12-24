@@ -75,6 +75,7 @@ import { Labelled } from '../ui/Labelled';
 import { useServerOpening } from '../../hooks/useServerOpening';
 import { entriesAfter, withServerOpening } from '../../lib/serverBalances';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { recordEntry } from '../../lib/recordEntries';
 
 const Ledger = React.memo(() => {
   const formId = useId();
@@ -99,6 +100,8 @@ const Ledger = React.memo(() => {
     kind: tx.type,
     isReversal: Boolean(tx.metadata?.isReversal),
     deposit: (tx.metadata as { type?: unknown } | undefined)?.type === 'bank-deposit',
+    refund: (tx.metadata as { type?: unknown } | undefined)?.type === 'credit-refund',
+    undoneElsewhere: Boolean(recordEntry(tx) && !recordEntry(tx)?.reverse),
     reversedBy: (tx as { reversalEventId?: string }).reversalEventId || undefined,
     autoReverseOn: typeof tx.metadata?.autoReverseOn === 'string' ? tx.metadata.autoReverseOn : undefined,
     adjusting: tx.metadata?.adjusting === true,

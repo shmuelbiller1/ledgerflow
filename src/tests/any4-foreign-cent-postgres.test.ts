@@ -131,4 +131,23 @@ describe('a foreign credit used in parts', { skip: !process.env.LF_TEST_DATABASE
     assert.deepEqual(await changed([receivable, '1010', '4990'], () => c.run('payment.creditrefund', { kind: 'customer', creditId: note, amountCents: 50_01, cashAccountId: c.account('1010'), date: '2026-11-14' })), [65_02, -65_01, -1]);
     assert.deepEqual(await held(), ['applied', 0, 100_02]);
   });
+
+  test('a credit of two shops paid back in parts leaves nothing under either of them', ENOUGH, async () => {
+    const shops = ['North', 'South'];
+    const d = await app.company({ name: 'Fern & Quill', kinds: ['multi_brand_ecommerce'], currency: 'EUR', timezone: 'Europe/Dublin', labels: { location: { values: shops, ownBalance: true } } });
+    await d.importRows('customers', [{ name: 'Acme' }]);
+    const invoiceId = await d.invoice('I-1', 'Acme', '2026-11-02', '2026-11-30', [['4000', 50_01, { location: 'North' }], ['4000', 50_01, { location: 'South' }]], USD);
+    const account = d.account(d.codeOf('Receivables'));
+    const held = async () => {
+      const lines = (await d.rows('transactions')).flatMap(t => (t.lines as Row[]).map(l => ({ on: l.accountId, shop: l.dimensions?.location, cents: lineAmount(l as never, t as never, 'EUR') })));
+      return shops.map(shop => lines.filter(l => l.on === account && l.shop === shop).reduce((sum, l) => sum + l.cents, 0));
+    };
+    const start = await held();
+    const creditId = `${d.id}_CN-1`;
+    await d.run('document.post', { action: 'create', collection: 'creditNotes', docId: creditId, data: { number: 'CN-1', customerId: await d.idOf('customers', 'Acme'), customerName: 'Acme', invoiceId, date: '2026-11-04', status: 'open', ...USD, amountCents: 100_02, remainingCents: 100_02 } });
+    assert.notDeepEqual(await held(), start);
+    for (const date of ['2026-11-12', '2026-11-13']) await d.run('payment.creditrefund', { kind: 'customer', creditId, amountCents: 50_01, cashAccountId: d.account('1010'), date });
+    assert.deepEqual(await held(), start);
+    await d.booksAgree('2026-11-01', '2026-11-30', 'location', shops, { ownBalance: true });
+  });
 });
