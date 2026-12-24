@@ -95,6 +95,7 @@ const CONTACT_KINDS: ReadonlySet<ImportKind> = new Set(['customers', 'vendors'])
 const sameValue = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 const OPENING_STOCK_TYPE = 'opening-stock-import';
+const OPENING_STOCK_UNDO_TYPE = 'opening-stock-import-undo';
 
 const isOpeningEquity = (a: ChartAccount) => resolveAccountRole(a) === 'equity' && /opening balance/i.test(a.name || '');
 const active = (a: ChartAccount) => !a.isArchived && !a.archived && a.isActive !== false;
@@ -510,7 +511,7 @@ export async function undoImportInTransaction(db: Firestore, t: Transaction, inp
           exchangeRate: 1,
           status: 'completed',
           type: 'actual',
-          metadata: { type: `${OPENING_STOCK_TYPE}-undo`, reversesTxId: opening.id, importBatchId: input.batchId },
+          metadata: { type: OPENING_STOCK_UNDO_TYPE, reversesTxId: opening.id, importBatchId: input.batchId },
           lines: lines.map(l => ({ accountId: l.accountId, accountName: l.accountName, amountCents: l.amountCents > 0 ? -cents : cents, description })),
         }, { workspaceId: input.workspaceId, user: { uid: input.uid }, wsData: workspace }, undefined, t));
       }

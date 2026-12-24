@@ -16,7 +16,7 @@
  */
 import type { Transaction } from '../../types';
 import { isPostable } from '../../lib/txFilters';
-import { recordEntry } from '../../lib/recordEntries';
+import { DOCUMENT_POSTING_TYPES, recordEntry } from '../../lib/recordEntries';
 
 /** isPostable excludes all three. Posted entries must use an explicit reversal workflow. */
 const UNPOSTS = new Set(['failed', 'draft', 'void']);
@@ -134,16 +134,6 @@ export function keepServerOwnedPartialUpdate(stored: Record<string, unknown>, pa
   }
   return next;
 }
-
-/** The `metadata.type` values the invoice, bill, payment and credit postings write for the document itself. */
-const DOCUMENT_POSTING_TYPES = new Set([
-  'invoice-accrual', 'invoice-payment', 'invoice-deposit', 'invoice-reversal',
-  'invoice-bad-debt-writeoff', 'invoice-bad-debt-recovery',
-  'bill-accrual', 'bill-payment', 'bill-reversal',
-  'payment-posting', 'payment-application', 'payment-reversal', 'standalone-payment',
-  'credit-note-issuance', 'credit-note-reversal',
-  'vendor-credit-issuance', 'vendor-credit-reversal',
-]);
 
 /**
  * True when the entry is a document's own ledger posting — the one #652/#662 reported. A system run's
