@@ -47,7 +47,7 @@ Never a filter: `workspaceId` (every route) and `_read` (cache bypass, on every 
 | GET `/group-summary` | `groupId`, `startDate`, `endDate`, `reportCurrency`, `rates`, `detail` | period | accrual | activity | n/a | ⛔ refused |  |
 | GET `/inventory-details` | `startDate`, `endDate` | period | accrual | activity-and-balance | n/a | ⛔ refused |  |
 | GET `/stock-aging` | `asOf` | as-of | accrual | balance | n/a | ⛔ refused |  |
-| GET `/party-aging` | `side`, `asOfDate` | as-of | accrual | documents | n/a | ⛔ refused |  |
+| GET `/party-aging` | `side`, `asOfDate`, `detail`, `dueFrom`, `dueTo` | as-of | accrual | documents | n/a | ⛔ refused |  |
 | GET `/party-balances` | `asOfDate` | as-of | accrual | documents | n/a | ⛔ refused |  |
 | GET `/payment-methods` | `startDate`, `endDate`, `compareStartDate`, `compareEndDate` | period | accrual | activity | n/a | ⛔ refused |  |
 | GET `/budget-actual-periods` | `startDate`, `endDate`, `mode`, `budgetId` | period | accrual | activity | n/a | ⛔ refused |  |

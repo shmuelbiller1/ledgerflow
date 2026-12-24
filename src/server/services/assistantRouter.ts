@@ -323,7 +323,7 @@ async function modelTurnRaw(turnInput: AssistantTurnInput & { currency?: string 
   const drafted = first.metric.toolsCalled.some(name => name.startsWith('propose_'));
   const untraced = first.metric.ok && checkFigures(tidyFigures(first.answer, input.currency), first.toolResults, input.question, input.currency).untraced.length > 0;
   if ((first.metric.ok && !untraced) || choice.tier === 'strong' || drafted || first.busy) return { ...first, metric: { ...first.metric, modelTier: choice.tier, modelReason: choice.reason } };
-  const retry = await runAssistantTurn({ ...input, model: rule.strong, retryReasons: [untraced ? 'figure-check-failed' : 'simple-model-failed'] });
+  const retry = await runAssistantTurn({ ...input, model: rule.strong, stepsWithinMs: Math.max(5_000, 35_000 - first.metric.totalMs), retryReasons: [untraced ? 'figure-check-failed' : 'simple-model-failed'] });
   const a = first.metric;
   const b = retry.metric;
   // the strong model failed outright: the simple model's answer, with its warning, beats no answer, unless

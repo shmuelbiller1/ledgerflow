@@ -18,7 +18,7 @@ export const COMPLEX_TODAY = '2026-11-27';
 interface Line { accountId: string; amountCents: number; dimensions?: Record<string, string> }
 interface Doc {
   id: string; number: string; date: string; dueDate: string; status: string; currency: string; exchangeRate?: number;
-  amountCents: number; amountPaidCents?: number; customerId?: string; customerName?: string; vendorId?: string; vendorName?: string; notes?: string;
+  amountCents: number; amountPaidCents?: number; settledByRecordsCents?: number; customerId?: string; customerName?: string; vendorId?: string; vendorName?: string; notes?: string;
 }
 interface Entry { id: string; date: string; status: string; lines: Line[] }
 interface Move { itemId: string; quantity: number; locationId?: string }
@@ -81,7 +81,7 @@ export function buildComplexBooks(currency = 'USD') {
   invoice('9002', 'cust-002', 248_050, '2026-10-20', '2026-11-19');
   invoice('9003', 'cust-002', 76_000, '2026-11-10', '2026-12-10');
   invoice('9004', 'cust-009', 125_000, '2026-08-20', '2026-09-19');
-  invoice('9005', 'cust-013', 330_000, '2026-09-25', '2026-10-25', { status: 'partially_paid', amountPaidCents: 130_000 });
+  invoice('9005', 'cust-013', 330_000, '2026-09-25', '2026-10-25', { status: 'partially_paid', amountPaidCents: 130_000, settledByRecordsCents: 130_000 });
   payments.push({ id: 'pay-in-2026-9005', number: 'PAY-IN-9005', contactId: 'cust-013', contactName: name('cust-013'), invoiceId: 'inv-2026-9005', direction: 'received', method: 'ach',
     status: 'posted', date: '2026-10-30', paymentDate: '2026-10-30', currency: 'USD', amountCents: 130_000, ledgerTransactionId: 'tx-pay-9005',
     allocations: [{ documentId: 'inv-2026-9005', documentType: 'invoice', amountCents: 130_000 }] });

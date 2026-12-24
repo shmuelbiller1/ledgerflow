@@ -77,6 +77,9 @@ Details and how to repeat each one: `docs/eval/hard-test-2026-12-23.md`.
 - [x] HARD-5 (Medium) · The profit and loss shows a cost of goods total of 0 when that account is typed `expense`, so gross profit is too high (`src/server/reports/computeReports.ts`). **Fixed in #1614 (39feb942d).**
 - [x] HARD-6 (Medium) · The budget report sets one month's figures against the whole year's budget, and counts only credit notes as income (`src/server/reports/budgetActual.ts`). **Fixed in #1603 (7fd1cfacc).**
 - [x] HARD-7 (Medium) · A question to the chat sends about 55,000 input tokens, and the provider's limit a minute is shared by all customers. Sending less is what lets more people ask at once. **Fixed in #1614 (39feb942d).**
+- [ ] HARD-8 (High) · The check of amounts in an answer saw only amounts beside a currency sign or code: "15,625.00" with the word dollars in Hebrew, for 14,625.00, was not checked (`src/lib/figureCheck.ts`). Fixed with HARD-2; tick when that pull request is merged.
+- [ ] HARD-9 (Medium) · The chat cannot say which customer was invoiced the most once there are more than 100 invoices. The app has the report (`sales-by-customer` in `src/server/services/registeredOperationalReports.ts`), but the chat may not open it; the owner has not decided whether it may.
+- [ ] HARD-10 (Medium) · A supplier credit cannot be booked to an expense account the person names: the app chooses the account (`src/services/ledgerPost/creditPosting.ts`).
 
 ### Before the strong models are scarce (owner, 24 Dec)
 
