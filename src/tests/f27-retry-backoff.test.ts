@@ -206,9 +206,10 @@ describe('F-27: never for posting', () => {
     for (const file of importers) assert.ok(!/\/(commands|posting|payments?)\//.test(file), `${file} is a write path`);
   });
 
-  test('the AI retry wraps the one-shot tasks, not the assistant turn (which has its own fallback and must not repeat a step)', () => {
+  test('the AI retry wraps the one-shot tasks; the assistant turn only asks a busy provider again (it has its own fallback for the rest)', () => {
     const turn = fs.readFileSync('src/server/services/assistantTurn.ts', 'utf8');
     assert.ok(!/withModelRetry/.test(turn));
+    assert.match(turn, /withBusyRetry\(tracedClient\(/, 'outside the trace, so each attempt is recorded');
     for (const file of ['src/server/services/aiBackendService.ts', 'src/server/services/receiptOcr.ts']) {
       assert.match(fs.readFileSync(file, 'utf8'), /withModelRetry\(tracedClient\(/, `${file} retries outside the trace, so each attempt is recorded`);
     }
