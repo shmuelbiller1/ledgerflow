@@ -64,9 +64,9 @@ export function activeAccruals(transactions: Transaction[], key: 'invoiceId' | '
 const DEBIT_SIDE = new Set<DocKind>(['invoice', 'vendor-credit']);
 
 /** The receivable/payable side of an entry, in base currency. */
-function postedTotal(t: Transaction, kind: DocKind): number {
+function postedTotal(t: Transaction, kind: DocKind, baseCurrency: string): number {
   return (t.lines || []).reduce((sum, l) => {
-    const amount = lineAmount(l, t);
+    const amount = lineAmount(l, t, baseCurrency);
     return sum + (DEBIT_SIDE.has(kind) ? Math.max(0, amount) : Math.max(0, -amount));
   }, 0);
 }
@@ -90,7 +90,7 @@ function check(
   const out: PostingMismatch[] = [];
   for (const doc of docs) {
     const entries = accruals.get(doc.id) || [];
-    const posted = entries.reduce((s, t) => s + postedTotal(t, kind), 0);
+    const posted = entries.reduce((s, t) => s + postedTotal(t, kind, baseCurrency), 0);
     const expected = NOT_POSTED.has(String(doc.status)) || (doc.amountCents || 0) <= 0 ? 0 : expectedTotal(kind, doc, baseCurrency);
     const base = { kind, id: doc.id, number: doc.number || doc.id, party: doc.party || '', expectedCents: expected, postedCents: posted };
     if (expected > 0 && entries.length === 0) out.push({ ...base, issue: 'missing', detail: 'Not in the ledger' });

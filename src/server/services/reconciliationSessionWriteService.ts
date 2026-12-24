@@ -1,3 +1,4 @@
+import { booksCurrency } from '../../lib/bookCurrency';
 import { nonempty, unknownDict, z } from '../../lib/validation';
 import type { DocumentData, Firestore } from '../db/firestore';
 import { FieldValue, isWorkspaceMemberData } from '../db/firestore';
@@ -174,7 +175,7 @@ export async function updateBankLineInTransaction(
           if (snap.exists) accounts.set(snap.id, snap.data() || {});
         }
       }
-      const refusal = cashMovementRefusal(stored, entryLines, accounts, matched.data() || {});
+      const refusal = cashMovementRefusal(stored, entryLines, accounts, matched.data() || {}, booksCurrency(workspace));
       if (refusal) throw new UpdateBankLineError(400, refusal);
     }
   }
@@ -245,6 +246,7 @@ export async function completeReconciliationInTransaction(
   const { workspaceId, accountId, statementDate, statementBalanceCents } = input;
   const { reconciliationId, uniqueTxIds, completedAt, beginningBalanceCents } = prepared;
 
+  const homeCurrency = booksCurrency((await t.get(db.collection('workspaces').doc(workspaceId))).data());
   const accountSnap = await t.get(db.collection('chartAccounts').doc(accountId));
   if (!accountSnap.exists || accountSnap.data()?.workspaceId !== workspaceId) {
     throw new CompleteReconciliationError(404, `Account ${accountId} not found in workspace`);
@@ -290,13 +292,13 @@ export async function completeReconciliationInTransaction(
     if (unposted) {
       throw new CompleteReconciliationError(409, `Transaction ${uniqueTxIds[i]} cannot clear account ${accountId}: ${unposted}`);
     }
-    const refusal = cashMovementRefusal({ accountId, amountCents: 0 }, txData.lines, accMap, txData);
+    const refusal = cashMovementRefusal({ accountId, amountCents: 0 }, txData.lines, accMap, txData, homeCurrency);
     if (refusal) {
       throw new CompleteReconciliationError(400, `Transaction ${uniqueTxIds[i]} cannot clear account ${accountId}: ${refusal}`);
     }
     const legs = new Map<string, number>();
     for (const l of (txData.lines || []) as Array<{ accountId?: string }>) {
-      if (l?.accountId === accountId) legs.set(accountId, (legs.get(accountId) || 0) + (lineAmount(l as never, txData) || 0));
+      if (l?.accountId === accountId) legs.set(accountId, (legs.get(accountId) || 0) + (lineAmount(l as never, txData, homeCurrency) || 0));
     }
     selectedCents += legs.get(accountId) || 0;
   }

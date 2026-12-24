@@ -94,15 +94,15 @@ export interface ${name}Report {
 
 /**
  * ${title}: posted amounts per account in the period (a starting point — change the grouping
- * and the measures). Money rules: isPostable() filters, lineAmount() gives base-currency cents.
+ * and the measures). Money rules: isPostable() filters, lineAmount() gives home-currency minor units.
  */
-export function compute${name}(transactions: Transaction[], accounts: ChartAccount[], startDate?: string, endDate?: string): ${name}Report {
+export function compute${name}(transactions: Transaction[], accounts: ChartAccount[], homeCurrency: string, startDate?: string, endDate?: string): ${name}Report {
   const names = new Map(accounts.map(a => [a.id, a.name]));
   const totals = new Map<string, number>();
   for (const tx of transactions) {
     if (!isPostable(tx) || ((startDate || endDate) && !isTransactionInDateRange(tx, startDate, endDate))) continue;
     for (const line of tx.lines || []) {
-      totals.set(line.accountId, (totals.get(line.accountId) || 0) + lineAmount(line, tx));
+      totals.set(line.accountId, (totals.get(line.accountId) || 0) + lineAmount(line, tx, homeCurrency));
     }
   }
   const rows = Array.from(totals, ([accountId, amountCents]) => ({ accountId, accountName: names.get(accountId) || accountId, amountCents }))
@@ -114,8 +114,9 @@ export function compute${name}(transactions: Transaction[], accounts: ChartAccou
   write(`src/components/reporting/${name}View.tsx`, `import React, { useMemo } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useLedgerStore } from '../../stores/useLedgerStore';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { formatCurrency } from '../../lib/utils';
-import { csvMoney } from '../../lib/csvExport';
+import { csvMoneyForBook } from '../../lib/csvExport';
 import { compute${name}, type ${name}Row } from '../../server/reports/${camel}Report';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import { EmptyState } from '../ui/EmptyState';
@@ -129,16 +130,17 @@ interface Props {
 export default function ${name}View({ startDate, endDate }: Props) {
   const transactions = useLedgerStore(s => s.transactions);
   const accounts = useLedgerStore(s => s.accounts);
-  const report = useMemo(() => compute${name}(transactions || [], accounts || [], startDate, endDate), [transactions, accounts, startDate, endDate]);
+  const currency = useBookCurrency();
+  const report = useMemo(() => compute${name}(transactions || [], accounts || [], currency, startDate, endDate), [transactions, accounts, currency, startDate, endDate]);
 
   const columns = useMemo<ColumnDef<${name}Row, unknown>[]>(() => [
     { accessorKey: 'accountName', header: 'Account' },
     {
       accessorKey: 'amountCents',
       header: 'Amount',
-      cell: ({ row }) => <span className="font-mono tabular-nums">{formatCurrency(row.original.amountCents)}</span>,
+      cell: ({ row }) => <span className="font-mono tabular-nums">{formatCurrency(row.original.amountCents, currency)}</span>,
     },
-  ], []);
+  ], [currency]);
 
   return (
     <div className="space-y-4 max-w-5xl mx-auto p-4 sm:p-6 text-[var(--text)]">
@@ -153,7 +155,7 @@ export default function ${name}View({ startDate, endDate }: Props) {
         exportConfig={{
           filename: '${kebab}.csv',
           headers: ['Account', 'Amount'],
-          mapRow: r => [r.accountName, csvMoney(r.amountCents)],
+          mapRow: r => [r.accountName, csvMoneyForBook(currency)(r.amountCents)],
         }}
         emptyState={(
           <EmptyState
@@ -165,7 +167,7 @@ export default function ${name}View({ startDate, endDate }: Props) {
           <tfoot className="font-bold border-t border-[var(--line)]">
             <tr>
               <th scope="row" className="py-2 px-4 text-left text-xs">Total</th>
-              <td className="py-2 px-4 text-right font-mono tabular-nums text-xs">{formatCurrency(report.totalCents)}</td>
+              <td className="py-2 px-4 text-right font-mono tabular-nums text-xs">{formatCurrency(report.totalCents, currency)}</td>
             </tr>
           </tfoot>
         )}
@@ -185,7 +187,7 @@ test('${title}: posted amounts per account, drafts and other periods left out', 
   const sale = (id: string, date: string, cents: number, status: 'completed' | 'draft' = 'completed') => makeTransaction({
     id, date, status, lines: [{ accountId: 'cash', amountCents: cents }, { accountId: 'sales', amountCents: -cents }],
   });
-  const report = compute${name}([sale('a', '2026-03-05', 1000), sale('b', '2026-03-20', 500, 'draft'), sale('c', '2026-04-01', 700)], accounts, '2026-03-01', '2026-03-31');
+  const report = compute${name}([sale('a', '2026-03-05', 1000), sale('b', '2026-03-20', 500, 'draft'), sale('c', '2026-04-01', 700)], accounts, 'USD', '2026-03-01', '2026-03-31');
   assert.deepEqual(report.rows.map(r => [r.accountName, r.amountCents]), [['Cash', 1000], ['Sales', -1000]]);
   assert.equal(report.totalCents, 0);
 });

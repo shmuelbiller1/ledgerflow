@@ -255,7 +255,7 @@ export function buildLenderReadyPackage(
 
     for (const line of tx.lines || []) {
       const accId = String(line.accountId || 'unassigned');
-      const amt = Math.trunc(lineAmount(line, tx));
+      const amt = Math.trunc(lineAmount(line, tx, currency));
       if (amt === 0) continue;
 
       const cum = cumulativeByAccount.get(accId) || { debits: 0, credits: 0, net: 0 };
@@ -472,7 +472,7 @@ export function buildLenderReadyPackage(
 
   // 06 — Cryptographic Audit Hash Chain
   const chainVerification = verifyAuditHashChain(input.auditLogs);
-  const ledgerAnchor = computeLedgerCloseAnchor(input.transactions, input.period.to);
+  const ledgerAnchor = computeLedgerCloseAnchor(input.transactions, input.period.to, currency);
   // #1319 line 89: the chain is tamper evidence for the records in this package, not proof the trail is complete
   const chainSummary = describeAuditChain(chainVerification, 'all-records');
   const chainCertificateStatus = certificateChainStatus(chainSummary, chainVerification);

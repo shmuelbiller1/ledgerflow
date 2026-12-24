@@ -399,7 +399,7 @@ function LoansView() {
           {rows.map(loan => {
             const info = schedules.get(loan.id);
             const posted = ledger.some(t => entryBelongsToLoan(loan, t));
-            const ledgerOwed = loanLedgerCents(loan, ledger);
+            const ledgerOwed = loanLedgerCents(loan, ledger, currency);
             // noted on the loan or found in the ledger: a payment is never offered twice
             const recorded = recordedInstallments(loan, ledger);
             const scheduleOwed = info?.schedule ? scheduleBalanceCents(info.schedule, recorded) : 0;

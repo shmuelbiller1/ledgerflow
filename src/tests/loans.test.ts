@@ -218,17 +218,17 @@ describe('loan record and entries', () => {
       asTransaction('t-1', createLoanPaymentEntry({ loan, installment: schedule.installments[0], date: '2026-02-28', bank, liability: loanAccount, interest: interestAccount })),
       asTransaction('t-2', createLoanPaymentEntry({ loan, installment: schedule.installments[1], date: '2026-03-28', bank, liability: loanAccount, interest: interestAccount })),
     ];
-    assert.equal(loanLedgerCents(loan, posted), 40_398);
-    assert.equal(loanLedgerCents(loan, posted), scheduleBalanceCents(schedule, [{ installment: 1 }, { installment: 2 }]));
+    assert.equal(loanLedgerCents(loan, posted, 'USD'), 40_398);
+    assert.equal(loanLedgerCents(loan, posted, 'USD'), scheduleBalanceCents(schedule, [{ installment: 1 }, { installment: 2 }]));
     // A draft is not in the books, and another loan's entries are none of this loan's business.
     const withDraft = [...posted, asTransaction('t-3', createLoanPaymentEntry({ loan, installment: schedule.installments[2], date: '2026-04-28', bank, liability: loanAccount, interest: interestAccount }), 'draft')];
-    assert.equal(loanLedgerCents(loan, withDraft), 40_398);
+    assert.equal(loanLedgerCents(loan, withDraft, 'USD'), 40_398);
     // LN-01: a different loan has a different id; its entries (even with a colliding reference) are none of this loan's business
     const otherLoan = { ...loan, id: 'loan-other', reference: loan.reference };
-    assert.equal(loanLedgerCents(otherLoan, posted), 0);
+    assert.equal(loanLedgerCents(otherLoan, posted, 'USD'), 0);
     // After the last payment the ledger says nothing is owed and the schedule agrees.
     const settled = [...posted, asTransaction('t-3', createLoanPaymentEntry({ loan, installment: schedule.installments[2], date: '2026-04-28', bank, liability: loanAccount, interest: interestAccount }))];
-    assert.equal(loanLedgerCents(loan, settled), 0);
+    assert.equal(loanLedgerCents(loan, settled, 'USD'), 0);
     assert.equal(scheduleBalanceCents(schedule, [{ installment: 1 }, { installment: 2 }, { installment: 3 }]), 0);
   });
 
@@ -332,8 +332,8 @@ describe('Recording a loan against a real database', { skip: !url && 'LF_TEST_DA
     assert.equal(res.status, 200, JSON.stringify(res.body));
     const posted = await ledger();
     assert.equal(posted.length, 1);
-    assert.equal(loanLedgerCents(loan, posted), 120_000);
-    assert.equal(loanLedgerCents(loan, posted), scheduleBalanceCents(schedule, []));
+    assert.equal(loanLedgerCents(loan, posted, 'USD'), 120_000);
+    assert.equal(loanLedgerCents(loan, posted, 'USD'), scheduleBalanceCents(schedule, []));
   });
 
   test('a payment is split to the cent and the ledger balance follows the schedule', async () => {
@@ -343,13 +343,13 @@ describe('Recording a loan against a real database', { skip: !url && 'LF_TEST_DA
     const posted = await ledger();
     const payment = posted.find(t => t.description === `Loan payment 1/3 — Northwind Bank`);
     assert.ok(payment, 'the payment entry is in the ledger');
-    const byAccount = (id: string) => (payment!.lines || []).filter(l => l.accountId === id).reduce((sum, l) => sum + lineAmount(l, payment!), 0);
+    const byAccount = (id: string) => (payment!.lines || []).filter(l => l.accountId === id).reduce((sum, l) => sum + lineAmount(l, payment!, 'USD'), 0);
     assert.equal(byAccount(loan.liabilityAccountId), 39_603, 'the principal part comes off the loan');
     assert.equal(byAccount(loan.interestAccountId), 1_200, 'the interest part goes to the expense');
     assert.equal(byAccount(loan.bankAccountId), -40_803, 'the bank pays the whole payment');
-    assert.equal(payment!.lines.reduce((sum, l) => sum + lineAmount(l, payment!), 0), 0, 'balanced');
-    assert.equal(loanLedgerCents(loan, posted), 80_397);
-    assert.equal(loanLedgerCents(loan, posted), scheduleBalanceCents(schedule, [{ installment: 1 }]));
+    assert.equal(payment!.lines.reduce((sum, l) => sum + lineAmount(l, payment!, 'USD'), 0), 0, 'balanced');
+    assert.equal(loanLedgerCents(loan, posted, 'USD'), 80_397);
+    assert.equal(loanLedgerCents(loan, posted, 'USD'), scheduleBalanceCents(schedule, [{ installment: 1 }]));
   });
 
   test('a closed month refuses the entry, so a payment cannot be back-dated into it', async () => {
@@ -360,6 +360,6 @@ describe('Recording a loan against a real database', { skip: !url && 'LF_TEST_DA
     await db.collection('workspaces').doc(wsId).update({ lockDate: null });
     const allowed = await post('book-1', createLoanPaymentEntry({ loan, installment: schedule.installments[1], date: '2026-03-28', bank: dbBank, liability: dbLoan, interest: dbInterest }));
     assert.equal(allowed.status, 200, JSON.stringify(allowed.body));
-    assert.equal(loanLedgerCents(loan, await ledger()), 40_398);
+    assert.equal(loanLedgerCents(loan, await ledger(), 'USD'), 40_398);
   });
 });

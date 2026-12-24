@@ -1,3 +1,4 @@
+import { useBookCurrency } from './useBookCurrency';
 import { useMemo } from 'react';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useAuthStore } from '../stores/useAuthStore';
@@ -18,6 +19,7 @@ const parseReferences = (body: Record<string, unknown>) => {
  * until the server answers or when it cannot be reached, the loaded entries' list.
  */
 export function useServerTransactionsByReference(from: string, to: string): { report: TransactionsByReference; source: RangeReportSource } {
+  const bookCurrency = useBookCurrency();
   useLedgerCollections('transactions', 'bills', 'invoices');
   const transactions = useLedgerStore(s => s.transactions);
   const invoices = useLedgerStore(s => s.invoices);
@@ -28,7 +30,7 @@ export function useServerTransactionsByReference(from: string, to: string): { re
   // a guest's lists are seeded, never "loaded" by a subscription (as useLedgerCollections treats them)
   const isGuest = useAuthStore(s => s.isGuest && !s.user);
   const documentsFailed = useDataNeedsStore(s => !isGuest && (['transactions', 'invoices', 'bills'] as const).some(k => Boolean(s.failed[k]) || !s.loaded[k]));
-  const loaded = useMemo(() => computeTransactionsByReference(transactions || [], { invoices, bills }, from, to), [transactions, invoices, bills, from, to]);
+  const loaded = useMemo(() => computeTransactionsByReference(transactions || [], { invoices, bills }, from, to, bookCurrency), [transactions, invoices, bills, from, to, bookCurrency]);
   // a document's number names its postings
   const extraKey = useMemo(() => JSON.stringify([(invoices || []).map(i => [i.id, i.number]), (bills || []).map(b => [b.id, b.number])]), [invoices, bills]);
   return useServerRangeReport({

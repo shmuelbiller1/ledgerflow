@@ -58,7 +58,7 @@ describe('#1470 G budget vs actual evidence', { skip: !url && 'LF_TEST_DATABASE_
     await set('chartAccounts', 'rent', { name: 'Rent', type: 'expense', code: '6200', category: 'Operating' });
     await set('chartAccounts', 'bank', { name: 'Bank', type: 'asset', code: '1000', category: 'Cash' });
     await set('budgets', 'utilities', { targetId: id('utilities'), targetType: 'account', period: 'monthly', amountCents: 60000 });
-    // December USD: shared invoice 400 split two projects; credit ignored; unlabelled 320; rent has no budget.
+    // December USD: shared invoice 400 split two projects; unlabelled 390 less a credit of 70; rent has no budget.
     await set('transactions', 'shared', {
       date: '2026-12-04', status: 'posted', description: 'Shared utility invoice', currency: 'USD',
       lines: [{ accountId: id('utilities'), amountCents: 40000, description: 'Electric and water', dimensions: { world: 'North' },
@@ -71,7 +71,7 @@ describe('#1470 G budget vs actual evidence', { skip: !url && 'LF_TEST_DATABASE_
     });
     await set('transactions', 'unlabelled', {
       date: '2026-12-06', status: 'posted', description: 'Unlabelled utility', currency: 'USD',
-      lines: [{ accountId: id('utilities'), amountCents: 32000 }, { accountId: id('bank'), amountCents: -32000, dimensions: { world: 'North' } }],
+      lines: [{ accountId: id('utilities'), amountCents: 39000 }, { accountId: id('bank'), amountCents: -39000, dimensions: { world: 'North' } }],
     });
     await set('transactions', 'rent', {
       date: '2026-12-07', status: 'posted', description: 'Rent without a budget', currency: 'USD',
@@ -125,31 +125,33 @@ describe('#1470 G budget vs actual evidence', { skip: !url && 'LF_TEST_DATABASE_
     assert.equal(first.body.missingBudgets.accounts[0].actualCents, 5000);
     assert.match(first.body.missingBudgets.accounts[0].note, /No budget exists/);
     assert.equal(first.body.totals.unbudgetedCosts, 5000);
-    assert.equal(first.body.page.totalLines, 4, 'paged evidence includes the unbudgeted rent line');
-    assert.equal(first.body.page.totalPages, 4);
+    assert.equal(first.body.page.totalLines, 5, 'paged evidence includes the unbudgeted rent line');
+    assert.equal(first.body.page.totalPages, 5);
     assert.equal(first.body.page.hasMore, true);
     assert.equal(first.body.lines.length, 1);
     assert.equal(first.body.sourceLinks.length, 1);
     assert.match(first.body.sourceLinks[0].openEntries, /^#transactions\/transaction\//);
     assert.ok(first.body.sourceLinks[0].openSource?.startsWith('#'));
-    assert.equal(first.body.lines.some(line => line.transactionId === id('credit')), false, 'a credit does not reduce the positive debit actual');
+    assert.equal(first.body.lines.some(line => line.transactionId === id('credit')), false, 'one line a page: the credit is on the next');
 
     const second = await get(`/budget-vs-actual/explain?workspaceId=${ws}&month=2026-12&dimensionId=project&page=2&pageSize=1&_read=g2`);
     const third = await get(`/budget-vs-actual/explain?workspaceId=${ws}&month=2026-12&dimensionId=project&page=3&pageSize=1&_read=g3`);
     const fourth = await get(`/budget-vs-actual/explain?workspaceId=${ws}&month=2026-12&dimensionId=project&page=4&pageSize=1&_read=g4`);
+    const fifth = await get(`/budget-vs-actual/explain?workspaceId=${ws}&month=2026-12&dimensionId=project&page=5&pageSize=1&_read=g5`);
     assert.equal(second.status, 200);
     assert.equal(third.status, 200);
     assert.equal(fourth.status, 200);
-    for (const page of [first, second, third, fourth]) {
+    assert.equal(fifth.status, 200);
+    for (const page of [first, second, third, fourth, fifth]) {
       assert.deepEqual(page.body.totals, first.body.totals, 'exact totals are server-calculated and identical on every page');
       assert.equal(page.body.totalCents, 72000);
-      assert.equal(page.body.entries, 2);
+      assert.equal(page.body.entries, 3);
     }
-    const keys = [...first.body.lines, ...second.body.lines, ...third.body.lines, ...fourth.body.lines].map(line => line.key).sort();
-    assert.equal(new Set(keys).size, 4, 'four pages hold every budgeted and unbudgeted source line exactly once');
-    assert.equal(fourth.body.lines[0].transactionId, id('rent'), 'the unbudgeted rent line has traceable evidence');
-    assert.equal(fourth.body.sourceLinks[0].transactionId, id('rent'));
-    assert.equal(fourth.body.page.hasMore, false);
+    const keys = [...first.body.lines, ...second.body.lines, ...third.body.lines, ...fourth.body.lines, ...fifth.body.lines].map(line => line.key).sort();
+    assert.equal(new Set(keys).size, 5, 'five pages hold every budgeted and unbudgeted source line exactly once');
+    assert.equal(fifth.body.lines[0].transactionId, id('rent'), 'the unbudgeted rent line has traceable evidence');
+    assert.equal(fifth.body.sourceLinks[0].transactionId, id('rent'));
+    assert.equal(fifth.body.page.hasMore, false);
 
     const entity = await get(`/budget-vs-actual/explain?workspaceId=${ws}&month=2026-12&dimensionId=entity&value=North&_read=ge`);
     assert.equal(entity.status, 200);

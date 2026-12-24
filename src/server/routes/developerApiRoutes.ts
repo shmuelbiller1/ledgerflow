@@ -1,3 +1,4 @@
+import { booksCurrency } from '../../lib/bookCurrency';
 import { csvMoneyIn } from '../../lib/csvExport';
 import { isForbidden } from '../http/serverKit';
 import { brainRateLimiter } from "../middleware/rateLimiters";
@@ -180,7 +181,8 @@ export function registerDeveloperApiRoutes(app: express.Express, _ctx: ServerCon
       const loaded = await loadQueriedWorkspaceLedger(req, "Missing workspaceId parameter in query");
       if ('error' in loaded) return sendError(res, loaded.error, 400);
       const { workspaceId, accounts, transactions, db } = loaded;
-      const money = csvMoneyIn(String((await db.collection('workspaces').doc(workspaceId).get()).data()?.currency || ''));
+      const homeCurrency = booksCurrency((await db.collection('workspaces').doc(workspaceId).get()).data());
+      const money = csvMoneyIn(homeCurrency);
 
       // Trial balance double-entry cross checking
       let globalNetBalanceCents = 0;
@@ -194,7 +196,7 @@ export function registerDeveloperApiRoutes(app: express.Express, _ctx: ServerCon
         if (!isPostable(tx)) return;
         const txLines = tx.lines || [];
         txLines.forEach((line) => {
-          const amt = lineAmount(line, tx);
+          const amt = lineAmount(line, tx, homeCurrency);
           globalNetBalanceCents += amt;
           if (line.accountId) {
             accountBalances[line.accountId] = (accountBalances[line.accountId] || 0) + amt;

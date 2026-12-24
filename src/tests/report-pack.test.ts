@@ -8,20 +8,20 @@ const transactions = [makeTransaction({ date: '2026-01-15', lines: [{ accountId:
 const start = '2026-01-01', end = '2026-01-31';
 const names = Object.fromEntries(accounts.map(a => [a.id, a.name]));
 test('pack totals equal the existing single statements with period boundaries and mixed Hebrew names', () => {
-  const pl = computeProfitAndLoss(accounts, transactions, start, end);
+  const pl = computeProfitAndLoss(accounts, transactions, start, end, 'USD');
   assert.equal(pl.netIncome, 12345);
   const profit = packSection('pl', pl, names);
   assert.equal(profit.rows.find(r => r.label === 'Net income')?.cents, pl.netIncome);
   assert.equal(profit.rows.find(r => r.label.includes('מכירות Sales'))?.cents, 12345);
-  const bs = computeBalanceSheet(accounts, transactions, end);
+  const bs = computeBalanceSheet(accounts, transactions, end, undefined, 'USD');
   const balance = packSection('bs', bs, names);
   assert.equal(balance.rows.find(r => r.label === 'Total assets')?.cents, bs.totalAssets);
   assert.equal(balance.rows.at(-1)?.cents, bs.totalClaims);
   assert.ok(balance.rows.some(r => r.label.includes('בנק Bank')));
-  const tb = computeTrialBalance(accounts, transactions, end);
+  const tb = computeTrialBalance(accounts, transactions, end, undefined, 'USD');
   const trial = packSection('tb', tb, names);
   assert.equal(trial.rows.at(-2)?.cents, tb.totalDebit); assert.equal(trial.rows.at(-1)?.cents, tb.totalCredit);
-  const cf = computeCashFlow(accounts, transactions, start, end);
+  const cf = computeCashFlow(accounts, transactions, start, end, 'USD');
   assert.equal(packSection('cf', cf, names).rows.at(-1)?.cents, cf.netChange);
 });
 test('current aging keeps the server buckets and exact total; never sends historical dates', () => {
@@ -36,7 +36,7 @@ test('current aging keeps the server buckets and exact total; never sends histor
 });
 test('incomplete or non-finite report payloads refuse printing rather than filling totals with zero', () => {
   assert.throws(() => packSection('ar', { total: 0 }, {}));
-  assert.throws(() => packSection('pl', { ...computeProfitAndLoss([], []), netIncome: NaN }, {}));
-  const bs = computeBalanceSheet([], []);
+  assert.throws(() => packSection('pl', { ...computeProfitAndLoss([], [], undefined, undefined, 'USD'), netIncome: NaN }, {}));
+  const bs = computeBalanceSheet([], [], undefined, undefined, 'USD');
   assert.deepEqual(packSection('bs', { ...bs, isBalanced: false, orphanedLines: [{}] }, {}).warnings, ['The balance sheet is not balanced.', '1 posting lines reference missing accounts.']);
 });

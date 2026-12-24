@@ -1,6 +1,6 @@
 import type { AccountingPeriod, Transaction, TransactionLine, ChartAccount } from '../types';
 import { isCostOfGoods } from './costOfGoods';
-import { convertMinorUnits, currencyDigits, minorUnitRate } from './currencyMinorUnits';
+import { convertMinorUnits, currencyDigits, minorUnitRate, UNNAMED_BOOKS_CURRENCY } from './currencyMinorUnits';
 
 /**
  * Checks if a transaction is a simulation/ghost transaction created for scenario forecasting
@@ -92,7 +92,7 @@ export function isPeriodLocked(date: string, periods: Array<Pick<AccountingPerio
  * Calculates the base-currency amount in cents for a line item,
  * incorporating line or transaction-level FX exchange rates.
  */
-export function lineAmount(l: TransactionLine, t?: Transaction, homeCurrency?: string): number {
+export function lineAmount(l: TransactionLine, t: Transaction | undefined, homeCurrency: string | undefined): number {
   if (!l) return 0;
   if (Number.isInteger(l.baseAmountCents)) return l.baseAmountCents as number;
   return toHomeMinor(l.amountCents || 0, l.exchangeRate ?? t?.exchangeRate ?? 1, (t as { currency?: string } | undefined)?.currency, homeCurrency);
@@ -102,27 +102,17 @@ export function lineAmount(l: TransactionLine, t?: Transaction, homeCurrency?: s
 /**
  * An amount in an entry's own minor units in the home currency's, for entries that carry no stored
  * home amount. The rate is per major unit, so yen and dinars scale by their own minor units (#844);
- * rate 1 is already the home currency. CUR-1 (#1081): pass the books' currency; without one the USD default
- * stays (these helpers are pure: they never read the open books from the browser, Codex #1083).
+ * rate 1 is already the home currency. Books that name no currency are read in the one default, as the posting trigger
+ * (`lf_settle_home_currency`, 20261130) does. These helpers are pure: they never read the open books from the browser.
  */
-function toHomeMinor(amount: number, rate: number, currency?: string, homeCurrency?: string): number {
+function toHomeMinor(amount: number, rate: number, currency: string | undefined, homeCurrency: string | undefined): number {
   // Read-time legacy FX uses the existing half-away-from-zero converter so
   // a reversal mirrors every home unit. Stored home amounts still win above;
   // rate-1/native and write-time settlement contracts are unchanged.
   if (rate === 1 || !currency) return Math.round(amount * rate);
-  const home = homeCurrency || DOCUMENT_HOME_CURRENCY;
+  const home = homeCurrency || UNNAMED_BOOKS_CURRENCY;
   return convertMinorUnits(amount, rate, currency, home);
 }
-
-/**
- * CUR-1 step 1 (#1081): the one place that still assumes a two-decimal dollar book, named once so the
- * ratchet can see it and so the next step has a single thing to remove. Books without a currency are
- * read as USD by the posting trigger (`lf_settle_home_currency`, 20261130) and by
- * `documentMinorRate`; changing this alone would make the app and the trigger disagree and store
- * amounts the trigger would never have written. The callers are threaded with the books' currency
- * first (AI #1 audit on #1287), then this constant goes.
- */
-const DOCUMENT_HOME_CURRENCY = 'USD';
 
 /**
  * BUG-07: an entry in a foreign currency must balance in the home currency too. Converting each line
@@ -130,7 +120,7 @@ const DOCUMENT_HOME_CURRENCY = 'USD';
  * line's home amount is written down (`baseAmountCents`), so reports read exactly what balanced.
  * Lines at different rates must balance by themselves (an exchange gain/loss line), else refused (INT-5).
  */
-export function settleHomeCurrency(t: Pick<Transaction, 'lines' | 'exchangeRate'> & { currency?: string }, homeCurrency?: string): void {
+export function settleHomeCurrency(t: Pick<Transaction, 'lines' | 'exchangeRate'> & { currency?: string }, homeCurrency: string | undefined): void {
   const lines = t.lines || [];
   if (lines.length === 0) return;
   // Some producers (including manual FX journals) already store home-currency line amounts
@@ -155,16 +145,16 @@ export function settleHomeCurrency(t: Pick<Transaction, 'lines' | 'exchangeRate'
   // currency with other decimals than the books' converts by rate × 10^(home digits − entry digits):
   // ¥1,000,000 at 0.0067 is 670,000 cents, not 6,700. Rate-1 lines are already in the home currency.
   // books without a currency are in USD, as documentMinorRate and the posting trigger assume
-  const home = homeCurrency || DOCUMENT_HOME_CURRENCY;
+  const home = homeCurrency || UNNAMED_BOOKS_CURRENCY;
   const shifted = Boolean(t.currency) && currencyDigits(t.currency) !== currencyDigits(home);
   const factorOf = (l: TransactionLine) => (rateOf(l) !== 1 && shifted ? minorUnitRate(rateOf(l), t.currency, home) : rateOf(l));
   const base = lines.map(l => Math.round((l.amountCents || 0) * factorOf(l)));
   const residual = base.reduce((a, b) => a + b, 0);
   if (residual === 0) {
-    // A line without a home amount is converted when it is read, by helpers that are not always told the books'
-    // currency and then assume its decimals (DOCUMENT_HOME_CURRENCY). Where that would be wrong (yen or dinar
+    // A line without a home amount is converted when it is read, also by code that is not told the books'
+    // currency and then assumes the default's decimals. Where that would be wrong (yen or dinar
     // books, or an entry in a currency with other decimals) the home amount is written down here (LB-13).
-    if (shifted || currencyDigits(home) !== currencyDigits(DOCUMENT_HOME_CURRENCY)) lines.forEach((l, i) => { l.baseAmountCents = base[i]; });
+    if (shifted || currencyDigits(home) !== currencyDigits(UNNAMED_BOOKS_CURRENCY)) lines.forEach((l, i) => { l.baseAmountCents = base[i]; });
     return;
   }
   // INT-5, the rule: only rounding at ONE rate is settled here (at most a cent per line). Foreign lines
@@ -328,7 +318,7 @@ export function isInflow(t: Transaction, accounts?: ChartAccount[] | Map<string,
  * This is the canonical way to determine the "value" of a transaction for reports.
  * Returns (Sum of Revenue credits) - (Sum of Expense/COGS debits).
  */
-export function calculateTransactionImpact(t: Transaction, accountMap?: Map<string, ChartAccount>, homeCurrency?: string): number {
+export function calculateTransactionImpact(t: Transaction, accountMap: Map<string, ChartAccount> | undefined, homeCurrency: string | undefined): number {
   if (!isPostable(t)) return 0;
   let impact = 0;
   const lines = t.lines || [];
@@ -368,11 +358,11 @@ export function isOpenBill(item: { status?: string } | null | undefined): boolea
  * Running total of the entries' effect in date order (the transaction list's running balance):
  * income adds, expenses subtract (calculateTransactionImpact). `chronological` is already sorted.
  */
-export function runningBalances(chronological: Transaction[], accountMap: Map<string, ChartAccount>): Map<string, number> {
+export function runningBalances(chronological: Transaction[], accountMap: Map<string, ChartAccount>, homeCurrency: string | undefined): Map<string, number> {
   const out = new Map<string, number>();
   let sum = 0;
   for (const t of chronological) {
-    sum += calculateTransactionImpact(t, accountMap);
+    sum += calculateTransactionImpact(t, accountMap, homeCurrency);
     out.set(t.id, sum);
   }
   return out;
@@ -390,10 +380,10 @@ export function isEarningsAccount(acc: Pick<ChartAccount, 'type' | 'category' | 
 export function calculateNetIncome(
   transactions: Transaction[],
   accounts: ChartAccount[],
-  startDate?: string,
-  endDate?: string,
-  /** CUR-1b: the books' currency, for lines without a stored home amount (USD when left out) */
-  homeCurrency?: string,
+  startDate: string | undefined,
+  endDate: string | undefined,
+  /** CUR-1b: the books' currency, for lines without a stored home amount */
+  homeCurrency: string | undefined,
 ): { income: number; cogs: number; expense: number; grossProfit: number; netIncome: number } {
   const start = startDate || "1970-01-01";
   const end = endDate || "2099-12-31";
@@ -442,7 +432,7 @@ export function calculateNetIncome(
  * Computes the absolute total of a transaction (sum of all positive line amounts).
  * This replaces scattered manual absolute-total calculation loops across the codebase.
  */
-export function getAbsoluteTotal(tx: Transaction, homeCurrency?: string): number {
+export function getAbsoluteTotal(tx: Transaction, homeCurrency: string | undefined): number {
   if (!tx || !Array.isArray(tx.lines)) return 0;
   return tx.lines
     .filter(l => (l.amountCents || 0) > 0)
@@ -453,7 +443,7 @@ export function getAbsoluteTotal(tx: Transaction, homeCurrency?: string): number
  * An entry's size in the base currency: its debit lines converted with lineAmount, or its total
  * times its rate when it has no lines (totalAmountCents is in the entry's own currency).
  */
-export function baseAbsoluteTotal(tx: Transaction, homeCurrency?: string): number {
+export function baseAbsoluteTotal(tx: Transaction, homeCurrency: string | undefined): number {
   if (!tx) return 0;
   return Array.isArray(tx.lines) && tx.lines.length > 0
     ? getAbsoluteTotal(tx, homeCurrency)
@@ -477,9 +467,9 @@ export function entryCurrencyTotal(tx: Transaction, homeCurrency: string): numbe
  */
 export function calculateFilteredTotals(
   transactions: Transaction[],
-  accounts?: ChartAccount[] | Map<string, ChartAccount>,
-  /** the books' currency (CUR-1); the open books' when left out */
-  homeCurrency?: string,
+  accounts: ChartAccount[] | Map<string, ChartAccount> | undefined,
+  /** the books' currency (CUR-1) */
+  homeCurrency: string | undefined,
 ): { inflowCents: number; outflowCents: number; totalExposure: number; postableCount: number } {
   let inflowCents = 0;
   let outflowCents = 0;

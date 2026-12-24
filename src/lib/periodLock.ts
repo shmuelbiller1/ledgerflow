@@ -35,6 +35,8 @@ export interface PeriodLockSettings {
   /** Path B: per-world lock dates inside one workspace, keyed by the world value (dimension node id). */
   worldPeriodLocks?: Record<string, WorldPeriodLockSettings> | null;
   dimensions?: unknown;
+  /** These books were moved to another home currency (#1319 ANY-8 b): nothing more is recorded in them. Server-only. */
+  movedTo?: { workspaceId?: string; currency?: string; date?: string } | null;
 }
 
 /** Roles that close and reopen periods and may post into a soft-closed period. */
@@ -65,7 +67,7 @@ export function isLockedDate(date: string | null | undefined, lockDate: string |
 }
 
 export interface PostingLock {
-  kind: 'hard' | 'soft' | 'world-unknown';
+  kind: 'hard' | 'soft' | 'world-unknown' | 'moved';
   through: string;
   /** The world value whose own lock refused the posting, when a per-world lock (not the whole book) did. */
   world?: string;
@@ -166,6 +168,7 @@ function lockForSettings(date: string | null | undefined, settings: PeriodLockSe
  */
 export function postingLock(date: string | null | undefined, ws: PeriodLockSettings | null | undefined, uid: string, worlds: PostingWorlds): PostingLock | null {
   if (!ws) return null;
+  if (ws.movedTo) return { kind: 'moved', through: ws.movedTo.date || '' };
   const bookLock = lockForSettings(date, ws, uid);
   if (bookLock) return bookLock;
   const locks = ws.worldPeriodLocks && typeof ws.worldPeriodLocks === 'object' ? ws.worldPeriodLocks : null;
@@ -183,10 +186,14 @@ export function postingLock(date: string | null | undefined, ws: PeriodLockSetti
   return null;
 }
 
+/** Books that moved to another home currency stay readable; the new ones are where the work goes on. */
+export const MOVED_BOOKS = 'These books are read only: the business moved to another home currency. Record it in the new books.';
+
 export function lockMessage(date: string | null | undefined, lock: PostingLock): string {
   if (lock.kind === 'world-unknown') {
     return 'Period Locked: this posting does not say which world it belongs to, and this workspace has per-world period locks. Add the world value or ask an owner to reopen that world.';
   }
+  if (lock.kind === 'moved') return MOVED_BOOKS;
   const when = date ? `${date.slice(0, 10)} is` : 'The date is';
   const where = lock.world ? ` for world ${lock.world}` : '';
   return lock.kind === 'hard'

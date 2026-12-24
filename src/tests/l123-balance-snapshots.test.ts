@@ -52,14 +52,14 @@ function recompute(entries: Transaction[], accounts: ChartAccount[], date: strin
   const sums: Cents = {};
   const byLabel: Record<string, Record<string, Cents>> = {};
   for (const tx of mine) for (const line of tx.lines || []) {
-    sums[line.accountId] = (sums[line.accountId] || 0) + lineAmount(line, tx);
+    sums[line.accountId] = (sums[line.accountId] || 0) + lineAmount(line, tx, 'USD');
     for (const kind of kinds) {
       const into = ((byLabel[kind] ||= {})[getLineDimension(line, tx, kind) || 'Unassigned'] ||= {});
-      into[line.accountId] = (into[line.accountId] || 0) + lineAmount(line, tx);
+      into[line.accountId] = (into[line.accountId] || 0) + lineAmount(line, tx, 'USD');
     }
   }
   const labels = Object.fromEntries(Object.entries(byLabel).map(([k, vs]) => [k, Object.fromEntries(Object.entries(vs).map(([v, c]) => [v, prune(c)]).filter(([, c]) => Object.keys(c).length))]));
-  return { accounts: prune(sums), retainedEarnings: calculateNetIncome(mine, accounts, '1970-01-01', date).netIncome, byLabel: labels };
+  return { accounts: prune(sums), retainedEarnings: calculateNetIncome(mine, accounts, '1970-01-01', date, 'USD').netIncome, byLabel: labels };
 }
 
 function monthEnds(from: string, to: string): string[] {

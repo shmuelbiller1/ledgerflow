@@ -66,7 +66,7 @@ describe('Posting an opening balance', () => {
     makeChartAccount({ id: 'obe', name: 'Opening Balance Equity', type: 'equity', category: 'Equity' }),
   ];
   const context = { lockDate: null, transactions: [], inventory: [], workspaces: [{ id: 'w1', uid: 'u1', name: 'W', currency: 'USD' } as Workspace], accounts };
-  const byAccount = (tx: Transaction) => Object.fromEntries(tx.lines.map(l => [l.accountId, lineAmount(l, tx)]));
+  const byAccount = (tx: Transaction) => Object.fromEntries(tx.lines.map(l => [l.accountId, lineAmount(l, tx, 'USD')]));
 
   test('customer: DR receivables, CR Opening Balance Equity (not sales)', async () => {
     sent.length = 0;

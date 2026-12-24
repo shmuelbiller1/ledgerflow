@@ -100,7 +100,7 @@ describe('Stock revaluation', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, 
     const { computeInventoryValuation } = await import('../server/reports/itemReports');
     const accounts = (await db.collection('chartAccounts').where('workspaceId', '==', ws).get()).docs.map(d => ({ id: d.id, ...d.data() }));
     const items = (await db.collection('inventory').where('workspaceId', '==', ws).get()).docs.map(d => ({ id: d.id, ...d.data() }));
-    const valuation = computeInventoryValuation(items.filter(i => i.id === id('widgets')) as never, accounts as never, (await entries()) as never, '2026-07-31');
+    const valuation = computeInventoryValuation(items.filter(i => i.id === id('widgets')) as never, accounts as never, (await entries()) as never, '2026-07-31', undefined, 'USD');
     assert.deepEqual([valuation.totalValueCents, valuation.ledgerValueCents, valuation.differenceCents], [12_000, 12_000, 0]);
     // the stock history keeps the change of value, with no units moved
     const moves = (await db.collection('stockMoves').where('workspaceId', '==', ws).where('itemId', '==', id('widgets')).get()).docs.map(d => d.data());

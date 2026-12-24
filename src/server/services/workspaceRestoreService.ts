@@ -149,7 +149,7 @@ export function attachmentListEntry(id: string, data: DocumentData, sha256: (tex
 
 /** Workspace fields a backup may not change: ownership, membership, billing, closing and system state. */
 export const PROTECTED_WORKSPACE_FIELDS = new Set([
-  'lockDate', 'softLockDate', 'lockException',
+  'lockDate', 'softLockDate', 'lockException', 'movedTo', 'movedFrom',
   'id', 'uid', 'createdAt', 'plan', 'billingCycle', 'computeCreditBalance', 'apiQuotaMonthlyLimitCents',
   'apiQuotaTotalCentsUsed', 'maxSeats', 'maxEntities', 'maxStorageMb', 'maxFirmClients', 'extraFirmClients',
   'extraEntities', 'maxMonthlyPaymentVolumeCents', 'seatCount', 'concurrentUserLimit', 'activeUserCount',
@@ -256,7 +256,7 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
       // Legacy transaction backups may carry a non-boolean marker. Restore it as an ordinary entry
       // only when its full ledger data independently passes balance validation; never coerce it to
       // true, which could suppress it from projections. Unbalanced entries remain rejected.
-      checkLedgerEntry(r.data);
+      checkLedgerEntry(r.data, booksCurrency(backupWorkspace as { currency?: unknown }));
     } catch (err) {
       throw new RestoreError(400, `Backup entry transactions/${r.id} is not a valid ledger entry (${err instanceof Error ? err.message : 'invalid'}); nothing was restored`);
     }

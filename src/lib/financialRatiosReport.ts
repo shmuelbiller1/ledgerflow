@@ -9,10 +9,11 @@ export interface RatioGroups {currentAssetIds:string[];currentLiabilityIds:strin
 export function defaultRatioGroups(accounts:ChartAccount[]):RatioGroups {
  return {currentAssetIds:accounts.filter(account=>account.type==='asset'&&['Cash','Receivables','Inventory'].includes(account.category||'')).map(account=>account.id),currentLiabilityIds:accounts.filter(account=>account.type==='liability'&&['Payables','Tax'].includes(account.category||'')).map(account=>account.id)};
 }
-export function financialRatiosReport(accounts:ChartAccount[],transactions:Transaction[],period:CustomReportPeriod,groups:RatioGroups=defaultRatioGroups(accounts)){
+export function financialRatiosReport(accounts:ChartAccount[],transactions:Transaction[],period:CustomReportPeriod,chosen:RatioGroups|undefined,homeCurrency:string|undefined){
+ const groups=chosen??defaultRatioGroups(accounts);
  if(!validCustomReportPeriod(period))throw new Error('Choose a valid report period.');
- const closing=computeBalanceSheet(accounts,transactions,period.endDate),opening=computeBalanceSheet(accounts,transactions,addDaysYMD(period.startDate,-1));
- const pl=computeProfitAndLoss(accounts,transactions,period.startDate,period.endDate);
+ const closing=computeBalanceSheet(accounts,transactions,period.endDate,undefined,homeCurrency),opening=computeBalanceSheet(accounts,transactions,addDaysYMD(period.startDate,-1),undefined,homeCurrency);
+ const pl=computeProfitAndLoss(accounts,transactions,period.startDate,period.endDate,homeCurrency);
  const sum=(values:Record<string,number>,ids:string[])=>[...new Set(ids)].reduce((total,id)=>total+(values[id]??0),0);
  const assetIds=groups.currentAssetIds.filter(id=>accounts.some(account=>account.id===id&&account.type==='asset'));
  const liabilityIds=groups.currentLiabilityIds.filter(id=>accounts.some(account=>account.id===id&&account.type==='liability'));

@@ -35,12 +35,12 @@ describe('FLO-5 account archive: export → delete → new account → import (d
   const reports = async (ws: string) => {
     const accounts = await rows(ws, 'chartAccounts') as unknown as ChartAccount[];
     const entries = await rows(ws, 'transactions') as unknown as Transaction[];
-    const tb = computeTrialBalance(accounts, entries, '2026-03-31');
+    const tb = computeTrialBalance(accounts, entries, '2026-03-31', undefined, 'USD');
     const name = new Map(accounts.map(a => [a.id, a.name]));
     return {
       tb: Object.fromEntries(tb.accounts.map(a => [name.get(a.id), a.netSigned])),
       totals: [tb.totalDebit, tb.totalCredit],
-      pl: (({ income, expense, netIncome }) => [income.total, expense.total, netIncome])(computeProfitAndLoss(accounts, entries, '2026-03-01', '2026-03-31')),
+      pl: (({ income, expense, netIncome }) => [income.total, expense.total, netIncome])(computeProfitAndLoss(accounts, entries, '2026-03-01', '2026-03-31', 'USD')),
     };
   };
 
