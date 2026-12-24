@@ -2,20 +2,10 @@ import { useMemo, useState, type ReactElement } from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { reportFilterLabels } from '../../lib/dimensionUtils';
-import { filterOfRows, type LabelFilterRow, type LabelFilterTexts } from '../../lib/labelFilterRows';
+import { filterOfRows, type LabelFilterRow } from '../../lib/labelFilterRows';
 import type { ReportLabelFilterValue } from '../../lib/reportLabelScope';
 import { LabelFilterRows } from '../common/LabelFilterRows';
-import { fill, useReportText } from './useReportText';
-
-/** The label picker's words in the person's language. */
-export function useLabelFilterTexts(): LabelFilterTexts {
-  const reportText = useReportText();
-  return useMemo(() => ({
-    label: reportText('r.label', 'Label'), kind: reportText('r.label-kind', 'Label kind'), value: reportText('r.label-value', 'Label value'),
-    all: reportText('r.all', 'All'), example: reportText('r.e-g-tel-aviv', 'e.g. Tel Aviv'), beneath: reportText('r.label-with-beneath', 'With everything under it'),
-    add: reportText('r.add-another-label', 'Add another label'), remove: n => fill(reportText('r.remove-label-n', 'Remove label {n}'), { n }),
-  }), [reportText]);
-}
+import { useLabelFilterTexts } from '../common/useLabelFilterTexts';
 
 /**
  * EU-E4: the label filter a report shows when it can honour it — one of the workspace's labels (not Category) and

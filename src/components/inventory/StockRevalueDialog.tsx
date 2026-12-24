@@ -9,6 +9,8 @@ import { defaultOffsetAccount, inventoryAccountsOf, offsetAccountChoices, revalu
 import { revalueStockRequest } from '../../services/stockRequests';
 import { StockAccountFields } from './StockAccountFields';
 import { stockFieldClass, stockLabelClass } from './stockStyles';
+import { inventoryWords } from '../../locales/areas/inventory';
+import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 interface StockRevalueDialogProps {
@@ -29,6 +31,7 @@ const newRequestId = () => `reval-${Date.now().toString(36)}-${Math.random().toS
  * transaction (stockRevaluationService.ts). Owners and accountants.
  */
 export default function StockRevalueDialog({ item, workspaceId, accounts, currency, onClose }: StockRevalueDialogProps) {
+  const t = useArea(inventoryWords);
   const inventoryChoices = useMemo(() => inventoryAccountsOf(accounts), [accounts]);
   const offsetChoices = useMemo(() => offsetAccountChoices(accounts), [accounts]);
   const initialCost = formatDecimal(item.unitCostCents || 0, currency || openBooksCurrency());
@@ -47,17 +50,17 @@ export default function StockRevalueDialog({ item, workspaceId, accounts, curren
     || offsetAccountId !== initialOffsetId
     || date !== initialDate
     || Boolean(note.trim());
-  const guardedClose = useGuardedClose(dirty && !saving, 'stock revaluation', onClose);
+  const guardedClose = useGuardedClose(dirty && !saving, t('stockRevalueDialog.stockRevaluation'), onClose);
   const { dialogProps, titleId } = useDialog(guardedClose, true);
 
   const quantity = item.quantityAtHand || 0;
   const newCostCents = cost.trim() === '' ? Number.NaN : TruthEngine.parseAmountToCents(cost, currency || openBooksCurrency());
   const valueCents = Number.isFinite(newCostCents) ? revaluationValueCents(quantity, item.unitCostCents || 0, newCostCents) : 0;
-  const problem = !inventoryAccountId ? 'Add an Inventory account to the chart of accounts first.'
-    : !offsetAccountId ? 'Choose the account the difference goes to.'
-    : !Number.isFinite(newCostCents) || newCostCents < 0 ? 'Enter the new cost per unit.'
-    : newCostCents === (item.unitCostCents || 0) ? 'That is its cost now.'
-    : !note.trim() ? 'Say why the cost changes.'
+  const problem = !inventoryAccountId ? t('stockAdjustDialog.addInventoryAccountChartAccounts')
+    : !offsetAccountId ? t('stockRevalueDialog.chooseAccountDifferenceGoes')
+    : !Number.isFinite(newCostCents) || newCostCents < 0 ? t('stockRevalueDialog.enterNewCostPerUnit')
+    : newCostCents === (item.unitCostCents || 0) ? t('stockRevalueDialog.itsCostNow')
+    : !note.trim() ? t('stockRevalueDialog.sayWhyCostChanges')
     : '';
 
   const submit = async (e: React.FormEvent) => {
@@ -66,7 +69,7 @@ export default function StockRevalueDialog({ item, workspaceId, accounts, curren
     setSaving(true);
     try {
       const result = await revalueStockRequest({ workspaceId, itemId: item.id, newUnitCostCents: newCostCents, inventoryAccountId, offsetAccountId, date, reason: note.trim(), requestId });
-      toast.success(`${item.name}: ${formatCurrency(result.newUnitCostCents, currency)} a unit`, { description: `Stock value changed by ${formatCurrency(result.valueCents, currency)}` });
+      toast.success(t('stockRevalueDialog.unit', { name: item.name, amount: formatCurrency(result.newUnitCostCents, currency) }), { description: t('stockRevalueDialog.stockValueChanged', { amount: formatCurrency(result.valueCents, currency) }) });
       onClose();
     } catch (err) {
       toast.error((err as Error).message);
@@ -80,34 +83,34 @@ export default function StockRevalueDialog({ item, workspaceId, accounts, curren
       <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-lg w-full border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
           <div>
-            <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">Revalue stock</h2>
-            <p className="text-xs text-[var(--muted)]">{item.name}{item.sku ? ` (${item.sku})` : ''} · {quantity} on hand at {formatCurrency(item.unitCostCents || 0, currency)}</p>
+            <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{t('stockRevalueDialog.revalueStock')}</h2>
+            <p className="text-xs text-[var(--muted)]">{t('stockRevalueDialog.hand', { name: item.name, value: item.sku ? ` (${item.sku})` : '', quantity, amount: formatCurrency(item.unitCostCents || 0, currency) })}</p>
           </div>
-          <button type="button" onClick={guardedClose} aria-label="Close revalue stock" className="min-h-11 min-w-11 p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <button type="button" onClick={guardedClose} aria-label={t('stockRevalueDialog.closeRevalueStock')} className="min-h-11 min-w-11 p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
         <form onSubmit={submit} className="p-5 space-y-4">
           <div>
-            <label htmlFor="stock-revalue-cost" className={stockLabelClass}>New cost per unit</label>
+            <label htmlFor="stock-revalue-cost" className={stockLabelClass}>{t('stockRevalueDialog.newCostPerUnit')}</label>
             <input id="stock-revalue-cost" type="number" min="0" step="0.01" required value={cost} onChange={e => setCost(e.target.value)} className={['input-field', stockFieldClass].filter(Boolean).join(' ')} />
           </div>
           <StockAccountFields
             inventoryChoices={inventoryChoices} offsetChoices={offsetChoices}
             inventoryAccountId={inventoryAccountId} offsetAccountId={offsetAccountId}
             onInventoryChange={setInventoryAccountId} onOffsetChange={setOffsetAccountId}
-            offsetLabel="Revaluation gain or loss account" noteLabel="Reason" noteRequired date={date} onDateChange={setDate} note={note} onNoteChange={setNote}
+            offsetLabel={t('stockRevalueDialog.revaluationGainLossAccount')} noteLabel={t('stockRevalueDialog.reason')} noteRequired date={date} onDateChange={setDate} note={note} onNoteChange={setNote}
           />
           <div className="p-3 rounded-lg bg-[var(--ink)] border border-[var(--line)] text-sm flex justify-between" aria-live="polite">
-            <span className="text-[var(--muted)]">Inventory value change</span>
+            <span className="text-[var(--muted)]">{t('stockRevalueDialog.inventoryValueChange')}</span>
             <span className="font-mono tabular-nums text-[var(--text)]" data-testid="stock-revalue-value">{formatCurrency(valueCents, currency)}</span>
           </div>
-          <p className="text-xs text-[var(--muted)]">Sales already posted keep the cost they were posted at. To undo, revalue back to the earlier cost.</p>
+          <p className="text-xs text-[var(--muted)]">{t('stockRevalueDialog.salesAlreadyPostedKeepCost')}</p>
           {problem && cost !== '' && <p role="alert" className="text-xs text-[var(--neg)]">{problem}</p>}
           <div className="flex justify-end gap-3">
-            <button type="button" onClick={guardedClose} className="min-h-11 px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">Cancel</button>
+            <button type="button" onClick={guardedClose} className="min-h-11 px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">{t('stockAdjustDialog.cancel')}</button>
             <button type="submit" disabled={saving || !!problem} className="min-h-11 px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--pos)] text-[var(--on-pos)] disabled:opacity-50">
-              {saving ? 'Saving…' : 'Save revaluation'}
+              {saving ? t('itemImagePanel.saving') : t('stockRevalueDialog.saveRevaluation')}
             </button>
           </div>
         </form>

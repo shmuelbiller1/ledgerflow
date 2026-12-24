@@ -3,6 +3,7 @@ import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { workspaceScope } from '../lib/serverAction';
 import { runCommand } from '../lib/runCommand';
+import { actionsWords } from '../locales/areas/actions';
 
 /**
  * L-123 step 5c: every year with an entry, from the server (GET /api/v1/balances/entry-years), asked only when the
@@ -26,7 +27,7 @@ export function useServerEntryYears(): { years: number[]; failed: boolean } {
       const body = await runCommand<{ years?: unknown }>({
         path: `/api/v1/balances/entry-years?${new URLSearchParams({ workspaceId })}`,
       }) ?? {};
-      if (!Array.isArray(body.years)) throw new Error('entry-years: no years in the answer');
+      if (!Array.isArray(body.years)) throw new Error(actionsWords.t('useServerEntryYears.entryYearsNoYearsAnswer'));
       return body.years.filter((y): y is number => Number.isInteger(y));
     })().then(years => { if (live && scope.isCurrent()) setAnswer({ workspaceId, years, failed: false }); })
       .catch(() => {

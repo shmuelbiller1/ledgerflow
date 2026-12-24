@@ -15,11 +15,13 @@ import { BASE_LANGUAGE, type Language } from './config';
 /** One area's rows: readable IDs to text. */
 export type TextTable = Record<string, string>;
 
-/** The places in a row that get filled in: `{name}`, `{count}`. Values are never translated. */
+/** The places in a row that get filled in: `{name}`, `{count}`. Values are never translated; an old record's missing value leaves its place empty. */
 export type TextValues = Record<string, string | number>;
 
 const tables = new Map<string, TextTable>();
 const listeners = new Set<() => void>();
+const areaNames = new Set<string>();
+const areaListeners = new Set<(area: string) => void>();
 let chosen: Language = BASE_LANGUAGE;
 let version = 0;
 
@@ -39,6 +41,27 @@ function notify(): void {
 export function registerAreaText(language: Language, area: string, table: TextTable): void {
   tables.set(tableKey(language, area), table);
   notify();
+}
+
+/**
+ * The English column of an area, put in the table when its module is imported. It re-draws nothing: no screen can
+ * be showing rows that were not in the page until now, and a lazy screen's module would otherwise re-draw every
+ * other screen each time one is opened.
+ */
+export function registerArea(area: string, english: TextTable): void {
+  tables.set(tableKey(BASE_LANGUAGE, area), english);
+  areaNames.add(area);
+  for (const listener of areaListeners) listener(area);
+}
+
+/** Every area whose module is in the page. */
+export function definedAreas(): string[] {
+  return [...areaNames];
+}
+
+/** Told of each area as its module arrives (the browser loader fetches the chosen language's column then). */
+export function onAreaDefined(listener: (area: string) => void): void {
+  areaListeners.add(listener);
 }
 
 /** One area's column, or `undefined` while it is not in the page yet. */
@@ -90,7 +113,7 @@ export function textVersion(): number {
 export function fillPlaceholders(text: string, values?: TextValues): string {
   if (!values) return text;
   return text.replace(/\{(\w+)\}/g, (whole, name: string) =>
-    Object.prototype.hasOwnProperty.call(values, name) ? String(values[name]) : whole
+    Object.prototype.hasOwnProperty.call(values, name) ? String(values[name] ?? '') : whole
   );
 }
 

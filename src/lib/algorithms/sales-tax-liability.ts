@@ -5,6 +5,7 @@ import { lineAmount } from '../../lib/txFilters';
 import { calculateDocumentTax, calculateDocumentNet } from '../documentMath';
 import { convertMinorUnits } from '../currencyMinorUnits';
 import { percentOf } from '../percentBar';
+import { insightWords } from '../../locales/areas/insight-words';
 
 /**
  * Normalizes taxRate input into a canonical decimal fraction (e.g. 8.25% -> 0.0825).
@@ -20,44 +21,44 @@ export function normalizeTaxRate(rate: unknown): number {
 
 export const SALES_TAX_LIABILITY_ALGO: AlgorithmDefinition = {
   id: 'sales-tax-liability',
-  name: 'Sales Tax Liability',
+  get name() { return insightWords.t('salesTaxLiability.salesTaxLiability'); },
   domain: 'treasury',
   tags: ['Tax', 'Compliance', 'Reporting'],
-  description: 'Calculates taxable sales, tax collected, and estimated tax due across jurisdictions based on invoiced or collected revenue.',
+  get description() { return insightWords.t('salesTaxLiability.calculatesTaxableSalesTaxCollected'); },
   requires: ['invoices'], 
   inputs: [
     {
       kind: 'select',
       key: 'accountingBasis',
-      label: 'Accounting Basis',
+      get label() { return insightWords.t('salesTaxLiability.accountingBasis'); },
       options: [
-        { value: 'cash', label: 'Cash Basis (Tax Collected on Payment)' },
-        { value: 'accrual', label: 'Accrual Basis (Tax Invoiced)' }
+        { value: 'cash', get label() { return insightWords.t('salesTaxLiability.cashBasisTaxCollectedPayment'); } },
+        { value: 'accrual', get label() { return insightWords.t('salesTaxLiability.accrualBasisTaxInvoiced'); } }
       ],
       defaultValue: 'cash'
     },
     {
       kind: 'dateRange',
       key: 'period',
-      label: 'Reporting Period',
+      get label() { return insightWords.t('glDetail.reportingPeriod'); },
       defaultValue: { start: '', end: '' }
     },
     {
       kind: 'select',
       key: 'sourcingRule',
-      label: 'Sourcing Rule',
+      get label() { return insightWords.t('salesTaxLiability.sourcingRule'); },
       options: [
-        { value: 'destination', label: 'Destination-Based (Buyer Ship-To / State)' },
-        { value: 'origin', label: 'Origin-Based (Seller State)' }
+        { value: 'destination', get label() { return insightWords.t('salesTaxLiability.destinationBasedBuyerShipState'); } },
+        { value: 'origin', get label() { return insightWords.t('salesTaxLiability.originBasedSellerState'); } }
       ],
       defaultValue: 'destination'
     },
     {
       kind: 'select',
       key: 'jurisdiction',
-      label: 'Tax Jurisdiction (Optional)',
+      get label() { return insightWords.t('salesTaxLiability.taxJurisdictionOptional'); },
       options: [
-        { value: '', label: 'All Jurisdictions' },
+        { value: '', get label() { return insightWords.t('salesTaxLiability.allJurisdictions'); } },
         { value: 'NY', label: 'New York (NY)' },
         { value: 'CA', label: 'California (CA)' },
         { value: 'TX', label: 'Texas (TX)' },
@@ -118,14 +119,14 @@ export const SALES_TAX_LIABILITY_ALGO: AlgorithmDefinition = {
     relevantInvoices.forEach((inv) => {
       const customer = customers.find((c) => c.id === inv.customerId);
       const jurisdiction = sourcingRule === 'origin'
-        ? (inv.originState || (ctx as typeof ctx & { workspace?: { state?: string } }).workspace?.state || 'Origin State')
+        ? (inv.originState || (ctx as typeof ctx & { workspace?: { state?: string } }).workspace?.state || insightWords.t('salesTaxLiability.originState'))
         : (inv.shippingAddress?.state || 
            inv.taxJurisdiction || 
            customer?.shippingAddress?.state || 
            customer?.state || 
            inv.billingAddress?.state || 
            customer?.billingAddress?.state || 
-           (inv.taxRate && inv.taxRate > 0 ? 'Taxable Region (Unknown)' : 'Exempt / Non-Taxable'));
+           (inv.taxRate && inv.taxRate > 0 ? insightWords.t('salesTaxLiability.taxableRegionUnknown') : 'Exempt / Non-Taxable'));
 
       if (selectedJurisdiction && jurisdiction !== selectedJurisdiction && jurisdiction !== 'Unknown') {
         return;
@@ -203,24 +204,24 @@ export const SALES_TAX_LIABILITY_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: `Gross Sales (${basis.toUpperCase()})`, value: formatCurrency(totalSales, baseCurrency), color: 'text-[var(--text)]' },
-        { label: 'Taxable Sales', value: formatCurrency(totalTaxableSales, baseCurrency), color: 'text-indigo-400' },
-        { label: 'Tax Collected / Due', value: formatCurrency(totalTaxCollected, baseCurrency), color: 'text-rose-400' }
+        { label: insightWords.t('salesTaxLiability.grossSales', { basis: basis.toUpperCase() }), value: formatCurrency(totalSales, baseCurrency), color: 'text-[var(--text)]' },
+        { label: insightWords.t('salesTaxLiability.taxableSales'), value: formatCurrency(totalTaxableSales, baseCurrency), color: 'text-indigo-400' },
+        { label: insightWords.t('salesTaxLiability.taxCollectedDue'), value: formatCurrency(totalTaxCollected, baseCurrency), color: 'text-rose-400' }
       ],
       charts: [
         {
           config: {
             xKey: 'jurisdiction',
             yKeys: [
-              { key: 'tax', name: 'Tax Due', color: '#f43f5e', type: 'bar' }
+              { key: 'tax', name: insightWords.t('salesTaxLiability.taxDue'), color: '#f43f5e', type: 'bar' }
             ]
           },
           data: chartData
         }
       ],
       insights: [
-        `Generated ${basis.toUpperCase()} sales tax liability report across ${rows.length} jurisdictions.`,
-        `Effective blended sales tax rate across taxable sales: ${totalTaxableSales > 0 ? (percentOf(totalTaxCollected, totalTaxableSales)).toFixed(2) : 0}%.`
+        insightWords.t('salesTaxLiability.generatedSalesTaxLiabilityReport', { basis: basis.toUpperCase(), count: rows.length }),
+        insightWords.t('salesTaxLiability.effectiveBlendedSalesTaxRate', { percentOf: totalTaxableSales > 0 ? (percentOf(totalTaxCollected, totalTaxableSales)).toFixed(2) : 0 })
       ],
       rows,
       sourceTransactionIds: Array.from(sourceTransactionIds)

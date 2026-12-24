@@ -8,6 +8,7 @@ import { useDragReorder } from '../../hooks/useDragReorder';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import ButtonOrderNote from '../ui/ButtonOrderNote';
 import ExpandableSection from '../ui/ExpandableSection';
+import { layoutWords } from '../../locales/areas/layout';
 import FeatureSearchResults from './FeatureSearchResults';
 import { featureCatalog, featureAreaLabel, areaForPage, featureIdForPage } from '../../lib/featureCatalog';
 import { searchFeatures } from '../../lib/featureSearch';
@@ -19,6 +20,7 @@ const ALL_TOOL_IDS = APP_TABS.map(tab => tab.id);
 
 /** A discovery path, independent of business recommendations and Pro mode. Permission/module gates remain. */
 export default function AllToolsMenu({ onSelect, activeTab }: { onSelect: (id: string) => void; /** the page that is open, so its button shows it */ activeTab?: string }) {
+  const w = useArea(layoutWords);
   const [query, setQuery] = useState('');
   const t = useArea(featureSearch);
   const isOwner = useAuthStore(s => s.isAdmin);
@@ -53,11 +55,11 @@ export default function AllToolsMenu({ onSelect, activeTab }: { onSelect: (id: s
   };
   return <ExpandableSection title={t('search.showAll')} className="rounded-lg border-x-0 border-b-0 bg-transparent" bodyClassName="px-0 pb-2 pt-2">
     <div className="space-y-2">
-      <label className="block text-xs px-1">Find a tool
+      <label className="block text-xs px-1">{w('allToolsMenu.findTool')}
         <input type="search" className="input-field mt-1 w-full min-w-0 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-sm" value={query} onChange={event => setQuery(event.target.value)} placeholder={t('search.placeholder')} />
       </label>
-      <p className="text-xs text-[var(--muted)] px-1">Business type and Pro mode do not hide tools here. Disabled modules stay in Settings → Modules. Drag a tool to put the list in your own order.</p>
-      <div role="navigation" aria-label="All tools" className="space-y-1">
+      <p className="text-xs text-[var(--muted)] px-1">{w('allToolsMenu.businessTypeProModeDo')}</p>
+      <div role="navigation" aria-label={w('allToolsMenu.allTools')} className="space-y-1">
         {tools.map((tab, index) => {
           const isActive = activeTab === tab.id;
           const heading = areaHeading(tab.id);
@@ -70,7 +72,7 @@ export default function AllToolsMenu({ onSelect, activeTab }: { onSelect: (id: s
           </div>;
         })}
       </div>
-      <ButtonOrderNote listName="all tools" isCustom={order.isCustom} onReset={order.reset} status={reorder.status} storageError={order.storageError} />
+      <ButtonOrderNote listName={w('allToolsMenu.allTools2')} isCustom={order.isCustom} onReset={order.reset} status={reorder.status} storageError={order.storageError} />
       {!tools.length && !query.trim() && <p role="status" className="text-xs px-1">{t('search.noToolsMatched')}</p>}
       {query.trim() && <section aria-label={t('search.group')} className="pt-1">
         <p className="px-2 pb-1 text-xs font-semibold text-[var(--muted)]">{t('search.group')}</p>

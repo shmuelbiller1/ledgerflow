@@ -1,3 +1,5 @@
+import { shellWords } from '../locales/areas/shell-words';
+import { appShared } from '../locales/areas/app-shared';
 /**
  * Expense claims (K-22): someone paid for the business out of their own pocket and asks to be paid
  * back. A claim is a bill owed to that person (a vendor of type "employee"), so approving posts it
@@ -82,7 +84,7 @@ export function mileagePlaces(descriptions: Iterable<string | null | undefined>)
 }
 
 export function perDiemLine(input: { purpose: string; days: number; dailyRateCents: number; accountId: string; currency: string }): ClaimLine {
-  const how = `${input.days} day${input.days === 1 ? '' : 's'} × ${input.currency} ${(input.dailyRateCents / 100).toFixed(2)}`;
+  const how = input.days === 1 ? shellWords.t('expenseClaims.1Day', { currency: input.currency, dailyRate: (input.dailyRateCents / 100).toFixed(2) }) : shellWords.t('expenseClaims.days', { days: input.days, currency: input.currency, dailyRate: (input.dailyRateCents / 100).toFixed(2) });
   return {
     description: `Per diem (${how})` + (input.purpose.trim() ? `: ${input.purpose.trim()}` : ''),
     accountId: input.accountId,
@@ -92,10 +94,10 @@ export function perDiemLine(input: { purpose: string; days: number; dailyRateCen
 
 /** What a mileage or per-diem line still needs, or null. */
 export function workedLineProblem(kind: ClaimLineKind, input: { distance?: number; rateThousandths?: number; days?: number; dailyRateCents?: number }): string | null {
-  if (kind === 'mileage' && !(input.distance && input.distance > 0)) return 'Mileage needs the distance';
-  if (kind === 'mileage' && !(input.rateThousandths && input.rateThousandths > 0)) return 'Mileage needs the rate per km or mile';
-  if (kind === 'perDiem' && !(input.days && input.days > 0)) return 'Per diem needs the number of days';
-  if (kind === 'perDiem' && !(input.dailyRateCents && input.dailyRateCents > 0)) return 'Per diem needs the daily rate';
+  if (kind === 'mileage' && !(input.distance && input.distance > 0)) return shellWords.t('expenseClaims.mileageNeedsDistance');
+  if (kind === 'mileage' && !(input.rateThousandths && input.rateThousandths > 0)) return shellWords.t('expenseClaims.mileageNeedsRatePerKm');
+  if (kind === 'perDiem' && !(input.days && input.days > 0)) return shellWords.t('expenseClaims.perDiemNeedsNumberDays');
+  if (kind === 'perDiem' && !(input.dailyRateCents && input.dailyRateCents > 0)) return shellWords.t('expenseClaims.perDiemNeedsDailyRate');
   return null;
 }
 
@@ -111,21 +113,21 @@ export function claimOf(bill: ClaimBill): ClaimRecord | undefined {
 
 /** Why this person can't approve or reject the claim, or null when they can. */
 export function decisionProblem(claim: ClaimRecord | undefined, role: string, uid: string): string | null {
-  if (!claim) return 'Not an expense claim';
-  if (claim.state !== 'submitted') return `Already ${claim.state}`;
-  if (role !== 'owner' && role !== 'accountant') return 'Only owners and accountants approve expense claims';
-  if (claim.submittedBy === uid && role !== 'owner') return 'Someone else must approve your own claim';
+  if (!claim) return appShared.t('expenseClaims.notExpenseClaim');
+  if (claim.state !== 'submitted') return appShared.t('expenseClaims.already', { state: claim.state });
+  if (role !== 'owner' && role !== 'accountant') return appShared.t('expenseClaims.onlyOwnersAccountantsApproveExpense');
+  if (claim.submittedBy === uid && role !== 'owner') return appShared.t('expenseClaims.someoneElseMustApproveYour');
   return null;
 }
 
 /** Why the claim can't be submitted, or null. */
 export function claimProblem(input: { payeeName: string; date: string; lines: ClaimLine[] }): string | null {
-  if (!input.payeeName.trim()) return 'Who paid? Type their name';
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date)) return 'Choose the date';
+  if (!input.payeeName.trim()) return shellWords.t('expenseClaims.whoPaidTypeTheirName');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date)) return shellWords.t('expenseClaims.chooseDate');
   const lines = input.lines.filter(l => l.description.trim() || l.amountCents);
-  if (lines.length === 0) return 'Add what was paid for';
-  if (lines.some(l => !Number.isInteger(l.amountCents) || l.amountCents <= 0)) return 'Every line needs an amount';
-  if (lines.some(l => !l.accountId)) return 'Every line needs a category';
+  if (lines.length === 0) return shellWords.t('expenseClaims.addWhatWasPaid');
+  if (lines.some(l => !Number.isInteger(l.amountCents) || l.amountCents <= 0)) return shellWords.t('expenseClaims.everyLineNeedsAmount');
+  if (lines.some(l => !l.accountId)) return shellWords.t('expenseClaims.everyLineNeedsCategory');
   return null;
 }
 
@@ -205,8 +207,8 @@ export function receiptClaimDraft(input: {
 
 /** Why a receipt claim draft cannot be submitted yet, or null when it can. */
 export function receiptClaimProblem(draft: { amountCents?: number; receiptDocId?: string; metadata?: { expenseClaim?: unknown } }): string | null {
-  if (!draft.receiptDocId) return 'The photo was not saved.';
-  if (!Number.isInteger(draft.amountCents) || (draft.amountCents as number) <= 0) return 'Say how much the receipt was for.';
+  if (!draft.receiptDocId) return shellWords.t('expenseClaims.photoWasNotSaved');
+  if (!Number.isInteger(draft.amountCents) || (draft.amountCents as number) <= 0) return shellWords.t('expenseClaims.sayHowMuchReceiptWas');
   return null;
 }
 

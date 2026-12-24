@@ -2,6 +2,7 @@ import { currencyDigits } from './currencyMinorUnits';
 import { normalizeSearchText } from './textNormalization';
 import { unguardCsvCell } from './csv';
 import { isEmailShape } from './textShape';
+import { importShared } from '../locales/areas/import-shared';
 /**
  * Bulk import of records from a spreadsheet (K-01): customers, vendors, items and accounts.
  * One set of rules used by the import screen (preview with per-row problems) and by the server
@@ -59,7 +60,7 @@ const CONTACT_FIELDS = [
 export const IMPORT_DEFINITIONS: Record<ImportKind, ImportKindDefinition> = {
   customers: {
     id: 'customers',
-    label: 'Customers',
+    get label() { return importShared.t('recordImport.customers'); },
     collection: 'customers',
     fields: [
       f('name', 'Name', 'text', ['customer', 'customer name', 'company', 'company name', 'display name', 'client', 'client name', 'contact name', 'contactname'], true),
@@ -74,7 +75,7 @@ export const IMPORT_DEFINITIONS: Record<ImportKind, ImportKindDefinition> = {
   },
   vendors: {
     id: 'vendors',
-    label: 'Vendors',
+    get label() { return importShared.t('recordImport.vendors'); },
     collection: 'vendors',
     fields: [
       f('name', 'Name', 'text', ['vendor', 'vendor name', 'supplier', 'supplier name', 'company', 'company name', 'display name', 'payee', 'contact name', 'contactname'], true),
@@ -87,7 +88,7 @@ export const IMPORT_DEFINITIONS: Record<ImportKind, ImportKindDefinition> = {
   },
   items: {
     id: 'items',
-    label: 'Items',
+    get label() { return importShared.t('recordImport.items'); },
     collection: 'inventory',
     fields: [
       f('name', 'Name', 'text', ['item', 'item name', 'product', 'product name', 'product/service', 'product service', 'title', 'itemname'], true),
@@ -103,7 +104,7 @@ export const IMPORT_DEFINITIONS: Record<ImportKind, ImportKindDefinition> = {
   },
   accounts: {
     id: 'accounts',
-    label: 'Accounts',
+    get label() { return importShared.t('recordImport.accounts'); },
     collection: 'chartAccounts',
     fields: [
       f('name', 'Name', 'text', ['account', 'account name', 'full name'], true),
@@ -298,39 +299,39 @@ function readValue(field: ImportField, raw: string, currency?: string): { value?
     case 'email':
       // Validate the trimmed view, but preserve the imported email value. E-37 cleanup is an
       // explicit user choice; this shared reader must not lowercase/trim email behind the preview.
-      return isEmailShape(text) && raw.length <= 200 ? { value: raw } : { error: `"${text}" is not an email address` };
+      return isEmailShape(text) && raw.length <= 200 ? { value: raw } : { error: importShared.t('recordImport.notEmailAddress', { text }) };
     case 'money': {
       const cents = parseMoneyCents(text, currency);
-      if (cents === null) return { error: `"${text}" is not an amount` };
-      if (cents < 0) return { error: 'must not be negative' };
+      if (cents === null) return { error: importShared.t('recordImport.notAmount', { text }) };
+      if (cents < 0) return { error: importShared.t('recordImport.mustNotBeNegative') };
       return { value: cents };
     }
     case 'count': {
       const s = text.replace(/,/g, '').replace(/\.0+$/, '');
-      if (!/^\d{1,9}$/.test(s)) return { error: `"${text}" is not a whole number` };
+      if (!/^\d{1,9}$/.test(s)) return { error: importShared.t('recordImport.notWholeNumber', { text }) };
       return { value: Number(s) };
     }
     case 'status': {
       const s = text.toLowerCase();
       if (['active', 'yes', 'true', '1', 'enabled'].includes(s)) return { value: 'active' };
       if (['inactive', 'no', 'false', '0', 'disabled', 'archived'].includes(s)) return { value: 'inactive' };
-      return { error: `"${text}" should be active or inactive` };
+      return { error: importShared.t('recordImport.shouldBeActiveInactive', { text }) };
     }
     case 'yesNo': {
       const s = text.toLowerCase();
       if (['yes', 'y', 'true', '1', 'x'].includes(s)) return { value: true };
       if (['no', 'n', 'false', '0'].includes(s)) return { value: false };
-      return { error: `"${text}" should be yes or no` };
+      return { error: importShared.t('recordImport.shouldBeYesNo', { text }) };
     }
     case 'code':
-      return /^[A-Za-z0-9_.\-/]{1,40}$/.test(text) ? { value: text } : { error: `"${text}" may only use letters, digits and - _ . /` };
+      return /^[A-Za-z0-9_.\-/]{1,40}$/.test(text) ? { value: text } : { error: importShared.t('recordImport.mayOnlyUseLettersDigits', { text }) };
     case 'accountCode':
-      return /^[A-Za-z0-9_.-]{1,20}$/.test(text) ? { value: text } : { error: `"${text}" may only use letters, digits and - _ .` };
+      return /^[A-Za-z0-9_.-]{1,20}$/.test(text) ? { value: text } : { error: importShared.t('recordImport.mayOnlyUseLettersDigits2', { text }) };
     case 'currency':
-      return /^[A-Za-z]{3}$/.test(text) ? { value: text.toUpperCase() } : { error: `"${text}" is not a 3-letter currency code` };
+      return /^[A-Za-z]{3}$/.test(text) ? { value: text.toUpperCase() } : { error: importShared.t('recordImport.not3LetterCurrencyCode', { text }) };
     case 'accountType': {
       const parsed = parseAccountType(text);
-      if (!parsed) return { error: `"${text}" is not an account type (asset, liability, equity, income, expense, cost of goods sold, bank, …)` };
+      if (!parsed) return { error: importShared.t('recordImport.notAccountTypeAssetLiability', { text }) };
       const extra: Record<string, string> = {};
       if (parsed.category) extra.category = parsed.category;
       if (parsed.subtype) extra.subtype = parsed.subtype;
@@ -365,7 +366,7 @@ export function prepareImport(kind: ImportKind, rows: ImportRow[], firstRowNumbe
       const text = typeof raw[field.key] === 'string' ? raw[field.key] : '';
       if (!text.trim()) {
         if (field.required) {
-          errors.push({ row, field: field.key, message: `${field.label} is missing` });
+          errors.push({ row, field: field.key, message: importShared.t('recordImport.missing', { label: field.label }) });
           rowOk = false;
         }
         continue;
@@ -376,7 +377,7 @@ export function prepareImport(kind: ImportKind, rows: ImportRow[], firstRowNumbe
         rowOk = false;
       } else if (field.required && (value === undefined || value === '')) {
         // PREV-6: a cell of only control characters is empty once cleaned
-        errors.push({ row, field: field.key, message: `${field.label} is missing` });
+        errors.push({ row, field: field.key, message: importShared.t('recordImport.missing', { label: field.label }) });
         rowOk = false;
       } else if (value !== undefined && value !== '') {
         data[field.key] = value;
@@ -390,7 +391,7 @@ export function prepareImport(kind: ImportKind, rows: ImportRow[], firstRowNumbe
     const keys = identityKeys(kind, data);
     const firstRow = keys.map(k => seen.get(k)).find(r => r !== undefined);
     if (firstRow !== undefined) {
-      errors.push({ row, message: `Same ${kind === 'items' && data.sku ? 'SKU' : kind === 'accounts' ? 'name or code' : 'name'} as row ${firstRow}` });
+      errors.push({ row, message: kind === 'items' && data.sku ? importShared.t('recordImport.sameSkuAsRow', { firstRow }) : kind === 'accounts' ? importShared.t('recordImport.sameNameCodeAsRow', { firstRow }) : importShared.t('recordImport.sameNameAsRow', { firstRow }) });
       return;
     }
     keys.forEach(k => seen.set(k, row));

@@ -1,34 +1,30 @@
 import type { AlgorithmDefinition } from "./types";
 import { formatCurrency } from "../utils";
 import { guardedPreview, integer, numberInput, safeMinor } from "./previewMath";
+import { insightWords } from '../../locales/areas/insight-words';
 export const STANDARD_COST_VARIANCE: AlgorithmDefinition = {
   id: "standard-cost-variance-preview",
-  name: "Standard Cost Variance",
+  get name() { return insightWords.t('standardCostVariance.standardCostVariance'); },
   domain: "operations",
   requires: [],
   tags: ["Costs", "Variance"],
-  description:
-    "Split actual versus allowed standard material cost into price and quantity variance. Positive amounts are unfavorable; negative amounts are favorable. No inventory value or journal is changed.",
+  get description() { return insightWords.t('standardCostVariance.splitActualVersusAllowedStandard'); },
   help: {
-    scope:
-      "Typed actual quantity, allowed standard quantity and actual/standard unit prices in minor units.",
-    method:
-      "Price variance = actual quantity × (actual price − standard price). Quantity variance = standard price × (actual quantity − allowed standard quantity). Their sum equals actual cost less allowed standard cost.",
-    example:
-      "Actual 12 units at 110 and allowed 10 at 100: price variance is +120, quantity variance +200 and total +320 minor units.",
-    limits:
-      "Whole material quantities only. Standard quantity must already reflect actual output; yield, labor, overhead and purchase-versus-consumption timing are outside this preview.",
+    get scope() { return insightWords.t('standardCostVariance.typedActualQuantityAllowedStandard'); },
+    get method() { return insightWords.t('standardCostVariance.priceVarianceActualQuantityActual'); },
+    get example() { return insightWords.t('standardCostVariance.actual12Units110Allowed'); },
+    get limits() { return insightWords.t('standardCostVariance.wholeMaterialQuantitiesOnlyStandard'); },
   },
   inputs: [
-    numberInput("actualUnits", "Actual quantity (whole units)", 12, 1e9),
+    numberInput("actualUnits", () => insightWords.t('standardCostVariance.actualQuantityWholeUnits'), 12, 1e9),
     numberInput(
       "standardUnits",
-      "Allowed standard quantity (whole units)",
+      () => insightWords.t('standardCostVariance.allowedStandardQuantityWholeUnits'),
       10,
       1e9,
     ),
-    numberInput("actualPriceCents", "Actual unit price (minor units)", 110),
-    numberInput("standardPriceCents", "Standard unit price (minor units)", 100),
+    numberInput("actualPriceCents", () => insightWords.t('standardCostVariance.actualUnitPriceMinorUnits'), 110),
+    numberInput("standardPriceCents", () => insightWords.t('standardCostVariance.standardUnitPriceMinorUnits'), 100),
   ],
   compute: (ctx, inputs) =>
     guardedPreview(() => {
@@ -52,27 +48,27 @@ export const STANDARD_COST_VARIANCE: AlgorithmDefinition = {
             ? "Unfavorable"
             : row.varianceCents < 0
               ? "Favorable"
-              : "On standard",
+              : insightWords.t('standardCostVariance.standard'),
       }));
       return {
         metrics: [
           {
-            label: "Actual cost",
+            label: insightWords.t('standardCostVariance.actualCost'),
             value: formatCurrency(actual, ctx.reportingCurrency),
           },
           {
-            label: "Allowed standard cost",
+            label: insightWords.t('standardCostVariance.allowedStandardCost'),
             value: formatCurrency(standard, ctx.reportingCurrency),
           },
           {
-            label: "Total variance",
+            label: insightWords.t('standardCostVariance.totalVariance'),
             value: formatCurrency(total, ctx.reportingCurrency),
           },
         ],
         charts: [],
         rows,
         insights: [
-          "Price plus quantity variance equals total variance exactly. Standards and actual costs are scenario inputs, not saved stock valuations.",
+          insightWords.t('standardCostVariance.pricePlusQuantityVarianceEquals'),
         ],
       };
     }),

@@ -17,6 +17,8 @@ import {
   workspaceYearMonth,
   workspaceToday,
 } from './calendarDate';
+import { startupWords } from '../locales/areas/startup';
+import { chosenLanguage } from '../locales/table';
 
 export { roundCents, calculateFXCents } from './cents';
 export { THREE_DECIMAL_CURRENCIES, amountStep, minorToMajor } from './currencyMinorUnits';
@@ -80,6 +82,8 @@ function currentDateDisplay(): string {
   }
   return dateDisplay;
 }
+/** "5 בספט׳ 2026": the first format in Hebrew. It is given noon of the calendar day on this device, so no zone or clock change can move it. */
+const hebrewDay = /* @__PURE__ */ new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'short', year: 'numeric' });
 /** Called when the user picks another format. */
 export function setDateDisplayFormat(pref: string): void {
   dateDisplay = (DATE_DISPLAY_FORMATS as readonly string[]).includes(pref) ? pref : DEFAULT_DATE_DISPLAY;
@@ -106,7 +110,9 @@ export function formatDate(dateStr: string | Date | undefined | null, pref: stri
     case 'YYYY-MM-DD': return `${y}-${m}-${day}`;
     case 'MM/DD/YYYY': return `${m}/${day}/${y}`;
     case 'DD/MM/YYYY': return `${day}/${m}/${y}`;
-    default: return `${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][monthIndex]} ${day}, ${y}`;
+    default:
+      if (chosenLanguage() === 'he') return hebrewDay.format(new Date(year, monthIndex, dayOfMonth, 12));
+      return `${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][monthIndex]} ${day}, ${y}`;
   }
 }
 
@@ -166,7 +172,7 @@ export function reportError(error: unknown, operationType: OperationType, path: 
   const described = describeError(error, String(operationType || ''), uiLanguageNow());
   // a server refusal keeps its reference beside the remedy, so the person can quote it
   const reference = errorReference(error);
-  toast.error(described.title, { description: reference ? `${described.remedy} (Reference ${reference})` : described.remedy });
+  toast.error(described.title, { description: reference ? startupWords.t('utils.reference', { remedy: described.remedy, reference }) : described.remedy });
 
   return errInfo;
 }

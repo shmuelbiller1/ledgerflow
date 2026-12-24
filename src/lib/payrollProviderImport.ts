@@ -19,6 +19,7 @@
 import { parseCsv } from './csv';
 import { byCodeUnit } from './codeUnitOrder';
 import { groupThousands } from './textShape';
+import { importShared } from '../locales/areas/import-shared';
 
 export type PayrollProvider = 'adp' | 'gusto' | 'paychex';
 
@@ -28,7 +29,7 @@ type AmountRole = 'gross' | 'employeeTax' | 'deduction' | 'employerTax' | 'emplo
 
 export const PAYROLL_COLUMN_SETS: Record<PayrollProvider, { name: string; columns: Record<string, PayrollColumnRole> }> = {
   gusto: {
-    name: 'Gusto (payroll journal)',
+    get name() { return importShared.t('payrollProviderImport.gustoPayrollJournal'); },
     columns: {
       'pay date': 'payDate', 'check date': 'payDate', employee: 'employee', 'employee name': 'employee', 'employee id': 'ignore', department: 'label',
       'gross earnings': 'gross', 'employee taxes': 'employeeTax', 'employee deductions': 'deduction', 'employer taxes': 'employerTax',
@@ -36,7 +37,7 @@ export const PAYROLL_COLUMN_SETS: Record<PayrollProvider, { name: string; column
     },
   },
   adp: {
-    name: 'ADP (payroll register)',
+    get name() { return importShared.t('payrollProviderImport.adpPayrollRegister'); },
     columns: {
       'pay date': 'payDate', 'check date': 'payDate', 'employee name': 'employee', 'file number': 'ignore', 'home department': 'label', 'location': 'label',
       'gross pay': 'gross', 'federal income tax': 'employeeTax', 'social security': 'employeeTax', medicare: 'employeeTax', 'state income tax': 'employeeTax', 'local tax': 'employeeTax',
@@ -46,7 +47,7 @@ export const PAYROLL_COLUMN_SETS: Record<PayrollProvider, { name: string; column
     },
   },
   paychex: {
-    name: 'Paychex (payroll journal)',
+    get name() { return importShared.t('payrollProviderImport.paychexPayrollJournal'); },
     columns: {
       'check date': 'payDate', employee: 'employee', 'employee id': 'ignore', location: 'label', department: 'label',
       'total gross': 'gross', 'federal withholding': 'employeeTax', 'social security ee': 'employeeTax', 'medicare ee': 'employeeTax', 'state withholding': 'employeeTax', 'local withholding': 'employeeTax',
@@ -60,14 +61,14 @@ export type PayrollAccountRole = 'wages' | 'employerTaxExpense' | 'employerBenef
 export type PayrollAccounts = Partial<Record<PayrollAccountRole, string>>;
 
 export const PAYROLL_ACCOUNT_ROLES: Array<{ role: PayrollAccountRole; label: string; side: 'expense' | 'liability'; from: AmountRole }> = [
-  { role: 'wages', label: 'Wages expense', side: 'expense', from: 'gross' },
-  { role: 'employerTaxExpense', label: 'Employer tax expense', side: 'expense', from: 'employerTax' },
-  { role: 'employerBenefitExpense', label: 'Employer benefits expense', side: 'expense', from: 'employerBenefit' },
-  { role: 'withholdings', label: 'Withholdings owed', side: 'liability', from: 'employeeTax' },
-  { role: 'deductions', label: 'Employee deductions owed', side: 'liability', from: 'deduction' },
-  { role: 'employerTaxLiability', label: 'Employer taxes owed', side: 'liability', from: 'employerTax' },
-  { role: 'employerBenefitLiability', label: 'Employer benefits owed', side: 'liability', from: 'employerBenefit' },
-  { role: 'clearing', label: 'Payroll clearing (net pay)', side: 'liability', from: 'net' },
+  { role: 'wages', get label() { return importShared.t('payrollProviderImport.wagesExpense'); }, side: 'expense', from: 'gross' },
+  { role: 'employerTaxExpense', get label() { return importShared.t('payrollProviderImport.employerTaxExpense'); }, side: 'expense', from: 'employerTax' },
+  { role: 'employerBenefitExpense', get label() { return importShared.t('payrollProviderImport.employerBenefitsExpense'); }, side: 'expense', from: 'employerBenefit' },
+  { role: 'withholdings', get label() { return importShared.t('payrollProviderImport.withholdingsOwed'); }, side: 'liability', from: 'employeeTax' },
+  { role: 'deductions', get label() { return importShared.t('payrollProviderImport.employeeDeductionsOwed'); }, side: 'liability', from: 'deduction' },
+  { role: 'employerTaxLiability', get label() { return importShared.t('payrollProviderImport.employerTaxesOwed'); }, side: 'liability', from: 'employerTax' },
+  { role: 'employerBenefitLiability', get label() { return importShared.t('payrollProviderImport.employerBenefitsOwed'); }, side: 'liability', from: 'employerBenefit' },
+  { role: 'clearing', get label() { return importShared.t('payrollProviderImport.payrollClearingNetPay'); }, side: 'liability', from: 'net' },
 ];
 
 export interface PayrollRow {

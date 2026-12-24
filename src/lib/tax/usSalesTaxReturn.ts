@@ -21,6 +21,7 @@ import { convertMinorUnits } from '../currencyMinorUnits';
 import { exemptionOn } from '../taxExemption';
 import { placeState, registrationKey, registrationsOn, resolveSellerProfile, type TaxPlace, type TaxProfiles } from './profile';
 import { documentEntityLabels } from './ilVatReturn';
+import { taxShared } from '../../locales/areas/tax-shared';
 
 export interface UsSalesDocument extends TaxableDocument {
   customerId?: string;
@@ -68,15 +69,15 @@ const toBase = (cents: number, rate: number | undefined, from: string | undefine
  */
 export function usSalesTaxReturnBoxes(returned: Pick<UsSalesTaxReturn, 'grossSalesCents' | 'exemptSalesCents' | 'taxCollectedCents'>): TaxReturnBox[] {
   return [
-    { key: '1', label: 'Sales tax collected', cents: returned.taxCollectedCents },
-    { key: '2', label: 'Reverse charge', cents: 0 },
-    { key: '3', label: 'Total tax due', cents: returned.taxCollectedCents },
-    { key: '4', label: 'Input tax', cents: 0 },
-    { key: '5', label: 'Net tax payable', cents: returned.taxCollectedCents },
-    { key: '6', label: 'Gross sales', cents: returned.grossSalesCents },
-    { key: '7', label: 'Purchases', cents: 0 },
-    { key: '8', label: 'Zero-rated sales', cents: 0 },
-    { key: '9', label: 'Exempt sales', cents: returned.exemptSalesCents },
+    { key: '1', label: taxShared.t('usSalesTaxReturn.salesTaxCollected'), cents: returned.taxCollectedCents },
+    { key: '2', label: taxShared.t('coverage.reverseCharge'), cents: 0 },
+    { key: '3', label: taxShared.t('usSalesTaxReturn.totalTaxDue'), cents: returned.taxCollectedCents },
+    { key: '4', label: taxShared.t('usSalesTaxReturn.inputTax'), cents: 0 },
+    { key: '5', label: taxShared.t('usSalesTaxReturn.netTaxPayable'), cents: returned.taxCollectedCents },
+    { key: '6', label: taxShared.t('usSalesTaxReturn.grossSales'), cents: returned.grossSalesCents },
+    { key: '7', label: taxShared.t('usSalesTaxReturn.purchases'), cents: 0 },
+    { key: '8', label: taxShared.t('israelMonthJourney.zeroRatedSales'), cents: 0 },
+    { key: '9', label: taxShared.t('usSalesTaxReturn.exemptSales'), cents: returned.exemptSalesCents },
   ];
 }
 

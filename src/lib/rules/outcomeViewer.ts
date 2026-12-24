@@ -31,6 +31,7 @@ import {
 } from './outcomeRuleSelection';
 import { allTaxRules, type TaxEffect } from './packs';
 import { evaluateRules, type Condition, type Rule, type RuleOutcome, type RuleScope } from './rules';
+import { taxWords } from '../../locales/areas/tax-words';
 
 export type OutcomeEntryKind = 'entity' | 'invoice' | 'bill';
 export type DecisionBucket = 'applied' | 'displaced' | 'blocked' | 'undecided';
@@ -119,27 +120,27 @@ export function summarizeTaxEffect(effect: TaxEffect): string {
     case 'filing':
       return `${effect.form} (${effect.frequency})`;
     case 'nexus':
-      return `Nexus threshold (${effect.test})`;
+      return taxWords.t('outcomeViewer.nexusThreshold', { test: effect.test });
     case 'registration-threshold':
       return `${effect.scheme} (${effect.currency})`;
     case 'marketplace':
-      return `Marketplace facilitator (${effect.stateName})`;
+      return taxWords.t('outcomeViewer.marketplaceFacilitator', { stateName: effect.stateName });
     case 'withholding-default':
-      return `Withholding ${effect.ratePercent}% (${effect.paymentType})`;
+      return taxWords.t('outcomeViewer.withholding', { ratePercent: effect.ratePercent, paymentType: effect.paymentType });
     case 'reverse-charge':
-      return `Reverse charge (${effect.supply}, ${effect.supplierCountry})`;
+      return taxWords.t('outcomeViewer.reverseCharge', { supply: effect.supply, supplierCountry: effect.supplierCountry });
     case 'flat-rate-scheme':
-      return `Flat rate ${effect.percent}% (${effect.categoryName})`;
+      return taxWords.t('outcomeViewer.flatRate', { percent: effect.percent, categoryName: effect.categoryName });
     case 'use-tax':
-      return `Use tax (${formatRatePercent(effect.rate)}%)`;
+      return taxWords.t('outcomeViewer.useTax', { ratePercent: formatRatePercent(effect.rate) });
     case 'scheme-threshold':
       return `${effect.scheme} (${effect.currency})`;
     case 'import-vat':
-      return `Import VAT (${effect.supply}, ${effect.collectedBy})`;
+      return taxWords.t('outcomeViewer.importVat', { supply: effect.supply, collectedBy: effect.collectedBy });
     case 'il-foreign-resident-service':
-      return `§30(a)(5) foreign-resident zero-rating (fallback ${formatRatePercent(effect.ordinaryRate)}%)`;
+      return taxWords.t('outcomeViewer.305ForeignResidentZero', { ratePercent: formatRatePercent(effect.ordinaryRate) });
     case 'sales-tax-holiday':
-      return `Sales tax holiday (${effect.holiday})`;
+      return taxWords.t('outcomeViewer.salesTaxHoliday', { holiday: effect.holiday });
   }
 }
 

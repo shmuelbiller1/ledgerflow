@@ -17,6 +17,8 @@ import { QBOMigrationWizardView } from './QBOMigrationWizardView';
 import { BRAND_NAME } from '../../config/brand';
 import { runCommand } from '../../lib/runCommand';
 import { hasRoleAtLeast, useCurrentRole } from '../../hooks/useCurrentRole';
+import { migrationWords } from '../../locales/areas/migration';
+import { useArea } from '../../locales/useArea';
 function withOccurrenceKeys<T>(items: readonly T[], identity: (item: T) => string) {
   const occurrences = new Map<string, number>();
   return items.map(item => {
@@ -44,7 +46,7 @@ interface ParsedRow {
 }
 
 /** A QuickBooks row's Class and Location, as labels for both lines of its entry (AI #5 batch, 7 Dec). */
-const qbLabelPicks = (row: ParsedRow) => [{ label: 'Class', value: row.class ?? '' }, { label: 'Location', value: row.location ?? '' }];
+const qbLabelPicks = (row: ParsedRow) => [{ label: migrationWords.t('qBOMigrationWizard.class'), value: row.class ?? '' }, { label: migrationWords.t('qBOMigrationWizard.location'), value: row.location ?? '' }];
 
 interface AccountMapping {
   qbAccount: string;
@@ -59,6 +61,7 @@ function useQBOMigrationWizardModel({ isOpen, onClose, labelsIo }: {
   /** Injected by tests: where the Class/Location labels are read from and written to. */
   labelsIo?: Pick<import('../../lib/importLineLabels').ImportLabelsOptions, 'readSaved' | 'writes'>;
 }) {
+  const words = useArea(migrationWords);
   const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(onClose, isOpen);
   const [step, setStep] = useState(1);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -119,7 +122,7 @@ function useQBOMigrationWizardModel({ isOpen, onClose, labelsIo }: {
       }
 
       if (json.length === 0) {
-        failRead('The selected file appears to be empty. Choose a QuickBooks .csv or .xlsx export with a transaction list.', seq);
+        failRead(words('qBOMigrationWizard.selectedFileAppearsBeEmpty'), seq);
         return;
       }
 
@@ -280,7 +283,7 @@ function useQBOMigrationWizardModel({ isOpen, onClose, labelsIo }: {
       }
 
       if (rows.length === 0) {
-        failRead('No valid transaction rows found in file. Check that this is a QuickBooks General Ledger or Transaction Detail export (.csv or .xlsx) with dated amounts, then choose the file again.', seq);
+        failRead(words('qBOMigrationWizard.noValidTransactionRowsFound'), seq);
         return;
       }
 
@@ -322,10 +325,10 @@ function useQBOMigrationWizardModel({ isOpen, onClose, labelsIo }: {
       setAccountMappings(mappings);
       setReadError(null);
       setIsReading(false);
-      toast.success(`Parsed ${rows.length} transactions and ${mappings.length} accounts.`);
+      toast.success(words('qBOMigrationWizard.parsedTransactionsAccounts', { count: rows.length, count2: mappings.length }));
     } catch (err) {
       console.error('File parsing error:', err);
-      failRead(`Could not read this file: ${(err as Error).message || 'unknown error'}. Choose a .csv or .xlsx QuickBooks export and try again.`, seq);
+      failRead(words('qBOMigrationWizard.couldNotReadFileChoose', { message: (err as Error).message || words('qBOMigrationWizard.unknownError') }), seq);
     }
   };
 
@@ -349,7 +352,7 @@ function useQBOMigrationWizardModel({ isOpen, onClose, labelsIo }: {
     const reader = new FileReader();
     activeReaderRef.current = reader;
     reader.onerror = () => {
-      failRead(`${selectedFile.name} could not be read. Choose a .csv or .xlsx QuickBooks export and try again.`, seq);
+      failRead(words('qBOMigrationWizard.couldNotBeReadChoose', { name: selectedFile.name }), seq);
     };
     reader.onabort = () => { /* superseded by a newer pick (#903); that read owns the screen now */ };
     reader.onload = (e) => {
@@ -357,7 +360,7 @@ function useQBOMigrationWizardModel({ isOpen, onClose, labelsIo }: {
       if (seq !== readSeqRef.current) return;
       const buf = e.target?.result as ArrayBuffer | null;
       if (!buf || buf.byteLength === 0) {
-        failRead(`${selectedFile.name} appears to be empty. Choose a QuickBooks .csv or .xlsx export with a transaction list.`, seq);
+        failRead(words('qBOMigrationWizard.appearsBeEmptyChooseQuickbooks', { name: selectedFile.name }), seq);
         return;
       }
       // Explicit format detection (#903): zip bytes are a workbook whatever the name says (and a
@@ -381,7 +384,7 @@ function useQBOMigrationWizardModel({ isOpen, onClose, labelsIo }: {
     },
     maxFiles: 1,
     onDropRejected: () => {
-      const message = 'That file type cannot be read here. Choose a .csv or .xlsx file; if your QuickBooks export saved an old .xls, open it in Excel or Google Sheets and save it as .xlsx first.';
+      const message = words('qBOMigrationWizard.fileTypeCannotBeRead');
       toast.error(message);
       // J-11 (#903): a refused pick is a visible refusal — nothing from an earlier file stays actionable.
       failRead(message);
@@ -442,7 +445,7 @@ function useQBOMigrationWizardModel({ isOpen, onClose, labelsIo }: {
   const handleNext = async () => {
     if (step === 1) {
       if (parsedRows.length === 0) {
-        toast.error('Please upload a valid QuickBooks export or use the sample file.');
+        toast.error(words('qBOMigrationWizard.pleaseUploadValidQuickbooksExport'));
         return;
       }
       setStep(2);
@@ -532,7 +535,7 @@ function useQBOMigrationWizardModel({ isOpen, onClose, labelsIo }: {
           }
         }
         if (notCreated.length > 0) {
-          toast.error(`${notCreated.length === 1 ? 'The account' : 'These accounts'} could not be created: ${notCreated.join(', ')}. No entry was imported; fix it and run the import again (accounts already created are reused).`);
+          toast.error(words(notCreated.length === 1 ? 'qBOMigrationWizard.accountCouldNotBeCreated' : 'qBOMigrationWizard.theseAccountsCouldNotBe', { notCreated: notCreated.join(', ') }));
           setIsProcessing(false);
           return;
         }
@@ -622,7 +625,7 @@ function useQBOMigrationWizardModel({ isOpen, onClose, labelsIo }: {
         // 3. Batch import via authoritative server API endpoint with chunking (C-2: no silent client fallback)
         const token = await user?.getIdToken();
         if (!token) {
-          throw new Error('Authentication required to import ledger transactions.');
+          throw new Error(words('qBOMigrationWizard.authenticationRequiredImportLedgerTransactions'));
         }
         const BATCH_SIZE = 50;
 
@@ -653,13 +656,13 @@ function useQBOMigrationWizardModel({ isOpen, onClose, labelsIo }: {
         }
 
         // rows matching one already in the books are skipped, and said so (Codex on #974: never silently)
-        if (skipped > 0) toast.message?.(`${skipped} row(s) were already imported and were skipped. If they are separate transactions, change their memo or reference and import them again.`);
-        toast.success(`Successfully migrated ${parsedRows.length - skipped} transactions into ${BRAND_NAME}!${labels.summary ? ` Labels added: ${labels.summary}.` : ''}`);
+        if (skipped > 0) toast.message?.(words('qBOMigrationWizard.rowSWereAlreadyImported', { skipped }));
+        toast.success(labels.summary ? words('qBOMigrationWizard.successfullyMigratedTransactionsIntoLabels', { count: parsedRows.length - skipped, product: BRAND_NAME, summary: labels.summary }) : words('qBOMigrationWizard.successfullyMigratedTransactionsInto', { count: parsedRows.length - skipped, product: BRAND_NAME }));
         setIsProcessing(false);
         onClose();
       } catch (err) {
         console.error('Migration commit error:', err);
-        toast.error('Failed to commit migration: ' + ((err as Error).message || 'Unknown error'));
+        toast.error(words('qBOMigrationWizard.failedCommitMigration', { message: (err as Error).message || words('qBOMigrationWizard.unknownError2') }));
         setIsProcessing(false);
       }
     }

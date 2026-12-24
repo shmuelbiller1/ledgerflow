@@ -22,10 +22,18 @@ for each connected app: look, prepare, record alone. Looking and preparing are b
 Example: the agent sees a phone bill you get every month. At level 2 it waits for your OK. At level 3 it records it, and you see it
 on the agent's page, marked, with an undo button.
 
-- [ ] Default until you answer: it is built with the switch off. If you say yes, each owner of a set of books can turn it on, with an
-  "always ask me above this" amount they pick. It never pays, sends, files, deletes, or changes a closed month.
-  Added 24 Dec (#1625 builds it): the amount is for one entry, so many small entries can add up to a lot. AI #1 suggests a second
-  amount for a whole day, and starting with unpaid bills, unpaid invoices and payments from customers only. Until you answer nobody can turn it on.
+- [x] **Decided 24 Dec: yes.** An outside app may record by itself when the owner of those books turns it on. What it recorded is marked as
+  that app's work, with its own colour on the page "Who did what", and can be checked, changed or undone. The switch is off at the start and
+  the owner picks an "always ask me above this" amount. It never pays, sends, files, deletes, or changes a closed month.
+  You also said (24 Dec): start with the most that is safe, because someone who uses an outside system for this probably trusts it. So it may
+  record the everyday bookkeeping from the first day: bills, invoices, credits, payments from customers, ordinary entries, bank lines, stock,
+  time, projects and tasks. The full list is in PLAN §21. Default used by AI #1 for what you did not mention: the owner can also set an amount
+  for a whole day.
+  Another currency is allowed too (you, 24 Dec). Default used by AI #1: it asks when the exchange rate is missing or more than 5 percent away
+  from that day's rate.
+  The owner of the books chooses with switches which kinds of work it may record (you, 24 Dec). Default used by AI #1: the everyday work starts
+  on, new customers, vendors, accounts and rules start off, and what cannot be taken back (paying, payroll, sending, deleting, bank details,
+  access, closed months) has no switch and always asks.
 
 ## 23 Dec — Who may connect the Stripe account? (#1575)
 
@@ -37,15 +45,12 @@ You said on 23 Dec: AI #1 checks each merged database update and runs it without
 
 - [x] `supabase/migrations/20261223040000_workspace_scheduled_work.sql` (from #1567) applied to the live database on 23 Dec.
 - [x] `supabase/migrations/20261223050000_dimension_nodes_default_currency.sql` (from #1570) applied to the live database on 23 Dec.
-- [ ] `supabase/migrations/20261224020000_audit_chain_head_index.sql` (from #1611, merged 24 Dec) is not on the live database yet. AI #1 in the
-  session with the database connection applies it. It adds one index, so that saves of different companies stop getting in each other's way.
-  It changes no data and can run twice. Until then saving works as before, only slower when many companies save at once.
-- [ ] `supabase/migrations/20261224030000_workspace_stock_moves_account.sql` (from #1606, merged 24 Dec) is not on the live database yet.
-  AI #1 in the session with the Supabase connector runs it. Until then the choice “moving stock moves its value too” cannot be saved; nothing else needs it.
 - [x] `supabase/migrations/20261224010000_workspace_moved_currency.sql` (from #1612) applied to the live database on 24 Dec. All 127 updates on
   `main` are now live (both lists compared). This one lets the database know the field that says books moved to another currency, and keeps browsers from changing it. It changes no data.
 - [x] `supabase/migrations/20261224020000_audit_chain_head_index.sql` (from #1611) applied to the live database on 24 Dec.
   An index only; no saved row changed.
+- [x] `supabase/migrations/20261224030000_workspace_stock_moves_account.sql` (from #1606) applied to the live database on 24 Dec.
+  It lets the database know the setting "moved stock moves its value" and keeps browsers from changing it. No data changed.
 - [x] `supabase/migrations/20261223120000_workspace_business_types.sql` (from #1589) applied to the live database on 23 Dec.
   session with the database connection. It lets the database know the new "kinds of business" field and keeps browsers from
   changing it. It changes no data and can run twice. Until then setup works, because it saves through the server; only a

@@ -11,7 +11,8 @@ import ScheduledReportsSettings from '../components/platform/settings/ScheduledR
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { useAuthStore } from '../stores/useAuthStore';
 import { getSupabase } from '../lib/db/client';
-import { agingTable, lastFinishedPeriod, reportEmailHtml, scheduleParts, scheduleProblem, profitAndLossTable } from '../lib/scheduledReports';
+import { agingLabels, agingTable, reportEmailHtml, profitAndLossTable } from '../lib/scheduledReportEmail';
+import { lastFinishedPeriod, scheduleParts, scheduleProblem } from '../lib/scheduledReports';
 
 describe('R-3: the report pack', () => {
   test('a pack is the three reports, in order; one email holds them all with one footer', () => {
@@ -26,6 +27,17 @@ describe('R-3: the report pack', () => {
     assert.match(html, /<hr/);
     assert.equal((html.match(/Sent by LedgerFlow/g) || []).length, 1);
     assert.match(html, /spreadsheets \(CSV\), one per report/);
+  });
+
+  test('books whose documents are in Hebrew send it in Hebrew, read from the right', () => {
+    const period = lastFinishedPeriod('monthly', '2026-10-01');
+    const pl = profitAndLossTable({ income: { total: 100, accounts: {} }, cogs: { total: 0, accounts: {} }, expense: { total: 0, accounts: {} }, grossProfit: 100, netIncome: 100 }, period, 'he');
+    const aging = agingTable([{ partyName: 'Acme', buckets: { d1_30: 5 }, total: 5 }], agingLabels('he'), period, 'he');
+    const html = reportEmailHtml([pl, aging], { workspaceName: 'Acme', currency: 'ILS', format: c => String(c), language: 'he' });
+    assert.match(html, /^<div dir="rtl" lang="he"><h2[^>]*>רווח והפסד, 2026-09</);
+    const words = html.replace(/<[^>]+>/g, ' ').replace(/Acme|ILS|LedgerFlow|CSV/g, '');
+    assert.doesNotMatch(words, /[A-Za-z]{2,}/, 'no English word is left in it');
+    assert.match(html, /1–30 ימים/);
   });
 });
 

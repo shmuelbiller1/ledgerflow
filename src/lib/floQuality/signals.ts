@@ -13,6 +13,7 @@ import type {
   FloExecutionRecord, FloSignal, FloSignalCode, FloSignalSeverity, FloTurnFacts, FloVerification,
   FloVerificationState,
 } from './types';
+import { appShared } from '../../locales/areas/app-shared';
 
 /** Thresholds in one place, so a detector's meaning is visible and testable. */
 export const FLO_SIGNAL_THRESHOLDS = {
@@ -229,8 +230,8 @@ export function verificationReport(records: ReadonlyArray<Pick<FloExecutionRecor
     checks,
     totals,
     explanation: amount && amount.total
-      ? `Amount check: ${amount.pass} PASS of ${amount.total} (${amount.fail} FAIL, ${amount.unknown} not checked).`
-      : 'No amount check ran in this window.',
+      ? appShared.t('signals.amountCheckPassFailNot', { pass: amount.pass, total: amount.total, fail: amount.fail, unknown: amount.unknown })
+      : appShared.t('signals.noAmountCheckRanWindow'),
   };
 }
 

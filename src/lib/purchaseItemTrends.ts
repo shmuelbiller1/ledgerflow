@@ -9,6 +9,7 @@ import { purchaseRegister } from './itemRegister';
 import { isOpeningBalanceDocument } from './partyOpeningBalance';
 import { addToDateISO } from './utils';
 import { validCustomReportPeriod } from './reportCustomPeriod';
+import { tradeShared } from '../locales/areas/trade-shared';
 
 export interface PurchaseItemTrend {
   id: string;
@@ -23,7 +24,7 @@ export interface PurchaseItemTrend {
 }
 
 export function purchaseTrendStart(endDate: string): string {
-  if (!validCustomReportPeriod({ startDate: endDate, endDate })) throw new Error('Choose a valid report end date.');
+  if (!validCustomReportPeriod({ startDate: endDate, endDate })) throw new Error(tradeShared.t('customerCohortReport.chooseValidReportEndDate'));
   return addToDateISO(`${endDate.slice(0, 7)}-01`, { months: -11 });
 }
 

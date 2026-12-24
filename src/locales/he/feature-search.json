@@ -133,6 +133,7 @@
   "bookmark.action": "סמן את {name}",
   "bookmark.actionRemove": "הסר סימון של {name}",
   "bookmark.saved": "סומן {name}",
+  "mostUsedSetting.showYourMostVisitedPages": "הצגת הדפים שביקרתם בהם הכי הרבה בתפריט הצד, במכשיר הזה.",
   "draft.offer": "להמשיך {form} שלא נשמר? (נשמר בדפדפן הזה {time})",
   "draft.continue": "המשך",
   "draft.discard": "מחק",

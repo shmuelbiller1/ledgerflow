@@ -1,3 +1,4 @@
+import { stockShared } from '../locales/areas/stock-shared';
 /**
  * Selling or scrapping a fixed asset (X-03). One ledger entry on the disposal date:
  * - depreciation still due through the disposal month (what src/lib/depreciationEngine.ts says is
@@ -39,12 +40,12 @@ export function disposalGainLoss(input: DisposalInput): number {
 
 /** What is missing or wrong, or null. */
 export function disposalProblem(input: DisposalInput, accounts: Partial<DisposalAccounts>): string | null {
-  if (!Number.isSafeInteger(input.proceedsCents) || input.proceedsCents < 0) return 'The amount received must be zero or more';
-  if (!accounts.asset) return 'Choose the account the asset is in (for example Equipment)';
-  if (!accounts.accumulated && input.postedDepreciationCents + input.catchUpCents > 0) return 'Choose the accumulated depreciation account';
-  if (input.catchUpCents > 0 && !accounts.expense) return 'Choose the depreciation expense account';
-  if (input.proceedsCents > 0 && !accounts.proceeds) return 'Choose the account the money went to';
-  if (disposalGainLoss(input) !== 0 && !accounts.gainLoss) return 'Choose the account for the gain or loss on disposal';
+  if (!Number.isSafeInteger(input.proceedsCents) || input.proceedsCents < 0) return stockShared.t('assetDisposal.amountReceivedMustBeZero');
+  if (!accounts.asset) return stockShared.t('assetDisposal.chooseAccountAssetExampleEquipment');
+  if (!accounts.accumulated && input.postedDepreciationCents + input.catchUpCents > 0) return stockShared.t('assetDisposal.chooseAccumulatedDepreciationAccount');
+  if (input.catchUpCents > 0 && !accounts.expense) return stockShared.t('assetDisposal.chooseDepreciationExpenseAccount');
+  if (input.proceedsCents > 0 && !accounts.proceeds) return stockShared.t('assetDisposal.chooseAccountMoneyWent');
+  if (disposalGainLoss(input) !== 0 && !accounts.gainLoss) return stockShared.t('assetDisposal.chooseAccountGainLossDisposal');
   return null;
 }
 
@@ -67,8 +68,8 @@ export function disposalLines(input: DisposalInput, accounts: DisposalAccounts):
 
 /** Why a share cannot be sold or scrapped, or null: more than 0% and less than 100%, two decimals at most. */
 export function portionProblem(percent: number): string | null {
-  if (!Number.isFinite(percent) || percent <= 0 || percent >= 100) return 'Choose a share between 0% and 100% (all of it is a full disposal)';
-  if (Math.round(percent * 100) / 100 !== percent) return 'The share has at most two decimals';
+  if (!Number.isFinite(percent) || percent <= 0 || percent >= 100) return stockShared.t('assetDisposal.chooseShareBetween0100');
+  if (Math.round(percent * 100) / 100 !== percent) return stockShared.t('assetDisposal.shareHasMostTwoDecimals');
   return null;
 }
 

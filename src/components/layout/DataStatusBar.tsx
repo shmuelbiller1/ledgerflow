@@ -3,11 +3,16 @@ import { AlertTriangle, Loader2 } from 'lucide-react';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { COLLECTION_LABELS, collectionList, CORE_KEYS, LEDGER_COLLECTIONS } from '../../lib/ledgerCollections';
+import { collectionLabel, collectionList, CORE_KEYS, LEDGER_COLLECTIONS } from '../../lib/ledgerCollections';
 import type { LedgerKey } from '../../lib/ledgerCollections';
 import { useUIStore } from '../../stores/useUIStore';
 import { fullReportsFor } from '../../lib/fullReportFor';
 import type { AppTab } from '../../types';
+import { fillNodes } from '../../locales/fillNodes';
+import { useArea } from '../../locales/useArea';
+import { andList } from '../../locales/andList';
+import { layoutWords } from '../../locales/areas/layout';
+import { screenLocale } from '../../lib/monthTitle';
 
 /**
  * One line above every screen about the workspace's data (I-01, I-02, AA-02): what is still
@@ -15,6 +20,7 @@ import type { AppTab } from '../../types';
  * screen's totals or "nothing here" are never taken at face value by mistake.
  */
 export default function DataStatusBar() {
+  const t = useArea(layoutWords);
   const asked = useDataNeedsStore(s => s.asked);
   const loaded = useDataNeedsStore(s => s.loaded);
   const failed = useDataNeedsStore(s => s.failed);
@@ -38,7 +44,7 @@ export default function DataStatusBar() {
   const loadingNote = loadingKeys.length > 0 && (
     <div role="status" className="pointer-events-none fixed bottom-4 left-1/2 -translate-x-1/2 z-[150] flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 text-xs text-[var(--muted)] shadow-md">
       <Loader2 size={14} className="animate-spin" aria-hidden="true" />
-      <span>Loading {collectionList(loadingKeys)}…</span>
+      <span>{t('dataStatusBar.loading', { collectionList: collectionList(loadingKeys) })}</span>
     </div>
   );
   if (!failedKeys.length && !cut.length && !closedThrough) return loadingNote || null;
@@ -48,26 +54,30 @@ export default function DataStatusBar() {
       {failedKeys.length > 0 && (
         <div role="alert" className="flex flex-wrap items-center gap-2 text-[var(--neg)]">
           <AlertTriangle size={14} aria-hidden="true" />
-          <span>Couldn't load {collectionList(failedKeys)}. Screens that use them may look empty. Check your connection, then</span>
-          {failedKeys.map(k => (
-            <button key={k} type="button" onClick={() => retry(k)} className="underline font-semibold">
-              try again{failedKeys.length > 1 ? ` (${COLLECTION_LABELS[k]})` : ''}
-            </button>
-          ))}
+          <span>
+            {fillNodes(t('dataStatusBar.couldNotLoad'), {
+              collectionList: collectionList(failedKeys),
+              retry: failedKeys.map(k => (
+                <button key={k} type="button" onClick={() => retry(k)} className="me-2 underline font-semibold">
+                  {failedKeys.length > 1 ? t('dataStatusBar.tryAgainWhat', { label: collectionLabel(k) }) : t('dataStatusBar.tryAgain')}
+                </button>
+              )),
+            })}
+          </span>
         </div>
       )}
       {closedThrough && (
         <div role="status" data-testid="closed-years-note" className="text-[var(--muted)]">
-          Entries up to {closedThrough} are in the closed years' opening balances: balances and reports include them from the server; open an account's history or the general ledger to see them.
+          {t('dataStatusBar.entriesUpClosedYearsOpening', { closedThrough })}
         </div>
       )}
       {cut.length > 0 && (
         <div role="status" className="text-[var(--brass-text)]">
-          Only the most recent {cut.map(k => `${LEDGER_COLLECTIONS[k].cap.toLocaleString()} ${COLLECTION_LABELS[k]}`).join(' and ')} are loaded: totals on screen may be incomplete.
+          {t('dataStatusBar.onlyMostRecentLoadedTotals', { cut: andList(cut.map(k => `${LEDGER_COLLECTIONS[k].cap.toLocaleString(screenLocale())} ${collectionLabel(k)}`)) })}
           {/* F-2: the server's reports count every record */}
           {fullReportsFor(cut).map(report => (
             <button key={report.tab} type="button" onClick={() => useUIStore.getState().setActiveTab(report.tab as AppTab)} className="ml-2 underline font-semibold">
-              See the full {report.label}
+              {t('dataStatusBar.seeFull', { label: report.label })}
             </button>
           ))}
         </div>

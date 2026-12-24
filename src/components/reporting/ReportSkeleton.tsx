@@ -1,3 +1,4 @@
+import { reportingWords } from '../../locales/areas/reporting';
 /**
  * C-94: what a report shows while it loads — the shape of the report, not a spinner.
  *
@@ -8,7 +9,7 @@
  * this component never clears that flag (it unmounts when loading ends), and a busy region can hold
  * the announcement back indefinitely.
  */
-export default function ReportSkeleton({ rows = 8, columns = 4, label = 'Loading the report…', className = '' }: {
+export default function ReportSkeleton({ rows = 8, columns = 4, label = reportingWords.t('reportSkeleton.loadingReport'), className = '' }: {
   /** placeholder rows, enough to fill the space the report will use */
   rows?: number;
   /** placeholder columns; the first is wider, like a report's name column */

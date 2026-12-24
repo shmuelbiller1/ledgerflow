@@ -12,6 +12,8 @@ import {
   type DimensionNodeActionAdapter,
 } from '../../lib/dimensionNodeActions';
 import type { DimensionDefinition, DimensionNode } from '../../types';
+import { commonWords } from '../../locales/areas/common';
+import { useArea } from '../../locales/useArea';
 
 /**
  * Attaches a native DOM keydown listener directly on an inline input so Enter and Escape are
@@ -80,6 +82,7 @@ function DimensionValueActionsInner({
   onRenamed,
   adapter,
 }: DimensionValueActionsInnerProps) {
+  const t = useArea(commonWords);
   const inputId = useId();
   const role = useCurrentRole();
   const nodes = useLedgerStore(s => s.dimensionNodes || []);
@@ -120,7 +123,7 @@ function DimensionValueActionsInner({
   const commitRename = async (node: DimensionNode) => {
     const next = draftName.trim();
     if (!next) {
-      setError('Label name is required.');
+      setError(t('dimensionValueActions.labelNameRequired'));
       return false;
     }
     if (next === node.description) {
@@ -165,7 +168,7 @@ function DimensionValueActionsInner({
 
   if (!canWrite || !trimmed || trimmed === 'Unassigned') return null;
 
-  const lineSuffix = lineNumber !== undefined ? ` on line ${lineNumber}` : '';
+  const lineSuffix = lineNumber !== undefined ? ` ${t('dimensionValueActions.line', { lineNumber })}` : '';
 
   /** Saves the currently typed free-text value as a Workspace DimensionNode and selects its ID if the field was not changed. */
   const createLabel = async () => {
@@ -204,7 +207,7 @@ function DimensionValueActionsInner({
       <div className="mt-1 space-y-1 text-xs">
         <div className="flex flex-wrap items-center gap-1.5">
           <label htmlFor={inputId} className="sr-only">
-            New name for {dimensionName} label {activeMatch.description}{lineSuffix}
+            {t('dimensionValueActions.newNameLabel', { dimensionName, description: activeMatch.description, lineSuffix })}
           </label>
           <input
             ref={renameInputRef}
@@ -227,7 +230,7 @@ function DimensionValueActionsInner({
             }}
             className="min-h-11 px-2.5 py-1 rounded-lg bg-[var(--brass)] text-[var(--on-brass)] font-semibold disabled:opacity-50"
           >
-            Save<span className="sr-only"> {dimensionName} label{lineSuffix}</span>
+            {t('commandForm.save')}<span className="sr-only"> {t('dimensionValueActions.label', { dimensionName, lineSuffix })}</span>
           </button>
           <button
             type="button"
@@ -235,7 +238,7 @@ function DimensionValueActionsInner({
             onClick={cancelRename}
             className="min-h-11 px-2 py-1 text-[var(--muted)] hover:text-[var(--text)] hover:underline"
           >
-            Cancel<span className="sr-only"> renaming {dimensionName} label{lineSuffix}</span>
+            {t('dimensionValueActions.cancel')}<span className="sr-only"> {t('dimensionValueActions.renamingLabel', { dimensionName, lineSuffix })}</span>
           </button>
         </div>
         {error && (
@@ -262,7 +265,7 @@ function DimensionValueActionsInner({
           className="min-h-11 px-2 inline-flex items-center gap-1 font-semibold text-[var(--muted)] hover:text-[var(--text)] hover:underline disabled:opacity-50"
         >
           <Pencil aria-hidden="true" size={11} />
-          Rename<span className="sr-only"> {dimensionName} label {activeMatch.description}{lineSuffix}</span>
+          {t('dimensionValueActions.rename')}<span className="sr-only"> {t('dimensionValueActions.label2', { dimensionName, description: activeMatch.description, lineSuffix })}</span>
         </button>
         {error && (
           <p role="alert" className="w-full text-xs text-[var(--neg)]">
@@ -285,7 +288,7 @@ function DimensionValueActionsInner({
       >
         <Plus aria-hidden="true" size={12} className="shrink-0" />
         <span dir="auto">
-          Save “{trimmed}” as {dimensionName} label
+          {t('dimensionValueActions.saveAsLabel', { trimmed, dimensionName })}
           <span className="sr-only">{lineSuffix}</span>
         </span>
       </button>
@@ -317,6 +320,7 @@ interface InlineAddDimensionAxisInnerProps {
  * Renders an inline "+ New dimension" control for workspace owners and accountants (`accountant+`).
  */
 function InlineAddDimensionAxisInner({ disabled = false, onAdded, adapter }: InlineAddDimensionAxisInnerProps) {
+  const t = useArea(commonWords);
   const inputId = useId();
   const role = useCurrentRole();
   const canManageAxes = !disabled && hasRoleAtLeast(role, 'accountant');
@@ -344,7 +348,7 @@ function InlineAddDimensionAxisInner({ disabled = false, onAdded, adapter }: Inl
   const submitAxis = async () => {
     const trimmed = name.trim();
     if (!trimmed) {
-      setError('Enter a dimension name.');
+      setError(t('dimensionValueActions.enterDimensionName'));
       return false;
     }
     const scope = identityScope(
@@ -388,7 +392,7 @@ function InlineAddDimensionAxisInner({ disabled = false, onAdded, adapter }: Inl
         className="min-h-11 px-2 inline-flex items-center gap-1 text-xs font-semibold text-[var(--muted)] hover:text-[var(--text)] hover:underline"
       >
         <Plus aria-hidden="true" size={12} />
-        New label
+        {t('dimensionValueActions.newLabel')}
       </button>
     );
   }
@@ -397,7 +401,7 @@ function InlineAddDimensionAxisInner({ disabled = false, onAdded, adapter }: Inl
     <div className="space-y-1 text-xs">
       <div className="flex flex-wrap items-center gap-1.5">
         <label htmlFor={inputId} className="sr-only">
-          New label name
+          {t('dimensionValueActions.newLabelName')}
         </label>
         <input
           ref={axisInputRef}
@@ -406,7 +410,7 @@ function InlineAddDimensionAxisInner({ disabled = false, onAdded, adapter }: Inl
           dir="auto"
           disabled={busy}
           value={name}
-          placeholder="e.g. Branch or Vehicle"
+          placeholder={t('dimensionValueActions.eGBranchVehicle')}
           onChange={e => {
             setName(e.target.value);
             if (error) setError('');
@@ -421,7 +425,7 @@ function InlineAddDimensionAxisInner({ disabled = false, onAdded, adapter }: Inl
           }}
           className="min-h-11 px-2.5 py-1 rounded-lg btn-tonal font-semibold disabled:opacity-50"
         >
-          Add dimension
+          {t('dimensionValueActions.addDimension')}
         </button>
         <button
           type="button"
@@ -429,7 +433,7 @@ function InlineAddDimensionAxisInner({ disabled = false, onAdded, adapter }: Inl
           onClick={close}
           className="min-h-11 px-2 py-1 text-[var(--muted)] hover:text-[var(--text)] hover:underline"
         >
-          Cancel<span className="sr-only"> adding dimension</span>
+          {t('dimensionValueActions.cancel')}<span className="sr-only"> {t('dimensionValueActions.addingDimension')}</span>
         </button>
       </div>
       {error && (

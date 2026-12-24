@@ -1,3 +1,4 @@
+import { appHelpWords } from '../locales/areas/app-help';
 /**
  * The in-app assistant's name and how each answer says where it came from (owner, 26 Nov 2026: professional
  * but transparent; the person must always see whether an answer was calculated from the books or written
@@ -30,8 +31,8 @@ export function answerSource(result: { path?: string }): AnswerSource {
 
 /** The badge text for each source, short enough for a phone. */
 export function sourceLabel(source: AnswerSource): { title: string; detail: string } {
-  if (source.kind === 'books') return { title: 'From your books', detail: 'Calculated from your records, no AI. The figures are exact.' };
-  if (source.kind === 'ai-off') return { title: 'AI is off', detail: 'No AI was used and nothing was charged. AI answers can be turned on in Settings → AI assistant.' };
-  if (source.kind === 'shortcut') return { title: 'Shortcut', detail: 'Opens a page for you. Not an AI answer.' };
-  return { title: 'AI answer', detail: 'Written by AI using your books. Check important figures before you rely on them.' };
+  if (source.kind === 'books') return { title: appHelpWords.t('assistantIdentity.fromYourBooks'), detail: appHelpWords.t('assistantIdentity.calculatedFromYourRecordsNo') };
+  if (source.kind === 'ai-off') return { title: appHelpWords.t('assistantIdentity.aiOff'), detail: appHelpWords.t('assistantIdentity.noAiWasUsedNothing') };
+  if (source.kind === 'shortcut') return { title: appHelpWords.t('assistantIdentity.shortcut'), detail: appHelpWords.t('assistantIdentity.opensPageYouNotAi') };
+  return { title: appHelpWords.t('assistantIdentity.aiAnswer'), detail: appHelpWords.t('assistantIdentity.writtenAiUsingYourBooks') };
 }

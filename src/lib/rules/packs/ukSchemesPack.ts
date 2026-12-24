@@ -10,6 +10,7 @@
 import { UK_VAT_RATES } from '../../tax/ukVat';
 import { UK_FRS_CATEGORIES, UK_FRS_FIRST_YEAR_DISCOUNT_POINTS, UK_VAT_SCHEME_THRESHOLDS } from '../../tax/ukVatSchemes';
 import { rateRule, where, slug, type FlatRateSchemeEffect, type SchemeThresholdEffect, type TaxRulePack } from './shared';
+import { taxWords } from '../../../locales/areas/tax-words';
 
 /** The UK standard-rate rule ids an FRS rule replaces (the same id shape ukVatPack builds). */
 export const ukStandardRuleIds = (): string[] =>
@@ -20,7 +21,7 @@ export function ukSchemesPack(): TaxRulePack {
   const standards = ukStandardRuleIds();
   const categoryRules = UK_FRS_CATEGORIES.map(row => rateRule<FlatRateSchemeEffect>({
     id: `uk-frs-${row.category}`,
-    name: `UK Flat Rate Scheme: ${row.categoryName} — ${row.percent}% of VAT-inclusive turnover`,
+    name: taxWords.t('ukSchemesPack.ukFlatRateSchemeVat', { categoryName: row.categoryName, percent: row.percent }),
     scope: 'line',
     when: [where('country', ['GB']), where('schemeCategory', [row.category])],
     combine: 'override',
@@ -31,7 +32,7 @@ export function ukSchemesPack(): TaxRulePack {
       categoryName: row.categoryName,
       percent: row.percent,
       firstYearDiscountPoints: UK_FRS_FIRST_YEAR_DISCOUNT_POINTS,
-      note: row.note || 'the percentage applies to the VAT-inclusive turnover of the period; the first year of FRS registration takes 1 percentage point off',
+      note: row.note || taxWords.t('ukSchemesPack.percentageAppliesVatInclusiveTurnover'),
     },
     validFrom: row.validFrom,
     ...(row.validTo ? { validTo: row.validTo } : {}),
@@ -39,7 +40,7 @@ export function ukSchemesPack(): TaxRulePack {
   }));
   const thresholdRules = UK_VAT_SCHEME_THRESHOLDS.map(row => rateRule<SchemeThresholdEffect>({
     id: `uk-scheme-${row.id}`,
-    name: `UK ${row.name} threshold`,
+    name: taxWords.t('ukSchemesPack.ukThreshold', { name: row.name }),
     scope: 'entity-period',
     when: [where('country', ['GB'])],
     effect: {
@@ -53,5 +54,5 @@ export function ukSchemesPack(): TaxRulePack {
     validFrom: row.validFrom,
     source: { authority: 'HM Revenue & Customs', url: row.source, retrieved: row.checked },
   }));
-  return { id: 'uk-vat-schemes', name: 'United Kingdom VAT schemes (flat rate, cash and annual accounting)', rules: [...categoryRules, ...thresholdRules], unmapped: [] };
+  return { id: 'uk-vat-schemes', name: taxWords.t('ukSchemesPack.unitedKingdomVatSchemesFlat'), rules: [...categoryRules, ...thresholdRules], unmapped: [] };
 }

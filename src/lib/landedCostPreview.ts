@@ -1,3 +1,4 @@
+import { stockWords } from '../locales/areas/stock-words';
 /**
  * A-63: landed cost preview on a receipt. Freight, duty and handling entered against a receipt are
  * spread over its goods by value or by quantity, and the per-unit cost after spreading is shown.
@@ -37,17 +38,17 @@ export interface LandedCostPreview {
 
 /** Why the preview cannot be worked out, in plain words, or null when it can. */
 export function landedCostProblem(lines: LandedCostLine[], extraCostCents: number, basis: SpreadBasis): string | null {
-  if (!Number.isSafeInteger(extraCostCents) || extraCostCents < 0) return 'The freight and other costs are an amount of 0 or more, in whole cents.';
-  if (basis !== 'value' && basis !== 'quantity' && basis !== 'weight') return 'Spread the costs by value, by quantity or by weight.';
-  if (!lines.length) return 'The receipt has no lines to spread the costs over.';
+  if (!Number.isSafeInteger(extraCostCents) || extraCostCents < 0) return stockWords.t('landedCostPreview.freightOtherCostsAmount0');
+  if (basis !== 'value' && basis !== 'quantity' && basis !== 'weight') return stockWords.t('landedCostPreview.spreadCostsValueQuantityWeight');
+  if (!lines.length) return stockWords.t('landedCostPreview.receiptHasNoLinesSpread');
   for (const line of lines) {
-    if (!(line.quantity > 0) || !Number.isFinite(line.quantity)) return `“${line.description}” needs a quantity above zero.`;
-    if (!Number.isSafeInteger(line.unitCostCents) || line.unitCostCents < 0) return `“${line.description}” needs a unit cost of 0 or more, in whole cents.`;
-    if (basis === 'weight' && !(Number(line.weight) >= 0 && Number.isFinite(Number(line.weight)))) return `“${line.description}” needs a weight of 0 or more to spread by weight.`;
+    if (!(line.quantity > 0) || !Number.isFinite(line.quantity)) return stockWords.t('landedCostPreview.needsQuantityAboveZero', { description: line.description });
+    if (!Number.isSafeInteger(line.unitCostCents) || line.unitCostCents < 0) return stockWords.t('landedCostPreview.needsUnitCost0More', { description: line.description });
+    if (basis === 'weight' && !(Number(line.weight) >= 0 && Number.isFinite(Number(line.weight)))) return stockWords.t('landedCostPreview.needsWeight0MoreSpread', { description: line.description });
   }
   if (extraCostCents > 0) {
     const weight = lines.reduce((s, l) => s + weightOf(l, basis), 0);
-    if (!(weight > 0)) return basis === 'value' ? 'The goods have no value to spread by; spread by quantity instead.' : basis === 'weight' ? 'The goods have no weight to spread by.' : 'The goods have no quantity to spread by.';
+    if (!(weight > 0)) return basis === 'value' ? stockWords.t('landedCostPreview.goodsHaveNoValueSpread') : basis === 'weight' ? stockWords.t('landedCostPreview.goodsHaveNoWeightSpread') : stockWords.t('landedCostPreview.goodsHaveNoQuantitySpread');
   }
   return null;
 }

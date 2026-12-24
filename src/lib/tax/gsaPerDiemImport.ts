@@ -23,6 +23,7 @@
  */
 import { parseCsvChecked } from '../csv';
 import type { PerDiemRow } from './expenseRateTables';
+import { taxWords } from '../../locales/areas/tax-words';
 
 export const GSA_PER_DIEM_FILES_URL = 'https://www.gsa.gov/travel/plan-a-trip/per-diem-rates/per-diem-files';
 
@@ -57,10 +58,10 @@ const findColumn = (header: string[], test: (name: string) => boolean) => header
 
 function moneyCents(cell: string, what: string, row: number): number {
   const cleaned = cell.trim().replace(/^\$/, '').replace(/,/g, '');
-  if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) throw new Error(`Row ${row}: the ${what} "${cell.trim()}" is not a dollar amount`);
+  if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) throw new Error(taxWords.t('gsaPerDiemImport.rowNotDollarAmount', { row, what, cell: cell.trim() }));
   // currency-fixed: USD (this is the GSA's own published per diem file, which is in US dollars)
   const cents = Math.round(Number(cleaned) * 100); // currency-fixed: USD (GSA file)
-  if (cents <= 0 || cents > 1_000_000) throw new Error(`Row ${row}: the ${what} "${cell.trim()}" is outside $0.01–$10,000 — check the file is the GSA per diem rates file`);
+  if (cents <= 0 || cents > 1_000_000) throw new Error(taxWords.t('gsaPerDiemImport.rowOutside00110', { row, what, cell: cell.trim() }));
   return cents;
 }
 
@@ -80,12 +81,12 @@ function seasonDay(cell: string, fiscalYear: number, row: number): string {
     }
   }
   if (month < 1 || month > 12 || day < 1 || day > 31) {
-    throw new Error(`Row ${row}: the season date "${cell.trim()}" is not a month and day like "October 1"`);
+    throw new Error(taxWords.t('gsaPerDiemImport.rowSeasonDateNotMonth', { row, cell: cell.trim() }));
   }
   const year = month >= 10 ? fiscalYear - 1 : fiscalYear;
   const iso = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
   if (new Date(`${iso}T00:00:00Z`).toISOString().slice(0, 10) !== iso) {
-    throw new Error(`Row ${row}: the season date "${cell.trim()}" is not a real day in fiscal year ${fiscalYear}`);
+    throw new Error(taxWords.t('gsaPerDiemImport.rowSeasonDateNotReal', { row, cell: cell.trim(), fiscalYear }));
   }
   return iso;
 }
@@ -108,9 +109,9 @@ function fiscalYearFromHeader(header: string[]): number | null {
  * whose columns do not state it; a stated year that disagrees with the chosen one is refused.
  */
 export function readGsaPerDiemCsv(content: string, options: { fiscalYear?: number } = {}): GsaPerDiemImport {
-  if (String(content ?? '').length > 12_000_000) throw new Error('The file is over the 12 MB import limit. The GSA per diem rates workbook is well under 1 MB — the ZIP code file for developers is not read here.');
+  if (String(content ?? '').length > 12_000_000) throw new Error(taxWords.t('gsaPerDiemImport.fileOver12MbImport'));
   const rows = parseCsvChecked(String(content ?? ''));
-  if (rows.length > 50_001) throw new Error('The file has over 50,000 rows — the GSA per diem rates file lists a few hundred localities. The ZIP code file for developers is not read here.');
+  if (rows.length > 50_001) throw new Error(taxWords.t('gsaPerDiemImport.fileHasOver50000'));
 
   let headerAt = -1;
   for (let i = 0; i < Math.min(rows.length, 6); i++) {
@@ -118,7 +119,7 @@ export function readGsaPerDiemCsv(content: string, options: { fiscalYear?: numbe
     if (names.some(n => n === 'state') && names.some(n => n.includes('destination') || n === 'city')) { headerAt = i; break; }
   }
   if (headerAt < 0) {
-    throw new Error(`No header row with State and Destination columns was found in the first rows. Download the "FY Per Diem Rates" workbook from the GSA per diem files page (${GSA_PER_DIEM_FILES_URL}) and save its rates sheet as CSV.`);
+    throw new Error(taxWords.t('gsaPerDiemImport.noHeaderRowStateDestination', { gsaPerDiemFilesUrl: GSA_PER_DIEM_FILES_URL }));
   }
   const header = rows[headerAt].map(cell => String(cell ?? ''));
   const stateCol = findColumn(header, n => n === 'state');
@@ -129,13 +130,13 @@ export function readGsaPerDiemCsv(content: string, options: { fiscalYear?: numbe
   const lodgingCol = findColumn(header, n => n.includes('lodging'));
   const mieCol = findColumn(header, n => n.includes('m&ie') || n.includes('mie') || n.includes('meals'));
   const fyCol = findColumn(header, n => n === 'fy' || n.includes('fiscal year'));
-  if (mieCol < 0) throw new Error('No meals-and-incidental (M&IE) rate column was found. The GSA rates file names it like "FY26 MIE Rate" — check the rates sheet was the one saved as CSV.');
-  if (countyCol < 0) throw new Error('No County / Location Defined column was found — the county is what makes a locality unambiguous, so the file is not read without it.');
+  if (mieCol < 0) throw new Error(taxWords.t('gsaPerDiemImport.noMealsIncidentalMIe'));
+  if (countyCol < 0) throw new Error(taxWords.t('gsaPerDiemImport.noCountyLocationDefinedColumn'));
 
   const statedYear = fiscalYearFromHeader(header);
   const chosenYear = options.fiscalYear && Number.isInteger(options.fiscalYear) ? options.fiscalYear : null;
   if (statedYear && chosenYear && statedYear !== chosenYear) {
-    throw new Error(`The file's rate columns say fiscal year ${statedYear}, not ${chosenYear}. Import it as FY${statedYear} or choose the matching GSA file.`);
+    throw new Error(taxWords.t('gsaPerDiemImport.filesRateColumnsSayFiscal', { statedYear, chosenYear }));
   }
 
   const problems: string[] = [];
@@ -153,7 +154,7 @@ export function readGsaPerDiemCsv(content: string, options: { fiscalYear?: numbe
     try {
       if (fyCol >= 0 && cell(fyCol).trim()) {
         const y = Number(cell(fyCol).trim());
-        if (!Number.isInteger(y) || y < 2000 || y > 2100) throw new Error(`Row ${rowNo}: the fiscal year "${cell(fyCol).trim()}" is not a year like 2026`);
+        if (!Number.isInteger(y) || y < 2000 || y > 2100) throw new Error(taxWords.t('gsaPerDiemImport.rowFiscalYearNotYear', { rowNo, cell: cell(fyCol).trim() }));
         fileYears.add(y);
       }
       const destination = cell(destinationCol).trim();
@@ -161,15 +162,15 @@ export function readGsaPerDiemCsv(content: string, options: { fiscalYear?: numbe
       const mieCents = moneyCents(cell(mieCol), 'M&IE rate', rowNo);
       const lodgingCents = lodgingCol >= 0 && cell(lodgingCol).trim() ? moneyCents(cell(lodgingCol), 'lodging rate', rowNo) : null;
       if (!state && /standard/i.test(destination)) {
-        if (standardMieCents !== null && standardMieCents !== mieCents) throw new Error(`Row ${rowNo}: a second standard-rate row gives a different M&IE — the file is not read`);
+        if (standardMieCents !== null && standardMieCents !== mieCents) throw new Error(taxWords.t('gsaPerDiemImport.rowSecondStandardRateRow', { rowNo }));
         standardMieCents = mieCents;
         standardLodgingCents = lodgingCents;
         continue;
       }
-      if (!/^[A-Z]{2}$/.test(state)) throw new Error(`Row ${rowNo}: the state "${cell(stateCol).trim()}" is not a two-letter state code`);
-      if (!destination) throw new Error(`Row ${rowNo}: the destination is empty`);
+      if (!/^[A-Z]{2}$/.test(state)) throw new Error(taxWords.t('gsaPerDiemImport.rowStateNotTwoLetter', { rowNo, cell: cell(stateCol).trim() }));
+      if (!destination) throw new Error(taxWords.t('gsaPerDiemImport.rowDestinationEmpty', { rowNo }));
       const county = cell(countyCol).trim();
-      if (!county) throw new Error(`Row ${rowNo}: ${destination}, ${state} has no county / location defined`);
+      if (!county) throw new Error(taxWords.t('gsaPerDiemImport.rowHasNoCountyLocation', { rowNo, destination, state }));
       const fiscalYear = statedYear || chosenYear || [...fileYears][0] || 0;
       const season: GsaSeason = { lodgingCents };
       if (seasonBeginCol >= 0 && cell(seasonBeginCol).trim()) season.begin = seasonDay(cell(seasonBeginCol), fiscalYear, rowNo);
@@ -179,7 +180,7 @@ export function readGsaPerDiemCsv(content: string, options: { fiscalYear?: numbe
       if (existing) {
         if (existing.mieCents !== mieCents) {
           // currency-fixed: USD (the GSA file's own dollars, quoted back to the person)
-          throw new Error(`Row ${rowNo}: ${destination}, ${state} has two different M&IE rates ($${(existing.mieCents / 100).toFixed(2)} and $${(mieCents / 100).toFixed(2)}) — the GSA file sets one M&IE per locality, so the file is not read`); // currency-fixed: USD (GSA file)
+          throw new Error(taxWords.t('gsaPerDiemImport.rowHasTwoDifferentM', { rowNo, destination, state, mie: (existing.mieCents / 100).toFixed(2), mie2: (mieCents / 100).toFixed(2) })); // currency-fixed: USD (GSA file)
         }
         existing.seasons.push(season);
       } else {
@@ -194,16 +195,16 @@ export function readGsaPerDiemCsv(content: string, options: { fiscalYear?: numbe
   const fiscalYear = statedYear || chosenYear || ([...fileYears].length === 1 ? [...fileYears][0] : null);
   if (!fiscalYear) {
     throw new Error(fileYears.size > 1
-      ? `The file mixes fiscal years (${[...fileYears].sort((a, b) => a - b).join(', ')}). Import one fiscal year's GSA file at a time.`
-      : 'The file does not say which fiscal year its rates are for (its rate columns carry no FY year and there is no fiscal-year column). Choose the fiscal year on the import screen — the year is never guessed from the amounts.');
+      ? taxWords.t('gsaPerDiemImport.fileMixesFiscalYearsImport', { sort: [...fileYears].sort((a, b) => a - b).join(', ') })
+      : taxWords.t('gsaPerDiemImport.fileDoesNotSayWhich'));
   }
   if (problems.length) {
-    throw new Error(`Nothing was imported. ${problems.length === 20 ? 'The first 20 problems: ' : ''}${problems.join('; ')}`);
+    throw new Error((problems.length === 20 ? taxWords.t('gsaPerDiemImport.nothingWasImportedFirst20', { problems: problems.join('; ') }) : taxWords.t('gsaPerDiemImport.nothingWasImported', { problems: problems.join('; ') })));
   }
   const localities = [...byKey.values()]
     .map(l => ({ ...l, fiscalYear }))
     .sort((a, b) => a.state.localeCompare(b.state) || a.destination.localeCompare(b.destination));
-  if (!localities.length) throw new Error('The file has no locality rows below its header.');
+  if (!localities.length) throw new Error(taxWords.t('gsaPerDiemImport.fileHasNoLocalityRows'));
   return { fiscalYear, localities, standardMieCents, standardLodgingCents };
 }
 
@@ -229,8 +230,8 @@ export function gsaLocalitiesToPerDiemRows(localities: GsaLocality[], retrieved:
     const lodging = l.seasons.map(s => s.lodgingCents).filter((c): c is number => c !== null);
     const lodgingNote = lodging.length
       // currency-fixed: USD (the GSA's US lodging cap, quoted in dollars)
-      ? ` Lodging is separate (cap $${(Math.min(...lodging) / 100).toFixed(0)}${Math.max(...lodging) !== Math.min(...lodging) ? `–$${(Math.max(...lodging) / 100).toFixed(0)} by season` : ''} a night).` // currency-fixed: USD (GSA file)
-      : ' Lodging is separate.';
+      ? (Math.max(...lodging) !== Math.min(...lodging) ? ` ${taxWords.t('gsaPerDiemImport.lodgingSeparateCapSeasonNight', { value: (Math.min(...lodging) / 100).toFixed(0), value2: (Math.max(...lodging) / 100).toFixed(0) })}` : ` ${taxWords.t('gsaPerDiemImport.lodgingSeparateCapNight', { value: (Math.min(...lodging) / 100).toFixed(0) })}`) // currency-fixed: USD (GSA file)
+      : ` ${taxWords.t('gsaPerDiemImport.lodgingSeparate')}`;
     return {
       country: 'US',
       area: `${gsaLocalityLabel(l)} locality, meals and incidental expenses (M&IE)`,
@@ -240,7 +241,7 @@ export function gsaLocalitiesToPerDiemRows(localities: GsaLocality[], retrieved:
       validTo: `${l.fiscalYear}-09-30`,
       source: { authority: 'U.S. General Services Administration', url: GSA_PER_DIEM_FILES_URL, retrieved, status: 'calculation' },
       // currency-fixed: USD (GSA rates are dollars; the 75% first/last-day M&IE is too)
-      note: `FY${l.fiscalYear} locality (${l.county}) read from the GSA per diem rates file.${lodgingNote} The first and last day of travel are 75% ($${((l.mieCents * 3 / 4) / 100).toFixed(2)}).`,
+      note: taxWords.t('gsaPerDiemImport.fyLocalityReadFromGsa', { fiscalYear: l.fiscalYear, county: l.county, lodgingNote, value: ((l.mieCents * 3 / 4) / 100).toFixed(2) }),
     };
   });
 }

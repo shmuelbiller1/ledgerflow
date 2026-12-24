@@ -7,6 +7,7 @@
  * thread's own rules. Pure.
  */
 import { mentionedPeople, type Mentionable } from './mentions';
+import { recordWords } from '../locales/areas/record-words';
 
 export type CommentEntityType = 'customer' | 'project' | 'vendor' | 'item' | 'invoice' | 'bill' | 'estimate';
 
@@ -38,19 +39,19 @@ export const COMMENT_MAX_LENGTH = 4000;
 /** Why this text cannot be a comment, in plain words, or null when it can. */
 export function commentProblem(body: string): string | null {
   const text = String(body ?? '').trim();
-  if (!text) return 'Write something first.';
-  if (text.length > COMMENT_MAX_LENGTH) return `A comment can be up to ${COMMENT_MAX_LENGTH} characters.`;
+  if (!text) return recordWords.t('commentThreads.writeSomethingFirst');
+  if (text.length > COMMENT_MAX_LENGTH) return recordWords.t('commentThreads.commentCanBeUpCharacters', { commentMaxLength: COMMENT_MAX_LENGTH });
   return null;
 }
 
 /** Why this person cannot edit this comment now, in plain words, or null when they can. */
 export function commentEditProblem(comment: Pick<ThreadComment, 'authorUid' | 'createdAt'>, uid: string, now: string | number = Date.now()): string | null {
-  if (!uid) return 'Only the person who wrote a comment can change it.';
-  if (comment.authorUid !== uid) return 'Only your own comment can be edited.';
+  if (!uid) return recordWords.t('commentThreads.onlyPersonWhoWroteComment');
+  if (comment.authorUid !== uid) return recordWords.t('commentThreads.onlyYourOwnCommentCan');
   const written = Date.parse(comment.createdAt);
   const at = typeof now === 'number' ? now : Date.parse(now);
-  if (!Number.isFinite(written) || !Number.isFinite(at)) return 'Only your own comment can be edited.';
-  if (at - written > COMMENT_EDIT_WINDOW_MS) return 'A comment can be changed for 10 minutes after it is written.';
+  if (!Number.isFinite(written) || !Number.isFinite(at)) return recordWords.t('commentThreads.onlyYourOwnCommentCan');
+  if (at - written > COMMENT_EDIT_WINDOW_MS) return recordWords.t('commentThreads.commentCanBeChanged10');
   return null;
 }
 
@@ -109,8 +110,8 @@ export function commentWhen(comment: Pick<ThreadComment, 'createdAt'>, now: Date
   const day = (d: Date) => d.toISOString().slice(0, 10);
   const days = Math.floor((Date.parse(`${day(now)}T00:00:00Z`) - Date.parse(`${day(at)}T00:00:00Z`)) / 86_400_000);
   const time = at.toISOString().slice(11, 16);
-  if (days <= 0) return `today at ${time}`;
-  if (days === 1) return `yesterday at ${time}`;
-  if (days < 30) return `${days} days ago`;
+  if (days <= 0) return recordWords.t('commentThreads.today', { time });
+  if (days === 1) return recordWords.t('commentThreads.yesterday', { time });
+  if (days < 30) return recordWords.t('commentThreads.daysAgo', { days });
   return at.toISOString().slice(0, 10);
 }

@@ -3,6 +3,8 @@ import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { runNamedCommand } from '../../../lib/commandByName';
 import { runCommand } from '../../../lib/runCommand';
 import { useAuthStore } from '../../../stores/useAuthStore';
+import { settingsRulesWords } from '../../../locales/areas/settings-rules';
+import { useArea } from '../../../locales/useArea';
 
 interface RememberedChoice {
   command: string;
@@ -14,7 +16,7 @@ interface RememberedChoice {
 }
 
 function parseChoices(value: unknown): RememberedChoice[] {
-  if (!value || typeof value !== 'object' || !Array.isArray((value as { remembered?: unknown }).remembered)) throw new Error('The remembered choices response was incomplete.');
+  if (!value || typeof value !== 'object' || !Array.isArray((value as { remembered?: unknown }).remembered)) throw new Error(settingsRulesWords.t('rememberedChoices.rememberedChoicesResponseWasIncomplete'));
   const rows: unknown[] = (value as { remembered: unknown[] }).remembered;
   if (!rows.every(row => {
     if (!row || typeof row !== 'object') return false;
@@ -23,7 +25,7 @@ function parseChoices(value: unknown): RememberedChoice[] {
       Number.isSafeInteger(r.cases) && (r.cases as number) >= 0 && !!r.choices && typeof r.choices === 'object' && !Array.isArray(r.choices) &&
       Object.values(r.choices).every(n => Number.isSafeInteger(n) && n >= 0) &&
       (r.offered === null || (!!r.offered && typeof r.offered === 'object' && typeof (r.offered as { value?: unknown }).value === 'string'));
-  })) throw new Error('The remembered choices response was incomplete.');
+  })) throw new Error(settingsRulesWords.t('rememberedChoices.rememberedChoicesResponseWasIncomplete'));
   return rows as RememberedChoice[];
 }
 
@@ -37,6 +39,7 @@ export default function RememberedChoices() {
 }
 
 function RememberedChoicesPanel({ workspaceId, uid, available, canForget }: { workspaceId: string; uid: string; available: boolean; canForget: boolean }) {
+  const t = useArea(settingsRulesWords);
   const [expanded, setExpanded] = useState(false);
   const [rows, setRows] = useState<RememberedChoice[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -52,42 +55,42 @@ function RememberedChoicesPanel({ workspaceId, uid, available, canForget }: { wo
     if (!available || !workspaceId || pending.current) return;
     pending.current = true; setBusy(true); setError(''); setNotice('');
     try { const result = await read(); if (current()) setRows(result); }
-    catch (err) { if (current()) setError(err instanceof Error ? err.message : 'Could not load remembered choices.'); }
+    catch (err) { if (current()) setError(err instanceof Error ? err.message : t('rememberedChoices.couldNotLoadRememberedChoices')); }
     finally { pending.current = false; if (current()) setBusy(false); }
   };
   const forget = async (row?: RememberedChoice) => {
     if (!available || !workspaceId || !canForget || pending.current) return;
-    if (!window.confirm(row ? `Forget the remembered ${row.field} choice for ${row.subject}?` : 'Forget all remembered choices for these books?')) return;
+    if (!window.confirm(row ? t('rememberedChoices.forgetRememberedChoice', { field: row.field, subject: row.subject }) : t('rememberedChoices.forgetAllRememberedChoicesThese'))) return;
     pending.current = true; setBusy(true); setError(''); setNotice('');
     try {
       await runNamedCommand('assistant.forgetremembered', row ? { command: row.command, subject: row.subject, field: row.field } : {}, { workspaceId });
       if (!current()) return;
       setRows(null);
-      setNotice('Forgotten. Refreshing the list…');
-      try { const result = await read(); if (current()) { setRows(result); setNotice('Remembered choices updated.'); } }
-      catch { if (current()) { setNotice('The choice was forgotten, but the list could not be refreshed.'); setError('Retry loading the list.'); } }
-    } catch (err) { if (current()) setError(err instanceof Error ? err.message : 'Could not forget the choice.'); }
+      setNotice(t('rememberedChoices.forgottenRefreshingList'));
+      try { const result = await read(); if (current()) { setRows(result); setNotice(t('rememberedChoices.rememberedChoicesUpdated')); } }
+      catch { if (current()) { setNotice(t('rememberedChoices.choiceWasForgottenButList')); setError(t('rememberedChoices.retryLoadingList')); } }
+    } catch (err) { if (current()) setError(err instanceof Error ? err.message : t('rememberedChoices.couldNotForgetChoice')); }
     finally { pending.current = false; if (current()) setBusy(false); }
   };
   return <section className="ledger-card space-y-3 p-6" aria-labelledby="remembered-choices-title">
-    <h2 id="remembered-choices-title" className="text-xl font-bold">Remembered choices</h2>
-    <p className="text-sm text-[var(--muted)]">Choices from earlier decisions can be suggested in a draft; you still review and accept it. Forgetting them does not change existing records.</p>
-    {!available || !workspaceId ? <p>Sign in and select a workspace to see remembered choices.</p> : <>
-      {!expanded ? <button type="button" className="min-h-11 rounded-lg border border-[var(--line)] px-4 font-semibold" onClick={() => { setExpanded(true); void load(); }}>Show remembered choices</button> : <>
-        {busy && <p role="status">Working…</p>}
+    <h2 id="remembered-choices-title" className="text-xl font-bold">{t('rememberedChoices.rememberedChoices')}</h2>
+    <p className="text-sm text-[var(--muted)]">{t('rememberedChoices.choicesFromEarlierDecisionsCan')}</p>
+    {!available || !workspaceId ? <p>{t('rememberedChoices.signSelectWorkspaceSeeRemembered')}</p> : <>
+      {!expanded ? <button type="button" className="min-h-11 rounded-lg border border-[var(--line)] px-4 font-semibold" onClick={() => { setExpanded(true); void load(); }}>{t('rememberedChoices.showRememberedChoices')}</button> : <>
+        {busy && <p role="status">{t('rememberedChoices.working')}</p>}
         {notice && <p role="status">{notice}</p>}
         {error && <p role="alert">{error}</p>}
-        {(!rows || error) && <button type="button" disabled={busy} onClick={() => void load()} className="min-h-11 rounded-lg border border-[var(--line)] px-4 font-semibold disabled:opacity-50">Retry loading choices</button>}
-        {rows && rows.length === 0 && <p>No remembered choices for these books.</p>}
+        {(!rows || error) && <button type="button" disabled={busy} onClick={() => void load()} className="min-h-11 rounded-lg border border-[var(--line)] px-4 font-semibold disabled:opacity-50">{t('rememberedChoices.retryLoadingChoices')}</button>}
+        {rows && rows.length === 0 && <p>{t('rememberedChoices.noRememberedChoicesTheseBooks')}</p>}
         {rows && rows.length > 0 && <>
-          {!canForget && <p>Only an owner, accountant or bookkeeper can forget choices.</p>}
+          {!canForget && <p>{t('rememberedChoices.onlyOwnerAccountantBookkeeperCan')}</p>}
           <ul className="space-y-3">{rows.map(row => <li key={JSON.stringify([row.command, row.subject, row.field])} className="rounded-lg border border-[var(--line)] p-3 text-sm break-words">
             <p><strong>{row.subject}</strong> · {row.field} · {row.command}</p>
-            <p>{row.cases} {row.cases === 1 ? 'case' : 'cases'}; {row.offered ? `currently suggested: ${row.offered.value}` : 'not currently suggested'}</p>
-            <p>Recorded choices: {Object.entries(row.choices).map(([value, count]) => `${value} (${count})`).join(', ') || 'none'}</p>
-            {canForget && <button type="button" disabled={busy} onClick={() => void forget(row)} aria-label={`Forget ${row.field} for ${row.subject} (${row.command})`} className="min-h-11 rounded-lg border border-[var(--line)] px-3 font-semibold disabled:opacity-50">Forget</button>}
+            <p>{row.cases === 1 ? row.offered ? t('rememberedChoices.1CaseCurrentlySuggested', { value: row.offered.value }) : t('rememberedChoices.1CaseNotCurrentlySuggested') : row.offered ? t('rememberedChoices.casesCurrentlySuggested', { cases: row.cases, value: row.offered.value }) : t('rememberedChoices.casesNotCurrentlySuggested', { cases: row.cases })}</p>
+            <p>{t('rememberedChoices.recordedChoices', { entries: Object.entries(row.choices).map(([value, count]) => `${value} (${count})`).join(', ') || t('rememberedChoices.none') })}</p>
+            {canForget && <button type="button" disabled={busy} onClick={() => void forget(row)} aria-label={t('rememberedChoices.forget', { field: row.field, subject: row.subject, command: row.command })} className="min-h-11 rounded-lg border border-[var(--line)] px-3 font-semibold disabled:opacity-50">{t('rememberedChoices.forget2')}</button>}
           </li>)}</ul>
-          {canForget && <button type="button" disabled={busy} onClick={() => void forget()} className="min-h-11 rounded-lg border border-[var(--line)] px-4 font-semibold disabled:opacity-50">Forget all</button>}
+          {canForget && <button type="button" disabled={busy} onClick={() => void forget()} className="min-h-11 rounded-lg border border-[var(--line)] px-4 font-semibold disabled:opacity-50">{t('rememberedChoices.forgetAll')}</button>}
         </>}
       </>}
     </>}

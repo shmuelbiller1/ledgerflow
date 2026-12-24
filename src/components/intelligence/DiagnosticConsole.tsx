@@ -10,6 +10,8 @@ import { cn, formatCurrency } from '../../lib/utils';
 import { isCashAccount, isPostable, calculateTransactionImpact, baseAbsoluteTotal } from '../../lib/txFilters';
 
 import { BRAND_NAME } from '../../config/brand';
+import { shellWords } from '../../locales/areas/shell-words';
+import { useArea } from '../../locales/useArea';
 interface DiagnosticConsoleProps {
   isOpen: boolean;
   onClose: () => void;
@@ -25,6 +27,7 @@ function withHistoryKeys(history: string[]) {
 }
 
 export default function DiagnosticConsole({ isOpen, onClose }: DiagnosticConsoleProps) {
+  const words = useArea(shellWords);
   const [input, setInput] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [history, setHistory] = useState<string[]>([]);
@@ -126,14 +129,14 @@ export default function DiagnosticConsole({ isOpen, onClose }: DiagnosticConsole
     switch (command) {
       case 'help':
         newHistory.push(
-          'Available commands:',
-          '  accounts   - List all connected financial nodes',
-          '  history    - Display recent transactions',
-          '  audit      - Run a system-wide integrity check',
-          '  status     - Show current system health metrics',
+          words('diagnosticConsole.availableCommands'),
+          `  ${words('diagnosticConsole.accountsListAllConnectedFinancial')}`,
+          `  ${words('diagnosticConsole.historyDisplayRecentTransactions')}`,
+          `  ${words('diagnosticConsole.auditRunSystemWideIntegrity')}`,
+          `  ${words('diagnosticConsole.statusShowCurrentSystemHealth')}`,
           '  / [query]  - Use AI for natural language analysis',
-          '  clear      - Clear terminal screen',
-          '  exit       - Close terminal'
+          `  ${words('diagnosticConsole.clearClearTerminalScreen')}`,
+          `  ${words('diagnosticConsole.exitCloseTerminal')}`
         );
         break;
       case 'accounts':
@@ -145,22 +148,22 @@ export default function DiagnosticConsole({ isOpen, onClose }: DiagnosticConsole
         transactions.slice(0, 25).forEach(t => {
           newHistory.push(`  [Tx] ${t.date} | ${t.description.slice(0, 30).padEnd(32)} | ${formatCurrency(baseAbsoluteTotal(t, workspaceCurrency), workspaceCurrency)}`);
         });
-        if (transactions.length > 25) newHistory.push(`  ... and ${transactions.length - 25} more transactions.`);
+        if (transactions.length > 25) newHistory.push(`  ${words('diagnosticConsole.moreTransactions', { count: transactions.length - 25 })}`);
         break;
       case 'audit': {
         setIsProcessing(true);
-        newHistory.push('Running comprehensive cryptographic integrity audit...');
+        newHistory.push(words('diagnosticConsole.runningComprehensiveCryptographicIntegrityAudit'));
         setHistory([...newHistory]);
         
         // Execute real auditor logic
         const { accounts: allAccounts } = useLedgerStore.getState();
         const auditResult = DoubleEntryAuditor.auditLedger(transactions, allAccounts, undefined, workspaceCurrency);
         
-        newHistory.push(`Audit complete: ${auditResult.isBalanced ? 'System is Balanced.' : 'Imbalance Detected.'}`);
+        newHistory.push(auditResult.isBalanced ? words('diagnosticConsole.auditCompleteSystemBalanced') : words('diagnosticConsole.auditCompleteImbalanceDetected'));
         newHistory.push(`> Total Debits: ${formatCurrency(auditResult.totalDebits, workspaceCurrency)}`);
         newHistory.push(`> Total Credits: ${formatCurrency(auditResult.totalCredits, workspaceCurrency)}`);
         if (!auditResult.hashChainValid) {
-           newHistory.push(`> WARNING: Cryptographic chain drift detected at index ${auditResult.brokenChainIndex}.`);
+           newHistory.push(words('diagnosticConsole.warningCryptographicChainDriftDetected', { brokenChainIndex: String(auditResult.brokenChainIndex) }));
         }
         setIsProcessing(false);
         break;
@@ -176,12 +179,12 @@ export default function DiagnosticConsole({ isOpen, onClose }: DiagnosticConsole
       }
       case 'status':
         newHistory.push(
-          'System Status:',
-          `  Engine: ${BRAND_NAME} v2.4 (Material Core)`,
-          `  Storage: ${accounts.length} active nodes`,
-          `  Records: ${transactions.length} processed`,
-          '  Region: us-east-1',
-          '  Security: Verified Google Login'
+          words('diagnosticConsole.systemStatus'),
+          `  ${words('diagnosticConsole.engineV24MaterialCore', { product: BRAND_NAME })}`,
+          `  ${words('diagnosticConsole.storageActiveNodes', { count: accounts.length })}`,
+          `  ${words('diagnosticConsole.recordsProcessed', { count: transactions.length })}`,
+          `  ${words('diagnosticConsole.regionUsEast1')}`,
+          `  ${words('diagnosticConsole.securityVerifiedGoogleLogin')}`
         );
         break;
       case 'clear':
@@ -191,7 +194,7 @@ export default function DiagnosticConsole({ isOpen, onClose }: DiagnosticConsole
         onClose();
         return;
       default:
-        newHistory.push(`Unknown command: "${command}". Type "help" for a list of valid commands.`);
+        newHistory.push(words('diagnosticConsole.unknownCommandTypeHelpList', { command }));
     }
 
     setHistory(newHistory);
@@ -217,9 +220,9 @@ export default function DiagnosticConsole({ isOpen, onClose }: DiagnosticConsole
             <div className="bg-[var(--surface)] px-5 py-3.5 flex items-center justify-between border-b border-[var(--line)]">
               <div className="flex items-center gap-3">
                 <Terminal aria-hidden="true" size={16} className="text-[var(--brass-text)]" />
-                <span className="text-xs font-medium text-[var(--faint)] uppercase tracking-wider">System Terminal :: {BRAND_NAME}</span>
+                <span className="text-xs font-medium text-[var(--faint)] uppercase tracking-wider">{words('diagnosticConsole.systemTerminal', { product: BRAND_NAME })}</span>
               </div>
-              <button aria-label="Close" onClick={onClose} className="text-[var(--faint)] hover:text-[var(--text)] transition-colors"><X aria-hidden="true" size={18} /></button>
+              <button aria-label={words('aICustomBlueprint.close')} onClick={onClose} className="text-[var(--faint)] hover:text-[var(--text)] transition-colors"><X aria-hidden="true" size={18} /></button>
             </div>
 
             <div 
@@ -238,38 +241,38 @@ export default function DiagnosticConsole({ isOpen, onClose }: DiagnosticConsole
               {isProcessing && (
                 <div className="flex items-center gap-2 text-[var(--brass-text)] mt-1 animate-pulse">
                   <Loader2 aria-hidden="true" size={12} className="animate-spin" />
-                  <span>Processing...</span>
+                  <span>{words('aICommandCenter.processing')}</span>
                 </div>
               )}
             </div>
 
             <form onSubmit={handleCommand} className="px-6 py-4 bg-[var(--surface)] border-t border-[var(--line)] flex items-center gap-3">
               <ChevronRight aria-hidden="true" size={16} className="text-[var(--brass-text)]" />
-              <input aria-label="Diagnostic command"
+              <input aria-label={words('diagnosticConsole.diagnosticCommand')}
                 ref={inputRef}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Type a command..."
+                placeholder={words('diagnosticConsole.typeCommand')}
                 className="input-field flex-1 bg-transparent border-none outline-none text-[var(--faint)] text-[0.8125rem] placeholder:text-[var(--muted)]"
               />
               <div className="flex items-center gap-2 px-2.5 py-1 bg-[var(--surface)] rounded-md border border-[var(--line)]">
                 <Command aria-hidden="true" size={10} className="text-[var(--muted)]" />
-                <span className="text-xs font-medium text-[var(--muted)]">ENTER</span>
+                <span className="text-xs font-medium text-[var(--muted)]">{words('diagnosticConsole.enter')}</span>
               </div>
             </form>
 
             <div className="bg-[var(--surface)] px-6 py-2.5 flex items-center gap-8 border-t border-[var(--line)]">
               <div className="flex items-center gap-2">
                 <div className="w-1.5 h-1.5 bg-[var(--pos)]/10 rounded-full shadow-[0_0_8px_rgba(52,168,83,0.4)]" />
-                <span className="text-xs text-[var(--muted)] uppercase font-medium tracking-wider">Connected</span>
+                <span className="text-xs text-[var(--muted)] uppercase font-medium tracking-wider">{words('diagnosticConsole.connected')}</span>
               </div>
               <div className="flex items-center gap-2">
                 <Globe aria-hidden="true" size={11} className="text-[var(--muted)]" />
-                <span className="text-xs text-[var(--muted)] uppercase font-medium tracking-wider">TLS 1.3 Encryption</span>
+                <span className="text-xs text-[var(--muted)] uppercase font-medium tracking-wider">{words('diagnosticConsole.tls13Encryption')}</span>
               </div>
               <div className="ml-auto flex items-center gap-2">
                 <Sparkles aria-hidden="true" size={11} className="text-[var(--brass-text)]" />
-                <span className="text-xs text-[var(--muted)] uppercase font-medium tracking-wider">AI Guard Active</span>
+                <span className="text-xs text-[var(--muted)] uppercase font-medium tracking-wider">{words('diagnosticConsole.aiGuardActive')}</span>
               </div>
             </div>
           </motion.div>

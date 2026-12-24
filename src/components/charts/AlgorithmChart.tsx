@@ -3,8 +3,11 @@ import { Line, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, C
 import type { AlgoResult } from '../../lib/algorithms/types';
 import ChartFrame, { ChartTooltip, type ChartRow } from './ChartFrame';
 import { chartColor, chartColors, chartTick } from '../../lib/chartPalette';
+import { chartsWords } from '../../locales/areas/charts';
+import { useArea } from '../../locales/useArea';
 
 export default function AlgorithmChart({ chart }: { chart: AlgoResult['charts'][number] }) {
+  const t = useArea(chartsWords);
   const occurrences = new Map<string, number>();
   const originals = new Map<string, AlgoResult['charts'][number]['data'][number]>();
   const rows: ChartRow[] = chart.data.map(original => {
@@ -24,7 +27,7 @@ export default function AlgorithmChart({ chart }: { chart: AlgoResult['charts'][
   // D-52: series take the shared palette by position; the algorithm's own hex colour is not used
   const series = chart.config.yKeys.map((item, index) => ({ ...item, color: chartColor(index), unit: 'number' as const }));
   // Algorithm outputs use varied native units. Never reinterpret them as currency cents.
-  return <ChartFrame title="Operational Topology Projection" rows={rows} series={series} time={time}>
+  return <ChartFrame title={t('algorithmChart.operationalTopologyProjection')} rows={rows} series={series} time={time}>
     {({ rows: visible, hidden }) => <ResponsiveContainer width="100%" height="100%">
       <ComposedChart data={visible.map(row => originals.get(row.id))} margin={{ top: 10, right: 10, left: 10, bottom: 10 }}>
         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartColors.grid} />

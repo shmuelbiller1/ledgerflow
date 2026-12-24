@@ -6,7 +6,11 @@ import { formatCurrency } from '../../lib/utils';
 import type { QBOMigrationWizardModel } from './QBOMigrationWizard';
 
 import { BRAND_NAME } from '../../config/brand';
+import { migrationWords } from '../../locales/areas/migration';
+import { useArea } from '../../locales/useArea';
+import { fillNodes } from '../../locales/fillNodes';
 export function QBOMigrationWizardView({ bookCurrency, onClose, withOccurrenceKeys, overlayDialogProps, overlayTitleId, step, setStep, isProcessing, file, readError, isReading, parsedRows, accountMappings, setAccountMappings, accounts, getRootProps, getInputProps, isDragActive, handleLoadSampleQBO, metrics, handleNext }: QBOMigrationWizardModel) {
+  const t = useArea(migrationWords);
   return (
     <div {...overlayDialogProps} className="fixed inset-0 z-[600] flex items-center justify-center p-4">
       <motion.div 
@@ -29,10 +33,10 @@ export function QBOMigrationWizardView({ bookCurrency, onClose, withOccurrenceKe
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1 bg-[var(--pos)]/10 text-[var(--pos)] rounded-full text-xs font-bold uppercase tracking-widest mb-2">
                 <RefreshCw aria-hidden="true" size={14} className={isProcessing ? 'animate-spin' : ''} />
-                QuickBooks Migration Engine
+                {t('qBOMigrationWizardView.quickbooksMigrationEngine')}
               </div>
-              <h2 id={overlayTitleId} className="text-2xl md:text-3xl font-black text-[var(--text)] tracking-tight">QuickBooks Switcher</h2>
-              <p className="text-sm text-[var(--muted)] mt-1">Import your historical general ledger, chart of accounts, and transactions with double-entry integrity.</p>
+              <h2 id={overlayTitleId} className="text-2xl md:text-3xl font-black text-[var(--text)] tracking-tight">{t('qBOMigrationWizardView.quickbooksSwitcher')}</h2>
+              <p className="text-sm text-[var(--muted)] mt-1">{t('qBOMigrationWizardView.importYourHistoricalGeneralLedger')}</p>
             </div>
             
             <div className="flex items-center gap-2 self-end sm:self-center">
@@ -64,17 +68,17 @@ export function QBOMigrationWizardView({ bookCurrency, onClose, withOccurrenceKe
                     <Download aria-hidden="true" size={20} />
                   </div>
                   <div className="flex-1">
-                    <h4 className="font-bold text-[var(--text)] text-sm">QuickBooks Export Instructions</h4>
+                    <h4 className="font-bold text-[var(--text)] text-sm">{t('qBOMigrationWizardView.quickbooksExportInstructions')}</h4>
                     <p className="text-xs text-[var(--muted)] mt-1 leading-relaxed">
-                      In QuickBooks Online or Desktop, navigate to <strong>Reports &rarr; General Ledger / Transaction Detail</strong> or <strong>Chart of Accounts</strong>. Export as <strong>.CSV</strong> or <strong>.XLSX</strong>.
+                      {fillNodes(t('qBOMigrationWizardView.quickbooksOnlineDesktopNavigateExport'), { reportsRarrGeneralLedger: <strong>{t('qBOMigrationWizardView.reportsGeneralLedgerTransactionDetail')}</strong>, chartAccounts: <strong>{t('qBOMigrationWizardView.chartAccounts')}</strong>, csv: <strong>{t('qBOMigrationWizardView.csv')}</strong>, xlsx: <strong>{t('qBOMigrationWizardView.xlsx')}</strong> })}
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={handleLoadSampleQBO}
                     className="px-3 py-1.5 bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all shadow-xs shrink-0 cursor-pointer"
-                   aria-label="Try with Sample Export">
-                    <Sparkles aria-hidden="true" size={14} /> Try with Sample Export
+                   aria-label={t('qBOMigrationWizardView.trySampleExport')}>
+                    <Sparkles aria-hidden="true" size={14} /> {t('qBOMigrationWizardView.trySampleExport')}
                   </button>
                 </div>
 
@@ -84,26 +88,26 @@ export function QBOMigrationWizardView({ bookCurrency, onClose, withOccurrenceKe
                     isDragActive ? 'border-[var(--pos)]/30 bg-[var(--pos)]/10' : 'border-[var(--line)] hover:border-[var(--brass-line)] hover:bg-[var(--surface)]/50'
                   }`}
                 >
-                  <input className="input-field" {...getInputProps()} aria-label="Upload QuickBooks export" />
+                  <input className="input-field" {...getInputProps()} aria-label={t('qBOMigrationWizardView.uploadQuickbooksExport')} />
                   <div className="w-16 h-16 bg-[var(--elevated)] rounded-full flex items-center justify-center mx-auto mb-4 text-[var(--faint)]">
                     <FileUp aria-hidden="true" size={32} />
                   </div>
                   <h3 className="text-base font-bold text-[var(--text)] mb-1">
-                    {file ? file.name : 'Drop your QuickBooks file here, or browse'}
+                    {file ? file.name : t('qBOMigrationWizardView.dropYourQuickbooksFileHere')}
                   </h3>
-                  <p className="text-xs text-[var(--muted)]">Supports .csv and .xlsx exports. An older .xls export must be saved as .xlsx first.</p>
+                  <p className="text-xs text-[var(--muted)]">{t('qBOMigrationWizardView.supportsCsvXlsxExportsOlder')}</p>
                   
                   {file && !readError && (
                     <div className="mt-4 inline-flex items-center gap-2 px-4 py-1.5 bg-[var(--pos)]/10 text-[var(--pos)] rounded-full text-xs font-bold border border-[var(--pos)]/30/20">
                       {isReading ? (
                         <>
                           <Loader2 aria-hidden="true" size={14} className="animate-spin" />
-                          Reading {file.name}…
+                          {t('qBOMigrationWizardView.reading', { name: file.name })}
                         </>
                       ) : (
                         <>
                           <CheckCircle2 aria-hidden="true" size={14} />
-                          {parsedRows.length} transactions parsed ready for mapping
+                          {t('qBOMigrationWizardView.transactionsParsedReadyMapping', { count: parsedRows.length })}
                         </>
                       )}
                     </div>
@@ -114,7 +118,7 @@ export function QBOMigrationWizardView({ bookCurrency, onClose, withOccurrenceKe
                     <div role="alert" className="mt-4 mx-auto max-w-xl text-left px-4 py-3 bg-[var(--neg)]/10 border border-[var(--neg)]/30/30 rounded-xl">
                       <p className="text-xs font-bold text-[var(--neg)]">{readError}</p>
                       <p className="text-xs text-[var(--muted)] mt-1">
-                        Nothing from an earlier file is being used. Choose the export file again — or use <strong>Try with Sample Export</strong> to see a file that works.
+                        {fillNodes(t('qBOMigrationWizardView.nothingFromEarlierFileBeing'), { trySampleExport: <strong>{t('qBOMigrationWizardView.trySampleExport')}</strong> })}
                       </p>
                     </div>
                   )}
@@ -123,12 +127,12 @@ export function QBOMigrationWizardView({ bookCurrency, onClose, withOccurrenceKe
                 {parsedRows.length > 0 && (
                   <div className="p-4 bg-[var(--panel)] rounded-xl border border-[var(--line)]">
                     <div className="flex items-center justify-between mb-3">
-                      <span className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Preview of Parsed Data (First 3 Records)</span>
-                      <span className="text-xs font-mono font-bold text-[var(--brass-text)]">{parsedRows.length} Total Rows</span>
+                      <span className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">{t('qBOMigrationWizardView.previewParsedDataFirst3')}</span>
+                      <span className="text-xs font-mono font-bold text-[var(--brass-text)]">{t('qBOMigrationWizardView.totalRows', { count: parsedRows.length })}</span>
                     </div>
                     <div className="overflow-x-auto">
                       <RowTable
-caption={"Sample QuickBooks export"}
+caption={t('qBOMigrationWizardView.sampleQuickbooksExport')}
 captionClassName={"sr-only"}
 tableClassName={"w-full text-left text-xs border-collapse"}
 headRowClassName={''}
@@ -138,12 +142,12 @@ rows={withOccurrenceKeys(parsedRows.slice(0, 3), row => JSON.stringify(row))}
 rowKey={({ key }) => key}
 rowHeaderClassName={'font-normal text-start'}
 columns={[
-{ header: "Date", headClassName: "p-2 font-semibold", className: "p-2 font-mono", cell: ({ item: r }) => (r.date) },
+{ header: t('qBOMigrationWizardView.date'), headClassName: "p-2 font-semibold", className: "p-2 font-mono", cell: ({ item: r }) => (r.date) },
 { header: "Payee/Memo", headClassName: "p-2 font-semibold", className: "p-2 truncate max-w-[200px]", cell: ({ item: r }) => (r.payee || r.memo) },
-{ header: "Source Account", headClassName: "p-2 font-semibold", className: "p-2 font-medium", cell: ({ item: r }) => (r.account) },
-{ header: "Split", headClassName: "p-2 font-semibold", className: "p-2 text-[var(--muted)]", cell: ({ item: r }) => (r.split || '—') },
-{ header: "Debit", headClassName: "p-2 font-semibold text-right", className: "p-2 text-right font-mono", cell: ({ item: r }) => (r.debitCents > 0 ? csvMoneyIn(bookCurrency)(r.debitCents) : '—') },
-{ header: "Credit", headClassName: "p-2 font-semibold text-right", className: "p-2 text-right font-mono", cell: ({ item: r }) => (r.creditCents > 0 ? csvMoneyIn(bookCurrency)(r.creditCents) : '—') }
+{ header: t('qBOMigrationWizardView.sourceAccount'), headClassName: "p-2 font-semibold", className: "p-2 font-medium", cell: ({ item: r }) => (r.account) },
+{ header: t('qBOMigrationWizardView.split'), headClassName: "p-2 font-semibold", className: "p-2 text-[var(--muted)]", cell: ({ item: r }) => (r.split || '—') },
+{ header: t('qBOMigrationWizardView.debit'), headClassName: "p-2 font-semibold text-right", className: "p-2 text-right font-mono", cell: ({ item: r }) => (r.debitCents > 0 ? csvMoneyIn(bookCurrency)(r.debitCents) : '—') },
+{ header: t('qBOMigrationWizardView.credit'), headClassName: "p-2 font-semibold text-right", className: "p-2 text-right font-mono", cell: ({ item: r }) => (r.creditCents > 0 ? csvMoneyIn(bookCurrency)(r.creditCents) : '—') }
 ]}
 />
                     </div>
@@ -161,15 +165,15 @@ columns={[
                 className="space-y-6"
               >
                 <div>
-                  <h3 className="text-lg font-bold text-[var(--text)]">Chart of Accounts Mapping</h3>
+                  <h3 className="text-lg font-bold text-[var(--text)]">{t('qBOMigrationWizardView.chartAccountsMapping')}</h3>
                   <p className="text-xs text-[var(--muted)] mt-0.5">
-                    Match accounts from your QuickBooks export to your {BRAND_NAME} Chart of Accounts.
+                    {t('qBOMigrationWizardView.matchAccountsFromYourQuickbooks', { product: BRAND_NAME })}
                   </p>
                 </div>
 
                 <div className="border border-[var(--line)] rounded-xl overflow-hidden bg-[var(--panel)]">
                   <RowTable
-caption={"Chart of accounts mapping"}
+caption={t('qBOMigrationWizardView.chartAccountsMapping2')}
 captionClassName={"sr-only"}
 tableClassName={"w-full text-left text-xs border-collapse"}
 headRowClassName={''}
@@ -180,12 +184,12 @@ rowKey={({ m }) => m.qbAccount}
 rowHeaderClassName={'font-normal text-start'}
 rowClassName={"hover:bg-[var(--surface)] transition-colors"}
 columns={[
-{ header: "QuickBooks Account", headClassName: "p-3 font-bold uppercase tracking-wider", className: "p-3 font-bold text-[var(--text)]", cell: ({ m }) => (m.qbAccount) },
-{ header: "Category Type", headClassName: "p-3 font-bold uppercase tracking-wider", className: "p-3", cell: ({ m }) => (<span className="px-2 py-0.5 rounded text-xs font-bold uppercase bg-[var(--elevated)] text-[var(--muted)]">
+{ header: t('qBOMigrationWizardView.quickbooksAccount'), headClassName: "p-3 font-bold uppercase tracking-wider", className: "p-3 font-bold text-[var(--text)]", cell: ({ m }) => (m.qbAccount) },
+{ header: t('qBOMigrationWizardView.categoryType'), headClassName: "p-3 font-bold uppercase tracking-wider", className: "p-3", cell: ({ m }) => (<span className="px-2 py-0.5 rounded text-xs font-bold uppercase bg-[var(--elevated)] text-[var(--muted)]">
                               {m.detectedType}
                             </span>) },
-{ header: "Tx Count", headClassName: "p-3 font-bold uppercase tracking-wider text-center", className: "p-3 text-center font-mono text-[var(--muted)]", cell: ({ m }) => (m.txCount) },
-{ header: <>Target {BRAND_NAME} Account</>, headClassName: "p-3 font-bold uppercase tracking-wider", className: "p-3", cell: ({ m, idx }) => (<select aria-label={`Target account for ${m.qbAccount}`}
+{ header: t('qBOMigrationWizardView.txCount'), headClassName: "p-3 font-bold uppercase tracking-wider text-center", className: "p-3 text-center font-mono text-[var(--muted)]", cell: ({ m }) => (m.txCount) },
+{ header: <>{t('qBOMigrationWizardView.targetAccount', { product: BRAND_NAME })}</>, headClassName: "p-3 font-bold uppercase tracking-wider", className: "p-3", cell: ({ m, idx }) => (<select aria-label={t('qBOMigrationWizardView.targetAccount2', { qbAccount: m.qbAccount })}
                               value={m.targetAccountId}
                               onChange={(e) => {
                                 const newMappings = [...accountMappings];
@@ -194,8 +198,8 @@ columns={[
                               }}
                               className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded-lg px-3 py-1.5 text-xs text-[var(--text)] focus:outline-none focus:border-[var(--focus)] font-medium"
                             >
-                              <option value="__create_new__">+ Create New Account ({m.qbAccount})</option>
-                              <optgroup label="Existing Accounts">
+                              <option value="__create_new__">{t('qBOMigrationWizardView.createNewAccount', { qbAccount: m.qbAccount })}</option>
+                              <optgroup label={t('qBOMigrationWizardView.existingAccounts')}>
                                 {accounts.map(a => (
                                   <option key={a.id} value={a.id}>
                                     {a.code ? `[${a.code}] ` : ''}{a.name} ({a.type})
@@ -221,27 +225,27 @@ columns={[
                   <Activity aria-hidden="true" size={32} />
                 </div>
                 <div>
-                  <h3 className="text-2xl font-black text-[var(--text)] tracking-tight">Integrity Verification Complete</h3>
+                  <h3 className="text-2xl font-black text-[var(--text)] tracking-tight">{t('qBOMigrationWizardView.integrityVerificationComplete')}</h3>
                   <p className="text-sm text-[var(--muted)] max-w-md mx-auto mt-1">
-                    We parsed <strong>{metrics.txCount} transactions</strong> spanning <strong>{metrics.accountCount} accounts</strong>.
+                    {fillNodes(t('qBOMigrationWizardView.weParsedSpanning'), { part: <strong>{t('qBOMigrationWizardView.transactions', { txCount: metrics.txCount })}</strong>, part2: <strong>{t('qBOMigrationWizardView.accounts', { accountCount: metrics.accountCount })}</strong> })}
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 max-w-lg mx-auto gap-3 text-left">
                   <div className="p-4 bg-[var(--panel)] rounded-xl border border-[var(--line)]">
-                    <div className="text-xs text-[var(--muted)] font-bold uppercase tracking-wider mb-1">Total Debits</div>
+                    <div className="text-xs text-[var(--muted)] font-bold uppercase tracking-wider mb-1">{t('qBOMigrationWizardView.totalDebits')}</div>
                     <div className="text-lg font-mono font-bold text-[var(--text)] tabular-nums">
                       {formatCurrency(metrics.totalDebitCents, bookCurrency)}
                     </div>
                   </div>
                   <div className="p-4 bg-[var(--panel)] rounded-xl border border-[var(--line)]">
-                    <div className="text-xs text-[var(--muted)] font-bold uppercase tracking-wider mb-1">Total Credits</div>
+                    <div className="text-xs text-[var(--muted)] font-bold uppercase tracking-wider mb-1">{t('qBOMigrationWizardView.totalCredits')}</div>
                     <div className="text-lg font-mono font-bold text-[var(--text)] tabular-nums">
                       {formatCurrency(metrics.totalCreditCents, bookCurrency)}
                     </div>
                   </div>
                   <div className="p-4 bg-[var(--panel)] rounded-xl border border-[var(--line)]">
-                    <div className="text-xs text-[var(--muted)] font-bold uppercase tracking-wider mb-1">Trial Balance Net</div>
+                    <div className="text-xs text-[var(--muted)] font-bold uppercase tracking-wider mb-1">{t('qBOMigrationWizardView.trialBalanceNet')}</div>
                     <div className={`text-lg font-mono font-bold ${metrics.isBalanced ? 'text-[var(--pos)]' : 'text-[var(--warn)]'} tabular-nums`}>
                       {formatCurrency(metrics.netCents, bookCurrency)}
                     </div>
@@ -251,7 +255,7 @@ columns={[
                 <div className="p-4 bg-[var(--pos)]/5 border border-[var(--pos)]/30/20 rounded-xl max-w-lg mx-auto text-left flex items-center gap-3">
                   <CheckCircle2 aria-hidden="true" className="w-5 h-5 text-[var(--pos)] shrink-0" />
                   <span className="text-xs text-[var(--text)] font-medium">
-                    Ready to commit transactions into the double-entry matrix. Historical balances will synchronize automatically.
+                    {t('qBOMigrationWizardView.readyCommitTransactionsIntoDouble')}
                   </span>
                 </div>
               </motion.div>
@@ -266,7 +270,7 @@ columns={[
             onClick={step === 1 ? onClose : () => setStep(step - 1)}
             className="px-5 py-2.5 font-bold text-xs text-[var(--muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
           >
-            {step === 1 ? 'Cancel' : 'Back'}
+            {step === 1 ? t('qBOMigrationWizardView.cancel') : t('qBOMigrationWizardView.back')}
           </button>
           
           <button
@@ -274,11 +278,11 @@ columns={[
             onClick={handleNext}
             disabled={isProcessing || (step === 1 && parsedRows.length === 0)}
             className="px-6 py-2.5 btn-tonal disabled:opacity-50 rounded-xl text-xs font-bold transition-all shadow-md flex items-center gap-2 cursor-pointer"
-           aria-label="Loader2 action">
+           aria-label={t('qBOMigrationWizardView.loader2Action')}>
             {isProcessing ? (
-              <><Loader2 aria-hidden="true" size={16} className="animate-spin" /> Importing Transactions...</>
+              <><Loader2 aria-hidden="true" size={16} className="animate-spin" /> {t('qBOMigrationWizardView.importingTransactions')}</>
             ) : (
-              step === 3 ? 'Commit & Import to Ledger' : 'Continue'
+              step === 3 ? t('qBOMigrationWizardView.commitImportLedger') : t('qBOMigrationWizardView.continue')
             )}
           </button>
         </div>

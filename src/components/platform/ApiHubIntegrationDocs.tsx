@@ -1,15 +1,18 @@
 import { apiOrigin } from './apiOrigin';
 import { useApiHubModel } from './useApiHubModel';
+import { apiHubWords } from '../../locales/areas/api-hub';
+import { useArea } from '../../locales/useArea';
 
 export function ApiHubDocMathKpi({ model }: { model: ReturnType<typeof useApiHubModel> }) {
+ const t = useArea(apiHubWords);
  const { docLang } = model;
  return (<div className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
                  <div>
                     <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">
-                       Financial Health (KPIs & Ratios)
+                       {t('apiHubIntegrationDocs.financialHealthKpisRatios')}
                        <span className="text-xs bg-[var(--brass)] text-[var(--on-brass)] px-2 py-0.5 rounded-full tracking-widest uppercase">POST</span>
                     </h2>
-                    <p className="text-[var(--muted)]">Dynamic API for bulk calculating advanced enterprise ratios (ROI, NPV, Break-Even, Liquidity).</p>
+                    <p className="text-[var(--muted)]">{t('apiHubIntegrationDocs.dynamicApiBulkCalculatingAdvanced')}</p>
                  </div>
                  <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed">
@@ -46,14 +49,15 @@ const kpiResults = await response.json();
 }
 
 export function ApiHubDocMathTemporal({ model }: { model: ReturnType<typeof useApiHubModel> }) {
+ const t = useArea(apiHubWords);
  const { docLang } = model;
  return (<div className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
                  <div>
                     <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">
-                       Temporal Validity Engine
+                       {t('apiHubIntegrationDocs.temporalValidityEngine')}
                        <span className="text-xs bg-[var(--brass)] text-[var(--on-brass)] px-2 py-0.5 rounded-full tracking-widest uppercase">POST</span>
                     </h2>
-                    <p className="text-[var(--muted)]">Resolves time-bound financial configurations (Tax changes, Currency fluctuations) efficiently.</p>
+                    <p className="text-[var(--muted)]">{t('apiHubIntegrationDocs.resolvesTimeBoundFinancialConfigurations')}</p>
                  </div>
                  <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed tabular-nums">
@@ -94,17 +98,18 @@ const { effectiveValue, calculatedAmountCents } = await response.json();
 }
 
 export function ApiHubDocPostProject({ model }: { model: ReturnType<typeof useApiHubModel> }) {
+ const t = useArea(apiHubWords);
  const { currentWorkspace, docLang } = model;
  return (<div className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
                  <div>
                     <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">
-                       Create Business Project
+                       {t('apiHubIntegrationDocs.createBusinessProject')}
                        <span className="text-xs bg-[var(--pos)] text-[var(--on-pos)] px-2 py-0.5 rounded-full tracking-widest uppercase">POST</span>
                     </h2>
                     <p className="text-[var(--muted)]">
-                       Registers a new corporate project resource inside your workspace ledger to enable targeted activity tracking.
+                       {t('apiHubIntegrationDocs.registersNewCorporateProjectResource')}
                     </p>
-                    <p role="note" className="mt-2 text-sm text-[var(--warn)]">Send an Idempotency-Key header with each create: a retry with the same key (for example after a lost response) returns the first project instead of making another. Without the header every request creates a project.</p>
+                    <p role="note" className="mt-2 text-sm text-[var(--warn)]">{t('apiHubIntegrationDocs.sendIdempotencyKeyHeaderEach')}</p>
                  </div>
 
                  <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">

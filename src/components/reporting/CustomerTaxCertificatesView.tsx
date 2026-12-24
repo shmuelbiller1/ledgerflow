@@ -22,6 +22,8 @@ import CertificateReminderDrafts from './CertificateReminderDrafts';
 import type { Customer } from '../../types';
 import { useReportText } from './useReportText';
 import ExpandableSection from '../ui/ExpandableSection';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 interface Snapshot {customers:Customer[];assessed:string;retrieved:string;cache:Customer[]}
 export default function CustomerTaxCertificatesView(){
@@ -29,6 +31,7 @@ export default function CustomerTaxCertificatesView(){
   return <ScopedCertificates key={JSON.stringify([uid,workspace])}/>;
 }
 function ScopedCertificates(){
+  const words = useArea(reportingWords);
   const reportText = useReportText();
   const uid=useAuthStore(state=>state.user?.uid),workspaceId=useAuthStore(state=>state.currentWorkspaceId),guest=useAuthStore(state=>state.isGuest);
   const workspaceName=useAuthStore(state=>state.workspaces.find(w=>w.id===state.currentWorkspaceId)?.name);
@@ -50,7 +53,7 @@ function ScopedCertificates(){
     try{
       const docs=await getDocs(query(collection(db,'customers'),where('workspaceId','==',workspaceId)));
       if(current())setSnapshot({customers:docs.docs.map(doc=>({...doc.data(),id:doc.id} as Customer)),assessed:getLocalDateISO(),retrieved:new Date().toISOString(),cache:cacheAtStart});
-    }catch{if(current())setError('Could not load the complete customer list. Your preview is retained; retry before exporting.');}
+    }catch{if(current())setError(words('customerTaxCertificatesView.couldNotLoadCompleteCustomer'));}
     finally{pending.current=false;if(current())setBusy(false);}
   }
   const exportCsv=()=>{if(!confirmed||busy||error||!current())return;downloadCsv('Customer_tax_certificates.csv',['Customer','Certificate number','Recorded expiry','Recorded status','Review note','Assessment day','Retrieved at','Capability'],report.rows.map(row=>[row.customer,row.number,row.expires,row.state,row.problem,today,confirmed.retrieved,taxCapabilityCsvValue('customer-tax-certificates')]));};

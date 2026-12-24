@@ -5,6 +5,7 @@ import {
   isPrintPaper,
   printLayoutSummary,
   printPageRule,
+  printPaperLabel,
   readPrintPaper,
   savePrintPaper,
   type PrintPaper,
@@ -66,7 +67,7 @@ export function PrintLayoutControl({
       >
         {PRINT_PAPER_SIZES.map(size => (
           <option key={size.value} value={size.value}>
-            {size.label}
+            {printPaperLabel(size.value)}
           </option>
         ))}
       </select>

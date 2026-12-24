@@ -9911,7 +9911,7 @@
       "kind": "browser-db-function",
       "source": "src/lib/db/auth.ts",
       "operation": "multiFactor",
-      "fingerprint": "fd428ef8a62b3927f2331b9f2f41d1aac187eb2eae173811936793fc511f5449",
+      "fingerprint": "d1cc40f4215ffb3a9ff64e7945452f7dbfd206d9154ea341572c9dcd63f0542c",
       "policy": "browser-rls",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -10001,7 +10001,7 @@
       "kind": "browser-db-function",
       "source": "src/lib/db/auth.ts",
       "operation": "renamePasskey",
-      "fingerprint": "052ffac0d95c60dbec5e895df752a6e531cce23e290800dcf32af925e38cbfcf",
+      "fingerprint": "eb842cb70eb7f7e371f33fe5e8034070970597346798dd3d60978fe2e7a1df7c",
       "policy": "browser-rls",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -10041,7 +10041,7 @@
       "kind": "browser-db-function",
       "source": "src/lib/db/auth.ts",
       "operation": "signInWithEmailAndPassword",
-      "fingerprint": "b8e4adb25a8e85ce21c7188d90eb2451da15f26259d8c2ca832af38f78fa6d71",
+      "fingerprint": "5285df252d0ce07cea54bbe043c8e53e168ab44571231c1303e366075dfbb3de",
       "policy": "browser-rls",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -10381,7 +10381,7 @@
       "kind": "browser-db-function",
       "source": "src/lib/db/guestDatabase.ts",
       "operation": "assertGuestSession",
-      "fingerprint": "d76c078f2eebabf4a7fe1eb69594d1379b52c7fcc39aa88594697a959abbbd8e",
+      "fingerprint": "3aade92b683c9b4f4fe11ee6084c82cdb4f8ad32ee9a9db823f1711d9c274f39",
       "policy": "browser-rls",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -10421,7 +10421,7 @@
       "kind": "browser-db-function",
       "source": "src/lib/db/guestDatabase.ts",
       "operation": "guestRpc",
-      "fingerprint": "2b12f7e30ce9d4de52e8f2391acfd41df2eee3769ed5a64c1d4c01edb9ea33c1",
+      "fingerprint": "36a5db7cf2be1594c300ae159326e666133a01d3bd8ce6318bfff04b3509bab6",
       "policy": "browser-rls",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -10451,7 +10451,7 @@
       "kind": "browser-db-function",
       "source": "src/lib/db/guestDatabase.ts",
       "operation": "initializeGuestDatabase",
-      "fingerprint": "22e2a1dfe8736dcbda3055d7aaeabf305b3cdc4a531d277cdf410db6287620d1",
+      "fingerprint": "c621a0581b3a97c8b9d8bb5d691e85aa195f8bf8be0a1ad216826ae537c7b787",
       "policy": "browser-rls",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -10461,7 +10461,7 @@
       "kind": "browser-db-function",
       "source": "src/lib/db/guestDatabase.ts",
       "operation": "queryGuestRows",
-      "fingerprint": "06245d8439878069d40fe1cfc32f7e956d6e8e63b3acc8ae9af15d6adb81b895",
+      "fingerprint": "e2526939bbbb3e4139566b733b5a0b60ae0aea24f23c37281eed2f94f528c29c",
       "policy": "browser-rls",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -10501,7 +10501,7 @@
       "kind": "browser-db-function",
       "source": "src/lib/db/guestDatabase.ts",
       "operation": "writeGuestBatch",
-      "fingerprint": "d9880e942e0031497b3067fc83f0c9c3bc962fca5116093ad6432dec273bad7d",
+      "fingerprint": "3776f3cc8d52c78ec46664ae3019985d00389862b8329d9425315af72cef74dc",
       "policy": "browser-rls",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -10581,7 +10581,7 @@
       "kind": "browser-db-function",
       "source": "src/lib/db/localStore.ts",
       "operation": "localCreateOrReplay",
-      "fingerprint": "92268e7260822b5cfebe210e21aeead621efd9a5bb44dd8ea22c9744d810a067",
+      "fingerprint": "134f417accfb4046581f926481894af470c041b5cbc774fe542a22681f887f52",
       "policy": "browser-rls",
       "details": {},
       "evidence": "SOURCE_PATTERN"
@@ -14188,7 +14188,7 @@
       "kind": "command",
       "operation": "journal.delete",
       "source": "src/server/commands/journalEdit.ts",
-      "fingerprint": "9a2f7357f6c2e1083859131bc58b8a27644934efb9b8b30e4ab5f1171a10efe4",
+      "fingerprint": "e430b999f6cd8b1cfc0994243aad7eff134dcee522307f7291ee724a4039bfcc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14215,7 +14215,7 @@
       "kind": "command",
       "operation": "journal.edit",
       "source": "src/server/commands/journalEdit.ts",
-      "fingerprint": "9a2f7357f6c2e1083859131bc58b8a27644934efb9b8b30e4ab5f1171a10efe4",
+      "fingerprint": "e430b999f6cd8b1cfc0994243aad7eff134dcee522307f7291ee724a4039bfcc",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16088,7 +16088,7 @@
       "kind": "command",
       "operation": "support.platformstatus",
       "source": "src/server/commands/supportThreads.ts",
-      "fingerprint": "fb1e70bb044f1507814f907c972151f7319c56420387a57d827a6fb8d31bd482",
+      "fingerprint": "c9cee9e1ce5bb092075af292b653da2218f896d2a29d3784b8d598844ec15536",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -16116,7 +16116,7 @@
       "kind": "command",
       "operation": "support.reply",
       "source": "src/server/commands/supportThreads.ts",
-      "fingerprint": "fb1e70bb044f1507814f907c972151f7319c56420387a57d827a6fb8d31bd482",
+      "fingerprint": "c9cee9e1ce5bb092075af292b653da2218f896d2a29d3784b8d598844ec15536",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -16144,7 +16144,7 @@
       "kind": "command",
       "operation": "support.tags",
       "source": "src/server/commands/supportThreads.ts",
-      "fingerprint": "fb1e70bb044f1507814f907c972151f7319c56420387a57d827a6fb8d31bd482",
+      "fingerprint": "c9cee9e1ce5bb092075af292b653da2218f896d2a29d3784b8d598844ec15536",
       "policy": "command-person",
       "details": {
         "roles": [

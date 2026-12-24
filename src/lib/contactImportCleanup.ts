@@ -10,6 +10,7 @@ import type { ImportKind, ImportRow } from './recordImport';
 import { getIsoCountry } from './isoCountryReference';
 import { isEmailShape } from './textShape';
 import { isPhoneText } from './textShape';
+import { importWords } from '../locales/areas/import-words';
 
 export interface ContactImportCleanupWarning {
   readonly row: number;
@@ -73,7 +74,7 @@ export function cleanupContactImportRows(
             field: 'Email',
             original: email,
             normalized: candidate,
-            message: 'Suggested trim and lowercase; email ownership is not verified. This change is only used if you accept it.',
+            message: importWords.t('contactImportCleanup.suggestedTrimLowercaseEmailOwnership'),
           });
         }
       } else {
@@ -81,7 +82,7 @@ export function cleanupContactImportRows(
           row: index + 2,
           field: 'Email',
           original: email,
-          message: 'No safe cleanup suggestion. The existing import validator still requires a valid email address.',
+          message: importWords.t('contactImportCleanup.noSafeCleanupSuggestionExisting'),
         });
       }
     }
@@ -90,11 +91,11 @@ export function cleanupContactImportRows(
     const trimmedPhone = phone.trim();
     if (trimmedPhone) {
       if (!isPhoneText(trimmedPhone)) {
-        warnings.push({ row: index + 2, field: 'Phone', original: phone, message: 'Could not parse this as one phone number; it will be kept as entered.' });
+        warnings.push({ row: index + 2, field: 'Phone', original: phone, message: importWords.t('contactImportCleanup.couldNotParseAsOne') });
       } else if (PHONE_EXTENSION.test(trimmedPhone)) {
-        warnings.push({ row: index + 2, field: 'Phone', original: phone, message: 'An extension is present; it will be kept as entered to avoid dropping it.' });
+        warnings.push({ row: index + 2, field: 'Phone', original: phone, message: importWords.t('contactImportCleanup.extensionPresentWillBeKept') });
       } else if (!trimmedPhone.startsWith('+') && !country) {
-        warnings.push({ row: index + 2, field: 'Phone', original: phone, message: 'Choose a country to parse this local number; it will be kept as entered for now.' });
+        warnings.push({ row: index + 2, field: 'Phone', original: phone, message: importWords.t('contactImportCleanup.chooseCountryParseLocalNumber') });
       } else {
         try {
           const parsed = parsePhoneNumberFromString(trimmedPhone, country);
@@ -110,14 +111,14 @@ export function cleanupContactImportRows(
                 field: 'Phone',
                 original: phone,
                 normalized,
-                message: 'Suggested E.164 format; this does not verify that the number is assigned or reachable. This change is only used if you accept it.',
+                message: importWords.t('contactImportCleanup.suggestedE164FormatDoes'),
               });
             }
           } else {
-            warnings.push({ row: index + 2, field: 'Phone', original: phone, message: 'Could not validate a safe E.164 format; it will be kept as entered.' });
+            warnings.push({ row: index + 2, field: 'Phone', original: phone, message: importWords.t('contactImportCleanup.couldNotValidateSafeE') });
           }
         } catch {
-          warnings.push({ row: index + 2, field: 'Phone', original: phone, message: 'Could not parse this number; it will be kept as entered.' });
+          warnings.push({ row: index + 2, field: 'Phone', original: phone, message: importWords.t('contactImportCleanup.couldNotParseNumberWill') });
         }
       }
     }

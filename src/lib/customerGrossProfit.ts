@@ -1,5 +1,6 @@
 import type { Customer } from '../types';
 import { computeSalesByItem, type SalesByItemInput } from '../server/reports/itemReports';
+import { tradeShared } from '../locales/areas/trade-shared';
 /** Group the existing item-margin calculation by invoice customer, retaining cost provenance. */
 export function customerGrossProfit(input: SalesByItemInput & {customers:Customer[]}) {
   const ids=new Set([
@@ -15,6 +16,6 @@ export function customerGrossProfit(input: SalesByItemInput & {customers:Custome
       invoices:input.invoices.filter(invoice=>(invoice.customerId||'')===id),
       creditNotes:(input.creditNotes||[]).filter(note=>(note.customerId||'')===id),
     });
-    return {id,name:names.get(id)||(id?`Unknown customer (${id})`:'No customer'),...report.totals};
+    return {id,name:names.get(id)||(id?tradeShared.t('customerGrossProfit.unknownCustomer', { id }):tradeShared.t('customerGrossProfit.noCustomer')),...report.totals};
   }).filter(row=>row.salesCents!==0||row.costCents!==0||row.quantity!==0);
 }

@@ -31,6 +31,7 @@
  */
 import { BRAND } from '../config/brand';
 import type { ChartAccount, Customer, Vendor, InventoryItem } from '../types';
+import { importWords } from '../locales/areas/import-words';
 
 export interface IifExportLists {
   accounts?: readonly ChartAccount[];
@@ -131,12 +132,12 @@ export function buildIifExport(lists: IifExportLists, now: Date = new Date()): I
     for (const record of records) {
       const cleaned = cell(name(record));
       if (!cleaned) {
-        skipped.push({ section, name: '(no name)', reason: 'a record without a name cannot sit in a list QuickBooks keys by name.' });
+        skipped.push({ section, name: importWords.t('iifExport.noName'), reason: importWords.t('iifExport.recordWithoutNameCannotSit') });
         continue;
       }
       const key = cleaned.toLowerCase();
       if (seen.has(key)) {
-        skipped.push({ section, name: cleaned, reason: `another record named "${cleaned}" is already in this file; QuickBooks would silently merge the second one, so only the first is written.` });
+        skipped.push({ section, name: cleaned, reason: importWords.t('iifExport.anotherRecordNamedAlreadyFile', { cleaned }) });
         continue;
       }
       seen.add(key);
@@ -148,7 +149,7 @@ export function buildIifExport(lists: IifExportLists, now: Date = new Date()): I
   const accounts = dedupe(
     (lists.accounts || []).filter(account => {
       if (account.archived || account.isArchived) {
-        skipped.push({ section: 'ACCNT', name: String(account.name || '(no name)'), reason: 'archived accounts are not exported; restore it if the accountant needs it.' });
+        skipped.push({ section: 'ACCNT', name: String(account.name || '(no name)'), reason: importWords.t('iifExport.archivedAccountsNotExportedRestore') });
         return false;
       }
       return true;

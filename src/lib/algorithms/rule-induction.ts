@@ -1,6 +1,7 @@
 import { normalizeSearchText } from '../textNormalization';
 import { Transaction } from '../../types';
 import { AlgorithmDefinition } from './types';
+import { shellWords } from '../../locales/areas/shell-words';
 
 // Association Rule Mining (Apriori-lite) to convert manual/probabilistic choices into deterministic rules
 export function induceRules(transactions: readonly Transaction[], minSupport: number = 3, minConfidence: number = 0.85) {
@@ -72,11 +73,11 @@ export function induceRules(transactions: readonly Transaction[], minSupport: nu
 export const RULE_INDUCTION_ALGO: AlgorithmDefinition = {
   id: 'rule_induction',
   domain: 'operations',
-  name: 'Deterministic Rule Induction Engine',
-  description: 'Mines the event log using association rule mining to propose deterministic auto-categorization rules from historically verified actions.',
+  get name() { return shellWords.t('ruleInduction.deterministicRuleInductionEngine'); },
+  get description() { return shellWords.t('ruleInduction.minesEventLogUsingAssociation'); },
   inputs: [
-    { key: 'minSupport', label: 'Minimum Support (Occurrences)', min: 1, max: 20, step: 1, defaultValue: 3 },
-    { key: 'minConfidence', label: 'Minimum Confidence (%)', min: 50, max: 100, step: 5, defaultValue: 85 }
+    { key: 'minSupport', get label() { return shellWords.t('ruleInduction.minimumSupportOccurrences'); }, min: 1, max: 20, step: 1, defaultValue: 3 },
+    { key: 'minConfidence', get label() { return shellWords.t('ruleInduction.minimumConfidence'); }, min: 50, max: 100, step: 5, defaultValue: 85 }
   ],
   compute: (ctx, inputs: { "minSupport": number; "minConfidence": number; [key: string]: unknown }) => {
     const { transactions } = ctx;
@@ -93,9 +94,9 @@ export const RULE_INDUCTION_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Execution Time', value: `${ms.toFixed(2)} ms` },
-        { label: 'Transactions Mined', value: transactions.length },
-        { label: 'Rules Proposed', value: rules.length, color: 'text-emerald-400' }
+        { label: shellWords.t('autoSetup.executionTime'), value: `${ms.toFixed(2)} ms` },
+        { label: shellWords.t('ruleInduction.transactionsMined'), value: transactions.length },
+        { label: shellWords.t('ruleInduction.rulesProposed'), value: rules.length, color: 'text-emerald-400' }
       ],
       charts: [
          {
@@ -107,8 +108,8 @@ export const RULE_INDUCTION_ALGO: AlgorithmDefinition = {
              config: {
                  xKey: 'name',
                  yKeys: [
-                     { key: 'support', color: '#3b82f6', name: 'Support (Occurrences)', type: 'bar' },
-                     { key: 'confidence', color: '#10b981', name: 'Confidence (%)', type: 'line' }
+                     { key: 'support', color: '#3b82f6', name: shellWords.t('ruleInduction.supportOccurrences'), type: 'bar' },
+                     { key: 'confidence', color: '#10b981', name: shellWords.t('ruleInduction.confidence'), type: 'line' }
                  ]
              }
          }

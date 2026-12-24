@@ -1,3 +1,4 @@
+import { taxWords } from '../../locales/areas/tax-words';
 /**
  * A-53 (PLAN): the UK's VAT special schemes — the Flat Rate Scheme percentages by business type and
  * the scheme turnover thresholds — as dated rows with GOV.UK sources.
@@ -32,55 +33,55 @@ const CASH = 'https://www.gov.uk/vat-cash-accounting-scheme';
 const ANNUAL = 'https://www.gov.uk/vat-annual-accounting-scheme';
 const FROM = '2017-04-01';
 
-const frs = (category: string, categoryName: string, percent: number, note?: string): UkFrsCategoryRow =>
-  ({ category, categoryName, percent, validFrom: FROM, source: FRS_RATES, checked: CHECKED, ...(note ? { note } : {}) });
+const frs = (category: string, categoryName: () => string, percent: number, note?: () => string): UkFrsCategoryRow =>
+  ({ category, get categoryName() { return categoryName(); }, percent, validFrom: FROM, source: FRS_RATES, checked: CHECKED, get note() { return note?.(); } });
 
 /** The FRS percentages this file states with confidence; GOV.UK's own table governs. */
 export const UK_FRS_CATEGORIES: UkFrsCategoryRow[] = [
-  frs('accountancy', 'Accountancy or book-keeping', 14.5),
-  frs('advertising', 'Advertising', 11),
-  frs('agricultural-services', 'Agricultural services', 11),
-  frs('air-transport', 'Air transport', 6.5),
-  frs('architecture-surveying-engineering', 'Architectural, surveying and engineering services', 11),
-  frs('arts-culture', 'Arts and culture', 6.5),
-  frs('automotive-repair', 'Automotive repair services', 10.5),
-  frs('animal-boarding', 'Boarding or care of animals', 12),
-  frs('building-fabric', 'Building, fabric modifications or repairs', 9.5),
-  frs('business-services-other', 'Business services not listed elsewhere', 12),
-  frs('catering', 'Catering including restaurants and takeaways', 12.5),
-  frs('computer-it-consultancy', 'Computer and IT consultancy', 14.5),
-  frs('computer-repair', 'Computer repair services', 10.5),
-  frs('couriers-freight-transport', 'Couriers, freight and other transport', 10.5),
-  frs('electrical-engineering', 'Electrical, electronic or computer engineering', 10.5),
-  frs('employment-agency', 'Employment agency or business', 11),
-  frs('entertainment-sport-recreation', 'Entertainment, sport or recreation', 6.5),
-  frs('estate-agency', 'Estate agency or property management services', 12),
-  frs('farming-food-processing', 'Farming or food processing', 6.5),
-  frs('film-radio-tv', 'Film, radio, television or video production', 12.5),
-  frs('forestry-fishing', 'Forestry and fishing', 6.5),
-  frs('health-social-services', 'Health or social services', 10),
-  frs('hiring-renting-goods', 'Hiring or renting goods', 10.5),
-  frs('investigation-security', 'Investigation or security', 12),
-  frs('journalist', 'Journalist', 12.5),
-  frs('laundrette-dry-cleaning', 'Laundrette or dry-cleaning', 12),
-  frs('lawyers-legal', 'Lawyers or legal services', 14.5),
-  frs('library-archive-museum', 'Library, archive or museum', 6.5),
-  frs('management-consultancy', 'Management consultancy', 14),
-  frs('mining-quarrying', 'Mining or quarrying', 10),
-  frs('photographers', 'Photographers', 10.5),
-  frs('pubs', 'Pubs', 6.5),
-  frs('real-estate', 'Real estate activity', 12),
-  frs('repair-maintenance', 'Repair or maintenance', 10.5),
-  frs('research-development', 'Research and development', 14),
-  frs('retail-food', 'Retail food, confectionery, tobacco, newspapers or children\u2019s clothing', 4),
-  frs('retail-pharmacy', 'Retail pharmacy, dispensing optician, optometrist or medical goods', 8),
-  frs('retail-other', 'Retail other', 7.5),
-  frs('social-work', 'Social work', 10),
-  frs('transport-storage', 'Transport or storage', 10.5),
-  frs('travel-agency', 'Travel agency or tour operator', 10),
-  frs('wholesale', 'Wholesale', 7.5),
-  frs('limited-cost-trader', 'Limited cost trader', 16.5,
-    'a business whose spending on relevant goods is less than 2% of its VAT-inclusive turnover in a year, or less than £1,000 a year, uses this rate whatever its category'),
+  frs('accountancy', () => taxWords.t('ukVatSchemes.accountancyBookKeeping'), 14.5),
+  frs('advertising', () => taxWords.t('ukVatSchemes.advertising'), 11),
+  frs('agricultural-services', () => taxWords.t('ukVatSchemes.agriculturalServices'), 11),
+  frs('air-transport', () => taxWords.t('ukVatSchemes.airTransport'), 6.5),
+  frs('architecture-surveying-engineering', () => taxWords.t('ukVatSchemes.architecturalSurveyingEngineeringServices'), 11),
+  frs('arts-culture', () => taxWords.t('ukVatSchemes.artsCulture'), 6.5),
+  frs('automotive-repair', () => taxWords.t('ukVatSchemes.automotiveRepairServices'), 10.5),
+  frs('animal-boarding', () => taxWords.t('ukVatSchemes.boardingCareAnimals'), 12),
+  frs('building-fabric', () => taxWords.t('ukVatSchemes.buildingFabricModificationsRepairs'), 9.5),
+  frs('business-services-other', () => taxWords.t('ukVatSchemes.businessServicesNotListedElsewhere'), 12),
+  frs('catering', () => taxWords.t('ukVatSchemes.cateringIncludingRestaurantsTakeaways'), 12.5),
+  frs('computer-it-consultancy', () => taxWords.t('ukVatSchemes.computerConsultancy'), 14.5),
+  frs('computer-repair', () => taxWords.t('ukVatSchemes.computerRepairServices'), 10.5),
+  frs('couriers-freight-transport', () => taxWords.t('ukVatSchemes.couriersFreightOtherTransport'), 10.5),
+  frs('electrical-engineering', () => taxWords.t('ukVatSchemes.electricalElectronicComputerEngineering'), 10.5),
+  frs('employment-agency', () => taxWords.t('ukVatSchemes.employmentAgencyBusiness'), 11),
+  frs('entertainment-sport-recreation', () => taxWords.t('ukVatSchemes.entertainmentSportRecreation'), 6.5),
+  frs('estate-agency', () => taxWords.t('ukVatSchemes.estateAgencyPropertyManagementServices'), 12),
+  frs('farming-food-processing', () => taxWords.t('ukVatSchemes.farmingFoodProcessing'), 6.5),
+  frs('film-radio-tv', () => taxWords.t('ukVatSchemes.filmRadioTelevisionVideoProduction'), 12.5),
+  frs('forestry-fishing', () => taxWords.t('ukVatSchemes.forestryFishing'), 6.5),
+  frs('health-social-services', () => taxWords.t('ukVatSchemes.healthSocialServices'), 10),
+  frs('hiring-renting-goods', () => taxWords.t('ukVatSchemes.hiringRentingGoods'), 10.5),
+  frs('investigation-security', () => taxWords.t('ukVatSchemes.investigationSecurity'), 12),
+  frs('journalist', () => taxWords.t('ukVatSchemes.journalist'), 12.5),
+  frs('laundrette-dry-cleaning', () => taxWords.t('ukVatSchemes.laundretteDryCleaning'), 12),
+  frs('lawyers-legal', () => taxWords.t('ukVatSchemes.lawyersLegalServices'), 14.5),
+  frs('library-archive-museum', () => taxWords.t('ukVatSchemes.libraryArchiveMuseum'), 6.5),
+  frs('management-consultancy', () => taxWords.t('ukVatSchemes.managementConsultancy'), 14),
+  frs('mining-quarrying', () => taxWords.t('ukVatSchemes.miningQuarrying'), 10),
+  frs('photographers', () => taxWords.t('ukVatSchemes.photographers'), 10.5),
+  frs('pubs', () => taxWords.t('ukVatSchemes.pubs'), 6.5),
+  frs('real-estate', () => taxWords.t('ukVatSchemes.realEstateActivity'), 12),
+  frs('repair-maintenance', () => taxWords.t('ukVatSchemes.repairMaintenance'), 10.5),
+  frs('research-development', () => taxWords.t('ukVatSchemes.researchDevelopment'), 14),
+  frs('retail-food', () => taxWords.t('ukVatSchemes.retailFoodConfectioneryTobaccoNewspapers'), 4),
+  frs('retail-pharmacy', () => taxWords.t('ukVatSchemes.retailPharmacyDispensingOpticianOptometrist'), 8),
+  frs('retail-other', () => taxWords.t('ukVatSchemes.retailOther'), 7.5),
+  frs('social-work', () => taxWords.t('ukVatSchemes.socialWork'), 10),
+  frs('transport-storage', () => taxWords.t('ukVatSchemes.transportStorage'), 10.5),
+  frs('travel-agency', () => taxWords.t('ukVatSchemes.travelAgencyTourOperator'), 10),
+  frs('wholesale', () => taxWords.t('ukVatSchemes.wholesale'), 7.5),
+  frs('limited-cost-trader', () => taxWords.t('ukVatSchemes.limitedCostTrader'), 16.5,
+    () => taxWords.t('ukVatSchemes.businessWhoseSpendingRelevantGoods')),
 ];
 
 /** The first year of FRS registration takes 1 percentage point off the category rate (GOV.UK). */
@@ -101,31 +102,33 @@ export interface UkSchemeThresholdRow {
   note?: string;
 }
 
+const ESTIMATED = () => taxWords.t('ukVatSchemes.estimatedVatTaxableTurnoverNext');
+
 /** The scheme turnover thresholds (entry and exit), as dated rows. */
 export const UK_VAT_SCHEME_THRESHOLDS: UkSchemeThresholdRow[] = [
   {
-    id: 'uk-flat-rate-entry', name: 'Flat Rate Scheme entry', thresholdCents: 15_000_000, currency: 'GBP',
-    measure: 'expected VAT taxable turnover in the next 12 months, excluding VAT',
+    id: 'uk-flat-rate-entry', get name() { return taxWords.t('ukVatSchemes.flatRateSchemeEntry'); }, thresholdCents: 15_000_000, currency: 'GBP',
+    get measure() { return taxWords.t('ukVatSchemes.expectedVatTaxableTurnoverNext'); },
     validFrom: FROM, source: FRS, checked: CHECKED,
-    note: '£150,000; the figure GOV.UK states today, unchanged since at least 1 April 2017',
+    get note() { return taxWords.t('ukVatSchemes.150000FigureGovUk'); },
   },
   {
-    id: 'uk-flat-rate-exit', name: 'Flat Rate Scheme exit', thresholdCents: 23_000_000, currency: 'GBP',
-    measure: 'total income, including VAT and exempt or out-of-scope income, in any 12-month period',
+    id: 'uk-flat-rate-exit', get name() { return taxWords.t('ukVatSchemes.flatRateSchemeExit'); }, thresholdCents: 23_000_000, currency: 'GBP',
+    get measure() { return taxWords.t('ukVatSchemes.totalIncomeIncludingVatExempt'); },
     validFrom: FROM, source: FRS, checked: CHECKED,
-    note: '£230,000; leaving the scheme is tested on total income, not on the entry measure',
+    get note() { return taxWords.t('ukVatSchemes.230000LeavingSchemeTested'); },
   },
   {
-    id: 'uk-cash-accounting', name: 'Cash accounting scheme', thresholdCents: 135_000_000, currency: 'GBP',
-    measure: 'estimated VAT taxable turnover in the next 12 months, excluding VAT',
+    id: 'uk-cash-accounting', get name() { return taxWords.t('ukVatSchemes.cashAccountingScheme'); }, thresholdCents: 135_000_000, currency: 'GBP',
+    get measure() { return ESTIMATED(); },
     validFrom: '2022-04-01', source: CASH, checked: CHECKED,
-    note: 'raised from £150,000 to £1,350,000 on 1 April 2022',
+    get note() { return taxWords.t('ukVatSchemes.raisedFrom1500001'); },
   },
   {
-    id: 'uk-annual-accounting', name: 'Annual accounting scheme', thresholdCents: 135_000_000, currency: 'GBP',
-    measure: 'estimated VAT taxable turnover in the next 12 months, excluding VAT',
+    id: 'uk-annual-accounting', get name() { return taxWords.t('ukVatSchemes.annualAccountingScheme'); }, thresholdCents: 135_000_000, currency: 'GBP',
+    get measure() { return ESTIMATED(); },
     validFrom: '2022-04-01', source: ANNUAL, checked: CHECKED,
-    note: 'raised from £150,000 to £1,350,000 on 1 April 2022',
+    get note() { return taxWords.t('ukVatSchemes.raisedFrom1500001'); },
   },
 ];
 

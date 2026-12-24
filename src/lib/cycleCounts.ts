@@ -19,6 +19,7 @@
  */
 import type { InventoryItem } from '../types';
 import { NO_LOCATION, stockByLocation, stockHistoryProblem, type StockMove } from './stockMoves';
+import { stockWords } from '../locales/areas/stock-words';
 
 export type CountSheetStatus = 'open' | 'ready';
 
@@ -91,9 +92,9 @@ export function openCountSheet(input: OpenCountSheetInput): CountSheet {
       ? problem
       : !itemMoves.length
         ? (input.locationId === NO_LOCATION
-          ? 'no stock history: the quantity on hand is used as expected'
-          : 'no stock history: nothing says these units are at this place')
-        : !inLedger ? 'the stock-moves ledger has no units of this item at this place' : undefined;
+          ? stockWords.t('cycleCounts.noStockHistoryQuantityHand')
+          : stockWords.t('cycleCounts.noStockHistoryNothingSays'))
+        : !inLedger ? stockWords.t('cycleCounts.stockMovesLedgerHasNo') : undefined;
     rows.push({
       itemId: item.id, itemName: item.name, ...(item.sku ? { sku: item.sku } : {}),
       expected, unitCostCents: Number(item.unitCostCents) || 0,
@@ -110,9 +111,9 @@ export function openCountSheet(input: OpenCountSheetInput): CountSheet {
 export function countInputProblem(raw: string): string | null {
   if (raw.trim() === '') return null;
   const value = Number(raw);
-  if (!Number.isFinite(value)) return 'Enter a number, or leave the row blank to skip it';
-  if (value < 0) return 'A counted quantity cannot be negative';
-  if (round6(value) !== value) return 'Enter at most six decimal places';
+  if (!Number.isFinite(value)) return stockWords.t('cycleCounts.enterNumberLeaveRowBlank');
+  if (value < 0) return stockWords.t('cycleCounts.countedQuantityCannotBeNegative');
+  if (round6(value) !== value) return stockWords.t('cycleCounts.enterMostSixDecimalPlaces');
   return null;
 }
 
@@ -185,12 +186,12 @@ export function countSheetVariance(sheet: CountSheet): CountVariance {
 
 /** Why the sheet cannot be marked ready, or null. */
 export function readyProblem(sheet: CountSheet): string | null {
-  if (sheet.status === 'ready') return 'This sheet is already marked ready';
-  if (!sheet.rows.length) return 'There is nothing on this sheet to count';
+  if (sheet.status === 'ready') return stockWords.t('cycleCounts.sheetAlreadyMarkedReady');
+  if (!sheet.rows.length) return stockWords.t('cycleCounts.thereNothingSheetCount');
   const variance = countSheetVariance(sheet);
-  if (!variance.countedRows.length) return 'Nothing is counted yet — enter the counted quantities first';
+  if (!variance.countedRows.length) return stockWords.t('cycleCounts.nothingCountedYetEnterCounted');
   if (variance.unexplained.length) {
-    return `The stock history does not explain ${variance.unexplained.length} counted row${variance.unexplained.length === 1 ? '' : 's'} (${variance.unexplained.map(r => r.itemName).join(', ')}); check the history or record the missing movement before marking the sheet ready`;
+    return variance.unexplained.length === 1 ? stockWords.t('cycleCounts.stockHistoryDoesNotExplain', { unexplained: variance.unexplained.map(r => r.itemName).join(', ') }) : stockWords.t('cycleCounts.stockHistoryDoesNotExplain2', { count: variance.unexplained.length, unexplained: variance.unexplained.map(r => r.itemName).join(', ') });
   }
   return null;
 }
@@ -205,6 +206,3 @@ export function markReady(sheet: CountSheet, by: string, at: string): { sheet: C
   if (problem) return { sheet, problem };
   return { sheet: { ...sheet, status: 'ready', markedReadyBy: by, markedReadyAt: at } };
 }
-
-/** What the screen says when the differences are posted elsewhere — kept next to the rule, not in a screen. */
-export const COUNT_POSTING_NOTE = 'Marking a sheet ready does not post it: the stock-count adjustment is posted by the inventory count on the Inventory screen (the server writes the entry and the stock-moves history).';

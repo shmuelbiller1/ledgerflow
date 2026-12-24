@@ -11,6 +11,7 @@ import {
   EXTENSION_MODULE_SPECS,
   extensionDependenciesProblem,
 } from '../extensions/catalog';
+import { appShared } from '../locales/areas/app-shared';
 
 export interface ModuleDefinition {
   id: string;
@@ -22,18 +23,18 @@ export interface ModuleDefinition {
 }
 
 const CORE_MODULES: ModuleDefinition[] = [
-  { id: 'estimates', name: 'Quotes and sales orders', about: 'Quotes a customer accepts become orders, invoiced in one go or in parts.', tabs: ['estimates'] },
-  { id: 'purchase-orders', name: 'Purchase orders', about: 'Orders to vendors, goods received and three-way matching with the bill.', tabs: ['purchase-orders'] },
-  { id: 'payroll', name: 'Payroll', about: 'Employees, pay runs, payslips and time off.', tabs: ['payroll'] },
-  { id: 'fixed-assets', name: 'Fixed assets', about: 'The asset register, depreciation, disposal and transfers.', tabs: ['assets'] },
-  { id: 'loans', name: 'Loans', about: 'Loans with their repayment schedule, posted month by month.', tabs: ['loans'] },
-  { id: 'petty-cash', name: 'Petty cash', about: 'A cash box: spending, top-ups and counting it.', tabs: ['petty-cash'] },
-  { id: 'intercompany', name: 'Intercompany', about: 'Dealings between related companies.', tabs: ['intercompany'] },
-  { id: 'forecasting', name: 'Forecasting', about: 'Cash-flow forecasts and scenarios.', tabs: ['forecaster'] },
-  { id: 'query-builder', name: 'Query builder', about: 'Searches written in a query language, for power users.', tabs: ['query-builder'] },
-  { id: 'inventory', name: 'Stock', about: 'Items with quantities and cost: bought on bills, sold on invoices, counted and moved.', tabs: ['inventory'] },
-  { id: 'projects', name: 'Projects', about: 'Projects with their pipeline and profitability.', tabs: ['projects'] },
-  { id: 'budgets', name: 'Budgets', about: 'Budgets by account, compared with what actually happened.', tabs: ['budgets'] },
+  { id: 'estimates', get name() { return appShared.t('modules.quotesSalesOrders'); }, get about() { return appShared.t('modules.quotesCustomerAcceptsBecomeOrders'); }, tabs: ['estimates'] },
+  { id: 'purchase-orders', get name() { return appShared.t('modules.purchaseOrders'); }, get about() { return appShared.t('modules.ordersVendorsGoodsReceivedThree'); }, tabs: ['purchase-orders'] },
+  { id: 'payroll', get name() { return appShared.t('modules.payroll'); }, get about() { return appShared.t('modules.employeesPayRunsPayslipsTime'); }, tabs: ['payroll'] },
+  { id: 'fixed-assets', get name() { return appShared.t('modules.fixedAssets'); }, get about() { return appShared.t('modules.assetRegisterDepreciationDisposalTransfers'); }, tabs: ['assets'] },
+  { id: 'loans', get name() { return appShared.t('modules.loans'); }, get about() { return appShared.t('modules.loansTheirRepaymentSchedulePosted'); }, tabs: ['loans'] },
+  { id: 'petty-cash', get name() { return appShared.t('modules.pettyCash'); }, get about() { return appShared.t('modules.cashBoxSpendingTopUps'); }, tabs: ['petty-cash'] },
+  { id: 'intercompany', get name() { return appShared.t('modules.intercompany'); }, get about() { return appShared.t('modules.dealingsBetweenRelatedCompanies'); }, tabs: ['intercompany'] },
+  { id: 'forecasting', get name() { return appShared.t('modules.forecasting'); }, get about() { return appShared.t('modules.cashFlowForecastsScenarios'); }, tabs: ['forecaster'] },
+  { id: 'query-builder', get name() { return appShared.t('modules.queryBuilder'); }, get about() { return appShared.t('modules.searchesWrittenQueryLanguagePower'); }, tabs: ['query-builder'] },
+  { id: 'inventory', get name() { return appShared.t('modules.stock'); }, get about() { return appShared.t('modules.itemsQuantitiesCostBoughtBills'); }, tabs: ['inventory'] },
+  { id: 'projects', get name() { return appShared.t('modules.projects'); }, get about() { return appShared.t('modules.projectsTheirPipelineProfitability'); }, tabs: ['projects'] },
+  { id: 'budgets', get name() { return appShared.t('modules.budgets'); }, get about() { return appShared.t('modules.budgetsAccountComparedWhatActually'); }, tabs: ['budgets'] },
 ];
 
 const CORE_MODULE_IDS = new Set(CORE_MODULES.map(m => m.id));
@@ -118,10 +119,10 @@ export const isModuleOn = (modules: Modules | undefined, id: string) => modules?
 
 /** Why these module settings can't be saved, or null. */
 export function modulesProblem(modules: unknown): string | null {
-  if (!modules || typeof modules !== 'object' || Array.isArray(modules)) return 'Send which modules are on';
+  if (!modules || typeof modules !== 'object' || Array.isArray(modules)) return appShared.t('modules.sendWhichModules');
   for (const [id, on] of Object.entries(modules as Record<string, unknown>)) {
-    if (!MODULES.some(m => m.id === id)) return `There is no module "${id}"`;
-    if (typeof on !== 'boolean') return `Say whether ${id} is on (true or false)`;
+    if (!MODULES.some(m => m.id === id)) return appShared.t('modules.thereNoModule', { id });
+    if (typeof on !== 'boolean') return appShared.t('modules.sayWhetherTrueFalse', { id });
   }
   return extensionDependenciesProblem(modules as Record<string, boolean>);
 }

@@ -2,6 +2,7 @@ import type { Bill, Invoice } from '../types';
 import { calculateAmountDue, cashPostedWithDocumentCents, depositAppliedCents } from './documentMath';
 import { isOpenBill, isOpenInvoice } from './txFilters';
 import { toBaseCents } from '../server/reports/partyReports';
+import { tradeShared } from '../locales/areas/trade-shared';
 
 /**
  * Receivables / payables aging, one rule for the A/R and A/P aging screens and the /aging API
@@ -9,11 +10,11 @@ import { toBaseCents } from '../server/reports/partyReports';
  * base currency, by days past the due date (the document date when there is none).
  */
 export const AGING_BUCKETS = [
-  { key: 'current', label: 'Current' },
-  { key: 'd1_30', label: '1–30 days' },
-  { key: 'd31_60', label: '31–60 days' },
-  { key: 'd61_90', label: '61–90 days' },
-  { key: 'd90plus', label: 'Over 90 days' },
+  { key: 'current', get label() { return tradeShared.t('aging.current'); } },
+  { key: 'd1_30', get label() { return tradeShared.t('aging.130Days'); } },
+  { key: 'd31_60', get label() { return tradeShared.t('aging.3160Days'); } },
+  { key: 'd61_90', get label() { return tradeShared.t('aging.6190Days'); } },
+  { key: 'd90plus', get label() { return tradeShared.t('aging.over90Days'); } },
 ] as const;
 export type AgingBucketKey = (typeof AGING_BUCKETS)[number]['key'];
 export type AgingTotals = Record<AgingBucketKey, number>;

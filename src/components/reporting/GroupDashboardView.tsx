@@ -11,12 +11,15 @@ import type { GroupDashboard, GroupDashboardMember } from '../../server/services
 import type { WorkspaceGroup } from '../../lib/workspaceGroups';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 function figuresOf(m: GroupDashboardMember) {
   return m.translated || m.figures;
 }
 
 export default function GroupDashboardView() {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const today = getLocalDateISO();
   const [groups, setGroups] = useState<WorkspaceGroup[] | null>(null);
@@ -58,49 +61,49 @@ export default function GroupDashboardView() {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="group-dashboard-title" className="text-lg font-bold flex items-center gap-2 text-[var(--text)]">
-            <Layers aria-hidden="true" size={18} className="text-[var(--brass-text)]" /> Group dashboard
+            <Layers aria-hidden="true" size={18} className="text-[var(--brass-text)]" /> {t('groupDashboardView.groupDashboard')}
           </h2>
           <p className="text-sm text-[var(--muted)]">
-            Up to 50 entities side by side (including 15+ groups): figures, close status, entity profile, eliminations and intercompany status. The overview is read-only; bulk close actions run only on workspaces where you have the close role.
+            {t('groupDashboardView.up50EntitiesSideSide')}
           </p>
         </div>
         <button type="button" onClick={() => void load()} disabled={busy || !groupId} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--line)] px-4 text-sm font-semibold disabled:opacity-50">
-          <RefreshCw aria-hidden="true" size={16} /> {busy ? 'Loading…' : 'Show dashboard'}
+          <RefreshCw aria-hidden="true" size={16} /> {busy ? t('groupDashboardView.loading') : t('groupDashboardView.showDashboard')}
         </button>
       </header>
 
       <div className="grid gap-3 sm:grid-cols-4">
         <label className="text-sm space-y-1">
-          <span className="block font-medium">Group</span>
-          <select aria-label="Group" value={groupId} onChange={e => setGroupId(e.target.value)} className="input-field w-full min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2">
+          <span className="block font-medium">{t('groupDashboardView.group')}</span>
+          <select aria-label={t('groupDashboardView.group')} value={groupId} onChange={e => setGroupId(e.target.value)} className="input-field w-full min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2">
             {(groups || []).map(g => <option key={g.id} value={g.id}>{g.name} ({g.workspaceIds.length})</option>)}
           </select>
         </label>
         <label className="text-sm space-y-1">
-          <span className="block font-medium">From</span>
-          <input aria-label="From date" type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className="input-field w-full min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
+          <span className="block font-medium">{t('groupDashboardView.from')}</span>
+          <input aria-label={t('groupDashboardView.fromDate')} type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className="input-field w-full min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
         </label>
         <label className="text-sm space-y-1">
-          <span className="block font-medium">To</span>
-          <input aria-label="To date" type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className="input-field w-full min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
+          <span className="block font-medium">{t('groupDashboardView.to')}</span>
+          <input aria-label={t('groupDashboardView.date')} type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className="input-field w-full min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
         </label>
         <label className="text-sm space-y-1">
-          <span className="block font-medium">Reporting currency (optional)</span>
-          <input aria-label="Reporting currency" value={reportCurrency} maxLength={3} placeholder="USD" onChange={e => setReportCurrency(e.target.value.toUpperCase())} className="input-field w-full min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
+          <span className="block font-medium">{t('groupDashboardView.reportingCurrencyOptional')}</span>
+          <input aria-label={t('groupDashboardView.reportingCurrency')} value={reportCurrency} maxLength={3} placeholder={t('groupDashboardView.usd')} onChange={e => setReportCurrency(e.target.value.toUpperCase())} className="input-field w-full min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
         </label>
       </div>
 
-      {groups && groups.length === 0 && <p className="text-sm text-[var(--muted)]">Create a group of books in Settings → Groups of books to use the dashboard.</p>}
+      {groups && groups.length === 0 && <p className="text-sm text-[var(--muted)]">{t('groupDashboardView.createGroupBooksSettingsGroups')}</p>}
       {selectedGroup && selectedGroup.workspaceIds.length > 50 && (
-        <p className="text-sm text-[var(--neg)]">This group has {selectedGroup.workspaceIds.length} entities; the dashboard shows up to 50. Remove members or use Group Summary.</p>
+        <p className="text-sm text-[var(--neg)]">{t('groupDashboardView.groupHasEntitiesDashboardShows', { count: selectedGroup.workspaceIds.length })}</p>
       )}
       {error && <p role="alert" className="text-sm text-[var(--neg)]">{error}</p>}
 
       {dashboard && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h3 className="font-semibold text-[var(--text)]">{dashboard.group.name} — {dashboard.group.entityCount} of {dashboard.group.limit} entities</h3>
-            <span className="text-xs text-[var(--muted)]">{formatDate(dashboard.startDate)} to {formatDate(dashboard.endDate)}{dashboard.reportingCurrency ? ` · ${dashboard.reportingCurrency}` : ''}</span>
+            <h3 className="font-semibold text-[var(--text)]">{t('groupDashboardView.entities', { name: dashboard.group.name, entityCount: dashboard.group.entityCount, limit: dashboard.group.limit })}</h3>
+            <span className="text-xs text-[var(--muted)]">{t('groupDashboardView.to2', { date: formatDate(dashboard.startDate), date2: formatDate(dashboard.endDate), value: dashboard.reportingCurrency ? ` · ${dashboard.reportingCurrency}` : '' })}</span>
           </div>
 
           {dashboard.warnings.length > 0 && (
@@ -113,16 +116,16 @@ export default function GroupDashboardView() {
 
           <div className="overflow-x-auto rounded-xl border border-[var(--line)]">
             <RowTable
-              caption="Group entities and figures"
+              caption={t('groupDashboardView.groupEntitiesFigures')}
               rows={dashboard.members}
               rowKey={m => m.workspaceId}
               tableClassName="w-full text-sm"
               headRowClassName="bg-[var(--surface)] text-[var(--muted)]"
               rowClassName="border-t border-[var(--line)]"
               columns={[
-                { header: reportText('r.group-entity', 'Entity'), headClassName: 'text-start p-2', className: 'p-2', cell: m => (<><span className="font-medium">{m.name}</span><span className="block text-xs text-[var(--muted)]">{m.workspaceId}{m.associate ? ' · associate' : ''}{m.share !== 100 ? ` · ${m.share}%` : ''}</span></>) },
-                { header: reportText('r.group-profile', 'Profile'), headClassName: 'text-start p-2', className: 'p-2 text-xs text-[var(--muted)]', cell: m => m.profile ? (<><span className="block text-[var(--text)]">{m.profile.legalName || 'No legal name'}</span><span className="block">{m.profile.jurisdiction || 'No jurisdiction'}{m.profile.taxIds?.length ? ` · ${m.profile.taxIds.length} tax id(s)` : ''}</span></>) : 'No entity profile' },
-                { header: reportText('r.group-close-status', 'Close status'), headClassName: 'text-start p-2', className: 'p-2 text-xs', cell: m => m.closeStatus ? (<><span className="block font-medium">{m.closeStatus.state === 'hard' ? 'Closed' : m.closeStatus.state === 'soft' ? 'Soft-closed' : m.closeStatus.state === 'partly-open' ? 'Closed, with dates unlocked' : m.closeStatus.state === 'worlds-closed' ? 'Some worlds closed' : 'Open'}</span><span className="block text-[var(--muted)]">{m.closeStatus.month}{m.closeStatus.closedThrough ? ` · through ${m.closeStatus.closedThrough}` : ''}</span></>) : '—' },
+                { header: reportText('r.group-entity', 'Entity'), headClassName: 'text-start p-2', className: 'p-2', cell: m => (<><span className="font-medium">{m.name}</span><span className="block text-xs text-[var(--muted)]">{m.workspaceId}{m.associate ? ` ${t('groupDashboardView.associate', { value: m.share !== 100 ? ` · ${m.share}%` : '' })}` : m.share !== 100 ? ` · ${m.share}%` : ''}</span></>) },
+                { header: reportText('r.group-profile', 'Profile'), headClassName: 'text-start p-2', className: 'p-2 text-xs text-[var(--muted)]', cell: m => m.profile ? (<><span className="block text-[var(--text)]">{m.profile.legalName || t('groupDashboardView.noLegalName')}</span><span className="block">{m.profile.jurisdiction || t('groupDashboardView.noJurisdiction')}{m.profile.taxIds?.length ? ` ${t('groupDashboardView.taxIdS', { count: m.profile.taxIds.length })}` : ''}</span></>) : t('groupDashboardView.noEntityProfile') },
+                { header: reportText('r.group-close-status', 'Close status'), headClassName: 'text-start p-2', className: 'p-2 text-xs', cell: m => m.closeStatus ? (<><span className="block font-medium">{m.closeStatus.state === 'hard' ? t('groupDashboardView.closed') : m.closeStatus.state === 'soft' ? t('groupDashboardView.softClosed') : m.closeStatus.state === 'partly-open' ? t('groupDashboardView.closedDatesUnlocked') : m.closeStatus.state === 'worlds-closed' ? t('groupDashboardView.someWorldsClosed') : t('groupDashboardView.open')}</span><span className="block text-[var(--muted)]">{m.closeStatus.month}{m.closeStatus.closedThrough ? ` ${t('groupDashboardView.through', { closedThrough: m.closeStatus.closedThrough })}` : ''}</span></>) : '—' },
                 { header: reportText('r.group-income', 'Income'), align: 'right', headClassName: 'text-end p-2', className: 'p-2 font-mono tabular-nums', cell: m => formatCurrency(figuresOf(m).income, m.translated && dashboard.reportingCurrency ? dashboard.reportingCurrency : m.currency) },
                 { header: reportText('r.group-expense', 'Expense'), align: 'right', headClassName: 'text-end p-2', className: 'p-2 font-mono tabular-nums', cell: m => formatCurrency(figuresOf(m).expense, m.translated && dashboard.reportingCurrency ? dashboard.reportingCurrency : m.currency) },
                 { header: reportText('r.group-net-income', 'Net income'), align: 'right', headClassName: 'text-end p-2', className: 'p-2 font-mono tabular-nums', cell: m => formatCurrency(figuresOf(m).netIncome, m.translated && dashboard.reportingCurrency ? dashboard.reportingCurrency : m.currency) },
@@ -131,7 +134,7 @@ export default function GroupDashboardView() {
               ]}
               footer={dashboard.total && (
                 <tr>
-                  <td className="p-2" colSpan={2}>Group total ({dashboard.total.currency})</td>
+                  <td className="p-2" colSpan={2}>{t('groupDashboardView.groupTotal', { currency: dashboard.total.currency })}</td>
                   <td className="p-2 text-end font-mono tabular-nums">{formatCurrency(dashboard.total.income, dashboard.total.currency)}</td>
                   <td className="p-2 text-end font-mono tabular-nums">{formatCurrency(dashboard.total.expense, dashboard.total.currency)}</td>
                   <td className="p-2 text-end font-mono tabular-nums">{formatCurrency(dashboard.total.netIncome, dashboard.total.currency)}</td>
@@ -144,18 +147,18 @@ export default function GroupDashboardView() {
 
           <div className="grid gap-3 sm:grid-cols-3 text-sm">
             <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3">
-              <span className="block text-xs uppercase tracking-wide text-[var(--muted)]">Intercompany</span>
-              <span className="block font-medium">{dashboard.intercompany.matched} matched · {dashboard.intercompany.unmatchedCount} unmatched</span>
+              <span className="block text-xs uppercase tracking-wide text-[var(--muted)]">{t('groupDashboardView.intercompany')}</span>
+              <span className="block font-medium">{t('groupDashboardView.matchedUnmatched', { matched: dashboard.intercompany.matched, unmatchedCount: dashboard.intercompany.unmatchedCount })}</span>
             </div>
             <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3">
-              <span className="block text-xs uppercase tracking-wide text-[var(--muted)]">Eliminations</span>
+              <span className="block text-xs uppercase tracking-wide text-[var(--muted)]">{t('groupDashboardView.eliminations')}</span>
               {dashboard.total ? (
-                <span className="block font-medium">Assets −{formatCurrency(dashboard.total.eliminated.assets, dashboard.total.currency)} · Liabilities −{formatCurrency(dashboard.total.eliminated.liabilities, dashboard.total.currency)}</span>
-              ) : <span className="block text-[var(--muted)]">No total in one currency</span>}
+                <span className="block font-medium">{t('groupDashboardView.assetsLiabilities', { amount: formatCurrency(dashboard.total.eliminated.assets, dashboard.total.currency), amount2: formatCurrency(dashboard.total.eliminated.liabilities, dashboard.total.currency) })}</span>
+              ) : <span className="block text-[var(--muted)]">{t('groupDashboardView.noTotalOneCurrency')}</span>}
             </div>
             <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3">
-              <span className="block text-xs uppercase tracking-wide text-[var(--muted)]">Excluded members</span>
-              <span className="block font-medium">{dashboard.notIncluded} not open to you</span>
+              <span className="block text-xs uppercase tracking-wide text-[var(--muted)]">{t('groupDashboardView.excludedMembers')}</span>
+              <span className="block font-medium">{t('groupDashboardView.notOpenYou', { notIncluded: dashboard.notIncluded })}</span>
             </div>
           </div>
         </div>

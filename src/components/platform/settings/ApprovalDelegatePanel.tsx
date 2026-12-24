@@ -6,6 +6,9 @@ import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { formatDate, getLocalDateISO } from '../../../lib/utils';
 import { delegationProblem, type ApprovalDelegate } from '../../../lib/approvalDelegation';
 import { useHandOvers } from '../../collaboration/useHandOvers';
+import { settingsAccessWords } from '../../../locales/areas/settings-access';
+import { useArea } from '../../../locales/useArea';
+import { fillNodes } from '../../../locales/fillNodes';
 
 const field = 'min-h-11 px-2 py-1.5 text-sm border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
 
@@ -15,6 +18,7 @@ const field = 'min-h-11 px-2 py-1.5 text-sm border border-[var(--line)] rounded 
  * someone's place sees until when.
  */
 export default function ApprovalDelegatePanel({ captureSession }: { captureSession: () => () => boolean }) {
+  const t = useArea(settingsAccessWords);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const setWorkspaces = useAuthStore(s => s.setWorkspaces);
   const uid = useAuthStore(s => s.user?.uid) || '';
@@ -29,7 +33,7 @@ export default function ApprovalDelegatePanel({ captureSession }: { captureSessi
   const live = (workspace.approvalDelegates || []).filter(d => d.until >= today);
   const mine = live.find(d => d.from === uid);
   const forMe = live.filter(d => d.to === uid);
-  const nameOf = (id: string) => people.find(p => p.uid === id)?.email || 'a teammate';
+  const nameOf = (id: string) => people.find(p => p.uid === id)?.email || t('approvalDelegatePanel.teammate');
   const canHand = role === 'owner' || role === 'accountant';
   const problem = delegationProblem(workspace, uid, { to, until }, today);
 
@@ -46,27 +50,27 @@ export default function ApprovalDelegatePanel({ captureSession }: { captureSessi
       });
       if (!sameSession()) return;
       setWorkspaces(useAuthStore.getState().workspaces.map(w => (w.id === workspace.id ? { ...w, approvalDelegates: data.approvalDelegates || [] } : w)));
-      toast.success(body.clear ? 'You approve your invoices again' : `${nameOf(String(body.to))} approves in your place until ${formatDate(String(body.until))}`);
+      toast.success(body.clear ? t('approvalDelegatePanel.youApproveYourInvoicesAgain') : t('approvalDelegatePanel.approvesYourPlaceUntil', { nameOf: nameOf(String(body.to)), date: formatDate(String(body.until)) }));
       setTo(''); setUntil('');
     } catch (err) { if (sameSession()) toast.error(err instanceof Error ? err.message : String(err)); } finally { pending.current = false; if (sameSession()) setBusy(false); }
   };
 
   return (
     <div className="space-y-2 text-sm">
-      {forMe.map(d => <p key={d.from} className="text-[var(--text)]">You approve invoices in the place of {nameOf(d.from)} until {formatDate(d.until)}.</p>)}
+      {forMe.map(d => <p key={d.from} className="text-[var(--text)]">{t('approvalDelegatePanel.youApproveInvoicesPlaceUntil', { nameOf: nameOf(d.from), date: formatDate(d.until) })}</p>)}
       {canHand && (mine ? (
-        <p className="text-[var(--text)]">{nameOf(mine.to)} approves in your place until {formatDate(mine.until)}. <button type="button" disabled={busy} onClick={() => void save({ clear: true })} className="min-h-11 min-w-11 text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">Take it back</button></p>
+        <p className="text-[var(--text)]">{fillNodes(t('approvalDelegatePanel.approvesYourPlaceUntil2'), { nameOf: nameOf(mine.to), date: formatDate(mine.until), link: <button type="button" disabled={busy} onClick={() => void save({ clear: true })} className="min-h-11 min-w-11 text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">{t('approvalDelegatePanel.takeBack')}</button> })}</p>
       ) : (
         <fieldset disabled={busy} className="flex flex-wrap items-end gap-2">
-          <legend className="mb-1 text-xs font-semibold text-[var(--muted)]">While you are away, someone approves in your place</legend>
-          <label className="flex flex-col gap-1 text-[var(--muted)]">Who
+          <legend className="mb-1 text-xs font-semibold text-[var(--muted)]">{t('approvalDelegatePanel.whileYouAwaySomeoneApproves')}</legend>
+          <label className="flex flex-col gap-1 text-[var(--muted)]">{t('approvalDelegatePanel.who')}
             <select value={to} onChange={e => setTo(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')}>
-              <option value="">Choose…</option>
-              {people.filter(p => p.uid !== uid && p.role !== 'viewer').map(p => <option key={p.uid} value={p.uid}>{p.email || `A teammate (${p.role})`}</option>)}
+              <option value="">{t('approvalDelegatePanel.choose')}</option>
+              {people.filter(p => p.uid !== uid && p.role !== 'viewer').map(p => <option key={p.uid} value={p.uid}>{p.email || t('approvalDelegatePanel.teammate2', { role: p.role })}</option>)}
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-[var(--muted)]">Until (that day included)<input type="date" value={until} onChange={e => setUntil(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} /></label>
-          <button type="button" disabled={Boolean(problem)} onClick={() => void save({ to, until })} className="min-h-11 min-w-11 rounded-lg border border-[var(--line)] px-3 py-1.5 font-semibold text-[var(--text)] disabled:opacity-50">Hand over</button>
+          <label className="flex flex-col gap-1 text-[var(--muted)]">{t('approvalDelegatePanel.untilDayIncluded')}<input type="date" value={until} onChange={e => setUntil(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} /></label>
+          <button type="button" disabled={Boolean(problem)} onClick={() => void save({ to, until })} className="min-h-11 min-w-11 rounded-lg border border-[var(--line)] px-3 py-1.5 font-semibold text-[var(--text)] disabled:opacity-50">{t('approvalDelegatePanel.handOver')}</button>
           {to && until && problem && <p role="status" className="w-full text-xs text-[var(--warn)] dark:text-[var(--warn)]">{problem}</p>}
         </fieldset>
       ))}

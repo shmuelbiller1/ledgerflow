@@ -8,6 +8,9 @@ import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { formatCurrency } from '../../lib/utils';
 import { MAX_LINK_NOTE, otherEnd, type EntryLink } from '../../lib/entryLinks';
 import { runCommand, type CommandBody } from '../../lib/runCommand';
+import { transactionsWords } from '../../locales/areas/transactions';
+import { useArea } from '../../locales/useArea';
+import { fillNodes } from '../../locales/fillNodes';
 import { baseAbsoluteTotal } from '../../lib/txFilters';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
@@ -34,6 +37,7 @@ export default function EntryLinks({ transactionId }: { transactionId: string })
 }
 
 function EntryLinksForScope({ workspaceId, uid, transactionId }: { workspaceId: string; uid: string; transactionId: string }) {
+  const words = useArea(transactionsWords);
   const bookCurrency = useBookCurrency();
   const role = useCurrentRole();
   const transactions = useLedgerStore(s => s.transactions);
@@ -60,16 +64,16 @@ function EntryLinksForScope({ workspaceId, uid, transactionId }: { workspaceId: 
     if (!workspaceId || !uid) return;
     let live = true;
     call<{ links?: EntryLink[] }>(workspaceId, `?transactionId=${encodeURIComponent(transactionId)}`).then(data => {
-      if (!Array.isArray(data?.links) || data.links.some(l => !l || typeof l.id !== 'string' || !l.id || typeof l.a !== 'string' || typeof l.b !== 'string' || !otherEnd(l, transactionId))) throw new Error('The server returned an invalid link list.');
+      if (!Array.isArray(data?.links) || data.links.some(l => !l || typeof l.id !== 'string' || !l.id || typeof l.a !== 'string' || typeof l.b !== 'string' || !otherEnd(l, transactionId))) throw new Error(transactionsWords.t('entryLinks.serverReturnedInvalidLinkList'));
       if (live) setRead({ key: readKey, links: data.links });
-    }).catch(err => { if (live) setRead({ key: readKey, error: err instanceof Error ? err.message : 'The links could not be loaded.' }); });
+    }).catch(err => { if (live) setRead({ key: readKey, error: err instanceof Error ? err.message : transactionsWords.t('entryLinks.linksCouldNotBeLoaded') }); });
     return () => { live = false; };
   }, [workspaceId, uid, transactionId, readKey]);
 
   if (!workspaceId || !uid || (!canLink && currentRead?.links && links.length === 0)) return null;
   const describe = (id: string) => {
     const t = (transactions || []).find(x => x.id === id);
-    return t ? `${t.date} · ${t.description || 'Entry'} · ${formatCurrency(baseAbsoluteTotal(t, bookCurrency), bookCurrency)}` : 'An entry not loaded here';
+    return t ? `${t.date} · ${t.description || words('entryLinks.entry')} · ${formatCurrency(baseAbsoluteTotal(t, bookCurrency), bookCurrency)}` : words('entryLinks.entryNotLoadedHere');
   };
   const linked = new Set(links.map(l => otherEnd(l, transactionId)));
   const choices = [...(transactions || [])].filter(t => t.id !== transactionId && !linked.has(t.id)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 300);
@@ -80,14 +84,14 @@ function EntryLinksForScope({ workspaceId, uid, transactionId }: { workspaceId: 
     busyRef.current = true; setBusy(true);
     try {
       const data = await call<{ link: EntryLink }>(workspaceId, '', 'POST', { a: transactionId, b: other, ...(note.trim() ? { note } : {}) });
-      if (!data?.link?.id || otherEnd(data.link, transactionId) !== other) throw new Error('The server returned an invalid link. Reload linked entries before trying again.');
+      if (!data?.link?.id || otherEnd(data.link, transactionId) !== other) throw new Error(words('entryLinks.serverReturnedInvalidLinkReload'));
       if (!stillCurrent()) return;
       setRead(previous => previous?.key === readKey && previous.links ? { key: readKey, links: [...previous.links.filter(l => l.id !== data.link.id), data.link] } : previous);
       setOther(''); setNote(''); setAdding(false);
     } catch (err) {
       if (stillCurrent()) {
         toast.error(err instanceof Error ? err.message : String(err));
-        setRead({ key: readKey, error: 'The link request did not complete reliably. Reload before trying again.' });
+        setRead({ key: readKey, error: words('entryLinks.linkRequestDidNotComplete') });
       }
     }
     finally { busyRef.current = false; if (stillCurrent()) setBusy(false); }
@@ -102,16 +106,16 @@ function EntryLinksForScope({ workspaceId, uid, transactionId }: { workspaceId: 
     } catch (err) {
       if (stillCurrent()) {
         toast.error(err instanceof Error ? err.message : String(err));
-        setRead({ key: readKey, error: 'The unlink request did not complete reliably. Reload to check the current links.' });
+        setRead({ key: readKey, error: words('entryLinks.unlinkRequestDidNotComplete') });
       }
     }
     finally { busyRef.current = false; if (stillCurrent()) setBusy(false); }
   };
 
   return (
-    <section aria-label="Linked entries" className="space-y-2 rounded-xl border border-[var(--line)] p-3 text-sm">
-      <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--muted)]"><Link2 className="w-3.5 h-3.5" aria-hidden="true" /> Linked entries ({currentRead?.links ? links.length : '…'})</h3>
-      {currentRead?.error ? <div role="alert" className="text-xs text-[var(--neg)]">Could not load linked entries: {currentRead.error} <button type="button" className="min-h-11 underline" onClick={() => setVersion(v => v + 1)}>Retry loading linked entries</button></div> : !currentRead?.links && <p className="text-xs text-[var(--muted)]">Loading linked entries…</p>}
+    <section aria-label={words('entryLinks.linkedEntries')} className="space-y-2 rounded-xl border border-[var(--line)] p-3 text-sm">
+      <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--muted)]"><Link2 className="w-3.5 h-3.5" aria-hidden="true" /> {words('entryLinks.linkedEntries2', { count: currentRead?.links ? links.length : '…' })}</h3>
+      {currentRead?.error ? <div role="alert" className="text-xs text-[var(--neg)]">{fillNodes(words('entryLinks.couldNotLoadLinkedEntries'), { error: currentRead.error, link: <button type="button" className="min-h-11 underline" onClick={() => setVersion(v => v + 1)}>{words('entryLinks.retryLoadingLinkedEntries')}</button> })}</div> : !currentRead?.links && <p className="text-xs text-[var(--muted)]">{words('entryLinks.loadingLinkedEntries')}</p>}
       <ul className="space-y-1">
         {links.map(l => {
           const id = otherEnd(l, transactionId)!;
@@ -121,23 +125,23 @@ function EntryLinksForScope({ workspaceId, uid, transactionId }: { workspaceId: 
                 <button type="button" onClick={() => openRecord({ type: 'transaction', id })} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"><bdi>{describe(id)}</bdi></button>
                 {l.note && <span className="text-xs text-[var(--muted)]"> · <bdi>{l.note}</bdi></span>}
               </span>
-              {canLink && <button type="button" disabled={busy} onClick={() => void unlink(l)} className="text-xs text-[var(--neg)] hover:underline disabled:opacity-50">Unlink<span className="sr-only"> {describe(id)}</span></button>}
+              {canLink && <button type="button" disabled={busy} onClick={() => void unlink(l)} className="text-xs text-[var(--neg)] hover:underline disabled:opacity-50">{words('entryLinks.unlink')}<span className="sr-only"> {describe(id)}</span></button>}
             </li>
           );
         })}
       </ul>
-      {canLink && !adding && <button type="button" disabled={busy || !currentRead?.links} onClick={() => setAdding(true)} className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline disabled:opacity-50">Link another entry</button>}
+      {canLink && !adding && <button type="button" disabled={busy || !currentRead?.links} onClick={() => setAdding(true)} className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline disabled:opacity-50">{words('entryLinks.linkAnotherEntry')}</button>}
       {canLink && adding && (
         <div className="flex flex-wrap items-end gap-2">
-          <label className="flex flex-col gap-1 text-xs text-[var(--muted)] flex-1 min-w-60">Entry
+          <label className="flex flex-col gap-1 text-xs text-[var(--muted)] flex-1 min-w-60">{words('entryLinks.entry')}
             <select value={other} onChange={e => setOther(e.target.value)} className="input-field px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]">
-              <option value="">Choose…</option>
+              <option value="">{words('entryLinks.choose')}</option>
               {choices.map(t => <option key={t.id} value={t.id}>{describe(t.id)}</option>)}
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">Why (optional)<input value={note} maxLength={MAX_LINK_NOTE} onChange={e => setNote(e.target.value)} placeholder="Refund of the sale" className="input-field px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" /></label>
-          <button type="button" disabled={busy || !currentRead?.links || !choices.some(choice => choice.id === other)} onClick={() => void link()} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 text-xs font-semibold text-[var(--on-brass)] disabled:opacity-50">Link</button>
-          <button type="button" onClick={() => setAdding(false)} className="text-xs text-[var(--muted)] hover:underline">Cancel</button>
+          <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{words('entryLinks.whyOptional')}<input value={note} maxLength={MAX_LINK_NOTE} onChange={e => setNote(e.target.value)} placeholder={words('entryLinks.refundSale')} className="input-field px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" /></label>
+          <button type="button" disabled={busy || !currentRead?.links || !choices.some(choice => choice.id === other)} onClick={() => void link()} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 text-xs font-semibold text-[var(--on-brass)] disabled:opacity-50">{words('entryLinks.link')}</button>
+          <button type="button" onClick={() => setAdding(false)} className="text-xs text-[var(--muted)] hover:underline">{words('entryLinks.cancel')}</button>
         </div>
       )}
     </section>

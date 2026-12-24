@@ -1,6 +1,8 @@
 import React, { useEffect, useRef } from 'react';
 import { ArrowLeft, Check } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { commonWords } from '../../locales/areas/common';
+import { useArea } from '../../locales/useArea';
 
 export interface RecordStep {
   id: string;
@@ -79,6 +81,7 @@ export function RecordPage({
   notes,
   history,
 }: RecordPageProps) {
+  const t = useArea(commonWords);
   const backRef = useRef<HTMLButtonElement>(null);
   const pageRef = useRef<HTMLDivElement>(null);
 
@@ -143,7 +146,7 @@ export function RecordPage({
       </div>
 
       {steps && steps.length > 0 && (
-        <nav aria-label="Record progress" className="p-4 rounded-2xl border border-[var(--line)] bg-[var(--panel)]">
+        <nav aria-label={t('recordPage.recordProgress')} className="p-4 rounded-2xl border border-[var(--line)] bg-[var(--panel)]">
           <ol className="flex flex-wrap items-center gap-2 sm:gap-4">
             {steps.map((step, index) => (
               <li key={step.id} className="flex items-center gap-2" aria-current={step.current ? 'step' : undefined}>
@@ -191,7 +194,7 @@ export function RecordPage({
       )}
 
       {details && (
-        <section aria-label="Record details" className="p-5 rounded-2xl border border-[var(--line)] bg-[var(--surface)]">
+        <section aria-label={t('recordPage.recordDetails')} className="p-5 rounded-2xl border border-[var(--line)] bg-[var(--surface)]">
           {details}
         </section>
       )}
@@ -199,7 +202,7 @@ export function RecordPage({
       {children}
 
       {related && (
-        <section aria-label="Related records" className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <section aria-label={t('recordPage.relatedRecords')} className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {related}
         </section>
       )}
@@ -220,7 +223,7 @@ export function RecordPage({
       )}
 
       {history && (
-        <section aria-label="Record history" className="p-5 rounded-2xl border border-[var(--line)] bg-[var(--surface)]">
+        <section aria-label={t('recordPage.recordHistory')} className="p-5 rounded-2xl border border-[var(--line)] bg-[var(--surface)]">
           {history}
         </section>
       )}

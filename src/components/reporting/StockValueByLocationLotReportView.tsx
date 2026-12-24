@@ -33,6 +33,8 @@ import type { ItemDetails } from '../../lib/stockMoves';
 import type { InventoryItem, Invoice, PurchaseOrder } from '../../types';
 import ReportSchedule from './ReportSchedule';
 import { fill, useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const HISTORY_START = '1900-01-01';
@@ -59,6 +61,7 @@ export default function StockValueByLocationLotReportView(props: StockValueInput
 }
 
 function StockValue({ purchaseOrders: purchaseOrdersProp, history: historyProp, workspaceId }: StockValueInputs & { workspaceId: string }) {
+  const words = useArea(reportingWords);
   const dates = useReportDates();
   const reportText = useReportText();
   const inventory = useLedgerStore(s => s.inventory) as InventoryItem[];
@@ -230,8 +233,8 @@ function StockValue({ purchaseOrders: purchaseOrdersProp, history: historyProp, 
                     </tr>
                   ))}</>} />
             <p className="text-xs text-[var(--muted)]">
-              {byLocation.unknownItems > 0 && `${fill(reportText('r.0-item-1-could-not-be-valued-the-reason-is-on-it', '{0} item{1} could not be valued (the reason is on its row).'), { 0: byLocation.unknownItems, 1: byLocation.unknownItems === 1 ? '' : 's' })} `}
-              {byLocation.negativeStockItems > 0 && `${fill(reportText('r.0-item-1-negative-stock-valued-at-zero', '{0} item{1} negative stock (valued at zero).'), { 0: byLocation.negativeStockItems, 1: byLocation.negativeStockItems === 1 ? ' has' : 's have' })} `}
+              {byLocation.unknownItems > 0 && `${words(byLocation.unknownItems === 1 ? 'stockValueByLocationLot.itemNotValued' : 'stockValueByLocationLot.itemsNotValued', { count: byLocation.unknownItems })} `}
+              {byLocation.negativeStockItems > 0 && `${words(byLocation.negativeStockItems === 1 ? 'stockValueByLocationLot.itemNegative' : 'stockValueByLocationLot.itemsNegative', { count: byLocation.negativeStockItems })} `}
               {reportText('r.location-rows-for-an-item-add-up-to-the-value-it', 'Location rows for an item add up to the value its moves booked.')}
             </p>
           </>
@@ -279,7 +282,7 @@ function StockValue({ purchaseOrders: purchaseOrdersProp, history: historyProp, 
               { header: reportText('r.sold-reference', 'Sold (reference)'), align: 'right', className: 'py-1.5 font-mono', cell: r => r.soldQty || '' },
             ]} />
         )}
-        <ShowMoreRows shown={lotPage.visible.length} total={lotPage.total} noun="lots" onMore={lotPage.more} onAll={lotPage.all}
+        <ShowMoreRows shown={lotPage.visible.length} total={lotPage.total} noun={words('expiringLotsReportView.lots')} onMore={lotPage.more} onAll={lotPage.all}
           labels={{ more: fill(reportText('r.show-more-received-lots', 'Show more lots ({shown} of {total})'), { shown: lotPage.visible.length, total: lotPage.total }),
             all: fill(reportText('r.show-all-received-lots', 'Show all {total} lots'), { total: lotPage.total }) }} />
       </section>

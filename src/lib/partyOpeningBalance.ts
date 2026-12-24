@@ -5,6 +5,8 @@
  */
 import type { Bill, Invoice } from '../types';
 import { currencyDigits } from './currencyMinorUnits';
+import { booksWords } from '../locales/areas/books-words';
+import { booksShared } from '../locales/areas/books-shared';
 
 export const OPENING_DOCUMENT_TYPE = 'opening-balance';
 
@@ -22,8 +24,8 @@ interface OpeningDetail { number?: string; dueDate?: string }
 export function openingBalanceDocument(side: 'customer', party: Party, equity: Equity, amountCents: number, date: string, currency?: string, detail?: OpeningDetail): Partial<Invoice>;
 export function openingBalanceDocument(side: 'vendor', party: Party, equity: Equity, amountCents: number, date: string, currency?: string, detail?: OpeningDetail): Partial<Bill>;
 export function openingBalanceDocument(side: 'customer' | 'vendor', party: Party, equity: Equity, amountCents: number, date: string, currency?: string, detail?: OpeningDetail): Partial<Invoice> | Partial<Bill> {
-  if (!Number.isSafeInteger(amountCents) || amountCents <= 0) throw new Error('Enter an amount above 0');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Enter the date the books start');
+  if (!Number.isSafeInteger(amountCents) || amountCents <= 0) throw new Error(booksShared.t('partyOpeningBalance.enterAmountAbove0'));
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error(booksShared.t('partyOpeningBalance.enterDateBooksStart'));
   const common = {
     number: detail?.number || `OB-${party.id.slice(0, 6).toUpperCase()}`,
     amountCents,
@@ -111,14 +113,14 @@ export function parseOpeningRows(text: string, startDate?: string, currency?: st
     const dueDate = hasDue ? fourth : date;
     const cents = amountCents(hasDue ? fifth : fourth, currency);
     let problem: string | null = null;
-    if (!partyName) problem = 'Who owes it? The first column is the contact';
-    else if (!number) problem = 'The invoice or bill number is missing';
-    else if (!ISO.test(date)) problem = 'The date must be written YYYY-MM-DD';
-    else if (!ISO.test(dueDate)) problem = 'The due date must be written YYYY-MM-DD';
-    else if (dueDate < date) problem = 'Due before its own date';
-    else if (startDate && date > startDate) problem = `Dated after the day the books start (${startDate}): enter it as a normal invoice or bill`;
-    else if (!Number.isFinite(cents) || cents <= 0) problem = 'The amount still owed must be above 0';
-    else if (seen.has(`${partyName.toLowerCase()}|${number.toLowerCase()}`)) problem = 'The same number appears twice for this contact';
+    if (!partyName) problem = booksWords.t('partyOpeningBalance.whoOwesFirstColumnContact');
+    else if (!number) problem = booksWords.t('partyOpeningBalance.invoiceBillNumberMissing');
+    else if (!ISO.test(date)) problem = booksWords.t('partyOpeningBalance.dateMustBeWrittenYyyy');
+    else if (!ISO.test(dueDate)) problem = booksWords.t('partyOpeningBalance.dueDateMustBeWritten');
+    else if (dueDate < date) problem = booksWords.t('partyOpeningBalance.dueBeforeItsOwnDate');
+    else if (startDate && date > startDate) problem = booksWords.t('partyOpeningBalance.datedAfterDayBooksStart', { startDate });
+    else if (!Number.isFinite(cents) || cents <= 0) problem = booksWords.t('partyOpeningBalance.amountStillOwedMustBe');
+    else if (seen.has(`${partyName.toLowerCase()}|${number.toLowerCase()}`)) problem = booksWords.t('partyOpeningBalance.sameNumberAppearsTwiceContact');
     seen.add(`${partyName.toLowerCase()}|${number.toLowerCase()}`);
     return { line: i, partyName, number, date, dueDate, amountCents: Number.isFinite(cents) ? cents : 0, problem };
   });

@@ -1,5 +1,6 @@
 import { CHANGELOG_TAGS, type ChangelogTag } from './changelogTags';
 import { WHATS_NEW_RELEASES, type WhatsNewRelease } from './whatsNew';
+import { appHelpWords } from '../locales/areas/app-help';
 
 export { CHANGELOG_TAGS, type ChangelogTag };
 
@@ -33,7 +34,7 @@ const EARLIER_RELEASES: readonly ChangelogRelease[] = [
     weekLabel: 'Dec 7 – Dec 9, 2026',
     date: '2026-12-09',
     displayDate: 'December 9, 2026',
-    title: 'Labels from bank rules and imports, and draft credit notes',
+    get title() { return appHelpWords.t('changelogEntries.labelsFromBankRulesImports'); },
     items: ([
       ['Banking', 'Bank-import rules can set a line\'s project, class and location.'],
       ['Onboarding', 'Classes, locations and tracking categories from QuickBooks and Xero come in as line labels.'],
@@ -45,7 +46,7 @@ const EARLIER_RELEASES: readonly ChangelogRelease[] = [
     weekLabel: 'Dec 3 – Dec 5, 2026',
     date: '2026-12-05',
     displayDate: 'December 5, 2026',
-    title: 'Edit right in the list, and fields that remember',
+    get title() { return appHelpWords.t('changelogEntries.editRightListFieldsRemember'); },
     items: ([
       ['Controls', 'Change details right in the list, without opening a form: a draft invoice\'s date, a bank line\'s note, price lists, split rules, rules, scheduled report recipients and API key names.'],
       ['Controls', 'Fields suggest what you have used before: class, location and tags, an invoice\'s reference and memo, report recipients, custom fields, bin locations and schedule names.'],
@@ -59,10 +60,10 @@ const EARLIER_RELEASES: readonly ChangelogRelease[] = [
   },
   {
     id: '2026-12-02-readable-text-safer-forms',
-    weekLabel: 'Late November – December 2, 2026',
+    get weekLabel() { return appHelpWords.t('changelogEntries.lateNovemberDecember22026'); },
     date: '2026-12-02',
     displayDate: 'December 2, 2026',
-    title: 'Easier-to-read text, safer forms, and bank files in any currency',
+    get title() { return appHelpWords.t('changelogEntries.easierReadTextSaferForms'); },
     items: ([
       ['Accessibility', 'All text follows the Text size setting, and nothing is smaller than 12 pixels.'],
       ['Controls', 'Invoices, bills and journal entries warn you before you leave with unsaved changes.'],
@@ -76,7 +77,7 @@ const EARLIER_RELEASES: readonly ChangelogRelease[] = [
     weekLabel: 'Nov 25 – Dec 1, 2026',
     date: '2026-12-01',
     displayDate: 'December 1, 2026',
-    title: 'Flo, the assistant, shows where each answer comes from',
+    get title() { return appHelpWords.t('changelogEntries.floAssistantShowsWhereEach'); },
     items: ([
       ['Controls', 'The assistant is now called Flo, and each answer is marked as coming from your books or from AI.'],
       ['Controls', 'Flo checks every amount in an answer against your books before showing it.'],
@@ -88,7 +89,7 @@ const EARLIER_RELEASES: readonly ChangelogRelease[] = [
     weekLabel: 'Nov 18 – Nov 24, 2026',
     date: '2026-11-24',
     displayDate: 'November 24, 2026',
-    title: 'Every report in Hebrew, and more control over sign-ins',
+    get title() { return appHelpWords.t('changelogEntries.everyReportHebrewMoreControl'); },
     items: ([
       ['Accessibility', 'Every report can be read in Hebrew.'],
       ['Controls', 'See where your account is signed in and sign out a single device. You get a notice when your account signs in from a new network.'],
@@ -104,7 +105,7 @@ const EARLIER_RELEASES: readonly ChangelogRelease[] = [
     weekLabel: 'Nov 11 – Nov 17, 2026',
     date: '2026-11-17',
     displayDate: 'November 17, 2026',
-    title: 'Faster lists, label trees, and Hebrew screens',
+    get title() { return appHelpWords.t('changelogEntries.fasterListsLabelTreesHebrew'); },
     items: ([
       ['Reports', 'Payments, the general ledger and the account register open in under a second, and paged lists print every row.'],
       ['Controls', 'The Reverse button on the ledger list posts a reversing entry; it never un-posts the original.'],
@@ -121,7 +122,7 @@ const EARLIER_RELEASES: readonly ChangelogRelease[] = [
     weekLabel: 'Nov 4 – Nov 10, 2026',
     date: '2026-11-10',
     displayDate: 'November 10, 2026',
-    title: 'Passkeys, standard cost, and screens that fit',
+    get title() { return appHelpWords.t('changelogEntries.passkeysStandardCostScreensFit'); },
     items: ([
       ['Controls', 'Sign in with a passkey (your fingerprint, face or device PIN) instead of a password.'],
       ['Reports', 'Give a stock item a standard cost, and see how far its actual cost is from it in the Standard cost variance report.'],
@@ -134,7 +135,7 @@ const EARLIER_RELEASES: readonly ChangelogRelease[] = [
     weekLabel: 'Oct 28 – Nov 3, 2026',
     date: '2026-11-03',
     displayDate: 'November 3, 2026',
-    title: 'Safer amounts, payment defaults, and linked contacts',
+    get title() { return appHelpWords.t('changelogEntries.saferAmountsPaymentDefaultsLinked'); },
     items: ([
       ['Controls', 'Amounts typed with a decimal comma (12,50) are read as 12.50, (100) is read as minus 100, and text that is not an amount is refused instead of being saved as zero.'],
       ['Banking', 'Connected banks sync by themselves when Plaid says new transactions are ready.'],
@@ -150,7 +151,7 @@ const EARLIER_RELEASES: readonly ChangelogRelease[] = [
     weekLabel: 'Oct 21 – Oct 27, 2026',
     date: '2026-10-27',
     displayDate: 'October 27, 2026',
-    title: 'Yen and dinars, credit limits, and moving your books in',
+    get title() { return appHelpWords.t('changelogEntries.yenDinarsCreditLimitsMoving'); },
     items: ([
       ['Controls', 'Amounts in currencies without decimals (yen) or with three (dinars) are typed, converted and shown in their own decimals.'],
       ['Controls', 'An invoice that would take a customer over their credit limit is stopped with the reason. Someone allowed to can issue it anyway, with a written reason.'],
@@ -162,88 +163,88 @@ const EARLIER_RELEASES: readonly ChangelogRelease[] = [
   },
   {
     id: '2026-10-20-this-week-workflows-imports-reports',
-    weekLabel: 'This week (Oct 14 – Oct 20, 2026)',
+    get weekLabel() { return appHelpWords.t('changelogEntries.weekOct14Oct20'); },
     date: '2026-10-20',
     displayDate: 'October 20, 2026',
-    title: 'Statement staging, bilingual help, group export, and accessibility polish',
+    get title() { return appHelpWords.t('changelogEntries.statementStagingBilingualHelpGroup'); },
     items: [
       {
         tag: 'Banking',
-        text: 'Banking -> Import Statement stages single-account OFX and QFX bank/card downloads with strict balance, date, and currency checks before saving.',
+        get text() { return appHelpWords.t('changelogEntries.bankingImportStatementStagesSingle'); },
       },
       {
         tag: 'Banking',
-        text: 'CSV imports compare the row count in your source file against the server response count immediately after import.',
+        get text() { return appHelpWords.t('changelogEntries.csvImportsCompareRowCount'); },
       },
       {
         tag: 'Reports',
-        text: 'Reports -> Group Summary exports consolidated multi-book figures and intercompany eliminations to CSV, and printed reports force light paper even when dark mode is active.',
+        get text() { return appHelpWords.t('changelogEntries.reportsGroupSummaryExportsConsolidated'); },
       },
       {
         tag: 'Tax preview',
-        text: 'US Quarter Journey, Israel Month Journey, US mileage rate reference tables, and local US state/ZIP draft assistance help prepare accountant review packs (calculation only, not direct filing).',
+        get text() { return appHelpWords.t('changelogEntries.usQuarterJourneyIsraelMonth'); },
       },
       {
         tag: 'Onboarding',
-        text: 'Help & Guide includes a 5-step First-Month Checklist, 20 bilingual EN/HE how-to guides, and safe in-memory Israel (ILS) and US (USD) guest sample companies with tester reset controls.',
+        get text() { return appHelpWords.t('changelogEntries.helpGuideIncludes5Step'); },
       },
       {
         tag: 'Accessibility',
-        text: 'Searchable Settings groups, inline-editor accessible names, report layout controls, and contrast improvements pass WCAG AA checks across phone and desktop views.',
+        get text() { return appHelpWords.t('changelogEntries.searchableSettingsGroupsInlineEditor'); },
       },
     ],
   },
   {
     id: '2026-10-12-controls-and-tax-tables',
-    weekLabel: 'Prior week (Oct 6 – Oct 13, 2026)',
+    get weekLabel() { return appHelpWords.t('changelogEntries.priorWeekOct6Oct'); },
     date: '2026-10-12',
     displayDate: 'October 12, 2026',
-    title: 'Cash-basis reports, bookmarks, workpapers, and tax certificate tracking',
+    get title() { return appHelpWords.t('changelogEntries.cashBasisReportsBookmarksWorkpapers'); },
     items: [
       {
         tag: 'Reports',
-        text: 'Profit & Loss and Balance Sheet support Cash or Accrual basis, column choosers, saved export templates, and printable client Report Packs.',
+        get text() { return appHelpWords.t('changelogEntries.profitLossBalanceSheetSupport'); },
       },
       {
         tag: 'Controls',
-        text: 'Month-End Close supports account workpapers, period comparison variance flags, and audited reopen reasons.',
+        get text() { return appHelpWords.t('changelogEntries.monthEndCloseSupportsAccount'); },
       },
       {
         tag: 'Tax preview',
-        text: 'Customer tax certificate expiry tracking, vendor withholding views, and multi-jurisdiction rate tables are available in Reports and Settings -> Tax profiles.',
+        get text() { return appHelpWords.t('changelogEntries.customerTaxCertificateExpiryTracking'); },
       },
     ],
   },
   {
     id: '2026-10-02-bookkeeping-and-workspace-controls',
-    weekLabel: 'Earlier in October (Oct 1 – Oct 5, 2026)',
+    get weekLabel() { return appHelpWords.t('changelogEntries.earlierOctoberOct1Oct'); },
     date: '2026-10-02',
     displayDate: 'October 2, 2026',
-    title: 'Clearer bookkeeping and safer workspace controls',
+    get title() { return appHelpWords.t('changelogEntries.clearerBookkeepingSaferWorkspaceControls'); },
     items: [
       {
         tag: 'Controls',
-        text: 'Data Health flags duplicate documents, entries that do not balance, missing accounts, and overdue invoices, with links to the records that need attention.',
+        get text() { return appHelpWords.t('changelogEntries.dataHealthFlagsDuplicateDocuments'); },
       },
       {
         tag: 'Tax preview',
-        text: 'Tax codes support multiple parts, compound tax, zero-rated and exempt sales, and reverse-charge bills. The Tax return screen keeps a copy when you file a return.',
+        get text() { return appHelpWords.t('changelogEntries.taxCodesSupportMultipleParts'); },
       },
       {
         tag: 'Onboarding',
-        text: 'New workspaces can choose a chart of accounts and enter opening balances, or start from zero.',
+        get text() { return appHelpWords.t('changelogEntries.newWorkspacesCanChooseChart'); },
       },
       {
         tag: 'Controls',
-        text: 'Settings -> Security lets you download your personal data and manage workspace retention and deletion.',
+        get text() { return appHelpWords.t('changelogEntries.settingsSecurityLetsYouDownload'); },
       },
       {
         tag: 'Reports',
-        text: 'Reports offer period comparisons, shareable links, and Print / Save as PDF.',
+        get text() { return appHelpWords.t('changelogEntries.reportsOfferPeriodComparisonsShareable'); },
       },
       {
         tag: 'Accessibility',
-        text: 'Form labels and keyboard controls are clearer, and dates follow your Date Display Format preference.',
+        get text() { return appHelpWords.t('changelogEntries.formLabelsKeyboardControlsClearer'); },
       },
     ],
   },
@@ -256,7 +257,7 @@ export function changelogFromWhatsNew(release: WhatsNewRelease): ChangelogReleas
   const displayDate = LONG_DATE.format(new Date(`${release.date}T00:00:00Z`));
   return {
     id: release.id,
-    weekLabel: `Week of ${displayDate}`,
+    weekLabel: appHelpWords.t('changelogEntries.week', { displayDate }),
     date: release.date,
     displayDate,
     title: release.en.title,

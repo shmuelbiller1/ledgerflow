@@ -21,6 +21,8 @@ import type { TransactionGridModel } from './TransactionGrid';
 import { copyWithFeedback } from '../../lib/clipboard';
 import { inBackground } from '../../lib/inBackground';
 import { useEffect, useRef, useState } from 'react';
+import { ledgerWords } from '../../locales/areas/ledger';
+import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { baseAbsoluteTotal } from '../../lib/txFilters';
 
@@ -45,6 +47,7 @@ function useFillWindowHeight() {
   return { ref, style: height ? { height } : undefined };
 }
 export function TransactionGridView(model: TransactionGridModel) {
+ const words = useArea(ledgerWords);
   const bookCurrency = useBookCurrency();
  const { filterCriteria, onFilterApplied, txActions, onUpdate, isCompactMode, editingDetailsTx, setEditingDetailsTx, isReverseModeModal, setIsReverseModeModal, lockDate, selectedIds, setSelectedIds, parsingQueue, setParsingQueue, splittingTxId, setSplittingTxId, accounts, projects, dragActive, splittingTransaction, selectedTransactions, handleBulkUpdate, bulkBusy, handleDrag, handleDrop } = model;
  const clearFocusRecord = useUIStore(s => s.clearFocusRecord);
@@ -71,8 +74,8 @@ export function TransactionGridView(model: TransactionGridModel) {
                 <Plus aria-hidden="true" size={32} />
              </div>
              <div className="text-center">
-                <p className="text-xl font-bold text-[var(--text)] uppercase tracking-tight">Drop receipts here</p>
-                <p className="text-sm text-[var(--muted)]">AI will auto-categorize and balance them</p>
+                <p className="text-xl font-bold text-[var(--text)] uppercase tracking-tight">{words('transactionGridView.dropReceiptsHere')}</p>
+                <p className="text-sm text-[var(--muted)]">{words('transactionGridView.aiWillAutoCategorizeBalance')}</p>
              </div>
           </div>
         </div>
@@ -100,12 +103,12 @@ export function TransactionGridView(model: TransactionGridModel) {
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest leading-none mb-1">AI Processor</p>
+                  <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest leading-none mb-1">{words('transactionGridView.aiProcessor')}</p>
                   <p className="text-xs font-medium text-[var(--text)] truncate">{item.name}</p>
                 </div>
                 {item.status === 'error' && (
                   <button
-                    aria-label={`Dismiss import error for ${item.name}`}
+                    aria-label={words('transactionGridView.dismissImportError', { name: item.name })}
                     onClick={() => setParsingQueue(parsingQueue.filter(i => i.id !== item.id))}
                     className="p-1 hover:bg-[var(--surface)]/10 rounded"
                   >
@@ -131,7 +134,7 @@ export function TransactionGridView(model: TransactionGridModel) {
                 const save = onUpdate?.(splittingTxId, { lines });
                 setSplittingTxId(null);
                 inBackground(Promise.resolve(save).then(result => {
-                  if (result !== false) toast.success('Transaction split applied');
+                  if (result !== false) toast.success(words('transactionGridView.transactionSplitApplied'));
                 }));
               }
             }}
@@ -158,7 +161,7 @@ export function TransactionGridView(model: TransactionGridModel) {
             onCopy={() => {
               if (selectedIds.size > 0) {
                 const copyText = selectedTransactions.map(t => `${t.date} | ${t.description} | ${formatCurrency(baseAbsoluteTotal(t, bookCurrency), bookCurrency)}`).join('\n');
-                void copyWithFeedback(copyText, `Copied payload strings for ${selectedIds.size} lines to clipboard`);
+                void copyWithFeedback(copyText, words('transactionGridView.copiedPayloadStringsLinesClipboard', { count: selectedIds.size }));
               }
             }}
             onClear={() => setSelectedIds(new Set())}

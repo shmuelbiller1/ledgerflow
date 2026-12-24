@@ -1,6 +1,7 @@
 import { booksCurrency } from './bookCurrency';
 import type { Workbook, Worksheet, CellValue } from 'exceljs';
 import { useAuthStore } from '../stores/useAuthStore';
+import { appHelpWords } from '../locales/areas/app-help';
 
 export interface ExcelColumn {
   header: string;
@@ -78,7 +79,7 @@ export async function createWorkbook(): Promise<Workbook> {
     default?: { Workbook: new () => Workbook };
   };
   const WorkbookClass = ExcelJS.Workbook || ExcelJS.default?.Workbook;
-  if (!WorkbookClass) throw new Error('Excel workbook library is unavailable');
+  if (!WorkbookClass) throw new Error(appHelpWords.t('excelExport.excelWorkbookLibraryUnavailable'));
   return new WorkbookClass();
 }
 

@@ -11,6 +11,8 @@ import { toast } from 'sonner';
 import { describeError } from '../../lib/errorRemedies';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { runCommand, type CommandBody } from '../../lib/runCommand';
+import { salesWords } from '../../locales/areas/sales';
+import { useArea } from '../../locales/useArea';
 
 interface WriteOffModalProps {
   isOpen: boolean;
@@ -19,6 +21,7 @@ interface WriteOffModalProps {
 }
 
 export default function WriteOffModal({ isOpen, onClose, invoice }: WriteOffModalProps) {
+  const t = useArea(salesWords);
   const user = useAuthStore(s => s.user);
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const accounts = useLedgerStore(s => s.accounts) || [];
@@ -43,18 +46,18 @@ export default function WriteOffModal({ isOpen, onClose, invoice }: WriteOffModa
     e.preventDefault();
     if (!currentWorkspaceId || !user || !invoice.id) return;
     if (remainingCents <= 0) {
-      toast.error('Invoice has no remaining balance to write off');
+      toast.error(t('writeOffModal.invoiceHasNoRemainingBalance'));
       return;
     }
 
     setIsSubmitting(true);
     try {
       await runCommand<CommandBody>({ path: `/api/v1/workspaces/${encodeURIComponent(currentWorkspaceId)}/invoices/${encodeURIComponent(invoice.id)}/write-off`, method: 'POST', body: { reason, ...(badDebtAccountId ? { badDebtAccountId } : {}) } });
-      toast.success(`Written off ${formatCurrency(remainingCents, invoice.currency)} as bad debt`);
+      toast.success(t('writeOffModal.writtenOffAsBadDebt', { amount: formatCurrency(remainingCents, invoice.currency) }));
       onClose();
     } catch (err) {
       const described = describeError(err, 'create', uiLanguageNow());
-      toast.error(`Not written off: ${described.title.charAt(0).toLowerCase()}${described.title.slice(1)}`, { description: described.remedy });
+      toast.error(t('writeOffModal.notWrittenOff', { title: described.title.charAt(0).toLowerCase(), title2: described.title.slice(1) }), { description: described.remedy });
     } finally {
       setIsSubmitting(false);
     }
@@ -70,14 +73,14 @@ export default function WriteOffModal({ isOpen, onClose, invoice }: WriteOffModa
             </div>
             <div>
               <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">
-                Bad Debt Write-off
+                {t('writeOffModal.badDebtWriteOff')}
               </h2>
               <p className="text-xs text-[var(--muted)] dark:text-[var(--faint)]">
-                Invoice #{invoice.number || invoice.id}
+                {t('writeOffModal.invoice', { number: invoice.number || invoice.id })}
               </p>
             </div>
           </div>
-          <button type="button" onClick={guardedClose} aria-label="Close" className="text-[var(--muted)] hover:text-[var(--muted)] p-1 rounded-lg">
+          <button type="button" onClick={guardedClose} aria-label={t('customerTaxCertificatesButton.close')} className="text-[var(--muted)] hover:text-[var(--muted)] p-1 rounded-lg">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -85,11 +88,11 @@ export default function WriteOffModal({ isOpen, onClose, invoice }: WriteOffModa
         <form onSubmit={handleWriteOff} className="p-6 space-y-4">
           <div className="p-3 bg-[var(--surface)]/50 rounded-lg text-xs space-y-1">
             <div className="flex justify-between text-[var(--muted)]">
-              <span>Customer:</span>
-              <strong className="text-[var(--text)]">{invoice.customerName || 'Customer'}</strong>
+              <span>{t('writeOffModal.customer')}</span>
+              <strong className="text-[var(--text)]">{invoice.customerName || t('invoiceModal.customer')}</strong>
             </div>
             <div className="flex justify-between text-[var(--muted)]">
-              <span>Outstanding Balance:</span>
+              <span>{t('writeOffModal.outstandingBalance')}</span>
               <strong className="font-mono text-[var(--warn)] dark:text-[var(--warn)] font-bold">
                 {formatCurrency(remainingCents, invoice.currency)}
               </strong>
@@ -98,7 +101,7 @@ export default function WriteOffModal({ isOpen, onClose, invoice }: WriteOffModa
 
           <div>
             <label htmlFor="write-off-account" className="block text-xs font-semibold text-[var(--text)] mb-1">
-              Bad Debt Expense Account
+              {t('writeOffModal.badDebtExpenseAccount')}
             </label>
             <select
               id="write-off-account"
@@ -106,7 +109,7 @@ export default function WriteOffModal({ isOpen, onClose, invoice }: WriteOffModa
               onChange={e => setBadDebtAccountId(e.target.value)}
               className="input-field w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]"
             >
-              {!badDebtAccountId && <option value="">Choose the bad debt account…</option>}
+              {!badDebtAccountId && <option value="">{t('writeOffModal.chooseBadDebtAccount')}</option>}
               {expenseAccounts.map(acc => (
                 <option key={acc.id} value={acc.id}>
                   {acc.code ? `${acc.code} - ` : ''}{acc.name}
@@ -117,7 +120,7 @@ export default function WriteOffModal({ isOpen, onClose, invoice }: WriteOffModa
 
           <div>
             <label htmlFor="write-off-reason" className="block text-xs font-semibold text-[var(--text)] mb-1">
-              Write-off Reason / Notes
+              {t('writeOffModal.writeOffReasonNotes')}
             </label>
             <textarea
               id="write-off-reason"
@@ -130,7 +133,7 @@ export default function WriteOffModal({ isOpen, onClose, invoice }: WriteOffModa
           </div>
 
           <p className="text-xs text-[var(--muted)] dark:text-[var(--faint)]">
-            Debits the bad debt expense account and credits Accounts Receivable for what is still due. The sale stays in your reports. If the customer pays later, reverse the write-off first.
+            {t('writeOffModal.debitsBadDebtExpenseAccount')}
           </p>
 
           <div className="flex justify-end gap-3 pt-2">
@@ -139,14 +142,14 @@ export default function WriteOffModal({ isOpen, onClose, invoice }: WriteOffModa
               onClick={guardedClose}
               className="px-4 py-2 text-sm font-semibold text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg"
             >
-              Cancel
+              {t('invoiceModalOptionsAndFooter.cancel')}
             </button>
             <button
               type="submit"
               disabled={isSubmitting || !badDebtAccountId}
               className="px-4 py-2 text-sm font-semibold bg-[var(--warn)] hover:bg-[var(--warn)] text-[var(--on-warn)] rounded-lg disabled:opacity-50"
             >
-              {isSubmitting ? 'Writing off...' : 'Confirm Bad Debt Write-off'}
+              {isSubmitting ? t('writeOffModal.writingOff') : t('writeOffModal.confirmBadDebtWriteOff')}
             </button>
           </div>
         </form>

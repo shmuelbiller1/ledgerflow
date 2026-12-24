@@ -1,3 +1,5 @@
+import { booksWords } from '../locales/areas/books-words';
+import { booksShared } from '../locales/areas/books-shared';
 /**
  * Account groups (K-14): an account can sit inside a parent account of the same type, at most three
  * levels deep and never in a loop. Nothing here moves a figure. A group is a way of *showing* the
@@ -129,18 +131,18 @@ export function accountParentProblem(
   const wanted = (parentId || '').trim();
   if (!wanted) return null; // taking an account back to the top level is always allowed
   const parent = members.find(member => member.id === wanted);
-  if (!parent) return 'That parent is not an account in this chart';
-  if (parent.id === account.id) return 'An account cannot be inside itself';
+  if (!parent) return booksShared.t('accountGroups.parentNotAccountChart');
+  if (parent.id === account.id) return booksShared.t('accountGroups.accountCannotBeInsideItself');
   if (parent.type !== account.type) {
-    return `A group holds one type of account: ${parent.name} is "${parent.type}", ${account.name || 'this account'} is "${account.type}"`;
+    return booksShared.t('accountGroups.groupHoldsOneTypeAccount', { name: parent.name, type: parent.type, name2: account.name || 'this account', type2: account.type });
   }
   const links = accountParentLinks(members);
   for (let cursor = links.get(parent.id); cursor; cursor = links.get(cursor)) {
-    if (cursor === account.id) return `${parent.name} is already inside ${account.name}`;
+    if (cursor === account.id) return booksShared.t('accountGroups.alreadyInside', { name: parent.name, name2: account.name });
   }
   const levels = accountGroupDepth(links, parent.id) + accountSubtreeDepth(links, account.id);
   if (levels > ACCOUNT_GROUP_MAX_DEPTH) {
-    return `Account groups are at most ${ACCOUNT_GROUP_MAX_DEPTH} levels deep, and this would take ${levels}`;
+    return booksShared.t('accountGroups.accountGroupsMostLevelsDeep', { accountGroupMaxDepth: ACCOUNT_GROUP_MAX_DEPTH, levels });
   }
   return null;
 }
@@ -197,7 +199,7 @@ export function accountGroupLayout<M extends AccountGroupMember>(
       depth,
       hasChildren: false,
       collapsedBy: within,
-      label: `Total ${member.name}`,
+      label: booksWords.t('accountGroups.total', { name: member.name }),
     });
   };
   for (const root of roots) walk(root, 0, []);

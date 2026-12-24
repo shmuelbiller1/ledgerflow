@@ -14,6 +14,7 @@ import { WHAT_KINDS, WHO_ROLES, type Who, type WhoDidWhat as Answer, type WhoRow
 import { EmptyState } from '../ui/EmptyState';
 import { PageHeader } from '../ui/PageHeader';
 import AuditTrail from './AuditTrail';
+import { screenLocale } from '../../lib/monthTitle';
 
 interface Filters { who: string; what: string; q: string }
 const NONE: Filters = { who: '', what: '', q: '' };
@@ -216,7 +217,7 @@ function Row({ row, who, name, canUndo, busy, onUndo, onUndoDraft }: {
         <p className="text-xs text-[var(--muted)]">
           <bdi className="font-semibold text-[var(--text)]">{name}</bdi>
           {row.yes && <> · {t(who?.kind === 'self' ? 'turnedOn' : 'yes', { name: row.yes })}</>}
-          {!Number.isNaN(time.getTime()) && <> · <time dateTime={row.at} className="inline-block" dir="auto">{formatDate(time)} {time.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</time></>}
+          {!Number.isNaN(time.getTime()) && <> · <time dateTime={row.at} className="inline-block" dir="auto">{formatDate(time)} {time.toLocaleTimeString(screenLocale(), { hour: '2-digit', minute: '2-digit' })}</time></>}
           {row.undone && <> · <strong>{t('undone')}</strong></>}
         </p>
       </div>

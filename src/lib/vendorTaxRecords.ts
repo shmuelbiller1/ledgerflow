@@ -2,6 +2,7 @@ import { withholdingOf } from './tax/withholding';
 import { addDaysYMD } from './fiscalCalendar';
 import { validCustomReportPeriod } from './reportCustomPeriod';
 import type { Vendor } from '../types';
+import { taxWords } from '../locales/areas/tax-words';
 
 export interface VendorTaxRow {id:string;vendor:string;country:string;maskedId:string;identityStatus:string;expires:string;certificateState:string;reminders:string[]}
 /** A display mask only. No kind inference, validation, or claim that a W-9 exists. */
@@ -10,7 +11,7 @@ export function maskRecordedTaxId(value:unknown):string {
   const chars=Array.from(value.trim());return chars.length<=4?'••••':`••••${chars.slice(-4).join('')}`;
 }
 export function vendorTaxRecords(vendors:Vendor[],workspaceId:string,today:string):VendorTaxRow[]{
-  if(!validCustomReportPeriod({startDate:today,endDate:today}))throw new Error('Choose a real assessment day.');
+  if(!validCustomReportPeriod({startDate:today,endDate:today}))throw new Error(taxWords.t('customerTaxCertificates.chooseRealAssessmentDay'));
   const soon=addDaysYMD(today,30);
   return vendors.filter(vendor=>vendor.workspaceId===workspaceId).map(vendor=>{
     const metadata=vendor.metadata as {vatNumber?:unknown;taxPlace?:{country?:unknown};withholding?:unknown}|undefined;
