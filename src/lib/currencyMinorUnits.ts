@@ -19,7 +19,8 @@ export const ZERO_DECIMAL_CURRENCIES = codes(
 
 /** Common world currencies offered on documents (ISO 4217). One list for every document form. */
 export const WORLD_CURRENCIES = ['USD', 'EUR', 'GBP', 'ILS', 'CAD', 'AUD', 'NZD', 'JPY', 'CHF', 'CNY', 'HKD', 'SGD', 'INR', 'SEK',
-  'NOK', 'DKK', 'PLN', 'CZK', 'HUF', 'RON', 'TRY', 'ZAR', 'BRL', 'MXN', 'ARS', 'CLP', 'COP', 'AED', 'SAR', 'KRW', 'TWD', 'THB', 'PHP', 'IDR', 'MYR'] as const;
+  'NOK', 'DKK', 'PLN', 'CZK', 'HUF', 'RON', 'TRY', 'ZAR', 'BRL', 'MXN', 'ARS', 'CLP', 'COP', 'AED', 'SAR', 'KRW', 'TWD', 'THB', 'PHP', 'IDR', 'MYR',
+  'KWD', 'BHD', 'OMR', 'JOD', 'TND', 'QAR', 'EGP', 'MAD', 'NGN', 'KES', 'GHS', 'VND', 'BDT', 'UAH', 'ISK'] as const;
 
 /**
  * The number of decimals a currency's amounts are stored in: a fixed table, the same one the database's balance

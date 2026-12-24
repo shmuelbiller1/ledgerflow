@@ -170,7 +170,7 @@
   "pivotSheetView.matrixGrandTotalTransactions": "סך הכול כללי ({count} תנועות)",
   "pivotSheetView.month": "החודש",
   "pivotSheetView.nameLayout": "תנו שם לפריסה הזו",
-  "pivotSheetView.noMatchingTransactionIntersectionsMatched": "לא נמצאו תנועות מתאימות.",
+  "pivotSheetView.noMatchingTransactionIntersectionsMatched": "אין פקודות שמתאימות לתוויות ולסינון האלה.",
   "pivotSheetView.noTransactionsExportScope": "אין תנועות לייצוא בהיקף הזה.",
   "pivotSheetView.pivotCrossTab": "טבלת ציר: הצלבה",
   "pivotSheetView.pivotTotalsGroup": "טבלת ציר: סיכומים לפי קבוצה",
