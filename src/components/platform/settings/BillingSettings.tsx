@@ -1,6 +1,6 @@
 import { runCommand, commandErrorMessage } from '../../../lib/runCommand';
 import { uiLanguageNow } from '../../../lib/i18n/uiLanguageNow';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { PLANS, planFor } from '../../../lib/plans';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { CreditCard, ChevronRight, CheckCircle2, AlertTriangle } from 'lucide-react';
@@ -11,23 +11,34 @@ import UsagePanel from './UsagePanel';
 import SellerBillingPanel from '../SellerBillingPanel';
 import { inBackground } from '../../../lib/inBackground';
 
+type BillingStatus = { plan?: string; paymentStatus?: string | null; hasSubscription?: boolean; checkoutReady?: boolean; planEndsAt?: string | null; effectivePlan?: string; planSource?: string; effectiveGrantExpiresAt?: string | null };
+
 export default function BillingSettings() {
   const currentWorkspaceId = useAuthStore(state => state.currentWorkspaceId);
   const isGuest = useAuthStore(state => state.isGuest);
   const workspaces = useAuthStore(state => state.workspaces);
   const currentWorkspace = workspaces.find(w => w.id === currentWorkspaceId);
-  const [billingStatus, setBillingStatus] = useState<{ plan?: string; paymentStatus?: string | null; hasSubscription?: boolean; checkoutReady?: boolean; planEndsAt?: string | null; effectivePlan?: string; planSource?: string; effectiveGrantExpiresAt?: string | null } | null>(null);
-  const [isVerifying, setIsVerifying] = useState(false);
+  // the answer is kept with the company it is about: another company's plan must never show under this one's name
+  const [read, setRead] = useState<{ workspaceId: string; status: BillingStatus | null } | null>(null);
+  const billingStatus = read && read.workspaceId === currentWorkspace?.id ? read.status : null;
+  const statusFailed = !!read && read.workspaceId === currentWorkspace?.id && !read.status;
+  const [attempt, setAttempt] = useState(0);
+  const [verifyingFor, setVerifyingFor] = useState<string | null>(null);
+  const isVerifying = !!verifyingFor && verifyingFor === currentWorkspace?.id;
+  // the payment the person came back from belongs to the company it was started for: it is checked once
+  const checkedSession = useRef('');
 
   useEffect(() => {
     if (!currentWorkspace?.id || !auth.currentUser) return;
 
+    const workspaceId = currentWorkspace.id;
+    const isOpen = () => useAuthStore.getState().currentWorkspaceId === workspaceId;
     const fetchStatus = async () => {
       try {
         const data = await runCommand<Record<string, unknown>>({ path: `/api/v1/billing/status?workspaceId=${encodeURIComponent(currentWorkspace.id)}` });
-        setBillingStatus(data as never);
+        if (isOpen()) setRead({ workspaceId, status: data as BillingStatus });
       } catch {
-        console.error("Failed to fetch billing status");
+        if (isOpen()) setRead({ workspaceId, status: null });
       }
     };
     
@@ -37,8 +48,9 @@ export default function BillingSettings() {
         const checkoutStatus = params.get('checkout');
         const session_id = params.get('session_id');
 
-        if (checkoutStatus === 'success' && session_id) {
-          setIsVerifying(true);
+        if (checkoutStatus === 'success' && session_id && checkedSession.current !== session_id) {
+          checkedSession.current = session_id;
+          setVerifyingFor(workspaceId);
           try {
             const data = await runCommand<{ status?: string; message?: string }>({
               path: '/api/v1/billing/verify-session',
@@ -50,13 +62,14 @@ export default function BillingSettings() {
               await fetchStatus();
             } else {
               toast.error("Subscription could not be verified", { description: data.message });
+              await fetchStatus();
             }
           } catch (e) {
             toast.error("Verification failed", { description: (e as Error).message || String(e) });
             // a refused checkout (a second one, refunded) still leaves a plan to show
             await fetchStatus();
           } finally {
-            setIsVerifying(false);
+            setVerifyingFor(null);
             window.history.replaceState({}, document.title, window.location.pathname);
           }
         } else if (checkoutStatus === 'canceled') {
@@ -70,10 +83,14 @@ export default function BillingSettings() {
     };
 
     inBackground(verifyCheckout());
-  }, [currentWorkspace?.id]);
+  }, [currentWorkspace?.id, attempt]);
 
   const handleCheckout = async (plan: string) => {
-    if (!currentWorkspace?.id || !auth.currentUser) return;
+    if (isGuest || !auth.currentUser) {
+      toast.info('Sign in to choose a plan.');
+      return;
+    }
+    if (!currentWorkspace?.id) return;
     const toastId = toast.loading('Opening the secure checkout…');
     try {
       const data = await runCommand<{ url?: string; message?: string }>({
@@ -208,6 +225,12 @@ export default function BillingSettings() {
           </div>
         </div>
 
+        {statusFailed && (
+          <div role="alert" className="mb-6 p-4 rounded-2xl border border-[var(--line)] bg-[var(--surface)] text-sm text-[var(--text)] flex flex-wrap items-center justify-between gap-3">
+            <p>The plan could not be loaded, so it cannot be changed here right now.</p>
+            <button type="button" onClick={() => setAttempt(n => n + 1)} className="min-h-11 px-4 rounded-full border border-[var(--line)] font-bold text-xs">Load the plan again</button>
+          </div>
+        )}
         {notOpenYet && <p role="status" className="mb-6 p-4 rounded-2xl border border-[var(--line)] bg-[var(--surface)] text-sm text-[var(--text)]">
           Paid plans are not open yet. The prices below are what they will cost; nothing is charged now.
         </p>}
@@ -288,8 +311,9 @@ export default function BillingSettings() {
                   ) : (
                     <RequireRole requiredRole="owner" disableOnly tooltip="Only the workspace owner can upgrade plans">
                       <button
+                        disabled={!billingStatus && !isGuest}
                         onClick={() => (billingStatus?.hasSubscription ? handleOpenPortal() : handleCheckout(p.id))}
-                        className="w-full py-2.5 btn-tonal hover:bg-[var(--brass)] font-bold text-xs rounded-xl transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="w-full py-2.5 btn-tonal hover:bg-[var(--brass)] font-bold text-xs rounded-xl transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {billingStatus?.hasSubscription ? `Change to ${p.name} in Manage subscription` : `Upgrade to ${p.name}`} <ChevronRight size={14} />
                       </button>

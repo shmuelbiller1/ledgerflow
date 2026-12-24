@@ -1,3 +1,4 @@
+import { auditChainHeadSql } from '../db/pg/auditChain';
 import crypto from 'node:crypto';
 import { knownEntryOrigin } from '../utils/entryOriginContext';
 import type { DocumentData, DocumentReference, Firestore } from '../db/firestore';
@@ -169,13 +170,7 @@ async function resolveNextChainHead(
   try {
     if (typeof db.readRows === 'function') {
       const [top] = await db.readRows<{ seq?: string; hash?: string }>(
-        `select data->>'seq' as seq, data->>'entryHash' as hash
-           from ${db.tableSource('auditLogs')}
-          where workspace_id = $1
-            and (data->>'seq') ~ '^[0-9]+$'
-            and jsonb_typeof(data->'entryHash') = 'string'
-          order by (data->>'seq')::int desc
-          limit 1`,
+        auditChainHeadSql(db.tableSource('auditLogs')),
         [workspaceId],
       );
       if (top?.seq && top?.hash) {

@@ -4,8 +4,8 @@ Rewritten 29 Nov 2026 by AI #1 (Claude). The old version of this page, with its 
 [`docs/archive/CURRENT_WORK_until_2026-11-29.md`](docs/archive/CURRENT_WORK_until_2026-11-29.md).
 
 **The goal, the three launch steps and where each topic lives:** [issue #1514](https://github.com/shmuelbiller1/ledgerflow/issues/1514).
-Leftover audit bugs are in [#1513](https://github.com/shmuelbiller1/ledgerflow/issues/1513), sorted by topic; #1081, #1321, #1322, #1324, #1325, #1329,
-#1332 and #1372 are closed.
+Small findings from pull requests go in [#1620](https://github.com/shmuelbiller1/ledgerflow/issues/1620). All leftover audit bugs are fixed: #1513, #1081,
+#1321, #1322, #1324, #1325, #1329, #1332 and #1372 are closed.
 
 ## 1. Six working agents plus the lead (owner, 9 Dec): find your number
 
@@ -97,7 +97,7 @@ Rules that never change:
   money, posting, tax, stock, authorization or the database lists what to check under **"Needs independent audit"**
   and is merged only after an independent audit (AI #1 or another agent that did not write it).
   Never weaken a test, an authorization check or a financial safeguard to finish. Details: [`AGENTS.md`](AGENTS.md).
-- Only AI #1 merges, once CI is green and every review comment is fixed, listed in #1513 or answered. Never merge your own PR.
+- Only AI #1 merges, once CI is green and every review comment is fixed, listed in #1620 or answered. Never merge your own PR.
 - Docs-only changes may go straight to `main` (owner, 23 Nov) — **but first run the tests that read the docs**:
   `npx tsx --test src/tests/release-gate-table.test.ts src/tests/capabilities-guard.test.ts src/tests/help-pages-coverage.test.ts`
   and `node scripts/ci-doc-tests.mjs` (29 Nov: a docs push without them turned `main` red).
