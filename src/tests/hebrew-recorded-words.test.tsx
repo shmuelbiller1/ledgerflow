@@ -13,7 +13,8 @@ import PayRunApprovals from '../components/hr/PayRunApprovals';
 import { auditDescription, recordedDescription } from '../lib/auditFormat';
 import { auditLogRows, periodLockRows } from '../lib/auditEvidencePack';
 import { serverAnswersReady } from '../locales/serverAnswer';
-import { setChosenLanguage } from '../locales/table';
+import { fillPlaceholders, setChosenLanguage, type TextValues } from '../locales/table';
+import ScreenHelpHeader from '../components/support/ScreenHelpHeader';
 import { useUIStore } from '../stores/useUIStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
@@ -90,5 +91,15 @@ describe('with the screen in Hebrew', () => {
     await waitFor(() => assert.deepEqual(sent(), [{}, { again: true }]));
     assert.equal(asked.length, 1);
     assert.match(asked[0], inHebrew);
+  });
+
+  test('the help button names the page in Hebrew', () => {
+    render(<ScreenHelpHeader activeTab="reconciliation" />);
+    assert.doesNotMatch(screen.getByRole('button').getAttribute('aria-label') || '', /[a-z]/i);
+  });
+
+  test('an old record with a missing value leaves its place empty', () => {
+    const old = { years: undefined } as unknown as TextValues;
+    assert.equal(fillPlaceholders('{years} yr', old), ' yr');
   });
 });

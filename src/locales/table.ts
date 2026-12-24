@@ -15,7 +15,7 @@ import { BASE_LANGUAGE, type Language } from './config';
 /** One area's rows: readable IDs to text. */
 export type TextTable = Record<string, string>;
 
-/** The places in a row that get filled in: `{name}`, `{count}`. Values are never translated. */
+/** The places in a row that get filled in: `{name}`, `{count}`. Values are never translated; an old record's missing value leaves its place empty. */
 export type TextValues = Record<string, string | number>;
 
 const tables = new Map<string, TextTable>();
@@ -113,7 +113,7 @@ export function textVersion(): number {
 export function fillPlaceholders(text: string, values?: TextValues): string {
   if (!values) return text;
   return text.replace(/\{(\w+)\}/g, (whole, name: string) =>
-    Object.prototype.hasOwnProperty.call(values, name) ? String(values[name]) : whole
+    Object.prototype.hasOwnProperty.call(values, name) ? String(values[name] ?? '') : whole
   );
 }
 

@@ -35,7 +35,7 @@
   "openingDocumentsDialog.addOpeningInvoices": "הוספת {count} חשבוניות פתיחה",
   "openingDocumentsDialog.amountStillOwed": "· הסכום שעדיין לתשלום.",
   "openingDocumentsDialog.billsStillUnpaidWhenYou": "חשבונות הספק שעדיין לא שולמו כשהתחלתם עם {product}, מועתקים מגיליון: אחד בכל שורה, העמודות: ספק",
-  "openingDocumentsDialog.check": "המחאה",
+  "openingDocumentsDialog.check": "בדיקה",
   "openingDocumentsDialog.checking": "בודק…",
   "openingDocumentsDialog.close": "סגירה",
   "openingDocumentsDialog.customer": "לקוח",

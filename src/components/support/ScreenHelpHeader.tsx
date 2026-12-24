@@ -103,14 +103,15 @@ function HelpControl({
   activeTab: string;
 }) {
   const t = useArea(shellWords);
+  const label = useUIStore((state) => state.language) === "he" ? entry.labelHe : entry.label;
   const [open, setOpen] = useState(false);
   return (
     <>
       <button
         type="button"
         className="shrink-0 min-h-11 min-w-11 px-3 border rounded-lg text-xs"
-        aria-label={t('screenHelpHeader.help', { label: entry.label })}
-        title={t('screenHelpHeader.help', { label: entry.label })}
+        aria-label={t('screenHelpHeader.help', { label })}
+        title={t('screenHelpHeader.help', { label })}
         onClick={() => setOpen(true)}
       >
         {t('screenHelpHeader.help2')}
