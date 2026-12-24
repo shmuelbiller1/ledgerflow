@@ -1,4 +1,4 @@
-import { id200, trimmedNonempty, positiveInt, optionalText, optionalId200, trimmedId200, optionalText500, z } from '../../lib/validation';
+import { id200, trimmedNonempty, positiveInt, optionalText, optionalId200, trimmedId200, optionalText500, optionalDict, z } from '../../lib/validation';
 import { writerRoleRequired } from './sharedRefusals';
 
 import { createHash } from 'node:crypto';
@@ -87,14 +87,17 @@ const creditNoteUpdateData = CreditNoteSchema.omit({ id: true, uid: true, worksp
 const vendorCreditUpdateData = VendorCreditSchema.omit({ id: true, uid: true, workspaceId: true })
   .extend({ status: creditStatus, currency: optionalText }).partial();
 
+/** What the form showed when it was opened: a save that would undo somebody's later change is then refused. */
+const openedInput = optionalDict;
 export const invoiceUpdateInput = z.object({
   id: requiredDocumentId,
   data: invoiceUpdateData,
   postingDay: postingDayInput,
   creditLimitOverride: creditLimitOverrideInput,
+  opened: openedInput,
 }).strict();
 
-export const billUpdateInput = z.object({ id: requiredDocumentId, data: billUpdateData, postingDay: postingDayInput }).strict();
+export const billUpdateInput = z.object({ id: requiredDocumentId, data: billUpdateData, postingDay: postingDayInput, opened: openedInput }).strict();
 export const creditNoteUpdateInput = z.object({ id: requiredDocumentId, data: creditNoteUpdateData, postingDay: postingDayInput }).strict();
 export const vendorCreditUpdateInput = z.object({ id: requiredDocumentId, data: vendorCreditUpdateData, postingDay: postingDayInput }).strict();
 
@@ -172,6 +175,7 @@ function preparePost(
   data: Record<string, unknown>,
   postingDay?: string,
   creditLimitOverride?: { reason: string },
+  opened?: Record<string, unknown>,
 ): Promise<PreparedDocumentCommand> {
   assertWorkspaceId(typeof data.workspaceId === 'string' ? data.workspaceId : undefined, ctx.workspaceId);
   const post: DocumentPostInput = {
@@ -182,6 +186,7 @@ function preparePost(
     data,
     ...(postingDay ? { postingDay } : {}),
     ...(creditLimitOverride ? { creditLimitOverride } : {}),
+    ...(opened ? { opened } : {}),
   };
   return prepareDocumentPost(ctx.db, ctx.user, post).then(plan => ({
     collection,
@@ -365,6 +370,7 @@ function updateCommand<Schema extends z.ZodTypeAny>(config: {
       data,
       typeof inputRecord.postingDay === 'string' ? inputRecord.postingDay : undefined,
       inputRecord.creditLimitOverride as { reason: string } | undefined,
+      inputRecord.opened as Record<string, unknown> | undefined,
     );
   };
   return {

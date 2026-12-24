@@ -23,6 +23,8 @@ import { replayReviewedStep, safeSandboxInverse, stepCommand, stepRisk } from '.
 import type { CommandRisk } from './types';
 import type { Runner } from '../db/pg/sql';
 import type { EntryOrigin } from '../../lib/entryOrigin';
+import { recordingRuleOf } from '../../lib/recordingRules';
+import { correctionOwnWorkProblem, correctionReadWithRunner } from '../services/recordingCorrections';
 
 export interface SandboxReviewOptions {
   /** Checked inside the same transaction, before the accepted steps run: turning a switch off or a revocation stops it. */
@@ -302,12 +304,24 @@ async function rebuild(batch: SandboxBatch, actor: ReviewActor, steps: StoredSte
   return batch.draft(actor.sandboxId, phase => rebuildDraft(phase, actor, steps, strict));
 }
 
-async function applySelection(batch: SandboxBatch, actor: ReviewActor, all: StoredStep[], active: StoredStep[],
+async function applySelection(batch: SandboxBatch, db: Firestore, actor: ReviewActor, all: StoredStep[], active: StoredStep[],
   intent: Extract<SandboxReviewIntent, { kind: 'accept' }>, callbacks: CommandAfterCommit[], recording?: SandboxReviewOptions['recording'],
   afterAccepted?: SandboxReviewOptions['afterAccepted']): Promise<SandboxReview> {
   const id = actor.sandboxId;
   const planned = acceptanceList(all, intent, actor.workspace);
   const selected = planned.selected;
+  // A correction recorded by an app may touch only that app's own work. The target is read in this transaction
+  // before any rebuild or save, so a change after the draft was shown is refused with the own-work sentence.
+  if (recording) {
+    for (const step of selected) {
+      if (recordingRuleOf(step.command) !== 'correction') continue;
+      const read = await correctionReadWithRunner(db, batch.runner, actor.workspaceId, step);
+      if (read && !read.missing && read.entries.length > 0) {
+        const problem = correctionOwnWorkProblem(read, { appId: recording.appId, app: recording.app });
+        if (problem) throw new CommandRefusal(problem, 409, 'OUTSIDE_LIMITS', { stepId: step.id });
+      }
+    }
+  }
   const { rows, changed } = await rebuild(batch, actor, active, false);
   if (selected.some(step => changed.has(step.id))) {
     return response(id, await stepsOf(batch.runner, id), 'review-changed', [], selected.map(step => step.id), { workspace: actor.workspace, personId: actor.user.uid, submittedBy: userLabel(actor.user) });
@@ -332,6 +346,13 @@ async function applySelection(batch: SandboxBatch, actor: ReviewActor, all: Stor
               existingBillId: proposedBill.id,
             });
           }
+        }
+        // Check again inside this step's saving transaction, after any earlier step in the same batch has run.
+        // It runs for every recorder: Flo has no connection id and marks its work `flo_record`, so its corrections wait.
+        if (recording && recordingRuleOf(step.command) === 'correction') {
+          const read = await correctionReadWithRunner(db, batch.runner, actor.workspaceId, step);
+          const problem = correctionOwnWorkProblem(read, { appId: recording.appId, app: recording.app });
+          if (problem) throw new CommandRefusal(problem, 409, 'OUTSIDE_LIMITS', { stepId: step.id });
         }
         // an accepted draft says so on what it posts: whose draft, and which one. Recorded alone or through the app:
         // the owner's switch is the yes, so it is marked through the connection and never as a person's approval.
@@ -571,7 +592,7 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
       await rebuild(batch, actor, active, false);
       result = response(id, await stepsOf(batch.runner, id), 'review', [], [], { workspace, personId: user.uid, submittedBy: userLabel(user) });
     } else if (intent.kind === 'accept') {
-      result = await applySelection(batch, actor, all, active, intent, callbacks, options?.recording, options?.afterAccepted);
+      result = await applySelection(batch, db, actor, all, active, intent, callbacks, options?.recording, options?.afterAccepted);
     } else {
       const clearsCopy = intent.kind === 'reject' && handoffGuard.isCopy && active.every(step => intent.stepIds?.includes(step.id));
       result = await editDraft(batch, db, actor, all, active, clearsCopy ? { kind: 'reject', revision: intent.revision } : intent, issuedRole !== undefined || assistantClaims(req) !== undefined);

@@ -1,3 +1,4 @@
+import { workspaceIn } from '../db/oneSaving';
 import { isWorkspaceMemberData, requireLiveDb, type Firestore, type Transaction as FirestoreTransaction } from '../db/firestore';
 import { RECORD_TABS, type RecordRef } from '../../lib/recordLinks';
 import { MAX_WATCHES_PER_PERSON, WATCH_KIND, WATCH_TABLES, watchNoticeRecordId, type Watch } from '../../lib/watches';
@@ -62,7 +63,7 @@ export async function watchRecordInTransaction(
   tx: FirestoreTransaction,
   input: Actor & { record: RecordRef & { label: string }; seenAt: string },
 ): Promise<{ watch: Watch; created: boolean }> {
-  const workspace = (await tx.get(db.collection('workspaces').doc(input.workspaceId))).data();
+  const workspace = await workspaceIn(db, tx, input.workspaceId);
   if (!workspace) throw new WatchError(404, 'Workspace not found');
   if (!isWorkspaceMemberData(workspace, { uid: input.uid }, input.workspaceId)) {
     throw new WatchError(403, 'Only people in this workspace watch its records');

@@ -119,11 +119,38 @@ PostgreSQL 16: 193 passed, none failed or skipped. An independent reviewer shoul
 PR #1592, later that day: main was merged in (#1585, #1590, #1595, then #1586, #1596, #1599, then #1597, #1598) and the same 284 records were re-checked. The three changes listed under
 "PR #1592" above are still the only difference from main in those files, and the 18 cited test files passed again each time.
 
+## 23 December 2026: Flo may read the main reports (author re-check, not an independent review)
+
+272 records went stale because two source files changed. What changed in each:
+
+- `src/server/services/agentOperations.ts`: `LIVE_REPORTS`, the reports the chat may open, grew from one to seven (the owner's decision of
+  that day). The checks around it did not change: each report runs through its own route as the person asking, membership is read
+  again after the read, and a company that keeps Flo to one world still gets none of them.
+- `src/server/routes/operationalReportRoutes.ts`: `/party-aging` can also list the open documents behind its totals (`detail=documents`),
+  under the same `authorize` call and from the rows it already read.
+
+What reaches the model is a field-by-field allowlist (`LIVE_REPORT_SHAPES`). `assistant-live-reports.test.ts` puts secrets in every report and
+covers a viewer, another company's id, a member removed during the turn and the world limit. Policy, roles and scopes are identical for all
+272. The 12 test files these records cite passed at `d8a75f4ec` against a local PostgreSQL 16. An independent reviewer should still confirm.
+
+Re-checked once more at `37c54b99c`, after main was merged in: 272 records, the same two files. Outside assistants (#1595) use their own list of
+reports and their own record view, so opening these reports to the chat gives them nothing new; their tests passed too.
+
+24 December, on main after #1592: `/party-aging` also takes `dueFrom` and `dueTo`, which only leave documents out of the list above, after the same
+`authorize` call. 272 records, the same two files, policies identical; the 12 cited test files passed again (`39fd94888`).
+
 ## Cost of goods typed as an expense (HARD-5)
 
 The author re-checked the reviewed association of `metricsAuditRoutes.ts`: `GET /api/v1/metrics` decides which accounts are a
 cost of goods with the shared rule (`src/lib/costOfGoods.ts`). Who may read it and the workspace check did not change. This is
 the author's re-check, not an independent security review.
+
+Chat reports again, 24 December, after #1603, #1604, #1607, #1612 and #1614 were merged in: the records of the same two files were re-checked. Compared with main no
+surface was added or removed and no policy or role differs.
+
+`GET /inventory-details` (`reportRoutes.ts`), 24 December: each item also says what each place holds at the end of the period, counted from the stock
+moves the route had already read for that workspace. `authorizeWorkspace` runs before the read as it did. One record, policy and guards identical; its two
+cited test files passed. This is the author's re-check, not an independent security review.
 
 ## Paying from a bank line in another currency (#1319 ANY-21)
 
@@ -150,3 +177,9 @@ drafted to `recordFloSteps`. Who may ask, the workspace and draft checks and the
 switch of a current owner and stays inside their amount, day total and kinds of work; each step goes through the same accept and the
 same command checks as a person's. `flo-recording-postgres.test.ts` covers it. This is the author's re-check, not an independent
 security review.
+
+## The proposal tools after #1615 and #1644 were merged in
+
+The author re-checked the 271 reviewed associations of `agentOperations.ts`: main added one command to the list the assistant may not draft
+(`autorule.recordalone`), and this change adds report names to the list it may read. What may be drafted, by whom, and the workspace check
+did not change. This is the author's re-check, not an independent security review.

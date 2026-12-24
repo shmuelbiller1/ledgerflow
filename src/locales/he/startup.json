@@ -25,6 +25,7 @@
   "cookieConsent.usesEssentialStorageKeepYou": "{product} משתמשת באחסון חיוני כדי להשאיר אתכם מחוברים ולזכור את ההגדרות שלכם. \"אישור הכול\" מאפשר ל־{product} גם לשלוח דיווחי קריסה אוטומטיים כדי לעזור לתקן שגיאות. \"חיוניות בלבד\" משאיר אותם כבויים. אפשר לשנות זאת בהגדרות ← אבטחה.",
   "cookieConsent.yourBrowserCouldntSaveChoice": "הדפדפן לא הצליח לשמור את הבחירה. דיווחי הקריסה האוטומטיים כבויים בלשונית הזו.",
   "fallbackBoundary.applicationEncounteredUnexpectedErrorPlease": "אירעה באפליקציה שגיאה לא צפויה. טענו מחדש את המסך.",
+  "fallbackBoundary.newVersionReady": "יש גרסה חדשה של {product}. יש לטעון את העמוד מחדש כדי להשתמש בה.",
   "fallbackBoundary.reloadApplication": "טעינה מחדש של האפליקציה",
   "fallbackBoundary.systemExceptionDetected": "אירעה שגיאת מערכת",
   "fallbackBoundary.unknownRenderingException": "שגיאת תצוגה לא ידועה",

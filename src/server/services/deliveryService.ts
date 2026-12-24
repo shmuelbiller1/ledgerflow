@@ -11,6 +11,8 @@
  * ships the goods" is refused while an order is part-way (delivered but not fully invoiced, or the
  * other way round), so no unit leaves twice or never.
  */
+import { removedItemCard } from './itemCards';
+import { workspaceIn } from '../db/oneSaving';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { FieldValue } from '../db/firestore';
 import { ledgerCreate, ledgerMark } from './ledgerDoor';
@@ -139,7 +141,7 @@ export async function deliverOrder(db: Firestore, input: DeliveryInput) {
 export async function deliverOrderInTransaction(db: Firestore, t: DbTransaction, input: DeliveryInput, prepared: DeliveryAccounts) {
   const { inventoryAcc, cogsAcc } = prepared;
   {
-    const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
+    const workspace = await workspaceIn(db, t, input.workspaceId);
     if (!workspace) throw new DeliveryError(404, 'Workspace not found');
     if (!DELIVERY_ROLES.includes(workspaceRole(workspace, input.uid))) throw new DeliveryError(403, 'Only owners, accountants and bookkeepers deliver goods');
     if (goodsLeaveWith(workspace) !== 'delivery') throw new DeliveryError(409, 'In this workspace the invoice ships the goods. An owner can choose deliveries on Inventory.');
@@ -173,7 +175,8 @@ export async function deliverOrderInTransaction(db: Firestore, t: DbTransaction,
     const posted: Transaction[] = [];
     for (const [n, l] of sending.entries()) {
       const line = lines.find(x => x.position === l.position)!;
-      const item = items[n].exists ? items[n].data() : undefined;
+      // a card removed since the order was made comes back with its stock (itemCards.ts)
+      const item = items[n].exists ? items[n].data() : (await removedItemCard(db, t, input.workspaceId, line.itemId))?.item;
       if (!item || item.workspaceId !== input.workspaceId) throw new DeliveryError(404, `${line.description || 'An item'} is not in this workspace's stock`);
       // M-21 step 2: with standard-cost posting on, stock is carried at the standard, so the delivery
       // relieves it at the standard (the receipt's actual cost stays the item's cost basis)
@@ -235,7 +238,7 @@ export async function undoDelivery(db: Firestore, input: UndoDeliveryInput) {
 /** The write, inside a transaction the caller owns. */
 export async function undoDeliveryInTransaction(db: Firestore, t: DbTransaction, input: UndoDeliveryInput) {
   {
-    const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
+    const workspace = await workspaceIn(db, t, input.workspaceId);
     if (!workspace) throw new DeliveryError(404, 'Workspace not found');
     if (!DELIVERY_ROLES.includes(workspaceRole(workspace, input.uid))) throw new DeliveryError(403, 'Only owners, accountants and bookkeepers undo deliveries');
     const entries = await orderEntries(db, t, input.workspaceId, input.orderId);
@@ -328,7 +331,7 @@ export function deliveryReturnStandardProblem(
 export async function returnDeliveredInTransaction(db: Firestore, t: DbTransaction, input: ReturnDeliveredInput, prepared: DeliveryAccounts) {
   const { inventoryAcc, cogsAcc } = prepared;
   {
-    const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
+    const workspace = await workspaceIn(db, t, input.workspaceId);
     if (!workspace) throw new DeliveryError(404, 'Workspace not found');
     if (!DELIVERY_ROLES.includes(workspaceRole(workspace, input.uid))) throw new DeliveryError(403, 'Only owners, accountants and bookkeepers record goods coming back');
     const orderSnap = await t.get(db.collection('estimates').doc(input.orderId));

@@ -11,6 +11,7 @@
  * command (`journal.batchupdate`) can run it with the runner's checks in front of it: a service may
  * not import from `routes/`, and a route-file transaction cannot be handed to another transaction.
  */
+import { inOneSaving, workspaceIn } from '../db/oneSaving';
 import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { FieldValue, isWorkspaceMemberData } from '../db/firestore';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
@@ -24,7 +25,7 @@ import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedge
 import { checkLedgerEntry } from './ledgerDoor';
 import { revaluationEntryLock } from './stockRevaluationService';
 import { writeServerAuditLog } from './auditLogService';
-import { auditSnapshot, depositEditRefusal, isPostedEntry, postedStatusRefusal } from './ledgerEditGuards';
+import { auditSnapshot, recordEntryEditRefusal, isPostedEntry, postedStatusRefusal } from './ledgerEditGuards';
 import { settlesUnpostedRefusal } from './reconciliationAudit';
 
 /** The entry's home-currency debits, read the way the reports read them (a line's own base amount or rate first). */
@@ -148,10 +149,9 @@ export async function batchWrites(db: Firestore, actor: BatchActor, updates: rea
   if (problem) throw Object.assign(new Error(problem), { status: 400 });
   const { workspaceId, uid } = actor;
   const ids = updates.map(update => String(update.id));
-  const run = <R>(work: (t: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
-  return run(async t => {
+  return inOneSaving(db, outerTx, async t => {
     // AUD-08: the workspace (closing date, role) as it is at commit, not as it was read before
-    const workspace = (await t.get(db.collection('workspaces').doc(workspaceId))).data();
+    const workspace = await workspaceIn(db, t, workspaceId);
     // the route answered 403 only for the membership refusal it made before opening the transaction;
     // a role that changed in between was, and remains, one of the handler's 400s
     if (!actor.admin && (!workspace || !isWorkspaceMemberData(workspace, { uid }, workspaceId) || !LEDGER_WRITER_ROLES.includes(roleInWorkspace(workspace, uid)))) {
@@ -254,8 +254,8 @@ export async function batchWrites(db: Firestore, actor: BatchActor, updates: rea
       // #843: the same rule as the entry editor — a posted entry is reversed, never un-posted in place
       const unpost = postedStatusRefusal(entry as Partial<Transaction>, updateData.status, Boolean(actor.admin));
       if (unpost) throw Object.assign(new Error(`Entry ${id}: ${unpost}`), { status: 400 });
-      // review stamps and new labels on its lines leave the deposit as it is
-      const rewrite = depositEditRefusal(entry as Partial<Transaction> as Transaction, Boolean(actor.admin), Object.keys(updateData).filter(k => !(k in METADATA_STAMPS) && !(k === 'lines' && labelsOnly)));
+      // review stamps and new labels on its lines leave the record as it is
+      const rewrite = recordEntryEditRefusal(entry as Partial<Transaction> as Transaction, Boolean(actor.admin), Object.keys(updateData).filter(k => !(k in METADATA_STAMPS) && !(k === 'lines' && labelsOnly)));
       if (rewrite) throw Object.assign(new Error(`Entry ${id}: ${rewrite}`), { status: 409 });
       const merged = { ...entry, ...updateData, ...(Object.keys(stamps).length ? { metadata: { ...metadata, ...stamps } } : {}) } as unknown as Transaction;
       // #1493 review: a batch edit must not reach into a closed world, from either its stored or proposed world values.

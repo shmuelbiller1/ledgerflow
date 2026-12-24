@@ -7,8 +7,8 @@
  * cash by $120, leaving nothing on A/R. The audit found the refund builder
  * supplied no line rates, the schema defaulted them to 1, and the validator
  * settled 1:1 — debit A/R $100 / credit cash $100, credit marked used, $20
- * left stuck in A/R. This test inverts that: the refund journal settles at the
- * header rate (baseAmountCents $12,000) and the net A/R across issuance and
+ * left stuck in A/R. This test inverts that: the refund journal is
+ * posted at the credit's rate ($12,000 cents) and the net A/R across issuance and
  * refund is exactly zero.
  */
 import test, { describe } from 'node:test';
@@ -73,7 +73,10 @@ describe('audit CR-01: foreign credit refund settles at the header rate', { skip
       });
       const refundTx = (await db.collection('transactions').doc(refund.transactionId).get()).data() as Record<string, unknown>;
 
-      assert.equal(arOf(refundTx, `${ws}_ar`).amountCents, 10000, 'the refund journal stays in the credit currency (EUR 100)');
+      assert.deepEqual([refundTx.currency, arOf(refundTx, `${ws}_ar`).amountCents], ['USD', 12000], 'the refund is posted in the books currency, as the issuance and every payment are');
+      const { documentCurrency, documentAmountCents, documentExchangeRate } = refundTx.metadata as Record<string, unknown>;
+      assert.deepEqual([documentCurrency, documentAmountCents, documentExchangeRate], ['EUR', 10000, 1.2], 'and says which EUR 100 it paid back');
+      assert.equal(refund.currency, 'EUR');
       assert.equal(lineAmount(arOf(refundTx, `${ws}_ar`) as never, refundTx as never, 'USD'), 12000,
         'A/R debited $120 at the header rate, not $100 at a defaulted 1:1 line rate');
       assert.equal(lineAmount(arOf(refundTx, `${ws}_cash`) as never, refundTx as never, 'USD'), -12000,

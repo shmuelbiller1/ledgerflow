@@ -1,3 +1,4 @@
+import { workspaceIn } from '../db/oneSaving';
 import { booksCurrency } from '../../lib/bookCurrency';
 import { ledgerWrite } from './ledgerDoor';
 import { FieldValue } from '../db/firestore';
@@ -148,7 +149,7 @@ export async function revalueStockInTransaction(db: Firestore, t: DbTransaction,
     // M-21 step 2: a revaluation changes unitCostCents (the actual average), not the standard. Under
     // standard-cost posting the books carry the stock at the standard, so a revaluation would put the
     // Inventory account out of step with the standard-valued stock. Refuse standard items while it is on.
-    const wsRow = (await t.get(db.collection('workspaces').doc(workspaceId))).data() as Record<string, unknown> | undefined;
+    const wsRow = await workspaceIn(db, t, workspaceId) as Record<string, unknown> | undefined;
     if (isStandardizing(wsRow) && validStandardCost(item.standardCostCents) !== null) {
       throw new StockRevaluationError(409, `${item.name || input.itemId} is valued at its standard cost and this workspace posts at the standard. A revaluation changes the item's actual cost, not its standard, which would leave Inventory out of step with the standard-valued stock: turn standard-cost posting off, or change the item's standard to none.`);
     }

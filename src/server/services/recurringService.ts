@@ -81,6 +81,12 @@ function bookCurrencyOf(workspace: DocumentData): string {
   return currency;
 }
 
+/** A schedule after it made one: its next day, its count, and no trouble left on it. */
+const movedOn = (rule: DocumentData | undefined, date: string, nextOccurrence: string) => ({
+  nextOccurrence, lastOccurrence: date, generatedCount: (Number(rule?.generatedCount) || 0) + 1,
+  lastErrorCode: FieldValue.delete(), lastErrorAt: FieldValue.delete(), updatedAt: new Date().toISOString(),
+});
+
 async function generateInvoice(db: Firestore, rule: RecurringTransaction, date: string, nextOccurrence: string) {
   const key = `${rule.id}:${date}`;
   const existing = await db.collection('invoices').where('workspaceId', '==', rule.workspaceId).where('recurrenceOccurrenceKey', '==', key).limit(1).get();
@@ -127,10 +133,7 @@ async function generateInvoice(db: Firestore, rule: RecurringTransaction, date: 
     // occurrence burns no invoice number (it is never allocated outside the serializable block)
     number = await allocateInTransaction(db, tx, rule.workspaceId, 'invoice');
     tx.set(invoiceRef, { ...invoice, number });
-    tx.update(db.collection('recurring').doc(rule.id), {
-      nextOccurrence, lastOccurrence: date, generatedCount: (Number(ruleSnap.data()?.generatedCount) || 0) + 1,
-      lastErrorCode: FieldValue.delete(), lastErrorAt: FieldValue.delete(), updatedAt: new Date().toISOString(),
-    });
+    tx.update(ruleSnap.ref, movedOn(ruleSnap.data(), date, nextOccurrence));
   });
   await notify(db, {
     workspaceId: rule.workspaceId, workspace, kind: 'invoice.draft_ready',
@@ -176,10 +179,7 @@ async function generateBill(db: Firestore, rule: RecurringTransaction & { billTe
     if (!ruleSnap.exists || !ruleSnap.data()?.isActive) throw new RecurringSkip(`Schedule ${rule.id} is paused`);
     if (!again.empty) throw new RecurringSkip(`Occurrence ${key} already generated`);
     tx.set(billRef, bill);
-    tx.update(db.collection('recurring').doc(rule.id), {
-      nextOccurrence, lastOccurrence: date, generatedCount: (Number(ruleSnap.data()?.generatedCount) || 0) + 1,
-      lastErrorCode: FieldValue.delete(), lastErrorAt: FieldValue.delete(), updatedAt: new Date().toISOString(),
-    });
+    tx.update(ruleSnap.ref, movedOn(ruleSnap.data(), date, nextOccurrence));
   });
   await notify(db, {
     workspaceId: rule.workspaceId, workspace, kind: 'bill.draft_ready',
@@ -242,10 +242,7 @@ async function generateEstimate(db: Firestore, rule: RecurringTransaction & { es
     }).filter(([, v]) => v !== undefined));
     tx.set(estimateRef, estimate);
     customerName = estimate.customerName;
-    tx.update(db.collection('recurring').doc(rule.id), {
-      nextOccurrence, lastOccurrence: date, generatedCount: (Number(ruleSnap.data()?.generatedCount) || 0) + 1,
-      lastErrorCode: FieldValue.delete(), lastErrorAt: FieldValue.delete(), updatedAt: new Date().toISOString(),
-    });
+    tx.update(ruleSnap.ref, movedOn(ruleSnap.data(), date, nextOccurrence));
   });
   await notify(db, {
     workspaceId: rule.workspaceId, workspace, kind: 'estimate.draft_ready',
@@ -314,10 +311,7 @@ async function generateEntry(db: Firestore, rule: RecurringTransaction, generate
       throw err;
     }
     await ledgerWrite(tx, txRef, entryToPost as unknown as Record<string, unknown>);
-    tx.update(db.collection('recurring').doc(rule.id), {
-      nextOccurrence, lastOccurrence: date, generatedCount: (Number(ruleSnap.data()?.generatedCount) || 0) + 1,
-      lastErrorCode: FieldValue.delete(), lastErrorAt: FieldValue.delete(), updatedAt: new Date().toISOString(),
-    });
+    tx.update(ruleSnap.ref, movedOn(ruleSnap.data(), date, nextOccurrence));
   });
   return { txId: txRef.id };
 }

@@ -67,7 +67,7 @@ export const ROUTE_CONTRACTS: readonly RouteContract[] = [
   r('/inventory-details', ['startDate', 'endDate'], period('activity-and-balance')),
   r('/stock-aging', ['asOf'], asOf('balance', 'not-applicable')),
   // ── operational (operationalReportRoutes.ts) ──────────────────────────────────────────────────────────────────
-  r('/party-aging', ['side', 'asOfDate'], asOf('documents', 'not-applicable')),
+  r('/party-aging', ['side', 'asOfDate', 'detail', 'dueFrom', 'dueTo'], asOf('documents', 'not-applicable')),
   r('/party-balances', ['asOfDate'], asOf('documents', 'not-applicable')),
   r('/payment-methods', ['startDate', 'endDate', 'compareStartDate', 'compareEndDate'], period()),
   r('/budget-actual-periods', ['startDate', 'endDate', 'mode', 'budgetId'], period()),
@@ -96,6 +96,7 @@ export const ROUTE_CONTRACTS: readonly RouteContract[] = [
   b('/transactions-by-reference', ['from', 'to'], period()),
   b('/general-ledger', ['from', 'to'], { ...period('activity-and-balance'), openingBalances: 'included' }),
   b('/entry-query', ['from', 'to', 'q', 'min', 'max', 'accounts'], period()),
+  b('/older-entries', ['through', 'kind', 'id'], { ...period(), dates: 'none' }),
   b('/entry-years', [], { ...period(), dates: 'none' }),
 ];
 

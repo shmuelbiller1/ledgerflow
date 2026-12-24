@@ -4,6 +4,8 @@ import { toast } from 'sonner';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
+import { useOlderEntries } from '../../hooks/useOlderEntries';
+import { OlderEntriesNote } from '../common/OlderEntriesNote';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { getIdToken } from '../../firebase';
 import { runCommand } from '../../lib/runCommand';
@@ -32,13 +34,16 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
   const closeRef = useRef(onClose); const { dialogProps, titleId } = useDialog(() => closeRef.current(), true);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   useLedgerCollections('transactions', 'accounts');
-  const transactions = useLedgerStore(s => s.transactions);
+  const older = useOlderEntries(useMemo(() => ({ kind: 'order', id: order.id }), [order.id]));
+  const transactions = older.entries;
   const accounts = useLedgerStore(s => s.accounts);
   const nodes = useLedgerStore(s => s.dimensionNodes);
   const delivered = useMemo(() => deliveredByLine(transactions || [], order.id), [transactions, order.id]);
   const deliveries = useMemo(() => orderDeliveries(transactions || [], order.id), [transactions, order.id]);
   const lines = deliveryLines(order, delivered);
-  const [now, setNow] = useState<Record<number, string>>(() => Object.fromEntries(lines.map(l => [l.position, String(l.left)])));
+  // what is left, unless another number was typed (earlier deliveries may still be on their way)
+  const [typed, setTyped] = useState<Record<number, string>>({});
+  const now: Record<number, string> = Object.fromEntries(lines.map(l => [l.position, typed[l.position] ?? String(l.left)]));
   const [date, setDate] = useState(getLocalDateISO());
   const [locationId, setLocationId] = useState('');
   // one id per attempt: a retry after a lost answer is recognised by the server, a new delivery is not
@@ -98,6 +103,7 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
       toast.success(t('orderDeliveryDialog.recordedGoodsBackStockMake'));
       setBack({});
       setReturnId(newReturnId());
+      older.reload();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
     } finally {
@@ -134,6 +140,7 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
     try {
       await request(`/api/v1/inventory/deliveries/${encodeURIComponent(id)}/undo`, { workspaceId: workspace.id, orderId: order.id, date: reversalDate(deliveredOn, getLocalDateISO()) });
       toast.success(t('orderDeliveryDialog.deliveryUndoneUnitsBackStock'));
+      older.reload();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
     } finally {
@@ -154,6 +161,7 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
         </div>
         <div className="p-5 space-y-4 text-sm">
           <p className="text-xs text-[var(--muted)]">{t('orderDeliveryDialog.unitsLeaveNowComeOut')}</p>
+          <OlderEntriesNote read={older} />
           <RowTable
             rowHeaderColumn={false}
             rowClassName="border-b border-[var(--line)]/50"
@@ -167,7 +175,7 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
               { header: t('orderDeliveryDialog.ordered'), align: 'right', className: "py-1 font-mono", headClassName: "font-semibold py-1", cell: (l) => l.ordered },
               { header: t('orderDeliveryDialog.delivered'), align: 'right', className: "py-1 font-mono", headClassName: "font-semibold py-1", cell: (l) => l.delivered },
               { header: t('orderDeliveryDialog.now'), align: 'right', className: "py-1", headClassName: "font-semibold py-1", cell: (l) => <input aria-label={t('orderDeliveryDialog.deliverNow', { description: l.description || t('orderDeliveryDialog.item') })} inputMode="decimal" value={now[l.position] ?? ''} disabled={!canWrite || l.left === 0}
-                      onChange={e => setNow(n => ({ ...n, [l.position]: e.target.value }))} className={`input-field ${field} w-20 text-right font-mono`} /> },
+                      onChange={e => setTyped(n => ({ ...n, [l.position]: e.target.value }))} className={`input-field ${field} w-20 text-right font-mono`} /> },
             ]}
           />
           {canWrite && (
@@ -179,7 +187,7 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
                 <input list="delivery-locations" value={locationId} onChange={e => setLocationId(e.target.value)} className={`input-field ${field} w-36`} />
               </label>
               <datalist id="delivery-locations">{(nodes || []).filter(n => n.dimensionId === 'location').map(n => <option key={n.id} value={n.id}>{n.description}</option>)}</datalist>
-              <button type="button" onClick={() => void deliver()} disabled={Boolean(problem) || busy}
+              <button type="button" onClick={() => void deliver()} disabled={Boolean(problem) || busy || older.state === 'waiting'}
                 className="ml-auto rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50">{t('estimatesView.deliver')}</button>
               {problem && <p role="status" className="w-full text-[var(--warn)] dark:text-[var(--warn)]">{problem}</p>}
             </div>
@@ -195,7 +203,7 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
                 </label>
               ))}
               {Object.values(back).some(v => v.trim()) && backProblem && <p role="status" className="text-[var(--warn)] dark:text-[var(--warn)]">{backProblem}</p>}
-              <button type="button" onClick={() => void recordReturn()} disabled={Boolean(backProblem) || busy}
+              <button type="button" onClick={() => void recordReturn()} disabled={Boolean(backProblem) || busy || older.state === 'waiting'}
                 className="rounded-lg border border-[var(--line)] px-3 py-1.5 font-semibold text-[var(--text)] disabled:opacity-50">{t('orderDeliveryDialog.recordWhatCameBack')}</button>
             </fieldset>
           )}

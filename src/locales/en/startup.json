@@ -25,6 +25,7 @@
   "cookieConsent.usesEssentialStorageKeepYou": "{product} uses essential storage to keep you signed in and remember your settings. Accept All also lets {product} send automatic crash reports to help fix errors. Essential Only keeps them off. You can change this in Settings → Security.",
   "cookieConsent.yourBrowserCouldntSaveChoice": "Your browser couldn't save the choice. Automatic crash reports are off in this tab.",
   "fallbackBoundary.applicationEncounteredUnexpectedErrorPlease": "The application encountered an unexpected error. Please reload the interface.",
+  "fallbackBoundary.newVersionReady": "A new version of {product} is ready. Reload the page to use it.",
   "fallbackBoundary.reloadApplication": "Reload Application",
   "fallbackBoundary.systemExceptionDetected": "System Exception Detected",
   "fallbackBoundary.unknownRenderingException": "Unknown rendering exception",

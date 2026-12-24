@@ -283,6 +283,7 @@
   "journalView.showMore": "הצגת עוד {min} מתוך {count}",
   "journalView.undoDepositItsPaymentsWait": "ביטול ההפקדה: התשלומים שבה ימתינו להפקדה חוזרת",
   "journalView.undoMirrorEntry": "ביטול באמצעות רישום הפוך",
+  "journalView.undoRefundCreditOpen": "ביטול ההחזר: הזיכוי פתוח שוב",
   "journalView.why": "למה",
   "ledger.account": "חשבון",
   "ledger.accountCode": "קוד חשבון",

@@ -6,9 +6,10 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { allocateCents, shareOverLines, spreadLabels } from '../kernel/templates/TransactionTemplates';
 import { LedgerPostService } from '../services/LedgerPostService';
-import { documentLabelWeights, payeeLabels, underLabels } from '../server/services/paymentOffsetLines';
+import { documentLabelWeights } from '../server/services/openAmounts';
+import { linesOfParts, payeeLabels } from '../server/services/paymentOffsetLines';
 import { sharesOver, wholeInvoice } from '../services/ledgerPost/creditLabels';
-import { openShares, refundShares } from '../server/services/creditService';
+import { amountMoved, takeParts, withTotal } from '../lib/openParts';
 import { cashBasisEntries } from '../server/reports/cashBasis';
 import { findPostingMismatches } from '../lib/postingCheck';
 import { makeChartAccount } from './fixtures';
@@ -84,6 +85,21 @@ describe('bills and invoices with a line below zero', () => {
   });
 });
 
+describe('the amount an entry moved', () => {
+  const line = (accountId: string, amountCents: number) => ({ accountId, amountCents });
+  test('is what was paid, also when a branch stands below zero', () => {
+    const paid = withTotal({ lines: [line('cash', 10_000), line('cash', -2_000), line('ar', -10_000), line('ar', 2_000)] });
+    assert.deepEqual([paid.totalAmountCents, amountMoved(paid)], [12_000, 8_000]);
+    // 801 tax withheld at source: the bank pays 7,199 of the 8,000 owed
+    assert.equal(amountMoved(withTotal({ lines: [line('ap', 10_000), line('ap', -2_000), line('cash', -9_199), line('cash', 2_000), line('withheld', -801)] })), 8_000);
+  });
+  test("is the entry's total for every other entry, also one that keeps a total and no lines", () => {
+    assert.equal(amountMoved(withTotal({ lines: [line('cash', 8_000), line('ar', -7_990), line('fx', -10)] })), 8_000);
+    assert.equal(amountMoved({ totalAmountCents: 500 }), 500);
+    assert.equal(amountMoved({ totalAmountCents: 680, lines: [line('cash', 1_000), line('ar', -1_000)] }), 680, 'an older entry whose lines are in the money of its document');
+  });
+});
+
 describe('settling and crediting one', () => {
   const items = [{ amountCents: 1000, dimensions: NORTH, account: { id: 'sales', name: 'Sales' } }, { amountCents: -100, dimensions: NORTH, account: { id: 'given', name: 'Discounts given' } }, { amountCents: 500, dimensions: SOUTH, account: { id: 'sales', name: 'Sales' } }];
   test('a payment clears each branch by what it owes after its discount', () => {
@@ -93,7 +109,7 @@ describe('settling and crediting one', () => {
   test('a branch that only has the discount is cleared too, and both sides of each branch agree', () => {
     const weights = documentLabelWeights({ items: [items[0], { ...items[1], dimensions: SOUTH }] }, 'invoice', 900);
     assert.deepEqual(weights, [{ cents: 1000, dimensions: NORTH }, { cents: -100, dimensions: SOUTH }]);
-    assert.deepEqual(underLabels({ accountId: 'ar', amountCents: -900 }, weights).map(p => p.amountCents), [-1000, 100]);
+    assert.deepEqual(linesOfParts(weights.map(w => ({ ...w, base: w.cents })), -1, () => 'ar').map(p => p.amountCents), [-1000, 100]);
     const lines = payeeLabels(weights, 900, [{ accountId: 'cash', amountCents: 900 }, { accountId: 'ar', amountCents: -900 }]) as unknown as TransactionLine[];
     assert.deepEqual([by(lines, account), by(lines, branch)], [{ cash: 900, ar: -900 }, { North: 0, South: 0 }]);
   });
@@ -113,16 +129,15 @@ describe('settling and crediting one', () => {
 });
 
 describe('credits and reports of one', () => {
-  const issuance = [{ lines: [{ accountId: 'ar', amountCents: -1000, dimensions: NORTH }, { accountId: 'ar', amountCents: 100, dimensions: SOUTH }, { accountId: 'sales', amountCents: 900 }] }] as unknown as Transaction[];
   test('a credit paid back in two parts leaves nothing open under either branch', () => {
-    const credit = { amountCents: 900, appliedCents: 0 };
-    const first = refundShares(issuance, [], 'ar', credit, 450);
-    assert.deepEqual(first, [{ cents: 500, dimensions: NORTH }, { cents: -50, dimensions: SOUTH }]);
-    const out = [{ lines: first.map(s => ({ accountId: 'ar', amountCents: s.cents, dimensions: s.dimensions })) }] as unknown as Transaction[];
-    const second = refundShares(issuance, out, 'ar', credit, 450);
-    assert.deepEqual(second, first);
-    const both = [...out, { lines: second.map(s => ({ accountId: 'ar', amountCents: s.cents, dimensions: s.dimensions })) }] as unknown as Transaction[];
-    assert.ok(openShares(issuance, both, 'ar', credit).open.every(s => s.cents === 0));
+    const issued = [{ cents: 1000, base: 1000, dimensions: NORTH }, { cents: -100, base: -100, dimensions: SOUTH }];
+    const first = takeParts(issued, 450, 450);
+    assert.deepEqual(first.taken, [{ cents: 500, base: 500, dimensions: NORTH }, { cents: -50, base: -50, dimensions: SOUTH }]);
+    const second = takeParts(first.left, 450, 450);
+    assert.deepEqual(second, { taken: first.taken, left: [] });
+    // the last of it in another currency takes what the books still hold, on both sides of nothing
+    const foreign = takeParts([{ cents: 1000, base: 1333, dimensions: NORTH }, { cents: -100, base: -133, dimensions: SOUTH }], 450, 600);
+    assert.deepEqual(takeParts(foreign.left, 450, 600).left, []);
   });
   test('on a cash basis a paid invoice counts whole when one branch only had the discount', () => {
     const accrual = { id: 'e1', date: '2026-03-10', status: 'completed', currency: CURRENCY, exchangeRate: 1, metadata: { type: 'invoice-accrual', invoiceId: 'd1' }, lines: [
