@@ -49,5 +49,15 @@
   "workspaceGroups.shareHasTwoDecimalsMost": "לשיעור בעלות יש שתי ספרות לכל היותר אחרי הנקודה",
   "workspaceGroups.sharePercentageUp100": "שיעור בעלות הוא אחוז עד 100",
   "workspaceGroups.thereNoRatesKeep": "אין שערים לשמור עבור {currency}",
-  "workspaceGroups.workspaceGroupTwice": "סביבת עבודה מופיעה בקבוצה פעמיים"
+  "workspaceGroups.workspaceGroupTwice": "סביבת עבודה מופיעה בקבוצה פעמיים",
+  "scheduledReports.monday": "יום שני",
+  "scheduledReports.tuesday": "יום שלישי",
+  "scheduledReports.wednesday": "יום רביעי",
+  "scheduledReports.thursday": "יום חמישי",
+  "scheduledReports.friday": "יום שישי",
+  "scheduledReports.saturday": "יום שבת",
+  "scheduledReports.sunday": "יום ראשון",
+  "scheduledReports.monthDay": "ה-{day} בחודש",
+  "scheduledReports.everyWeekday": "בכל {weekday}",
+  "scheduledReports.everyMonthOn": "ב-{day} בכל חודש"
 }

@@ -5,6 +5,9 @@ import { classifyError } from '../lib/errorRemedies';
 import { ServerCommandError, commandErrorMessage, runCommand } from '../lib/runCommand';
 import enAnswers from '../locales/en/server-answers.json' with { type: 'json' };
 import heAnswers from '../locales/he/server-answers.json' with { type: 'json' };
+import enNotices from '../locales/en/notices.json' with { type: 'json' };
+import heNotices from '../locales/he/notices.json' with { type: 'json' };
+import { noticeIn, personLanguage } from '../server/services/noticeWords';
 import { serverAnswer, serverAnswersReady, serverWords } from '../locales/serverAnswer';
 import { setChosenLanguage } from '../locales/table';
 
@@ -14,7 +17,7 @@ import { setChosenLanguage } from '../locales/table';
  */
 describe('every answer of the server has its Hebrew', () => {
   test('each sentence in the server code has a row', () => {
-    const rows = new Set<string>(Object.values(enAnswers));
+    const rows = new Set<string>([...Object.values(enAnswers), ...Object.values(enNotices)]);
     const missing = [...serverSentences()].filter(([sentence]) => !rows.has(sentence)).map(([sentence, files]) => `${files[0]}: ${sentence}`);
     assert.deepEqual(missing, [], 'add a row to src/locales/en/server-answers.json and its Hebrew to he/server-answers.json');
   });
@@ -32,8 +35,13 @@ describe('every answer of the server has its Hebrew', () => {
     `), ['Invoice {id} is already paid', 'Choose a customer first', 'Enter the name', 'Too many lines here', 'the total is wrong', 'Kept the item "{name}"', 'Record a payment']);
   });
 
+  test('what the bell says is in `notices`, where the server finds it for the email', () => {
+    const rows = new Set<string>(Object.values(enNotices));
+    assert.deepEqual([...serverSentences('notices').keys()].filter(sentence => !rows.has(sentence)), []);
+  });
+
   test('no row is without Hebrew letters', () => {
-    const blank = Object.entries(heAnswers).filter(([, text]) => !/[\u05d0-\u05ea]/.test(text)).map(([id]) => id);
+    const blank = Object.entries({ ...heAnswers, ...heNotices }).filter(([, text]) => !/[\u05d0-\u05ea]/.test(text)).map(([id]) => id);
     assert.deepEqual(blank, []);
   });
 });
@@ -89,5 +97,21 @@ describe('an answer is read in the language of the screen', () => {
     const shown = serverAnswer('Someone else approves a bill you entered');
     assert.match(shown, /[\u05d0-\u05ea]/);
     assert.equal(classifyError(new Error(shown)), 'billApprovalSecondPerson');
+  });
+});
+
+describe('an email is in the language the person last chose in the app', () => {
+  test('the choice is read from the screen setup their profile keeps', () => {
+    assert.equal(personLanguage({ layoutPreferences: { values: { lf_language: 'he' } } }), 'he');
+    for (const nobody of [undefined, {}, { layoutPreferences: { values: { lf_language: 'xx' } } }]) assert.equal(personLanguage(nobody), 'en');
+  });
+
+  test('a notice, with its two sentences and a word where no name is known', () => {
+    const notice = { title: 'Someone was made an owner', message: 'A member made member u1 an owner (before: accountant). Owners can change everything, including who has access. If this was not you or someone you expected, open Settings → Security, sign out other sessions and change your password.' };
+    assert.deepEqual(noticeIn('en', notice), notice);
+    const hebrew = noticeIn('he', notice);
+    assert.equal(hebrew.title, 'מישהו הוגדר כבעלים');
+    assert.equal(hebrew.message, 'החבר u1 הוגדר כבעלים על ידי חבר (קודם: רואה חשבון). בעלים יכולים לשנות הכול, כולל מי מקבל גישה. אם זה לא הייתם אתם או מישהו שציפיתם לו, יש לפתוח הגדרות ← אבטחה, לנתק את שאר ההתחברויות ולשנות את הסיסמה.');
+    assert.equal(noticeIn('he', { title: 'Payment received: $5.00', message: 'The customer paid $5.00 on 2026-12-01.' }).message, 'התקבל תשלום של $5.00 מאת הלקוח ב-2026-12-01.');
   });
 });

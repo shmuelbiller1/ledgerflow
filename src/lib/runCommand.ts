@@ -12,8 +12,7 @@
  * the screen's request to the route that already does that work.
  */
 import { startupWords } from '../locales/areas/startup';
-import { remediesRows } from '../locales/both/remedies';
-import { remediesWords } from '../locales/areas/remedies';
+import { remediesRows, remediesWords } from '../locales/both/remedies';
 import { serverAnswer, serverAnswersReady, serverWords } from '../locales/serverAnswer';
 import { getIdToken } from '../firebase';
 

@@ -1,5 +1,5 @@
 import { shellWords } from '../../locales/areas/shell-words';
-import { helpHeaderWords } from '../../locales/areas/help-header';
+import { helpHeaderWords } from '../../locales/both/help-header';
 import React, { useState } from "react";
 import { createPortal } from "react-dom";
 import { useUIStore } from "../../stores/useUIStore";

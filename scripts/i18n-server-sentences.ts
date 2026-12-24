@@ -127,7 +127,11 @@ function wordsIn(node: ts.Expression, keep: (value: ts.Expression) => void): voi
   else keep(node);
 }
 
-export function serverSentencesIn(file: string, source: string): string[] {
+/** The title and the message of a notice in the bell: `notify(db, { title, message })`. The server emails them too, so their rows are in `notices`. */
+const isNotice = (node: ts.PropertyAssignment) => /^(title|message)$/.test(node.name.getText()) && ts.isObjectLiteralExpression(node.parent)
+  && ['title', 'message'].every(name => (node.parent as ts.ObjectLiteralExpression).properties.some(row => row.name?.getText() === name));
+
+export function serverSentencesIn(file: string, source: string, only?: 'notices'): string[] {
   const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
   const found = new Set<string>();
   const keep = (node: ts.Expression) => {
@@ -139,6 +143,9 @@ export function serverSentencesIn(file: string, source: string): string[] {
   /** The step a command offers next (`Record a payment`): two words are enough here. */
   const labels = (node: ts.Expression) => { if (ts.isStringLiteralLike(node) && / /.test(node.text)) found.add(bareSentence(node.text)); };
   const visit = (node: ts.Node): void => {
+    if (ts.isPropertyAssignment(node) && isNotice(node)) keep(node.initializer);
+    if (ts.isVariableDeclaration(node) && node.name.getText() === 'CHECK' && node.initializer) keep(node.initializer);
+    if (only) { ts.forEachChild(node, visit); return; }
     if (ts.isNewExpression(node) && /(Error|Refused|Refusal|Skip|^CR)$/.test(node.expression.getText())) node.arguments?.forEach(keep);
     if (ts.isCallExpression(node)) {
       const name = ts.isPropertyAccessExpression(node.expression) ? node.expression.name.text : node.expression.getText();
@@ -160,16 +167,16 @@ export function serverSentencesIn(file: string, source: string): string[] {
 }
 
 /** Every sentence, with the files that say it. */
-export function serverSentences(): Map<string, string[]> {
+export function serverSentences(only?: 'notices'): Map<string, string[]> {
   const inServer = fs.readdirSync('src/server', { recursive: true, encoding: 'utf8' }).map(file => `src/server/${file.split(path.sep).join('/')}`).sort((a, b) => (a < b ? -1 : 1));
   const files = [...inServer, 'server.ts'].filter(file => file.endsWith('.ts') && !/\.test\.|\/tests?\//.test(file) && !NOT_ON_A_SCREEN.test(file));
   const all = new Map<string, string[]>();
-  for (const file of files) for (const sentence of serverSentencesIn(file, fs.readFileSync(file, 'utf8'))) all.set(sentence, [...(all.get(sentence) ?? []), file]);
+  for (const file of files) for (const sentence of serverSentencesIn(file, fs.readFileSync(file, 'utf8'), only)) all.set(sentence, [...(all.get(sentence) ?? []), file]);
   return all;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const rows = fs.existsSync('src/locales/en/server-answers.json') ? new Set(Object.values(JSON.parse(fs.readFileSync('src/locales/en/server-answers.json', 'utf8')) as Record<string, string>)) : new Set<string>();
+  const rows = new Set(['server-answers', 'notices'].flatMap(area => Object.values(JSON.parse(fs.readFileSync(`src/locales/en/${area}.json`, 'utf8')) as Record<string, string>)));
   const missing = [...serverSentences()].filter(([sentence]) => !rows.has(sentence));
   for (const [sentence, files] of missing) console.log(`${files[0]}\t${sentence}`);
   console.error(`${missing.length} sentences without a row`);

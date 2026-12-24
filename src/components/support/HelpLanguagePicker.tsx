@@ -1,4 +1,4 @@
-import { helpHeaderWords } from '../../locales/areas/help-header';
+import { helpHeaderWords } from '../../locales/both/help-header';
 import type { UiLanguage } from '../../lib/i18n/uiLanguage';
 
 /** Both help surfaces use screen-theme colours; --bg exists only in the print stylesheet. */

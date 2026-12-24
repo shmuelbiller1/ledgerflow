@@ -10,7 +10,7 @@ import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { getIdToken } from '../../../firebase';
 import { saveWorkspaceSettings } from '../../../lib/workspaceSettingsSave';
 import {
-  MAX_SCHEDULES, SCHEDULED_REPORTS, WEEKDAYS, lastFinishedPeriod, parseRecipients, scheduleProblem, sendDayLabel,
+  MAX_SCHEDULES, SCHEDULED_REPORTS, lastFinishedPeriod, monthDayName, parseRecipients, scheduleProblem, sendDayLabel, weekdayNames,
   type ReportFrequency, type ScheduledReport, type ScheduledReportKind } from '../../../lib/scheduledReports';
 import { getLocalDateISO } from '../../../lib/utils';
 import { workspaceScope } from '../../../lib/serverAction';
@@ -185,8 +185,8 @@ export default function ScheduledReportsSettings() {
               <span className="text-xs text-[var(--muted)]">{t('scheduledReportsSettings.send')}</span>
               <select value={sendDay} onChange={e => setSendDay(Number(e.target.value))} className={['input-field', field].filter(Boolean).join(' ')}>
                 {frequency === 'weekly'
-                  ? WEEKDAYS.map((name, i) => <option key={name} value={i + 1}>{name}</option>)
-                  : Array.from({ length: 28 }, (_, i) => <option key={i + 1} value={i + 1}>{sendDayLabel({ frequency: 'monthly', sendDay: i + 1 }).replace(' of each month', '').replace('on the ', 'the ')}</option>)}
+                  ? weekdayNames().map((name, i) => <option key={name} value={i + 1}>{name}</option>)
+                  : Array.from({ length: 28 }, (_, i) => <option key={i + 1} value={i + 1}>{monthDayName(i + 1)}</option>)}
               </select>
             </label>
             <label className="flex flex-col gap-1 flex-1 min-w-[14rem]">

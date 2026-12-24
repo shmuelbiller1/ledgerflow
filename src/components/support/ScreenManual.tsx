@@ -1,4 +1,4 @@
-import { helpHeaderWords } from '../../locales/areas/help-header';
+import { helpHeaderWords } from '../../locales/both/help-header';
 import type { ReactNode } from 'react';
 import type { HowToArticle, ScreenHelpDoc } from '../../lib/helpCenterArticles';
 import type { UiLanguage } from '../../lib/i18n/uiLanguage';

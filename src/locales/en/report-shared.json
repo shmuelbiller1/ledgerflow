@@ -49,5 +49,15 @@
   "workspaceGroups.shareHasTwoDecimalsMost": "A share has two decimals at most",
   "workspaceGroups.sharePercentageUp100": "A share is a percentage up to 100",
   "workspaceGroups.thereNoRatesKeep": "There are no rates to keep for {currency}",
-  "workspaceGroups.workspaceGroupTwice": "A workspace is in the group twice"
+  "workspaceGroups.workspaceGroupTwice": "A workspace is in the group twice",
+  "scheduledReports.monday": "Monday",
+  "scheduledReports.tuesday": "Tuesday",
+  "scheduledReports.wednesday": "Wednesday",
+  "scheduledReports.thursday": "Thursday",
+  "scheduledReports.friday": "Friday",
+  "scheduledReports.saturday": "Saturday",
+  "scheduledReports.sunday": "Sunday",
+  "scheduledReports.monthDay": "the {ordinal}",
+  "scheduledReports.everyWeekday": "every {weekday}",
+  "scheduledReports.everyMonthOn": "on the {ordinal} of each month"
 }
