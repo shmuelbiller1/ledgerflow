@@ -5,6 +5,7 @@ import React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import FirstWeekChecklist from '../components/dashboard/FirstWeekChecklist';
 import { evaluateFirstWeekChecklist, firstWeekStorageKey } from '../lib/firstWeekChecklist';
+import { forgetSetupAskedFor, requestSetupReopen } from '../lib/setupReopen';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
@@ -51,6 +52,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   cleanup();
+  forgetSetupAskedFor();
   globalThis.fetch = realFetch;
   getSupabase().realtime.disconnect();
   await getSupabase().auth.dispose();
@@ -177,6 +179,24 @@ describe('N-1 first-week checklist UI', () => {
     assert.ok(screen.getByRole('heading', { name: 'Opening balances' }));
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     assert.ok(screen.getByRole('button', { name: 'Add opening balances' }));
+  });
+
+  test('SF-08: a finished list asked for by hand comes back, so a step marked "Not needed" can still be done', () => {
+    useLedgerStore.setState({ accounts: [account()], customers: [customer()], invoices: [invoice('sent')], payments: [payment()], bankLines: [bankLine()] });
+    localStorage.setItem(`${firstWeekStorageKey('test-user', ws)}:pnl`, 'visited');
+    localStorage.setItem(`${firstWeekStorageKey('test-user', ws)}:fresh`, 'yes');
+    render(<FirstWeekChecklist />);
+    assert.equal(screen.queryByText('8 of 8 steps complete'), null);
+    act(() => requestSetupReopen('test-user', ws));
+    assert.ok(screen.getByText('8 of 8 steps complete'));
+    cleanup();
+    render(<FirstWeekChecklist />); // asked for on another page: the Overview opens afterwards
+    fireEvent.click(screen.getByRole('button', { name: 'Add opening balances' }));
+    assert.ok(screen.getByRole('heading', { name: 'Opening balances' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Hide the setup list' }));
+    cleanup();
+    render(<FirstWeekChecklist />);
+    assert.equal(screen.queryByText('8 of 8 steps complete'), null);
   });
 
   test('saved opening balances tick the step without any mark of the person', () => {

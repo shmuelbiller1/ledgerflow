@@ -17,6 +17,7 @@ import {
   saveProfitAndLossVisited,
   saveStartsFresh,
 } from '../../lib/firstWeekChecklist';
+import { forgetSetupAskedFor, SETUP_REOPEN_EVENT, setupAskedFor } from '../../lib/setupReopen';
 import { fillOnboarding } from '../../lib/i18n/onboardingTranslations';
 import { firstWeekStepText, overviewText } from '../../lib/i18n/overviewTranslations';
 import { directionOf, useUiLanguage } from '../../lib/i18n/useUiLanguage';
@@ -59,13 +60,14 @@ export default function FirstWeekChecklist() {
   const [startsFresh, setStartsFresh] = useState(() => loadStartsFresh(userId, workspaceId));
   const [openingOpen, setOpeningOpen] = useState(false);
   // open for new books, one line once there is work in them; from then on as the person left it
-  const [opened, setOpened] = useState<boolean | null>(null);
+  const [opened, setOpened] = useState<boolean | null>(() => setupAskedFor(userId, workspaceId) || null);
   const [dismissed, setDismissed] = useState(() => loadFirstWeekDismissed(userId, workspaceId));
   const [profitAndLossVisited, setProfitAndLossVisited] = useState(() => loadProfitAndLossVisited(userId, workspaceId));
+  const [reopened, setReopened] = useState(() => setupAskedFor(userId, workspaceId));
   useEffect(() => {
-    const reopen = () => { clearFirstWeekDismissed(userId, workspaceId); setDismissed(false); setOpened(true); };
-    window.addEventListener('ledgerflow:setup-reopen', reopen);
-    return () => window.removeEventListener('ledgerflow:setup-reopen', reopen);
+    const reopen = () => { setReopened(true); clearFirstWeekDismissed(userId, workspaceId); setDismissed(false); setOpened(true); };
+    window.addEventListener(SETUP_REOPEN_EVENT, reopen);
+    return () => window.removeEventListener(SETUP_REOPEN_EVENT, reopen);
   }, [userId, workspaceId]);
 
   const steps = useMemo(() => evaluateFirstWeekChecklist({
@@ -91,7 +93,7 @@ export default function FirstWeekChecklist() {
   }
 
   const completed = steps.filter(step => step.done).length;
-  if (completed === steps.length) return null;
+  if (completed === steps.length && !reopened) return null;
 
   const openStep = (step: typeof steps[number]) => {
     if (step.id === 'accounts') return setTemplateSelectorOpen(true);
@@ -116,7 +118,7 @@ export default function FirstWeekChecklist() {
                 t('firstWeek.progress'), { done: completed, total: steps.length })}</p>
               <p className="mt-1 text-sm text-[var(--muted)]">{t('firstWeek.intro')}</p>
             </div>
-            <button type="button" onClick={() => { saveFirstWeekDismissed(userId, workspaceId); setDismissed(true); }} aria-label={t('firstWeek.hide')} title={t('firstWeek.hideTitle')} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-[var(--muted)] hover:bg-[var(--panel)] focus-visible:outline-2 focus-visible:outline-[var(--focus)]">
+            <button type="button" onClick={() => { saveFirstWeekDismissed(userId, workspaceId); setDismissed(true); setReopened(false); forgetSetupAskedFor(); }} aria-label={t('firstWeek.hide')} title={t('firstWeek.hideTitle')} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-[var(--muted)] hover:bg-[var(--panel)] focus-visible:outline-2 focus-visible:outline-[var(--focus)]">
               <X size={16} aria-hidden="true" />
             </button>
           </div>
