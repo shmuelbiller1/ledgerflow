@@ -2,6 +2,20 @@ import { runCommand } from '../lib/runCommand';
 
 export type PublicAgentRunStatus = 'queued' | 'running' | 'waiting_retry' | 'succeeded' | 'failed' | 'cancelled';
 
+export type EvidenceStageState = 'none' | 'proposed' | 'linked' | 'needs_reading';
+export type ProposalStageState = 'none' | 'proposed' | 'draft_created';
+export type RecordStageState = 'none' | 'draft' | 'posted' | 'partly_paid' | 'paid' | 'void' | 'deleted' | 'unavailable' | 'other';
+export type PaymentStageState = 'none' | 'unpaid' | 'partly_paid' | 'paid' | 'unknown';
+export type DeliveryStageState = 'none' | 'pending' | 'failed' | 'delivered';
+
+export interface AgentRunStepStages {
+  evidence: { state: EvidenceStageState; documentId: string; sourceVersion: string };
+  proposal: { state: ProposalStageState };
+  record: { state: RecordStageState; billId?: string; billNumber?: string };
+  payment: { state: PaymentStageState; amountPaidCents: number; totalCents: number };
+  delivery: { state: DeliveryStageState; events: number };
+}
+
 export interface PublicAgentRunStep {
   documentId: string;
   canonicalDocumentId: string;
@@ -26,6 +40,7 @@ export interface PublicAgentRunStep {
   sandboxUrl?: string;
   note?: string;
   error?: string;
+  stages?: AgentRunStepStages;
 }
 
 export interface PublicAgentRun {

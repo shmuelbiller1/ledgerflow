@@ -1,10 +1,11 @@
 {
   "name": "ledgerflow-partner-agent",
-  "contractVersion": "1.2",
+  "contractVersion": "1.3",
   "supportedContractVersions": [
     "1.0",
     "1.1",
-    "1.2"
+    "1.2",
+    "1.3"
   ],
   "policyVersion": "partner-policy-v1",
   "apiBase": "/api/v1/agent/v1",
@@ -329,6 +330,7 @@
       "ledgerflow_propose_bill",
       "ledgerflow_find_action",
       "ledgerflow_prepare",
+      "ledgerflow_ask",
       "ledgerflow_request_work",
       "ledgerflow_list_status",
       "ledgerflow_get_status"

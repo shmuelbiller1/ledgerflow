@@ -350,14 +350,12 @@ describePostgresEs256('SEC-2f: sandbox accept authority and replay (HTTP/Postgre
       assert.equal((denied.json as { code: string }).code, 'TWO_STEP_REQUIRED');
       assert.deepEqual(await f.snapshot(), baseline);
     }
+    // The rule changed who may accept, not what is accepted: the person who signed in with two steps is not asked to look
+    // again (docs/PLAN.md §22). The lower-assurance assistant above is refused either way.
     const accepted = await f.call('POST', '/accept', { revision: (pending.json as SandboxReview).revision });
     assert.equal(accepted.status, 200, accepted.text);
-    assert.equal((accepted.json as SandboxReview).outcome, 'review-changed');
-    assert.deepEqual((accepted.json as SandboxReview).accepted, []);
-    const rechecked = accepted.json as SandboxReview;
-    const confirmed = await f.call('POST', '/accept', { revision: rechecked.revision, stepIds: [rechecked.steps[0].id], confirmRechecked: [rechecked.steps[0].id] });
-    assert.equal(confirmed.status, 200, confirmed.text);
-    assert.equal((confirmed.json as SandboxReview).accepted.length, 1);
+    assert.equal((accepted.json as SandboxReview).outcome, 'accepted');
+    assert.equal((accepted.json as SandboxReview).accepted.length, 1);
   });
 
   it('a revoked sign-in session cannot accept its reviewed draft; a different live session of the person can', async t => {

@@ -194,6 +194,7 @@
   "r.ask": "Ask",
   "r.for-example": "For example:",
   "r.read-as": "Read as",
+  "r.words-not-used": "These words were not used: {words}. Check the accounts below.",
   "r.accounts": "Accounts",
   "r.none-yet-choose-them": "None yet: choose them",
   "r.accounts-2": "accounts)",

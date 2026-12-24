@@ -194,6 +194,7 @@
   "r.ask": "שאלה",
   "r.for-example": "לדוגמה:",
   "r.read-as": "הובן כ-",
+  "r.words-not-used": "המילים האלה לא נלקחו בחשבון: {words}. כדאי לבדוק את החשבונות למטה.",
   "r.accounts": "חשבונות",
   "r.none-yet-choose-them": "עדיין אין: בחרו אותם",
   "r.accounts-2": "חשבונות)",

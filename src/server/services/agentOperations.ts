@@ -6,6 +6,7 @@
  * service what is allowed and runs through the same checks. HTTP parsing and response status
  * mapping stay in `sandboxRoutes.ts`; conversation orchestration stays in `assistantTurnHandler.ts`.
  */
+import { getIsoCurrency } from '../../lib/isoCurrencyReference';
 import express from 'express';
 import { BrandingSchema } from '../../lib/branding';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
@@ -573,7 +574,7 @@ export async function executeAgentRead(caller: AgentCaller, handle: AgentBookHan
       case 'list_records': return ok(await listRecords(books, workspaceId, input, recordReadPolicy, worldScope));
       case 'get_record': return ok(await getRecord(books, workspaceId, input, recordReadPolicy, worldScope));
       case 'search_records': return ok(await searchRecords(books, workspaceId, input, recordReadPolicy, worldScope));
-      case 'calculate': return ok(calculate(input));
+      case 'calculate': return ok(calculate(input, typeof currentWorkspace.currency === 'string' && getIsoCurrency(currentWorkspace.currency) ? currentWorkspace.currency : undefined));
       case 'list_proposals': {
         parse(listProposalsInput, input);
         return ok({ proposals: [await storedSandboxProposal(live.pool, binding, false)] });

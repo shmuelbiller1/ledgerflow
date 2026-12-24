@@ -303,7 +303,8 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 80,
-            "pattern": "^[a-z][a-z0-9-]*(\\/[a-z][a-z0-9-]*)?$"
+            "pattern": "^[a-z][a-z0-9-]*(\\/[a-z][a-z0-9-]*)?$",
+            "description": "With startDate, endDate: profit-and-loss, by-label (dimensionId), inventory-details. party-balances (asOfDate). aging (type ar: customers owe, ap: owed to suppliers)."
           },
           "source": {
             "default": "reports",
@@ -1869,7 +1870,7 @@
     },
     {
       "name": "propose_bill_create",
-      "description": "Propose bill.create for review; never apply it to the live books. Create a bill and let the server build its ledger entries from the saved document; do not use this command to record a payment or edit an existing bill.\nExample input: {\"bill\":{\"vendorId\":\"vendor_123\",\"vendorName\":\"Paper Co\",\"number\":\"BILL-1001\",\"date\":\"2026-11-15\",\"dueDate\":\"2026-12-15\",\"status\":\"pending\",\"amountCents\":11800,\"taxAmountCents\":1800,\"currency\":\"USD\",\"splits\":[{\"description\":\"Paper\",\"amountCents\":10000,\"accountId\":\"account_supplies\"}]}}\nINVALID_INPUT: The document is missing required fields or contains an invalid amount, date, or line. Correct the document details and retry with a new operation key.\nPERIOD_LOCKED: The document date or a posting it would reverse is closed for this person. Choose an open date or ask an authorized owner to reopen the period.\nCONFLICT: Another save changed or posted this document before the command committed. Reload the document and review the current ledger before retrying.\nROLE_REQUIRED: The caller is not an owner, accountant, or bookkeeper. Ask a workspace owner to grant an appropriate role.",
+      "description": "Propose bill.create for review; never apply it to the live books. Create a bill and let the server build its ledger entries from the saved document; do not use this command to record a payment or edit an existing bill.\nExample input: {\"bill\":{\"vendorId\":\"vendor_123\",\"vendorName\":\"Paper Co\",\"number\":\"BILL-1001\",\"date\":\"2026-11-15\",\"dueDate\":\"2026-12-15\",\"status\":\"pending\",\"amountCents\":11800,\"taxAmountCents\":1800,\"currency\":\"USD\",\"splits\":[{\"description\":\"Paper\",\"amountCents\":10000,\"accountId\":\"account_supplies\",\"dimensions\":{\"location\":\"NORTH\"}}]}}\nINVALID_INPUT: The document is missing required fields or contains an invalid amount, date, or line. Correct the document details and retry with a new operation key.\nPERIOD_LOCKED: The document date or a posting it would reverse is closed for this person. Choose an open date or ask an authorized owner to reopen the period.\nCONFLICT: Another save changed or posted this document before the command committed. Reload the document and review the current ledger before retrying.\nROLE_REQUIRED: The caller is not an owner, accountant, or bookkeeper. Ask a workspace owner to grant an appropriate role.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -5160,6 +5161,9 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 120
+          },
+          "dryRun": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -7389,7 +7393,7 @@
     },
     {
       "name": "propose_journal_create",
-      "description": "Propose journal.create for review; never apply it to the live books. Create a balanced journal entry when recording a bookkeeping adjustment, and do not use it to issue invoices, receive payments, or bypass a source document.\nExample input: {\"transaction\":{\"workspaceId\":\"ws_123\",\"date\":\"2026-06-30\",\"description\":\"Record depreciation\",\"lines\":[{\"accountId\":\"acc_expense\",\"amountCents\":10000},{\"accountId\":\"acc_asset\",\"amountCents\":-10000}]}}\nINVALID_INPUT: The entry is missing required fields, has invalid cents, or does not balance. Correct the entry and make sure its lines add to zero.\nROLE_REQUIRED: The caller is not an owner, accountant, or bookkeeper. Ask a workspace owner to grant an appropriate role.\nPERIOD_LOCKED: The entry date is in a closed period. Choose an open date or ask an owner to reopen the period.\nPLAN_CAPACITY_EXCEEDED: The workspace has reached its configured transaction quota. Ask the workspace owner to review the plan limit.\nOVER_BUDGET: The workspace budget control blocks the entry. Review the budget warning or ask an owner to approve the change.",
+      "description": "Propose journal.create for review; never apply it to the live books. Create a balanced journal entry: transfer or move money between two of the business's own accounts (bank, cash, savings, card), record money the owner puts in or takes out, or make a bookkeeping adjustment or correction. Do not use it to issue invoices, receive payments, or bypass a source document.\nExample input: {\"transaction\":{\"workspaceId\":\"ws_123\",\"date\":\"2026-06-30\",\"description\":\"Record depreciation\",\"lines\":[{\"accountId\":\"acc_expense\",\"amountCents\":10000},{\"accountId\":\"acc_asset\",\"amountCents\":-10000}]}}\nINVALID_INPUT: The entry is missing required fields, has invalid cents, or does not balance. Correct the entry and make sure its lines add to zero.\nROLE_REQUIRED: The caller is not an owner, accountant, or bookkeeper. Ask a workspace owner to grant an appropriate role.\nPERIOD_LOCKED: The entry date is in a closed period. Choose an open date or ask an owner to reopen the period.\nPLAN_CAPACITY_EXCEEDED: The workspace has reached its configured transaction quota. Ask the workspace owner to review the plan limit.\nOVER_BUDGET: The workspace budget control blocks the entry. Review the budget warning or ask an owner to approve the change.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
