@@ -25,7 +25,7 @@ test('where nothing else catches it, the page says there is a new version, not a
   sessionStorage.setItem('ledgerflow_chunk_reload_at', String(Date.now())); // it was loaded again a moment ago
   const Part = createRetryableLazy(missing);
   render(<FallbackBoundary><Part /></FallbackBoundary>);
-  assert.ok(await screen.findByRole('button', { name: 'Reload now' }));
+  assert.ok(await screen.findByRole('button', { name: 'Reload Application' }));
   assert.equal(screen.queryByText(/Failed to fetch/), null);
 });
 
