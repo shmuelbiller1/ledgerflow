@@ -78,6 +78,12 @@ function heldByLabel(entries: LedgerEntry[], accountId: string | undefined, sign
 }
 
 const isAmount = (value: unknown) => Number.isSafeInteger(value) && (value as number) >= 0;
+/** Whether two lists hold the same under each label, in the books' currency. */
+function sameByLabel(a: OpenPart[], b: OpenPart[]): boolean {
+  const left = new Map<string, number>();
+  for (const [parts, sign] of [[a, 1], [b, -1]] as const) for (const p of parts) left.set(labelKey(p.dimensions), (left.get(labelKey(p.dimensions)) || 0) + sign * p.base);
+  return [...left.values()].every(cents => cents === 0);
+}
 /** What a settlement's row says it took: from before rows kept it part by part, worked out from its totals. */
 const recordedParts = (value: unknown): OpenPart[] | undefined =>
   Array.isArray(value) && value.every((p: Partial<OpenPart> | null) => isAmount(p?.base) && isAmount(p?.cents) && Object.values(p?.dimensions ?? {}).every(label => typeof label === 'string')) ? value as OpenPart[] : undefined;
@@ -187,9 +193,11 @@ export async function creditOpen(db: Firestore, t: unknown, c: { workspaceId: st
   const refunds = liveDocumentPostings((await (t as Reads).get(db.collection('transactions').where('workspaceId', '==', c.workspaceId).where('metadata.refundOfCreditId', '==', c.id) as never)).docs
     .map(e => ({ ...(e.data() || {}), id: e.id }) as LedgerEntry), e => !e.reversalEventId && !isManualJournal(e));
   for (const entry of refunds) {
-    // only a refund the credit knows of says part by part what it took
-    const taken = Array.isArray(c.credit.refundTransactionIds) && c.credit.refundTransactionIds.includes(entry.id) ? recordedParts(entry.metadata?.clearedParts) : undefined;
     const lines = heldByLabel([entry], control?.id, sign === 1 ? -1 : 1, c.books).filter(p => p.base > 0);
+    // only a refund the credit knows of says part by part what it took, and only while its lines say the same: their labels
+    // may be corrected in the journal
+    const kept = Array.isArray(c.credit.refundTransactionIds) && c.credit.refundTransactionIds.includes(entry.id) ? recordedParts(entry.metadata?.clearedParts) : undefined;
+    const taken = kept && sameByLabel(kept, lines) ? kept : undefined;
     const cents = Number(entry.metadata?.documentAmountCents) || (String(entry.currency || c.books) === currency ? Math.abs((entry.lines || []).filter(l => l.accountId === control?.id).reduce((sum, l) => sum + l.amountCents, 0)) : 0);
     parts = takeRecorded(parts, taken ?? inDocumentCents(lines, cents));
   }

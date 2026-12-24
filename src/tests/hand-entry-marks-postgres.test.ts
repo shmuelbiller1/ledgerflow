@@ -80,4 +80,14 @@ describe('a hand-made entry is not taken for a document\'s own', { skip: !proces
     await c.run('payment.receive', { customerId, amountCents: 100_00, paymentDate: LATER, paymentMethod: 'bank_transfer', cashAccountId: bank, allocations: [{ documentId: invoiceId, documentType: 'invoice', amountCents: 100_00 }] });
     assert.deepEqual(await moved(receivable, before), { North: -100_00 });
   });
+
+  test('a refund whose labels were corrected in the journal took what its lines say now', { timeout: 60_000 }, async () => {
+    const creditId = await credit('CN-4');
+    const { transactionId } = await c.run('payment.creditrefund', { kind: 'customer', creditId, amountCents: 50_00, cashAccountId: bank, date: LATER });
+    const entry = (await c.rows('transactions')).find(t => t.id === transactionId)!;
+    await c.run('journal.batchupdate', { updates: [{ id: transactionId, data: { lines: entry.lines.map((l: Row) => ({ ...l, dimensions: NORTH })) } }] });
+    const before = await sofar();
+    await c.run('payment.creditrefund', { kind: 'customer', creditId, amountCents: 50_00, cashAccountId: bank, date: LATER });
+    assert.deepEqual(await moved(receivable, before), { South: 50_00 }, 'North has its 50 back already');
+  });
 });
