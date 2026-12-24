@@ -15,24 +15,6 @@ removed from this list.
 Last updated: 2026-12-23 (Launch day added; every section was compared with the code on 22 Dec).
 
 
-## 23 Dec — May Flo read your profit and loss, balance sheet, budgets and stock counts?
-
-Today Flo's chat may open one report, who owes whom. Every other report is refused, and so are the paid amount on an invoice and the
-number of items in stock. On a new, harder test it now answers about 38 of 63 questions right. The same model with the reading tools the site
-already has gets about 54 (`docs/eval/hard-test-2026-12-23.md`). The limit was put there for safety, so it is yours to change.
-
-- [ ] Default until you answer: nothing changes. If you say yes, Flo may read these for a person who may already open them on
-  screen. Pay, bank details and tax numbers stay hidden.
-
-## 23 Dec — Look up the AI provider's limit before many people use Flo
-
-All your customers share one limit at the AI provider: how much text it reads a minute. One question sends about 55,000 "input tokens".
-Example: a limit of 1,000,000 a minute is about 18 questions a minute for everyone together. Over that, Flo now waits a few
-seconds and asks again instead of failing.
-
-- [ ] Look at your limit at https://platform.arena.ai/dashboard?view=usage (the "input tokens per minute" one), and ask them for a higher
-  one before a launch. Keep money on the account: with an empty balance Flo stops for everyone.
-
 ## 23 Dec — May an outside agent record in the books without asking you each time? (PLAN §21)
 
 You said your goal is an agent that does the whole bookkeeping, marked so you can check and change it. The plan has three levels
@@ -210,9 +192,20 @@ people import a bank file and upload their receipts.
    to businesses in the US, Canada, the UK, Switzerland and the European Economic Area only. You also still decide who
    pays the card fee (#1423 CR-D1).
 5. **Hosting.** Supabase Pro, and a paid Vercel plan (Vercel's free plan is not for business use).
-6. **Redeploy, then check.** `/status` must show Email and Card payments as "Working". Buy the cheapest plan once with a real
+6. **Move Flo to OpenAI, before the first real person's data (your decision, 24 Dec).** Flo now goes through Arena, which is fine while there
+   are only made-up books. The terms of Arena's API allow it to train its own AI on what is sent (16 Dec 2026, section 5.3), and it limits how
+   much all your customers together can ask in a minute. OpenAI says it does not train on what is sent through its API.
+   - Make an OpenAI account for the business, add money and a monthly limit, and turn on two-step login.
+   - In Vercel: `ASSISTANT_MODEL_API_KEY` (the OpenAI key, marked Secret) and `ASSISTANT_MODEL_BASE_URL` = `https://api.openai.com/v1`.
+   - Look up your limit at OpenAI ("input tokens per minute") and ask for more if needed. One question sends about 55,000, so 1,000,000 a
+     minute is about 18 questions a minute for everyone together.
+   - Tell Claude: it checks that the model names and prices are the same there, runs Flo's test questions once, and updates
+     `docs/privacy/SUBPROCESSORS.md`.
+   - Ask Arena in writing to delete what it has, and close that account.
+   - A customer who needs a certain region can contact you: OpenAI offers regions to customers it has approved.
+7. **Redeploy, then check.** `/status` must show Email and Card payments as "Working". Buy the cheapest plan once with a real
    card, see the plan change, then cancel and refund it.
-7. **Take the "Test environment" banner off:** `VITE_TEST_ENVIRONMENT` = `off` in Vercel, then redeploy.
+8. **Take the "Test environment" banner off:** `VITE_TEST_ENVIRONMENT` = `off` in Vercel, then redeploy.
 
 A practice run with Stripe's free sandbox keys, which move no real money, can be done any day before this. The same goes for
 Plaid's free sandbox, which has made-up banks.
@@ -259,6 +252,7 @@ What the code does now is written in `docs/QUOTA_LIMIT_INVENTORY.md`: ordinary p
 These are built with the default shown. Say so if you want one changed. The full text is in the archive.
 
 **Books and reports**
+- Flo may read all the reports for a person who may already open them on screen (you, 24 Dec). Pay, bank details and tax numbers stay hidden.
 - Closing a year locks it and records its profit; no closing entry is posted.
 - A backup from before a month was closed cannot replace the closed books.
 - Opening balances are typed as they read: a loan of 10,000 is 10,000.
