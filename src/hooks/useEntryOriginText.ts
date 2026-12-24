@@ -15,6 +15,7 @@ export function useEntryOriginText() {
     flo_draft: text('way.flo_draft'),
     app_draft: text('way.app_draft'),
     app_record: text('way.app_record'),
+    flo_record: text('way.flo_record'),
     api: text('way.api'),
     system: text('way.system'),
     [ORIGIN_NOT_RECORDED]: text('way.not_recorded'),

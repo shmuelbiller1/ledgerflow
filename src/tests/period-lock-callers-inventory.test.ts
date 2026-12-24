@@ -63,6 +63,7 @@ const INVENTORY: Record<string, string[]> = {
     'src/server/services/recategorizeService.ts',
     'src/server/services/reconciliationSessionWriteService.ts',
     'src/server/services/reconciliationWriteService.ts',
+    'src/server/services/recordingAlone.ts',
     'src/server/services/recurringService.ts',
     'src/server/services/repostService.ts',
     'src/server/services/stockAdjustmentService.ts',

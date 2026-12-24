@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import React from 'react';
+import { useUIStore } from '../stores/useUIStore';
 import { useAuthStore } from '../stores/useAuthStore';
 import WhoDidWhat from '../components/forensics/WhoDidWhat';
 import { undoOf, type WhoDidWhat as Answer, type WhoRow } from '../lib/whoDidWhat';
@@ -58,6 +59,18 @@ describe('who did what', () => {
     assert.equal(within(typed).queryByRole('button', { name: /^Undo/ }), null);
     assert.ok(within(typed).getByRole('button', { name: 'Open: Phone number changed' }));
     assert.match(screen.getByRole('button', { name: 'Show only Claude' }).textContent!, /2 changes · 3 waiting for a yes/);
+  });
+
+  test('an owner is one press from an app’s work to its switches; nobody else sees the button', async () => {
+    open();
+    const before = useUIStore.getState();
+    fireEvent.click(await screen.findByRole('button', { name: 'What Claude may do by itself' }));
+    assert.deepEqual([useUIStore.getState().activeTab, useUIStore.getState().activeSettingsTab], ['settings', 'developer']);
+    useUIStore.setState({ activeTab: before.activeTab, activeSettingsTab: before.activeSettingsTab });
+    cleanup();
+    open('bookkeeper');
+    await rowOf('Entry 2');
+    assert.equal(screen.queryByRole('button', { name: 'What Claude may do by itself' }), null);
   });
 
   test('choosing an agent asks the server for only that agent, and again for everyone', async () => {
