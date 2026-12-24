@@ -105,8 +105,8 @@ describe('L-123 step 3e: activity per month (no database)', () => {
 
   test('the fold over every entry is the hand-worked figures; over the loaded four it is not', () => {
     assert.equal(openingCutoff(loaded), `${Y}-02-15`);
-    assert.deepEqual(activityByMonth(all, from, to), truth(ws));
-    const own = activityByMonth(loaded, from, to);
+    assert.deepEqual(activityByMonth(all, from, to, 'USD'), truth(ws));
+    const own = activityByMonth(loaded, from, to, 'USD');
     assert.notDeepEqual(own, truth(ws));
     assert.equal(own[`${Y}-01`], undefined);
     assert.deepEqual(own[`${Y}-02`], { entries: 2, unbalanced: 0, accounts: { [`${ws}_cash`]: { net: -900, debits: 0, credits: 900 }, [`${ws}_sales`]: { net: 500, debits: 500, credits: 0 }, [`${ws}_rent`]: { net: 400, debits: 400, credits: 0 } } });
@@ -114,14 +114,14 @@ describe('L-123 step 3e: activity per month (no database)', () => {
 
   test('merged: January and February from the server, March from the loaded entries; no answer keeps the loaded fold', () => {
     const server = { workspaceId: ws, from, to, months: truth(ws) };
-    const merged = mergedActivity(loaded, server, from, to, openingCutoff(loaded), ws);
+    const merged = mergedActivity(loaded, server, from, to, openingCutoff(loaded), ws, 'USD');
     assert.deepEqual(merged, truth(ws));
-    assert.deepEqual(mergedActivity(loaded, null, from, to, openingCutoff(loaded), ws), activityByMonth(loaded, from, to));
-    assert.deepEqual(mergedActivity(loaded, { ...server, workspaceId: 'other' }, from, to, openingCutoff(loaded), ws), activityByMonth(loaded, from, to), 'another workspace\'s answer is not used');
+    assert.deepEqual(mergedActivity(loaded, null, from, to, openingCutoff(loaded), ws, 'USD'), activityByMonth(loaded, from, to, 'USD'));
+    assert.deepEqual(mergedActivity(loaded, { ...server, workspaceId: 'other' }, from, to, openingCutoff(loaded), ws, 'USD'), activityByMonth(loaded, from, to, 'USD'), 'another workspace\'s answer is not used');
     // the screens' figures from it
     const y = [`${Y}-01`, `${Y}-12`] as const;
     assert.equal(sumActivity(merged, ...y, sales, a => a.debits + a.credits), 6500, 'TaxManager gross income');
-    assert.equal(sumActivity(activityByMonth(loaded, from, to), ...y, sales, a => a.debits + a.credits), 3500);
+    assert.equal(sumActivity(activityByMonth(loaded, from, to, 'USD'), ...y, sales, a => a.debits + a.credits), 3500);
     assert.equal(sumActivity(merged, ...y, rent, a => a.debits + a.credits), 1450, 'TaxManager expenses');
     const profit = (id: string) => sales(id) || rent(id);
     assert.equal(-sumActivity(merged, `${Y}-02`, `${Y}-02`, profit, a => a.net), 1100, 'FiscalPeriodManager February net impact');
@@ -133,8 +133,8 @@ describe('L-123 step 3e: activity per month (no database)', () => {
 
   const budget: SavedBudget = { id: 'b-rent', uid: 'u', targetId: `${ws}_rent`, targetType: 'account', period: 'quarterly', amountCents: 2000, createdAt: `${Y}-01-01`, name: 'Rent' } as SavedBudget;
   test('BudgetLeft: the quarter from the server (1,450 spent), the loaded entries without it (1,000); the edited entry is left out', () => {
-    const base = { budgets: [budget], accounts, transactions: loaded, accountId: `${ws}_rent`, date: `${Y}-02-20` };
-    const activity = mergedActivity(loaded, { workspaceId: ws, from, to, months: truth(ws) }, from, to, openingCutoff(loaded), ws);
+    const base = { homeCurrency: 'USD', budgets: [budget], accounts, transactions: loaded, accountId: `${ws}_rent`, date: `${Y}-02-20` };
+    const activity = mergedActivity(loaded, { workspaceId: ws, from, to, months: truth(ws) }, from, to, openingCutoff(loaded), ws, 'USD');
     assert.equal(availableBudget(base)!.spentCents, 1000);
     assert.equal(availableBudget(base)!.leftCents, 1000);
     assert.equal(availableBudget({ ...base, activity })!.spentCents, 1450);
@@ -142,8 +142,8 @@ describe('L-123 step 3e: activity per month (no database)', () => {
     // the activity useServerActivity gives while a document is edited: that document left out on both sides
     const without = (id: string) => {
       const others = (list: Transaction[]) => list.filter(t => t.id !== id);
-      const months = activityByMonth(others(entries(ws)), from, to);
-      return mergedActivity(others(loaded), { workspaceId: ws, from, to, months }, from, to, openingCutoff(others(loaded)), ws);
+      const months = activityByMonth(others(entries(ws)), from, to, 'USD');
+      return mergedActivity(others(loaded), { workspaceId: ws, from, to, months }, from, to, openingCutoff(others(loaded)), ws, 'USD');
     };
     assert.equal(availableBudget({ ...base, activity: without(`${ws}_e6`), excludeDocumentId: `${ws}_e6` })!.spentCents, 1050, 'E6 (rent 400, loaded) is being edited');
     const e2 = availableBudget({ ...base, activity: without(`${ws}_e2`), excludeDocumentId: `${ws}_e2`, addingCents: 400 })!;
@@ -159,7 +159,7 @@ describe('L-123 step 3e: activity per month (no database)', () => {
       metadata: { billId: 'B', ...metadata }, lines: [{ accountId: `${ws}_rent`, amountCents: cents }, { accountId: `${ws}_cash`, amountCents: -cents }],
     }) as unknown as Transaction;
     const book = [tx('P1', `${Number(Y) - 1}-12-20`, 400, {}), tx('R1', `${Y}-02-05`, -400, { isReversal: true, reversesTxId: 'P1' }), tx('P2', `${Y}-02-05`, 400, {})];
-    const left = availableBudget({ budgets: [budget], accounts, transactions: book, accountId: `${ws}_rent`, date: `${Y}-02-20`, excludeDocumentId: 'B' })!;
+    const left = availableBudget({ homeCurrency: 'USD', budgets: [budget], accounts, transactions: book, accountId: `${ws}_rent`, date: `${Y}-02-20`, excludeDocumentId: 'B' })!;
     assert.deepEqual([left.spentCents, left.leftCents], [-400, 2400]);
   });
 
@@ -173,7 +173,7 @@ describe('L-123 step 3e: activity per month (no database)', () => {
     const p1 = { id: 'P1', workspaceId: ws, uid: 'owner-1', date: `${Y}-01-15`, description: 'P1', totalAmountCents: 400, currency: 'USD', status: 'completed', type: 'journal',
       metadata: { billId: 'L' }, lines: [{ accountId: `${ws}_rent`, amountCents: 400 }, { accountId: `${ws}_cash`, amountCents: -400 }] } as unknown as Transaction;
     const lock = { lockDate: `${Y}-01-31`, lockException: null, today: `${Y}-04-05` };
-    const base = { budgets: [budget], accounts, transactions: [p1], accountId: `${ws}_rent`, excludeDocumentId: 'L' };
+    const base = { homeCurrency: 'USD', budgets: [budget], accounts, transactions: [p1], accountId: `${ws}_rent`, excludeDocumentId: 'L' };
     const q1 = availableBudget({ ...base, date: `${Y}-02-10`, addingCents: 400, lock })!;
     assert.deepEqual([q1.spentCents, q1.leftCents, q1.wouldExceed], [400, 1600, false]);
     const q2 = availableBudget({ ...base, date: `${Y}-04-20`, lock })!;
@@ -198,7 +198,7 @@ describe('L-123 step 3e: activity per month (no database)', () => {
     const cutoff = openingCutoff(loaded);
     const reversal = (net: number) => ({ [`${Y}-04`]: { entries: 1, unbalanced: 0, accounts: { [`${ws}_rent`]: { net, debits: 0, credits: -net } } } });
     const server = { workspaceId: ws, from, to, months: truth(ws), pendingReversal: { [`${ws}_p1${PENDING_REVERSAL}`]: reversal(-400) } };
-    const merged = mergedActivity(loaded, server, from, to, cutoff, ws);
+    const merged = mergedActivity(loaded, server, from, to, cutoff, ws, 'USD');
     assert.equal(merged[`${Y}-04`], undefined, 'without the fix the April reversal is lost');
     const fixed = addPendingReversals(merged, server.pendingReversal, new Set(loaded.map(t => t.id)), cutoff.slice(0, 7));
     assert.equal(sumActivity(fixed, `${Y}-04`, `${Y}-04`, id => id === `${ws}_rent`, a => a.net), -400);
@@ -314,8 +314,8 @@ describe('L-123 step 3e: GET /api/v1/balances/activity', { skip: !url && 'LF_TES
     assert.equal(all.status, 200);
     assert.equal(all.body.entriesRead, 8);
     assert.deepEqual(all.body.months, truth(ws));
-    assert.deepEqual(all.body.months, activityByMonth(entries(ws), from, to), 'a fold over the full history');
-    assert.notDeepEqual(all.body.months, activityByMonth(loadedOf(entries(ws)), from, to), 'not a fold over the loaded entries');
+    assert.deepEqual(all.body.months, activityByMonth(entries(ws), from, to, 'USD'), 'a fold over the full history');
+    assert.notDeepEqual(all.body.months, activityByMonth(loadedOf(entries(ws)), from, to, 'USD'), 'not a fold over the loaded entries');
     const feb = await get({ workspaceId: ws, from: `${Y}-02-01`, to: `${Y}-02-20` });
     assert.deepEqual(Object.keys(feb.body.months), [`${Y}-02`]);
     assert.equal(feb.body.months[`${Y}-02`].entries, 2, 'E4 and E5: the range ends on the 20th');

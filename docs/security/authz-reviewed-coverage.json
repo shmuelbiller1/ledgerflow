@@ -13782,7 +13782,7 @@
     },
     {
       "id": "command:src/server/commands/journalReverse.ts:journal.reverse#1",
-      "fingerprint": "75a7ef4e205c4ac16e3a2803f7dfd2e2fec8d0e7df6d7f35949aaaceb2b0f125",
+      "fingerprint": "afd14288e1cea8312eafd4e1f138e37a5218da6b3a2494dbc694dcb7cbc08419",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13808,12 +13808,12 @@
       ],
       "assertions": "SEC-6: viewer and cross-workspace reversal attempts are refused; a postable source reverses once to one balanced reversal and the original is marked. OPEN-555 adds an isPostable gate: draft sources are refused before transaction writes; the focused reversal regression verifies no reversal or source mutation. RV2 (#1322): the entry or replacement drops caller-sent reversalEventId/parentEventId and the replacement drops every document link key; no role, scope or authorization change. Review follow-up: a hand-made replacement drops consolidationOnly and keeps it only when the replacement corrects an actual elimination journal; roles, scope and authorization are unchanged. Re-reviewed for #1493 per-world period locks: source fingerprint changed, policy/roles/scope/details are unchanged, and the existing authorization assertions remain the applicable evidence; new #1493 tests cover per-world lock posting, batch update world checks and relock.",
       "reviewedAtRevision": "1ba93d3f6522b649282392b8985dc2ccf9951586",
-      "reviewedFingerprint": "75a7ef4e205c4ac16e3a2803f7dfd2e2fec8d0e7df6d7f35949aaaceb2b0f125",
+      "reviewedFingerprint": "afd14288e1cea8312eafd4e1f138e37a5218da6b3a2494dbc694dcb7cbc08419",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/ledger.ts:journal.create#1",
-      "fingerprint": "997e726bd73be96eb404cbbf4fd85c1ab9375c948ed0ac4de0da87ceec53bab9",
+      "fingerprint": "92494e0c2bcb9ea3c079956eab27d2fd83a8d19415299881c459a0497f8b67e5",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13841,7 +13841,7 @@
       ],
       "assertions": "SEC-2b: journal.create with B account ids in lines is refused for owner and bookkeeper with zero transaction/audit/outbox change and no B account leak in the answer (status is a masked 500 - reported as a finding for AI #1); own balanced entry posts and A transactions increment by one. SEC-6 (FIN-01): an UNBALANCED entry is refused with 400 INVALID_INPUT — the SEC-2b/SEC-6 masked-500 finding was closed at its root in SEC-0c: PostingInputError carries status 400 and its reason as the code, so every journal door answers the documented contract (the bulk door keeps its own mapping). QT1 (#1337, #1340): journal.create is one of the API quota's gated paths; the entry it saves now carries the server's metadata.entryClass='manual' marker (never the client's) and a document posting is still refused there. Roles, scope, risk and capacity are unchanged. OPEN-148 (BL1b, #1407): adds a 409 refusal when a write turns on isCleared/reconciled/isReconciled for an entry that is not posted (draft, deleted, simulation); roles, scope, risk and authorization unchanged. RV2 (#1322): the entry or replacement drops caller-sent reversalEventId/parentEventId and the replacement drops every document link key; no role, scope or authorization change. Re-reviewed merged handler changes: budget blocking now checks the actual plan and current period postings in the serializable writer transaction; RV2 drops caller-owned reversal/document-link metadata. Existing role/scope policy is unchanged. #1559: an entry from a Vault file that already has a bill is refused inside the save (journal.create, PostgreSQL)",
       "reviewedAtRevision": "bd7701b879ee4dff3ee3a8e635df4764b512b19e",
-      "reviewedFingerprint": "997e726bd73be96eb404cbbf4fd85c1ab9375c948ed0ac4de0da87ceec53bab9",
+      "reviewedFingerprint": "92494e0c2bcb9ea3c079956eab27d2fd83a8d19415299881c459a0497f8b67e5",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -20895,7 +20895,7 @@
     },
     {
       "id": "express-route:src/server/routes/adminRoutes.ts:app.post \"/api/v1/admin/integrity/orphan-scan\"#1",
-      "fingerprint": "e553b8060ee891777f69da2e6c69edcd027e78c4396c94f9510a4f4f901367e1",
+      "fingerprint": "1a0ff19489545f374d02dcc20b3e2b9bbf0786cc9eac69b4ea3cd66929f71a2a",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -20914,7 +20914,7 @@
       ],
       "assertions": "Signed-out caller refused 401; non-admin workspace owner refused 403; platform admin succeeds 200 and records ADMIN_ORPHAN_SCAN. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged.",
       "reviewedAtRevision": "c50f0b9612e5a8c78213a606ce5c58336b8dbe9f",
-      "reviewedFingerprint": "e553b8060ee891777f69da2e6c69edcd027e78c4396c94f9510a4f4f901367e1",
+      "reviewedFingerprint": "1a0ff19489545f374d02dcc20b3e2b9bbf0786cc9eac69b4ea3cd66929f71a2a",
       "reviewedPolicy": "route-unreviewed"
     },
     {
@@ -22659,7 +22659,7 @@
     },
     {
       "id": "express-route:src/server/routes/developerApiRoutes.ts:app.get \"/api/v1/ledger/diagnostics\"#1",
-      "fingerprint": "cbcb24ea23e65df92772f8f6622df44afccbfc48533a67be42acbd2ba9c3aad6",
+      "fingerprint": "b5b8aefe443ca4eac5b045e01337f2fb58e8a35c0aaf6b0e32a416576d1eb7b3",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -22677,7 +22677,7 @@
       ],
       "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "cbcb24ea23e65df92772f8f6622df44afccbfc48533a67be42acbd2ba9c3aad6",
+      "reviewedFingerprint": "b5b8aefe443ca4eac5b045e01337f2fb58e8a35c0aaf6b0e32a416576d1eb7b3",
       "reviewedPolicy": "route-unreviewed"
     },
     {
@@ -24021,7 +24021,7 @@
     },
     {
       "id": "express-route:src/server/routes/metricsAuditRoutes.ts:app.get \"/api/v1/metrics\"#1",
-      "fingerprint": "67c0b31d56c800163f3821ea7ba733fbc8171d983b861bde3563285606597829",
+      "fingerprint": "0f802614d0ed6d1050ad7e3ba5773341ef1d179aeb0342a0cb781f7e39e43705",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -24039,12 +24039,12 @@
       ],
       "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "67c0b31d56c800163f3821ea7ba733fbc8171d983b861bde3563285606597829",
+      "reviewedFingerprint": "0f802614d0ed6d1050ad7e3ba5773341ef1d179aeb0342a0cb781f7e39e43705",
       "reviewedPolicy": "route-unreviewed"
     },
     {
       "id": "express-route:src/server/routes/metricsAuditRoutes.ts:app.get \"/api/v1/metrics/summary\"#1",
-      "fingerprint": "27bcdf73f9621875ec51733ff8bba2709fb9823bc463732db184169175900b93",
+      "fingerprint": "30dc563d97bc083b6682f436afd9dad194f443905f810d1d8115caef3b59a7c3",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -24064,7 +24064,7 @@
       ],
       "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "27bcdf73f9621875ec51733ff8bba2709fb9823bc463732db184169175900b93",
+      "reviewedFingerprint": "30dc563d97bc083b6682f436afd9dad194f443905f810d1d8115caef3b59a7c3",
       "reviewedPolicy": "route-unreviewed"
     },
     {
@@ -24185,7 +24185,7 @@
     },
     {
       "id": "express-route:src/server/routes/operationalReportRoutes.ts:operationalReportRouter.get '/budget-actual-periods'#1",
-      "fingerprint": "0e26a97cd409de6bd5a8e6144e3e90913403c31a0cb529afbf1aa83a509e5fe6",
+      "fingerprint": "fdd16c42b6375994d7be92a0c24df18f238bb14a6711b6ab6a7c8c031e6c379d",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -27318,7 +27318,7 @@
     },
     {
       "id": "express-route:src/server/routes/transactions/crudRoutes.ts:transactionRouter.post '/'#1",
-      "fingerprint": "2da702058a16e79c854638846a3521230a2e4d6b8a96d984364e74d80cb6f59a",
+      "fingerprint": "996d342be87e629b5d59378d90be900263e3c884096c28f90d7fff096e4f1bbe",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -27349,12 +27349,12 @@
       ],
       "assertions": "SEC-2b: legacy journal POST with balanced lines through B account ids does not post and does not name B accounts in the answer; A transaction count unchanged; own journal posts. QT1 (#1337, #1340): the route stamps the same manual-journal marker before the ledger door; the quota middleware it runs counts this month's marked entries. Auth, period-lock and double-entry checks are unchanged. QT1 (#1337, #1340): the route takes the month's quota slot inside the same transaction that saves the entry (withMonthlyQuota: counter read, save, counter write), so two requests holding the last slot cannot both pass and a refusal writes nothing; the pre-transaction requirePlanCapacity('transactions') stays as the friendly early refusal. OPEN-148 (BL1b, #1407): adds a 409 refusal when a new entry that is not posted (draft, simulation) arrives with isCleared on; roles, scope and authorization unchanged. RV2 (#1322): a new entry drops caller-sent reversalEventId/parentEventId; no role, scope or authorization change. Re-reviewed merged handler changes: budget blocking now checks the actual plan and current period postings in the serializable writer transaction; RV2 drops caller-owned reversal/document-link metadata. Existing role/scope policy is unchanged. Re-reviewed for #1493 per-world period locks: source fingerprint changed, policy/roles/scope/details are unchanged, and the existing authorization assertions remain the applicable evidence; new #1493 tests cover per-world lock posting, batch update world checks and relock. #1559: an entry from a Vault file that already has a bill is refused inside the save (journal.create, PostgreSQL)",
       "reviewedAtRevision": "83e81fda16b24d4226ecefdc668f379045c95d1c",
-      "reviewedFingerprint": "ebd1a5b8ab4b76e85d2a81f5a6240c926fe59d2380a517520b41c6bd1ba1d238",
+      "reviewedFingerprint": "996d342be87e629b5d59378d90be900263e3c884096c28f90d7fff096e4f1bbe",
       "reviewedPolicy": "route-unreviewed"
     },
     {
       "id": "express-route:src/server/routes/transactions/crudRoutes.ts:transactionRouter.post '/batch-create'#1",
-      "fingerprint": "a2afb014262e565f6cb6e57a2dbc384af56cb3d250d3ebf2dc4882b6f8795198",
+      "fingerprint": "521c6e0782f32714fe564a3256bffa7b8beece6292ebc255114f7d20e40d8e73",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -27379,7 +27379,7 @@
       ],
       "assertions": "SEC-13(h): accounting/period/ledger-CRUD/inventory/prepaid/lease/payment/consolidation/document/open-item/repost/revenue route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and writer/accountant/owner role gates on live DB. QT1 (#1337, #1340): every entry in the batch is stamped with the same manual-journal marker and a batch still counts in full against the month's quota; the membership check inside the command transaction is unchanged. QT1 (#1337, #1340): every entry in the batch is stamped with the same manual-journal marker and the batch takes its whole length from the month's quota in the save's own transaction (withMonthlyQuota); a batch that does not fit is refused whole and writes none of its rows. The membership check inside the command transaction is unchanged. OPEN-148 (BL1b, #1407): adds a 409 refusal when a new entry that is not posted (draft, simulation) arrives with isCleared on; roles, scope and authorization unchanged. RV2 (#1322): a new entry drops caller-sent reversalEventId/parentEventId; no role, scope or authorization change.",
       "reviewedAtRevision": "d13a4bb9e91b710fca2327efd1826a1130c410f4",
-      "reviewedFingerprint": "288b48ea2de3aa09d58b5f84e10e0aa04cc9bf957f8c25bd93cf8996697a7234",
+      "reviewedFingerprint": "521c6e0782f32714fe564a3256bffa7b8beece6292ebc255114f7d20e40d8e73",
       "reviewedPolicy": "route-unreviewed"
     },
     {
@@ -27754,7 +27754,7 @@
     },
     {
       "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.post '/reconciliation/match'#1",
-      "fingerprint": "b0d7d96e98d7c729f38ef4ea5c6978bbcf1fba0732e6a809871529dc7d85fca7",
+      "fingerprint": "2f995efcf375f1cfa3860b861a60c9d0ec71e02f4f7ff4eb833e4e2bdfae0b59",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -27927,7 +27927,7 @@
     },
     {
       "id": "express-route:src/server/routes/workspaceApiRoutes.ts:app.get \"/api/v1/workspaces/:workspaceId/audit-chain/verify\"#1",
-      "fingerprint": "6b7cf83aa232743ac00b05567c57de04afad6a9753f9843d6dc29a50c445cbaa",
+      "fingerprint": "802279f9c2ec0979c701459d85b88850a4b4a15b16111f17329522a3e85f2a82",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -27949,7 +27949,7 @@
       ],
       "assertions": "SEC-13(g): workspace/sandbox/command/Plaid/numbering/contact-merge/schedule/FX route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and role gates on live DB.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "6b7cf83aa232743ac00b05567c57de04afad6a9753f9843d6dc29a50c445cbaa",
+      "reviewedFingerprint": "802279f9c2ec0979c701459d85b88850a4b4a15b16111f17329522a3e85f2a82",
       "reviewedPolicy": "route-unreviewed"
     },
     {

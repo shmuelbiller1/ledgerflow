@@ -1,6 +1,6 @@
 import { AlgorithmDefinition, AlgoResult } from './types';
-import { isPostable, isOutflow, lineAmount } from '../../lib/txFilters';
-import { convertMinorUnits, currencyDigits } from '../../lib/currencyMinorUnits';
+import { baseAbsoluteTotal, isPostable, isOutflow, lineAmount } from '../../lib/txFilters';
+import { currencyDigits } from '../../lib/currencyMinorUnits';
 
 export const VENDOR_CONCENTRATION_ALGO: AlgorithmDefinition = {
   id: 'intelligence_4',
@@ -39,7 +39,7 @@ export const VENDOR_CONCENTRATION_ALGO: AlgorithmDefinition = {
              const catLower = (acc.category || '').toLowerCase();
              return acc.type === 'expense' || acc.type === 'cost_of_goods' || catLower === 'cogs' || catLower === 'expense';
            })
-           .reduce((s, l) => s + Math.abs(lineAmount(l, tx, ctx.reportingCurrency)), 0) || Math.abs(convertMinorUnits(tx.totalAmountCents || 0, tx.exchangeRate || 1, tx.currency, ctx.reportingCurrency));
+           .reduce((s, l) => s + Math.abs(lineAmount(l, tx, ctx.reportingCurrency)), 0) || baseAbsoluteTotal(tx, ctx.reportingCurrency);
 
          const convertedAmt = expCents;
          vendorSpend[payee] += convertedAmt;

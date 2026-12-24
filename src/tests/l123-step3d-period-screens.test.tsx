@@ -97,11 +97,11 @@ describe('L-123 step 3d: period and trend screens read the server opening', () =
   });
 
   test('ratios: the server figures equal the whole-history client fold (5.17 / 0.24 / 62 days)', () => {
-    const server = values(financialRatiosReport(chart, periodEntries(loaded, opening, march.startDate, ws), march));
-    const whole = values(financialRatiosReport(chart, all, march));
+    const server = values(financialRatiosReport(chart, periodEntries(loaded, opening, march.startDate, ws), march, undefined, 'USD'));
+    const whole = values(financialRatiosReport(chart, all, march, undefined, 'USD'));
     assert.deepEqual(server, whole);
     assert.deepEqual(server, { current: 5.17, quick: 5.17, 'debt-equity': 0.24, gross: 100, net: 75, dso: 62, dpo: null });
-    assert.deepEqual(values(financialRatiosReport(chart, loaded, march)), { current: null, quick: null, 'debt-equity': 0, gross: 100, net: 75, dso: 0, dpo: null });
+    assert.deepEqual(values(financialRatiosReport(chart, loaded, march, undefined, 'USD')), { current: null, quick: null, 'debt-equity': 0, gross: 100, net: 75, dso: 0, dpo: null });
     assert.equal(periodEntries(loaded, opening, '2026-02-01', ws), loaded, 'a period starting before the cut-off keeps the loaded entries');
     assert.equal(periodEntries(loaded, opening, '2026-02-05', ws), loaded, 'nor one starting on it');
     assert.equal(periodEntries(loaded, opening, march.startDate, 'other-workspace'), loaded, 'nor for another workspace');
@@ -119,13 +119,13 @@ describe('L-123 step 3d: period and trend screens read the server opening', () =
   });
 
   test('charts: cash 105,000 as the whole history; months from the loaded entries; runway 21', () => {
-    const server = computeChartsData(loaded, chart, 12, balanceEntries(loaded, opening, undefined, ws));
-    assert.equal(server.totalCashCents, computeChartsData(all, chart, 12).totalCashCents);
+    const server = computeChartsData(loaded, chart, 12, balanceEntries(loaded, opening, undefined, ws), 'USD');
+    assert.equal(server.totalCashCents, computeChartsData(all, chart, 12, undefined, 'USD').totalCashCents);
     assert.equal(server.totalCashCents, 105_000);
     assert.deepEqual(server.months.map(m => [m.month, m.revenueCents, m.expenseCents]), [['2026-03', 20_000, 5_000]]);
     assert.equal(server.avgBurnCents, 5_000);
     assert.equal(server.runwayMonths, 21);
-    const alone = computeChartsData(loaded, chart, 12);
+    const alone = computeChartsData(loaded, chart, 12, undefined, 'USD');
     assert.equal(alone.totalCashCents, 5_000);
     assert.equal(alone.runwayMonths, 1);
   });
@@ -137,8 +137,8 @@ describe('L-123 step 3d: period and trend screens read the server opening', () =
   });
 
   test('close comparison 2026-03: balance sheets and March P&L equal the whole history; February stays loaded', () => {
-    const server = buildCloseComparison({ month: '2026-03', accounts: chart, transactions: loaded, opening, workspaceId: ws });
-    const whole = buildCloseComparison({ month: '2026-03', accounts: chart, transactions: all });
+    const server = buildCloseComparison({ homeCurrency: 'USD', month: '2026-03', accounts: chart, transactions: loaded, opening, workspaceId: ws });
+    const whole = buildCloseComparison({ homeCurrency: 'USD', month: '2026-03', accounts: chart, transactions: all });
     const total = (r: typeof server, statement: 'balanceSheet' | 'profitAndLoss', id: string) => {
       const row = r[statement].rows.find(x => x.id === id);
       assert.ok(row, `${statement} ${id}`);
@@ -154,7 +154,7 @@ describe('L-123 step 3d: period and trend screens read the server opening', () =
   });
 
   test('close comparison with a capped list: February P&L and the year-ago columns are incomplete, their moves not flagged', () => {
-    const capped = buildCloseComparison({ month: '2026-03', accounts: chart, transactions: loaded, opening, workspaceId: ws, capped: true });
+    const capped = buildCloseComparison({ homeCurrency: 'USD', month: '2026-03', accounts: chart, transactions: loaded, opening, workspaceId: ws, capped: true });
     assert.deepEqual(capped.profitAndLoss.incomplete, { current: false, previousMonth: true, previousYear: true });
     assert.deepEqual(capped.balanceSheet.incomplete, { current: false, previousMonth: false, previousYear: true });
     const cash = capped.balanceSheet.rows.find(r => r.id === 'account:cash')!;
@@ -168,11 +168,11 @@ describe('L-123 step 3d: period and trend screens read the server opening', () =
     assert.ok(capped.bigMoves.every(r => r.comparablePreviousMonth || r.comparablePreviousYear));
     assert.ok(!capped.bigMoves.some(r => r.id === 'account:cash' && r.bigMoveYear));
     // taken at face value (not capped) the year-ago cash move is a big move
-    const uncapped = buildCloseComparison({ month: '2026-03', accounts: chart, transactions: loaded, opening, workspaceId: ws });
+    const uncapped = buildCloseComparison({ homeCurrency: 'USD', month: '2026-03', accounts: chart, transactions: loaded, opening, workspaceId: ws });
     assert.equal(uncapped.balanceSheet.rows.find(r => r.id === 'account:cash')!.bigMoveYear, true);
     assert.deepEqual(uncapped.profitAndLoss.incomplete, { current: false, previousMonth: false, previousYear: false });
     // capped without the server's answer: every column is incomplete
-    const noServer = buildCloseComparison({ month: '2026-03', accounts: chart, transactions: loaded, capped: true });
+    const noServer = buildCloseComparison({ homeCurrency: 'USD', month: '2026-03', accounts: chart, transactions: loaded, capped: true });
     assert.deepEqual(noServer.balanceSheet.incomplete, { current: true, previousMonth: true, previousYear: true });
     assert.equal(noServer.bigMoves.length, 0);
   });

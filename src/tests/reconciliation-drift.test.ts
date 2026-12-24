@@ -23,7 +23,7 @@ describe('Reconciliation drift', () => {
 
   test('first seen: kept, nothing reported; an outstanding deposit is fine', () => {
     const txs = [entry('a', '2026-09-10', 20_000), entry('b', '2026-09-29', 5_000)]; // b not on the statement yet
-    const { baselines, drifted } = reconciliationDrift([bank, sales], txs, recs);
+    const { baselines, drifted } = reconciliationDrift([bank, sales], txs, recs, {}, 'USD');
     assert.deepEqual(baselines, { 'r-sep': 5_000 });
     assert.deepEqual(drifted, []);
   });
@@ -31,9 +31,9 @@ describe('Reconciliation drift', () => {
   test('an entry back-dated into the reconciled period is reported with then and now; after the date it is not', () => {
     const kept = { 'r-sep': 5_000 };
     const later = [entry('a', '2026-09-10', 20_000), entry('b', '2026-09-29', 5_000), entry('c', '2026-10-02', 7_000)];
-    assert.deepEqual(reconciliationDrift([bank, sales], later, recs, kept).drifted, []);
+    assert.deepEqual(reconciliationDrift([bank, sales], later, recs, kept, 'USD').drifted, []);
     const backdated = [...later, entry('d', '2026-09-15', -1_500)];
-    const { drifted, baselines } = reconciliationDrift([bank, sales], backdated, recs, kept);
+    const { drifted, baselines } = reconciliationDrift([bank, sales], backdated, recs, kept, 'USD');
     assert.deepEqual(drifted.map(d => [d.reconciliationId, d.statementDate, d.thenCents, d.nowCents]), [['r-sep', '2026-09-30', 5_000, 3_500]]);
     assert.deepEqual(baselines, { 'r-sep': 3_500 }, 'the new difference is kept, so it is told once');
   });

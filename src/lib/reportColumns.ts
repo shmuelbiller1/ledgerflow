@@ -108,7 +108,7 @@ export function computeReportColumns(
   periods: ReportPeriod[],
   previousPeriods: ReportPeriod[] = [],
   /** the books' currency, so an entry in another currency with no stored home amount converts at the books' decimals */
-  homeCurrency?: string,
+  homeCurrency: string | undefined,
 ): ReportColumn[] {
   const compute = (period: ReportPeriod) =>
     kind === "pl"

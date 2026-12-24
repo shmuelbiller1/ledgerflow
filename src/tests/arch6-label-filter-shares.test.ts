@@ -23,14 +23,14 @@ describe('ARCH-6: the label filter shares split lines', () => {
       ] },
       { accountId: 'cash', amountCents: -9_000 },
     ]);
-    assert.equal(sumAccount(scopeTransactionsToLabel([bill], { dimensionId: 'property', value: 'House 1' }), 'power'), 3_000);
-    assert.equal(sumAccount(scopeTransactionsToLabel([bill], { dimensionId: 'property', value: 'house 2' }), 'power'), 6_000, 'case does not matter');
+    assert.equal(sumAccount(scopeTransactionsToLabel([bill], { dimensionId: 'property', value: 'House 1' }, undefined, 'USD'), 'power'), 3_000);
+    assert.equal(sumAccount(scopeTransactionsToLabel([bill], { dimensionId: 'property', value: 'house 2' }, undefined, 'USD'), 'power'), 6_000, 'case does not matter');
   });
 
   test('a plain labelled line is kept whole, as before', () => {
     const e = entry('e', [{ accountId: 'repairs', amountCents: 700, dimensions: { property: 'House 1' } }, { accountId: 'cash', amountCents: -700 }]);
-    assert.equal(sumAccount(scopeTransactionsToLabel([e], { dimensionId: 'property', value: 'House 1' }), 'repairs'), 700);
-    assert.equal(scopeTransactionsToLabel([e], { dimensionId: 'property', value: 'House 2' }).length, 0);
+    assert.equal(sumAccount(scopeTransactionsToLabel([e], { dimensionId: 'property', value: 'House 1' }, undefined, 'USD'), 'repairs'), 700);
+    assert.equal(scopeTransactionsToLabel([e], { dimensionId: 'property', value: 'House 2' }, undefined, 'USD').length, 0);
   });
 
   test('property: filtering by every value in turn adds back to the ledger, account by account', () => {
@@ -49,7 +49,7 @@ describe('ARCH-6: the label filter shares split lines', () => {
         ledger.push(entry(`e${run}-${e}`, lines));
       }
       for (const account of ['x', 'y']) {
-        const filtered = values.reduce((s, v) => s + sumAccount(scopeTransactionsToLabel(ledger, { dimensionId: 'property', value: v }), account), 0);
+        const filtered = values.reduce((s, v) => s + sumAccount(scopeTransactionsToLabel(ledger, { dimensionId: 'property', value: v }, undefined, 'USD'), account), 0);
         assert.equal(filtered, sumAccount(ledger, account), `run ${run} account ${account}`);
       }
     }
@@ -85,7 +85,7 @@ describe('ARCH-6 step 2c: the cash-flow label scope shares split lines', () => {
       ] },
       { accountId: 'cash', amountCents: -9_000 },
     ]);
-    const kept = scopeEntriesContainingLabel([bill], { dimensionId: 'property', value: 'House 1' });
+    const kept = scopeEntriesContainingLabel([bill], { dimensionId: 'property', value: 'House 1' }, undefined, 'USD');
     assert.equal(sumAccount(kept, 'power'), 3_000);
     // House 2's share is another label on the entry, so the shared cash line is not attributed to House 1 alone
     assert.equal(sumAccount(kept, 'cash'), 0);
@@ -94,7 +94,7 @@ describe('ARCH-6 step 2c: the cash-flow label scope shares split lines', () => {
   test('an unsplit entry is scoped exactly as before', async () => {
     const { scopeEntriesContainingLabel } = await import('../lib/reportLabelScope');
     const e = entry('e', [{ accountId: 'repairs', amountCents: 700, dimensions: { property: 'House 1' } }, { accountId: 'cash', amountCents: -700 }]);
-    const kept = scopeEntriesContainingLabel([e], { dimensionId: 'property', value: 'House 1' });
+    const kept = scopeEntriesContainingLabel([e], { dimensionId: 'property', value: 'House 1' }, undefined, 'USD');
     assert.equal(sumAccount(kept, 'repairs'), 700);
     assert.equal(sumAccount(kept, 'cash'), -700);
   });

@@ -117,7 +117,7 @@ describe('ARCH-6 cross-report conservation & two-label intersection (USD, JPY, K
 
       // Scoped P&L summed across all values equals full P&L
       const scopedExpenseSum = ['House 1', 'House 2', 'House 3'].reduce((s, v) => {
-        const scoped = scopeTransactionsToLabel(ledger, { dimensionId: 'property', value: v }, NODES);
+        const scoped = scopeTransactionsToLabel(ledger, { dimensionId: 'property', value: v }, NODES, 'USD');
         return s + computeProfitAndLoss(ACCOUNTS, scoped, '2026-03-01', '2026-03-31', currency).expense.total;
       }, 0);
       assert.equal(scopedExpenseSum, plAll.expense.total);
@@ -211,8 +211,8 @@ describe('ARCH-6 cross-report conservation & two-label intersection (USD, JPY, K
       assert.equal(matchesLabelFilters(bothBill, { property: 'House 1', work: 'Maintenance' }), true);
 
       // 2) Sequential report label filtering (House 1 AND Maintenance) keeps 0 from disjointBill and 75*scale from bothBill
-      const afterProp = scopeTransactionsToLabel([disjointBill, bothBill], { dimensionId: 'property', value: 'House 1' }, NODES);
-      const afterBoth = scopeTransactionsToLabel(afterProp, { dimensionId: 'work', value: 'Maintenance' }, NODES);
+      const afterProp = scopeTransactionsToLabel([disjointBill, bothBill], { dimensionId: 'property', value: 'House 1' }, NODES, 'USD');
+      const afterBoth = scopeTransactionsToLabel(afterProp, { dimensionId: 'work', value: 'Maintenance' }, NODES, 'USD');
       const plBoth = computeProfitAndLoss(ACCOUNTS, afterBoth, '2026-03-01', '2026-03-31', currency);
       assert.equal(plBoth.expense.total, 75 * scale, 'two-label filter counts only the single line carrying both labels');
 

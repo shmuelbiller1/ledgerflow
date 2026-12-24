@@ -7,7 +7,7 @@ import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { StrategicEngine } from '../../services/strategicEngine';
 import { DoubleEntryAuditor } from '../../services/auditor';
 import { cn, formatCurrency } from '../../lib/utils';
-import { isCashAccount, isPostable, calculateTransactionImpact } from '../../lib/txFilters';
+import { isCashAccount, isPostable, calculateTransactionImpact, baseAbsoluteTotal } from '../../lib/txFilters';
 
 import { BRAND_NAME } from '../../config/brand';
 interface DiagnosticConsoleProps {
@@ -79,7 +79,7 @@ export default function DiagnosticConsole({ isOpen, onClose }: DiagnosticConsole
         let realExpenses = 0;
         transactions.forEach(tx => {
           if (!isPostable(tx)) return;
-          const impact = calculateTransactionImpact(tx, accountMap);
+          const impact = calculateTransactionImpact(tx, accountMap, workspaceCurrency);
           if (impact > 0) {
             realRevenue += impact;
           } else if (impact < 0) {
@@ -143,7 +143,7 @@ export default function DiagnosticConsole({ isOpen, onClose }: DiagnosticConsole
         break;
       case 'history':
         transactions.slice(0, 25).forEach(t => {
-          newHistory.push(`  [Tx] ${t.date} | ${t.description.slice(0, 30).padEnd(32)} | ${formatCurrency(t.totalAmountCents, workspaceCurrency)}`);
+          newHistory.push(`  [Tx] ${t.date} | ${t.description.slice(0, 30).padEnd(32)} | ${formatCurrency(baseAbsoluteTotal(t, workspaceCurrency), workspaceCurrency)}`);
         });
         if (transactions.length > 25) newHistory.push(`  ... and ${transactions.length - 25} more transactions.`);
         break;
@@ -154,7 +154,7 @@ export default function DiagnosticConsole({ isOpen, onClose }: DiagnosticConsole
         
         // Execute real auditor logic
         const { accounts: allAccounts } = useLedgerStore.getState();
-        const auditResult = DoubleEntryAuditor.auditLedger(transactions, allAccounts);
+        const auditResult = DoubleEntryAuditor.auditLedger(transactions, allAccounts, undefined, workspaceCurrency);
         
         newHistory.push(`Audit complete: ${auditResult.isBalanced ? 'System is Balanced.' : 'Imbalance Detected.'}`);
         newHistory.push(`> Total Debits: ${formatCurrency(auditResult.totalDebits, workspaceCurrency)}`);

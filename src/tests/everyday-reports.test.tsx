@@ -33,13 +33,13 @@ test('supplier period summary preserves overpayment credit balances and prior ac
 });
 test('invalid/reversed report dates refuse computation',()=>{
  assert.throws(()=>partyPeriodSummary('customer',empty,{startDate:'2024-02-30',endDate:'2024-03-01'}));
- assert.throws(()=>accountBalancesAsOf([],[],'2024-02-30'));
+ assert.throws(()=>accountBalancesAsOf([],[],'2024-02-30', 'USD'));
  assert.throws(()=>paymentPeriodByInvoiceDate([],{startDate:'2024-03-01',endDate:'2024-02-29'}, 'USD'));
 });
 test('as-of balances include opening and posted history but exclude drafts and later dates',()=>{
  const accounts=[makeChartAccount({openingBalanceCents:1000})];
  const transactions=[makeTransaction({date:'2024-02-28',lines:[{accountId:'acc-1',amountCents:200}]}),makeTransaction({date:'2024-02-29',lines:[{accountId:'acc-1',amountCents:-50}]}),makeTransaction({date:'2024-03-01',lines:[{accountId:'acc-1',amountCents:999}]}),makeTransaction({date:'2024-02-29',status:'draft',lines:[{accountId:'acc-1',amountCents:9000}]})];
- assert.equal(accountBalancesAsOf(accounts,transactions,'2024-02-29')[0].cents,1150);
+ assert.equal(accountBalancesAsOf(accounts,transactions,'2024-02-29', 'USD')[0].cents,1150);
 });
 test('payment periods select by invoice issue date and retain later settlements and exact civil days',()=>{
  const rows=paymentPeriodByInvoiceDate([makeInvoice({id:'paid',number:'חשבונית A',date:'2024-02-29',paymentDate:'2024-04-01',status:'paid',amountCents:1000}),makeInvoice({id:'older',date:'2024-02-28',paymentDate:'2024-03-01',status:'paid'}),makeInvoice({id:'partial',date:'2024-03-01',paymentDate:'2024-03-02',status:'partially_paid'}),makeInvoice({id:'missing',date:'2024-03-01',status:'paid'})],period, 'USD');
@@ -81,10 +81,10 @@ test('customer gross profit delegates exact item amounts and preserves estimated
 test('ratios reuse posted statements, show inclusive leap-month turnover and preserve explicit group selection',()=>{
  const accounts=[makeChartAccount({id:'cash',openingBalanceCents:1000}),makeChartAccount({id:'ar',category:'Receivables',openingBalanceCents:1000}),makeChartAccount({id:'inventory',category:'Inventory',openingBalanceCents:1000}),makeChartAccount({id:'ap',type:'liability',category:'Payables',openingBalanceCents:1000}),makeChartAccount({id:'equity',type:'equity',category:'Equity',openingBalanceCents:2000}),makeChartAccount({id:'rev',type:'income',category:'Revenue'}),makeChartAccount({id:'cogs',type:'cost_of_goods',category:'COGS'}),makeChartAccount({id:'exp',type:'expense',category:'Operations'})];
  const transactions=[makeTransaction({date:'2024-02-29',lines:[{accountId:'cash',amountCents:1000},{accountId:'rev',amountCents:-1000},{accountId:'cogs',amountCents:500},{accountId:'inventory',amountCents:-500},{accountId:'exp',amountCents:100},{accountId:'cash',amountCents:-100}]})];
- const rows=financialRatiosReport(accounts,transactions,{startDate:'2024-02-01',endDate:'2024-02-29'});const value=(id:string)=>rows.find(row=>row.id===id)?.value;
+ const rows=financialRatiosReport(accounts,transactions,{startDate:'2024-02-01',endDate:'2024-02-29'}, undefined, 'USD');const value=(id:string)=>rows.find(row=>row.id===id)?.value;
  assert.equal(value('current'),3.4);assert.equal(value('quick'),2.9);assert.equal(value('gross'),50);assert.equal(value('net'),40);assert.equal(value('dso'),29);assert.equal(value('dpo'),58);assert.ok(Math.abs((value('debt-equity')||0)-(1000/2400))<1e-12);
- const groups=defaultRatioGroups(accounts);groups.currentLiabilityIds=[];assert.equal(financialRatiosReport(accounts,transactions,{startDate:'2024-02-01',endDate:'2024-02-29'},groups)[0].value,null);
- assert.ok(financialRatiosReport([],[],period).every(row=>row.value===null));
+ const groups=defaultRatioGroups(accounts);groups.currentLiabilityIds=[];assert.equal(financialRatiosReport(accounts,transactions,{startDate:'2024-02-01',endDate:'2024-02-29'},groups, 'USD')[0].value,null);
+ assert.ok(financialRatiosReport([],[],period, undefined, 'USD').every(row=>row.value===null));
 });
 test('payment-method summary preserves enum methods, FX, existing status rules and separately counts undated receipts',()=>{
  const payments=[makePayment({id:'a',method:'bank_transfer',contactName:'לקוח עברית',date:'2024-03-01',amountCents:1000,exchangeRate:2}),makePayment({id:'b',method:'bank_transfer',contactName:'לקוח עברית',date:undefined,amountCents:500}),makePayment({id:'draft',method:'bank_transfer',contactName:'לקוח עברית',date:'2024-03-01',amountCents:9000,status:'draft'}),makePayment({id:'out',direction:'made',method:'cash',date:'2024-03-01'}),makePayment({id:'late',method:'cash',date:'2024-04-01'})];
@@ -103,7 +103,7 @@ test('party trial balance uses linked posted entries, excludes other parties, fu
  const accounts=[makeChartAccount({id:'ar',category:'Receivables',openingBalanceCents:999999}),makeChartAccount({id:'rev',type:'income',category:'Revenue'})];
  const sale=[{accountId:'ar',amountCents:1000},{accountId:'rev',amountCents:-1000}];
  const transactions=[makeTransaction({id:'direct',date:'2024-03-01',metadata:{customerId:'cust-1'},lines:sale}),makeTransaction({id:'doc',date:'2024-03-01',metadata:{invoiceId:'inv-1'},lines:sale}),makeTransaction({id:'foreign',date:'2024-03-01',metadata:{customerId:'other'},lines:sale}),makeTransaction({id:'later',date:'2024-04-01',metadata:{customerId:'cust-1'},lines:sale}),makeTransaction({id:'draft',date:'2024-03-01',status:'draft',metadata:{customerId:'cust-1'},lines:sale})];
- const report=partyLinkedTrialBalance('customer','cust-1',accounts,transactions,{...empty,customers:[makeCustomer()],invoices:[makeInvoice()]},'2024-03-31');
+ const report=partyLinkedTrialBalance('customer','cust-1',accounts,transactions,{...empty,customers:[makeCustomer()],invoices:[makeInvoice()]},'2024-03-31', 'USD');
  assert.equal(report.totalDebit,2000);assert.equal(report.totalCredit,2000);assert.equal(report.isBalanced,true);assert.equal(report.accounts.find(row=>row.id==='ar')?.netSigned,2000);
- assert.throws(()=>partyLinkedTrialBalance('customer','missing',accounts,transactions,empty,'2024-03-31'));
+ assert.throws(()=>partyLinkedTrialBalance('customer','missing',accounts,transactions,empty,'2024-03-31', 'USD'));
 });

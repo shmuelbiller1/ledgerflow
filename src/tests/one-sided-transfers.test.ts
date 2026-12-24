@@ -16,8 +16,8 @@ test('E-6 distinguishes genuinely one-sided ledger, incomplete bank matching and
    tx('future',[{accountId:'bank-a',amountCents:-900},{accountId:'bank-b',amountCents:900}],{date:'2026-04-01'}),
  ];
  const bankLines=[statement('b1','bank-a','balanced'),statement('b2','bank-b','balanced'),statement('u1','bank-a','one-bank'),statement('future','bank-b','one-bank',{date:'2026-05-01'}),statement('unknown','', 'one-bank')];
- const issues=oneSidedTransfers(accounts,transactions,bankLines,'2026-03-31');
+ const issues=oneSidedTransfers(accounts,transactions,bankLines,'2026-03-31', 'USD');
  assert.deepEqual(issues.map(x=>[x.id,x.kind,x.amountCents]),[['one-bank','one-bank-side-matched',2500],['one-ledger','one-ledger-side',3000],['unequal','unequal-cash-lines',500]]);
  assert.match(issues[0].status,/incoming side not confirmed/);
- assert.throws(()=>oneSidedTransfers(accounts,transactions,bankLines,'2026-02-30'),/valid end date/);
+ assert.throws(()=>oneSidedTransfers(accounts,transactions,bankLines,'2026-02-30', 'USD'),/valid end date/);
 });

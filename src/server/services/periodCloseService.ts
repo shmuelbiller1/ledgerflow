@@ -1,3 +1,4 @@
+import { booksCurrency } from '../../lib/bookCurrency';
 import type { DocumentData, Firestore, Transaction } from '../db/firestore';
 import { CLOSE_ROLES, dayBefore, monthCloseState, monthEnd, workspaceRole } from '../../lib/periodLock';
 import type { PeriodLockSettings, WorldPeriodLockSettings } from '../../lib/periodLock';
@@ -251,7 +252,7 @@ export async function closePeriod(db: Firestore, input: Actor & { month: string;
 
     // CA-06: every account's balance on the last day, kept with the period to compare with later
     const ledger = await ledgerThrough(db, input.workspaceId, end, t);
-    const closingSnapshot = takeClosingSnapshot(ledger.accounts, ledger.entries, end, now);
+    const closingSnapshot = takeClosingSnapshot(ledger.accounts, ledger.entries, end, now, booksCurrency(ws as DocumentData));
     const update: DocumentData = { softLockDate: later(ws.softLockDate, end), updatedAt: now };
     if (input.mode === 'hard') update.lockDate = end;
     const ex = ws.lockException;
@@ -279,7 +280,8 @@ export async function closingBalanceCheck(db: Firestore, input: Actor & { month:
   const snapshot = period?.closingSnapshot as ClosingSnapshot | undefined;
   if (!snapshot?.asOfDate || !Array.isArray(snapshot.accounts)) return { snapshot: null, changes: [] };
   const ledger = await ledgerThrough(db, input.workspaceId, snapshot.asOfDate);
-  const now = balancesAsOf(ledger.accounts, ledger.entries, snapshot.asOfDate, { openingAsStored: snapshot.openingRule !== 'own-direction' });
+  const homeCurrency = booksCurrency((await db.collection('workspaces').doc(input.workspaceId).get()).data());
+  const now = balancesAsOf(ledger.accounts, ledger.entries, snapshot.asOfDate, { openingAsStored: snapshot.openingRule !== 'own-direction', homeCurrency });
   return {
     snapshot: { asOfDate: snapshot.asOfDate, takenAt: snapshot.takenAt, entries: snapshot.entries, accounts: snapshot.accounts.length },
     entriesNow: now.entries,

@@ -43,7 +43,7 @@ describe('Master Repair Board Verification Suite (#90, #78, #94, #95, #100, #99,
     }) as unknown as Transaction;
 
     assert.throws(() => {
-      LedgerEngine.computeDimensionalBalances(accounts as unknown as ChartAccount[], [tx]);
+      LedgerEngine.computeDimensionalBalances(accounts as unknown as ChartAccount[], [tx], undefined, 'USD');
     }, /Monetary overflow/);
   });
 
@@ -252,7 +252,6 @@ describe('Master Repair Board Verification Suite (#90, #78, #94, #95, #100, #99,
       accounts,
       activeView: null,
       dimensionNodes: [],
-      reverseDimensionIndex: new Map(),
       thresholds: {
         avg: 475,
         totalVolume: 1900,
@@ -480,7 +479,6 @@ describe('Master Repair Board Verification Suite (#90, #78, #94, #95, #100, #99,
       accounts,
       activeView: view,
       dimensionNodes: [],
-      reverseDimensionIndex: new Map(),
       thresholds: { avg: 0, totalVolume: 0, percentiles: { top10: 0, top25: 0, bottom10: 0 } }
     });
     assert.equal(resultsEmpty.length, 0);
@@ -493,7 +491,6 @@ describe('Master Repair Board Verification Suite (#90, #78, #94, #95, #100, #99,
       accounts,
       activeView: view,
       dimensionNodes: [],
-      reverseDimensionIndex: new Map(),
       thresholds: { avg: 0, totalVolume: 0, percentiles: { top10: 0, top25: 0, bottom10: 0 } }
     });
     assert.equal(resultsMatch.length, 1);
@@ -536,7 +533,6 @@ describe('Master Repair Board Verification Suite (#90, #78, #94, #95, #100, #99,
         accounts: [],
         activeView: null,
         dimensionNodes: [],
-        reverseDimensionIndex: new Map(),
         thresholds: { avg: 0, totalVolume: 0, percentiles: { top10: 0, top25: 0, bottom10: 0 } },
       });
       assert.deepEqual(matches.map(tx => tx.id), [`${currency}-1`, `${currency}-2`], `${currency} bounds select both inclusive endpoints`);
