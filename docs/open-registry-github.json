@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T08:31:22.407Z",
+  "generatedAt": "2026-12-24T10:04:04.011Z",
   "issues": [
     {
       "number": 150,
@@ -1018,8 +1018,8 @@
         },
         {
           "id": "ANY-14",
-          "checked": false,
-          "text": "ANY-14 (low) · A bank line split over accounts cannot carry a label (`reconciliations.banklinesplit`), so a bank fee split from the bank screen cannot go to a branch. Bank matching (PLAN §20)."
+          "checked": true,
+          "text": "ANY-14 (low) · A bank line split over accounts cannot carry a label (`reconciliations.banklinesplit`), so a bank fee split from the bank screen cannot go to a branch. Bank matching (PLAN §20). Fixed in #1615 (a9aa1dd7d)."
         },
         {
           "id": "ANY-15",
@@ -1053,7 +1053,7 @@
         },
         {
           "id": "ANY-21",
-          "checked": false,
+          "checked": true,
           "text": "ANY-21 (medium) · Automatic bank matching always asks when the money is not in the books' currency, also when nothing is unsure. Steps: books in dollars, a bank account in euros, one open invoice of 500 euros and a bank line of 500 euros from that customer. It is reported as `otherCurrency` (`src/lib/bankLineMatches.ts`) and waits. When the bank line and the document are in the same currency the match is as certain as at home; only the exchange rate has to be there and be checked, as in `docs/PL"
         },
         {
@@ -3063,8 +3063,7 @@
         },
         {
           "id": "D07",
-          "checked": false,
-          "partial": true,
+          "checked": true,
           "text": "D07 Preserve bank-feed identity, partial settlements and source cursors. Propose a match when a bank line relates to an existing bill. — Owner, 23 Dec: a clear match may be recorded without asking when the owner of the books turned that on; every entry says how it was entered and can be undone. Rules and order of work: `docs/PLAN.md` §20. Partly done: how each entry came in (#1573, 51a7e9422) and proposed matches with the reason (#1577, dc808b4be). Step 3 is in #1591 (4407ce1ad): once a day, cer"
         },
         {
@@ -3084,9 +3083,8 @@
         },
         {
           "id": "D11",
-          "checked": false,
-          "partial": true,
-          "text": "D11 Expose Run now, progress, pause, resume, stop, budget expiry and actionable failures. Test with the browser closed. — partly done in #1504 (5301a6e07): run now, progress, stop, failures, and the browser closed. #1557 (e2ac805e0): pause and continue, and Stop also removes a draft the run had not written down. Left: budget expiry (waits for the D14 decision)."
+          "checked": true,
+          "text": "D11 Expose Run now, progress, pause, resume, stop, budget expiry and actionable failures. Test with the browser closed. — partly done in #1504 (5301a6e07): run now, progress, stop, failures, and the browser closed. #1557 (e2ac805e0): pause and continue, and Stop also removes a draft the run had not written down. Budget expiry fixed in #1616 (f436e19a9): a run that needs the model stops cleanly when the allowance is used up."
         },
         {
           "id": "D12",
@@ -3103,13 +3101,12 @@
           "id": "D14",
           "checked": false,
           "partial": true,
-          "text": "D14 Reserve and settle actual model usage once. Separate external tool consumption, storage and Flo costs. Honor current entitlements. — partly done in #1504 (5301a6e07): a run that calls no AI model uses no allowance. Left: settling a run that does call one, and separating outside tools, storage and Flo costs."
+          "text": "D14 Reserve and settle actual model usage once. Separate external tool consumption, storage and Flo costs. Honor current entitlements. — partly done in #1504 (5301a6e07): a run that calls no AI model uses no allowance. #1616 (f436e19a9): failed calls are free to the customer, calls that worked are charged at their real cost plus markup, and our own cost stays in the trace. Left: separating outside tools, storage and Flo costs."
         },
         {
           "id": "D15",
-          "checked": false,
-          "partial": true,
-          "text": "D15 Prove recovery after provider failure, concurrent workers, lost responses, revocation and exhausted quotas. — partly done in #1504 (5301a6e07): concurrent workers, lost answers and a stopped worker. #1545 (f8dd80cf8) adds provider failure and access removed during a run. Left: a used-up allowance (waits for the D14 decision)."
+          "checked": true,
+          "text": "D15 Prove recovery after provider failure, concurrent workers, lost responses, revocation and exhausted quotas. — partly done in #1504 (5301a6e07): concurrent workers, lost answers and a stopped worker. #1545 (f8dd80cf8) adds provider failure and access removed during a run. A used-up allowance, and working again the next month, fixed in #1616 (f436e19a9)."
         },
         {
           "id": "E01",
@@ -3328,7 +3325,7 @@
           "id": "H08",
           "checked": false,
           "partial": true,
-          "text": "H08 Expand proven workflows to bank matching, receipts and month-end checklists. Keep high-risk actions and external delivery separately controlled. — Bank matching follows `docs/PLAN.md` §20 (owner, 23 Dec). Proof for the first workflows is in #1562 (ec3aae2ab). Left: bank matching (PLAN §20 steps 2 to 4)."
+          "text": "H08 Expand proven workflows to bank matching, receipts and month-end checklists. Keep high-risk actions and external delivery separately controlled. — Bank matching follows `docs/PLAN.md` §20 (owner, 23 Dec). Proof for the first workflows is in #1562 (ec3aae2ab). Bank matching is done: #1577, #1591, #1615 (a9aa1dd7d). Left: receipts and month-end checklists."
         },
         {
           "id": "H09",
@@ -3632,8 +3629,13 @@
         },
         {
           "id": "SF-06",
+          "checked": true,
+          "text": "SF-06 [P3] A former name of a company with a closed month can be given to another company; the old entries written under that name then count for the other one, so the closed month changes. Say so before saving (how many entries, which months). Where: `src/server/commands/dimensions.ts`, `src/server/services/worldLockNames.ts`. From: #1624. Fixed in #1631 (265bbbf9a)."
+        },
+        {
+          "id": "SF-07",
           "checked": false,
-          "text": "SF-06 [P3] A former name of a company with a closed month can be given to another company; the old entries written under that name then count for the other one, so the closed month changes. Say so before saving (how many entries, which months). Where: `src/server/commands/dimensions.ts`, `src/server/services/worldLockNames.ts`. From: #1624."
+          "text": "SF-07 [P3] The question before a closed company's former name moves ends with \"Send confirmFormerName: true to save this change\", a sentence for a program that a person reads on the screen. Where: `formerNameWarningText` in `src/server/commands/dimensions.ts`. From: #1631."
         }
       ]
     }
