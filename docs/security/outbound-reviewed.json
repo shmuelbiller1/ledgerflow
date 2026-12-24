@@ -7,9 +7,9 @@
   "entries": [
     {
       "id": "src/server/services/openAiCompatibleClient.ts",
-      "fingerprint": "614cde62433cf0238f90bca1ee985c7bd55fe7882b82d47935b2b48bcffffb9e",
-      "reviewedAtRevision": "8ea373130f7b342aa418f0d69395f9fb5e0dadb4",
-      "note": "Re-reviewed on #1456: the only change since 881ede6 is that the reply's `model` field is read and passed through (`model?: string` on ChatReply, returned as `model`), so the gateway can record the model the provider actually served instead of the one it asked for. Re-read in full: the sole fetch still targets only the server-configured base URL, there is no caller-supplied URL or new destination, the abort deadline and validated provider cost are unchanged, and error bodies are still not propagated. Independent security audit remains open."
+      "fingerprint": "9e1109e818bd2306e02d49d61d80ef73cdcd49a1136787469e3f2a1fec820697",
+      "reviewedAtRevision": "bc690364547e1352c6bcca933cc3dc077e69e878",
+      "note": "Re-reviewed on #1592 by its author (an independent look is still wanted): since 8ea373130 only the refused-reply branch changed. The error now carries the status, the wait from `retry-after`, and two provider headers (limit name, trace id) kept only when they match a short code pattern. The sole fetch still targets only the server-configured base URL, there is no caller-supplied URL or new destination, the abort deadline and validated provider cost are unchanged, and error bodies are still never propagated. Before that: Re-reviewed on #1456: the only change since 881ede6 is that the reply's `model` field is read and passed through (`model?: string` on ChatReply, returned as `model`), so the gateway can record the model the provider actually served instead of the one it asked for. Re-read in full: the sole fetch still targets only the server-configured base URL, there is no caller-supplied URL or new destination, the abort deadline and validated provider cost are unchanged, and error bodies are still not propagated. Independent security audit remains open."
     }
   ],
   "scannedFiles": 426,

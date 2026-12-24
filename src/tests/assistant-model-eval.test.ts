@@ -256,7 +256,8 @@ test('routed model evaluation reuses the live simple failure retry', async () =>
   const fake: typeof fetch = async (_url, init) => {
     const body = JSON.parse(String(init?.body)) as { model: string };
     requested.push(body.model);
-    if (requested.length === 1) return new Response('unavailable', { status: 503 });
+    // a lasting failure: a busy provider (429, 5xx) is asked again first (assistant-many-people.test.ts)
+    if (requested.length === 1) return new Response('refused', { status: 400 });
     return Response.json({ choices: [{ message: { content: 'Which account received the payment?' } }], usage: { prompt_tokens: 10, completion_tokens: 5, cost: 0.001 } });
   };
   const routed = { simple: 'gpt-6-luna', strong: 'gpt-6.1-terra' };
@@ -274,7 +275,7 @@ test('routed evaluation does not retry after a proposal was attempted', async ()
     const body = JSON.parse(String(init?.body)) as { model: string };
     requested.push(body.model);
     if (requested.length === 1) return Response.json({ choices: [{ message: { tool_calls: [{ id: 'a', function: { name: 'propose_payment_receive', arguments: '{}' } }] } }], usage: {} });
-    return new Response('unavailable', { status: 503 });
+    return new Response('refused', { status: 400 });
   };
   const routed = { simple: 'gpt-6-luna', strong: 'gpt-6.1-terra' };
   const result = await runCase('https://model.test/v1', fake, routed.simple, 'sys', 'Record a payment of 500 from Acme Ltd for INV-1001.', 5000, routed);

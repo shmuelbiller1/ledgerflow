@@ -50,7 +50,7 @@ import { floVersions } from '../../lib/floQuality/versions';
 import { asksClarification, claimsUnsupportedAction } from '../../lib/floQuality/signals';
 import { roleInWorkspace } from '../middleware/requireLedgerWriter';
 import {
-  DEFAULT_LIVE_SEARCH, LIVE_COLLECTIONS, LIVE_READ_TOOLS, WORLD_SCOPED_READ_TOOLS, readOperationRefusal,
+  DEFAULT_LIVE_SEARCH, LIVE_COLLECTIONS, LIVE_READ_TOOLS, LIVE_REPORTS, WORLD_SCOPED_READ_TOOLS, readOperationRefusal,
   reauthorizeAgentCaller, stepRisk,
 } from './agentOperations';
 import { shapeAgentToolResult } from './assistantFieldPolicy';
@@ -124,9 +124,11 @@ const passThrough: ToolCache = { read: async (_tool, _args, run) => ({ value: (a
 /** Keep the offered schema aligned with the server-side collection check. Never trust it as authorization. */
 function liveToolDeclaration(tool: FunctionDeclaration, live: boolean): FunctionDeclaration {
   const result = structuredClone(tool);
-  result.description = `${live ? tool.description?.replaceAll('current sandbox books', 'live books') : tool.description} Employee records are unavailable. Record fields, filters and search are restricted; direct record reads omit banking and tax identifiers. Reports are limited to aging summaries.`;
-  const schema = result.parametersJsonSchema as { properties?: Record<string, { enum?: string[]; items?: { enum?: string[] } }> } | undefined;
+  result.description = `${live ? tool.description?.replaceAll('current sandbox books', 'live books') : tool.description} Employee records are unavailable. Record fields, filters and search are restricted; direct record reads omit banking and tax identifiers. The one report available is aging: params {type: "ar"} is what customers owe, {type: "ap"} what the business owes suppliers, each by how many days overdue, as of today; it takes no date.`;
+  const schema = result.parametersJsonSchema as { properties?: Record<string, { type?: string; enum?: string[]; items?: { enum?: string[] } }> } | undefined;
   const properties = schema?.properties;
+  // the reports it may open, from the same list that refuses the others, so it never has to guess a name
+  if (tool.name === 'run_report' && properties?.report) properties.report = { type: 'string', enum: [...LIVE_REPORTS] };
   if (properties?.collection?.enum) properties.collection.enum = properties.collection.enum.filter(c => LIVE_COLLECTIONS.has(c));
   if (properties?.collections?.items?.enum) properties.collections.items.enum = properties.collections.items.enum.filter(c => LIVE_COLLECTIONS.has(c));
   return result;

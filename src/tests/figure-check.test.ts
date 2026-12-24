@@ -195,3 +195,38 @@ test('a derived negative difference and a range keep tracing (Codex #1077)', () 
   assert.deepEqual(checkFigures('Net cash flow is -$50.', [{ inflowCents: 10000, outflowCents: 15000 }], 'net?', 'USD').untraced, []);
   assert.deepEqual(checkFigures('Payments range from $100-$500.', [{ minimumCents: 10000, maximumCents: 50000 }], 'range?', 'USD').untraced, []);
 });
+
+test('a sum of raw report amounts is read with the digits of its own currency: dollars, yen and dinars', () => {
+  const months = [1543210, 1622340, 1498770]; // together 4664320
+  for (const [currency, right, wrong] of [['USD', '$46,643.20', '$4,664,320'], ['JPY', '¥4,664,320', '¥46,643'], ['KWD', '4,664.320 KWD', '46,643.200 KWD']] as const) {
+    const expression = months.join(' + ');
+    // the calculator's two shapes: hundredths, and books with a third digit
+    const sum = currency === 'KWD' ? { expression, amount: 4664320 } : { expression, cents: 466432000, amount: 4664320 };
+    const books = [...months.map(total => ({ income: { total } })), sum];
+    assert.deepEqual(checkFigures(`Together ${right}.`, books, 'total?', currency).untraced, [], right);
+    assert.equal(checkFigures(`Together ${wrong}.`, books, 'total?', currency).untraced.length, 1, wrong);
+    // the same amounts in records that name their currency, in dollar books
+    const named = [...months.map(amountCents => ({ amountCents, currency })), sum];
+    assert.deepEqual(checkFigures(`Together ${right}.`, named, 'total?', 'USD').untraced, [], `${right} in dollar books`);
+  }
+});
+
+test("a sum of the person's own amounts stays in the units they wrote, though a record holds the same whole numbers", () => {
+  const books = [{ amountCents: 100 }, { amountCents: 200 }, { expression: '100 + 200', cents: 30000, amount: 300 }];
+  assert.deepEqual(checkFigures('It would cost $300.', books, 'What would it cost to spend $100 on A and $200 on B?', 'USD').untraced, []);
+  // the same sum when nobody typed those amounts: raw cents of the books
+  assert.deepEqual(checkFigures('Together $300.', books, 'What did A and B cost together?', 'USD').untraced, ['$300']);
+});
+
+test('a sum of raw amounts backs its own currency only: nothing was converted', () => {
+  const sum = { expression: '12340 + 23450 + 34560', cents: 7035000, amount: 70350 };
+  const dinars = [...[12340, 23450, 34560].map(amountCents => ({ amountCents, currency: 'KWD' })), sum];
+  assert.deepEqual(checkFigures('Total: KWD 70.350.', dinars, 'total?', 'USD').untraced, []);
+  assert.deepEqual(checkFigures('Total: USD 70.350.', dinars, 'total?', 'USD').untraced, ['USD 70.350']);
+  // the books' own currency, named on some records and not on others, is one currency
+  const own = [{ amountCents: 12340, currency: 'USD' }, { amountCents: 23450 }, { amountCents: 34560, currency: 'USD' }, sum];
+  assert.deepEqual(checkFigures('Total: $703.50.', own, 'total?', 'USD').untraced, []);
+  // dollars and dinars added together are no amount at all
+  const mixed = [{ amountCents: 12340, currency: 'KWD' }, { amountCents: 23450 }, { amountCents: 34560 }, sum];
+  assert.deepEqual(checkFigures('Total: $703.50.', mixed, 'total?', 'USD').untraced, ['$703.50']);
+});
