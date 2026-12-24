@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T16:10:59.369Z",
+  "generatedAt": "2026-12-24T16:32:09.264Z",
   "issues": [
     {
       "number": 150,
@@ -3639,6 +3639,11 @@
           "id": "SF-08",
           "checked": true,
           "text": "SF-08 [P2] When opening balances are marked \"Not needed\" and the other setup steps are done, the setup list is gone and \"Reopen setup\" does not bring it back, so there is no way on the screens to enter opening balances later. Where: `src/lib/firstWeekChecklist.ts`, `FirstWeekChecklist.tsx`. From: #1637. Fixed in #1637 (cce917078)."
+        },
+        {
+          "id": "SF-09",
+          "checked": false,
+          "text": "SF-09 [P3] While a search is open in the admin workspace list, the list is read again every 15 seconds and each read writes its own \"viewed\" row in the audit trail (240 an hour). One row for each new search is enough. Where: `src/server/routes/adminRoutes.ts` (`/api/v1/admin/telemetry`), `SystemCommandCenter.tsx`. From: #1626."
         }
       ]
     },
