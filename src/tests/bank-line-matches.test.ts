@@ -75,10 +75,39 @@ test('a payment somebody already entered by hand is not entered again', () => {
   assert.deepEqual(only({ movements: [{ ...move, amountCents: -45000 }] }), CLEAR, 'money that went out');
 });
 
-test('yen and dinar books match in their own units; another currency always asks', () => {
+test('yen and dinar books match in their own units; one currency never pays another', () => {
   for (const home of ['JPY', 'KWD']) assert.deepEqual(only({ home, lines: [line({ currency: home })], documents: [invoice({ currency: home })] }), CLEAR);
-  assert.deepEqual(only({ lines: [line({ currency: 'EUR' })], documents: [invoice({ currency: 'EUR' })] }), ask('otherCurrency'));
   assert.deepEqual(run({ lines: [line({ currency: 'EUR' })] }), [], '450 euros do not pay a 450 dollar invoice');
+});
+
+test('a line and a document in the same other currency are as certain as at home, once the rates are there and sound', () => {
+  const euro = { lines: [line({ currency: 'EUR' })], documents: [invoice({ currency: 'EUR', exchangeRate: 1.1 })] };
+  const rates = (onInvoiceDay?: number, onPayDay?: number) => (currency: string, date: string) => (currency !== 'EUR' ? undefined : date === '2026-12-01' ? onInvoiceDay : date === '2026-12-10' ? onPayDay : undefined);
+  assert.deepEqual(only({ ...euro, rateOf: rates(1.1, 1.12) }), CLEAR);
+  assert.equal(run({ ...euro, rateOf: rates(1.1, 1.12) })[0].homeCents, 50400, 'the limit is compared at the higher rate');
+  assert.equal(run({ ...euro, rateOf: rates(1.1, 1.05) })[0].homeCents, 49500);
+  assert.deepEqual(only(euro), ask('noRate'));
+  assert.deepEqual(only({ ...euro, rateOf: rates(1.1) }), ask('noRate'), 'the day the money moved');
+  assert.deepEqual(only({ ...euro, rateOf: rates(undefined, 1.12) }), ask('noRate'), 'the day of the invoice');
+  assert.deepEqual(only({ ...euro, documents: [invoice({ currency: 'EUR' })], rateOf: rates(1.1, 1.12) }), ask('noRate'), 'an invoice without a rate is never read as 1');
+  assert.deepEqual(only({ ...euro, documents: [invoice({ currency: 'EUR', exchangeRate: 1 })], rateOf: rates(1.1, 1.12) }), ask('rateApart'));
+  assert.deepEqual(only({ ...euro, documents: [invoice({ currency: 'EUR', exchangeRate: 1.15 })], rateOf: rates(1.1, 1.12) }), CLEAR, 'within five in a hundred');
+});
+
+test('a payment in another currency that is in the books already, in the books\' money, is not entered again', () => {
+  const euro = { lines: [line({ currency: 'EUR' })], documents: [invoice({ currency: 'EUR', exchangeRate: 1.1 })], rateOf: () => 1.1 };
+  const move = { entryId: 'e1', date: '2026-12-08', accountId: 'bank', amountCents: 50000 };
+  assert.deepEqual(only({ ...euro, movements: [move] }), ask('alreadyRecorded'), 'at a rate somebody typed');
+  assert.deepEqual(only({ ...euro, movements: [{ ...move, amountCents: -50000 }] }), CLEAR);
+  assert.deepEqual(only({ ...euro, movements: [{ ...move, amountCents: 90000 }] }), CLEAR);
+  assert.deepEqual(only({ ...euro, movements: [{ ...move, accountId: 'savings' }] }), CLEAR);
+});
+
+test('yen and dinars convert in their own smallest units', () => {
+  const yen = run({ lines: [line({ currency: 'JPY' })], documents: [invoice({ currency: 'JPY', exchangeRate: 0.0065 })], rateOf: () => 0.0065 });
+  assert.equal(yen[0].homeCents, 29250, '45,000 yen are 292.50 dollars');
+  const dinar = run({ lines: [line({ currency: 'KWD' })], documents: [invoice({ currency: 'KWD', exchangeRate: 3.25 })], rateOf: () => 3.25 });
+  assert.equal(dinar[0].homeCents, 14625, '45.000 dinars are 146.25 dollars');
 });
 
 test('names: a short number, a very short name or half a name says nothing; Hebrew names work', () => {

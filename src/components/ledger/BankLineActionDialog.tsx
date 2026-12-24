@@ -8,6 +8,7 @@ import { resolveAccountRole } from '../../lib/accountUtils';
 import { formatCurrency, formatDecimal } from '../../lib/utils';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
+import { LineLabels } from '../common/LineLabels';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { runCommand, writeWasAccepted } from '../../lib/runCommand';
 import { reconcileWords } from '../../locales/areas/reconcile';
@@ -39,13 +40,13 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
   const initialBankAccountId = line.accountId || (bankAccounts.length === 1 ? bankAccounts[0].id : '');
   const [bankAccountId, setBankAccountId] = useState(initialBankAccountId);
   const [amounts, setAmounts] = useState<Record<string, string>>({});
-  const newSplit = () => ({ key: Math.random().toString(36).slice(2), accountId: '', amount: '', description: '' });
+  const newSplit = () => ({ key: Math.random().toString(36).slice(2), accountId: '', amount: '', description: '', dimensions: {} as Record<string, string> });
   const [splits, setSplits] = useState(() => [newSplit()]);
   const [busy, setBusy] = useState(false);
   const dirty = bankAccountId !== initialBankAccountId
     || Object.keys(amounts).length > 0
     || splits.length > 1
-    || splits.some(s => Boolean(s.accountId || s.amount.trim() || s.description.trim()));
+    || splits.some(s => Boolean(s.accountId || s.amount.trim() || s.description.trim() || Object.keys(s.dimensions).length));
   const guardedClose = useGuardedClose(dirty && !busy, mode === 'pay' ? t('bankLineActionDialog.paymentMatch') : t('bankLineActionDialog.bankSplit'), onClose);
   const { dialogProps, titleId } = useDialog(guardedClose);
 
@@ -55,10 +56,10 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
       : (bills || []).map(b => ({ id: b.id, number: b.number, party: b.vendorId, partyName: b.vendorName, status: b.status, due: calculateAmountDue(b), currency: b.currency }));
     return list.filter(d => OPEN(d.status) && d.due > 0);
   }, [invoices, bills, isDeposit]);
-  // a bank line is the books' money, so only documents in the books' currency can be paid from it
+  // a bank line pays documents in its own currency; the server reads the day's rate when that is not the books'
   const bookCurrency = useLedgerStore(s => s.baseCurrency) || openBooksCurrency();
-  const lineCurrency = line.currency || bookCurrency;
-  const payable = documents.filter(d => !d.currency || d.currency === bookCurrency);
+  const lineCurrency = line.currency || (accounts || []).find(a => a.id === bankAccountId)?.currency || bookCurrency;
+  const payable = documents.filter(d => (d.currency || bookCurrency) === lineCurrency);
   const foreignCount = documents.length - payable.length;
   const categoryAccounts = useMemo(() => (accounts || []).filter(a => resolveAccountRole(a) !== 'cash'), [accounts]);
 
@@ -84,7 +85,7 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
     try {
       const body = mode === 'pay'
         ? { workspaceId, bankAccountId, allocations: chosen }
-        : { workspaceId, bankAccountId, splits: splits.map(x => ({ accountId: x.accountId, amountCents: cents(x.amount), description: x.description || undefined })) };
+        : { workspaceId, bankAccountId, splits: splits.map(x => ({ accountId: x.accountId, amountCents: cents(x.amount), description: x.description || undefined, ...(Object.keys(x.dimensions).length ? { dimensions: x.dimensions } : {}) })) };
       await runCommand({
         path: `/api/v1/transactions/bank-lines/${encodeURIComponent(line.id)}/${mode}`,
         method: 'POST',
@@ -130,7 +131,7 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
             {payable.map(d => (
               <div key={d.id} className="flex items-center gap-2 text-sm">
                 <input id={`bl-doc-${d.id}`} type="checkbox" checked={amounts[d.id] !== undefined} onChange={() => toggle(d.id, d.due)} />
-                <label htmlFor={`bl-doc-${d.id}`} className="flex-1 truncate">{t('bankLineActionDialog.due', { number: d.number || d.id, partyName: d.partyName || d.party, amount: formatCurrency(d.due, bookCurrency) })}</label>
+                <label htmlFor={`bl-doc-${d.id}`} className="flex-1 truncate">{t('bankLineActionDialog.due', { number: d.number || d.id, partyName: d.partyName || d.party, amount: formatCurrency(d.due, lineCurrency) })}</label>
                 {amounts[d.id] !== undefined && (
                   <input aria-label={t('bankLineActionDialog.amount', { number: d.number || d.id })} inputMode="decimal" value={amounts[d.id]} onChange={e => setAmounts(p => ({ ...p, [d.id]: e.target.value }))} className="input-field w-28 rounded border border-[var(--line)] bg-[var(--surface)] px-2 py-1 text-right font-mono" />
                 )}
@@ -148,6 +149,10 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
                 </select>
                 <input aria-label={t('bankLineActionDialog.amountLine', { i: i + 1 })} inputMode="decimal" value={x.amount} onChange={e => setSplits(s => s.map((y, j) => (j === i ? { ...y, amount: e.target.value } : y)))} className={`input-field ${inputClass} text-right font-mono`} />
                 <input aria-label={t('bankLineActionDialog.memoLine', { i: i + 1 })} placeholder={t('bankLineActionDialog.memoOptional')} value={x.description} onChange={e => setSplits(s => s.map((y, j) => (j === i ? { ...y, description: e.target.value } : y)))} className={`input-field ${inputClass} col-span-2`} />
+                <div className="col-span-2">
+                  <LineLabels value={x.dimensions} accountId={x.accountId} date={line.date} lineNumber={i + 1}
+                    onChange={dimensions => setSplits(s => s.map((y, j) => (j === i ? { ...y, dimensions } : y)))} />
+                </div>
               </div>
             ))}
             <button type="button" onClick={() => setSplits(s => [...s, newSplit()])} className="text-xs font-bold underline">{t('bankLineActionDialog.addLine')}</button>

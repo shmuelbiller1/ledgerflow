@@ -9,6 +9,7 @@ export function useEntryOriginText() {
     person: text('way.person'),
     bank_line: text('way.bank_line'),
     auto_match: text('way.auto_match'),
+    auto_rule: text('way.auto_rule'),
     import: text('way.import'),
     recurring: text('way.recurring'),
     flo_draft: text('way.flo_draft'),

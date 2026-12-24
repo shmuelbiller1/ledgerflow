@@ -350,5 +350,9 @@
   "ledgerHealth.newProblemBooks": "בעיה חדשה בספרים",
   "ledgerHealth.newProblemsBooks": "{n} בעיות חדשות בספרים",
   "ledgerHealth.openDataHealthSeeFix": "פתחו את תקינות הנתונים כדי לראות אותה ולתקן.",
-  "ledgerHealth.openDataHealthSeeFix2": "פתחו את תקינות הנתונים כדי לראות אותן ולתקן."
+  "ledgerHealth.openDataHealthSeeFix2": "פתחו את תקינות הנתונים כדי לראות אותן ולתקן.",
+  "notice.1BankLineByRule": "שורת בנק אחת נרשמה לפי כלל שאישרתם",
+  "notice.bankLinesByRules": "{done} שורות בנק נרשמו לפי כללים שאישרתם",
+  "notice.byRuleFindMore": "{named}; …. אפשר למצוא אותן בפקודות, לפי \"איך זה הוזן\"",
+  "notice.byRuleFind": "{named}. אפשר למצוא אותן בפקודות, לפי \"איך זה הוזן\""
 }
