@@ -58,6 +58,6 @@
   "shortcuts.pinUnpinPagePinnedPages": "Pin or unpin this page (pinned pages: Alt+1 … Alt+9)",
   "shortcuts.quickEntry": "Quick entry",
   "shortcuts.reports": "Reports",
-  "shortcuts.systemArchitecture": "System architecture",
-  "shortcuts.transactions": "Transactions"
+  "shortcuts.transactions": "Transactions",
+  "shortcuts.ledgerHealthCheck": "Ledger health check"
 }

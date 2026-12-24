@@ -99,10 +99,8 @@ export function RootLayout() {
     aiBlueprint: useUIStore(state => state.isAIBlueprintOpen),
     commandCenter: useUIStore(state => state.isCommandCenterOpen),
     converter: useUIStore(state => state.isConverterOpen),
-    integrity: useUIStore(state => state.isIntegrityOpen),
     healthCheck: useUIStore(state => state.isHealthCheckOpen),
     entanglement: useUIStore(state => state.isEntanglementOpen),
-    architecture: useUIStore(state => state.isArchitectureOpen)
   };
 
   const handlers = {
@@ -114,10 +112,8 @@ export function RootLayout() {
     closeAIBlueprint: () => useUIStore.getState().setAIBlueprintOpen(false),
     closeCommandCenter: () => useUIStore.getState().setCommandCenterOpen(false),
     closeConverter: () => useUIStore.getState().setConverterOpen(false),
-    closeIntegrity: () => useUIStore.getState().setIntegrityOpen(false),
     closeHealthCheck: () => useUIStore.getState().setHealthCheckOpen(false),
     closeEntanglement: () => useUIStore.getState().setEntanglementOpen(false),
-    closeArchitecture: () => useUIStore.getState().setArchitectureOpen(false),
     handleAction,
     txActions,
     handleQuickAdd: txActions?.handleQuickAdd,

@@ -9,7 +9,6 @@ import { createEntryActions } from './transactionActions/entryActions';
 import { createImportActions } from './transactionActions/importActions';
 import { createWorkspaceActions } from './transactionActions/workspaceActions';
 import { createReconcileActions } from './transactionActions/reconcileActions';
-import { createIntegrityActions } from './transactionActions/integrityActions';
 import { useEntityOperations } from './useEntityOperations';
 
 /** How long "Undo" stays on screen after adding or voiding a transaction (I-09). */
@@ -28,7 +27,6 @@ export function useTransactionActions() {
   const imported = createImportActions(ctx, posting, entries);
   const workspace = createWorkspaceActions(ctx);
   const reconcile = createReconcileActions(ctx, posting);
-  const integrity = createIntegrityActions(ctx);
 
   return useMemo(() => ({
     handleVoidTransaction: entries.handleVoidTransaction,
@@ -53,10 +51,7 @@ export function useTransactionActions() {
     handleDeleteAccount: workspace.handleDeleteAccount,
     handleUpdateRule: rules.handleUpdateRule,
     handleApplyRules: rules.handleApplyRules,
-    handleBulkRepair: integrity.handleBulkRepair,
-    handleIntegrityAction: integrity.handleIntegrityAction,
     handleToggleFlag: entries.handleToggleFlag,
-    handleProcessDueRecurring: workspace.handleProcessDueRecurring,
-    handleSmartCluster: integrity.handleSmartCluster
-  }), [entries, imported, workspace, reconcile, integrity, rules]);
+    handleProcessDueRecurring: workspace.handleProcessDueRecurring
+  }), [entries, imported, workspace, reconcile, rules]);
 }

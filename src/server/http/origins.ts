@@ -36,7 +36,7 @@ export function createOriginCheck(env: NodeJS.ProcessEnv = process.env): (origin
     }
 
     // AI Studio preview: trust the AI Studio origins only when the app is actually running
-    // behind that proxy (APPLET_ID / NGINX_PORT / IS_AI_STUDIO_PREVIEW set). Do not trust
+    // behind that proxy (APPLET_ID or IS_AI_STUDIO_PREVIEW set). Do not trust
     // every google.com or googleusercontent.com subdomain — those are shared platforms where
     // any tenant could craft an Origin header.
     if (isAiStudioProxy(env)) {
@@ -57,9 +57,13 @@ export function createOriginCheck(env: NodeJS.ProcessEnv = process.env): (origin
   return isAllowedOrigin;
 }
 
-/** Running behind the AI Studio preview proxy (it frames the app and owns port 8080). */
+/**
+ * Running as an AI Studio preview: its origins are trusted and other sites may frame the app.
+ * PR-018: NGINX_PORT alone is not proof of that. Any host with its own nginx in front may set it, and it
+ * would have switched off the framing protection there; it only decides the port below.
+ */
 export function isAiStudioProxy(env: NodeJS.ProcessEnv = process.env): boolean {
-  return Boolean(env.APPLET_ID || env.NGINX_PORT || env.IS_AI_STUDIO_PREVIEW);
+  return Boolean(env.APPLET_ID || env.IS_AI_STUDIO_PREVIEW);
 }
 
 /**
@@ -68,5 +72,5 @@ export function isAiStudioProxy(env: NodeJS.ProcessEnv = process.env): boolean {
  * In standalone deployments (Cloud Run, Heroku, Render, local Docker), Node listens directly on process.env.PORT.
  */
 export function resolvePort(env: NodeJS.ProcessEnv = process.env): number {
-  return isAiStudioProxy(env) ? Number(env.DEFAULT_APP_PORT || 3000) : (Number(env.PORT) || 3000);
+  return isAiStudioProxy(env) || env.NGINX_PORT ? Number(env.DEFAULT_APP_PORT || 3000) : (Number(env.PORT) || 3000);
 }

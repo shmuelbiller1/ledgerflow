@@ -239,39 +239,5 @@ export const DoubleEntryAuditor = {
     const salt = (typeof process !== 'undefined' && process.env?.SYSTEM_SALT) 
       || 'ledgerflow-forensic-vault-v1';
     return sha256Sync(JSON.stringify(canonical) + `:${salt}`);
-  },
-
-  /**
-   * Causal Chain Repair: Re-hashes the sequence of active transactions
-   * to establish an explicit audited recovery checkpoint.
-   */
-  repairChain: (transactions: Transaction[], auditorUid?: string): Transaction[] => {
-    const sorted = transactions
-      .map(tx => ({ tx, time: tx.createdAt ? new Date(tx.createdAt).getTime() : (tx.date ? parseLocalDate(tx.date).getTime() : 0) }))
-      .sort((a, b) => { if (a.time !== b.time) return a.time - b.time; return (a.tx && b.tx && a.tx.id && b.tx.id) ? a.tx.id.localeCompare(b.tx.id) : 0; })
-      .map(item => item.tx);
-    let lastHash = 'genesis';
-    
-    return sorted.map(tx => {
-      if (!isPostable(tx)) {
-        return tx;
-      }
-      const newHash = DoubleEntryAuditor.computeHash(tx, lastHash);
-      const updatedTx = {
-        ...tx,
-        verification: {
-          ...(tx.verification || {}),
-          status: 'verified' as const,
-          hash: newHash,
-          previousHash: lastHash,
-          verifiedAt: new Date().toISOString(),
-          timestamp: tx.verification?.timestamp || new Date().toISOString(),
-          repairedAt: new Date().toISOString(),
-          repairedBy: auditorUid || tx.uid || 'system'
-        }
-      };
-      lastHash = newHash;
-      return updatedTx;
-    });
   }
 };

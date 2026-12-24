@@ -275,7 +275,7 @@ const SERVER_403_IS_MORE_SPECIFIC = /verify|two.?step|two_step|recovery/i;
 // Only translate these fixed 403s. A more specific server instruction, including any
 // dynamic detail, must not be replaced by a guessed translation.
 const AUTH_REFUSALS = new Map<string, { en: string; he: string }>([
-  ['Access Denied: Please verify your email protocol.', remediesRows['runCommand.verifyYourEmailAddressThen']],
+  ['Access Denied: Please verify your email address.', remediesRows['runCommand.verifyYourEmailAddressThen']],
   ['Verify your email address first, then open the invitation again.', remediesRows['runCommand.verifyYourEmailAddressFirst']],
   ['A workspace you belong to requires two-step login: set up an authenticator app to continue', remediesRows['runCommand.workspaceYouBelongRequiresTwo']],
 ]);

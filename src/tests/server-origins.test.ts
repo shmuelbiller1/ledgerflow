@@ -38,7 +38,16 @@ describe('port', () => {
   test('PORT from the host; the AI Studio proxy uses DEFAULT_APP_PORT', () => {
     assert.equal(resolvePort({ PORT: '8081' }), 8081);
     assert.equal(resolvePort({}), 3000);
-    assert.equal(isAiStudioProxy({ NGINX_PORT: '8080' }), true);
     assert.equal(resolvePort({ NGINX_PORT: '8080', PORT: '8080', DEFAULT_APP_PORT: '3001' }), 3001);
+  });
+});
+
+describe('AI Studio preview (PR-018)', () => {
+  test('only its own markers count; an nginx in front does not switch off the protections', () => {
+    assert.equal(isAiStudioProxy({ APPLET_ID: 'a' }), true);
+    assert.equal(isAiStudioProxy({ IS_AI_STUDIO_PREVIEW: 'true' }), true);
+    assert.equal(isAiStudioProxy({ NGINX_PORT: '8080' }), false);
+    assert.equal(createOriginCheck({ NGINX_PORT: '8080', NODE_ENV: 'production' })('https://aistudio.google.com'), false);
+    assert.equal(createOriginCheck({ APPLET_ID: 'a', NODE_ENV: 'production' })('https://aistudio.google.com'), true);
   });
 });

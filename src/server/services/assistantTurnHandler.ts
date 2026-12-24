@@ -52,6 +52,7 @@ import {
 import { bookRecordsFromToolResults } from './floQualityInspection';
 import { proposalInputFingerprint } from '../../lib/floQuality/fingerprint';
 import { floVersions } from '../../lib/floQuality/versions';
+import { billsLikeNew, type ReviewBill } from '../../lib/duplicateBills';
 import { asksClarification, claimsUnsupportedAction } from '../../lib/floQuality/signals';
 import { roleInWorkspace } from '../middleware/requireLedgerWriter';
 import {
@@ -178,7 +179,7 @@ export function unnamedCashAccount(input: unknown, accounts: readonly ChartAccou
   return words(chosen.name).some(word => !others.has(word) && spoken.has(word)) ? null : chosen;
 }
 
-const LIVE_REPORT_HELP = ` The reports: profit-and-loss {startDate, endDate, basis, labels}; balance-sheet {endDate} (its accounts are ids: read their names from chartAccounts); by-label {dimensionId, startDate, endDate}, the profit and loss side by side for every value of one label, such as each branch; budget-actual-periods {startDate, endDate, budgetId}, one budget at a time: it lists every budgetId, so ask again with the right one; inventory-details {startDate, endDate}, quantity and value of every stock item (startDate 1900-01-01 also gives the quantity at each location); party-aging {side: "customer" or "vendor", asOfDate, detail: "documents", dueFrom, dueTo}, who owes how much, how many invoices or bills are open or overdue, and for each one its days overdue and what is still open in the books' currency (for what falls due between two days give dueFrom and dueTo: openTotal and openDocumentCount are then the answer, partly paid ones included); aging {type: "ar" or "ap"}, only the totals by age, as of today.`;
+const LIVE_REPORT_HELP = ` The reports: profit-and-loss {startDate, endDate, basis, labels}; balance-sheet {endDate} (its accounts are ids: read their names from chartAccounts); by-label {dimensionId, startDate, endDate}, the profit and loss side by side for every value of one label, such as each branch; budget-actual-periods {startDate, endDate, budgetId}, one budget at a time: it lists every budgetId, so ask again with the right one; inventory-details {startDate, endDate}, quantity and value of every stock item (startDate 1900-01-01 also gives the quantity at each location); party-aging {side: "customer" or "vendor", asOfDate, detail: "documents", dueFrom, dueTo}, who owes how much, how many invoices or bills are open or overdue, and for each one its days overdue and what is still open in the books' currency (for what falls due between two days give dueFrom and dueTo: openTotal and openDocumentCount are then the answer, partly paid ones included); aging {type: "ar" or "ap"}, only the totals by age, as of today; registry/sales-by-customer and registry/expenses-by-vendor {startDate, endDate}, how much each customer was invoiced or each supplier billed, the largest first; registry/tax-summary {startDate, endDate}, sales tax or VAT on sales, on purchases and what is owed; cash-flow {startDate, endDate, labels}, cash at the start, in, out and at the end; trial-balance {asOfDate}; general-ledger {accountId, startDate, endDate}, one account's opening balance, every movement and closing balance; balance-sheet-by-label {dimensionId, value, endDate}, for one branch or other label value; stock-aging {asOf}, how long stock has been lying and when each item last sold; payment-methods {startDate, endDate}, how customers paid.`;
 
 /** Keep the offered schema aligned with the server-side collection check. Never trust it as authorization. */
 function liveToolDeclaration(tool: FunctionDeclaration, live: boolean): FunctionDeclaration {
@@ -423,6 +424,26 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       return { askThePerson: true, error: `Nothing was drafted yet: the books have more than one bank or cash account, and the person does not seem to have named "${guessed.name}".`,
         next: 'If they did name it, in any language or spelling, propose exactly the same again. If not, ask them which account it was and draft nothing.' };
     };
+    let askedSameBill = false;
+    /** Once a turn: a bill the books seem to have already stops, so a supplier is not owed twice because nobody noticed. */
+    const sameBillQuestion = async (inputs: readonly unknown[]): Promise<Record<string, unknown> | null> => {
+      const fresh = inputs.flatMap(input => { const bill = (input as { bill?: unknown } | null)?.bill; return bill && typeof bill === 'object' ? [bill as Omit<ReviewBill, 'id'>] : []; });
+      if (askedSameBill || worldScope || !fresh.length) return null;
+      try { await stillAllowed(); } catch (err) {
+        if (err instanceof CommandRefusal) return { error: err.message };
+        throw err;
+      }
+      for (const bill of fresh) {
+        if (typeof bill.vendorId !== 'string') continue;
+        const saved = (await live.collection('bills').where('workspaceId', '==', workspaceId).where('vendorId', '==', bill.vendorId).get()).docs.map(d => ({ ...d.data(), id: d.id }) as ReviewBill);
+        const [like] = billsLikeNew(saved, bill, typeof workspace.currency === 'string' ? workspace.currency : undefined);
+        if (!like) continue;
+        askedSameBill = true;
+        return { askThePerson: true, error: `Nothing was drafted yet: the books already have bill ${like.number || like.id} of ${String(like.date ?? '').slice(0, 10)} from this supplier for the same amount.`,
+          next: 'If the person already said that this is a separate bill, propose exactly the same again. If not, tell them about the one in the books, ask whether this is another one, and draft nothing.' };
+      }
+      return null;
+    };
     const callTool = async (name: string, args: Record<string, unknown>): Promise<unknown> => {
       // One service check for every turn: world scope, read-only pruning and live collection/report rules.
       const readCaller = { user, workspaceId, workspace, policy: 'live-assistant' as const };
@@ -443,7 +464,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
           return { error: 'Nothing was drafted: a command in this batch is not available to the assistant.' };
         }
         const proposed = parsed.data.steps.map(step => ({ ...step, input: withWorkspaceId(commands.find(c => c.name === step.command)?.describe.example, step.input, workspaceId) }));
-        const which = await cashQuestion(proposed.map(step => step.input));
+        const inputs = proposed.map(step => step.input), which = await cashQuestion(inputs) ?? await sameBillQuestion(inputs);
         if (which) return which;
         try {
           const review = await helpers.draftBatch(req, { workspaceId, sandboxId: sandbox.sandboxId }, proposed, execution);
@@ -472,7 +493,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       const proposal = PROPOSE.exec(name);
       if (proposal) {
         const command = commands.find(c => c.name === `${proposal[1]}.${proposal[2]}`);
-        const which = command ? await cashQuestion([args]) : null;
+        const which = command ? await cashQuestion([args]) ?? await sameBillQuestion([args]) : null;
         if (which) return which;
         if (!command) return { error: 'Nothing was drafted: this command is not available to the assistant.' };
         // the same drafting intent the assistant token has: the step lands in the sandbox, never the books

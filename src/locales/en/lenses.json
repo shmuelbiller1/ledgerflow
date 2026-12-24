@@ -1,10 +1,10 @@
 {
   "intelligenceChannels.group": "Overview",
-  "intelligenceChannels.items.radar.label": "Metrics Radar",
+  "intelligenceChannels.items.radar.label": "Overview",
   "intelligenceChannels.items.radar.desc": "Compares several figures in one picture",
   "intelligenceChannels.items.roi.label": "Return on investment",
   "intelligenceChannels.items.roi.desc": "How much each investment earns, and how fast",
-  "intelligenceChannels.group2": "Financial Core",
+  "intelligenceChannels.group2": "Finance",
   "intelligenceChannels.items.pivot.label": "Compare",
   "intelligenceChannels.items.pivot.desc": "Any label against any other, by month or payee",
   "intelligenceChannels.items.budgets.label": "Budget Analysis",
