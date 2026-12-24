@@ -1,23 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
-import { Firestore } from '../server/db/firestore';
 import { assistantUsage, reserveAssistantModelTurn } from '../server/middleware/planCapacity';
 import { recordAssistantTurn, runAssistantTurn, turnMetric, type ModelClient } from '../server/services/assistantTurn';
+import { createAiCreditWorkspace, deleteAiCreditWorkspaces, setupAiCreditWorkspace } from './helpers/aiCreditsDb';
 
 const url = process.env.LF_TEST_DATABASE_URL;
 test('unpriced successful turns preserve the known credit subtotal and the existing temporary hold', { skip: !url && 'LF_TEST_DATABASE_URL required' }, async t => {
   if (!['localhost', '127.0.0.1', '::1'].includes(new URL(url!).hostname)) throw new Error('Requires disposable loopback PostgreSQL');
-  const db = new Firestore({ connectionString: url, max: 3 });
-  const wsId = `cr7-partial-${randomUUID()}`, other = `cr7-other-${randomUUID()}`;
-  const ws = { id: wsId, currency: 'USD', plan: 'free' };
+  const { db, workspaceId: wsId, ws } = await setupAiCreditWorkspace('cr7-partial');
+  const { workspaceId: other } = await createAiCreditWorkspace(db, 'cr7-other');
   t.after(async () => {
-    await db.pool.query('delete from public."billingLedgerTraces" where workspace_id = any($1)', [[wsId, other]]);
-    await db.pool.query('delete from public.workspaces where id = any($1)', [[wsId, other]]);
-    await db.terminate();
+    await deleteAiCreditWorkspaces(db, [wsId, other]);
+    await db.pool.end();
   });
-  await db.collection('workspaces').doc(wsId).set(ws);
-  await db.collection('workspaces').doc(other).set({ id: other, plan: 'free' });
   const held = await reserveAssistantModelTurn(db, wsId, 'owner', ws);
   assert.ok('id' in held);
   // The old P1 reproduction: a real gateway trace prices the first call at 5.5 cents, then
