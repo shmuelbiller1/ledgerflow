@@ -13,8 +13,8 @@ import { lockMessage, postingLock, worldValuesOfEntry } from '../../lib/periodLo
 import { formatTzDate } from '../../lib/calendarDate';
 import { accountToClear, addedUp, linesOfParts, payeeLabels, paymentFxAccount, type ClearedPart } from './paymentOffsetLines';
 import { creditOpen, documentOpen, liveIssuance, remainingOf, takeFrom, type CreditKind, type OpenAmounts } from './openAmounts';
-import { baseOf, mergedParts, partsToKeep, takeParts, withBase, type OpenPart } from '../../lib/openParts';
-import { allocateCents, labelKey } from '../../kernel/templates/TransactionTemplates';
+import { baseOf, mergedParts, partsToKeep, takeParts, withBase, withTotal, type OpenPart } from '../../lib/openParts';
+import { labelKey, shareOverLines } from '../../kernel/templates/TransactionTemplates';
 import { createHash } from 'crypto';
 import { deriveScopedOperationKey } from '../utils/idempotency';
 import { ALLOCATION_OPERATIONS, AllocationError, allocationId, allocationLedgerReady, assertApplicationDate, realizedFxFor, recordAllocation, type AllocationSide, type NewAllocation } from './allocationLedger';
@@ -214,7 +214,7 @@ function creditEntry(db: Firestore, kind: CreditKind, row: NewAllocation, a: Cre
   const open = byLabel(moved, l => l.amountCents);
   const crossed = !sameLabels && Boolean(between);
   const differences = crossed
-    ? allocateCents(-fx, cleared.map(p => p.cents)).map((cents, i) => lineFor(String(fxAccount?.id), labelKey(cleared[i].dimensions), cents))
+    ? shareOverLines(-fx, cleared.map(p => p.cents)).map((cents, i) => lineFor(String(fxAccount?.id), labelKey(cleared[i].dimensions), cents))
     : [...open].map(([key, cents]) => lineFor(String(fxAccount?.id), key, -cents));
   const exchange = addedUp(differences);
   const already = byLabel(exchange, l => l.amountCents);
@@ -574,20 +574,19 @@ export async function refundCredit(db: Firestore, input: RefundCreditInput, oute
       ...(input.kind === 'customer' ? [...settled, paid] : [paid, ...settled]),
       ...(fxAccount ? [{ accountId: fxAccount.id, accountName: fxAccount.name, amountCents: out * (cashCents - refundCents), description: `Currency rounding difference: ${description}` }] : []),
     ], settled);
-    const ledgerTx = await TransactionValidator.validateAndPrepare({
+    const ledgerTx = await TransactionValidator.validateAndPrepare(withTotal({
       id: db.collection('transactions').doc().id,
       workspaceId: input.workspaceId,
       uid: input.uid,
       date: refundDate,
       description,
-      totalAmountCents: Math.max(refundCents, cashCents),
       currency: books,
       exchangeRate: 1,
       status: 'completed',
       type: 'actual',
       metadata: { type: 'credit-refund', refundOfCreditId: input.creditId, creditKind: input.kind, [side.party]: credit[side.party], ...(foreign ? { documentCurrency: creditIn, documentAmountCents: amountCents, documentExchangeRate: rateOf(credit, books) } : {}), ...(partsToKeep(parts) ? { clearedParts: partsToKeep(parts) } : {}) },
       lines,
-    }, { workspaceId: input.workspaceId, user: { uid: input.uid }, wsData: workspace }, undefined, t);
+    }), { workspaceId: input.workspaceId, user: { uid: input.uid }, wsData: workspace }, undefined, t);
 
     const newRemaining = remaining - amountCents;
     ledgerCreate(t, db.collection('transactions').doc(ledgerTx.id), { ...ledgerTx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });

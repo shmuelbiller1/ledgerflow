@@ -24,7 +24,7 @@ import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency'
 import { allocationLedgerReady, assertApplicationDate, recordAllocation, splitAllocations, type AllocationSide } from './allocationLedger';
 import { assertPaymentAllocation, buildOffsetLines, hasLabels, payeeLabels, paymentFxAccount, PaymentApplyError } from './paymentOffsetLines';
 import { documentOpen, takeFrom } from './openAmounts';
-import { baseOf, partsToKeep, type OpenPart } from '../../lib/openParts';
+import { baseOf, partsToKeep, withTotal, type OpenPart } from '../../lib/openParts';
 
 /** The books' currency, or a refusal: these amounts are kept in it, so there is no dollar default. */
 function bookCurrency(workspace: { currency?: unknown } | undefined): string {
@@ -450,13 +450,12 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       description: `${isReceipt ? 'Customer deposit' : 'Vendor prepayment'} held for Payment ${paymentId}`
     }] : [];
 
-    const ledgerTxData = {
+    const ledgerTxData = withTotal({
       id: ledgerTxRef.id,
       uid,
       workspaceId,
       date: paymentDate,
       description: `Payment ${paymentId} (${paymentMethod}) - ${entityName || memo || 'Payment'}`,
-      totalAmountCents: Math.max(baseAmountCents, cashBaseCents),
       currency: baseCurrency,
       exchangeRate: 1,
       status: 'completed',
@@ -490,7 +489,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
           description: `${settlementRate === paymentRate ? 'Currency rounding difference' : 'Realized exchange ' + ((isReceipt ? realizedFxCents > 0 : realizedFxCents < 0) ? 'gain' : 'loss')} for Payment ${paymentId}`
         }] : [])
       ], hasLabels(cleared.map(c => c.parts)) ? [...offsetLines, ...advanceLines] : [])
-    };
+    });
     // A payment may carry a world through the documents it pays (their labels are copied to its lines).
     assertPostingOpen(paymentDate, wsData, uid, worldValuesOfEntry(ledgerTxData as never, wsData as never));
 

@@ -11,7 +11,7 @@ import type { ChartAccount } from '../../types';
 import { writeServerAuditLog } from './auditLogService';
 import { addedUp, linesOfParts } from './paymentOffsetLines';
 import { documentOpen, takeFrom } from './openAmounts';
-import { baseOf, partsToKeep } from '../../lib/openParts';
+import { baseOf, partsToKeep, withTotal } from '../../lib/openParts';
 import { allocationLedgerReady, liveStoredRowsOf, recordAllocation, reverseAllocation } from './allocationLedger';
 
 /**
@@ -114,14 +114,14 @@ export async function writeOffInvoice(db: Firestore, input: Input & { badDebtAcc
     const reason = String(input.reason || '').trim().slice(0, 300);
     const label = invoice.number || input.invoiceId;
     const description = `Bad debt: invoice ${label}${invoice.customerName ? ` (${invoice.customerName})` : ''}${reason ? `: ${reason}` : ''}`;
-    const ledgerTx = await post(db, t, input, workspace, {
-      date, description, totalAmountCents: baseCents,
+    const ledgerTx = await post(db, t, input, workspace, withTotal({
+      date, description,
       metadata: { type: 'invoice-bad-debt-writeoff', invoiceId: input.invoiceId, customerId: invoice.customerId || null, documentCents: dueCents },
       lines: addedUp([
         ...linesOfParts(cleared, 1, () => badDebt.id),
         ...linesOfParts(cleared, -1, part => (part.kept && part.accountId ? part.accountId : ar.id)),
       ]).map(line => ({ ...line, accountName: accounts.find(a => a.id === line.accountId)?.name, description })),
-    });
+    }));
 
     ledgerCreate(t, db.collection('transactions').doc(ledgerTx.id), { ...ledgerTx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
     const now = new Date().toISOString();

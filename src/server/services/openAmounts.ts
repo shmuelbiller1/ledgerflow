@@ -11,7 +11,7 @@
  */
 import type { ChartAccount, Transaction as LedgerEntry } from '../../types';
 import type { DocumentData, Firestore } from '../db/firestore';
-import { allocateCents, labelKey } from '../../kernel/templates/TransactionTemplates';
+import { labelKey, shareOverLines } from '../../kernel/templates/TransactionTemplates';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { liveDocumentPostings } from '../../services/ledgerPost/postingCore';
 import { calculateAmountDue, depositAppliedCents } from '../../lib/documentMath';
@@ -51,18 +51,31 @@ function converter(doc: DocumentData, books: string): { inBooks: (cents: number)
 /** The labels of an invoice's items (a bill's splits), as weights that add up to `cents`; unlabelled lines keep an unlabelled share. */
 export function documentLabelWeights(doc: Record<string, unknown>, type: string, cents: number): LabelShare[] {
   const lines = (type === 'invoice' ? doc.items : doc.splits) as Array<{ amountCents?: number; dimensions?: Record<string, string> }> | undefined;
-  if (!Array.isArray(lines) || lines.length === 0) return [{ cents }];
-  const parts = allocateCents(cents, lines.map(l => Math.max(0, Number(l.amountCents) || 0)));
+  if (!Array.isArray(lines) || lines.length === 0) return [{ cents: cents }];
+  const amounts = lines.map(l => Number(l.amountCents) || 0);
+  const labelsOf = (l: { dimensions?: Record<string, string> }) => Object.fromEntries(Object.entries(l.dimensions || {}).filter(([k, v]) => k && typeof v === 'string' && v.trim() !== '').map(([k, v]) => [k, String(v).trim()]));
+  if (amounts.some(a => a < 0)) {
+    // a line below zero lowers what its own labels owe, so what is owed is added up for each set of labels first
+    const owed = new Map<string, LabelShare>();
+    lines.forEach((l, i) => {
+      const dimensions = labelsOf(l);
+      const key = labelKey(dimensions);
+      owed.set(key, { cents: (owed.get(key)?.cents || 0) + amounts[i], ...(key ? { dimensions } : {}) });
+    });
+    const shares = [...owed.values()];
+    return shareOverLines(cents, shares.map(s => s.cents)).map((cents, i) => ({ ...shares[i], cents })).filter(w => w.cents !== 0);
+  }
+  const parts = shareOverLines(cents, amounts);
   return lines.map((l, i) => {
-    const labels = Object.fromEntries(Object.entries(l.dimensions || {}).filter(([k, v]) => k && typeof v === 'string' && v.trim() !== '').map(([k, v]) => [k, String(v).trim()]));
+    const labels = labelsOf(l);
     return { cents: parts[i], ...(Object.keys(labels).length ? { dimensions: labels } : {}) };
   }).filter(w => w.cents > 0);
 }
 
 /** `cents` shared over the parts by what the books hold for them. A part too small to get a cent joins the largest one. */
 function inDocumentCents(parts: OpenPart[], cents: number): OpenPart[] {
-  const shared = allocateCents(cents, parts.map(p => p.base)).map((share, i) => ({ ...parts[i], cents: share }));
-  const usable = shared.filter(p => p.cents > 0);
+  const shared = shareOverLines(cents, parts.map(p => p.base)).map((share, i) => ({ ...parts[i], cents: share }));
+  const usable = shared.filter(p => p.cents !== 0);
   if (!usable.length) return [];
   const largest = usable.reduce((a, b) => (b.cents > a.cents ? b : a), usable[0]);
   for (const part of shared) if (part.cents === 0) largest.base += part.base;
@@ -77,7 +90,6 @@ function heldByLabel(entries: LedgerEntry[], accountId: string | undefined, sign
   }))));
 }
 
-const isAmount = (value: unknown) => Number.isSafeInteger(value) && (value as number) >= 0;
 /** Whether two lists hold the same under each label, in the books' currency. */
 function sameByLabel(a: OpenPart[], b: OpenPart[]): boolean {
   const left = new Map<string, number>();
@@ -86,7 +98,7 @@ function sameByLabel(a: OpenPart[], b: OpenPart[]): boolean {
 }
 /** What a settlement's row says it took: from before rows kept it part by part, worked out from its totals. */
 const recordedParts = (value: unknown): OpenPart[] | undefined =>
-  Array.isArray(value) && value.every((p: Partial<OpenPart> | null) => isAmount(p?.base) && isAmount(p?.cents) && Object.values(p?.dimensions ?? {}).every(label => typeof label === 'string')) ? value as OpenPart[] : undefined;
+  Array.isArray(value) && value.every((p: Partial<OpenPart> | null) => Number.isSafeInteger(p?.base) && Number.isSafeInteger(p?.cents) && p!.base! * p!.cents! >= 0 && Object.values(p?.dimensions ?? {}).every(label => typeof label === 'string')) ? value as OpenPart[] : undefined;
 
 /**
  * The parts are used as they are when they explain what is due: the document's cents exactly, the books' amount to the
@@ -96,9 +108,9 @@ const recordedParts = (value: unknown): OpenPart[] | undefined =>
 function provenOr(parts: OpenPart[], due: number, inBooks: (cents: number) => number, inBooksCurrency: boolean, steps: number, estimate: () => LabelShare[]): OpenPart[] {
   const expected = inBooks(due);
   const slack = inBooksCurrency ? 0 : steps + parts.length + 2;
-  if (centsOf(parts) === due && Math.abs(baseOf(parts) - expected) <= slack && parts.every(p => p.base >= 0 && (!inBooksCurrency || p.base === p.cents))) return parts;
+  if (centsOf(parts) === due && Math.abs(baseOf(parts) - expected) <= slack && parts.every(p => p.base * p.cents >= 0 && (!inBooksCurrency || p.base === p.cents))) return parts;
   const like: LabelShare[] = parts.some(p => p.cents > 0) ? parts : estimate();
-  return withBase(allocateCents(due, like.map(p => p.cents)).map((cents, i) => ({ ...like[i], cents, base: 0 })).filter(p => p.cents > 0), expected);
+  return withBase(shareOverLines(due, like.map(p => p.cents)).map((cents, i) => ({ ...like[i], cents, base: 0 })).filter(p => p.cents !== 0), expected);
 }
 
 export interface DocumentToSettle {
@@ -193,7 +205,7 @@ export async function creditOpen(db: Firestore, t: unknown, c: { workspaceId: st
   const refunds = liveDocumentPostings((await (t as Reads).get(db.collection('transactions').where('workspaceId', '==', c.workspaceId).where('metadata.refundOfCreditId', '==', c.id) as never)).docs
     .map(e => ({ ...(e.data() || {}), id: e.id }) as LedgerEntry), e => !e.reversalEventId && !isManualJournal(e));
   for (const entry of refunds) {
-    const lines = heldByLabel([entry], control?.id, sign === 1 ? -1 : 1, c.books).filter(p => p.base > 0);
+    const lines = heldByLabel([entry], control?.id, sign === 1 ? -1 : 1, c.books).filter(p => p.base !== 0);
     // only a refund the credit knows of says part by part what it took, and only while its lines say the same: their labels
     // may be corrected in the journal
     const kept = Array.isArray(c.credit.refundTransactionIds) && c.credit.refundTransactionIds.includes(entry.id) ? recordedParts(entry.metadata?.clearedParts) : undefined;
@@ -209,7 +221,7 @@ export async function creditOpen(db: Firestore, t: unknown, c: { workspaceId: st
     parts = taken ? takeRecorded(parts, taken) : takeParts(parts, Math.min(Number(data.amountCents) || 0, centsOf(parts)), Number(data.baseSettledCents) || 0, labels).left;
   }
   const estimate = (): LabelShare[] => {
-    const held = heldByLabel(issued, control?.id, sign, c.books).filter(p => p.base > 0);
+    const held = heldByLabel(issued, control?.id, sign, c.books).filter(p => p.base !== 0);
     return held.length ? held.map(p => ({ ...p, cents: p.base })) : [{ cents: 1 }];
   };
   return { parts: provenOr(parts, remainingOf(c.credit), inBooks, same, rows.length + refunds.length, estimate), ...(control ? { accountId: control.id } : {}), inBooks };

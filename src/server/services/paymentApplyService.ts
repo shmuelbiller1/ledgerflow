@@ -27,7 +27,7 @@ function bookCurrency(workspace: { currency?: unknown } | undefined): string {
 }
 
 import { inChartOrder } from '../../lib/accountUtils';
-import { baseOf, partsToKeep, type OpenPart } from '../../lib/openParts';
+import { baseOf, partsToKeep, withTotal, type OpenPart } from '../../lib/openParts';
 import { documentOpen, takeFrom } from './openAmounts';
 import { accountToClear, addedUp, linesOfParts, payeeLabels, paymentFxAccount, PaymentApplyError } from './paymentOffsetLines';
 
@@ -188,14 +188,13 @@ export async function applyUnappliedPayment(db: Firestore, input: {
         applicationFxAccount = paymentFxAccount(chart, true);
         if (!applicationFxAccount) throw new PaymentApplyError(409, 'Add an exchange gain/loss or rounding account to apply this advance without changing its booked amount');
       }
-      const baseCents = Math.max(Math.abs(clearedBase), releasedBase);
       const description = `Payment ${payment.number || paymentId} applied (${received ? 'customer deposit' : 'vendor prepayment'})`;
       const clearedLines = sameAccount ? [] : lines.map(line => ({ ...line, description }));
       const { TransactionValidator } = await import('../../kernel/validation/TransactionValidator');
       ledgerTx = await TransactionValidator.validateAndPrepare(
-        {
+        withTotal({
           id: db.collection('transactions').doc().id, workspaceId, uid, date, description, currency: baseCurrency, exchangeRate: 1,
-          status: 'completed', type: 'actual', totalAmountCents: baseCents,
+          status: 'completed', type: 'actual',
           metadata: { type: 'payment-application', paymentId, documents: allocations.map(a => a.documentId) },
           // DIM-1: release the exact historical carrying amount, clear the exact
           // document remainder, and book their difference without touching cash.
@@ -206,7 +205,7 @@ export async function applyUnappliedPayment(db: Firestore, input: {
                  ...clearedLines]),
             ...(applicationFxAccount ? [{ accountId: applicationFxAccount.id, amountCents: (received ? -1 : 1) * difference, description: 'Currency rounding or exchange difference on advance application' }] : []),
           ], clearedLines),
-        },
+        }),
         { workspaceId, user: { uid }, wsData }, undefined, tx,
       ) as unknown as Record<string, unknown>;
     }

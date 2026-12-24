@@ -1,5 +1,4 @@
-import { allocateCents } from '../../lib/Allocation';
-import { labelKey } from '../../kernel/templates/TransactionTemplates';
+import { labelKey, shareOverLines } from '../../kernel/templates/TransactionTemplates';
 import type { ChartAccount, TransactionLine } from '../../types';
 import { lineAccounts } from './postingCore';
 
@@ -24,9 +23,9 @@ export function accountOf(line: { accountId?: string }, accounts: ChartAccount[]
 
 /** `cents` shared over document lines in proportion to their amounts, each share with its line's labels and account. */
 export function sharesOver(lines: DocumentLine[] | undefined, cents: number): LabelShare[] {
-  const weights = (lines || []).map(l => Math.max(0, Number(l.amountCents) || 0));
+  const weights = (lines || []).map(l => Number(l.amountCents) || 0);
   if (!weights.some(w => w > 0)) return [{ cents }];
-  return allocateCents(cents, weights).map((part, i) => ({ cents: part, dimensions: lineLabels(lines![i]), account: lines![i].account }));
+  return shareOverLines(cents, weights).map((part, i) => ({ cents: part, dimensions: lineLabels(lines![i]), account: lines![i].account }));
 }
 
 /** `cents` shared over the labels the way `shares` are (another line of the entry, so not their accounts). */
@@ -57,7 +56,7 @@ export function wholeInvoice(entry: { lines: TransactionLine[] } | undefined, ac
   const net = byLabel(entry.lines.filter(l => l.accountId !== taxAccountId && !receivables.has(l.accountId)));
   const total = (shares: LabelShare[]) => shares.reduce((sum, s) => sum + s.cents, 0);
   if (total(net) !== credit.net || total(tax) !== credit.tax || [...net, ...tax].some(s => s.cents < 0)) return undefined;
-  const linesOf = net.map(share => invoiced.filter(l => labelKey(lineLabels(l)) === labelKey(share.dimensions) && Number(l.amountCents) > 0));
+  const linesOf = net.map(share => invoiced.filter(l => labelKey(lineLabels(l)) === labelKey(share.dimensions) && Number(l.amountCents)));
   if (linesOf.some(lines => lines.length === 0)) return undefined;
   return { net: net.flatMap((share, i) => sharesOver(linesOf[i], share.cents)), tax };
 }

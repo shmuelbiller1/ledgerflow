@@ -101,6 +101,9 @@ describe('settlements in a random order leave nothing open', { skip: !process.en
       bill: async () => {
         const m = pick(currencies), lines = BRANCHES.filter(() => next() < 0.7).map(branch => [selling ? '4000' : '5990', upTo(20_000), { location: branch }] as [string, number, Record<string, string>]);
         if (!lines.length) return;
+        // a discount on a line of its own, which may be all that its branch has on the document
+        const whole = lines.reduce((sum, l) => sum + l[1], 0);
+        if (next() < 0.25 && whole > 20) lines.push([selling ? '4000' : '5990', -upTo(Math.floor(whole / 5)), { location: pick(BRANCHES) }]);
         const total = lines.reduce((sum, l) => sum + l[1], 0);
         const more = { ...(selling && next() < 0.25 ? { retainageCents: Math.floor(total / 10) } : {}), ...(selling && next() < 0.2 ? { depositCents: upTo(Math.ceil(total / 3)) } : {}) };
         const id = await c[side.type as 'invoice' | 'bill'](`D-${++number}`, side.party, today(), '2026-12-31', lines, { ...m, ...more });
