@@ -11603,7 +11603,7 @@
     },
     {
       "id": "command:src/server/commands/dimensions.ts:workspace.dimensionaxes#1",
-      "fingerprint": "9c59c161eb33404684dc2598a97f8890b4452af872944ee3f3aa19ebaf6dc3f4",
+      "fingerprint": "1eb7d693802ae60344c2fcf3cab5b98cec27cfd721ed461fb1ab7a4d21595be4",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11633,7 +11633,7 @@
     },
     {
       "id": "command:src/server/commands/dimensions.ts:workspace.dimensionnode#1",
-      "fingerprint": "9c59c161eb33404684dc2598a97f8890b4452af872944ee3f3aa19ebaf6dc3f4",
+      "fingerprint": "1eb7d693802ae60344c2fcf3cab5b98cec27cfd721ed461fb1ab7a4d21595be4",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11664,7 +11664,7 @@
     },
     {
       "id": "command:src/server/commands/dimensions.ts:workspace.dimensionnodes#1",
-      "fingerprint": "9c59c161eb33404684dc2598a97f8890b4452af872944ee3f3aa19ebaf6dc3f4",
+      "fingerprint": "1eb7d693802ae60344c2fcf3cab5b98cec27cfd721ed461fb1ab7a4d21595be4",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11695,7 +11695,7 @@
     },
     {
       "id": "command:src/server/commands/dimensions.ts:workspace.dimensionnodesmigrate#1",
-      "fingerprint": "9c59c161eb33404684dc2598a97f8890b4452af872944ee3f3aa19ebaf6dc3f4",
+      "fingerprint": "1eb7d693802ae60344c2fcf3cab5b98cec27cfd721ed461fb1ab7a4d21595be4",
       "policy": "command-workspace",
       "details": {
         "roles": [

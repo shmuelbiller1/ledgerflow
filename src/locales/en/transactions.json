@@ -185,6 +185,7 @@
   "transactionEditModalView.specifyPreciseSplitMappingsEnforce": "Specify precise split mappings to enforce trial balance zero-sum equivalence",
   "transactionEditModalView.suggested": "{name} ({code}) [{type}] · suggested",
   "transactionEditModalView.syncFromMarket": "Sync from Market",
+  "transactionEditModalView.addLabels": "Add a label (company, project …)",
   "transactionEditModalView.tagsLine": "Tags for line {idx}",
   "transactionEditModalView.totalTransactionSum": "Total Transaction Sum",
   "transactionEditModalView.transactionDate": "Transaction Date",

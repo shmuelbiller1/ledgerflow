@@ -185,6 +185,7 @@
   "transactionEditModalView.specifyPreciseSplitMappingsEnforce": "ציינו חלוקה מדויקת כדי שמאזן הבוחן יתאפס",
   "transactionEditModalView.suggested": "{name} ({code}) [{type}] · מוצע",
   "transactionEditModalView.syncFromMarket": "סנכרון מהשוק",
+  "transactionEditModalView.addLabels": "הוספת תווית (חברה, פרויקט …)",
   "transactionEditModalView.tagsLine": "תגים לשורה {idx}",
   "transactionEditModalView.totalTransactionSum": "סכום התנועה הכולל",
   "transactionEditModalView.transactionDate": "תאריך התנועה",

@@ -167,6 +167,7 @@
   "billingSettings.paymentPastDue": "Payment Past Due",
   "billingSettings.planOverride": "plan override",
   "billingSettings.platformGrant": "platform grant",
+  "billingSettings.aMonth": "/mo",
   "billingSettings.popular": "Popular",
   "billingSettings.stripeBillingSeparateFromWorkspace": "Stripe billing is separate from workspace access. An access grant does not cancel a subscription or stop its charges; use Manage Portal to review invoices and amounts, including tax.",
   "billingSettings.subscriptionCouldNotBeVerified": "Subscription could not be verified",

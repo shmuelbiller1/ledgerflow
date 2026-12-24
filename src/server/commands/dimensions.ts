@@ -126,7 +126,7 @@ function formerNameWarningText(impact: FormerNameImpact): string {
   const formerNames = impact.formerNames.join(', ');
   const entries = impact.entries;
   const months = impact.months.join(', ');
-  return `Warning: saving gives another company the former name ${formerNames} of a closed company. Entries affected: ${entries}; months: ${months}. Send confirmFormerName: true to save this change.`;
+  return `Warning: saving gives another company the former name ${formerNames} of a closed company. Entries affected: ${entries}; months: ${months}. Save anyway?`;
 }
 
 function refuseFormerNameImpact(impact: FormerNameImpact | null, confirmed?: boolean): void {

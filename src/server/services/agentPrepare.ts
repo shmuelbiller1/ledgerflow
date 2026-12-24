@@ -333,17 +333,16 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
   const sandboxId = open ? earlier.sandboxId : await chooseProposalSandbox(db, context, live, personReq, at);
   const draft = await reserveDraft(db, context, { id, requestHash, sandboxId, createdAt: earlier?.createdAt ?? at });
   let steps: StoredStep[];
-  let preparedEffect = '';
   try {
     const review = await reviewSandbox({ user: agentRequestUser(context), headers: {} } as unknown as express.Request, { workspaceId: context.workspaceId, sandboxId },
       { kind: 'add-batch', steps: parsed.data.steps.map(step => ({ command: step.action, input: inOwnBooks(allowed.get(step.action)!, step.input, context.workspaceId) })), draftId: id }, db);
     steps = (review.steps as StoredStep[]).filter(step => step.preview.submittedDraft === id);
-    preparedEffect = draftEffectHash(id, steps);
   } catch (error) {
     if (error instanceof CommandRefusal) throw new AgentGrantRefused(cutLongNumbers(error.message), error.status, error.code || 'INVALID_INPUT', error.details);
     throw error;
   }
-  let keptDraft = await rememberEffect(db, context, draft, draftEffectHash(id, steps));
+  const preparedEffect = draftEffectHash(id, steps);
+  let keptDraft = await rememberEffect(db, context, draft, preparedEffect);
   // E14: record alone inside the owner's limits. Anything outside them, or any doubt, waits as a draft.
   const home = bookCurrencyFrom(context.workspace) ?? '';
   const limit = partnerRecordingLimit(live, 'record_alone', context.workspace);
