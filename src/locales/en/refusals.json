@@ -95,6 +95,8 @@
   "refusalCodeWords.ASSISTANT_MODEL_UNAVAILABLE.remedy": "Try again later. Answers from your books still work.",
   "refusalCodeWords.ASSISTANT_LIMIT_REACHED.title": "The AI credits are used up",
   "refusalCodeWords.ASSISTANT_LIMIT_REACHED.remedy": "Answers from your books still work. An owner can add credits in Settings → Billing.",
+  "refusalCodeWords.ASSISTANT_FAILED_TODAY.title": "The assistant failed too often today",
+  "refusalCodeWords.ASSISTANT_FAILED_TODAY.remedy": "Try again tomorrow. Nothing was charged, and answers from your books still work.",
   "refusalCodeWords.ADMIN_REQUIRED.title": "Only an admin can do this",
   "refusalCodeWords.ADMIN_REQUIRED.remedy": "Ask an owner or admin of these books.",
   "refusalCodeWords.ADMIN_STEP_UP_REQUIRED.title": "Confirm your sign-in again",

@@ -689,6 +689,7 @@
   "planCapacity.paymentRequiredPlanAccountingFirmClient": "Payment Required: Plan accounting-firm client limit reached ({currentClients}/{clientCap}). Review your plan in Settings → Billing & Plan",
   "planCapacity.paymentRequiredPlanStorageLimitReached": "Payment Required: Plan storage limit reached ({currentStorageMb}/{storageCapMb} MB). Upgrade workspace plan for additional document storage",
   "planCapacity.capacityVerificationFailed": "Capacity verification failed",
+  "planCapacity.assistantFailedToday": "The assistant failed {failedPerDay} times today in this workspace, so it rests until tomorrow. Nothing was charged for those. Questions the books answer directly (balances, totals, an invoice by number) still work",
   "planCapacity.workspaceUsedIncludedPlanQuestionsBooks": "This workspace has used {what} included in its plan for {month}. Questions the books answer directly (balances, totals, an invoice by number) still work. To ask the assistant more this month, upgrade the plan in Settings → Billing & Plan; the allowance resets on the 1st",
   "rateLimiters.tooManyAssistantRequestsPleaseSlow": "Too many assistant requests. Please slow down",
   "rateLimiters.tooManyPublicInvoiceRequestsPlease": "Too many public invoice requests. Please slow down",

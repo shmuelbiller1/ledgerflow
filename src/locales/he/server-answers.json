@@ -689,6 +689,7 @@
   "planCapacity.paymentRequiredPlanAccountingFirmClient": "נדרש תשלום: הגעתם למגבלת לקוחות המשרד במנוי ({currentClients}/{clientCap}). אפשר לבדוק את המנוי בהגדרות ← חיוב ומנוי",
   "planCapacity.paymentRequiredPlanStorageLimitReached": "נדרש תשלום: הגעתם למגבלת האחסון במנוי ({currentStorageMb}/{storageCapMb} מ״ב). יש לשדרג את המנוי כדי לשמור עוד מסמכים",
   "planCapacity.capacityVerificationFailed": "בדיקת הקיבולת נכשלה",
+  "planCapacity.assistantFailedToday": "העוזר נכשל היום {failedPerDay} פעמים בסביבת העבודה הזו, ולכן הוא נח עד מחר. לא חויבתם על כך. שאלות שהספרים עונים עליהן ישירות (יתרות, סכומים, חשבונית לפי מספר) עדיין עובדות",
   "planCapacity.workspaceUsedIncludedPlanQuestionsBooks": "סביבת העבודה הזו ניצלה את {what} הכלול במנוי שלה לחודש {month}. שאלות שהספרים עונים עליהן ישירות (יתרות, סכומים, חשבונית לפי מספר) עדיין עובדות. כדי לשאול את העוזר עוד החודש, יש לשדרג את המנוי בהגדרות ← חיוב ומנוי; המכסה מתאפסת ב-1 לחודש",
   "rateLimiters.tooManyAssistantRequestsPleaseSlow": "יותר מדי בקשות לעוזר. יש להאט",
   "rateLimiters.tooManyPublicInvoiceRequestsPlease": "יותר מדי בקשות לחשבוניות ציבוריות. יש להאט",
