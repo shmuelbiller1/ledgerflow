@@ -266,6 +266,14 @@ function creditStatus(remaining: number): 'applied' | 'partially_applied' {
   return remaining === 0 ? 'applied' : 'partially_applied';
 }
 
+/** The invoice (bill) a credit was made from: it says the company where the credit itself does not. */
+async function creditedDocument(db: Firestore, t: DbTransaction, kind: CreditKind, credit: DocumentData): Promise<DocumentData> {
+  const id = kind === 'customer' ? credit.invoiceId : credit.billId;
+  if (typeof id !== 'string' || !id) return {};
+  const document = (await t.get(db.collection(SIDES[kind].documents).doc(id))).data();
+  return document && document.workspaceId === credit.workspaceId ? document : {};
+}
+
 export interface ApplyCreditInput {
   workspaceId: string;
   kind: CreditKind;
@@ -324,9 +332,7 @@ export async function applyCredit(db: Firestore, input: ApplyCreditInput, outerT
     if (amountCents > due) throw new CreditError(400, `Only ${due} cents are due on this ${side.documentLabel}`);
     const date = input.date || todayIn(workspace);
     // the application is dated: a closed period refuses it as it refuses a posting (soft close: owners/accountants only)
-    const lock = postingLock(date, workspace, input.uid || '', [
-      ...worldValuesOfEntry(credit as never, workspace), ...worldValuesOfEntry(document as never, workspace),
-    ]);
+    const lock = postingLock(date, workspace, input.uid || '', [credit, document, await creditedDocument(db, t, input.kind, credit)].flatMap(said => worldValuesOfEntry(said as never, workspace)));
     if (lock) throw new CreditError(409, lockMessage(date, lock));
     if (ledgerReady) {
       try {
@@ -437,13 +443,15 @@ export async function autoApplyCredits(db: Firestore, input: { workspaceId: stri
     // EG-2: dated today; an application dated before its credit or document is left for later (not refused:
     // the rest of the plan still applies)
     const date = todayIn(workspace);
-    const lock = postingLock(date, workspace, input.uid || '', [...credits, ...documents].flatMap(row => worldValuesOfEntry(row as never, workspace)));
-    if (lock) throw new CreditError(409, lockMessage(date, lock));
     // a bill without `date` is dated by `issueDate`, as on the manual path
     const datable = (r: Row) => { const d = r.date || r.issueDate; return !d || String(d).slice(0, 10) <= date; };
     // G-19 (#893): bills still waiting for approval over the limit are left out
     const settleable = input.kind === 'vendor' ? documents.filter(d => !billAwaitsApproval(d, workspace)) : documents;
     const applications = planCreditApplications(input.kind, ledgerReady ? credits.filter(c => datable(c)) : credits, ledgerReady ? settleable.filter(d => datable(d)) : settleable, bookCurrencyOf(workspace));
+    // only what takes part: a closed month of one company is no reason to leave another's credits unused
+    const takingPart = new Set(applications.flatMap(a => [a.creditId, a.documentId]));
+    const lock = postingLock(date, workspace, input.uid || '', [...credits, ...documents].filter(row => takingPart.has(String(row.id))).flatMap(row => worldValuesOfEntry(row as never, workspace)));
+    if (lock) throw new CreditError(409, lockMessage(date, lock));
     // EG-2: the rows and their FX entries, worked out before any write
     const operationId = db.collection(ALLOCATION_OPERATIONS).doc().id;
     const rowArgs: CreditRowArgs[] = [];
@@ -530,7 +538,7 @@ export async function refundCredit(db: Firestore, input: RefundCreditInput, oute
       throw new CreditError(400, 'Choose a cash or bank account of this workspace');
     }
     const refundDate = input.date || todayIn(workspace);
-    const lock = postingLock(refundDate, workspace, input.uid, worldValuesOfEntry(credit as never, workspace));
+    const lock = postingLock(refundDate, workspace, input.uid, [credit, await creditedDocument(db, t, input.kind, credit)].flatMap(said => worldValuesOfEntry(said as never, workspace)));
     if (lock) throw new CreditError(400, lockMessage(refundDate, lock));
     // CR-02 (audit #1002): a refund of a credit cannot come before the credit exists — the same rule the
     // credit-application path enforces (assertApplicationDate)
