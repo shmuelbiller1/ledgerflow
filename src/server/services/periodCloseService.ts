@@ -183,7 +183,7 @@ export async function closePeriod(db: Firestore, input: Actor & { month: string;
       : later(later(ws.lockDate, ws.softLockDate), later(own.lockDate, own.softLockDate));
     // what is closed that far already stays as it is
     const closing = scopes.map(scope => ({ ...scope, closedThrough: through(locks[scope.world]) })).filter(scope => scope.closedThrough < end);
-    const closedThrough = closing.length ? closing.map(scope => scope.closedThrough).sort()[0] : through(world ? locks[world] : {});
+    const closedThrough = closing.length ? closing.reduce((first, scope) => (scope.closedThrough < first ? scope.closedThrough : first), end) : through(world ? locks[world] : {});
     if (closedThrough >= end) {
       const label = world ? `${input.month} for world ${world}` : input.month;
       throw new PeriodCloseError(409, `${label} is already ${input.mode === 'hard' ? 'hard-' : ''}closed (through ${closedThrough})`);
