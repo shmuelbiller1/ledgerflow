@@ -1,6 +1,7 @@
 import { booksCurrency } from '../../lib/bookCurrency';
 import type { DocumentData, Firestore, Transaction } from '../db/firestore';
-import { CLOSE_ROLES, dayBefore, monthCloseState, monthEnd, workspaceRole } from '../../lib/periodLock';
+import { CLOSE_ROLES, dayBefore, isLockOf, later, monthCloseState, monthEnd, workspaceRole, worldAxisIdOf, worldValuesOfEntry } from '../../lib/periodLock';
+import { valuesBeneath, namesOfLock, worldCode, worldNodes, type LockScope } from './lockedCompanyNames';
 import type { PeriodLockSettings, WorldPeriodLockSettings } from '../../lib/periodLock';
 import crypto from 'crypto';
 import { CLOSE_ITEM_IDS } from '../../lib/closeChecklist';
@@ -52,14 +53,8 @@ interface Actor {
   email?: string;
   /** Path B: close/reopen one world value only; omit to close the whole workspace. */
   world?: string;
-}
-
-/** The workspace's world axis id (the first `isWorld` dimension, preferring id `world`), or null. */
-function workspaceWorldAxis(ws: Record<string, unknown>): string | null {
-  const dims = Array.isArray(ws.dimensions) ? ws.dimensions as Array<{ id?: unknown; isWorld?: unknown }> : [];
-  const worlds = dims.filter(d => d && typeof d === 'object' && d.isWorld === true);
-  if (!worlds.length) return null;
-  return String((worlds.find(d => String(d.id || '') === 'world') || worlds[0]).id || '') || null;
+  /** With `world`, on closing and reopening: also every value beneath it. The person's choice; without it only the value itself. */
+  beneath?: boolean;
 }
 
 function validateWorldInput(world: unknown): string | undefined {
@@ -70,11 +65,14 @@ function validateWorldInput(world: unknown): string | undefined {
   return world.trim();
 }
 
-function requireWorldAxis(ws: Record<string, unknown>, world: string): string {
-  const axis = workspaceWorldAxis(ws);
+/** The value to close: its code whatever name was given, and every name its lock must hold for; with `beneath`, then each value under it. */
+async function worldScopes(db: Firestore, t: Transaction, ws: PeriodLockSettings, workspaceId: string, written: string, beneath = false): Promise<LockScope[]> {
+  const axis = worldAxisIdOf(ws);
   if (!axis) throw new PeriodCloseError(400, 'This workspace has no world axis (a dimension with isWorld: true); add one before closing a single world.');
-  if (!world) throw new PeriodCloseError(400, 'Choose one world value or leave it empty to close the whole workspace');
-  return axis;
+  const nodes = await worldNodes(db, t, workspaceId, axis);
+  const world = worldCode(written, axis, nodes, ws.worldPeriodLocks);
+  if (!world) throw new PeriodCloseError(400, `More than one value is called ${written}. Choose it by its code.`);
+  return [{ world, names: namesOfLock(world, axis, nodes, ws.worldPeriodLocks?.[world]?.names) }, ...(beneath ? valuesBeneath(world, axis, nodes, ws.worldPeriodLocks) : [])];
 }
 
 function worldLockMap(ws: Record<string, unknown>): Record<string, WorldPeriodLockSettings> {
@@ -82,24 +80,10 @@ function worldLockMap(ws: Record<string, unknown>): Record<string, WorldPeriodLo
   return value && typeof value === 'object' && !Array.isArray(value) ? { ...(value as Record<string, WorldPeriodLockSettings>) } : {};
 }
 
-/** World values written on a draft's header or lines on the world axis. */
-function draftWorldValues(doc: Record<string, unknown>, axisId: string): string[] {
-  const values = new Set<string>();
-  const add = (dims: unknown) => {
-    if (!dims || typeof dims !== 'object') return;
-    const raw = (dims as Record<string, unknown>)[axisId];
-    if (typeof raw === 'string' && raw.trim() && raw.trim() !== 'Unassigned') values.add(raw.trim());
-  };
-  add(doc.dimensions);
-  const lines = Array.isArray(doc.lines) ? doc.lines as Array<Record<string, unknown>> : [];
-  for (const line of lines) add(line?.dimensions);
-  return [...values];
-}
-
 /** A draft without a world label could belong to any world, so it blocks every per-world close in its month. */
-function draftTouchesWorld(doc: Record<string, unknown>, axisId: string, world: string): boolean {
-  const values = draftWorldValues(doc, axisId);
-  return values.length === 0 || values.includes(world);
+function draftTouchesWorld(doc: Record<string, unknown>, ws: PeriodLockSettings, world: string, names: string[]): boolean {
+  const values = worldValuesOfEntry(doc, ws);
+  return values.length === 0 || values.some(written => isLockOf(world, { names }, written));
 }
 
 const periodRef = (db: Firestore, workspaceId: string, month: string) => db.collection('periods').doc(`${workspaceId}_${month}`);
@@ -157,7 +141,6 @@ async function loadWorkspace(db: Firestore, t: Transaction, actor: Actor, roles:
   return { ref, ws, role };
 }
 
-const later = (a?: string | null, b?: string | null) => ((a || '') > (b || '') ? a || '' : b || '');
 
 /**
  * The workspace's accounts and its entries dated up to `asOfDate` (CA-06). Dates may carry a time,
@@ -185,20 +168,22 @@ function audit(db: Firestore, t: Transaction, actor: Actor, action: string, desc
 export async function closePeriod(db: Firestore, input: Actor & { month: string; mode: 'soft' | 'hard' }, tx?: Transaction) {
   validateClosePeriodInput(input);
   const end = monthEnd(input.month);
-  const world = validateWorldInput(input.world);
+  const written = validateWorldInput(input.world);
 
   return inTransaction(db, tx, async (t) => {
     const { ref, ws } = await loadWorkspace(db, t, input, CLOSE_ROLES, 'close a period');
-    const axisId = world ? requireWorldAxis(ws, world) : null;
+    const scopes = written ? await worldScopes(db, t, ws, input.workspaceId, written, input.beneath) : [];
+    const world = scopes[0]?.world;
     const today = formatTzDate(new Date(), typeof ws.timezone === 'string' ? ws.timezone : 'UTC');
     if (end > today) throw new PeriodCloseError(400, `${input.month} hasn't ended yet (today is ${today})`);
     const locks = world ? worldLockMap(ws) : {};
-    const own = world ? (locks[world] || {}) : {};
     // A whole-workspace lock always applies; a per-world close also counts its own lock and the book lock.
-    const hard = world ? later(ws.lockDate, own.lockDate) : (ws.lockDate || '');
-    const closedThrough = input.mode === 'hard'
-      ? hard
-      : world ? later(later(ws.lockDate, ws.softLockDate), later(own.lockDate, own.softLockDate)) : later(hard, ws.softLockDate);
+    const through = (own: WorldPeriodLockSettings = {}) => input.mode === 'hard'
+      ? later(ws.lockDate, own.lockDate)
+      : later(later(ws.lockDate, ws.softLockDate), later(own.lockDate, own.softLockDate));
+    // what is closed that far already stays as it is
+    const closing = scopes.map(scope => ({ ...scope, closedThrough: through(locks[scope.world]) })).filter(scope => scope.closedThrough < end);
+    const closedThrough = closing.length ? closing.reduce((first, scope) => (scope.closedThrough < first ? scope.closedThrough : first), end) : through(world ? locks[world] : {});
     if (closedThrough >= end) {
       const label = world ? `${input.month} for world ${world}` : input.month;
       throw new PeriodCloseError(409, `${label} is already ${input.mode === 'hard' ? 'hard-' : ''}closed (through ${closedThrough})`);
@@ -219,7 +204,7 @@ export async function closePeriod(db: Firestore, input: Actor & { month: string;
       snap.docs.forEach(d => {
         const doc = d.data() || {};
         // Path B: a draft tagged only to another world does not block this world's close.
-        if (world && axisId && !draftTouchesWorld(doc, axisId, world)) return;
+        if (world && !closing.some(scope => String(doc.date || '').slice(0, 10) > scope.closedThrough && draftTouchesWorld(doc, ws, scope.world, scope.names))) return;
         drafts.push({ collection, id: d.id, date: String(doc.date || ''), label: String(doc.number || doc.description || doc.reference || d.id) });
         if (drafts.length >= 25) return;
       });
@@ -231,19 +216,23 @@ export async function closePeriod(db: Firestore, input: Actor & { month: string;
 
     const now = new Date().toISOString();
     if (world) {
-      const nextOwn: WorldPeriodLockSettings = {
-        ...own,
-        softLockDate: later(own.softLockDate as string | undefined, end),
-        ...(input.mode === 'hard' ? { lockDate: end } : {}),
-        ...(own.lockException?.fromDate && own.lockException.fromDate <= end ? { lockException: null } : {}),
-        updatedAt: now,
-        closedBy: input.email || input.uid,
-      };
-      const worldPeriodLocks = { ...locks, [world]: nextOwn };
+      const worldPeriodLocks = { ...locks };
+      const closed = (was: { lockDate?: string | null; softLockDate?: string | null } = {}) => ({ softLockDate: later(was.softLockDate, end), ...(input.mode === 'hard' ? { lockDate: later(was.lockDate, end) } : {}) });
+      for (const scope of closing) {
+        const own = locks[scope.world] || {};
+        worldPeriodLocks[scope.world] = {
+          ...own, names: scope.names, ...closed(own),
+          ...(own.lockException?.fromDate && own.lockException.fromDate <= end ? { lockException: null } : {}),
+          updatedAt: now,
+          closedBy: input.email || input.uid,
+        };
+      }
+      if (input.beneath) worldPeriodLocks[world] = { names: scopes[0].names, ...worldPeriodLocks[world], beneath: { ...worldPeriodLocks[world]?.beneath, ...closed(worldPeriodLocks[world]?.beneath || {}) } };
       t.update(ref, { worldPeriodLocks, updatedAt: now });
-      await audit(db, t, input, 'PERIOD_CLOSED', `${input.mode === 'hard' ? 'Hard' : 'Soft'}-closed ${input.month} for world ${world} (through ${end})`, { month: input.month, mode: input.mode, world });
+      for (const { world: value } of closing) await audit(db, t, input, 'PERIOD_CLOSED', `${input.mode === 'hard' ? 'Hard' : 'Soft'}-closed ${input.month} for world ${value} (through ${end})`, { month: input.month, mode: input.mode, world: value });
+      const nextOwn = worldPeriodLocks[world];
       return {
-        month: input.month, mode: input.mode, world,
+        month: input.month, mode: input.mode, world, worlds: closing.map(scope => scope.world),
         lockDate: nextOwn.lockDate ?? (ws.lockDate || null),
         softLockDate: nextOwn.softLockDate as string,
         worldPeriodLocks,
@@ -265,7 +254,7 @@ export async function closePeriod(db: Firestore, input: Actor & { month: string;
       closingSnapshot,
     }, { merge: true });
     await audit(db, t, input, 'PERIOD_CLOSED', `${input.mode === 'hard' ? 'Hard' : 'Soft'}-closed ${input.month} (through ${end})`, { month: input.month, mode: input.mode });
-    return { month: input.month, mode: input.mode, lockDate: update.lockDate ?? (hard || null), softLockDate: update.softLockDate as string };
+    return { month: input.month, mode: input.mode, lockDate: update.lockDate ?? (ws.lockDate || null), softLockDate: update.softLockDate as string };
   });
 }
 
@@ -291,13 +280,17 @@ export async function closingBalanceCheck(db: Firestore, input: Actor & { month:
 
 export async function reopenPeriod(db: Firestore, input: Actor & { month: string; reason: string }, tx?: Transaction) {
   const reason = validateReopenPeriodInput(input);
-  const world = validateWorldInput(input.world);
+  const written = validateWorldInput(input.world);
 
   return inTransaction(db, tx, async (t) => {
     const { ref, ws, role } = await loadWorkspace(db, t, input, CLOSE_ROLES, 'reopen a period');
-    if (world) requireWorldAxis(ws, world);
+    const scopes = written ? await worldScopes(db, t, ws, input.workspaceId, written, input.beneath) : [];
+    const world = scopes[0]?.world;
+    const before = dayBefore(`${input.month}-01`);
+    const ownLocks = world ? worldLockMap(ws) : {};
+    const under = scopes.slice(1).map(scope => scope.world).filter(value => later(ownLocks[value]?.lockDate, ownLocks[value]?.softLockDate) > before);
     const state = monthCloseState(input.month, { ...ws, lockException: null }, world);
-    if (state === 'open') throw new PeriodCloseError(409, `${world ? `${input.month} for world ${world}` : input.month} is not closed`);
+    if (state === 'open' && !under.length) throw new PeriodCloseError(409, `${world ? `${input.month} for world ${world}` : input.month} is not closed`);
     // #1493 review: decide the owner-only hard-close guard from the lock dates without any exception,
     // so a partial unlock (whole book or the selected world) cannot turn a hard reopen into a soft one.
     const ownForAuth = world ? (worldLockMap(ws)[world] || {}) : undefined;
@@ -308,20 +301,22 @@ export async function reopenPeriod(db: Firestore, input: Actor & { month: string
         }
       : { ...ws, lockException: null };
     const authState = monthCloseState(input.month, authSettings, world);
-    if (authState === 'hard' && role !== 'owner') throw new PeriodCloseError(403, 'Only the owner can reopen a hard-closed period');
+    if ((authState === 'hard' || under.some(value => later(ownLocks[value].lockDate, '') > before)) && role !== 'owner') throw new PeriodCloseError(403, 'Only the owner can reopen a hard-closed period');
 
-    const before = dayBefore(`${input.month}-01`);
     const now = new Date().toISOString();
     if (world) {
-      const locks = worldLockMap(ws);
-      const own = locks[world] || {};
-      const nextOwn: WorldPeriodLockSettings = { ...own, updatedAt: now };
-      if (own.lockDate && own.lockDate > before) nextOwn.lockDate = before;
-      if (own.softLockDate && own.softLockDate > before) nextOwn.softLockDate = before;
-      const worldPeriodLocks = { ...locks, [world]: nextOwn };
+      const worldPeriodLocks = { ...ownLocks };
+      const opened = <T extends { lockDate?: string | null; softLockDate?: string | null }>(own: T): T => ({
+        ...own, ...(own.lockDate && own.lockDate > before ? { lockDate: before } : {}), ...(own.softLockDate && own.softLockDate > before ? { softLockDate: before } : {}),
+      });
+      const opening = [...(state === 'open' ? [] : [world]), ...under];
+      for (const value of opening) worldPeriodLocks[value] = { ...opened(ownLocks[value] || {}), updatedAt: now };
+      const own = worldPeriodLocks[world];
+      if (input.beneath && own?.beneath) worldPeriodLocks[world] = { ...own, beneath: opened(own.beneath) };
+      const nextOwn = worldPeriodLocks[world] || {};
       t.update(ref, { worldPeriodLocks, updatedAt: now });
-      await audit(db, t, input, 'PERIOD_REOPENED', `Reopened ${input.month} for world ${world}: ${reason}`, { month: input.month, reason, world, previousLockDate: own.lockDate || null, previousSoftLockDate: own.softLockDate || null });
-      return { month: input.month, world, lockDate: nextOwn.lockDate ?? (ws.lockDate || null), softLockDate: nextOwn.softLockDate ?? (ws.softLockDate || null), worldPeriodLocks };
+      for (const value of opening) await audit(db, t, input, 'PERIOD_REOPENED', `Reopened ${input.month} for world ${value}: ${reason}`, { month: input.month, reason, world: value, previousLockDate: ownLocks[value]?.lockDate || null, previousSoftLockDate: ownLocks[value]?.softLockDate || null });
+      return { month: input.month, world, worlds: opening, lockDate: nextOwn.lockDate ?? (ws.lockDate || null), softLockDate: nextOwn.softLockDate ?? (ws.softLockDate || null), worldPeriodLocks };
     }
 
     const update: DocumentData = { updatedAt: now };
@@ -342,11 +337,11 @@ export async function reopenPeriod(db: Firestore, input: Actor & { month: string
 
 export async function partialUnlock(db: Firestore, input: Actor & { fromDate: string; toDate: string; reason: string }, tx?: Transaction) {
   const reason = validatePartialUnlockInput(input);
-  const world = validateWorldInput(input.world);
+  const written = validateWorldInput(input.world);
 
   return inTransaction(db, tx, async (t) => {
     const { ref, ws, role } = await loadWorkspace(db, t, input, CLOSE_ROLES, 'unlock a closed period');
-    if (world) requireWorldAxis(ws, world);
+    const world = written ? (await worldScopes(db, t, ws, input.workspaceId, written))[0].world : undefined;
     const locks = world ? worldLockMap(ws) : {};
     const own = world ? (locks[world] || {}) : {};
     const closedThrough = world ? later(own.lockDate, own.softLockDate) : later(ws.lockDate, ws.softLockDate);
@@ -371,11 +366,11 @@ export async function partialUnlock(db: Firestore, input: Actor & { fromDate: st
 }
 
 export async function relock(db: Firestore, input: Actor & { world?: string }, tx?: Transaction) {
-  const world = validateWorldInput(input.world);
+  const written = validateWorldInput(input.world);
   const result = await inTransaction(db, tx, async (t) => {
     const { ref, ws } = await loadWorkspace(db, t, input, CLOSE_ROLES, 'lock the period again');
-    if (world) {
-      requireWorldAxis(ws, world);
+    if (written) {
+      const [{ world }] = await worldScopes(db, t, ws, input.workspaceId, written);
       const locks = worldLockMap(ws);
       const own = locks[world] || {};
       if (!own.lockException) throw new PeriodCloseError(409, 'Nothing is unlocked');

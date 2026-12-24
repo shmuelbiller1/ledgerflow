@@ -1,3 +1,4 @@
+import { inOneSaving, workspaceIn } from '../db/oneSaving';
 import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { FieldValue } from '../db/firestore';
 import { assertPostingOpen, workspaceRole, worldValuesOfEntry } from '../../lib/periodLock';
@@ -53,9 +54,8 @@ export async function recategorize(db: Firestore, input: { workspaceId: string; 
   if (changes.length > MAX_RECATEGORIZE) throw new RecategorizeError(400, `At most ${MAX_RECATEGORIZE} entries at a time`);
   if (new Set(changes.map(c => c.id)).size !== changes.length) throw new RecategorizeError(400, 'The same entry is listed twice');
 
-  const run = <R>(work: (t: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
-  return run(async t => {
-    const ws = (await t.get(db.collection('workspaces').doc(workspaceId))).data();
+  return inOneSaving(db, outerTx, async t => {
+    const ws = await workspaceIn(db, t, workspaceId);
     if (!ws) throw new RecategorizeError(404, 'Workspace not found');
     if (!WRITERS.includes(workspaceRole(ws as never, uid))) throw new RecategorizeError(403, 'Only owners, accountants and bookkeepers change entries');
 

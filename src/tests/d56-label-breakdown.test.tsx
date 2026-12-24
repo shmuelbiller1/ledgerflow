@@ -62,8 +62,9 @@ describe('D-56 the breakdown rows', () => {
     assert.deepEqual(rows.map(row => [row.label, row.income, row.costs, row.net]), [['Branch A', 12345, 2345, 10000]]);
   });
 
-  // CodeRabbit on #1170: the server keeps "Haifa" and "haifa" apart, the P&L filter does not (AU-2: any case, a node's
-  // name and alias are one value) — so the chart adds such columns into one bar, the figures its link opens
+  // CodeRabbit on #1170: the P&L filter takes "Haifa" and "haifa" as one (AU-2: any case, a node's name and alias are one
+  // value). The server now gives one column for them (ARCH-2); a kept answer from before may still hold them apart, and the
+  // chart adds such columns into one bar, the figures its link opens
   const matchKey = (nodes: DimensionNode[]) => (value: string) => stableLabelValue(value, 'location', nodes).normalize('NFC').toLowerCase();
 
   test('JPY: "Haifa", "haifa" and "HAIFA" are one bar whose figures are exactly what its P&L link counts', () => {
@@ -73,7 +74,12 @@ describe('D-56 the breakdown rows', () => {
       tx('h2', '2026-03-03', [{ accountId: 'repairs', amountCents: 45000, dimensions: { location: 'HAIFA' } }, { accountId: 'cash', amountCents: -45000 }]),
     ];
     const report = profitByLabel(accounts, haifaTx, 'location', '2026-03-01', '2026-03-31', 'USD');
-    assert.equal(report.columns.filter(c => c.value.toLowerCase() === 'haifa').length, 3, 'the server keeps the three spellings apart');
+    assert.deepEqual(report.columns.filter(c => c.value.toLowerCase() === 'haifa').map(c => [c.income, c.expense, c.netIncome]), [[150000, 45000, 105000]], 'one column for the three spellings');
+    const before = labelBreakdownRows([
+      { value: 'Haifa', income: 120000, cogs: 0, expense: 0, netIncome: 120000 }, { value: 'haifa', income: 30000, cogs: 0, expense: 0, netIncome: 30000 },
+      { value: 'HAIFA', income: 0, cogs: 0, expense: 45000, netIncome: -45000 }, { value: 'Tel Aviv', income: 20000, cogs: 0, expense: 0, netIncome: 20000 },
+    ], value => value, 'Without a value', matchKey([]));
+    assert.deepEqual(before.map(row => [row.value.toLowerCase(), row.income, row.costs, row.net]), [['haifa', 150000, 45000, 105000], ['tel aviv', 20000, 0, 20000]], 'columns held apart are one bar too');
     const rows = labelBreakdownRows(report.columns, value => value, 'Without a value', matchKey([]));
     const haifa = rows.filter(row => row.value.toLowerCase() === 'haifa');
     assert.equal(haifa.length, 1, 'one bar, and so one link');

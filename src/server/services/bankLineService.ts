@@ -1,3 +1,4 @@
+import { workspaceIn } from '../db/oneSaving';
 import { withPersonOrigin } from '../utils/entryOriginContext';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { FieldValue } from '../db/firestore';
@@ -57,7 +58,7 @@ async function readPendingLine(db: Firestore, t: FirebaseTx, workspaceId: string
   // book them as the books' own money, so it waits for a conversion. Paying converts them at the day's rate.
   const lineCurrency = code(line.currency);
   if (lineCurrency && !inItsOwnMoney) {
-    const home = bookCurrency((await t.get(db.collection('workspaces').doc(workspaceId))).data());
+    const home = bookCurrency(await workspaceIn(db, t, workspaceId));
     if (lineCurrency !== home) throw new BankLineError(409, `This bank line is in ${lineCurrency}, not ${home}; it can't be booked until it is converted`);
   }
   return { ref, line, amountCents };
@@ -132,7 +133,7 @@ export async function payFromBankLineInTransaction(
     if (parties.size !== 1 || !docs[0][partyKey]) {
       throw new BankLineError(400, `All the ${documentType}s paid by one bank line must be for the same ${isDeposit ? 'customer' : 'vendor'}`);
     }
-    const home = bookCurrency((await t.get(db.collection('workspaces').doc(input.workspaceId))).data());
+    const home = bookCurrency(await workspaceIn(db, t, input.workspaceId));
     const money = moneyOf(line, bank) || home;
     // the line and what it pays are one currency, or the line's figure would be booked as another currency's amount;
     // another workspace's id is left for the payment to refuse as not found
@@ -233,7 +234,7 @@ export async function splitBankLineInTransaction(
       throw new BankLineError(400, `The lines add up to ${total} cents; the bank line is ${Math.abs(amountCents)} cents`);
     }
     if (input.splits.some(s => s.accountId === bank.id)) throw new BankLineError(400, 'A split line cannot use the bank account itself');
-    const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data() || {};
+    const workspace = await workspaceIn(db, t, input.workspaceId) || {};
     // a line without a currency of its own is its account's money
     const home = bookCurrency(workspace), lineCurrency = moneyOf(line, bank) || home;
     if (lineCurrency !== home) throw new BankLineError(409, `This bank line is in ${lineCurrency}, not ${home}; it can't be booked until it is converted`);

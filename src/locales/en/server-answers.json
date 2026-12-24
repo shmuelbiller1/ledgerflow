@@ -2849,6 +2849,7 @@
   "moduleService.modules": "Modules: {changed}",
   "payRunService.choose": "Choose {what}",
   "periodCloseService.reopened": "Reopened {month}: {reason}",
+  "periodCloseService.moreThanOneValueCalled": "More than one value is called {written}. Choose it by its code",
   "recategorizeService.entry": "Entry {id}: {docRefusal}",
   "recategorizeService.entry2": "Entry {id}: {err}",
   "workspacePurgeService.workspace": "Workspace {workspaceId}: {value}",

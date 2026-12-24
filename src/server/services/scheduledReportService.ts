@@ -1,3 +1,4 @@
+import { workspaceIn } from '../db/oneSaving';
 import { requireLiveDb } from '../db/firestore';
 import crypto from 'crypto';
 import type { Firestore } from '../db/firestore';
@@ -137,7 +138,7 @@ const deliveryRef = (db: Firestore, workspaceId: string, scheduleId: string, per
 export async function claimDelivery(db: Firestore, workspaceId: string, scheduleId: string, periodKey: string, now: Date): Promise<{ claimId: string; attempt: number; delivered: Set<string> } | null> {
   const ref = deliveryRef(db, workspaceId, scheduleId, periodKey);
   return db.runTransaction(async t => {
-    const ws = (await t.get(db.collection('workspaces').doc(workspaceId))).data() as { scheduledReportsSent?: Record<string, string> } | undefined;
+    const ws = await workspaceIn(db, t, workspaceId) as { scheduledReportsSent?: Record<string, string> } | undefined;
     if (!ws || ws.scheduledReportsSent?.[scheduleId] === periodKey) return null;
     const prev = (await t.get(ref)).data() as DeliveryRecord | undefined;
     if (prev?.status === 'sent' || prev?.status === 'gave-up') return null;

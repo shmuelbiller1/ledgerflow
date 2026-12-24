@@ -181,6 +181,8 @@ async function audit(page: Page, scope = 'body'): Promise<ContrastFailure[]> {
 
 async function expectReadable(page: Page, scope: string, label: string): Promise<void> {
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  // A message that is just coming up or going away is see-through for that moment: judge it once it is there, or gone.
+  await expect(page.locator('[data-sonner-toast][data-mounted="false"], [data-sonner-toast][data-removed="true"]')).toHaveCount(0);
   await page.evaluate(async () => {
     // Finish every finite transition/animation at its resting state. Waiting on `finished` can hang
     // on a paused or looping toast animation; finishing is bounded and gives the final colors.

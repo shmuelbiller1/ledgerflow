@@ -1,3 +1,4 @@
+import { workspaceIn } from '../db/oneSaving';
 import type { DocumentData, DocumentReference, Firestore, Transaction as Tx } from '../db/firestore';
 import { ledgerCreate, ledgerMark } from './ledgerDoor';
 import { FieldValue } from '../db/firestore';
@@ -254,7 +255,7 @@ function readOnlyTx(): Tx {
 export async function payRunBudgetPreview(db: Firestore, input: PostPayRunInput, transaction?: Tx): Promise<LedgerEntry | null> {
   {
     const t = transaction || readOnlyTx();
-    const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
+    const workspace = await workspaceIn(db, t, input.workspaceId);
     if (!workspace) return null;
     const role = workspaceRole(workspace, input.uid);
     if (!ROLES.includes(role)) return null;
@@ -280,7 +281,7 @@ export async function payRunBudgetPreview(db: Firestore, input: PostPayRunInput,
 export async function postPayRun(db: Firestore, input: PostPayRunInput, options?: PayRunTxOptions) {
   if (!DAY.test(input.date)) throw new PayRunError(400, 'Choose the pay date');
   const result = await runPayRunTx(db, options?.tx, async t => {
-    const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
+    const workspace = await workspaceIn(db, t, input.workspaceId);
     if (!workspace) throw new PayRunError(404, 'Workspace not found');
     const role = workspaceRole(workspace, input.uid);
     if (!ROLES.includes(role)) throw new PayRunError(403, 'Only owners and accountants run payroll');
@@ -478,7 +479,7 @@ async function notifyPayRun(db: Firestore, input: {
 /** Undo a pay run: its entry is voided and the run marked undone, while the date is open. */
 export async function undoPayRun(db: Firestore, input: Actor & { payRunId: string }, options?: PayRunTxOptions) {
   return runPayRunTx(db, options?.tx, async t => {
-    const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
+    const workspace = await workspaceIn(db, t, input.workspaceId);
     if (!workspace) throw new PayRunError(404, 'Workspace not found');
     if (!ROLES.includes(workspaceRole(workspace, input.uid))) throw new PayRunError(403, 'Only owners and accountants run payroll');
     const runRef = db.collection('payRuns').doc(input.payRunId);

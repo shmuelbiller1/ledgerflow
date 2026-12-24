@@ -1,3 +1,4 @@
+import { workspaceIn } from '../db/oneSaving';
 import crypto from 'crypto';
 import { withPersonOrigin } from '../utils/entryOriginContext';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
@@ -156,7 +157,7 @@ export async function importRecords(db: Firestore, input: ImportRecordsInput) {
 
 export async function importRecordsInTransaction(db: Firestore, t: Transaction, input: ImportRecordsInput, prepped: PreparedImport) {
   const { definition, prepared } = prepped;
-  const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
+  const workspace = await workspaceIn(db, t, input.workspaceId);
   if (!workspace) throw new ImportError(404, 'Workspace not found');
 
   const existing = (await t.get(db.collection(definition.collection).where('workspaceId', '==', input.workspaceId))).docs;
@@ -459,7 +460,7 @@ export async function undoImport(db: Firestore, input: UndoImportInput) {
 export async function undoImportInTransaction(db: Firestore, t: Transaction, input: UndoImportInput) {
   const historyKept = await stockMovesReady(db);
   {
-    const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
+    const workspace = await workspaceIn(db, t, input.workspaceId);
     if (!workspace) throw new ImportError(404, 'Workspace not found');
 
     let kind: ImportKind | null = null;
