@@ -8777,15 +8777,15 @@
     },
     {
       "id": "browser-db-function:src/lib/db/auth.ts:multiFactor#1",
-      "fingerprint": "c432e9934a4774f6bff1523bed062dc45d28f5fe2f1673ef29db1a51ee78b150",
+      "fingerprint": "d1cc40f4215ffb3a9ff64e7945452f7dbfd206d9154ea341572c9dcd63f0542c",
       "policy": "browser-rls",
       "details": {},
       "tests": [
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/security-browser-client.test.ts"
       ],
-      "assertions": "SEC-13(k): browser auth helper multiFactor (src/lib/db/auth.ts) wraps the publishable-key Supabase GoTrue client and /api/v1/auth/password-sign-in without service-role or server-db imports; behavioral tests in security-sec13k verify MFA aal1 currentUser holdback, server-only app_metadata admin claim extraction, AuthError mapping, and password-recovery state reset. Re-reviewed at a79239b: the only change is that the refusal's words come from the word table (src/locales) instead of the code; checks, codes and order are unchanged.",
-      "reviewedAtRevision": "a79239be7114adf3ab27a8a922ed32009ece2bf8",
+      "assertions": "SEC-13(k): browser auth helper multiFactor (src/lib/db/auth.ts) wraps the publishable-key Supabase GoTrue client and /api/v1/auth/password-sign-in without service-role or server-db imports; behavioral tests in security-sec13k verify MFA aal1 currentUser holdback, server-only app_metadata admin claim extraction, AuthError mapping, and password-recovery state reset. Re-reviewed at a79239b: the only change is that the refusal's words come from the word table (src/locales) instead of the code; checks, codes and order are unchanged. Error sentences read from the startup word list instead of app-help; conditions, calls and order unchanged",
+      "reviewedAtRevision": "78299f5e8af8dca4aeb2964506abeee2678472bd",
       "reviewedFingerprint": "fd428ef8a62b3927f2331b9f2f41d1aac187eb2eae173811936793fc511f5449",
       "reviewedPolicy": "browser-rls"
     },
@@ -8889,15 +8889,15 @@
     },
     {
       "id": "browser-db-function:src/lib/db/auth.ts:renamePasskey#1",
-      "fingerprint": "f393142594d5fa0867abca49fc1c31c70e8cb64e4125a6ada08147d063686f71",
+      "fingerprint": "eb842cb70eb7f7e371f33fe5e8034070970597346798dd3d60978fe2e7a1df7c",
       "policy": "browser-rls",
       "details": {},
       "tests": [
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/security-browser-client.test.ts"
       ],
-      "assertions": "SEC-13(k): browser auth helper renamePasskey (src/lib/db/auth.ts) wraps the publishable-key Supabase GoTrue client and /api/v1/auth/password-sign-in without service-role or server-db imports; behavioral tests in security-sec13k verify MFA aal1 currentUser holdback, server-only app_metadata admin claim extraction, AuthError mapping, and password-recovery state reset. Re-reviewed at a79239b: the only change is that the refusal's words come from the word table (src/locales) instead of the code; checks, codes and order are unchanged.",
-      "reviewedAtRevision": "a79239be7114adf3ab27a8a922ed32009ece2bf8",
+      "assertions": "SEC-13(k): browser auth helper renamePasskey (src/lib/db/auth.ts) wraps the publishable-key Supabase GoTrue client and /api/v1/auth/password-sign-in without service-role or server-db imports; behavioral tests in security-sec13k verify MFA aal1 currentUser holdback, server-only app_metadata admin claim extraction, AuthError mapping, and password-recovery state reset. Re-reviewed at a79239b: the only change is that the refusal's words come from the word table (src/locales) instead of the code; checks, codes and order are unchanged. Error sentences read from the startup word list instead of app-help; conditions, calls and order unchanged",
+      "reviewedAtRevision": "78299f5e8af8dca4aeb2964506abeee2678472bd",
       "reviewedFingerprint": "052ffac0d95c60dbec5e895df752a6e531cce23e290800dcf32af925e38cbfcf",
       "reviewedPolicy": "browser-rls"
     },
@@ -8945,15 +8945,15 @@
     },
     {
       "id": "browser-db-function:src/lib/db/auth.ts:signInWithEmailAndPassword#1",
-      "fingerprint": "dc85c81e64d6c197ef1abc3146447a1f4b928534e985bc6e1967466b79176a61",
+      "fingerprint": "5285df252d0ce07cea54bbe043c8e53e168ab44571231c1303e366075dfbb3de",
       "policy": "browser-rls",
       "details": {},
       "tests": [
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/security-browser-client.test.ts"
       ],
-      "assertions": "SEC-13(k): browser auth helper signInWithEmailAndPassword (src/lib/db/auth.ts) wraps the publishable-key Supabase GoTrue client and /api/v1/auth/password-sign-in without service-role or server-db imports; behavioral tests in security-sec13k verify MFA aal1 currentUser holdback, server-only app_metadata admin claim extraction, AuthError mapping, and password-recovery state reset. Review on #1428: sign-in no longer falls back to the provider when the attempt cap cannot be checked (stricter); the 503 carries a code; journal.intercompany reads intercompany entries of the two workspaces it already authorized, and tags a legacy account only on matching history. No authorization change. Re-reviewed at a79239b: the only change is that the refusal's words come from the word table (src/locales) instead of the code; checks, codes and order are unchanged.",
-      "reviewedAtRevision": "a79239be7114adf3ab27a8a922ed32009ece2bf8",
+      "assertions": "SEC-13(k): browser auth helper signInWithEmailAndPassword (src/lib/db/auth.ts) wraps the publishable-key Supabase GoTrue client and /api/v1/auth/password-sign-in without service-role or server-db imports; behavioral tests in security-sec13k verify MFA aal1 currentUser holdback, server-only app_metadata admin claim extraction, AuthError mapping, and password-recovery state reset. Review on #1428: sign-in no longer falls back to the provider when the attempt cap cannot be checked (stricter); the 503 carries a code; journal.intercompany reads intercompany entries of the two workspaces it already authorized, and tags a legacy account only on matching history. No authorization change. Re-reviewed at a79239b: the only change is that the refusal's words come from the word table (src/locales) instead of the code; checks, codes and order are unchanged. Error sentences read from the startup word list instead of app-help; conditions, calls and order unchanged",
+      "reviewedAtRevision": "78299f5e8af8dca4aeb2964506abeee2678472bd",
       "reviewedFingerprint": "a404784630ebf54136898903753608aa98e0bfd870786a7dbd22d5be576c464b",
       "reviewedPolicy": "browser-rls"
     },
@@ -9421,15 +9421,15 @@
     },
     {
       "id": "browser-db-function:src/lib/db/guestDatabase.ts:assertGuestSession#1",
-      "fingerprint": "06074bda8847d4b8de008bdd3db0cdc3b67bbe0a636dbdae1ac7f174f87a1a5e",
+      "fingerprint": "3aade92b683c9b4f4fe11ee6084c82cdb4f8ad32ee9a9db823f1711d9c274f39",
       "policy": "browser-rls",
       "details": {},
       "tests": [
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/security-browser-client.test.ts"
       ],
-      "assertions": "SEC-13(k): browser-local guest store helper assertGuestSession (src/lib/db/guestDatabase.ts) operates exclusively on isolated in-memory guest state without network I/O or server credentials, enforcing session scoping, workspaceId isolation, prototype-pollution key rejection, and RPC refusals. Re-reviewed at a79239b: the only change is that the refusal's words come from the word table (src/locales) instead of the code; checks, codes and order are unchanged.",
-      "reviewedAtRevision": "a79239be7114adf3ab27a8a922ed32009ece2bf8",
+      "assertions": "SEC-13(k): browser-local guest store helper assertGuestSession (src/lib/db/guestDatabase.ts) operates exclusively on isolated in-memory guest state without network I/O or server credentials, enforcing session scoping, workspaceId isolation, prototype-pollution key rejection, and RPC refusals. Re-reviewed at a79239b: the only change is that the refusal's words come from the word table (src/locales) instead of the code; checks, codes and order are unchanged. Error sentences read from the startup word list instead of app-help; conditions, calls and order unchanged",
+      "reviewedAtRevision": "78299f5e8af8dca4aeb2964506abeee2678472bd",
       "reviewedFingerprint": "d76c078f2eebabf4a7fe1eb69594d1379b52c7fcc39aa88594697a959abbbd8e",
       "reviewedPolicy": "browser-rls"
     },
@@ -9480,15 +9480,15 @@
     },
     {
       "id": "browser-db-function:src/lib/db/guestDatabase.ts:guestRpc#1",
-      "fingerprint": "9b628a2e46e808d2d66063073b0dc210c3fabece499a87a79f9d0208094171a2",
+      "fingerprint": "36a5db7cf2be1594c300ae159326e666133a01d3bd8ce6318bfff04b3509bab6",
       "policy": "browser-rls",
       "details": {},
       "tests": [
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/security-browser-client.test.ts"
       ],
-      "assertions": "SEC-13(k): browser-local guest store helper guestRpc (src/lib/db/guestDatabase.ts) operates exclusively on isolated in-memory guest state without network I/O or server credentials, enforcing session scoping, workspaceId isolation, prototype-pollution key rejection, and RPC refusals. Re-reviewed at a79239b: the only change is that the refusal's words come from the word table (src/locales) instead of the code; checks, codes and order are unchanged.",
-      "reviewedAtRevision": "a79239be7114adf3ab27a8a922ed32009ece2bf8",
+      "assertions": "SEC-13(k): browser-local guest store helper guestRpc (src/lib/db/guestDatabase.ts) operates exclusively on isolated in-memory guest state without network I/O or server credentials, enforcing session scoping, workspaceId isolation, prototype-pollution key rejection, and RPC refusals. Re-reviewed at a79239b: the only change is that the refusal's words come from the word table (src/locales) instead of the code; checks, codes and order are unchanged. Error sentences read from the startup word list instead of app-help; conditions, calls and order unchanged",
+      "reviewedAtRevision": "78299f5e8af8dca4aeb2964506abeee2678472bd",
       "reviewedFingerprint": "2b12f7e30ce9d4de52e8f2391acfd41df2eee3769ed5a64c1d4c01edb9ea33c1",
       "reviewedPolicy": "browser-rls"
     },
@@ -9522,7 +9522,7 @@
     },
     {
       "id": "browser-db-function:src/lib/db/guestDatabase.ts:initializeGuestDatabase#1",
-      "fingerprint": "53f563aab970f7ac2512281577eb9ba8ee5fc211358f45eb27a749cd680817bf",
+      "fingerprint": "c621a0581b3a97c8b9d8bb5d691e85aa195f8bf8be0a1ad216826ae537c7b787",
       "policy": "browser-rls",
       "details": {},
       "tests": [
@@ -9532,22 +9532,22 @@
         "src/tests/flo11-inventory-session.test.tsx",
         "src/tests/flo11-project-direct-lookup.test.tsx"
       ],
-      "assertions": "SEC-13(k): browser-local guest store helper initializeGuestDatabase (src/lib/db/guestDatabase.ts) operates exclusively on isolated in-memory guest state without network I/O or server credentials, enforcing session scoping, workspaceId isolation, prototype-pollution key rejection, and RPC refusals. AI #6 follow-up: after local tables are restored or seeded, notify session observers that the sample is ready; delayed initialization tests verify views wait, do not read live data, and then reload. Independently reviewed in AI #1's post-merge audit (#1325). Independent review of this change requested. Re-reviewed at a79239b: the only change is that the refusal's words come from the word table (src/locales) instead of the code; checks, codes and order are unchanged.",
-      "reviewedAtRevision": "a79239be7114adf3ab27a8a922ed32009ece2bf8",
+      "assertions": "SEC-13(k): browser-local guest store helper initializeGuestDatabase (src/lib/db/guestDatabase.ts) operates exclusively on isolated in-memory guest state without network I/O or server credentials, enforcing session scoping, workspaceId isolation, prototype-pollution key rejection, and RPC refusals. AI #6 follow-up: after local tables are restored or seeded, notify session observers that the sample is ready; delayed initialization tests verify views wait, do not read live data, and then reload. Independently reviewed in AI #1's post-merge audit (#1325). Independent review of this change requested. Re-reviewed at a79239b: the only change is that the refusal's words come from the word table (src/locales) instead of the code; checks, codes and order are unchanged. Error sentences read from the startup word list instead of app-help; conditions, calls and order unchanged",
+      "reviewedAtRevision": "78299f5e8af8dca4aeb2964506abeee2678472bd",
       "reviewedFingerprint": "98a1de40445024bd53f3d9dfc3e3760001522f4ca00e8301b5596b7d011b8a97",
       "reviewedPolicy": "browser-rls"
     },
     {
       "id": "browser-db-function:src/lib/db/guestDatabase.ts:queryGuestRows#1",
-      "fingerprint": "ffee03585f532a6d1f9c026d2c0f62e80cdc667dde08180d3d0fdd553c75b8a5",
+      "fingerprint": "e2526939bbbb3e4139566b733b5a0b60ae0aea24f23c37281eed2f94f528c29c",
       "policy": "browser-rls",
       "details": {},
       "tests": [
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/security-browser-client.test.ts"
       ],
-      "assertions": "SEC-13(k): browser-local guest store helper queryGuestRows (src/lib/db/guestDatabase.ts) operates exclusively on isolated in-memory guest state without network I/O or server credentials, enforcing session scoping, workspaceId isolation, prototype-pollution key rejection, and RPC refusals. Re-reviewed at a79239b: the only change is that the refusal's words come from the word table (src/locales) instead of the code; checks, codes and order are unchanged.",
-      "reviewedAtRevision": "a79239be7114adf3ab27a8a922ed32009ece2bf8",
+      "assertions": "SEC-13(k): browser-local guest store helper queryGuestRows (src/lib/db/guestDatabase.ts) operates exclusively on isolated in-memory guest state without network I/O or server credentials, enforcing session scoping, workspaceId isolation, prototype-pollution key rejection, and RPC refusals. Re-reviewed at a79239b: the only change is that the refusal's words come from the word table (src/locales) instead of the code; checks, codes and order are unchanged. Error sentences read from the startup word list instead of app-help; conditions, calls and order unchanged",
+      "reviewedAtRevision": "78299f5e8af8dca4aeb2964506abeee2678472bd",
       "reviewedFingerprint": "06245d8439878069d40fe1cfc32f7e956d6e8e63b3acc8ae9af15d6adb81b895",
       "reviewedPolicy": "browser-rls"
     },
@@ -9598,15 +9598,15 @@
     },
     {
       "id": "browser-db-function:src/lib/db/guestDatabase.ts:writeGuestBatch#1",
-      "fingerprint": "30b3e995a5cc98c0b3e1cbb61705c0c77f4df33429d6ed7f79e3e5653c688fab",
+      "fingerprint": "3776f3cc8d52c78ec46664ae3019985d00389862b8329d9425315af72cef74dc",
       "policy": "browser-rls",
       "details": {},
       "tests": [
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/security-browser-client.test.ts"
       ],
-      "assertions": "SEC-13(k): browser-local guest store helper writeGuestBatch (src/lib/db/guestDatabase.ts) operates exclusively on isolated in-memory guest state without network I/O or server credentials, enforcing session scoping, workspaceId isolation, prototype-pollution key rejection, and RPC refusals. Re-reviewed at a79239b: the only change is that the refusal's words come from the word table (src/locales) instead of the code; checks, codes and order are unchanged.",
-      "reviewedAtRevision": "a79239be7114adf3ab27a8a922ed32009ece2bf8",
+      "assertions": "SEC-13(k): browser-local guest store helper writeGuestBatch (src/lib/db/guestDatabase.ts) operates exclusively on isolated in-memory guest state without network I/O or server credentials, enforcing session scoping, workspaceId isolation, prototype-pollution key rejection, and RPC refusals. Re-reviewed at a79239b: the only change is that the refusal's words come from the word table (src/locales) instead of the code; checks, codes and order are unchanged. Error sentences read from the startup word list instead of app-help; conditions, calls and order unchanged",
+      "reviewedAtRevision": "78299f5e8af8dca4aeb2964506abeee2678472bd",
       "reviewedFingerprint": "d9880e942e0031497b3067fc83f0c9c3bc962fca5116093ad6432dec273bad7d",
       "reviewedPolicy": "browser-rls"
     },
@@ -9710,15 +9710,15 @@
     },
     {
       "id": "browser-db-function:src/lib/db/localStore.ts:localCreateOrReplay#1",
-      "fingerprint": "f845939dda2968ca69bc303a943e8c7f559f96e02535855bd3501f967e23ccec",
+      "fingerprint": "134f417accfb4046581f926481894af470c041b5cbc774fe542a22681f887f52",
       "policy": "browser-rls",
       "details": {},
       "tests": [
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/eu-c4-snap-receipt-dialog.test.tsx"
       ],
-      "assertions": "Source-reviewed guest-only stable create/replay: reads and writes use the same active guest session; no network or server client. Test assertions exercise missing session, wrong workspace on both new and existing IDs, forbidden table/id keys, payload mismatch, exact replay, preservation of a subsequent attachment link and one persisted local record. Rechecked the closed-session message change; guest boundaries unchanged and both suites passed locally. Re-reviewed at a79239b: the only change is that the refusal's words come from the word table (src/locales) instead of the code; checks, codes and order are unchanged.",
-      "reviewedAtRevision": "a79239be7114adf3ab27a8a922ed32009ece2bf8",
+      "assertions": "Source-reviewed guest-only stable create/replay: reads and writes use the same active guest session; no network or server client. Test assertions exercise missing session, wrong workspace on both new and existing IDs, forbidden table/id keys, payload mismatch, exact replay, preservation of a subsequent attachment link and one persisted local record. Rechecked the closed-session message change; guest boundaries unchanged and both suites passed locally. Re-reviewed at a79239b: the only change is that the refusal's words come from the word table (src/locales) instead of the code; checks, codes and order are unchanged. Error sentences read from the startup word list instead of app-help; conditions, calls and order unchanged",
+      "reviewedAtRevision": "78299f5e8af8dca4aeb2964506abeee2678472bd",
       "reviewedFingerprint": "92268e7260822b5cfebe210e21aeead621efd9a5bb44dd8ea22c9744d810a067",
       "reviewedPolicy": "browser-rls"
     },
