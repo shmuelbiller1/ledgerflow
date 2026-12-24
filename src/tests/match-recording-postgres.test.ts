@@ -120,6 +120,10 @@ describe('recording clear bank matches alone on PostgreSQL', { skip: !url && 'LF
       ['the bank deleted the line', b => db.doc(`bankLines/${b.id}-in`).delete()],
       ['the bank corrected the name', b => db.doc(`bankLines/${b.id}-in`).update({ description: 'ACH SOMEBODY ELSE' })],
       ['a person paid a part', b => db.doc(`invoices/${b.id}-1`).update({ amountPaidCents: 100 })],
+      ['a second invoice of that amount came in', b => b.invoice('2', 45_000)],
+      ['the bank sent a second line of that amount', b => b.line('in2', 45_000)],
+      ['a person entered the receipt by hand', b => b.put('transactions', 'byhand', { date: '2026-12-10', status: 'completed', type: 'actual', currency: 'USD', totalAmountCents: 45_000, madeByTest: true,
+        lines: [{ accountId: `${b.id}-cash`, amountCents: 45_000 }, { accountId: `${b.id}-sales`, amountCents: -45_000 }] })],
       ['the month was closed', b => db.doc(`workspaces/${b.id}`).update({ lockDate: '2026-12-31' })],
     ];
     for (const [what, change] of changes) {
@@ -131,7 +135,7 @@ describe('recording clear bank matches alone on PostgreSQL', { skip: !url && 'LF
       await change(b);
       const answer = await recordMatchAlone(db, b.id, on, match as never);
       assert.ok('refused' in answer, what);
-      assert.deepEqual(await b.entries(), [], what);
+      assert.deepEqual((await b.entries()).filter(entry => !(entry as Record<string, unknown>).madeByTest), [], what);
     }
   });
 

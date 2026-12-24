@@ -32,8 +32,9 @@ const sorted = (value: unknown): unknown => {
   if (!value || typeof value !== 'object') return value;
   return Object.fromEntries(Object.entries(value).filter(([, held]) => held !== undefined && held !== null && held !== '').sort(([a], [b]) => byCodeUnit(a, b)).map(([key, held]) => [key, sorted(held)]));
 };
-/** What a rule catches and what it does, in these books. The name, the group and the order may change freely. */
-export const ruleTerms = (rule: Pick<AutoRule, 'condition' | 'action'>, workspaceId: string): string => JSON.stringify([workspaceId, sorted(rule.condition ?? {}), sorted(rule.action ?? {})]);
+/** What a rule catches, what it does and whether it hides the rules after it, in these books. The name, the group and the order may change freely. */
+export const ruleTerms = (rule: Pick<AutoRule, 'condition' | 'action' | 'stopProcessingOnMatch'>, workspaceId: string): string =>
+  JSON.stringify([workspaceId, sorted(rule.condition ?? {}), sorted(rule.action ?? {}), rule.stopProcessingOnMatch === true]);
 
 /** The owner who approved the rule as it stands now, or null. */
 export const ruleApprovedBy = (rule: AutoRule, workspaceId: string): string | null =>

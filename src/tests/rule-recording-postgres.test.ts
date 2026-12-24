@@ -20,7 +20,7 @@ import { mayRecordByRule } from '../lib/bankLineRules';
 import { recordMatchesOn } from '../lib/scheduledWork';
 
 const url = process.env.LF_TEST_DATABASE_URL;
-const TABLES = ['bankLines', 'autoRules', 'vendors', 'chartAccounts', 'transactions', 'notifications', 'outboxEvents', 'auditLogs'];
+const TABLES = ['bankLines', 'autoRules', 'bills', 'vendors', 'chartAccounts', 'transactions', 'notifications', 'outboxEvents', 'auditLogs'];
 type Row = Record<string, unknown>;
 
 describe('an approved bank rule on PostgreSQL', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {
@@ -118,7 +118,7 @@ describe('an approved bank rule on PostgreSQL', { skip: !url && 'LF_TEST_DATABAS
       await change(b);
       const answer = await recordByRuleAlone(db, b.id, b.on, found);
       assert.ok('refused' in answer, JSON.stringify(answer));
-      assert.equal((await b.entries()).length, 0);
+      assert.equal((await b.entries()).filter(entry => !entry.madeByTest).length, 0);
       return answer.refused;
     };
     const said = await Promise.all([
@@ -126,8 +126,17 @@ describe('an approved bank rule on PostgreSQL', { skip: !url && 'LF_TEST_DATABAS
       stopped(b => b.approve(b.owner, false)),
       stopped(b => db.doc(`bankLines/${b.id}-a`).update({ amountCents: -9_900 })),
       stopped(b => db.doc(`workspaces/${b.id}`).update({ scheduledWorkflows: { recordMatches: { ...b.on, askAboveCents: 100 } } })),
+      stopped(b => b.command(autoRuleUpdateCommand, { id: `${b.id}-r`, data: { stopProcessingOnMatch: true } }, b.keeper)),
+      // the same money turned up somewhere else
+      stopped(b => b.put('bills', 'late', { status: 'open', number: 'B-9', vendorId: `${b.id}-nw`, vendorName: 'Northwind Telecom', currency: 'USD', amountCents: 4_500, totalAmountCents: 4_500, amountPaidCents: 0, date: '2026-12-09' })),
+      stopped(b => b.line('twin', -4_500)),
+      stopped(b => b.line('done', -4_500, { status: 'matched', matchedTransactionId: 'other' })),
+      stopped(b => b.put('transactions', 'byhand', { date: '2026-12-09', status: 'completed', type: 'actual', currency: 'USD', totalAmountCents: 4_500, madeByTest: true,
+        lines: [{ accountId: `${b.id}-cash`, amountCents: -4_500 }, { accountId: `${b.id}-phone`, amountCents: 4_500 }] })),
       stopped(b => db.doc(`workspaces/${b.id}`).update({ lockDate: '2026-12-31' })),
     ]);
+    const unsure = 'Something else may fit this bank line now';
+    assert.deepEqual(said.slice(4, 9), ['The rule was changed', unsure, unsure, unsure, unsure]);
     assert.deepEqual(said.slice(0, 4), ['The rule was changed', 'The rule was changed', 'The bank line changed', 'The switch was changed']);
   });
 
@@ -162,6 +171,16 @@ describe('an approved bank rule on PostgreSQL', { skip: !url && 'LF_TEST_DATABAS
     assert.match(preview.lines[0], /2026-12-10 CARD NORTHWIND TELECOM.*45\.00.*Phone/);
     assert.equal((await b.of('autoRules', 'r')).recordAlone ?? null, null);
     assert.ok(recordMatchesOn(workspace, 'USD'));
+  });
+
+  test('a label that must be there is asked for on the parts a person fills in, not on the bank’s own side', { timeout: 60_000 }, async () => {
+    const id = (accounts: string[]) => ({ dimensions: [{ id: 'location', name: 'Location', requiredOn: { accountIds: accounts, since: '2026-01-01', refuse: true } }] });
+    const b = await books(); await b.line('a', -4_500);
+    await db.doc(`workspaces/${b.id}`).update(id([`${b.id}-cash`, `${b.id}-phone`]));
+    const split = (dimensions?: Row) => b.command(bankLineSplitCommand, { id: `${b.id}-a`, bankAccountId: `${b.id}-cash`, splits: [{ accountId: `${b.id}-phone`, amountCents: 4_500, ...(dimensions ? { dimensions } : {}) }] }, b.keeper);
+    assert.equal((await split()).ok, false);
+    const answer = await split({ location: 'studio' });
+    assert.equal(answer.ok, true, JSON.stringify(answer));
   });
 
   test('ANY-14: a line split by a person carries each part’s own label', { timeout: 60_000 }, async () => {

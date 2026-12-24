@@ -26,6 +26,7 @@ describe('a rule an owner approved', () => {
     assert.equal(ruleApprovedBy({ ...yes, name: 'Phone', priority: 3, groupName: 'Bills' }, W), 'owner', 'its name and place may change');
     assert.equal(ruleApprovedBy({ ...yes, condition: { descriptionContains: 'NORTHWIND' } }, W), null);
     assert.equal(ruleApprovedBy({ ...yes, action: { targetAccountId: 'travel' } }, W), null);
+    assert.equal(ruleApprovedBy({ ...yes, stopProcessingOnMatch: true }, W), null, 'it would hide a later rule that says something else');
     assert.equal(ruleApprovedBy(yes, 'books-2'), null);
     assert.deepEqual(run({ rules: [rule('r1')] }), [], 'a rule nobody approved records nothing');
   });

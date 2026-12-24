@@ -224,7 +224,9 @@ export async function splitBankLineInTransaction(
           ...(s.dimensions && Object.keys(s.dimensions).length ? { dimensions: s.dimensions } : {}) })),
       ],
     }, { workspaceId: input.workspaceId, user: { uid: input.uid }, wsData: workspace }, undefined, t);
-    const missing = refusedLabels(ledgerTx as unknown as Transaction, workspace.dimensions);
+    // the person labels the parts; the bank's own side has no field, so Data Health lists it and nothing refuses it
+    const typed = { ...ledgerTx, lines: (ledgerTx as unknown as Transaction).lines?.filter(l => l.accountId !== bank.id) };
+    const missing = refusedLabels(typed as unknown as Transaction, workspace.dimensions);
     if (missing.length > 0) throw new BankLineError(400, refusedLabelsMessage(missing));
     const warnings = await budgetWarningsFor(db, input.workspaceId, workspace, [ledgerTx as unknown as Transaction], t);
     enforceBudgetControl(workspace, warnings);

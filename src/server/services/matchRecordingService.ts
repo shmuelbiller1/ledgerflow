@@ -3,8 +3,9 @@
  *
  * What is certain is decided by `matchBankLines`; this file only adds the owner's amount and does it. Each payment goes
  * through the same command a person's press does, in the owner's name, so the closed month, the approval limit, the plan
- * and the history all count. Inside the save, the switch, the line and the invoice or bill are read once more: turning
- * the switch off, a line the bank changed or a payment made meanwhile stops it. It never pays anyone, sends anything or
+ * and the history all count. Inside the save, the switch and the line are read once more and the same question is asked
+ * again (`findBankLineMatches`): turning the switch off, a line the bank changed, or a bill, an entry or a second bank
+ * line that came meanwhile stops it. It never pays anyone, sends anything or
  * deletes anything.
  *
  * A line that no open invoice or bill fits, and that a rule an owner approved covers (`matchLinesByRules`), goes to the
@@ -12,10 +13,9 @@
  */
 import crypto from 'node:crypto';
 import { getDb, type Firestore, type Transaction } from '../db/firestore';
-import { approvedRuleFor, mayRecordByRule, type RuledBankLine } from '../../lib/bankLineRules';
+import { mayRecordByRule, type RuledBankLine } from '../../lib/bankLineRules';
 import type { BankLineMatch, WaitingBankLine } from '../../lib/bankLineMatches';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
-import { calculateAmountDue } from '../../lib/documentMath';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { workspaceRole } from '../../lib/periodLock';
 import { RECORD_MATCHES, recordMatchesOn, type RecordMatchesSwitch } from '../../lib/scheduledWork';
@@ -27,13 +27,13 @@ import { withEntryOrigin } from '../utils/entryOriginContext';
 import { syntheticReq } from './agentRunWorkerSupport';
 import { findBankLineMatches } from './bankLineMatchService';
 import { prepareSplitBankLineBudget, splitBankLineInTransaction } from './bankLineService';
-import { loadBankRuleInputs } from './bankRuleService';
 import { notify } from './notificationService';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 
 /** At most this many for one set of books a day; the rest wait for the next day. */
 const A_DAY = 100;
 const onceFor = (lineId: string) => `match:${crypto.createHash('sha256').update(lineId).digest('hex').slice(0, 40)}`;
+const UNSURE = 'Something else may fit this bank line now';
 const stop = (why: string) => new CommandRefusal(why, 409, 'NOT_CERTAIN_ANY_MORE');
 
 type Certain = BankLineMatch & { verdict: 'clear' };
@@ -62,8 +62,10 @@ export async function recordMatchAlone(db: Firestore, workspaceId: string, on: R
     roles: OWNERS,
     async handler(ctx, tx, input) {
       const lineRef = await stillTheSame(ctx, tx, on, line);
-      const open = (await tx.get(ctx.db.collection(doc.kind === 'invoice' ? 'invoices' : 'bills').doc(doc.id))).data();
-      if (open?.workspaceId !== workspaceId || calculateAmountDue(open) !== Math.abs(line.amountCents)) throw stop(`The ${doc.kind} changed`);
+      const { matches } = await findBankLineMatches(ctx.db, workspaceId, ctx.workspace, { saving: { tx, amountCents: line.amountCents } });
+      const now = matches.find(match => match.line.id === line.id);
+      if (!now?.documents.some(({ kind, id }) => kind === doc.kind && id === doc.id)) throw stop(`The ${doc.kind} changed`);
+      if (!mayRecordAlone(now, on)) throw stop(UNSURE);
       const result = await bankLinePayCommand.handler(ctx, tx, input);
       const recordedAlone: BankStatementLine['recordedAlone'] = { at: new Date().toISOString(), paymentId: result.paymentId, transactionId: result.transactionId, switchedOnBy: on.byUid };
       tx.update(lineRef, { recordedAlone });
@@ -92,11 +94,11 @@ export async function recordByRuleAlone(db: Firestore, workspaceId: string, on: 
     roles: OWNERS,
     async handler(ctx, tx) {
       const lineRef = await stillTheSame(ctx, tx, on, line);
-      // the rules as they are now: one changed, paused, deleted or no longer approved since this line was looked at stops it
-      const { rules, context } = await loadBankRuleInputs(ctx.db, tx, workspaceId);
-      const now = approvedRuleFor({ workspaceId, rules, context }, line);
-      if (!now || now.disagree || now.rule.id !== rule.id || now.suggestion.accountId !== suggestion.accountId
-        || workspaceRole(ctx.workspace as never, now.rule.approvedBy) !== 'owner') throw stop('The rule was changed');
+      // a rule changed, paused, deleted or no longer approved since this line was looked at stops it
+      const { ruled } = await findBankLineMatches(ctx.db, workspaceId, ctx.workspace, { saving: { tx, amountCents: line.amountCents } });
+      const now = ruled.find(each => each.line.id === line.id);
+      if (now?.rule.id !== rule.id || now.suggestion.accountId !== suggestion.accountId) throw stop('The rule was changed');
+      if (!mayRecordByRule(now, on, ctx.workspace)) throw stop(UNSURE);
       const { contactId, contactKind, tags, dimensions, ruleIds, accountId } = now.suggestion;
       const contact = contactId ? (await tx.get(ctx.db.collection(contactKind === 'customer' ? 'customers' : 'vendors').doc(contactId))).data() : undefined;
       const spread = {

@@ -1,5 +1,5 @@
 /** Reads what `matchBankLines` compares: the waiting bank lines of one workspace against its open invoices and bills. Writes nothing. */
-import type { Firestore } from '../db/firestore';
+import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
 import { calculateAmountDue } from '../../lib/documentMath';
 import { cashLegsOf } from '../../lib/reconciliationSuggestions';
@@ -17,6 +17,7 @@ const OPEN = `lower(coalesce(data->>'status','')) not in ('draft','void','cancel
 const code = (value: unknown) => String(value || '').trim().toUpperCase();
 const shift = (date: string, days: number) => { const at = Date.parse(`${date}T00:00:00Z`); return Number.isFinite(at) ? new Date(at + days * 86_400_000).toISOString().slice(0, 10) : ''; };
 
+type RowReader = Pick<Firestore, 'readRows'>;
 interface BankRead { id: string; accountId?: string; syncLoopStart?: unknown; syncLease?: { until?: number } | null }
 /** A long bank history arrives in steps: until the last one, a line that came early may still be corrected or withdrawn. */
 export const bankStillReading = (bank: Omit<BankRead, 'id'>, now = Date.now()) => typeof bank.syncLoopStart === 'string' || Number(bank.syncLease?.until ?? 0) > now;
@@ -24,17 +25,24 @@ export const bankStillReading = (bank: Omit<BankRead, 'id'>, now = Date.now()) =
 /** `ruled`: lines an approved rule covers (PLAN §20). Empty unless an owner approved a rule. */
 export interface BankLineMatches { matches: BankLineMatch[]; ruled: RuledBankLine[]; waiting: number; incomplete: boolean }
 
-/** `trying`: a rule as it would be once an owner approves it, to show what that would record. */
-export async function findBankLineMatches(db: Firestore, workspaceId: string, workspace: { currency?: unknown }, trying?: AutoRule): Promise<BankLineMatches> {
+/**
+ * `trying`: a rule as it would be once an owner approves it, to show what that would record.
+ * `saving`: the same look inside a save, at the waiting lines of one amount. Everything it says rests on rows read in that
+ * database transaction, so a bill, an entry or another bank line saved meanwhile either shows here or makes the save start again.
+ */
+export async function findBankLineMatches(db: Firestore, workspaceId: string, workspace: { currency?: unknown }, { trying, saving }: { trying?: AutoRule; saving?: { tx: DbTransaction; amountCents: number } } = {}): Promise<BankLineMatches> {
+  // a save has one database connection, so its reads go one after another
+  let turn: Promise<unknown> = Promise.resolve();
+  const reader: RowReader = saving ? { readRows: (sql, params) => { const next = turn.then(() => saving.tx.readRows(sql, params)); turn = next; return next as never; } } : db;
   const home = bookCurrencyFrom(workspace as never) ?? '';
   let incomplete = false;
   const read = async <T>(table: string, where = '', extra: unknown[] = []): Promise<T[]> => {
-    const rows = await db.readRows<{ id: string; data?: Record<string, unknown> }>(
+    const rows = await reader.readRows<{ id: string; data?: Record<string, unknown> }>(
       `select id, data from ${db.tableSource(table)} where workspace_id = $1 ${where} order by id asc limit $2`, [workspaceId, MATCH_ROWS, ...extra]);
     if (rows.length >= MATCH_ROWS) incomplete = true;
     return rows.map(row => ({ ...row.data, id: String(row.id) }) as T);
   };
-  const stored = await read<BankStatementLine>('bankLines', `and coalesce(data->>'status','pending') = 'pending'`);
+  const stored = await read<BankStatementLine>('bankLines', `and coalesce(data->>'status','pending') = 'pending'${saving ? ` and data->>'amountCents' = $3` : ''}`, saving ? [String(saving.amountCents)] : []);
   if (!stored.length || !home) return { matches: [], ruled: [], waiting: stored.length, incomplete };
   const [accounts, invoices, bills, customers, vendors, banks] = await Promise.all([
     read<ChartAccount & { currency?: string }>('chartAccounts'), read<Invoice>('invoices', `and ${OPEN}`), read<Bill>('bills', `and ${OPEN}`),
@@ -58,7 +66,7 @@ export async function findBankLineMatches(db: Firestore, workspaceId: string, wo
   ].filter(row => row.dueCents > 0);
   const wanted = new Set(documents.map(row => `${row.kind}|${row.currency}|${row.dueCents}`));
   const hopeful = lines.filter(line => line.date && wanted.has(`${line.amountCents > 0 ? 'invoice' : 'bill'}|${line.currency}|${Math.abs(line.amountCents)}`));
-  const { rules, context } = trying || (await anyApproved(db, workspaceId)) ? await loadBankRuleInputs(db, null, workspaceId) : { rules: [], context: {} };
+  const { rules, context } = trying || (await anyApproved(db, reader, workspaceId)) ? await loadBankRuleInputs(db, saving?.tx ?? null, workspaceId) : { rules: [], context: {} };
   const input = { workspaceId, home, rules: trying ? rules.map(rule => (rule.id === trying.id ? trying : rule)) : rules, context, documents };
   // once without the slower reads: only lines a rule covers need them
   const covered = rules.length ? matchLinesByRules({ ...input, lines, settled: [], movements: [] }).map(found => found.line) : [];
@@ -73,7 +81,7 @@ export async function findBankLineMatches(db: Firestore, workspaceId: string, wo
   return { matches, ruled, waiting: stored.length, incomplete };
 }
 
-const anyApproved = async (db: Firestore, workspaceId: string) => (await db.readRows<{ id: string }>(
+const anyApproved = async (db: Firestore, reader: RowReader, workspaceId: string) => (await reader.readRows<{ id: string }>(
   `select id from ${db.tableSource('autoRules')} where workspace_id = $1 and jsonb_typeof(data->'recordAlone') = 'object' limit 1`, [workspaceId])).length > 0;
 
 /** Lines that no longer wait, for the same amounts and near the same dates: the same money may have come in twice. */

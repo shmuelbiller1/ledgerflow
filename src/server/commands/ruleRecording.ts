@@ -50,7 +50,7 @@ export const ruleRecordAloneCommand: CommandDefinition<typeof ruleRecordAloneInp
     const home = bookCurrencyFrom(ctx.workspace as never) ?? '';
     const on = recordMatchesOn(ctx.workspace, home);
     // what it would do to the lines that wait now, by the same check the daily run uses
-    const { ruled } = await findBankLineMatches(ctx.db, ctx.workspaceId, ctx.workspace, { ...rule, recordAlone: { byUid: ctx.actor, at: '', terms: ruleTerms(rule, ctx.workspaceId) } });
+    const { ruled } = await findBankLineMatches(ctx.db, ctx.workspaceId, ctx.workspace, { trying: { ...rule, recordAlone: { byUid: ctx.actor, at: '', terms: ruleTerms(rule, ctx.workspaceId) } } });
     const covered = ruled.filter(found => found.rule.id === rule.id);
     const alone = covered.filter(found => mayRecordByRule(found, on ?? { askAboveCents: Number.MAX_SAFE_INTEGER }, ctx.workspace));
     return {
