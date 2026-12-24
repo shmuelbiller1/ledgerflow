@@ -288,6 +288,7 @@ for (const viewport of VIEWPORTS) {
   for (const theme of ['light', 'dark'] as const) {
     for (const language of ['en', 'he'] as const) {
       test(`module tabs move aria-current and selected weight together: ${viewport.label} ${theme} ${language}`, async ({ page }) => {
+        test.setTimeout(60_000); // opens a page and changes its language, each of which may take up to 30 s
         await initGuest(page);
         await page.setViewportSize({ width: viewport.width, height: viewport.height });
         await page.goto('/#sales', { waitUntil: 'domcontentloaded' });
