@@ -16,6 +16,7 @@ import { authenticate } from '../http/serverKit';
 import { requestUser } from '../auth/requestUser';
 import type { ServerContext } from '../http/serverKit';
 import { requireWorkspaceRole } from './workspaceRoutes';
+import { LEDGER_WRITER_ROLES } from '../middleware/requireLedgerWriter';
 import { getDb } from '../db/firestore';
 import {
   AgentGrantRefused, agentConsentSchema, agentGrantContext, consentAgentGrant, createAgentAuthenticate,
@@ -28,6 +29,7 @@ import {
 } from '../services/agentPartner';
 import { partnerReadBooks } from '../services/agentBooks';
 import { partnerFindAction, partnerPrepareDrafts } from '../services/agentPrepare';
+import { answerQuestions, partnerAskQuestions, waitingQuestions } from '../services/agentQuestions';
 import {
   partnerGetStatus, partnerListStatus, partnerListWorkRequests, createPartnerWorkRequest, workRequestBudget, setPartnerScheduleEnabled, removePartnerSchedule,
 } from '../services/agentWorkRequests';
@@ -298,6 +300,12 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
     res.status(result.created ? 201 : 200).json({ status: 'success', ...result, correlationId: correlationFor(req) });
   });
 
+  surface.post('/questions', async (req, res) => {
+    const context = agentGrantContext(req);
+    const result = await runPartnerOperation(db, context, 'drafts.prepare', async () => partnerAskQuestions(db, context, req.body));
+    res.json({ status: 'success', ...result, correlationId: correlationFor(req) });
+  });
+
   surface.post('/evidence', async (req, res) => {
     const context = agentGrantContext(req);
     const key = req.headers['idempotency-key'];
@@ -411,6 +419,27 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
     try {
       const grant = await removePartnerSchedule(db, String(req.params.workspaceId), String(req.params.grantId), String(req.params.scheduleId));
       res.json({ status: 'success', grant });
+    } catch (error) { sendSettingsError(res, error); }
+  });
+
+  // ── E17: the questions of connected apps, answered together by the person ─────────────────────
+  app.get('/api/v1/workspaces/:workspaceId/agent-questions', authenticate, requireWorkspaceRole(LEDGER_WRITER_ROLES), async (req, res) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    try {
+      const workspaceId = String(req.params.workspaceId);
+      const workspace = (await db.collection('workspaces').doc(workspaceId).get()).data() ?? {};
+      res.json({ status: 'success', apps: await waitingQuestions(db, workspace, workspaceId, requestUser(req).uid) });
+    } catch (error) { sendSettingsError(res, error); }
+  });
+
+  app.post('/api/v1/workspaces/:workspaceId/agent-questions/answers', authenticate, requireWorkspaceRole(LEDGER_WRITER_ROLES), async (req, res) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    try {
+      const user = requestUser(req);
+      const workspaceId = String(req.params.workspaceId);
+      const workspace = (await db.collection('workspaces').doc(workspaceId).get()).data() ?? {};
+      const result = await answerQuestions(db, workspace, workspaceId, { uid: user.uid, ...(user.email ? { email: user.email } : {}) }, req.body);
+      res.json({ status: 'success', ...result });
     } catch (error) { sendSettingsError(res, error); }
   });
 
