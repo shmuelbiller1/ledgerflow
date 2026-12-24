@@ -78,8 +78,8 @@ test('review #1062: the rates are read on the pay date, so a rate that changes o
     assert.equal(payRunTotals([zz], '2026-10-31').employees[0].taxes?.stateCents, july.employeeStateTaxCents);
     // a bare year is a forecast and still reads 1 July; a year without tables reads the same day of the nearest one
     assert.equal(computePeriodPayroll(zz, 2026).rateDate, '2026-07-01');
-    assert.deepEqual(payrollRateDate('2027-03-15'), { year: 2027, taxYear: 2026, date: '2026-03-15' });
-    assert.deepEqual(payrollRateDate('2028-02-29'), { year: 2028, taxYear: 2026, date: '2026-02-28' });
+    assert.deepEqual(payrollRateDate('2027-03-15'), { year: 2027, taxYear: 2027, date: '2027-03-15' });
+    assert.deepEqual(payrollRateDate('2028-02-29'), { year: 2028, taxYear: 2027, date: '2027-02-28' });
   } finally {
     delete REGIONAL_TAX_LOOKUPS.ZZ;
   }
@@ -88,10 +88,10 @@ test('review #1062: the rates are read on the pay date, so a rate that changes o
 test('PY-01: federal income tax follows Pub 15-T, and an unsupported year is not extrapolated', () => {
   // $100,000 a year single: $13,170 a year (PY-02), $1,097.50 a month
   assert.equal(computePeriodPayroll(emp({ salaryCents: 10_000_000 }), 2026).employeeFederalTaxCents, 109_750);
-  const y2027 = computePeriodPayroll(emp({ salaryCents: 10_000_000 }), 2027);
-  assert.equal(y2027.taxTablesVerified, false);
-  assert.equal(y2027.taxYear, 2026);
-  assert.equal(y2027.employeeFederalTaxCents, 109_750, '2026 tables, not 3% inflated ones');
+  const y2028 = computePeriodPayroll(emp({ salaryCents: 10_000_000 }), 2028);
+  assert.equal(y2028.taxTablesVerified, false);
+  assert.equal(y2028.taxYear, 2027);
+  assert.equal(y2028.employeeFederalTaxCents, 107_412, '2027 tables, not 3% inflated ones');
 });
 
 test('PY-01: the posting path carries each employee year to date from the runs that stand', () => {

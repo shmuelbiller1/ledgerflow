@@ -4,7 +4,7 @@
  * option to show them.
  */
 import './helpers/dom';
-import test, { afterEach, beforeEach, describe } from 'node:test';
+import test, { afterEach, beforeEach, describe, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -56,6 +56,7 @@ const order: Estimate = {
 
 describe('Delivery notes screen (A-46 / A-172)', () => {
   beforeEach(() => {
+    mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-20T12:00:00Z') }); // the order is of 2026
     setComponentWorkspace('owner');
     markComponentCollectionsLoaded('estimates', 'invoices', 'inventory', 'customers');
     useDataNeedsStore.setState({ failed: {} as never });
@@ -69,7 +70,7 @@ describe('Delivery notes screen (A-46 / A-172)', () => {
     });
   });
 
-  afterEach(() => cleanup());
+  afterEach(() => { cleanup(); mock.timers.reset(); });
 
   test('renders a delivery note in English (LTR) with no prices by default, and shows prices when toggled', async () => {
     render(<DeliveryNotesReportView />);

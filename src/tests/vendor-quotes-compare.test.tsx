@@ -1,6 +1,6 @@
 import './helpers/dom';
 import { inputMoney } from './helpers/currencyExpectations';
-import { afterEach, describe, test } from 'node:test';
+import { afterEach, beforeEach, describe, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -11,8 +11,10 @@ import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 
 describe('A-119 vendor quotes compare', () => {
+  beforeEach(() => mock.timers.enable({ apis: ['Date'], now: new Date('2026-10-23T12:00:00Z') })); // the quotes run out at the end of 2026
   afterEach(() => {
     cleanup();
+    mock.timers.reset();
     useLedgerStore.setState({ inventory: [], bills: [], vendors: [] });
   });
 
