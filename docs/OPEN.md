@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-24 · Rows scanned: 2814 · Open: 376 (source-stated P0–P2: 26, unrated: 330, backlog P3: 20) · Decided: 1 · Done: 926 · Duplicates merged: 418
+Generated: 2026-12-24 · Rows scanned: 2814 · Open: 375 (source-stated P0–P2: 26, unrated: 329, backlog P3: 20) · Decided: 1 · Done: 927 · Duplicates merged: 418
 
 ## How to read this
 
@@ -36,15 +36,15 @@ Generated: 2026-12-24 · Rows scanned: 2814 · Open: 376 (source-stated P0–P2:
 | Open bucket | Rows | What it means |
 |---|---|---|
 | Still open in its source | 158 | listed and unticked in the source file |
-| In progress | 113 | started, not finished ([~]) |
+| In progress | 112 | started, not finished ([~]) |
 | Waiting for an owner | 31 | questions/decisions that need the owner first |
 | Needs re-verification | 5 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 69 | parked on purpose ([P]) |
-| **Total open** | **376** | sum of the rows above |
+| **Total open** | **375** | sum of the rows above |
 
-Severity coverage of those 376: **330 carry no severity** (no source states a grade — the check pass assigns it), 26 are source-graded P0–P2, 20 are P3 backlog.
+Severity coverage of those 375: **329 carry no severity** (no source states a grade — the check pass assigns it), 26 are source-graded P0–P2, 20 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 0 of 0 open rows that cite code have been read (so far): 0 still open in the code, 0 fixed in code (close candidates), 0 unclear; 0 cited rows not yet read. The other 376 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 0 of 0 open rows that cite code have been read (so far): 0 still open in the code, 0 fixed in code (close candidates), 0 unclear; 0 cited rows not yet read. The other 375 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the files that share these IDs, so they stay separate instead of merging by guess. Add the files to mergeIds in docs/open-registry-overrides.json once the identity is confirmed.
 
@@ -54,11 +54,11 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | P1 | 17 |
 | P2 | 9 |
 | P3 | 20 |
-| unrated | 330 |
+| unrated | 329 |
 
 | Owner | Open |
 |---|---|
-| AI #1 | 150 |
+| AI #1 | 149 |
 | unassigned | 89 |
 | AI #3 | 71 |
 | Owner | 31 |
@@ -70,7 +70,7 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 
 | Status | Open |
 |---|---|
-| in-progress | 113 |
+| in-progress | 112 |
 | needs-owner | 31 |
 | needs-verification | 5 |
 | open | 158 |
@@ -107,7 +107,7 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | OPEN-320 | P2 | AI #6 | open | #1327-b [P2] `src/server/db/pg/sandboxHousekeeping.ts:22` and `assistantTurnExecution.ts:101`: execution | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:108 · #1327 |
 | OPEN-321 | P2 | AI #6 | open | #1327-c [P2] `src/server/services/assistantTurnHandler.ts:175`: confirm the JSONB size margin before keeping the | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:111 · #1327 |
 
-## Open — unrated (330): the source states no severity — assign it in the check pass
+## Open — unrated (329): the source states no severity — assign it in the check pass
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -225,7 +225,6 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | OPEN-1114 | unrated | AI #3 | open | P2-65 Hebrew strings reviewed by a native speaker (owner) — list exported for review. | docs/TODO_2.md (P2-65) | no code cited | docs/TODO_2.md:70 · source ID P2-65 |
 | OPEN-1121 | unrated | AI #1 | in-progress | INT-1 Composio connections pilot (owner, 8 Dec) — *(Gmail receipts inbox, read-only, ✅ #1264 (callback fixes in #1328); next: Shopify daily sales as a draft for review, after confirming Composio's Shopify read tools and  | docs/TRACKER.md (INT-1) | no code cited | docs/TRACKER.md:46 · source ID INT-1 · #1264, #1328 |
 | OPEN-1126 | unrated | AI #1 | in-progress | ARCH-1: one tax decision path — `resolveLineTax.ts` still holds country-specific decisions of its own; move them into the dated rule engine (facts/rules) wherever practical, with the same worked-figure tests passing befo | docs/TRACKER.md (ARCH-1) | no code cited | docs/TRACKER.md:52 · source ID ARCH-1 |
-| OPEN-1127 | unrated | AI #1 | in-progress | ARCH-2: one dimension representation — step 1 ✅ (PR below: the ledger door stores the map complete, legacy fields mirror it; old/new rows report the same); step 2a ✅ (server/lib readers: rulesEngine, verticalAccounting,  | docs/TRACKER.md (ARCH-2) | no code cited | docs/TRACKER.md:53 · source ID ARCH-2 · #1308, #1309, #1310, #1311 |
 | OPEN-1128 | unrated | AI #1 | in-progress | ARCH-3: period-aware, multi-dimension legal evaluation — the entity filing engine reads single entity labels and year-end facts; evaluate facts per period and across dimensions. Step 1 ✅ (PR below: `entityFilings` evalua | docs/TRACKER.md (ARCH-3) | no code cited | docs/TRACKER.md:54 · source ID ARCH-3 · #1306, #1307 |
 | OPEN-1134 | unrated | AI #1 | in-progress | PQ-3: legacy HS256 sign-in — step 1 ✅ #1242 (logged and counted); step 2 (remove) after a day of production logs, check set for 8 Dec 23:27 UTC — find whether any live token still uses the shared-secret path; if none, re | docs/TRACKER.md (PQ-3) | no code cited | docs/TRACKER.md:60 · source ID PQ-3 · #1242 |
 | OPEN-1137 | unrated | AI #1 | open | PQ-6: watch providers — Supabase (JWT signing, Postgres TLS post-quantum key exchange), Plaid (webhook signing), Vercel (certificates). Check monthly; note in FOR_YOU when one offers ML-DSA / ML-KEM. First check 8 Dec 20 | docs/TRACKER.md (PQ-6) | no code cited | docs/TRACKER.md:63 · source ID PQ-6 |
@@ -1240,7 +1239,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 …and 239 more groups (see `--json`).
 
-## Done (926) — kept for audit, not counted as open
+## Done (927) — kept for audit, not counted as open
 
 | ID | Sev | Owner | Title | Source | Evidence |
 |---|---|---|---|---|---|
@@ -1444,7 +1443,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-203 | P2 | AI #4 | silent-catch src/stores/useSavedViewsStore.ts:236 — (anonymous) | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage pattern, same as :213, useSavedViewsStore.ts:236 |
 | OPEN-204 | P2 | AI #4 | silent-catch src/stores/useSavedViewsStore.ts:248 — (anonymous) | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage pattern, useSavedViewsStore.ts:248 |
 | OPEN-205 | P2 | AI #4 | silent-catch src/stores/useSavedViewsStore.ts:262 — (anonymous) | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage pattern, useSavedViewsStore.ts:262 |
-| … | | | 726 more done rows (see `--json`) | | |
+| … | | | 727 more done rows (see `--json`) | | |
 
 ## Frozen audit history (1093 rows across 85 files) — pinned to old code, not live truth
 
@@ -2552,7 +2551,7 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 
 | Source file | Open rows |
 |---|---|
-| docs/TRACKER.md | 149 |
+| docs/TRACKER.md | 148 |
 | docs/coordination/AI-3.md | 45 |
 | docs/FOR_YOU.md | 28 |
 | docs/TODO_2.md | 26 |
