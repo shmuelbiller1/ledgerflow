@@ -25,6 +25,8 @@ interface Preview {
   unchanged: number;
   problems: Array<{ row: number; message: string }>;
   unreadable: boolean;
+  /** why the books' labels could not be read */
+  failed?: string;
   needsNewAxis: boolean;
 }
 
@@ -62,7 +64,9 @@ function ClassesInner({ workspaceId, classes, labelsIo }: ImportIifClassesProps)
         unreadable: false,
         needsNewAxis: plan.addAxes.length > 0,
       });
-    })();
+    })().catch((err: unknown) => {
+      if (current) setPreview({ missing: -1, unchanged: 0, problems: [], unreadable: false, failed: (err as Error)?.message || 'The labels in the books could not be read.', needsNewAxis: false });
+    });
     return () => { current = false; };
   }, [workspaceId, classes, refreshKey, labelsIo]);
 
@@ -94,7 +98,7 @@ function ClassesInner({ workspaceId, classes, labelsIo }: ImportIifClassesProps)
 
   const problems = preview?.problems ?? [];
   const needsNewAxis = preview?.needsNewAxis ?? false;
-  const addable = !!preview && !preview.unreadable && problems.length === 0 && preview.missing > 0 && (canAddLabelType || !needsNewAxis);
+  const addable = !!preview && !preview.unreadable && !preview.failed && problems.length === 0 && preview.missing > 0 && (canAddLabelType || !needsNewAxis);
 
   return (
     <section className="rounded-xl border border-[var(--line)] bg-[var(--panel)] p-4 space-y-2" aria-labelledby="iif-classes-heading" data-testid="iif-classes-section">
@@ -114,12 +118,19 @@ function ClassesInner({ workspaceId, classes, labelsIo }: ImportIifClassesProps)
         {total > shown.length && <li>… and {total - shown.length} more</li>}
       </ul>
 
-      {preview && !preview.unreadable && (
+      {preview && !preview.unreadable && !preview.failed && (
         <p className="text-xs text-[var(--muted)]">
           {preview.missing > 0
             ? `${preview.missing} ${preview.missing === 1 ? 'value' : 'values'} missing from the books · ${preview.unchanged} already there.`
             : 'Every class in the file is already in the books.'}
         </p>
+      )}
+
+      {preview?.failed && (
+        <div role="alert" className="text-xs text-[var(--neg)] flex flex-wrap items-center gap-3">
+          <p>{preview.failed}</p>
+          <button type="button" className="btn-tonal min-h-11 px-4 font-bold" onClick={() => { setPreview(null); setRefreshKey(k => k + 1); }}>Read the labels again</button>
+        </div>
       )}
 
       {preview?.unreadable && (
@@ -148,7 +159,9 @@ function ClassesInner({ workspaceId, classes, labelsIo }: ImportIifClassesProps)
         className="px-4 py-2 rounded-lg bg-[var(--brass)] text-sm font-bold text-[var(--on-brass)] disabled:opacity-50 inline-flex items-center gap-2"
       >
         {busy && <Loader2 size={14} className="animate-spin" aria-hidden="true" />}
-        {preview?.missing && preview.missing > 0 ? `Add ${preview.missing} missing class value${preview.missing === 1 ? '' : 's'}` : 'Every class in the file is already in the books'}
+        {!preview ? 'Reading the labels in the books…'
+          : preview.missing > 0 ? `Add ${preview.missing} missing class value${preview.missing === 1 ? '' : 's'}`
+            : preview.missing < 0 ? 'The classes cannot be added now' : 'Every class in the file is already in the books'}
       </button>
 
       {done && <p className="text-xs text-[var(--muted)]" role="status">{done}</p>}

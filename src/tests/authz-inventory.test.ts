@@ -3,13 +3,13 @@ import fs from 'node:fs';
 import test from 'node:test';
 import express from 'express';
 import { collectRuntimeRoutes, enumerateRoutes } from './helpers/authzRuntimeRoutes';
-import { AUTHZ_POLICIES, collectAuthzInventory, discoverSql, discoverTypeScript, reviewedCoverageProblems, type ReviewedCoverage, type Surface } from './helpers/authzInventory';
+import { AUTHZ_POLICIES, collectAuthzInventory, discoverSql, discoverTypeScript, recordedSurface, reviewedCoverageProblems, type RecordedSurface, type ReviewedCoverage, type Surface } from './helpers/authzInventory';
 
 const inventoryPath = 'docs/security/authz-inventory.json';
 
 test('SEC-1: discovered entry points and command authorization metadata match the reviewed inventory snapshot', () => {
   const inventory = JSON.parse(fs.readFileSync(inventoryPath, 'utf8')) as {
-    schemaVersion: number; sourceRevision: string; policies: typeof AUTHZ_POLICIES; entries: Surface[];
+    schemaVersion: number; sourceRevision: string; policies: typeof AUTHZ_POLICIES; entries: RecordedSurface[];
   };
   assert.equal(inventory.schemaVersion, 1);
   assert.match(inventory.sourceRevision, /^[a-f0-9]{40}$/);
@@ -27,7 +27,7 @@ test('SEC-1: discovered entry points and command authorization metadata match th
   assert.deepEqual(removed, [], 'Stale surface: review removals before regenerating the inventory');
   for (const entry of actual) {
     assert.ok(Object.hasOwn(AUTHZ_POLICIES, entry.policy), `Missing policy: ${entry.id}`);
-    assert.deepEqual(recorded.get(entry.id), entry, `Surface or policy metadata drift: ${entry.id}`);
+    assert.deepEqual(recorded.get(entry.id), recordedSurface(entry), `Surface or policy metadata drift: ${entry.id}`);
   }
   // Floors detect broken discovery, not an authorization guarantee.
   assert.ok(actual.filter(entry => entry.kind === 'express-route').length > 200);
