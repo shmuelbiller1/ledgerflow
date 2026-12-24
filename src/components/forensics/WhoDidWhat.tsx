@@ -12,6 +12,7 @@ import { runNamedCommand } from '../../lib/commandByName';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { guestSession } from '../../lib/db/guestDatabase';
 import { cn, formatDate, safeConfirm } from '../../lib/utils';
+import { undoableOnce, undoMany } from '../../lib/undoMany';
 import { WHAT_KINDS, WHO_ROLES, type Who, type WhoDidWhat as Answer, type WhoRow } from '../../lib/whoDidWhat';
 import { EmptyState } from '../ui/EmptyState';
 import { PageHeader } from '../ui/PageHeader';
@@ -22,6 +23,15 @@ interface Filters { who: string; what: string; q: string }
 const NONE: Filters = { who: '', what: '', q: '' };
 /** The most changes one draft can hold, so one answer has all of them. */
 const DRAFT_LIMIT = 200;
+
+/** The day of a moment on this person's calendar, as the two moments it lies between. */
+function dayOf(at: string): { from: string; until: string } {
+  const time = new Date(at);
+  const from = new Date(time.getFullYear(), time.getMonth(), time.getDate());
+  return { from: from.toISOString(), until: new Date(from.getFullYear(), from.getMonth(), from.getDate() + 1).toISOString() };
+}
+/** What one of them recorded alone on one day: undone together (docs/PLAN.md §21). */
+const aloneDay = (row: WhoRow): string | null => row.alone && !Number.isNaN(Date.parse(row.at)) ? `${row.who} ${dayOf(row.at).from}` : null;
 
 /** Light enough to read on in both themes: the page's own chart colours, thinned. */
 const tint = (colour: number | undefined): React.CSSProperties | undefined =>
@@ -74,6 +84,7 @@ function History({ workspaceId }: { workspaceId: string }) {
   const newest = useRef(0);
   // one thing at a time: nothing else can be pressed while an undo runs
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<{ done: number; count: number } | null>(null);
   const running = useRef(false);
   const act = (work: () => Promise<void>) => {
     if (running.current) return;
@@ -127,20 +138,44 @@ function History({ workspaceId }: { workspaceId: string }) {
     await load();
   };
   const undoDraft = async (draftId: string) => {
-    let done = 0; let rows: WhoRow[] = [];
     try {
       // the whole draft, whatever is filtered here; the server lists the newest first
-      rows = (await ask({ draft: draftId, limit: String(DRAFT_LIMIT) })).rows.filter(row => row.undo);
+      const rows = undoableOnce((await ask({ draft: draftId, limit: String(DRAFT_LIMIT) })).rows);
       if (!rows.length) { toast.info(t('undoAll.none')); return; }
       if (!safeConfirm(t('undoAll.ask', { count: rows.length }))) return;
-      for (const row of rows) { await undoRow(row); done++; }
-      toast.success(t('undoAll.done', { count: done }));
-    } catch (err) {
-      const reason = commandErrorMessage(err, uiLanguageNow());
-      toast.error(rows.length ? t('undoAll.partly', { done, count: rows.length, reason }) : t('undo.failed', { reason }));
-    }
+      const { done, firstReason } = await undoMany(rows, undoRow, { keepGoing: false, onDone: now => setProgress({ done: now, count: rows.length }) });
+      if (firstReason === undefined) toast.success(t('undoAll.done', { count: done }));
+      else toast.error(t('undoAll.partly', { done, count: rows.length, reason: commandErrorMessage(firstReason, uiLanguageNow()) }));
+    } catch (err) { toast.error(t('undo.failed', { reason: commandErrorMessage(err, uiLanguageNow()) })); }
+    finally { setProgress(null); }
     await load();
   };
+  /** Everything one agent, or the daily work, recorded alone on one day. Records of a day stand on their own, so what is refused stays and the rest goes on. */
+  const undoDay = async (day: WhoRow) => {
+    const date = formatDate(new Date(day.at));
+    try {
+      const all: WhoRow[] = [];
+      for (let after: string | undefined = ''; after !== undefined;) {
+        const page: Answer = await ask({ who: day.who, alone: '1', ...dayOf(day.at), limit: String(DRAFT_LIMIT), after });
+        all.push(...page.rows); after = page.next;
+      }
+      const rows = undoableOnce(all);
+      if (!rows.length) { toast.info(t('undoDay.none')); return; }
+      const rest = all.filter(row => !row.undo && !row.undone).length;
+      const name = nameOf(actors.get(day.who));
+      const question = t(rows.length === 1 ? 'undoDay.ask.one' : 'undoDay.ask', { count: rows.length, name, day: date });
+      if (!safeConfirm(rest ? `${question} ${t('undoDay.rest', { count: rest })}` : question)) return;
+      const { done, stayed, firstReason } = await undoMany(rows, undoRow, { keepGoing: true, onDone: now => setProgress({ done: now, count: rows.length }) });
+      if (firstReason === undefined) toast.success(t('undoAll.done', { count: done }));
+      else toast.error(t('undoDay.partly', { done, stayed, reason: commandErrorMessage(firstReason, uiLanguageNow()) }));
+    } catch (err) { toast.error(t('undo.failed', { reason: commandErrorMessage(err, uiLanguageNow()) })); }
+    finally { setProgress(null); }
+    await load();
+  };
+  // the button stands once a day, on the newest row, and only when there is more than one thing to undo
+  const days = new Map<string, WhoRow[]>();
+  for (const row of undoableOnce(answer?.rows ?? [])) { const day = aloneDay(row); if (day) days.set(day, [...(days.get(day) ?? []), row]); }
+  const firstOfDay = new Set([...days.values()].filter(rows => rows.length > 1).map(rows => rows[0].id));
 
   return (
     <>
@@ -198,10 +233,12 @@ function History({ workspaceId }: { workspaceId: string }) {
         <EmptyState title={narrowed ? t('noMatch') : t('empty')} description={narrowed ? t('noMatch.help') : t('intro')}
           actionLabel={narrowed ? t('clear') : undefined} onAction={narrowed ? clear : undefined} />
       )}
+      <p role="status" className="text-sm text-[var(--text)] empty:hidden">{progress ? t('undoing', progress) : ''}</p>
       <ul className="space-y-2">
         {answer?.rows.map((row, index) => (
           <Row key={row.id} row={row} who={actors.get(row.who)} name={nameOf(actors.get(row.who))} canUndo={canUndo} busy={busy} onUndo={target => act(() => undo(target))}
-            onUndoDraft={row.draft && row.draft.changes > 1 && answer.rows.findIndex(other => other.draft?.id === row.draft!.id) === index ? id => act(() => undoDraft(id)) : undefined} />
+            onUndoDraft={row.draft && row.draft.changes > 1 && answer.rows.findIndex(other => other.draft?.id === row.draft!.id) === index ? id => act(() => undoDraft(id)) : undefined}
+            onUndoDay={firstOfDay.has(row.id) ? target => act(() => undoDay(target)) : undefined} />
         ))}
       </ul>
       {answer?.next && <button type="button" className="btn-tonal min-h-11 px-4 text-sm" disabled={busy} onClick={() => act(() => load(answer.next))}>{t('more')}</button>}
@@ -215,10 +252,12 @@ function roleName(role: string | undefined, t: Words): string {
   return known ? t(`as.${known}`) : '';
 }
 
-function Row({ row, who, name, canUndo, busy, onUndo, onUndoDraft }: {
+function Row({ row, who, name, canUndo, busy, onUndo, onUndoDraft, onUndoDay }: {
   row: WhoRow; who: Who | undefined; name: string; canUndo: boolean; busy: boolean; onUndo: (row: WhoRow) => void;
   /** set on the first row of a draft that made several changes */
   onUndoDraft?: (draftId: string) => void;
+  /** set on the newest row of a day on which this one recorded several things alone */
+  onUndoDay?: (row: WhoRow) => void;
 }) {
   const t = useArea(whoDidWhatWords);
   const time = new Date(row.at);
@@ -237,6 +276,7 @@ function Row({ row, who, name, canUndo, busy, onUndo, onUndoDraft }: {
         {row.record && !row.undone && <button type="button" className="btn-tonal min-h-11 px-3 text-sm" aria-label={t('openFor', { what: row.text })} onClick={() => useUIStore.getState().openRecord(row.record!)}>{t('open')}</button>}
         {canUndo && row.undo && <button type="button" className="btn-tonal min-h-11 px-3 text-sm" disabled={busy} aria-label={t('undoFor', { what: row.text })} onClick={() => onUndo(row)}>{t('undo')}</button>}
         {canUndo && onUndoDraft && row.draft && <button type="button" className="btn-tonal min-h-11 px-3 text-sm" disabled={busy} onClick={() => onUndoDraft(row.draft!.id)}>{t('undoAll', { count: row.draft.changes })}</button>}
+        {canUndo && onUndoDay && <button type="button" className="btn-tonal min-h-11 px-3 text-sm" disabled={busy} onClick={() => onUndoDay(row)}>{t('undoDay', { day: formatDate(time) })}</button>}
       </div>
     </li>
   );

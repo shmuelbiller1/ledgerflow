@@ -167,7 +167,7 @@ test.describe('Keyboard', () => {
     await page.getByLabel('Project name', { exact: true }).focus();
     await page.keyboard.type('Keyboard Initiative');
     const reached = new Set<string>();
-    for (let i = 0; i < 20 && !reached.has('CREATE PROJECT'); i++) {
+    for (let i = 0; i < 20 && !reached.has('Create project'); i++) {
       await page.keyboard.press('Tab');
       const label = await page.evaluate(() => {
         const el = document.activeElement as HTMLElement | null;
@@ -181,7 +181,7 @@ test.describe('Keyboard', () => {
         await page.keyboard.type('Keyboard-only project flow');
       }
     }
-    for (const field of ['General', 'Publication', 'Event', 'Campaign', 'Strategic Description', 'Cancel', 'CREATE PROJECT']) {
+    for (const field of ['General', 'Publication', 'Event', 'Campaign', 'Strategic Description', 'Cancel', 'Create project']) {
       expect([...reached].some(r => r === field || r.startsWith(field)), `${field} reachable by Tab`).toBe(true);
     }
     await page.keyboard.press('Enter');

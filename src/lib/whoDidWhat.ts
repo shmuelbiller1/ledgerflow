@@ -50,6 +50,8 @@ export interface WhoRow {
   record?: RecordRef;
   /** the draft it came from, and how many changes that draft made */
   draft?: { id: string; changes: number };
+  /** recorded without a person's yes: a switch or a rule the owner turned on */
+  alone?: true;
   undo?: UndoCommand;
   undone?: true;
 }

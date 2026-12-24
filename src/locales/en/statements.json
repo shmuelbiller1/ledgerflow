@@ -170,7 +170,7 @@
   "pivotSheetView.matrixGrandTotalTransactions": "Grand total ({count} entries)",
   "pivotSheetView.month": "This Month",
   "pivotSheetView.nameLayout": "Name this layout",
-  "pivotSheetView.noMatchingTransactionIntersectionsMatched": "No transactions match.",
+  "pivotSheetView.noMatchingTransactionIntersectionsMatched": "No entries match these labels and filters.",
   "pivotSheetView.noTransactionsExportScope": "No transactions to export in this scope.",
   "pivotSheetView.pivotCrossTab": "Pivot: cross-tab",
   "pivotSheetView.pivotTotalsGroup": "Pivot: totals by group",

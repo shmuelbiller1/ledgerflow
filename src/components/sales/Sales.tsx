@@ -63,6 +63,8 @@ import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { inBackground } from '../../lib/inBackground';
 import { buildCustomerColumns, buildInvoiceColumns } from './salesColumns';
+import { useOwnFieldColumns } from '../../hooks/useOwnFieldColumns';
+import { ownFieldText } from '../../lib/customFields';
 import SalesSubTabs, { type SalesSubTab } from './SalesSubTabs';
 import { runCommand } from '../../lib/runCommand';
 import { confirmUnsavedLeave } from '../../hooks/useDialog';
@@ -345,7 +347,7 @@ export default function Sales() {
   const filteredCustomers = useMemo(() => {
     const term = customerSearchTerm.trim().toLowerCase();
     if (!term) return shownCustomers;
-    return shownCustomers.filter(c => `${c.name || ''} ${c.email || ''} ${c.phone || ''}`.toLowerCase().includes(term));
+    return shownCustomers.filter(c => `${c.name || ''} ${c.email || ''} ${c.phone || ''} ${ownFieldText(c)}`.toLowerCase().includes(term));
   }, [shownCustomers, customerSearchTerm]);
 
   const decideApproval = useCallback((inv: Invoice, decision: 'approved' | 'rejected') => {
@@ -400,6 +402,17 @@ export default function Sales() {
     onSelectCustomer: setSelectedCustomerId,
     onEnterInvoice: cust => { setNewInvoiceFor({ customerId: cust.id, customerName: cust.name }); setIsInvoiceModalOpen(true); },
   }), [salesText, canEditContacts, customerBalances, detailOpenerId, updateEntity, homeCurrency]);
+
+  // the owner's own fields are columns of the list, of its chooser and of its file
+  const invoiceList = useOwnFieldColumns('invoice', {
+    columns: invoiceColumns, exportConfig: invoiceExport,
+    columnNames: [salesText('table.selection', 'Selection'), salesText('table.number', 'Number'), salesText('table.customer', 'Customer'),
+      salesText('table.date', 'Date'), salesText('table.due', 'Due'), salesText('table.amount', 'Amount'), salesText('table.state', 'State'), salesText('table.actions', 'Actions')],
+  });
+  const customerList = useOwnFieldColumns('customer', {
+    columns: customerColumns, exportConfig: customerExport,
+    columnNames: [salesText('customer.table.profile', 'Customer Profile'), salesText('customer.table.contact', 'Contact'), salesText('customer.table.receivable', 'Net Receivable'), salesText('table.actions', 'Actions')],
+  });
 
   const closeInvoiceModal = () => { dismissSaveFailure(); setPendingInvoiceInput(null); finishFreeDraft(); setIsInvoiceModalOpen(false); setNewInvoiceFor(undefined); setReceiptMode(false); };
   const modals = (
@@ -614,7 +627,7 @@ export default function Sales() {
             dir={language === 'he' ? 'rtl' : 'ltr'}
             caption={salesText('tab.invoices', 'Invoices')}
             data={filteredInvoices}
-            columns={invoiceColumns}
+            columns={invoiceList.columns} columnNames={invoiceList.columnNames} exportConfig={invoiceList.exportConfig}
             totalCount={invoices.length}
             loading={loading}
             loadingWhat={t('sales.invoices')}
@@ -634,16 +647,6 @@ export default function Sales() {
             }
             columnScope="sales-invoices"
             columnLabel={t('sales.invoices2')}
-            columnNames={[
-              salesText('table.selection', 'Selection'),
-              salesText('table.number', 'Number'),
-              salesText('table.customer', 'Customer'),
-              salesText('table.date', 'Date'),
-              salesText('table.due', 'Due'),
-              salesText('table.amount', 'Amount'),
-              salesText('table.state', 'State'),
-              salesText('table.actions', 'Actions'),
-            ]}
             selectable
             selectedIds={pickedInvoices}
             onSelectionChange={setPickedInvoices}
@@ -659,14 +662,13 @@ export default function Sales() {
                 onClear={() => setPickedInvoices(new Set())}
               />
             ) : undefined}
-            exportConfig={invoiceExport}
             mobileLayout="table"
             getRowProps={inv => ({
               id: recordElementId('invoice', inv.id),
               'data-record-id': inv.id,
               className: cn('group', focusedInvoiceId === inv.id && 'ring-2 ring-inset ring-[var(--focus)]'),
             })}
-            footerContent={<DocumentTotalsFoot docs={filteredInvoices} homeCurrency={homeCurrency} colSpan={8} noun="invoice" />}
+            footerContent={<DocumentTotalsFoot docs={filteredInvoices} homeCurrency={homeCurrency} colSpan={8 + invoiceList.ownCount} noun="invoice" />}
             emptyState={(
               <EmptyState
                 title={salesText('empty.noInvoices', 'No invoices yet')}
@@ -708,7 +710,7 @@ export default function Sales() {
             dir={language === 'he' ? 'rtl' : 'ltr'}
             caption={salesText('tab.customers', 'Customers')}
             data={filteredCustomers}
-            columns={customerColumns}
+            columns={customerList.columns} columnNames={customerList.columnNames} exportConfig={customerList.exportConfig}
             totalCount={customers.length}
             loading={loading}
             loadingWhat={t('sales.customers')}
@@ -721,13 +723,6 @@ export default function Sales() {
             hidePaginationOnSinglePage
             columnScope="sales-customers"
             columnLabel={t('sales.customers2')}
-            columnNames={[
-              salesText('customer.table.profile', 'Customer Profile'),
-              salesText('customer.table.contact', 'Contact'),
-              salesText('customer.table.receivable', 'Net Receivable'),
-              salesText('table.actions', 'Actions'),
-            ]}
-            exportConfig={customerExport}
             mobileLayout="cards"
             renderCard={cust => (
               <div className="space-y-3">

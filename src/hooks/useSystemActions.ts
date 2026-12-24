@@ -7,6 +7,7 @@ import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';
 import { runCommand, type CommandBody } from '../lib/runCommand';
 import { runNamedCommand } from '../lib/commandByName';
+import { loadCustomTemplates } from '../lib/customTemplates';
 import { localAdd } from '../lib/db/localStore';
 import { guestSession } from '../lib/db/guestDatabase';
 import { actionsWords } from '../locales/areas/actions';
@@ -15,7 +16,6 @@ import { actionsWords } from '../locales/areas/actions';
 export function useSystemActions() {
   const user = useAuthStore(s => s.user);
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
-  const currentWorkspace = useAuthStore(s => s.workspaces.find(w => w.id === s.currentWorkspaceId));
 
   const handleLoginPrompt = useCallback(() => {
     useAuthStore.getState().setIsGuest(false);
@@ -73,66 +73,66 @@ export function useSystemActions() {
 
   const handleSelectTemplate = useCallback(async (templateId: string) => {
     if (!user || !currentWorkspaceId) return;
-    let template: { name?: string } | undefined;
-    try {
-      const { BUSINESS_TEMPLATES } = await import('../lib/businessTemplates');
-      template = BUSINESS_TEMPLATES[templateId];
-    } catch (e) {
-      console.error("Template catalog failed to load:", e);
-      toast.error(actionsWords.t('useSystemActions.templatesCouldNotLoadCheck'));
-      return;
+    // a template the person saved is not on the server's list of ready-made ones: its accounts are sent
+    const saved = useLedgerStore.getState().customTemplates.find(template => template.id === templateId);
+    let name = saved?.name;
+    if (!saved) {
+      try {
+        const { BUSINESS_TEMPLATES } = await import('../lib/businessTemplates');
+        name = BUSINESS_TEMPLATES[templateId]?.name;
+      } catch (e) {
+        console.error("Template catalog failed to load:", e);
+        toast.error(actionsWords.t('useSystemActions.templatesCouldNotLoadCheck'));
+        return;
+      }
+      if (!name) return;
     }
-    if (!template) return;
-    const loader = toast.loading(actionsWords.t('useSystemActions.settingUpChartAccounts', { name: String(template.name) }));
+    const shown = name || actionsWords.t('useSystemActions.template');
+    const loader = toast.loading(actionsWords.t('useSystemActions.settingUpChartAccounts', { name: shown }));
     try {
-      await applyTemplate({ templateId });
+      await applyTemplate(saved ? { accounts: saved.accounts } : { templateId });
       useUIStore.getState().setTemplateSelectorOpen(false);
       useUIStore.getState().setActiveTab('ledger');
-      toast.success(actionsWords.t('useSystemActions.chartAccountsSet', { name: template.name || actionsWords.t('useSystemActions.template') }), { id: loader });
+      toast.success(actionsWords.t('useSystemActions.chartAccountsSet', { name: shown }), { id: loader });
     } catch (e) {
       console.error("Template setup failed:", e);
       toast.error(actionsWords.t('useSystemActions.setupFailed', { reason: e instanceof Error ? e.message : String(e) }), { id: loader });
     }
   }, [user, currentWorkspaceId, applyTemplate]);
 
-  const handleSaveCurrentTemplate = useCallback(async () => {
-    if (!user || !currentWorkspaceId || !currentWorkspace) return;
-    const name = window.prompt(actionsWords.t('useSystemActions.enterTemplateName'), `${currentWorkspace.name} Clone`);
-    if (!name) return;
+  const handleSaveCurrentTemplate = useCallback(async (name: string): Promise<boolean> => {
+    if (!user || !currentWorkspaceId) return false;
     try {
       // the accounts are read on the server at the moment of the save, so a tab that has not seen the newest
       // account (or has not seen one archived) cannot capture the wrong chart
       await runNamedCommand('workspace.savetemplate', { name }, { workspaceId: currentWorkspaceId });
-      toast.success(actionsWords.t('useSystemActions.templateSaved'));
-    } catch {
-      toast.error(actionsWords.t('useSystemActions.snapshotFailed'));
+    } catch (e) {
+      toast.error(actionsWords.t('useSystemActions.snapshotFailed'), { description: e instanceof Error ? e.message : undefined });
+      return false;
     }
-  }, [user, currentWorkspaceId, currentWorkspace]);
+    toast.success(actionsWords.t('useSystemActions.templateSaved'));
+    // the saved one shows in the list at once; when this reading fails it shows after the next sign-in
+    await loadCustomTemplates(user.uid).catch(e => console.error('Saved templates could not be read again:', e));
+    return true;
+  }, [user, currentWorkspaceId]);
 
-  const handleCreateWorkspace = useCallback(async () => {
-    if (!user) return;
-    const name = window.prompt(actionsWords.t('useSystemActions.enterNewWorkspaceName'), "New Workspace");
-    if (!name) return;
+  /** Opens new books in the currency the person chose. Overview then asks for the kind of business and the accounts. */
+  const createWorkspace = useCallback(async (name: string, currency: string): Promise<boolean> => {
+    if (!user) return false;
     try {
-      // `workspace.create` mints the row and owns what it may contain; the tab used to build the row itself
-      // (and type both timestamps). The sample company has no workspace on the server, so its own copy is written
-      // in the tab, exactly as it was before.
+      // `workspace.create` mints the row and owns what it may contain. The sample company has no workspace on the
+      // server, so its own copy is written in the tab.
       const created = guestSession()
-        ? { id: await localAdd('workspaces', {
-          uid: user.uid,
-          name,
-          type: 'business',
-          currency: 'USD',
-          businessType: 'generic',
-          createdAt: new Date().toISOString(),
-        }) }
-        : (await runNamedCommand<{ workspace: { id: string } }>('workspace.create', { name, businessType: 'generic', currency: 'USD' })).workspace;
+        ? { id: await localAdd('workspaces', { uid: user.uid, name, type: 'business', currency, businessType: 'generic', createdAt: new Date().toISOString() }) }
+        : (await runNamedCommand<{ workspace: { id: string } }>('workspace.create', { name, businessType: 'generic', currency })).workspace;
       useAuthStore.getState().setCurrentWorkspaceId(created.id);
-      useUIStore.getState().setTemplateSelectorOpen(true);
+      useUIStore.getState().setActiveTab('dashboard');
       toast.success(actionsWords.t('useSystemActions.workspaceCreatedPleaseChooseArchitectural', { name }));
+      return true;
     } catch (e) {
       console.error(e);
       toast.error(e instanceof Error ? actionsWords.t('useSystemActions.failedCreateWorkspace', { reason: e.message }) : actionsWords.t('useSystemActions.failedCreateWorkspace2'));
+      return false;
     }
   }, [user]);
 
@@ -142,6 +142,6 @@ export function useSystemActions() {
     handleApplyAITemplate,
     handleSelectTemplate,
     handleSaveCurrentTemplate,
-    handleCreateWorkspace
+    createWorkspace
   };
 }
