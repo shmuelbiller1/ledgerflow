@@ -30,7 +30,7 @@ describe('amountExpression tests', () => {
   it('rejects division by zero explicitly', () => {
     assert.throws(
       () => evaluateAmountExpression('100 / 0'),
-      /Division by zero/
+      /cannot be divided by zero/
     );
   });
 
@@ -38,7 +38,7 @@ describe('amountExpression tests', () => {
     const longExpr = '1 + '.repeat(30) + '1';
     assert.throws(
       () => evaluateAmountExpression(longExpr),
-      /Expression length exceeds/
+      /too long/
     );
   });
 
@@ -46,7 +46,7 @@ describe('amountExpression tests', () => {
     const deepExpr = '(((((((((((((1)))))))))))))';
     assert.throws(
       () => evaluateAmountExpression(deepExpr),
-      /Parenthesis depth exceeds/
+      /Too many brackets/
     );
   });
 });

@@ -39,7 +39,7 @@ for (const [currency, amounts, difference] of [['USD', [10800, -11000, 200], '$2
     const region = screen.getByRole('region', { name: 'Review exchange difference' });
     assert.ok(region.textContent?.includes(difference));
     assert.equal(within(region).queryByRole('option', { name: 'Another book account' }), null);
-    const save = screen.getByRole('button', { name: 'Record synchronized changes' });
+    const save = screen.getByRole('button', { name: 'Save changes' });
     await act(async () => { fireEvent.click(save); });
     assert.equal(updates.length, 0, 'there is no implicit adjustment');
     fireEvent.change(screen.getByLabelText('Exchange gain/loss account'), { target: { value: 'fx' } });
@@ -72,10 +72,10 @@ test('changing the draft invalidates approval; refusal preserves the reviewed dr
   fireEvent.change(screen.getByLabelText('Amount for line 2'), { target: { value: '-200' } });
   approve = screen.getByRole('checkbox', { name: 'Include the reviewed exchange-difference line' }) as HTMLInputElement;
   assert.equal(approve.checked, false);
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Record synchronized changes' })); });
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save changes' })); });
   assert.equal(calls, 0);
   fireEvent.click(approve);
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Record synchronized changes' })); });
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save changes' })); });
   assert.equal(calls, 1);
   assert.ok(screen.getByRole('region', { name: 'Review exchange difference' }));
   assert.equal((screen.getByLabelText('Amount for line 1') as HTMLInputElement).value, '200.00');
@@ -90,7 +90,7 @@ test('switching workspaces invalidates review and prevents an old-entry write', 
   fireEvent.change(screen.getByLabelText('Exchange gain/loss account'), { target: { value: 'fx' } });
   fireEvent.click(screen.getByRole('checkbox', { name: 'Include the reviewed exchange-difference line' }));
   act(() => useAuthStore.setState({ currentWorkspaceId: 'other-workspace' }));
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Record synchronized changes' })); });
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save changes' })); });
   assert.equal(calls, 0);
 });
 
@@ -107,7 +107,7 @@ test('viewers cannot request an adjustment or save an entry', async () => {
   render(<TransactionEditModal isOpen transaction={transaction} accounts={accounts} onClose={() => {}}
     onUpdate={() => { calls++; }} />);
   assert.equal(screen.queryByRole('region', { name: 'Review exchange difference' }), null);
-  assert.equal((screen.getByRole('button', { name: 'Record synchronized changes' }) as HTMLButtonElement).disabled, true);
+  assert.equal((screen.getByRole('button', { name: 'Save changes' }) as HTMLButtonElement).disabled, true);
   fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true });
   await act(async () => {});
   assert.equal(calls, 0);
@@ -121,13 +121,13 @@ test('a pending reviewed save cannot be duplicated with Ctrl+Enter; a network re
     onUpdate={async () => { calls++; return new Promise<boolean>((_resolve, reject) => { refuse = reject; }); }} />);
   fireEvent.change(screen.getByLabelText('Exchange gain/loss account'), { target: { value: 'fx' } });
   fireEvent.click(screen.getByRole('checkbox', { name: 'Include the reviewed exchange-difference line' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Record synchronized changes' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
   await waitFor(() => assert.ok(refuse));
   fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true });
   fireEvent.keyDown(window, { key: 'Enter', metaKey: true });
   assert.equal(calls, 1);
   await act(async () => { refuse(new Error('Server refused this posting')); });
-  assert.ok(screen.getByRole('button', { name: 'Record synchronized changes' }));
+  assert.ok(screen.getByRole('button', { name: 'Save changes' }));
   assert.equal((screen.getByRole('checkbox', { name: 'Include the reviewed exchange-difference line' }) as HTMLInputElement).checked, true);
   assert.equal((screen.getByLabelText('Amount for line 1') as HTMLInputElement).value, '100.00');
 });
@@ -147,7 +147,7 @@ test('CUR-3: the exchange-difference line takes the labels the source lines shar
   const approve = screen.getByRole('checkbox', { name: 'Include the reviewed exchange-difference line' }) as HTMLInputElement;
   assert.equal(approve.checked, false, 'a label change needs the line approved again');
   fireEvent.click(approve);
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Record synchronized changes' })); });
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save changes' })); });
   await waitFor(() => assert.equal(updates.length, 1));
   const fxLine = updates[0].lines?.[2];
   assert.equal(fxLine?.accountId, 'fx');
@@ -164,7 +164,7 @@ test('a header project typed after approval asks for the difference to be approv
   const approve = screen.getByRole('checkbox', { name: 'Include the reviewed exchange-difference line' }) as HTMLInputElement;
   assert.equal(approve.checked, false, 'the project the review did not show must be approved');
   fireEvent.click(approve);
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Record synchronized changes' })); });
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save changes' })); });
   await waitFor(() => assert.equal(saved.length, 1));
   assert.deepEqual(saved[0].lines?.map(line => line.project), ['P1', 'P1', 'P1'], 'source lines and the difference line share the project');
 });

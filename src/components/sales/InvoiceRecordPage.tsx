@@ -274,6 +274,7 @@ export default function InvoiceRecordPage({
       dir={language === 'he' ? 'rtl' : 'ltr'}
       lang={language}
       title={invLabel}
+      copyNumber={invoice.number}
       subtitle={
         <span className="flex flex-wrap items-center gap-2">
           <span>{invoice.customerName || words('invoiceModal.customer')}</span>

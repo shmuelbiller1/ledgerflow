@@ -191,7 +191,7 @@ export default function CashFlowPredictor() {
               <div className="p-4 border-b border-[var(--line)] bg-[var(--ink)] flex items-center justify-between">
                  <h2 className="text-sm font-bold text-[var(--text)] flex items-center gap-2">
                     <Zap className="w-4 h-4 text-[var(--pos)]" />
-                    {forecastText('forecast.projections', 'Liquidity Projections (Deterministic & Statistical)')}
+                    {forecastText('forecast.projections', 'Cash forecast (from your entries, and by chance)')}
                  </h2>
               </div>
               <div className="grid grid-cols-12 p-4 bg-[var(--ink)] border-b border-[var(--line)] text-xs font-bold text-[var(--muted)] uppercase tracking-wider">

@@ -540,7 +540,7 @@ export default function Purchases() {
       <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what={purchasesText('what.screen', 'this screen')} />
       <PageHeader
         icon={<ShoppingBag className="w-6 h-6 text-[var(--pos)]" aria-hidden="true" />}
-        title={purchasesText('page.title', 'Purchases & AP')}
+        title={purchasesText('page.title', 'Purchases')}
         description={purchasesText('page.description', 'Bills from vendors, the vendors themselves and what you owe them.')}
       >
         {activeSubTab === 'bills' && <ReceiptFollowUpInbox />}

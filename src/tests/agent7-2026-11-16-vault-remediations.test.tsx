@@ -142,13 +142,13 @@ function vaultBooks(others: Array<{ id: string; name: string }> = []) {
   window.confirm = () => true;
 }
 
-/** Lists receipt.png, opens it and scans it, until "Inject & Sync Ledger" is offered. */
+/** Lists receipt.png, opens it and scans it, until "Record in the books" is offered. */
 async function openAndScanReceipt() {
   render(<Vault />);
   await waitFor(() => assert.ok(screen.queryAllByText('receipt.png').length > 0));
   await openReceipt();
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Deep OCR Scan/ })); });
-  await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Inject & Sync Ledger' })), { timeout: 4000 });
+  await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Record in the books' })), { timeout: 4000 });
 }
 
 describe('A7C-05: Vault receipt injection is idempotent and workspace-currency aware', () => {
@@ -157,7 +157,7 @@ describe('A7C-05: Vault receipt injection is idempotent and workspace-currency a
   test('inject posts one deterministic entry in the workspace currency with the document timestamp', async () => {
     const calls = stubVaultFetch([docRow('doc1', 'receipt.png', '2026-11-10T09:00:00.000Z')]);
     await openAndScanReceipt();
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Inject & Sync Ledger' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Record in the books' })); });
     await waitFor(() => assert.ok(calls.some(c => c.url.includes('/api/v1/transactions') && c.method === 'POST')));
     const posts = calls.filter(c => c.url.includes('/api/v1/transactions') && c.method === 'POST');
     assert.equal(posts.length, 1, 'one entry per receipt');
@@ -170,8 +170,8 @@ describe('A7C-05: Vault receipt injection is idempotent and workspace-currency a
     assert.equal(tx.date, '2026-11-10');
     // after injection the document shows as certified and cannot be injected again
     await openReceipt();
-    assert.equal(screen.queryByRole('button', { name: 'Inject & Sync Ledger' }), null);
-    assert.equal((screen.getByRole('button', { name: /Already Synced/ }) as HTMLButtonElement).disabled, true);
+    assert.equal(screen.queryByRole('button', { name: 'Record in the books' }), null);
+    assert.equal((screen.getByRole('button', { name: /Already recorded/ }) as HTMLButtonElement).disabled, true);
   });
 
   test('a failed document download is not sent to the OCR backend as an image', async t => {
@@ -184,7 +184,7 @@ describe('A7C-05: Vault receipt injection is idempotent and workspace-currency a
     await waitFor(() => assert.ok(error.mock.calls.some(call => JSON.stringify(call.arguments).includes('HTTP 404'))));
     assert.ok(calls.some(c => c.url === 'https://example.test/receipt.png'));
     assert.equal(calls.some(c => c.url.includes('/api/ai/process')), false);
-    assert.equal(screen.queryByRole('button', { name: 'Inject & Sync Ledger' }), null);
+    assert.equal(screen.queryByRole('button', { name: 'Record in the books' }), null);
   });
 
   test('an already-linked document offers no inject', async () => {
@@ -194,8 +194,8 @@ describe('A7C-05: Vault receipt injection is idempotent and workspace-currency a
     render(<Vault />);
     await waitFor(() => assert.ok(screen.queryAllByText('receipt.png').length > 0));
     await openReceipt();
-    assert.equal(screen.queryByRole('button', { name: 'Inject & Sync Ledger' }), null);
-    assert.equal((screen.getByRole('button', { name: /Already Synced/ }) as HTMLButtonElement).disabled, true);
+    assert.equal(screen.queryByRole('button', { name: 'Record in the books' }), null);
+    assert.equal((screen.getByRole('button', { name: /Already recorded/ }) as HTMLButtonElement).disabled, true);
     assert.equal(calls.filter(c => c.url.includes('/api/v1/transactions')).length, 0, 'nothing was posted');
   });
 });
@@ -208,7 +208,7 @@ describe('stale-async: a receipt is recorded only in the books it was opened in'
     await openAndScanReceipt();
     await act(async () => { useAuthStore.setState({ currentWorkspaceId: 'other-books' }); });
     // the detail panel closes (it animates out)
-    await waitFor(() => assert.equal(screen.queryByRole('button', { name: 'Inject & Sync Ledger' }), null, 'the other books\' draft is gone'), { timeout: 3000 });
+    await waitFor(() => assert.equal(screen.queryByRole('button', { name: 'Record in the books' }), null, 'the other books\' draft is gone'), { timeout: 3000 });
     assert.equal(calls.filter(c => c.url.includes('/api/v1/transactions') && c.method === 'POST').length, 0, 'nothing was recorded');
   });
 });

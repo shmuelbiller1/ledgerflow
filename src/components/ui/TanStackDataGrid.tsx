@@ -31,6 +31,7 @@ import { downloadCsv } from '../../lib/csvExport';
 import { listExportTable, type ListExportConfig } from '../../lib/listCsvExports';
 import { useCompactViewport } from '../../lib/useCompactViewport';
 import { isRowNavKey, nextRowId, rowAnnouncement } from '../../lib/rowKeyboardNav';
+import { ClearSearchButton } from './ClearSearchButton';
 import { EmptyState } from './EmptyState';
 import { LoadingState } from './LoadingState';
 import ListColumnChooser from './ListColumnChooser';
@@ -445,6 +446,9 @@ export function TanStackDataGrid<TData extends object>({
     );
   }
 
+  // P2-62: the words that hid every row can be taken away right here, on every list and report that uses this table
+  const clearSearch = enableGlobalFilter && activeSearch.trim() && visibleRows.length === 0
+    ? <ClearSearchButton onClear={() => handleSearchUpdate('')} /> : null;
   const hasToolbar = enableGlobalFilter || Boolean(toolbarExtra) || showSavedViews || Boolean(columnScope && columnNames?.length) || Boolean(exportConfig);
 
   return wrapWithColumnScope(
@@ -531,11 +535,11 @@ export function TanStackDataGrid<TData extends object>({
       {showCards ? (
         <div className="space-y-3">
           {visibleRows.length === 0 ? (
-            filteredEmptyState ?? (
+            <>{filteredEmptyState ?? (
               <div className="px-4 py-8 text-center text-xs text-[var(--muted)] font-medium rounded-2xl border border-[var(--line)] bg-[var(--surface)]">
                 {listText('list.noRecordsFoundMatchingQuery')}
               </div>
-            )
+            )}{clearSearch}</>
           ) : (
             <div ref={gridRef} role="region" aria-label={caption} tabIndex={0} className="space-y-3 outline-none rounded-2xl focus-visible:ring-2 focus-visible:ring-[var(--focus)]">{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
             <div role="list" className="space-y-3">
@@ -661,6 +665,7 @@ export function TanStackDataGrid<TData extends object>({
                 <tr>
                   <td colSpan={allColumns.length} className="px-4 py-8 text-center text-xs text-[var(--muted)] font-medium">
                     {filteredEmptyState ?? listText('list.noRecordsFoundMatchingQuery')}
+                    {clearSearch}
                   </td>
                 </tr>
               ) : (

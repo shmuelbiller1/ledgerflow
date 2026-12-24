@@ -24,3 +24,16 @@ export const shortDay = (day: Date): string => day.toLocaleDateString(screenLoca
 export const shortMoment = (moment: Date, seconds = false): string => moment.toLocaleString(screenLocale(), {
   month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', ...(seconds ? { second: '2-digit' as const } : {}),
 });
+
+const STEPS: ReadonlyArray<readonly [Intl.RelativeTimeFormatUnit, number]> = [['year', 31_536_000], ['month', 2_592_000], ['day', 86_400], ['hour', 3_600], ['minute', 60]];
+
+/** "3 days ago", "yesterday", in the language the screens are showing. Show the exact moment beside it (`fullMoment`). */
+export function howLongAgo(moment: Date, now: Date = new Date()): string {
+  const seconds = (moment.getTime() - now.getTime()) / 1000;
+  const words = new Intl.RelativeTimeFormat(screenLocale(), { numeric: 'auto' });
+  const step = STEPS.find(([, size]) => Math.abs(seconds) >= size);
+  return step ? words.format(Math.trunc(seconds / step[1]), step[0]) : words.format(0, 'second');
+}
+
+/** "24 December 2026, 14:03": the exact moment behind a short one. */
+export const fullMoment = (moment: Date): string => moment.toLocaleString(screenLocale(), { dateStyle: 'long', timeStyle: 'short' });

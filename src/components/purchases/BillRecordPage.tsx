@@ -261,6 +261,7 @@ export default function BillRecordPage({
     <RecordPage backLabel={t('billRecordPage.backBills')} onBack={onBack} focusKey={bill.id}
       dir={language === 'he' ? 'rtl' : 'ltr'} lang={language}
       title={label}
+      copyNumber={bill.number}
       subtitle={<>{bill.vendorName || vendor?.name || t('billModal.vendor')}{bill.date && <> {t('billRecordPage.entered2', { date: formatDate(bill.date) })}</>}</>}
       badge={<span className="px-2.5 py-1 rounded-lg text-xs font-bold uppercase tracking-wider border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]">{stateWord(bill.status)}</span>}
       steps={isClosed ? undefined : steps}

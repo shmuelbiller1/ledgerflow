@@ -128,7 +128,7 @@ export default function IntercompanyManager() {
   };
 
   return (
-    <div className="w-full min-w-0 max-w-6xl mx-auto space-y-12 pb-24">
+    <div className="w-full min-w-0 max-w-6xl mx-auto space-y-12 p-4 sm:p-6 lg:p-8 pb-24">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">
         <div>
