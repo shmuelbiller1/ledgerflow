@@ -9,12 +9,13 @@ export default async function* readyReporter(source) {
     if (type !== 'test:pass' && type !== 'test:fail') continue;
     const error = data.details?.error;
     if (type === 'test:pass') {
-      if (data.details?.type === 'suite') continue;
-      if (data.skip !== undefined && data.skip !== false) skipped++; else passed++;
+      // a whole suite left out (no test database) counts once: its tests are never reported
+      const left = data.skip !== undefined && data.skip !== false;
+      if (left) skipped++; else if (data.details?.type !== 'suite') passed++;
       continue;
     }
     // a suite or a file that failed only because a test in it did says nothing new
-    if (error?.failureType === 'subtestsFailed') continue;
+    if (error?.failureType === 'subtestsFailed' || (data.todo !== undefined && data.todo !== false)) continue;
     failed++;
     const message = String(error?.cause?.message ?? error?.message ?? error ?? '').replace(/\u001b\[[0-9;]*m/g, '');
     yield `${JSON.stringify({ file: rel(data.file), name: data.name, message })}\n`;
