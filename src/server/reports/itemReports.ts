@@ -100,6 +100,22 @@ export function postedCogsByInvoiceLine(transactions: Transaction[], accounts: C
 }
 
 /**
+ * Each line of an invoice without the tax inside its price, in the books' currency.
+ * PR-015: on a tax-inclusive invoice the line amounts include the tax, but the P&L books revenue as total minus tax
+ * (TransactionTemplates.buildInvoiceLines). Net each line's tax out so the sales reports agree with the revenue posted;
+ * a tax-exclusive invoice's line amounts are already net. Only net when pricesIncludeTax is explicitly true — the line
+ * amounts are the contract. A taxVersion/taxInclusive document flag does not mean the line amounts include the tax (the
+ * sample year and w7/w8 fixtures use taxVersion: 2 with net line amounts and tax added on top).
+ */
+export function invoiceLineNets(inv: Invoice, baseCurrency: string): number[] {
+  const items = inv.items || [];
+  const grossSum = items.reduce((sum, l) => sum + (l.amountCents || 0), 0);
+  const taxCents = inv.taxAmountCents || inv.taxCents || inv.salesTaxCents || 0;
+  const netFactor = inv.pricesIncludeTax === true && taxCents > 0 && grossSum > 0 ? (grossSum - taxCents) / grossSum : 1;
+  return items.map(l => toBaseCents(Math.round((l.amountCents || 0) * netFactor), inv.exchangeRate, inv.currency, baseCurrency));
+}
+
+/**
  * Sales by Item: quantity, sales (in the base currency), cost and margin per inventory item
  * for issued invoices dated in the range. Drafts, voided and cancelled invoices are ignored.
  * Cost is the cost of goods sold posted for the line; when none is posted yet it is
@@ -135,24 +151,13 @@ export function computeSalesByItem(input: SalesByItemInput): SalesByItemReport {
     // a customer's opening balance (BA-02) is money owed from before, not a sale
     if (isOpeningBalanceDocument(inv)) continue;
 
-    // PR-015: on a tax-inclusive invoice the line amounts include the tax, but the P&L books revenue
-    // as total minus tax (TransactionTemplates.buildInvoiceLines). Net each line's tax out so Sales by
-    // Item agrees with the revenue posted; a tax-exclusive invoice's line amounts are already net.
-    // Only net when pricesIncludeTax is explicitly true — the line amounts are the contract. A
-    // taxVersion/taxInclusive document flag does not mean the line amounts include the tax (the
-    // sample year and w7/w8 fixtures use taxVersion: 2 with net line amounts and tax added on top).
-    const invItems = inv.items || [];
-    const grossSum = invItems.reduce((sum, l) => sum + (l.amountCents || 0), 0);
-    const pricesIncludeTax = inv.pricesIncludeTax === true;
-    const taxCents = inv.taxAmountCents || inv.taxCents || inv.salesTaxCents || 0;
-    const netFactor = pricesIncludeTax && taxCents > 0 && grossSum > 0 ? (grossSum - taxCents) / grossSum : 1;
-
-    for (const line of invItems) {
+    const nets = invoiceLineNets(inv, baseCurrency);
+    for (const [i, line] of (inv.items || []).entries()) {
       const item = line.itemId ? itemById.get(line.itemId) : undefined;
       const row = ensureRow(line.itemId, line.description);
       const quantity = Number.isFinite(line.quantity) ? line.quantity : 0;
       row.quantity += quantity;
-      row.salesCents += toBaseCents(Math.round((line.amountCents || 0) * netFactor), inv.exchangeRate, inv.currency, baseCurrency);
+      row.salesCents += nets[i];
 
       if (!line.itemId) continue;
       const postedCost = posted.get(`${inv.id}/${line.id}`);

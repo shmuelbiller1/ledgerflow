@@ -5,8 +5,7 @@ import { useState, useMemo, useId } from 'react';
 import { Project, Transaction } from '../../types';
 
 import { safeConfirm } from '../../lib/utils';
-import { resolveAccountRole } from '../../lib/accountUtils';
-import { isPostable, lineAmount } from '../../lib/txFilters';
+import { projectResults } from '../../lib/projectResults';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -55,6 +54,7 @@ function useProjectsModel() {
   const projects = useLedgerStore(s => s.projects);
   const transactions = useLedgerStore(s => s.transactions);
   const accounts = useLedgerStore(s => s.accounts);
+  const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
   const bills = useLedgerStore(s => s.bills);
   useLedgerStore(s => s.budgets);
   const vendors = useLedgerStore(s => s.vendors);
@@ -218,47 +218,7 @@ function useProjectsModel() {
     });
   }, [projects, searchTerm]);
 
-  const projectStats = useMemo(() => {
-    const stats: Record<string, { actualCents: number, budgetCents: number, incomeCents: number, expenseCents: number }> = {};
-    const accountsMap = new Map(accounts.map(a => [a.id, a]));
-
-    projects.forEach(p => {
-      const projectTransactions = transactions.filter(t => isPostable(t) && isProjectTx(t, p));
-      let income = 0;
-      let expense = 0;
-
-      projectTransactions.forEach(t => {
-        const matchingLines = t.lines?.filter(l => isProjectLine(l, p) || t.projectId === p.id) || [];
-        matchingLines.forEach(l => {
-          const acc = accountsMap.get(l.accountId);
-          const role = resolveAccountRole(acc);
-          const accName = (l.accountName || acc?.name || '').toLowerCase();
-          const amt = lineAmount(l, t, homeCurrency);
-
-          if (role === 'revenue' || acc?.type === 'income' || acc?.type === 'revenue') {
-            // Revenue in double-entry is negative (credit)
-            income += amt < 0 ? -amt : amt;
-          } else if (role === 'expense' || role === 'cogs' || acc?.type === 'expense' || acc?.type === 'cost_of_goods') {
-            // Expense in double-entry is positive (debit)
-            expense += amt > 0 ? amt : -amt;
-          } else if (accName.includes('income') || accName.includes('revenue') || accName.includes('sales')) {
-            income += Math.abs(amt);
-          } else if (accName.includes('expense') || accName.includes('cost') || accName.includes('cogs')) {
-            expense += Math.abs(amt);
-          }
-        });
-      });
-
-      stats[p.id] = {
-        actualCents: income - expense,
-        budgetCents: p.budgetCents || 0,
-        incomeCents: income,
-        expenseCents: expense
-      };
-    });
-
-    return stats;
-  }, [projects, transactions, accounts, homeCurrency]);
+  const projectStats = useMemo(() => projectResults(projects, transactions, accounts, dimensionNodes || [], homeCurrency), [projects, transactions, accounts, dimensionNodes, homeCurrency]);
 
   const selectedProject = useMemo(() =>
     projects.find(p => p.id === selectedProjectId),

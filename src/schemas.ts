@@ -29,8 +29,11 @@ export const SplitAllocationSchema = /* @__PURE__ */ (() => z.object({
   id: optionalText,
   accountId: optionalText,
   projectId: optionalText,
+  /** the labels of this part: what every report by label shares the line out by */
+  dimensions: optionalMetadata,
   weight: z.number().min(0).max(1),
   amountCents: integer.min(0).max(Number.MAX_SAFE_INTEGER).optional(),
+  description: optionalNote,
   notes: optionalNote,
 }))();
 
