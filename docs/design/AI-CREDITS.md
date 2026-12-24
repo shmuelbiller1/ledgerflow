@@ -1,5 +1,9 @@
 # AI credits: one way to price, meter and show AI usage
 
+**Owner decision (24 Dec 2026, #1470 D14):** failed AI calls are free to the customer; the markup covers them. The price of a successful call is the API cost plus the markup. Our own cost for failed calls stays in the trace so we can see what they cost. A background bill preparation or answer that makes no model call counts nothing.
+
+Failed turns cost nothing. The 20% markup covers them. A failed call inside a turn that answers is free; the successful calls in that turn are charged at their own cost.
+
 **Status (17 Dec 2026):** This is a historical design, not a description of a completed unified ledger.
 Issue #1423 now records approved Pro/Enterprise credit packs, but checkout, durable purchased balances,
 expiry, cross-workspace sharing and atomic spending are **not implemented**. Do not sell a pack or
@@ -10,13 +14,15 @@ Current partial-cost safeguard: when a successful assistant turn has at least on
 full rate-table estimate stays null. Known successful-call estimates are converted using the existing
 markup; the remaining part of its original hold lasts only for its existing ten-minute lifetime. A
 `partial` state remains visible in the stored trace after that hold lapses; the unknown remainder is
-not guessed. Failed turns remain free. This is workspace-scoped, not a shared durable credit ledger,
+not guessed. Failed turns cost nothing; the 20% markup covers them. A failed call inside a turn that answers
+is free; the successful calls in that turn are charged at their own cost.
+This is workspace-scoped, not a shared durable credit ledger,
 not a provider-spend ceiling, and not a completed reconciliation or refund policy. Historical null-cost
 rows were not retroactively repriced; resolving them requires an audited policy and evidence.
 
 Owner's request (26 Nov 2026): work out how AI use is charged. Measure what each call really costs us,
-add a markup (failed calls can't be charged), turn it into points the customer can see, give each plan
-a default amount, and let the admin override a workspace (for example "treat as paid").
+add a markup (failed calls cost nothing; the markup covers them), turn it into points the customer can see,
+give each plan a default amount, and let the admin override a workspace (for example "treat as paid").
 
 ## What happens today: three meters that disagree
 
@@ -39,10 +45,13 @@ paid AI** until it has one: its cost is never guessed, and it is never given awa
 
 ### 2. Price = cost × (1 + markup)
 - **Default markup: 20%** (admin setting, global, with an optional per-workspace override).
-- **Failed calls are never charged.** If the provider errors or times out, the customer pays nothing,
-  and the markup is what covers the money we lost on those calls.
+- **Failed turns cost nothing; the 20% markup covers them. A failed call inside a turn that answers is
+  free; the successful calls in that turn are charged at their own cost.** If the provider errors or
+  times out and the turn fails, the customer pays nothing, and the markup is what covers the money we
+  lost on those calls.
 - **Why 20% and not 10%:** in our own model test (`docs/eval/runs`), some models failed to finish 17–33%
-  of the hard questions. A failed call still burns tokens we pay for. 10% would often not cover that.
+  of the hard questions. A failed call still burns tokens we pay for; a failed turn costs nothing and the
+  markup covers it. 10% would often not cover that.
   The admin page shows the **measured failure overhead** each month (cost of failed calls ÷ cost of
   charged calls), so the markup can be set from facts, not a guess.
 - Answers the books give without a model (code answers, the cache) cost nothing and are free, as today.
@@ -130,7 +139,7 @@ Pro and Enterprise may buy $10/$25/$50/$100 packs for 10,000/25,000/50,000/100,0
 
 - Define a stable **subscription owner and shared-workspace membership** through #1335, including transfers, expiry, cancellation and overlapping grants. The current `assistantUsage` and reservation lock are workspace-scoped; summing their balances or exposing each workspace's plan allowance as a shared balance would duplicate purchasing power. Decide purchase eligibility from authoritative billing facts, not a request field or a temporary display override. Preserve current access while migration is unapproved.
 - Use a durable, append-only pack/usage ledger with unique Stripe checkout/payment identity, integer milli-credits, explicit UTC purchase/expiry instants, attribution and an auditable mapping of each settlement to included/granted/purchased sources. Establish how a 12-month anniversary at leap day is defined before implementing expiry. Historical floating `aiCredits` and active holds need a compatibility/migration plan that does not reprice already-settled turns.
-- Serialize reservations and settlements at the **shared subscription** boundary. Consume included credits before purchased credits, then oldest eligible pack first; define and test interactions with existing admin grants, expired packs, retries, month rollover, failed model calls and stale reservations. Spending, releases and idempotent settlement must commit atomically and never consume the same unit twice; never charge a failed turn. Provider costs and customer charges remain separate.
+- Serialize reservations and settlements at the **shared subscription** boundary. Consume included credits before purchased credits, then oldest eligible pack first; define and test interactions with existing admin grants, expired packs, retries, month rollover, failed model calls and stale reservations. Spending, releases and idempotent settlement must commit atomically and never consume the same unit twice; failed turns cost nothing; the 20% markup covers them; a failed call inside a turn that answers is free; the successful calls in that turn are charged at their own cost. Provider costs and customer charges remain separate.
 - Verify a server-created Stripe session against a server-owned price/currency/quantity and eligible subscription; grant once only after verified paid completion, handling duplicate/delayed events and confirmation races. Stripe success with lost local acknowledgement requires durable recovery. Refunds, disputes, partial refunds, cancellation/downgrade and already-spent packs need an explicit accounting and access policy before live sales. Preserve a customer's purchased rights; never treat a one-off session as a subscription upgrade.
 - Owner-only purchase and tenant-isolated reads; prevent browser writes, imported backups or metadata forgery from creating credits. Check different workspaces on a shared subscription and unrelated tenants. Exercise real PostgreSQL concurrent final-credit reservations, payment replay, expiry/time boundaries, legacy balances and negative authorization, plus Stripe test-mode settlement and independent money/security/database review. Do not equate mocked signed webhooks with provider settlement.
 

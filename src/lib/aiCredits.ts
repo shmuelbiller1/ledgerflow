@@ -1,7 +1,7 @@
 /**
  * AI credits (docs/design/AI-CREDITS.md): what an AI call costs us, plus a markup, shown as whole
  * credits. 1 credit = $0.001 of price, so 1 cent of price = 10 credits. Failed calls and answers the
- * books give without a model are never charged.
+ * books give without a model are never charged; the markup covers failed calls.
  */
 
 /** Default markup on real model cost (20%); the admin can override it per workspace (`aiCreditMarkup`). */
