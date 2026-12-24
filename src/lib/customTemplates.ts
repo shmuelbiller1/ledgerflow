@@ -4,7 +4,7 @@ import { useLedgerStore } from '../stores/useLedgerStore';
 import type { CustomTemplate } from '../types';
 
 /** Reads the person's own account templates into the store. `stillHere`: false once another person or set of books is open. */
-export async function loadCustomTemplates(uid: string, stillHere: () => boolean = () => true): Promise<void> {
+export async function loadCustomTemplates(uid: string, stillHere: () => boolean): Promise<void> {
   const found = await getDocs(query(collection(db, 'customTemplates'), where('uid', '==', uid), limit(500)));
   if (!stillHere()) return;
   const store = useLedgerStore.getState();

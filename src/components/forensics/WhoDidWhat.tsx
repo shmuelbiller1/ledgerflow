@@ -143,9 +143,9 @@ function History({ workspaceId }: { workspaceId: string }) {
       const rows = undoableOnce((await ask({ draft: draftId, limit: String(DRAFT_LIMIT) })).rows);
       if (!rows.length) { toast.info(t('undoAll.none')); return; }
       if (!safeConfirm(t('undoAll.ask', { count: rows.length }))) return;
-      const { done, firstReason } = await undoMany(rows, undoRow, { keepGoing: false, onDone: now => setProgress({ done: now, count: rows.length }) });
-      if (firstReason === undefined) toast.success(t('undoAll.done', { count: done }));
-      else toast.error(t('undoAll.partly', { done, count: rows.length, reason: commandErrorMessage(firstReason, uiLanguageNow()) }));
+      const { done, reason } = await undoMany(rows, undoRow, { keepGoing: false, onDone: now => setProgress({ done: now, count: rows.length }) });
+      if (reason === undefined) toast.success(t('undoAll.done', { count: done }));
+      else toast.error(t('undoAll.partly', { done, count: rows.length, reason: commandErrorMessage(reason, uiLanguageNow()) }));
     } catch (err) { toast.error(t('undo.failed', { reason: commandErrorMessage(err, uiLanguageNow()) })); }
     finally { setProgress(null); }
     await load();
@@ -165,9 +165,9 @@ function History({ workspaceId }: { workspaceId: string }) {
       const name = nameOf(actors.get(day.who));
       const question = t(rows.length === 1 ? 'undoDay.ask.one' : 'undoDay.ask', { count: rows.length, name, day: date });
       if (!safeConfirm(rest ? `${question} ${t('undoDay.rest', { count: rest })}` : question)) return;
-      const { done, stayed, firstReason } = await undoMany(rows, undoRow, { keepGoing: true, onDone: now => setProgress({ done: now, count: rows.length }) });
-      if (firstReason === undefined) toast.success(t('undoAll.done', { count: done }));
-      else toast.error(t('undoDay.partly', { done, stayed, reason: commandErrorMessage(firstReason, uiLanguageNow()) }));
+      const { done, stayed, reason } = await undoMany(rows, undoRow, { keepGoing: true, onDone: now => setProgress({ done: now, count: rows.length }) });
+      if (reason === undefined) toast.success(t('undoAll.done', { count: done }));
+      else toast.error(t('undoDay.partly', { done, stayed, reason: commandErrorMessage(reason, uiLanguageNow()) }));
     } catch (err) { toast.error(t('undo.failed', { reason: commandErrorMessage(err, uiLanguageNow()) })); }
     finally { setProgress(null); }
     await load();

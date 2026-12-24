@@ -112,7 +112,7 @@ export function useSystemActions() {
     }
     toast.success(actionsWords.t('useSystemActions.templateSaved'));
     // the saved one shows in the list at once; when this reading fails it shows after the next sign-in
-    await loadCustomTemplates(user.uid).catch(e => console.error('Saved templates could not be read again:', e));
+    await loadCustomTemplates(user.uid, () => useAuthStore.getState().user?.uid === user.uid).catch(e => console.error('Saved templates could not be read again:', e));
     return true;
   }, [user, currentWorkspaceId]);
 

@@ -81,3 +81,24 @@ test('a template name that could not be saved stays in the box', async () => {
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save as a template' })); });
   assert.equal(box.value, 'My shop');
 });
+
+test('templates that arrive after somebody else signed in are not shown to them', async () => {
+  const before = globalThis.fetch;
+  let leaves = false;
+  useLedgerStore.setState({ customTemplates: [] });
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = String(input instanceof Request ? input.url : input);
+    if (url.includes('workspace.savetemplate')) return new Response(JSON.stringify({ id: 'saved-2' }), { status: 200, headers: { 'content-type': 'application/json' } });
+    // the list is read again: by the time it answers, another person may be signed in on this computer
+    if (leaves) { useAuthStore.setState({ user: { ...useAuthStore.getState().user!, uid: 'somebody-else' } }); useLedgerStore.setState({ customTemplates: [] }); }
+    return new Response(JSON.stringify([{ id: saved.id, data: saved }]), { status: 200, headers: { 'content-type': 'application/json' } });
+  }) as typeof fetch;
+  try {
+    const { result } = renderHook(() => useSystemActions());
+    await act(async () => { await result.current.handleSaveCurrentTemplate('Bakery accounts'); });
+    assert.deepEqual(useLedgerStore.getState().customTemplates.map(x => x.id), ['saved-1'], 'their own list is there at once');
+    leaves = true;
+    await act(async () => { await result.current.handleSaveCurrentTemplate('Bakery accounts'); });
+    assert.deepEqual(useLedgerStore.getState().customTemplates, []);
+  } finally { globalThis.fetch = before; }
+});
