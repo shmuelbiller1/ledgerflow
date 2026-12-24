@@ -6,6 +6,7 @@
  * Source: https://www.irs.gov/instructions/iw2w3 (2025 and 2026 instructions).
  */
 import { csvMoneyForCurrency } from '../csvExport';
+import { taxWords } from '../../locales/areas/tax-words';
 
 const usd = csvMoneyForCurrency('USD'); // currency-fixed: USD (a US form)
 
@@ -73,33 +74,33 @@ export function usW2Review(rows: readonly W2ReviewEmployee[], year: number): W2R
     'No social security numbers are included. Share the downloaded file only with authorised payroll reviewers.',
   ];
   const wageBase = US_W2_REVIEW_YEARS.find(item => item.year === year);
-  if (!wageBase) blockers.push('Only independently reviewed 2025 and 2026 tax-year worksheets are supported.');
-  if (!rows.length) blockers.push('There are no employee wage figures to review.');
+  if (!wageBase) blockers.push(taxWords.t('usW2Review.onlyIndependentlyReviewed20252026'));
+  if (!rows.length) blockers.push(taxWords.t('usW2Review.thereNoEmployeeWageFigures'));
   const seen = new Set<string>();
   for (const row of rows) {
     const id = row.employeeId;
-    if (!id || !id.trim() || !row.name.trim()) blockers.push('An employee reference or name is missing.');
-    if (seen.has(id)) blockers.push('An employee appears more than once in the selected tax year.');
+    if (!id || !id.trim() || !row.name.trim()) blockers.push(taxWords.t('usW2Review.employeeReferenceNameMissing'));
+    if (seen.has(id)) blockers.push(taxWords.t('usW2Review.employeeAppearsMoreThanOnce'));
     seen.add(id);
-    if (row.contractor) blockers.push('Contractor payments do not belong on this employee worksheet.');
-    if (row.currency.trim().toUpperCase() !== 'USD') blockers.push('Only reviewed USD wage figures are supported.');
-    if (!row.sourceReviewed) blockers.push('Each employee needs independent source-figure confirmation.');
+    if (row.contractor) blockers.push(taxWords.t('usW2Review.contractorPaymentsDoNotBelong'));
+    if (row.currency.trim().toUpperCase() !== 'USD') blockers.push(taxWords.t('usW2Review.onlyReviewedUsdWageFigures'));
+    if (!row.sourceReviewed) blockers.push(taxWords.t('usW2Review.eachEmployeeNeedsIndependentSource'));
     if (!AMOUNTS.every(k => safeCents(row[k]))) {
-      blockers.push('All six boxes must have safe, nonnegative, exact-cent values; blanks are not zero.');
+      blockers.push(taxWords.t('usW2Review.allSixBoxesMustHave'));
       continue;
     }
     // Validation after the narrowing guard, without assuming any tax rates for an employee.
     const one = row.box1Cents!, two = row.box2Cents!, three = row.box3Cents!;
     const four = row.box4Cents!, five = row.box5Cents!, six = row.box6Cents!;
     if (!Number.isSafeInteger(one + two + three + four + five + six)) {
-      blockers.push('An employee has amounts outside the safe integer range.');
+      blockers.push(taxWords.t('usW2Review.employeeHasAmountsOutsideSafe'));
     }
     if (wageBase && three > wageBase.socialSecurityWageBaseCents) {
-      blockers.push('Box 3 exceeds the selected year’s Social Security wage base; review tips and wage treatment.');
+      blockers.push(taxWords.t('usW2Review.box3ExceedsSelectedYears'));
     }
-    if (five < three) blockers.push('Medicare wages (box 5) cannot be below Social Security wages (box 3).');
-    if (four > 0 && three === 0) notices.push('A nonzero box 4 with zero box 3 may require separately documented Social Security tips.');
-    if (six > 0 && five === 0) blockers.push('Medicare tax withheld (box 6) needs corresponding Medicare wages in box 5.');
+    if (five < three) blockers.push(taxWords.t('usW2Review.medicareWagesBox5Cannot'));
+    if (four > 0 && three === 0) notices.push(taxWords.t('usW2Review.nonzeroBox4ZeroBox'));
+    if (six > 0 && five === 0) blockers.push(taxWords.t('usW2Review.medicareTaxWithheldBox6'));
   }
   return {
     readyForFiling: false,

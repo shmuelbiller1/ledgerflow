@@ -5,8 +5,11 @@ import { useUIStore } from '../../stores/useUIStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { isPostable, lineAmount } from '../../lib/txFilters';
+import { layoutWords } from '../../locales/areas/layout';
+import { useArea } from '../../locales/useArea';
 
 export default function StatusBar() {
+  const t = useArea(layoutWords);
   const isOnline = useUIStore(s => s.isOnline);
   const transactions = useLedgerStore(s => s.transactions);
   const accounts = useLedgerStore(s => s.accounts);
@@ -29,7 +32,7 @@ export default function StatusBar() {
   }, [transactions, homeCurrency]);
 
   return (
-    <div role="contentinfo" aria-label="Status bar" className="hidden md:flex h-8 bg-[var(--surface)] border-t border-[var(--line)] items-center justify-between px-6 overflow-hidden text-[var(--faint)] font-mono text-xs relative select-none shrink-0 z-50">
+    <div role="contentinfo" aria-label={t('statusBar.statusBar')} className="hidden md:flex h-8 bg-[var(--surface)] border-t border-[var(--line)] items-center justify-between px-6 overflow-hidden text-[var(--faint)] font-mono text-xs relative select-none shrink-0 z-50">
       <div className="flex items-center gap-3 sm:gap-6 shrink-0">
         <div className="flex items-center gap-2">
           <div className={cn(
@@ -38,20 +41,20 @@ export default function StatusBar() {
             )} 
           />
           <span className="font-semibold uppercase tracking-wider leading-none text-[var(--muted)]">
-            {isOnline ? `${BRAND_NAME} online` : "OFFLINE MODE"}
+            {isOnline ? t('statusBar.online', { product: BRAND_NAME }) : t('statusBar.offlineMode')}
           </span>
         </div>
         <span className="text-[var(--brass-text)]">·</span>
-        <span>{accounts.length} Accounts · {transactions.length} Transactions</span>
+        <span>{t('statusBar.accountsTransactions', { accounts: accounts.length, count: transactions.length })}</span>
       </div>
 
       <div className="flex items-center gap-4 text-[var(--faint)]">
-        <span>Base Currency: {currentWorkspace?.currency || '—'}</span>
+        <span>{t('statusBar.baseCurrency', { currency: homeCurrency })}</span>
         <span className="text-[var(--brass-text)]">·</span>
         {isBalanced ? (
-          <span className="text-[var(--pos)] font-medium">Double-Entry Balanced</span>
+          <span className="text-[var(--pos)] font-medium">{t('statusBar.doubleEntryBalanced')}</span>
         ) : (
-          <span className="text-[var(--warn)] dark:text-[var(--warn)] font-semibold">Out of balance</span>
+          <span className="text-[var(--warn)] dark:text-[var(--warn)] font-semibold">{t('statusBar.outBalance')}</span>
         )}
       </div>
     </div>

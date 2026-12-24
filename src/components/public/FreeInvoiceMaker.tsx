@@ -13,12 +13,16 @@ import {
 } from '../../lib/freeInvoice';
 import { BRAND_NAME } from '../../config/brand';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { publicPagesWords } from '../../locales/areas/public-pages';
+import { useArea } from '../../locales/useArea';
+import { serverAnswer } from '../../locales/serverAnswer';
 
 interface LineDraft { id: string; description: string; quantity: string; rate: string }
 
 const emptyLine = (): LineDraft => ({ id: crypto.randomUUID(), description: '', quantity: '1', rate: '' });
 
 export default function FreeInvoiceMaker() {
+  const t = useArea(publicPagesWords);
   const ids = { from: useId(), to: useId(), email: useId(), number: useId(), date: useId(), due: useId(), currency: useId(), tax: useId() };
   const serverRef = useRef<{ key: string; token: string; expiresAt: string } | null>(null);
   const actionSeq = useRef(0);
@@ -56,11 +60,11 @@ export default function FreeInvoiceMaker() {
   };
   const totals = freeInvoiceTotals(invoice, rounding);
   const problem = badQuantity >= 0
-    ? `Line ${badQuantity + 1}: type the quantity as a number, for example 2 or 1.5.`
+    ? t('freeInvoiceMaker.lineTypeQuantityAsNumber', { badQuantity: badQuantity + 1 })
     : badRate >= 0
-      ? `Line ${badRate + 1}: type the price as a number, for example 120.50.`
+      ? t('freeInvoiceMaker.lineTypePriceAsNumber', { badRate: badRate + 1 })
       : parsedTax === null
-        ? 'Type the tax % as a number between 0 and 100, for example 17 or 8.25.'
+        ? t('freeInvoiceMaker.typeTaxAsNumberBetween')
         : freeInvoiceProblem(invoice);
   const money = (cents: number) => formatCurrency(cents, currency);
   const setLine = (i: number, patch: Partial<LineDraft>) => setLines(ls => ls.map((l, j) => (j === i ? { ...l, ...patch } : l)));
@@ -69,7 +73,7 @@ export default function FreeInvoiceMaker() {
   const serverAction = async (kind: 'pdf' | 'email') => {
     if (problem) { setError(problem); return; }
     if (kind === 'email' && !customerEmail.trim()) {
-      setError('Add the customer\'s email address, then email the invoice.');
+      setError(t('freeInvoiceMaker.addCustomersEmailAddressThen'));
       return;
     }
     const seq = ++actionSeq.current;
@@ -85,7 +89,7 @@ export default function FreeInvoiceMaker() {
           body: JSON.stringify(payload),
         });
         const data = await res.json().catch(() => ({})) as { token?: string; expiresAt?: string; error?: string };
-        if (!res.ok || typeof data.token !== 'string') throw new Error(data.error || 'The invoice could not be saved on the server.');
+        if (!res.ok || typeof data.token !== 'string') throw new Error(serverAnswer(data.error) || t('freeInvoiceMaker.invoiceCouldNotBeSaved'));
         saved = { key, token: data.token, expiresAt: data.expiresAt || '' };
         serverRef.current = saved;
       }
@@ -93,7 +97,7 @@ export default function FreeInvoiceMaker() {
         const res = await fetch(`/api/v1/invoices/public/free/${encodeURIComponent(saved.token)}/pdf`);
         if (!res.ok) {
           const data = await res.json().catch(() => ({})) as { error?: string };
-          throw new Error(data.error || 'The PDF could not be made.');
+          throw new Error(serverAnswer(data.error) || t('freeInvoiceMaker.pdfCouldNotBeMade'));
         }
         const blob = await res.blob();
         if (seq !== actionSeq.current) return;
@@ -106,7 +110,7 @@ export default function FreeInvoiceMaker() {
         link.click();
         link.remove();
         URL.revokeObjectURL(url);
-        setStatus('PDF downloaded from the server.');
+        setStatus(t('freeInvoiceMaker.pdfDownloadedFromServer'));
       } else {
         const res = await fetch(`/api/v1/invoices/public/free/${encodeURIComponent(saved.token)}/email`, {
           method: 'POST',
@@ -114,13 +118,13 @@ export default function FreeInvoiceMaker() {
           body: '{}',
         });
         const data = await res.json().catch(() => ({})) as { error?: string; to?: string; warning?: string };
-        if (!res.ok) throw new Error(data.error || 'The email could not be sent.');
+        if (!res.ok) throw new Error(serverAnswer(data.error) || t('freeInvoiceMaker.emailCouldNotBeSent'));
         if (seq !== actionSeq.current) return;
-        setStatus(`Invoice emailed to ${data.to || customerEmail.trim()}.${data.warning ? ` ${data.warning}` : ''}`);
+        setStatus(t('freeInvoiceMaker.invoiceEmailed', { to: data.to || customerEmail.trim(), value: data.warning ? ` ${data.warning}` : '' }));
       }
     } catch (err) {
       if (seq !== actionSeq.current) return;
-      setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+      setError(err instanceof Error ? err.message : t('freeInvoiceMaker.somethingWentWrongPleaseTry'));
     } finally {
       if (seq === actionSeq.current) setBusy(null);
     }
@@ -139,7 +143,7 @@ export default function FreeInvoiceMaker() {
     } catch {
       carried = false;
     }
-    if (!carried) { setError('This browser blocked saving the draft. Print it instead, or allow site storage and try again.'); return; }
+    if (!carried) { setError(t('freeInvoiceMaker.browserBlockedSavingDraftPrint')); return; }
     window.location.assign('/#sales');
   };
 
@@ -148,43 +152,43 @@ export default function FreeInvoiceMaker() {
       {/* #main-content: the print rules keep only this child of <main> on paper */}
       <div id="main-content" className="mx-auto max-w-3xl space-y-6">
         <header data-print-hide className="space-y-1">
-          <h1 className="text-2xl sm:text-3xl font-bold">Make an invoice — free, no account</h1>
-          <p className="text-sm text-[var(--muted)]">Fill it in and print it in your browser, get a server PDF or email it. A server PDF or email saves the invoice data you typed on {BRAND_NAME}&apos;s server under a private link; printing stays in your browser.</p>
+          <h1 className="text-2xl sm:text-3xl font-bold">{t('freeInvoiceMaker.makeInvoiceFreeNoAccount')}</h1>
+          <p className="text-sm text-[var(--muted)]">{t('freeInvoiceMaker.fillPrintYourBrowserGet', { product: BRAND_NAME })}</p>
         </header>
 
-        <section aria-label="Invoice" data-print-root className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 sm:p-6 space-y-5">
+        <section aria-label={t('freeInvoiceMaker.invoice')} data-print-root className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 sm:p-6 space-y-5">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="min-w-0 space-y-1">
-              <label htmlFor={ids.from} className="text-sm font-medium">From (your business)</label>
+              <label htmlFor={ids.from} className="text-sm font-medium">{t('freeInvoiceMaker.fromYourBusiness')}</label>
               <textarea id={ids.from} rows={3} value={from} onChange={e => setFrom(e.target.value)} className="input-field print:hidden w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] p-2" />
               <span className="hidden print:block whitespace-pre-wrap break-words">{from}</span>
             </div>
             <div className="min-w-0 space-y-1">
-              <label htmlFor={ids.to} className="text-sm font-medium">Bill to</label>
+              <label htmlFor={ids.to} className="text-sm font-medium">{t('freeInvoiceMaker.bill')}</label>
               <textarea id={ids.to} rows={3} value={to} onChange={e => setTo(e.target.value)} className="input-field print:hidden w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] p-2" />
               <span className="hidden print:block whitespace-pre-wrap break-words">{to}</span>
             </div>
           </div>
           <div className="min-w-0 space-y-1">
-            <label htmlFor={ids.email} className="text-sm font-medium">Customer email (optional)</label>
-            <input id={ids.email} type="email" inputMode="email" value={customerEmail} onChange={e => setCustomerEmail(e.target.value)} placeholder="billing@customer.com" className="input-field w-full min-w-0 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
-            <p className="text-xs text-[var(--muted)]">Used only when you email the invoice from the server. Leave blank to print or download only.</p>
+            <label htmlFor={ids.email} className="text-sm font-medium">{t('freeInvoiceMaker.customerEmailOptional')}</label>
+            <input id={ids.email} type="email" inputMode="email" value={customerEmail} onChange={e => setCustomerEmail(e.target.value)} placeholder={t('freeInvoiceMaker.billingCustomerCom')} className="input-field w-full min-w-0 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
+            <p className="text-xs text-[var(--muted)]">{t('freeInvoiceMaker.usedOnlyWhenYouEmail')}</p>
           </div>
           <div className="grid gap-4 grid-cols-2 sm:grid-cols-4">
             <div className="min-w-0 space-y-1">
-              <label htmlFor={ids.number} className="text-sm font-medium">Invoice number</label>
+              <label htmlFor={ids.number} className="text-sm font-medium">{t('freeInvoiceMaker.invoiceNumber')}</label>
               <input id={ids.number} value={number} onChange={e => setNumber(e.target.value)} className="input-field w-full min-w-0 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
             </div>
             <div className="min-w-0 space-y-1">
-              <label htmlFor={ids.date} className="text-sm font-medium">Date</label>
+              <label htmlFor={ids.date} className="text-sm font-medium">{t('freeInvoiceMaker.date')}</label>
               <input id={ids.date} type="date" value={date} onChange={e => setDate(e.target.value)} className="input-field w-full min-w-0 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
             </div>
             <div className="min-w-0 space-y-1">
-              <label htmlFor={ids.due} className="text-sm font-medium">Due</label>
+              <label htmlFor={ids.due} className="text-sm font-medium">{t('freeInvoiceMaker.due')}</label>
               <input id={ids.due} type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} className="input-field w-full min-w-0 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
             </div>
             <div className="min-w-0 space-y-1">
-              <label htmlFor={ids.currency} className="text-sm font-medium">Currency</label>
+              <label htmlFor={ids.currency} className="text-sm font-medium">{t('freeInvoiceMaker.currency')}</label>
               <select id={ids.currency} value={currency} onChange={e => setCurrency(e.target.value)} className="input-field w-full min-w-0 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2">
                 {FREE_INVOICE_CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
               </select>
@@ -192,37 +196,37 @@ export default function FreeInvoiceMaker() {
           </div>
 
           {/* an editable form of lines, not a list: a CSS grid, one group per line */}
-          <div className="space-y-2 text-sm" role="group" aria-label="Invoice lines">
+          <div className="space-y-2 text-sm" role="group" aria-label={t('freeInvoiceMaker.invoiceLines')}>
             <div aria-hidden="true" className="grid grid-cols-[minmax(0,1fr)_3rem_4.5rem_4.5rem_2.75rem] sm:grid-cols-[1fr_5rem_8rem_8rem_2.75rem] gap-2 text-[var(--muted)]">
-              <span>Description</span><span>Qty</span><span>Price</span><span className="text-right">Amount</span><span />
+              <span>{t('freeInvoiceMaker.description')}</span><span>{t('freeInvoiceMaker.qty')}</span><span>{t('freeInvoiceMaker.price')}</span><span className="text-right">{t('freeInvoiceMaker.amount')}</span><span />
             </div>
             {lines.map((l, i) => (
-              <div key={l.id} role="group" aria-label={`Line ${i + 1}`} className="grid grid-cols-[minmax(0,1fr)_3rem_4.5rem_4.5rem_2.75rem] sm:grid-cols-[1fr_5rem_8rem_8rem_2.75rem] items-center gap-2 border-t border-[var(--line)] pt-2">
+              <div key={l.id} role="group" aria-label={t('freeInvoiceMaker.line', { i: i + 1 })} className="grid grid-cols-[minmax(0,1fr)_3rem_4.5rem_4.5rem_2.75rem] sm:grid-cols-[1fr_5rem_8rem_8rem_2.75rem] items-center gap-2 border-t border-[var(--line)] pt-2">
                 <span className="min-w-0">
-                  <input aria-label={`Line ${i + 1} description`} value={l.description} onChange={e => setLine(i, { description: e.target.value })} className="input-field print:hidden w-full min-w-0 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
+                  <input aria-label={t('freeInvoiceMaker.lineDescription', { i: i + 1 })} value={l.description} onChange={e => setLine(i, { description: e.target.value })} className="input-field print:hidden w-full min-w-0 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
                   <span className="hidden print:block whitespace-pre-wrap break-words">{l.description}</span>
                 </span>
-                <input aria-label={`Line ${i + 1} quantity`} inputMode="decimal" value={l.quantity} onChange={e => setLine(i, { quantity: e.target.value })} className="input-field min-w-0 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
-                <input aria-label={`Line ${i + 1} price`} inputMode="decimal" placeholder="0.00" value={l.rate} onChange={e => setLine(i, { rate: e.target.value })} className="input-field min-w-0 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
+                <input aria-label={t('freeInvoiceMaker.lineQuantity', { i: i + 1 })} inputMode="decimal" value={l.quantity} onChange={e => setLine(i, { quantity: e.target.value })} className="input-field min-w-0 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
+                <input aria-label={t('freeInvoiceMaker.linePrice', { i: i + 1 })} inputMode="decimal" placeholder="0.00" value={l.rate} onChange={e => setLine(i, { rate: e.target.value })} className="input-field min-w-0 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
                 <span className="text-right font-mono tabular-nums break-all">{money(lineAmount(invoice.lines[i]))}</span>
-                <button type="button" data-print-hide aria-label={`Remove line ${i + 1}`} disabled={lines.length === 1} onClick={() => setLines(ls => ls.filter((_, j) => j !== i))} className="min-h-11 min-w-11 flex items-center justify-center disabled:opacity-30">
+                <button type="button" data-print-hide aria-label={t('freeInvoiceMaker.removeLine', { i: i + 1 })} disabled={lines.length === 1} onClick={() => setLines(ls => ls.filter((_, j) => j !== i))} className="min-h-11 min-w-11 flex items-center justify-center disabled:opacity-30">
                   <Trash2 aria-hidden="true" size={16} />
                 </button>
               </div>
             ))}
           </div>
           <button type="button" data-print-hide onClick={() => setLines(ls => [...ls, emptyLine()])} className="inline-flex min-h-11 items-center gap-2 text-sm underline">
-            <Plus aria-hidden="true" size={16} /> Add a line
+            <Plus aria-hidden="true" size={16} /> {t('freeInvoiceMaker.addLine')}
           </button>
 
           <div className="ml-auto max-w-xs space-y-1 text-sm">
-            <div className="flex justify-between"><span>Subtotal</span><span className="font-mono tabular-nums">{money(totals.subtotal)}</span></div>
+            <div className="flex justify-between"><span>{t('freeInvoiceMaker.subtotal')}</span><span className="font-mono tabular-nums">{money(totals.subtotal)}</span></div>
             <div className="flex items-center justify-between gap-2">
-              <label htmlFor={ids.tax}>Tax %</label>
+              <label htmlFor={ids.tax}>{t('freeInvoiceMaker.tax')}</label>
               <input id={ids.tax} inputMode="decimal" value={tax} onChange={e => setTax(e.target.value)} className="input-field w-20 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-right" />
               <span className="font-mono tabular-nums">{money(totals.tax)}</span>
             </div>
-            <div className="flex justify-between border-t border-[var(--line)] pt-1 font-semibold" data-testid="free-invoice-total"><span>Total</span><span className="font-mono tabular-nums">{money(totals.total)}</span></div>
+            <div className="flex justify-between border-t border-[var(--line)] pt-1 font-semibold" data-testid="free-invoice-total"><span>{t('freeInvoiceMaker.total')}</span><span className="font-mono tabular-nums">{money(totals.total)}</span></div>
           </div>
         </section>
 
@@ -231,22 +235,22 @@ export default function FreeInvoiceMaker() {
 
         <div data-print-hide className="flex flex-col sm:flex-row sm:flex-wrap gap-3">
           <button type="button" disabled={Boolean(problem) || busy !== null} onClick={() => window.print()} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--line)] px-4 font-semibold disabled:opacity-50">
-            <Printer aria-hidden="true" size={18} /> Print or save as PDF
+            <Printer aria-hidden="true" size={18} /> {t('freeInvoiceMaker.printSaveAsPdf')}
           </button>
           <button type="button" disabled={Boolean(problem) || busy !== null} onClick={() => void serverAction('pdf')} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--line)] px-4 font-semibold disabled:opacity-50">
-            <Download aria-hidden="true" size={18} /> {busy === 'pdf' ? 'Making PDF…' : 'Download PDF from server'}
+            <Download aria-hidden="true" size={18} /> {busy === 'pdf' ? t('freeInvoiceMaker.makingPdf') : t('freeInvoiceMaker.downloadPdfFromServer')}
           </button>
           <button type="button" disabled={Boolean(problem) || busy !== null} onClick={() => void serverAction('email')} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--line)] px-4 font-semibold disabled:opacity-50">
-            <Mail aria-hidden="true" size={18} /> {busy === 'email' ? 'Sending…' : 'Email invoice'}
+            <Mail aria-hidden="true" size={18} /> {busy === 'email' ? t('freeInvoiceMaker.sending') : t('freeInvoiceMaker.emailInvoice')}
           </button>
           <button type="button" disabled={busy !== null} onClick={saveAndTrack} className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--text)] px-4 font-semibold text-[var(--surface)] disabled:opacity-50">
-            Save this and track who paid
+            {t('freeInvoiceMaker.saveTrackWhoPaid')}
           </button>
         </div>
         <p data-print-hide className="text-xs text-[var(--muted)]">{uid
-          ? <>You&apos;re signed in: saving opens this invoice as a draft in your own books.</>
-          : <>Saving opens {BRAND_NAME}&apos;s sample company with this invoice ready as a draft. Sign up from there to keep it in your own books.</>}</p>
-        <p data-print-hide className="text-xs text-[var(--muted)]">Server PDF and email are a free copy kept for 30 days, not an accounting record. Save it in your books to keep track of who paid.</p>
+          ? <>{t('freeInvoiceMaker.youreSignedSavingOpensInvoice')}</>
+          : <>{t('freeInvoiceMaker.savingOpensSSampleCompany', { product: BRAND_NAME })}</>}</p>
+        <p data-print-hide className="text-xs text-[var(--muted)]">{t('freeInvoiceMaker.serverPdfEmailFreeCopy')}</p>
       </div>
     </main>
   );

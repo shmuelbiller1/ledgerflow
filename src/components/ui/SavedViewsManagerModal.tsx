@@ -12,26 +12,30 @@ import {
 import { toast } from 'sonner';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { Labelled } from './Labelled';
+import { uiWords } from '../../locales/areas/ui';
+import { useArea } from '../../locales/useArea';
+import { fillNodes } from '../../locales/fillNodes';
 import { useLabelCatalog } from '../../hooks/useLabelCatalog';
 import { labelValueNodes, reportFilterLabels } from '../../lib/dimensionUtils';
 import { filterOfText, rowsOfFilter, type LabelFilterRow } from '../../lib/labelFilterRows';
 import { resolveSavedLabels, savedLabelsText } from '../../lib/labelSearch';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { LabelFilterRows } from '../common/LabelFilterRows';
+import { useLabelFilterTexts } from '../common/useLabelFilterTexts';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 const AVAILABLE_ICONS = [
-  { name: 'Wallet', icon: Wallet, label: 'Wallet / Cash' },
-  { name: 'TrendingUp', icon: TrendingUp, label: 'Revenue / Inflow' },
-  { name: 'TrendingDown', icon: TrendingDown, label: 'Expense / Outflow' },
-  { name: 'Tag', icon: Tag, label: 'Tax / Categories' },
-  { name: 'Clock', icon: Clock, label: 'Pending / Time' },
-  { name: 'ShieldAlert', icon: ShieldAlert, label: 'Critical / Audit' },
-  { name: 'Building', icon: Building, label: 'Bank / Entity' },
-  { name: 'FolderKanban', icon: FolderKanban, label: 'Projects' },
-  { name: 'DollarSign', icon: DollarSign, label: 'Money / Cashflow' },
-  { name: 'Sparkles', icon: Sparkles, label: 'Smart Lens' },
-  { name: 'Filter', icon: Filter, label: 'Custom Filter' }
+  { name: 'Wallet', icon: Wallet, get label() { return uiWords.t('savedViewsManagerModal.walletCash'); } },
+  { name: 'TrendingUp', icon: TrendingUp, get label() { return uiWords.t('savedViewsManagerModal.revenueInflow'); } },
+  { name: 'TrendingDown', icon: TrendingDown, get label() { return uiWords.t('savedViewsManagerModal.expenseOutflow'); } },
+  { name: 'Tag', icon: Tag, get label() { return uiWords.t('savedViewsManagerModal.taxCategories'); } },
+  { name: 'Clock', icon: Clock, get label() { return uiWords.t('savedViewsManagerModal.pendingTime'); } },
+  { name: 'ShieldAlert', icon: ShieldAlert, get label() { return uiWords.t('savedViewsManagerModal.criticalAudit'); } },
+  { name: 'Building', icon: Building, get label() { return uiWords.t('savedViewsManagerModal.bankEntity'); } },
+  { name: 'FolderKanban', icon: FolderKanban, get label() { return uiWords.t('savedViewsManagerModal.projects'); } },
+  { name: 'DollarSign', icon: DollarSign, get label() { return uiWords.t('savedViewsManagerModal.moneyCashflow'); } },
+  { name: 'Sparkles', icon: Sparkles, get label() { return uiWords.t('savedViewsManagerModal.smartLens'); } },
+  { name: 'Filter', icon: Filter, get label() { return uiWords.t('savedViewsManagerModal.customFilter'); } }
 ];
 
 // User-chosen saved-view badge colours are preference data, not theme tokens (DESIGN_SYSTEM §12.3).
@@ -54,6 +58,8 @@ interface SavedViewsManagerModalProps {
 }
 
 export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsManagerModalProps) {
+  const t = useArea(uiWords);
+  const labelTexts = useLabelFilterTexts();
   const formId = useId();
   const views = useSavedViewsStore(s => s.views);
   const activeViewId = useSavedViewsStore(s => s.activeViewId);
@@ -165,13 +171,13 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
   };
 
   const dirty = isCreating && JSON.stringify(formData) !== baselineJson;
-  const requestClose = useGuardedClose(dirty, 'saved view', onClose, isOpen);
+  const requestClose = useGuardedClose(dirty, t('savedViewsManagerModal.savedView'), onClose, isOpen);
   const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(requestClose, isOpen);
-  const cancelEditingView = useGuardedClose(dirty, 'saved view', () => setIsCreating(false), false);
+  const cancelEditingView = useGuardedClose(dirty, t('savedViewsManagerModal.savedView'), () => setIsCreating(false), false);
 
   const handleSaveForm = () => {
     if (!formData.name.trim()) {
-      toast.error('Please enter a view name');
+      toast.error(t('savedViewsManagerModal.pleaseEnterViewName'));
       return;
     }
 
@@ -192,7 +198,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
         targetTab: formData.targetTab,
         filter: formData.filter
       });
-      toast.success(`Updated view "${formData.name}"`);
+      toast.success(t('savedViewsManagerModal.updatedView', { name: formData.name }));
     } else {
       addSavedView({
         name: formData.name.trim(),
@@ -204,7 +210,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
         targetTab: formData.targetTab,
         filter: formData.filter
       });
-      toast.success(`Created view "${formData.name}"`);
+      toast.success(t('savedViewsManagerModal.createdView', { name: formData.name }));
     }
 
     setIsCreating(false);
@@ -222,7 +228,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
       targetTab: view.targetTab,
       filter: { ...view.filter }
     });
-    toast.success(`Duplicated "${view.name}"`);
+    toast.success(t('savedViewsManagerModal.duplicated', { name: view.name }));
   };
 
   if (!isOpen) return null;
@@ -238,9 +244,9 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
               <Filter aria-hidden="true" size={20} />
             </div>
             <div>
-              <h2 id={overlayTitleId} className="text-lg font-bold">Saved Views & Default Lenses</h2>
+              <h2 id={overlayTitleId} className="text-lg font-bold">{t('savedViewsManagerModal.savedViewsDefaultLenses')}</h2>
               <p className="text-xs text-[var(--muted)]">
-                Configure multiple default views, customized search filters, and live monetary balance tracking.
+                {t('savedViewsManagerModal.configureMultipleDefaultViewsCustomized')}
               </p>
             </div>
           </div>
@@ -249,7 +255,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
             type="button"
             onClick={requestClose}
             className="p-2 text-[var(--muted)] hover:text-[var(--text)] rounded-lg hover:bg-[var(--line)] transition-colors cursor-pointer"
-           aria-label="Close saved views dialog">
+           aria-label={t('savedViewsManagerModal.closeSavedViewsDialog')}>
             <X aria-hidden="true" size={18} />
           </button>
         </div>
@@ -262,9 +268,9 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
               <div className="relative flex-1">
                 <Search aria-hidden="true" size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
                 <input
-                  aria-label="Search saved views"
+                  aria-label={t('savedViewsManagerModal.searchSavedViews')}
                   type="text"
-                  placeholder="Search saved views..."
+                  placeholder={t('savedViewsManagerModal.searchSavedViews2')}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="input-field w-full pl-9 pr-4 py-2 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-xl text-[var(--text)] focus:outline-none focus:border-[var(--focus)]"
@@ -275,16 +281,16 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                 <button
                   onClick={resetToDefaultViews}
                   className="px-3 py-2 text-xs font-medium text-[var(--muted)] hover:text-[var(--text)] border border-[var(--line)] rounded-xl hover:bg-[var(--line)]/50 transition-all cursor-pointer"
-                 aria-label="Reset Presets">
-                  Reset Presets
+                 aria-label={t('savedViewsManagerModal.resetPresets')}>
+                  {t('savedViewsManagerModal.resetPresets')}
                 </button>
                 
                 <button
                   onClick={handleStartCreate}
                   className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-[var(--brass)] text-[var(--ink)] rounded-xl hover:opacity-90 shadow-xs transition-all cursor-pointer"
-                 aria-label="Create Custom View">
+                 aria-label={t('savedViewsManagerModal.createCustomView')}>
                   <Plus aria-hidden="true" size={15} />
-                  <span>Create Custom View</span>
+                  <span>{t('savedViewsManagerModal.createCustomView')}</span>
                 </button>
               </div>
             </div>
@@ -294,14 +300,14 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
             <div className="bg-[var(--elevated)] p-5 rounded-2xl border border-[var(--brass)]/40 shadow-xs space-y-5 animate-in fade-in duration-150">
               <div className="flex items-center justify-between border-b border-[var(--line)] pb-3">
                 <h3 className="text-sm font-bold text-[var(--brass-text)]">
-                  {editingView ? `Edit View: ${editingView.name}` : 'Create New Saved View'}
+                  {editingView ? t('savedViewsManagerModal.editView', { name: editingView.name }) : t('savedViewsManagerModal.createNewSavedView')}
                 </h3>
                 <button
                   type="button"
                   onClick={cancelEditingView}
                   className="text-xs text-[var(--muted)] hover:text-[var(--text)]"
                 >
-                  Cancel
+                  {t('bulkPaymentDialog.cancel')}
                 </button>
               </div>
 
@@ -309,24 +315,24 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                 
                 <div className="space-y-3">
                   <div>
-                    <Labelled labelClassName="block text-xs font-semibold text-[var(--muted)] uppercase tracking-wider mb-1" label="View Name *">
+                    <Labelled labelClassName="block text-xs font-semibold text-[var(--muted)] uppercase tracking-wider mb-1" label={t('savedViewsManagerModal.viewName')}>
                       <input
                         type="text"
                         value={formData.name}
                         onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                        placeholder="e.g. Operating Liquidity"
+                        placeholder={t('savedViewsManagerModal.eGOperatingLiquidity')}
                         className="input-field w-full px-3 py-2 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] focus:border-[var(--focus)] outline-none"
                       />
                     </Labelled>
                   </div>
 
                   <div>
-                    <Labelled labelClassName="block text-xs font-semibold text-[var(--muted)] uppercase tracking-wider mb-1" label="Description">
+                    <Labelled labelClassName="block text-xs font-semibold text-[var(--muted)] uppercase tracking-wider mb-1" label={t('savedViewsManagerModal.description')}>
                       <input
                         type="text"
                         value={formData.description}
                         onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
-                        placeholder="Short summary of this filter lens"
+                        placeholder={t('savedViewsManagerModal.shortSummaryFilterLens')}
                         className="input-field w-full px-3 py-2 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] focus:border-[var(--focus)] outline-none"
                       />
                     </Labelled>
@@ -334,9 +340,9 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
 
                   <div>
                     <div id={`${formId}-icon-color`} className="block text-xs font-semibold text-[var(--muted)] uppercase tracking-wider mb-1">
-                      Icon & Badge Color
+                      {t('savedViewsManagerModal.iconBadgeColor')}
                     </div>
-                    <div role="group" aria-label="View icon" className="flex flex-wrap gap-2 mb-2">
+                    <div role="group" aria-label={t('savedViewsManagerModal.viewIcon')} className="flex flex-wrap gap-2 mb-2">
                       {AVAILABLE_ICONS.map(item => {
                         const IconComp = item.icon;
                         const isSelected = formData.icon === item.name;
@@ -359,13 +365,13 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                       })}
                     </div>
 
-                    <div role="group" aria-label="Badge color" className="flex items-center gap-2">
+                    <div role="group" aria-label={t('savedViewsManagerModal.badgeColor')} className="flex items-center gap-2">
                       {PRESET_COLORS.map(c => (
                         <button
                           key={c}
                           type="button"
                           onClick={() => setFormData(prev => ({ ...prev, color: c }))}
-                          aria-label={`Colour ${c}`}
+                          aria-label={t('savedViewsManagerModal.colour', { c })}
                           aria-pressed={formData.color === c}
                                                       className={cn(
                               "option-state h-11 w-11 rounded-full border-2 transition-colors cursor-pointer",
@@ -386,7 +392,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                         onChange={(e) => setFormData(prev => ({ ...prev, isDefault: e.target.checked }))}
                         className="rounded border-[var(--line)] text-[var(--brass-text)] focus:ring-0"
                       />
-                      <span>Default View (Allowed Multiple)</span>
+                      <span>{t('savedViewsManagerModal.defaultViewAllowedMultiple')}</span>
                     </label>
 
                     <label htmlFor={`${formId}-pinned`} className="flex items-center gap-2 cursor-pointer text-xs font-semibold">
@@ -397,7 +403,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                         onChange={(e) => setFormData(prev => ({ ...prev, isPinned: e.target.checked }))}
                         className="rounded border-[var(--line)] text-[var(--brass-text)] focus:ring-0"
                       />
-                      <span>Pin to Top View Bar</span>
+                      <span>{t('savedViewsManagerModal.pinTopViewBar')}</span>
                     </label>
                   </div>
                 </div>
@@ -405,11 +411,11 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                 <div className="space-y-3 bg-[var(--surface)] p-4 rounded-xl border border-[var(--line)]">
                   <h4 className="text-xs font-bold text-[var(--text)] uppercase tracking-wider mb-2 flex items-center gap-1.5">
                     <Filter aria-hidden="true" size={13} className="text-[var(--brass-text)]" />
-                    <span>Filter Rules</span>
+                    <span>{t('savedViewsManagerModal.filterRules')}</span>
                   </h4>
 
                   <div>
-                    <Labelled labelClassName="block text-xs font-semibold text-[var(--muted)] uppercase mb-1" label="Search Keywords / Term">
+                    <Labelled labelClassName="block text-xs font-semibold text-[var(--muted)] uppercase mb-1" label={t('savedViewsManagerModal.searchKeywordsTerm')}>
                       <input
                         type="text"
                         value={formData.filter.searchTerm || ''}
@@ -417,7 +423,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                           ...prev,
                           filter: { ...prev.filter, searchTerm: e.target.value }
                         }))}
-                        placeholder="e.g. cash, Apple, tax, payroll..."
+                        placeholder={t('savedViewsManagerModal.eGCashAppleTax')}
                         className="input-field w-full px-3 py-1.5 text-xs bg-[var(--panel)] border border-[var(--line)] rounded-lg text-[var(--text)] outline-none"
                       />
                     </Labelled>
@@ -427,10 +433,10 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                     // a filter saved from a typed search that the picker cannot show (a label left out, or several values)
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <span>{resolveSavedLabels(formData.filter.labels, labelCatalog).expr?.description || formData.filter.labels}</span>
-                      <button type="button" onClick={() => setFormData(prev => ({ ...prev, filter: { ...prev.filter, labels: undefined } }))} className="min-h-11 px-2 font-semibold text-[var(--muted)] hover:text-[var(--text)]">Remove labels</button>
+                      <button type="button" onClick={() => setFormData(prev => ({ ...prev, filter: { ...prev.filter, labels: undefined } }))} className="min-h-11 px-2 font-semibold text-[var(--muted)] hover:text-[var(--text)]">{t('savedViewsManagerModal.removeLabels')}</button>
                     </div>
                   ) : (
-                    <LabelFilterRows rows={labelRows} labels={reportFilterLabels(ownLabels)} nodes={labelCatalog.nodes} several beneathByDefault onChange={rows => {
+                    <LabelFilterRows rows={labelRows} labels={reportFilterLabels(ownLabels)} nodes={labelCatalog.nodes} several beneathByDefault texts={labelTexts} onChange={rows => {
                       setLabelRows(rows);
                       setFormData(prev => ({ ...prev, filter: { ...prev.filter, labels: savedLabelsText(rows, labelCatalog.nodes) } }));
                     }} />
@@ -438,7 +444,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
 
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <Labelled labelClassName="block text-xs font-semibold text-[var(--muted)] uppercase mb-1" label={`Min Amount (${bookCurrency})`}>
+                      <Labelled labelClassName="block text-xs font-semibold text-[var(--muted)] uppercase mb-1" label={t('savedViewsManagerModal.minAmount', { bookCurrency: String(bookCurrency) })}>
                         <input
                           type="number"
                           value={formData.filter.minAmountCents !== undefined ? minorToMajor(formData.filter.minAmountCents, bookCurrency) : ''}
@@ -456,7 +462,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                     </div>
 
                     <div>
-                      <Labelled labelClassName="block text-xs font-semibold text-[var(--muted)] uppercase mb-1" label={`Max Amount (${bookCurrency})`}>
+                      <Labelled labelClassName="block text-xs font-semibold text-[var(--muted)] uppercase mb-1" label={t('savedViewsManagerModal.maxAmount', { bookCurrency: String(bookCurrency) })}>
                         <input
                           type="number"
                           value={formData.filter.maxAmountCents !== undefined ? minorToMajor(formData.filter.maxAmountCents, bookCurrency) : ''}
@@ -467,7 +473,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                               maxAmountCents: e.target.value ? parseAmountToCents(e.target.value, { currency: bookCurrency }) : undefined 
                             }
                           }))}
-                          placeholder="Unlimited"
+                          placeholder={t('savedViewsManagerModal.unlimited')}
                           className="input-field w-full px-3 py-1.5 text-xs bg-[var(--panel)] border border-[var(--line)] rounded-lg text-[var(--text)] outline-none"
                         />
                       </Labelled>
@@ -476,7 +482,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
 
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <Labelled labelClassName="block text-xs font-semibold text-[var(--muted)] uppercase mb-1" label="Transaction Type">
+                      <Labelled labelClassName="block text-xs font-semibold text-[var(--muted)] uppercase mb-1" label={t('savedViewsManagerModal.transactionType')}>
                         <select
                           value={formData.filter.type || 'all'}
                           onChange={(e) => setFormData(prev => ({
@@ -485,15 +491,15 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                           }))}
                           className="input-field w-full px-3 py-1.5 text-xs bg-[var(--panel)] border border-[var(--line)] rounded-lg text-[var(--text)] outline-none"
                         >
-                          <option value="all">All Types</option>
-                          <option value="income">Income / Revenue (+)</option>
-                          <option value="expense">Expense / Outflow (-)</option>
+                          <option value="all">{t('savedViewsManagerModal.allTypes')}</option>
+                          <option value="income">{t('savedViewsManagerModal.incomeRevenue')}</option>
+                          <option value="expense">{t('savedViewsManagerModal.expenseOutflow2')}</option>
                         </select>
                       </Labelled>
                     </div>
 
                     <div>
-                      <Labelled labelClassName="block text-xs font-semibold text-[var(--muted)] uppercase mb-1" label="Status">
+                      <Labelled labelClassName="block text-xs font-semibold text-[var(--muted)] uppercase mb-1" label={t('savedViewsManagerModal.status')}>
                         <select
                           value={formData.filter.status || 'all'}
                           onChange={(e) => setFormData(prev => ({
@@ -502,9 +508,9 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                           }))}
                           className="input-field w-full px-3 py-1.5 text-xs bg-[var(--panel)] border border-[var(--line)] rounded-lg text-[var(--text)] outline-none"
                         >
-                          <option value="all">All Statuses</option>
-                          <option value="posted">Posted</option>
-                          <option value="pending">Pending</option>
+                          <option value="all">{t('savedViewsManagerModal.allStatuses')}</option>
+                          <option value="posted">{t('savedViewsManagerModal.posted')}</option>
+                          <option value="pending">{t('savedViewsManagerModal.pending')}</option>
                         </select>
                       </Labelled>
                     </div>
@@ -522,7 +528,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                         }))}
                         className="rounded border-[var(--line)] text-[var(--brass-text)] focus:ring-0"
                       />
-                      <span>Only Tax Deductible Items</span>
+                      <span>{t('savedViewsManagerModal.onlyTaxDeductibleItems')}</span>
                     </label>
                   </div>
                 </div>
@@ -535,14 +541,14 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                   onClick={() => setIsCreating(false)}
                   className="px-4 py-2 text-xs font-semibold text-[var(--muted)] hover:text-[var(--text)]"
                 >
-                  Cancel
+                  {t('bulkPaymentDialog.cancel')}
                 </button>
                 <button
                   type="button"
                   onClick={handleSaveForm}
                   className="px-5 py-2 text-xs font-semibold bg-[var(--brass)] text-[var(--ink)] rounded-xl hover:opacity-90 shadow-xs"
-                 aria-label="Save View Config">
-                  Save View Config
+                 aria-label={t('savedViewsManagerModal.saveViewConfig')}>
+                  {t('savedViewsManagerModal.saveViewConfig')}
                 </button>
               </div>
             </div>
@@ -551,14 +557,14 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
           {!isCreating && (
             <div className="space-y-3">
               <div className="flex items-center justify-between text-xs font-bold text-[var(--muted)] uppercase tracking-wider px-1">
-                <span>Configured Views ({filteredViews.length})</span>
-                <span>Live Money Metrics</span>
+                <span>{t('savedViewsManagerModal.configuredViews', { count: filteredViews.length })}</span>
+                <span>{t('savedViewsManagerModal.liveMoneyMetrics')}</span>
               </div>
 
               {filteredViews.length === 0 ? (
                 <div className="p-8 text-center bg-[var(--surface)] rounded-2xl border border-[var(--line)] text-[var(--muted)]">
                   <AlertCircle aria-hidden="true" size={24} className="mx-auto mb-2 opacity-50" />
-                  <p className="text-xs">No saved views match your search criteria.</p>
+                  <p className="text-xs">{t('savedViewsManagerModal.noSavedViewsMatchYour')}</p>
                 </div>
               ) : (
                 filteredViews.map((view) => {
@@ -590,31 +596,31 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
 
                             {view.isDefault && (
                               <span className="text-xs px-1.5 py-0.5 bg-[var(--brass)]/20 text-[var(--brass-text)] rounded font-semibold uppercase tracking-wider">
-                                Default View
+                                {t('savedViewsManagerModal.defaultView')}
                               </span>
                             )}
 
                             {view.isPinned && (
                               <span className="text-xs px-1.5 py-0.5 bg-[var(--warn-soft)] text-[var(--warn)] rounded font-semibold uppercase tracking-wider flex items-center gap-0.5">
                                 <Star aria-hidden="true" size={9} className="border-[var(--warn-line)]" />
-                                Pinned
+                                {t('savedViewsManagerModal.pinned')}
                               </span>
                             )}
                           </div>
 
                           <p className="text-xs text-[var(--muted)] truncate mt-0.5">
-                            {view.description || 'Custom ledger view'}
+                            {view.description || t('savedViewsManagerModal.customLedgerView')}
                           </p>
 
                           <div className="flex items-center gap-3 mt-2 text-xs text-[var(--muted)] font-mono">
                             {view.filter.searchTerm && (
-                              <span>Query: <strong className="text-[var(--text)]">"{view.filter.searchTerm}"</strong></span>
+                              <span>{fillNodes(t('savedViewsManagerModal.query'), { part: <strong className="text-[var(--text)]">"{view.filter.searchTerm}"</strong> })}</span>
                             )}
                             {view.filter.minAmountCents !== undefined && (
-                              <span>Min: <strong className="text-[var(--text)]">{formatCurrency(view.filter.minAmountCents, bookCurrency)}</strong></span>
+                              <span>{fillNodes(t('savedViewsManagerModal.min'), { amount: <strong className="text-[var(--text)]">{formatCurrency(view.filter.minAmountCents, bookCurrency)}</strong> })}</span>
                             )}
                             {view.filter.type && view.filter.type !== 'all' && (
-                              <span>Type: <strong className="text-[var(--text)] uppercase">{view.filter.type}</strong></span>
+                              <span>{fillNodes(t('savedViewsManagerModal.type'), { type: <strong className="text-[var(--text)] uppercase">{view.filter.type}</strong> })}</span>
                             )}
                           </div>
                         </div>
@@ -626,7 +632,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                             {formatCurrency(metrics.totalMoneyCents, bookCurrency)}
                           </div>
                           <div className="text-xs text-[var(--muted)] flex items-center justify-end gap-2 mt-0.5">
-                            <span>{metrics.matchingCount} entries</span>
+                            <span>{t('savedViewsManagerModal.entries', { matchingCount: metrics.matchingCount })}</span>
                             <span>•</span>
                             <span className="text-[var(--pos)] font-medium tabular-nums">+{formatCurrency(metrics.moneyInCents, bookCurrency)}</span>
                           </div>
@@ -645,14 +651,14 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                             )}
                           >
                             <Eye aria-hidden="true" size={12} />
-                            <span>{isActive ? 'Active' : 'Apply'}</span>
+                            <span>{isActive ? t('savedViewsManagerModal.active') : t('savedViewsManagerModal.apply')}</span>
                           </button>
 
                           <button
                             onClick={() => toggleDefaultView(view.id)}
-                            aria-label={`${view.isDefault ? 'Unset' : 'Set'} ${view.name} as default view`}
+                            aria-label={view.isDefault ? t('savedViewsManagerModal.unsetAsDefaultView', { name: view.name }) : t('savedViewsManagerModal.setAsDefaultView', { name: view.name })}
                             aria-pressed={view.isDefault}
-                            title={view.isDefault ? "Unset as Default" : "Set as Default View"}
+                            title={view.isDefault ? t('savedViewsManagerModal.unsetAsDefault') : t('savedViewsManagerModal.setAsDefaultView2')}
                             className={cn(
                               "option-state min-h-11 min-w-11 flex items-center justify-center rounded-lg border text-xs transition-colors cursor-pointer",
                               "bg-[var(--surface)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]"
@@ -663,9 +669,9 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
 
                           <button
                             onClick={() => togglePinView(view.id)}
-                            aria-label={`${view.isPinned ? 'Unpin' : 'Pin'} ${view.name}`}
+                            aria-label={t(view.isPinned ? 'savedViewsManagerModal.unpinNamed' : 'savedViewsManagerModal.pinNamed', { name: view.name })}
                             aria-pressed={view.isPinned}
-                            title={view.isPinned ? "Unpin from header bar" : "Pin to header bar"}
+                            title={view.isPinned ? t('savedViewsManagerModal.unpinFromHeaderBar') : t('savedViewsManagerModal.pinHeaderBar')}
                             className={cn(
                               "option-state min-h-11 min-w-11 flex items-center justify-center rounded-lg border text-xs transition-colors cursor-pointer",
                               "bg-[var(--surface)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]"
@@ -676,8 +682,8 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
 
                           <button
                             onClick={() => handleDuplicate(view)}
-                            aria-label={`Duplicate view ${view.name}`}
-                            title="Duplicate view"
+                            aria-label={t('savedViewsManagerModal.duplicateView', { name: view.name })}
+                            title={t('savedViewsManagerModal.duplicateView2')}
                             className="p-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
                           >
                             <Copy aria-hidden="true" size={14} />
@@ -685,8 +691,8 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
 
                           <button
                             onClick={() => handleStartEdit(view)}
-                            aria-label={`Edit rules for view ${view.name}`}
-                            title="Edit view rules"
+                            aria-label={t('savedViewsManagerModal.editRulesView', { name: view.name })}
+                            title={t('savedViewsManagerModal.editViewRules')}
                             className="p-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
                           >
                             <Edit3 aria-hidden="true" size={14} />
@@ -694,12 +700,12 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
 
                           <button
                             onClick={() => {
-                              if (confirm(`Delete saved view "${view.name}"?`)) {
+                              if (confirm(t('savedViewsManagerModal.deleteSavedView', { name: view.name }))) {
                                 deleteSavedView(view.id);
                               }
                             }}
-                            title="Delete view"
-                            aria-label={`Delete view ${view.name}`}
+                            title={t('savedViewsManagerModal.deleteView')}
+                            aria-label={t('savedViewsManagerModal.deleteView2', { name: view.name })}
                             className="p-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--neg)] transition-colors cursor-pointer"
                           >
                             <Trash2 aria-hidden="true" size={14} />
@@ -719,15 +725,15 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
         <div className="p-4 border-t border-[var(--line)] bg-[var(--elevated)]/50 flex items-center justify-between text-xs text-[var(--muted)]">
           <div className="flex items-center gap-2">
             <span className="inline-block w-2 h-2 rounded-full bg-[var(--pos)] animate-pulse" />
-            <span>Multiple Default Views Enabled</span>
+            <span>{t('savedViewsManagerModal.multipleDefaultViewsEnabled')}</span>
           </div>
 
           <button
             type="button"
             onClick={requestClose}
             className="px-4 py-1.5 font-semibold bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl hover:bg-[var(--line)]/50 transition-all cursor-pointer"
-           aria-label="Close">
-            Close
+           aria-label={t('deepSearchBar.close')}>
+            {t('deepSearchBar.close')}
           </button>
         </div>
 

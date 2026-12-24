@@ -1,6 +1,7 @@
 import { bankStatementDate } from './bankStatementDate';
 import { currencyDigits } from './currencyMinorUnits';
 import type { ParsedBankLine } from './mt940Parser';
+import { importWords } from '../locales/areas/import-words';
 
 export interface Camt053ParsedLine extends ParsedBankLine {
   currency?: string;
@@ -131,13 +132,13 @@ function parseAmountToCents(raw: string, currency?: string): number {
   const trimmed = raw.trim();
   const match = /^(\d{1,16})(?:[.,](\d{1,3}))?$/.exec(trimmed);
   if (!match) {
-    throw new Error(`CAMT.053 entry has an invalid amount ("${trimmed.slice(0, 40)}").`);
+    throw new Error(importWords.t('camt053Parser.camt053EntryHasInvalid', { trimmed: trimmed.slice(0, 40) }));
   }
   const digits = currencyDigits(currency);
   const whole = Number.parseInt(match[1], 10);
   const maxWhole = Math.floor((Number.MAX_SAFE_INTEGER - 10 ** digits) / 10 ** digits);
   if (!Number.isSafeInteger(whole) || whole > maxWhole) {
-    throw new Error('CAMT.053 entry has an out-of-range amount.');
+    throw new Error(importWords.t('camt053Parser.camt053EntryHasOut'));
   }
   const frac = match[2] ?? '';
   const shift = digits - frac.length;
@@ -152,7 +153,7 @@ function parseAmountToCents(raw: string, currency?: string): number {
     }
   }
   if (!Number.isSafeInteger(minorUnits)) {
-    throw new Error('CAMT.053 entry has an out-of-range amount.');
+    throw new Error(importWords.t('camt053Parser.camt053EntryHasOut'));
   }
   return minorUnits;
 }
@@ -170,7 +171,7 @@ export function parseCamt053Statement(content: string): Camt053ParsedLine[] {
     const rawDate = rawDateText.trim();
     const ymdMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(rawDate);
     if (!ymdMatch) {
-      throw new Error(`CAMT.053 entry has an invalid booking date ("${rawDate.slice(0, 32)}").`);
+      throw new Error(importWords.t('camt053Parser.camt053EntryHasInvalid2', { rawDate: rawDate.slice(0, 32) }));
     }
     const validDate = bankStatementDate(
       Number.parseInt(ymdMatch[1], 10),
@@ -178,7 +179,7 @@ export function parseCamt053Statement(content: string): Camt053ParsedLine[] {
       Number.parseInt(ymdMatch[3], 10),
     );
     if (!validDate) {
-      throw new Error(`CAMT.053 entry has an invalid calendar date ("${ymdMatch[0]}" is not a real calendar day).`);
+      throw new Error(importWords.t('camt053Parser.camt053EntryHasInvalid3', { ymdMatch: ymdMatch[0] }));
     }
 
     const currency = /\bCcy="([A-Za-z]{3})"/i.exec(amt.attributes)?.[1]?.toUpperCase();
@@ -186,7 +187,7 @@ export function parseCamt053Statement(content: string): Camt053ParsedLine[] {
     const rawInd = firstLeafText(entryXml, 'CdtDbtInd');
     const ind = rawInd ? rawInd.trim().toUpperCase() : 'DBIT';
     if (ind !== 'CRDT' && ind !== 'DBIT') {
-      throw new Error(`CAMT.053 entry has an unsupported CdtDbtInd ("${ind.slice(0, 16)}").`);
+      throw new Error(importWords.t('camt053Parser.camt053EntryHasUnsupported', { ind: ind.slice(0, 16) }));
     }
     // ISO 20022: CdtDbtInd is the direction of THIS booked entry.
     // RvslInd says it undoes an earlier, opposite-direction entry; do not invert its sign.

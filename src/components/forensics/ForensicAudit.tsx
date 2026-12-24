@@ -22,6 +22,8 @@ import { runCommand } from '../../lib/runCommand';
 import { chartColor, chartColors, chartTick } from '../../lib/chartPalette';
 import { useScreenText } from '../../lib/i18n/screenText';
 import { FORENSIC_AUDIT_TEXT } from '../../lib/i18n/screens/forensicAuditText';
+import { forensicsWords } from '../../locales/areas/forensics';
+import { screenLocale } from '../../lib/monthTitle';
 
 
 type Anomaly = { id: string; description: string; amountCents: number; reason: string };
@@ -104,7 +106,7 @@ const ForensicAudit = React.memo(() => {
         const data = await runCommand<Record<string, unknown> & { anomalies?: unknown }>({
           path: '/api/v1/forensics/anomaly-scan', method: 'POST', body: { workspaceId: scope },
         });
-        if (!validAnomalies(data?.anomalies)) throw new Error('Invalid anomaly response');
+        if (!validAnomalies(data?.anomalies)) throw new Error(forensicsWords.t('forensicAudit.invalidAnomalyResponse'));
         if (active) setScanResult({ scope, state: 'ready', anomalies: data.anomalies, info: scanInfo(data) });
       } catch {
         if (active) setScanResult({ scope, state: 'error', anomalies: [] });
@@ -251,7 +253,7 @@ const ForensicAudit = React.memo(() => {
                       <p className="text-sm font-black text-[var(--text)] tracking-tight">{t.description}</p>
                       <p className="text-xs text-[var(--muted)]">{t.reason}</p>
                     </div>
-                    <p className="text-sm text-[var(--text)]">{scan.info?.currency ? formatCurrency(t.amountCents, scan.info.currency) : auditText('audit.outliers.minorUnits', '{amount} minor units (currency not supplied)', { amount: t.amountCents.toLocaleString() })}</p>
+                    <p className="text-sm text-[var(--text)]">{scan.info?.currency ? formatCurrency(t.amountCents, scan.info.currency) : auditText('audit.outliers.minorUnits', '{amount} minor units (currency not supplied)', { amount: t.amountCents.toLocaleString(screenLocale()) })}</p>
                  </div>
               )) : <p role="status">{scan.info?.scanned !== undefined ? auditText('audit.outliers.noneAmong', 'No outliers among the {count} entries scanned.', { count: scan.info.scanned }) : auditText('audit.outliers.none', 'No outliers were returned for this limited sample.')}</p>}
            </div>

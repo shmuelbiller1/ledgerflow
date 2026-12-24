@@ -18,6 +18,9 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { cn } from '../../lib/utils';
 import { toast } from 'sonner';
 import { useTimeout } from '../../hooks/useTimeout';
+import { intelligenceWords } from '../../locales/areas/intelligence';
+import { shellWords } from '../../locales/areas/shell-words';
+import { useArea } from '../../locales/useArea';
 
 interface AICommandCenterProps {
   isOpen: boolean;
@@ -27,6 +30,8 @@ interface AICommandCenterProps {
 }
 
 export default function AICommandCenter({ isOpen, onClose, onFilter, businessContext }: AICommandCenterProps) {
+  const words = useArea(intelligenceWords);
+  const tShell = useArea(shellWords);
   const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(onClose, isOpen);
   const [query, setQuery] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
@@ -72,14 +77,14 @@ export default function AICommandCenter({ isOpen, onClose, onFilter, businessCon
       
       onFilter(filter);
       setHistory(prev => [queryText, ...prev.filter(q => q !== queryText).slice(0, 4)]);
-      toast.success("Query Processing Complete", {
-        description: `Applied filters based on: "${queryText}"`
+      toast.success(words('aICommandCenter.queryProcessingComplete'), {
+        description: words('aICommandCenter.appliedFiltersBased', { queryText })
       });
       onClose();
       setQuery('');
     } catch (error) {
       console.error("Command error:", error);
-      toast.error("Analytical Processing Failed");
+      toast.error(words('aICommandCenter.analyticalProcessingFailed'));
     } finally {
       setIsProcessing(false);
     }
@@ -94,7 +99,7 @@ export default function AICommandCenter({ isOpen, onClose, onFilter, businessCon
 
   return (
     <div {...overlayDialogProps} className="fixed inset-0 z-[700] flex items-start justify-center pt-32 px-4">
-      <h2 id={overlayTitleId} className="sr-only">AI command center</h2>
+      <h2 id={overlayTitleId} className="sr-only">{words('aICommandCenter.aiCommandCenter')}</h2>
       <motion.div 
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -121,17 +126,17 @@ export default function AICommandCenter({ isOpen, onClose, onFilter, businessCon
                  <Sparkles aria-hidden="true" size={32} />
                </div>
                <div className="flex-1">
-                 <input aria-label="Natural language query"
+                 <input aria-label={words('aICommandCenter.naturalLanguageQuery')}
                    ref={inputRef}
                    type="text" 
                    value={query}
                    onChange={(e) => setQuery(e.target.value)}
-                   placeholder="Enter Natural Language Query..."
+                   placeholder={words('aICommandCenter.enterNaturalLanguageQuery')}
                    className="input-field w-full bg-transparent border-none text-2xl md:text-4xl font-black tracking-tighter focus:outline-none placeholder:text-[var(--contrast-fg)]/20 font-display text-[var(--contrast-fg)]"
                  />
                  <div className="flex items-center gap-3 mt-3">
                    <div className="w-1.5 h-1.5 rounded-full bg-[var(--brass)] animate-pulse shadow-[0_0_8px_rgba(79,70,229,0.8)]" />
-                   <span className="text-xs font-black text-[var(--contrast-fg)]/40 uppercase tracking-widest truncate">Analytical Engine Active</span>
+                   <span className="text-xs font-black text-[var(--contrast-fg)]/40 uppercase tracking-widest truncate">{words('aICommandCenter.analyticalEngineActive')}</span>
                  </div>
                </div>
             </div>
@@ -141,8 +146,8 @@ export default function AICommandCenter({ isOpen, onClose, onFilter, businessCon
                 type="submit"
                 disabled={!query.trim() || isProcessing}
                 className="px-8 h-14 bg-[var(--brass)] text-[var(--on-brass)] rounded-xl text-xs font-black uppercase tracking-widest hover:bg-[var(--brass)] transition-all active:scale-95 disabled:opacity-20 flex items-center gap-3 shadow-[0_15px_30px_-10px_rgba(79,70,229,0.4)]"
-               aria-label="Zap action">
-                {isProcessing ? "Processing..." : "Run Analysis"}
+               aria-label={words('aICommandCenter.zapAction')}>
+                {isProcessing ? tShell('aICommandCenter.processing') : words('aICommandCenter.runAnalysis')}
                 <Zap aria-hidden="true" size={14} />
               </button>
               <div className="h-10 w-px bg-[var(--surface)]/10 mx-4" />
@@ -151,17 +156,17 @@ export default function AICommandCenter({ isOpen, onClose, onFilter, businessCon
                    type="button" 
                    onClick={() => runQuery("Compare current period vs prior period")}
                    className="text-xs font-black text-[var(--contrast-fg)]/40 hover:text-[var(--brass-text)] uppercase tracking-widest transition-colors cursor-pointer"
-                   aria-label="Compare Period"
+                   aria-label={words('aICommandCenter.comparePeriod')}
                  >
-                   Compare Period
+                   {words('aICommandCenter.comparePeriod')}
                  </button>
                  <button 
                    type="button" 
                    onClick={() => runQuery("Scan transactions for anomalies and outliers")}
                    className="text-xs font-black text-[var(--contrast-fg)]/40 hover:text-[var(--brass-text)] uppercase tracking-widest transition-colors cursor-pointer"
-                   aria-label="Anomaly Sweep"
+                   aria-label={words('aICommandCenter.anomalySweep')}
                  >
-                   Anomaly Sweep
+                   {words('aICommandCenter.anomalySweep')}
                  </button>
               </div>
             </div>
@@ -169,7 +174,7 @@ export default function AICommandCenter({ isOpen, onClose, onFilter, businessCon
 
           <div className="grid grid-cols-2 gap-10 relative z-10">
             <div className="space-y-6">
-              <h2 className="text-xs font-black text-[var(--contrast-fg)]/20 uppercase tracking-widest truncate">Command History</h2>
+              <h2 className="text-xs font-black text-[var(--contrast-fg)]/20 uppercase tracking-widest truncate">{words('aICommandCenter.commandHistory')}</h2>
               <div className="space-y-3">
                 {history.length > 0 ? history.map(h => (
                   <button 
@@ -181,18 +186,18 @@ export default function AICommandCenter({ isOpen, onClose, onFilter, businessCon
                     <History aria-hidden="true" size={14} className="text-[var(--contrast-fg)]/20" />
                   </button>
                 )) : (
-                  <p className="text-xs font-bold text-[var(--contrast-fg)]/20 italic">No previous executions detected.</p>
+                  <p className="text-xs font-bold text-[var(--contrast-fg)]/20 italic">{words('aICommandCenter.noPreviousExecutionsDetected')}</p>
                 )}
               </div>
             </div>
 
             <div className="space-y-6">
-               <h2 className="text-xs font-black text-[var(--contrast-fg)]/20 uppercase tracking-widest truncate">System Shortcuts</h2>
+               <h2 className="text-xs font-black text-[var(--contrast-fg)]/20 uppercase tracking-widest truncate">{words('aICommandCenter.systemShortcuts')}</h2>
                <div className="grid grid-cols-1 gap-3">
                  {[
-                   { label: "Analyze High-Value Outflow", icon: AlertCircle, color: 'text-[var(--neg)]' },
-                   { label: "Reconcile Missing Metadata", icon: Filter, color: 'text-[var(--warn)]' },
-                   { label: "Predict Q3 Growth Matrix", icon: BarChart3, color: 'text-[var(--pos)]' }
+                   { label: words('aICommandCenter.analyzeHighValueOutflow'), icon: AlertCircle, color: 'text-[var(--neg)]' },
+                   { label: words('aICommandCenter.reconcileMissingMetadata'), icon: Filter, color: 'text-[var(--warn)]' },
+                   { label: words('aICommandCenter.predictQ3GrowthMatrix'), icon: BarChart3, color: 'text-[var(--pos)]' }
                  ].map(item => (
                    <button 
                      key={item.label}

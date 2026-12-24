@@ -11,6 +11,7 @@
  */
 import { IL_WITHHOLDING_DEFAULTS, type IlWithholdingDefaultRow } from '../../tax/ilWithholdingDefaults';
 import { rateRule, where, type TaxRulePack, type UnmappedRow } from './shared';
+import { taxWords } from '../../../locales/areas/tax-words';
 
 export function ilWithholdingPack(): TaxRulePack {
   const unmapped: UnmappedRow[] = [];
@@ -18,13 +19,13 @@ export function ilWithholdingPack(): TaxRulePack {
     if (!row.vendorPayment) {
       unmapped.push({
         row: `${row.paymentType} ${row.residence}${row.payeeKind ? ` ${row.payeeKind}` : ''}`,
-        reason: 'not a payment a business makes to a vendor on the bills path; the rate follows the payee’s own status and a person sets it (the row documents it)',
+        reason: taxWords.t('ilWithholdingPack.notPaymentBusinessMakesVendor'),
       });
       return [];
     }
     return [rateRule({
       id: row.id,
-      name: `Israel withholding ${row.ratePercent}% on ${labelFor(row)}`,
+      name: ruleName(row),
       scope: 'document',
       when: [where('country', ['IL']), where('paymentType', [row.paymentType]), where('payeeResidence', [factResidence(row.residence)])],
       effect: {
@@ -42,20 +43,24 @@ export function ilWithholdingPack(): TaxRulePack {
   });
   // the payments the table names but leaves to a person: the pack says so instead of staying silent
   unmapped.push(
-    { row: 'royalty israel', reason: 'no default rate is established for a royalty paid to a resident; the obligation comes from a decree or the payee’s approval, so a person sets the rate' },
-    { row: 'wage', reason: 'a wage is withheld by the brackets and the employee’s own approval, not by a flat default; the payroll path owns it' },
-    { row: 'exempt bodies', reason: 'the regulations exempt payments to bodies the schedule names (the state, banks, listed institutions); a person confirms the payee is one' },
+    { row: taxWords.t('ilWithholdingPack.royaltyIsrael'), reason: taxWords.t('ilWithholdingPack.noDefaultRateEstablishedRoyalty') },
+    { row: 'wage', reason: taxWords.t('ilWithholdingPack.wageWithheldBracketsEmployeesOwn') },
+    { row: taxWords.t('ilWithholdingPack.exemptBodies'), reason: taxWords.t('ilWithholdingPack.regulationsExemptPaymentsBodiesSchedule') },
   );
-  return { id: 'il-withholding-defaults', name: 'Israel withholding at source — default rates', rules, unmapped };
+  return { id: 'il-withholding-defaults', name: taxWords.t('ilWithholdingPack.israelWithholdingSourceDefaultRates'), rules, unmapped };
 }
 
-const labelFor = (row: IlWithholdingDefaultRow): string => ({
-  'services-or-assets': 'payments for services or assets',
-  'rent-expense': 'rent claimed as an expense',
-  interest: 'interest',
-  royalty: 'royalties',
-  dividend: 'dividends',
-  wage: 'wages',
-} as const)[row.paymentType] + (row.residence === 'foreign' ? ' to a foreign resident' : '');
+/** The rule as the screen names it: the rate, what is paid and who is paid. */
+function ruleName(row: IlWithholdingDefaultRow): string {
+  const percent = row.ratePercent, abroad = row.residence === 'foreign';
+  switch (row.paymentType) {
+    case 'services-or-assets': return abroad ? taxWords.t('ilWithholdingPack.israelWithholdingPaymentsServicesAssets', { percent }) : taxWords.t('ilWithholdingPack.israelWithholdingPaymentsServicesAssets2', { percent });
+    case 'rent-expense': return abroad ? taxWords.t('ilWithholdingPack.israelWithholdingRentClaimedAs', { percent }) : taxWords.t('ilWithholdingPack.israelWithholdingRentClaimedAs2', { percent });
+    case 'interest': return abroad ? taxWords.t('ilWithholdingPack.israelWithholdingInterestForeignResident', { percent }) : taxWords.t('ilWithholdingPack.israelWithholdingInterest', { percent });
+    case 'royalty': return abroad ? taxWords.t('ilWithholdingPack.israelWithholdingRoyaltiesForeignResident', { percent }) : taxWords.t('ilWithholdingPack.israelWithholdingRoyalties', { percent });
+    case 'dividend': return abroad ? taxWords.t('ilWithholdingPack.israelWithholdingDividendsForeignResident', { percent }) : taxWords.t('ilWithholdingPack.israelWithholdingDividends', { percent });
+    default: return abroad ? taxWords.t('ilWithholdingPack.israelWithholdingWagesForeignResident', { percent }) : taxWords.t('ilWithholdingPack.israelWithholdingWages', { percent });
+  }
+}
 
 const factResidence = (residence: 'israel' | 'foreign') => (residence === 'israel' ? 'IL' : 'foreign');

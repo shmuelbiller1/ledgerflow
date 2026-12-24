@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { fetchLiveRate, lastUsedRate, rateOn } from '../lib/exchangeRates';
 import { getLocalDateISO } from '../lib/utils';
+import { actionsWords } from '../locales/areas/actions';
 
 interface Options {
   currency: string;
@@ -33,17 +34,17 @@ export function useSuggestedRate({ currency, homeCurrency, enabled, docs, onRate
       void Promise.resolve().then(() => {
         if (cancelled) return;
         const used = rateOn(currency, day, latest.current.docs);
-        if (used) { latest.current.onRate(used.rate, { source: 'books-on-date', date: used.date }); setNote(used.date === day ? `Rate used on ${day}` : `Rate used on ${used.date} (the closest before ${day})`); }
-        else setNote(`No ${currency} rate recorded on or before ${day}: type that day's rate`);
+        if (used) { latest.current.onRate(used.rate, { source: 'books-on-date', date: used.date }); setNote(used.date === day ? actionsWords.t('useSuggestedRate.rateUsed', { day }) : actionsWords.t('useSuggestedRate.rateUsedClosestBefore', { date: used.date, day })); }
+        else setNote(actionsWords.t('useSuggestedRate.noRateRecordedBeforeType', { currency, day }));
       });
       return () => { cancelled = true; };
     }
     void Promise.resolve().then(async () => {
       const last = lastUsedRate(currency, latest.current.docs);
-      if (last && !cancelled) { latest.current.onRate(last, { source: 'last-used', date: getLocalDateISO() }); setNote(`Last rate used for ${currency}`); }
+      if (last && !cancelled) { latest.current.onRate(last, { source: 'last-used', date: getLocalDateISO() }); setNote(actionsWords.t('useSuggestedRate.lastRateUsed', { currency })); }
       const live = await fetchLiveRate(currency, homeCurrency);
-      if (live && !cancelled) { latest.current.onRate(live, { source: 'live', date: getLocalDateISO() }); setNote(`Today's rate for ${currency}`); }
-      else if (!last && !cancelled) setNote(`No rate found for ${currency}: type it`);
+      if (live && !cancelled) { latest.current.onRate(live, { source: 'live', date: getLocalDateISO() }); setNote(actionsWords.t('useSuggestedRate.todaysRate', { currency })); }
+      else if (!last && !cancelled) setNote(actionsWords.t('useSuggestedRate.noRateFoundType', { currency }));
     });
     return () => { cancelled = true; };
   }, [currency, homeCurrency, enabled, date]);

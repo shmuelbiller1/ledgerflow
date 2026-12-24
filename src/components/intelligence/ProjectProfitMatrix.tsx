@@ -9,6 +9,10 @@ import { cn } from '../../lib/utils';
 
 import { useCommandDispatcher } from '../../hooks/useSystemContext';
 import { chartColor, chartColors, chartTick } from '../../lib/chartPalette';
+import { intelligenceWords } from '../../locales/areas/intelligence';
+import { useArea } from '../../locales/useArea';
+import { fillNodes } from '../../locales/fillNodes';
+import { screenLocale } from '../../lib/monthTitle';
 
 interface ProjectProfitMatrixProps {
  projectStats: { id: string; name: string; profit: number; margin: number; expense: number }[];
@@ -16,6 +20,7 @@ interface ProjectProfitMatrixProps {
 }
 
 export function ProjectProfitMatrix({ projectStats, onAction }: ProjectProfitMatrixProps) {
+ const t = useArea(intelligenceWords);
  const currency = useAuthStore(state => state.getCurrentWorkspace()?.currency);
  const rows = projectStats.map(row => ({...row,label:row.name}));
  return (<motion.div
@@ -27,19 +32,19 @@ export function ProjectProfitMatrix({ projectStats, onAction }: ProjectProfitMat
               >
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                    <div className="min-w-0">
-                     <ChartFrame title="Project Raw Revenue & Profit Matrix" rows={rows} currency={currency} series={[{key:'profit',name:'Profit',unit:'majorMoney'}]}>
+                     <ChartFrame title={t('projectProfitMatrix.projectRawRevenueProfitMatrix')} rows={rows} currency={currency} series={[{key:'profit',name:t('projectProfitMatrix.profit'),unit:'majorMoney'}]}>
                        {({rows:visible,hidden}) => <ResponsiveContainer width="100%" height="100%"><BarChart data={visible} onClick={event => { const project = event?.activePayload?.[0]?.payload; if (project?.id) onAction('filter_project',{projectId:project.id}); }}>
                          <CartesianGrid strokeDasharray="3 3" stroke={chartColors.grid} /><XAxis dataKey="label" tick={chartTick} /><YAxis tick={chartTick} />
-                         <Tooltip content={<ChartTooltip currency={currency} series={[{key:'profit',name:'Profit',unit:'majorMoney'}]} />} />
+                         <Tooltip content={<ChartTooltip currency={currency} series={[{key:'profit',name:t('projectProfitMatrix.profit'),unit:'majorMoney'}]} />} />
                          <Bar dataKey="profit" name="Profit" fill={chartColors.profit} hide={hidden.has('profit')} />
                        </BarChart></ResponsiveContainer>}
                      </ChartFrame>
-                     <p className="text-sm text-[var(--muted)]">Click columns to filter transactions by project.</p>
+                     <p className="text-sm text-[var(--muted)]">{t('projectProfitMatrix.clickColumnsFilterTransactionsProject')}</p>
                    </div>
-                   <ChartFrame title="Relative Profit Margins" rows={rows} series={[{key:'margin',name:'Operational Margin',unit:'percent'}]}>
+                   <ChartFrame title={t('projectProfitMatrix.relativeProfitMargins')} rows={rows} series={[{key:'margin',name:t('projectProfitMatrix.operationalMargin'),unit:'percent'}]}>
                      {({rows:visible,hidden}) => <ResponsiveContainer width="100%" height="100%"><AreaChart data={visible}>
                        <CartesianGrid strokeDasharray="3 3" stroke={chartColors.grid} /><XAxis dataKey="label" tick={chartTick} /><YAxis tick={chartTick} tickFormatter={value => `${value}%`} />
-                       <Tooltip content={<ChartTooltip series={[{key:'margin',name:'Operational Margin',unit:'percent'}]} />} />
+                       <Tooltip content={<ChartTooltip series={[{key:'margin',name:t('projectProfitMatrix.operationalMargin'),unit:'percent'}]} />} />
                        <Area dataKey="margin" name="Operational Margin" stroke={chartColor(5)} fill={chartColor(5)} fillOpacity={0.12} hide={hidden.has('margin')} />
                      </AreaChart></ResponsiveContainer>}
                    </ChartFrame>
@@ -47,7 +52,7 @@ export function ProjectProfitMatrix({ projectStats, onAction }: ProjectProfitMat
 
                 {/* Strategic Profitability List */}
                 <div className="p-5 bg-[var(--surface)] border border-[var(--line)]/80 rounded-xl shadow-3xs">
-                   <h3 className="text-xs font-bold text-[var(--text)] uppercase tracking-wider mb-3">Enterprise Segment Allocations Performance</h3>
+                   <h3 className="text-xs font-bold text-[var(--text)] uppercase tracking-wider mb-3">{t('projectProfitMatrix.enterpriseSegmentAllocationsPerformance')}</h3>
                    <div className="space-y-2">
                       {projectStats.map(p => (
                          <div key={p.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-3 bg-[var(--ink)]/50 border border-[var(--line)]/60 rounded-xl hover:bg-[var(--surface)]/40 transition-colors gap-3">
@@ -58,7 +63,7 @@ export function ProjectProfitMatrix({ projectStats, onAction }: ProjectProfitMat
                                <div>
                                   <p className="text-xs font-bold text-[var(--text)]">{p.name}</p>
                                   <p className="text-xs text-[var(--muted)] mt-0.5 leading-none">
-                                     Operating profit bounds: <span className="font-semibold text-[var(--text)] whitespace-nowrap">${p.profit.toLocaleString()}</span>
+                                     {fillNodes(t('projectProfitMatrix.operatingProfitBounds'), { part: <span className="font-semibold text-[var(--text)] whitespace-nowrap">${p.profit.toLocaleString(screenLocale())}</span> })}
                                   </p>
                                </div>
                             </div>
@@ -66,20 +71,20 @@ export function ProjectProfitMatrix({ projectStats, onAction }: ProjectProfitMat
                             {/* Project profitability indicators */}
                             <div className="flex items-center gap-4">
                                <div className="flex flex-col items-end text-right">
-                                  <span className="text-xs font-extrabold text-[var(--text)]">{p.margin.toFixed(1)}% Margin</span>
-                                  <span className="text-xs text-[var(--muted)] uppercase tracking-wider">Ratio yield</span>
+                                  <span className="text-xs font-extrabold text-[var(--text)]">{t('projectProfitMatrix.margin', { margin: p.margin.toFixed(1) })}</span>
+                                  <span className="text-xs text-[var(--muted)] uppercase tracking-wider">{t('projectProfitMatrix.ratioYield')}</span>
                                </div>
                                <span className={cn(
                                  "text-xs font-black tracking-wider uppercase px-2 py-0.5 rounded border shadow-3xs",
                                  p.margin > 30 ? "bg-[var(--pos)]/10 text-[var(--pos)] border-[var(--pos)]/30" : "bg-[var(--brass-soft)] text-[var(--brass-text)] border-[var(--brass-line)]"
                                )}>
-                                 {p.margin > 30 ? 'EFFICIENT' : 'STABLE'}
+                                 {p.margin > 30 ? t('projectProfitMatrix.efficient') : t('projectProfitMatrix.stable')}
                                </span>
                             </div>
                          </div>
                       ))}
                       {projectStats.length === 0 && (
-                        <p className="text-center text-xs text-[var(--muted)] font-mono py-6">No enterprise segments categorized inside active ledger bounds.</p>
+                        <p className="text-center text-xs text-[var(--muted)] font-mono py-6">{t('projectProfitMatrix.noEnterpriseSegmentsCategorizedInside')}</p>
                       )}
                    </div>
                 </div>

@@ -4,6 +4,7 @@ import { formatCurrency } from '../../lib/utils';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { convertMinorUnits } from '../../lib/currencyMinorUnits';
 import { threshold1099CentsFor } from '../../lib/tax/us1099Thresholds';
+import { insightWords } from '../../locales/areas/insight-words';
 
 /** Whether the text holds the supplier's whole name, on word boundaries ("Acme Ltd." matches "Acme Ltd"). */
 export function namesSupplier(text: string | undefined, name: string): boolean {
@@ -16,16 +17,16 @@ export function namesSupplier(text: string | undefined, name: string): boolean {
 
 export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
   id: '1099-totals',
-  name: '1099-NEC Contractor Totals',
+  get name() { return insightWords.t('compliance1099.1099NecContractorTotals'); },
   domain: 'planning', // This maps to "Tax time"
   tags: ['Compliance', 'Tax', 'Reporting'],
-  description: 'Calculates total payments to 1099-eligible vendors within a calendar year, filtering by IRS reporting thresholds.',
+  get description() { return insightWords.t('compliance1099.calculatesTotalPayments1099Eligible'); },
   requires: ['transactions', 'bills'],
   inputs: [
     {
       kind: 'select',
       key: 'year',
-      label: 'Tax Year',
+      get label() { return insightWords.t('compliance1099.taxYear'); },
       options: [
         { value: '2027', label: '2027' },
         { value: '2026', label: '2026' },
@@ -37,7 +38,7 @@ export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
     {
       kind: 'number',
       key: 'threshold',
-      label: 'Reporting Threshold ($)',
+      get label() { return insightWords.t('compliance1099.reportingThreshold'); },
       min: 0,
       max: 5000,
       step: 100,
@@ -58,10 +59,10 @@ export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
     let thresholdNote: string;
     try {
       thresholdCents = threshold1099CentsFor('1099-NEC', yearNum);
-      thresholdNote = `the IRS ${year} threshold`;
+      thresholdNote = insightWords.t('compliance1099.irsThreshold', { year });
     } catch {
       thresholdCents = (inputs['threshold'] ?? 600) * 100;
-      thresholdNote = `the threshold you entered (no IRS ${year} threshold is published yet)`;
+      thresholdNote = insightWords.t('compliance1099.thresholdYouEnteredNoIrs', { year });
     }
 
     // Filter to 1099 vendors
@@ -71,7 +72,7 @@ export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
       return {
         metrics: [],
         charts: [],
-        insights: ["No vendors are marked as 'is1099' in this workspace."],
+        insights: [insightWords.t('compliance1099.noVendorsMarkedAsIs1099')],
         rows: []
       };
     }
@@ -178,14 +179,14 @@ export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Qualifying Vendors', value: qualifyingVendorCount, color: 'text-indigo-400' },
-        { label: 'Total 1099-NEC Payments', value: formatCurrency(totalEligiblePayments, baseCurrency), color: 'text-emerald-400' }
+        { label: insightWords.t('compliance1099.qualifyingVendors'), value: qualifyingVendorCount, color: 'text-indigo-400' },
+        { label: insightWords.t('compliance1099.total1099NecPayments'), value: formatCurrency(totalEligiblePayments, baseCurrency), color: 'text-emerald-400' }
       ],
       charts: [],
       insights: [
-        `Found ${qualifyingVendorCount} vendors exceeding the ${formatCurrency(thresholdCents, baseCurrency)} threshold (${thresholdNote}) for tax year ${year}.`,
-        'Ensure you have valid W-9s on file for these vendors prior to filing 1099-NEC forms.',
-        ...(undatedBills ? [`${undatedBills} paid bill(s) have no payment record for some or all of the amount, so it is counted in the year on the bill. Check when it was really paid.`] : []),
+        insightWords.t('compliance1099.foundVendorsExceedingThresholdTax', { qualifyingVendorCount, amount: formatCurrency(thresholdCents, baseCurrency), thresholdNote, year }),
+        insightWords.t('compliance1099.ensureYouHaveValidW'),
+        ...(undatedBills ? [insightWords.t('compliance1099.paidBillSHaveNo', { undatedBills })] : []),
       ],
       rows,
       sourceTransactionIds: Array.from(sourceTransactionIds)

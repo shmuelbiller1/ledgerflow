@@ -7,6 +7,8 @@ import { openAdvances, type AgeBucket, type PaymentDirection } from '../../lib/a
 import { formatCurrency } from '../../lib/utils';
 import ReportTableScroll from './ReportTableScroll';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 const BUCKETS: AgeBucket[] = ['0-30', '31-60', '61-90', '90+'];
@@ -17,6 +19,7 @@ const BUCKETS: AgeBucket[] = ['0-30', '31-60', '61-90', '90+'];
  * is on the customer's or vendor's page ("Apply to invoices/bills").
  */
 export default function OpenAdvancesView({ endDate = '' }: { startDate?: string; endDate?: string }) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const [direction, setDirection] = useState<PaymentDirection>('received');
   const payments = useLedgerStore(s => s.payments);
@@ -26,12 +29,11 @@ export default function OpenAdvancesView({ endDate = '' }: { startDate?: string;
   const { loading } = useLedgerCollections('payments');
   const asOf = /^\d{4}-\d{2}-\d{2}$/.test(endDate) ? endDate : '';
   const result = useMemo(() => (asOf && !loading ? openAdvances(payments || [], direction, asOf) : null), [asOf, loading, payments, direction]);
-  const title = direction === 'received' ? 'Open customer deposits' : 'Open vendor prepayments';
   const money = (cents: number, currency?: string) => formatCurrency(cents, currency || home);
 
   return (
     <section aria-label={reportText('r.open-advances', 'Open advances')} className="p-4 space-y-4 min-w-0">
-      <h2>{title}</h2>
+      <h2>{direction === 'received' ? t('openAdvancesView.openCustomerDeposits') : t('openAdvancesView.openVendorPrepayments')}</h2>
       <p>
         {fill(direction === 'received' ? reportText('r.open-advances-customers', 'As of {date}. Money customers paid before an invoice and not applied yet, oldest first. Apply it on the customer\'s page ("Apply to invoices").') : reportText('r.open-advances-vendors', 'As of {date}. Money paid to vendors before a bill and not applied yet, oldest first. Apply it on the vendor\'s page ("Apply to bills").'), { date: asOf || '—' })}
       </p>
@@ -50,7 +52,7 @@ export default function OpenAdvancesView({ endDate = '' }: { startDate?: string;
             <RowTable
               caption={
                 <>
-                  {title} {reportText('r.as-of-3', 'as of')} {asOf}
+                  {direction === 'received' ? t('openAdvancesView.depositsAsOf', { asOf }) : t('openAdvancesView.prepaymentsAsOf', { asOf })}
                 </>
               }
               captionClassName=""
@@ -111,7 +113,7 @@ export default function OpenAdvancesView({ endDate = '' }: { startDate?: string;
           </ReportTableScroll>
           {result.rows.length > 0 && (
             <p className="text-sm text-[var(--muted)]">
-              {reportText('r.by-age', 'By age:')} {BUCKETS.map(b => `${b} days ${result.rows.filter(r => r.bucket === b).length}`).join(' · ')}.
+              {reportText('r.by-age', 'By age:')} {BUCKETS.map(b => t('openAdvancesView.days', { b, count: result.rows.filter(r => r.bucket === b).length })).join(' · ')}.
               {' '}{reportText('r.most-open', 'Most open:')} {result.byParty.slice(0, 3).map(p => `${p.partyName} ${money(p.openCents, p.currency)}`).join(', ')}.
             </p>
           )}

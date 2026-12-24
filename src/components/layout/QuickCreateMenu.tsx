@@ -15,13 +15,15 @@ import { useUIStore } from "../../stores/useUIStore";
 import { useCurrentRole } from "../../hooks/useCurrentRole";
 import { useDialog } from "../../hooks/useDialog";
 import type { NewRecordType } from "../../lib/recordLinks";
+import { layoutWords } from '../../locales/areas/layout';
+import { useArea } from '../../locales/useArea';
 
 const ACTIONS = [
-  { type: "invoice", label: "Invoice", icon: FileText },
-  { type: "customer", label: "Customer", icon: Users },
-  { type: "bill", label: "Bill", icon: FileSpreadsheet },
-  { type: "vendor", label: "Vendor", icon: UserCheck },
-  { type: "journalEntry", label: "Journal entry", icon: Calculator },
+  { type: "invoice", get label() { return layoutWords.t('quickCreateMenu.invoice'); }, icon: FileText },
+  { type: "customer", get label() { return layoutWords.t('quickCreateMenu.customer'); }, icon: Users },
+  { type: "bill", get label() { return layoutWords.t('quickCreateMenu.bill'); }, icon: FileSpreadsheet },
+  { type: "vendor", get label() { return layoutWords.t('quickCreateMenu.vendor'); }, icon: UserCheck },
+  { type: "journalEntry", get label() { return layoutWords.t('quickCreateMenu.journalEntry'); }, icon: Calculator },
 ] satisfies Array<{ type: NewRecordType; label: string; icon: typeof Plus }>;
 
 export default function QuickCreateMenu({
@@ -29,6 +31,7 @@ export default function QuickCreateMenu({
 }: {
   phone?: boolean;
 }) {
+  const t = useArea(layoutWords);
   const [isOpen, setIsOpen] = useState(false);
   const [snapping, setSnapping] = useState(false);
   const openNewRecord = useUIStore((state) => state.openNewRecord);
@@ -39,14 +42,14 @@ export default function QuickCreateMenu({
     <div className={phone ? "contents" : "relative"}>
       <button
         type="button"
-        aria-label="New"
+        aria-label={t('quickCreateMenu.new')}
         aria-haspopup="dialog"
         aria-expanded={isOpen}
         disabled={!canCreate}
         title={
           canCreate
-            ? "Create a record"
-            : "Creating records requires edit access"
+            ? t('quickCreateMenu.createRecord')
+            : t('quickCreateMenu.creatingRecordsRequiresEditAccess')
         }
         onClick={() => setIsOpen(true)}
         className={
@@ -64,7 +67,7 @@ export default function QuickCreateMenu({
         >
           <Plus aria-hidden="true" size={phone ? 22 : 16} />
           <span className={phone ? "text-xs" : "hidden lg:inline"}>
-            New
+            {t('quickCreateMenu.new')}
           </span>
         </span>
       </button>
@@ -77,11 +80,11 @@ export default function QuickCreateMenu({
             <div className="w-full max-w-sm rounded-2xl bg-[var(--surface)] text-[var(--text)] border border-[var(--line)] shadow-xl p-3">
               <div className="flex items-center justify-between gap-2 px-2">
                 <h2 id={titleId} className="font-semibold">
-                  Create new
+                  {t('quickCreateMenu.createNew')}
                 </h2>
                 <button
                   type="button"
-                  aria-label="Close create menu"
+                  aria-label={t('quickCreateMenu.closeCreateMenu')}
                   className="min-h-11 min-w-11 flex items-center justify-center"
                   onClick={() => setIsOpen(false)}
                 >
@@ -113,7 +116,7 @@ export default function QuickCreateMenu({
                 className="w-full min-h-11 flex items-center gap-3 px-3 py-2 text-sm hover:bg-[var(--ink)] rounded-xl text-start disabled:opacity-50"
               >
                 <Camera aria-hidden="true" size={18} />
-                Snap a receipt
+                {t('quickCreateMenu.snapReceipt')}
               </button>
             </div>
           </div>,

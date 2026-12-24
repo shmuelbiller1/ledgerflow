@@ -3,21 +3,24 @@ import { cn } from '../../lib/utils';
 import { useApiHubModel } from './useApiHubModel';
 
 import { BRAND_NAME } from '../../config/brand';
+import { apiHubWords } from '../../locales/areas/api-hub';
+import { useArea } from '../../locales/useArea';
 export function ApiHubDocsNavigation({ model }: { model: ReturnType<typeof useApiHubModel> }) {
+ const t = useArea(apiHubWords);
  const { activeDoc, setActiveDoc } = model;
  return (<div className="w-full md:w-64 border-r border-[var(--line)] overflow-y-auto bg-[var(--ink)]/20 p-4 shrink-0 space-y-6">
              <div>
-                <div className="font-bold text-xs text-[var(--muted)] uppercase tracking-wider mb-3 px-2">Core Telemetry</div>
+                <div className="font-bold text-xs text-[var(--muted)] uppercase tracking-wider mb-3 px-2">{t('apiHubCoreDocs.coreTelemetry')}</div>
                 <div className="space-y-1">
                   <button onClick={() => setActiveDoc('get-status')} className={cn("w-full text-left px-3 py-2 rounded-lg font-mono text-xs transition-all", activeDoc === 'get-status' ? "bg-[var(--surface)] shadow-sm font-bold border border-[var(--line)] text-[var(--brass-text)]" : "hover:bg-[var(--ink)]/50")}>GET /status</button>
                   <button onClick={() => setActiveDoc('get-logs')} className={cn("w-full text-left px-3 py-2 rounded-lg font-mono text-xs transition-all", activeDoc === 'get-logs' ? "bg-[var(--surface)] shadow-sm font-bold border border-[var(--line)] text-[var(--brass-text)]" : "hover:bg-[var(--ink)]/50")}>GET /logs</button>
                   <button onClick={() => setActiveDoc('get-metrics')} className={cn("w-full text-left px-3 py-2 rounded-lg font-mono text-xs transition-all", activeDoc === 'get-metrics' ? "bg-[var(--surface)] shadow-sm font-bold border border-[var(--line)] text-[var(--brass-text)]" : "hover:bg-[var(--ink)]/50")}>GET /metrics/summary</button>
-                  <button onClick={() => setActiveDoc('shifting-metrics')} className={cn("w-full text-left px-3 py-2 rounded-lg font-mono text-xs transition-all", activeDoc === 'shifting-metrics' ? "bg-[var(--surface)] shadow-sm font-bold border border-[var(--line)] text-[var(--brass-text)]" : "hover:bg-[var(--ink)]/50")}>GET /metrics (Shifting Telemetry)</button>
+                  <button onClick={() => setActiveDoc('shifting-metrics')} className={cn("w-full text-left px-3 py-2 rounded-lg font-mono text-xs transition-all", activeDoc === 'shifting-metrics' ? "bg-[var(--surface)] shadow-sm font-bold border border-[var(--line)] text-[var(--brass-text)]" : "hover:bg-[var(--ink)]/50")}>{t('apiHubCoreDocs.getMetricsShiftingTelemetry')}</button>
                 </div>
              </div>
 
              <div>
-                <div className="font-bold text-xs text-[var(--muted)] uppercase tracking-wider mb-3 px-2">Ledger Config</div>
+                <div className="font-bold text-xs text-[var(--muted)] uppercase tracking-wider mb-3 px-2">{t('apiHubCoreDocs.ledgerConfig')}</div>
                 <div className="space-y-1">
                   <button onClick={() => setActiveDoc('get-ledger')} className={cn("w-full text-left px-3 py-2 rounded-lg font-mono text-xs transition-all", activeDoc === 'get-ledger' ? "bg-[var(--surface)] shadow-sm font-bold border border-[var(--line)] text-[var(--brass-text)]" : "hover:bg-[var(--ink)]/50")}>GET /ledger</button>
                   <button onClick={() => setActiveDoc('post-ledger')} className={cn("w-full text-left px-3 py-2 rounded-lg font-mono text-xs transition-all", activeDoc === 'post-ledger' ? "bg-[var(--surface)] shadow-sm font-bold border border-[var(--line)] text-[var(--pos)]" : "hover:bg-[var(--ink)]/50")}>POST /ledger</button>
@@ -25,7 +28,7 @@ export function ApiHubDocsNavigation({ model }: { model: ReturnType<typeof useAp
              </div>
 
              <div>
-                <div className="font-bold text-xs text-[var(--muted)] uppercase tracking-wider mb-3 px-2">Transactions</div>
+                <div className="font-bold text-xs text-[var(--muted)] uppercase tracking-wider mb-3 px-2">{t('apiHubCoreDocs.transactions')}</div>
                 <div className="space-y-1">
                   <button onClick={() => setActiveDoc('get-transaction')} className={cn("w-full text-left px-3 py-2 rounded-lg font-mono text-xs transition-all", activeDoc === 'get-transaction' ? "bg-[var(--surface)] shadow-sm font-bold border border-[var(--line)] text-[var(--brass-text)]" : "hover:bg-[var(--ink)]/50")}>GET /transactions</button>
                   <button onClick={() => setActiveDoc('post-transaction')} className={cn("w-full text-left px-3 py-2 rounded-lg font-mono text-xs transition-all", activeDoc === 'post-transaction' ? "bg-[var(--surface)] shadow-sm font-bold border border-[var(--line)] text-[var(--pos)]" : "hover:bg-[var(--ink)]/50")}>POST /transactions</button>
@@ -35,7 +38,7 @@ export function ApiHubDocsNavigation({ model }: { model: ReturnType<typeof useAp
              </div>
 
              <div>
-                <div className="font-bold text-xs text-[var(--muted)] uppercase tracking-wider mb-3 mt-6 px-2">TruthEngine Math</div>
+                <div className="font-bold text-xs text-[var(--muted)] uppercase tracking-wider mb-3 mt-6 px-2">{t('apiHubCoreDocs.truthengineMath')}</div>
                 <div className="space-y-1">
                   <button onClick={() => setActiveDoc('math-depreciation')} className={cn("w-full text-left px-3 py-2 rounded-lg font-mono text-xs transition-all", activeDoc === 'math-depreciation' ? "bg-[var(--surface)] shadow-sm font-bold border border-[var(--line)] text-[var(--brass-text)]" : "hover:bg-[var(--ink)]/50")}>POST /math/depreciation</button>
                   <button onClick={() => setActiveDoc('math-inventory')} className={cn("w-full text-left px-3 py-2 rounded-lg font-mono text-xs transition-all", activeDoc === 'math-inventory' ? "bg-[var(--surface)] shadow-sm font-bold border border-[var(--line)] text-[var(--brass-text)]" : "hover:bg-[var(--ink)]/50")}>POST /math/inventory/wac</button>
@@ -47,7 +50,7 @@ export function ApiHubDocsNavigation({ model }: { model: ReturnType<typeof useAp
              </div>
 
              <div>
-                <div className="font-bold text-xs text-[var(--muted)] uppercase tracking-wider mb-3 px-2">Workspaces & Projects</div>
+                <div className="font-bold text-xs text-[var(--muted)] uppercase tracking-wider mb-3 px-2">{t('apiHubCoreDocs.workspacesProjects')}</div>
                 <div className="space-y-1">
                   <button onClick={() => setActiveDoc('get-workspaces')} className={cn("w-full text-left px-3 py-2 rounded-lg font-mono text-xs transition-all", activeDoc === 'get-workspaces' ? "bg-[var(--surface)] shadow-sm font-bold border border-[var(--line)] text-[var(--brass-text)]" : "hover:bg-[var(--ink)]/50")}>GET /workspaces</button>
                   <button onClick={() => setActiveDoc('get-projects')} className={cn("w-full text-left px-3 py-2 rounded-lg font-mono text-xs transition-all", activeDoc === 'get-projects' ? "bg-[var(--surface)] shadow-sm font-bold border border-[var(--line)] text-[var(--brass-text)]" : "hover:bg-[var(--ink)]/50")}>GET /projects</button>
@@ -56,7 +59,7 @@ export function ApiHubDocsNavigation({ model }: { model: ReturnType<typeof useAp
              </div>
 
              <div>
-                <div className="font-bold text-xs text-[var(--muted)] uppercase tracking-wider mb-3 px-2">AI {BRAND_NAME} AI & ML</div>
+                <div className="font-bold text-xs text-[var(--muted)] uppercase tracking-wider mb-3 px-2">{t('apiHubCoreDocs.aiAiMl', { product: BRAND_NAME })}</div>
                 <div className="space-y-1">
                   <button onClick={() => setActiveDoc('post-brain')} className={cn("w-full text-left px-3 py-2 rounded-lg font-mono text-xs transition-all", activeDoc === 'post-brain' ? "bg-[var(--surface)] shadow-sm font-bold border border-[var(--line)] text-[var(--brass-text)]" : "hover:bg-[var(--ink)]/50")}>POST /brain/analyze</button>
                   <button onClick={() => setActiveDoc('post-classify')} className={cn("w-full text-left px-3 py-2 rounded-lg font-mono text-xs transition-all", activeDoc === 'post-classify' ? "bg-[var(--surface)] shadow-sm font-bold border border-[var(--line)] text-[var(--neg)]" : "hover:bg-[var(--ink)]/50")}>POST /brain/classify</button>
@@ -68,11 +71,12 @@ export function ApiHubDocsNavigation({ model }: { model: ReturnType<typeof useAp
 }
 
 export function ApiHubDocGetStatus({ model }: { model: ReturnType<typeof useApiHubModel> }) {
+ const t = useArea(apiHubWords);
  const { currentWorkspace, docLang } = model;
  return (<div className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
                  <div>
-                    <h2 className="text-2xl font-bold font-display mb-2">Check Engine Status</h2>
-                    <p className="text-[var(--muted)]">Pings the {BRAND_NAME} core API and returns active workspace metadata, currency settings, and uptime telemetry.</p>
+                    <h2 className="text-2xl font-bold font-display mb-2">{t('apiHubCoreDocs.checkEngineStatus')}</h2>
+                    <p className="text-[var(--muted)]">{t('apiHubCoreDocs.pingsCoreApiReturnsActive', { product: BRAND_NAME })}</p>
                  </div>
 
                  <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
@@ -100,7 +104,7 @@ fetch(url, options)
 </pre>
                  </div>
 
-                 <h3 className="font-bold text-sm border-b border-[var(--line)] pb-2 mt-8">Example Response</h3>
+                 <h3 className="font-bold text-sm border-b border-[var(--line)] pb-2 mt-8">{t('apiHubCoreDocs.exampleResponse')}</h3>
                  <div className="bg-[var(--ink)]/50 text-xs p-4 rounded-xl border border-[var(--line)] font-mono">
 {`{
   "status": "active",
@@ -120,24 +124,26 @@ fetch(url, options)
 }
 
 export function ApiHubDocPostTransaction(_props: { model: ReturnType<typeof useApiHubModel> }) {
+ const t = useArea(apiHubWords);
  return (<div className="space-y-6">
-   <h2 className="text-2xl font-bold">Create a journal transaction</h2>
-   <p className="text-[var(--muted)]">POST /api/v1/transactions expects a transaction object with at least two balanced lines. Replace the workspace and account IDs with real IDs in your books. This request creates an entry; it is not a dry run. The server checks permissions, account validity and period locks.</p>
+   <h2 className="text-2xl font-bold">{t('apiHubCoreDocs.createJournalTransaction')}</h2>
+   <p className="text-[var(--muted)]">{t('apiHubCoreDocs.postApiV1TransactionsExpects')}</p>
    <pre className="bg-[var(--ink)]/50 text-xs p-4 rounded-xl overflow-x-auto">{JSON.stringify({ transaction: { workspaceId: 'YOUR_WORKSPACE_ID', date: '2026-05-28', description: 'Example journal', type: 'journal', currency: 'USD', lines: [ { accountId: 'YOUR_DEBIT_ACCOUNT_ID', amountCents: 145000 }, { accountId: 'YOUR_CREDIT_ACCOUNT_ID', amountCents: -145000 } ] } }, null, 2)}</pre>
-   <p className="text-xs text-[var(--muted)]">Send the JSON in a POST request with Authorization: Bearer YOUR_API_KEY, Content-Type: application/json, and an Idempotency-Key header reused when retrying the same operation. Account IDs, currency and date must match your own workspace.</p>
+   <p className="text-xs text-[var(--muted)]">{t('apiHubCoreDocs.sendJsonPostRequestAuthorization')}</p>
  </div>);
 }
 
 export function ApiHubDocPostBrain({ model }: { model: ReturnType<typeof useApiHubModel> }) {
+ const t = useArea(apiHubWords);
  const { currentWorkspace, docLang } = model;
  return (<div className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
                  <div>
                     <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">
-                       Analyze with AI {BRAND_NAME} AI
+                       {t('apiHubCoreDocs.analyzeAiAi', { product: BRAND_NAME })}
                        <span className="text-xs bg-[var(--brass)] text-[var(--on-brass)] px-2 py-0.5 rounded-full tracking-widest uppercase">POST</span>
                     </h2>
                     <p className="text-[var(--muted)]">
-                      Ask the {BRAND_NAME} AI engine a question about your financial data. The deep engine securely compiles your ledger context and queries the rule models directly.
+                      {t('apiHubCoreDocs.askAiEngineQuestionAbout', { product: BRAND_NAME })}
                     </p>
                  </div>
 
@@ -180,15 +186,16 @@ fetch("${apiOrigin()}/api/v1/brain/analyze", {
 }
 
 export function ApiHubDocPostClassify({ model }: { model: ReturnType<typeof useApiHubModel> }) {
+ const t = useArea(apiHubWords);
  const { currentWorkspace, docLang } = model;
  return (<div className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
                   <div>
                      <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">
-                        Classify with Self-Learning ML
+                        {t('apiHubCoreDocs.classifySelfLearningMl')}
                         <span className="text-xs bg-[var(--neg)] text-[var(--on-neg)] px-2 py-0.5 rounded-full tracking-widest uppercase">POST</span>
                      </h2>
                      <p className="text-[var(--muted)]">
-                       Instantly trains a Laplace-smoothed Naive Bayes bigram classifier on your workspace's past journal entries and categorizes incoming payment descriptions with machine confidence metrics.
+                       {t('apiHubCoreDocs.instantlyTrainsLaplaceSmoothedNaive')}
                      </p>
                   </div>
 
@@ -237,7 +244,7 @@ fetch("${apiOrigin()}/api/v1/brain/classify", {
 </pre>
                   </div>
 
-                  <h3 className="font-bold text-sm border-b border-[var(--line)] pb-2 mt-8">Example Response</h3>
+                  <h3 className="font-bold text-sm border-b border-[var(--line)] pb-2 mt-8">{t('apiHubCoreDocs.exampleResponse')}</h3>
                   <div className="bg-[var(--ink)]/50 text-xs p-4 rounded-xl border border-[var(--line)] font-mono">
 {`{
   "status": "success",
@@ -254,11 +261,12 @@ fetch("${apiOrigin()}/api/v1/brain/classify", {
 }
 
 export function ApiHubDocPostLedger({ model }: { model: ReturnType<typeof useApiHubModel> }) {
+ const t = useArea(apiHubWords);
  const { currentWorkspace, docLang } = model;
  return (<div className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
                  <div>
-                    <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">Create Ledger Account</h2>
-                    <p className="text-[var(--muted)]">Append a new structural node to the Chart of Accounts.</p>
+                    <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">{t('apiHubCoreDocs.createLedgerAccount')}</h2>
+                    <p className="text-[var(--muted)]">{t('apiHubCoreDocs.appendNewStructuralNodeChart')}</p>
                  </div>
                  <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed">
@@ -303,12 +311,13 @@ fetch("${apiOrigin()}/api/v1/ledger", {
 }
 
 export function ApiHubDocGetMetrics({ model }: { model: ReturnType<typeof useApiHubModel> }) {
+ const t = useArea(apiHubWords);
  const { currentWorkspace, docLang } = model;
  return (<div className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
                  <div>
-                    <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">Fetch Core Analytics</h2>
-                    <p className="text-[var(--muted)]">A quick summary of the books: posted entries only, in your book currency, the same figures as GET /metrics.</p>
-                    <p role="note" className="mt-2 text-sm text-[var(--warn)]">Drafts, forecasts and voided entries are left out and foreign-currency lines are converted at their own rate. For period figures use the reports.</p>
+                    <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">{t('apiHubCoreDocs.fetchCoreAnalytics')}</h2>
+                    <p className="text-[var(--muted)]">{t('apiHubCoreDocs.quickSummaryBooksPostedEntries')}</p>
+                    <p role="note" className="mt-2 text-sm text-[var(--warn)]">{t('apiHubCoreDocs.draftsForecastsVoidedEntriesLeft')}</p>
                  </div>
                  <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed">
@@ -327,7 +336,7 @@ fetch("${apiOrigin()}/api/v1/metrics/summary?workspaceId=${currentWorkspace?.id 
 </pre>
                  </div>
 
-                 <h3 className="font-bold text-sm border-b border-[var(--line)] pb-2 mt-8">Example Response</h3>
+                 <h3 className="font-bold text-sm border-b border-[var(--line)] pb-2 mt-8">{t('apiHubCoreDocs.exampleResponse')}</h3>
                  <div className="bg-[var(--ink)]/50 text-xs p-4 rounded-xl border border-[var(--line)] font-mono">
 {`{
   "status": "success",

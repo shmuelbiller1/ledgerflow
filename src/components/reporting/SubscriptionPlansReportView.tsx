@@ -9,6 +9,8 @@ import { downloadCsv } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
@@ -24,6 +26,7 @@ export default function SubscriptionPlansReportView({ startDate = '', endDate = 
 
 /** The report for the month window it is given (the wrapper takes the dates from the Reports page). */
 export function SubscriptionPlansPanel({ from = '', to = '' }: { from?: string; to?: string }) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const plans = useLedgerStore(state => state.recurring);
   const customers = useLedgerStore(state => state.customers);
@@ -97,7 +100,7 @@ export function SubscriptionPlansPanel({ from = '', to = '' }: { from?: string; 
           { header: reportText('r.customer', 'Customer'), className: "text-left font-normal py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => <bdi>{row.customerName}</bdi> },
           { header: reportText('r.plan', 'Plan'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => <bdi>{row.description}</bdi> },
           { header: reportText('r.frequency', 'Frequency'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.frequency },
-          { header: reportText('r.status', 'Status'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.status === 'completed' ? 'Stopped' : row.status },
+          { header: reportText('r.status', 'Status'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.status === 'completed' ? t('subscriptionPlansReportView.stopped') : row.status },
           { header: reportText('r.amount', 'Amount'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => formatCurrency(row.amountCents, row.currency) },
           { header: reportText('r.per-month', 'Per month'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => (<>{formatCurrency(row.monthlyCents, row.currency)}{row.approximate ? ` ${reportText('r.approx', '(approx.)')}` : ''}</>) },
           { header: reportText('r.per-year', 'Per year'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => formatCurrency(row.annualCents, row.currency) },

@@ -27,6 +27,7 @@ import {
   type MoneyField, type MoneySummary, type ReviewBulkPatch, type ReviewPlan, type ReviewSelectionPlan, type ReviewStep, type SandboxReview,
   type SkippedStep, type StepPreview, type StepState,
 } from '../../lib/sandboxReviewContract';
+import { serverAnswer } from '../../locales/serverAnswer';
 
 /**
  * The review screen: what the assistant proposed, kept apart from the books until the signed-in person
@@ -94,10 +95,9 @@ function reasonText(t: AssistantText, entry: SkippedStep): string {
     case 'needs-recheck': return t('Books changed: recheck');
     case 'dependency': return t('Depends on an earlier step that is not ready');
     case 'not-selected': return t('Not selected');
-    default: return entry.message || t('Not ready');
+    default: return serverAnswer(entry.message) || t('Not ready');
   }
 }
-
 function moneyList(amounts: MoneySummary[], field: MoneyField): string {
   return amounts.filter(row => row[field] !== 0).map(row => formatCurrency(row[field], row.currency)).join(' + ');
 }

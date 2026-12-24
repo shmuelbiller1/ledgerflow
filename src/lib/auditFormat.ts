@@ -1,5 +1,10 @@
-export interface DisplayAuditLog { details?: string | { description?: unknown } | null; timestamp?: string | number | { toDate(): Date } }
-export function auditDescription(log: DisplayAuditLog | null | undefined): string {
+import { serverAnswer } from '../locales/serverAnswer';
+import { auditTime, type DisplayAuditLog } from './auditTime';
+
+export { auditTime, type DisplayAuditLog };
+
+/** What the record says was done, word for word as it was recorded: for files and other evidence. */
+export function recordedDescription(log: DisplayAuditLog | null | undefined): string {
   if (!log) return '';
   if (typeof log.details === 'string') return log.details;
   if (log.details && typeof log.details === 'object' && log.details.description) {
@@ -8,23 +13,7 @@ export function auditDescription(log: DisplayAuditLog | null | undefined): strin
   return '';
 }
 
-export function auditTime(log: DisplayAuditLog | null | undefined): Date | null {
-  if (!log || !log.timestamp) return null;
-  if (typeof log.timestamp === 'string') {
-    const d = new Date(log.timestamp);
-    return Number.isNaN(d.getTime()) ? null : d;
-  }
-  if (typeof (log.timestamp as { toDate?: unknown }).toDate === 'function') {
-    try {
-      const d = (log.timestamp as { toDate(): Date }).toDate();
-      return Number.isNaN(d.getTime()) ? null : d;
-    } catch {
-      return null;
-    }
-  }
-  if (typeof log.timestamp === 'number') {
-    const d = new Date(log.timestamp);
-    return Number.isNaN(d.getTime()) ? null : d;
-  }
-  return null;
+/** The same in the language of the screen; never for a file an auditor compares with the record. */
+export function auditDescription(log: DisplayAuditLog | null | undefined): string {
+  return serverAnswer(recordedDescription(log));
 }

@@ -8,12 +8,15 @@ import { collection, query, where, getDocs } from '../../lib/db/firestore';
 import { db } from '../../firebase';
 import type { ChartAccount, Transaction } from '../../types';
 import AccountIcicle from './AccountIcicle';
+import { chartsWords } from '../../locales/areas/charts';
+import { useArea } from '../../locales/useArea';
 
 export default function AccountBalanceChart({ endDate, currency }: { endDate: string; currency?: string }) {
   const uid = useAuthStore(state => state.user?.uid), workspace = useAuthStore(state => state.currentWorkspaceId);
   return <ScopedBalanceChart key={JSON.stringify([uid, workspace])} endDate={endDate} currency={currency} />;
 }
 function ScopedBalanceChart({ endDate, currency }: { endDate: string; currency?: string }) {
+  const t = useArea(chartsWords);
   const workspace = useAuthStore(state => state.currentWorkspaceId);
   const bookCurrency = useBookCurrency();
   const guest = useAuthStore(state => state.isGuest && !state.user);
@@ -30,9 +33,9 @@ function ScopedBalanceChart({ endDate, currency }: { endDate: string; currency?:
     if (guest || !workspace || !endDate) return;
     let active = true;
     Promise.all([fetchTrialBalance(endDate), getDocs(query(collection(db, 'chartAccounts'), where('workspaceId', '==', workspace)))]).then(([report, snapshot]) => {
-      if (!report || !Array.isArray(report.accounts)) throw new Error('The account balance report could not be read.');
+      if (!report || !Array.isArray(report.accounts)) throw new Error(chartsWords.t('accountBalanceChart.accountBalanceReportCouldNot'));
       if (active) setResult({ date: endDate, sourceAccounts: accounts, sourceTransactions: transactions, report, accounts: snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as ChartAccount)) });
-    }).catch(error => { if (active) setResult({ date: endDate, sourceAccounts: accounts, sourceTransactions: transactions, error: error instanceof Error ? error.message : 'The account balance report could not be read.' }); });
+    }).catch(error => { if (active) setResult({ date: endDate, sourceAccounts: accounts, sourceTransactions: transactions, error: error instanceof Error ? error.message : chartsWords.t('accountBalanceChart.accountBalanceReportCouldNot') }); });
     return () => { active = false; };
   }, [guest, workspace, endDate, accounts, transactions, fetchTrialBalance, refresh]);
   const current = result?.date === endDate && result.sourceAccounts === accounts && result.sourceTransactions === transactions ? result : undefined;
@@ -40,9 +43,9 @@ function ScopedBalanceChart({ endDate, currency }: { endDate: string; currency?:
   const report = current?.report || (guest ? cached.report : { accounts: [] });
   const byId = new Map(records.map(account => [account.id, account]));
   const members = report.accounts.map(row => ({ ...row, parentId: byId.get(row.id)?.parentId }));
-  return <div className="space-y-2 min-w-0"><p>Account closing balances as of {endDate}, including opening balances and earlier posted activity.</p>
-    {!current?.report && <p role="status">{!workspace && !guest ? 'Choose a workspace to read account balances.' : guest ? 'Guest demonstration using loaded history.' : current?.error ? `Account balances unavailable: ${current.error}` : 'Loading full account balances…'}</p>}
-    {!guest && workspace && <button type="button" disabled={!current} aria-busy={!current} className="min-h-11 px-3 border rounded disabled:opacity-50" onClick={() => { setResult(undefined); setRefresh(value => value + 1); }}>Refresh account balances</button>}
+  return <div className="space-y-2 min-w-0"><p>{t('accountBalanceChart.accountClosingBalancesAsIncluding', { endDate })}</p>
+    {!current?.report && <p role="status">{!workspace && !guest ? t('accountBalanceChart.chooseWorkspaceReadAccountBalances') : guest ? t('accountBalanceChart.guestDemonstrationUsingLoadedHistory') : current?.error ? t('accountBalanceChart.accountBalancesUnavailable', { error: current.error }) : t('accountBalanceChart.loadingFullAccountBalances')}</p>}
+    {!guest && workspace && <button type="button" disabled={!current} aria-busy={!current} className="min-h-11 px-3 border rounded disabled:opacity-50" onClick={() => { setResult(undefined); setRefresh(value => value + 1); }}>{t('accountBalanceChart.refreshAccountBalances')}</button>}
     {(guest || current?.report) && <AccountIcicle key={endDate} members={members} currency={currency} />}
   </div>;
 }

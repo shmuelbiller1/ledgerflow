@@ -9,9 +9,10 @@ import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {
-  COUNT_POSTING_NOTE, countInputProblem, countSheetId, countSheetVariance, enterCount, markReady,
+  countInputProblem, countSheetId, countSheetVariance, enterCount, markReady,
   openCountSheet, readyProblem, type CountSheet,
 } from '../lib/cycleCounts';
+import { reportingWords } from '../locales/areas/reporting';
 import { NO_LOCATION, type StockMove } from '../lib/stockMoves';
 
 const item = (overrides: Partial<{ id: string; name: string; sku: string; quantityAtHand: number; unitCostCents: number }>) => ({
@@ -117,7 +118,7 @@ test('marking ready checks the sheet, records who, and posts nothing', () => {
   assert.equal(done.sheet.rows[0].counted, 9, 'the count is kept');
   assert.equal(done.sheet.rows[0].expected, 10, 'the expected quantity is untouched');
   assert.match(readyProblem(done.sheet) || '', /already marked ready/);
-  assert.match(COUNT_POSTING_NOTE, /does not post/);
+  assert.match(reportingWords.t('cycleCountReportView.countPostingNote'), /does not post/);
 
   const broken: StockMove[] = [
     move({ itemId: 'a', locationId: 'warehouse', seq: '1', quantityBefore: 0, quantityAfter: 10, quantity: 10 }),

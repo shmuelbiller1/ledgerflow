@@ -13,6 +13,8 @@ import { evaluateAmountExpression } from './amountExpression';
 import { calculateLateFee } from './paymentTerms';
 import { calculateAmountDue } from './documentMath';
 import { baseAbsoluteTotal, isPostable } from './txFilters';
+import { shellWords } from '../locales/areas/shell-words';
+import { appShared } from '../locales/areas/app-shared';
 
 export interface BankLineForNoTouch {
   id: string;
@@ -209,7 +211,7 @@ export function evaluateCalibratedAutoPost(
       accuracy: null,
       suggestedAccountId: candidate.suggestedAccountId || null,
       suggestedAccountName: candidate.suggestedAccountName || null,
-      reason: 'Missing merchant/payee description — requires human review.',
+      reason: shellWords.t('practiceAutomation.missingMerchantPayeeDescriptionRequires'),
     };
   }
 
@@ -273,8 +275,8 @@ export function evaluateCalibratedAutoPost(
       suggestedAccountName: bestAccountName,
       reason:
         totalMatches === 0
-          ? `New payee "${payeeKey}" — needs ${minCases} confirmed entries before automatic posting.`
-          : `${bestUnchanged}/${totalMatches} unchanged for "${payeeKey}" (${minCases} required before automatic posting).`,
+          ? appShared.t('practiceAutomation.newPayeeNeedsConfirmedEntries', { payeeKey, minCases })
+          : appShared.t('practiceAutomation.unchangedRequiredBeforeAutomaticPosting', { bestUnchanged, totalMatches, payeeKey, minCases }),
     };
   }
 
@@ -288,7 +290,7 @@ export function evaluateCalibratedAutoPost(
       accuracy,
       suggestedAccountId: bestAccountId,
       suggestedAccountName: bestAccountName,
-      reason: `Accepted unchanged ${bestUnchanged}/${totalMatches} times (${pct}%) → ${bestAccountName || bestAccountId}.`,
+      reason: shellWords.t('practiceAutomation.acceptedUnchangedTimes', { bestUnchanged, totalMatches, pct, bestAccountName: bestAccountName || bestAccountId }),
     };
   }
 
@@ -301,7 +303,7 @@ export function evaluateCalibratedAutoPost(
     accuracy,
     suggestedAccountId: bestAccountId,
     suggestedAccountName: bestAccountName,
-    reason: `Accuracy ${pct}% (${bestUnchanged}/${totalMatches}) is below the ${(minAccuracy * 100).toFixed(0)}% auto-post bar.`,
+    reason: shellWords.t('practiceAutomation.accuracyBelowAutoPostBar', { pct, bestUnchanged, totalMatches, minAccuracy: (minAccuracy * 100).toFixed(0) }),
   };
 }
 
@@ -358,7 +360,7 @@ export function groupSimilarUnreviewedLines(
 
     clusters.push({
       clusterId: `cluster_${lead.id}`,
-      label: lead.payee || lead.description || 'Unreviewed entry',
+      label: lead.payee || lead.description || shellWords.t('practiceAutomation.unreviewedEntry'),
       leadId: lead.id,
       memberIds,
       count: memberIds.length,
@@ -543,6 +545,6 @@ export function tryEvaluateAmountInput(rawInput: string, currency: string): { ok
   try {
     return { ok: true, cents: evaluateAmountExpression(rawInput, currency) };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : 'Invalid expression' };
+    return { ok: false, error: err instanceof Error ? err.message : shellWords.t('practiceAutomation.invalidExpression') };
   }
 }

@@ -1,5 +1,7 @@
 import { AlertTriangle, RotateCw } from 'lucide-react';
 import { collectionList, type LedgerKey } from '../../lib/ledgerCollections';
+import { uiWords } from '../../locales/areas/ui';
+import { useArea } from '../../locales/useArea';
 
 interface ScreenDataNoticeProps {
   /** the collections the screen needs that could not be loaded */
@@ -22,6 +24,7 @@ interface ScreenDataNoticeProps {
  * "Try again" is the reader's own decision.
  */
 export function ScreenDataNotice({ failedKeys, message, onRetry, what }: ScreenDataNoticeProps) {
+  const t = useArea(uiWords);
   if (!failedKeys.length) return null;
   const names = collectionList(failedKeys);
   return (
@@ -34,11 +37,11 @@ export function ScreenDataNotice({ failedKeys, message, onRetry, what }: ScreenD
       <AlertTriangle size={18} className="mt-0.5 shrink-0 text-[var(--neg)]" aria-hidden="true" />
       <div className="min-w-0 flex-1 text-sm">
         <p className="font-semibold text-[var(--text)]">
-          Couldn't load {names}{what ? ` for ${what}` : ''}.
+          {what ? t('screenDataNotice.couldntLoad', { names, what }) : t('screenDataNotice.couldntLoad2', { names })}
         </p>
         <p className="mt-1 text-xs text-[var(--muted)]">
           {message ? `${message} ` : ''}
-          Anything below may be empty or out of date. Check your connection, then try again.
+          {t('screenDataNotice.anythingBelowMayBeEmpty')}
         </p>
       </div>
       <button
@@ -47,7 +50,7 @@ export function ScreenDataNotice({ failedKeys, message, onRetry, what }: ScreenD
         className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-[var(--line)] px-4 text-xs font-bold text-[var(--text)] hover:bg-[var(--panel)]"
       >
         <RotateCw size={14} aria-hidden="true" />
-        Try again
+        {t('screenDataNotice.tryAgain')}
       </button>
     </div>
   );

@@ -10,6 +10,9 @@ import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { bankHealth, readBankStatuses, type BankStatus, type SyncLogEntry } from '../../lib/bankFeedStatus';
 import PlaidConnectButton from '../finance/PlaidConnectButton';
 import { LoadingState } from '../ui/LoadingState';
+import { bankingWords } from '../../locales/areas/banking';
+import { useArea } from '../../locales/useArea';
+import { screenLocale } from '../../lib/monthTitle';
 
 const tone = { ok: 'text-[var(--muted)]', behind: 'text-[var(--warn)] dark:text-[var(--warn)]', action: 'text-[var(--neg)]' } as const;
 
@@ -20,6 +23,7 @@ const tone = { ok: 'text-[var(--muted)]', behind: 'text-[var(--warn)] dark:text-
  * bank is told to stop and the stored connection is removed; the bank lines already imported stay.
  */
 export default function ConnectedBanks() {
+  const t = useArea(bankingWords);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const language = useUIStore(st => st.language);
   const bankText = (key: string, fallback: string) => translateScreenString('banking', key, language, fallback);
@@ -44,11 +48,11 @@ export default function ConnectedBanks() {
       } catch (err) {
         // a failed read keeps this screen's own sentence, which names what failed, rather than the
         // server's status code; the original error is kept so nothing about it is lost
-        throw new Error('The server could not list your bank connections', { cause: err });
+        throw new Error(bankingWords.t('connectedBanks.serverCouldNotListYour'), { cause: err });
       }
     })().then(list => { if (live) setRead({ workspace: ws, state: 'ready', banks: list, error: '' }); }).catch(err => {
       // a read that failed is not "no connections": say so, and offer the one action that retries it
-      if (live) setRead({ workspace: ws, state: 'error', banks: [], error: err instanceof Error ? err.message : 'The server could not list your bank connections' });
+      if (live) setRead({ workspace: ws, state: 'error', banks: [], error: err instanceof Error ? err.message : bankingWords.t('connectedBanks.serverCouldNotListYour') });
     });
     return () => { live = false; };
   }, [noServer, workspaceId, reload]);
@@ -59,11 +63,11 @@ export default function ConnectedBanks() {
 
   const disconnect = async (bank: BankStatus) => {
     if (!workspaceId || busy) return;
-    if (!window.confirm(`Disconnect ${bank.institutionName}? No new bank lines will arrive from it; the lines already imported stay.`)) return;
+    if (!window.confirm(t('connectedBanks.disconnectNoNewBankLines', { institutionName: bank.institutionName }))) return;
     setBusy(bank.id);
     try {
       await runCommand({ path: '/api/v1/plaid/disconnect', method: 'POST', body: { workspaceId, bankId: bank.id } });
-      toast.success(`${bank.institutionName} disconnected; its imported lines are kept`);
+      toast.success(t('connectedBanks.disconnectedItsImportedLinesKept', { institutionName: bank.institutionName }));
       setReload(n => n + 1);
     } catch (err) {
       toast.error(commandErrorMessage(err, uiLanguageNow()));
@@ -100,7 +104,7 @@ export default function ConnectedBanks() {
             <span>
               <bdi className="font-semibold text-[var(--text)]">{bank.institutionName}</bdi>
               <span className={`block text-xs ${tone[bankHealth(bank, now).level]}`}>
-                {bankHealth(bank, now).words} · {bankText('connected.lastSync', 'last good sync:')} {bank.lastSyncedAt ? new Date(bank.lastSyncedAt).toLocaleString() : bankText('connected.never', 'never')}
+                {bankHealth(bank, now).words} · {bankText('connected.lastSync', 'last good sync:')} {bank.lastSyncedAt ? new Date(bank.lastSyncedAt).toLocaleString(screenLocale()) : bankText('connected.never', 'never')}
               </span>
               {bank.syncLog && bank.syncLog.length > 0 && (
                 <ExpandableSection
@@ -109,7 +113,7 @@ export default function ConnectedBanks() {
                 >
                   <ol className="mt-1 space-y-0.5">
                     {bank.syncLog.map(e => (
-                      <li key={e.at}><time dateTime={e.at}>{new Date(e.at).toLocaleString()}</time>: {resultText(e.result)}{e.result === 'ok' ? `, ${e.lines ?? 0} ${e.lines === 1 ? bankText('connected.line', 'bank line') : bankText('connected.lines', 'bank lines')}` : ''}{e.error ? ` (${e.error})` : ''}</li>
+                      <li key={e.at}><time dateTime={e.at}>{new Date(e.at).toLocaleString(screenLocale())}</time>: {resultText(e.result)}{e.result === 'ok' ? `, ${e.lines ?? 0} ${e.lines === 1 ? bankText('connected.line', 'bank line') : bankText('connected.lines', 'bank lines')}` : ''}{e.error ? ` (${e.error})` : ''}</li>
                     ))}
                   </ol>
                 </ExpandableSection>

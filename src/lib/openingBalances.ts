@@ -9,6 +9,7 @@
  */
 import type { ChartAccount, TransactionLine } from '../types';
 import { resolveAccountRole } from './accountUtils';
+import { appShared } from '../locales/areas/app-shared';
 
 export const OPENING_BALANCE_TYPE = 'opening-balance';
 export const MAX_OPENING_CENTS = 1e13;
@@ -49,12 +50,12 @@ export function openingEntry(accounts: ChartAccount[], balances: Array<{ account
   const lines: TransactionLine[] = [];
   const seen = new Set<string>();
   for (const b of balances) {
-    if (!Number.isSafeInteger(b.amountCents) || Math.abs(b.amountCents) > MAX_OPENING_CENTS) throw new Error('Opening balances must be whole cents');
+    if (!Number.isSafeInteger(b.amountCents) || Math.abs(b.amountCents) > MAX_OPENING_CENTS) throw new Error(appShared.t('openingBalances.openingBalancesMustBeWhole'));
     if (b.amountCents === 0) continue;
-    if (seen.has(b.accountId)) throw new Error('Each account can have one opening balance');
+    if (seen.has(b.accountId)) throw new Error(appShared.t('openingBalances.eachAccountCanHaveOne'));
     seen.add(b.accountId);
     const account = eligible.get(b.accountId);
-    if (!account) throw new Error('This account cannot take an opening balance here (receivables and payables come from unpaid invoices and bills)');
+    if (!account) throw new Error(appShared.t('openingBalances.accountCannotTakeOpeningBalance'));
     lines.push({ accountId: account.id, accountName: account.name, amountCents: normalSign(account) * b.amountCents, description: 'Opening balance' });
   }
   const net = lines.reduce((s, l) => s + l.amountCents, 0);

@@ -18,6 +18,7 @@
 import type { Bill, PurchaseOrder, ThreeWayMatchResult, Vendor } from '../types';
 import { performThreeWayMatch } from './threeWayMatchEngine';
 import { byCodeUnit } from './codeUnitOrder';
+import { appHelpWords } from '../locales/areas/app-help';
 
 export type ThreeWayStatus = ThreeWayMatchResult['status'];
 
@@ -104,7 +105,7 @@ export function threeWayReview(input: ThreeWayReviewInput): ThreeWayReviewReport
       poId: result.poId,
       poNumber: result.poNumber,
       vendorId: order.vendorId,
-      vendorName: names.get(order.vendorId) || 'Unknown vendor',
+      vendorName: names.get(order.vendorId) || appHelpWords.t('threeWayReview.unknownVendor'),
       issueDate: (order.issueDate || '').slice(0, 10),
       currency: order.currency || '',
       status: result.status,

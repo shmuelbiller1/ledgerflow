@@ -6,6 +6,7 @@
 import { parseCsvCheckedWithLines } from './csv';
 import { bankStatementDate } from './bankStatementDate';
 import type { ParsedBankLine } from './mt940Parser';
+import { importWords } from '../locales/areas/import-words';
 
 export type UsBankCsvFormat =
   | 'chase-checking' | 'chase-card'
@@ -27,31 +28,31 @@ const matches = (row: string[], expected: string[], optionalMemo = false): boole
     && b.every((column, i) => a[i] === column);
 };
 const fail = (name: string, row: number, message: string): never => {
-  throw new Error(`${name} CSV row ${row}: ${message}`);
+  throw new Error(importWords.t('usBankCsv.csvRow', { name, row, message }));
 };
 function day(value: string, name: string, row: number): string {
   const m = value.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (!m) return fail(name, row, 'Expected an unambiguous MM/DD/YYYY date.');
+  if (!m) return fail(name, row, importWords.t('usBankCsv.expectedUnambiguousMmDdYyyy'));
   const iso = bankStatementDate(Number(m[3]), Number(m[1]), Number(m[2]));
-  if (!iso) return fail(name, row, 'Invalid calendar date.');
+  if (!iso) return fail(name, row, importWords.t('usBankCsv.invalidCalendarDate'));
   return iso;
 }
 function amount(value: string, name: string, row: number): number {
   const input = value.trim();
   if (!/^[+-]?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(input))
-    return fail(name, row, 'Amount must be signed decimal with at most two places.');
+    return fail(name, row, importWords.t('usBankCsv.amountMustBeSignedDecimal'));
   const negative = input.startsWith('-');
   const [whole, fraction = ''] = input.replace(/^[+-]/, '').replace(/,/g, '').split('.');
-  if (whole.length > 14) return fail(name, row, 'Amount exceeds the safe cent range.');
+  if (whole.length > 14) return fail(name, row, importWords.t('usBankCsv.amountExceedsSafeCentRange'));
   const cents = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'));
   if (cents === 0n || cents > BigInt(Number.MAX_SAFE_INTEGER))
-    return fail(name, row, 'Amount is zero or exceeds the safe cent range.');
+    return fail(name, row, importWords.t('usBankCsv.amountZeroExceedsSafeCent'));
   return Number(negative ? -cents : cents);
 }
 function line(
   date: string, amountCents: number, description: string, name: string, row: number, reference?: string,
 ): ParsedBankLine {
-  if (!description.trim()) return fail(name, row, 'Missing transaction description.');
+  if (!description.trim()) return fail(name, row, importWords.t('usBankCsv.missingTransactionDescription'));
   return {
     date, amountCents, description: description.trim(),
     ...(reference?.trim() ? { reference: reference.trim() } : {}),
@@ -61,9 +62,9 @@ function line(
 function headerRow(rows: string[][], format: UsBankCsvFormat): number {
   const expected = formatHeaders[format as Exclude<UsBankCsvFormat, 'wells-fargo-checking'>];
   const found = rows.findIndex(r => matches(r, expected, format === 'chase-card'));
-  if (found === -1) return fail(format, 1, 'Required bank export header not found. Choose the correct bank layout or use manual CSV mapping.');
+  if (found === -1) return fail(format, 1, importWords.t('usBankCsv.requiredBankExportHeaderNot'));
   if (format !== 'boa-checking' && found !== 0)
-    return fail(format, 1, 'Unexpected rows before the CSV header.');
+    return fail(format, 1, importWords.t('usBankCsv.unexpectedRowsBeforeCsvHeader'));
   if (format === 'boa-checking') {
     // BofA checking may prepend an account summary. Never treat those balances
     // or a different unknown preamble as transactions.
@@ -71,7 +72,7 @@ function headerRow(rows: string[][], format: UsBankCsvFormat): number {
       const description = (rows[i][0] || '').trim();
       if (!/^(Description|Beginning balance as of|Ending balance as of|Total credits|Total debits)$/i.test(description) &&
           !/^(Beginning balance as of|Ending balance as of)\s+/i.test(description))
-        return fail(format, i + 1, 'Unexpected line before the transaction header.');
+        return fail(format, i + 1, importWords.t('usBankCsv.unexpectedLineBeforeTransactionHeader'));
     }
   }
   return found;
@@ -84,12 +85,12 @@ export function parseUsBankCsv(content: string, format: UsBankCsvFormat): Parsed
 
 /** Physical line numbers correspond to returned transactions, not skipped summary rows. */
 export function parseUsBankCsvWithLines(content: string, format: UsBankCsvFormat): { lines: ParsedBankLine[]; physicalLines: number[] } {
-  if (content.length > 12_000_000) throw new Error('Bank CSV exceeds the 12 MB import limit.');
+  if (content.length > 12_000_000) throw new Error(importWords.t('usBankCsv.bankCsvExceeds12Mb'));
   if (!Object.prototype.hasOwnProperty.call({
     'chase-checking': 1, 'chase-card': 1, 'boa-checking': 1, 'boa-card': 1, 'wells-fargo-checking': 1,
-  }, format)) throw new Error('Choose a supported US bank CSV layout.');
+  }, format)) throw new Error(importWords.t('usBankCsv.chooseSupportedUsBankCsv'));
   const { rows, lines: starts } = parseCsvCheckedWithLines(content);
-  if (rows.length > 50001) throw new Error('Bank CSV exceeds the 50,000-row preview limit.');
+  if (rows.length > 50001) throw new Error(importWords.t('usBankCsv.bankCsvExceeds50000'));
   const result: ParsedBankLine[] = [];
   const physicalLines: number[] = [];
   const add = (item: ParsedBankLine, index: number) => { result.push(item); physicalLines.push(starts[index]); };
@@ -98,7 +99,7 @@ export function parseUsBankCsvWithLines(content: string, format: UsBankCsvFormat
     for (const [index, r] of rows.entries()) {
       const n = index + 1;
       if (r.length !== 5 || r[2] !== '*' || (r[3] !== '' && !/^\d+$/.test(r[3])))
-        return fail(format, n, 'Expected five Wells Fargo columns (date, signed amount, *, check number, description).');
+        return fail(format, n, importWords.t('usBankCsv.expectedFiveWellsFargoColumns'));
       add(line(day(r[0], format, n), amount(r[1], format, n), r[4], format, n, r[3]), index);
     }
   } else {
@@ -109,16 +110,16 @@ export function parseUsBankCsvWithLines(content: string, format: UsBankCsvFormat
       if (!matches(r, formatHeaders[format], format === 'chase-card')) {
         // Header widths are known; unequal widths are not safe to guess.
         if (r.length !== formatHeaders[format].length && !(format === 'chase-card' && r.length === 7))
-          return fail(format, n, 'Column count differs from the bank export header.');
+          return fail(format, n, importWords.t('usBankCsv.columnCountDiffersFromBank'));
       }
       if (format === 'boa-checking' && /^Beginning balance as of\b/i.test(r[1]) && !r[2].trim()) continue;
       if (format === 'chase-checking') {
         const value = amount(r[3], format, n);
         const direction = r[0].trim().toUpperCase();
         if (direction !== 'DEBIT' && direction !== 'CREDIT')
-          return fail(format, n, 'Unknown Chase DEBIT/CREDIT marker.');
+          return fail(format, n, importWords.t('usBankCsv.unknownChaseDebitCreditMarker'));
         if ((direction === 'DEBIT' && value > 0) || (direction === 'CREDIT' && value < 0))
-          return fail(format, n, 'DEBIT/CREDIT marker disagrees with signed amount.');
+          return fail(format, n, importWords.t('usBankCsv.debitCreditMarkerDisagreesSigned'));
         add(line(day(r[1], format, n), value, r[2], format, n, r[6]), i);
       } else if (format === 'chase-card') {
         add(line(day(r[1], format, n), amount(r[5], format, n), r[2], format, n), i);
@@ -129,6 +130,6 @@ export function parseUsBankCsvWithLines(content: string, format: UsBankCsvFormat
       }
     }
   }
-  if (!result.length) return fail(format, 1, 'No transactions found.');
+  if (!result.length) return fail(format, 1, importWords.t('usBankCsv.noTransactionsFound'));
   return { lines: result, physicalLines };
 }

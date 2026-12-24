@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { startupWords } from '../locales/areas/startup';
 
 export interface GhostTransaction {
   id: string;
@@ -35,8 +36,8 @@ export const useScenarioStore = create<ScenarioState>((set) => ({
   scenarios: [
     {
       id: 'default-scenario',
-      name: 'Base Evolution',
-      description: 'The natural trajectory of current operations.',
+      name: startupWords.t('scenarioStore.baseEvolution'),
+      description: startupWords.t('scenarioStore.naturalTrajectoryCurrentOperations'),
       ghosts: [],
       isActive: true
     }

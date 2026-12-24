@@ -1,3 +1,5 @@
+import { importWords } from '../locales/areas/import-words';
+import { importShared } from '../locales/areas/import-shared';
 /**
  * Direct deposit file (U-09): a pay run's net pay as a NACHA (ACH) file of credits (PPD, service
  * class 220) for the company's bank to send to each employee's account. Whole cents only; nothing
@@ -26,16 +28,16 @@ export function validRouting(routing: string | undefined): boolean {
 }
 
 export function bankProblem(bank: EmployeeBank): string | null {
-  if (!validRouting(bank.bankRouting)) return 'The routing number is 9 digits with a valid check digit';
-  if (!bank.bankAccount || !/^[0-9]{4,17}$/.test(bank.bankAccount)) return 'The account number is 4 to 17 digits';
-  if (bank.bankAccountType !== 'checking' && bank.bankAccountType !== 'savings') return 'Choose checking or savings';
+  if (!validRouting(bank.bankRouting)) return importShared.t('nacha.routingNumber9DigitsValid');
+  if (!bank.bankAccount || !/^[0-9]{4,17}$/.test(bank.bankAccount)) return importShared.t('nacha.accountNumber417Digits');
+  if (bank.bankAccountType !== 'checking' && bank.bankAccountType !== 'savings') return importShared.t('nacha.chooseCheckingSavings');
   return null;
 }
 
 export function companyProblem(company: CompanyBank): string | null {
-  if (!validRouting(company.routing)) return "Your bank's routing number is 9 digits with a valid check digit";
-  if (!/^[A-Za-z0-9 ]{1,10}$/.test(company.companyId.trim())) return 'The company ID your bank gave you is up to 10 letters or digits';
-  if (!company.companyName.trim()) return 'Write the company name';
+  if (!validRouting(company.routing)) return importWords.t('nacha.yourBanksRoutingNumber9');
+  if (!/^[A-Za-z0-9 ]{1,10}$/.test(company.companyId.trim())) return importWords.t('nacha.companyIdYourBankGave');
+  if (!company.companyName.trim()) return importWords.t('nacha.writeCompanyName');
   return null;
 }
 

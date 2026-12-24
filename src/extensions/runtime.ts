@@ -14,6 +14,7 @@ import type { z } from 'zod';
 import type { CommandContext, CommandRole } from '../server/commands/types';
 import type { DocumentData, DocumentReference, Transaction } from '../server/db/firestore';
 import type { ExtensionManifest } from './contract';
+import { modulesWords } from '../locales/areas/modules';
 
 const READABLE_DOMAIN_COLLECTIONS = new Set([
   'loans',
@@ -62,7 +63,7 @@ const MAX_EXTENSION_KEY_LENGTH = 1024;
 function validateSegment(raw: string, label: string): string {
   const trimmed = raw.trim();
   if (!trimmed || trimmed.length > MAX_EXTENSION_SEGMENT_LENGTH || /[\s/]/.test(trimmed)) {
-    throw new Error(`Invalid ${label} for extension storage`);
+    throw new Error(modulesWords.t('runtime.invalidExtensionStorage', { label }));
   }
   return trimmed;
 }
@@ -70,7 +71,7 @@ function validateSegment(raw: string, label: string): string {
 function validateExtensionKey(raw: string): string {
   const trimmed = raw.trim();
   if (!trimmed || trimmed.length > MAX_EXTENSION_KEY_LENGTH) {
-    throw new Error('Invalid key for extension storage');
+    throw new Error(modulesWords.t('runtime.invalidKeyExtensionStorage'));
   }
   return trimmed;
 }
@@ -180,7 +181,7 @@ export function createExtensionScopedStore(
     },
 
     async put(key: string, value: Record<string, unknown>, nowIso = new Date().toISOString()): Promise<void> {
-      if (!isRecord(value)) throw new Error('Extension record value must be a plain object');
+      if (!isRecord(value)) throw new Error(modulesWords.t('runtime.extensionRecordValueMustBe'));
       const cleanKey = validateExtensionKey(key);
       const docId = extensionRecordDocId(workspaceId, extensionId, cleanKey);
       const ref = coll.doc(docId);
@@ -239,7 +240,7 @@ export function createExtensionContext<TSettings extends z.ZodTypeAny>(
 
     async readWorkspaceRecord(collectionName: string, id: string): Promise<Record<string, unknown> | null> {
       if (!READABLE_DOMAIN_COLLECTIONS.has(collectionName)) {
-        throw new Error(`Extension "${extension.id}" may not read collection "${collectionName}"`);
+        throw new Error(modulesWords.t('runtime.extensionMayNotReadCollection', { id: extension.id, collectionName }));
       }
       const ref = ctx.db.collection(collectionName).doc(id);
       const snap = tx ? await tx.get(ref) : await ref.get();
@@ -253,7 +254,7 @@ export function createExtensionContext<TSettings extends z.ZodTypeAny>(
       id: string,
     ): Promise<{ ref: DocumentReference; data: T } | null> {
       if (!owned.has(collectionName)) {
-        throw new Error(`Extension "${extension.id}" does not own collection "${collectionName}"`);
+        throw new Error(modulesWords.t('runtime.extensionDoesNotOwnCollection', { id: extension.id, collectionName }));
       }
       const ref = ctx.db.collection(collectionName).doc(id);
       const snap = tx ? await tx.get(ref) : await ref.get();
@@ -264,10 +265,10 @@ export function createExtensionContext<TSettings extends z.ZodTypeAny>(
 
     updateOwnedRecord(collectionName: string, ref: DocumentReference, patch: Record<string, unknown>): void {
       if (!owned.has(collectionName)) {
-        throw new Error(`Extension "${extension.id}" does not own collection "${collectionName}"`);
+        throw new Error(modulesWords.t('runtime.extensionDoesNotOwnCollection', { id: extension.id, collectionName }));
       }
       if (!tx) {
-        throw new Error(`Extension "${extension.id}" cannot mutate "${collectionName}" outside a command transaction`);
+        throw new Error(modulesWords.t('runtime.extensionCannotMutateOutsideCommand', { id: extension.id, collectionName }));
       }
       const safePatch = { ...patch };
       delete safePatch.workspaceId;
@@ -277,10 +278,10 @@ export function createExtensionContext<TSettings extends z.ZodTypeAny>(
 
     async postBalancedLedgerEntry(spec: ExtensionBalancedEntrySpec): Promise<{ transactionId: string }> {
       if (!tx) {
-        throw new Error(`Extension "${extension.id}" cannot post ledger entries outside a command transaction`);
+        throw new Error(modulesWords.t('runtime.extensionCannotPostLedgerEntries', { id: extension.id }));
       }
       if (!activePostingPort) {
-        throw new Error('ExtensionPostingPort has not been initialized');
+        throw new Error(modulesWords.t('runtime.extensionpostingportHasNotBeenInitialized'));
       }
       return activePostingPort.postBalancedEntry(ctx, tx, extension.id, spec);
     },

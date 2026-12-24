@@ -16,6 +16,7 @@ import {
   groupReorderLines, reorderLineFor, roundUpToPack, vendorPriceMaps, type ReorderGroup, type ReorderLine,
 } from './reorderSuggestions';
 import { byCodeUnit } from './codeUnitOrder';
+import { stockWords } from '../locales/areas/stock-words';
 
 export interface LocationLevel {
   min: number;
@@ -30,9 +31,9 @@ export function levelProblem(minRaw: string, maxRaw: string): string | null {
   const minText = String(minRaw ?? '').trim();
   const maxText = String(maxRaw ?? '').trim();
   if (!minText && !maxText) return null;
-  if (!/^\d+$/.test(minText)) return 'The minimum is whole units, 0 or more.';
-  if (!/^\d+$/.test(maxText)) return 'The maximum is whole units, 0 or more.';
-  if (Number(maxText) < Number(minText)) return 'The maximum cannot be below the minimum.';
+  if (!/^\d+$/.test(minText)) return stockWords.t('locationLevels.minimumWholeUnits0More');
+  if (!/^\d+$/.test(maxText)) return stockWords.t('locationLevels.maximumWholeUnits0More');
+  if (Number(maxText) < Number(minText)) return stockWords.t('locationLevels.maximumCannotBeBelowMinimum');
   return null;
 }
 
@@ -82,12 +83,12 @@ export function locationOnHand(
   const ordered = orderedMoves(list);
   if (ordered.length === 0) {
     if (Number(item.quantityAtHand) || 0) {
-      return { at: [], provable: false, reason: 'Its stock came from before the stock history, so where it sits is not known.' };
+      return { at: [], provable: false, reason: stockWords.t('locationLevels.itsStockCameFromBefore') };
     }
     return { at: [], provable: true };
   }
   if (Number(ordered[0].quantityBefore) || 0) {
-    return { at: [], provable: false, reason: 'Its stock history starts before the ledger, so where its stock sits is not known.' };
+    return { at: [], provable: false, reason: stockWords.t('locationLevels.itsStockHistoryStartsBefore') };
   }
   return {
     at: [...stockByLocation(list)].map(([locationId, onHand]) => ({ locationId, onHand })),
@@ -128,7 +129,7 @@ export function locationReorderSuggestions(input: LocationReorderInput): { group
     if (locationIds.length === 0) continue;
     const reading = locationOnHand(item, input.movesByItem.get(item.id) || []);
     if (!reading.provable) {
-      unplaced.push({ itemId: item.id, name: item.name || item.sku || item.id, reason: reading.reason || 'Where its stock sits is not known.' });
+      unplaced.push({ itemId: item.id, name: item.name || item.sku || item.id, reason: reading.reason || stockWords.t('locationLevels.whereItsStockSitsNot') });
       continue;
     }
     const at = new Map(reading.at.map(r => [r.locationId, r.onHand] as const));

@@ -3,6 +3,7 @@ import type { AlgoResultRow } from './types';
 import { AlgorithmDefinition } from './types';
 import { IsolationForest } from '../algorithms';
 import { formatCurrency } from '../utils';
+import { insightWords } from '../../locales/areas/insight-words';
 
 function hashCategory(cat: string): number {
   let hash = 0;
@@ -15,13 +16,13 @@ function hashCategory(cat: string): number {
 
 export const ISOLATION_FOREST_ALGO: AlgorithmDefinition = {
   id: 'forensics_isolation_forest',
-  name: 'Isolation Forest Anomaly Isolation',
+  get name() { return insightWords.t('isolationForestAlgo.isolationForestAnomalyIsolation'); },
   domain: 'forensics',
   tags: ['isolation-forest', 'anomaly', 'unsupervised', 'fraud', 'outliers'],
-  description: 'Unsupervised multi-dimensional Isolation Forest algorithm. Projects amountCents and line item dimension coordinates into random decision trees to isolate anomalous transactions.',
+  get description() { return insightWords.t('isolationForestAlgo.unsupervisedMultiDimensionalIsolationForest'); },
   inputs: [
-    { key: 'trees', label: 'Number of Decision Trees', min: 10, max: 200, step: 10, defaultValue: 100 },
-    { key: 'threshold', label: 'Anomaly Contamination Threshold', min: 0.5, max: 0.95, step: 0.05, defaultValue: 0.65 }
+    { key: 'trees', get label() { return insightWords.t('isolationForestAlgo.numberDecisionTrees'); }, min: 10, max: 200, step: 10, defaultValue: 100 },
+    { key: 'threshold', get label() { return insightWords.t('isolationForestAlgo.anomalyContaminationThreshold'); }, min: 0.5, max: 0.95, step: 0.05, defaultValue: 0.65 }
   ],
   compute: (ctx, inputs: { "trees": number; "threshold": number; [key: string]: unknown }) => {
     const { transactions, accounts } = ctx;
@@ -31,11 +32,11 @@ export const ISOLATION_FOREST_ALGO: AlgorithmDefinition = {
     if (!transactions || transactions.length === 0) {
       return {
         metrics: [
-          { label: 'Anomalies Identified', value: 0, color: 'text-emerald-500' },
-          { label: 'Isolation Score Avg', value: '0.00', color: 'text-slate-500' }
+          { label: insightWords.t('isolationForestAlgo.anomaliesIdentified'), value: 0, color: 'text-emerald-500' },
+          { label: insightWords.t('isolationForestAlgo.isolationScoreAvg'), value: '0.00', color: 'text-slate-500' }
         ],
         charts: [],
-        insights: ['No transactions present in current period to analyze.'],
+        insights: [insightWords.t('isolationForestAlgo.noTransactionsPresentCurrentPeriod')],
         rows: []
       };
     }
@@ -66,11 +67,11 @@ export const ISOLATION_FOREST_ALGO: AlgorithmDefinition = {
         flagged.push({
           id: tx.id,
           date: tx.date,
-          description: tx.description || 'Transaction',
-          account: acc?.name || 'General Ledger',
+          description: tx.description || insightWords.t('isolationForestAlgo.transaction'),
+          account: acc?.name || insightWords.t('isolationForestAlgo.generalLedger'),
           amount: formatCurrency(baseAbsoluteTotal(tx, ctx.reportingCurrency), ctx.reportingCurrency),
           isolationScore: score.toFixed(3),
-          reason: score >= 0.8 ? 'Severe Structural Anomaly' : 'Moderate Dimension Deviation'
+          reason: score >= 0.8 ? insightWords.t('isolationForestAlgo.severeStructuralAnomaly') : insightWords.t('isolationForestAlgo.moderateDimensionDeviation')
         });
       }
     });
@@ -96,22 +97,22 @@ export const ISOLATION_FOREST_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Anomalies Identified', value: flagged.length, color: flagged.length > 0 ? 'text-amber-500' : 'text-emerald-500' },
-        { label: 'Avg Isolation Path Score', value: Number(avgScore.toFixed(3)), color: 'text-indigo-500' }
+        { label: insightWords.t('isolationForestAlgo.anomaliesIdentified'), value: flagged.length, color: flagged.length > 0 ? 'text-amber-500' : 'text-emerald-500' },
+        { label: insightWords.t('isolationForestAlgo.avgIsolationPathScore'), value: Number(avgScore.toFixed(3)), color: 'text-indigo-500' }
       ],
       charts: [
         {
           data: chartData,
           config: {
             xKey: 'range',
-            yKeys: [{ key: 'count', color: '#6366f1', name: 'Transactions Count', type: 'bar' }]
+            yKeys: [{ key: 'count', color: '#6366f1', name: insightWords.t('isolationForestAlgo.transactionsCount'), type: 'bar' }]
           }
         }
       ],
       insights: [
         flagged.length > 0
-          ? `Isolation Forest flagged ${flagged.length} transaction(s) exceeding contamination threshold ${threshold}.`
-          : `No structural anomalies detected across ${transactions.length} transactions in current scope.`
+          ? insightWords.t('isolationForestAlgo.isolationForestFlaggedTransactionS', { count: flagged.length, threshold })
+          : insightWords.t('isolationForestAlgo.noStructuralAnomaliesDetectedAcross', { count: transactions.length })
       ],
       rows: flagged,
       sourceTransactionIds

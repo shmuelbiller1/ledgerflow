@@ -13,13 +13,15 @@
 import type { ChartAccount, DimensionDefinition, Transaction } from '../types';
 import { getLineDimension } from './dimensionUtils';
 import { isPostable } from './txFilters';
+import { recordWords } from '../locales/areas/record-words';
+import { recordShared } from '../locales/areas/record-shared';
 
 export type LabelRole = NonNullable<DimensionDefinition['role']>;
 
 export const LABEL_ROLES: Record<LabelRole, { name: string; hint: string }> = {
-  informational: { name: 'Informational', hint: 'A value says what a line is about; nothing has to add up.' },
-  attributed: { name: 'Fully attributed', hint: 'Every line of every entry needs a value.' },
-  'self-balancing': { name: 'Self-balancing', hint: 'Every line needs a value, and each value balances in every entry.' },
+  informational: { get name() { return recordWords.t('labelRoles.informational'); }, get hint() { return recordWords.t('labelRoles.valueSaysWhatLineAbout'); } },
+  attributed: { get name() { return recordWords.t('labelRoles.fullyAttributed'); }, get hint() { return recordWords.t('labelRoles.everyLineEveryEntryNeeds'); } },
+  'self-balancing': { get name() { return recordWords.t('labelRoles.selfBalancing'); }, get hint() { return recordWords.t('labelRoles.everyLineNeedsValueEach'); } },
 };
 
 export const labelRole = (d: Pick<DimensionDefinition, 'role'>): LabelRole => d.role || 'informational';
@@ -44,7 +46,7 @@ const UNASSIGNED = 'Unassigned';
 export function labelRoleProblems(tx: Transaction, dimensions: DimensionDefinition[] | undefined, accounts: Pick<ChartAccount, 'id' | 'name'>[] = []): LabelRoleProblem[] {
   if (!isPostable(tx)) return [];
   const accountName = (id: string) => accounts.find(a => a.id === id)?.name || id;
-  const base = { transactionId: tx.id, date: String(tx.date || '').slice(0, 10), description: tx.description || 'Entry' };
+  const base = { transactionId: tx.id, date: String(tx.date || '').slice(0, 10), description: tx.description || recordShared.t('labelRoles.entry') };
   return (dimensions || []).filter(d => d.id !== 'category' && labelRole(d) !== 'informational').flatMap(d => {
     if (d.onlyWhereUsed && !(tx.lines || []).some(line => { const value = getLineDimension(line, tx, d.id); return Boolean(value) && value !== UNASSIGNED; })) return [];
     const problems: LabelRoleProblem[] = [];

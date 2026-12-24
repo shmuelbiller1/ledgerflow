@@ -15,6 +15,7 @@
  */
 import type { Bill, InventoryItem, Vendor } from '../types';
 import { unitCostCents } from './vendorScorecard';
+import { tradeWords } from '../locales/areas/trade-words';
 
 /** A bill status that shows a purchase actually made; drafts and voided bills are not prices paid. */
 const NOT_A_PURCHASE = new Set(['draft', 'void', 'cancelled', 'rejected']);
@@ -98,9 +99,9 @@ export function vendorPriceHistory(input: VendorPriceHistoryInput): VendorPriceR
       if (!row) {
         row = {
           vendorId: bill.vendorId,
-          vendorName: vendorNames.get(bill.vendorId) || 'Unknown vendor',
+          vendorName: vendorNames.get(bill.vendorId) || tradeWords.t('vendorPriceHistory.unknownVendor'),
           itemId,
-          itemName: item?.name || split.description || 'Unknown item',
+          itemName: item?.name || split.description || tradeWords.t('vendorPriceHistory.unknownItem'),
           sku: item?.sku,
           currency,
           points: [],

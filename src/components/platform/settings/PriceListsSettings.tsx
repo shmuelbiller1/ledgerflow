@@ -12,6 +12,8 @@ import { formatCurrency, formatDecimal, readAmountCents } from '../../../lib/uti
 import { listCurrency, priceListsProblem, type PriceList } from '../../../lib/priceLists';
 import { WORLD_CURRENCIES } from '../../../lib/exchangeRates';
 import { addUse, rankStrings, todayKey, type Uses } from '../../../lib/suggestionRanking';
+import { settingsWords } from '../../../locales/areas/settings';
+import { useArea } from '../../../locales/useArea';
 import { openBooksCurrency } from '../../../lib/currencyMinorUnits';
 
 const field = 'px-2 py-1.5 text-sm border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
@@ -42,6 +44,7 @@ const fromDraft = (d: Draft, bookCurrency: string) => ({
  * posted changes. Owners and accountants keep them (saved by the server, priceListService.ts).
  */
 export default function PriceListsSettings() {
+  const t = useArea(settingsWords);
   useLedgerCollections('customers', 'inventory');
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const setWorkspaces = useAuthStore(s => s.setWorkspaces);
@@ -111,12 +114,12 @@ export default function PriceListsSettings() {
   return (
     <section aria-labelledby="price-lists-title" className="space-y-4">
       <div>
-        <h2 id="price-lists-title" className="text-lg font-bold text-[var(--text)] flex items-center gap-2"><BadgePercent className="w-5 h-5" aria-hidden="true" /> Price lists</h2>
-        <p className="text-sm text-[var(--muted)]">Prices for some customers, e.g. wholesale: a discount on every item, or a price of its own for some. On their invoices and estimates, picking an item fills the list's price; it can still be changed on the line.</p>
-        {!canChange && <p className="text-sm text-[var(--muted)]">Owners and accountants keep the price lists.</p>}
+        <h2 id="price-lists-title" className="text-lg font-bold text-[var(--text)] flex items-center gap-2"><BadgePercent className="w-5 h-5" aria-hidden="true" /> {t('priceListsSettings.priceLists')}</h2>
+        <p className="text-sm text-[var(--muted)]">{t('priceListsSettings.pricesSomeCustomersEG')}</p>
+        {!canChange && <p className="text-sm text-[var(--muted)]">{t('priceListsSettings.ownersAccountantsKeepPriceLists')}</p>}
       </div>
       <ul className="rounded-xl border border-[var(--line)] bg-[var(--surface)] divide-y divide-[var(--line)]">
-        {lists.length === 0 && <li className="p-4 text-sm text-[var(--muted)]">No price lists yet.</li>}
+        {lists.length === 0 && <li className="p-4 text-sm text-[var(--muted)]">{t('priceListsSettings.noPriceListsYet')}</li>}
         {lists.map((l, index) => {
           const listCur = listCurrency(l, currency);
           return (
@@ -126,33 +129,30 @@ export default function PriceListsSettings() {
                   <InlineEdit
                     value={l.name}
                     display={<bdi>{l.name}</bdi>}
-                    label={`Name of price list ${l.name}`}
+                    label={t('priceListsSettings.namePriceList', { name: l.name })}
                     canEdit={canChange && !busy && !draft}
                     validate={next => priceListsProblem(withList(index, { name: String(next).trim() }), currency)}
-                    onSave={next => save(withList(index, { name: String(next).trim() }), `Price list renamed to ${String(next).trim()}`, true)}
+                    onSave={next => save(withList(index, { name: String(next).trim() }), t('priceListsSettings.priceListRenamed', { next: String(next).trim() }), true)}
                   />
                   {l.currency ? <span className="ml-2 text-xs font-mono text-[var(--muted)]">({listCur})</span> : null}
                 </p>
                 <p className="text-xs text-[var(--muted)]">
                   <InlineEdit
                     value={l.discountPercent ? String(l.discountPercent) : ''}
-                    display={l.discountPercent ? `${l.discountPercent}% off every item` : undefined}
-                    placeholder="Add a discount"
-                    label={`Discount of price list ${l.name}, %`}
+                    display={l.discountPercent ? t('priceListsSettings.offEveryItem', { discountPercent: l.discountPercent }) : undefined}
+                    placeholder={t('priceListsSettings.addDiscount')}
+                    label={t('priceListsSettings.discountPriceList', { name: l.name })}
                     canEdit={canChange && !busy && !draft}
                     validate={next => priceListsProblem(withList(index, { discountPercent: readDiscount(next) }), currency)}
-                    onSave={next => save(withList(index, { discountPercent: readDiscount(next) }), readDiscount(next) === undefined ? `${l.name}: no discount` : `${l.name}: ${readDiscount(next)}% off every item`, true)}
+                    onSave={next => save(withList(index, { discountPercent: readDiscount(next) }), t(readDiscount(next) === undefined ? 'priceListsSettings.noDiscount' : 'priceListsSettings.offEveryItem2', { name: l.name, readDiscount: String(readDiscount(next)) }), true)}
                   />
-                  {Object.keys(l.prices || {}).length > 0 ? ' · ' : ''}
-                  {Object.entries(l.prices || {}).slice(0, 5).map(([id, cents]) => `${itemName(id)} ${formatCurrency(cents, listCur)}`).join(' · ')}
-                  {Object.keys(l.prices || {}).length > 5 ? ` and ${Object.keys(l.prices || {}).length - 5} more` : ''}
-                  {' · '}{(l.customerIds || []).length === 0 ? 'no customers yet' : `for ${(l.customerIds || []).slice(0, 3).map(customerName).join(', ')}${(l.customerIds || []).length > 3 ? ` and ${(l.customerIds || []).length - 3} more` : ''}`}
+                  {Object.keys(l.prices || {}).length > 5 ? t('priceListsSettings.more', { value: Object.keys(l.prices || {}).length > 0 ? ' · ' : '', entries: Object.entries(l.prices || {}).slice(0, 5).map(([id, cents]) => `${itemName(id)} ${formatCurrency(cents, listCur)}`).join(' · '), count: Object.keys(l.prices || {}).length - 5 }) : `${Object.keys(l.prices || {}).length > 0 ? ' · ' : ''}${Object.entries(l.prices || {}).slice(0, 5).map(([id, cents]) => `${itemName(id)} ${formatCurrency(cents, listCur)}`).join(' · ')}`}{(l.customerIds || []).length === 0 ? ` ${t('priceListsSettings.noCustomersYet')}` : (l.customerIds || []).length > 3 ? ` ${t('priceListsSettings.more2', { customerIds: (l.customerIds || []).slice(0, 3).map(customerName).join(', '), count: (l.customerIds || []).length - 3 })}` : ` ${t('priceListsSettings.for', { customerIds: (l.customerIds || []).slice(0, 3).map(customerName).join(', ') })}`}
                 </p>
               </div>
               {canChange && (
                 <div className="flex gap-2 text-xs">
-                  <button type="button" disabled={busy} onClick={() => setEditing({ index, draft: toDraft(l, currency) })} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">Change<span className="sr-only"> {l.name}</span></button>
-                  <button type="button" disabled={busy} onClick={() => void save(lists.filter((_, i) => i !== index), `Price list ${l.name} removed`)} className="text-[var(--neg)] hover:underline">Remove<span className="sr-only"> {l.name}</span></button>
+                  <button type="button" disabled={busy} onClick={() => setEditing({ index, draft: toDraft(l, currency) })} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">{t('priceListsSettings.change')}<span className="sr-only"> {l.name}</span></button>
+                  <button type="button" disabled={busy} onClick={() => void save(lists.filter((_, i) => i !== index), t('priceListsSettings.priceListRemoved', { name: l.name }))} className="text-[var(--neg)] hover:underline">{t('priceListsSettings.remove')}<span className="sr-only"> {l.name}</span></button>
                 </div>
               )}
             </li>
@@ -161,29 +161,29 @@ export default function PriceListsSettings() {
       </ul>
       {canChange && draft && (
         <fieldset disabled={busy} className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3 text-sm">
-          <legend className="px-1 font-semibold text-[var(--text)]">{editing?.index === null ? 'New price list' : 'Change the price list'}</legend>
+          <legend className="px-1 font-semibold text-[var(--text)]">{editing?.index === null ? t('priceListsSettings.newPriceList') : t('priceListsSettings.changePriceList')}</legend>
           <div className="flex flex-wrap gap-3">
-            <label className="flex flex-col gap-1 text-[var(--muted)]">Name<input value={draft.name} onChange={e => set({ name: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} /></label>
-            <label className="flex flex-col gap-1 text-[var(--muted)]">Currency<input aria-label="Currency" list={currencyListId} value={draft.currency} onChange={e => set({ currency: e.target.value.toUpperCase() })} placeholder={currency} maxLength={3} className={`input-field ${field} w-24 uppercase`} /><datalist id={currencyListId}>{currencyChoices.map(c => <option key={c} value={c} data-suggested={c === bookCode ? 'true' : undefined} />)}</datalist></label>
-            <label className="flex flex-col gap-1 text-[var(--muted)]">Discount on every item, %<input inputMode="decimal" value={draft.discount} onChange={e => set({ discount: e.target.value })} placeholder="none" className={`input-field ${field} w-28`} /></label>
+            <label className="flex flex-col gap-1 text-[var(--muted)]">{t('customerGroupsSettings.name')}<input value={draft.name} onChange={e => set({ name: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} /></label>
+            <label className="flex flex-col gap-1 text-[var(--muted)]">{t('currenciesSettings.currency')}<input aria-label={t('currenciesSettings.currency')} list={currencyListId} value={draft.currency} onChange={e => set({ currency: e.target.value.toUpperCase() })} placeholder={currency} maxLength={3} className={`input-field ${field} w-24 uppercase`} /><datalist id={currencyListId}>{currencyChoices.map(c => <option key={c} value={c} data-suggested={c === bookCode ? 'true' : undefined} />)}</datalist></label>
+            <label className="flex flex-col gap-1 text-[var(--muted)]">{t('priceListsSettings.discountEveryItem')}<input inputMode="decimal" value={draft.discount} onChange={e => set({ discount: e.target.value })} placeholder={t('priceListsSettings.none')} className={`input-field ${field} w-28`} /></label>
           </div>
-          <div role="group" aria-label="Prices of their own" className="space-y-2">
-            <p className="text-xs text-[var(--muted)]">Items with a price of their own on this list (the discount does not apply to them):</p>
+          <div role="group" aria-label={t('priceListsSettings.pricesTheirOwn')} className="space-y-2">
+            <p className="text-xs text-[var(--muted)]">{t('priceListsSettings.itemsPriceTheirOwnList')}</p>
             {draft.prices.map((p, i) => (
               <div key={p.key} className="flex flex-wrap items-center gap-2">
-                <select aria-label={`Item ${i + 1}`} value={p.itemId} onChange={e => setPrice(i, { itemId: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')}>
-                  <option value="">Choose an item</option>
+                <select aria-label={t('priceListsSettings.item', { i: i + 1 })} value={p.itemId} onChange={e => setPrice(i, { itemId: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')}>
+                  <option value="">{t('priceListsSettings.chooseItem')}</option>
                   {liveItems.map(it => <option key={it.id} value={it.id}>{it.name} ({formatCurrency(it.unitPriceCents, currency)})</option>)}
                 </select>
-                <input inputMode="decimal" aria-label={`Item ${i + 1} price`} value={p.price} onChange={e => setPrice(i, { price: e.target.value })} className={`input-field ${field} w-28 text-right`} />
-                <button type="button" onClick={() => set({ prices: draft.prices.filter((_, j) => j !== i) })} className="text-xs text-[var(--neg)] hover:underline">Remove item {i + 1}</button>
+                <input inputMode="decimal" aria-label={t('priceListsSettings.itemPrice', { i: i + 1 })} value={p.price} onChange={e => setPrice(i, { price: e.target.value })} className={`input-field ${field} w-28 text-right`} />
+                <button type="button" onClick={() => set({ prices: draft.prices.filter((_, j) => j !== i) })} className="text-xs text-[var(--neg)] hover:underline">{t('priceListsSettings.removeItem', { i: i + 1 })}</button>
               </div>
             ))}
-            <button type="button" onClick={() => set({ prices: [...draft.prices, { key: newKey(), itemId: '', price: '' }] })} className="text-xs text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">Add an item's price</button>
+            <button type="button" onClick={() => set({ prices: [...draft.prices, { key: newKey(), itemId: '', price: '' }] })} className="text-xs text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">{t('priceListsSettings.addItemsPrice')}</button>
           </div>
-          <div role="group" aria-label="Customers on this list" className="space-y-1">
-            <p className="text-xs text-[var(--muted)]">Customers on this list ({draft.customerIds.length}); a customer is on one list at most:</p>
-            <input aria-label="Find a customer" value={search} onChange={e => setSearch(e.target.value)} placeholder="Find a customer" className={['input-field', field].filter(Boolean).join(' ')} />
+          <div role="group" aria-label={t('priceListsSettings.customersList')} className="space-y-1">
+            <p className="text-xs text-[var(--muted)]">{t('priceListsSettings.customersListCustomerOneList', { count: draft.customerIds.length })}</p>
+            <input aria-label={t('priceListsSettings.findCustomer')} value={search} onChange={e => setSearch(e.target.value)} placeholder={t('priceListsSettings.findCustomer')} className={['input-field', field].filter(Boolean).join(' ')} />
             <div className="max-h-48 overflow-y-auto space-y-0.5">
               {shownCustomers.map(c => (
                 <label key={c.id} className="flex items-center gap-2 text-[var(--text)]">
@@ -195,14 +195,14 @@ export default function PriceListsSettings() {
           </div>
           {problem && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{problem}</p>}
           <div className="flex gap-2">
-            <button type="button" disabled={Boolean(problem)} onClick={() => void save(nextLists(draft), `Price list ${draft.name.trim()} saved`)} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50">Save price list</button>
-            <button type="button" onClick={() => setEditing(null)} className="text-[var(--muted)] hover:underline">Cancel</button>
+            <button type="button" disabled={Boolean(problem)} onClick={() => void save(nextLists(draft), t('priceListsSettings.priceListSaved', { name: draft.name.trim() }))} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50">{t('priceListsSettings.savePriceList')}</button>
+            <button type="button" onClick={() => setEditing(null)} className="text-[var(--muted)] hover:underline">{t('brandingProfilesSettings.cancel')}</button>
           </div>
         </fieldset>
       )}
       {canChange && !draft && (
         <button type="button" onClick={() => setEditing({ index: null, draft: { name: '', currency: '', discount: '', prices: [], customerIds: [] } })}
-          className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-sm font-semibold text-[var(--text)] hover:bg-[var(--elevated)]">New price list</button>
+          className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-sm font-semibold text-[var(--text)] hover:bg-[var(--elevated)]">{t('priceListsSettings.newPriceList')}</button>
       )}
     </section>
   );

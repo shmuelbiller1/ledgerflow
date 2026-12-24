@@ -87,9 +87,9 @@ test('#800: Reconcile help starts in the UI language and describes matching, not
   await page.addInitScript(() => localStorage.setItem('lf_language', 'he'));
   await page.goto('/#reconciliation');
   const main = page.locator('#main-content');
-  await expect(main.getByRole('button', { name: /^To review \(/ })).toBeVisible();
-  await expect(main.getByRole('button', { name: /^Matched \(/ })).toBeVisible();
-  await page.getByRole('button', { name: 'Help for Reconcile' }).click();
+  await expect(main.getByRole('button', { name: /^לבדיקה \(/ })).toBeVisible();
+  await expect(main.getByRole('button', { name: /^הותאמו \(/ })).toBeVisible();
+  await page.getByRole('button', { name: /^עזרה עבור / }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toHaveAccessibleName(/^עזרה:/);
   await dialog.getByText('מדריך: התאמת חשבון בנק', { exact: true }).click();

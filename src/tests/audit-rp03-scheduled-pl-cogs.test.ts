@@ -6,7 +6,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { profitAndLossTable } from '../lib/scheduledReports';
+import { profitAndLossTable } from '../lib/scheduledReportEmail';
 
 test('RP-03: the scheduled P&L shows cost of goods sold and gross profit', () => {
   const table = profitAndLossTable(

@@ -13,6 +13,7 @@ import { claimableTaxCents, isBillTaxLine, TAX_ADJUSTMENT_TYPE, type PurchaseTax
 import { minorUnitRate } from './currencyMinorUnits';
 import { isPostable, lineAmount } from './txFilters';
 import { activeAccruals, reversedTransactionIds } from './postingCheck';
+import { taxWords } from '../locales/areas/tax-words';
 
 export { TAX_ADJUSTMENT_TYPE } from './tax/purchaseTax';
 
@@ -138,9 +139,9 @@ export function taxAdjustmentEntry(
 ): { entry?: TaxAdjustmentEntry; error?: string } {
   const tax = diff.taxAccount || accounts.tax;
   const offset = diff.offsetAccount || accounts.offset;
-  if (!tax) return { error: `No ${diff.kind === 'invoice' ? 'sales tax payable' : 'input tax'} account to adjust` };
-  if (!offset) return { error: `No ${diff.kind === 'invoice' ? 'revenue' : 'expense'} account to adjust` };
-  if (tax.id === offset.id) return { error: 'The tax and the revenue/expense are on the same account' };
+  if (!tax) return { error: diff.kind === 'invoice' ? taxWords.t('taxRecompute.noSalesTaxPayableAccount') : taxWords.t('taxRecompute.noInputTaxAccountAdjust') };
+  if (!offset) return { error: diff.kind === 'invoice' ? taxWords.t('taxRecompute.noRevenueAccountAdjust') : taxWords.t('taxRecompute.noExpenseAccountAdjust') };
+  if (tax.id === offset.id) return { error: taxWords.t('taxRecompute.taxRevenueExpenseSameAccount') };
   const d = diff.differenceCents;
   const taxAmount = diff.kind === 'invoice' ? -d : d;
   const description = `Tax correction for ${diff.kind === 'invoice' ? 'Invoice' : 'Bill'} ${diff.number}: ${diff.postedTaxCents} → ${diff.expectedTaxCents} cents`;

@@ -1,0 +1,22 @@
+{
+  "onboardingView.chooseYourAccountsThenWork": "Choose your accounts, then work through your first documents and bank statement. Empty books are not yet ready for reporting.",
+  "onboardingView.startYourBooks": "Start your books",
+  "openingBalancesSetup.account": "Account",
+  "openingBalancesSetup.addOpeningBalanceEquityAccount": "Add an \"Opening Balance Equity\" account to the chart of accounts first, or start from zero.",
+  "openingBalancesSetup.balance": "Balance ({currency})",
+  "openingBalancesSetup.cancel": "Cancel",
+  "openingBalancesSetup.debitsCredits": "Debits {amount} = credits {amount2}.",
+  "openingBalancesSetup.done": "Done",
+  "openingBalancesSetup.goesOwesMoreThanHas": "{amount} goes to {name} (it owes more than it has).",
+  "openingBalancesSetup.goesWhatBusinessWorth": "{amount} goes to {name} (what the business is worth).",
+  "openingBalancesSetup.openingBalancePerAccount": "Opening balance per account",
+  "openingBalancesSetup.openingBalances": "Opening balances",
+  "openingBalancesSetup.openingBalancesAlreadyBeingRecorded": "Opening balances are already being recorded",
+  "openingBalancesSetup.openingBalancesRecorded": "Opening balances recorded",
+  "openingBalancesSetup.openingBalancesRecordedDebitsCredits": "Opening balances recorded on {startDate}: debits and credits are both {amount}.",
+  "openingBalancesSetup.recording": "Recording…",
+  "openingBalancesSetup.recordOpeningBalances": "Record opening balances",
+  "openingBalancesSetup.startDate": "Start date",
+  "openingBalancesSetup.whatBusinessHadOwedDay": "What the business had and owed on the day you start using {product} (from your last balance sheet or bank statements). Customers' and vendors' unpaid amounts are added as invoices and bills instead, so you know who owes what.",
+  "openingBalancesSetup.workspaceSignedAccountChanged": "The workspace or signed-in account changed"
+}

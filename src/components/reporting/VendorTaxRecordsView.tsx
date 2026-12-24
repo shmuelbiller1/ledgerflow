@@ -13,10 +13,13 @@ import { taxCapabilityCsvValue } from '../../lib/tax/capability';
 import {RelatedRecordEditButton} from '../common/RelatedRecordEditButton';
 import type {Vendor} from '../../types';
 import { useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 interface Snapshot {vendors:Vendor[];cache:Vendor[];assessed:string;retrieved:string}
 
 export default function VendorTaxRecordsView(){const uid=useAuthStore(state=>state.user?.uid),workspace=useAuthStore(state=>state.currentWorkspaceId);return <ScopedVendors key={JSON.stringify([uid,workspace])}/>;}
 function ScopedVendors(){
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const uid=useAuthStore(state=>state.user?.uid),workspaceId=useAuthStore(state=>state.currentWorkspaceId),guest=useAuthStore(state=>state.isGuest);
   const vendors=useLedgerStore(state=>state.vendors),{loading}=useLedgerCollections('vendors');
@@ -30,7 +33,7 @@ function ScopedVendors(){
     const cacheAtStart=useLedgerStore.getState().vendors;
     pending.current=true;setBusy(true);setError('');
     try{const docs=await getDocs(query(collection(db,'vendors'),where('workspaceId','==',workspaceId)));if(current())setSnapshot({vendors:docs.docs.map(doc=>({...doc.data(),id:doc.id} as Vendor)),cache:cacheAtStart,assessed:getLocalDateISO(),retrieved:new Date().toISOString()});}
-    catch{if(current())setError('Could not read the complete vendor list. The preview is retained; retry before exporting.');}
+    catch{if(current())setError(t('vendorTaxRecordsView.couldNotReadCompleteVendor'));}
     finally{pending.current=false;if(current())setBusy(false);}
   }
   function exportCsv(){if(!confirmed||busy||error||!current())return;downloadCsv('Vendor_tax_records_masked.csv',['Vendor','Recorded country','Masked Tax/VAT ID','ID status','Recorded withholding expiry','Certificate status','Follow-up','Assessment day','Retrieved at','Capability'],rows.map(row=>[row.vendor,row.country,row.maskedId,row.identityStatus,row.expires,row.certificateState,row.reminders.join('; '),today,confirmed.retrieved,taxCapabilityCsvValue('vendor-tax-records')]));}

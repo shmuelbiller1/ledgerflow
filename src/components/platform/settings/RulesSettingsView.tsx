@@ -7,10 +7,14 @@ import { EmptyState } from '../../ui/EmptyState';
 import { RuleRecordAlone } from './RuleRecordAlone';
 import type { RulesSettingsModel } from './RulesSettings';
 import { inBackground } from '../../../lib/inBackground';
+import { settingsRulesWords } from '../../../locales/areas/settings-rules';
+import { useArea } from '../../../locales/useArea';
+import { fillNodes } from '../../../locales/fillNodes';
 import { useBookCurrency } from '../../../hooks/useBookCurrency';
 import { baseAbsoluteTotal } from '../../../lib/txFilters';
 
 export function RulesSettingsView({ formError, draftActionPreview, formTargetAccountId, setFormTargetAccountId, formBankAccountId, setFormBankAccountId, formTransactionKind, setFormTransactionKind, chartAccounts, bankAccounts, applyError, canEditRules, disabledGroups, groupError, handleToggleGroup, handleRenameGroup, setRulePriority, setRuleText, ruleNames, matchTexts, isUpdatingGroup, formPriority, setFormPriority, withOccurrenceKeys, formId, currentRole, canBuildRules, autoRules, selectedGroup, setSelectedGroup, searchQuery, setSearchQuery, isCreatingRule, closeRuleModal, overlay2DialogProps, overlay2TitleId, editingRule, aiSentence, setAiSentence, isGeneratingAiRule, aiError, aiPreview, setAiPreview, dryRunResult, isTestingRule, setIsTestingRule, overlay1DialogProps, overlay1TitleId, isApplyingExisting, applySuccessMessage, setApplySuccessMessage, formName, setFormName, formGroup, setFormGroup, formDescContains, setFormDescContains, formVendor, setFormVendor, formCategory, setFormCategory, formAmountThreshold, setFormAmountThreshold, formTargetCategory, setFormTargetCategory, formTargetClass, setFormTargetClass, formTargetLocation, setFormTargetLocation, formAddTags, setFormAddTags, formFlagForReview, setFormFlagForReview, formStopOnMatch, setFormStopOnMatch, singleRuleTestResult, groups, filteredRules, handleToggleActive, handleDeleteRule, handleDuplicateRule, openCreateModal, openEditModal, handleSaveRule, handleTestSingleRule, handleGenerateAiRule, handleSaveAiRule, handleRunDryRun, handleApplyToExisting }: RulesSettingsModel) {
+  const t = useArea(settingsRulesWords);
   const bookCurrency = useBookCurrency();
   return (
     <div className="space-y-6 max-w-6xl mx-auto p-4 sm:p-6" id="rules-settings-view">
@@ -19,10 +23,10 @@ export function RulesSettingsView({ formError, draftActionPreview, formTargetAcc
         <div>
           <h2 className="text-xl font-bold text-[var(--text)] flex items-center gap-2">
             <SlidersHorizontal aria-hidden="true" className="w-5 h-5 text-[var(--text)]" />
-            Rules & Automation Engine
+            {t('rulesSettingsView.rulesAutomationEngine')}
           </h2>
           <p className="text-sm text-[var(--muted)] dark:text-[var(--faint)] mt-1">
-            Automate categorization, tagging, classification, and validation across all past and future transactions.
+            {t('rulesSettingsView.automateCategorizationTaggingClassificationValidation')}
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -32,7 +36,7 @@ export function RulesSettingsView({ formError, draftActionPreview, formTargetAcc
             id="test-all-rules-btn"
           >
             <Play aria-hidden="true" className="w-3.5 h-3.5 text-[var(--text)]" />
-            Test Against Ledger
+            {t('rulesSettingsView.testAgainstLedger')}
           </button>
           <button
             disabled={!canEditRules}
@@ -41,7 +45,7 @@ export function RulesSettingsView({ formError, draftActionPreview, formTargetAcc
             id="create-new-rule-btn"
           >
             <Plus aria-hidden="true" className="w-3.5 h-3.5" />
-            Create Rule
+            {t('rulesSettingsView.createRule')}
           </button>
         </div>
       </div>
@@ -50,20 +54,20 @@ export function RulesSettingsView({ formError, draftActionPreview, formTargetAcc
       <div className="bg-[var(--surface)] text-[var(--text)] p-4 rounded-xl shadow-xs border border-[var(--line)]">
         <div className="flex items-center gap-2 mb-2">
           <Sparkles aria-hidden="true" className="w-4 h-4 text-[var(--warn)]" />
-          <h3 className="text-sm font-semibold text-[var(--text)]">Describe a Rule in Plain English</h3>
+          <h3 className="text-sm font-semibold text-[var(--text)]">{t('rulesSettingsView.describeRulePlainEnglish')}</h3>
         </div>
         <p className="text-xs text-[var(--faint)] mb-3">
-          Type what you want to automate (e.g. &quot;Categorize any transaction containing AWS as Software & IT, and tag as Infrastructure&quot;).
+          {t('rulesSettingsView.typeWhatYouWantAutomate')}
         </p>
         <div className="flex flex-col sm:flex-row items-center gap-2">
           {canBuildRules ? (
             <>
-              <input aria-label="Describe the rule to create"
+              <input aria-label={t('rulesSettingsView.describeRuleCreate')}
                 type="text"
                 value={aiSentence}
                 onChange={(e) => setAiSentence(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') inBackground(handleGenerateAiRule()); }}
-                placeholder="e.g. Set category to Marketing when vendor is Google Ads and amount is over $100..."
+                placeholder={t('rulesSettingsView.eGSetCategoryMarketing')}
                 className="input-field flex-1 w-full bg-[var(--surface)]/80 border border-[var(--line)] rounded-lg px-3 py-2 text-xs text-[var(--text)] placeholder:text-[var(--faint)] focus:outline-hidden focus:border-[var(--warn-line)]"
               />
               <button
@@ -72,13 +76,13 @@ export function RulesSettingsView({ formError, draftActionPreview, formTargetAcc
                 className="w-full sm:w-auto px-4 py-2 text-xs font-semibold bg-[var(--warn)] hover:bg-[var(--warn-soft)] text-[var(--text)] rounded-lg transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50"
               >
                 {isGeneratingAiRule ? <RotateCw aria-hidden="true" className="w-3.5 h-3.5 animate-spin" /> : <Sparkles aria-hidden="true" className="w-3.5 h-3.5" />}
-                Generate Rule
+                {t('rulesSettingsView.generateRule')}
               </button>
             </>
           ) : (
             <div className="flex-1 text-xs text-[var(--warn)] bg-[var(--surface)]/40 p-2.5 rounded-lg border border-[var(--warn-line)]/20 flex items-center gap-2">
               <AlertCircle aria-hidden="true" className="w-4 h-4 shrink-0 text-[var(--warn)]" />
-              <span>AI Rule Builder is restricted to Owners and Accountants. Your current role is {currentRole}.</span>
+              <span>{t('rulesSettingsView.aiRuleBuilderRestrictedOwners', { currentRole })}</span>
             </div>
           )}
         </div>
@@ -93,31 +97,29 @@ export function RulesSettingsView({ formError, draftActionPreview, formTargetAcc
         {aiPreview && (
           <div className="mt-4 p-4 bg-[var(--surface)]/90 border border-[var(--line)] rounded-lg text-xs space-y-3">
             <div className="flex items-center justify-between border-b border-[var(--line)] pb-2">
-              <span className="font-semibold text-[var(--warn)]">AI Proposed Rule</span>
+              <span className="font-semibold text-[var(--warn)]">{t('rulesSettingsView.aiProposedRule')}</span>
               <span className="text-[var(--faint)]">
-                Dry Run Match: <strong className="text-[var(--text)]" id="dryrun-summary-total-matched">{aiPreview.affectedCount}</strong> transaction(s) matched on ledger (dryRun.summary.totalMatched)
+                {fillNodes(t('rulesSettingsView.dryRunMatchTransactionS'), { affectedCount: <strong className="text-[var(--text)]" id="dryrun-summary-total-matched">{aiPreview.affectedCount}</strong> })}
               </span>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[var(--faint)] bg-[var(--surface)]/60 p-3 rounded-md">
               <div>
-                <strong className="text-[var(--faint)] block text-xs uppercase">Rule Name</strong>
+                <strong className="text-[var(--faint)] block text-xs uppercase">{t('rulesSettingsView.ruleName')}</strong>
                 <span className="text-[var(--text)] font-medium">{aiPreview.rule.name}</span>
               </div>
               <div>
-                <strong className="text-[var(--faint)] block text-xs uppercase">Condition</strong>
+                <strong className="text-[var(--faint)] block text-xs uppercase">{t('rulesSettingsView.condition')}</strong>
                 <span>
-                  {aiPreview.rule.condition.vendor && `Vendor: ${aiPreview.rule.condition.vendor} `}
-                  {aiPreview.rule.condition.descriptionContains && `Contains: "${aiPreview.rule.condition.descriptionContains}" `}
-                  {aiPreview.rule.condition.amountThreshold && `> ${aiPreview.rule.condition.amountThreshold}`}
+                  {aiPreview.rule.condition.vendor ? aiPreview.rule.condition.descriptionContains ? t('rulesSettingsView.vendorContains', { vendor: aiPreview.rule.condition.vendor, descriptionContains: aiPreview.rule.condition.descriptionContains, amountThreshold: (aiPreview.rule.condition.amountThreshold && `> ${aiPreview.rule.condition.amountThreshold}`) ?? '' }) : t('rulesSettingsView.vendor', { vendor: aiPreview.rule.condition.vendor, amountThreshold: (aiPreview.rule.condition.amountThreshold && `> ${aiPreview.rule.condition.amountThreshold}`) ?? '' }) : aiPreview.rule.condition.descriptionContains ? t('rulesSettingsView.contains', { descriptionContains: aiPreview.rule.condition.descriptionContains, amountThreshold: (aiPreview.rule.condition.amountThreshold && `> ${aiPreview.rule.condition.amountThreshold}`) ?? '' }) : (aiPreview.rule.condition.amountThreshold && `> ${aiPreview.rule.condition.amountThreshold}`) ?? ''}
                 </span>
               </div>
               <div>
-                <strong className="text-[var(--faint)] block text-xs uppercase">Action Target Category</strong>
-                <span className="text-[var(--pos)]">{aiPreview.rule.action.targetCategory || 'None'}</span>
+                <strong className="text-[var(--faint)] block text-xs uppercase">{t('rulesSettingsView.actionTargetCategory')}</strong>
+                <span className="text-[var(--pos)]">{aiPreview.rule.action.targetCategory || t('rulesSettingsView.none')}</span>
               </div>
               <div>
-                <strong className="text-[var(--faint)] block text-xs uppercase">Action Tags</strong>
-                <span className="text-[var(--warn)]">{aiPreview.rule.action.addTags?.join(', ') || 'None'}</span>
+                <strong className="text-[var(--faint)] block text-xs uppercase">{t('rulesSettingsView.actionTags')}</strong>
+                <span className="text-[var(--warn)]">{aiPreview.rule.action.addTags?.join(', ') || t('rulesSettingsView.none')}</span>
               </div>
             </div>
             <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
@@ -125,7 +127,7 @@ export function RulesSettingsView({ formError, draftActionPreview, formTargetAcc
                 onClick={() => setAiPreview(null)}
                 className="px-3 py-1.5 bg-[var(--surface)] hover:bg-[var(--surface)] text-[var(--faint)] rounded-md text-xs"
               >
-                Discard
+                {t('rulesSettingsView.discard')}
               </button>
               <button
                 onClick={() => {
@@ -134,19 +136,19 @@ export function RulesSettingsView({ formError, draftActionPreview, formTargetAcc
                 }}
                 className="px-3 py-1.5 bg-[var(--surface)] hover:bg-[var(--surface)] text-[var(--faint)] rounded-md text-xs"
               >
-                Edit
+                {t('rulesSettingsView.edit')}
               </button>
               <button
                 onClick={() => handleSaveAiRule(false)}
                 className="px-3 py-1.5 bg-[var(--contrast-bg)] hover:bg-[var(--line)] text-[var(--text)] rounded-md text-xs font-medium"
               >
-                Save (as Inactive)
+                {t('rulesSettingsView.saveAsInactive')}
               </button>
               <button
                 onClick={() => handleSaveAiRule(true)}
                 className="px-3.5 py-1.5 bg-[var(--warn)] hover:bg-[var(--warn-soft)] text-[var(--text)] rounded-md text-xs font-semibold"
               >
-                Save & Activate
+                {t('rulesSettingsView.saveActivate')}
               </button>
             </div>
           </div>
@@ -159,7 +161,7 @@ export function RulesSettingsView({ formError, draftActionPreview, formTargetAcc
             <CheckCircle2 aria-hidden="true" className="w-4 h-4 text-[var(--pos)]" />
             <span>{applySuccessMessage}</span>
           </div>
-          <button onClick={() => setApplySuccessMessage(null)} aria-label="Dismiss rule results" className="text-[var(--pos)] hover:text-[var(--pos)]">
+          <button onClick={() => setApplySuccessMessage(null)} aria-label={t('rulesSettingsView.dismissRuleResults')} className="text-[var(--pos)] hover:text-[var(--pos)]">
             <X aria-hidden="true" className="w-4 h-4" />
           </button>
         </div>
@@ -176,7 +178,7 @@ export function RulesSettingsView({ formError, draftActionPreview, formTargetAcc
                 : 'text-[var(--muted)] hover:text-[var(--text)]'
             }`}
           >
-            All Rules ({autoRules.length})
+            {t('rulesSettingsView.allRules', { count: autoRules.length })}
           </button>
           {groups.map(group => (
             <button
@@ -195,9 +197,9 @@ export function RulesSettingsView({ formError, draftActionPreview, formTargetAcc
 
         <div className="relative w-full sm:w-64">
           <Search aria-hidden="true" className="w-3.5 h-3.5 absolute start-3 top-2.5 text-[var(--faint)]" />
-          <input aria-label="Search rules"
+          <input aria-label={t('rulesSettingsView.searchRules')}
             type="text"
-            placeholder="Search rules..."
+            placeholder={t('rulesSettingsView.searchRules2')}
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
             className="input-field w-full ps-8 pe-3 py-1.5 text-xs border border-[var(--line)] rounded-md bg-[var(--panel)] focus:outline-hidden focus:ring-1 focus:ring-[var(--line)]"
@@ -205,19 +207,19 @@ export function RulesSettingsView({ formError, draftActionPreview, formTargetAcc
         </div>
       </div>
 
-      <section aria-label="Rule groups" className="space-y-2">
-        <p className="text-xs text-[var(--muted)]">Group off pauses its rules without changing their individual switches. Lower priority runs first, including across groups. This preview uses the transactions loaded in this workspace.</p>
+      <section aria-label={t('rulesSettingsView.ruleGroups')} className="space-y-2">
+        <p className="text-xs text-[var(--muted)]">{t('rulesSettingsView.groupOffPausesItsRules')}</p>
         {groupError && <p role="alert" className="text-sm text-[var(--neg)]">{groupError}</p>}
         <div className="flex flex-wrap gap-3">
           {groups.map(group => (
             <div key={group} className="flex items-center gap-2 min-w-0 max-w-full rounded-lg border border-[var(--line)] px-3">
-              <InlineEdit label={`Name of group ${group}`} value={group} canEdit={canEditRules && !isUpdatingGroup}
+              <InlineEdit label={t('rulesSettingsView.nameGroup', { group })} value={group} canEdit={canEditRules && !isUpdatingGroup}
                 suggestions={groups} onSave={next => handleRenameGroup(group, next)} className="min-h-11 break-all" inputClassName="min-h-11"
-                validate={next => String(next).trim().length > 0 && String(next).trim().length <= 120 ? null : 'Enter a group name of 1–120 characters.'} />
-              <button type="button" aria-label={`${disabledGroups.has(group) ? 'Off' : 'On'} — Enable group ${group}`} aria-pressed={!disabledGroups.has(group)}
+                validate={next => String(next).trim().length > 0 && String(next).trim().length <= 120 ? null : t('rulesSettingsView.enterGroupName1120')} />
+              <button type="button" aria-label={disabledGroups.has(group) ? t('rulesSettingsView.offEnableGroup', { group }) : t('rulesSettingsView.enableGroup', { group })} aria-pressed={!disabledGroups.has(group)}
                 disabled={!canEditRules || isUpdatingGroup} onClick={() => void handleToggleGroup(group)}
                 className="option-state min-h-11 min-w-11 px-3 text-xs border-s border-[var(--line)] disabled:opacity-50">
-                {disabledGroups.has(group) ? 'Off' : 'On'}
+                {disabledGroups.has(group) ? t('rulesSettingsView.off') : t('rulesSettingsView.on')}
               </button>
             </div>
           ))}
@@ -227,66 +229,66 @@ export function RulesSettingsView({ formError, draftActionPreview, formTargetAcc
       {/* Rules Table */}
       {filteredRules.length === 0 ? (
         <EmptyState
-          title={autoRules.length === 0 ? 'No automation rules yet' : 'No rules match the search'}
-          description="A rule matches incoming bank lines on your words and files them — assigns the account, the contact and the labels — so the bank feed needs less handling."
-          actionLabel={autoRules.length === 0 && canEditRules ? 'Add your first rule' : undefined}
+          title={autoRules.length === 0 ? t('rulesSettingsView.noAutomationRulesYet') : t('rulesSettingsView.noRulesMatchSearch')}
+          description={t('rulesSettingsView.ruleMatchesIncomingBankLines')}
+          actionLabel={autoRules.length === 0 && canEditRules ? t('rulesSettingsView.addYourFirstRule') : undefined}
           onAction={autoRules.length === 0 && canEditRules ? openCreateModal : undefined}
         />
       ) : (
-        <div role="region" aria-label="Automation rules table" tabIndex={0} className="bg-[var(--panel)] border border-[var(--line)] rounded-lg overflow-x-auto shadow-xs">{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
+        <div role="region" aria-label={t('rulesSettingsView.automationRulesTable')} tabIndex={0} className="bg-[var(--panel)] border border-[var(--line)] rounded-lg overflow-x-auto shadow-xs">{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
           <TanStackDataGrid
-caption={"Automation rules"}
+caption={t('rulesSettingsView.automationRules')}
 data={filteredRules.map((rule) => { const isActive = rule.isActive !== false;
 return { rule, isActive }; })}
 getRowId={({ rule }) => rule.id}
 columnScope="rules"
-columnLabel={"Automation rules"}
+columnLabel={t('rulesSettingsView.automationRules')}
 rowHeaderColumn="rule-name-group"
 hidePaginationOnSinglePage
 enableGlobalFilter={false}
 getRowProps={({ isActive }) => ({ className: `hover:bg-[var(--surface)]/80 transition-colors ${!isActive ? 'opacity-50' : ''}` })}
 columns={[
-{ id: 'active', header: "Active", accessorFn: ({ rule }) => rule.isActive, cell: ({ row: { original: { rule, isActive } } }) => (<input aria-label={`Enable rule ${rule.name}`}
+{ id: 'active', header: t('dimensionsSettings.active'), accessorFn: ({ rule }) => rule.isActive, cell: ({ row: { original: { rule, isActive } } }) => (<input aria-label={t('rulesSettingsView.enableRule', { name: String(rule.name) })}
                         type="checkbox"
                         checked={isActive}
                         disabled={!canEditRules}
                         onChange={() => handleToggleActive(rule.id)}
                         className="rounded-sm border-[var(--line)] text-[var(--text)] focus:ring-[var(--line)] h-4 w-4 cursor-pointer"
                       />) },
-{ id: 'rule-name-group', header: "Rule Name & Group", accessorFn: ({ rule }) => rule.name, cell: ({ row: { original: { rule } } }) => (<><div className="font-medium text-[var(--text)]"><InlineEdit label={`Name of rule ${rule.name || rule.id}`} value={rule.name || ''} display={rule.name || rule.id} canEdit={canEditRules} suggestions={ruleNames} className="min-h-11" inputClassName="min-h-11" validate={next => String(next).trim() ? null : 'Give the rule a name.'} onSave={next => setRuleText(rule.id, 'name', String(next))} /></div>
+{ id: 'rule-name-group', header: t('rulesSettingsView.ruleNameGroup'), accessorFn: ({ rule }) => rule.name, cell: ({ row: { original: { rule } } }) => (<><div className="font-medium text-[var(--text)]"><InlineEdit label={t('rulesSettingsView.nameRule', { name: rule.name || rule.id })} value={rule.name || ''} display={rule.name || rule.id} canEdit={canEditRules} suggestions={ruleNames} className="min-h-11" inputClassName="min-h-11" validate={next => String(next).trim() ? null : t('rulesSettingsView.giveRuleName')} onSave={next => setRuleText(rule.id, 'name', String(next))} /></div>
                       <div className="text-xs text-[var(--muted)] flex items-center gap-2 mt-0.5">
                         <span className="bg-[var(--surface)] px-1.5 py-0.5 rounded-sm border border-[var(--line)]">
-                          {rule.groupName || 'General'}
+                          {rule.groupName || t('rulesSettingsView.general')}
                         </span>
-                        <InlineEdit label={`Priority of ${rule.name || rule.id}`} value={rule.priority ?? 100} kind="number"
-                          display={`Priority #${rule.priority ?? 100}`} canEdit={canEditRules} className="min-h-11" inputClassName="min-h-11"
-                          validate={next => Number.isSafeInteger(Number(next)) ? null : 'Enter a whole-number priority.'}
+                        <InlineEdit label={t('rulesSettingsView.priority', { name: rule.name || rule.id })} value={rule.priority ?? 100} kind="number"
+                          display={t('rulesSettingsView.priority2', { priority: rule.priority ?? 100 })} canEdit={canEditRules} className="min-h-11" inputClassName="min-h-11"
+                          validate={next => Number.isSafeInteger(Number(next)) ? null : t('rulesSettingsView.enterWholeNumberPriority')}
                           onSave={next => setRulePriority(rule.id, Number(next))} />
-                        {disabledGroups.has(rule.groupName || 'General') && <span>Group paused</span>}
+                        {disabledGroups.has(rule.groupName || 'General') && <span>{t('rulesSettingsView.groupPaused')}</span>}
                         {rule.stopProcessingOnMatch && (
-                          <span className="text-[var(--warn)] bg-[var(--warn-soft)] px-1.5 py-0.5 rounded-sm">Stop on match</span>
+                          <span className="text-[var(--warn)] bg-[var(--warn-soft)] px-1.5 py-0.5 rounded-sm">{t('rulesSettingsView.stopMatch')}</span>
                         )}
                       </div></>) },
-{ id: 'when-transaction-matches', header: "When Transaction Matches", enableSorting: false, cell: ({ row: { original: { rule } } }) => (<>{rule.condition.descriptionContains && (
-                        <div>Desc contains: <InlineEdit label={`Text rule ${rule.name || rule.id} matches`} value={rule.condition.descriptionContains}
+{ id: 'when-transaction-matches', header: t('rulesSettingsView.whenTransactionMatches'), enableSorting: false, cell: ({ row: { original: { rule } } }) => (<>{rule.condition.descriptionContains && (
+                        <div>{t('rulesSettingsView.descContains')} <InlineEdit label={t('allocationRulesSettings.textRuleMatches', { name: rule.name || rule.id })} value={rule.condition.descriptionContains}
                           display={<span className="font-semibold text-[var(--text)]">"{rule.condition.descriptionContains}"</span>} canEdit={canEditRules}
                           suggestions={matchTexts} className="min-h-11" inputClassName="min-h-11"
                           onSave={next => setRuleText(rule.id, 'descriptionContains', String(next))} /></div>
                       )}
                       {rule.condition.vendor && (
-                        <div>Vendor: <span className="font-semibold text-[var(--text)]">"{rule.condition.vendor}"</span></div>
+                        <div>{fillNodes(t('rulesSettingsView.vendor2'), { part: <span className="font-semibold text-[var(--text)]">"{rule.condition.vendor}"</span> })}</div>
                       )}
                       {rule.condition.category && (
-                        <div>Category: <span className="font-semibold text-[var(--text)]">{rule.condition.category}</span></div>
+                        <div>{fillNodes(t('rulesSettingsView.category'), { category: <span className="font-semibold text-[var(--text)]">{rule.condition.category}</span> })}</div>
                       )}
                       {rule.condition.amountThreshold && (
-                        <div>Amount &ge; <span className="font-semibold text-[var(--text)]">{rule.condition.amountThreshold}</span></div>
+                        <div>{t('rulesSettingsView.amount')} <span className="font-semibold text-[var(--text)]">{rule.condition.amountThreshold}</span></div>
                       )}</>) },
-{ id: 'actions-applied', header: "Actions Applied", enableSorting: false, cell: ({ row: { original: { rule } } }) => (<>{rule.action.targetAccountId && <div>Counterparty: {chartAccounts.find(account => account.id === rule.action.targetAccountId)?.name || 'Account no longer available'}</div>}
-                      {rule.action.targetTransactionKind && <div>Classification: {rule.action.targetTransactionKind}</div>}
+{ id: 'actions-applied', header: t('rulesSettingsView.actionsApplied'), enableSorting: false, cell: ({ row: { original: { rule } } }) => (<>{rule.action.targetAccountId && <div>{t('rulesSettingsView.counterparty', { name: chartAccounts.find(account => account.id === rule.action.targetAccountId)?.name || t('rulesSettingsView.accountNoLongerAvailable') })}</div>}
+                      {rule.action.targetTransactionKind && <div>{t('rulesSettingsView.classification', { targetTransactionKind: rule.action.targetTransactionKind })}</div>}
                       {rule.action.targetCategory && (
                         <div className="flex items-center gap-1">
-                          <span className="text-[var(--muted)]">Categorize:</span>
+                          <span className="text-[var(--muted)]">{t('rulesSettingsView.categorize')}</span>
                           <span className="font-medium text-[var(--text)] bg-[var(--surface)] px-1.5 py-0.2 rounded-sm border border-[var(--line)]">
                             {rule.action.targetCategory}
                           </span>
@@ -294,13 +296,13 @@ columns={[
                       )}
                       {rule.action.targetClass && (
                         <div className="flex items-center gap-1">
-                          <span className="text-[var(--muted)]">Class:</span>
+                          <span className="text-[var(--muted)]">{t('rulesSettingsView.class')}</span>
                           <span className="font-medium text-[var(--text)]">{rule.action.targetClass}</span>
                         </div>
                       )}
                       {rule.action.targetLocation && (
                         <div className="flex items-center gap-1">
-                          <span className="text-[var(--muted)]">Location:</span>
+                          <span className="text-[var(--muted)]">{t('rulesSettingsView.location')}</span>
                           <span className="font-medium text-[var(--text)]">{rule.action.targetLocation}</span>
                         </div>
                       )}
@@ -311,18 +313,18 @@ columns={[
                         </div>
                       )}
                       {rule.action.flagForReview && (
-                        <div className="text-[var(--warn)] font-medium">Flag for review</div>
+                        <div className="text-[var(--warn)] font-medium">{t('rulesSettingsView.flagReview')}</div>
                       )}
                       <RuleRecordAlone rule={rule} /></>) },
-{ id: 'hits', header: "Hits", enableSorting: false, cell: ({ row: { original: { rule } } }) => (<span className="inline-block px-2 py-0.5 text-xs font-semibold bg-[var(--surface)] text-[var(--text)] rounded-full">
+{ id: 'hits', header: t('rulesSettingsView.hits'), enableSorting: false, cell: ({ row: { original: { rule } } }) => (<span className="inline-block px-2 py-0.5 text-xs font-semibold bg-[var(--surface)] text-[var(--text)] rounded-full">
                         {rule.hitCount || 0}
                       </span>) },
-{ id: 'actions', header: "Actions", enableSorting: false, cell: ({ row: { original: { rule } } }) => (<div className="text-end tabular-nums">{<><button
+{ id: 'actions', header: t('customFieldsSettings.actions'), enableSorting: false, cell: ({ row: { original: { rule } } }) => (<div className="text-end tabular-nums">{<><button
                         disabled={!canEditRules}
                           onClick={() => openEditModal(rule)}
                         className="p-1.5 text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--surface)] rounded-md transition-colors"
-                        title="Edit Rule"
-                        aria-label={`Edit rule ${rule.name}`}
+                        title={t('rulesSettingsView.editRule')}
+                        aria-label={t('rulesSettingsView.editRule2', { name: String(rule.name) })}
                       >
                         <Eye aria-hidden="true" className="w-3.5 h-3.5" />
                       </button>
@@ -330,8 +332,8 @@ columns={[
                         disabled={!canEditRules}
                           onClick={() => handleDuplicateRule(rule)}
                         className="p-1.5 text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--surface)] rounded-md transition-colors"
-                        title="Duplicate Rule"
-                        aria-label={`Duplicate rule ${rule.name}`}
+                        title={t('rulesSettingsView.duplicateRule')}
+                        aria-label={t('rulesSettingsView.duplicateRule2', { name: String(rule.name) })}
                       >
                         <Copy aria-hidden="true" className="w-3.5 h-3.5" />
                       </button>
@@ -339,8 +341,8 @@ columns={[
                         disabled={!canEditRules}
                           onClick={() => handleDeleteRule(rule.id)}
                         className="p-1.5 text-[var(--neg)] hover:text-[var(--neg)] hover:bg-[var(--neg)]/10 rounded-md transition-colors"
-                        title="Delete Rule"
-                        aria-label={`Delete rule ${rule.name}`}
+                        title={t('rulesSettingsView.deleteRule')}
+                        aria-label={t('rulesSettingsView.deleteRule2', { name: String(rule.name) })}
                       >
                         <Trash2 aria-hidden="true" className="w-3.5 h-3.5" />
                       </button></>}</div>) }
@@ -357,23 +359,23 @@ columns={[
               <div>
                 <h3 id={overlay1TitleId} className="text-base font-bold text-[var(--text)] flex items-center gap-2">
                   <Play aria-hidden="true" className="w-4 h-4 text-[var(--pos)]" />
-                  Ledger Rules Dry-Run Simulation
+                  {t('rulesSettingsView.ledgerRulesDryRunSimulation')}
                 </h3>
                 <p className="text-xs text-[var(--muted)] mt-0.5">
-                  Scanned {dryRunResult.summary.totalScanned} transactions. Found {dryRunResult.summary.totalMatched} matches ready to update.
+                  {t('rulesSettingsView.scannedTransactionsFoundMatchesReady', { totalScanned: dryRunResult.summary.totalScanned, totalMatched: dryRunResult.summary.totalMatched })}
                 </p>
               </div>
-              <button onClick={() => setIsTestingRule(false)} aria-label="Close rule test results" className="p-1.5 text-[var(--faint)] hover:text-[var(--text)] rounded-md">
+              <button onClick={() => setIsTestingRule(false)} aria-label={t('rulesSettingsView.closeRuleTestResults')} className="p-1.5 text-[var(--faint)] hover:text-[var(--text)] rounded-md">
                 <X aria-hidden="true" className="w-4 h-4" />
               </button>
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
               {applyError && <p role="alert" className="text-sm text-[var(--neg)]">{applyError}</p>}
-              {dryRunResult.errors.map(error => <p role="alert" key={JSON.stringify([error.transactionId, error.ruleId])} className="text-sm text-[var(--neg)]">Entry {error.transactionId}: {error.message}</p>)}
+              {dryRunResult.errors.map(error => <p role="alert" key={JSON.stringify([error.transactionId, error.ruleId])} className="text-sm text-[var(--neg)]">{t('rulesSettingsView.entry', { transactionId: error.transactionId, reason: error.message })}</p>)}
               {dryRunResult.matches.length === 0 ? (
                 <div className="text-center py-10 text-[var(--muted)] text-xs">
-                  No existing transactions matched any active rule conditions.
+                  {t('rulesSettingsView.noExistingTransactionsMatchedAny')}
                 </div>
               ) : (
                 <div className="divide-y divide-[var(--line)] border border-[var(--line)] rounded-lg overflow-hidden">
@@ -384,7 +386,7 @@ columns={[
                           {match.txOriginal.date} — {match.txOriginal.description} ({formatCurrency(baseAbsoluteTotal(match.txOriginal, bookCurrency), bookCurrency)})
                         </div>
                         <div className="text-xs text-[var(--muted)] mt-0.5">
-                          Matched rule: <span className="font-medium text-[var(--text)]">"{match.matchedRule.name || match.matchedRule.id}"</span>
+                          {fillNodes(t('rulesSettingsView.matchedRule'), { part: <span className="font-medium text-[var(--text)]">"{match.matchedRule.name || match.matchedRule.id}"</span> })}
                         </div>
                         <div className="mt-1 flex flex-wrap gap-1">
                           {withOccurrenceKeys(match.changes, change => change).map(({ item: c, key }) => (
@@ -395,7 +397,7 @@ columns={[
                         </div>
                       </div>
                       <div className="text-right text-xs text-[var(--faint)]">
-                        TX ID: {match.transactionId.slice(0, 8)}...
+                        {t('rulesSettingsView.txId', { transactionId: match.transactionId.slice(0, 8) })}
                       </div>
                     </div>
                   ))}
@@ -408,7 +410,7 @@ columns={[
                 onClick={() => setIsTestingRule(false)}
                 className="px-4 py-2 text-xs font-semibold text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg transition-colors"
               >
-                Close Preview
+                {t('rulesSettingsView.closePreview')}
               </button>
               <button
                 onClick={handleApplyToExisting}
@@ -418,12 +420,12 @@ columns={[
                 {isApplyingExisting ? (
                   <>
                     <RotateCw aria-hidden="true" className="w-3.5 h-3.5 animate-spin" />
-                    Applying Rules...
+                    {t('rulesSettingsView.applyingRules')}
                   </>
                 ) : (
                   <>
                     <Check aria-hidden="true" className="w-3.5 h-3.5" />
-                    Apply {dryRunResult.matches.length} Updates to Ledger
+                    {t('rulesSettingsView.applyUpdatesLedger', { count: dryRunResult.matches.length })}
                   </>
                 )}
               </button>
@@ -438,26 +440,26 @@ columns={[
           <div className="bg-[var(--panel)] rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-[var(--line)]">
             <div className="p-4 border-b border-[var(--line)] flex items-center justify-between bg-[var(--surface)]">
               <h3 id={overlay2TitleId} className="text-base font-bold text-[var(--text)]">
-                {editingRule ? 'Edit Automation Rule' : 'Create Automation Rule'}
+                {editingRule ? t('rulesSettingsView.editAutomationRule') : t('rulesSettingsView.createAutomationRule')}
               </h3>
-              <button onClick={closeRuleModal} aria-label="Close rule editor" className="p-1.5 text-[var(--faint)] hover:text-[var(--text)] rounded-md">
+              <button onClick={closeRuleModal} aria-label={t('rulesSettingsView.closeRuleEditor')} className="p-1.5 text-[var(--faint)] hover:text-[var(--text)] rounded-md">
                 <X aria-hidden="true" className="w-4 h-4" />
               </button>
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
               {formError && <p role="alert" className="text-[var(--neg)]">{formError}</p>}
-              {draftActionPreview && <div aria-label="Draft action preview">
+              {draftActionPreview && <div aria-label={t('rulesSettingsView.draftActionPreview')}>
                 {draftActionPreview.errors.map(error => <p role="alert" className="text-[var(--neg)]" key={error.transactionId}>{error.transactionId}: {error.message}</p>)}
                 {draftActionPreview.matches.map(match => <p key={match.transactionId}>{match.txOriginal.description}: {match.changes.join('; ')}</p>)}
               </div>}
               {/* Basic Info */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="sm:col-span-2">
-                  <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label="Rule Name">
+                  <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label={t('rulesSettingsView.ruleName')}>
                     <input
                       type="text"
-                      placeholder="e.g. AWS Cloud Services"
+                      placeholder={t('rulesSettingsView.eGAwsCloudServices')}
                       value={formName}
                       onChange={e => setFormName(e.target.value)}
                       className="input-field w-full p-2 border border-[var(--line)] rounded-md focus:ring-1 focus:ring-[var(--line)] focus:outline-hidden"
@@ -465,10 +467,10 @@ columns={[
                   </Labelled>
                 </div>
                 <div>
-                  <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label="Rule Group">
+                  <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label={t('rulesSettingsView.ruleGroup')}>
                     <input
                       type="text"
-                      placeholder="General / SaaS / Vendors"
+                      placeholder={t('rulesSettingsView.generalSaasVendors')}
                       list={`${formId}-groups`}
                       value={formGroup}
                       onChange={e => setFormGroup(e.target.value)}
@@ -479,7 +481,7 @@ columns={[
               </div>
 
               <datalist id={`${formId}-groups`}>{groups.map(group => <option key={group} value={group} />)}</datalist>
-              <Labelled label="Priority (lower runs first)">
+              <Labelled label={t('rulesSettingsView.priorityLowerRunsFirst')}>
                 <input type="number" value={formPriority} step="1" className="input-field min-h-11 w-full p-2 border border-[var(--line)] rounded-md"
                   onChange={event => setFormPriority(event.target.value)} />
               </Labelled>
@@ -488,14 +490,14 @@ columns={[
               <div className="p-3 bg-[var(--surface)] rounded-lg border border-[var(--line)] space-y-3">
                 <div className="font-bold text-[var(--text)] flex items-center gap-1.5">
                   <Filter aria-hidden="true" className="w-3.5 h-3.5 text-[var(--muted)]" />
-                  IF Transaction Matches (Conditions)
+                  {t('rulesSettingsView.ifTransactionMatchesConditions')}
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <Labelled labelClassName="block text-[var(--muted)] mb-1" label="Description contains">
+                    <Labelled labelClassName="block text-[var(--muted)] mb-1" label={t('rulesSettingsView.descriptionContains')}>
                       <input
                         type="text"
-                        placeholder="e.g. AMZN, GSUITE, UBER"
+                        placeholder={t('rulesSettingsView.eGAmznGsuiteUber')}
                         value={formDescContains}
                         onChange={e => setFormDescContains(e.target.value)}
                         className="input-field w-full p-2 bg-[var(--panel)] border border-[var(--line)] rounded-md focus:ring-1 focus:ring-[var(--line)] focus:outline-hidden"
@@ -503,10 +505,10 @@ columns={[
                     </Labelled>
                   </div>
                   <div>
-                    <Labelled labelClassName="block text-[var(--muted)] mb-1" label="Vendor / Payee">
+                    <Labelled labelClassName="block text-[var(--muted)] mb-1" label={t('rulesSettingsView.vendorPayee')}>
                       <input
                         type="text"
-                        placeholder="e.g. Amazon Web Services"
+                        placeholder={t('rulesSettingsView.eGAmazonWebServices')}
                         value={formVendor}
                         onChange={e => setFormVendor(e.target.value)}
                         className="input-field w-full p-2 bg-[var(--panel)] border border-[var(--line)] rounded-md focus:ring-1 focus:ring-[var(--line)] focus:outline-hidden"
@@ -514,10 +516,10 @@ columns={[
                     </Labelled>
                   </div>
                   <div>
-                    <Labelled labelClassName="block text-[var(--muted)] mb-1" label="Current Category / Account">
+                    <Labelled labelClassName="block text-[var(--muted)] mb-1" label={t('rulesSettingsView.currentCategoryAccount')}>
                       <input
                         type="text"
-                        placeholder="e.g. Uncategorized"
+                        placeholder={t('rulesSettingsView.eGUncategorized')}
                         value={formCategory}
                         onChange={e => setFormCategory(e.target.value)}
                         className="input-field w-full p-2 bg-[var(--panel)] border border-[var(--line)] rounded-md focus:ring-1 focus:ring-[var(--line)] focus:outline-hidden"
@@ -525,7 +527,7 @@ columns={[
                     </Labelled>
                   </div>
                   <div>
-                    <Labelled labelClassName="block text-[var(--muted)] mb-1" label="Amount &ge; ($ threshold)">
+                    <Labelled labelClassName="block text-[var(--muted)] mb-1" label={t('rulesSettingsView.amountThreshold')}>
                       <input
                         type="number"
                         placeholder="e.g. 500"
@@ -542,32 +544,32 @@ columns={[
               <div className="p-3 bg-[var(--surface)] rounded-lg border border-[var(--line)] space-y-3">
                 <div className="font-bold text-[var(--text)] flex items-center gap-1.5">
                   <CheckCircle2 aria-hidden="true" className="w-3.5 h-3.5 text-[var(--muted)]" />
-                  THEN Apply Actions
+                  {t('rulesSettingsView.thenApplyActions')}
                 </div>
-                <p className="text-xs text-[var(--muted)]">Account/type actions preserve the bank side and amounts. Use a separate rule and apply its group separately from tagging. Only standalone two-line entries without tax or splits are supported.</p>
+                <p className="text-xs text-[var(--muted)]">{t('rulesSettingsView.accountTypeActionsPreserveBank')}</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <Labelled label="Counterparty account (existing chart)">
+                  <Labelled label={t('rulesSettingsView.counterpartyAccountExistingChart')}>
                     <select className="input-field min-h-11 w-full min-w-0 border border-[var(--line)] rounded-md p-2" value={formTargetAccountId} onChange={event => setFormTargetAccountId(event.target.value)}>
-                      <option value="">Keep current account</option>
+                      <option value="">{t('rulesSettingsView.keepCurrentAccount')}</option>
                       {chartAccounts.map(account => <option key={account.id} value={account.id}>{account.code} — {account.name}</option>)}
                     </select>
                   </Labelled>
-                  <Labelled label="Bank account to preserve">
+                  <Labelled label={t('rulesSettingsView.bankAccountPreserve')}>
                     <select className="input-field min-h-11 w-full min-w-0 border border-[var(--line)] rounded-md p-2" value={formBankAccountId} onChange={event => setFormBankAccountId(event.target.value)}>
-                      <option value="">Detect the only bank/cash line</option>
+                      <option value="">{t('rulesSettingsView.detectOnlyBankCashLine')}</option>
                       {bankAccounts.map(account => <option key={account.id} value={account.id}>{account.name}</option>)}
                     </select>
                   </Labelled>
-                  <Labelled label="Expense / transfer classification">
+                  <Labelled label={t('rulesSettingsView.expenseTransferClassification')}>
                     <select className="input-field min-h-11 w-full min-w-0 border border-[var(--line)] rounded-md p-2" value={formTransactionKind} onChange={event => setFormTransactionKind(event.target.value as '' | 'expense' | 'transfer')}>
-                      <option value="">Follow the selected account</option><option value="expense">Expense (expense/COGS account)</option><option value="transfer">Transfer (bank/cash account)</option>
+                      <option value="">{t('rulesSettingsView.followSelectedAccount')}</option><option value="expense">{t('rulesSettingsView.expenseExpenseCogsAccount')}</option><option value="transfer">{t('rulesSettingsView.transferBankCashAccount')}</option>
                     </select>
                   </Labelled>
                   <div>
-                    <Labelled labelClassName="block text-[var(--muted)] mb-1" label="Assign Category">
+                    <Labelled labelClassName="block text-[var(--muted)] mb-1" label={t('rulesSettingsView.assignCategory')}>
                       <input
                         type="text"
-                        placeholder="e.g. Software & Subscriptions"
+                        placeholder={t('rulesSettingsView.eGSoftwareSubscriptions')}
                         value={formTargetCategory}
                         onChange={e => setFormTargetCategory(e.target.value)}
                         className="input-field w-full p-2 bg-[var(--panel)] border border-[var(--line)] rounded-md focus:ring-1 focus:ring-[var(--line)] focus:outline-hidden"
@@ -575,10 +577,10 @@ columns={[
                     </Labelled>
                   </div>
                   <div>
-                    <Labelled labelClassName="block text-[var(--muted)] mb-1" label="Add Tags (comma-separated)">
+                    <Labelled labelClassName="block text-[var(--muted)] mb-1" label={t('rulesSettingsView.addTagsCommaSeparated')}>
                       <input
                         type="text"
-                        placeholder="e.g. saas, dev-tools, recurring"
+                        placeholder={t('rulesSettingsView.eGSaasDevTools')}
                         value={formAddTags}
                         onChange={e => setFormAddTags(e.target.value)}
                         className="input-field w-full p-2 bg-[var(--panel)] border border-[var(--line)] rounded-md focus:ring-1 focus:ring-[var(--line)] focus:outline-hidden"
@@ -586,10 +588,10 @@ columns={[
                     </Labelled>
                   </div>
                   <div>
-                    <Labelled labelClassName="block text-[var(--muted)] mb-1" label="Assign Class Dimension">
+                    <Labelled labelClassName="block text-[var(--muted)] mb-1" label={t('rulesSettingsView.assignClassDimension')}>
                       <input
                         type="text"
-                        placeholder="e.g. Engineering, Sales, Ops"
+                        placeholder={t('rulesSettingsView.eGEngineeringSalesOps')}
                         value={formTargetClass}
                         onChange={e => setFormTargetClass(e.target.value)}
                         className="input-field w-full p-2 bg-[var(--panel)] border border-[var(--line)] rounded-md focus:ring-1 focus:ring-[var(--line)] focus:outline-hidden"
@@ -597,10 +599,10 @@ columns={[
                     </Labelled>
                   </div>
                   <div>
-                    <Labelled labelClassName="block text-[var(--muted)] mb-1" label="Assign Location Dimension">
+                    <Labelled labelClassName="block text-[var(--muted)] mb-1" label={t('rulesSettingsView.assignLocationDimension')}>
                       <input
                         type="text"
-                        placeholder="e.g. HQ - New York"
+                        placeholder={t('rulesSettingsView.eGHqNewYork')}
                         value={formTargetLocation}
                         onChange={e => setFormTargetLocation(e.target.value)}
                         className="input-field w-full p-2 bg-[var(--panel)] border border-[var(--line)] rounded-md focus:ring-1 focus:ring-[var(--line)] focus:outline-hidden"
@@ -618,7 +620,7 @@ columns={[
                       onChange={e => setFormFlagForReview(e.target.checked)}
                       className="rounded-sm border-[var(--line)] text-[var(--text)] focus:ring-[var(--line)] h-4 w-4"
                     />
-                    <span className="text-[var(--text)]">Flag for manual review</span>
+                    <span className="text-[var(--text)]">{t('rulesSettingsView.flagManualReview')}</span>
                   </label>
                   <label htmlFor={`${formId}-stop`} className="flex items-center gap-2 cursor-pointer">
                     <input
@@ -628,7 +630,7 @@ columns={[
                       onChange={e => setFormStopOnMatch(e.target.checked)}
                       className="rounded-sm border-[var(--line)] text-[var(--text)] focus:ring-[var(--line)] h-4 w-4"
                     />
-                    <span className="text-[var(--text)]">Stop processing lower-priority rules on match</span>
+                    <span className="text-[var(--text)]">{t('rulesSettingsView.stopProcessingLowerPriorityRules')}</span>
                   </label>
                 </div>
               </div>
@@ -636,23 +638,23 @@ columns={[
               {/* Test Rule Before Saving */}
               <div className="p-3 bg-[var(--surface)] rounded-lg border border-[var(--line)]">
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold text-[var(--text)]">Test Rule Against Historical Ledger</span>
+                  <span className="font-semibold text-[var(--text)]">{t('rulesSettingsView.testRuleAgainstHistoricalLedger')}</span>
                   <button
                     onClick={handleTestSingleRule}
                     type="button"
                     className="px-3 py-1.5 text-xs font-semibold bg-[var(--elevated)] hover:bg-[var(--elevated)] text-[var(--text)] rounded-md transition-colors"
                   >
-                    Run Test Check
+                    {t('rulesSettingsView.runTestCheck')}
                   </button>
                 </div>
                 {singleRuleTestResult !== null && (
                   <div className="mt-2 text-xs">
                     {singleRuleTestResult.length === 0 ? (
-                      <p className="text-[var(--muted)] italic">No existing transactions match these conditions.</p>
+                      <p className="text-[var(--muted)] italic">{t('rulesSettingsView.noExistingTransactionsMatchThese')}</p>
                     ) : (
                       <div className="space-y-1">
                         <p className="text-[var(--pos)] font-semibold">
-                          Matches {singleRuleTestResult.length} historical transaction{singleRuleTestResult.length > 1 ? 's' : ''}:
+                          {singleRuleTestResult.length > 1 ? t('rulesSettingsView.matchesHistoricalTransactions', { count: singleRuleTestResult.length }) : t('rulesSettingsView.matchesHistoricalTransaction', { count: singleRuleTestResult.length })}
                         </p>
                         <div className="max-h-32 overflow-y-auto space-y-1 bg-[var(--panel)] p-2 rounded-sm border border-[var(--line)]">
                           {singleRuleTestResult.slice(0, 5).map(tx => (
@@ -661,7 +663,7 @@ columns={[
                             </div>
                           ))}
                           {singleRuleTestResult.length > 5 && (
-                            <div className="text-xs text-[var(--faint)]">...and {singleRuleTestResult.length - 5} more</div>
+                            <div className="text-xs text-[var(--faint)]">{t('rulesSettingsView.more', { count: singleRuleTestResult.length - 5 })}</div>
                           )}
                         </div>
                       </div>
@@ -676,7 +678,7 @@ columns={[
                 onClick={closeRuleModal}
                 className="px-4 py-2 text-xs font-semibold text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg transition-colors"
               >
-                Cancel
+                {t('allocationRulesSettings.cancel')}
               </button>
               <button
                 disabled={!canEditRules || isUpdatingGroup || !formPriority.trim() || !Number.isSafeInteger(Number(formPriority))}
@@ -684,7 +686,7 @@ columns={[
                 className="px-4 py-2 text-xs font-semibold bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] rounded-lg flex items-center gap-1.5 shadow-sm transition-colors"
               >
                 <Check aria-hidden="true" className="w-3.5 h-3.5" />
-                Save Rule
+                {t('rulesSettingsView.saveRule')}
               </button>
             </div>
           </div>

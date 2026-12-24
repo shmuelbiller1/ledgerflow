@@ -10,6 +10,8 @@ import { resolveAccountRole } from '../../lib/accountUtils';
 import { parseInlineValue } from '../../lib/inlineEdit';
 import { getLocalDateISO } from '../../lib/utils';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { transactionsWords } from '../../locales/areas/transactions';
+import { useArea } from '../../locales/useArea';
 
 /**
  * Add an entry right at the top of the transaction list (I-22): type what it was and how much,
@@ -17,6 +19,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
  * through the normal posting path. Bank account and date stay for the next one.
  */
 export default function InlineEntryRow() {
+  const t = useArea(transactionsWords);
   const id = useId();
   const accounts = useLedgerStore(s => s.accounts);
   const transactions = useLedgerStore(s => s.transactions);
@@ -53,10 +56,10 @@ export default function InlineEntryRow() {
   const save = async () => {
     // MU-01: a quick entry is in the books' currency, so it is read in that currency's minor units
     const cents = parseInlineValue('money', amount, useAuthStore.getState().getCurrentWorkspace()?.currency);
-    if (!description.trim()) { setError('What was it?'); return; }
-    if (typeof cents !== 'number' || cents <= 0) { setError('Enter an amount above 0'); return; }
-    if (!category) { setError('Pick a category'); return; }
-    if (!bank) { setError('Pick a bank account'); return; }
+    if (!description.trim()) { setError(t('inlineEntryRow.whatWas')); return; }
+    if (typeof cents !== 'number' || cents <= 0) { setError(t('inlineEntryRow.enterAmountAbove0')); return; }
+    if (!category) { setError(t('inlineEntryRow.pickCategory')); return; }
+    if (!bank) { setError(t('inlineEntryRow.pickBankAccount')); return; }
     setSaving(true);
     try {
       await handleQuickAdd(inlineEntry({ date, description, amountCents: Math.abs(cents), direction, category, bank }));
@@ -70,31 +73,31 @@ export default function InlineEntryRow() {
   const field = 'px-2 py-1.5 text-xs bg-[var(--ink)] border border-[var(--line)] rounded-md text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--focus)]';
 
   return (
-    <div role="group" aria-label="Add an entry" className="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-[var(--line)] bg-[var(--surface)]">
-      <label htmlFor={`${id}-date`} className="sr-only">Entry date</label>
+    <div role="group" aria-label={t('inlineEntryRow.addEntry')} className="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-[var(--line)] bg-[var(--surface)]">
+      <label htmlFor={`${id}-date`} className="sr-only">{t('inlineEntryRow.entryDate')}</label>
       <input id={`${id}-date`} type="date" value={date} onChange={e => setDate(e.target.value)} onKeyDown={onKeyDown} className={['input-field', field].filter(Boolean).join(' ')} />
-      <label htmlFor={`${id}-desc`} className="sr-only">What was it</label>
+      <label htmlFor={`${id}-desc`} className="sr-only">{t('inlineEntryRow.whatWas2')}</label>
       <input id={`${id}-desc`} ref={descriptionRef} value={description} onChange={e => describe(e.target.value)} onKeyDown={onKeyDown}
-        placeholder="Add an entry: what was it?" list={`${id}-descs`} className={`input-field ${field} flex-1 min-w-[12rem]`} />
+        placeholder={t('inlineEntryRow.addEntryWhatWas')} list={`${id}-descs`} className={`input-field ${field} flex-1 min-w-[12rem]`} />
       <datalist id={`${id}-descs`}>{descriptions.map(d => <option key={d} value={d} />)}</datalist>
-      <label htmlFor={`${id}-amount`} className="sr-only">Amount</label>
+      <label htmlFor={`${id}-amount`} className="sr-only">{t('inlineEntryRow.amount')}</label>
       <input id={`${id}-amount`} inputMode="decimal" value={amount} onChange={e => { setAmount(e.target.value); setError(''); }} onKeyDown={onKeyDown}
         placeholder="0.00" className={`input-field ${field} w-24 text-right tabular-nums`} />
-      <label htmlFor={`${id}-dir`} className="sr-only">Money in or out</label>
+      <label htmlFor={`${id}-dir`} className="sr-only">{t('inlineEntryRow.moneyOut')}</label>
       <select id={`${id}-dir`} value={direction} onChange={e => { setDirection(e.target.value as 'in' | 'out'); setDirectionTouched(true); }} onKeyDown={onKeyDown} className={['input-field', field].filter(Boolean).join(' ')}>
-        <option value="out">Money out</option>
-        <option value="in">Money in</option>
+        <option value="out">{t('inlineEntryRow.moneyOut2')}</option>
+        <option value="in">{t('inlineEntryRow.money')}</option>
       </select>
-      <label htmlFor={`${id}-cat`} className="sr-only">Category</label>
+      <label htmlFor={`${id}-cat`} className="sr-only">{t('inlineEntryRow.category')}</label>
       <select id={`${id}-cat`} value={categoryId} onChange={e => { setCategoryId(e.target.value); setCategoryTouched(true); setError(''); }} onKeyDown={onKeyDown} className={`input-field ${field} max-w-[14rem]`}>
-        <option value="">Category…</option>
+        <option value="">{t('inlineEntryRow.category2')}</option>
         {choices.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
       </select>
-      <label htmlFor={`${id}-bank`} className="sr-only">Bank account</label>
+      <label htmlFor={`${id}-bank`} className="sr-only">{t('inlineEntryRow.bankAccount')}</label>
       <AccountChoice id={`${id}-bank`} accounts={banks} value={bank?.id || ''} onPick={setBankId} onKeyDown={onKeyDown} nameOf={a => a.name} className={`${field} max-w-[12rem]`} />
-      <button type="button" disabled={saving} onClick={() => { void save(); }} aria-label="Add the entry"
+      <button type="button" disabled={saving} onClick={() => { void save(); }} aria-label={t('inlineEntryRow.addEntry2')}
         className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[var(--brass)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">
-        <CornerDownLeft aria-hidden="true" className="w-3.5 h-3.5" /> Add
+        <CornerDownLeft aria-hidden="true" className="w-3.5 h-3.5" /> {t('inlineEntryRow.add')}
       </button>
       {error && <span role="alert" className="w-full text-xs text-[var(--neg)]">{error}</span>}
     </div>

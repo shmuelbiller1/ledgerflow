@@ -1,4 +1,5 @@
 import { guestSession } from './db/guestDatabase';
+import { startupWords } from '../locales/areas/startup';
 
 /**
  * Defense in depth for the sample company: legacy screens still contain API-only actions.
@@ -10,14 +11,14 @@ import { guestSession } from './db/guestDatabase';
 export function installGuestNetworkGuard(target: typeof globalThis = globalThis): () => void {
   const original = target.fetch;
   const guarded: typeof fetch = (input, init) => {
-    if (guestSession()) return Promise.reject(new Error('This action needs a signed-in workspace. Nothing was sent from the sample company.'));
+    if (guestSession()) return Promise.reject(new Error(startupWords.t('guestNetwork.actionNeedsSignedWorkspaceNothing')));
     return original.call(target, input, init);
   };
   target.fetch = guarded;
   const xhr = target.XMLHttpRequest?.prototype;
   const originalSend = xhr?.send;
   if (xhr && originalSend) xhr.send = function(body) {
-    if (guestSession()) throw new Error('This action needs a signed-in workspace. Nothing was sent from the sample company.');
+    if (guestSession()) throw new Error(startupWords.t('guestNetwork.actionNeedsSignedWorkspaceNothing'));
     return originalSend.call(this, body);
   };
   return () => {

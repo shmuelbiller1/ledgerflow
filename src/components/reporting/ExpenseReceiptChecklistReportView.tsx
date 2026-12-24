@@ -14,6 +14,8 @@ import { downloadCsv } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /** A-133: expense claims are bills; linked file metadata is loaded without selecting file contents. */
@@ -115,16 +117,17 @@ export function ExpenseReceiptChecklistPanel({
   onRetryAttachment?: () => void;
   periodValid?: boolean;
 }) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const exportRows = () => downloadCsv('expense-receipt-checklist', RECEIPT_CHECKLIST_CSV_HEADERS, receiptChecklistCsvRows(report.rows));
   const evidenceLabel = (row: ReceiptChecklistSummary['rows'][number]) => {
-    if (row.receiptUrlRecorded && row.attachmentCount) return `Receipt URL and ${row.attachmentCount} linked file(s); content not checked`;
-    if (row.receiptUrlRecorded) return 'Receipt URL recorded; link not verified';
-    if (row.attachmentCount) return `${row.attachmentCount} linked file(s); content not checked`;
-    if (row.evidenceStatus === 'missing') return 'No receipt URL or linked file — review';
-    if (attachmentError) return 'Not checked — attachment metadata failed to load';
-    if (!attachmentIndexAvailable) return 'Not checked in demo / offline mode';
-    return 'Not checked';
+    if (row.receiptUrlRecorded && row.attachmentCount) return t('expenseReceiptChecklistReportView.receiptUrlLinkedFileS', { attachmentCount: row.attachmentCount });
+    if (row.receiptUrlRecorded) return t('expenseReceiptChecklistReportView.receiptUrlRecordedLinkNot');
+    if (row.attachmentCount) return t('expenseReceiptChecklistReportView.linkedFileSContentNot', { attachmentCount: row.attachmentCount });
+    if (row.evidenceStatus === 'missing') return t('expenseByEmployeeReportView.noReceiptUrlLinkedFile');
+    if (attachmentError) return t('expenseReceiptChecklistReportView.notCheckedAttachmentMetadataFailed');
+    if (!attachmentIndexAvailable) return t('expenseReceiptChecklistReportView.notCheckedDemoOfflineMode');
+    return t('expenseByEmployeeReportView.notChecked');
   };
 
   return <section aria-label={reportText('r.expense-receipt-checklist', 'Expense receipt checklist')} className="p-4 space-y-4 min-w-0">
@@ -159,7 +162,7 @@ export function ExpenseReceiptChecklistPanel({
     <ReportTableScroll>
       <RowTable
         rowClassName="border-b border-[var(--line)]/50 align-top"
-        caption={(<>{reportText('r.expense-claims', 'Expense claims')}{from || to ? ` ${fill(reportText('r.from-0-to-1', 'from {0} to {1}'), { 0: from || 'any date', 1: to || 'any date' })}` : ` ${reportText('r.in-the-loaded-history', 'in the loaded history')}`}{reportText('r.receipt-evidence-is-not-verified', '; receipt evidence is not verified')}</>)}
+        caption={(<>{reportText('r.expense-claims', 'Expense claims')}{from || to ? ` ${fill(reportText('r.from-0-to-1', 'from {0} to {1}'), { 0: from || t('expenseByEmployeeReportView.anyDate'), 1: to || t('expenseByEmployeeReportView.anyDate') })}` : ` ${reportText('r.in-the-loaded-history', 'in the loaded history')}`}{reportText('r.receipt-evidence-is-not-verified', '; receipt evidence is not verified')}</>)}
         rows={report.rows}
         rowKey={row => row.billId}
         captionClassName=""

@@ -2,6 +2,7 @@ import { formatCurrency } from '../moneyFormat';
 import { AlgorithmDefinition } from './types';
 import { Transaction } from '../../types';
 import { canonicalJson, sha256Hex } from '../auditHashChain';
+import { insightWords } from '../../locales/areas/insight-words';
 
 export interface SharedTransactionPair {
   txId: string;
@@ -58,8 +59,8 @@ export function computeSharedTransactionIdentity(transactions: readonly Transact
 export const SHARED_TRANSACTION_IDENTITY_ALGO: AlgorithmDefinition = {
   id: 'shared_transaction_identity',
   domain: 'operations',
-  name: 'Shared Transaction Identity & Dual-Sided Elimination',
-  description: 'Eliminates two-party reconciliation by replacing separate debit/credit records with a single, permissioned, dual-signed transaction object.',
+  get name() { return insightWords.t('sharedTransactionIdentity.sharedTransactionIdentityDualSided'); },
+  get description() { return insightWords.t('sharedTransactionIdentity.eliminatesTwoPartyReconciliationReplacing'); },
   inputs: [],
   compute: (ctx, _inputs) => {
     const { transactions } = ctx;
@@ -69,27 +70,27 @@ export const SHARED_TRANSACTION_IDENTITY_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Reconciliation Discrepancies', value: '0 (Eliminated by Identity)' },
-        { label: 'Shared Single-Object Records', value: `${res.totalSharedCount}` },
-        { label: 'Inter-Entity Value Eliminated', value: formatCurrency(res.eliminatedCents, ctx.reportingCurrency) },
-        { label: 'Network Verification Latency', value: `${ms.toFixed(2)} ms` }
+        { label: insightWords.t('sharedTransactionIdentity.reconciliationDiscrepancies'), value: insightWords.t('sharedTransactionIdentity.0EliminatedIdentity') },
+        { label: insightWords.t('sharedTransactionIdentity.sharedSingleObjectRecords'), value: `${res.totalSharedCount}` },
+        { label: insightWords.t('sharedTransactionIdentity.interEntityValueEliminated'), value: formatCurrency(res.eliminatedCents, ctx.reportingCurrency) },
+        { label: insightWords.t('sharedTransactionIdentity.networkVerificationLatency'), value: `${ms.toFixed(2)} ms` }
       ],
       charts: [
         {
           data: [
-            { method: 'Traditional 2-Record Matching', hours: 42 },
-            { method: 'Shared Identity Ledger', hours: 0 }
+            { method: insightWords.t('sharedTransactionIdentity.traditional2RecordMatching'), hours: 42 },
+            { method: insightWords.t('sharedTransactionIdentity.sharedIdentityLedger'), hours: 0 }
           ],
           config: {
             xKey: 'method',
-            yKeys: [{ key: 'hours', color: '#10b981', name: 'Monthly Reconciliation Hours', type: 'bar' }]
+            yKeys: [{ key: 'hours', color: '#10b981', name: insightWords.t('sharedTransactionIdentity.monthlyReconciliationHours'), type: 'bar' }]
           }
         }
       ],
       insights: [
-        '✔ One shared object with two permissioned perspectives: AR ≡ AP automatically by cryptographic identity.',
-        '✔ Zero inter-company discrepancy risk across worlds, entities, and external vendors.',
-        '✔ Bilateral dual-signature hash-chain guarantees neither side can unilaterally alter transaction state.'
+        insightWords.t('sharedTransactionIdentity.oneSharedObjectTwoPermissioned'),
+        insightWords.t('sharedTransactionIdentity.zeroInterCompanyDiscrepancyRisk'),
+        insightWords.t('sharedTransactionIdentity.bilateralDualSignatureHashChain')
       ]
     };
   }

@@ -7,6 +7,7 @@
  * total — the customer sees what the optional parts would add. Pure.
  */
 import { formatDecimal } from './utils';
+import { tradeWords } from '../locales/areas/trade-words';
 
 export interface ProposalItem {
   description: string;
@@ -34,14 +35,14 @@ export interface Proposal {
 
 /** Why this proposal cannot be sent, in plain words, or null when it can. */
 export function proposalProblem(proposal: Pick<Proposal, 'title' | 'sections'>): string | null {
-  if (!String(proposal.title || '').trim()) return 'Give the proposal a title.';
-  if (!proposal.sections?.length) return 'A proposal needs at least one section.';
+  if (!String(proposal.title || '').trim()) return tradeWords.t('proposals.giveProposalTitle');
+  if (!proposal.sections?.length) return tradeWords.t('proposals.proposalNeedsLeastOneSection');
   for (const section of proposal.sections) {
-    if (!String(section.title || '').trim()) return 'Every section needs a title.';
-    if (!section.items?.length) return `The section “${section.title}” has no items; write “Included” or add an item.`;
+    if (!String(section.title || '').trim()) return tradeWords.t('proposals.everySectionNeedsTitle');
+    if (!section.items?.length) return tradeWords.t('proposals.sectionHasNoItemsWrite', { title: section.title });
     for (const item of section.items) {
-      if (!String(item.description || '').trim()) return 'Every item needs a description.';
-      if (!Number.isFinite(item.quantity) || item.quantity <= 0) return `The item “${item.description}” needs a quantity above zero.`;
+      if (!String(item.description || '').trim()) return tradeWords.t('proposals.everyItemNeedsDescription');
+      if (!Number.isFinite(item.quantity) || item.quantity <= 0) return tradeWords.t('proposals.itemNeedsQuantityAboveZero', { description: item.description });
     }
   }
   return null;
@@ -77,19 +78,19 @@ export function proposalTotals(sections: ProposalSection[]): ProposalTotals {
 export function proposalText(proposal: Proposal, currency = ''): string {
   const money = (cents: number) => `${formatDecimal(cents, currency)}${currency ? ` ${currency}` : ''}`;
   const lines: string[] = [proposal.title];
-  if (proposal.customerName) lines.push(`Prepared for ${proposal.customerName}`);
+  if (proposal.customerName) lines.push(tradeWords.t('proposals.prepared', { customerName: proposal.customerName }));
   if (proposal.coverLetter?.trim()) lines.push('', proposal.coverLetter.trim());
   for (const section of proposal.sections || []) {
     lines.push('', section.title);
     if (section.body?.trim()) lines.push(section.body.trim());
     for (const item of section.items || []) {
       const amount = Math.round(Number(item.quantity) * Number(item.unitPriceCents));
-      lines.push(`${item.description}${item.optional ? ' (optional)' : ''} — ${item.quantity} × ${money(item.unitPriceCents)} = ${money(amount)}`);
+      lines.push(`${item.optional ? tradeWords.t('proposals.optional', { description: item.description }) : item.description} — ${item.quantity} × ${money(item.unitPriceCents)} = ${money(amount)}`);
     }
   }
   const totals = proposalTotals(proposal.sections);
-  lines.push('', `Total: ${money(totals.requiredCents)}`);
-  if (totals.optionalItems) lines.push(`Optional items would add ${money(totals.optionalCents)} (${money(totals.withOptionalsCents)} with them).`);
+  lines.push('', tradeWords.t('proposals.total', { amount: money(totals.requiredCents) }));
+  if (totals.optionalItems) lines.push(tradeWords.t('proposals.optionalItemsWouldAddThem', { amount: money(totals.optionalCents), amount2: money(totals.withOptionalsCents) }));
   return lines.join('\n');
 }
 
@@ -103,11 +104,11 @@ export function proposalFromEstimate(
   return {
     estimateId: estimate.id,
     ...(estimate.customerName ? { customerName: estimate.customerName } : {}),
-    title: `Proposal for ${estimate.customerName || 'the customer'}`,
+    title: estimate.customerName ? tradeWords.t('proposals.proposalFor', { name: estimate.customerName }) : tradeWords.t('proposals.proposalCustomer'),
     coverLetter: '',
     sections: [{
       id: 'main',
-      title: 'The work',
+      title: tradeWords.t('proposals.theWork'),
       items: (estimate.lines || []).map(l => ({
         description: l.description, quantity: l.quantity, unitPriceCents: l.unitPriceCents,
         amountCents: l.amountCents ?? Math.round(l.quantity * l.unitPriceCents),

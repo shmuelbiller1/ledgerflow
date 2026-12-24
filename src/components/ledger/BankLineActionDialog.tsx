@@ -11,6 +11,8 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { LineLabels } from '../common/LineLabels';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { runCommand, writeWasAccepted } from '../../lib/runCommand';
+import { reconcileWords } from '../../locales/areas/reconcile';
+import { useArea } from '../../locales/useArea';
 
 export interface BankLineActionTarget {
   mode: 'pay' | 'split';
@@ -25,6 +27,7 @@ const inputClass = 'w-full rounded-lg border border-[var(--line)] bg-[var(--surf
  * contact, or split it over several accounts. The server records it and marks the line matched.
  */
 export default function BankLineActionDialog({ target, onClose }: { target: BankLineActionTarget; onClose: () => void }) {
+  const t = useArea(reconcileWords);
   const { line, mode } = target;
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const invoices = useLedgerStore(s => s.invoices);
@@ -44,7 +47,7 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
     || Object.keys(amounts).length > 0
     || splits.length > 1
     || splits.some(s => Boolean(s.accountId || s.amount.trim() || s.description.trim() || Object.keys(s.dimensions).length));
-  const guardedClose = useGuardedClose(dirty && !busy, mode === 'pay' ? 'payment match' : 'bank split', onClose);
+  const guardedClose = useGuardedClose(dirty && !busy, mode === 'pay' ? t('bankLineActionDialog.paymentMatch') : t('bankLineActionDialog.bankSplit'), onClose);
   const { dialogProps, titleId } = useDialog(guardedClose);
 
   const documents = useMemo(() => {
@@ -74,10 +77,10 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!bankAccountId) return toast.error('Choose the bank account');
-    if (mode === 'pay' && chosen.length === 0) return toast.error(`Choose the ${isDeposit ? 'invoices' : 'bills'} this pays`);
-    if (mode === 'pay' && chosenParties.size > 1) return toast.error(`Choose ${isDeposit ? 'invoices of one customer' : 'bills of one vendor'}`);
-    if (mode === 'split' && total !== lineCents) return toast.error(`The lines must add up to ${formatCurrency(lineCents, lineCurrency)}`);
+    if (!bankAccountId) return toast.error(t('bankLineActionDialog.chooseBankAccount'));
+    if (mode === 'pay' && chosen.length === 0) return toast.error(isDeposit ? t('bankLineActionDialog.chooseInvoicesPays') : t('bankLineActionDialog.chooseBillsPays'));
+    if (mode === 'pay' && chosenParties.size > 1) return toast.error(isDeposit ? t('bankLineActionDialog.chooseInvoicesOneCustomer') : t('bankLineActionDialog.chooseBillsOneVendor'));
+    if (mode === 'split' && total !== lineCents) return toast.error(t('bankLineActionDialog.linesMustAddUp', { amount: formatCurrency(lineCents, lineCurrency) }));
     setBusy(true);
     try {
       const body = mode === 'pay'
@@ -88,13 +91,13 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
         method: 'POST',
         body,
       });
-      toast.success(mode === 'pay' ? 'Payment recorded and bank line matched' : 'Bank line split and matched');
+      toast.success(mode === 'pay' ? t('bankLineActionDialog.paymentRecordedBankLineMatched') : t('bankLineActionDialog.bankLineSplitMatched'));
       onClose();
     } catch (err) {
       // the server recorded the payment and only the answer was cut off — closing is correct here, and an
       // open dialog with an error would invite paying the same line twice
       if (writeWasAccepted(err)) {
-        toast.success(mode === 'pay' ? 'Payment recorded and bank line matched' : 'Bank line split and matched');
+        toast.success(mode === 'pay' ? t('bankLineActionDialog.paymentRecordedBankLineMatched') : t('bankLineActionDialog.bankLineSplitMatched'));
         onClose();
         return;
       }
@@ -104,7 +107,7 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
     }
   };
 
-  const title = mode === 'pay' ? `Pay ${isDeposit ? 'invoices' : 'bills'} with this ${isDeposit ? 'deposit' : 'payment'}` : 'Split this bank line';
+  const title = mode === 'pay' ? (isDeposit ? t('bankLineActionDialog.payInvoicesDeposit') : t('bankLineActionDialog.payBillsPayment')) : t('bankLineActionDialog.splitBankLine');
   return (
     <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <form onSubmit={submit} className="max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-6 text-[var(--text)]">
@@ -113,55 +116,55 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
           <p className="text-xs text-[var(--muted)]">{line.date} · {line.description} · {formatCurrency(line.amountCents, lineCurrency)}</p>
         </div>
         <div className="space-y-1">
-          <label htmlFor="bank-line-account" className="text-xs font-bold">Bank account</label>
+          <label htmlFor="bank-line-account" className="text-xs font-bold">{t('bankFeedImport.bankAccount')}</label>
           <select id="bank-line-account" value={bankAccountId} onChange={e => setBankAccountId(e.target.value)} className={['input-field', inputClass].filter(Boolean).join(' ')}>
-            <option value="">Choose…</option>
+            <option value="">{t('bankLineActionDialog.choose')}</option>
             {bankAccounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
           </select>
         </div>
 
         {mode === 'pay' ? (
           <fieldset className="space-y-2">
-            <legend className="text-xs font-bold">Open {isDeposit ? 'invoices' : 'bills'}</legend>
-            {payable.length === 0 && <p className="text-xs text-[var(--muted)]">Nothing open.</p>}
-            {foreignCount > 0 && <p className="text-xs text-[var(--muted)]">{foreignCount} in another currency {foreignCount === 1 ? 'is' : 'are'} not listed: record the payment on the {isDeposit ? 'invoice' : 'bill'} itself, with the day&apos;s rate.</p>}
+            <legend className="text-xs font-bold">{isDeposit ? t('bankLineActionDialog.openInvoices') : t('bankLineActionDialog.openBills')}</legend>
+            {payable.length === 0 && <p className="text-xs text-[var(--muted)]">{t('bankLineActionDialog.nothingOpen')}</p>}
+            {foreignCount > 0 && <p className="text-xs text-[var(--muted)]">{foreignCount === 1 ? isDeposit ? t('bankLineActionDialog.1AnotherCurrencyNotListed') : t('bankLineActionDialog.1AnotherCurrencyNotListed2') : isDeposit ? t('bankLineActionDialog.anotherCurrencyNotListedRecord', { foreignCount }) : t('bankLineActionDialog.anotherCurrencyNotListedRecord2', { foreignCount })}</p>}
             {payable.map(d => (
               <div key={d.id} className="flex items-center gap-2 text-sm">
                 <input id={`bl-doc-${d.id}`} type="checkbox" checked={amounts[d.id] !== undefined} onChange={() => toggle(d.id, d.due)} />
-                <label htmlFor={`bl-doc-${d.id}`} className="flex-1 truncate">{d.number || d.id} · {d.partyName || d.party} · {formatCurrency(d.due, bookCurrency)} due</label>
+                <label htmlFor={`bl-doc-${d.id}`} className="flex-1 truncate">{t('bankLineActionDialog.due', { number: d.number || d.id, partyName: d.partyName || d.party, amount: formatCurrency(d.due, bookCurrency) })}</label>
                 {amounts[d.id] !== undefined && (
-                  <input aria-label={`Amount for ${d.number || d.id}`} inputMode="decimal" value={amounts[d.id]} onChange={e => setAmounts(p => ({ ...p, [d.id]: e.target.value }))} className="input-field w-28 rounded border border-[var(--line)] bg-[var(--surface)] px-2 py-1 text-right font-mono" />
+                  <input aria-label={t('bankLineActionDialog.amount', { number: d.number || d.id })} inputMode="decimal" value={amounts[d.id]} onChange={e => setAmounts(p => ({ ...p, [d.id]: e.target.value }))} className="input-field w-28 rounded border border-[var(--line)] bg-[var(--surface)] px-2 py-1 text-right font-mono" />
                 )}
               </div>
             ))}
           </fieldset>
         ) : (
           <fieldset className="space-y-2">
-            <legend className="text-xs font-bold">Lines</legend>
+            <legend className="text-xs font-bold">{t('bankLineActionDialog.lines')}</legend>
             {splits.map((x, i) => (
               <div key={x.key} className="grid grid-cols-[1fr_7rem] gap-2">
-                <select aria-label={`Account for line ${i + 1}`} value={x.accountId} onChange={e => setSplits(s => s.map((y, j) => (j === i ? { ...y, accountId: e.target.value } : y)))} className={['input-field', inputClass].filter(Boolean).join(' ')}>
-                  <option value="">Account…</option>
+                <select aria-label={t('bankLineActionDialog.accountLine', { i: i + 1 })} value={x.accountId} onChange={e => setSplits(s => s.map((y, j) => (j === i ? { ...y, accountId: e.target.value } : y)))} className={['input-field', inputClass].filter(Boolean).join(' ')}>
+                  <option value="">{t('bankLineActionDialog.account')}</option>
                   {categoryAccounts.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} ` : ''}{a.name}</option>)}
                 </select>
-                <input aria-label={`Amount for line ${i + 1}`} inputMode="decimal" value={x.amount} onChange={e => setSplits(s => s.map((y, j) => (j === i ? { ...y, amount: e.target.value } : y)))} className={`input-field ${inputClass} text-right font-mono`} />
-                <input aria-label={`Memo for line ${i + 1}`} placeholder="Memo (optional)" value={x.description} onChange={e => setSplits(s => s.map((y, j) => (j === i ? { ...y, description: e.target.value } : y)))} className={`input-field ${inputClass} col-span-2`} />
+                <input aria-label={t('bankLineActionDialog.amountLine', { i: i + 1 })} inputMode="decimal" value={x.amount} onChange={e => setSplits(s => s.map((y, j) => (j === i ? { ...y, amount: e.target.value } : y)))} className={`input-field ${inputClass} text-right font-mono`} />
+                <input aria-label={t('bankLineActionDialog.memoLine', { i: i + 1 })} placeholder={t('bankLineActionDialog.memoOptional')} value={x.description} onChange={e => setSplits(s => s.map((y, j) => (j === i ? { ...y, description: e.target.value } : y)))} className={`input-field ${inputClass} col-span-2`} />
                 <div className="col-span-2">
                   <LineLabels value={x.dimensions} accountId={x.accountId} date={line.date} lineNumber={i + 1}
                     onChange={dimensions => setSplits(s => s.map((y, j) => (j === i ? { ...y, dimensions } : y)))} />
                 </div>
               </div>
             ))}
-            <button type="button" onClick={() => setSplits(s => [...s, newSplit()])} className="text-xs font-bold underline">Add a line</button>
+            <button type="button" onClick={() => setSplits(s => [...s, newSplit()])} className="text-xs font-bold underline">{t('bankLineActionDialog.addLine')}</button>
           </fieldset>
         )}
 
         <p className={total === lineCents ? 'text-xs text-[var(--pos)]' : 'text-xs text-[var(--muted)]'}>
-          {formatCurrency(total, lineCurrency)} of {formatCurrency(lineCents, lineCurrency)}{mode === 'pay' && total < lineCents && total > 0 ? ' · the rest stays as an unapplied payment' : ''}
+          {t(mode === 'pay' && total < lineCents && total > 0 ? 'bankLineActionDialog.restStaysAsUnappliedPayment' : 'bankLineActionDialog.of', { amount: formatCurrency(total, lineCurrency), amount2: formatCurrency(lineCents, lineCurrency) })}
         </p>
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={guardedClose} className="rounded-lg border border-[var(--line)] px-4 py-2 text-sm">Cancel</button>
-          <button type="submit" disabled={busy} className="rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold text-[var(--on-brass)] disabled:opacity-50">{busy ? 'Saving…' : mode === 'pay' ? 'Record payment' : 'Split'}</button>
+          <button type="button" onClick={guardedClose} className="rounded-lg border border-[var(--line)] px-4 py-2 text-sm">{t('bankFeedImport.cancel')}</button>
+          <button type="submit" disabled={busy} className="rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold text-[var(--on-brass)] disabled:opacity-50">{busy ? t('bankLineActionDialog.saving') : mode === 'pay' ? t('bankLineActionDialog.recordPayment') : t('bankLineActionDialog.split')}</button>
         </div>
       </form>
     </div>

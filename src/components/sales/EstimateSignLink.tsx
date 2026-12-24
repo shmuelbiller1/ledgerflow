@@ -4,6 +4,9 @@ import { formatDate } from '../../lib/utils';
 import type { EstimateSignature } from '../../lib/estimateSignature';
 import { runCommand } from '../../lib/runCommand';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { estimatesWords } from '../../locales/areas/estimates';
+import { useArea } from '../../locales/useArea';
+import { fillNodes } from '../../locales/fillNodes';
 
 /**
  * Y-20 on Sales → Estimates: "Ask to sign" makes the estimate's private signing link (the server
@@ -11,6 +14,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
  * estimate says who signed and when.
  */
 export function EstimateSignLink({ workspaceId, estimate }: { workspaceId: string; estimate: { id: string; number?: string } }) {
+  const t = useArea(estimatesWords);
   const [busy, setBusy] = useState(false);
   const uid = useAuthStore(s => s.user?.uid || '');
   const [result, setResult] = useState<{ scope: string; link: string } | null>(null);
@@ -33,7 +37,7 @@ export function EstimateSignLink({ workspaceId, estimate }: { workspaceId: strin
       }) ?? {};
       if (!stillCurrent()) return;
       if (typeof body.token !== 'string' || !body.token.trim()) {
-        throw new Error('The server accepted the request but returned no link. Refresh the estimate before trying again.');
+        throw new Error(t('estimateSignLink.serverAcceptedRequestButReturned'));
       }
       const url = `${window.location.origin}/e/${body.token}`;
       setResult({ scope, link: url });
@@ -41,7 +45,7 @@ export function EstimateSignLink({ workspaceId, estimate }: { workspaceId: strin
       if (navigator.clipboard?.writeText) {
         try { await navigator.clipboard.writeText(url); copied = true; } catch { copied = false; }
       }
-      if (stillCurrent()) toast.success(copied ? 'Signing link copied: send it to the customer' : 'Signing link ready: copy it below and send it to the customer');
+      if (stillCurrent()) toast.success(copied ? t('estimateSignLink.signingLinkCopiedSendCustomer') : t('estimateSignLink.signingLinkReadyCopyBelow'));
     } catch (err) {
       if (stillCurrent()) toast.error(err instanceof Error ? err.message : String(err));
     } finally {
@@ -53,15 +57,16 @@ export function EstimateSignLink({ workspaceId, estimate }: { workspaceId: strin
     <>
       <button type="button" disabled={busy} onClick={() => void ask()}
         className="px-2.5 py-1 text-xs font-semibold border border-[var(--line)] text-[var(--text)] rounded-md hover:bg-[var(--elevated)] disabled:opacity-50"
-        aria-label={`Ask the customer to sign estimate ${estimate.number || estimate.id}`} title="A private link where the customer reads the estimate and signs to accept it">
-        Ask to sign
+        aria-label={t('estimateSignLink.askCustomerSignEstimate', { number: estimate.number || estimate.id })} title={t('estimateSignLink.privateLinkWhereCustomerReads')}>
+        {t('estimateSignLink.askSign')}
       </button>
-      {link && <input readOnly value={link} aria-label="Signing link" onFocus={e => e.target.select()} className="input-field w-56 px-2 py-1 text-xs border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" />}
+      {link && <input readOnly value={link} aria-label={t('estimateSignLink.signingLink')} onFocus={e => e.target.select()} className="input-field w-56 px-2 py-1 text-xs border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" />}
     </>
   );
 }
 
 export function EstimateSignedNote({ signature }: { signature?: EstimateSignature }) {
+  const t = useArea(estimatesWords);
   if (!signature) return null;
-  return <p className="mt-1 text-right text-xs text-[var(--pos)] dark:text-[var(--pos)]">Signed online by <bdi>{signature.name}</bdi> on {formatDate(signature.signedAt.slice(0, 10))}</p>;
+  return <p className="mt-1 text-right text-xs text-[var(--pos)] dark:text-[var(--pos)]">{fillNodes(t('estimateSignLink.signedOnline'), { name: <bdi>{signature.name}</bdi>, date: formatDate(signature.signedAt.slice(0, 10)) })}</p>;
 }
