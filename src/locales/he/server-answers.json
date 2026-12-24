@@ -2925,5 +2925,14 @@
   "recordingAlone.preparedWorkChanged": "העבודה שהוכנה השתנתה מאז שהוצגה. יש להציג אותה שוב לפני הרישום",
   "floRecordingService.onlyOwnerCanChange": "רק הבעלים יכולים לשנות את זה",
   "floRecordingService.turnedOn": "הופעל רישום עצמאי לעוזר",
-  "floRecordingService.turnedOff": "כובה הרישום העצמאי של העוזר"
+  "floRecordingService.turnedOff": "כובה הרישום העצמאי של העוזר",
+  "setupPlanRoutes.aiOff": "הבינה המלאכותית כבויה לספרים האלה בהגדרות",
+  "setupPlanRoutes.personOnly": "רק אדם מחובר יכול להקים ספרים",
+  "setupPlanRoutes.role": "רק בעלים או רואה חשבון יכולים להקים את הספרים האלה",
+  "setupPlanRoutes.input": "ספרו על העסק עד 8,000 תווים, עם עד שישה קובצי טקסט",
+  "setupPlanRoutes.filesTooLong": "הקבצים ארוכים מדי ביחד",
+  "setupPlanRoutes.unavailable": "הקמה בעזרת בינה מלאכותית אינה זמינה כעת. אפשר להקים את הספרים לבד",
+  "setupPlanRoutes.creditUsed": "נקודות ההקמה החינמיות נוצלו. אפשר לסיים את ההקמה לבד, או לשאול את פלו",
+  "setupPlanRoutes.noPlan": "לא התקבלה תוכנית שאפשר להשתמש בה. לא חויבתם. נסו שוב",
+  "setupPlanRoutes.noTime": "לא הספקנו להכין את התוכנית בזמן. לא חויבתם. נסו שוב, או עם פחות טקסט"
 }

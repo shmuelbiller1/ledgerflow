@@ -3,7 +3,7 @@
  *
  *   OCR_EVAL_MODELS=gpt-6-luna,hy4-flash npx tsx scripts/receipt-model-eval.ts
  *
- * OCR_EVAL_DIR reads other pictures of the same receipts (same file names, .jpg), such as phone photos. A field left empty is
+ * OCR_EVAL_PARALLEL is how many are read at once (5; 1 for a provider with a low limit). OCR_EVAL_DIR reads other pictures of the same receipts (same file names, .jpg), such as phone photos. A field left empty is
  * counted apart from a wrong one: an empty field is asked of the person, a wrong one may be saved.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -12,7 +12,7 @@ import { openAiCompatibleClient } from '../src/server/services/openAiCompatibleC
 import { readDocumentDraft } from '../src/server/services/receiptOcr';
 
 const base = process.env.ASSISTANT_EVAL_BASE_URL || 'https://api.arena.ai/v1', dir = process.env.OCR_EVAL_DIR;
-const models = (process.env.OCR_EVAL_MODELS ?? '').split(',').filter(Boolean), repeats = Number(process.env.OCR_EVAL_REPEATS ?? 1);
+const models = (process.env.OCR_EVAL_MODELS ?? '').split(',').filter(Boolean), repeats = Number(process.env.OCR_EVAL_REPEATS ?? 1), parallel = Number(process.env.OCR_EVAL_PARALLEL ?? 5);
 const key = (s: string | null | undefined) => (s ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').sort().join(' ');
 const FIELDS = ['store', 'date', 'total', 'tax', 'currency'] as const;
 const all: Record<string, unknown[]> = {};
@@ -48,7 +48,7 @@ await Promise.all(models.map(async setup => {
       rows.push({ id: f.id, pairs, needsReview: got?.needsReview, error });
     }
   };
-  await Promise.all(Array.from({ length: 5 }, work));
+  await Promise.all(Array.from({ length: parallel }, work));
   times.sort((a, b) => a - b); all[setup] = rows;
   console.log(`| ${setup} | ${FIELDS.map(f => tally[f].join(' / ')).join(' | ')} | ${perfect} of ${rows.length} | ${silent} | ${cents.toFixed(2)} | ${times[times.length >> 1].toFixed(0)} / ${times.at(-1)!.toFixed(0)} |`);
 }));

@@ -121,7 +121,7 @@ export default function SetupWithFlo({ workspaceId, currency, hasAccounts, langu
               )}
             </div>
             {creditLine}
-            <button type="button" className="btn-primary min-h-11 bg-[var(--text)] text-[var(--surface)]" onClick={ask} disabled={busy !== null || !story.trim()}>{t('setup.ai.ask')}</button>
+            <button type="button" className="btn-tonal min-h-11" onClick={ask} disabled={busy !== null || !story.trim()}>{t('setup.ai.ask')}</button>
           </>
         ) : (
           <>

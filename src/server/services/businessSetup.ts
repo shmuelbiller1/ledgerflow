@@ -3,11 +3,12 @@
  * bring, into a plan (src/lib/setupPlan.ts); plain code checks it and the model corrects what does not fit.
  * This service writes nothing.
  */
+import { BRAND_NAME } from '../../config/brand';
 import { hidePrivateNames, oldAccounts, type SetupFile } from '../../lib/setupFiles';
 import { numberedAccounts, setupPlanProblems, setupPlanSchema, type SetupPlan } from '../../lib/setupPlan';
 import type { ModelClient } from './assistantTurn';
 
-export const SETUP_PROMPT = `You set up the books of a business in LedgerFlow. You get what the person says about the business and, often, files. You answer with one plan as JSON. A person reviews it before anything is saved.
+export const SETUP_PROMPT = `You set up the books of a business in ${BRAND_NAME}. You get what the person says about the business and, often, files. You answer with one plan as JSON. A person reviews it before anything is saved.
 
 ## How these books work
 
@@ -25,7 +26,7 @@ So never build a tree of accounts per branch or per project. "Rent North" and "R
 3. What the person calls something is not proof of what it is. A shop with its own name is a company only if it is a separate legal entity with its own books or tax number. A brand is not a company. A former name is an alias, not a second value.
 4. Do not over-build. A label nobody asked about is work on every entry for ever. One person with one activity may need no label at all.
 5. Before you answer, go once more through every part the person named (each place, person who brings in money, activity, project, warehouse, funder) and every question they want answered. Each must have a value, an account or a question in your plan. Nothing named may be silently missing.
-6. Not a label: customers, suppliers, staff and stock items (LedgerFlow keeps them as records of their own, linked to each document), kinds of cost (accounts), dates, tax rates. Never make a label of patients or other private people.
+6. Not a label: customers, suppliers, staff and stock items (${BRAND_NAME} keeps them as records of their own, linked to each document), kinds of cost (accounts), dates, tax rates. Never make a label of patients or other private people.
 
 ## What each label asks of an entry ("role")
 

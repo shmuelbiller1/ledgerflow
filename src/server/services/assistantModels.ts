@@ -40,7 +40,7 @@ export const isGeminiModel = (model: string) => /^gemini-[a-z0-9.-]+$/.test(mode
 
 /** A model the assistant may use: priced today, and reachable (Gemini, or another provider's endpoint is set). */
 export function isApprovedModel(model: string, env: Record<string, string | undefined> = process.env, day = new Date().toISOString().slice(0, 10)): boolean {
-  if (!/^[a-z0-9][a-z0-9.-]*$/.test(model) || !priceOn(model, day)) return false;
+  if (!/^(?:[a-z0-9][a-z0-9.-]*\/)?[a-z0-9][a-z0-9.-]*$/.test(model) || !priceOn(model, day)) return false;
   if (isGeminiModel(model)) return true;
   try {
     const url = new URL(env.ASSISTANT_MODEL_BASE_URL || '');
@@ -48,16 +48,26 @@ export function isApprovedModel(model: string, env: Record<string, string | unde
   } catch { return false; }
 }
 
+/**
+ * Receipts can have a key of their own, and an address of their own, so their use and cost are controlled apart from Flo's.
+ * Another address never gets the main key: without a key of its own it is called without one, and refuses.
+ */
+function receiptEnv(env: Record<string, string | undefined>): Record<string, string | undefined> {
+  const address = env.ASSISTANT_MODEL_OCR_BASE_URL?.trim(), key = env.ASSISTANT_MODEL_OCR_API_KEY?.trim();
+  if (!address && !key) return env;
+  return { ...env, ASSISTANT_MODEL_BASE_URL: address || env.ASSISTANT_MODEL_BASE_URL, ASSISTANT_MODEL_API_KEY: key || undefined };
+}
+
 /** Missing, invalid or unreachable model configuration is represented as unavailable, not a fallback. */
 export function assistantModels(env: Record<string, string | undefined> = process.env, day = new Date().toISOString().slice(0, 10)) {
-  const pick = (name: string | undefined) => {
+  const pick = (name: string | undefined, from = env) => {
     const model = name?.trim().toLowerCase();
-    return model && isApprovedModel(model, env, day) ? model : '';
+    return model && isApprovedModel(model, from, day) ? model : '';
   };
   return {
     simple: pick(env.ASSISTANT_MODEL_SIMPLE),
     strong: pick(env.ASSISTANT_MODEL_STRONG),
-    ocr: pick(env.ASSISTANT_MODEL_OCR),
+    ocr: pick(env.ASSISTANT_MODEL_OCR, receiptEnv(env)),
   };
 }
 
@@ -124,14 +134,16 @@ function clientForModels(gemini: ModelClient | null, env: Record<string, string 
 
 export function routedModelClient(gemini: ModelClient | null, env: Record<string, string | undefined> = process.env): ModelClient | null {
   const models = assistantModels(env);
-  return clientForModels(gemini, env, [models.simple, models.strong, models.ocr], [models.simple, models.strong]);
+  // a receipt model with its own key or address is reached only through `routedOcrModelClient`
+  const ocr = receiptEnv(env) === env ? [models.ocr] : [];
+  return clientForModels(gemini, env, [models.simple, models.strong, ...ocr], [models.simple, models.strong]);
 }
 
 /** OCR can use its configured model without requiring unrelated assistant models. This client is
  * restricted to that one priced, reachable model; it does not authorize or meter an OCR request. */
 export function routedOcrModelClient(gemini: ModelClient | null, env: Record<string, string | undefined> = process.env): ModelClient | null {
   const { ocr } = assistantModels(env);
-  return clientForModels(gemini, env, [ocr], [ocr]);
+  return clientForModels(gemini, receiptEnv(env), [ocr], [ocr]);
 }
 
 /** A client restricted to the setup model. */
