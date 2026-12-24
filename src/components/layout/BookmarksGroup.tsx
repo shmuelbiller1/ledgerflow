@@ -7,6 +7,7 @@ import { BOOKMARK_RECORDS, bookmarkKey, bookmarkStorageKey, MAX_BOOKMARKS, recor
 import type { Bookmark, BookmarkRecord } from '../../lib/bookmarks';
 import { featureSearch } from '../../locales/areas/featureSearch';
 import { useArea } from '../../locales/useArea';
+import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
@@ -34,6 +35,9 @@ function ScopedBookmarks({ uid, workspaceId, expanded }: { uid: string; workspac
   const t = useArea(featureSearch);
   const shownRecord = useUIStore(s => s.shownRecord);
   const invoices = useLedgerStore(s => s.invoices), bills = useLedgerStore(s => s.bills), customers = useLedgerStore(s => s.customers), vendors = useLedgerStore(s => s.vendors);
+  // a name needs its list, so only the kinds that are bookmarked are asked for: nobody else's start gets slower
+  const kinds = new Set(expanded ? pages.map(p => p.record && `${p.record.type}s`) : []);
+  useLedgerCollections(...(['invoices', 'bills', 'customers', 'vendors'] as const).filter(list => kinds.has(list)));
   // the name comes from the open books, never from what the browser kept; until the list is read it says only what it is
   const recordName = ({ type, id }: BookmarkRecord) => {
     const name = type === 'invoice' ? invoices?.find(i => i.id === id)?.number : type === 'bill' ? bills?.find(b => b.id === id)?.number

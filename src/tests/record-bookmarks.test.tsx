@@ -12,6 +12,7 @@ import CustomerRecordPage from '../components/sales/CustomerRecordPage';
 import { BOOKMARK_REGISTRY } from '../hooks/useBookmarks';
 import { bookmarkKey, bookmarkStorageKey, parseBookmarks, validBookmark } from '../lib/bookmarks';
 import { useAuthStore } from '../stores/useAuthStore';
+import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
@@ -50,4 +51,16 @@ test('a kept value that is not a known record is ignored, and page bookmarks kee
   }
   assert.equal(bookmarkKey({ tab: 'sales' }), '["sales","",""]');
   assert.equal(parseBookmarks(JSON.stringify({ version: 1, pages: [ok, ok, { tab: 'sales' }] }), BOOKMARK_REGISTRY).length, 2);
+});
+
+test('only the lists the bookmarked names are in are loaded', () => {
+  const askedFor = (pages: unknown[]) => {
+    localStorage.setItem(bookmarkStorageKey(useAuthStore.getState().user!.uid, 'component-workspace'), JSON.stringify({ version: 1, pages }));
+    useDataNeedsStore.setState({ asked: [] });
+    render(<BookmarksGroup expanded />);
+    cleanup();
+    return useDataNeedsStore.getState().asked;
+  };
+  assert.deepEqual(askedFor([{ tab: 'sales' }]), []);
+  assert.deepEqual(askedFor([{ tab: 'purchases', record: { type: 'vendor', id: 'v1' } }]), ['vendors']);
 });
