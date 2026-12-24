@@ -395,6 +395,7 @@
   "contactBalanceSummaryView.vendor": "ספק",
   "cycleCountReportView.person": "אדם",
   "dataQualityReportView.address": "כתובת",
+  "depreciationLedgerReportView.leftWithThePartsSold": "יצא עם החלקים שנמכרו",
   "depreciationLedgerReportView.partlySoldCostWhatLeft": "נמכר חלקית: העלות היא של מה שנותר",
   "documentNumberGapsReportView.creditNote": "הודעת זיכוי",
   "documentNumberGapsReportView.estimate": "הצעת מחיר",

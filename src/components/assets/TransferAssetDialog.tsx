@@ -4,7 +4,12 @@ import { X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { runCommand, commandErrorMessage } from '../../lib/runCommand';
-import { describeTransfer, transferLines } from '../../lib/assetTransfer';
+import { describeTransfer, labelsDiffer, transferLines } from '../../lib/assetTransfer';
+import { isStockMovesAccount } from '../../lib/stockMoves';
+import { ensureDimensionNodesInMap } from '../../lib/dimensionNodeActions';
+import { displayDimensionName, resolveDimensionLabel } from '../../lib/dimensionUtils';
+import { useAuthStore } from '../../stores/useAuthStore';
+import { LineLabels } from '../common/LineLabels';
 import { formatCurrency } from '../../lib/utils';
 import type { ChartAccount, FixedAsset } from '../../types';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -16,7 +21,8 @@ import { andList } from '../../locales/andList';
 
 /**
  * Move a fixed asset (X-05): the day, a new location, and if it changes class, the asset account
- * and the accumulated depreciation account it moves to. Says what will be posted before asking the
+ * and the accumulated depreciation account it moves to, and the labels (branch, project…) it is kept
+ * under from then on. Says what will be posted before asking the
  * server (a move of place only is not posted).
  */
 interface Props {
@@ -53,11 +59,21 @@ export default function TransferAssetDialog({ asset, accounts, workspaceId, toda
   }, [assets, nodes, asset.id, asset.location]);
   const [assetAccountId, setAssetAccountId] = useState(initialAssetAccountId);
   const [accumulatedAccountId, setAccumulatedAccountId] = useState(accumulatedNow);
+  const [labels, setLabels] = useState<Record<string, string>>(asset.dimensions || {});
+  const [betweenAccountId, setBetweenAccountId] = useState('');
+  const [costIsThere, setCostIsThere] = useState(false);
+  const axes = useAuthStore(s => s.getCurrentWorkspace()?.dimensions);
+  const relabelled = labelsDiffer(labels, asset.dimensions);
+  const labelWords = Object.entries(labels).filter(([, v]) => v.trim()).map(([axis, v]) => {
+    const named = axes?.find(a => a.id.toLowerCase() === axis);
+    return `${named ? displayDimensionName(named) : axis}: ${resolveDimensionLabel(nodes, axis, v)}`;
+  }).join(', ');
   const [saving, setSaving] = useState(false);
   const dirty = date !== today
     || location !== initialLocation
     || assetAccountId !== initialAssetAccountId
-    || accumulatedAccountId !== accumulatedNow;
+    || accumulatedAccountId !== accumulatedNow
+    || relabelled;
   const requestClose = useGuardedClose(dirty, t('transferAssetDialog.assetTransfer'), onClose, true);
   const { dialogProps, titleId } = useDialog(requestClose, true);
 
@@ -66,6 +82,7 @@ export default function TransferAssetDialog({ asset, accounts, workspaceId, toda
     fromLocation: asset.location || '', toLocation: location.trim(),
     fromAsset: ref(asset.assetAccountId || ''), toAsset: ref(assetAccountId),
     fromAccumulated: ref(accumulatedNow), toAccumulated: ref(accumulatedAccountId),
+    ...(relabelled ? { toLabels: labelWords } : {}),
   };
   const summary = describeTransfer(asset.name, change);
   const lines = transferLines(asset.purchasePriceCents || 0, asset.accumulatedDepreciationCents || 0,
@@ -74,6 +91,7 @@ export default function TransferAssetDialog({ asset, accounts, workspaceId, toda
   const submit = async () => {
     setSaving(true);
     try {
+      const dimensions = relabelled ? (await ensureDimensionNodesInMap(labels)) || {} : undefined;
       const data = await runCommand<{ description?: string }>({
         path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/assets/${encodeURIComponent(asset.id)}/transfer`,
         method: 'POST',
@@ -82,6 +100,7 @@ export default function TransferAssetDialog({ asset, accounts, workspaceId, toda
           ...(change.toLocation !== change.fromLocation ? { location: change.toLocation } : {}),
           ...(assetAccountId && assetAccountId !== asset.assetAccountId ? { assetAccountId } : {}),
           ...(accumulatedAccountId && accumulatedAccountId !== accumulatedNow ? { accumulatedAccountId } : {}),
+          ...(dimensions ? { dimensions, ...(betweenAccountId ? { betweenAccountId } : {}), ...(costIsThere ? { costIsThere } : {}) } : {}),
         },
       });
       toast.success(data.description || summary);
@@ -128,8 +147,24 @@ export default function TransferAssetDialog({ asset, accounts, workspaceId, toda
               {assetSide.map(a => <option key={a.id} value={a.id}>{label(a)}</option>)}
             </select>
           </div>
+          <LineLabels value={labels} onChange={setLabels} date={date} />
+          {relabelled && (
+            <>
+              <label className="flex items-start gap-2 text-[var(--text)]">
+                <input type="checkbox" className="mt-0.5" checked={costIsThere} onChange={e => setCostIsThere(e.target.checked)} />
+                <span>{t('transferAssetDialog.costAlreadyUnderLabels')}</span>
+              </label>
+              <div>
+                <label htmlFor="move-between" className="block font-semibold text-[var(--text)] mb-1">{t('transferAssetDialog.passesThrough')}</label>
+                <select id="move-between" value={betweenAccountId} onChange={e => setBetweenAccountId(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')}>
+                  <option value="">{t('transferAssetDialog.passesThroughUsual')}</option>
+                  {accounts.filter(isStockMovesAccount).map(a => <option key={a.id} value={a.id}>{label(a)}</option>)}
+                </select>
+              </div>
+            </>
+          )}
           <p role="status" className="text-[var(--text)] bg-[var(--ink)] border border-[var(--line)] rounded-lg p-3">
-            {!summary ? t('transferAssetDialog.nothingChangesYet') : t(lines.length ? 'transferAssetDialog.postedDay' : 'transferAssetDialog.nothingPostedOnlyPlaceChanges', { summary, filter: andList(lines.filter(l => l.amountCents > 0).map(l => t('transferAssetDialog.into', { amount: formatCurrency(l.amountCents, currency), accountName: l.accountName }))) })}
+            {!summary ? t('transferAssetDialog.nothingChangesYet') : relabelled ? t('transferAssetDialog.postedLabels', { summary }) : t(lines.length ? 'transferAssetDialog.postedDay' : 'transferAssetDialog.nothingPostedOnlyPlaceChanges', { summary, filter: andList(lines.filter(l => l.amountCents > 0).map(l => t('transferAssetDialog.into', { amount: formatCurrency(l.amountCents, currency), accountName: l.accountName }))) })}
           </p>
           <div className="flex justify-end gap-3 pt-1">
             <button type="button" onClick={requestClose} className="px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">{t('constructionActions.cancel')}</button>

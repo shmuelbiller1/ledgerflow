@@ -44,6 +44,24 @@ describe('Assets from bills', () => {
     assert.deepEqual(assetCandidates(bills, accounts, [{ sourceBillId: 'b3', sourceBillLine: 1 }]).map(c => c.name), ['Laptop for Dana']);
   });
 
+  test('another bill line brings its own labels, also when it has none', async () => {
+    setComponentWorkspace('bookkeeper');
+    const labelled = [bill('b1', 'pending', [{ accountId: 'equip', amountCents: 180_000, description: 'Laptop', dimensions: { location: 'Branch A' } }, { accountId: 'equip', amountCents: 40_000, description: 'Printer' }])];
+    useLedgerStore.setState({ assets: [], accounts, bills: labelled } as never);
+    markComponentCollectionsLoaded('assets', 'bills');
+    const saved: Array<Record<string, unknown>> = [];
+    globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+      if (typeof init?.body === 'string') saved.push(JSON.parse(init.body));
+      return new Response('null', { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }) as typeof fetch;
+    render(<FixedAssetsView />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add asset' }));
+    for (const value of ['b1#0', 'b1#1']) fireEvent.change(screen.getByLabelText('From a bill (optional)'), { target: { value } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save' })); });
+    await waitFor(() => assert.match(JSON.stringify(saved), /Printer/));
+    assert.doesNotMatch(JSON.stringify(saved), /Branch A/);
+  });
+
   test('picking a bill line fills the form, and the asset keeps where it came from', async () => {
     setComponentWorkspace('bookkeeper');
     useLedgerStore.setState({ assets: [], accounts, bills } as never);

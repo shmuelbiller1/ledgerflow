@@ -20,6 +20,8 @@ export interface AssetCandidate {
   costCents: number;
   date: string;
   accountId: string;
+  /** the labels (branch, project…) the bill put it under */
+  dimensions?: Record<string, string>;
 }
 
 const NOT_FIXED = /receivable|inventory|stock|prepaid|prepayment|deposit|undeposited|accumulated|clearing|suspense/i;
@@ -65,6 +67,7 @@ export function assetCandidates(bills: Bill[], accounts: ChartAccount[], assets:
       const name = (line.description || '').trim() || `${bill.vendorName || 'Bill'} ${bill.number || ''}`.trim();
       out.push({
         billId: bill.id, line: i, name, costCents: billLineCostCents(bill, line, i, baseCurrency, books), date, accountId: line.accountId,
+        ...(line.dimensions && Object.keys(line.dimensions).length ? { dimensions: line.dimensions } : {}),
         label: `${bill.number ? `Bill ${bill.number}` : 'Bill'}${bill.vendorName ? ` · ${bill.vendorName}` : ''} · ${name} · ${csvMoneyIn(bill.currency || baseCurrency)(line.amountCents)} · ${date}`,
       });
     });
