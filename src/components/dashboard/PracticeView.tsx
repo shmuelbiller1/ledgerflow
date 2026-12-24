@@ -11,6 +11,7 @@ import type { PinnedPage } from '../../lib/pinnedPages';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { dashboardWords } from '../../locales/areas/dashboard';
 import { useArea } from '../../locales/useArea';
+import { stateWord } from '../../lib/stateWord';
 
 const MONTHS = () => [dashboardWords.t('practiceView.january'), dashboardWords.t('practiceView.february'), dashboardWords.t('practiceView.march'), dashboardWords.t('practiceView.april'), dashboardWords.t('practiceView.may'), dashboardWords.t('practiceView.june'), dashboardWords.t('practiceView.july'), dashboardWords.t('practiceView.august'), dashboardWords.t('practiceView.september'), dashboardWords.t('practiceView.october'), dashboardWords.t('practiceView.november'), dashboardWords.t('practiceView.december')];
 const monthName = (m: string) => `${MONTHS()[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
@@ -108,7 +109,7 @@ emptyState={<div className="p-4 text-center">{t('practiceView.noBooksMatch')}</d
 getRowProps={() => ({ className: "border-b border-[var(--line)]/50" })}
 columns={[
 { id: 'books', header: t('practiceView.books'), accessorFn: ({ r }) => r.name, cell: ({ row: { original: { r } } }) => (<><button type="button" onClick={() => open(r, { tab: 'dashboard' })} className="font-semibold text-[var(--text)] hover:underline"><bdi>{r.name}</bdi></button>
-                    <span className="block text-xs text-[var(--muted)]">{r.role} · {r.currency}{r.groups.length ? ` · ${r.groups.join(', ')}` : ''}{practiceWork(r) === 0 ? ` ${t('practiceView.nothingWaiting')}` : ''}</span></>) },
+                    <span className="block text-xs text-[var(--muted)]">{stateWord(r.role)} · {r.currency}{r.groups.length ? ` · ${r.groups.join(', ')}` : ''}{practiceWork(r) === 0 ? ` ${t('practiceView.nothingWaiting')}` : ''}</span></>) },
 { id: 'bank-lines', header: t('practiceView.bankLines'), accessorFn: ({ r }) => r.bankLines, cell: ({ row: { original: { r } } }) => (<div className="text-end tabular-nums">{count(r, r.bankLines, t('practiceView.openBankLines', { name: r.name }), { tab: 'reconciliation' })}</div>) },
 { id: 'bank-logins', header: t('practiceView.bankLogins'), accessorFn: ({ r }) => r.bankLogins, cell: ({ row: { original: { r } } }) => (<div className="text-end tabular-nums">{count(r, r.bankLogins, t('practiceView.openBankLogins', { name: r.name }), { tab: 'banking' })}</div>) },
 { id: 'questions', header: t('practiceView.questions'), accessorFn: ({ r }) => r.questions, cell: ({ row: { original: { r } } }) => (<div className="text-end tabular-nums">{count(r, r.questions, t('practiceView.openQuestions', { name: r.name }), { tab: 'client-queries' })}</div>) },

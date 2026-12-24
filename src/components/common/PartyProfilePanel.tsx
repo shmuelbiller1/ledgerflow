@@ -28,6 +28,7 @@ import { contactsWords } from '../../locales/areas/contacts';
 import { shellWords } from '../../locales/areas/shell-words';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 import { screenLocale } from '../../lib/monthTitle';
+import { stateWord } from '../../lib/stateWord';
 
 /** Scoped to one party by its React key: switching customer/vendor resets the draft to that party's
  * stored values, while a failed save for the same party keeps the user's edits and blocks re-entry. */
@@ -236,7 +237,7 @@ export default function PartyProfilePanel({ side, party }: { side: PartySide; pa
           <ul className="grid gap-2 sm:grid-cols-2">
             {(party.contacts || []).map(p => (
               <li key={`${p.name}|${p.email || ''}|${p.phone || ''}|${p.role || ''}`} className="p-2 rounded-lg border border-[var(--line)] text-xs">
-                <div className="font-semibold text-[var(--text)] flex items-center gap-1"><UserRound aria-hidden="true" className="w-3.5 h-3.5" />{p.name}{p.role ? <span className="text-[var(--muted)] font-normal"> · {p.role}</span> : null}</div>
+                <div className="font-semibold text-[var(--text)] flex items-center gap-1"><UserRound aria-hidden="true" className="w-3.5 h-3.5" />{p.name}{p.role ? <span className="text-[var(--muted)] font-normal"> · {stateWord(p.role)}</span> : null}</div>
                 {p.email && <a href={`mailto:${p.email}`} className="flex items-center gap-1 text-[var(--brass-text)] dark:text-[var(--brass-text)]"><Mail aria-hidden="true" className="w-3 h-3" />{p.email}</a>}
                 {p.phone && <div className="flex items-center gap-1 text-[var(--muted)]"><Phone aria-hidden="true" className="w-3 h-3" />{p.phone}</div>}
               </li>

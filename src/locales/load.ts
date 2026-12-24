@@ -51,6 +51,18 @@ export async function loadAreaText(language: Language, area: string): Promise<vo
   return task;
 }
 
+/** How long a screen waits for its words; after that it shows English and changes when they come. */
+const WORDS_PATIENCE_MS = 3_000;
+
+/** Resolves when the text of every area in the page has arrived (at once in English, and never later than the patience). */
+export async function wordsReady(language: Language = chosenLanguage()): Promise<void> {
+  if (language === BASE_LANGUAGE) return;
+  const coming = Promise.all(definedAreas().map(area => loadAreaText(language, area)));
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([coming, new Promise(done => { timer = setTimeout(done, WORDS_PATIENCE_MS); })]);
+  clearTimeout(timer);
+}
+
 /** The server's answers come once the screen has settled, so the first refusal is already in the reader's language. */
 let answersAsked = false;
 function serverAnswersSoon(): void {

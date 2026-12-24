@@ -170,5 +170,21 @@
   "catalog.leaseRevenueCompliance": "Lease & Revenue Compliance",
   "catalog.loans": "Loans",
   "catalog.loansTheirRepaymentSchedulePosted": "Loans with their repayment schedule, posted month by month.",
-  "catalog.requiresRemainEnabled": "\"{en}\" requires \"{dep}\" to remain enabled."
+  "catalog.requiresRemainEnabled": "\"{en}\" requires \"{dep}\" to remain enabled.",
+  "plans.feature.free1": "Unlimited ledger entries & bank rules",
+  "plans.feature.free2": "2 companies · unlimited custom dimensions & labels",
+  "plans.feature.free3": "1 person · 500 MB document vault",
+  "plans.feature.free4": "All standard reports & English/Hebrew invoices",
+  "plans.feature.growth1": "Unlimited entries & calibrated auto-posting",
+  "plans.feature.growth2": "10 companies · 5 firm clients · unlimited custom dimensions & labels",
+  "plans.feature.growth3": "5 people · $50k/mo payment volume tier",
+  "plans.feature.growth4": "Bank import, Pay-by-Bank (ACH) & multi-currency",
+  "plans.feature.pro1": "Unlimited entries · 50 companies · 25 people",
+  "plans.feature.pro2": "25 firm clients · unlimited custom dimensions & labels",
+  "plans.feature.pro3": "Owner Advisor (late-payer & hiring scenarios)",
+  "plans.feature.pro4": "Self-balancing labels, payroll, stock & lender pack",
+  "plans.feature.enterprise1": "Up to 250 consolidated companies & NCI eliminations",
+  "plans.feature.enterprise2": "100 people · 250 firm clients · unlimited custom dimensions & labels",
+  "plans.feature.enterprise3": "Zero vendor payout platform fee · 0.10% card tier",
+  "plans.feature.enterprise4": "Tamper-evident hash chain, US+IL dual tax & two-person rule"
 }

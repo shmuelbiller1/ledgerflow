@@ -22,6 +22,7 @@ import {
 import { settingsAccessWords } from '../../../locales/areas/settings-access';
 import { fillNodes } from '../../../locales/fillNodes';
 import { screenLocale } from '../../../lib/monthTitle';
+import { stateWord } from '../../../lib/stateWord';
 
 interface ConsentResponse {
   grant: PartnerGrantPublic;
@@ -272,7 +273,7 @@ export default function ConnectedAppsPanel() {
                 <p className="text-sm font-bold text-[var(--text)]">{grant.clientName} <span className="font-mono text-xs text-[var(--muted)]">({grant.clientId})</span></p>
                 <p className="text-xs text-[var(--muted)]">{t('connectedAppsPanel.purpose', { purpose: grant.purpose })}</p>
                 <p className="text-xs text-[var(--muted)]">{fillNodes(t('connectedAppsPanel.grantIdClientId2'), { id: <code className="font-mono text-[var(--text)]">{grant.id}</code>, clientId: <code className="font-mono text-[var(--text)]">{grant.clientId}</code> })}</p>
-                <p className="text-xs text-[var(--muted)]">{fillNodes(t('connectedAppsPanel.statusExpiresSources'), { status: <span className="font-bold uppercase">{grant.status}</span>, value: new Date(grant.expiresAt).toLocaleString(screenLocale()), sources: grant.sources.join(', ') })}</p>
+                <p className="text-xs text-[var(--muted)]">{fillNodes(t('connectedAppsPanel.statusExpiresSources'), { status: <span className="font-bold uppercase">{stateWord(grant.status)}</span>, value: new Date(grant.expiresAt).toLocaleString(screenLocale()), sources: grant.sources.join(', ') })}</p>
                 <p className="text-xs text-[var(--muted)]">{t('connectedAppsPanel.operationsFields', { operations: `${grant.operations.join(', ')}${grant.work ? ` (${grant.work.join(', ')})` : ''}`, fields: grant.fields.join(', ') })}</p>
                 <p className="text-xs text-[var(--muted)]">{grant.lastAccessAt ? t('connectedAppsPanel.lastAccessTodayRequestsEvidence', { value: new Date(grant.lastAccessAt).toLocaleString(screenLocale()), requests: grant.usage?.requests ?? 0, requestsPerDay: grant.budget.requestsPerDay, evidence: grant.usage?.evidence ?? 0, evidencePerDay: grant.budget.evidencePerDay, proposals: grant.usage?.proposals ?? 0, proposalsPerDay: grant.budget.proposalsPerDay }) : t('connectedAppsPanel.lastAccessNeverTodayRequests', { requests: grant.usage?.requests ?? 0, requestsPerDay: grant.budget.requestsPerDay, evidence: grant.usage?.evidence ?? 0, evidencePerDay: grant.budget.evidencePerDay, proposals: grant.usage?.proposals ?? 0, proposalsPerDay: grant.budget.proposalsPerDay })}</p>
                 <p className="text-xs text-[var(--muted)]">{grant.lastError ? t('connectedAppsPanel.lastError', { code: grant.lastError.code, value: new Date(grant.lastError.at).toLocaleString(screenLocale()) }) : t('connectedAppsPanel.lastErrorNone')}</p>
@@ -292,7 +293,7 @@ export default function ConnectedAppsPanel() {
                   <div className="space-y-1 pt-1">
                     <p className="text-xs font-bold text-[var(--text)]">{t('connectedAppsPanel.workRequests', { count: grant.workRequests.length })}</p>
                     {grant.workRequests.slice(-5).map(request => (
-                      <p key={request.id} className="text-xs text-[var(--muted)]"><span className="font-mono">{request.kind}</span> · {request.status} · {request.about ? `${request.about.vendorName}${request.about.invoiceNumber ? ` ${request.about.invoiceNumber}` : ''}, ${request.about.date}, ${formatCurrency(request.about.amountCents, request.about.currency)}` : t('connectedAppsPanel.evidence', { id: request.evidenceId })}{request.note ? ` · ${request.note}` : ''}</p>
+                      <p key={request.id} className="text-xs text-[var(--muted)]"><span className="font-mono">{request.kind}</span> · {stateWord(request.status)} · {request.about ? `${request.about.vendorName}${request.about.invoiceNumber ? ` ${request.about.invoiceNumber}` : ''}, ${request.about.date}, ${formatCurrency(request.about.amountCents, request.about.currency)}` : t('connectedAppsPanel.evidence', { id: request.evidenceId })}{request.note ? ` · ${request.note}` : ''}</p>
                     ))}
                   </div>
                 )}

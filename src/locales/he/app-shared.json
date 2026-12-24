@@ -170,5 +170,21 @@
   "catalog.leaseRevenueCompliance": "ציות בחכירות ובהכנסות",
   "catalog.loans": "הלוואות",
   "catalog.loansTheirRepaymentSchedulePosted": "הלוואות עם לוח הסילוקין שלהן, שנרשמות חודש אחר חודש.",
-  "catalog.requiresRemainEnabled": "\"{en}\" צריך ש\"{dep}\" יישאר מופעל."
+  "catalog.requiresRemainEnabled": "\"{en}\" צריך ש\"{dep}\" יישאר מופעל.",
+  "plans.feature.free1": "רישומים וכללי בנק ללא הגבלה",
+  "plans.feature.free2": "2 חברות · ממדים ותוויות משלכם ללא הגבלה",
+  "plans.feature.free3": "אדם אחד · 500 מ״ב לשמירת מסמכים",
+  "plans.feature.free4": "כל הדוחות הרגילים וחשבוניות בעברית ובאנגלית",
+  "plans.feature.growth1": "רישומים ללא הגבלה ורישום אוטומטי מכויל",
+  "plans.feature.growth2": "10 חברות · 5 לקוחות משרד · ממדים ותוויות משלכם ללא הגבלה",
+  "plans.feature.growth3": "5 אנשים · עד $50k תשלומים בחודש",
+  "plans.feature.growth4": "ייבוא מהבנק, תשלום מהבנק (ACH) וכמה מטבעות",
+  "plans.feature.pro1": "רישומים ללא הגבלה · 50 חברות · 25 אנשים",
+  "plans.feature.pro2": "25 לקוחות משרד · ממדים ותוויות משלכם ללא הגבלה",
+  "plans.feature.pro3": "יועץ לבעלים (מאחרים בתשלום ותרחישי גיוס עובדים)",
+  "plans.feature.pro4": "תוויות מתאזנות, שכר, מלאי וחבילה למלווה",
+  "plans.feature.enterprise1": "עד 250 חברות מאוחדות וקיזוזי זכויות מיעוט",
+  "plans.feature.enterprise2": "100 אנשים · 250 לקוחות משרד · ממדים ותוויות משלכם ללא הגבלה",
+  "plans.feature.enterprise3": "ללא עמלה על תשלום לספקים · 0.10% בתשלום בכרטיס",
+  "plans.feature.enterprise4": "שרשרת רישום שחושפת כל שינוי, מיסוי לישראל ולארה״ב וכלל שני האנשים"
 }

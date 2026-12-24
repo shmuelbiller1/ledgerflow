@@ -12,12 +12,13 @@ import { navigationFor } from './businessNavigation';
  * - *_TABS_REGISTRY: Inner navigation tabs for specific views (Reports, Settings, etc).
  */
 
-import { lazy } from 'react';
+
 import { withScreenHelp } from './screenHelp';
 import heOnlinePayments from '../locales/he/online-payments.json' with { type: 'json' };
 import { SYSTEM_GLOSSARY as sharedSystemGlossary } from './systemGlossary';
 import { discoverPluginModules, extractPluginRouteIds } from './pluginDiscovery';
 import type { ElementType } from 'react';
+import { screenLazy as lazy } from '../lib/screenLazy';
 import type { LucideIcon } from 'lucide-react';
 import {
   FileArchive, CalendarClock,

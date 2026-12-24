@@ -20,6 +20,7 @@ import { useArea } from '../../../locales/useArea';
 import { fillNodes } from '../../../locales/fillNodes';
 import { screenLocale } from '../../../lib/monthTitle';
 import { serverAnswer } from '../../../locales/serverAnswer';
+import { stateWord } from '../../../lib/stateWord';
 
 export default function TeamSettings() {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
@@ -309,7 +310,7 @@ function ScopedTeamSettings() {
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold font-mono text-[var(--text)]">{inv.email}</span>
                     <span className="px-2 py-0.5 rounded text-xs font-black uppercase tracking-wider bg-[var(--warn)]/10 text-[var(--warn)] border border-[var(--warn-line)]/20">
-                      {inv.role}
+                      {stateWord(inv.role)}
                     </span>
                   </div>
                   <div className="text-xs text-[var(--muted)] flex items-center gap-2">

@@ -1,4 +1,5 @@
-import {lazy,Suspense,useState} from 'react';
+import { Suspense, useState } from 'react';
+import { screenLazy as lazy } from '../../lib/screenLazy';
 import {createPortal} from 'react-dom';
 import {useDialog} from '../../hooks/useDialog';
 import {useAuthStore} from '../../stores/useAuthStore';
