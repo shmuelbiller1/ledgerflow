@@ -1,3 +1,4 @@
+import { useKeptState } from '../../hooks/useKeptState';
 import { runCommand, commandErrorMessage, ServerCommandError } from '../../lib/runCommand';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { useNewRecord } from '../../hooks/useNewRecord';
@@ -176,7 +177,7 @@ const Ledger = React.memo(() => {
     setActiveSubTab('journal'); setDuplicateOf(null); setActiveModal('journal');
   });
   const { dialogProps: overlay2DialogProps, titleId: overlay2TitleId } = useDialog(() => setActiveModal(null), activeModal === 'period');
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useKeptState('accounts.search', '');
   useRecordFocus('account', { ready: false, onFocus: () => { setActiveSubTab('coa'); setSearchTerm(''); } });
   const [defaultAccountDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
   const [newAccount, setNewAccount] = useState(() => ({

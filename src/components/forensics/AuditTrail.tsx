@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
 import { usePerformanceTrace } from '../../hooks/usePerformanceTrace';
 import { History, Search, Download, User, Activity, ChevronRight, Shield } from 'lucide-react';
 import { cn } from '../../lib/utils';
@@ -163,7 +164,7 @@ const AuditTrail = React.memo(({ auditLogs: passedLogs }: AuditTrailProps) => {
   const { loading } = useLedgerCollections('auditLogs');
   const dataHealth = useScreenDataHealth(['auditLogs']);
   const auditLogs = passedLogs || storeLogs;
-  const [searchTerm, setSearchTerm] = React.useState('');
+  const [searchTerm, setSearchTerm] = useKeptState('history.search', '');
   const [enteredVia, setEnteredVia] = React.useState<string | undefined>(undefined);
   const [expandedId, setExpandedId] = React.useState<string | null>(null);
   const trailText = useScreenText(AUDIT_TRAIL_TEXT);

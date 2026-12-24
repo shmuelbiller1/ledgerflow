@@ -1,3 +1,4 @@
+import { useKeptState } from '../../hooks/useKeptState';
 import { workspaceActor } from '../../lib/guestActor';
 import { deleteProjectWithUndo } from '../../lib/projectUndo';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
@@ -68,7 +69,7 @@ function useProjectsModel() {
   const onDelete = async (id: string) => {
     return deleteProjectWithUndo(id);
   };
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useKeptState('projects.search', '');
   const [activeSubTab, setActiveSubTab] = useState<'pipeline' | 'list' | 'profitability'>('pipeline');
   const [isNewProjectModalOpen, setIsNewProjectModalOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);

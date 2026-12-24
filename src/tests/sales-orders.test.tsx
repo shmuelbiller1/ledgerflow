@@ -18,6 +18,7 @@ import { makeChartAccount } from './fixtures';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { getSupabase } from '../lib/db/client';
 import type { Estimate, Invoice } from '../types';
+import { forgetKeptLists } from '../lib/keptLists';
 
 const order = (over: Partial<Estimate> = {}): Estimate => ({
   id: 'so1', uid: 'u', workspaceId: 'component-workspace', customerId: 'c1', customerName: 'Acme', number: 'EST-12', amountCents: 100001,
@@ -379,6 +380,7 @@ describe('On the estimates screen', () => {
 // Additional books coverage; the historical USD worked examples above remain unchanged.
 for (const { currency, money } of currencyBookCases) {
   test(`${currency} order totals and remaining balance use the books precision`, () => {
+    forgetKeptLists();
     setComponentWorkspace('owner', currency);
     markComponentCollectionsLoaded('estimates', 'customers', 'payments', 'invoices');
     const matrixOrder = { ...order({ amountCents: 13345 }), currency };
