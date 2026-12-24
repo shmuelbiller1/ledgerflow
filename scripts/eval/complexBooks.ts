@@ -104,15 +104,11 @@ export function buildComplexBooks(currency = 'USD') {
   const dimensionNodes = [['location', ['Riverside', 'Hillcrest', 'Eastgate']], ['department', ['Sales', 'Operations', 'General & Admin']]]
     .flatMap(([dimensionId, values]) => (values as string[]).map(value => ({ id: `${dimensionId as string}_${value}`, dimensionId, description: value, code: value })));
 
-  // budgets as the app saves them (`budget.save`): a monthly amount for an account, here October's
-  const budgets = (base.budgets as unknown as Array<{ id: string; workspaceId: string; currency: string; accountId: string; monthlyAmounts: Record<string, number> }>)
-    .map(({ id, workspaceId, currency, accountId, monthlyAmounts }) => ({ id, workspaceId, currency, targetType: 'account', targetId: accountId, period: 'monthly',
-      startDate: '2026-01-01', createdAt: '2026-01-01T00:00:00.000Z', amountCents: monthlyAmounts['2026-10'] }));
   return {
     today: COMPLEX_TODAY, currency, digits: currencyDigits(currency), workspace: base.workspace, invoices, bills, entries, payments, accounts,
     items: base.inventory as unknown as Item[], moves: base.stockMoves as unknown as Move[],
     tables: {
-      chartAccounts: accounts, dimensionNodes, customers: base.customers, vendors: base.vendors, projects: base.projects, budgets,
+      chartAccounts: accounts, dimensionNodes, customers: base.customers, vendors: base.vendors, projects: base.projects, budgets: base.budgets,
       inventory: base.inventory, invoices, creditNotes: base.creditNotes, bills, vendorCredits: base.vendorCredits, purchaseOrders: base.purchaseOrders,
       payments, transactions: entries, stockMoves: base.stockMoves, estimates: base.estimates, fixedAssets: base.assets, taxRates: base.taxRates,
     } as unknown as Record<string, Row[]>,
