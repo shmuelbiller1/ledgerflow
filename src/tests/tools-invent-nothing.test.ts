@@ -125,6 +125,12 @@ describe('What you can spend', () => {
     assert.equal(r.spendableCents, 480_000 - 28_000);
   });
 
+  test('SF-10: a bill with no due date is owed from its own date', () => {
+    const r = moneyToSpend({ ...input, bills: [bill('no due date', '', 40_000), bill('dated later', '', 50_000, { date: '2026-06-20' })] });
+    assert.deepEqual(r.due.map(d => d.bill.id), ['no due date']);
+    assert.equal(r.spendableCents, 480_000 - 40_000);
+  });
+
   test('a foreign bill is converted at its own rate; with none it is named, not counted one for one', () => {
     const r = moneyToSpend({ ...input, bills: [
       bill('euro', '2026-06-02', 10_000, { currency: 'EUR', exchangeRate: 1.1 }), bill('unknown', '2026-06-02', 10_000, { currency: 'EUR', exchangeRate: undefined }),

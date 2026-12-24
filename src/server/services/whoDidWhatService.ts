@@ -22,6 +22,11 @@ export const whoDidWhatQuery = z.object({
   q: z.string().trim().max(100).optional(),
   /** only what came from this draft */
   draft: z.string().trim().min(1).max(100).optional(),
+  /** only what was recorded without a person's yes */
+  alone: z.literal('1').optional(),
+  /** from this moment, and before that one */
+  from: z.iso.datetime().optional(),
+  until: z.iso.datetime().optional(),
   after: z.string().max(400).optional(),
   limit: z.coerce.number().int().min(1).max(200).optional(),
 }).strict();
@@ -36,6 +41,9 @@ const WHO = `case ${ORIGIN}->>'via'
   when 'api' then 'api:' || coalesce(${ORIGIN}->>'app', '')
   when 'auto_match' then 'self' when 'auto_rule' then 'self' when 'recurring' then 'self' when 'system' then 'self'
   else case when coalesce(data->>'uid', '') in ('', 'system') then 'self' else 'person:' || (data->>'uid') end end`;
+
+/** Recorded without a person's yes, by a switch or a rule the owner turned on. */
+const ALONE = ['auto_match', 'auto_rule', 'app_record', 'flo_record'];
 
 const kindOf = (key: string): WhoKind => (key.includes(':') ? key.slice(0, key.indexOf(':')) : key) as WhoKind;
 const after = (key: string) => key.slice(key.indexOf(':') + 1);
@@ -108,6 +116,10 @@ export async function whoDidWhat(db: Firestore, workspaceId: string, query: WhoD
   }
   if (query.q) { const at = put(like(query.q)); where.push(`(data->'details'->>'description' ilike ${at} or data->>'email' ilike ${at} or data->>'action' ilike ${at})`); }
   if (query.draft) where.push(`${ORIGIN}->'from'->>'kind' = 'draft' and ${ORIGIN}->'from'->>'id' = ${put(query.draft)}`);
+  if (query.alone) where.push(`${ORIGIN}->>'via' = any(${put(ALONE)})`);
+  // the stored moment is always UTC with milliseconds, so it is compared in the same form
+  if (query.from) where.push(`data->>'timestamp' >= ${put(new Date(query.from).toISOString())}`);
+  if (query.until) where.push(`data->>'timestamp' < ${put(new Date(query.until).toISOString())}`);
   if (query.after) {
     const cut = query.after.indexOf('|');
     const at = put(query.after.slice(0, Math.max(cut, 0)));
@@ -138,6 +150,7 @@ export async function whoDidWhat(db: Firestore, workspaceId: string, query: WhoD
       // Work recorded by the owner's switch is the app's or Flo's own work, never a person's “said yes”.
       ...(agent && origin?.via !== 'app_record' && origin?.via !== 'flo_record' && text(data.email || data.uid) ? { yes: text(data.email) || text(data.uid).slice(0, 8) } : {}),
       ...(record ? { record } : {}),
+      ...(origin && ALONE.includes(origin.via) ? { alone: true as const } : {}),
       ...(draft ? { draft: { id: draft, changes: changes.get(draft) ?? 1 } } : {}),
       ...(target && undone.has(`${target.collection}/${target.id}`) ? { undone: true as const } : target ? { undo: { command: target.command, input: target.input } } : {}),
     };

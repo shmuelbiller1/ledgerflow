@@ -45,13 +45,16 @@ export function registerReportCacheInvalidator(invalidator: (workspaceId: string
   };
 }
 
-/** Drops every report kept for a workspace. Called when anything in it was saved, whether or not that has a domain event. */
-export function forgetCachedReports(workspaceId: string): void {
+/** Drops the kept report answers of a workspace: after every domain event, after every saved command (a restore sends no event), and after a posting that sends none (a cost run). */
+export function evictReportCaches(workspaceId: string): void {
   for (const invalidate of reportCacheInvalidators) {
     try {
       invalidate(workspaceId);
     } catch (err) {
-      logger.warn('report cache invalidator failed', { workspaceId, error: err instanceof Error ? err.message : String(err) });
+      logger.warn('report cache invalidator failed', {
+        workspaceId,
+        error: err instanceof Error ? err.message : String(err),
+      });
     }
   }
 }
@@ -79,7 +82,7 @@ export function recordWorkspaceEventWatermark(envelope: DomainEventEnvelope): Wo
   }
   workspaceWatermarks.set(envelope.workspaceId, next);
 
-  forgetCachedReports(envelope.workspaceId);
+  evictReportCaches(envelope.workspaceId);
   return next;
 }
 

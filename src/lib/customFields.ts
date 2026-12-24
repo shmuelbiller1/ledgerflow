@@ -86,6 +86,13 @@ export function customFieldColumns(defs: CustomFieldDef[], entityType: CustomFie
 
 export const CUSTOM_FIELD_CSV_HEADERS = (defs: CustomFieldDef[], entityType: CustomFieldEntity) => customFieldColumns(defs, entityType).map(c => c.label);
 
+/** The own-field values a saved record holds. */
+export const storedCustomFields = (record: unknown): Record<string, unknown> =>
+  (record as { metadata?: { customFields?: Record<string, unknown> } } | null)?.metadata?.customFields || {};
+
+/** What a record holds in the owner's own fields, as one text to search in. */
+export const ownFieldText = (record: unknown): string => Object.values(storedCustomFields(record)).join(' ');
+
 /** The CSV cells for one record, in the same order as the headers. */
 export function customFieldCsvRow(defs: CustomFieldDef[], entityType: CustomFieldEntity, values: Record<string, unknown> = {}): Array<string | number> {
   return customFieldValues(defs, entityType, values).map(({ value }) => (value === undefined ? '' : value));

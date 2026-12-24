@@ -96,7 +96,7 @@ test('#924 UI bar clamp: ProjectsView clamps splitRules percentage bar widths to
 
   render(<Projects />);
   fireEvent.click(screen.getByRole('button', { name: /List/i }));
-  fireEvent.click(screen.getByText('Allocated'));
+  fireEvent.click(screen.getByRole('button', { name: 'Show Solar Rollout' }));
   assert.ok(screen.getByText('-25%'));
   assert.ok(screen.getByText('145%'));
   assert.ok(screen.getByText('40%'));
@@ -125,7 +125,9 @@ test('#924 R-10 screen half: the project list shows the share set that is off, a
   render(<Projects />);
   fireEvent.click(screen.getByRole('button', { name: /List/i }));
   fireEvent.click(screen.getByText('Depot Split'));
-  fireEvent.click(screen.getAllByText('Allocated')[0]);
+  const choose = screen.getByRole('button', { name: 'Show Depot Split' });
+  fireEvent.click(choose);
+  assert.equal(choose.getAttribute('aria-pressed'), 'true', 'the keyboard can choose a project too');
 
   // the set as a whole: it is still reported, and the line that is out of range says why beside its bar
   const total = document.querySelector('[data-testid="split-rules-total"]');

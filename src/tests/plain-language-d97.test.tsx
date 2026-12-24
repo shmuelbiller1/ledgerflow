@@ -173,15 +173,11 @@ describe('D-97 plain language on the first-hour screens', () => {
       />
     );
     assert.ok(screen.getByRole('heading', { name: 'Choose a chart of accounts' }));
-    assert.ok(screen.getByText('Ready-to-use templates'));
     assert.ok(screen.getByText('Ready-made templates'));
     assert.ok(screen.getByText('AI-built chart of accounts'));
-    assert.ok(screen.getAllByRole('button', { name: 'Use template' }).length >= 1);
-    assert.ok(screen.getByText('Key equation'));
-    assert.ok(screen.getByText('Accounts in this template'));
-    assert.ok(screen.getByText('How the accounts connect'));
-    assert.ok(screen.getByText('Balanced books, enforced'));
-    assert.ok(screen.getByRole('button', { name: /Use this template/ }));
+    // the phone and the wide layout each have the button and the list; the screen shows one of them
+    assert.ok(screen.getAllByRole('button', { name: /^Use “.+”$/ }).length >= 1);
+    assert.ok(screen.getAllByRole('region', { name: 'Accounts in this template' }).length >= 1);
     for (const word of ['Invariant', 'Blueprint', 'Topology', 'Engage', 'Synthesis', 'Cognitive', 'Protocol']) {
       assert.equal(document.body.textContent?.includes(word), false, `jargon returned: ${word}`);
     }

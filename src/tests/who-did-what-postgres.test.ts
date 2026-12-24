@@ -139,6 +139,27 @@ describe('Who did what (PostgreSQL)', { skip: !hasDb && 'needs LF_TEST_DATABASE_
     assert.deepEqual(paged, all);
   });
 
+  test('what was recorded alone is marked, and can be asked for by day; what a person said yes to is not', async () => {
+    const log = (id: string, at: string, entryOrigin: unknown) => db.collection('auditLogs').doc(`${id}_${tag}`).set({
+      workspaceId: ws, uid: owner, email: mail('owner'), action: 'BANK_LINE_SPLIT', entityType: 'bank_line', entityId: id, timestamp: at,
+      details: { description: `Line ${id}`, transactionId: `gone_${id}`, entryDate: '2026-02-01', entryOrigin },
+    });
+    const rule = { via: 'auto_rule', from: { kind: 'bankLine', id: 'l1' }, switchedOnBy: owner };
+    await log('alone_a', '2026-02-03T04:59:59.999Z', rule);
+    await log('alone_b', '2026-02-03T05:00:00.000Z', rule);
+    await log('alone_c', '2026-02-04T04:59:59.999Z', { via: 'flo_record', switchedOnBy: owner });
+    await log('alone_d', '2026-02-04T05:00:00.000Z', rule);
+    const day = 'from=2026-02-03T05:00:00.000Z&until=2026-02-04T05:00:00.000Z';
+    const texts = async (query: string) => (await read(query)).rows.map(row => row.text);
+    assert.deepEqual(await texts(`?alone=1&${day}`), ['Line alone_c', 'Line alone_b'], 'a day starts with its first moment and ends before the next one');
+    assert.deepEqual(await texts(`?alone=1&who=self&${day}`), ['Line alone_b']);
+    const { rows } = await read('?limit=200');
+    assert.equal(rows.filter(row => row.alone).length, 4);
+    assert.ok(rows.filter(row => row.draft).every(row => !row.alone), 'a draft a person accepted');
+    assert.equal((await raw('owner', '?alone=yes')).status, 400);
+    assert.equal((await raw('owner', '?from=yesterday')).status, 400);
+  });
+
   test('every member may read it, nobody else, and never another set of books', async () => {
     assert.ok((await read('', 'viewer')).rows.length > 0);
     assert.equal((await raw('stranger')).status, 403);
