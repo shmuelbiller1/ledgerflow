@@ -14041,7 +14041,7 @@
       "kind": "command",
       "operation": "inventory.categoryrename",
       "source": "src/server/commands/inventoryItems.ts",
-      "fingerprint": "b7a3acce44bd20eea0b15ad09ba490112794d7117c262cf0e37a5b73559fbb36",
+      "fingerprint": "00f00d94aa3a3bd7160b4d2ace3742ea78bd7fdd2db2310db01364cb5a2a2243",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14068,7 +14068,7 @@
       "kind": "command",
       "operation": "inventoryitem.delete",
       "source": "src/server/commands/inventoryItems.ts",
-      "fingerprint": "b7a3acce44bd20eea0b15ad09ba490112794d7117c262cf0e37a5b73559fbb36",
+      "fingerprint": "00f00d94aa3a3bd7160b4d2ace3742ea78bd7fdd2db2310db01364cb5a2a2243",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14095,7 +14095,7 @@
       "kind": "command",
       "operation": "inventoryitem.field",
       "source": "src/server/commands/inventoryItems.ts",
-      "fingerprint": "b7a3acce44bd20eea0b15ad09ba490112794d7117c262cf0e37a5b73559fbb36",
+      "fingerprint": "00f00d94aa3a3bd7160b4d2ace3742ea78bd7fdd2db2310db01364cb5a2a2243",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14122,7 +14122,7 @@
       "kind": "command",
       "operation": "inventoryitem.save",
       "source": "src/server/commands/inventoryItems.ts",
-      "fingerprint": "b7a3acce44bd20eea0b15ad09ba490112794d7117c262cf0e37a5b73559fbb36",
+      "fingerprint": "00f00d94aa3a3bd7160b4d2ace3742ea78bd7fdd2db2310db01364cb5a2a2243",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15148,7 +15148,7 @@
       "kind": "command",
       "operation": "record.delete",
       "source": "src/server/commands/plainRecords.ts",
-      "fingerprint": "555255dbd5a1f0ad4a560793e5a4d64c58c74210c5f8d217dfe3d856fd6ed812",
+      "fingerprint": "2e0cb703b814558dc602e6b544927b34206b2d2e05da6525b172c1ec6098003b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15175,7 +15175,7 @@
       "kind": "command",
       "operation": "record.save",
       "source": "src/server/commands/plainRecords.ts",
-      "fingerprint": "555255dbd5a1f0ad4a560793e5a4d64c58c74210c5f8d217dfe3d856fd6ed812",
+      "fingerprint": "2e0cb703b814558dc602e6b544927b34206b2d2e05da6525b172c1ec6098003b",
       "policy": "command-workspace",
       "details": {
         "roles": [
