@@ -855,7 +855,7 @@ it('settlement allocations reconcile at every complete coordinate including odd 
         assert.equal(lines.filter(l => l.dimensions?.project === project).reduce((n, l) => n + l.amountCents, 0), 0, 'every entity × project × property × location balances');
       }
       assert.ok(lines.every(l => l.metadata.sourceTransactionId === 'sale' && l.metadata.sourceLineId === 'supplier-share'));
-      const shares = lines.flatMap(line => lineLabelShares(line, undefined, 'project'));
+      const shares = lines.flatMap(line => lineLabelShares(line, undefined, 'project', 'USD'));
       assert.equal(shares.reduce((n, s) => n + s.line.amountCents, 0), 0);
     }
   }

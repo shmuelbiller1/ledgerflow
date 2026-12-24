@@ -58,23 +58,23 @@ const entry = (lines: TransactionLine[], extra: Partial<Transaction> & { currenc
   ({ id: 't', date: '2026-01-01', lines, ...extra }) as unknown as Transaction & { currency?: string };
 
 test('lineAmount: a stored home amount wins; else the line rate, then the entry rate, then 1', () => {
-  assert.equal(lineAmount(line(1000, { baseAmountCents: 777 }), entry([], { exchangeRate: 2 })), 777);
-  assert.equal(lineAmount(line(1000, { baseAmountCents: 0 }), entry([], { exchangeRate: 2 })), 0, 'a stored zero is still stored');
-  assert.equal(lineAmount(line(1000, { exchangeRate: 3 }), entry([], { exchangeRate: 2 })), 3000, 'the line rate wins');
-  assert.equal(lineAmount(line(1000), entry([], { exchangeRate: 2 })), 2000);
-  assert.equal(lineAmount(line(1000)), 1000);
-  assert.equal(lineAmount(line(0)), 0);
-  assert.equal(lineAmount(undefined as unknown as TransactionLine), 0);
+  assert.equal(lineAmount(line(1000, { baseAmountCents: 777 }), entry([], { exchangeRate: 2 }), 'USD'), 777);
+  assert.equal(lineAmount(line(1000, { baseAmountCents: 0 }), entry([], { exchangeRate: 2 }), 'USD'), 0, 'a stored zero is still stored');
+  assert.equal(lineAmount(line(1000, { exchangeRate: 3 }), entry([], { exchangeRate: 2 }), 'USD'), 3000, 'the line rate wins');
+  assert.equal(lineAmount(line(1000), entry([], { exchangeRate: 2 }), 'USD'), 2000);
+  assert.equal(lineAmount(line(1000), undefined, 'USD'), 1000);
+  assert.equal(lineAmount(line(0), undefined, 'USD'), 0);
+  assert.equal(lineAmount(undefined as unknown as TransactionLine, undefined, 'USD'), 0);
   // the books' currency scales a foreign line by its own decimals (CUR-1)
   assert.equal(lineAmount(line(1000), entry([], { exchangeRate: 150, currency: 'EUR' }), 'JPY'), 1500);
-  assert.equal(lineAmount(line(1000), entry([], { exchangeRate: 150, currency: 'EUR' })), 150000, 'no books currency: the documented USD default');
+  assert.equal(lineAmount(line(1000), entry([], { exchangeRate: 150, currency: 'EUR' }), 'USD'), 150000, 'no books currency: the documented USD default');
   assert.equal(lineAmount(line(1000), entry([], { exchangeRate: 150 }), 'JPY'), 150000, 'no entry currency: the bare rate');
   assert.equal(lineAmount(line(1000), entry([], { exchangeRate: 1, currency: 'EUR' }), 'JPY'), 1000, 'rate 1 is already home');
-  assert.equal(lineAmount(line(3), entry([], { exchangeRate: 0.5 })), 2, 'Math.round: 1.5 → 2');
+  assert.equal(lineAmount(line(3), entry([], { exchangeRate: 0.5 }), 'USD'), 2, 'Math.round: 1.5 → 2');
 });
 
 test('settle: nothing to do for no lines, all rate 1, or a balanced exact conversion in same-digit currencies', () => {
-  const empty = entry([]); settleHomeCurrency(empty); assert.deepEqual(empty.lines, []);
+  const empty = entry([]); settleHomeCurrency(empty, 'USD'); assert.deepEqual(empty.lines, []);
   const home = entry([line(500), line(-500)]); settleHomeCurrency(home, 'USD');
   assert.equal(home.lines.some(l => 'baseAmountCents' in l), false);
   const euro = entry([line(1000), line(-1000)], { exchangeRate: 1.1, currency: 'EUR' }); settleHomeCurrency(euro, 'USD');
@@ -98,10 +98,10 @@ test('settle: a rounding residual at one rate goes to the largest line', () => {
 });
 
 test('settle: explicit home amounts must be on every line and balance', () => {
-  assert.throws(() => settleHomeCurrency(entry([line(1, { baseAmountCents: 1 }), line(-1)])), /every line or none/);
-  assert.throws(() => settleHomeCurrency(entry([line(1, { baseAmountCents: 5 }), line(-1, { baseAmountCents: -4 })])), /do not balance \(1 cents\)/);
+  assert.throws(() => settleHomeCurrency(entry([line(1, { baseAmountCents: 1 }), line(-1)]), 'USD'), /every line or none/);
+  assert.throws(() => settleHomeCurrency(entry([line(1, { baseAmountCents: 5 }), line(-1, { baseAmountCents: -4 })]), 'USD'), /do not balance \(1 cents\)/);
   const ok = entry([line(1, { baseAmountCents: 5 }), line(-1, { baseAmountCents: -5 })], { exchangeRate: 9 });
-  settleHomeCurrency(ok);
+  settleHomeCurrency(ok, 'USD');
   assert.deepEqual(ok.lines.map(l => l.baseAmountCents), [5, -5], 'kept as given, not converted again');
 });
 

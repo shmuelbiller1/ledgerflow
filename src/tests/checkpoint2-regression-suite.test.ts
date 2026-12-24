@@ -107,7 +107,7 @@ describe('Checkpoint 2 Regression & Security Hardening Suite (N1 - N18)', () => 
       ]
     } as Transaction;
 
-    const total = getAbsoluteTotal(multiLineTx);
+    const total = getAbsoluteTotal(multiLineTx, 'USD');
     assert.equal(total, 12000, 'Absolute total of $120 debit leg is 12000 cents');
   });
 
@@ -193,7 +193,7 @@ describe('Checkpoint 2 Regression & Security Hardening Suite (N1 - N18)', () => 
       }
     ] as Transaction[];
 
-    const result = calculateNetIncome(transactions, accounts);
+    const result = calculateNetIncome(transactions, accounts, undefined, undefined, 'USD');
     // Net Income = Revenue ($10,000) - COGS ($2,000) - OPEX ($1,000) = $7,000 = 700000 cents
     assert.equal(result.income, 1000000, 'Income must equal $10,000.00');
     assert.equal(result.cogs, 200000, 'COGS must equal $2,000.00');

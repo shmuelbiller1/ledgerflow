@@ -78,7 +78,7 @@ describe('MU-01: typed money in the currency\'s minor units', () => {
     const tx = (id: string, yen: number) => ({ id, date: '2026-11-01', description: id, status: 'completed', type: 'actual', lines: [], totalAmountCents: yen,
       _normalized: { absAmount: yen / 100, sanitizedDescription: id } } as unknown as NormalizedTransaction);
     const options = { normalized: [tx('small', 4000), tx('large', 6000)], filterCriteria: null, accounts: [], activeView: null, dimensionNodes: [],
-      reverseDimensionIndex: new Map<string, Set<string>>(), thresholds: { avg: 0, totalVolume: 0, percentiles: { top10: 0, top25: 0, bottom10: 0 } } };
+      thresholds: { avg: 0, totalVolume: 0, percentiles: { top10: 0, top25: 0, bottom10: 0 } } };
     const ids = (searchTerm: string, currency?: string) => TransactionQueryEngine.query({ ...options, searchTerm, currency }).map(t => t.id);
     assert.deepEqual(ids('> 5000', 'JPY'), ['large']);
     assert.deepEqual(ids('between 3000 and 5000', 'JPY'), ['small']);

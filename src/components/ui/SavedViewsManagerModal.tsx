@@ -1,6 +1,7 @@
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import React, { useState, useMemo, useId } from 'react';
-import { useSavedViewsStore, computeSavedViewMetrics, SavedView, SavedViewFilter } from '../../stores/useSavedViewsStore';
+import { useSavedViewsStore, SavedView, SavedViewFilter } from '../../stores/useSavedViewsStore';
+import { computeSavedViewMetrics } from '../../lib/savedViewMetrics';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { formatCurrency, parseAmountToCents, cn } from '../../lib/utils';
 import { minorToMajor } from '../../lib/currencyMinorUnits';
@@ -11,6 +12,12 @@ import {
 import { toast } from 'sonner';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { Labelled } from './Labelled';
+import { useLabelCatalog } from '../../hooks/useLabelCatalog';
+import { labelValueNodes, reportFilterLabels } from '../../lib/dimensionUtils';
+import { filterOfText, rowsOfFilter, type LabelFilterRow } from '../../lib/labelFilterRows';
+import { resolveSavedLabels, savedLabelsText } from '../../lib/labelSearch';
+import { useAuthStore } from '../../stores/useAuthStore';
+import { LabelFilterRows } from '../common/LabelFilterRows';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 const AVAILABLE_ICONS = [
@@ -71,6 +78,15 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
 
   // MU-01: the bounds are compared with an entry's size in the books' currency, so they are typed in its minor units
   const bookCurrency = useBookCurrency();
+  // #1319 LAB-4: a view's labels, picked by name and kept by value id
+  const labelCatalog = useLabelCatalog();
+  const ownLabels = useAuthStore(s => s.getCurrentWorkspace()?.dimensions);
+  const [labelRows, setLabelRows] = useState<LabelFilterRow[]>([]);
+  /** its name, or its code when another value has that name too, so saving again keeps the same one */
+  const nameOf = (row: LabelFilterRow) => {
+    const name = labelCatalog.nodes.find(n => n.dimensionId === row.dimensionId && n.id === row.value)?.description;
+    return name && labelValueNodes(name, row.dimensionId, labelCatalog.nodes).byName.length <= 1 ? name : row.value;
+  };
   const [formData, setFormData] = useState<{
     name: string;
     description: string;
@@ -125,6 +141,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
       }
     };
     setFormData(next);
+    setLabelRows([]);
     setBaselineJson(JSON.stringify(next));
     setIsCreating(true);
   };
@@ -142,6 +159,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
       filter: { ...view.filter }
     };
     setFormData(next);
+    setLabelRows(rowsOfFilter(filterOfText(view.filter.labels)).map(row => ({ ...row, value: nameOf(row), beneath: Boolean(row.beneath) })));
     setBaselineJson(JSON.stringify(next));
     setIsCreating(true);
   };
@@ -154,6 +172,12 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
   const handleSaveForm = () => {
     if (!formData.name.trim()) {
       toast.error('Please enter a view name');
+      return;
+    }
+
+    const { problem } = resolveSavedLabels(formData.filter.labels, labelCatalog);
+    if (problem) {
+      toast.error(problem);
       return;
     }
 
@@ -399,6 +423,19 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                     </Labelled>
                   </div>
 
+                  {formData.filter.labels && !filterOfText(formData.filter.labels) ? (
+                    // a filter saved from a typed search that the picker cannot show (a label left out, or several values)
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span>{resolveSavedLabels(formData.filter.labels, labelCatalog).expr?.description || formData.filter.labels}</span>
+                      <button type="button" onClick={() => setFormData(prev => ({ ...prev, filter: { ...prev.filter, labels: undefined } }))} className="min-h-11 px-2 font-semibold text-[var(--muted)] hover:text-[var(--text)]">Remove labels</button>
+                    </div>
+                  ) : (
+                    <LabelFilterRows rows={labelRows} labels={reportFilterLabels(ownLabels)} nodes={labelCatalog.nodes} several beneathByDefault onChange={rows => {
+                      setLabelRows(rows);
+                      setFormData(prev => ({ ...prev, filter: { ...prev.filter, labels: savedLabelsText(rows, labelCatalog.nodes) } }));
+                    }} />
+                  )}
+
                   <div className="grid grid-cols-2 gap-2">
                     <div>
                       <Labelled labelClassName="block text-xs font-semibold text-[var(--muted)] uppercase mb-1" label={`Min Amount (${bookCurrency})`}>
@@ -526,7 +563,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
               ) : (
                 filteredViews.map((view) => {
                   const IconComp = AVAILABLE_ICONS.find(i => i.name === view.icon)?.icon || Filter;
-                  const metrics = computeSavedViewMetrics(view, transactions, accounts, invoices, bills, bookCurrency);
+                  const metrics = computeSavedViewMetrics(view, transactions, accounts, invoices, bills, bookCurrency, labelCatalog);
                   const isActive = activeViewId === view.id;
 
                   return (

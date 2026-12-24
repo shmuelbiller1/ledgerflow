@@ -77,7 +77,7 @@ describe('FX Currency Rounding & Role Resolution', () => {
     };
 
     assert.throws(() => {
-      LedgerEngine.computeDimensionalBalances(accountsWithoutRounding, [tx as unknown as Parameters<typeof LedgerEngine.computeDimensionalBalances>[1][number]]);
+      LedgerEngine.computeDimensionalBalances(accountsWithoutRounding, [tx as unknown as Parameters<typeof LedgerEngine.computeDimensionalBalances>[1][number]], undefined, 'USD');
     }, /no FX rounding account/i);
   });
 });

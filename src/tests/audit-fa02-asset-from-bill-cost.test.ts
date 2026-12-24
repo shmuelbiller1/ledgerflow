@@ -86,7 +86,7 @@ test('assetCandidates costs equal the net fixed-asset GL cost of each bill line'
 
     const glEquipFor = (billId: string) => {
       const tx = txs.find(t => t.metadata?.billId === billId || String(t.description || '').includes(billId === id('bill_fx') ? 'B-FX-1' : 'B-VAT-1'))!;
-      return (tx.lines || []).filter(l => l.accountId === id('equip')).reduce((s, l) => s + lineAmount(l, tx), 0);
+      return (tx.lines || []).filter(l => l.accountId === id('equip')).reduce((s, l) => s + lineAmount(l, tx, 'USD'), 0);
     };
 
     assert.equal(glEquipFor(id('bill_fx')), 1_150_000); // $11,500.00 in Equipment GL

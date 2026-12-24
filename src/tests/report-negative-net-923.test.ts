@@ -14,7 +14,7 @@ test('a negative net gives signed shares instead of 0.0% everywhere', () => {
     makeTransaction({ id: 't1', date: '2026-03-01', status: 'completed', posted: true, lines: [{ accountId: 'occ', amountCents: 10000 }, { accountId: 'bank', amountCents: -10000 }] }),
     makeTransaction({ id: 't2', date: '2026-03-02', status: 'completed', posted: true, lines: [{ accountId: 'reb', amountCents: -200000 }, { accountId: 'bank', amountCents: 200000 }] }),
   ];
-  const rows = computeExpenseByCategory(accounts, ledger);
+  const rows = computeExpenseByCategory(accounts, ledger, undefined, undefined, 'USD');
   const share = (cat: string) => Number(rows.find(r => r.category === cat)!.percentage.toFixed(1));
   assert.equal(share('Occupancy'), 5.3);
   assert.equal(share('Rebates'), -105.3);
@@ -26,7 +26,7 @@ test('a positive net is unchanged', () => {
     makeTransaction({ id: 't1', date: '2026-03-01', status: 'completed', posted: true, lines: [{ accountId: 'a', amountCents: 3000 }, { accountId: 'bank', amountCents: -3000 }] }),
     makeTransaction({ id: 't2', date: '2026-03-01', status: 'completed', posted: true, lines: [{ accountId: 'b', amountCents: 1000 }, { accountId: 'bank', amountCents: -1000 }] }),
   ];
-  const rows = computeExpenseByCategory(accounts, ledger);
+  const rows = computeExpenseByCategory(accounts, ledger, undefined, undefined, 'USD');
   assert.deepEqual(rows.map(r => [r.category, r.percentage]).sort(), [['A', 75], ['B', 25]]);
 });
 
@@ -47,8 +47,8 @@ test('R-9: in a loss month the shares are of total income and of total expenses,
     entry('i1', 'Consulting', 'sales', -60000), entry('i2', 'Training', 'sales', -40000),
     entry('e1', 'Landlord', 'rent', 120000), entry('e2', 'SaaS Co', 'soft', 30000),
   ];
-  const income = computeIncomeBySource(accounts, ledger, '2026-04-01', '2026-04-30');
-  const expenses = computeExpenseByCategory(accounts, ledger, '2026-04-01', '2026-04-30');
+  const income = computeIncomeBySource(accounts, ledger, '2026-04-01', '2026-04-30', 'USD');
+  const expenses = computeExpenseByCategory(accounts, ledger, '2026-04-01', '2026-04-30', 'USD');
   assert.deepEqual(income.map(r => [r.source, r.totalAmountCents, r.percentage]), [['Consulting', 60000, 60], ['Training', 40000, 40]]);
   assert.deepEqual(expenses.map(r => [r.category, r.totalAmountCents, r.percentage]), [['Rent', 120000, 80], ['Software', 30000, 20]]);
 });
@@ -61,5 +61,5 @@ test('R-9: income refunds over sales in the month — signed shares of the size 
     makeTransaction({ id: 's', date: '2026-04-02', status: 'completed', posted: true, payee: 'Sale', lines: [{ accountId: 'sales', amountCents: -10000 }, { accountId: 'bank', amountCents: 10000 }] }),
     makeTransaction({ id: 'r', date: '2026-04-03', status: 'completed', posted: true, payee: 'Refund', lines: [{ accountId: 'sales', amountCents: 30000 }, { accountId: 'bank', amountCents: -30000 }] }),
   ];
-  assert.deepEqual(computeIncomeBySource(accounts, ledger).map(r => [r.source, r.totalAmountCents, r.percentage]), [['Sale', 10000, 50], ['Refund', -30000, -150]]);
+  assert.deepEqual(computeIncomeBySource(accounts, ledger, undefined, undefined, 'USD').map(r => [r.source, r.totalAmountCents, r.percentage]), [['Sale', 10000, 50], ['Refund', -30000, -150]]);
 });

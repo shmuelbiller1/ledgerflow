@@ -17,7 +17,7 @@ export function profitAndLossPeriodEntries<T extends Transaction>(transactions: 
   return transactions.filter(tx => isTransactionInDateRange(tx, startDate || "1970-01-01", endDate || "2099-12-31"));
 }
 
-export function computeProfitAndLoss(accounts: ChartAccount[], transactions: Transaction[], startDate?: string, endDate?: string, homeCurrency?: string) {
+export function computeProfitAndLoss(accounts: ChartAccount[], transactions: Transaction[], startDate: string | undefined, endDate: string | undefined, homeCurrency: string | undefined) {
   const start = startDate || "1970-01-01";
   const end = endDate || "2099-12-31";
   const pl: {
@@ -81,12 +81,13 @@ export type OpeningCents = Record<string, number>;
 
 /** The profit those balances carry, by today's chart (the profit and loss's own reading, calculateNetIncome). */
 export function openingNetIncome(accounts: ChartAccount[], opening: OpeningCents): number {
+  // every line carries its home amount, so no currency is needed
   const lines = Object.entries(opening).map(([accountId, cents]) => ({ accountId, amountCents: cents, baseAmountCents: cents }));
-  return calculateNetIncome([{ id: 'opening', date: '1970-01-01', status: 'completed', lines } as unknown as Transaction], accounts, '1970-01-01', '2099-12-31').netIncome;
+  return calculateNetIncome([{ id: 'opening', date: '1970-01-01', status: 'completed', lines } as unknown as Transaction], accounts, '1970-01-01', '2099-12-31', undefined).netIncome;
 }
 
 /** CUR-1b: the books' currency, for lines without a stored home amount (server callers pass the workspace's) */
-export function computeBalanceSheet(accounts: ChartAccount[], transactions: Transaction[], endDate?: string, opening?: OpeningCents, homeCurrency?: string) {
+export function computeBalanceSheet(accounts: ChartAccount[], transactions: Transaction[], endDate: string | undefined, opening: OpeningCents | undefined, homeCurrency: string | undefined) {
   const end = endDate || "2099-12-31";
 
   const balances: Record<string, number> = {};
@@ -162,7 +163,7 @@ export function computeBalanceSheet(accounts: ChartAccount[], transactions: Tran
 export interface OpeningGross { debits: OpeningCents; credits: OpeningCents }
 
 /** CUR-1b: the books' currency, for lines without a stored home amount (server callers pass the workspace's) */
-export function computeTrialBalance(accounts: ChartAccount[], transactions: Transaction[], asOfDate?: string, opening?: OpeningGross, homeCurrency?: string) {
+export function computeTrialBalance(accounts: ChartAccount[], transactions: Transaction[], asOfDate: string | undefined, opening: OpeningGross | undefined, homeCurrency: string | undefined) {
   const trialBalance: Record<string, { name: string; code?: string; type: string; debit: number; credit: number; netSigned: number }> = {};
   accounts.forEach((acc) => {
     // N-13: the opening balance is in the account's own direction (netSigned's sign); debit and credit are the books'
@@ -292,7 +293,7 @@ export function cashFlowSection(acc: ChartAccount): 'operating' | 'investing' | 
  * the cash at the bank.
  */
 /** CUR-1b: the books' currency, for lines without a stored home amount (server callers pass the workspace's) */
-export function computeCashFlow(accounts: ChartAccount[], transactions: Transaction[], startDate?: string, endDate?: string, homeCurrency?: string) {
+export function computeCashFlow(accounts: ChartAccount[], transactions: Transaction[], startDate: string | undefined, endDate: string | undefined, homeCurrency: string | undefined) {
   const start = startDate ? String(startDate) : "1970-01-01";
   const end = endDate ? String(endDate) : "2099-12-31";
   const byId = new Map(accounts.map((a) => [a.id, a]));
@@ -387,7 +388,7 @@ export function computeCashFlow(accounts: ChartAccount[], transactions: Transact
 }
 
 /** CUR-1b: the books' currency, for lines without a stored home amount (server callers pass the workspace's) */
-export function computeGeneralLedger(accounts: ChartAccount[], transactions: Transaction[], startDate?: string, endDate?: string, targetAccountId?: string, opening?: OpeningCents, homeCurrency?: string) {
+export function computeGeneralLedger(accounts: ChartAccount[], transactions: Transaction[], startDate: string | undefined, endDate: string | undefined, targetAccountId: string | undefined, opening: OpeningCents | undefined, homeCurrency: string | undefined) {
   const start = startDate || "1970-01-01";
   const end = endDate || "2099-12-31";
 
@@ -490,7 +491,7 @@ export function computeStatement(
   /** credit notes (customer) or vendor credits (vendor); each counts less what was refunded (L-160) */
   credits: Array<CreditNote | VendorCredit> = [],
   /** #805: the book's currency; every document and payment is converted into it at its own rate */
-  homeCurrency?: string,
+  homeCurrency: string | undefined,
 ) {
   const start = startDate || "1970-01-01";
   const home = homeCurrency ? homeCurrency.toUpperCase() : undefined;

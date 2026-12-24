@@ -88,7 +88,7 @@ describe('L-123 step 3: browser balances from the server (screen, fetch stubbed)
     assert.equal(loaded.length, 20_000);
     assert.equal(openingCutoff(loaded), '2020-12-15');
     assert.equal(entriesAfter(loaded, '2020-12-15').length, 19_995);
-    const shown = withServerOpening(chart(ws), loaded, { workspaceId: ws, asOf: '2020-12-15', accounts: { [`${ws}_cash`]: 500_700, [`${ws}_sales`]: -750_900, [`${ws}_rent`]: 250_200 } });
+    const shown = withServerOpening(chart(ws), loaded, { workspaceId: ws, asOf: '2020-12-15', accounts: { [`${ws}_cash`]: 500_700, [`${ws}_sales`]: -750_900, [`${ws}_rent`]: 250_200 } }, 'USD');
     assert.deepEqual(shown.map(a => a.balanceCents), [2_505_000, 3_750_000, 1_250_000]);
   });
 
@@ -126,7 +126,7 @@ describe('L-123 step 3: browser balances from the server (screen, fetch stubbed)
     // the dashboard's cash is as of the end of this month, and the hand-built entries run into 2028: the expected
     // figure is every one of the 25,000 entries through that day (what the server's books say), not the loaded 20,000
     const period = dashboardPeriod('month', getLocalDateISO(), 1);
-    const truth = dashboardFigures(chart(ws), all, period).cash, loadedOnly = dashboardFigures(chart(ws), loaded, period).cash;
+    const truth = dashboardFigures(chart(ws), all, period, 'USD').cash, loadedOnly = dashboardFigures(chart(ws), loaded, period, 'USD').cash;
     assert.notEqual(truth, loadedOnly);
     await waitFor(() => assert.equal(cash(), expectedMoney(truth)), { timeout: 5000 });
     assert.match(screen.getByTestId('dashboard-balances-source').textContent || '', /through 2020-12-15 as summed by the server/);
@@ -256,7 +256,7 @@ describe('L-123 step 3: GET /api/v1/balances on a 25,000-entry ledger', { skip: 
         await waitFor(() => assert.equal(useLedgerStore.getState().computedAccounts.find(c => c.id === a.id)?.balanceCents, expected, a.name), { timeout: 10_000 });
       }
       // what today's browser shows from the loaded entries alone differs
-      const today = withServerOpening(accounts, loaded, { workspaceId: ws, asOf: '0000-00-00', accounts: {} });
+      const today = withServerOpening(accounts, loaded, { workspaceId: ws, asOf: '0000-00-00', accounts: {} }, 'USD');
       assert.deepEqual(today.map(a => [a.code, a.balanceCents]).sort(), [['1000', 2_005_000], ['4000', 3_000_000], ['6000', 1_000_000]]);
     } finally {
       cleanup();

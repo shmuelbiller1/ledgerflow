@@ -43,7 +43,7 @@ export async function processDeepAuditInBackground(db: Firestore, jobId: string,
     transactions.forEach(t => {
       if (!isPostable(t)) return;
       t.lines?.forEach((l) => {
-        balances[l.accountId] = (balances[l.accountId] || 0) + lineAmount(l, t);
+        balances[l.accountId] = (balances[l.accountId] || 0) + lineAmount(l, t, baseCurrency);
       });
     });
 
@@ -86,7 +86,7 @@ export async function processDeepAuditInBackground(db: Firestore, jobId: string,
       let revVal = 0;
       t.lines?.forEach((l) => {
          const a = accounts.find(x => x.id === l.accountId);
-         if (a && (a.type === 'revenue' || a.type === 'income')) revVal -= lineAmount(l, t);
+         if (a && (a.type === 'revenue' || a.type === 'income')) revVal -= lineAmount(l, t, baseCurrency);
       });
       if (revVal > 0) {
          const payeeName = t.payee?.trim() || "Independent Channel";

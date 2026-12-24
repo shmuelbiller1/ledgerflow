@@ -186,11 +186,11 @@ test('#657: financial scanner catches variable-held collection("transactions") d
 test('AU-6: the door refuses entries that could not be valid', async () => {
   const { checkLedgerEntry } = await import('../server/services/ledgerDoor');
   const ok = { workspaceId: 'w', totalAmountCents: 500, lines: [{ accountId: 'a', amountCents: 500 }, { accountId: 'b', amountCents: -500 }] };
-  assert.doesNotThrow(() => checkLedgerEntry(ok));
-  assert.throws(() => checkLedgerEntry({ ...ok, workspaceId: '' }), /workspace/);
-  assert.throws(() => checkLedgerEntry({ ...ok, lines: [{ accountId: 'a', amountCents: 500 }, { accountId: 'b', amountCents: -400 }] }));
-  assert.throws(() => checkLedgerEntry({ ...ok, lines: [{ accountId: 'a', amountCents: 5.5 }, { accountId: 'b', amountCents: -5.5 }] }), /whole cents/);
-  assert.throws(() => checkLedgerEntry({ ...ok, totalAmountCents: 900 }), /does not match/);
+  assert.doesNotThrow(() => checkLedgerEntry(ok, 'USD'));
+  assert.throws(() => checkLedgerEntry({ ...ok, workspaceId: '' }, 'USD'), /workspace/);
+  assert.throws(() => checkLedgerEntry({ ...ok, lines: [{ accountId: 'a', amountCents: 500 }, { accountId: 'b', amountCents: -400 }] }, 'USD'));
+  assert.throws(() => checkLedgerEntry({ ...ok, lines: [{ accountId: 'a', amountCents: 5.5 }, { accountId: 'b', amountCents: -5.5 }] }, 'USD'), /whole cents/);
+  assert.throws(() => checkLedgerEntry({ ...ok, totalAmountCents: 900 }, 'USD'), /does not match/);
 });
 
 

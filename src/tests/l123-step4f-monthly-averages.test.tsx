@@ -31,10 +31,10 @@ describe('L-123 step 4f: monthly averages (no database)', () => {
   afterEach(() => { cleanup(); useLedgerStore.setState({ truncatedCollections: {} }); });
 
   test('every entry gives the hand-worked months; the loaded four do not', () => {
-    const full = computeMonthlyAverages(accounts, all, Y);
+    const full = computeMonthlyAverages(accounts, all, Y, 'USD');
     assert.deepEqual([full.monthlyAverageIncomeCents, full.monthlyAverageExpenseCents], EVERY.avg);
     assert.deepEqual(months(full), EVERY.months);
-    const own = computeMonthlyAverages(accounts, loadedOf(all), Y);
+    const own = computeMonthlyAverages(accounts, loadedOf(all), Y, 'USD');
     assert.deepEqual([own.monthlyAverageIncomeCents, own.monthlyAverageExpenseCents], [800, 200]);
   });
 
@@ -44,7 +44,7 @@ describe('L-123 step 4f: monthly averages (no database)', () => {
     const asked: string[] = [];
     globalThis.fetch = (async (input: RequestInfo | URL) => {
       asked.push(String(input));
-      return Response.json({ status: 'success', summary: computeMonthlyAverages(accounts, all, Y) });
+      return Response.json({ status: 'success', summary: computeMonthlyAverages(accounts, all, Y, 'USD') });
     }) as typeof fetch;
     const text = () => document.querySelector('#monthly-averages-report')?.textContent || '';
     const cases: Array<{ capped: boolean; fail?: boolean; avg: number; note: RegExp | null }> = [

@@ -1,4 +1,4 @@
-import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
+import { BOOK_CURRENCY_MISSING, bookCurrencyFrom, booksCurrency } from '../../lib/bookCurrency';
 import { executeCommand, withLegacyInputIdempotencyHash } from '../utils/commandExecutor';
 import { workspaceApiCreateCommand, workspaceMemberAddCommand, workspaceMemberRemoveCommand, workspaceRestoreBackupCommand } from '../commands/workspaceApi';
 import type { CommandExecutionOutcome } from '../commands/types';
@@ -286,15 +286,16 @@ export function registerWorkspaceApiRoutes(app: express.Express, _ctx: ServerCon
         await authorizeWorkspace(authReq, workspaceId);
 
         const db = getDb();
-        const [auditSnap, txSnap] = await Promise.all([
+        const [auditSnap, txSnap, wsSnap] = await Promise.all([
           db.collection("auditLogs").where("workspaceId", "==", workspaceId).get(),
           db.collection("transactions").where("workspaceId", "==", workspaceId).get(),
+          db.collection("workspaces").doc(workspaceId).get(),
         ]);
 
         const logs = auditSnap.docs.map(d => ({ ...(d.data() as HashChainableAuditEntry), id: d.id }));
         const verification = verifyAuditHashChain(logs);
         const txs = txSnap.docs.map(d => ({ ...(d.data() as Record<string, unknown>), id: d.id })) as never[];
-        const ledgerAnchor = computeLedgerCloseAnchor(txs, parsedQuery.data.asOfDate);
+        const ledgerAnchor = computeLedgerCloseAnchor(txs, parsedQuery.data.asOfDate, booksCurrency(wsSnap.data()));
 
         res.json({
           status: "success",

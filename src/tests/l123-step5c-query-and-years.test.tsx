@@ -42,8 +42,8 @@ describe('L-123 step 5c: query and years (no database)', () => {
   afterEach(() => { cleanup(); useLedgerStore.setState({ truncatedCollections: {} }); });
 
   test('every entry gives the hand-worked matches; the loaded four do not', () => {
-    assert.equal(names(newestFirst(all.filter(t => entryMatches(t, FILTER)))), 'E5 E4 E2 E1');
-    assert.equal(names(newestFirst(loaded.filter(t => entryMatches(t, FILTER)))), 'E5 E4');
+    assert.equal(names(newestFirst(all.filter(t => entryMatches(t, FILTER, 'USD')))), 'E5 E4 E2 E1');
+    assert.equal(names(newestFirst(loaded.filter(t => entryMatches(t, FILTER, 'USD')))), 'E5 E4');
   });
 
   test('query: capped entries give the server\'s matches; not capped, the loaded ones and nothing is asked', async () => {
@@ -51,7 +51,7 @@ describe('L-123 step 5c: query and years (no database)', () => {
     markComponentCollectionsLoaded('transactions');
     useLedgerStore.setState({ accounts: chart(ws), transactions: loaded, truncatedCollections: {} } as never);
     const asked: string[] = [];
-    globalThis.fetch = (async (u: RequestInfo | URL) => { asked.push(String(u)); return Response.json({ status: 'success', entries: newestFirst(all.filter(t => entryMatches(t, FILTER))), total: 4 }); }) as typeof fetch;
+    globalThis.fetch = (async (u: RequestInfo | URL) => { asked.push(String(u)); return Response.json({ status: 'success', entries: newestFirst(all.filter(t => entryMatches(t, FILTER, 'USD'))), total: 4 }); }) as typeof fetch;
     const first = render(<QueryProbe filter={FILTER} />);
     assert.equal(screen.getByTestId('probe').textContent, 'loaded|2|E4 E5');
     assert.equal(asked.length, 0);
@@ -167,7 +167,7 @@ describe('L-123 step 5c: query and years (no database)', () => {
 
   test('query text ignores Hebrew vowel marks (CodeRabbit on #516)', () => {
     const tx = { ...entries(ws)[0], description: 'שָׁלוֹם' } as Transaction;
-    assert.ok(entryMatches(tx, { searchTerm: 'שלום' }));
+    assert.ok(entryMatches(tx, { searchTerm: 'שלום' }, 'USD'));
   });
 });
 

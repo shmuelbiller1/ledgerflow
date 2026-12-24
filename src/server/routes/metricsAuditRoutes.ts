@@ -1,3 +1,4 @@
+import { booksCurrency } from '../../lib/bookCurrency';
 import { isForbidden } from '../http/serverKit';
 import type { ChartAccount, Transaction as LedgerTransaction } from "../../types";
 import { errorMessage, requestUser } from "../auth/requestUser";
@@ -40,7 +41,7 @@ export function registerMetricsAuditRoutes(app: express.Express, _ctx: ServerCon
       transactions.forEach(tx => {
          if (!isPostable(tx)) return;
          tx.lines?.forEach((line) => {
-             accountBalances[line.accountId] = (accountBalances[line.accountId] || 0) + lineAmount(line, tx);
+             accountBalances[line.accountId] = (accountBalances[line.accountId] || 0) + lineAmount(line, tx, booksCurrency(wsData));
          });
       });
 
@@ -66,7 +67,7 @@ export function registerMetricsAuditRoutes(app: express.Express, _ctx: ServerCon
           t.lines?.forEach((l) => {
              const accObj = accounts.find(a => a.id === l.accountId);
              if (accObj?.type === 'revenue') {
-               sumRev -= lineAmount(l, t);
+               sumRev -= lineAmount(l, t, booksCurrency(wsData));
              }
           });
           return acc + sumRev;
@@ -93,7 +94,7 @@ export function registerMetricsAuditRoutes(app: express.Express, _ctx: ServerCon
           t.lines?.forEach((l) => {
              const accObj = accounts.find(a => a.id === l.accountId);
              if (accObj?.type === 'revenue' && (accObj.name.toLowerCase().includes('rent') || accObj.name.toLowerCase().includes('lease'))) {
-               sumRental -= lineAmount(l, t);
+               sumRental -= lineAmount(l, t, booksCurrency(wsData));
              }
           });
           return acc + sumRental;
@@ -122,7 +123,7 @@ export function registerMetricsAuditRoutes(app: express.Express, _ctx: ServerCon
           let sumCogs = 0;
           t.lines?.forEach((l) => {
              const accObj = accounts.find(a => a.id === l.accountId);
-             if (accObj && isCogsAccount(accObj)) sumCogs += lineAmount(l, t);
+             if (accObj && isCogsAccount(accObj)) sumCogs += lineAmount(l, t, booksCurrency(wsData));
           });
           return acc + sumCogs;
         }, 0);
@@ -200,14 +201,16 @@ export function registerMetricsAuditRoutes(app: express.Express, _ctx: ServerCon
       await authorizeWorkspace(authReq, workspaceId);
 
       const db = getDb();
-      const [accountsSnap, transactionsSnap] = await Promise.all([
+      const [accountsSnap, transactionsSnap, wsDoc] = await Promise.all([
          db.collection("chartAccounts").where("workspaceId", "==", workspaceId).get(),
-         db.collection("transactions").where("workspaceId", "==", workspaceId).get()
+         db.collection("transactions").where("workspaceId", "==", workspaceId).get(),
+         db.collection("workspaces").doc(workspaceId).get()
       ]);
 
       const accounts = accountsSnap.docs.map(d => ({ id: d.id, ...d.data() }) as ChartAccount);
       const transactions = transactionsSnap.docs.map(d => ({ id: d.id, ...d.data() }) as LedgerTransaction);
 
+      const homeCurrency = booksCurrency(wsDoc.data());
       let totalRevenue = 0;
       let totalExpense = 0;
       let totalAssets = 0;
@@ -220,7 +223,7 @@ export function registerMetricsAuditRoutes(app: express.Express, _ctx: ServerCon
       transactions.forEach(tx => {
          if (!isPostable(tx)) return;
          tx.lines?.forEach((line) => {
-             accountBalances[line.accountId] = (accountBalances[line.accountId] || 0) + lineAmount(line, tx);
+             accountBalances[line.accountId] = (accountBalances[line.accountId] || 0) + lineAmount(line, tx, homeCurrency);
          });
       });
 

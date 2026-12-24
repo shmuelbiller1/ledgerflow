@@ -36,10 +36,10 @@ describe('Bank clearance summary', () => {
   afterEach(async () => { cleanup(); getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
 
   test('cleared on its statement line\'s day; outstanding at the end; what the bank should show', () => {
-    const s = bankClearance('bank', transactions, bankLines, '2026-09-01', '2026-09-30');
+    const s = bankClearance('bank', transactions, bankLines, '2026-09-01', '2026-09-30', 'USD');
     assert.deepEqual(s.rows.map(r => [r.id, r.amountCents, r.clearedOn]), [['deposit', 50_000, '2026-09-06'], ['cheque', -30_000, null], ['late-deposit', 20_000, '2026-10-02']]);
     assert.deepEqual([s.bookBalanceCents, s.outstandingInCents, s.outstandingOutCents, s.bankBalanceCents], [140_000, 20_000, 30_000, 150_000], 'the late deposit cleared after the end, the cheque not at all');
-    assert.equal(bankClearance('bank', transactions, bankLines, '2026-10-01', '2026-10-31').outstandingInCents, 0);
+    assert.equal(bankClearance('bank', transactions, bankLines, '2026-10-01', '2026-10-31', 'USD').outstandingInCents, 0);
   });
 
   test('on screen: the summary and each entry with its clearing day', () => {

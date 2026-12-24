@@ -45,9 +45,9 @@ describe('L-123 step 4a: top lines (no database)', () => {
 
   test('every entry gives the hand-worked list; the loaded four do not; when the server is needed', () => {
     assert.equal(openingCutoff(loaded), `${Y}-02-10`);
-    const full = computeTopExpensesAndIncome(accounts, all, 25, from, to);
+    const full = computeTopExpensesAndIncome(accounts, all, 25, from, to, 'USD');
     assert.deepEqual({ topExpenses: brief(full.topExpenses), topIncome: brief(full.topIncome) }, TRUTH);
-    const own = computeTopExpensesAndIncome(accounts, loaded, 25, from, to);
+    const own = computeTopExpensesAndIncome(accounts, loaded, 25, from, to, 'USD');
     assert.deepEqual(brief(own.topExpenses), ['E4 Rent 700', 'E6 Fuel 200']);
     assert.deepEqual(brief(own.topIncome), ['E5 Sales 800']);
     assert.equal(linesNeedServer(true, `${Y}-02-10`, from), true);
@@ -67,7 +67,7 @@ describe('L-123 step 4a: top lines (no database)', () => {
     globalThis.fetch = (async (input: RequestInfo | URL) => {
       urls.push(String(input));
       const q = new URL(String(input), 'http://x').searchParams;
-      const full = computeTopExpensesAndIncome(accounts, all, Number(q.get('limit')), q.get('from')!, q.get('to')!);
+      const full = computeTopExpensesAndIncome(accounts, all, Number(q.get('limit')), q.get('from')!, q.get('to')!, 'USD');
       return new Response(JSON.stringify({ status: 'success', ...full }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     }) as typeof fetch;
     render(<TopExpensesIncomeReportView selectedYear={Y} />);

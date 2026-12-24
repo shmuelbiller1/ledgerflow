@@ -88,9 +88,9 @@ const Ledger = React.memo(() => {
   // the loaded entries after it; until the server answers, the loaded entries alone (computedAccounts), as before
   const serverOpening = useServerOpening(transactions);
   const accounts = React.useMemo(() => {
-    if (serverOpening && rawAccounts.length > 0) return withServerOpening(rawAccounts, transactions || [], serverOpening);
+    if (serverOpening && rawAccounts.length > 0) return withServerOpening(rawAccounts, transactions || [], serverOpening, bookCurrency);
     return computedAccounts && computedAccounts.length > 0 ? computedAccounts : rawAccounts;
-  }, [computedAccounts, rawAccounts, serverOpening, transactions]);
+  }, [computedAccounts, rawAccounts, serverOpening, transactions, bookCurrency]);
   const balancesNote = serverOpening
     ? `Balances: every entry through ${serverOpening.asOf} as summed by the server, plus the ${entriesAfter(transactions || [], serverOpening.asOf).length} loaded entries after it. The journal lists the loaded entries only.`
     : 'Balances: the loaded entries only (the server balances are not available).';

@@ -1,3 +1,4 @@
+import { booksCurrency } from '../../../lib/bookCurrency';
 import { isForbidden } from '../../http/serverKit';
 import express from 'express';
 import { LabelFilterError, matchesLabelFilters, parseLabelFilters, type LabelDef } from '../../../lib/labelQueryFilter';
@@ -161,7 +162,8 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       // a copy: req.body stays the client's JSON, which the idempotency fingerprint is computed from
       // RV2: a hand-made entry never arrives already reversed or tied to an entry it does not correct
       const draft = { ...stripServerOwnedEntryFields(transaction), uid: user.uid };
-      if (!draft.totalAmountCents) draft.totalAmountCents = getAbsoluteTotal(draft);
+      // worked out again in the books' currency when the entry is checked (TransactionValidator)
+      if (!draft.totalAmountCents) draft.totalAmountCents = getAbsoluteTotal(draft, undefined);
       const parsed = TransactionSchema.safeParse(draft);
       if (!parsed.success) throw Object.assign(new HttpError('Schema validation failed', 400), { details: parsed.error.issues });
       const docKey = documentPostedByServer({ transactions: [parsed.data] });
@@ -250,7 +252,7 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       const ids = new Set<string>();
       for (const [index, raw] of (transactions as Array<Record<string, unknown>>).entries()) {
         const entry: Record<string, unknown> = { ...stripServerOwnedEntryFields(raw || {}), workspaceId, uid: user.uid };
-        if (!entry.totalAmountCents) entry.totalAmountCents = getAbsoluteTotal(entry as unknown as Transaction);
+        if (!entry.totalAmountCents) entry.totalAmountCents = getAbsoluteTotal(entry as unknown as Transaction, booksCurrency(wsData));
         const parsed = TransactionSchema.safeParse(entry);
         if (!parsed.success) throw Object.assign(new HttpError(`Entry ${index}: schema validation failed`, 400), { details: parsed.error.issues });
         const docKey = documentPostedByServer({ transactions: [parsed.data] });

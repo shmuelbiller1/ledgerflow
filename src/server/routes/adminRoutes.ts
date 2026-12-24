@@ -1,3 +1,4 @@
+import { booksCurrency } from '../../lib/bookCurrency';
 import { writeServerAuditLog } from "../services/auditLogService";
 import type { Transaction as LedgerTransaction } from "../../types";
 import { globalAdminConfig, sendError, handleApiError, authenticate, requireAdmin, writeAuditLogStrict, getReportContext } from "../http/serverKit";
@@ -634,7 +635,8 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
       await writeServerAuditLog({ workspaceId, uid: authReq.user.uid, email: authReq.user.email ?? '', action: "ADMIN_ORPHAN_SCAN", entityType: 'system',
         entityId: workspaceId, details: { description: `Ran an orphan scan on ${workspaceId}`, before: null, after: null } });
       const { accounts, transactions } = await getReportContext(authReq, workspaceId);
-      const scanResult = TruthEngine.scanOrphanedAccountReferences(accounts, transactions);
+      const homeCurrency = booksCurrency((await getDb().collection('workspaces').doc(workspaceId).get()).data());
+      const scanResult = TruthEngine.scanOrphanedAccountReferences(accounts, transactions, homeCurrency);
       res.json({
         status: "success",
         workspaceId,

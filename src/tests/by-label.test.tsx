@@ -44,24 +44,24 @@ describe('Profit by label', () => {
   afterEach(async () => { cleanup(); getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
 
   test('each value and the unassigned lines, adding back to the profit and loss of the period', () => {
-    const r = profitByLabel(accounts, transactions, 'property', '2026-03-01', '2026-03-31');
+    const r = profitByLabel(accounts, transactions, 'property', '2026-03-01', '2026-03-31', 'USD');
     assert.deepEqual(r.columns.map(c => [c.value, c.income, c.expense, c.netIncome, c.accounts]), [
       ['P5', 200000, 0, 200000, { 'rent-in': 200000 }],
       ['P6', 100000, 45000, 55000, { 'rent-in': 100000, repairs: 45000 }],
       ['Unassigned', 0, 1500, -1500, { fees: 1500 }],
     ], 'the draft and the entry outside the period are left out');
-    const pl = computeProfitAndLoss(accounts, transactions, '2026-03-01', '2026-03-31');
+    const pl = computeProfitAndLoss(accounts, transactions, '2026-03-01', '2026-03-31', 'USD');
     assert.deepEqual([r.total.income, r.total.expense, r.total.netIncome], [pl.income.total, pl.expense.total, pl.netIncome]);
     for (const k of ['income', 'cogs', 'expense', 'netIncome'] as const) assert.equal(r.columns.reduce((s, c) => s + c[k], 0), r.total[k], k);
     assert.deepEqual(r.rows.map(x => [x.section, x.code, x.name]), [['income', '4000', 'Rent received'], ['expense', '6100', 'Repairs'], ['expense', '6900', 'Bank fees']]);
-    assert.deepEqual(profitByLabel(accounts, transactions, 'property', '2027-01-01', '2027-12-31').columns, []);
+    assert.deepEqual(profitByLabel(accounts, transactions, 'property', '2027-01-01', '2027-12-31', 'USD').columns, []);
   });
 
   test('on screen: a label and a period are asked for; a figure opens its entries for that value', async () => {
     const ws = setComponentWorkspace('owner');
     useAuthStore.setState({ workspaces: [{ ...ws, currency: 'USD', dimensions: [{ id: 'property', name: 'Property' }] }] });
     useLedgerStore.setState({ dimensionNodes: [{ id: 'P5', dimensionId: 'property', description: 'Property 5' }] as never });
-    const report = profitByLabel(accounts, transactions, 'property', '2026-03-01', '2026-03-31');
+    const report = profitByLabel(accounts, transactions, 'property', '2026-03-01', '2026-03-31', 'USD');
     const asked: string[] = [];
     let explainBody: { accountIds?: string[]; labelDimension?: string; labelValue?: string } = {};
     globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
