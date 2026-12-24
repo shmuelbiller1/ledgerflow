@@ -138,6 +138,23 @@ describe('AI credits', () => {
 
 const dbUrl = process.env.LF_TEST_DATABASE_URL;
 describe('AI credits against the database', { skip: !dbUrl && 'LF_TEST_DATABASE_URL not set' }, () => {
+  const setupWorkspace = async (prefix: string) => {
+    const { randomUUID } = await import('node:crypto');
+    const { Firestore } = await import('../server/db/firestore');
+    const { assistantUsage, reserveAssistantModelTurn } = await import('../server/middleware/planCapacity');
+    const { recordAssistantTurn, turnMetric } = await import('../server/services/assistantTurn');
+    const db = new Firestore({ connectionString: dbUrl, max: 2 });
+    const workspaceId = `${prefix}-${randomUUID()}`;
+    const ws = { id: workspaceId, currency: 'USD', plan: 'free' };
+    await db.collection('workspaces').doc(workspaceId).set(ws);
+    const cleanup = async () => {
+      await db.pool.query(`delete from ${db.tableSource('billingLedgerTraces')} where workspace_id = $1`, [workspaceId]).catch(() => undefined);
+      await db.collection('workspaces').doc(workspaceId).delete().catch(() => undefined);
+      await db.pool.end();
+    };
+    return { db, workspaceId, ws, assistantUsage, reserveAssistantModelTurn, recordAssistantTurn, turnMetric, cleanup };
+  };
+
   test('provider-reported cost survives reservation settlement; only the successful call is charged, not the failed retry', async () => {
     const { randomUUID } = await import('node:crypto');
     const { Firestore } = await import('../server/db/firestore');
@@ -238,14 +255,8 @@ describe('AI credits against the database', { skip: !dbUrl && 'LF_TEST_DATABASE_
   });
 
   test('per-call cost: a successful call and a failed provider-priced call charge only the successful call', async () => {
-    const { Firestore } = await import('../server/db/firestore');
-    const { assistantUsage, reserveAssistantModelTurn } = await import('../server/middleware/planCapacity');
-    const { recordAssistantTurn, turnMetric } = await import('../server/services/assistantTurn');
-    const db = new Firestore({ connectionString: dbUrl, max: 2 });
-    const workspaceId = `ws-per-call-${Date.now()}`;
+    const { db, workspaceId, ws, assistantUsage, reserveAssistantModelTurn, recordAssistantTurn, turnMetric, cleanup } = await setupWorkspace('ws-per-call');
     try {
-      const ws = { id: workspaceId, currency: 'USD', plan: 'free' };
-      await db.collection('workspaces').doc(workspaceId).set(ws);
       const first = await reserveAssistantModelTurn(db, workspaceId, 'u1', ws);
       assert.ok('id' in first);
       // Success priced at 5c by the table, then a failed call reported at 4c: the failed call costs 0,
@@ -279,21 +290,13 @@ describe('AI credits against the database', { skip: !dbUrl && 'LF_TEST_DATABASE_
       assert.ok(Math.abs(secondRow.aiCredits - 108) < 1e-9, `5c + 4c at 20% markup is 108 credits, got ${secondRow.aiCredits}`);
       assert.ok(Math.abs((await assistantUsage(db, workspaceId))!.credits!.used - 168) < 1e-6);
     } finally {
-      await db.pool.query(`delete from ${db.tableSource('billingLedgerTraces')} where workspace_id = $1`, [workspaceId]).catch(() => undefined);
-      await db.collection('workspaces').doc(workspaceId).delete().catch(() => undefined);
-      await db.pool.end();
+      await cleanup();
     }
   });
 
   test('an unpriced failed replay cannot erase a partial settlement', async () => {
-    const { Firestore } = await import('../server/db/firestore');
-    const { assistantUsage, reserveAssistantModelTurn } = await import('../server/middleware/planCapacity');
-    const { recordAssistantTurn, turnMetric } = await import('../server/services/assistantTurn');
-    const db = new Firestore({ connectionString: dbUrl, max: 2 });
-    const workspaceId = `ws-partial-replay-${Date.now()}`;
+    const { db, workspaceId, ws, assistantUsage, reserveAssistantModelTurn, recordAssistantTurn, turnMetric, cleanup } = await setupWorkspace('ws-partial-replay');
     try {
-      const ws = { id: workspaceId, currency: 'USD', plan: 'free' };
-      await db.collection('workspaces').doc(workspaceId).set(ws);
       const held = await reserveAssistantModelTurn(db, workspaceId, 'u1', ws);
       assert.ok('id' in held);
       const partial = turnMetric({ path: 'model', traces: [
@@ -317,22 +320,13 @@ describe('AI credits against the database', { skip: !dbUrl && 'LF_TEST_DATABASE_
       assert.equal(row.assistantTurn.reserved, undefined);
       assert.ok(Math.abs((await assistantUsage(db, workspaceId))!.credits!.used - 36) < 1e-6);
     } finally {
-      await db.pool.query(`delete from ${db.tableSource('billingLedgerTraces')} where workspace_id = $1`, [workspaceId]).catch(() => undefined);
-      await db.collection('workspaces').doc(workspaceId).delete().catch(() => undefined);
-      await db.pool.end();
+      await cleanup();
     }
   });
 
   test('failed and retried unknown-usage turns stay incomplete and free', async () => {
-    const { randomUUID } = await import('node:crypto');
-    const { Firestore } = await import('../server/db/firestore');
-    const { assistantUsage, reserveAssistantModelTurn } = await import('../server/middleware/planCapacity');
-    const { recordAssistantTurn, turnMetric } = await import('../server/services/assistantTurn');
-    const db = new Firestore({ connectionString: dbUrl, max: 2 });
-    const workspaceId = `ws-failed-unknown-${randomUUID()}`;
+    const { db, workspaceId, ws, assistantUsage, reserveAssistantModelTurn, recordAssistantTurn, turnMetric, cleanup } = await setupWorkspace('ws-failed-unknown');
     try {
-      const ws = { id: workspaceId, currency: 'USD', plan: 'free' };
-      await db.collection('workspaces').doc(workspaceId).set(ws);
       const held = await reserveAssistantModelTurn(db, workspaceId, 'u1', ws);
       assert.ok('id' in held);
       const traces = [
@@ -351,9 +345,7 @@ describe('AI credits against the database', { skip: !dbUrl && 'LF_TEST_DATABASE_
       assert.equal(usage?.unpricedTurns, 1);
       assert.equal(usage?.credits?.used, 0);
     } finally {
-      await db.pool.query(`delete from public."billingLedgerTraces" where workspace_id = $1`, [workspaceId]);
-      await db.collection('workspaces').doc(workspaceId).delete();
-      await db.pool.end();
+      await cleanup();
     }
   });
 });
