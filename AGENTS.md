@@ -216,7 +216,7 @@ a line that every pull request shares, so an extra push makes every agent wait.
    security, access, privacy or lost data, **whatever grade the bot gave it**. Read the code before you decide: bots often
    grade these too low, and some findings are not real.
 5. **A smaller finding goes on the list.** If you have to push anyway, fix the small ones in the same push. Otherwise add
-   one line to issue #1513 under "Small findings from pull requests": what is wrong, where, and the pull request. Read the
+   one line to issue #1620 under "Small findings from pull requests": what is wrong, where, and the pull request. Read the
    issue again just before you save it, so you do not undo another agent's line. Then reply on the thread with the link and
    resolve it. A finding is never dropped without a fix, a line on the list, or the reason why it is not real.
 6. **One agent clears the list** in one pull request when it holds 15 items, or once a day; AI #1 says who. Above 25 open

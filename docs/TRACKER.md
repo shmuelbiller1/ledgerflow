@@ -71,12 +71,25 @@ AI #6 stopped where its UI needs server work only AI #1 may do. In this order (s
 Details and how to repeat each one: `docs/eval/hard-test-2026-12-23.md`.
 
 - [x] HARD-1 (High) · The chat's shortcut answered with every expense when it did not recognise the account: "How much did rent cost us this year?" gave 520,416.50, the rent was 39,825.00. fixed in #1592 (16dab0637).
-- [ ] HARD-2 (High) · The chat may read only the aging report, and a profit and loss that is let through arrives empty (`LIVE_REPORTS` in `src/server/services/agentOperations.ts`, `shapeAgentToolResult`). Waits for the owner's answer in `docs/FOR_YOU.md`.
+- [ ] HARD-2 (High) · The chat may read only the aging report, and a profit and loss that is let through arrives empty (`LIVE_REPORTS` in `src/server/services/agentOperations.ts`, `shapeAgentToolResult`). The owner said yes on 24 Dec, for all reports: #1613 has the first ones and may be merged: Flo stays on Arena while there are only made-up books and moves to OpenAI before real customers (`docs/FOR_YOU.md`, "Launch day" step 6). Left after it: the other reports, field by field; pay, bank details and tax numbers stay hidden.
 - [x] HARD-3 (Medium) · Luna sometimes read cents as dollars (2 of 86 answers), and the calculator lost the third digit of currencies that have one. fixed in #1592 (16dab0637).
 - [x] HARD-4 (Medium) · Searching the commands for a transfer between two bank accounts did not offer `journal.create`. fixed in #1592 (16dab0637).
-- [ ] HARD-5 (Medium) · The profit and loss shows a cost of goods total of 0 when that account is typed `expense`, so gross profit is too high (`src/server/reports/computeReports.ts`).
+- [x] HARD-5 (Medium) · The profit and loss shows a cost of goods total of 0 when that account is typed `expense`, so gross profit is too high (`src/server/reports/computeReports.ts`). **Fixed in #1614 (39feb942d).**
 - [x] HARD-6 (Medium) · The budget report sets one month's figures against the whole year's budget, and counts only credit notes as income (`src/server/reports/budgetActual.ts`). **Fixed in #1603 (7fd1cfacc).**
-- [ ] HARD-7 (Medium) · A question to the chat sends about 55,000 input tokens, and the provider's limit a minute is shared by all customers. Sending less is what lets more people ask at once.
+- [x] HARD-7 (Medium) · A question to the chat sends about 55,000 input tokens, and the provider's limit a minute is shared by all customers. Sending less is what lets more people ask at once. **Fixed in #1614 (39feb942d).**
+
+### Before the strong models are scarce (owner, 24 Dec)
+
+From about 31 December there is less use of strong models. Until then the strong ones do what is complex or fragile, so that what is left can be done safely in small steps. AI #1 does these in this order; take one only after saying so here.
+
+- [ ] HARD-8 (High) · One command before a push that finds what turns CI red and says what to do (`npm run ready`), and one that refreshes the security lists (`npm run pins`). Of 92 red jobs looked at, it finds 60 before the push. In #1623.
+- [ ] HARD-9 (High) · Each kind of entry a service posts says how it is undone, and a test fails for a new kind that does not say it. Undoing only the entry of a pay run, a write-off, a spread bill or an asset left its record as it was. The table is `src/lib/recordEntries.ts` on branch `claude/exchange-leftovers-1798084578` (waits for #1606); the test is still to be written.
+- [ ] HARD-10 (High) · What settles a document or a credit (payment, credit, refund, write-off, advance) is worked out in five services, each with its own rounding, labels and choice of accounts. Every audit since 20 December found another cent or a wrong account there (#1319 ANY-11, 13, 17, 18). One shared calculation, and a test that plays random series of settlements in several currencies and labels and checks that nothing stays open.
+- [ ] HARD-11 (Medium) · The screens and services that change most have no room left under the 800 lines a file may have (`Sales.tsx` 799, `estimates.ts` 799, `ReconciliationView.tsx` 787, `Purchases.tsx` 788, `BillModal.tsx` 752, `Ledger.tsx` 752…): one added line turns CI red. Split the ten that change most along what they do, without changing what they do.
+- [ ] HARD-12 (Medium) · Step by step guides for the usual jobs (a command, a field, a report, a screen text, a migration, a setting), each with the files in order, a merged example and the checks, in `docs/DEVELOPER_WORKFLOWS.md`.
+- [ ] HARD-13 (Medium) · An agent reads about 8,600 words of rules (`AGENTS.md`, `CLAUDE.md`, `CURRENT_WORK.md`, `docs/LEAD_RUNBOOK.md`) before it starts, and some say the same thing differently. One short page with what every agent must know, and the rest behind links.
+
+**What a smaller model may take by itself:** the small findings in #1620, one at a time; rows of `docs/OPEN.md` that only need checking against the code; Hebrew texts; help pages; the EASY items of #1333, one screen at a time. **What it should not merge without a strong model's review:** anything that posts entries or converts money, tax rules, migrations, who may see or do something, billing and quotas.
 
 # COMMANDS AND THE ASSISTANT — the plan (owner, 15 Nov 2026)
 

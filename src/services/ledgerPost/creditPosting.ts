@@ -1,7 +1,7 @@
 import { postedControl } from '../../lib/postedControl';
 import { roundCents } from '../../lib/cents';
 import { planReturnEntries, returnableLines, returnProblem } from '../../lib/salesReturns';
-import { isBetweenCompanies, isIncomeAccount, resolveAccountRole, tradeFirst } from '../../lib/accountUtils';
+import { isCustomersAccount, isIncomeAccount, isSuppliersAccount, resolveAccountRole, tradeFirst } from '../../lib/accountUtils';
 import { CreditNote, VendorCredit } from '../../types';
 import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { getAccounts, getTransactions, getWorkspaces, inBaseCurrency, verifyLockDate, resolveAccount, postTxsServerApi, findAccount, getInvoices, postingToday, documentMinorRate, liveDocumentPostings, reversalEntries } from './postingCore';
@@ -48,7 +48,7 @@ export async function postCreditNoteLedger(
     tradeFirst(accounts),
     mappings,
     ['ar', 'accounts receivable', 'receivables', 'receivable'],
-    a => a.type === 'asset' && !isBetweenCompanies(a) && (a.category === 'Receivables' || a.name.toLowerCase().includes('receivable') || a.code === '1100'),
+    isCustomersAccount,
     'Accounts Receivable (A/R)'
   );
 
@@ -227,7 +227,7 @@ export async function postVendorCreditLedger(
     tradeFirst(accounts),
     mappings,
     ['ap', 'accounts payable', 'payables', 'payable'],
-    a => a.type === 'liability' && !isBetweenCompanies(a) && (a.category === 'Payables' || resolveAccountRole(a) === 'ap' || a.code === '2000'),
+    isSuppliersAccount,
     'Accounts Payable (A/P)'
   );
 

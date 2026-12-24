@@ -397,7 +397,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
       typed ? { rate: kept.bill.exchangeRate ?? 1, used: kept.bill.metadata?.rateUsed as Record<string, unknown> } : undefined);
   };
   const draft = useFormDraft({
-    form: 'bill', label: 'bill', workspaceId: useAuthStore.getState().currentWorkspaceId, documentId: initialBill?.id, open: isOpen, dirty,
+    form: 'bill', workspaceId: useAuthStore.getState().currentWorkspaceId, documentId: initialBill?.id, open: isOpen, dirty,
     value: draftValue, restore: restoreDraft,
     valid: (v: unknown): v is typeof draftValue => typeof v === 'object' && v !== null && typeof (v as { bill?: unknown }).bill === 'object' && (v as { bill?: unknown }).bill !== null && Array.isArray((v as { splits?: unknown }).splits),
   });

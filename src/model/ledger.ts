@@ -32,6 +32,8 @@ export interface DimensionDefinition {
    * 'attributed' (every line of every entry has a value) or 'self-balancing' (and each value's lines in an entry net to zero)
    */
   role?: 'informational' | 'attributed' | 'self-balancing';
+  /** The role asks only the entries where some line carries this label (a fund in books that also hold other companies). Default false: every entry. */
+  onlyWhereUsed?: boolean;
   /** Optional strict posting gate for this axis. Default false preserves advisory Data Health findings. */
   enforceOnPost?: boolean;
 }
