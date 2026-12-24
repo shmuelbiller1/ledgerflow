@@ -13,6 +13,7 @@ import { signInWords } from '../../locales/areas/sign-in';
 import { useArea } from '../../locales/useArea';
 import { fillNodes } from '../../locales/fillNodes';
 import { serverAnswer } from '../../locales/serverAnswer';
+import { stateWord } from '../../lib/stateWord';
 interface AcceptInviteViewProps {
   token?: string;
   onSuccess?: () => void;
@@ -157,7 +158,7 @@ export const AcceptInviteView: React.FC<AcceptInviteViewProps> = ({ token: initi
               <div className="flex justify-between items-center">
                 <span className="text-[var(--muted)] font-medium">{t('acceptInviteView.assignedRole')}</span>
                 <span className="px-2 py-0.5 rounded text-xs font-black uppercase tracking-wider bg-[var(--brass)]/10 text-[var(--brass-text)] border border-[var(--brass)]/20">
-                  {inviteDetails?.role}
+                  {stateWord(inviteDetails?.role)}
                 </span>
               </div>
             </div>

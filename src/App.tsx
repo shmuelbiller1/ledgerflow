@@ -1,6 +1,7 @@
 import TestEnvironmentBanner from './components/support/TestEnvironmentBanner';
 import { runCommand, ServerCommandError } from './lib/runCommand';
-import { useState, useEffect, useMemo, useCallback, useRef, useTransition, lazy, Suspense } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef, useTransition, Suspense } from 'react';
+import { screenLazy as lazy } from './lib/screenLazy';
 import { usePerformanceTrace } from './hooks/usePerformanceTrace';
 import { auth } from './firebase';
 import { onAuthStateChanged, onSecondFactorRequired, onPasswordRecovery, setNewPassword, verifySecondFactor, signOut, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, signInWithPasskey, passkeysOff, createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, recordPolicyAcceptance } from './lib/db/auth';
@@ -635,7 +636,7 @@ const shortcutMap = useMemo(() => {
           onAccept={async () => { await recordPolicyAcceptance(); setPolicyAcceptedFor(uid); }}
           onSignOut={() => { void signOut(auth); }}
         />
-        <Toaster theme="light" position="top-right" expand={false} richColors closeButton />
+        <Toaster containerAriaLabel={startupWords.t('app.messages')} theme="light" position="top-right" expand={false} richColors closeButton />
       </>
     );
   }
@@ -645,7 +646,7 @@ const shortcutMap = useMemo(() => {
     return (
       <>
         <AuthScreen onLogin={handleLogin} onEmailLogin={handleEmailLogin} onEmailSignup={handleEmailSignup} onPasswordReset={handlePasswordReset} onGuest={handleGuest} onPasskeyLogin={handlePasskeyLogin} language={language} />
-        <Toaster theme="light" position="top-right" expand={false} richColors closeButton />
+        <Toaster containerAriaLabel={startupWords.t('app.messages')} theme="light" position="top-right" expand={false} richColors closeButton />
       </>
     );
   }
@@ -656,7 +657,7 @@ const shortcutMap = useMemo(() => {
         <Suspense fallback={<InitializationScreen language={language} />}>
           <OAuthAuthorizePage />
         </Suspense>
-        <Toaster theme="light" position="top-right" expand={false} richColors closeButton />
+        <Toaster containerAriaLabel={startupWords.t('app.messages')} theme="light" position="top-right" expand={false} richColors closeButton />
       </FallbackBoundary>
     );
   }
@@ -664,7 +665,7 @@ const shortcutMap = useMemo(() => {
   return (
     <FallbackBoundary>
       <div dir={language === 'he' ? 'rtl' : 'ltr'} className="h-[100dvh] w-full bg-[var(--ink)] overflow-hidden flex flex-col font-sans text-[var(--text)]">
-        <Toaster theme="light" position="top-right" expand={false} richColors closeButton className={isQuietMode ? 'opacity-0 pointer-events-none' : ''} />
+        <Toaster containerAriaLabel={startupWords.t('app.messages')} theme="light" position="top-right" expand={false} richColors closeButton className={isQuietMode ? 'opacity-0 pointer-events-none' : ''} />
         {/* Google-grade Progress Line */}
         {isPending && (
           <div className="fixed top-0 left-0 right-0 h-1 z-[1000] overflow-hidden">

@@ -289,7 +289,7 @@
   "jobSchedule.customersToldAboutInvoicesHave": "Customers are told about invoices that have just gone past their due date, and notices the team has read are cleared away.",
   "jobSchedule.dailySummaryNoticesEmail": "Daily summary of notices by email",
   "jobSchedule.dataHealthChecksEveryWorkspace": "The Data Health checks on every workspace whose books changed; owners and accountants are told about serious problems that are new since the night before.",
-  "jobSchedule.day137Setup": "Day 1, 3 and 7 setup guidance is sent to the workspace owner when email delivery is configured. Repeated daily runs stop after each message is sent, so the same message is not sent twice.",
+  "jobSchedule.day137Setup": "Day 1, 3 and 7 setup guidance is sent to an owner who asked for it (Help, First month), when email delivery is configured. Repeated daily runs stop after each message is sent, so the same message is not sent twice.",
   "jobSchedule.daysAgo": "{days} days ago",
   "jobSchedule.draftCopyMadeEverySchedule": "A draft copy is made for every schedule due today — one per date, never a second time — and it is posted only when someone checks it.",
   "jobSchedule.eachPersonWatchingInvoiceBill": "Each person watching an invoice, bill, entry, account or item is told once about each change since they were last told, and when it was deleted.",

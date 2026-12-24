@@ -16638,7 +16638,7 @@
       "kind": "command",
       "operation": "user.preferences",
       "source": "src/server/commands/userPreferences.ts",
-      "fingerprint": "fbf3a809923912e5a815b41c6638afd438f1733114a833d0382b105964cc751e",
+      "fingerprint": "97df8b398fc1fd87ff57fbc58269a9bcf9c8a577b81c76f8c96ece796d6e6115",
       "policy": "command-person",
       "details": {
         "roles": [

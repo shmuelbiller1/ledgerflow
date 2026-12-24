@@ -4,11 +4,13 @@ import { motion, AnimatePresence } from 'motion/react';
 import { APP_TABS } from '../../config/registry';
 import { FINANCIAL_ALGORITHMS } from '../../lib/financial-algorithms';
 import { systemWords } from '../../locales/areas/system';
+import { useUIStore } from '../../stores/useUIStore';
 import { useArea } from '../../locales/useArea';
 import { fillNodes } from '../../locales/fillNodes';
 
 export default function ArchitectureViewer() {
   const words = useArea(systemWords);
+  const language = useUIStore(s => s.language);
   const [activeTab, setActiveTab] = useState<'topology' | 'modules' | 'algorithms' | 'data'>('topology');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -151,7 +153,7 @@ export default function ArchitectureViewer() {
                       {tab.icon && <tab.icon size={20} />}
                     </div>
                     <div>
-                      <h3 className="font-bold text-[var(--text)]">{tab.label.en}</h3>
+                      <h3 className="font-bold text-[var(--text)]">{tab.label[language] || tab.label.en}</h3>
                       <p className="text-xs text-[var(--muted)] mt-1 font-mono">{tab.id}</p>
                     </div>
                   </div>

@@ -2,6 +2,16 @@ import { emailsRows, emailsWords } from '../locales/both/emails';
 import { trimEndChar } from './textShape';
 export type OnboardingEmailDay = 1 | 3 | 7;
 
+/** What a person chose for one set of books, on their own profile (`setupEmails`). No row: no emails. */
+export interface SetupEmailChoice { since: string; language: 'en' | 'he' }
+
+/** The choice stored on a profile for one set of books, or null: off. */
+export function setupEmailChoice(profile: unknown, workspaceId: string | null | undefined): SetupEmailChoice | null {
+  const stored = (profile as { setupEmails?: Record<string, Partial<SetupEmailChoice> | undefined> } | null | undefined)?.setupEmails?.[workspaceId || ''];
+  if (!stored || typeof stored !== 'object' || !Number.isFinite(Date.parse(String(stored.since)))) return null;
+  return { since: String(stored.since), language: stored.language === 'he' ? 'he' : 'en' };
+}
+
 export interface OnboardingEmailContext {
   ownerName: string;
   workspaceName: string;
@@ -25,14 +35,14 @@ function cleanText(input: string, fallback: string): string {
   return trimmed || fallback;
 }
 
-/**
- * G-8 (part 1): Day 1 / Day 3 / Day 7 owner onboarding email templates (EN & HE).
- * Templates only: automated server scheduling and delivery remain gated on AI #1's mail service seam.
- */
+/** G-8: the day 1, 3 and 7 emails, in English and Hebrew. `onboardingEmailService.ts` sends them to an owner who asked. */
 export function buildOnboardingEmails(context: OnboardingEmailContext): RenderedOnboardingEmail[] {
   const owner = cleanText(context.ownerName, 'Owner');
   const books = cleanText(context.workspaceName, 'Your workspace');
   const base = trimEndChar(context.appOrigin, '/') || 'https://app.ledgerflow.example';
+
+  const offEn = ['', emailsWords.t('onboardingEmails.turnOff', { base }, 'en')];
+  const offHe = ['', emailsWords.t('onboardingEmails.turnOff', { base }, 'he')];
 
   return [
     {
@@ -49,6 +59,7 @@ export function buildOnboardingEmails(context: OnboardingEmailContext): Rendered
         emailsRows['onboardingEmails.plainTextEn.6'].en,
         '',
         emailsWords.t('onboardingEmails.plainTextEn.8', { base }, 'en'),
+        ...offEn,
       ].join('\n'),
       plainTextHe: [
         emailsWords.t('onboardingEmails.plainTextEn.1', { owner }, 'he'),
@@ -59,6 +70,7 @@ export function buildOnboardingEmails(context: OnboardingEmailContext): Rendered
         emailsRows['onboardingEmails.plainTextEn.6'].he,
         '',
         emailsWords.t('onboardingEmails.plainTextEn.8', { base }, 'he'),
+        ...offHe,
       ].join('\n'),
       ctaPath: '/#dashboard',
       ctaLabelEn: emailsRows['onboardingEmails.ctaLabelEn'].en,
@@ -78,6 +90,7 @@ export function buildOnboardingEmails(context: OnboardingEmailContext): Rendered
         emailsRows['onboardingEmails.plainTextEn.62'].en,
         '',
         emailsWords.t('onboardingEmails.plainTextEn.82', { base }, 'en'),
+        ...offEn,
       ].join('\n'),
       plainTextHe: [
         emailsWords.t('onboardingEmails.plainTextEn.1', { owner }, 'he'),
@@ -88,6 +101,7 @@ export function buildOnboardingEmails(context: OnboardingEmailContext): Rendered
         emailsRows['onboardingEmails.plainTextEn.62'].he,
         '',
         emailsWords.t('onboardingEmails.plainTextEn.82', { base }, 'he'),
+        ...offHe,
       ].join('\n'),
       ctaPath: '/#banking',
       ctaLabelEn: emailsRows['onboardingEmails.ctaLabelEn2'].en,
@@ -107,6 +121,7 @@ export function buildOnboardingEmails(context: OnboardingEmailContext): Rendered
         emailsRows['onboardingEmails.plainTextEn.63'].en,
         '',
         emailsWords.t('onboardingEmails.plainTextEn.83', { base }, 'en'),
+        ...offEn,
       ].join('\n'),
       plainTextHe: [
         emailsWords.t('onboardingEmails.plainTextEn.1', { owner }, 'he'),
@@ -117,6 +132,7 @@ export function buildOnboardingEmails(context: OnboardingEmailContext): Rendered
         emailsRows['onboardingEmails.plainTextEn.63'].he,
         '',
         emailsWords.t('onboardingEmails.plainTextEn.83', { base }, 'he'),
+        ...offHe,
       ].join('\n'),
       ctaPath: '/#reports',
       ctaLabelEn: emailsRows['onboardingEmails.ctaLabelEn3'].en,

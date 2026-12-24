@@ -21,6 +21,7 @@ import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { useReportText } from '../reporting/useReportText';
 import { financeWords } from '../../locales/areas/finance';
 import { useArea } from '../../locales/useArea';
+import { stateWord } from '../../lib/stateWord';
 
 function withOccurrenceKeys<T>(items: T[], keyForItem: (item: T) => string) {
   const occurrences = new Map<string, number>();
@@ -137,7 +138,7 @@ columns={[
                       </span>
                     </div>) },
 { id: 'method-ref', header: reportText('r.col-method-ref', 'Method & Ref'), accessorFn: payment => payment.method, cell: ({ row: { original: payment } }) => (<div className="flex flex-col">
-                      <span className="font-bold text-[var(--text)] capitalize">{payment.method}</span>
+                      <span className="font-bold text-[var(--text)] capitalize">{stateWord(payment.method)}</span>
                       {payment.reference && (
                         <span className="text-xs font-mono text-[var(--muted)] mt-1">{payment.reference}</span>
                       )}

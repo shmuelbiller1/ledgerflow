@@ -33,6 +33,7 @@ import { salesWords } from '../../locales/areas/sales';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { serverAnswer } from '../../locales/serverAnswer';
+import { stateWord } from '../../lib/stateWord';
 
 interface InvoiceRecordPageProps {
   invoiceId: string;
@@ -286,7 +287,7 @@ export default function InvoiceRecordPage({
       }
       badge={
         <span className="px-2.5 py-1 rounded-lg text-xs font-bold uppercase tracking-wider border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]">
-          {invoice.status}
+          {stateWord(invoice.status)}
         </span>
       }
       steps={isClosed ? undefined : steps}
@@ -468,7 +469,7 @@ export default function InvoiceRecordPage({
                 {relatedPayments.map(p => (
                   <li key={p.id} className="py-2 flex items-center justify-between gap-2">
                     <div>
-                      <p className="font-semibold text-[var(--text)]">{p.reference || p.method.replace('_', ' ')}</p>
+                      <p className="font-semibold text-[var(--text)]">{p.reference || stateWord(p.method)}</p>
                       <p className="text-[var(--muted)]">{p.date ? formatDate(p.date) : ''}</p>
                     </div>
                     <span className="font-mono font-bold tabular-nums text-[var(--pos)]">

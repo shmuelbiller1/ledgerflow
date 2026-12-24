@@ -12,12 +12,13 @@ import { navigationFor } from './businessNavigation';
  * - *_TABS_REGISTRY: Inner navigation tabs for specific views (Reports, Settings, etc).
  */
 
-import { lazy as reactLazy } from 'react';
+
 import { withScreenHelp } from './screenHelp';
 import heOnlinePayments from '../locales/he/online-payments.json' with { type: 'json' };
 import { SYSTEM_GLOSSARY as sharedSystemGlossary } from './systemGlossary';
 import { discoverPluginModules, extractPluginRouteIds } from './pluginDiscovery';
 import type { ElementType } from 'react';
+import { screenLazy } from '../lib/screenLazy';
 import type { LucideIcon } from 'lucide-react';
 import {
   FileArchive, CalendarClock,
@@ -30,9 +31,9 @@ import {
 , Receipt, Tag , PieChart, Inbox, BookOpen, FileSpreadsheet, Upload, Mail, Palette, Hash, MessageCircleQuestion, BellRing, FolderTree, MessageSquareText, Split, BadgePercent, UserCheck, ListChecks, MapPin, LayoutGrid } from 'lucide-react';
 import { shellWords } from '../locales/areas/shell-words';
 
-/** Starts an import when a component is first rendered, and keeps the loader so a direct link can start it sooner. */
+/** Starts an import when a component is first rendered, keeps the loader, and waits for the screen's words. */
 function lazy(factory: () => Promise<{ default: ElementType }>) {
-  const Component = reactLazy(factory as Parameters<typeof reactLazy>[0]) as ReturnType<typeof reactLazy> & { preload?: () => Promise<unknown> };
+  const Component = screenLazy(factory as Parameters<typeof screenLazy>[0]) as ReturnType<typeof screenLazy> & { preload?: () => Promise<unknown> };
   Component.preload = factory;
   return Component;
 }

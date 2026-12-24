@@ -131,3 +131,8 @@ The author re-checked the seven reviewed associations of `reconciliations.ts`: `
 day's exchange rate before its transaction, from a line, an account and a workspace it reads by the command's own workspace;
 a line of another workspace is not used and is refused as before. Roles, scopes and the workspace check did not change. This
 is the author's re-check, not an independent security review.
+## Setup emails only for an owner who asks (#1223)
+
+The author re-checked the reviewed association of `userPreferences.ts`: `user.preferences` also keeps, per set of books, whether
+the person wants the setup emails and in which language. It still writes only the caller's own profile, from a browser session, and
+the server sets the day they asked. Who may use it did not change. This is the author's re-check, not an independent security review.

@@ -21,6 +21,7 @@ import { useReportText } from '../reporting/useReportText';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { stateWord } from '../../lib/stateWord';
 
 function keyedLedgerEntries(entries: ReturnType<typeof computeGeneralLedger>['accounts'][number]['entries']) {
   const occurrences = new Map<string, number>();
@@ -56,7 +57,7 @@ function AccountLedgerCard({ acc, resetKey, dateText }: { acc: LedgerAccount; re
             {acc.accountName}
           </span>
           <span className="text-xs text-[var(--muted)] ml-2 capitalize">
-            ({acc.type} • {acc.category})
+            ({stateWord(acc.type)} • {acc.category})
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-3 sm:gap-6 text-xs font-mono">

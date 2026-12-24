@@ -2,6 +2,7 @@ import { OWNERS } from './types';
 import { signInRequired } from './sharedRefusals';
 import { trimmedText, trimmedNonempty, nonempty, z } from '../../lib/validation';
 import type { CommandDefinition } from './types';
+import type { SetupEmailChoice } from '../../lib/onboardingEmails';
 
 /**
  * The settings a person keeps on their own profile: which notices they want, and how each report is laid out.
@@ -67,6 +68,12 @@ export const userPreferencesInput = z.object({
       .refine(v => Object.keys(v).length > 0, 'Name at least one step')
       .refine(v => Object.keys(v).every(isFirstMonthStep), 'Only the five first-month steps exist'),
   }).strict().optional(),
+  /** #1223: the setup emails (day 1, 3 and 7) for one set of books: sent only to an owner who asked for them. */
+  setupEmails: z.object({
+    workspaceId: text(200).min(1),
+    on: z.boolean(),
+    language: z.enum(['en', 'he']),
+  }).strict().optional(),
 }).strict();
 type UserPreferencesInput = z.output<typeof userPreferencesInput>;
 
@@ -80,7 +87,7 @@ export const userPreferencesCommand: CommandDefinition<typeof userPreferencesInp
   peopleOnly: true,
   async handler(ctx, tx, input: UserPreferencesInput) {
     if (input.notificationPrefs === undefined && input.reportPreferences === undefined
-      && input.layoutPreferences === undefined && input.firstMonthProgress === undefined) {
+      && input.layoutPreferences === undefined && input.firstMonthProgress === undefined && input.setupEmails === undefined) {
       throw Object.assign(new Error(
         'Nothing was sent to save: name the notices you want, or one report’s layout.',
       ), { code: 'INVALID_INPUT' });
@@ -133,6 +140,18 @@ export const userPreferencesCommand: CommandDefinition<typeof userPreferencesInp
       }
     }
 
+    if (input.setupEmails !== undefined) {
+      const { workspaceId, on, language } = input.setupEmails;
+      const existing = (current.setupEmails || {}) as Record<string, SetupEmailChoice | undefined>;
+      const before = existing[workspaceId];
+      if (on !== Boolean(before) || (on && before?.language !== language)) {
+        const others = Object.fromEntries(Object.entries(existing).filter(([id]) => id !== workspaceId));
+        // the days are counted from the moment the person asked; a change of language does not start them again
+        patch.setupEmails = on ? { ...others, [workspaceId]: { since: before?.since || now, language } } : others;
+        changed.push(`setupEmails.${workspaceId}`);
+      }
+    }
+
     // Nothing to write: a repeat of a mark already stored (a double-tap, or two devices marking the
     // same step) leaves the row and its timestamp alone.
     if (changed.length === 0) return { changed };
@@ -154,6 +173,7 @@ export const userPreferencesCommand: CommandDefinition<typeof userPreferencesInp
         ? `first-month progress in this book: mark ${done.join(', ')} complete`
         : `first-month progress in this book: unmark ${Object.keys(input.firstMonthProgress.steps).join(', ')}`);
     }
+    if (input.setupEmails) lines.push(input.setupEmails.on ? `setup emails for this book: on, in ${input.setupEmails.language === 'he' ? 'Hebrew' : 'English'}` : 'setup emails for this book: off');
     const snapshot = await ctx.db.collection('users').doc(ctx.actor).get();
     return {
       title: 'Change your own profile settings',
