@@ -92,6 +92,8 @@ test('a fresh account: estimate → draft invoice, and an order invoiced in two 
     await expect(main).toBeVisible();
 
     // The customer the estimates are booked against, created through the Customers tab.
+    // Sales loads lazily; wait for its sub-tab row before reaching for Customers.
+    await expect(button('Customers', main)).toBeVisible({ timeout: 15_000 });
     await press(button('Customers', main));
     await press(button('Add Customer', main));
     await expect(dialog.locator('[name="partyName"]')).toBeFocused();
