@@ -74,6 +74,13 @@ test('BUG-16: a tax correction keeps the labels of the lines it corrects', () =>
   assert.ok(difference, 'the difference is found');
   const { entry } = taxAdjustmentEntry(difference, '2026-05-01', { tax: { id: 'stax', name: 'Sales tax' }, offset: { id: 'sales', name: 'Sales' } });
   assert.deepEqual(entry!.lines.map(l => l.dimensions), [{ world: 'North' }, { world: 'North' }]);
+  // the largest revenue line is the South's, most of the revenue is the North's: each company corrects its own part
+  const revenue = (amountCents: number, world: string, accountId = 'sales') => line(accountId, amountCents, world, { description: 'Sales Revenue for Invoice INV-1' });
+  const [mixed] = findTaxDifferences({ invoices: [invoice], bills: [], baseCurrency: 'USD', transactions: [{ ...posted, lines: [
+    line('ar', 11_000, 'North'), revenue(-3_030, 'North'), revenue(-3_030, 'North', 'services'), revenue(-4_040, 'South'), line('stax', -540, 'North', { description: 'Sales tax collected on Invoice INV-1' }), line('stax', -360, 'South', { description: 'Sales tax collected on Invoice INV-1' }),
+  ] }] });
+  const shared = taxAdjustmentEntry(mixed, '2026-05-01').entry!.lines;
+  assert.deepEqual(shared.map(l => [l.accountId, l.amountCents, l.dimensions?.world]), [['stax', -60, 'North'], ['sales', 60, 'North'], ['stax', -40, 'South'], ['sales', 40, 'South']]);
 });
 
 const receipt = { vendorName: 'Corner Shop', date: '2026-04-01', currency: 'USD', totalAmountCents: 1_250, taxAmountCents: 100, tipAmountCents: 200, discountAmountCents: 50, lines: [{ description: 'Paper', amountCents: 1_000, category: 'Office Supplies' }] };

@@ -227,7 +227,7 @@ export function buildWorldEliminationPlan(input: BuildWorldEliminationPlanInput)
       continue;
     }
     if (sum !== 0) {
-      const largest = eliminationLines.reduce((best, l) => (Math.abs(l.amountCents) > Math.abs(best.amountCents) ? l : best));
+      const largest = eliminationLines.reduce((best, l) => (Math.abs(l.amountCents) > Math.abs(best.amountCents) ? l : best), eliminationLines[0]);
       largest.amountCents -= sum;
     }
     const amountCents = eliminationLines.reduce((s, l) => s + Math.max(0, l.amountCents), 0);
