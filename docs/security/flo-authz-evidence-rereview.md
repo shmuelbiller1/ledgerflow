@@ -126,4 +126,4 @@ Re-checked once more at `37c54b99c`, after main was merged in: 272 records, the 
 reports and their own record view, so opening these reports to the chat gives them nothing new; their tests passed too.
 
 24 December, on main after #1592: `/party-aging` also takes `dueFrom` and `dueTo`, which only leave documents out of the list above, after the same
-`authorize` call. 272 records, the same two files, policies identical; the 12 cited test files passed again.
+`authorize` call. 272 records, the same two files, policies identical; the 12 cited test files passed again (`39fd94888`).

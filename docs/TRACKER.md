@@ -70,10 +70,10 @@ AI #6 stopped where its UI needs server work only AI #1 may do. In this order (s
 
 Details and how to repeat each one: `docs/eval/hard-test-2026-12-23.md`.
 
-- [x] HARD-1 (High) · The chat's shortcut answered with every expense when it did not recognise the account: "How much did rent cost us this year?" gave 520,416.50, the rent was 39,825.00. Fixed in #1592.
+- [x] HARD-1 (High) · The chat's shortcut answered with every expense when it did not recognise the account: "How much did rent cost us this year?" gave 520,416.50, the rent was 39,825.00. fixed in #1592 (16dab0637).
 - [ ] HARD-2 (High) · The chat could read only the aging report. The owner said yes on 23 Dec 2026: it may read the profit and loss, balance sheet, budgets, stock counts and who owes what, each as the person asking and field by field (`LIVE_REPORT_SHAPES` in `src/server/services/assistantFieldPolicy.ts`). Built; tick when its pull request is merged.
-- [x] HARD-3 (Medium) · Luna sometimes read cents as dollars (2 of 86 answers), and the calculator lost the third digit of currencies that have one. Fixed in #1592.
-- [x] HARD-4 (Medium) · Searching the commands for a transfer between two bank accounts did not offer `journal.create`. Fixed in #1592.
+- [x] HARD-3 (Medium) · Luna sometimes read cents as dollars (2 of 86 answers), and the calculator lost the third digit of currencies that have one. fixed in #1592 (16dab0637).
+- [x] HARD-4 (Medium) · Searching the commands for a transfer between two bank accounts did not offer `journal.create`. fixed in #1592 (16dab0637).
 - [ ] HARD-5 (Medium) · The profit and loss shows a cost of goods total of 0 when that account is typed `expense`, so gross profit is too high (`src/server/reports/computeReports.ts`).
 - [ ] HARD-6 (Medium) · The budget-vs-actual report uses a yearly or quarterly budget's whole amount against one month's figures, and counts only credit notes as income (`src/server/reports/budgetActual.ts`). Monthly budgets, which the app normally saves, are compared correctly.
 - [ ] HARD-7 (Medium) · A question to the chat sends about 40,000 input tokens (55,000 before the reports were opened), and the provider's limit a minute is shared by all customers. Sending less is what lets more people ask at once.
