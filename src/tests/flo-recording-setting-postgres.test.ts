@@ -7,9 +7,11 @@ import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import type { Server } from 'node:http';
+import express from 'express';
 import { insertUser, makeWorkspace, mintJwt, request, restoreEnv, saveEnv, setTestEnv, startServer, type CreateApp, type Db } from './helpers/secHarness';
 import { sandboxFixture } from './helpers/floSandbox';
 import { recordFloPreparedSteps } from '../server/services/floRecording';
+import { floRecordingRouter } from '../server/routes/floRecordingRoutes';
 import type { UserRequest } from '../server/auth/requestUser';
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
@@ -128,6 +130,52 @@ describe('#1470 E18 Flo recording owner control (PostgreSQL)', { skip: !hasDb &&
     assert.equal(await floRecordingOf(wsB), undefined, 'B stayed off');
     assert.equal((await auditRows(wsA)).length, 0);
     assert.equal((await auditRows(wsB)).length, 0);
+  });
+
+  test('the router handlers work directly on a standalone app', async () => {
+    const ws = await books('direct', owner, { [owner]: 'owner', [keeper]: 'bookkeeper' });
+    const app = express();
+    app.use(express.json());
+    app.use((req, _res, next) => {
+      const uid = req.header('x-test-uid') ?? '';
+      (req as unknown as { user: { uid: string; email: string } }).user = { uid, email: `${uid}@florecording.test` };
+      next();
+    });
+    app.use('/api/v1/workspaces/:workspaceId/flo-recording', floRecordingRouter);
+    const direct = await new Promise<Server>(resolve => {
+      const listening = app.listen(0, '127.0.0.1', () => resolve(listening));
+    });
+    const directBase = `http://127.0.0.1:${(direct.address() as { port: number }).port}`;
+    try {
+      const url = `${directBase}/api/v1/workspaces/${ws}/flo-recording`;
+      const initial = await fetch(url, { headers: { 'x-test-uid': owner } });
+      const initialBody = await initial.json() as { recordAlone: unknown };
+      assert.equal(initial.status, 200, JSON.stringify(initialBody));
+      assert.equal(initialBody.recordAlone, null);
+
+      const empty = await fetch(url, {
+        method: 'PATCH', headers: { 'content-type': 'application/json', 'x-test-uid': owner }, body: JSON.stringify({}),
+      });
+      assert.equal(empty.status, 400, await empty.text());
+
+      const saved = await fetch(url, {
+        method: 'PATCH', headers: { 'content-type': 'application/json', 'x-test-uid': owner },
+        body: JSON.stringify({ enabled: true, askAboveCents: 5000 }),
+      });
+      const savedBody = await saved.json() as { recordAlone: { enabled: boolean } };
+      assert.equal(saved.status, 200, JSON.stringify(savedBody));
+      assert.equal(savedBody.recordAlone.enabled, true);
+      const readBack = await fetch(url, { headers: { 'x-test-uid': owner } });
+      assert.equal((await readBack.json() as { recordAlone: { enabled: boolean } }).recordAlone.enabled, true);
+
+      const refused = await fetch(url, {
+        method: 'PATCH', headers: { 'content-type': 'application/json', 'x-test-uid': keeper },
+        body: JSON.stringify({ enabled: false }),
+      });
+      assert.equal(refused.status, 403, await refused.text());
+    } finally {
+      await new Promise<void>(resolve => direct.close(() => resolve()));
+    }
   });
 
   test('with the switch on an allowed Flo command records alone; with it off the same work waits', async t => {
