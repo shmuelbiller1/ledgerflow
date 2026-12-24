@@ -242,5 +242,5 @@
   "savedView.view-pending-audit.name": "Pending & Uncleared Items",
   "savedView.view-pending-audit.about": "Unreconciled, pending, or review-required transactions",
   "savedView.view-large-outflows.name": "Critical Outflows (> $5,000)",
-  "savedView.view-large-outflows.about": "High capital commitments requiring executive review"
+  "savedView.view-large-outflows.about": "Large amounts going out"
 }

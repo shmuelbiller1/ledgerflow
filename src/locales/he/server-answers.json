@@ -2919,11 +2919,9 @@
   "ruleRecording.ruleAsksAgain": "הכלל ”{rule}“ שוב שואל",
   "matchRecordingService.somethingElseMayFit": "ייתכן שמשהו אחר מתאים עכשיו לשורת הבנק הזו",
   "matchRecordingService.recordedByRule": "נרשם בלי לשאול: שורת הבנק {id} בחשבון {accountId}, לפי הכלל המאושר ”{name}“",
-  "floRecording.recordingAloneOff": "רישום לבד של Flo כבוי",
-  "floRecording.alreadyRecorded": "כבר נרשם",
-  "floRecording.preparedWorkChangedShowAgain": "העבודה שהוכנה השתנתה מאז שהוצגה. יש להציג אותה שוב לפני הרישום",
-  "floRecording.recordingOff": "הרישום של Flo כבוי",
-  "floRecording.outsideOwnersLimits": "מחוץ למגבלות של הבעלים",
-  "floRecording.booksNoLongerExist": "הספרים האלה כבר לא קיימים",
-  "floRecording.aboveDailyLimitWaitsDraft": "העבודה הזו גבוהה מהמגבלה היומית של הבעלים. היא ממתינה כטיוטה לאדם"
+  "recordingAlone.aboveDailyLimitWaits": "העבודה הזו מעל הסכום היומי שקבעו הבעלים. היא מחכה כטיוטה לאדם",
+  "recordingAlone.preparedWorkChanged": "העבודה שהוכנה השתנתה מאז שהוצגה. יש להציג אותה שוב לפני הרישום",
+  "floRecordingService.onlyOwnerCanChange": "רק הבעלים יכולים לשנות את זה",
+  "floRecordingService.turnedOn": "הופעל רישום עצמאי לעוזר",
+  "floRecordingService.turnedOff": "כובה הרישום העצמאי של העוזר"
 }

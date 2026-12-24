@@ -3569,5 +3569,6 @@
   "GitHub #1223:fixed in #1636 (29fab3f0d) G8-1 (P2) Ask first. Today the emails go out unless \"opted out\" is stored, and nothing in the app stores it: there is no switch and no unsubscribe link. They start as soon as an email sender is": "OPEN-3568",
   "GitHub #1223:fixed in #1636 (29fab3f0d) G8-2 Send in Hebrew when the person uses Hebrew (today: always English)": "OPEN-3569",
   "GitHub #1223:fixed in #1636 (29fab3f0d) G8-3 Use the workspace time zone for \"day 1, 3, 7\" (today: UTC)": "OPEN-3570",
-  "github:1620:SF-08": "OPEN-3571"
+  "github:1620:SF-08": "OPEN-3571",
+  "tracker:docs/TRACKER.md:TAX-2027": "OPEN-3572"
 }

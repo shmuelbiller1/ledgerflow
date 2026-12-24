@@ -27,8 +27,8 @@ import type { EntryOrigin } from '../../lib/entryOrigin';
 export interface SandboxReviewOptions {
   /** Checked inside the same transaction, before the accepted steps run: turning a switch off or a revocation stops it. */
   guard?: (runner: Runner) => Promise<void>;
-  /** E14/E16/E18: the entries say they were recorded by the switch, never that a person approved them. */
-  recording?: Pick<EntryOrigin, 'app' | 'appId' | 'through' | 'switchedOnBy'> & { recordedAlone?: boolean; via?: EntryOrigin['via'] };
+  /** E14/E16: the entries say they were recorded through this connection, never that a person approved them. */
+  recording?: Pick<EntryOrigin, 'app' | 'appId' | 'through' | 'switchedOnBy'> & { via: 'app_record' | 'flo_record'; recordedAlone?: boolean };
   /** Runs in the same transaction only after the selected steps are saved, so bookkeeping such as the day total stays with saved work. */
   afterAccepted?: (runner: Runner, acceptedIds: readonly string[]) => Promise<void>;
 }
@@ -336,9 +336,9 @@ async function applySelection(batch: SandboxBatch, actor: ReviewActor, all: Stor
         // an accepted draft says so on what it posts: whose draft, and which one. Recorded alone or through the app:
         // the owner's switch is the yes, so it is marked through the connection and never as a person's approval.
         const app = step.preview.submittedApp;
-        const { recordedAlone, via, ...originRecording } = recording ?? {};
+        const { recordedAlone, ...originRecording } = recording ?? {};
         const origin: Partial<EntryOrigin> = recording
-          ? { via: via ?? 'app_record', ...originRecording, command: command.name, from: { kind: 'draft', id } }
+          ? { ...originRecording, command: command.name, from: { kind: 'draft', id } }
           : { via: app ? 'app_draft' : 'flo_draft', ...(app ? { app, ...(step.preview.submittedAppId ? { appId: step.preview.submittedAppId } : {}) } : {}), command: command.name, from: { kind: 'draft', id } };
         const replayStep = () => withEntryOrigin(origin,
           () => replayReviewedStep(actor, db, tx, command, step.input, callbacks));
@@ -359,7 +359,8 @@ async function applySelection(batch: SandboxBatch, actor: ReviewActor, all: Stor
     }
   }
   // SBX-2 Part 3: the accepted choices join this workspace's remembered decisions, in the same transaction.
-  await recordOutcome(batch.runner, actor.workspaceId, rows.filter(row => accepted.has(row.id)), 'accepted');
+  // Work recorded by a switch is nobody's choice: an assistant must not learn from itself.
+  if (!recording) await recordOutcome(batch.runner, actor.workspaceId, rows.filter(row => accepted.has(row.id)), 'accepted');
   if (afterAccepted && accepted.size) await afterAccepted(batch.runner, [...accepted]);
   if (accepted.size) await rebuild(batch, actor, rows.filter(row => !accepted.has(row.id)), false);
   const skipped = intent.stepIds ? [] : rows.filter(row => !accepted.has(row.id)).map(row => row.id);

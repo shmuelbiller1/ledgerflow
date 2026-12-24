@@ -312,6 +312,26 @@ describe('Partner recording inside the owner’s limits (PostgreSQL)', { skip: !
     }
   });
 
+  test('E18: Flo’s own switch is the owner’s, needs an amount, and is written only through its own route', async () => {
+    const set = (body: unknown, token = ownerToken) => request(base, 'PATCH', `/api/v1/workspaces/${books.JPY}/flo/recording`, token, body);
+    assert.equal((await set({ enabled: true, askAboveCents: 5000 }, viewerToken)).status, 403);
+    for (const body of [{ enabled: true }, { enabled: true, askAboveCents: 0 }, { enabled: true, askAboveCents: 5000, groups: ['payroll'] }, { enabled: true, askAboveCents: 5000, groups: ['sales', 'sales'] }, { enabled: true, askAboveCents: 5000, byUid: viewer }]) {
+      assert.equal((await set(body)).status, 400, JSON.stringify(body));
+    }
+    const saved = await set({ enabled: true, askAboveCents: 5000, askAbovePerDayCents: 9000, groups: ['parties', 'sales'] });
+    assert.equal(saved.status, 200, saved.text);
+    const stored = async () => ((await db.collection('workspaces').doc(books.JPY).get()).data()?.scheduledWorkflows as Record<string, Record<string, unknown>>).floRecording!;
+    const { at, ...row } = await stored();
+    assert.ok(at);
+    assert.deepEqual(row, { enabled: true, byUid: owner, askAboveCents: 5000, askAbovePerDayCents: 9000, currency: 'JPY', groups: ['sales', 'parties'] });
+    // another kind of daily work keeps it, and turning it off keeps the choices for the next time
+    assert.equal((await request(base, 'POST', `/api/v1/commands/workspace.scheduledwork`, ownerToken, { workspaceId: books.JPY, input: { work: 'bankMatching', on: true } })).status, 200);
+    assert.equal((await stored()).askAboveCents, 5000);
+    assert.equal((await set({ enabled: false })).status, 200);
+    const off = await stored();
+    assert.deepEqual([off.enabled, off.askAboveCents, off.groups], [false, 5000, ['sales', 'parties']]);
+  });
+
   test('P2-5 and P2-6: a null day total is removed and an omitted one stays only in the same currency', async () => {
     const app = await connect('daily-app');
     const recordAlone = (answer: { json: unknown }) => ((answer.json as { grant?: { recording?: { recordAlone?: { askAbovePerDayCents?: number } } } }).grant?.recording?.recordAlone);

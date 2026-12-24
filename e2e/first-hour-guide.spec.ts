@@ -63,10 +63,10 @@ for (const width of [390, 1280]) for (const dark of [false, true]) {
     for (const [action, heading] of [
       ['Open customers', 'Sales'],
       ['Open invoices', 'Sales'],
-      ['Open bills', 'Purchases & AP'],
+      ['Open bills', 'Purchases'],
       ['Open unpaid invoices', 'Sales'],
-      ['Open bank import', 'Bank & Institution Connections'],
-      ['Open reconciliation', 'Smart Matching & Bank Reconciliation'],
+      ['Open bank import', 'Bank Connections'],
+      ['Open reconciliation', 'Reconcile'],
       ['Open profit and loss', 'Reports'],
     ]) {
       const button = guide.getByRole('button', { name: action, exact: true });

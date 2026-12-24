@@ -129,8 +129,7 @@
     "20261223120000_workspace_business_types.sql",
     "20261224010000_workspace_moved_currency.sql",
     "20261224020000_audit_chain_head_index.sql",
-    "20261224030000_workspace_stock_moves_account.sql",
-    "20261224040000_workspace_flo_recording.sql"
+    "20261224030000_workspace_stock_moves_account.sql"
   ],
   "migrations": {
     "20260924190000_init.sql": "db3bde7a701f02f289ba73c814a27e3f39d690ad14c310c5ae4f9395a54c6754",
@@ -261,7 +260,6 @@
     "20261223120000_workspace_business_types.sql": "f4637e58a75991e9607c72609ed04706fb460d7e1655e3ad6ab9a0579629a5a6",
     "20261224010000_workspace_moved_currency.sql": "620b1206312ca0da59404c71e41e25b50939c4e41cb7781e497538e1621b20cc",
     "20261224020000_audit_chain_head_index.sql": "5732b10052b9f73e7d3df99afc713b11f02eb14d0fb5eca0eca4736feabecd3f",
-    "20261224030000_workspace_stock_moves_account.sql": "73ef4cfdfa18728f537cead108e3ce20d58cb5cf19ba87bf7f9643fb73750d29",
-    "20261224040000_workspace_flo_recording.sql": "b8ebfa840c53be3195731513f5bb3ac378c5de120570c1e769ce837e0774d8cf"
+    "20261224030000_workspace_stock_moves_account.sql": "73ef4cfdfa18728f537cead108e3ce20d58cb5cf19ba87bf7f9643fb73750d29"
   }
 }

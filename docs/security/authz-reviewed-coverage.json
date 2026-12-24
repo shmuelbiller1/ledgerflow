@@ -26076,7 +26076,7 @@
     },
     {
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/assistant/turn'#1",
-      "fingerprint": "d25a2c6634dd7819c1f106aa6b01cb6074503f8cc0ed27b305a0f162b968aa8b",
+      "fingerprint": "4e2a25686fdea053cfbb4967a83e54cad6f45c7fb43a01de862c04d9937386cb",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -26084,7 +26084,7 @@
         "middleware": [
           "floRouteLimiter",
           "options.turnRateLimit ?? brainRateLimiter",
-          "guarded(assistantTurnHandler(live, { readableSandbox, runReadTool, // drafting goes through the review service's add or atomic add-batch intent only draftStep: (req, scope, command, input, execution) => reviewSandbox(req, scope, { kind: 'add', command, input }, live, execution), draftBatch: (req, scope, steps, execution) => reviewSandbox(req, scope, { kind: 'add-batch', steps }, live, execution), }, options))"
+          "guarded(assistantTurnHandler(live, { readableSandbox, runReadTool, // drafting goes through the review service's add or atomic add-batch intent only draftStep: (req, scope, command, input, execution) => reviewSandbox(req, scope, { kind: 'add', command, input }, live, execution), draftBatch: (req, scope, steps, execution) => reviewSandbox(req, scope, { kind: 'add-batch', steps }, live, execution), recordDrafted: (req, scope, stepIds) => recordFloSteps(live, req, scope, stepIds), }, options))"
         ],
         "guardCallCandidates": [
           "reviewSandbox"
@@ -26095,9 +26095,10 @@
       "tests": [
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts",
-        "src/tests/flo12-turn-idempotency.test.ts"
+        "src/tests/flo12-turn-idempotency.test.ts",
+        "src/tests/flo-recording-postgres.test.ts"
       ],
-      "assertions": "SEC-13(g) signed-out/forged JWT and cross-workspace refusal evidence remains applicable. Sandbox turn checks ownership, open sandbox, live membership and AAL before claim; reviewSandbox rechecks writer role, workspace and sandbox binding under transaction before draft writes; execution marker is bound to person/workspace/sandbox/turn/attempt. CI assistant-speed-sbx2 demonstrates foreign workspace and viewer refusal without model or draft, and read-only mode excludes batches; real-PG flo12-turn-idempotency demonstrates same-turn replay without another provider call or duplicate draft, no live posting and rollback of invalid batch. Independently reviewed these assertions and CI run 48685168584; not full FLO-12 or migration approval.",
+      "assertions": "SEC-13(g) signed-out/forged JWT and cross-workspace refusal evidence remains applicable. Sandbox turn checks ownership, open sandbox, live membership and AAL before claim; reviewSandbox rechecks writer role, workspace and sandbox binding under transaction before draft writes; execution marker is bound to person/workspace/sandbox/turn/attempt. CI assistant-speed-sbx2 demonstrates foreign workspace and viewer refusal without model or draft, and read-only mode excludes batches; real-PG flo12-turn-idempotency demonstrates same-turn replay without another provider call or duplicate draft, no live posting and rollback of invalid batch. Independently reviewed these assertions and CI run 48685168584; not full FLO-12 or migration approval. E18 (author re-check, 24 Dec): after a turn the handler may hand the steps it just drafted to recordFloSteps, which records only when a current owner turned on Flo recording, inside their amount, day total and kinds of work; it runs reviewSandbox accept and every command gate. flo-recording-postgres shows off means nothing is recorded, a closed month, an amount above the limit and a kind that is off wait, and a switch set by a former owner stops.",
       "reviewedAtRevision": "81612c7140278c6c1634dab87f6d78511b74843a",
       "reviewedFingerprint": "d25a2c6634dd7819c1f106aa6b01cb6074503f8cc0ed27b305a0f162b968aa8b",
       "reviewedPolicy": "route-unreviewed",
@@ -32149,68 +32150,6 @@
       "reviewedAtRevision": "6e9c53023af385a0c5c8cd3ced5ee33fe363a483",
       "reviewedFingerprint": "fa502d9bf0e4cb71f660b7a023248057917ab4b4155eee4b007687356b4da5ae",
       "reviewedPolicy": "command-workspace"
-    },
-    {
-      "id": "express-mount:src/server/routes/workspaceRoutes.ts:workspaceRouter.use '/:workspaceId/flo-recording'#1",
-      "fingerprint": "3d6fd035e04f8aec435436d3aecb06af1dde68f45afb37e0fa575d9fdbd268a5",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "USE",
-        "pathExpression": "'/:workspaceId/flo-recording'",
-        "middleware": [
-          "requireWorkspaceRole(['owner'])",
-          "floRecordingRouter"
-        ],
-        "guardCallCandidates": [
-          "requireWorkspaceRole"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "tests": [
-        "src/tests/flo-recording-setting-postgres.test.ts",
-        "src/tests/flo-recording-setting.test.tsx"
-      ],
-      "assertions": "E18: owner-only mount at /api/v1/workspaces/:workspaceId/flo-recording. Real PostgreSQL route tests prove the owner can GET and PATCH, each change is audited, a bookkeeper and another workspace owner get 403, a mismatched workspaceId in the body gets 400, empty or invalid bodies never turn recording on, and the saved switch decides whether an allowed Flo command records alone or waits. The route handler also enforces requireWorkspaceOwner in floRecordingSettings.ts.",
-      "reviewedAtRevision": "4122d2238e7212bddb1b5556e3abe8f03ccb2c64"
-    },
-    {
-      "id": "express-route:src/server/routes/floRecordingRoutes.ts:floRecordingRouter.get '/'#1",
-      "fingerprint": "73f5a4fbe05c036370494752cad85ce988b3cf1d5798d6c190416755870dabc8",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "GET",
-        "pathExpression": "'/'",
-        "middleware": [],
-        "guardCallCandidates": [],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "tests": [
-        "src/tests/flo-recording-setting-postgres.test.ts",
-        "src/tests/flo-recording-setting.test.tsx"
-      ],
-      "assertions": "E18: GET /api/v1/workspaces/:workspaceId/flo-recording inherits the owner-only mount guard. Real PostgreSQL route tests prove the owner reads the setting and non-owner callers get 403.",
-      "reviewedAtRevision": "4122d2238e7212bddb1b5556e3abe8f03ccb2c64"
-    },
-    {
-      "id": "express-route:src/server/routes/floRecordingRoutes.ts:floRecordingRouter.patch '/'#1",
-      "fingerprint": "930c5be8785e7ca92bffe5cae7a7d3435b87e9a391a082b1139ea9d7e6efd380",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "PATCH",
-        "pathExpression": "'/'",
-        "middleware": [],
-        "guardCallCandidates": [],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "tests": [
-        "src/tests/flo-recording-setting-postgres.test.ts",
-        "src/tests/flo-recording-setting.test.tsx"
-      ],
-      "assertions": "E18: PATCH /api/v1/workspaces/:workspaceId/flo-recording inherits the owner-only mount guard. Real PostgreSQL route tests prove the owner turns recording on and off with an audit row per change, empty or invalid bodies get 400 and leave recording off, non-owner callers get 403, a foreign workspace stays unchanged, and the saved switch controls whether an allowed Flo command records alone or waits.",
-      "reviewedAtRevision": "4122d2238e7212bddb1b5556e3abe8f03ccb2c64"
     }
   ]
 }

@@ -3,7 +3,6 @@ import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import ReadCounterPanel from './ReadCounterPanel';
 import ConnectedAppsPanel from './ConnectedAppsPanel';
-import FloRecordingSetting from './FloRecordingSetting';
 import { useUIStore } from '../../../stores/useUIStore';
 import { Globe, Webhook, Download, Database, RefreshCw, ChevronRight, FileJson, Trash2, Copy } from 'lucide-react';
 import { generateOFX } from '../../../lib/ofx-exporter';
@@ -81,7 +80,6 @@ export default function DeveloperSettings() {
           {developerMode ? words('aISettings.on') : words('aISettings.off')}
         </button>
       </div>
-      <FloRecordingSetting key={`flo-recording:${currentUserId ?? 'anonymous'}:${currentWorkspaceId ?? 'none'}`} />
       <ConnectedAppsPanel key={`${currentUserId ?? 'anonymous'}:${currentWorkspaceId ?? 'none'}`} />
       {developerMode && <ReadCounterPanel />}
       <div className="ledger-card p-8 md:p-10 bg-[var(--surface)] border-[var(--line)] shadow-sm">

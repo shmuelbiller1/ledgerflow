@@ -32,7 +32,7 @@ const ORIGIN = `data->'details'->'entryOrigin'`;
 const WHO = `case ${ORIGIN}->>'via'
   when 'app_draft' then 'app:' || coalesce(${ORIGIN}->>'appId', ${ORIGIN}->>'app', '')
   when 'app_record' then 'app:' || coalesce(${ORIGIN}->>'appId', ${ORIGIN}->>'app', '')
-  when 'flo_draft' then 'flo'
+  when 'flo_draft' then 'flo' when 'flo_record' then 'flo'
   when 'api' then 'api:' || coalesce(${ORIGIN}->>'app', '')
   when 'auto_match' then 'self' when 'auto_rule' then 'self' when 'recurring' then 'self' when 'system' then 'self'
   else case when coalesce(data->>'uid', '') in ('', 'system') then 'self' else 'person:' || (data->>'uid') end end`;
@@ -132,13 +132,11 @@ export async function whoDidWhat(db: Firestore, workspaceId: string, query: WhoD
     const draft = draftOf(row);
     const origin = entryOriginOf(details);
     const agent = row.who === 'flo' || row.who.startsWith('app:') || origin?.via === 'auto_match' || origin?.via === 'auto_rule' || origin?.via === 'app_record';
-    // Recorded alone by an app or by Flo: the owner's switch is the yes, never the signed-in person.
-    const bySwitch = origin?.via === 'app_record' || (origin?.via === 'flo_draft' && Boolean(origin.through));
     const record = recordOf(text(data.entityType), text(data.entityId));
     return {
       id: row.id, at: text(data.timestamp), who: row.who, action: text(data.action), text: text(details.description) || text(data.entityId),
-      // Work recorded by the owner's switch is the app's own work, never a person's “said yes”.
-      ...(agent && !bySwitch && text(data.email || data.uid) ? { yes: text(data.email) || text(data.uid).slice(0, 8) } : {}),
+      // Work recorded by the owner's switch is the app's or Flo's own work, never a person's “said yes”.
+      ...(agent && origin?.via !== 'app_record' && origin?.via !== 'flo_record' && text(data.email || data.uid) ? { yes: text(data.email) || text(data.uid).slice(0, 8) } : {}),
       ...(record ? { record } : {}),
       ...(draft ? { draft: { id: draft, changes: changes.get(draft) ?? 1 } } : {}),
       ...(target && undone.has(`${target.collection}/${target.id}`) ? { undone: true as const } : target ? { undo: { command: target.command, input: target.input } } : {}),

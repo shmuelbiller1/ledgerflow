@@ -11,7 +11,7 @@ const forms: Array<{ name: string; mount: JourneyMount; field: string; save: str
   { name: 'bill', mount: { module: '/src/components/purchases/BillModal.tsx', props: { isOpen: true, accounts, vendors: [{ id: 'vendor', name: 'Vendor Example' }], initialBill: { number: 'B-TEST' }, onSave: '__capture:save' } }, field: '#bill-vendor', save: 'Save & Close', value: 'vendor' },
   { name: 'contact', mount: { module: '/src/components/common/PartyModal.tsx', props: { isOpen: true, side: 'customer', onSave: '__capture:save' } }, field: '[name="partyName"]', save: 'Save Customer', value: 'Contact Example' },
   { name: 'item', mount: { module: '/src/components/inventory/InventoryItemDialog.tsx', props: { open: true, editingItem: null, categories: [], canChangeStock: false, onSubmit: '__capture:save', onAdjust: '__fn:noop' } }, field: '#inv-item-name', save: 'Add to Inventory', value: 'Item Example' },
-  { name: 'journal', mount: { module: '/src/components/ledger/JournalEntryModal.tsx', props: { isOpen: true, workspaceId: 'a267-forms', accounts, user: { uid: 'journey-user' }, initialEntry: { description: 'Journal Example', lines: [{ accountId: 'cash', debit: 100, credit: 0 }, { accountId: 'expense', debit: 0, credit: 100 }] } } }, field: '#je-fx-rate', save: 'COMMIT TO LEDGER', value: '1.25' },
+  { name: 'journal', mount: { module: '/src/components/ledger/JournalEntryModal.tsx', props: { isOpen: true, workspaceId: 'a267-forms', accounts, user: { uid: 'journey-user' }, initialEntry: { description: 'Journal Example', lines: [{ accountId: 'cash', debit: 100, credit: 0 }, { accountId: 'expense', debit: 0, credit: 100 }] } } }, field: '#je-fx-rate', save: 'RECORD THE ENTRY', value: '1.25' },
 ];
 
 test.use({ reducedMotion: 'reduce' });
@@ -94,7 +94,7 @@ test('A-267 journal: an unassigned second line focuses that account, not the val
     ...journal.props, initialEntry: { description: 'Unassigned line', lines: [{ accountId: 'cash', debit: 100, credit: 0 }, { accountId: '', debit: 0, credit: 100 }] },
   } }] });
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('button', { name: 'COMMIT TO LEDGER', exact: true }).focus();
+  await dialog.getByRole('button', { name: 'RECORD THE ENTRY', exact: true }).focus();
   await page.keyboard.press('Enter');
   const missing = dialog.locator('#je-line-acc-1');
   await expect(missing).toBeFocused();

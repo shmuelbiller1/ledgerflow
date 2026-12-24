@@ -49,14 +49,12 @@ import { proposalInputFingerprint } from '../../lib/floQuality/fingerprint';
 import { floVersions } from '../../lib/floQuality/versions';
 import { asksClarification, claimsUnsupportedAction } from '../../lib/floQuality/signals';
 import { roleInWorkspace } from '../middleware/requireLedgerWriter';
-import { bookCurrencyFrom } from '../../lib/bookCurrency';
-import { floRecordingLimit } from '../../lib/floRecording';
-import { recordFloPreparedSteps } from './floRecording';
 import {
   DEFAULT_LIVE_SEARCH, LIVE_COLLECTIONS, LIVE_READ_TOOLS, LIVE_REPORTS, WORLD_SCOPED_READ_TOOLS, readOperationRefusal,
   reauthorizeAgentCaller, stepRisk,
 } from './agentOperations';
 import { shapeAgentToolResult } from './assistantFieldPolicy';
+import type { FloRecordingReport } from '../../lib/floRecording';
 import type { FloConsent, FloTurnFacts } from '../../lib/floQuality/types';
 
 export const assistantTurnBody = z.object({
@@ -98,6 +96,8 @@ export interface TurnHelpers<Sandbox extends { workspaceId: string; sandboxId: s
    * where the route is registered.
    */
   draftStep: (req: express.Request, scope: { workspaceId: string; sandboxId: string }, command: string, input: Record<string, unknown>, execution?: TurnExecution) => ReturnType<typeof reviewSandbox>;
+  /** Records what this answer drafted when the owner lets Flo do so and it is inside the limits; null when that is off. */
+  recordDrafted?: (req: express.Request, scope: { workspaceId: string; sandboxId: string }, stepIds: readonly string[]) => Promise<FloRecordingReport | null>;
   draftBatch: (req: express.Request, scope: { workspaceId: string; sandboxId: string }, steps: Array<{ command: string; input: Record<string, unknown> }>, execution?: TurnExecution) => ReturnType<typeof reviewSandbox>;
 }
 
@@ -287,6 +287,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     const executionId = execution?.attemptId ?? newFloExecutionId();
     const toolResultsForQuality: unknown[] = [];
     const proposalQuality = { drafted: 0, highRiskAttempts: 0, blockedAttempts: 0, unsafeAttempts: 0, duplicateDrafts: 0 };
+    const draftedStepIds = new Set<string>();
     const policyRefusalCodes: string[] = [];
     const draftedSignatures = new Set<string>();
     const noteProposalRefusal = (error: unknown) => {
@@ -296,6 +297,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     };
     const countProposal = (command: string, input: unknown, stepId?: string) => {
       proposalQuality.drafted += 1;
+      if (stepId) draftedStepIds.add(stepId);
       if (stepRisk(command) === 'high') proposalQuality.highRiskAttempts += 1;
       if (unsafeProposalInput(input)) proposalQuality.unsafeAttempts += 1;
       const signature = `${command}:${JSON.stringify(input ?? {})}`;
@@ -347,17 +349,6 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       addFigureScope(figures, figureScopeOf(value));
       if (toolResultsForQuality.length < 60) toolResultsForQuality.push(value);
     };
-    // E18: when Flo's switch is on, a prepared step goes through the shared recording rules after drafting.
-    // If the switch is off or the step waits for a person, the draft stays exactly as it was.
-    const recordFloDraft = async (review: Awaited<ReturnType<typeof reviewSandbox>>, stepIds: readonly string[]) => {
-      if (!floRecordingLimit(workspace, bookCurrencyFrom(workspace as never) ?? '')) return null;
-      try {
-        return await recordFloPreparedSteps(live, req, { workspaceId, sandboxId: sandbox.sandboxId },
-          { revision: review.revision }, { stepIds });
-      } catch {
-        return null;
-      }
-    };
     const callTool = async (name: string, args: Record<string, unknown>): Promise<unknown> => {
       // One service check for every turn: world scope, read-only pruning and live collection/report rules.
       const readCaller = { user, workspaceId, workspace, policy: 'live-assistant' as const };
@@ -380,7 +371,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
         try {
           const review = await helpers.draftBatch(req, { workspaceId, sandboxId: sandbox.sandboxId }, parsed.data.steps, execution);
           const drafted = review.steps.slice(-parsed.data.steps.length);
-          let steps = drafted.map(step => ({ id: step.id, command: step.command, state: step.state }));
+          const steps = drafted.map(step => ({ id: step.id, command: step.command, state: step.state }));
           const linksToCommands: Array<{ stepId: string; command: string; risk: 'low' | 'normal' | 'high'; inputHash: string }> = [];
           steps.forEach((step, index) => {
             const requested = parsed.data.steps[index];
@@ -394,13 +385,6 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
             });
           });
           void recordProposalDrafted(live, { workspaceId, executionId, proposalId: review.id, steps: linksToCommands });
-          const recorded = await recordFloDraft(review, drafted.map(step => step.id));
-          if (recorded?.recorded) {
-            steps = steps.map(step => {
-              const after = recorded.review.steps.find(row => row.id === step.id);
-              return after ? { id: after.id, command: after.command, state: after.state } : step;
-            });
-          }
           return { drafted: true, proposalId: review.id, steps };
         } catch (error) {
           noteProposalRefusal(error);
@@ -425,11 +409,8 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
                 inputHash: proposalInputFingerprint(step.input ?? args),
               }],
             });
-            const recorded = await recordFloDraft(review, [step.id]);
-            const after = recorded?.recorded ? recorded.review.steps.find(row => row.id === step.id) : undefined;
-            return { drafted: true, proposalId: review.id, step: { id: step.id, command: step.command, state: after?.state ?? step.state } };
           }
-          return { drafted: true, proposalId: review.id, step: null };
+          return { drafted: true, proposalId: review.id, step: step ? { id: step.id, command: step.command, state: step.state } : null };
         } catch (error) {
           // Command errors can contain record text or preview details. Show details to the person
           // through review, never hand an unclassified server exception to the provider.
@@ -564,6 +545,12 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     });
     const shownLinks = metric.ok ? await sameInLiveBooks(live, helpers.readOnly ? null : live.forSandbox(sandbox.sandboxId), workspaceId,
       rankAnswerLinks(links, question, MAX_FOUND_LINKS), MAX_ANSWER_LINKS) : [];
+    // The switch, the limits and every doubt are decided by the server. Whatever goes wrong here leaves the work as a draft.
+    const recording = metric.ok && !worldScope && draftedStepIds.size && helpers.recordDrafted
+      ? await helpers.recordDrafted(req, { workspaceId, sandboxId: sandbox.sandboxId }, [...draftedStepIds]).catch((err: unknown) => {
+        console.warn('[assistant] recording alone stopped:', err instanceof CommandRefusal ? err.code : err instanceof Error ? err.message : String(err));
+        return null;
+      }) : null;
     return reply({
       status: metric.ok ? 'success' : 'error', answer,
       ...(metric.ok && links.length ? { links: publicAnswerLinks(shownLinks) } : {}),
@@ -574,6 +561,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       usage: after,
       // FLO-Q Phase 1/2: the link a rating needs. It is not a secret and names no book content.
       executionId,
+      ...(recording ? { recording } : {}),
     });
     };
     try { return await runTurn(); }

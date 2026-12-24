@@ -10,6 +10,7 @@
   "way.flo_draft": "מטיוטה של פלו שאושרה",
   "way.app_draft": "מטיוטה שאושרה של אפליקציה מחוברת",
   "way.app_record": "דרך אפליקציה מחוברת",
+  "way.flo_record": "נרשם על ידי פלו",
   "through": "דרך {name}",
   "way.api": "על ידי מפתח API",
   "way.system": "על ידי המערכת",

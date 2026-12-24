@@ -68,8 +68,6 @@ describe('Schema drift & index consistency guard (database rules)', () => {
       'budgetEditors',
       // the daily work an owner turned on, server-written (migration 20261223040000)
       'scheduledWorkflows',
-      // Flo's own recording switch, server-written (E18, migration 20261224040000)
-      'floRecording',
       'movedTo',
       'movedFrom',
       // every kind of business the books are for, server-written (migration 20261223120000)

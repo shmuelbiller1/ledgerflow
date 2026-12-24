@@ -142,3 +142,11 @@ the server sets the day they asked. Who may use it did not change. This is the a
 The author re-checked the four reviewed associations of `dimensions.ts`: only the words of one refusal changed (it asks the person,
 it no longer names a field of the request). Who may change dimensions, the workspace check and what is refused did not change. This
 is the author's re-check, not an independent security review.
+
+## Flo records by itself when an owner allows it (#1470 E18)
+
+The author re-checked the reviewed association of the assistant turn in `sandboxRoutes.ts`: after a turn it may hand the steps it just
+drafted to `recordFloSteps`. Who may ask, the workspace and draft checks and the drafting itself did not change. Recording needs the
+switch of a current owner and stays inside their amount, day total and kinds of work; each step goes through the same accept and the
+same command checks as a person's. `flo-recording-postgres.test.ts` covers it. This is the author's re-check, not an independent
+security review.
