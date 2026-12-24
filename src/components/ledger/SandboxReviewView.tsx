@@ -6,6 +6,7 @@ import { formatCurrency } from '../../lib/moneyFormat';
 import { getLocalDateISO } from '../../lib/calendarDate';
 import { useReviewLink } from '../../hooks/useReviewLink';
 import { PreparedWork } from './PreparedWork';
+import { AgentQuestions } from './AgentQuestions';
 import { onDraftRequested, shareOpenDrafts, takeRequestedDraft, type OpenDraft } from '../../lib/draftToReview';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -143,7 +144,7 @@ export default function SandboxReviewView() {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const { link, leave } = useReviewLink();
   if (link?.draft && uid) return <PreparedWork key={`${uid}:${link.draft}`} link={link} onAll={leave} />;
-  return <DraftReview key={`${uid}:${workspaceId}`} />;
+  return <div className="space-y-4">{uid && workspaceId && <AgentQuestions key={`questions:${uid}:${workspaceId}`} workspaceId={workspaceId} />}<DraftReview key={`${uid}:${workspaceId}`} /></div>;
 }
 
 function DraftReview() {
@@ -442,7 +443,7 @@ function DraftReview() {
     const projectLabel = project === null ? null : project === '' ? t('Choose {name}', { name: projectDimensionName }) : project;
     const derivedLabel: AssistantString | null = plan && category === 'needsInput' ? 'Needs your input'
       : plan && category === 'duplicates' ? 'Duplicates'
-        : plan && category === 'separateConfirmation' ? 'Separate confirmation' : null;
+        : plan && category === 'separateConfirmation' ? 'Separate confirmation' : isActive && step.preview.closedMonth ? 'Closed month: you decide' : null;
     return (
       <li key={step.id} className="py-3 flex flex-wrap gap-3" data-testid="sandbox-step" aria-labelledby={ids.title} aria-describedby={`${ids.meta} ${ids.state}`}>
         <div className="pt-0.5">

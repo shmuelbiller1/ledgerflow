@@ -37,6 +37,9 @@ export interface AppNotification {
   eventKey?: string;
 }
 
+/** The other side of a move to another home currency: `rate` is what one of the old currency was worth in the new one on `date`. */
+export interface BooksMove { workspaceId: string; name: string; currency: string; date: string; rate: number }
+
 export interface Workspace {
   id: string;
   uid: string;
@@ -53,6 +56,10 @@ export interface Workspace {
   softLockDate?: string | null;
   /** Partial unlock of a closed date range. Server-only. */
   lockException?: LockException | null;
+  /** Moved to another home currency (#1319 ANY-8 b): these books are read only and the work goes on in the new ones. Server-only. */
+  movedTo?: BooksMove | null;
+  /** The books these were opened from, when the business moved to another home currency. Server-only. */
+  movedFrom?: BooksMove | null;
   /** Workspace email texts (src/lib/emailTemplates.ts); missing ones use the defaults. */
   emailTemplates?: EmailTemplates;
   /** Logo, colour, address, footer and terms on document PDFs (src/lib/branding.ts); set by the server. */

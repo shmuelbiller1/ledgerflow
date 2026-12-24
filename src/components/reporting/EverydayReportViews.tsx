@@ -10,6 +10,7 @@ import { balanceEntries, opensFromServer } from '../../lib/serverBalances';
 import { accountBalancesAsOf, paymentPeriodByInvoiceDate } from '../../lib/everydayReports';
 import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
 import { formatCurrency } from '../../lib/utils';
+import { useReportMoney } from '../../hooks/useReportMoney';
 import { useReportText } from './useReportText';
 import { RowTable } from '../ui/RowTable';
 interface Props { startDate?:string; endDate?:string; asOfDate?:string; compareStartDate?:string; compareEndDate?:string }
@@ -28,7 +29,7 @@ export function AccountBalancesAsOfView({asOfDate='',endDate='',compareEndDate='
   const workspace=useAuthStore(state=>state.currentWorkspaceId),currency=useBookCurrency();
   const truncated=useLedgerStore(state=>state.truncatedCollections),failed=useDataNeedsStore(state=>state.failed);
   const {loading}=useLedgerCollections('accounts','transactions');
-  const date=asOfDate||endDate;
+  const date=asOfDate||endDate,readMoney=useReportMoney({asOf:date});
   const valid=validCustomReportPeriod({startDate:date,endDate:date});
   const compared=validCustomReportPeriod({startDate:compareEndDate,endDate:compareEndDate});
   const scoped=useMemo(()=>({accounts:accounts.filter(row=>!workspace||row.workspaceId===workspace),transactions:transactions.filter(row=>!workspace||row.workspaceId===workspace)}),[accounts,transactions,workspace]);
@@ -50,8 +51,8 @@ export function AccountBalancesAsOfView({asOfDate='',endDate='',compareEndDate='
       { header: reportText('r.code', 'Code'), headClassName: "", cell: (row) => row.code },
       { header: reportText('r.account', 'Account'), rowHeader: true, className: "text-start", headClassName: "", cell: (row) => <bdi>{row.name}</bdi> },
       { header: reportText('r.type', 'Type'), headClassName: "", cell: (row) => accountTypes[row.type] ?? row.type },
-      { header: reportText('r.balance', 'Balance'), align: 'right', className: "whitespace-nowrap tabular-nums", headClassName: "", cell: (row) => formatCurrency(row.cents,currency) },
-      compared ? { header: reportText('r.previous-balance-change', 'Previous balance / change'), align: 'right', className: "whitespace-nowrap tabular-nums", cellProps: { dir: "ltr" }, headClassName: "", cell: (row) => (<>{formatCurrency(previous.get(row.id)??0,currency)} / {formatCurrency(row.cents-(previous.get(row.id)??0),currency)}</>) } : false,
+      { header: reportText('r.balance', 'Balance'), align: 'right', className: "whitespace-nowrap tabular-nums", headClassName: "", cell: (row) => readMoney(row.cents,currency) },
+      compared ? { header: reportText('r.previous-balance-change', 'Previous balance / change'), align: 'right', className: "whitespace-nowrap tabular-nums", cellProps: { dir: "ltr" }, headClassName: "", cell: (row) => (<>{readMoney(previous.get(row.id)??0,currency)} / {readMoney(row.cents-(previous.get(row.id)??0),currency)}</>) } : false,
     ]}
   /></ReportTableScroll></section>;
 }

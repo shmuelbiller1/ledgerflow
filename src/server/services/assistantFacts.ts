@@ -30,7 +30,10 @@ export function todayIn(timeZone: string | null | undefined, now = new Date()): 
 function minorUnits(currency: string | null): string {
   const digits = currencyDigits(currency ?? undefined);
   const example = digits === 0 ? '120000 is 120,000' : `120000 is ${(120000 / 10 ** digits).toLocaleString('en-US', { minimumFractionDigits: digits })}`;
-  return `- Amounts in fields ending in "Cents" are stored in the currency's minor units (${currency ?? 'books currency'}: ${example}). A record with its own currency uses that currency's minor units. Show the person normal amounts in the record's currency, never minor units.`;
+  const how = digits === 0 ? 'There is nothing to divide' : `${digits} digits after the point, so divide by ${10 ** digits}`;
+  // HARD-3: reports name their amounts "total", "balance" or "netIncome": a rule about "Cents" fields alone let them
+  // be read as normal money, a hundred times too big
+  return `- Every amount in a tool result, whatever its field is called ("total", "balance", "netIncome", "…Cents"), is stored in the currency's minor units (${currency ?? 'books currency'}: ${example}). ${how}; \`calculate\` does not convert. A record with its own currency uses that currency's minor units. Show the person normal amounts in the record's currency, never minor units.`;
 }
 
 export function assistantFacts(input: AssistantFactsInput): string {

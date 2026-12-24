@@ -107,6 +107,7 @@ const schemaPart_b1834c0fcb57307011caf0e3ae0b22a4435b9f228f1896183a01a4d2eedabf0
   "type": "string",
   "enum": schemaPart_e50bb370b0ab4f5a3eb37c0a913afe6d0abe1ea26e0edba6ef848c2218c5ba65
 } as const;
+const schemaPart_1774e2011e36f196a9e051959e0668326a221e2fd11aca9e6b83236e11c672d4 = { "type": "string", "pattern": "^[A-Z]{3}$" } as const;
 const schemaPart_31b6d51a2404661936c3d6d8dce105f0094742565c8828138a8581e9239213cc = { "type": "string", "const": "from-supplier" } as const;
 const schemaPart86 = { "type": "string", "enum": schemaPart23 } as const;
 const schemaPart87 = { "type": "number", "minimum": 0, "maximum": 1 } as const;
@@ -215,6 +216,10 @@ const schemaPart169 = {
   "type": "object",
   "propertyNames": schemaPart27,
   "additionalProperties": schemaPart1
+} as const;
+const schemaPart_c144d50cd250f723914d0477fbb7c8ae584ae8abceaf60bbc73e716356e7770e = {
+  "type": "string",
+  "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
 } as const;
 const schemaPart170 = { "anyOf": schemaPart160 } as const;
 const schemaPart171 = { "type": "string", "enum": schemaPart134 } as const;
@@ -1224,6 +1229,7 @@ export const COMMAND_SCHEMA_PARTS = {
   part85: schemaPart85,
   part_06a3492ba5c1c830b3c5ec177b0cb9033ce669074f2e3254fcfe4922cd823a5c: schemaPart_06a3492ba5c1c830b3c5ec177b0cb9033ce669074f2e3254fcfe4922cd823a5c,
   part_b1834c0fcb57307011caf0e3ae0b22a4435b9f228f1896183a01a4d2eedabf0d: schemaPart_b1834c0fcb57307011caf0e3ae0b22a4435b9f228f1896183a01a4d2eedabf0d,
+  part_1774e2011e36f196a9e051959e0668326a221e2fd11aca9e6b83236e11c672d4: schemaPart_1774e2011e36f196a9e051959e0668326a221e2fd11aca9e6b83236e11c672d4,
   part_31b6d51a2404661936c3d6d8dce105f0094742565c8828138a8581e9239213cc: schemaPart_31b6d51a2404661936c3d6d8dce105f0094742565c8828138a8581e9239213cc,
   part86: schemaPart86,
   part87: schemaPart87,
@@ -1315,6 +1321,7 @@ export const COMMAND_SCHEMA_PARTS = {
   part167: schemaPart167,
   part_7cdc790e9828bd131b509e6e140195a7ec419d7182b89e733fa03db7f24b9e21: schemaPart_7cdc790e9828bd131b509e6e140195a7ec419d7182b89e733fa03db7f24b9e21,
   part169: schemaPart169,
+  part_c144d50cd250f723914d0477fbb7c8ae584ae8abceaf60bbc73e716356e7770e: schemaPart_c144d50cd250f723914d0477fbb7c8ae584ae8abceaf60bbc73e716356e7770e,
   part170: schemaPart170,
   part171: schemaPart171,
   part_756248a1409b569ed88c12f4ce114057a0c41471e224a267bf2f3e8674034e28: schemaPart_756248a1409b569ed88c12f4ce114057a0c41471e224a267bf2f3e8674034e28,

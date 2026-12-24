@@ -4,10 +4,7 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "closingDate": {
-      "type": "string",
-      "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
-    },
+    "closingDate": COMMAND_SCHEMA_PARTS.part_c144d50cd250f723914d0477fbb7c8ae584ae8abceaf60bbc73e716356e7770e,
     "lockPeriod": COMMAND_SCHEMA_PARTS.part30
   },
   "required": [

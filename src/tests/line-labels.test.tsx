@@ -70,7 +70,7 @@ describe('Posting', () => {
     const invoice = makeInvoice({ id: 'i1', items: [{ id: 'l1', itemId: 'chair', description: 'Chair', quantity: 2, rateCents: 9000, amountCents: 18000, accountId: 'sales', unitCostCents: 400, dimensions: { project: 'Hotel' } }] });
     const [entry] = planInvoiceCogs({ invoiceId: 'i1', invoice, date: '2026-05-05', uid: 'u', workspaceId: 'w1', baseCurrency: 'USD',
       inventoryAccount: { id: 'inv', name: 'Inventory' }, cogsAccount: { id: 'cogs', name: 'COGS' }, items: [{ id: 'chair', name: 'Chair', unitCostCents: 400 }] }).entries;
-    assert.deepEqual(entry.lines.map(l => [l.accountId, l.dimensions || null]), [['cogs', { project: 'Hotel' }], ['inv', null]]);
+    assert.deepEqual(entry.lines.map(l => [l.accountId, l.dimensions || null]), [['cogs', { project: 'Hotel' }], ['inv', { project: 'Hotel' }]], 'both sides, so the project\'s own balance sheet balances');
   });
 });
 

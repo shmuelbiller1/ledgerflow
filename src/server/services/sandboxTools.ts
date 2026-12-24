@@ -1,12 +1,13 @@
 import { todayIn } from './assistantFacts';
 import { trimmedNonempty, integer, id200, z } from '../../lib/validation';
 import { evaluateAmountExpression } from '../../lib/amountExpression';
+import { currencyDigits, minorToMajor } from '../../lib/currencyMinorUnits';
 import { answerCents, readQuestion, type AskReading } from '../../lib/askBooks';
 import type { ChartAccount, DimensionDefinition, DimensionNode, TransactionLine } from '../../types';
 import { FieldPath, type Firestore, type Query } from '../db/firestore';
 import { parseFields, pickFields } from '../http/sparseFields';
 import { CommandRefusal } from '../utils/commandExecutor';
-import { runReportParamsDescription } from '../reports/reportContracts';
+import { runReportNamesDescription, runReportParamsDescription } from '../reports/reportContracts';
 import { applyFieldPolicy, fieldPolicyFor, isReadablePath, RECORD_METADATA } from './assistantFieldPolicy';
 import { PARTNER_COLLECTIONS } from '../../lib/agentPartnerContract';
 import { BANK_LINE_POLICY, cutTypedText, isTypedText } from './partnerRecordView';
@@ -284,7 +285,9 @@ export const explainNumberInput = z.object({
 
 export const runReportInput = z.object({
   /** the report's address under /api/v1/reports (e.g. `profit-and-loss`, `registry/profit-and-loss`, `registry/ar-aging-summary`, `trial-balance`) or /api/v1/balances */
-  report: trimmedNonempty.max(80).regex(/^[a-z][a-z0-9-]*(\/[a-z][a-z0-9-]*)?$/, 'Name the report by its address'),
+  report: trimmedNonempty.max(80).regex(/^[a-z][a-z0-9-]*(\/[a-z][a-z0-9-]*)?$/, 'Name the report by its address')
+    // HARD-2: named from the report contracts, so a model picks a report that exists instead of guessing "receivables-aging"
+    .describe(runReportNamesDescription()),
   source: z.enum(['reports', 'balances']).default('reports'),
   /** its query parameters (period, basis, `labels`); `workspaceId` is supplied. A parameter the report does not take is refused (400). */
   params: z.record(z.string().max(80), z.union([z.string().max(2000), z.number(), z.boolean()])).default({})
@@ -405,22 +408,25 @@ export async function searchRecords(db: Firestore, workspaceId: string, raw: unk
   return { text: input.text, matches, scannedPerCollection: SEARCH_SCAN };
 }
 
-function calculateOne(expression: string) {
+function calculateOne(expression: string, currency?: string) {
+  // books in a currency with three digits (KWD) need the third one: 1234567 / 1000 is 1234.567, not 1234.57
+  const fine = currency !== undefined && currencyDigits(currency) > 2;
   let cents: number;
-  try { cents = evaluateAmountExpression(expression); }
+  try { cents = evaluateAmountExpression(expression, fine ? currency : undefined); }
   catch (err) { refuse(err instanceof Error ? err.message : 'That expression could not be calculated', 400, 'INVALID_EXPRESSION'); }
-  // currency-fixed: a plain calculation, in hundredths; it has no currency
-  return { expression, cents, amount: cents / 100 };
+  // currency-fixed: a plain calculation, in hundredths; only books with a third digit get their own
+  return fine ? { expression, amount: minorToMajor(cents, currency) } : { expression, cents, amount: cents / 100 };
 }
 
-export function calculate(raw: unknown) {
+/** `currency`: the books' own, which only ever adds digits (never fewer than two). */
+export function calculate(raw: unknown, currency?: string) {
   const input = calculateInput.parse(raw);
   // each sum stands alone: a bad one is reported on its own entry, the others still answer
   if (input.expressions) return { results: input.expressions.map(expression => {
-    try { return calculateOne(expression); }
+    try { return calculateOne(expression, currency); }
     catch (err) { return { expression, error: err instanceof Error ? err.message : 'That expression could not be calculated' }; }
   }) };
-  return calculateOne(input.expression!);
+  return calculateOne(input.expression!, currency);
 }
 
 /** What `ask_books` understood; the figure itself comes from the explain report on the same handle. */

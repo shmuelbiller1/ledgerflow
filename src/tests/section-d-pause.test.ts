@@ -6,7 +6,8 @@ import { Firestore } from '../server/db/firestore';
 import { cancelAgentRun, setAgentRunPaused } from '../server/services/agentRunControl';
 import { isStalledRun } from '../server/services/agentRunView';
 import { saveRunGuarded } from '../server/services/agentRunWorkerSupport';
-import { drainBackgroundJobs, getAgentRun, startEvidenceIntakeRun, type AgentRunRecord } from '../server/services/agentRuns';
+import { drainBackgroundJobs, getAgentRun, listAgentRuns, scheduleBackgroundDrain, startEvidenceIntakeRun, type AgentRunRecord } from '../server/services/agentRuns';
+import { buildRunStepStages } from '../server/services/agentRunStages';
 
 const url = process.env.LF_TEST_DATABASE_URL;
 /** Other tests run the daily job for every workspace in this database. Two years ahead, none of them reaches these runs. */
@@ -125,5 +126,158 @@ describe('pause and continue a background run (PostgreSQL)', { skip: !url && 'ne
     assert.ok((await rowOf(run)).pausedAt);
     assert.equal(await pause(run, false, 'ws_other'), null);
     assert.ok((await rowOf(run)).pausedAt);
+  });
+
+  it('#1470 D01: a step shows evidence, proposal, record, payment and delivery as separate facts', async () => {
+    const runId = await start('ST-1');
+    await work(0);
+    const run = (await getAgentRun(db, ws, runId))!;
+    const step = run.steps[0];
+    const billId = step.billId!;
+    assert.equal(run.status, 'succeeded');
+    assert.equal(step.stages?.evidence.state, 'linked');
+    assert.equal(step.stages?.evidence.documentId, `ST-1_${tag}`);
+    assert.ok(step.stages?.evidence.sourceVersion);
+    assert.equal(step.stages?.proposal.state, 'draft_created');
+    assert.equal(step.stages?.record.state, 'draft', 'a draft is never shown as posted');
+    assert.deepEqual(step.stages?.payment, { state: 'unpaid', amountPaidCents: 0, totalCents: 1000 });
+    assert.ok(step.stages!.delivery.events >= 1);
+    assert.ok(['pending', 'delivered'].includes(step.stages!.delivery.state));
+
+    for (const status of ['pending', 'approved', 'unpaid', 'overdue'] as const) {
+      await db.doc(`bills/${billId}`).update({ status, amountPaidCents: 0 });
+      const posted = (await getAgentRun(db, ws, runId))!.steps[0];
+      assert.equal(posted.stages?.record.state, 'posted', `${status} is a posted bill`);
+      assert.equal(posted.stages?.payment.state, 'unpaid');
+    }
+    await db.doc(`bills/${billId}`).update({ status: 'paid', amountPaidCents: 1000 });
+    const paid = (await getAgentRun(db, ws, runId))!.steps[0];
+    assert.equal(paid.stages?.record.state, 'paid');
+    assert.deepEqual(paid.stages?.payment, { state: 'paid', amountPaidCents: 1000, totalCents: 1000 });
+    await db.doc(`bills/${billId}`).update({ status: 'cancelled', amountPaidCents: 1000 });
+    const cancelled = (await getAgentRun(db, ws, runId))!.steps[0];
+    assert.equal(cancelled.stages?.record.state, 'void', 'a cancelled bill is never shown as paid');
+    assert.equal(cancelled.stages?.payment.state, 'none');
+    await db.doc(`bills/${billId}`).update({ status: 'draft', amountPaidCents: 0 });
+
+    const eventId = `evt_stage_${tag}`;
+    await db.doc(`outboxEvents/${eventId}`).create({
+      id: eventId, workspaceId: ws, type: 'bill.created', status: 'pending', attempts: 0, maxAttempts: 5,
+      nextAttemptAt: new Date().toISOString(), completedSubscribers: [], lastError: null,
+      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+      envelope: { id: eventId, workspaceId: ws, type: 'bill.created', entityType: 'bill', entityId: billId },
+    });
+    const pending = (await getAgentRun(db, ws, runId))!.steps[0];
+    assert.equal(pending.stages?.delivery.state, 'pending');
+    const before = pending.stages!.delivery.events;
+    await db.doc(`outboxEvents/${eventId}`).update({ status: 'delivered', deliveredAt: new Date().toISOString() });
+    const delivered = (await getAgentRun(db, ws, runId))!.steps[0];
+    assert.equal(delivered.stages?.delivery.state, 'delivered');
+    assert.equal(delivered.stages?.delivery.events, before);
+  });
+
+  it('#1470 D01: a failed bill read is unavailable, not deleted, and delivery reads every outbox page', async () => {
+    const step = { documentId: 'doc_p', canonicalDocumentId: 'doc_p', sourceVersion: 'v1', contentHash: 'h', name: 'p.pdf', status: 'prepared', billId: 'bill_p' };
+    const run = { workspaceId: ws, steps: [step] };
+    const rows = (count: number, status: string) => Array.from({ length: count }, () => ({ data: () => ({ status, envelope: { entityId: 'bill_p' } }) }));
+    let page = 0;
+    const outbox = {
+      where() { return this; }, limit() { return this; }, offset() { return this; },
+      async get() { page++; return { docs: page === 1 ? rows(500, 'delivered') : rows(1, 'pending') }; },
+    };
+    const withBill = {
+      collection(name: string) {
+        if (name === 'bills') return { doc: () => ({ get: async () => ({ exists: true, data: () => ({ id: 'bill_p', workspaceId: ws, status: 'pending', amountCents: 100, amountPaidCents: 0 }) }) }) };
+        if (name === 'outboxEvents') return outbox;
+        throw new Error(`unexpected collection ${name}`);
+      },
+    };
+    const stages = await buildRunStepStages(withBill as never, run as never);
+    assert.deepEqual(stages.doc_p.delivery, { state: 'pending', events: 501 }, 'the pending event after the first page decides delivery');
+    assert.equal(stages.doc_p.record.state, 'posted');
+    const failedRead = {
+      collection(name: string) {
+        if (name === 'bills') return { doc: () => ({ get: async () => { throw new Error('read failed'); } }) };
+        if (name === 'outboxEvents') return outbox;
+        throw new Error(`unexpected collection ${name}`);
+      },
+    };
+    const unavailable = await buildRunStepStages(failedRead as never, run as never);
+    assert.equal(unavailable.doc_p.record.state, 'unavailable');
+    assert.equal(unavailable.doc_p.payment.state, 'unknown');
+  });
+
+  it('#1470 D01: the run list reads all bills in one batch and queries outbox once', async () => {
+    const run = (id: string, billId: string) => ({
+      id, workspaceId: ws, status: 'succeeded', phase: 'done',
+      progress: { phase: 'done', total: 1, processed: 1, prepared: 1, skippedDuplicates: 0, failed: 0, percent: 100 },
+      steps: [{ documentId: `doc_${id}`, canonicalDocumentId: `doc_${id}`, sourceVersion: 'v1', contentHash: 'h', name: `${id}.pdf`, status: 'prepared', billId }],
+      error: null, createdAt: `2026-12-22T00:0${id === 'a' ? '1' : '2'}:00.000Z`, updatedAt: '', startedAt: null, completedAt: null, pausedAt: null,
+    });
+    const runs = [run('a', 'bill_a'), run('b', 'bill_b')];
+    let getAllCalls = 0;
+    let billGets = 0;
+    let outboxQueries = 0;
+    const fake = {
+      collection(name: string) {
+        if (name === 'agentRuns') return { where() { return this; }, orderBy() { return this; }, limit() { return this; }, async get() { return { docs: runs.map(data => ({ data: () => data })) }; } };
+        if (name === 'bills') return { doc(id: string) { return { id, async get() { billGets++; throw new Error('list must not read bills one by one'); } }; } };
+        if (name === 'outboxEvents') return { where() { return this; }, limit() { return this; }, offset() { return this; }, async get() { outboxQueries++; return { docs: [] }; } };
+        throw new Error(`unexpected collection ${name}`);
+      },
+      async getAll(...refs: Array<{ id: string }>) {
+        getAllCalls++;
+        return refs.map(ref => ({ id: ref.id, exists: true, data: () => ({ id: ref.id, workspaceId: ws, status: 'paid', amountCents: 100, amountPaidCents: 100 }) }));
+      },
+    };
+    const listed = await listAgentRuns(fake as never, ws, 20);
+    assert.equal(listed.length, 2);
+    assert.equal(getAllCalls, 1);
+    assert.equal(billGets, 0);
+    assert.equal(outboxQueries, 1);
+    assert.deepEqual(listed.map(item => item.steps[0].stages?.record.state), ['paid', 'paid']);
+  });
+
+  it('#1470 D09: all default retry attempts finish inside one serverless drain, without the daily job', async () => {
+    const runId = await start('RL-9');
+    const docId = `RL-9_${tag}`;
+    const fn = `lf_test_retry_${tag}`;
+    await db.pool.query(`create sequence public."${fn}_seq"`);
+    await db.pool.query(`create function public."${fn}"() returns trigger language plpgsql as $$ begin
+      if new.id = '${docId}' then
+        if new.data->>'linkedCollection' = 'bills' then
+          if nextval('public."${fn}_seq"') <= 4 then
+            raise exception 'the database is busy' using errcode = '53300';
+          end if;
+        end if;
+      end if; return new; end $$`);
+    await db.pool.query(`create trigger "${fn}" before update on public.documents for each row execute function public."${fn}"()`);
+    const ctxSymbol = Symbol.for('@vercel/request-context');
+    const previous = (globalThis as Record<symbol, unknown>)[ctxSymbol];
+    const captured: Promise<unknown>[] = [];
+    (globalThis as Record<symbol, unknown>)[ctxSymbol] = { get: () => ({ waitUntil(promise: Promise<unknown>) { captured.push(promise); } }) };
+    const env = { NODE_ENV: process.env.NODE_ENV, LF_DISABLE_BACKGROUND_KICK: process.env.LF_DISABLE_BACKGROUND_KICK };
+    process.env.NODE_ENV = 'production';
+    delete process.env.LF_DISABLE_BACKGROUND_KICK;
+    const waits: number[] = [];
+    let clock = START + 200_000;
+    try {
+      scheduleBackgroundDrain(db, { workspaceId: ws, nowMs: () => clock, sleep: async ms => { waits.push(ms); clock += ms; } });
+      await Promise.allSettled(captured);
+    } finally {
+      process.env.NODE_ENV = env.NODE_ENV;
+      if (env.LF_DISABLE_BACKGROUND_KICK === undefined) delete process.env.LF_DISABLE_BACKGROUND_KICK;
+      else process.env.LF_DISABLE_BACKGROUND_KICK = env.LF_DISABLE_BACKGROUND_KICK;
+      (globalThis as Record<symbol, unknown>)[ctxSymbol] = previous;
+      await db.pool.query(`drop trigger "${fn}" on public.documents; drop function public."${fn}"(); drop sequence public."${fn}_seq"`);
+    }
+    assert.equal(waits.length, 4, 'the first four attempts were retried inside the same drain');
+    assert.ok(waits.reduce((sum, ms) => sum + ms, 0) <= 50_000, 'the default retry schedule fits in the serverless budget');
+    const done = await getAgentRun(db, ws, runId);
+    assert.equal(done?.status, 'succeeded');
+    assert.equal(done?.steps[0].status, 'prepared');
+    const job = (await db.doc(`backgroundJobs/${(await rowOf(runId)).jobId}`).get()).data()!;
+    assert.equal(job.attempt, 5);
+    assert.equal(job.status, 'succeeded');
   });
 });

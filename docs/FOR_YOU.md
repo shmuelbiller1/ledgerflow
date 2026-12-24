@@ -15,6 +15,24 @@ removed from this list.
 Last updated: 2026-12-23 (Launch day added; every section was compared with the code on 22 Dec).
 
 
+## 23 Dec — May Flo read your profit and loss, balance sheet, budgets and stock counts?
+
+Today Flo's chat may open one report, who owes whom. Every other report is refused, and so are the paid amount on an invoice and the
+number of items in stock. On a new, harder test it now answers about 38 of 63 questions right. The same model with the reading tools the site
+already has gets about 54 (`docs/eval/hard-test-2026-12-23.md`). The limit was put there for safety, so it is yours to change.
+
+- [ ] Default until you answer: nothing changes. If you say yes, Flo may read these for a person who may already open them on
+  screen. Pay, bank details and tax numbers stay hidden.
+
+## 23 Dec — Look up the AI provider's limit before many people use Flo
+
+All your customers share one limit at the AI provider: how much text it reads a minute. One question sends about 55,000 "input tokens".
+Example: a limit of 1,000,000 a minute is about 18 questions a minute for everyone together. Over that, Flo now waits a few
+seconds and asks again instead of failing.
+
+- [ ] Look at your limit at https://platform.arena.ai/dashboard?view=usage (the "input tokens per minute" one), and ask them for a higher
+  one before a launch. Keep money on the account: with an empty balance Flo stops for everyone.
+
 ## 23 Dec — May an outside agent record in the books without asking you each time? (PLAN §21)
 
 You said your goal is an agent that does the whole bookkeeping, marked so you can check and change it. The plan has three levels
@@ -35,6 +53,8 @@ You said on 23 Dec: AI #1 checks each merged database update and runs it without
 
 - [x] `supabase/migrations/20261223040000_workspace_scheduled_work.sql` (from #1567) applied to the live database on 23 Dec.
 - [x] `supabase/migrations/20261223050000_dimension_nodes_default_currency.sql` (from #1570) applied to the live database on 23 Dec.
+- [ ] `supabase/migrations/20261224010000_workspace_moved_currency.sql` (from #1612): to be applied by the AI #1 session with the
+  database connection. It lets the database know the field that says books moved to another currency, and keeps browsers from changing it. It changes no data.
 - [x] `supabase/migrations/20261223120000_workspace_business_types.sql` (from #1589) applied to the live database on 23 Dec.
   session with the database connection. It lets the database know the new "kinds of business" field and keeps browsers from
   changing it. It changes no data and can run twice. Until then setup works, because it saves through the server; only a
