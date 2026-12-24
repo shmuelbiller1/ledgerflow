@@ -10399,7 +10399,7 @@
       "operation": "propose_workspace_movecurrency",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "a2a5e03f739993a235e6fbd60521fcbdff9dcdb7c08f6202d6ec63b6004bced1",
+      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.movecurrency",
@@ -10522,7 +10522,7 @@
       "operation": "propose_workspace_reopenmoved",
       "source": "src/server/services/agentOperations.ts",
       "line": 1,
-      "fingerprint": "a2a5e03f739993a235e6fbd60521fcbdff9dcdb7c08f6202d6ec63b6004bced1",
+      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
       "policy": "assistant-proposal",
       "details": {
         "command": "workspace.reopenmoved",
@@ -25901,7 +25901,7 @@
       "operation": "workspace.movecurrency",
       "source": "src/server/commands/moveCurrency.ts",
       "line": 1,
-      "fingerprint": "ce5df403054624654c674b40862e1d3a71088feecb33e0d3c571ba1265376a4d",
+      "fingerprint": "bd0d4cc0c14803b50a794088041556e01d896517d9b5ad7ab27421e3a57a3676",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25931,7 +25931,7 @@
       "operation": "workspace.reopenmoved",
       "source": "src/server/commands/moveCurrency.ts",
       "line": 1,
-      "fingerprint": "ce5df403054624654c674b40862e1d3a71088feecb33e0d3c571ba1265376a4d",
+      "fingerprint": "bd0d4cc0c14803b50a794088041556e01d896517d9b5ad7ab27421e3a57a3676",
       "policy": "command-workspace",
       "details": {
         "roles": [

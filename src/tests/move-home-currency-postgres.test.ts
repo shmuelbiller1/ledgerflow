@@ -146,7 +146,7 @@ describe('moving to another home currency on PostgreSQL', { skip: !url && 'LF_TE
     const helper = await mine.move({}, mine.helper);
     assert.equal(!helper.ok && helper.status, 403);
     for (const bad of [{ to: 'XXX' }, { date: '2027-02-30' }, { rates: { USD: 0 } }]) { const outcome = await mine.move(bad); assert.equal(!outcome.ok && outcome.status, 400, JSON.stringify(bad)); }
-    await mine.put('transactions', 'scan', { status: 'posted', date: '2026-12-03', description: 'Paid with a scan', currency: 'USD', exchangeRate: 1, fileUrl: 'scan.pdf', lines: [line('bank', -10_00), line('ar', 10_00)] });
+    await mine.put('transactions', 'scan', { status: 'posted', date: '2026-12-03', description: 'Paid with a scan', currency: 'USD', exchangeRate: 1, fileUrl: 'scan.pdf', lines: [{ accountId: `${mine.id}-bank`, amountCents: -10_00 }, { accountId: `${mine.id}-ar`, amountCents: 10_00 }] });
     const scan = await mine.look();
     assert.deepEqual(!scan.ok && (scan.details as Row).blockers, ['receivables'], 'an entry with a paper on it counts too');
     await mine.put('invoices', 'later', { status: 'draft', number: 'INV-9', customerId: `${mine.id}-one`, currency: 'USD', amountCents: 5_00, date: '2026-12-04', items: [] });
