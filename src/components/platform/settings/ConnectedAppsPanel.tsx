@@ -67,7 +67,7 @@ function RecordingRow({ grant, workspaceId, home, busy, onSaved, onError }: {
           </div>
         );
       })}
-      <RecordingKinds grant={grant} workspaceId={workspaceId} busy={busy} onSaved={onSaved} onError={onError} />
+      <RecordingKinds key={`${grant.id}:${grant.updatedAt ?? ''}:${(grant.recording?.groups ?? []).join(',')}`} grant={grant} workspaceId={workspaceId} busy={busy} onSaved={onSaved} onError={onError} />
     </div>
   );
 }
@@ -82,17 +82,19 @@ function RecordingKinds({ grant, workspaceId, busy, onSaved, onError }: {
   const initial = [...recordingGroupsOf(grant.recording?.groups)];
   const [groups, setGroups] = useState<RecordingGroup[]>(initial);
   const [loaded, setLoaded] = useState(false);
+  const [syncing, setSyncing] = useState(true);
   const [saving, setSaving] = useState(false);
   useEffect(() => {
     if (!workspaceId || !grant.id) return;
     let live = true;
     void runCommand<{ groups: RecordingGroup[] }>({ path: `/api/v1/workspaces/${workspaceId}/connected-apps/${grant.id}/recording-groups` })
       .then(body => { if (live && Array.isArray(body.groups)) { setGroups(body.groups); setLoaded(true); } })
-      .catch(() => { if (live) setLoaded(true); });
+      .catch(() => { if (live) setLoaded(true); })
+      .finally(() => { if (live) setSyncing(false); });
     return () => { live = false; };
   }, [workspaceId, grant.id]);
   const toggle = async (group: RecordingGroup) => {
-    if (!canChange || saving || busy) return;
+    if (!canChange || saving || busy || syncing) return;
     const previous = groups;
     const next = RECORDING_GROUPS.filter(item => item === group ? !groups.includes(item) : groups.includes(item));
     setGroups(next);
@@ -110,12 +112,12 @@ function RecordingKinds({ grant, workspaceId, busy, onSaved, onError }: {
     <div className="space-y-2 pt-2 border-t border-[var(--line)]">
       <p className="text-xs font-bold text-[var(--text)]">{t('connectedAppsPanel.recordingKindsTitle')}</p>
       <p className="text-xs text-[var(--muted)]">{t('connectedAppsPanel.recordingKindsNote')}</p>
-      <fieldset className="grid grid-cols-1 md:grid-cols-2 gap-1" disabled={!canChange || busy || saving} aria-label={t('connectedAppsPanel.recordingKindsTitle')}>
+      <fieldset className="grid grid-cols-1 md:grid-cols-2 gap-1" disabled={!canChange || busy || saving || syncing} aria-label={t('connectedAppsPanel.recordingKindsTitle')}>
         {RECORDING_GROUPS.map(group => {
           const checked = groups.includes(group);
           return (
             <label key={group} className="flex min-h-11 items-center gap-3 rounded-lg border border-[var(--line)] px-3 text-sm text-[var(--text)]">
-              <input type="checkbox" checked={checked} disabled={!canChange || busy || saving} onChange={() => void toggle(group)} className="h-4 w-4 shrink-0 accent-[var(--brass)]" />
+              <input type="checkbox" checked={checked} disabled={!canChange || busy || saving || syncing} onChange={() => void toggle(group)} className="h-4 w-4 shrink-0 accent-[var(--brass)]" />
               <span>{t(`connectedAppsPanel.recordingKind.${group}`)}</span>
             </label>
           );

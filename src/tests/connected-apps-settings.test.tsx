@@ -105,4 +105,37 @@ describe('Connected external assistants settings', () => {
     await waitFor(() => assert.deepEqual(patches, [['sales', 'bills', 'payments']]));
     await waitFor(() => assert.equal(payments.checked, true));
   });
+
+  test('E19: a refreshed grant updates the kinds before the next save', async () => {
+    setComponentWorkspace('owner', 'USD');
+    let saved = ['sales', 'bills'];
+    const patches: string[][] = [];
+    let refreshes = 0;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = init?.method || 'GET';
+      if (url.includes('/connected-apps/grant-refresh/recording-groups') && method === 'GET') return json({ status: 'success', groups: saved });
+      if (url.includes('/connected-apps/grant-refresh/recording-groups') && method === 'PATCH') {
+        saved = (JSON.parse(String(init?.body)) as { groups: string[] }).groups;
+        patches.push(saved);
+        return json({ status: 'success', groups: saved });
+      }
+      if (url.includes('/workspaces/component-workspace/connected-apps') && method === 'GET') {
+        refreshes += 1;
+        return json({ grants: [{ ...grant('grant-refresh', 'Refresh helper'), recording: { recordAlone: null, throughApp: null, groups: saved } }] });
+      }
+      return json({ status: 'error', message: `No answer for ${method} ${url}` }, 404);
+    }) as typeof fetch;
+    render(<DeveloperSettings />);
+    const box = (name: string) => screen.getByRole('checkbox', { name }) as HTMLInputElement;
+    const checks = () => ['Sales: invoices, quotes and credit notes', 'Bills and vendor credits', 'Payments from customers'].map(name => box(name).checked);
+    await screen.findByRole('checkbox', { name: 'Sales: invoices, quotes and credit notes' });
+    await waitFor(() => assert.deepEqual(checks(), [true, true, false]));
+    saved = ['sales'];
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Refresh' })); });
+    await waitFor(() => assert.equal(refreshes, 2));
+    await waitFor(() => assert.deepEqual(checks(), [true, false, false]));
+    fireEvent.click(box('Payments from customers'));
+    await waitFor(() => assert.deepEqual(patches, [['sales', 'payments']]));
+  });
 });
