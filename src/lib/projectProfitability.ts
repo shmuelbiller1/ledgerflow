@@ -134,7 +134,12 @@ export function computeProjectProfitability(input: ProjectProfitabilityInput): P
   const accountById = new Map(accounts.map(a => [a.id, a]));
   const lineProject = new Map(invoices.flatMap(inv => (inv.items || []).map(l => [`${inv.id}/${l.id}`, l.dimensions?.project?.trim()] as const)));
   /** the project of the invoice line a cost entry was made for, for one that kept no label of its own */
-  const soldFor = (tx: Transaction) => lineProject.get(`${tx.metadata?.cogsForInvoiceId}/${tx.metadata?.cogsForLineId}`);
+  const entryById = new Map(transactions.map(t => [t.id, t]));
+  const soldFor = (tx: Transaction) => {
+    // what takes such an entry back takes it from the same project
+    const made = entryById.get(String(tx.metadata?.reversesTxId ?? '')) ?? tx;
+    return lineProject.get(`${made.metadata?.cogsForInvoiceId}/${made.metadata?.cogsForLineId}`);
+  };
 
   const invoicesInTheBooks = new Set<string>();
   for (const tx of transactions) {
@@ -142,7 +147,7 @@ export function computeProjectProfitability(input: ProjectProfitabilityInput): P
     const meta = tx.metadata;
     if (meta?.type === 'invoice-accrual' && typeof meta.invoiceId === 'string') invoicesInTheBooks.add(meta.invoiceId);
     if (!isTransactionInDateRange(tx, startDate, endDate)) continue;
-    const ofInvoice = typeof meta?.cogsForInvoiceId === 'string';
+    const ofInvoice = typeof (entryById.get(String(meta?.reversesTxId ?? '')) ?? tx).metadata?.cogsForInvoiceId === 'string';
     for (const share of resultShares(tx, accountById, baseCurrency)) {
       const r = rowFor(share.value === UNASSIGNED_PROJECT && ofInvoice ? soldFor(tx) || share.value : share.value);
       if (share.kind === 'income') r.revenueCents += share.cents;

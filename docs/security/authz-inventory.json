@@ -15254,7 +15254,7 @@
       "kind": "command",
       "operation": "project.create",
       "source": "src/server/commands/projects.ts",
-      "fingerprint": "b8cd55f8deb02aeff486b4475347185153ab0d2fd1edbe785508d81fda411a9f",
+      "fingerprint": "32725e9b0ae1f485d51446d5b6b591b521b5609308a220a1076e22bde7007b4a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15281,7 +15281,7 @@
       "kind": "command",
       "operation": "project.delete",
       "source": "src/server/commands/projects.ts",
-      "fingerprint": "b8cd55f8deb02aeff486b4475347185153ab0d2fd1edbe785508d81fda411a9f",
+      "fingerprint": "32725e9b0ae1f485d51446d5b6b591b521b5609308a220a1076e22bde7007b4a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15308,7 +15308,7 @@
       "kind": "command",
       "operation": "project.restore",
       "source": "src/server/commands/projects.ts",
-      "fingerprint": "b8cd55f8deb02aeff486b4475347185153ab0d2fd1edbe785508d81fda411a9f",
+      "fingerprint": "32725e9b0ae1f485d51446d5b6b591b521b5609308a220a1076e22bde7007b4a",
       "policy": "command-workspace",
       "details": {
         "roles": [

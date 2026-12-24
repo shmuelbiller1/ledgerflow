@@ -7,6 +7,7 @@ import { Project, Transaction } from '../../types';
 
 import { safeConfirm } from '../../lib/utils';
 import { projectResults } from '../../lib/projectResults';
+import { isPostable } from '../../lib/txFilters';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -233,7 +234,7 @@ function useProjectsModel() {
     const vendorIds = new Set<string>();
 
     transactions.forEach(t => {
-      if (isProjectTx(t, selectedP)) {
+      if (isPostable(t) && isProjectTx(t, selectedP)) {
         if (t.metadata?.vendorId) {
           vendorIds.add(t.metadata.vendorId);
         }

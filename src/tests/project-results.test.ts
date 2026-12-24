@@ -70,6 +70,17 @@ describe('what a job earned and cost', () => {
     assert.deepEqual(projectResults(projects, sold, accounts, [], 'EUR').p1.actualCents, 0);
   });
 
+  test('a line given its job later: the cost booked before without one, and what took it back, are both of that job', () => {
+    const corrected = [
+      entry('g1', 'Fernhollow', [['cogs', 60000], ['stock', -60000]], { cogsForInvoiceId: 'inv2', cogsForLineId: 'l1' }),
+      entry('g1r', 'Fernhollow', [['cogs', -60000], ['stock', 60000]], { isReversal: true, reversesTxId: 'g1' }),
+      entry('g2', 'Fernhollow', [['cogs', 60000, on('Barn')], ['stock', -60000]], { cogsForInvoiceId: 'inv2', cogsForLineId: 'l1' }),
+    ];
+    const goods = [{ ...invoices[0], id: 'inv2', items: [{ id: 'l1', itemId: 'beam', amountCents: 90000, quantity: 3, ...on('Barn') }] }] as unknown as Invoice[];
+    const rows = computeProjectProfitability({ invoices: goods, transactions: corrected, accounts, projects, baseCurrency: 'EUR' });
+    assert.deepEqual(rows.filter(r => r.costCents).map(r => [r.project, r.costCents]), [['Barn', 60000]]);
+  });
+
   test('an invoice not in the books yet counts without the tax inside its price', () => {
     const waiting = [{ ...invoices[0], pricesIncludeTax: true, taxInclusive: true, taxVersion: 2, taxAmountCents: 30000 }] as unknown as Invoice[];
     const rows = computeProjectProfitability({ invoices: waiting, transactions: [], accounts, projects, baseCurrency: 'EUR' });
@@ -80,8 +91,8 @@ describe('what a job earned and cost', () => {
     const month = explainNetProfit(books, '2026-03', accounts as never, 'EUR');
     assert.deepEqual([month.revenue, month.expenses, month.netProfit], [130000, 44000, 86000]);
     const vendors = VENDOR_CONCENTRATION_ALGO.compute(inputs as never, { topN: 5 });
-    assert.deepEqual(vendors.charts[0].data.map((d: Record<string, unknown>) => [d.Vendor, d.Spend, d['Share %']]), [['ALDER TIMBER', 740, 88.1], ['BIRCH HAULAGE', 100, 11.9]]);
+    assert.deepEqual(vendors.charts[0].data.map(d => { const row = d as Record<string, unknown>; return [row.Vendor, row.Spend, row['Share %']]; }), [['ALDER TIMBER', 740, 88.1], ['BIRCH HAULAGE', 100, 11.9]]);
     const earned = PARETO_ANALYSIS_ALGO.compute(inputs as never, { analyzeRevenue: 1 });
-    assert.deepEqual(earned.charts[0].data.map((d: Record<string, unknown>) => [d.Entity, d.Volume]), [['Fernhollow', 1300]]);
+    assert.deepEqual(earned.charts[0].data.map(d => { const row = d as Record<string, unknown>; return [row.Entity, row.Volume]; }), [['Fernhollow', 1300]]);
   });
 });
