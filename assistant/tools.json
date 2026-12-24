@@ -2522,6 +2522,13 @@
           },
           "postingDay": {
             "type": "string"
+          },
+          "opened": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
           }
         },
         "required": [
@@ -6916,6 +6923,13 @@
               "reason"
             ],
             "additionalProperties": false
+          },
+          "opened": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
           }
         },
         "required": [

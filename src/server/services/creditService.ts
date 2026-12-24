@@ -9,6 +9,7 @@ import { accountInUse, BETWEEN_LABELS_KEY, DEFAULT_ACCOUNT_SLOTS } from '../../l
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import type { ChartAccount, Transaction } from '../../types';
 import { isPostable, lineAmount } from '../../lib/txFilters';
+import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
 import { convertMinorUnits } from '../../lib/currencyMinorUnits';
 import { lockMessage, postingLock, worldValuesOfEntry } from '../../lib/periodLock';
 import { formatTzDate } from '../../lib/calendarDate';
@@ -414,8 +415,9 @@ export async function applyCredit(db: Firestore, input: ApplyCreditInput, outerT
     const remaining = remainingOf(credit);
     const due = calculateAmountDue(document);
     if (due === 0) throw new CreditError(409, `The ${side.documentLabel} is already paid`);
-    if (amountCents > remaining) throw new CreditError(400, `Only ${remaining} cents are left on this credit`);
-    if (amountCents > due) throw new CreditError(400, `Only ${due} cents are due on this ${side.documentLabel}`);
+    const [left, stillDue] = [formatCurrency(remaining, creditCurrency), formatCurrency(due, documentCurrency)];
+    if (amountCents > remaining) throw new CreditError(400, `Only ${left} is left on this credit`);
+    if (amountCents > due) throw new CreditError(400, `Only ${stillDue} is still due on this ${side.documentLabel}`);
     const date = input.date || todayIn(workspace);
     // the application is dated: a closed period refuses it as it refuses a posting (soft close: owners/accountants only)
     const lock = postingLock(date, workspace, input.uid || '', [
@@ -681,7 +683,8 @@ export async function refundCredit(db: Firestore, input: RefundCreditInput, oute
     const unposted = await postedCreditProblem(db, t as never, input.kind, input.workspaceId, input.creditId, credit, bookCurrencyOf(workspace) ?? '');
     if (unposted) throw new CreditError(409, unposted);
     const remaining = remainingOf(credit);
-    if (amountCents > remaining) throw new CreditError(400, `Only ${remaining} cents are left on this credit`);
+    const left = formatCurrency(remaining, String(credit.currency || bookCurrencyOf(workspace) || ''));
+    if (amountCents > remaining) throw new CreditError(400, `Only ${left} is left on this credit`);
 
     // Receivables / payables account: the workspace mapping, else the chart's first account with that role
     const accountsSnap = await t.get(db.collection('chartAccounts').where('workspaceId', '==', input.workspaceId));
