@@ -149,7 +149,7 @@ export function attachmentListEntry(id: string, data: DocumentData, sha256: (tex
 
 /** Workspace fields a backup may not change: ownership, membership, billing, closing and system state. */
 export const PROTECTED_WORKSPACE_FIELDS = new Set([
-  'lockDate', 'softLockDate', 'lockException',
+  'lockDate', 'softLockDate', 'lockException', 'movedTo', 'movedFrom',
   'id', 'uid', 'createdAt', 'plan', 'billingCycle', 'computeCreditBalance', 'apiQuotaMonthlyLimitCents',
   'apiQuotaTotalCentsUsed', 'maxSeats', 'maxEntities', 'maxStorageMb', 'maxFirmClients', 'extraFirmClients',
   'extraEntities', 'maxMonthlyPaymentVolumeCents', 'seatCount', 'concurrentUserLimit', 'activeUserCount',

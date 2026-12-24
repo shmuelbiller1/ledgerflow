@@ -24,6 +24,7 @@ import { useUIStore } from '../../stores/useUIStore';
 
 import ConnectionBanner from '../../components/platform/ConnectionBanner';
 import DataStatusBar from '../../components/layout/DataStatusBar';
+import MovedBooksBanner from '../../components/layout/MovedBooksBanner';
 import PendingDeletionBanner from '../../components/layout/PendingDeletionBanner';
 import LedgerBackupReminder from '../../components/platform/LedgerBackupReminder';
 
@@ -173,6 +174,7 @@ export function RootLayout() {
         <ConnectionBanner />
         <LedgerBackupReminder />
         <PendingDeletionBanner />
+        <MovedBooksBanner />
         <DataStatusBar />
         {!isFocusMode && <Header onLogout={handleLogout} onLoginPrompt={handleLoginPrompt} />}
         {!isFocusMode && (

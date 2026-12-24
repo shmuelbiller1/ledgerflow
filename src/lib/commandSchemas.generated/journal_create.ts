@@ -13,10 +13,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "date": COMMAND_SCHEMA_PARTS.part133,
         "description": COMMAND_SCHEMA_PARTS.part107,
         "totalAmountCents": COMMAND_SCHEMA_PARTS.part144,
-        "currency": {
-          "type": "string",
-          "pattern": "^[A-Z]{3}$"
-        },
+        "currency": COMMAND_SCHEMA_PARTS.part_1774e2011e36f196a9e051959e0668326a221e2fd11aca9e6b83236e11c672d4,
         "originalCurrency": COMMAND_SCHEMA_PARTS.part27,
         "exchangeRate": COMMAND_SCHEMA_PARTS.part123,
         "payee": COMMAND_SCHEMA_PARTS.part27,

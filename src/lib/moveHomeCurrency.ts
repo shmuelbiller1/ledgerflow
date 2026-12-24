@@ -178,8 +178,11 @@ export function planCurrencyMove(books: MoveBooks, choice: MoveChoice): MovePlan
   // each foreign document may be a unit off from its own rounding; anything more is a payment or credit that is not on a document
   const receivablesGapCents = ledgerReceivables - receivables;
   const payablesGapCents = ledgerPayables - payables;
-  if (Math.abs(receivablesGapCents) > foreignDocuments) blockers.add('receivables');
-  if (Math.abs(payablesGapCents) > foreignDocuments) blockers.add('payables');
+  // with entries left out as too late, the two sides cannot agree anyway: only the real reason is said
+  if (!blockers.has('laterEntries')) {
+    if (Math.abs(receivablesGapCents) > foreignDocuments) blockers.add('receivables');
+    if (Math.abs(payablesGapCents) > foreignDocuments) blockers.add('payables');
+  }
 
   const entries: MoveEntry[] = [];
   let newNetCents = documents.reduce((sum, doc) => sum + (doc.side === 'customer' ? doc.baseCents : -doc.baseCents), 0);
