@@ -96,10 +96,14 @@ describe('a closed month of one company', { skip: !url && 'needs LF_TEST_DATABAS
   test('stays closed when the company is given a new name, under the new name and the old', async () => {
     await c.run('workspace.dimensionnode', { dimensionId: 'world', nodeId: 'ALPHA', fields: { description: 'Alpha Group' } });
     assert.deepEqual([await post(on('alpha group')), await post(on('Alpha Café Ltd')), await post(on('ALPHA'))], ['closed', 'closed', 'closed']);
-    // a name handed to another company is that company's from then on
-    await c.run('workspace.dimensionnodes', { nodes: [
+    // a name handed to another company is that company's from then on; the program asks first, and nothing changes until then
+    const handed = { nodes: [
       { id: 'ALPHA', dimensionId: 'world', description: 'Alpha Group' }, { id: 'BETA', dimensionId: 'world', description: 'Beta Ltd', aliases: ['The firm', 'Old Alpha'] },
-    ] });
+    ] };
+    const asked = await c.refused('workspace.dimensionnodes', handed);
+    assert.deepEqual([asked.status, asked.body.code, asked.body.details.formerNames], [409, 'CONFIRM_REQUIRED', ['Old Alpha']]);
+    assert.equal(await post(on('Old Alpha')), 'closed');
+    await c.run('workspace.dimensionnodes', { ...handed, confirmFormerName: true });
     assert.deepEqual([await post(on('Old Alpha')), await post(on('Alpha Café Ltd'))], ['open', 'closed']);
   });
 
