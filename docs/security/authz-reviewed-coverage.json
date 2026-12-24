@@ -26076,7 +26076,7 @@
     },
     {
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/assistant/turn'#1",
-      "fingerprint": "d25a2c6634dd7819c1f106aa6b01cb6074503f8cc0ed27b305a0f162b968aa8b",
+      "fingerprint": "4e2a25686fdea053cfbb4967a83e54cad6f45c7fb43a01de862c04d9937386cb",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -26084,7 +26084,7 @@
         "middleware": [
           "floRouteLimiter",
           "options.turnRateLimit ?? brainRateLimiter",
-          "guarded(assistantTurnHandler(live, { readableSandbox, runReadTool, // drafting goes through the review service's add or atomic add-batch intent only draftStep: (req, scope, command, input, execution) => reviewSandbox(req, scope, { kind: 'add', command, input }, live, execution), draftBatch: (req, scope, steps, execution) => reviewSandbox(req, scope, { kind: 'add-batch', steps }, live, execution), }, options))"
+          "guarded(assistantTurnHandler(live, { readableSandbox, runReadTool, // drafting goes through the review service's add or atomic add-batch intent only draftStep: (req, scope, command, input, execution) => reviewSandbox(req, scope, { kind: 'add', command, input }, live, execution), draftBatch: (req, scope, steps, execution) => reviewSandbox(req, scope, { kind: 'add-batch', steps }, live, execution), recordDrafted: (req, scope, stepIds) => recordFloSteps(live, req, scope, stepIds), }, options))"
         ],
         "guardCallCandidates": [
           "reviewSandbox"
@@ -26095,9 +26095,10 @@
       "tests": [
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts",
-        "src/tests/flo12-turn-idempotency.test.ts"
+        "src/tests/flo12-turn-idempotency.test.ts",
+        "src/tests/flo-recording-postgres.test.ts"
       ],
-      "assertions": "SEC-13(g) signed-out/forged JWT and cross-workspace refusal evidence remains applicable. Sandbox turn checks ownership, open sandbox, live membership and AAL before claim; reviewSandbox rechecks writer role, workspace and sandbox binding under transaction before draft writes; execution marker is bound to person/workspace/sandbox/turn/attempt. CI assistant-speed-sbx2 demonstrates foreign workspace and viewer refusal without model or draft, and read-only mode excludes batches; real-PG flo12-turn-idempotency demonstrates same-turn replay without another provider call or duplicate draft, no live posting and rollback of invalid batch. Independently reviewed these assertions and CI run 48685168584; not full FLO-12 or migration approval.",
+      "assertions": "SEC-13(g) signed-out/forged JWT and cross-workspace refusal evidence remains applicable. Sandbox turn checks ownership, open sandbox, live membership and AAL before claim; reviewSandbox rechecks writer role, workspace and sandbox binding under transaction before draft writes; execution marker is bound to person/workspace/sandbox/turn/attempt. CI assistant-speed-sbx2 demonstrates foreign workspace and viewer refusal without model or draft, and read-only mode excludes batches; real-PG flo12-turn-idempotency demonstrates same-turn replay without another provider call or duplicate draft, no live posting and rollback of invalid batch. Independently reviewed these assertions and CI run 48685168584; not full FLO-12 or migration approval. E18 (author re-check, 24 Dec): after a turn the handler may hand the steps it just drafted to recordFloSteps, which records only when a current owner turned on Flo recording, inside their amount, day total and kinds of work; it runs reviewSandbox accept and every command gate. flo-recording-postgres shows off means nothing is recorded, a closed month, an amount above the limit and a kind that is off wait, and a switch set by a former owner stops.",
       "reviewedAtRevision": "81612c7140278c6c1634dab87f6d78511b74843a",
       "reviewedFingerprint": "d25a2c6634dd7819c1f106aa6b01cb6074503f8cc0ed27b305a0f162b968aa8b",
       "reviewedPolicy": "route-unreviewed",

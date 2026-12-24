@@ -52,6 +52,7 @@ import {
   PARTNER_RATE_LIMIT_DEFAULT_PER_MINUTE, PARTNER_REPORT_NAMES, PARTNER_SUPPORTED_CONTRACT_VERSIONS,
   type PartnerBookRead,
 } from '../../lib/agentPartnerContract';
+import { floRecordingInput, setFloRecording } from '../services/floRecordingService';
 
 const CORRELATION_PATTERN = /^[A-Za-z0-9._:-]{1,100}$/;
 
@@ -442,6 +443,21 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
       const saved = await setRecordingGroups(db, String(req.params.workspaceId), String(req.params.grantId),
         { uid: user.uid, ...(user.email ? { email: user.email } : {}) }, parsed.data.groups);
       res.json({ status: 'success', ...saved });
+    } catch (error) { sendSettingsError(res, error); }
+  });
+
+  // E18: Flo's own switch. A person who owns the books only: never an API key, an assistant or a connected app.
+  app.patch('/api/v1/workspaces/:workspaceId/flo/recording', authenticate, requireWorkspaceRole(['owner']), async (req, res) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    try {
+      const user = requestUser(req);
+      if (user.usedApiKeyId || user.developerWorkspaceId || user.assistantSandboxId || user.agentGrantId) {
+        return sendSettingsError(res, new AgentGrantRefused('Only the owner can change this', 403, 'PERSON_ONLY'));
+      }
+      const parsed = floRecordingInput.safeParse(req.body);
+      if (!parsed.success) return sendSettingsError(res, new AgentGrantRefused('Invalid recording setting', 400, 'INVALID_INPUT', parsed.error.issues));
+      const recording = await setFloRecording(db, String(req.params.workspaceId), { uid: user.uid, ...(user.email ? { email: user.email } : {}) }, parsed.data);
+      res.json({ status: 'success', recording });
     } catch (error) { sendSettingsError(res, error); }
   });
 

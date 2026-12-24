@@ -3,8 +3,8 @@ import { mountJourney } from './support/journeyFixture';
 import { scrollBoxProblems } from './helpers/phoneGeometry';
 
 const screens = [
-  { tab: 'inventory', heading: 'Inventory', control: { role: 'button', name: 'Enlist Asset' } },
-  { tab: 'payroll', heading: 'Payroll & Compensation Engine', control: { role: 'button', name: 'Add Employee' } },
+  { tab: 'inventory', heading: 'Inventory', control: { role: 'button', name: 'Add item' } },
+  { tab: 'payroll', heading: 'Payroll', control: { role: 'button', name: 'Add Employee' } },
   { tab: 'taxes', heading: 'Tax Reserve Estimator', control: { role: 'combobox', name: 'Tax reserve fiscal year' } },
   { tab: 'assets', heading: 'Fixed Asset Register', control: { role: 'button', name: 'Add asset' } },
   { tab: 'transactions', heading: 'Journal Entries', control: { role: 'button', name: 'Create new entry' } },

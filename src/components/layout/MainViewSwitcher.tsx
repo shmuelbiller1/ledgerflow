@@ -2,6 +2,7 @@ import React, { Suspense } from 'react';
 import { motion } from 'motion/react';
 import { Loader2 } from 'lucide-react';
 import { VIEW_COMPONENTS } from '../../config/registry';
+import { useBrowserTitle } from '../../hooks/useBrowserTitle';
 import { useCommandDispatcher } from '../../hooks/useSystemContext';
 import { ViewErrorBoundary } from '../common/ViewErrorBoundary';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -25,6 +26,7 @@ const MainViewSwitcher = React.memo(({ activeTab }: MainViewSwitcherProps) => {
   // C-55/C-60: capability badge on tax screens, with the tax-profile facts banner when profiles exist.
   const taxProfiles = useAuthStore(s => s.getCurrentWorkspace()?.taxProfiles);
   useCommandDispatcher();
+  useBrowserTitle();
   
   return (
     <div className="relative flex-1 flex flex-col w-full min-h-full">

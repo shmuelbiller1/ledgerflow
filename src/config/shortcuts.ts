@@ -10,7 +10,7 @@ import { shortcutsWords } from '../locales/areas/shortcuts';
 export type ShortcutId =
   | 'newInvoice' | 'newBill' | 'newJournalEntry'
   | 'palette' | 'quickEntry' | 'overview' | 'transactions' | 'ledger' | 'reports' | 'export'
-  | 'import' | 'theme' | 'focus' | 'diagnostics' | 'architecture' | 'shortcuts' | 'pinPage';
+  | 'import' | 'theme' | 'focus' | 'diagnostics' | 'architecture' | 'shortcuts' | 'pinPage' | 'listSearch';
 
 export interface Shortcut {
   id: ShortcutId;
@@ -24,6 +24,7 @@ export const SHORTCUTS: Shortcut[] = [
   { id: 'newBill', keys: ['n b'], get label() { return shortcutsWords.t('shortcuts.newBill'); } },
   { id: 'newJournalEntry', keys: ['n j'], get label() { return shortcutsWords.t('shortcuts.newJournalEntry'); } },
   { id: 'palette', keys: ['mod+k'], get label() { return shortcutsWords.t('shortcuts.commandPaletteSearchGoAnywhere'); } },
+  { id: 'listSearch', keys: ['/', 'shift+/'], get label() { return shortcutsWords.t('shortcuts.searchThisList'); } },
   { id: 'quickEntry', keys: ['mod+shift+e'], get label() { return shortcutsWords.t('shortcuts.quickEntry'); } },
   { id: 'overview', keys: ['mod+1'], get label() { return shortcutsWords.t('shortcuts.overview'); } },
   { id: 'transactions', keys: ['mod+2'], get label() { return shortcutsWords.t('shortcuts.transactions'); } },

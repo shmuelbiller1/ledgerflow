@@ -1,9 +1,9 @@
 {
-  "intelligenceChannels.group": "Executive Overview",
+  "intelligenceChannels.group": "Overview",
   "intelligenceChannels.items.radar.label": "Metrics Radar",
-  "intelligenceChannels.items.radar.desc": "Live volumetric operational spider web view",
-  "intelligenceChannels.items.roi.label": "ROI Matrix",
-  "intelligenceChannels.items.roi.desc": "Calculates true velocity and margin projections",
+  "intelligenceChannels.items.radar.desc": "Compares several figures in one picture",
+  "intelligenceChannels.items.roi.label": "Return on investment",
+  "intelligenceChannels.items.roi.desc": "How much each investment earns, and how fast",
   "intelligenceChannels.group2": "Financial Core",
   "intelligenceChannels.items.pivot.label": "Compare",
   "intelligenceChannels.items.pivot.desc": "Any label against any other, by month or payee",
@@ -13,8 +13,8 @@
   "intelligenceChannels.items.nexus.desc": "Identify tax liabilities across jurisdictions",
   "intelligenceChannels.items.entities.label": "Entity Consolidation",
   "intelligenceChannels.items.entities.desc": "Multi-company ledger aggregation",
-  "intelligenceChannels.items.forensics.label": "Audit & Forensics",
-  "intelligenceChannels.items.forensics.desc": "Deep scan integrity ledger evaluation",
+  "intelligenceChannels.items.forensics.label": "Unusual entries",
+  "intelligenceChannels.items.forensics.desc": "Finds entries that are worth a second look",
   "intelligenceChannels.group3": "Calculators",
   "intelligenceChannels.items.breakeven.label": "Break-Even Analysis",
   "intelligenceChannels.items.breakeven.desc": "Calculate break-even units and revenue",
@@ -38,5 +38,5 @@
   "intelligenceChannels.items.ratios.desc": "In-depth financial metric analysis",
   "intelligenceChannels.items.ebitda.label": "EBITDA Calculator",
   "intelligenceChannels.items.ebitda.desc": "Earnings Before Interest, Taxes, Depreciation",
-  "intelligenceChannels.group4": "Algorithmic Intelligence Tools"
+  "intelligenceChannels.group4": "Calculation tools"
 }

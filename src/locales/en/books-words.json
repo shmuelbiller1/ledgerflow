@@ -138,7 +138,7 @@
   "journalTemplates.linesAmountsTypedEachTime": "{count} lines · amounts typed each time",
   "ledgerHealthCheck.allBankLinesMatchedLedger": "All bank lines are matched to ledger entries.",
   "ledgerHealthCheck.allTransactionsHaveBeenCategorized": "All transactions have been categorized.",
-  "ledgerHealthCheck.anomalyDetection": "Anomaly Detection",
+  "ledgerHealthCheck.anomalyDetection": "Unusual entries",
   "ledgerHealthCheck.bankLinesStillWaitingBe": "{unreconciled} bank lines are still waiting to be matched.",
   "ledgerHealthCheck.bankReconciliation": "Bank Reconciliation",
   "ledgerHealthCheck.categorization": "Categorization",

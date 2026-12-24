@@ -4,13 +4,13 @@ const screens = [
   { tab: 'dashboard', heading: 'Dashboard', action: 'Add Entry' },
   { tab: 'transactions', heading: 'Journal Entries', action: 'Create new entry' },
   { tab: 'sales', heading: 'Sales', action: 'Add Invoice' },
-  { tab: 'purchases', heading: 'Purchases & AP', action: 'Record Bill' },
+  { tab: 'purchases', heading: 'Purchases', action: 'Record Bill' },
   { tab: 'reports', heading: 'Reports', action: 'Generate' },
   { tab: 'settings', heading: 'Settings', action: 'Backup & Export' },
   { tab: 'general-ledger', heading: 'General Ledger', action: 'Print Ledger' },
   { tab: 'statement', heading: 'Account Statement', action: 'Print Statement' },
   { tab: 'consolidation', heading: 'Multi-Entity Consolidation', action: 'Top-Level Adjustments' },
-  { tab: 'banking', heading: 'Bank & Institution Connections', action: 'Make deposit' },
+  { tab: 'banking', heading: 'Bank Connections', action: 'Make deposit' },
 ];
 
 for (const screen of screens) {
@@ -58,8 +58,8 @@ for (const screen of screens) {
  */
 const nextScreens = [
   { tab: 'inventory', heading: 'Inventory' },
-  { tab: 'budgets', heading: 'Budget Protocol' },
-  { tab: 'projects', heading: 'Project & Initiative Tracking' },
+  { tab: 'budgets', heading: 'Budgets' },
+  { tab: 'projects', heading: 'Projects' },
   { tab: 'credit-notes', heading: 'Credit Notes & Vendor Credits' },
 ];
 

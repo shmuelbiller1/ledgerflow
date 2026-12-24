@@ -39,7 +39,7 @@ const fillLines = () => {
   fireEvent.change(screen.getByLabelText('Account for line 2'), { target: { value: 'bank' } });
   fireEvent.change(screen.getByLabelText('Credit amount for line 2'), { target: { value: '100' } });
 };
-const commit = () => act(async () => { fireEvent.click(screen.getByRole('button', { name: /COMMIT TO LEDGER/ })); });
+const commit = () => act(async () => { fireEvent.click(screen.getByRole('button', { name: /RECORD THE ENTRY/ })); });
 
 test('the home currency is offered and posts at 1', async () => {
   render(<JournalEntryModal isOpen onClose={() => {}} user={{ uid: 'test-user' } as never} accounts={[bank, fees]} workspaceId="component-workspace" />);

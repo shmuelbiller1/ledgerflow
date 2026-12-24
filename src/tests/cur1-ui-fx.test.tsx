@@ -54,7 +54,7 @@ for (const c of CUR1_CASES) {
       assert.equal(flat.find(row => row[0] === value)?.at(-1), csvAmount(c.parts[i], c.books));
     }
     assert.equal(flat.find(row => row[0] === 'Total')?.at(-1), csvAmount(0, c.books));
-    fireEvent.click(screen.getByRole('button', { name: /Cross-Tab Matrix/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Table by two groups/ }));
     fireEvent.click(screen.getAllByRole('button', { name: 'Project' })[0]);
     fireEvent.click(screen.getAllByRole('button', { name: 'Category' })[1]);
     const matrix = await download('Pivot CSV');
@@ -68,9 +68,9 @@ for (const c of CUR1_CASES) {
 
   test(`CUR-1d: budget label actuals conserve the converted whole (${c.books})`, () => {
     setup(c);
-    useLedgerStore.setState({ budgets: ['Alpha', 'Beta'].map((value, i) => ({ id: `b${i}`, uid: 'test-user', workspaceId: 'component-workspace', targetType: 'account', targetId: 'expense', amountCents: 100, period: 'monthly', startDate: '2026-01-01', createdAt: '2026-01-01', metadata: { label: { dimensionId: 'project', value } } })) } as never);
+    useLedgerStore.setState({ budgets: ['Alpha', 'Beta'].map((value, i) => ({ id: `b${i}`, uid: 'test-user', workspaceId: 'component-workspace', targetType: 'account', targetId: 'expense', amountCents: 100, period: '2026-03', startDate: '2026-01-01', createdAt: '2026-01-01', metadata: { label: { dimensionId: 'project', value } } })) } as never);
     render(<BudgetManager />);
-    const actuals = screen.getAllByText('Consumption Flow');
+    const actuals = screen.getAllByText('Spent');
     assert.equal(actuals.length, 2);
     actuals.forEach((node, i) => assert.equal(node.nextElementSibling?.textContent?.replace(/\s/g, ' '), money(c.parts[i], c.books)));
   });

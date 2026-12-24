@@ -67,7 +67,7 @@ test('recent volume table retains the last 20 records, original order, full labe
 test('algorithm date brush zooms ordered ISO months without treating ordinary categories as dates', () => {
  render(<AlgorithmChart chart={{data:[{month:'2026-01',score:10},{month:'2026-02',score:20}],config:{xKey:'month',yKeys:[{key:'score',name:'Score',color:'#123456'}]}}} />);
  fireEvent.click(screen.getByRole('button',{name:/^Table$/}));
- fireEvent.change(screen.getByLabelText('Operational Topology Projection brush start'),{target:{value:1}});
+ fireEvent.change(screen.getByLabelText('How the figures relate brush start'),{target:{value:1}});
  assert.doesNotMatch(screen.getByRole('table').textContent || '', /2026-01/);
  assert.match(screen.getByRole('table').textContent || '', /2026-02/);
 });

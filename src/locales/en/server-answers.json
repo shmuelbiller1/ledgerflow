@@ -2919,6 +2919,11 @@
   "ruleRecording.ruleAsksAgain": "Rule \"{rule}\" asks again",
   "matchRecordingService.somethingElseMayFit": "Something else may fit this bank line now",
   "matchRecordingService.recordedByRule": "Recorded without asking: bank line {id} to {accountId}, by the approved rule \"{name}\"",
+  "recordingAlone.aboveDailyLimitWaits": "This work is above the owner’s daily limit. It waits as a draft for a person",
+  "recordingAlone.preparedWorkChanged": "The prepared work changed since it was shown. Show it again before recording",
+  "floRecordingService.onlyOwnerCanChange": "Only the owner can change this",
+  "floRecordingService.turnedOn": "Turned on recording alone for the assistant",
+  "floRecordingService.turnedOff": "Turned off recording alone for the assistant",
   "recordingGroups.invalidRecordingKinds": "Invalid recording kinds",
   "recordingGroups.changedWhatMayRecordAlone": "Changed what \"{clientName}\" may record alone"
 }
