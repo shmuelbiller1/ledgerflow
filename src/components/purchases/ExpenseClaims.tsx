@@ -2,6 +2,10 @@ import React, { useMemo, useRef, useState } from 'react';
 import { Receipt, Plus, Trash2, X } from 'lucide-react';
 import { useDialog } from '../../hooks/useDialog';
 import { useGuardedClose } from '../../hooks/useUnsavedChangesGuard';
+import { useFormDraft } from '../../hooks/useFormDraft';
+import { useNewRecord } from '../../hooks/useNewRecord';
+import { useAuthStore } from '../../stores/useAuthStore';
+import { keptWith } from '../../lib/formDrafts';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { formatCurrency, formatDecimal, getLocalDateISO, readAmountCents } from '../../lib/utils';
 import { claimOf, claimProblem, decimalNumber, decisionProblem, isClaimDraft, mileageLine, mileagePlaces, perDiemLine, rateInThousandths, workedLineProblem, type ClaimLine, type ClaimLineKind, type DistanceUnit } from '../../lib/expenseClaims';
@@ -55,6 +59,7 @@ interface Props {
   userRole: string;
   uid: string;
   currency: string;
+  /** false when it was not saved: the form then stays open with what was typed */
   onSubmit: (claim: NewClaim) => Promise<unknown> | unknown;
   onDecide: (bill: Bill, approve: boolean, reason?: string) => Promise<unknown> | unknown;
 }
@@ -77,6 +82,7 @@ export default function ExpenseClaims({ bills, vendors, accounts, userRole: role
   const drafts = useMemo(() => bills.filter(b => isClaimDraft(b) && b.status === 'draft'), [bills]);
   const [submittingDraft, setSubmittingDraft] = useState<Bill | null>(null);
   const canSubmit = role !== 'viewer';
+  useNewRecord('expenseClaim', canSubmit, () => setCreating(true));
   if (!canSubmit && waiting.length === 0) return null;
 
   return (
@@ -152,18 +158,18 @@ export default function ExpenseClaims({ bills, vendors, accounts, userRole: role
       {submittingDraft && (
         <NewClaimDialog bills={bills} vendors={vendors} accounts={accounts} currency={currency} draft={submittingDraft}
           onClose={() => setSubmittingDraft(null)}
-          onSubmit={async claim => { await onSubmit({ ...claim, receiptDocId: String(submittingDraft.metadata?.receiptDocId || '') }); setSubmittingDraft(null); }} />
+          onSubmit={async claim => { const saved = await onSubmit({ ...claim, receiptDocId: String(submittingDraft.metadata?.receiptDocId || '') }) !== false; if (saved) setSubmittingDraft(null); return saved; }} />
       )}
       {creating && (
         <NewClaimDialog bills={bills} vendors={vendors} accounts={accounts} currency={currency} onClose={() => setCreating(false)}
-          onSubmit={async claim => { await onSubmit(claim); setCreating(false); }} />
+          onSubmit={async claim => { const saved = await onSubmit(claim) !== false; if (saved) setCreating(false); return saved; }} />
       )}
     </section>
   );
 }
 
 function NewClaimDialog({ bills, vendors, accounts, currency, draft, onClose, onSubmit }: {
-  bills: Bill[]; vendors: Vendor[]; accounts: ChartAccount[]; currency: string; /** G-18: the snapped receipt this claim answers for */ draft?: Bill; onClose: () => void; onSubmit: (claim: NewClaim) => Promise<void>;
+  bills: Bill[]; vendors: Vendor[]; accounts: ChartAccount[]; currency: string; /** G-18: the snapped receipt this claim answers for */ draft?: Bill; onClose: () => void; onSubmit: (claim: NewClaim) => Promise<boolean>;
 }) {
   const t = useArea(purchases);
   const expenseAccounts = useMemo(() => accounts.filter(a => !a.isArchived && resolveAccountRole(a) === 'expense'), [accounts]);
@@ -194,7 +200,16 @@ function NewClaimDialog({ bills, vendors, accounts, currency, draft, onClose, on
   ]);
   const [initialClaimSnap] = useState(claimSnap);
   const claimDirty = claimSnap !== initialClaimSnap;
-  const requestClose = useGuardedClose(claimDirty, t('expenseClaims.expenseClaim'), onClose);
+  const workspaceId = useAuthStore(s => s.currentWorkspaceId);
+  const kept = { payeeName, date, note, lines, currency };
+  // a snapped receipt is already saved and waits in the list, so only a new claim is kept here
+  const unfinished = useFormDraft({
+    form: 'expense-claim', workspaceId, open: !draft, dirty: claimDirty, value: kept,
+    // the amounts were typed in that currency, so a draft in another one cannot be taken back
+    valid: (v: unknown): v is typeof kept => keptWith(v, ['payeeName', 'date', 'note'], 'lines') && v.currency === currency,
+    restore: v => { setPayeeName(v.payeeName); setDate(v.date); setNote(v.note); setLines(v.lines.map(l => ({ ...blankLine(), ...l }))); },
+  });
+  const requestClose = useGuardedClose(claimDirty, t('expenseClaims.expenseClaim'), () => { unfinished.clear(); onClose(); });
   const { dialogProps, titleId } = useDialog(requestClose, true);
   const worked = lines.map(l => toClaimLine(l, currency));
   const claimLines: ClaimLine[] = worked.map(w => w.line);
@@ -316,7 +331,9 @@ function NewClaimDialog({ bills, vendors, accounts, currency, draft, onClose, on
     if (problem || saving) return;
     setSaving(true);
     try {
-      await onSubmit({ payeeName: payeeName.trim(), date, lines: claimLines.filter(l => l.description.trim() || l.amountCents), note });
+      const saved = await onSubmit({ payeeName: payeeName.trim(), date, lines: claimLines.filter(l => l.description.trim() || l.amountCents), note });
+      if (!saved) return;
+      unfinished.clear();
       saveRates(lines, currency);
     } finally {
       setSaving(false);
@@ -330,6 +347,7 @@ function NewClaimDialog({ bills, vendors, accounts, currency, draft, onClose, on
           <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{draft ? t('expenseClaims.whoPaidReceipt') : t('expenseClaims.newExpenseClaim')}</h2>
           <button type="button" onClick={requestClose} aria-label={t('expenseClaims.closeExpenseClaim')} className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]"><X aria-hidden="true" className="w-5 h-5" /></button>
         </div>
+        {unfinished.banner}
         <div className="p-5 space-y-4 text-sm">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block">
