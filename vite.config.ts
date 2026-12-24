@@ -46,6 +46,24 @@ function screenTextFiles(): Plugin {
   };
 }
 
+/** `asset-list.json`: the scripts and styles of this build, so an open tab can keep its own version's files (src/lib/versionFiles.ts). */
+function assetList(): Plugin {
+  return {
+    name: 'asset-list',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle: {
+      order: 'post',
+      handler(_options, bundle) {
+        const files = Object.keys(bundle).filter(file => /^assets\/.+\.(?:js|css)$/.test(file)).map(file => `/${file}`).sort();
+        const app = Object.values(bundle).find(file => file.type === 'chunk' && file.isEntry);
+        if (!app) throw new Error('asset-list.json: the build has no first script');
+        this.emitFile({ type: 'asset', fileName: 'asset-list.json', source: JSON.stringify({ app: `/${app.fileName}`, files }) });
+      },
+    },
+  };
+}
+
 export default defineConfig({
   // Dev-only: allow the sandbox live-preview host (Vite rejects unknown Host headers).
   server: {
@@ -69,6 +87,7 @@ export default defineConfig({
     // beside the app (made from the source at build time, never stale), fetched when that panel opens — not
     // JavaScript, so the bundle budgets are untouched. The dev server makes it on each request.
     screenTextFiles(),
+    assetList(),
     react(),
     tailwindcss(),
     VitePWA({
@@ -119,6 +138,8 @@ export default defineConfig({
       },
       workbox: {
         cleanupOutdatedCaches: true,
+        // the first visit keeps its version's files too, not only the visits after it
+        clientsClaim: true,
         // Page loads are NOT served from the precached index.html (no navigateFallback): they go to the
         // network first (see the 'ledgerflow-pages' rule below). A reload after a deploy then always gets the
         // new version, instead of the old index.html asking for screen files the server no longer has
@@ -126,6 +147,9 @@ export default defineConfig({
         // precached index.html is still used. /api navigations (downloads, exports, webhooks, auth) never
         // get SPA HTML: they match the NetworkOnly rule first.
         navigateFallback: null,
+        // and `/` is not index.html from the stored copy either: without this, opening or reloading the site after a deploy
+        // gave the old version, whose screen files were gone (owner, 24 Dec 2026)
+        directoryIndex: null,
         // Precache the exact static dependency closure of index.html + app shell + RootLayout;
         // genuinely lazy screens (import("./...")) are cached on demand via runtimeCaching.
         globPatterns: [
@@ -220,7 +244,8 @@ export default defineConfig({
             options: {
               cacheName: 'ledgerflow-hashed-assets-v2',
               expiration: {
-                maxEntries: 120,
+                // three versions of about 900 files; src/lib/versionFiles.ts lets go of older ones
+                maxEntries: 3000,
                 maxAgeSeconds: 60 * 60 * 24 * 30
               },
               cacheableResponse: {

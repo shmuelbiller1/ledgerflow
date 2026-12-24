@@ -81,7 +81,7 @@
   "passwordPolicy.useLeastCharacters": "Use at least {minPasswordLength} characters",
   "passwordPolicy.useMost128Characters": "Use at most 128 characters",
   "pwaUpdateManager.newVersionReady": "A new version of {product} is ready.",
-  "pwaUpdateManager.saveAnyOpenWorkThen": "Save any open work, then update when convenient.",
+  "pwaUpdateManager.saveAnyOpenWorkThen": "You can keep working. It opens by itself the next time you load the page.",
   "pwaUpdateManager.updateNow": "Update now",
   "runCommand.answerFromServerWasCut": "The answer from the server was cut off. Try again.",
   "runCommand.serverAnswered": "The server answered {status}",

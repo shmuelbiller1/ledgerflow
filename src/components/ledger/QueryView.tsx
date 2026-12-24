@@ -19,6 +19,7 @@ import { useReportText } from '../reporting/useReportText';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { sendOnEnter } from '../../lib/sendOnEnter';
 
 // Credit note for Fava (MIT License) inspiration:
 // Inspired by Fava (beancount/fava - MIT License) ad-hoc ledger query engine architecture.
@@ -288,6 +289,7 @@ export default function QueryView() {
               type="text"
               value={savedQueryName}
               onChange={e => setSavedQueryName(e.target.value)}
+              onKeyDown={sendOnEnter(() => void handleSaveQuery())}
               placeholder={t('queryView.eGTransactions5kQ3')}
               className="input-field w-full px-3.5 py-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs font-semibold text-[var(--text)] mb-6 focus:outline-none focus:ring-2 focus:ring-[var(--focus)]"
             />
