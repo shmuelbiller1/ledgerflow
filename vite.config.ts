@@ -9,6 +9,11 @@ import { BRAND } from './src/config/brand';
 import { compactScreenTextReport, screenTextPartsFile } from './scripts/screen-text-coverage';
 import type { ScreenTextPart } from './src/lib/i18n/screenTextPart';
 
+/** Icons the first screen and its menus draw. Each would be a file of its own, and that screen may load 135 files (pwa-bundle-optimization.test.ts). */
+const SHELL_ICONS = new Set(['arrow-right', 'bell', 'calculator', 'camera', 'chevron-down', 'chevron-right', 'circle-check', 'circle-question-mark', 'compass', 'download',
+  'eye', 'file-down', 'file-text', 'folder-kanban', 'keyboard', 'landmark', 'layout-dashboard', 'list', 'lock', 'log-out', 'message-square', 'plus', 'settings-2',
+  'shield-alert', 'star', 'triangle-alert', 'user']);
+
 /**
  * G-22 / G-6: two JSON files beside the app for Help → Accessibility & language, fetched when that panel needs
  * them — not JavaScript, so the bundle budgets are untouched:
@@ -317,6 +322,10 @@ export default defineConfig({
           }
           if (/[/\\]node_modules[/\\](?:recharts|d3-[^/\\]+|victory-vendor)[/\\]/.test(id)) {
             return 'vendor-viz';
+          }
+          // The icons of the first screen and its menus: one small file instead of one request for each of them.
+          if (SHELL_ICONS.has(/[/\\]node_modules[/\\]lucide-react[/\\]dist[/\\]esm[/\\]icons[/\\]([\w-]+)\.js$/.exec(id)?.[1] ?? '')) {
+            return 'shell-icons';
           }
           return undefined;
         }

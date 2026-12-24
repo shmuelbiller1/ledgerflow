@@ -1,6 +1,7 @@
 import { APP_TABS, REPORT_TABS_REGISTRY, SCREEN_TABS_REGISTRY, SETTINGS_TABS_REGISTRY } from './registry';
 import type { PinnedPage } from '../lib/pinnedPages';
 import { isModuleOn, MODULES, moduleOfTab, type Modules } from '../lib/modules';
+import { searchFeatures } from '../lib/featureSearch';
 
 /** Words people type when looking for a setting (BB-09 settings search). */
 const SETTINGS_KEYWORDS_HE: Record<string, string> = {
@@ -143,8 +144,24 @@ export function pageIndex(language = 'en', opts: { developerMode?: boolean; modu
 export function searchPages(index: PageEntry[], query: string): PageEntry[] {
   const words = foldForSearch(query).split(' ').filter(Boolean);
   if (words.length === 0) return [];
-  return index.filter(p => {
-    const hay = foldForSearch(`${p.label} ${p.keywords}`);
-    return words.every(w => hay.includes(w));
-  });
+  // One shared matcher (P2.7/P2.8): same normalization, synonyms, token matching and typo tolerance
+  // as the catalog. Page entries keep their existing order so old screens and callers stay stable.
+  const catalog = index.map(entry => ({
+    id: `${entry.page.tab}|${entry.page.sub ?? ''}|${entry.disabledModuleId ?? ''}`,
+    kind: 'page' as const,
+    area: 'other' as const,
+    labels: { en: entry.label },
+    descriptions: { en: '' },
+    synonyms: { en: [] },
+    keywords: entry.keywords,
+    page: entry.page,
+    availability: 'available' as const,
+    disabledModuleId: entry.disabledModuleId,
+  }));
+  const scores = new Map(searchFeatures(query, catalog, { limit: catalog.length }).map(result => [result.entry.id, result.score]));
+  return index
+    .map(entry => ({ entry, score: scores.get(`${entry.page.tab}|${entry.page.sub ?? ''}|${entry.disabledModuleId ?? ''}`) ?? 0 }))
+    .filter(item => item.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .map(item => item.entry);
 }

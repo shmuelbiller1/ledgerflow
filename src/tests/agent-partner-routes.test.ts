@@ -158,7 +158,7 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     assert.ok(tokenBody.access_token.startsWith('lfp_'));
     assert.equal(tokenBody.expires_in, 900);
     assert.ok(tokenBody.refresh_token.length >= 32);
-    assert.equal(tokenBody.contract_version, '1.2');
+    assert.equal(tokenBody.contract_version, '1.3');
     assert.equal(tokenBody.scope, ALL_OPERATIONS.join(' '));
     partnerToken = tokenBody.access_token;
     refreshToken = tokenBody.refresh_token;
@@ -213,7 +213,7 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     });
     assert.equal(caps.status, 200, caps.text);
     assert.equal(caps.headers.get('x-correlation-id'), 'corr-exit-1');
-    assert.equal(caps.headers.get('x-agent-contract-version'), '1.2');
+    assert.equal(caps.headers.get('x-agent-contract-version'), '1.3');
     assert.equal(caps.headers.get('cache-control'), 'private, no-store');
     const capBody = caps.json as {
       contractVersion: string; correlationId: string; workspace: { id: string; currency: string };
@@ -221,7 +221,7 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
       grant: { id: string; operations: string[]; fields: string[]; budget: { requestsPerDay: number } };
       prohibited: string[]; mcp: { endpoint: string };
     };
-    assert.equal(capBody.contractVersion, '1.2');
+    assert.equal(capBody.contractVersion, '1.3');
     assert.equal(capBody.correlationId, 'corr-exit-1');
     assert.equal(capBody.workspace.id, ws);
     assert.equal(capBody.workspace.currency, 'USD');
@@ -404,7 +404,7 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     assert.equal(liveEntries.docs.length, 0);
 
     // A notice lost the first time (a database failure) is sent when the app asks again while the step still waits.
-    const noticeOfStep = async () => (await db.collection('notifications').where('workspaceId', '==', ws).get()).docs.filter(doc => doc.data()!.eventKey === `draft:${stepId}`);
+    const noticeOfStep = async () => (await db.collection('notifications').where('workspaceId', '==', ws).get()).docs.filter(doc => String(doc.data()!.eventKey).startsWith('waiting:'));
     await db.collection('notifications').doc((await noticeOfStep())[0].id).delete();
     const askAgain = (key: string) => api(base, 'POST', '/api/v1/agent/v1/proposals/bill', partnerToken, { evidenceId, accountId: `${ws}_exp` }, { 'Idempotency-Key': key });
     assert.equal((await askAgain('proposal-key-again-1')).status, 200);
@@ -537,7 +537,7 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     assert.equal((recovered.json as { stepId: string }).stepId, [...proposalIds][0], 'recovery returns the committed step');
     assert.equal((recovered.json as { sandboxId: string }).sandboxId, raceSandboxId);
     const told = (await db.collection('notifications').where('workspaceId', '==', ws).get()).docs.map(doc => doc.data()!);
-    assert.equal(told.filter(row => row.eventKey === `draft:${[...proposalIds][0]}`).length, 1, 'recovery does not tell the person twice');
+    assert.equal(told.filter(row => row.kind === 'draft.ready').length, 1, 'however much an app sends, the person is told once a day');
     const reviewAfter = await api(base, 'GET', `/api/v1/workspaces/${ws}/sandboxes/${raceSandboxId}`, ownerToken);
     assert.equal(reviewAfter.status, 200, reviewAfter.text);
     const stepsAfter = (reviewAfter.json as { steps: Array<{ command: string; input: { bill: { metadata: { evidenceId: string } } } }> }).steps;

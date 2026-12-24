@@ -52,6 +52,18 @@ describe('work a connected app prepared', () => {
     assert.deepEqual(calls.find(call => call.url.endsWith('/accept'))?.body, { revision: 'r1', stepIds: ['s1', 's2'] }, 'never the work of another day');
   });
 
+  test('a change to a closed month is shown as a question, with no way to accept it', async () => {
+    const kept = step('s1', 'Record a journal entry', 'failed');
+    const answer = reviewOf('box-m', [{ ...kept, preview: { ...kept.preview, closedMonth: true } } as typeof kept, step('s2', 'Water bill')]);
+    Object.assign(answer.plan.categories, { failed: ['s1'] });
+    globalThis.fetch = (async (input: unknown) => Response.json(/sandboxes\/[^/]+$/.test(String(input)) ? answer : { sandboxes: [] })) as typeof fetch;
+    window.history.replaceState(null, '', linkFor('box-m'));
+    render(<SandboxReviewView />);
+    await screen.findByText(/^This month is closed, so nothing was recorded\./);
+    assert.equal(screen.getAllByRole('button', { name: 'Accept' }).length, 1, 'only the other change can be accepted');
+    assert.equal(screen.getAllByRole('button', { name: 'Remove' }).length, 2);
+  });
+
   test('says so when the work is gone, and leads to everything that waits', async () => {
     missing = true;
     window.history.replaceState(null, '', linkFor('box-b'));

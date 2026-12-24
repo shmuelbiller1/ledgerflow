@@ -3,7 +3,7 @@ import { SecurityService } from '../../services/securityService';
 import type { RequestUser } from '../auth/requestUser';
 import type { Firestore } from '../db/firestore';
 import { logger } from '../utils/logger';
-import { ingestExternalRecordViaCommand, type IngestExternalRecordInput } from './commandIngestion';
+import { fingerprintIngestInput, ingestExternalRecordViaCommand, type IngestExternalRecordInput } from './commandIngestion';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
 import {
   getIntegrationCredentials,
@@ -295,6 +295,137 @@ async function forwardIngest(
     runnerDependencies,
     now,
   });
+}
+
+export interface SyncPreviewRecord {
+  entityType: ExternalLinkEntityType;
+  externalId: string;
+  externalVersion: string | null;
+  contentHash: string | null;
+  commandName: string;
+  input: Record<string, unknown>;
+  action: 'import' | 'update' | 'skip_unchanged' | 'skip_closed' | 'quarantine';
+  existingInternalId?: string;
+  ignoredExceptionId?: string;
+  reasonCode?: SyncExceptionReasonCode;
+  message?: string;
+}
+
+export interface PreviewIntegrationConnectionSyncOutcome {
+  kind: 'preview';
+  connectionId: string;
+  provider: IntegrationProvider;
+  cursor: string | null;
+  nextCursor: string | null;
+  hasMore: boolean;
+  pages: number;
+  records: SyncPreviewRecord[];
+  summary: { import: number; update: number; skipUnchanged: number; skipClosed: number; quarantine: number };
+}
+
+/**
+ * #1470 D06: map provider records to commands and inputs without booking, quarantining, leasing,
+ * refreshing credentials or saving a cursor. A preview reads the same adapter, mapping and link
+ * rules as a live sync, so people can inspect what would happen before any write.
+ */
+export type IntegrationSyncPreviewOutcome =
+  | PreviewIntegrationConnectionSyncOutcome
+  | { kind: 'renewal_required'; connection: PublicIntegrationConnection; message: string }
+  | { kind: 'reauth_required'; connection: PublicIntegrationConnection }
+  | { kind: 'no_adapter' };
+
+export async function previewIntegrationConnectionSync(
+  db: Firestore,
+  input: {
+    workspaceId: string;
+    connectionId: string;
+    maxPages?: number;
+    pageSize?: number;
+    now?: () => Date;
+  },
+): Promise<IntegrationSyncPreviewOutcome> {
+  if (db.sandboxId) throw new Error('previewIntegrationConnectionSync requires the live database');
+  const nowFn = input.now ?? (() => new Date());
+  const decrypted = await getIntegrationCredentials(db, input.workspaceId, input.connectionId, nowFn());
+  const adapter = syncAdapters.get(decrypted.connection.provider);
+  if (!adapter) return { kind: 'no_adapter' };
+  if (decrypted.expired) {
+    return adapter.refreshCredentials
+      ? { kind: 'renewal_required', connection: decrypted.connection, message: 'The access token has expired; a live sync will renew it.' }
+      : { kind: 'reauth_required', connection: decrypted.connection };
+  }
+  const wsSnap = await db.collection('workspaces').doc(input.workspaceId).get();
+  const bookCurrency = bookCurrencyFrom(wsSnap.data()) ?? '';
+  const maxPages = Math.max(1, Math.min(input.maxPages ?? 3, 10));
+  const pageSize = Math.max(1, Math.min(input.pageSize ?? 50, 200));
+  const records: SyncPreviewRecord[] = [];
+  const summary = { import: 0, update: 0, skipUnchanged: 0, skipClosed: 0, quarantine: 0 };
+  let cursor = decrypted.connection.syncCursor;
+  let pages = 0;
+  let hasMore = false;
+  for (let p = 0; p < maxPages; p++) {
+    let page: Awaited<ReturnType<IntegrationSyncAdapter['pullPage']>>;
+    try {
+      page = await adapter.pullPage({ db, connection: decrypted.connection, credentials: decrypted.credentials, cursor, pageSize, bookCurrency });
+    } catch (err) {
+      if (isOAuthReauthError(err)) return { kind: 'reauth_required', connection: decrypted.connection };
+      throw err;
+    }
+    pages++;
+    for (const item of page.records) {
+      const entityKey = {
+        workspaceId: input.workspaceId, provider: decrypted.connection.provider, connectionId: input.connectionId,
+        entityType: item.entityType, externalId: item.externalId,
+      };
+      const contentHash = item.contentHash ?? fingerprintIngestInput(item.input);
+      const base = {
+        entityType: item.entityType, externalId: item.externalId,
+        externalVersion: item.externalVersion ?? null, contentHash,
+        commandName: item.commandName, input: item.input,
+      };
+      const ignored = await ignoredDecision(db, input.workspaceId, input.connectionId, item);
+      if (ignored) {
+        records.push({ ...base, action: 'skip_closed', ignoredExceptionId: ignored.id });
+        summary.skipClosed++;
+        continue;
+      }
+      if (item.refusal) {
+        records.push({ ...base, action: 'quarantine', reasonCode: item.refusal.reasonCode, message: item.refusal.message });
+        summary.quarantine++;
+        continue;
+      }
+      const existing = await findExternalEntityLink(db, entityKey);
+      if (existing) {
+        const sameVer = item.externalVersion !== undefined && item.externalVersion !== null && existing.externalVersion === item.externalVersion;
+        if (sameVer || (existing.contentHash !== null && existing.contentHash === contentHash)) {
+          records.push({ ...base, action: 'skip_unchanged', existingInternalId: existing.internalId, commandName: item.commandName });
+          summary.skipUnchanged++;
+          continue;
+        }
+        if (!item.onExistingLink) {
+          records.push({
+            ...base, action: 'quarantine', existingInternalId: existing.internalId, reasonCode: 'VALIDATION_REFUSED',
+            message: `External ${item.entityType} ${item.externalId} is already linked to ${existing.internalId}, and no update strategy (onExistingLink) was provided`,
+          });
+          summary.quarantine++;
+          continue;
+        }
+        const target = item.onExistingLink(existing);
+        records.push({ ...base, action: 'update', existingInternalId: existing.internalId, commandName: target.commandName, input: target.input });
+        summary.update++;
+        continue;
+      }
+      records.push({ ...base, action: 'import' });
+      summary.import++;
+    }
+    if (page.nextCursor !== null) cursor = page.nextCursor;
+    hasMore = page.hasMore;
+    if (!page.hasMore) break;
+  }
+  return {
+    kind: 'preview', connectionId: input.connectionId, provider: decrypted.connection.provider,
+    cursor: decrypted.connection.syncCursor, nextCursor: hasMore ? cursor : null, hasMore, pages, records, summary,
+  };
 }
 
 export async function runIntegrationConnectionSync(

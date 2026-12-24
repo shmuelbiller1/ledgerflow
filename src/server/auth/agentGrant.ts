@@ -25,7 +25,7 @@ import {
   PARTNER_DEFAULT_BUDGET, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_GRANT_MAX_DAYS, PARTNER_ISSUER, PARTNER_OPERATION_NAMES, PARTNER_WORK_KINDS, type PartnerWorkKind,
   PARTNER_POLICY_VERSION, PARTNER_REFRESH_TTL_SECONDS, PARTNER_REPORT_FIELDS, PARTNER_SOURCE_PATTERN,
   PARTNER_SOURCES_DEFAULT, PARTNER_TOKEN_PREFIX, PARTNER_TOKEN_TTL_SECONDS, type PartnerBudget, type PartnerGrantPublic,
-  type PartnerOperation, type PartnerReportField, type PartnerSchedule, type PartnerTokenResponse, type PartnerWorkRequestView,
+  type PartnerOperation, type PartnerQuestion, type PartnerReportField, type PartnerSchedule, type PartnerTokenResponse, type PartnerWorkRequestView,
 } from '../../lib/agentPartnerContract';
 import { effectivePlanLimits } from '../services/planLimitEnforcement';
 import { derivePartnerAllowedOperations, isPartnerOperationDeclared, needsWriterRole } from '../services/partnerPolicy';
@@ -111,6 +111,10 @@ export interface AgentGrantRecord {
   workRequests?: PartnerWorkRequestView[];
   /** the latest prepared drafts, newest last */
   drafts?: AgentPreparedDraft[];
+  /** E17: what it asked, oldest first */
+  questions?: PartnerQuestion[];
+  /** the day (in the books' time zone) on which work arrived after that day's notice */
+  untoldSince?: string | null;
   createdAtBy?: string;
 }
 
@@ -371,7 +375,7 @@ export async function consentAgentGrant(
       usage: emptyUsage(new Date(now)), lastAccessAt: previous?.lastAccessAt ?? null, lastError: null,
       // Allowing the app again without work requests also stops the work it had scheduled.
       schedules: (previous?.schedules ?? []).map(schedule => operations.includes('work.request') ? schedule : { ...schedule, enabled: false, updatedAt: at }), workRequests: previous?.workRequests ?? [],
-      drafts: previous?.drafts ?? [],
+      drafts: previous?.drafts ?? [], questions: previous?.questions ?? [], untoldSince: previous?.untoldSince ?? null,
       createdAtBy: previous?.createdAtBy ?? actor.uid,
     };
     grant = nextGrant;
