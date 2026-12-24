@@ -78,5 +78,5 @@ export function changedClosedMonth(workspace: DocumentData, now: Books, inBackup
   };
   const [a, b] = [figures(now), figures(inBackup)];
   const months = [...new Set([...a.keys(), ...b.keys()])].filter(key => (a.get(key) || 0) !== (b.get(key) || 0)).map(key => (JSON.parse(key) as [string])[0]);
-  return months.sort()[0] ?? null;
+  return months.length ? months.reduce((first, month) => (month < first ? month : first)) : null;
 }
