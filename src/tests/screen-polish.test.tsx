@@ -39,9 +39,7 @@ describe('"/" goes to the search box', () => {
 test('the browser tab names the open page in the chosen language, and gets its old name back', () => {
   document.title = 'before';
   useUIStore.setState({ activeTab: 'dashboard' });
-  const { rerender, unmount } = renderHook(({ inside }) => useBrowserTitle(inside), { initialProps: { inside: false } });
-  assert.equal(document.title, 'before');
-  rerender({ inside: true });
+  const { unmount } = renderHook(() => useBrowserTitle());
   assert.ok(document.title.endsWith(` | ${BRAND.name}`) && document.title.length > BRAND.name.length + 4, document.title);
   unmount();
   assert.equal(document.title, 'before');

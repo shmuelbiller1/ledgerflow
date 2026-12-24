@@ -23,7 +23,6 @@ import { currentPage, MAX_PINNED } from './lib/pinnedPages';
 import { useLedgerData } from './hooks/useLedgerData';
 import { useReportPreferencesSync } from './hooks/useReportPreferencesSync';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
-import { useBrowserTitle } from './hooks/useBrowserTitle';
 import { goToListSearch } from './lib/listSearch';
 import { useVisibilityPolling } from './hooks/useVisibilityPolling';
 import { useBillingStore } from './modules/billing/BillingService';
@@ -392,7 +391,6 @@ const shortcutMap = useMemo(() => {
   ]);
   
   useKeyboardShortcuts(shortcutMap);
-  useBrowserTitle(Boolean(user || isGuest) && !isStandalonePublicRoute && currentPathname !== CONNECT_PATH);
 
   useEffect(() => {
     const handleVisibilityChange = () => {
