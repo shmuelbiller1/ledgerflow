@@ -718,11 +718,12 @@ export async function refundCredit(db: Firestore, input: RefundCreditInput, oute
     const refundCents = fxAccount ? lastCents : cashCents;
     const out = input.kind === 'customer' ? 1 : -1;
     const shares = refundShares(issuance, [...paidBack, ...moved], control.id, { amountCents: inBooks(Number(credit.amountCents) || 0), appliedCents: inBooks((Number(credit.amountCents) || 0) - remaining - (Number(credit.refundedCents) || 0)) - movedCents(moved, control.id), used: await usedInPlace(db, t, input.kind, input.workspaceId, input.creditId) }, refundCents);
+    // each label's part is what it still has open, not what the other lines leave it
+    const settled = underLabels({ ...controlLine, amountCents: out * refundCents }, shares).map(l => ({ ...controlLine, ...l })), paid = { ...cashLine, amountCents: -out * cashCents };
     const lines = payeeLabels(shares, 0, [
-      { ...controlLine, amountCents: out * refundCents },
-      { ...cashLine, amountCents: -out * cashCents },
+      ...(input.kind === 'customer' ? [...settled, paid] : [paid, ...settled]),
       ...(fxAccount ? [{ accountId: fxAccount.id, accountName: fxAccount.name, amountCents: out * (cashCents - refundCents), description: `Currency rounding difference: ${description}` }] : []),
-    ]);
+    ], settled);
     const ledgerTx = await TransactionValidator.validateAndPrepare({
       id: db.collection('transactions').doc().id,
       workspaceId: input.workspaceId,
@@ -742,10 +743,12 @@ export async function refundCredit(db: Firestore, input: RefundCreditInput, oute
     const newRemaining = remaining - amountCents;
     ledgerCreate(t, db.collection('transactions').doc(ledgerTx.id), { ...ledgerTx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
     // refundedCents: statements and balance summaries count a credit less what was paid back (L-160)
-    t.update(creditRef, { remainingCents: newRemaining, refundedCents: (credit.refundedCents || 0) + amountCents, status: creditStatus(newRemaining), updatedAt: new Date().toISOString() });
+    t.update(creditRef, { remainingCents: newRemaining, refundedCents: (credit.refundedCents || 0) + amountCents, refundTransactionIds: [...refundIds(credit), ledgerTx.id], status: creditStatus(newRemaining), updatedAt: new Date().toISOString() });
     return { transactionId: ledgerTx.id, creditRemainingCents: newRemaining, currency: String(converted ? creditIn : ledgerTx.currency).toUpperCase() };
   });
 }
+
+const refundIds = (credit: DocumentData): string[] => (Array.isArray(credit.refundTransactionIds) ? credit.refundTransactionIds.map(String) : []);
 
 /**
  * The credit an entry paid back, and what it holds again once that entry is reversed. Null for any other entry. The
@@ -763,10 +766,11 @@ export async function refundToUndo(db: Firestore, t: DbTransaction, workspaceId:
   const refunded = Number(credit.refundedCents) || 0;
   const remaining = remainingOf(credit) + cents;
   const inCreditsCurrency = Boolean(metadata.documentAmountCents) || String(entry.currency || books) === String(credit.currency || books);
-  if (!inCreditsCurrency || cents > refunded || remaining > (Number(credit.amountCents) || 0) || !['applied', ...USABLE_CREDIT].includes(String(credit.status))) {
+  // the entry's metadata can be typed by anyone who writes entries; the credit's own list is the server's
+  if (!refundIds(credit).includes(entry.id) || !inCreditsCurrency || cents > refunded || remaining > (Number(credit.amountCents) || 0) || !['applied', ...USABLE_CREDIT].includes(String(credit.status))) {
     throw new CreditError(409, `${side.label} ${credit.number || ref.id} no longer shows this refund, so the refund cannot be reversed`);
   }
-  return { ref, update: { remainingCents: remaining, refundedCents: refunded - cents, status: remaining === Number(credit.amountCents) ? 'open' : 'partially_applied', updatedAt: new Date().toISOString() } };
+  return { ref, update: { remainingCents: remaining, refundedCents: refunded - cents, refundTransactionIds: refundIds(credit).filter(id => id !== entry.id), status: remaining === Number(credit.amountCents) ? 'open' : 'partially_applied', updatedAt: new Date().toISOString() } };
 }
 
 export const applyCreditInTransaction = (

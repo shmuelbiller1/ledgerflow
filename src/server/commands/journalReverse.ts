@@ -124,7 +124,7 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
     }
 
     // Reversing what was paid back of a credit opens the credit again for that amount
-    const refund = await refundToUndo(db, t, targetWsId, origData, bookCurrencyFrom(wsData));
+    const refund = await refundToUndo(db, t, targetWsId, { ...origData, id }, bookCurrencyFrom(wsData));
     if (refund) {
       if (replacement) throw new HttpError('A refund of a credit is corrected by reversing it and paying the credit back again, not by rewriting it', 409);
       if (revDate < String(origData.date).slice(0, 10)) throw new HttpError('A refund cannot be reversed before the day it was made', 400);
