@@ -602,7 +602,6 @@ export const DATA_CHECKS: DataCheck[] = [
           return s + home(Math.max(0, d.amountCents || 0)) - home(depositAppliedCents(d)) - settled;
         }, 0) - unappliedCents(role === 'ar' ? creditNotes : vendorCredits, baseCurrency);
         if (ledger === expected) return [];
-        const name = role === 'ar' ? booksShared.t('dataChecks.accountsReceivable') : booksShared.t('dataChecks.accountsPayable');
         return [{
           id: `control-balance-${role}`, checkId: 'control-balance', severity: 'medium' as const,
           title: role === 'ar' ? booksShared.t('dataChecks.accountsReceivableOpenInvoicesAdd', { amount: formatCurrency(ledger, baseCurrency), amount2: formatCurrency(expected, baseCurrency) }) : booksShared.t('dataChecks.accountsPayableOpenBillsAdd', { amount: formatCurrency(ledger, baseCurrency), amount2: formatCurrency(expected, baseCurrency) }),

@@ -28,7 +28,6 @@ type State =
   | { state: 'error' }
   | { state: 'ready'; report: CompactScreenTextReport };
 
-const pick = (language: 'en' | 'he', en: string, he: string) => (language === 'he' ? he : en);
 
 export default function ScreenTextCoverageSection({ language, load = fetchScreenTextReport }: Props) {
   const [status, setStatus] = useState<State>({ state: 'idle' });

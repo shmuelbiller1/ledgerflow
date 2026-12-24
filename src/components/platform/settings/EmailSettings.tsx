@@ -14,7 +14,6 @@ import type { EmailTemplateKey, EmailTemplates, TemplateLanguage } from '../../.
 import { normalizeReminderSettings } from '../../../lib/reminders';
 import { approvalLimitUnits, normalizeInvoiceApproval, normalizePoApproval, parseApprovalLimit } from '../../../lib/invoiceApproval';
 import { DEFAULT_BILL_LIMIT_CENTS } from '../../../lib/billApproval';
-import { useUiLanguage } from '../../../lib/i18n/useUiLanguage';
 import { getCurrencyDivisor, parseAmountToCents } from '../../../lib/moneyFormat';
 import { formatCurrency } from '../../../lib/utils';
 import { settingsWords } from '../../../locales/areas/settings';
@@ -107,8 +106,6 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
     return () => mounted.current && scopeVersion.current === version && useAuthStore.getState().user?.uid === user?.uid
       && useAuthStore.getState().currentWorkspaceId === currentWorkspaceId && useAuthStore.getState().isGuest === isGuest;
   };
-  const language = useUiLanguage();
-  const he = language === 'he';
 
   const savedTemplatesJson = JSON.stringify(workspace?.emailTemplates || {});
   const savedReminders = normalizeReminderSettings(workspace?.reminderSettings);

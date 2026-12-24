@@ -552,5 +552,8 @@
   "connectedAppsPanel.schedulePaused": "Schedule paused.",
   "connectedAppsPanel.scheduleNotUpdated": "Schedule could not be updated",
   "connectedAppsPanel.scheduleDeleted": "Schedule deleted.",
-  "connectedAppsPanel.scheduleNotDeleted": "Schedule could not be deleted"
+  "connectedAppsPanel.scheduleNotDeleted": "Schedule could not be deleted",
+  "billingSettings.signChoosePlan": "Sign in to choose a plan.",
+  "billingSettings.planCouldNotLoadedSo": "The plan could not be loaded, so it cannot be changed here right now.",
+  "billingSettings.loadPlanAgain": "Load the plan again"
 }

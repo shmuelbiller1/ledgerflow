@@ -675,5 +675,9 @@
   "workspacePolicyDialog.workspaceHash": "Workspace Hash: {id}",
   "workspacePolicyDialog.workspacePolicy": "workspace policy",
   "workspacePolicyDialog.workspacePolicyEditor": "Workspace Policy Editor",
-  "systemUsersPanel.planDefault": "plan default"
+  "systemUsersPanel.planDefault": "plan default",
+  "systemCommandCenter.workspacesNotUpdated": "{failed} of {total} workspaces were not updated: {names}",
+  "systemCommandCenter.startingUpdate": "Starting the update…",
+  "systemCommandCenter.updatingWorkspace": "Updating workspace {id}…",
+  "systemCommandCenter.loadingSettingsAgain": "Loading the settings again…"
 }

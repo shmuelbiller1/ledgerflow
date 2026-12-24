@@ -1,6 +1,6 @@
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { isPostable, isOutflow, lineAmount, baseAbsoluteTotal } from '../../lib/txFilters';
-import { convertMinorUnits, currencyDigits } from '../../lib/currencyMinorUnits';
+import { currencyDigits } from '../../lib/currencyMinorUnits';
 import { insightWords } from '../../locales/areas/insight-words';
 
 export const VENDOR_CONCENTRATION_ALGO: AlgorithmDefinition = {

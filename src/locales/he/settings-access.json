@@ -552,5 +552,8 @@
   "connectedAppsPanel.schedulePaused": "התזמון הושהה.",
   "connectedAppsPanel.scheduleNotUpdated": "לא ניתן היה לעדכן את התזמון",
   "connectedAppsPanel.scheduleDeleted": "התזמון נמחק.",
-  "connectedAppsPanel.scheduleNotDeleted": "לא ניתן היה למחוק את התזמון"
+  "connectedAppsPanel.scheduleNotDeleted": "לא ניתן היה למחוק את התזמון",
+  "billingSettings.signChoosePlan": "יש להתחבר כדי לבחור תוכנית.",
+  "billingSettings.planCouldNotLoadedSo": "לא ניתן היה לטעון את התוכנית, ולכן אי אפשר לשנות אותה כאן כרגע.",
+  "billingSettings.loadPlanAgain": "טעינת התוכנית מחדש"
 }

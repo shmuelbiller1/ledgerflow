@@ -156,7 +156,6 @@
   "brandingConstants.paymentReceipts": "Payment receipts",
   "brandingConstants.purchaseOrders": "Purchase orders",
   "brandingConstants.statements": "Statements",
-  "customerItemCodes.duplicateCodeCustomer": "duplicate code for customer",
   "proposals.optionalItemsWouldAddThem": "Optional items would add {amount} ({amount2} with them).",
   "proposals.prepared": "Prepared for {customerName}",
   "vendorWithholdingReport.postedVendorPaymentHasUnreadable": "A posted vendor payment has an unreadable date.",

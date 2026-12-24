@@ -1,6 +1,5 @@
 {
   "accessibilityAndLanguagePanel.accessibilityPanelLanguage": "שפת חלונית הנגישות",
-  "accessibilityAndLanguagePanel.english": "אנגלית",
   "accessibilityAndLanguagePanel.englishEn": "אנגלית (`en`)",
   "accessibilityAndLanguagePanel.englishHebrewUiStrings": "הטקסטים באנגלית ובעברית עבור {screenNameEn}",
   "accessibilityAndLanguagePanel.hebrewHe": "עברית (`he`)",
@@ -45,7 +44,6 @@
   "glossaryView.accountingGlossary": "מילון מונחים בחשבונאות",
   "glossaryView.clearSearch": "ניקוי החיפוש",
   "glossaryView.noGlossaryTermsMatchYour": "אין במילון מונחים שמתאימים לחיפוש",
-  "glossaryView.plainEnglishHebrewExplanationsWords": "הסברים פשוטים באנגלית ובעברית למילים שבשימוש ב־{product}. הגדרה היא עזר ללמידה: היא לא קובעת כלל מס, לא משנה דוח ולא רושמת פקודה.",
   "glossaryView.searchEnglishHebrew": "חיפוש באנגלית או בעברית",
   "glossaryView.termsShown": "מוצגים {count} מתוך {count2} מונחים",
   "glossaryView.tryEnglishHebrewWordFrom": "נסו מילה באנגלית או בעברית מתוך דוח או מסמך, או נקו את החיפוש כדי לראות את כל המונחים.",

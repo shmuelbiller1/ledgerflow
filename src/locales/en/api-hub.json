@@ -398,5 +398,8 @@
   "useApiHubModel.unsupportedSandboxEndpointSelectivePathway": "Unsupported sandbox endpoint selective pathway.",
   "apiHubBilling.noLimit": "No limit",
   "apiHubIntegrations.unknown": "unknown",
-  "apiHubWebhooks.no2xxResponse": "No 2xx response"
+  "apiHubWebhooks.no2xxResponse": "No 2xx response",
+  "apiHubBilling.planCouldNotLoaded": "The plan could not be loaded: {billingError}",
+  "apiHubBilling.loadPlanAgain": "Load the plan again",
+  "useApiHubModel.planCouldNotLoaded": "The plan could not be loaded."
 }

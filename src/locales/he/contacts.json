@@ -23,7 +23,6 @@
   "mergePartyDialog.mergeDuplicateInto": "מיזוג כפילות אל {name}",
   "mergePartyDialog.merging": "ממזג…",
   "mergePartyDialog.shareNoNameEmailTax": "ל\"{name}\" ול\"{name2}\" אין שם, מייל או מספר מס משותפים. הם נראים כמו שתי חברות שונות.",
-  "mergePartyDialog.vendor": "ספק",
   "mergePartyDialog.vendorMerge": "מיזוג ספקים",
   "mergePartyDialog.yesTheseSameBusiness": "כן, זה אותו עסק",
   "openingDocumentsDialog.1OpeningBillAdded": "נוסף חשבון ספק אחד לפתיחה",

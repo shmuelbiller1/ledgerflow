@@ -21,7 +21,7 @@ import { reconcileImportCounts } from '../../../lib/importCountReconciliation';
 import { ImportRun, importChunks, chunkIssues, type ImportChunk } from '../../../lib/importChunks';
 import { contentKey } from '../../../lib/migrationImport';
 import ImportDuplicateChoices from './ImportDuplicateChoices';
-import { duplicatesToSend, importDoneMessage, undoDoneMessage, type DuplicateChoice, type DuplicateOutcome, type ImportMatch } from '../../../lib/importDuplicateChoices';
+import { duplicatesToSend, importDoneMessage, undoDoneMessage, type DuplicateChoice, type ImportMatch } from '../../../lib/importDuplicateChoices';
 import { KIND_HELP, type ImportResult } from './importSettingsParts';
 import ImportCountsSummary from './ImportCountsSummary';
 import { cleanupContactImportRows } from '../../../lib/contactImportCleanup';

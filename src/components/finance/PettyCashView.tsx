@@ -44,7 +44,6 @@ import { runCommand, writeWasAccepted } from '../../lib/runCommand';
 import { useReportText } from '../reporting/useReportText';
 import { financeWords } from '../../locales/areas/finance';
 import { useArea } from '../../locales/useArea';
-import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 const inputClass = 'w-full p-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]';
 const labelClass = 'block text-xs font-semibold text-[var(--muted)] mb-1';
 const buttonClass = 'px-4 py-2 rounded-lg bg-[var(--text)] text-[var(--surface)] text-sm font-bold disabled:opacity-50';

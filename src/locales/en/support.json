@@ -1,6 +1,5 @@
 {
   "accessibilityAndLanguagePanel.accessibilityPanelLanguage": "Accessibility panel language",
-  "accessibilityAndLanguagePanel.english": "English",
   "accessibilityAndLanguagePanel.englishEn": "English (`en`)",
   "accessibilityAndLanguagePanel.englishHebrewUiStrings": "English and Hebrew UI strings for {screenNameEn}",
   "accessibilityAndLanguagePanel.hebrewHe": "Hebrew (`he`)",
@@ -45,7 +44,6 @@
   "glossaryView.accountingGlossary": "Accounting glossary",
   "glossaryView.clearSearch": "Clear search",
   "glossaryView.noGlossaryTermsMatchYour": "No glossary terms match your search",
-  "glossaryView.plainEnglishHebrewExplanationsWords": "Plain English and Hebrew explanations of the words used in {product}. A definition is a learning aid: it does not decide a tax rule, change a report or post an entry.",
   "glossaryView.searchEnglishHebrew": "Search English or Hebrew",
   "glossaryView.termsShown": "{count} of {count2} terms shown",
   "glossaryView.tryEnglishHebrewWordFrom": "Try an English or Hebrew word from a report or document, or clear the search to see every term.",

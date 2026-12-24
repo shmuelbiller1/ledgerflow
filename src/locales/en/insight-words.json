@@ -262,8 +262,6 @@
   "expenseVelocity.movingAvgDays": "Moving Avg (Days)",
   "expenseVelocity.recentSpikes": "Recent Spikes",
   "expenseVelocity.spikeAlertThreshold": "Spike Alert Threshold (%)",
-  "fenwick.balanceDay": "Balance on Day {queryIdx}",
-  "fenwick.cumulativeBalance": "Cumulative Balance",
   "fenwick.oLogNTimeTravel": "O(log n) Time Travel Ledger (Fenwick Tree)",
   "fenwick.timelineScrubDaysFromStart": "Timeline Scrub (Days from Start)",
   "fenwick.timelineSpan": "Timeline Span",

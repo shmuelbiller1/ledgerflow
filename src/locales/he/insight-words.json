@@ -262,8 +262,6 @@
   "expenseVelocity.movingAvgDays": "ממוצע נע (ימים)",
   "expenseVelocity.recentSpikes": "זינוקים אחרונים",
   "expenseVelocity.spikeAlertThreshold": "סף התראה על זינוק (%)",
-  "fenwick.balanceDay": "יתרה ביום {queryIdx}",
-  "fenwick.cumulativeBalance": "יתרה מצטברת",
   "fenwick.oLogNTimeTravel": "מסע בזמן בספר הראשי ב־O(log n) (עץ פנוויק)",
   "fenwick.timelineScrubDaysFromStart": "מעבר על ציר הזמן (ימים מההתחלה)",
   "fenwick.timelineSpan": "טווח ציר הזמן",

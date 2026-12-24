@@ -87,6 +87,9 @@ function useSystemCommandCenterModel() {
   // Directory query generation (review P2): a filter change supersedes every in-flight page, so a
   // slow older response may neither overwrite the list/cursor nor append stale rows.
   const usersFetchSeq = useRef(0);
+  const telemetrySeq = useRef(0);
+  /** The filter as it is now: a save that ends after the filter was changed re-reads the new one, not the one it began with. */
+  const usersQueryNow = useRef(usersQuery);
   const [activeMainTab, setActiveMainTab] = useState<'workspaces' | 'users' | 'global' | 'lexicon' | 'audit' | 'flo'>('workspaces');
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
   const [savingUser, setSavingUser] = useState(false);
@@ -148,7 +151,7 @@ function useSystemCommandCenterModel() {
         if (data.status === 'success') {
           // Re-fetch telemetry immediately to reflect updates cleanly
           await fetchTelemetry();
-          setEditingWorkspace(null);
+          setEditingWorkspace(open => (open?.id === editingWorkspace.id ? null : open));
         } else {
           throw new Error(data.message || t('systemCommandCenter.failedUpdateWorkspacePolicies'));
         }
@@ -170,12 +173,13 @@ function useSystemCommandCenterModel() {
     setBulkSyncing(true);
     setBulkSyncProgress(0);
     setBulkSyncTotal(list.length);
-    setBulkSyncStatusText('Commencing ledger re-alignment...');
+    setBulkSyncStatusText(t('systemCommandCenter.startingUpdate'));
 
+    const notSaved: string[] = [];
     try {
       for (let i = 0; i < list.length; i++) {
         const tenant = list[i];
-        setBulkSyncStatusText(`Re-deploying system multipliers to tenant: ${tenant.id}...`);
+        setBulkSyncStatusText(t('systemCommandCenter.updatingWorkspace', { id: tenant.id }));
 
         const payload = {
           plan: tenant.plan || 'sandbox',
@@ -190,20 +194,23 @@ function useSystemCommandCenterModel() {
           customKeyCentsCharge: Number(globalConfig.customKeyCentsCharge)
         };
 
-        await fetchWithAuth(`/api/v1/admin/workspaces/${tenant.id}`, {
+        const res = await fetchWithAuth(`/api/v1/admin/workspaces/${tenant.id}`, {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json'
           },
           body: JSON.stringify(payload)
         });
+        // fetch only throws when there is no answer at all: a refusal has to be read
+        if (!res.ok) notSaved.push(tenant.name || tenant.id);
 
         setBulkSyncProgress(i + 1);
       }
 
-      setBulkSyncStatusText('Refreshing global configurations...');
+      setBulkSyncStatusText(t('systemCommandCenter.loadingSettingsAgain'));
       await fetchTelemetry();
-      setShowBulkSuccess(true);
+      if (notSaved.length) toast.error(t('systemCommandCenter.workspacesNotUpdated', { failed: notSaved.length, total: list.length, names: `${notSaved.slice(0, 5).join(', ')}${notSaved.length > 5 ? '…' : ''}` }));
+      else setShowBulkSuccess(true);
     } catch (error) {
       toast.error(t('systemCommandCenter.bulkSyncError', { errorMessage: errorMessage(error) }));
     } finally {
@@ -283,8 +290,9 @@ function useSystemCommandCenterModel() {
       toast.success(t('systemCommandCenter.userUpdatedSuccessfully'));
 
       // Re-fetch users instantly so the row shows the confirmed after-state.
-      await fetchUsersData(usersQuery);
-      setEditingUser(null);
+      await fetchUsersData(usersQueryNow.current);
+      // another person's form opened while this one was saving stays open
+      setEditingUser(open => (open?.uid === editingUser.uid ? null : open));
     } catch (err) {
       toast.error(errorMessage(err));
     } finally {
@@ -324,7 +332,7 @@ function useSystemCommandCenterModel() {
       const result = data.data || {};
       toast.success(
         t(result.sessionsRevoked ? result.authBanned ? 'systemCommandCenter.suspendedSessionsRevokedSignBlocked' : 'systemCommandCenter.suspendedSessionsRevokedSignBan' : result.authBanned ? 'systemCommandCenter.suspendedSessionsRevocationFailedSign' : 'systemCommandCenter.suspendedSessionsRevocationFailedSign2', { accountStatus: String(result.accountStatus || 'suspended'), enforcement: String(result.enforcement || 'complete') }));
-      await fetchUsersData(usersQuery);
+      await fetchUsersData(usersQueryNow.current);
       if (userDetail?.user.uid === u.uid) void openUserDetail(u.uid);
       return true;
     } catch (err) {
@@ -353,7 +361,7 @@ function useSystemCommandCenterModel() {
       if (requestId !== suspendSeq.current) return false;
       const result = data.data || {};
       toast.success(t('systemCommandCenter.reactivatedAccountstatusEnforcement', { accountStatus: String(result.accountStatus || 'active'), enforcement: String(result.enforcement || 'complete') }));
-      await fetchUsersData(usersQuery);
+      await fetchUsersData(usersQueryNow.current);
       if (userDetail?.user.uid === u.uid) void openUserDetail(u.uid);
       return true;
     } catch (err) {
@@ -380,7 +388,8 @@ function useSystemCommandCenterModel() {
         const data = await res.json();
         const updatedConfig = parseGlobalConfig(data.data);
         if (data.status === 'success' && updatedConfig) {
-          setGlobalConfig(updatedConfig);
+          // anything typed while this was saving is kept, so it is not lost and can be saved next
+          setGlobalConfig(now => (now === globalConfig ? updatedConfig : now));
           toast.success(t('systemCommandCenter.globalPricingUpdated'));
         } else {
           throw new Error(data.message || t('systemCommandCenter.failedUpdateGlobalPricingFormulas'));
@@ -396,6 +405,8 @@ function useSystemCommandCenterModel() {
   };
 
     const fetchTelemetry = async () => {
+      // only the newest read may show: a slow older answer (or its failure) must not replace it
+      const request = ++telemetrySeq.current;
       try {
         const res = await fetchWithAuth('/api/v1/admin/telemetry');
         if (!res.ok) throw new Error(adminWords.t('systemCommandCenter.adminTelemetryReturnedHttp', { status: res.status }));
@@ -404,9 +415,11 @@ function useSystemCommandCenterModel() {
             !('tenants' in data) || !Array.isArray(data.tenants) || !('liveLogs' in data) || !Array.isArray(data.liveLogs)) {
           throw new Error(adminWords.t('systemCommandCenter.adminTelemetryResponseWasNot'));
         }
+        if (request !== telemetrySeq.current) return;
         setTelemetry(data as CommandCenterTelemetry);
         setTelemetryError('');
       } catch (error) {
+        if (request !== telemetrySeq.current) return;
         setTelemetry(null);
         setTelemetryError(errorMessage(error));
       } finally {
@@ -462,6 +475,7 @@ function useSystemCommandCenterModel() {
     /** B1: apply a filter/search change — always a fresh first page, never a stale merge. */
     const setUsersFilter = (patch: Partial<UsersQuery>) => {
       const next: UsersQuery = { ...usersQuery, ...patch };
+      usersQueryNow.current = next;
       setUsersQuery(next);
       setUsersPaged(false); // a new query starts back at the un-paged view
       void fetchUsersData(next);

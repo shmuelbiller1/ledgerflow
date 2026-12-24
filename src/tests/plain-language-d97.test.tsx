@@ -22,8 +22,6 @@ import { useLedgerStore } from '../stores/useLedgerStore';
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { makeChartAccount } from './fixtures';
 import { stubFetchWithBodies } from './helpers/dom';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { readScreenSource } from './helpers/screenSource';
 
 const source = (path: string) =>

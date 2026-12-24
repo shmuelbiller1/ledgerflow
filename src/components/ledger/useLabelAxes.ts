@@ -13,7 +13,7 @@ export function useLabelAxes(): LabelAxis[] {
   const t = useArea(recordWords); // the built-in names follow the language
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const nodes = useLedgerStore(s => s.dimensionNodes) as DimensionNode[];
-  return useMemo(() => reportFilterLabels(workspace?.dimensions as DimensionDefinition[] | undefined)
+  return useMemo(() => (void t, reportFilterLabels(workspace?.dimensions as DimensionDefinition[] | undefined)
     .filter(axis => axis.id !== 'project')
     .map(axis => ({
       id: axis.id,
@@ -22,5 +22,5 @@ export function useLabelAxes(): LabelAxis[] {
         .map(node => ({ id: node.id, name: node.description || node.id }))
         .sort((a, b) => a.name.localeCompare(b.name)),
     }))
-    .filter(axis => axis.values.length > 0), [workspace?.dimensions, nodes, t]);
+    .filter(axis => axis.values.length > 0)), [workspace?.dimensions, nodes, t]);
 }

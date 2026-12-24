@@ -156,7 +156,6 @@
   "brandingConstants.paymentReceipts": "קבלות על תשלום",
   "brandingConstants.purchaseOrders": "הזמנות רכש",
   "brandingConstants.statements": "דפי חשבון",
-  "customerItemCodes.duplicateCodeCustomer": "קוד כפול ללקוח",
   "proposals.optionalItemsWouldAddThem": "פריטים אופציונליים יוסיפו {amount} ({amount2} איתם).",
   "proposals.prepared": "הוכן עבור {customerName}",
   "vendorWithholdingReport.postedVendorPaymentHasUnreadable": "בתשלום לספק שנרשם יש תאריך שאי אפשר לקרוא.",

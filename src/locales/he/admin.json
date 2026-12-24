@@ -675,5 +675,9 @@
   "workspacePolicyDialog.workspaceHash": "גיבוב סביבת העבודה: {id}",
   "workspacePolicyDialog.workspacePolicy": "מדיניות סביבת העבודה",
   "workspacePolicyDialog.workspacePolicyEditor": "עורך מדיניות סביבת העבודה",
-  "systemUsersPanel.planDefault": "ברירת המחדל של התוכנית"
+  "systemUsersPanel.planDefault": "ברירת המחדל של התוכנית",
+  "systemCommandCenter.workspacesNotUpdated": "{failed} מתוך {total} סביבות עבודה לא עודכנו: {names}",
+  "systemCommandCenter.startingUpdate": "העדכון מתחיל…",
+  "systemCommandCenter.updatingWorkspace": "סביבת העבודה {id} מתעדכנת…",
+  "systemCommandCenter.loadingSettingsAgain": "ההגדרות נטענות מחדש…"
 }

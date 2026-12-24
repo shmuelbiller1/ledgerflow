@@ -12,8 +12,6 @@ import { useReportText } from './useReportText';
 import ReportEmptyState from './ReportEmptyState';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { LoadingState } from '../ui/LoadingState';
-import { reportingWords } from '../../locales/areas/reporting';
-import { useArea } from '../../locales/useArea';
 
 type By = ProfitabilityBy;
 type Line = ProfitabilityLine;
@@ -26,7 +24,6 @@ const field = 'px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)]
  * variance and usage % when grouped by Project (src/lib/projectProfitability.ts). Read-only, whole cents.
  */
 export const ProfitabilityByView: React.FC<{ selectedYear?: number }> = ({ selectedYear }) => {
-  const t = useArea(reportingWords);
   const reportText = useReportText();
   // #910 family: revenue, cost and budget are in the base currency, so the file's decimals come from it
   const bookCurrency = useBookCurrency();

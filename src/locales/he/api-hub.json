@@ -398,5 +398,8 @@
   "useApiHubModel.unsupportedSandboxEndpointSelectivePathway": "הנתיב שנבחר אינו נתמך בארגז החול.",
   "apiHubBilling.noLimit": "ללא הגבלה",
   "apiHubIntegrations.unknown": "לא ידוע",
-  "apiHubWebhooks.no2xxResponse": "לא התקבלה תשובת 2xx"
+  "apiHubWebhooks.no2xxResponse": "לא התקבלה תשובת 2xx",
+  "apiHubBilling.planCouldNotLoaded": "לא ניתן היה לטעון את התוכנית: {billingError}",
+  "apiHubBilling.loadPlanAgain": "טעינת התוכנית מחדש",
+  "useApiHubModel.planCouldNotLoaded": "לא ניתן היה לטעון את התוכנית."
 }

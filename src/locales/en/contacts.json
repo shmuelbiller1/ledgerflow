@@ -23,7 +23,6 @@
   "mergePartyDialog.mergeDuplicateInto": "Merge a duplicate into {name}",
   "mergePartyDialog.merging": "Merging…",
   "mergePartyDialog.shareNoNameEmailTax": "\"{name}\" and \"{name2}\" share no name, email or tax number. They look like two different companies.",
-  "mergePartyDialog.vendor": "vendor",
   "mergePartyDialog.vendorMerge": "vendor merge",
   "mergePartyDialog.yesTheseSameBusiness": "Yes, these are the same business",
   "openingDocumentsDialog.1OpeningBillAdded": "1 opening bill added",
