@@ -368,7 +368,7 @@ export function TanStackDataGrid<TData extends object>({
       <tfoot className="border-t border-[var(--line)]">
         <tr className="font-semibold">
           {drawnIds.map((id, index) => {
-            if (index === valueAt) return <td key={id} className="px-4 py-3 text-xs text-[var(--text)] tabular-nums">{totals.value}</td>;
+            if (index === valueAt) return <td key={id} className="px-3 py-3 text-end text-xs text-[var(--text)] tabular-nums">{totals.value}</td>;
             if (index === 0) return <th key={id} scope="row" className="px-4 py-3 text-xs text-start">{totals.label}</th>;
             return <td key={id} className="px-4 py-3" />;
           })}
@@ -377,6 +377,8 @@ export function TanStackDataGrid<TData extends object>({
     );
   }, [totals, filteredRows, table, selectable, columns.length]);
 
+  /** P2-52: numbers stand at the end of their column, under a heading that does too. */
+  const holdsNumbers = (columnId: string) => typeof filteredRows[0]?.getValue(columnId) === 'number';
   const pageCount = table.getPageCount() || 1;
 
   const rowIds = useMemo(() => visibleRows.map(row => resolveRowId(row.original as TData, row.index)), [visibleRows, resolveRowId]);
@@ -631,14 +633,14 @@ export function TanStackDataGrid<TData extends object>({
                               : 'none'
                             : undefined
                         }
-                        className="px-3 py-3 text-xs font-bold text-[var(--muted)] uppercase tracking-wider select-none hover:bg-[var(--elevated)] transition-colors"
+                        className={cn('px-3 py-3 text-xs font-bold text-[var(--muted)] uppercase tracking-wider select-none hover:bg-[var(--elevated)] transition-colors', holdsNumbers(header.column.id) ? 'text-end' : 'text-start')}
                       >
                         {canSort ? (
                           <button
                             type="button"
                             data-grid-sort-header
                             onClick={header.column.getToggleSortingHandler()}
-                            className="flex items-center gap-1.5 uppercase font-bold tracking-wider cursor-pointer text-[var(--text)]"
+                            className={cn('flex items-center gap-1.5 text-start uppercase font-bold tracking-wider cursor-pointer text-[var(--text)]', holdsNumbers(header.column.id) && 'ms-auto text-end')}
                           >
                             {flexRender(header.column.columnDef.header, header.getContext())}
                             {{
@@ -704,7 +706,7 @@ export function TanStackDataGrid<TData extends object>({
                             {renderCellContent(cell)}
                           </th>
                         ) : (
-                          <td key={cell.id} className="px-3 py-3 text-xs text-[var(--text)] font-medium">
+                          <td key={cell.id} className={cn('px-3 py-3 text-xs text-[var(--text)] font-medium', holdsNumbers(cell.column.id) && 'text-end')}>
                             {renderCellContent(cell)}
                           </td>
                         ),

@@ -14,6 +14,7 @@ import { useReportText, fill } from './useReportText';
 import ExpandableSection from '../ui/ExpandableSection';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
+import { sendOnEnter } from '../../lib/sendOnEnter';
 
 interface Props {
   state: ReportUrlState;
@@ -103,7 +104,7 @@ function ScopedViews({ state, onUse, storageKey, user, workspace }: Props & {
       </p>
       <div className="mt-2 flex flex-wrap gap-2">
         <label className="min-w-0 text-sm">{reportText('r.view-name', 'View name')}
-          <input value={name} onChange={event => setName(event.target.value)} maxLength={80}
+          <input value={name} onChange={event => setName(event.target.value)} onKeyDown={sendOnEnter(saveView)} maxLength={80}
             className="input-field block min-h-11 max-w-full rounded border px-2" />
         </label>
         <button type="button" onClick={saveView} className="min-h-11 rounded border px-3">{reportText('r.save-this-report-view', 'Save this report view')}</button>

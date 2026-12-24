@@ -1,13 +1,11 @@
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 import { useDialog } from '../../hooks/useDialog';
 import { ModalShell } from '../ui/ModalShell';
-import React, { useEffect, useState } from 'react';
+import React, { useMemo } from 'react';
 import { AnimatePresence } from 'motion/react';
-import { X, Activity, CheckCircle2, AlertTriangle, ShieldCheck, RefreshCw } from 'lucide-react';
+import { X, Activity, CheckCircle2, AlertTriangle, RefreshCw } from 'lucide-react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
-import { useAuthStore } from '../../stores/useAuthStore';
-import { buildHealthCheckReport, type HealthCheckReport } from '../../lib/ledgerHealthCheck';
-import { useTimeout } from '../../hooks/useTimeout';
+import { buildHealthCheckReport } from '../../lib/ledgerHealthCheck';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { systemWords } from '../../locales/areas/system';
 import { useArea } from '../../locales/useArea';
@@ -21,42 +19,12 @@ export default function HealthCheckModal({ isOpen, onClose }: HealthCheckModalPr
   const t = useArea(systemWords);
   const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(onClose, isOpen);
   const transactions = useLedgerStore(s => s.transactions);
-  useLedgerStore(s => s.accounts);
   const bankLines = useLedgerStore(s => s.bankLines);
   useLedgerCollections('bankLines');
-  useAuthStore(s => s.currentWorkspaceId);
-  useAuthStore(s => s.workspaces);
-  
 
-  const [isScanning, setIsScanning] = useState(false);
-  const [report, setReport] = useState<HealthCheckReport | null>(null);
-  const { setSafeTimeout } = useTimeout();
-
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const startTimer = setTimeout(() => {
-      setIsScanning(true);
-    }, 0);
-    const timer = setTimeout(() => {
-      setReport(buildHealthCheckReport(transactions, bankLines, openBooksCurrency()));
-      setIsScanning(false);
-    }, 1500);
-
-    return () => {
-      clearTimeout(startTimer);
-      clearTimeout(timer);
-    };
-  }, [isOpen, transactions, bankLines]);
-
-  const handleManualScan = () => {
-    setIsScanning(true);
-    setReport(null);
-    setSafeTimeout(() => {
-      setReport(buildHealthCheckReport(transactions, bankLines, openBooksCurrency()));
-      setIsScanning(false);
-    }, 1500);
-  };
+  // read straight from the loaded books, so it is right the moment it opens and stays right while they change;
+  // `t` is a dependency because the messages come out in the screen's language
+  const report = useMemo(() => { void t; return isOpen ? buildHealthCheckReport(transactions, bankLines, openBooksCurrency()) : null; }, [isOpen, t, transactions, bankLines]);
 
   if (!isOpen) return null;
 
@@ -81,20 +49,7 @@ export default function HealthCheckModal({ isOpen, onClose }: HealthCheckModalPr
           </div>
 
           <div className="p-6 overflow-y-auto flex-1">
-            {isScanning ? (
-              <div className="flex flex-col items-center justify-center py-12 space-y-6">
-                <div className="relative">
-                  <div className="w-16 h-16 border-4 border-[var(--line)] border-t-indigo-600 rounded-full animate-spin" />
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <ShieldCheck aria-hidden="true" className="w-6 h-6 text-[var(--brass-text)]" />
-                  </div>
-                </div>
-                <div className="text-center">
-                  <h3 className="text-lg font-medium text-[var(--text)]">{t('healthCheckModal.scanningLedgers')}</h3>
-                  <p className="text-[var(--muted)] mt-1">{t('healthCheckModal.running12ValidationRulesAcross')}</p>
-                </div>
-              </div>
-            ) : report ? (
+            {report ? (
               <div className="space-y-6">
                 
                 <div className="flex items-center justify-center p-6 bg-[var(--surface)] rounded-2xl border border-[var(--line)]">
@@ -143,13 +98,6 @@ export default function HealthCheckModal({ isOpen, onClose }: HealthCheckModalPr
           <div className="p-6 border-t border-[var(--line)] bg-[var(--surface)] flex justify-end gap-3">
             <button onClick={onClose} className="px-5 py-2 text-[var(--muted)] font-medium hover:bg-[var(--elevated)]/50 rounded-lg transition-colors">
               {t('healthCheckModal.close')}
-            </button>
-            <button 
-              onClick={handleManualScan}
-              disabled={isScanning}
-              className="px-5 py-2 bg-[var(--brass)] text-[var(--on-brass)] font-medium hover:bg-[var(--brass-hover)] rounded-lg transition-colors shadow-sm disabled:opacity-50"
-            >
-              {t('healthCheckModal.runAgain')}
             </button>
           </div>
       </ModalShell>

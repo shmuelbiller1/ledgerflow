@@ -1,4 +1,5 @@
 import { useReportDates } from './useReportDates';
+import { useKeptState } from '../../hooks/useKeptState';
 import ReportSchedule from './ReportSchedule';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -56,7 +57,7 @@ export default function CycleCountReportView({ endDate = '', loadMoves = loadWor
   const [note, setNote] = useState('');
   const [scanInput, setScanInput] = useState('');
   const [scanMessage, setScanMessage] = useState('');
-  const [activeWorkflow, setActiveWorkflow] = useState<'cycle-count' | 'warehouse'>('cycle-count');
+  const [activeWorkflow, setActiveWorkflow] = useKeptState<'cycle-count' | 'warehouse'>('report.cycle-count.activeWorkflow', 'cycle-count');
   const goToPage = useUIStore(s => s.goToPage);
   const keystrokeTimes = useRef<number[]>([]);
 

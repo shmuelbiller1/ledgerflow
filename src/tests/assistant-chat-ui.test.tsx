@@ -95,6 +95,41 @@ test('a failed answer stays visible and warns to check the draft before retrying
   assert.equal((screen.getByLabelText('Your question') as HTMLTextAreaElement).value, 'Make a bill');
 });
 
+test('Enter sends the question, Shift+Enter does not, and the next question can be written while Flo answers', async () => {
+  setComponentWorkspace('owner');
+  const asked: string[] = [];
+  let finish: ((response: Response) => void) | undefined;
+  globalThis.fetch = (async (input, init) => {
+    if (String(input).endsWith('/sandboxes')) return Response.json({ sandboxes: [draft] });
+    if (!String(input).endsWith('/assistant/turn')) return Response.json({ message: 'missing' }, { status: 404 });
+    asked.push(JSON.parse(String(init?.body)).question);
+    return new Promise<Response>(resolve => { finish = resolve; });
+  }) as typeof fetch;
+  render(<Copilot />);
+  await screen.findByLabelText('Draft workspace');
+  const box = screen.getByLabelText('Your question') as HTMLTextAreaElement;
+  box.focus();
+  fireEvent.change(box, { target: { value: '' } });
+  fireEvent.keyDown(box, { key: 'Enter' });
+  fireEvent.change(box, { target: { value: 'Who owes me?' } });
+  assert.equal(fireEvent.keyDown(box, { key: 'Enter', shiftKey: true }), true, 'Shift+Enter is left to the box: a new line');
+  fireEvent.keyDown(box, { key: 'Enter', isComposing: true });
+  assert.deepEqual(asked, []);
+  fireEvent.keyDown(box, { key: 'Enter' });
+  await waitFor(() => assert.deepEqual(asked, ['Who owes me?']));
+  assert.equal(box.value, '');
+  assert.equal(document.activeElement, box, 'the cursor stays in the box');
+  fireEvent.change(box, { target: { value: 'And since when?' } });
+  fireEvent.keyDown(box, { key: 'Enter' });
+  assert.equal(asked.length, 1, 'one question at a time');
+  await act(async () => { finish!(Response.json({ status: 'success', answer: 'Acme Ltd.' })); });
+  await screen.findByText('Acme Ltd.');
+  assert.equal(box.value, 'And since when?');
+  fireEvent.keyDown(box, { key: 'Enter' });
+  await waitFor(() => assert.equal(asked.length, 2));
+  await act(async () => { finish!(Response.json({ status: 'success', answer: 'Since May.' })); });
+});
+
 test('switching workspaces clears messages even if an old turn completes later', async () => {
   const workspace = setComponentWorkspace('owner');
   let finish: ((response: Response) => void) | undefined;

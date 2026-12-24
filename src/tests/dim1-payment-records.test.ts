@@ -11,7 +11,8 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createPaymentAtomic, documentLabelWeights } from '../server/services/paymentService';
+import { createPaymentAtomic } from '../server/services/paymentService';
+import { documentLabelWeights } from '../server/services/openAmounts';
 
 type Doc = Record<string, unknown>;
 type Line = { accountId: string; amountCents: number; dimensions?: Record<string, string> };
@@ -24,7 +25,7 @@ function memoryDb(seed: Record<string, Doc>) {
     data,
     collection: (name: string) => ({
       doc: (id?: string) => ({ id: id || `${name}-${++n}`, key: `${name}/${id || `${name}-${n}`}` }),
-      where: () => ({ query: name }),
+      where: () => { const query = { query: name, where: () => query }; return query; },
     }),
     runTransaction: async <T>(fn: (tx: unknown) => Promise<T>) => {
       const staged = new Map([...data].map(([k, v]) => [k, structuredClone(v)]));

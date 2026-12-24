@@ -2,7 +2,6 @@
   "audit.check.unbalanced": "Unbalanced Journal Entries",
   "audit.check.noProject": "Missing Project Tags",
   "audit.check.duplicates": "Potential Duplicate Entries",
-  "audit.check.security": "Security Protocols Active",
   "audit.divergence.nominal": "Pattern divergence is currently nominal (Confidence: {confidence}%).",
   "audit.divergence.concerning": "Pattern divergence is currently concerning (Confidence: {confidence}%).",
   "audit.whatLoaded": "the Benford analysis and transaction compliance checks",
@@ -28,7 +27,7 @@
   "audit.outliers.noneAmong": "No outliers among the {count} entries scanned.",
   "audit.outliers.none": "No outliers were returned for this limited sample.",
   "audit.radar": "Compliance Radar",
-  "audit.protocol": "Audit Protocol",
-  "audit.protocolHelp": "All transactions are passed through a series of deterministic and heuristic filters. The integrity suite continuously monitors for data drift and classification mismatches to ensure audit-ready ledger states.",
+  "audit.protocol": "How it works",
+  "audit.protocolHelp": "The entries on this device are checked each time you open this page. A finding is something to look at, not proof of a mistake.",
   "audit.openTrail": "Open audit trail"
 }

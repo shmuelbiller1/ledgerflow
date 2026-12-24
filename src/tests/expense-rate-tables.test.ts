@@ -64,7 +64,7 @@ test('A-75 a per-mile row never fills a per-km line and a foreign currency is sh
   assert.match(text, /no conversion is made/);
   assert.match(text, /HM Revenue & Customs/);
   const kmText = rateSuggestionText(km!, '2026-04-06');
-  assert.match(kmText, /does not fill this kilometre line/);
+  assert.match(kmText, /does not fill this kilometer line/);
 });
 
 test('A-76 worked figures: US M&IE $68.00 across the GSA fiscal years; UK full day £25.00', () => {

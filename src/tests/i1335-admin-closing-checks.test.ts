@@ -10,6 +10,7 @@ import crypto from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { Server } from 'node:http';
 import { callApi, closeServer, listenOnRandomPort, restoreEnv, signTestJwt, useLiveApiEnv } from './helpers/liveApiServer';
+import { forgetRecentAdminViews } from '../server/services/adminViewLog';
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
 const iso = (offsetMs = 0) => new Date(Date.now() + offsetMs).toISOString();
@@ -105,6 +106,23 @@ describe('#1335 closing checks (PostgreSQL)', { skip: !hasDb && 'needs LF_TEST_D
     assert.equal((await get('/api/v1/admin/telemetry?limit=5000')).status, 400);
     assert.equal((await get('/api/v1/admin/telemetry', 'owner')).status, 403);
     assert.equal((await get('/api/v1/admin/telemetry', 'support')).status, 403);
+  });
+
+  it('SF-09: an open workspace search writes one viewed row, not one for every poll', async () => {
+    forgetRecentAdminViews();
+    const before = iso();
+    const views = async () => Number((await db.pool.query<{ n: string }>(
+      `select count(*)::text as n from public."floAccessLog" where data->>'actorUid' = $1 and data->>'action' = 'view_customer_records' and data->>'at' >= $2 and data->>'resource' like 'workspace list%'`,
+      [ids.admin, before])).rows[0].n);
+    const search = encodeURIComponent(`${tag}_p`);
+    assert.equal((await get(`/api/v1/admin/telemetry?search=${search}`)).status, 200);
+    assert.equal(await views(), 1, 'opening a search writes one viewed row');
+    assert.equal((await get(`/api/v1/admin/telemetry?search=${search}`)).status, 200);
+    assert.equal(await views(), 1, 'the 15-second poll of the same search adds no row');
+    assert.equal((await get(`/api/v1/admin/telemetry?search=${search}&startAfter=ws_c35_${tag}_p050`)).status, 200);
+    assert.equal(await views(), 1, 'paging inside the same search adds no row');
+    assert.equal((await get(`/api/v1/admin/telemetry?search=${encodeURIComponent(`${tag}_q`)}`)).status, 200);
+    assert.equal(await views(), 2, 'a changed search writes a new row');
   });
 
   it('B5/C4: the workspace view finds an old grant behind 200 newer ones and leaves the customer’s own settings out', async () => {

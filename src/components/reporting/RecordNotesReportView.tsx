@@ -6,6 +6,7 @@
  * so in plain words.
  */
 import { RowTable } from '../ui/RowTable';
+import { useKeptState } from '../../hooks/useKeptState';
 import React, { useMemo, useState } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -56,7 +57,7 @@ export default function RecordNotesReportView() {
   const transactions = useLedgerStore(s => s.transactions) as LoadedRecord[];
   const projects = useLedgerStore(s => s.projects) as LoadedRecord[];
   const [query, setQuery] = useState('');
-  const [type, setType] = useState<NoteableType>('customer');
+  const [type, setType] = useKeptState<NoteableType>('report.record-notes.type', 'customer');
   const [selectedId, setSelectedId] = useState('');
 
   const catalog = useMemo(() => {

@@ -7,8 +7,9 @@ import { auth } from './firebase';
 import { onAuthStateChanged, onSecondFactorRequired, onPasswordRecovery, setNewPassword, verifySecondFactor, signOut, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, signInWithPasskey, passkeysOff, createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, recordPolicyAcceptance } from './lib/db/auth';
 import { hasAcceptedCurrentPolicy } from './lib/legal/policy';
 import { PolicyAcceptanceScreen } from './components/legal/PolicyAcceptanceScreen';
-import { CONNECT_PATH, forgetConnectLink, onKeptLink, rememberConnectLink, takeConnectLink } from './lib/pendingConnect';
-import { Toaster, toast } from 'sonner';
+import { CONNECT_PATH, forgetConnectLink, onKeptLink, rememberConnectLink, safeConnectLink, takeConnectLink } from './lib/pendingConnect';
+import { toast } from 'sonner';
+import { AppMessages } from './components/AppMessages';
 import { motion } from 'motion/react';
 
 // Stores & Hooks
@@ -263,8 +264,6 @@ export default function App() {
   const setDiagnosticConsoleOpen = useUIStore(state => state.setDiagnosticConsoleOpen);
   const isShortcutOverlayOpen = useUIStore(state => state.isShortcutOverlayOpen);
   const setShortcutOverlayOpen = useUIStore(state => state.setShortcutOverlayOpen);
-  const isArchitectureOpen = useUIStore(state => state.isArchitectureOpen);
-  const setArchitectureOpen = useUIStore(state => state.setArchitectureOpen);
   const toggleFocusMode = useUIStore(state => state.toggleFocusMode);
 
   // High-Performance Data Ingress
@@ -364,7 +363,7 @@ const shortcutMap = useMemo(() => {
       theme: () => useUIStore.getState().setTheme(useUIStore.getState().theme === 'dark' ? 'light' : 'dark'),
       focus: () => toggleFocusMode(),
       diagnostics: () => setDiagnosticConsoleOpen(!isDiagnosticConsoleOpen),
-      architecture: () => setArchitectureOpen(!isArchitectureOpen),
+      healthCheck: () => { const ui = useUIStore.getState(); ui.setHealthCheckOpen(!ui.isHealthCheckOpen); },
       // The help is a dialog too. Opening it over another dialog would put it behind that dialog's
       // overlay (the Saved Views manager sits at z-[200], the help at z-[100]) and trap the keyboard
       // in something the person cannot see, so a dialog that is open keeps the `?` key.
@@ -384,8 +383,8 @@ const shortcutMap = useMemo(() => {
     return base;
   }, [
     isCommandPaletteOpen, isQuickEntryOpen, isDiagnosticConsoleOpen,
-    isShortcutOverlayOpen, isArchitectureOpen, speedDials, navigateTool, canCreateRecords,
-    openExportDialog, setActiveTab, setArchitectureOpen, setCommandPaletteOpen,
+    isShortcutOverlayOpen, speedDials, navigateTool, canCreateRecords,
+    openExportDialog, setActiveTab, setCommandPaletteOpen,
     setDiagnosticConsoleOpen, setImporterOpen, setQuickEntryOpen,
     setShortcutOverlayOpen, toggleFocusMode
   ]);
@@ -415,7 +414,11 @@ const shortcutMap = useMemo(() => {
     if (!user) { rememberConnectLink(); return; }
     if (onKeptLink()) { forgetConnectLink(); return; }
     const link = window.location.pathname === '/' ? takeConnectLink() : null;
-    if (link) window.location.replace(link);
+    const target = link ? safeConnectLink(link) : null;
+    if (target) {
+      const destination = new URL(target, window.location.origin);
+      if (destination.origin === window.location.origin) window.location.replace(`${destination.pathname}${destination.search}${destination.hash}`);
+    }
   }, [user, isInitializing]);
   // Y-30: a workspace this person is in may require two-step login this session has not passed
   const twoStep = useTwoStepSetup(user?.uid ?? null, !user || user.isAnonymous || isGuest || Boolean(pendingSecondFactor));
@@ -639,7 +642,7 @@ const shortcutMap = useMemo(() => {
           onAccept={async () => { await recordPolicyAcceptance(); setPolicyAcceptedFor(uid); }}
           onSignOut={() => { void signOut(auth); }}
         />
-        <Toaster containerAriaLabel={startupWords.t('app.messages')} theme="light" position="top-right" expand={false} richColors closeButton />
+        <AppMessages />
       </>
     );
   }
@@ -649,7 +652,7 @@ const shortcutMap = useMemo(() => {
     return (
       <>
         <AuthScreen onLogin={handleLogin} onEmailLogin={handleEmailLogin} onEmailSignup={handleEmailSignup} onPasswordReset={handlePasswordReset} onGuest={handleGuest} onPasskeyLogin={handlePasskeyLogin} language={language} />
-        <Toaster containerAriaLabel={startupWords.t('app.messages')} theme="light" position="top-right" expand={false} richColors closeButton />
+        <AppMessages />
       </>
     );
   }
@@ -660,7 +663,7 @@ const shortcutMap = useMemo(() => {
         <Suspense fallback={<InitializationScreen language={language} />}>
           <OAuthAuthorizePage />
         </Suspense>
-        <Toaster containerAriaLabel={startupWords.t('app.messages')} theme="light" position="top-right" expand={false} richColors closeButton />
+        <AppMessages />
       </FallbackBoundary>
     );
   }
@@ -668,7 +671,7 @@ const shortcutMap = useMemo(() => {
   return (
     <FallbackBoundary>
       <div dir={language === 'he' ? 'rtl' : 'ltr'} className="h-[100dvh] w-full bg-[var(--ink)] overflow-hidden flex flex-col font-sans text-[var(--text)]">
-        <Toaster containerAriaLabel={startupWords.t('app.messages')} theme="light" position="top-right" expand={false} richColors closeButton className={isQuietMode ? 'opacity-0 pointer-events-none' : ''} />
+        <AppMessages quiet={isQuietMode} />
         {/* Google-grade Progress Line */}
         {isPending && (
           <div className="fixed top-0 left-0 right-0 h-1 z-[1000] overflow-hidden">

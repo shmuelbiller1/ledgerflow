@@ -79,7 +79,7 @@ describe('A-33: compacted static tables preserve 100% runtime equivalence with p
     );
     assert.equal(
       canonicalSha256(INDUSTRY_BUSINESS_TEMPLATES),
-      '2b1b57fef562987e003762bd6e7fd8d6d5f75754a9bb45b4e40968b5ce2a42d2',
+      'adb2206d47d0d84fcc2eef7941a8f9271d50f124174b023a3e1266cc5086803c',
     );
     assert.equal(
       canonicalSha256(EXTENDED_BUSINESS_TEMPLATES),

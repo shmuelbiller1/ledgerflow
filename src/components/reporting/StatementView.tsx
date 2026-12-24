@@ -1,4 +1,5 @@
 import { RowTable } from '../ui/RowTable';
+import { useKeptState } from '../../hooks/useKeptState';
 import { usePageSyncedState } from '../../hooks/usePageSyncedState';
 import React, { useState, useMemo } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -50,7 +51,7 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
   const vendorCredits = useLedgerStore(s => s.vendorCredits);
   useLedgerCollections('bills', 'creditNotes', 'customers', 'invoices', 'payments', 'vendorCredits', 'vendors');
 
-  const [type, setType] = useState<'customer' | 'vendor'>('customer');
+  const [type, setType] = useKeptState<'customer' | 'vendor'>('report.statement.type', 'customer');
   /** A-72: which entity label the statement is for ('' = the whole account). */
   const [entity, setEntity] = useState<string>('');
   const workspace = useAuthStore(s => s.getCurrentWorkspace());

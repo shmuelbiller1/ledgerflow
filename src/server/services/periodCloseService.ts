@@ -181,7 +181,7 @@ export async function draftsStuckBy(db: Firestore, t: Transaction, workspaceId: 
   const until = shut.reduce((last, s) => later(last, later(s.through, s.open?.toDate)), '');
   // '' reads from the very first day
   const earlier = (a: string, b: string) => (a < b ? a : b);
-  const from = shut.map(s => earlier(s.after ? addDaysYMD(s.after, 1) : '', s.open?.fromDate ?? '9999-12-31')).reduce(earlier);
+  const from = shut.reduce((first, s) => earlier(first, earlier(s.after ? addDaysYMD(s.after, 1) : '', s.open?.fromDate ?? first)), '9999-12-31');
   const stuck = (doc: DocumentData) => {
     const day = String(doc.date || '').slice(0, 10);
     return shut.some(s => {

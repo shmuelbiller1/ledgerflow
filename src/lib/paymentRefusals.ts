@@ -7,7 +7,7 @@ import type { UiLanguage } from './i18n/uiLanguage';
 // Keep their copy with the lazy Sales/Purchases screens, not in the bootstrap error dictionary.
 const PAYMENT_REFUSALS: ReadonlyArray<{ match: RegExp; en: DescribedError; he: DescribedError }> = [
   {
-    match: /^overpayment not allowed: allocation of /i,
+    match: /^overpayment not allowed: /i,
     en: {
       title: refusalsRows['paymentRefusals.title'].en,
       remedy: refusalsRows['paymentRefusals.remedy'].en,
@@ -18,7 +18,7 @@ const PAYMENT_REFUSALS: ReadonlyArray<{ match: RegExp; en: DescribedError; he: D
     },
   },
   {
-    match: /^total allocated amount \(\d+ cents\) exceeds payment amount \(\d+ cents\)$/i,
+    match: /^total allocated amount \(.+\) exceeds payment amount \(.+\)$/i,
     en: {
       title: refusalsRows['paymentRefusals.title2'].en,
       remedy: refusalsRows['paymentRefusals.remedy2'].en,

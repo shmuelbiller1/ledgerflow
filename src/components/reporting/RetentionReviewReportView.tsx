@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
 import { useCollection } from '../../hooks/useCollection';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -185,7 +186,7 @@ export function RetentionReviewPanel({ report, asOfDate, loading = false, partia
 }) {
   const t = useArea(reportingWords);
   const reportText = useReportText();
-  const [filter, setFilter] = useState<'all' | 'due' | 'not-due' | 'unclassified'>('all');
+  const [filter, setFilter] = useKeptState<'all' | 'due' | 'not-due' | 'unclassified'>('report.retention-review.filter', 'all');
   const [search, setSearch] = useState('');
   const validAsOf = validCustomReportPeriod({ startDate: asOfDate, endDate: asOfDate });
   const query = normalizeSearchText(search.trim());

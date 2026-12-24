@@ -1,5 +1,6 @@
 import { usePartialReportInputs } from '../../hooks/usePartialReportInputs';
-import React, { useMemo, useState } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
+import React, { useMemo } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -40,7 +41,7 @@ export default function CustomerCreditLimitReportView() {
   const { loading } = useLedgerCollections('customers', 'invoices');
   const { updateEntity } = useEntityOperations();
   const canEdit = useCurrentRole() !== 'viewer';
-  const [state, setState] = useState<CreditLimitRow['state'] | 'all'>('all');
+  const [state, setState] = useKeptState<CreditLimitRow['state'] | 'all'>('report.customer-credit-limit.state', 'all');
 
   const home = workspace?.currency || openBooksCurrency();
   const report = useMemo(() => {

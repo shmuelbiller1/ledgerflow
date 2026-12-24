@@ -1,13 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Terminal, Command, X, ChevronRight, Loader2, Globe, Sparkles } from 'lucide-react';
+import { Terminal, Command, X, ChevronRight, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
-import { StrategicEngine } from '../../services/strategicEngine';
+import { booksFindings } from '../../lib/booksFindings';
 import { DoubleEntryAuditor } from '../../services/auditor';
-import { cn, formatCurrency } from '../../lib/utils';
-import { isCashAccount, isPostable, calculateTransactionImpact, baseAbsoluteTotal } from '../../lib/txFilters';
+import { cn, formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { baseAbsoluteTotal } from '../../lib/txFilters';
 
 import { BRAND_NAME } from '../../config/brand';
 import { shellWords } from '../../locales/areas/shell-words';
@@ -63,65 +63,8 @@ export default function DiagnosticConsole({ isOpen, onClose }: DiagnosticConsole
     setInput('');
 
     if (cmd.startsWith('/')) {
-      setIsProcessing(true);
-      newHistory.push('Analyzing query...');
-      setHistory(newHistory);
-      
-      try {
-        const accountMap = new Map(accounts.map(a => [a.id, a]));
-        
-        // Compute real metrics from accounts and transactions
-        let totalCash = 0;
-        accounts.forEach(a => {
-          if (isCashAccount(a)) {
-             totalCash += a.balanceCents || 0;
-          }
-        });
-
-        let realRevenue = 0;
-        let realExpenses = 0;
-        transactions.forEach(tx => {
-          if (!isPostable(tx)) return;
-          const impact = calculateTransactionImpact(tx, accountMap, workspaceCurrency);
-          if (impact > 0) {
-            realRevenue += impact;
-          } else if (impact < 0) {
-            realExpenses += Math.abs(impact);
-          }
-        });
-
-        const monthlyBurn = realExpenses > realRevenue ? (realExpenses - realRevenue) / 12 : 0;
-        const runway = monthlyBurn > 0 ? Math.round((totalCash / monthlyBurn) * 10) / 10 : 99;
-
-        const metrics = {
-          kpis: {
-            revenue: realRevenue,
-            expenses: realExpenses,
-            prevExpenses: Math.round(realExpenses * 0.9),
-            totalCash,
-            runwayMonths: runway
-          }
-        } as unknown as Parameters<typeof StrategicEngine.analyze>[0]['metrics'];
-        const insights = StrategicEngine.analyze({ metrics: metrics, projects: projects }, transactions, accounts, workspaceCurrency);
-        const advice = insights.map(i => `${i.title}: ${i.description}`);
-        if (advice.length === 0) advice.push("No significant anomalies or strategic deviations detected at this time.");
-
-        const result = { strategicAdvice: advice };
-        
-        newHistory.pop();
-        if (result.strategicAdvice?.[0]) {
-          newHistory.push(`[System Intel]: ${result.strategicAdvice[0]}`);
-          if (result.strategicAdvice.length > 1) {
-            newHistory.push(`[System Intel]: ${result.strategicAdvice[1]}`);
-          }
-        }
-      } catch {
-        newHistory.pop();
-        newHistory.push('Error: AI service unavailable. Please check your connection.');
-      } finally {
-        setIsProcessing(false);
-        setHistory([...newHistory]);
-      }
+      const found = booksFindings({ transactions, accounts, projects, currency: workspaceCurrency, today: getLocalDateISO() });
+      setHistory([...newHistory, ...(found.length ? found.map(line => `  ${line}`) : [words('diagnosticConsole.nothingStandsOut')])]);
       return;
     }
 
@@ -134,7 +77,7 @@ export default function DiagnosticConsole({ isOpen, onClose }: DiagnosticConsole
           `  ${words('diagnosticConsole.historyDisplayRecentTransactions')}`,
           `  ${words('diagnosticConsole.auditRunSystemWideIntegrity')}`,
           `  ${words('diagnosticConsole.statusShowCurrentSystemHealth')}`,
-          '  / [query]  - Use AI for natural language analysis',
+          `  ${words('diagnosticConsole.checkBooks')}`,
           `  ${words('diagnosticConsole.clearClearTerminalScreen')}`,
           `  ${words('diagnosticConsole.exitCloseTerminal')}`
         );
@@ -180,11 +123,8 @@ export default function DiagnosticConsole({ isOpen, onClose }: DiagnosticConsole
       case 'status':
         newHistory.push(
           words('diagnosticConsole.systemStatus'),
-          `  ${words('diagnosticConsole.engineV24MaterialCore', { product: BRAND_NAME })}`,
           `  ${words('diagnosticConsole.storageActiveNodes', { count: accounts.length })}`,
-          `  ${words('diagnosticConsole.recordsProcessed', { count: transactions.length })}`,
-          `  ${words('diagnosticConsole.regionUsEast1')}`,
-          `  ${words('diagnosticConsole.securityVerifiedGoogleLogin')}`
+          `  ${words('diagnosticConsole.recordsProcessed', { count: transactions.length })}`
         );
         break;
       case 'clear':
@@ -260,21 +200,6 @@ export default function DiagnosticConsole({ isOpen, onClose }: DiagnosticConsole
                 <span className="text-xs font-medium text-[var(--muted)]">{words('diagnosticConsole.enter')}</span>
               </div>
             </form>
-
-            <div className="bg-[var(--surface)] px-6 py-2.5 flex items-center gap-8 border-t border-[var(--line)]">
-              <div className="flex items-center gap-2">
-                <div className="w-1.5 h-1.5 bg-[var(--pos)]/10 rounded-full shadow-[0_0_8px_rgba(52,168,83,0.4)]" />
-                <span className="text-xs text-[var(--muted)] uppercase font-medium tracking-wider">{words('diagnosticConsole.connected')}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Globe aria-hidden="true" size={11} className="text-[var(--muted)]" />
-                <span className="text-xs text-[var(--muted)] uppercase font-medium tracking-wider">{words('diagnosticConsole.tls13Encryption')}</span>
-              </div>
-              <div className="ml-auto flex items-center gap-2">
-                <Sparkles aria-hidden="true" size={11} className="text-[var(--brass-text)]" />
-                <span className="text-xs text-[var(--muted)] uppercase font-medium tracking-wider">{words('diagnosticConsole.aiGuardActive')}</span>
-              </div>
-            </div>
           </motion.div>
         </>
       )}

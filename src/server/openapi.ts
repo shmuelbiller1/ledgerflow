@@ -1,7 +1,7 @@
 import { z } from '../lib/validation';
 import { TransactionSchema } from '../schemas';
 import { commandRegistry } from './commands/defaultRegistry';
-import { COMMAND_INPUT_SCHEMA_NAMES } from './commands/openApiSchemas.generated';
+import { commandInputSchemaName } from './commands/inputSchemaName';
 
 import { BRAND_NAME } from '../config/brand';
 /**
@@ -33,11 +33,11 @@ function getOpenApiCommandMetadata(): CachedOpenApiCommandMetadata {
     schema: { type: 'string', enum: names },
   };
   const commandInputSchemaRefs = names.map(name => ({
-    $ref: `#/components/schemas/${COMMAND_INPUT_SCHEMA_NAMES[name as keyof typeof COMMAND_INPUT_SCHEMA_NAMES]}`,
+    $ref: `#/components/schemas/${commandInputSchemaName(name)}`,
   }));
   const commandInputSchemas = Object.fromEntries(
     commands.map(command => [
-      COMMAND_INPUT_SCHEMA_NAMES[command.name as keyof typeof COMMAND_INPUT_SCHEMA_NAMES],
+      commandInputSchemaName(command.name),
       z.toJSONSchema(command.input, { io: 'input', unrepresentable: 'any' }),
     ]),
   );
