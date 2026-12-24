@@ -1,3 +1,4 @@
+import { AccountChoice } from '../ui/AccountChoice';
 import { useId, useMemo, useRef, useState } from 'react';
 import { CornerDownLeft } from 'lucide-react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -90,9 +91,7 @@ export default function InlineEntryRow() {
         {choices.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
       </select>
       <label htmlFor={`${id}-bank`} className="sr-only">Bank account</label>
-      <select id={`${id}-bank`} value={bank?.id || ''} onChange={e => setBankId(e.target.value)} onKeyDown={onKeyDown} className={`input-field ${field} max-w-[12rem]`}>
-        {banks.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
-      </select>
+      <AccountChoice id={`${id}-bank`} accounts={banks} value={bank?.id || ''} onPick={setBankId} onKeyDown={onKeyDown} nameOf={a => a.name} className={`${field} max-w-[12rem]`} />
       <button type="button" disabled={saving} onClick={() => { void save(); }} aria-label="Add the entry"
         className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[var(--brass)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">
         <CornerDownLeft aria-hidden="true" className="w-3.5 h-3.5" /> Add

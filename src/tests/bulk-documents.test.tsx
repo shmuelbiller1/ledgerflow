@@ -74,7 +74,8 @@ describe('Paying many at once', () => {
     const done: string[][] = [];
     let closed = false;
     render(<BulkPaymentDialog side="invoice" documents={invoices} onClose={() => { closed = true; }} onDone={ids => done.push(ids)} />);
-    assert.deepEqual([...(screen.getByLabelText('Into bank account') as HTMLSelectElement).options].map(o => o.value), ['bank'], 'bank accounts only, not archived ones');
+    // EASY-5: with one bank account its name is written out; the archived one and the sales account would make it a list
+    assert.equal(screen.getByLabelText('Into bank account').textContent, '1000 – Checking', 'bank accounts only, not archived ones');
     assert.ok(screen.getByText(/Left out: INV-4/));
     assert.ok(screen.getByText(moneyMatcher(("Total " + expectedMoney(19000)))));
     fireEvent.change(screen.getByLabelText('Payment date'), { target: { value: '2026-10-04' } });
