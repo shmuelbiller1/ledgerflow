@@ -99,7 +99,7 @@ describe('Partner recording inside the owner’s limits (PostgreSQL)', { skip: !
     assert.equal(made.status, 201, made.text);
     assert.equal(made.json.recorded, false);
     assert.deepEqual(made.json.steps.map(step => step.status), ['awaiting_person_review']);
-    assert.equal((await record(app.token, made.json.draftId)).json.code, 'RECORDING_NOT_ENABLED');
+    assert.equal((await record(app.token, made.json.draftId, { revision: made.json.revision })).json.code, 'RECORDING_NOT_ENABLED');
     assert.equal((await entries()).length, 0);
 
     // only the owner, and only with an amount and the operations to record
@@ -112,7 +112,7 @@ describe('Partner recording inside the owner’s limits (PostgreSQL)', { skip: !
     assert.equal((refused.json as { code?: string }).code, 'OPERATION_NOT_GRANTED');
     const stillDraft = await prepare(prepareOnly.token, [journal(100, 'No record operation')], 'noop-0001');
     assert.equal(stillDraft.status, 201, stillDraft.text);
-    assert.equal((await record(prepareOnly.token, stillDraft.json.draftId)).status, 403);
+    assert.equal((await record(prepareOnly.token, stillDraft.json.draftId, { revision: stillDraft.json.revision })).status, 403);
   });
 
   test('the limit is in the books’ own currency: exactly the amount is recorded, one unit more waits', async () => {
@@ -142,7 +142,7 @@ describe('Partner recording inside the owner’s limits (PostgreSQL)', { skip: !
     }
   });
 
-  test('E14: a new customer, another currency and a batch with doubt wait as drafts beside what was recorded', async () => {
+  test('E14: a new customer, a missing comparison rate and a batch with doubt wait as drafts beside what was recorded', async () => {
     const app = await connect('rules-app');
     assert.equal((await setRecording(app.id, { mode: 'record_alone', enabled: true, askAboveCents: 5000 })).status, 200);
     const before = (await entries()).length;
@@ -197,8 +197,13 @@ describe('Partner recording inside the owner’s limits (PostgreSQL)', { skip: !
     const text = JSON.stringify(recorded[0]);
     assert.equal(text.includes('"approvedBy"'), false);
 
+    // revision is required in the route and in the MCP schema
+    const noRevision = await record(app.token, made.json.draftId, {});
+    assert.equal(noRevision.status, 400, noRevision.text);
+    assert.equal(noRevision.json.code, 'INVALID_INPUT');
+
     // the same record call again changes nothing
-    const replay = await record(app.token, made.json.draftId);
+    const replay = await record(app.token, made.json.draftId, { revision: made.json.revision });
     assert.equal(replay.status, 200, replay.text);
     assert.equal(replay.json.recorded, true);
     assert.equal((await entries()).length, before + 1);
@@ -219,6 +224,12 @@ describe('Partner recording inside the owner’s limits (PostgreSQL)', { skip: !
     assert.equal(refused.json.code, 'DRAFT_CHANGED');
     assert.notEqual(refused.json.revision, edited.json.revision);
     assert.equal((await entries()).length, before + 1);
+
+    // after showing the refreshed revision and confirming again, the changed draft can be recorded
+    const confirmed = await record(app.token, edited.json.draftId, { revision: refused.json.revision });
+    assert.equal(confirmed.status, 200, confirmed.text);
+    assert.equal(confirmed.json.recorded, true);
+    assert.equal((await entries()).length, before + 2);
   });
 
   test('E16: outside the limits stays a draft with its link; turning the switch off or losing the grant stops it', async () => {

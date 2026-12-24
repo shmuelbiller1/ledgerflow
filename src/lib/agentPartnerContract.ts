@@ -259,15 +259,22 @@ export interface PartnerDraftStep {
   reason?: string;
 }
 
-/** The owner's switch for recording alone or through the app, with the one amount above which LedgerFlow always asks. */
+/** The owner's switch for recording alone or through the app, with the amount above which LedgerFlow always asks and an optional day total. */
 export interface PartnerRecordingSwitch {
   enabled?: boolean;
   byUid?: string;
   at?: string;
   askAboveCents?: number;
+  /** optional second limit: everything this connection records in one day, in the books' currency */
+  askAbovePerDayCents?: number;
   currency?: string;
 }
-export interface PartnerRecordingView { recordAlone: PartnerRecordingSwitch | null; throughApp: PartnerRecordingSwitch | null }
+export interface PartnerRecordingView {
+  recordAlone: PartnerRecordingSwitch | null;
+  throughApp: PartnerRecordingSwitch | null;
+  /** groups of work the connection may record; missing means the default everyday groups */
+  groups?: string[];
+}
 
 /**
  * The answer to `drafts.prepare` and `drafts.record`: what was prepared and where the person looks at it.

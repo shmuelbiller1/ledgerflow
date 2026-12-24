@@ -168,7 +168,7 @@ export function mcpToolsFor(context: AgentGrantContext): Tool[] {
   }, {
     name: 'ledgerflow_record',
     description: 'Record work this connection prepared, by its draftId, after the person approved it in this app. Only works when the owner turned on recording what you approve in this app and the work is inside the owner’s limits; send the revision from ledgerflow_prepare. If anything changed in between it is refused with the current effect (DRAFT_CHANGED): show it again. Work outside the limits waits as a draft (OUTSIDE_LIMITS) with reviewUrl for the person. Entries are marked through this connection, never as a person’s approval.',
-    inputSchema: { type: 'object', additionalProperties: false, required: ['draftId'], properties: { draftId: { type: 'string', maxLength: 100 }, revision: { type: 'string', maxLength: 200 } } } as unknown as Tool['inputSchema'],
+    inputSchema: { type: 'object', additionalProperties: false, required: ['draftId', 'revision'], properties: { draftId: { type: 'string', maxLength: 100 }, revision: { type: 'string', minLength: 1, maxLength: 200 } } } as unknown as Tool['inputSchema'],
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   }, {
     name: 'ledgerflow_ask',
@@ -236,7 +236,7 @@ async function callMcpTool(db: Firestore, context: AgentGrantContext, name: stri
       return { status: 'success', ...await runPartnerOperation(db, context, 'drafts.prepare', () => partnerAskQuestions(db, context, args, now), { now }), correlationId };
     case 'ledgerflow_record': {
       const draftId = typeof args.draftId === 'string' ? args.draftId : '';
-      const payload = typeof args.revision === 'string' && args.revision ? { revision: args.revision } : {};
+      const payload = { revision: typeof args.revision === 'string' ? args.revision : '' };
       const result = await runPartnerOperation(db, context, 'drafts.record', () => partnerRecordDraft(db, context, draftId, payload, now), { budgetKind: 'proposal', now });
       return { status: 'success', ...result, correlationId };
     }

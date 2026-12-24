@@ -1,0 +1,232 @@
+/**
+ * #1470 E14/E16 (docs/PLAN.md §21): the one allowlist, input rules, foreign currency check and limits.
+ * No database: the day rate is injected so each case is exact.
+ */
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import type { Firestore } from '../server/db/firestore';
+import type { StoredStep } from '../server/db/pg/sandboxReviewStore';
+import type { RecordingLimit } from '../lib/scheduledWork';
+import { recordingLimitOn } from '../lib/scheduledWork';
+import { convertMinorUnits } from '../lib/currencyMinorUnits';
+import {
+  RECORDING_ALLOWED_WITHOUT_AMOUNT, RECORDING_ALLOWED_WITH_AMOUNT, RECORDING_CORRECTION_COMMANDS,
+  recordingGroupOf, recordingRuleOf,
+} from '../lib/recordingRules';
+import { partnerMayRecordCommand, stepMayRecordAlone, agentRecordingSchema } from '../server/services/partnerRecording';
+
+const HOME = 'USD';
+const limit = (askAboveCents = 5000): RecordingLimit =>
+  ({ enabled: true, byUid: 'owner', at: '2026-03-01T00:00:00.000Z', askAboveCents, currency: HOME });
+
+const records = new Map<string, Record<string, unknown>>([
+  ['vendors/v1', { workspaceId: 'ws_1' }], ['customers/c1', { workspaceId: 'ws_1' }],
+]);
+const db = {
+  collection: (name: string) => ({
+    doc: (id: string) => ({ get: async () => ({ data: () => records.get(`${name}/${id}`) }) }),
+  }),
+} as unknown as Firestore;
+
+const step = (command: string, input: unknown, preview: Record<string, unknown> = {}): StoredStep => ({
+  id: `s_${command}`, command, input,
+  preview: { title: command, lines: [], effectiveDate: '2026-03-20', ...preview },
+  state: 'pending',
+} as unknown as StoredStep);
+
+const ledger = [{ accountId: 'exp', amountCents: 3000 }, { accountId: 'cash', amountCents: -3000 }];
+
+/** One input that names an amount (in cents of the input currency) for each amount-list name. */
+const amountSteps: Record<string, (cents: number, extra?: Record<string, unknown>) => StoredStep> = {
+  'bill.create': (c, x = {}) => step('bill.create', { bill: { vendorId: 'v1', amountCents: c, date: '2026-03-20', ...x } }),
+  'invoice.create': (c, x = {}) => step('invoice.create', { invoice: { customerId: 'c1', amountCents: c, date: '2026-03-20', ...x } }),
+  'creditnote.create': (c, x = {}) => step('creditnote.create', { creditNote: { customerId: 'c1', amountCents: c, date: '2026-03-20', ...x } }),
+  'vendorcredit.create': (c, x = {}) => step('vendorcredit.create', { vendorCredit: { vendorId: 'v1', amountCents: c, date: '2026-03-20', ...x } }),
+  'payment.receive': (c, x = {}) => step('payment.receive', { customerId: 'c1', amountCents: c, paymentDate: '2026-03-20', ...x }),
+  'journal.create': (c, x = {}) => step('journal.create', { transaction: { date: '2026-03-20', description: 'Paper', currency: HOME, ...x,
+    lines: [{ accountId: 'exp', amountCents: c }, { accountId: 'cash', amountCents: -c }] } },
+  { accounts: [{ accountId: 'exp', amountCents: c }, { accountId: 'cash', amountCents: -c }] }),
+  'reconciliations.banklinesplit': (c) => step('reconciliations.banklinesplit', { id: 'line1', bankAccountId: 'cash',
+    splits: [{ accountId: 'exp', amountCents: c }] }),
+  'bill.spread': (c) => step('bill.spread', { billId: 'b1', expenseAccountId: 'exp', amountCents: c, months: 2 }),
+  'invoice.spread': (c) => step('invoice.spread', { invoiceId: 'i1', revenueAccountId: 'exp', amountCents: c, months: 2 }),
+  'period.depreciation': (c) => step('period.depreciation', { month: '2026-03' }, {
+    accounts: [{ accountId: 'exp', amountCents: c }, { accountId: 'cash', amountCents: -c }],
+  }),
+  'inventory.adjust': (c) => step('inventory.adjust', { itemId: 'item1', quantityChange: 1, inventoryAccountId: 'exp', offsetAccountId: 'cash' },
+    { accounts: [{ accountId: 'exp', amountCents: c }, { accountId: 'cash', amountCents: -c }] }),
+  'inventory.deliver': (c) => step('inventory.deliver', { orderId: 'e1', deliveryId: 'dlv_12345678', date: '2026-03-20',
+    lines: [{ position: 0, quantity: 1 }], inventoryAccountId: 'exp', cogsAccountId: 'cash' },
+  { accounts: [{ accountId: 'exp', amountCents: c }, { accountId: 'cash', amountCents: -c }] }),
+  'inventory.return': (c) => step('inventory.return', { orderId: 'e1', returnId: 'ret_12345678', date: '2026-03-20',
+    lines: [{ position: 0, quantity: 1 }], inventoryAccountId: 'exp', cogsAccountId: 'cash' },
+  { accounts: [{ accountId: 'exp', amountCents: c }, { accountId: 'cash', amountCents: -c }] }),
+  'inventory.transfer': (c) => step('inventory.transfer', { itemId: 'item1', from: 'a', to: 'b', quantity: 1, date: '2026-03-20' },
+    { accounts: [{ accountId: 'exp', amountCents: c }, { accountId: 'cash', amountCents: -c }] }),
+  'inventory.cogs': (c) => step('inventory.cogs', { itemId: 'item1', quantitySold: 1, inventoryAccountId: 'exp', cogsAccountId: 'cash' },
+    { accounts: [{ accountId: 'exp', amountCents: c }, { accountId: 'cash', amountCents: -c }] }),
+  'inventory.landedcost': (c) => step('inventory.landedcost', { charge: { kind: 'manual', amountCents: c, accountId: 'exp', allocationId: 'alloc_12345678' },
+    receiptBillIds: ['b1'], basis: 'value' },
+  { accounts: [{ accountId: 'exp', amountCents: c }, { accountId: 'cash', amountCents: -c }] }),
+  'estimate.save': (c, x = {}) => step('estimate.save', { customerId: 'c1', number: 'E1', date: '2026-03-20', expiryDate: '2026-04-20', amountCents: c, currency: HOME, ...x }),
+  'estimate.convert': (c, x = {}) => step('estimate.convert', { id: 'e1', invoice: { customerId: 'c1', amountCents: c, date: '2026-03-20', ...x } }),
+};
+
+const dayRate = (rate: number | undefined) => async () => rate;
+
+describe('recording rules (docs/PLAN.md §21)', () => {
+  test('the three lists are named exactly; everything else is not on them', () => {
+    assert.deepEqual([...RECORDING_ALLOWED_WITH_AMOUNT], [
+      'bill.create', 'invoice.create', 'creditnote.create', 'vendorcredit.create', 'payment.receive', 'journal.create',
+      'reconciliations.banklinesplit', 'bill.spread', 'invoice.spread', 'period.depreciation',
+      'inventory.adjust', 'inventory.deliver', 'inventory.return', 'inventory.transfer', 'inventory.cogs',
+      'inventory.landedcost', 'estimate.save', 'estimate.convert',
+    ]);
+    assert.deepEqual([...RECORDING_ALLOWED_WITHOUT_AMOUNT], [
+      'time.log', 'tasks.create', 'tasks.status', 'project.create', 'entrylink.create', 'document.save', 'query.ask', 'query.reply',
+    ]);
+    assert.deepEqual([...RECORDING_CORRECTION_COMMANDS], [
+      'bill.update', 'invoice.update', 'creditnote.update', 'vendorcredit.update', 'journal.edit', 'journal.recategorize',
+      'journal.reverse', 'inventory.undodelivery', 'time.update',
+    ]);
+    for (const name of RECORDING_ALLOWED_WITH_AMOUNT) assert.equal(recordingRuleOf(name), 'amount', name);
+    for (const name of RECORDING_ALLOWED_WITHOUT_AMOUNT) assert.equal(recordingRuleOf(name), 'no_amount', name);
+    for (const name of RECORDING_CORRECTION_COMMANDS) assert.equal(recordingRuleOf(name), 'correction', name);
+    for (const name of ['payment.creditrefund', 'payment.void', 'reconciliations.banklinepay', 'invoice.delete', 'period.close',
+      'payroll.run', 'tax.file', 'reportschedule.send', 'vendor.create', 'customer.create', 'journal.remove']) {
+      assert.equal(recordingRuleOf(name), null, name);
+      assert.equal(partnerMayRecordCommand(name), false, name);
+    }
+    // one correction (undo) name per group waits until the own-work check is built
+    for (const name of ['invoice.update', 'bill.update', 'journal.reverse', 'inventory.undodelivery', 'time.update']) {
+      assert.equal(partnerMayRecordCommand(name), false, name);
+    }
+  });
+
+  test('each allowed amount name records inside the limit and waits above it', async () => {
+    for (const [name, make] of Object.entries(amountSteps)) {
+      const inside = await stepMayRecordAlone(db, 'ws_1', HOME, make(3000), limit(5000), [], { dayRate: dayRate(1) });
+      assert.equal(inside.ok, true, `${name} inside: ${inside.reason}`);
+      assert.equal(inside.convertedCents, 3000, name);
+      const above = await stepMayRecordAlone(db, 'ws_1', HOME, make(5001), limit(5000), [], { dayRate: dayRate(1) });
+      assert.equal(above.ok, false, `${name} above`);
+      assert.match(String(above.reason), /limit|amount/i, name);
+    }
+    assert.equal(Object.keys(amountSteps).length, RECORDING_ALLOWED_WITH_AMOUNT.length);
+  });
+
+  test('the no-amount list passes without an amount; amount names with no amount ask', async () => {
+    for (const name of RECORDING_ALLOWED_WITHOUT_AMOUNT) {
+      const input = name.startsWith('query.') ? { question: 'What was the paper for?' } : { note: name };
+      const answer = await stepMayRecordAlone(db, 'ws_1', HOME, step(name, input), limit(), [], { dayRate: dayRate(1) });
+      assert.equal(answer.ok, true, `${name}: ${answer.reason}`);
+      assert.equal(answer.convertedCents, 0, name);
+      assert.equal(partnerMayRecordCommand(name, input), true, name);
+    }
+    const journal = await stepMayRecordAlone(db, 'ws_1', HOME, step('journal.create', { transaction: { lines: [] } }, { accounts: [] }),
+      limit(), [], { dayRate: dayRate(1) });
+    assert.equal(journal.ok, false);
+    assert.match(String(journal.reason), /amount/i);
+  });
+
+  test('input rules: paid documents wait, vendor payments wait, a customer payment may pass', async () => {
+    for (const doc of [
+      amountSteps['bill.create']!(1000, { amountPaidCents: 100 }),
+      amountSteps['bill.create']!(1000, { status: 'paid' }),
+      amountSteps['invoice.create']!(1000, { amountPaidCents: 1 }),
+      amountSteps['invoice.create']!(1000, { status: 'paid' }),
+    ]) {
+      const answer = await stepMayRecordAlone(db, 'ws_1', HOME, doc, limit(), [], { dayRate: dayRate(1) });
+      assert.equal(answer.ok, false);
+      assert.match(String(answer.reason), /paid/i);
+    }
+    const vendorPay = step('payment.receive', { vendorId: 'v1', amountCents: 100, paymentDate: '2026-03-20' });
+    assert.equal((await stepMayRecordAlone(db, 'ws_1', HOME, vendorPay, limit(), [], { dayRate: dayRate(1) })).ok, false);
+    assert.equal(partnerMayRecordCommand('payment.receive', vendorPay.input), false);
+    const vendorAllocation = step('payment.receive', { customerId: 'c1', amountCents: 100,
+      allocations: [{ documentType: 'bill', documentId: 'b1', amountCents: 100 }] });
+    assert.equal((await stepMayRecordAlone(db, 'ws_1', HOME, vendorAllocation, limit(), [], { dayRate: dayRate(1) })).ok, false);
+    const noCustomer = step('payment.receive', { amountCents: 100 });
+    assert.equal((await stepMayRecordAlone(db, 'ws_1', HOME, noCustomer, limit(), [], { dayRate: dayRate(1) })).ok, false);
+    const customerPay = amountSteps['payment.receive']!(100);
+    assert.equal((await stepMayRecordAlone(db, 'ws_1', HOME, customerPay, limit(), [], { dayRate: dayRate(1) })).ok, true);
+  });
+
+  test('foreign currency: USD books, JPY and KWD bills; inside, above, missing rate, wrong rate, higher rate', async () => {
+    assert.equal(convertMinorUnits(7000, 0.0067, 'JPY', 'USD'), 4690);
+    assert.equal(convertMinorUnits(15000, 3.25, 'KWD', 'USD'), 4875);
+
+    // inside the $50 limit
+    const jpyInside = await stepMayRecordAlone(db, 'ws_1', HOME,
+      amountSteps['bill.create']!(7000, { currency: 'JPY', exchangeRate: 0.0067 }), limit(5000), [], { dayRate: dayRate(0.0067) });
+    assert.equal(jpyInside.ok, true, jpyInside.reason);
+    assert.equal(jpyInside.convertedCents, 4690);
+    const kwdInside = await stepMayRecordAlone(db, 'ws_1', HOME,
+      amountSteps['bill.create']!(15000, { currency: 'KWD', exchangeRate: 3.25 }), limit(5000), [], { dayRate: dayRate(3.25) });
+    assert.equal(kwdInside.ok, true, kwdInside.reason);
+    assert.equal(kwdInside.convertedCents, 4875);
+
+    // above the limit, in the books' currency
+    const jpyAbove = await stepMayRecordAlone(db, 'ws_1', HOME,
+      amountSteps['bill.create']!(8000, { currency: 'JPY', exchangeRate: 0.0067 }), limit(5000), [], { dayRate: dayRate(0.0067) });
+    assert.equal(jpyAbove.ok, false);
+    assert.equal(jpyAbove.convertedCents, undefined);
+    const kwdAbove = await stepMayRecordAlone(db, 'ws_1', HOME,
+      amountSteps['bill.create']!(16000, { currency: 'KWD', exchangeRate: 3.25 }), limit(5000), [], { dayRate: dayRate(3.25) });
+    assert.equal(kwdAbove.ok, false);
+
+    // missing rate on the document, or nothing to compare with that day
+    const noRate = await stepMayRecordAlone(db, 'ws_1', HOME,
+      amountSteps['bill.create']!(7000, { currency: 'JPY' }), limit(5000), [], { dayRate: dayRate(0.0067) });
+    assert.equal(noRate.ok, false);
+    assert.match(String(noRate.reason), /exchange rate/i);
+    const noDayRate = await stepMayRecordAlone(db, 'ws_1', HOME,
+      amountSteps['bill.create']!(7000, { currency: 'JPY', exchangeRate: 0.0067 }), limit(5000), [], { dayRate: dayRate(undefined) });
+    assert.equal(noDayRate.ok, false);
+
+    // more than 5 percent from that day's rate (JPY 0.0060 vs 0.0067; KWD 3.00 vs 3.25)
+    const jpyWrong = await stepMayRecordAlone(db, 'ws_1', HOME,
+      amountSteps['bill.create']!(100, { currency: 'JPY', exchangeRate: 0.0060 }), limit(5000), [], { dayRate: dayRate(0.0067) });
+    assert.equal(jpyWrong.ok, false);
+    assert.match(String(jpyWrong.reason), /5 percent/i);
+    const kwdWrong = await stepMayRecordAlone(db, 'ws_1', HOME,
+      amountSteps['bill.create']!(100, { currency: 'KWD', exchangeRate: 3.0 }), limit(5000), [], { dayRate: dayRate(3.25) });
+    assert.equal(kwdWrong.ok, false);
+
+    // within 5 percent, the higher of the two rates is used for the limit: 7,200 yen × 0.67 = 4,824 > 4,800
+    const higher = await stepMayRecordAlone(db, 'ws_1', HOME,
+      amountSteps['bill.create']!(7200, { currency: 'JPY', exchangeRate: 0.0064 }), limit(4800), [], { dayRate: dayRate(0.0067) });
+    assert.equal(higher.ok, false, 'the higher rate pushes it above the limit');
+
+    // paymentExchangeRate is treated the same way
+    const payWrong = await stepMayRecordAlone(db, 'ws_1', HOME,
+      amountSteps['payment.receive']!(7000, { currency: 'JPY', paymentExchangeRate: 0.0060 }), limit(5000), [], { dayRate: dayRate(0.0067) });
+    assert.equal(payWrong.ok, false);
+    assert.match(String(payWrong.reason), /5 percent/i);
+    const payInside = await stepMayRecordAlone(db, 'ws_1', HOME,
+      amountSteps['payment.receive']!(7000, { currency: 'JPY', paymentExchangeRate: 0.0067 }), limit(5000), [], { dayRate: dayRate(0.0067) });
+    assert.equal(payInside.ok, true, payInside.reason);
+    assert.equal(payInside.convertedCents, 4690);
+  });
+
+  test('groups are read from the connection; the day limit is kept as an optional whole limit', async () => {
+    assert.equal(recordingGroupOf('invoice.create'), 'sales');
+    assert.equal(recordingGroupOf('journal.create'), 'bankEntries');
+    assert.equal(recordingGroupOf('invoice.update'), 'sales');
+    assert.equal(recordingGroupOf('invoice.delete'), null);
+    const offGroup = await stepMayRecordAlone(db, 'ws_1', HOME, amountSteps['journal.create']!(1000), limit(), [], { dayRate: dayRate(1), groups: ['sales'] });
+    assert.equal(offGroup.ok, false);
+    const onGroup = await stepMayRecordAlone(db, 'ws_1', HOME, amountSteps['invoice.create']!(1000), limit(), [], { dayRate: dayRate(1), groups: ['sales'] });
+    assert.equal(onGroup.ok, true);
+
+    const withDay = recordingLimitOn({ enabled: true, byUid: 'owner', at: '2026-03-01T00:00:00.000Z', askAboveCents: 5000,
+      askAbovePerDayCents: 12000, currency: HOME }, HOME);
+    assert.equal(withDay?.askAbovePerDayCents, 12000);
+    assert.equal(recordingLimitOn({ enabled: true, byUid: 'owner', at: '2026-03-01T00:00:00.000Z', askAboveCents: 5000, currency: HOME }, HOME)?.askAbovePerDayCents, undefined);
+    assert.equal(agentRecordingSchema.safeParse({ mode: 'record_alone', enabled: true, askAboveCents: 5000, askAbovePerDayCents: 12000, groups: ['sales', 'bills'] }).success, true);
+    assert.equal(agentRecordingSchema.safeParse({ mode: 'record_alone', enabled: true, askAboveCents: 5000, groups: ['sales', 'sales'] }).success, false);
+    assert.equal(agentRecordingSchema.safeParse({ mode: 'record_alone', enabled: true, askAboveCents: 5000, groups: ['not-a-group'] }).success, false);
+  });
+});
+
+void ledger;

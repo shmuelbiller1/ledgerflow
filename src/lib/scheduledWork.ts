@@ -12,6 +12,8 @@ export type SwitchedWork = ScheduledWork | typeof RECORD_MATCHES;
 /** One switch: who last turned it, and when. Prepared bills are made in that person's name, from files added after it. */
 export interface ScheduledWorkSwitch { enabled?: boolean; byUid?: string; at?: string }
 export interface RecordMatchesSwitch extends ScheduledWorkSwitch { askAboveCents?: number; currency?: string }
+/** A recording switch may also carry an optional day total (E14/E16). */
+export interface RecordMatchesSwitchWithDaily extends RecordMatchesSwitch { askAbovePerDayCents?: number }
 export type ScheduledWorkflows = Partial<Record<ScheduledWork, ScheduledWorkSwitch>> & { [RECORD_MATCHES]?: RecordMatchesSwitch };
 
 /** Anything but a stored `true` is off. */
@@ -20,18 +22,19 @@ export function scheduledWorkOn(workspace: { scheduledWorkflows?: unknown } | nu
   return stored?.[work]?.enabled === true;
 }
 
-export type RecordingLimit = Required<RecordMatchesSwitch>;
+export type RecordingLimit = Required<RecordMatchesSwitch> & { askAbovePerDayCents?: number };
 
 /**
  * The one rule for recording alone (docs/PLAN.md §20 step 3, §21 level 3, §22): on only with who turned it on, when,
  * an amount above zero and the books' own currency. Anything else is off. An amount set in another currency says
  * nothing about these books.
  */
-export function recordingLimitOn(sw: RecordMatchesSwitch | null | undefined, home: string): RecordingLimit | null {
+export function recordingLimitOn(sw: RecordMatchesSwitchWithDaily | null | undefined, home: string): RecordingLimit | null {
   if (!sw || sw.enabled !== true) return null;
   const { byUid, at, askAboveCents, currency } = sw;
   if (!byUid || !at || !Number.isSafeInteger(askAboveCents) || (askAboveCents as number) <= 0 || !home || currency !== home) return null;
-  return { enabled: true, byUid, at, askAboveCents: askAboveCents!, currency: currency! };
+  const perDay = Number.isSafeInteger(sw.askAbovePerDayCents) && (sw.askAbovePerDayCents as number) > 0 ? sw.askAbovePerDayCents : undefined;
+  return { enabled: true, byUid, at, askAboveCents: askAboveCents!, currency: currency!, ...(perDay ? { askAbovePerDayCents: perDay } : {}) };
 }
 
 /** The switch for recording clear bank matches alone, or null when it is off or not whole. */

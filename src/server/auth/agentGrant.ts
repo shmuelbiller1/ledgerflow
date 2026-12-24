@@ -29,7 +29,8 @@ import {
 } from '../../lib/agentPartnerContract';
 import { effectivePlanLimits } from '../services/planLimitEnforcement';
 import { derivePartnerAllowedOperations, isPartnerOperationDeclared, needsWriterRole } from '../services/partnerPolicy';
-import type { RecordMatchesSwitch } from '../../lib/scheduledWork';
+import type { RecordMatchesSwitchWithDaily } from '../../lib/scheduledWork';
+import type { RecordingGroup } from '../../lib/recordingRules';
 
 export const AGENT_GRANTS_COLLECTION = 'agentGrants';
 export const AGENT_CLIENTS_COLLECTION = 'agentClients';
@@ -119,9 +120,13 @@ export interface AgentGrantRecord {
   /** E17: what it asked, oldest first */
   questions?: PartnerQuestion[];
   /** E14: record alone inside the owner's limits (off unless set here with an amount) */
-  recordAlone?: RecordMatchesSwitch;
+  recordAlone?: RecordMatchesSwitchWithDaily;
   /** E16: record what the person approved on the app's screen, in two steps (off unless set here with an amount) */
-  throughApp?: RecordMatchesSwitch;
+  throughApp?: RecordMatchesSwitchWithDaily;
+  /** E19: groups of work this connection may record; missing means the default everyday groups */
+  recordingGroups?: RecordingGroup[];
+  /** cents converted to the books' currency that this connection recorded on `day` (UTC) */
+  recordingDaily?: { day: string; acceptedCents: number };
   /** the day (in the books' time zone) on which work arrived after that day's notice */
   untoldSince?: string | null;
   createdAtBy?: string;
@@ -288,7 +293,7 @@ export function publicGrantView(grant: AgentGrantRecord, now = Date.now()): Part
     createdAt: grant.createdAt, updatedAt: grant.updatedAt, revokedAt: grant.revokedAt ?? null,
     lastAccessAt: grant.lastAccessAt ?? null, lastError: grant.lastError ?? null,
     usage: grant.usage ?? emptyUsage(new Date(now)), schedules: grant.schedules ?? [],
-    recording: { recordAlone: grant.recordAlone ?? null, throughApp: grant.throughApp ?? null },
+    recording: { recordAlone: grant.recordAlone ?? null, throughApp: grant.throughApp ?? null, ...(grant.recordingGroups ? { groups: grant.recordingGroups } : {}) },
     workRequests: (grant.workRequests ?? []).map(record => ({
       id: record.id, kind: record.kind, status: record.status, evidenceId: record.evidenceId,
       ...(record.proposalId ? { proposalId: record.proposalId } : {}), ...(record.sandboxId ? { sandboxId: record.sandboxId } : {}),
@@ -389,6 +394,8 @@ export async function consentAgentGrant(
       // recording alone or through the app needs both operations; taking one away turns it off
       ...(previous?.recordAlone && operations.includes('drafts.prepare') && operations.includes('drafts.record') ? { recordAlone: previous.recordAlone } : {}),
       ...(previous?.throughApp && operations.includes('drafts.prepare') && operations.includes('drafts.record') ? { throughApp: previous.throughApp } : {}),
+      ...(previous?.recordingGroups ? { recordingGroups: previous.recordingGroups } : {}),
+      ...(previous?.recordingDaily ? { recordingDaily: previous.recordingDaily } : {}),
       createdAtBy: previous?.createdAtBy ?? actor.uid,
     };
     grant = nextGrant;

@@ -67,14 +67,20 @@ function RecordingSwitch({ mode, title, note, stored, on, grantId, workspaceId, 
 }) {
   const t = useArea(settingsAccessWords);
   const [cents, setCents] = useState<number>(0);
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const value = cents || stored?.askAboveCents || 0;
   const save = async (enabled: boolean) => {
+    if (savingRef.current || busy) return;
+    savingRef.current = true;
+    setSaving(true);
     try {
       await runCommand({ path: `/api/v1/workspaces/${workspaceId}/connected-apps/${grantId}/recording`, method: 'PATCH',
         body: { mode, enabled, ...(enabled ? { askAboveCents: value } : {}) } });
       setCents(0);
       await onSaved(enabled ? t('connectedAppsPanel.recordingSavedOn', { title }) : t('connectedAppsPanel.recordingSavedOff', { title }));
     } catch (err) { onError(err instanceof Error ? err.message : t('connectedAppsPanel.recordingCouldNotBeUpdated')); }
+    finally { savingRef.current = false; setSaving(false); }
   };
   return (
     <div className="rounded-lg border border-[var(--line)] p-3 space-y-1">
@@ -82,11 +88,11 @@ function RecordingSwitch({ mode, title, note, stored, on, grantId, workspaceId, 
       <p className="text-xs text-[var(--muted)]">{note}</p>
       {home && <div className="flex flex-wrap items-end gap-2 pt-1">
         <label className="text-xs font-bold text-[var(--muted)]">{t('connectedAppsPanel.alwaysAskAboveHome', { home })}
-          <MoneyInput value={value} currency={home} emptyWhenZero disabled={busy} onChange={next => setCents(next)}
+          <MoneyInput value={value} currency={home} emptyWhenZero disabled={busy || saving} onChange={next => setCents(next)}
             className="w-36 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text)]" />
         </label>
-        <button type="button" disabled={busy || value <= 0 || (on && value === stored?.askAboveCents)} className="btn-tonal text-xs min-h-8 px-2 disabled:opacity-50" onClick={() => void save(true)}>{on ? t('connectedAppsPanel.saveAmount') : t('connectedAppsPanel.turnOn')}</button>
-        {on && <button type="button" disabled={busy} className="btn-quiet text-xs min-h-8 px-2" onClick={() => void save(false)}>{t('connectedAppsPanel.turnOff')}</button>}
+        <button type="button" disabled={busy || saving || value <= 0 || (on && value === stored?.askAboveCents)} className="btn-tonal text-xs min-h-8 px-2 disabled:opacity-50" onClick={() => void save(true)}>{on ? t('connectedAppsPanel.saveAmount') : t('connectedAppsPanel.turnOn')}</button>
+        {on && <button type="button" disabled={busy || saving} className="btn-quiet text-xs min-h-8 px-2" onClick={() => void save(false)}>{t('connectedAppsPanel.turnOff')}</button>}
       </div>}
     </div>
   );
