@@ -12,6 +12,7 @@
  *
  * Viewer role: can read everything, posts nothing.
  */
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { RowTable } from '../ui/RowTable';
 import React, { useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -41,7 +42,6 @@ import { useBalanceEntries } from '../../hooks/useBalanceEntries';
 import { BRAND_NAME } from '../../config/brand';
 import { runCommand, writeWasAccepted } from '../../lib/runCommand';
 import { useReportText } from '../reporting/useReportText';
-import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 const inputClass = 'w-full p-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]';
 const labelClass = 'block text-xs font-semibold text-[var(--muted)] mb-1';
 const buttonClass = 'px-4 py-2 rounded-lg bg-[var(--text)] text-[var(--surface)] text-sm font-bold disabled:opacity-50';
@@ -112,7 +112,7 @@ export default function PettyCashView() {
   const getCurrentWorkspace = useAuthStore(s => s.getCurrentWorkspace);
   const workspace = getCurrentWorkspace();
   const workspaceId = workspace?.id || '';
-  const currency = workspace?.currency || openBooksCurrency();
+  const currency = useBookCurrency();
   const money = (cents: number) => formatCurrency(cents, currency);
   const canWrite = role !== 'viewer';
 
@@ -137,10 +137,10 @@ export default function PettyCashView() {
 
   // L-123 step 3c: the box's balance reads the server's sum through the oldest loaded day (the movements stay the loaded entries)
   const { entries: balanceLedger } = useBalanceEntries(ledger, undefined, workspaceId || undefined);
-  const balance = box ? pettyCashBalanceCents(box.id, balanceLedger) : 0;
+  const balance = box ? pettyCashBalanceCents(box.id, balanceLedger, currency) : 0;
   const movements = useMemo(
-    () => (boxAccountId ? pettyCashMovements(boxAccountId, transactions || []).slice(0, 20) : []),
-    [boxAccountId, transactions],
+    () => (boxAccountId ? pettyCashMovements(boxAccountId, transactions || [], currency).slice(0, 20) : []),
+    [boxAccountId, transactions, currency],
   );
 
   const remember = (patch: BoxPreference) => {

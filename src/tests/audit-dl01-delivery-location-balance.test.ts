@@ -67,7 +67,7 @@ test('deliverOrder balances the location and undoDelivery refuses pre-delivery d
       lines: (tx.lines || []).filter(l => (l.dimensions as Record<string, string> | undefined)?.location === 'warehouse_east'),
     })).filter(tx => tx.lines.length > 0);
 
-    const locBs = computeBalanceSheet(accounts, locTxs, '2026-03-31');
+    const locBs = computeBalanceSheet(accounts, locTxs, '2026-03-31', undefined, 'USD');
     // warehouse_east: Inventory $2,000, Equity $2,500 less $500 COGS -> balanced
     assert.equal(locBs.totalAssets, 200_000, 'DL-01: the Inventory credit leg carries the location label');
     assert.equal(locBs.totalClaims, 200_000);

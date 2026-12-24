@@ -35,7 +35,7 @@ test('an owner sees what would be recorded before saying yes', async () => {
   const sent = start('owner', rule());
   fireEvent.click(screen.getByRole('button', { name: /Record what Phone company covers/ }));
   await screen.findByText('2026-12-10 CARD NORTHWIND, -$45.00: Phone');
-  assert.ok(screen.getByText(/still ask you about 2/));
+  assert.ok(screen.getByText(/still wait for you: 2/));
   assert.ok(screen.getByText(/off for these books/), 'and that nothing happens while the switch is off');
   assert.equal(sent.length, 1, 'looking saves nothing');
   fireEvent.click(screen.getByRole('button', { name: 'Yes, record them' }));

@@ -42,13 +42,13 @@ export function latestReconciliations(reconciliations: ReconciliationRecord[], a
  * baselines to keep, and the reconciliations whose difference moved since.
  */
 export function reconciliationDrift(
-  accounts: ChartAccount[], transactions: Transaction[], reconciliations: ReconciliationRecord[], kept: Record<string, number> = {},
+  accounts: ChartAccount[], transactions: Transaction[], reconciliations: ReconciliationRecord[], kept: Record<string, number>, homeCurrency: string | undefined,
 ): { baselines: Record<string, number>; drifted: Drift[] } {
   const baselines: Record<string, number> = {};
   const drifted: Drift[] = [];
   for (const { rec, account } of latestReconciliations(reconciliations, accounts)) {
     const date = String(rec.statementDate).slice(0, 10);
-    const books = balancesAsOf([account], transactions, date).balances[account.id] || 0;
+    const books = balancesAsOf([account], transactions, date, { homeCurrency }).balances[account.id] || 0;
     const now = books - (rec.statementBalanceCents as number);
     baselines[rec.id] = now;
     if (rec.id in kept && kept[rec.id] !== now) drifted.push({ reconciliationId: rec.id, account, statementDate: date, thenCents: kept[rec.id], nowCents: now });

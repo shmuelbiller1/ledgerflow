@@ -17,7 +17,7 @@ test('corrupt and obsolete period preferences cannot hide everything or duplicat
 test('reordered and hidden statement periods keep their exact totals, CSV decimals and Hebrew row identity', () => {
   const accounts = [makeChartAccount({ id: 'cash' }), makeChartAccount({ id: 'sales', name: 'מכירות Sales', type: 'income', category: 'Revenue' })];
   const entries = [1000, 2300].map((amount, index) => makeTransaction({ date: `2024-0${index + 1}-15`, lines: [{ accountId: 'cash', amountCents: amount }, { accountId: 'sales', amountCents: -amount }] }));
-  const columns = computeReportColumns('pl', accounts, entries, splitReportPeriods('2024-01-01', '2024-02-29', 'months'));
+  const columns = computeReportColumns('pl', accounts, entries, splitReportPeriods('2024-01-01', '2024-02-29', 'months'), undefined, 'USD');
   const ids = columns.map(column => column.period.id);
   const selected = visiblePeriods(columns, { order: [ids[1], ids[0]], hidden: [] });
   assert.equal(selected[0], columns[1], 'the complete current/prior period object is retained');

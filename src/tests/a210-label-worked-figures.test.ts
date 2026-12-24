@@ -53,7 +53,7 @@ const ledger: Transaction[] = [
 
 test('A-210 W5 worked figures: labelled invoice, bill, receipts and payments reconcile by property', () => {
   // Hand-worked P&L, in cents. Revenue is before tax; repairs are the bill's pretax amount.
-  const pAndL = profitByLabel(accounts, ledger, dimension, '2026-01-01', '2026-01-31');
+  const pAndL = profitByLabel(accounts, ledger, dimension, '2026-01-01', '2026-01-31', 'USD');
   assert.deepEqual(pAndL.columns.map(({ value, income, expense, netIncome }) => [value, income, expense, netIncome]), [
     ['A', 10_000, 5_000, 5_000],
     ['B', 17_000, 8_500, 8_500],
@@ -80,7 +80,7 @@ test('A-210 W5 worked figures: labelled invoice, bill, receipts and payments rec
     B: { cash: 8_815, ar: 6_296, ap: 5_666, tax: 945, netIncome: 8_500, assets: 15_111, claims: 15_111 },
   } as const;
   for (const property of ['A', 'B'] as const) {
-    const report = balanceSheetByLabel(accounts, ledger, dimension, property, '2026-01-31');
+    const report = balanceSheetByLabel(accounts, ledger, dimension, property, '2026-01-31', undefined, 'USD');
     const sheet = report.sheet;
     const figure = expected[property];
     assert.deepEqual({

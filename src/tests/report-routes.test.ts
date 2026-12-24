@@ -53,6 +53,13 @@ describe('Report routes', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () =
       date: '2026-05-10', status: 'completed', exchangeRate: 1.1, description: 'May rent',
       lines: [{ accountId: id('rent'), amountCents: 1000 }, { accountId: id('bank'), amountCents: -1000 }],
     });
+    // June only: a year's budget for sales, and what was billed
+    await set('chartAccounts', 'sales', { name: 'Sales', type: 'income', code: '4000' });
+    await set('budgets', 'bud3', { targetId: id('sales'), targetType: 'account', period: 'yearly', startDate: '2026-06-01', amountCents: 120_000 });
+    await set('transactions', 't3', {
+      date: '2026-06-10', status: 'completed', description: 'June sales',
+      lines: [{ accountId: id('bank'), amountCents: 9000 }, { accountId: id('sales'), amountCents: -9000 }],
+    });
     await set('transactions', 't2', {
       date: '2026-05-11', status: 'draft', description: 'Draft rent',
       lines: [{ accountId: id('rent'), amountCents: 5000 }, { accountId: id('bank'), amountCents: -5000 }],
@@ -117,6 +124,24 @@ describe('Report routes', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () =
       assert.equal(row.actual, 1100);
     }
     assert.deepEqual(rows.map(r => r.variance).sort((a, b) => a - b), [-100, 900]);
+  });
+
+  test('ANY-12: the month route and the registry report give the same figures, with income apart from costs', async () => {
+    const { body } = await get(`/budget-vs-actual?workspaceId=${ws}&month=2026-06`);
+    const sales = body.find(row => row.accountName === 'Sales');
+    assert.deepEqual([sales?.kind, sales?.budget, sales?.actual, sales?.variance], ['income', 10_000, 9000, 1000]);
+    const registry = await get(`/registry/budget-vs-actual?workspaceId=${ws}&startDate=2026-06-01&endDate=2026-06-30`);
+    assert.equal(registry.status, 200, JSON.stringify(registry.body));
+    const report = registry.body as unknown as { rows: Array<{ id: string; cells: Record<string, unknown> }>; totals: Record<string, unknown>; metadata: Record<string, unknown> };
+    const line = report.rows.find(row => row.cells.account === 'Sales')!.cells;
+    assert.deepEqual([line.budgetCents, line.actualCents, line.varianceCents], [10_000, 9000, 1000]);
+    assert.deepEqual([report.totals.account, report.totals.budgetCents, report.totals.actualCents], ['Total costs', 3000, 0]);
+    const income = report.rows.find(row => row.id === 'income-total')!.cells;
+    assert.deepEqual([income.budgetCents, income.actualCents], [10_000, 9000]);
+    assert.equal(report.metadata.budgetCount, 3);
+    // the sales budget starts in June: neither report has it in May
+    const may = await get(`/registry/budget-vs-actual?workspaceId=${ws}&startDate=2026-05-01&endDate=2026-05-31`);
+    assert.deepEqual((may.body as unknown as typeof report).rows.map(row => row.cells.account), ['Rent', 'Rent']);
   });
 
   // AUD-10: report routes cache by URL; each test reads its own URL (`_read`)

@@ -88,6 +88,11 @@ describe('an approved bank rule on PostgreSQL', { skip: !url && 'LF_TEST_DATABAS
     assert.equal((await b.entries()).length, 0);
   });
 
+  test('a browser has no right to write a rule, so an approval cannot be made up there', async () => {
+    const { rows } = await db.pool.query(`select has_table_privilege('authenticated', 'public."autoRules"', 'insert, update, delete') as may`);
+    assert.equal(rows[0].may, false);
+  });
+
   test('above the owner’s amount, with the switch off, or approved by someone who is no longer an owner: nothing', { timeout: 60_000 }, async () => {
     const [above, off, left] = await Promise.all([books(), books('USD', { scheduledWorkflows: {} }), books()]);
     for (const b of [above, off, left]) { await b.approve(); await b.line('a', b === above ? -100_001 : -4_500); }

@@ -71,9 +71,9 @@ function reversalPairIds(transactions: Transaction[]): Set<string> {
 export function computeExpenseByCategory(
   accounts: ChartAccount[],
   transactions: Transaction[],
-  startDate?: string,
-  endDate?: string,
-  homeCurrency?: string
+  startDate: string | undefined,
+  endDate: string | undefined,
+  homeCurrency: string | undefined
 ): CategoryExpenseBreakdown[] {
   const accountMap = new Map(accounts.map(a => [a.id, a]));
   // keyed by text from entries (a line's category): no prototype, so "__proto__" is an ordinary key (CodeRabbit on #496)
@@ -117,9 +117,9 @@ export function computeExpenseByCategory(
 export function computeIncomeBySource(
   accounts: ChartAccount[],
   transactions: Transaction[],
-  startDate?: string,
-  endDate?: string,
-  homeCurrency?: string
+  startDate: string | undefined,
+  endDate: string | undefined,
+  homeCurrency: string | undefined
 ): IncomeBySourceBreakdown[] {
   const accountMap = new Map(accounts.map(a => [a.id, a]));
   // keyed by text from entries (payee, line description): no prototype, so "__proto__" is an ordinary key (CodeRabbit on #496)
@@ -164,9 +164,9 @@ export function computeTopExpensesAndIncome(
   accounts: ChartAccount[],
   transactions: Transaction[],
   limit = 20,
-  startDate?: string,
-  endDate?: string,
-  homeCurrency?: string
+  startDate: string | undefined,
+  endDate: string | undefined,
+  homeCurrency: string | undefined
 ): { topExpenses: TopLineItem[]; topIncome: TopLineItem[] } {
   const accountMap = new Map(accounts.map(a => [a.id, a]));
   const expenses: TopLineItem[] = [];
@@ -219,7 +219,7 @@ export function computeMonthlyAverages(
   accounts: ChartAccount[],
   transactions: Transaction[],
   year: number,
-  homeCurrency?: string
+  homeCurrency: string | undefined
 ): MonthlyAverageSummary {
   const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const accountMap = new Map(accounts.map(a => [a.id, a]));
@@ -290,9 +290,9 @@ export function computeMonthlyAverages(
 export function computeTagReport(
   accounts: ChartAccount[],
   transactions: Transaction[],
-  startDate?: string,
-  endDate?: string,
-  homeCurrency?: string
+  startDate: string | undefined,
+  endDate: string | undefined,
+  homeCurrency: string | undefined
 ): TagBreakdown[] {
   const accountMap = new Map(accounts.map(a => [a.id, a]));
   // keyed by tags typed on entries and lines: no prototype, so "__proto__" is an ordinary tag (as for #496)

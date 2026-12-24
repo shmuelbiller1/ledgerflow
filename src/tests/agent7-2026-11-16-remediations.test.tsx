@@ -279,7 +279,7 @@ describe('A7C-03: hash chain accepts intervening signed entries, rejects bad poi
       chainEntry('a', '2026-11-01T10:00:00Z', { hash: 'ha', previousHash: 'genesis' }),
       chainEntry('u', '2026-11-02T10:00:00Z', { hash: 'hu' }),
       chainEntry('b', '2026-11-03T10:00:00Z', { hash: 'hb', previousHash: 'hu' }),
-    ], chainAccounts);
+    ], chainAccounts, undefined, 'USD');
     assert.equal(result.hashChainValid, true);
     assert.equal(result.brokenChainIndex, null);
   });
@@ -288,14 +288,14 @@ describe('A7C-03: hash chain accepts intervening signed entries, rejects bad poi
     const result = DoubleEntryAuditor.auditLedger([
       chainEntry('u', '2026-11-01T10:00:00Z', { hash: 'hu' }),
       chainEntry('a', '2026-11-02T10:00:00Z', { hash: 'ha', previousHash: 'hu' }),
-    ], chainAccounts);
+    ], chainAccounts, undefined, 'USD');
     assert.equal(result.hashChainValid, true);
   });
 
   test('a self-link is broken even though the hash exists in the ledger', () => {
     const result = DoubleEntryAuditor.auditLedger([
       chainEntry('a', '2026-11-01T10:00:00Z', { hash: 'ha', previousHash: 'ha' }),
-    ], chainAccounts);
+    ], chainAccounts, undefined, 'USD');
     assert.equal(result.hashChainValid, false);
     assert.equal(result.brokenChainIndex, 0);
   });
@@ -305,7 +305,7 @@ describe('A7C-03: hash chain accepts intervening signed entries, rejects bad poi
       chainEntry('a', '2026-11-01T10:00:00Z', { hash: 'ha', previousHash: 'genesis' }),
       chainEntry('b', '2026-11-02T10:00:00Z', { hash: 'hb', previousHash: 'hc' }),
       chainEntry('c', '2026-11-03T10:00:00Z', { hash: 'hc' }),
-    ], chainAccounts);
+    ], chainAccounts, undefined, 'USD');
     assert.equal(result.hashChainValid, false);
     assert.equal(result.brokenChainIndex, 1);
   });
@@ -315,7 +315,7 @@ describe('A7C-03: hash chain accepts intervening signed entries, rejects bad poi
       chainEntry('a', '2026-11-01T10:00:00Z', { hash: 'ha', previousHash: 'genesis' }),
       chainEntry('b', '2026-11-02T10:00:00Z', { hash: 'hb', previousHash: 'ha' }),
       chainEntry('c', '2026-11-03T10:00:00Z', { hash: 'hc', previousHash: 'ha' }),
-    ], chainAccounts);
+    ], chainAccounts, undefined, 'USD');
     assert.equal(result.hashChainValid, false);
     assert.equal(result.brokenChainIndex, 2);
   });

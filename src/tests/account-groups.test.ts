@@ -298,7 +298,7 @@ describe('the shared statement table (P&L and balance sheet columns)', () => {
   const period = { id: '2026-03', label: 'Mar 2026', startDate: '2026-03-01', endDate: '2026-03-31' };
 
   test('the P&L rows carry the group, its depth and a subtotal row, and the income total does not move', () => {
-    const pl = computeProfitAndLoss(chart, ledger, period.startDate, period.endDate);
+    const pl = computeProfitAndLoss(chart, ledger, period.startDate, period.endDate, 'USD');
     const rows = statementRows(chart, pl);
     const income = rows.slice(rows.findIndex(row => row.id === 'heading:income'), rows.findIndex(row => row.id === 'total:income') + 1);
     assert.deepEqual(
@@ -318,12 +318,12 @@ describe('the shared statement table (P&L and balance sheet columns)', () => {
     assert.equal(figures.values['account:services'], 15000);
     // the same chart without the groups: every figure the table can show is the same
     const flat = chart.map(account => ({ ...account, parentId: undefined }));
-    const flatFigures = statementFigures(computeProfitAndLoss(flat, ledger, period.startDate, period.endDate), flat);
+    const flatFigures = statementFigures(computeProfitAndLoss(flat, ledger, period.startDate, period.endDate, 'USD'), flat);
     for (const key of Object.keys(flatFigures.values)) assert.equal(figures.values[key], flatFigures.values[key], key);
   });
 
   test('the balance sheet rows group one type only, and total assets do not move', () => {
-    const sheet = computeBalanceSheet(chart, ledger, period.endDate);
+    const sheet = computeBalanceSheet(chart, ledger, period.endDate, undefined, 'USD');
     const rows = statementRows(chart, sheet);
     const assets = rows.slice(rows.findIndex(row => row.id === 'heading:assets'), rows.findIndex(row => row.id === 'total:assets') + 1);
     assert.deepEqual(
@@ -346,7 +346,7 @@ describe('the shared statement table (P&L and balance sheet columns)', () => {
   });
 
   test('the columns CSV carries the subtotal it shows', () => {
-    const pl = computeProfitAndLoss(chart, ledger, period.startDate, period.endDate);
+    const pl = computeProfitAndLoss(chart, ledger, period.startDate, period.endDate, 'USD');
     const rows = statementRows(chart, pl);
     const csv = statementColumnCsv(rows, [{ period, data: pl }], false, false, chart, undefined, 'USD');
     assert.deepEqual(csv.rows.find(row => row[0] === 'Total Sales'), ['Total Sales', '', '500.00']);

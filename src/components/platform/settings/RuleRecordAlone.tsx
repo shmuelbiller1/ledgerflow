@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import type { AutoRule } from '../../../types';
 import { ruleApprovedBy, ruleCannotRecordAlone } from '../../../lib/bankLineRules';
 import { bookCurrencyFrom } from '../../../lib/bookCurrency';
-import { previewNamedCommand, runNamedCommand } from '../../../lib/commandByName';
+import { previewNamedCommand } from '../../../lib/commandByName';
 import { guestSession } from '../../../lib/db/guestDatabase';
 import { workspaceRole } from '../../../lib/periodLock';
 import { recordMatchesOn } from '../../../lib/scheduledWork';
@@ -11,6 +11,7 @@ import { formatCurrency } from '../../../lib/utils';
 import { scheduledWork } from '../../../locales/areas/scheduled-work';
 import { useArea } from '../../../locales/useArea';
 import { useCurrentRole } from '../../../hooks/useCurrentRole';
+import { setRuleRecordsAlone } from '../../../hooks/useAutoRules';
 import { useDialog } from '../../../hooks/useDialog';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
@@ -47,9 +48,7 @@ export function RuleRecordAlone({ rule }: { rule: AutoRule }) {
     setAsking({ lines: lines.slice(0, Math.min(recorded, 5)), recorded, asked: counts?.asked ?? 0 });
   });
   const change = (turnOn: boolean) => attempt(async () => {
-    const saved = await runNamedCommand<{ rule: AutoRule }>('autorule.recordalone', { id: rule.id, on: turnOn }, { workspaceId: workspace.id });
-    const { autoRules, setAutoRules } = useLedgerStore.getState();
-    setAutoRules((autoRules as AutoRule[]).map(row => (row.id === rule.id ? { ...row, recordAlone: saved.rule.recordAlone } : row)));
+    await setRuleRecordsAlone(workspace.id, rule.id, turnOn);
     setAsking(null);
     toast.success(turnOn ? t('rule.saved') : t('rule.asksAgain'));
   });
@@ -63,7 +62,7 @@ export function RuleRecordAlone({ rule }: { rule: AutoRule }) {
       {asking && (
         <Ask title={t('rule.title', { name })} close={() => setAsking(null)} foot={<>
           <button type="button" className="btn-quiet" onClick={() => setAsking(null)}>{t('rule.cancel')}</button>
-          <button type="button" className="btn-tonal" disabled={busy} onClick={() => void change(true)}>{t('rule.yes')}</button>
+          <button type="button" className="btn-primary" disabled={busy} onClick={() => void change(true)}>{t('rule.yes')}</button>
         </>}>
           <p>{t('rule.what')}</p>
           <p className="font-semibold">{asking.recorded === 0 ? t('rule.none') : asking.recorded === 1 ? t('rule.one') : t('rule.many', { count: asking.recorded })}</p>
@@ -80,7 +79,7 @@ function Ask({ title, close, children, foot }: { title: string; close: () => voi
   const { dialogProps, titleId } = useDialog(close);
   return (
     <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="max-h-[90vh] w-full max-w-lg space-y-3 overflow-y-auto rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-6 text-sm text-[var(--text)]">
+      <div className="max-h-[90vh] w-full max-w-lg space-y-3 overflow-y-auto rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-6 text-start text-sm text-[var(--text)]">
         <h2 id={titleId} className="text-lg font-bold">{title}</h2>
         {children}
         <div className="flex flex-wrap justify-end gap-2">{foot}</div>

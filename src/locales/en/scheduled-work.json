@@ -41,7 +41,7 @@
   "rule.none": "No bank line that waits now would be recorded.",
   "rule.one": "1 bank line that waits now would be recorded with the next daily run:",
   "rule.many": "{count} bank lines that wait now would be recorded with the next daily run, such as:",
-  "rule.stillAsks": "It would still ask you about {count} it covers.",
+  "rule.stillAsks": "Lines it covers that still wait for you: {count}.",
   "rule.switchOff": "Recording by itself is off for these books, so nothing happens until an owner turns it on in Settings → Schedule.",
   "rule.tax": "No sales tax or VAT is split off. Each entry says it came in this way and can be undone.",
   "rule.yes": "Yes, record them",

@@ -8,6 +8,7 @@ import { describeError } from '../lib/errorRemedies';
 import { uiLanguageNow } from '../lib/i18n/uiLanguageNow';
 import { useCurrentRole } from './useCurrentRole';
 import { useAuthStore } from '../stores/useAuthStore';
+import { runNamedCommand } from '../lib/commandByName';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { guestSession, SAMPLE_WORKSPACE_ID } from '../lib/db/guestDatabase';
 import { useEntityOperations } from './useEntityOperations';
@@ -302,4 +303,11 @@ export function useAutoRules() {
   }, [user, workspaceId, currentContext, runCommand]);
 
   return { saveRule, setRuleActive, deleteRule, applyToExisting, updateGroup, setRulePriority, setRuleText, isUpdatingGroup, applyError };
+}
+
+/** An owner's yes (or no) to one rule recording its bank lines by itself; the server holds it, the list here follows. */
+export async function setRuleRecordsAlone(workspaceId: string, ruleId: string, on: boolean): Promise<void> {
+  const { rule: saved } = await runNamedCommand<{ rule: AutoRule }>('autorule.recordalone', { id: ruleId, on }, { workspaceId });
+  const { autoRules, setAutoRules } = useLedgerStore.getState();
+  setAutoRules((autoRules as AutoRule[]).map(rule => (rule.id === ruleId && rule.workspaceId === workspaceId ? { ...rule, recordAlone: saved.recordAlone } : rule)));
 }

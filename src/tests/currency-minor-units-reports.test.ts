@@ -104,7 +104,7 @@ test('cash basis: a fully paid foreign invoice recognises all of its revenue', (
     allocations: [{ documentId: 'inv-jpy', documentType: 'invoice', amountCents: 100_000 }],
   }];
   const { entries } = cashBasisEntries(accounts, [tx], payments, 'USD');
-  const pl = computeProfitAndLoss(accounts, entries, '2026-10-01', '2026-10-31');
+  const pl = computeProfitAndLoss(accounts, entries, '2026-10-01', '2026-10-31', 'USD');
   assert.equal(pl.income.total, 67_000, 'the paid share is 100 %, so all $670.00 of revenue');
 
   // Control: the same $670.00 as USD recognises the same 67,000 cents.
@@ -113,7 +113,7 @@ test('cash basis: a fully paid foreign invoice recognises all of its revenue', (
     id: 'pay-usd', status: 'posted', date: '2026-10-05', currency: 'USD', exchangeRate: 1,
     allocations: [{ documentId: 'inv-usd', documentType: 'invoice', amountCents: 67_000 }],
   }];
-  assert.equal(computeProfitAndLoss(accounts, cashBasisEntries(accounts, [usdTx], usdPayments, 'USD').entries, '2026-10-01', '2026-10-31').income.total, 67_000);
+  assert.equal(computeProfitAndLoss(accounts, cashBasisEntries(accounts, [usdTx], usdPayments, 'USD').entries, '2026-10-01', '2026-10-31', 'USD').income.total, 67_000);
 });
 
 test('cash basis: a part payment recognises its share, in the books cents on both sides of the share', () => {
@@ -124,7 +124,7 @@ test('cash basis: a part payment recognises its share, in the books cents on bot
     allocations: [{ documentId: 'inv-jpy', documentType: 'invoice', amountCents: 50_000 }],
   }];
   const { entries } = cashBasisEntries(accounts, [tx], payments, 'USD');
-  assert.equal(computeProfitAndLoss(accounts, entries, '2026-10-01', '2026-10-31').income.total, 33_500);
+  assert.equal(computeProfitAndLoss(accounts, entries, '2026-10-01', '2026-10-31', 'USD').income.total, 33_500);
 
   // KWD 100.000 at 3.25 = $325.00 = 32,500 cents; paying KWD 40.000 = $130.00 = 13,000 cents is 40 %.
   const kwdTx = accrual('tx-kwd', 'inv-kwd', 32_500);
@@ -132,7 +132,7 @@ test('cash basis: a part payment recognises its share, in the books cents on bot
     id: 'pay-kwd', status: 'posted', date: '2026-10-05', currency: 'KWD', exchangeRate: 3.25,
     allocations: [{ documentId: 'inv-kwd', documentType: 'invoice', amountCents: 40_000 }],
   }];
-  assert.equal(computeProfitAndLoss(accounts, cashBasisEntries(accounts, [kwdTx], kwdPayments, 'USD').entries, '2026-10-01', '2026-10-31').income.total, 13_000);
+  assert.equal(computeProfitAndLoss(accounts, cashBasisEntries(accounts, [kwdTx], kwdPayments, 'USD').entries, '2026-10-01', '2026-10-31', 'USD').income.total, 13_000);
 });
 
 test('cash basis: a payment with no saved currency keeps the old rate-only reading', () => {
@@ -142,7 +142,7 @@ test('cash basis: a payment with no saved currency keeps the old rate-only readi
     id: 'pay-eur', status: 'posted', date: '2026-10-05', exchangeRate: 1.1,
     allocations: [{ documentId: 'inv-eur', documentType: 'invoice', amountCents: 10_000 }],
   }];
-  assert.equal(computeProfitAndLoss(accounts, cashBasisEntries(accounts, [tx], payments, 'USD').entries, '2026-10-01', '2026-10-31').income.total, 11_000);
+  assert.equal(computeProfitAndLoss(accounts, cashBasisEntries(accounts, [tx], payments, 'USD').entries, '2026-10-01', '2026-10-31', 'USD').income.total, 11_000);
 });
 
 test('commission: legacy payment without currency uses JPY and KWD books minor units', () => {
@@ -168,7 +168,7 @@ test('cash basis: legacy payment without currency fully recognises JPY and KWD b
       allocations: [{ documentId: `inv-legacy-${booksCurrency}`, documentType: 'invoice', amountCents: 100_000 }],
     }];
     const { entries } = cashBasisEntries(accounts, [tx], payments, booksCurrency);
-    const pl = computeProfitAndLoss(accounts, entries, '2026-10-01', '2026-10-31');
+    const pl = computeProfitAndLoss(accounts, entries, '2026-10-01', '2026-10-31', 'USD');
     assert.equal(pl.income.total, 100_000, `${booksCurrency}: entire base-currency accrual recognised`);
   }
 });

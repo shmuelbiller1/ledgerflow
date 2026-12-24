@@ -58,7 +58,6 @@ const TABLES: Record<string, [string, string[]]> = {
   inventory: ['InventoryItem', ['quantityAtHand', 'importBatchId']],
   recurring: ['RecurringTransaction', []],
   budgets: ['Budget', []],
-  autoRules: ['AutoRule', []],
   fixedAssets: ['FixedAsset', []],
   assets: ['FixedAsset', []],
   taxRates: ['TaxRate', []],
@@ -67,6 +66,9 @@ const TABLES: Record<string, [string, string[]]> = {
   employees: ['Employee', []],
   partners: ['Partner', []],
 };
+
+// Tables a browser may not write at all: only commands on the server do, so there is no field list to keep in step.
+const SERVER_ONLY_TABLES = ['autoRules'];
 
 // The server saves invoices and bills through zod schemas that drop unknown fields (L-114: the
 // discount, "tax inclusive" and a bill's currency were silently lost). Every model field must be
@@ -94,6 +96,16 @@ describe('Allowed fields match the app model', () => {
     const missing = documentTables(sql).filter(t => !ruleArrays(t, sql).hasExplicitAllowlist);
     assert.deepEqual(missing, [], `Tables in lf_rules missing allowed_keys: ${missing.join(', ')}`);
   });
+  for (const table of SERVER_ONLY_TABLES) {
+    test(`${table}: a browser may not write it, and may save no field of it`, () => {
+      const revoked = sql.lastIndexOf(`revoke insert, update, delete on public."${table}" from authenticated;`);
+      assert.ok(revoked >= 0, 'the right to write is taken away');
+      const later = sql.slice(revoked);
+      assert.doesNotMatch(later, new RegExp(`grant [^;]*(insert|update|delete|all)[^;]* on (table )?public\\."${table}"`, 'i'), 'and never given back');
+      const rules = [...later.matchAll(new RegExp(`update public\\.lf_rules\\s+set([^;]*?)where table_name = '${table}';`, 'g'))].map(m => m[1]).filter(set => set.includes('allowed_keys'));
+      assert.ok(rules.length && rules.every(set => /allowed_keys = '\{\}'/.test(set)), 'no field is allowed');
+    });
+  }
   for (const [table, [model, serverOnly]] of Object.entries(TABLES)) {
     test(`${table}: every ${model} field can be saved`, () => {
       const { allowed } = ruleArrays(table, sql);

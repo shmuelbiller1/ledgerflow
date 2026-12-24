@@ -5,6 +5,7 @@
  *
  * Pure read-only aggregation: mutates nothing and posts nothing.
  */
+import { baseAbsoluteTotal } from './txFilters';
 import { booksCurrency } from './bookCurrency';
 import type { Bill, Invoice, PurchaseOrder, Transaction, Workspace } from '../types';
 import type { ClientQuery } from './clientQueries';
@@ -108,7 +109,7 @@ export function buildAccountantQueue(input: {
       title: `Draft adjustment · ${tx.description || tx.id}`,
       subtitle: rawStatus === 'pending_approval' ? 'Two-person rule: waiting for second signature' : 'Draft journal entry not yet posted to ledger',
       date: String(tx.date || '').slice(0, 10),
-      amountFormatted: formatCurrency(Math.abs(tx.totalAmountCents || 0), home),
+      amountFormatted: formatCurrency(baseAbsoluteTotal(tx, home), home),
       targetTab: 'ledger',
       recordRef: { type: 'transaction', id: tx.id },
     });

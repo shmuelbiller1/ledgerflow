@@ -17,7 +17,7 @@ test('dashboard figures reuse posted base-currency statements, openings, COGS an
   const tx = (id: string, date: string, amount: number, accountId: string, status: 'completed' | 'draft' = 'completed') => makeTransaction({ id, date, status, lines: [{ accountId: 'cash', amountCents: amount }, { accountId, amountCents: -amount }] });
   const foreign = { ...tx('fx', '2024-02-10', 500, 'income'), exchangeRate: 2, currency: 'EUR' };
   const transactions = [tx('jan', '2024-01-31', 2000, 'income'), tx('feb', '2024-02-29', 3000, 'income'), foreign, tx('expense', '2024-02-20', -400, 'expense'), tx('cogs', '2024-02-20', -200, 'cogs'), tx('draft', '2024-02-29', 9000, 'income', 'draft'), tx('future', '2024-03-01', 8000, 'income')];
-  const result = dashboardComparison(accounts, transactions, { startDate: '2024-02-01', endDate: '2024-02-29' });
+  const result = dashboardComparison(accounts, transactions, { startDate: '2024-02-01', endDate: '2024-02-29' }, 'USD');
   // February income 3000 + (500 × 2), expenses 400 + 200, profit 3400.
   // Closing cash 1000 opening + 2000 January + 3400 February = 6400.
   assert.equal(result.current.revenue, 4000); assert.equal(result.current.expenses, 600); assert.equal(result.current.profit, 3400); assert.equal(result.current.cash, 6400); assert.equal(result.current.balanced, true); assert.deepEqual(result.current.summary.map(row => row.cents), [6400, 0, 1000, 5400, 4000, 600]);
