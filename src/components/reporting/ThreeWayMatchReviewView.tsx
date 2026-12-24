@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
@@ -47,7 +48,7 @@ export function ThreeWayMatchReviewPanel({ from = '', to = '', orders, ordersLoa
   const workspaceId = useAuthStore(state => state.currentWorkspaceId);
   const workspace = useAuthStore(state => state.getCurrentWorkspace());
   const { loading: loadingLedger } = useLedgerCollections('bills', 'vendors');
-  const [status, setStatus] = useState<ThreeWayStatus | 'all'>('all');
+  const [status, setStatus] = useKeptState<ThreeWayStatus | 'all'>('report.three-way-match-review.status', 'all');
 
   const report = useMemo(() => threeWayReview({
     orders: orders.filter(order => !workspaceId || order.workspaceId === workspaceId),

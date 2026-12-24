@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
@@ -68,7 +69,7 @@ export function DuplicateBillsReviewPanel({ review, currency = openBooksCurrency
 }) {
   const t = useArea(reportingWords);
   const reportText = useReportText();
-  const [strength, setStrength] = useState<'all' | 'documented' | 'date-window'>('all');
+  const [strength, setStrength] = useKeptState<'all' | 'documented' | 'date-window'>('report.duplicate-bills-review.strength', 'all');
   const [search, setSearch] = useState('');
   const query = normalizeSearchText(search.trim());
   const evidence = (pair: DuplicateBillPair) => pair.signals.map(signal =>

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
@@ -44,7 +45,7 @@ export function VendorPriceHistoryPanel({ from = '', to = '' }: { from?: string;
 
   const windowValid = validCustomReportPeriod({ startDate: from, endDate: to });
   const valid = windowValid || (!from && !to);
-  const [vendorId, setVendorId] = useState('');
+  const [vendorId, setVendorId] = useKeptState('report.vendor-price-history.vendorId', '');
   const [itemFilter, setItemFilter] = useState('');
   const [chartKey, setChartKey] = useState('');
 

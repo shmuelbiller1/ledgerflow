@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
 import {
   GOLDEN_BILLS, GOLDEN_CSV_HEADERS, GOLDEN_INVOICES, goldenCsvRows, verifyGoldenFixtures,
   type GoldenBillCase, type GoldenInvoiceCase,
@@ -35,7 +36,7 @@ export function GoldenTaxFixturesPanel({ invoices, bills, failures }: {
 }) {
   const t = useArea(reportingWords);
   const reportText = useReportText();
-  const [country, setCountry] = useState<'all' | 'IL' | 'US'>('all');
+  const [country, setCountry] = useKeptState<'all' | 'IL' | 'US'>('report.golden-tax-fixtures.country', 'all');
   const inv = invoices.filter(c => country === 'all' || c.country === country);
   const bil = bills.filter(b => country === 'all' || b.country === country);
   const failedIds = new Set(failures.map(f => f.id));

@@ -1,4 +1,5 @@
 import { usePartialReportInputs } from '../../hooks/usePartialReportInputs';
+import { useKeptState } from '../../hooks/useKeptState';
 import ReportSchedule from './ReportSchedule';
 import React, { useMemo, useState } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -34,7 +35,7 @@ export default function MilestoneBillingReportView() {
   const workspaceId = useAuthStore(state => state.currentWorkspaceId);
   const workspace = useAuthStore(state => state.getCurrentWorkspace());
   const { loading } = useLedgerCollections('estimates');
-  const [show, setShow] = useState<'open' | 'all'>('open');
+  const [show, setShow] = useKeptState<'open' | 'all'>('report.milestone-billing.show', 'open');
   const [selectedId, setSelectedId] = useState('');
 
   const home = workspace?.currency || openBooksCurrency();

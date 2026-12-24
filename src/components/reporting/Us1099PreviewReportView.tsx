@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
 import ExpandableSection from '../ui/ExpandableSection';
 import { build1099Preview, threshold1099Cents, us1099ReviewCsvRows } from '../../lib/tax/us1099Preview';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -40,7 +41,7 @@ export default function Us1099PreviewReportView() {
 
   const [taxYear, setTaxYear] = useState<number>(new Date().getFullYear());
   const [form, setForm] = useState<'1099-NEC' | '1099-MISC'>('1099-NEC');
-  const [box, setBox] = useState<'1a' | '1' | '2' | '3' | '10'>('1a');
+  const [box, setBox] = useKeptState<'1a' | '1' | '2' | '3' | '10'>('report.us1099-preview.box', '1a');
   const [usePosted, setUsePosted] = useState(true);
 
   // Build totals from payments: group by vendor, sum posted made payments for the year that are in home currency

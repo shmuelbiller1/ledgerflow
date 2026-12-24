@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
@@ -55,7 +56,7 @@ export function PurchasePriceVariancePanel({ rows, from = '', to = '', loading =
 }) {
   const t = useArea(reportingWords);
   const reportText = useReportText();
-  const [vendorId, setVendorId] = useState('');
+  const [vendorId, setVendorId] = useKeptState('report.purchase-price-variance.vendorId', '');
   const [itemSearch, setItemSearch] = useState('');
   const vendors = [...new Map(rows.map(row => [row.vendorId, row.vendorName])).entries()];
   const query = normalizeSearchText(itemSearch.trim());

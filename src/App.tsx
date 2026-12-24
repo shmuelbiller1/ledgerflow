@@ -8,7 +8,8 @@ import { onAuthStateChanged, onSecondFactorRequired, onPasswordRecovery, setNewP
 import { hasAcceptedCurrentPolicy } from './lib/legal/policy';
 import { PolicyAcceptanceScreen } from './components/legal/PolicyAcceptanceScreen';
 import { CONNECT_PATH, forgetConnectLink, onKeptLink, rememberConnectLink, takeConnectLink } from './lib/pendingConnect';
-import { Toaster, toast } from 'sonner';
+import { toast } from 'sonner';
+import { AppMessages } from './components/AppMessages';
 import { motion } from 'motion/react';
 
 // Stores & Hooks
@@ -639,7 +640,7 @@ const shortcutMap = useMemo(() => {
           onAccept={async () => { await recordPolicyAcceptance(); setPolicyAcceptedFor(uid); }}
           onSignOut={() => { void signOut(auth); }}
         />
-        <Toaster containerAriaLabel={startupWords.t('app.messages')} theme="light" position="top-right" expand={false} richColors closeButton />
+        <AppMessages />
       </>
     );
   }
@@ -649,7 +650,7 @@ const shortcutMap = useMemo(() => {
     return (
       <>
         <AuthScreen onLogin={handleLogin} onEmailLogin={handleEmailLogin} onEmailSignup={handleEmailSignup} onPasswordReset={handlePasswordReset} onGuest={handleGuest} onPasskeyLogin={handlePasskeyLogin} language={language} />
-        <Toaster containerAriaLabel={startupWords.t('app.messages')} theme="light" position="top-right" expand={false} richColors closeButton />
+        <AppMessages />
       </>
     );
   }
@@ -660,7 +661,7 @@ const shortcutMap = useMemo(() => {
         <Suspense fallback={<InitializationScreen language={language} />}>
           <OAuthAuthorizePage />
         </Suspense>
-        <Toaster containerAriaLabel={startupWords.t('app.messages')} theme="light" position="top-right" expand={false} richColors closeButton />
+        <AppMessages />
       </FallbackBoundary>
     );
   }
@@ -668,7 +669,7 @@ const shortcutMap = useMemo(() => {
   return (
     <FallbackBoundary>
       <div dir={language === 'he' ? 'rtl' : 'ltr'} className="h-[100dvh] w-full bg-[var(--ink)] overflow-hidden flex flex-col font-sans text-[var(--text)]">
-        <Toaster containerAriaLabel={startupWords.t('app.messages')} theme="light" position="top-right" expand={false} richColors closeButton className={isQuietMode ? 'opacity-0 pointer-events-none' : ''} />
+        <AppMessages quiet={isQuietMode} />
         {/* Google-grade Progress Line */}
         {isPending && (
           <div className="fixed top-0 left-0 right-0 h-1 z-[1000] overflow-hidden">

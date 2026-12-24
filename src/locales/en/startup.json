@@ -124,5 +124,6 @@
   "txFilters.validationFailedLinesBalanceForeign": "Validation Failed: the lines balance in the foreign currency but differ by {residual} cents in the home currency (different rates) — add an exchange-difference line",
   "dimensionUtils.individualSplitWeightAllocationsMust": "Individual split weight allocations must be between 0% (0.0) and 100% (1.0).",
   "dimensionUtils.splitWeightsSumButMust": "Split weights sum to {roundedSum}%, but must total exactly 100%.",
-  "app.messages": "Messages"
+  "app.messages": "Messages",
+  "app.closeMessage": "Close message"
 }

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
@@ -35,7 +36,7 @@ export function SubscriptionPlansPanel({ from = '', to = '' }: { from?: string; 
   const workspaceId = useAuthStore(state => state.currentWorkspaceId);
   const workspace = useAuthStore(state => state.getCurrentWorkspace());
   const { loading } = useLedgerCollections('recurring', 'customers');
-  const [status, setStatus] = useState<'all' | 'active' | 'paused' | 'completed'>('all');
+  const [status, setStatus] = useKeptState<'all' | 'active' | 'paused' | 'completed'>('report.subscription-plans.status', 'all');
 
   const report: SubscriptionPlansReport = useMemo(() => subscriptionPlans({
     plans: plans.filter(plan => !workspaceId || plan.workspaceId === workspaceId),

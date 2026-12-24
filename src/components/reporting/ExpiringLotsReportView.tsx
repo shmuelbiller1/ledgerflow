@@ -6,6 +6,7 @@
  * on hand is not known and is never computed here. Read-only.
  */
 import React, { useMemo, useState } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
 import { ShowMoreRows } from '../common/ShowMoreRows';
 import { usePagedRows } from '../../hooks/usePagedRows';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -46,8 +47,8 @@ export default function ExpiringLotsReportView({ purchaseOrders: purchaseOrdersP
   const { data: loadedOrders, loading: ordersLoading, truncated: ordersTruncated } = useCollection<PurchaseOrder>('purchaseOrders', { orderByField: 'createdAt', orderDirection: 'desc', limit: 500 });
   const purchaseOrders = purchaseOrdersProp ?? loadedOrders;
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState<'all' | LotExpiryStatus>('all');
-  const [warnDays, setWarnDays] = useState('30');
+  const [status, setStatus] = useKeptState<'all' | LotExpiryStatus>('report.expiring-lots.status', 'all');
+  const [warnDays, setWarnDays] = useKeptState('report.expiring-lots.warnDays', '30');
 
   const today = getLocalDateISO();
   const itemsById = useMemo(

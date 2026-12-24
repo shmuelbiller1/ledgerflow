@@ -1,4 +1,5 @@
 import { fill, useReportText } from './useReportText';
+import { useKeptState } from '../../hooks/useKeptState';
 import { budgetLabel } from '../../lib/budgetByLabel';
 import { useMemo, useRef, useState } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -40,7 +41,7 @@ export default function BudgetActualReportView({ selectedYear = new Date().getFu
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [error, setError] = useState<{key: string; message: string} | null>(null);
   const [selection, setSelection] = usePageSyncedState(key, '', '');
-  const [mode, setMode] = useState<'total' | 'months'>('total');
+  const [mode, setMode] = useKeptState<'total' | 'months'>('report.budget-actual.mode', 'total');
   const [drill, setDrill] = useState<{ key: string; name: string; transactions: Transaction[]; explain?: ExplainRequest } | null>(null);
   const current = history?.key === key ? history : null;
   const baUrl = workspaceId ? `/api/v1/reports/budget-actual-periods?${new URLSearchParams({ workspaceId, startDate: from, endDate: to, mode, ...(selection ? { budgetId: selection } : {}) })}` : '';

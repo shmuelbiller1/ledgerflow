@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
 import ExpandableSection from '../ui/ExpandableSection';
 import {
   ruleCoverage, ruleCoverageCsvRows, RULE_COVERAGE_CSV_HEADERS, COVERAGE_KINDS, CORE_COVERAGE_KINDS,
@@ -41,8 +42,8 @@ export default function RulePackCoverageReportView({ asOfDate = '' }: { asOfDate
     'import-vat': reportText('r.coverage-import-vat', 'Import VAT'),
   };
   const [asOf, setAsOf] = useState(asOfDate || getLocalDateISO());
-  const [country, setCountry] = useState('all');
-  const [kind, setKind] = useState<CoverageKind | 'all'>('all');
+  const [country, setCountry] = useKeptState('report.rule-pack-coverage.country', 'all');
+  const [kind, setKind] = useKeptState<CoverageKind | 'all'>('report.rule-pack-coverage.kind', 'all');
 
   const coverage = useMemo(() => ruleCoverage({ asOf }), [asOf]);
   const countries = useMemo(() => [...new Set(coverage.rows.map(row => row.country).filter(Boolean))].sort(byCodeUnit), [coverage]);

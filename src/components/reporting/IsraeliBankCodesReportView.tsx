@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
 import { downloadCsv } from '../../lib/csvExport';
 import {
   BOI_BRANCH_LIST_URL, ISRAELI_BANK_CODES_CSV_HEADERS, describeIsraeliBankAccount,
@@ -30,7 +31,7 @@ export default function IsraeliBankCodesReportView() {
   const reportText = useReportText();
   const t = useArea(reportingWords);
   const [search, setSearch] = useState('');
-  const [kind, setKind] = useState<'all' | IsraeliBankKind>('all');
+  const [kind, setKind] = useKeptState<'all' | IsraeliBankKind>('report.israeli-bank-codes.kind', 'all');
   const [iban, setIban] = useState('');
   const [bankCode, setBankCode] = useState('');
   const [branchCode, setBranchCode] = useState('');
