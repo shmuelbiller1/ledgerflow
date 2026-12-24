@@ -219,7 +219,7 @@ describe('AF-001: Plaid sync stores its rows before the cursor moves', { skip: !
     const { storePlaidSync, plaidRowsAsBankLines } = await import('../server/services/plaidIngest');
     const row = { account_id: 'plaid-chk', transaction_id: 'tx-money', date: '2026-10-28', name: 'Fee', amount: 4, iso_currency_code: 'USD' };
     const lines = (...rows: unknown[]) => plaidRowsAsBankLines(rows, { id: bankId, workspaceCurrency: 'USD', accountId: 'acc-usd' }, ws, 'plaid-chk');
-    const store = (input: object) => storePlaidSync(db, { workspaceId: ws, uid: 'owner-1', bankRef: { id: bankId }, lines: [], bankUpdate: {}, ...input });
+    const store = (input: object) => storePlaidSync(db, { workspaceId: ws, uid: 'owner-1', bankRef: { id: bankId }, lines: [], bankUpdate: { syncCursor: 'currency' }, ...input });
     const saved = async () => (await db.collection('bankLines').where('workspaceId', '==', ws).where('importIdentity', '==', 'plaid:tx-money').get()).docs[0].data();
     await store({ lines: lines(row) });
     await store({ modified: lines({ ...row, amount: 5 }) });
