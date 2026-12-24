@@ -20897,7 +20897,7 @@
     },
     {
       "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/telemetry\"#1",
-      "fingerprint": "987a9f072e26b5d7be478c6d75104879736f8d4f1aadb4e98d399506426c9cbc",
+      "fingerprint": "014530592d2252df47cf4b89a65889dea8cd2b17ebba5727c2a657132f5d5db8",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
