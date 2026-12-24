@@ -3,7 +3,9 @@ import { FieldValue } from '../db/firestore';
 import { ledgerCreate, ledgerMark } from './ledgerDoor';
 import type { DocumentData, Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
-import { isIncomeAccount, resolveAccountRole } from '../../lib/accountUtils';
+import { inChartOrder, isIncomeAccount } from '../../lib/accountUtils';
+import { accountInUse, DEFAULT_ACCOUNT_SLOTS } from '../../lib/accountDefaults';
+import { documentControls } from './postedControlService';
 import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
 import { formatTzDate } from '../../lib/calendarDate';
 import {
@@ -53,8 +55,15 @@ export class FxRevaluationError extends Error {
 
 const ADMIN_ROLES = ['owner', 'accountant'];
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-/** The account the difference goes to; found by its name, never by a hardcoded id. */
-const FX_ACCOUNT_NAME = /unrealized.*fx|fx.*(gain|loss)|foreign exchange|exchange (gain|loss)|revaluation/i;
+/**
+ * The account the difference goes to; found by its name, never by a hardcoded id, the best match first: one for unrealized
+ * differences, one for exchange differences, one that only says "revaluation" (of money: not of stock or property).
+ */
+const FX_ACCOUNT_NAMES = [
+  /unreali[sz]ed.*(fx|exchange|currenc)/i,
+  /fx.*(gain|loss)|foreign exchange|exchange (gain|loss)/i,
+  /^(?!.*(inventory|stock|asset|property|investment)).*revaluation/i,
+];
 
 export interface RevaluationInput {
   workspaceId: string;
@@ -86,15 +95,13 @@ export interface RevaluationResult {
 }
 
 /**
- * The account an open balance sits in: A/R for a customer, A/P for a vendor. The document's own
- * choice first, then the workspace's mapping, then the chart by role — never a hardcoded id, and
- * nothing is created here.
+ * The account an open balance sits in: the document's own choice, then the account its entry really put it on, then the
+ * one the workspace uses for new documents (its default, else the chart's own) — never a hardcoded id, and nothing is
+ * created here.
  */
-function ledgerAccountFor(accounts: ChartAccount[], side: 'customer' | 'vendor', preferredId?: string, mappingId?: string) {
-  const byId = new Map(accounts.map(a => [a.id, a]));
-  const chosen = (preferredId ? byId.get(preferredId) : undefined) || (mappingId ? byId.get(mappingId) : undefined);
-  if (chosen) return chosen;
-  return accounts.find(a => !a.isArchived && resolveAccountRole(a) === (side === 'customer' ? 'ar' : 'ap'));
+function ledgerAccountFor(accounts: ChartAccount[], control: 'ar' | 'ap', mappings: Record<string, string | undefined> | undefined, chosenId: string, posted: ChartAccount | undefined) {
+  return (chosenId ? accounts.find(a => a.id === chosenId) : undefined) || posted
+    || accountInUse(DEFAULT_ACCOUNT_SLOTS.find(slot => slot.key === control)!, accounts, mappings).account;
 }
 
 async function ratesFor(currencies: string[], base: string, given?: Record<string, number>): Promise<Record<string, number | undefined>> {
@@ -117,21 +124,14 @@ async function ratesFor(currencies: string[], base: string, given?: Record<strin
 function toRevaluable(
   rows: Array<DocumentData>,
   side: 'customer' | 'vendor',
-  base: string,
   accounts: ChartAccount[],
-  mapping: { ar?: string; ap?: string },
+  mappings: Record<string, string | undefined> | undefined,
+  posted: Map<string, ChartAccount>,
 ): RevaluableDocument[] {
+  const control = side === 'customer' ? 'ar' : 'ap';
   return rows
-    .filter(row => {
-      const currency = String(row.currency || '').trim().toUpperCase();
-      return Boolean(currency) && currency !== base;
-    })
     .map((row) => {
-      const account = ledgerAccountFor(
-        accounts, side,
-        side === 'customer' ? String(row.arAccountId || '') || undefined : String(row.apAccountId || '') || undefined,
-        side === 'customer' ? mapping.ar : mapping.ap,
-      );
+      const account = ledgerAccountFor(accounts, control, mappings, String(row[`${control}AccountId`] || ''), posted.get(String(row.id)));
       return {
         id: String(row.id),
         side,
@@ -207,14 +207,14 @@ export async function revaluateForeignBalances(db: Firestore, input: Revaluation
     const rateDate = historical ? date : undefined;
     const reversalDate = revaluationReversalDate(date);
 
-    const accounts = (await t.get(db.collection('chartAccounts').where('workspaceId', '==', input.workspaceId)))
-      .docs.map(d => ({ ...d.data(), id: d.id }) as ChartAccount);
-    const gainLoss = accounts.find(a => !a.isArchived && (isIncomeAccount(a) || a.type === 'expense') && FX_ACCOUNT_NAME.test(String(a.name || '')));
+    const accounts = inChartOrder((await t.get(db.collection('chartAccounts').where('workspaceId', '==', input.workspaceId)))
+      .docs.map(d => ({ ...d.data(), id: d.id }) as ChartAccount));
+    const profitAndLoss = accounts.filter(a => !a.isArchived && (isIncomeAccount(a) || a.type === 'expense'));
+    const gainLoss = FX_ACCOUNT_NAMES.map(name => profitAndLoss.find(a => name.test(String(a.name || '')))).find(Boolean);
     if (!gainLoss) {
       throw new FxRevaluationError(400, 'Add an "Unrealized FX Gain/Loss" account (income or expense) in the chart of accounts first — the difference has to go somewhere.');
     }
 
-    const mapping = { ar: String(workspace.defaultAccountMappings?.ar || '') || undefined, ap: String(workspace.defaultAccountMappings?.ap || '') || undefined };
     const openDocs = async (collection: string) => (await t.get(db.collection(collection).where('workspaceId', '==', input.workspaceId)))
       .docs.map(d => ({ ...d.data(), id: d.id }) as DocumentData);
     // #806: a past date takes the documents that existed then, and refuses when one of them was settled
@@ -243,9 +243,15 @@ export async function revaluateForeignBalances(db: Firestore, input: Revaluation
         throw new FxRevaluationError(409, `${settledLater.size} ${settledLater.size === 1 ? 'document was' : 'documents were'} paid, credited or written off after ${date}, so the open amounts on that date cannot be rebuilt. Revalue as of a date after the last of those, or today. Nothing was posted.`);
       }
     }
+    const isForeign = (row: DocumentData) => { const currency = String(row.currency || '').trim().toUpperCase(); return Boolean(currency) && currency !== base; };
+    const foreignInvoices = invoiceRows.filter(isForeign), foreignBills = billRows.filter(isForeign);
+    const [invoicesOn, billsOn] = await Promise.all([
+      documentControls(db, t, input.workspaceId, 'invoice', foreignInvoices.filter(row => REVALUATION_SIDES.customer.open(row)), accounts),
+      documentControls(db, t, input.workspaceId, 'bill', foreignBills.filter(row => REVALUATION_SIDES.vendor.open(row)), accounts),
+    ]);
     const docs = [
-      ...toRevaluable(invoiceRows, 'customer', base, accounts, mapping),
-      ...toRevaluable(billRows, 'vendor', base, accounts, mapping),
+      ...toRevaluable(foreignInvoices, 'customer', accounts, workspace.defaultAccountMappings, invoicesOn),
+      ...toRevaluable(foreignBills, 'vendor', accounts, workspace.defaultAccountMappings, billsOn),
     ];
 
     // Only what is still open is anybody's business here: a paid bill with no A/P account is not a
