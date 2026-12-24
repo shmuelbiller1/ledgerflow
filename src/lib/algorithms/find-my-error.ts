@@ -3,30 +3,17 @@ import { formatCurrency } from '../../lib/moneyFormat';
 import { AlgorithmDefinition } from './types';
 import { shellWords } from '../../locales/areas/shell-words';
 
-// The "Accountant's Folklore" heuristics encoded into O(1) lookups
+// The checks a bookkeeper does by hand on a difference: half of it, the same amount, a ninth of it
 export function findMyError(transactions: readonly Transaction[], discrepancyCents: number, currency?: string) {
     const absDiscrepancy = Math.abs(discrepancyCents);
     const suspects = [];
 
-    // Pre-compute O(1) hash maps
     const exactAmountMap = new Map<number, Transaction[]>();
-    const timesTenMap = new Map<number, Transaction[]>();
-    const divideTenMap = new Map<number, Transaction[]>();
 
     transactions.forEach(t => {
         const amt = Math.abs(t.totalAmountCents);
         if (!exactAmountMap.has(amt)) exactAmountMap.set(amt, []);
         exactAmountMap.get(amt)!.push(t);
-
-        const x10 = amt * 10;
-        if (!timesTenMap.has(x10)) timesTenMap.set(x10, []);
-        timesTenMap.get(x10)!.push(t);
-
-        if (amt % 10 === 0) {
-            const d10 = amt / 10;
-            if (!divideTenMap.has(d10)) divideTenMap.set(d10, []);
-            divideTenMap.get(d10)!.push(t);
-        }
     });
 
     // 1. Transposition Error (Divisible by 9)
@@ -95,28 +82,20 @@ export const FIND_MY_ERROR_ALGO: AlgorithmDefinition = {
   compute: (ctx, inputs: { "discrepancyAmount": number; [key: string]: unknown }) => {
     const { transactions } = ctx;
     
-    // Inject a synthetic error into a copy of the ledger to ensure we find something
     const errorAmt = typeof inputs?.discrepancyAmount === 'number' ? inputs.discrepancyAmount : 5400;
     
-    const start = performance.now();
     const suspects = findMyError(transactions, errorAmt, ctx.reportingCurrency);
-    const ms = performance.now() - start;
-    
     const totalSuspects = suspects.reduce((sum, s) => sum + s.matches.length, 0);
 
     return {
       metrics: [
-        { label: shellWords.t('autoSetup.executionTime'), value: `${ms.toFixed(2)} ms` },
         { label: shellWords.t('findMyError.discrepancy'), value: `${formatCurrency(errorAmt, ctx.reportingCurrency)}`, color: 'text-red-400' },
         { label: shellWords.t('findMyError.diagnosesFound'), value: suspects.length },
         { label: shellWords.t('findMyError.suspectEntries'), value: totalSuspects }
       ],
       charts: [
          {
-             data: suspects.map(s => ({
-                 name: s.diagnosis.split(' ')[0], 
-                 count: s.matches.length === 0 && s.diagnosis.includes('Transposition') ? 1 : s.matches.length
-             })),
+             data: suspects.filter(s => s.matches.length > 0).map(s => ({ name: s.diagnosis, count: s.matches.length })),
              config: {
                  xKey: 'name',
                  yKeys: [
@@ -126,9 +105,9 @@ export const FIND_MY_ERROR_ALGO: AlgorithmDefinition = {
          }
       ],
       insights: [
-        `Analyzed discrepancy of ${formatCurrency(errorAmt, ctx.reportingCurrency)} against ${transactions.length} records in O(1) time.`,
-        ...suspects.map(s => `[${s.diagnosis}] ${s.description}`),
-        suspects.length === 0 ? 'No mathematical heuristics triggered. Manual audit required.' : 'Mathematical heuristics successfully identified potential root causes.'
+        shellWords.t('findMyError.lookedAt', { amount: formatCurrency(errorAmt, ctx.reportingCurrency), count: transactions.length }),
+        ...suspects.map(s => `${s.diagnosis}: ${s.description}`),
+        ...(suspects.length === 0 ? [shellWords.t('findMyError.nothingFits')] : [])
       ]
     };
   }

@@ -62,11 +62,9 @@
   "auditTrailView.allActionDirectives": "All actions",
   "auditTrailView.allUsersServiceAccounts": "All Users / Service Accounts",
   "auditTrailView.auditTrailMatrix": "Record of changes",
-  "auditTrailView.authenticityVerified": "Authenticity Verified",
   "auditTrailView.filterAuditTrailAction": "Filter audit trail by action",
   "auditTrailView.filterAuditTrailUser": "Filter audit trail by user",
-  "auditTrailView.hashChainedRecordSystemActions": "Hash-chained record of system actions: an edit or gap shows when the chain is checked",
-  "auditTrailView.integrityHash": "Integrity Hash",
+  "auditTrailView.hashChainedRecordSystemActions": "Each record is linked to the one before it, so an edit or a gap shows when the chain is checked. Check it in Settings, Audit Evidence Pack.",
   "auditTrailView.loadedAuditTrailCappedBrowser": "Loaded audit trail is capped in the browser; CSV export includes only loaded entries. Download an Audit Evidence Pack in Settings for the full server archive.",
   "auditTrailView.noMatchingAuditDirectivesFound": "No actions match",
   "auditTrailView.searchAuditTrailDescriptionEntity": "Search audit trail by description, entity, or ID",
@@ -200,7 +198,7 @@
   "journalEntryModal.committing": "RECORDING...",
   "journalEntryModal.currency": "Currency",
   "journalEntryModal.dateFallsWithinClosedSealed": "This date ({date}) falls within a closed and sealed ledger accounting period (Lock ended: {lockDate}). Recording manual journal entries under sealed periods is strictly prohibited by GAAP/IFRS controls.",
-  "journalEntryModal.delta": "Delta",
+  "journalEntryModal.delta": "Difference",
   "journalEntryModal.description": "Description",
   "journalEntryModal.didYouMean": "Did you mean \"{suggestion}\"?",
   "journalEntryModal.dimensionalMismatchDebitsCreditsMust": "Debits and credits must be equal before the entry can be recorded.",
@@ -307,7 +305,7 @@
   "ledger.eGCurrentAssets": "e.g. Current Assets",
   "ledger.eGMainOperatingAccount": "e.g. Main Operating Account",
   "ledger.equity": "Equity",
-  "ledger.establishing": "Establishing...",
+  "ledger.establishing": "Creating…",
   "ledger.establishNode": "Add account",
   "ledger.expense": "Expense",
   "ledger.failedCompleteReconciliation": "Failed to complete reconciliation",
@@ -598,5 +596,6 @@
   "transactionColumn.balance": "Running balance",
   "transactionColumn.status": "Status",
   "transactionColumn.actions": "Actions",
-  "ledgerGridNav.category": "Category"
+  "ledgerGridNav.category": "Category",
+  "auditTrailView.recordId": "Record ID"
 }

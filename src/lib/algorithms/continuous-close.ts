@@ -1,3 +1,5 @@
+import { minorToMajor } from '../currencyMinorUnits';
+import { formatCurrency } from '../moneyFormat';
 import { AlgorithmDefinition } from './types';
 import { Transaction } from '../../types';
 import { isPostable, lineAmount } from '../../lib/txFilters';
@@ -48,33 +50,29 @@ export const CONTINUOUS_CLOSE_ALGO: AlgorithmDefinition = {
   get description() { return shellWords.t('continuousClose.reconcilesFlagsUnfiledItemsComputes'); },
   inputs: [],
   compute: (ctx, _inputs) => {
-    const { transactions } = ctx;
-    const res = runContinuousCloseCheck(transactions, ctx.reportingCurrency);
+    // ctx holds posted entries only: what is waiting for review is not seen here, so nothing is said about it
+    const res = runContinuousCloseCheck(ctx.transactions, ctx.reportingCurrency);
+    const difference = Math.abs(res.totalDebitsCents - res.totalCreditsCents);
 
     return {
       metrics: [
-        { label: shellWords.t('continuousClose.microCloseStatus'), value: res.balanced ? 'Books Balanced ✓' : 'Out of Balance ⚠' },
-        { label: shellWords.t('continuousClose.ledgerHealth'), value: `${res.healthPercent}% Reconciled` },
-        { label: shellWords.t('continuousClose.unfiledPendingEntries'), value: `${res.pendingCount}` },
-        { label: shellWords.t('continuousClose.hashAnchorSnapshot'), value: res.hashAnchor }
+        { label: shellWords.t('continuousClose.debitsEqualCredits'), value: res.balanced ? shellWords.t('continuousClose.yes') : shellWords.t('continuousClose.offBy', { amount: formatCurrency(difference, ctx.reportingCurrency) }), color: res.balanced ? 'green' : 'red' },
+        { label: shellWords.t('continuousClose.entriesChecked'), value: res.postedCount },
+        { label: shellWords.t('continuousClose.fingerprint'), value: res.hashAnchor }
       ],
       charts: [
         {
           data: [
-            { name: shellWords.t('continuousClose.reconciled'), count: res.postedCount },
-            { name: shellWords.t('continuousClose.pendingReview'), count: res.pendingCount }
+            { name: shellWords.t('continuousClose.debits'), amount: minorToMajor(res.totalDebitsCents, ctx.reportingCurrency) },
+            { name: shellWords.t('continuousClose.credits'), amount: minorToMajor(res.totalCreditsCents, ctx.reportingCurrency) }
           ],
           config: {
             xKey: 'name',
-            yKeys: [{ key: 'count', color: '#10b981', name: shellWords.t('continuousClose.transactionCount'), type: 'bar' }]
+            yKeys: [{ key: 'amount', color: '#10b981', name: shellWords.t('continuousClose.total', { currency: ctx.reportingCurrency }), type: 'bar' }]
           }
         }
       ],
-      insights: [
-        `Silent micro-close completed. Hash Anchor: ${res.hashAnchor}.`,
-        res.balanced ? 'Debit/Credit balance holds exact equality across all accounts.' : 'Unbalanced transactions detected in pending queue.',
-        'Zero tax-season crunch — the ledger is verified and closed continuously.'
-      ]
+      insights: [shellWords.t('continuousClose.whatFingerprintIs'), shellWords.t('continuousClose.closesNothing')]
     };
   }
 };

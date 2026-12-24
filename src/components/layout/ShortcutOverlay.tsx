@@ -18,7 +18,7 @@ interface ShortcutOverlayProps {
 
 const SHORTCUT_ICONS: Partial<Record<ShortcutId, LucideIcon>> = {
   palette: Search, quickEntry: Zap, overview: LayoutDashboard, transactions: List, ledger: Database,
-  export: FileDown, import: Database, architecture: Command, shortcuts: Keyboard,
+  export: FileDown, import: Database, healthCheck: Command, shortcuts: Keyboard,
 };
 
 export default function ShortcutOverlay({ isOpen, onClose }: ShortcutOverlayProps) {

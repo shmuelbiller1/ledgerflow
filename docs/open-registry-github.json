@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T20:15:51.068Z",
+  "generatedAt": "2026-12-24T22:08:16.687Z",
   "issues": [
     {
       "number": 150,
@@ -744,7 +744,7 @@
     {
       "number": 1319,
       "title": "[Commercial] Sellable multi-entity product: step-by-step checklist to fill the gap",
-      "state": "closed",
+      "state": "open",
       "owner": "unassigned",
       "checkboxes": [
         {
@@ -849,9 +849,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "partial": true,
-          "text": "Onboarding email scheduler. Claimed in #1430 (closed unmerged 2026-12-18); not re-verified in this pass. — checked in the code 22 Dec on main 7d67986: partly done: the daily job sends the day 1/3/7 emails once each (`onboarding-email-scheduler.test.ts`). Left: #1223 (opt in, a way to stop them, Hebrew)."
+          "checked": true,
+          "text": "Onboarding email scheduler. Claimed in #1430 (closed unmerged 2026-12-18); not re-verified in this pass. — checked in the code 22 Dec on main 7d67986: partly done: the daily job sends the day 1/3/7 emails once each (`onboarding-email-scheduler.test.ts`). Left: #1223 (opt in, a way to stop them, Hebrew). The rest is done in #1636 (29fab3f0d), merged 24 Dec."
         },
         {
           "id": null,
@@ -2891,7 +2890,7 @@
     {
       "number": 1470,
       "title": "[Master checklist] Flo and external agents — editable review, Accept all, background work and shared integrations",
-      "state": "closed",
+      "state": "open",
       "owner": "unassigned",
       "checkboxes": [
         {
@@ -3173,9 +3172,8 @@
         },
         {
           "id": "E14",
-          "checked": false,
-          "partial": true,
-          "text": "E14 Record alone inside the owner's limits, sharing the switch, limits and marks of §20 step 3; outside them the work becomes a draft. Off at the start. The owner said yes on 24 Dec; being built in #1625. — `docs/PLAN.md` §21. Built in #1625 (957f58c2b), merged 24 Dec; left: corrections of its own work (these wait for now), being done in #1645 by its author, on top of #1644."
+          "checked": true,
+          "text": "E14 Record alone inside the owner's limits, sharing the switch, limits and marks of §20 step 3; outside them the work becomes a draft. Off at the start. The owner said yes on 24 Dec; being built in #1625. — `docs/PLAN.md` §21. Built in #1625 (957f58c2b), merged 24 Dec; left: corrections of its own work (these wait for now), done in #1645 (76c228208), merged 24 Dec."
         },
         {
           "id": "E15",
@@ -3643,6 +3641,11 @@
           "id": "SF-09",
           "checked": true,
           "text": "SF-09 [P3] While a search is open in the admin workspace list, the list is read again every 15 seconds and each read writes its own \"viewed\" row in the audit trail (240 an hour). One row for each new search is enough. Where: `src/server/routes/adminRoutes.ts` (`/api/v1/admin/telemetry`), `SystemCommandCenter.tsx`. From: #1626. Fixed in #1665 (3f0183703)."
+        },
+        {
+          "id": "SF-10",
+          "checked": false,
+          "text": "SF-10 [P2] \"You can spend\" leaves out an open bill without a due date, so the amount is too high by that bill; the aging report counts it as due on its own date. Where: `src/lib/moneyToSpend.ts`. From: #1672 (there before it)."
         }
       ]
     },
@@ -3674,8 +3677,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "(high) Several people at once. Two people pay the same bill, edit the same invoice, close the month while a third posts, and press the button twice. Nothing is counted twice or lost, and the one who is late gets a clear answer."
+          "checked": true,
+          "text": "(high) Several people at once. Two people pay the same bill, edit the same invoice, close the month while a third posts, and press the button twice. Nothing is counted twice or lost, and the one who is late gets a clear answer. Fixed in #1668."
         },
         {
           "id": null,
@@ -4102,7 +4105,7 @@
     },
     "1470": {
       "type": "issue",
-      "state": "closed"
+      "state": "open"
     },
     "1473": {
       "type": "pr",
@@ -4137,6 +4140,10 @@
       "state": "merged"
     },
     "1575": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "1672": {
       "type": "pr",
       "state": "merged"
     }

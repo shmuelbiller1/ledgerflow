@@ -273,7 +273,7 @@ export const SYSTEM_COMMANDS: CommandDefinition[] = [
   { id: 'switch-tab-reports', label: menuRows['registry.switch-tab-reports.label'], category: 'Navigation', actionId: 'switch-tab', payload: { tab: 'reports' } },
   { id: 'health-check', label: menuRows['registry.health-check.label'], category: 'System', actionId: 'open-health-check' },
   { id: 'fiscal-periods', label: menuRows['registry.fiscal-periods.label2'], category: 'System', actionId: 'switch-tab', payload: { tab: 'fiscal-periods' } },
-  { id: 'run-audit', label: menuRows['registry.run-audit.label'], category: 'System', actionId: 'open-integrity' },
+  { id: 'run-audit', label: menuRows['registry.run-audit.label'], category: 'System', actionId: 'open-health-check' },
   { id: 'system-center', label: menuRows['registry.system-center.label'], category: 'System', actionId: 'open-command-center' },
   { id: 'settings-currency', label: menuRows['registry.settings-currency.label'], category: 'Settings', actionId: 'switch-tab', payload: { tab: 'settings', subTab: 'localization' } },
   { id: 'settings-taxes', label: menuRows['registry.settings-taxes.label'], category: 'Settings', actionId: 'switch-tab', payload: { tab: 'settings', subTab: 'taxes' } },

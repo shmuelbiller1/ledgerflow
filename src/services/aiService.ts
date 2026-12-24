@@ -5,7 +5,7 @@ import type { ResolvedEntry } from '../lib/intentResolver';
 import type { AutoRule, DashboardSchema } from '../types';
 export interface GeneratedBlueprint { name: string; description: string; industry?: string; strategicAdvice?: string[]; chartOfAccounts: Partial<ChartAccount>[]; dashboardSchema: Partial<DashboardSchema> }
 interface AIProcessResponses { 'parse-business-blueprint': GeneratedBlueprint; 'build-auto-rule': Partial<AutoRule> & { rule?: Partial<AutoRule> } }
-import { Transaction, Project, ChartAccount, AnalyticalMetrics } from "../types";
+import { Transaction, ChartAccount } from "../types";
 import { IntentResolver } from "../lib/intentResolver";
 import { getIdToken } from "../firebase";
 import { useAuthStore } from "../stores/useAuthStore";
@@ -50,15 +50,6 @@ export function scrubAiPayloadCards<T>(value: T, key?: string, depth = 0): T {
     return out as T;
   }
   return value;
-}
-
-export interface StrategicDirectives {
-  directives: string[];
-  scenarios: string[];
-  /** null when no model answered */
-  confidence: number | null;
-  /** true when the AI was unavailable or failed: nothing was inferred */
-  degraded?: boolean;
 }
 
 class AIService {
@@ -116,20 +107,6 @@ class AIService {
 
   async process<K extends keyof AIProcessResponses>(task: K, payload: Record<string, unknown>): Promise<AIProcessResponses[K]> {
     return await this.callBackend(task, payload);
-  }
-
-  async generateStrategicAnalysis(
-    mode: 'growth' | 'stability' | 'tax-optimization' | 'exit',
-    data: { metrics: AnalyticalMetrics; projects: Project[] },
-    _userApiKey?: string
-  ): Promise<StrategicDirectives> {
-    try {
-      return await this.callBackend<StrategicDirectives>('strategic-analysis', { mode, data });
-    } catch (error) {
-      console.warn(`[AI] strategic analysis for '${mode}' unavailable:`, error);
-      // say it failed: no canned advice or confidence (strategic review, 11 Oct)
-      return { directives: [], scenarios: [], confidence: null, degraded: true };
-    }
   }
 
   async generateForecast(transactions: Transaction[], horizon: number, _userApiKey?: string) {
