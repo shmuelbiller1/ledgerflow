@@ -7,6 +7,16 @@ import { attachFiles, readAsDataUrl } from '../../services/attachmentActions';
 import { MAX_ATTACHMENT_BYTES, formatBytes } from '../../lib/attachments';
 import { toast } from 'sonner';
 import { pageLabel } from '../../config/pageLabels';
+import { useArea } from '../../locales/useArea';
+import { featureSearch } from '../../locales/areas/featureSearch';
+import { featureCatalog, featureAreaLabel } from '../../lib/featureCatalog';
+import { searchFeatures, confidentResults, contentTokens, type FeatureSearchResult, type FeatureEntry } from '../../lib/featureSearch';
+import { canUseFeature, guidanceFor, runFeatureAction } from '../../lib/featureActions';
+import { moduleOfTab, isModuleOn } from '../../lib/modules';
+import { pageKey } from '../../lib/pinnedPages';
+import { useCurrentRole } from '../../hooks/useCurrentRole';
+import { currentPage } from '../../lib/pinnedPages';
+import { draftData, removeDraft, saveDraft } from '../../lib/unfinishedWork';
 
 export default function FeedbackWidget() {
   const uid = useAuthStore(s => s.user?.uid);
@@ -15,12 +25,23 @@ export default function FeedbackWidget() {
 }
 function FeedbackForm({ workspaceId, uid }: { workspaceId: string | null; uid?: string }) {
   const screen = useUIStore(s => s.activeTab);
+  const ft = useArea(featureSearch);
+  const language = useUIStore(s => s.language);
+  const developerMode = useUIStore(s => s.developerMode);
+  const modules = useAuthStore(s => s.getCurrentWorkspace()?.modules);
+  const isOwner = useAuthStore(s => s.isAdmin);
+  const role = useCurrentRole();
+  const pinned = useUIStore(s => s.pinnedPages);
+  const togglePinnedPage = useUIStore(s => s.togglePinnedPage);
+  const [suggestions, setSuggestions] = useState<FeatureSearchResult[]>([]);
+  const [outcome, setOutcome] = useState('');
   const reportTab = useUIStore(s => s.activeReportTab);
   const settingsTab = useUIStore(s => s.activeSettingsTab);
-  const [origin, setOrigin] = useState('');
+  const savedDraft = draftData<{ body?: string; kind?: FeedbackKind; origin?: string }>(uid || null, workspaceId, 'feedback');
+  const [origin, setOrigin] = useState(savedDraft?.origin || '');
   const [open, setOpen] = useState(false);
-  const [body, setBody] = useState('');
-  const [kind, setKind] = useState<FeedbackKind>('problem');
+  const [body, setBody] = useState(savedDraft?.body || '');
+  const [kind, setKind] = useState<FeedbackKind>(savedDraft?.kind || 'problem');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [screenshot, setScreenshot] = useState<File | null>(null);
@@ -51,8 +72,58 @@ function FeedbackForm({ workspaceId, uid }: { workspaceId: string | null; uid?: 
     window.addEventListener('ledgerflow:feedback', show);
     return () => window.removeEventListener('ledgerflow:feedback', show);
   }, [currentScreen, body, screenshot]);
+  // P3.1/P3.5: local-only matching while typing; the draft never leaves the browser for this.
+  useEffect(() => {
+    const typed = body.trim();
+    const needsHelp = kind === 'missing' || kind === 'question';
+    const intentWords = `${ft('feedback.intentWords', undefined, 'en')},${ft('feedback.intentWords', undefined, 'he')}`.split(',').map(word => word.trim().toLowerCase()).filter(Boolean);
+    const lower = typed.toLowerCase();
+    const lookingFor = intentWords.some(word => word && lower.includes(word));
+    const searchable = typed.length >= 3 && (needsHelp || lookingFor);
+    const timer = window.setTimeout(() => {
+      if (!mounted.current) return;
+      if (!searchable) { setSuggestions([]); return; }
+      const catalog = featureCatalog({ language, developerMode, modules, isOwner, role });
+      // A whole sentence can contain a misspelled feature word and a common exact word ("send estimtes to a customer").
+      // Keep the best match for each word, then fill with the confident matches for the whole sentence.
+      const perWord = contentTokens(typed).slice(0, 4).flatMap(token => searchFeatures(token, catalog, { language, limit: 1 }));
+      const whole = confidentResults(searchFeatures(typed, catalog, { language }));
+      const seen = new Set<string>();
+      setSuggestions([...perWord, ...whole].filter(result => {
+        if (seen.has(result.entry.id)) return false;
+        seen.add(result.entry.id);
+        return true;
+      }).slice(0, 4));
+    }, searchable ? 250 : 0);
+    return () => window.clearTimeout(timer);
+  }, [body, kind, language, developerMode, modules, isOwner, role, ft]);
+  // EASY-6: keep an unfinished feedback draft for this person and workspace only, on this device.
+  useEffect(() => {
+    if (!workspaceId || !uid) return;
+    if (!body.trim()) { removeDraft(uid, workspaceId, 'feedback'); return; }
+    const page = currentPage({ activeTab: screen, activeReportTab: reportTab, activeSettingsTab: settingsTab });
+    saveDraft(uid, workspaceId, { id: 'feedback', kind: 'feedback', page, data: { body, kind, origin } });
+  }, [body, kind, origin, screen, reportTab, settingsTab, uid, workspaceId]);
   const current = () => mounted.current && useAuthStore.getState().currentWorkspaceId === workspaceId && useAuthStore.getState().user?.uid === uid;
+  const openSuggestion = (result: FeatureSearchResult) => {
+    const entry = result.entry;
+    if (!current()) return;
+    if (!canUseFeature(entry, { modules, isOwner, developerMode, role }, moduleOfTab, isModuleOn)) {
+      const guidance = guidanceFor(entry);
+      if (guidance) useUIStore.getState().goToPage(guidance);
+      setOpen(false);
+      return;
+    }
+    if (entry.actionId && runFeatureAction(entry.actionId)) { setOpen(false); return; }
+    if (entry.page) { useUIStore.getState().goToPage(entry.page); setOpen(false); }
+  };
+  const pinSuggestion = (entry: FeatureEntry) => {
+    if (!entry.page || !current()) return;
+    togglePinnedPage(entry.page);
+    toast.success(ft('feedback.addedShortcut'));
+  };
   const finish = (message: string) => {
+    if (uid && workspaceId) removeDraft(uid, workspaceId, 'feedback');
     ticketRef.current = null; setSavedTicket(null); setBody(''); setKind('problem'); setScreenshot(null); setPreview(null); setOpen(false); toast.success(message);
   };
   async function submit(event: React.FormEvent) {
@@ -88,6 +159,40 @@ function FeedbackForm({ workspaceId, uid }: { workspaceId: string | null; uid?: 
           <legend>What is this about?</legend>
           {FEEDBACK_KINDS.map(k => <label key={k.value} className="flex items-center gap-2 min-h-11"><input type="radio" name={`${inputId}-kind`} value={k.value} checked={kind === k.value} onChange={() => setKind(k.value)} />{k.label}</label>)}
         </fieldset>
+        {suggestions.length > 0 && !savedTicket && (
+          <section aria-label={ft('feedback.suggestHeading')} className="rounded-xl border border-[var(--line)] bg-[var(--panel)] p-3 space-y-2">
+            <h3 className="text-sm font-semibold text-[var(--text)]">{ft('feedback.suggestHeading')}</h3>
+            <p className="text-xs text-[var(--muted)]">{ft('feedback.localOnly')}</p>
+            <ul className="space-y-2">
+              {suggestions.map(result => {
+                const entry = result.entry;
+                const name = entry.labels[language] || entry.labels.en || entry.id;
+                const description = entry.descriptions[language] || entry.descriptions.en || '';
+                const available = entry.availability === 'available' && canUseFeature(entry, { modules, isOwner, developerMode, role }, moduleOfTab, isModuleOn);
+                const pinnedHere = Boolean(entry.page && pinned.some(page => pageKey(page) === pageKey(entry.page!)));
+                return (
+                  <li key={entry.id} className="rounded-lg border border-[var(--line)] bg-[var(--surface)] p-2 space-y-1">
+                    <p className="text-sm font-medium text-[var(--text)]">{name}</p>
+                    <p className="text-xs text-[var(--muted)]">{featureAreaLabel(entry.area, language)}{description ? ` · ${description}` : ''}</p>
+                    {!available && <p className="text-xs text-[var(--warn)]">{entry.availability === 'module-off' ? ft('guidance.moduleOff') : entry.availability === 'permission-limited' ? ft('guidance.permission') : ft('guidance.developer')}</p>}
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" className="btn-tonal min-h-11" onClick={() => openSuggestion(result)}>{ft('feedback.openFeature')}</button>
+                      {entry.page && available && (
+                        <button type="button" className="btn-tonal min-h-11 option-state" aria-pressed={pinnedHere} onClick={() => pinSuggestion(entry)}>
+                          {pinnedHere ? ft('search.pinned') : ft('feedback.addShortcut')}
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" className="btn-quiet min-h-11" onClick={() => { setOutcome(ft('feedback.resolvedNote')); setOpen(false); }}>{ft('feedback.thatWasIt')}</button>
+              {outcome && <p role="status" className="text-xs text-[var(--muted)]">{outcome}</p>}
+            </div>
+          </section>
+        )}
         <div className="space-y-2">
           <label htmlFor={`${inputId}-screenshot`} className="block">Add a screenshot (optional)</label>
           <input ref={fileInput} id={`${inputId}-screenshot`} type="file" accept="image/png,image/jpeg,image/webp" aria-describedby={`${inputId}-file-help`}

@@ -20,9 +20,11 @@ import {
   type StartGmailConnectResult,
 } from '../integrations/gmailComposioService';
 import {
+  previewIntegrationConnectionSync,
   registerIntegrationSyncAdapter,
   retryQuarantinedSyncException,
   runIntegrationConnectionSync,
+  type IntegrationSyncPreviewOutcome,
 } from '../integrations/syncEngine';
 
 registerIntegrationSyncAdapter('stripe', createStripeConnectSyncAdapter());
@@ -73,11 +75,14 @@ function integrationAdminRefusals(action: string) {
 export const integrationSyncInput = z.object({
   workspaceId: optionalNonempty,
   connectionId: trimmedLabel120,
+  /** #1470 D06: map records to commands and inputs only; write nothing and keep the cursor. */
+  dryRun: z.boolean().optional(),
 }).strict();
 
 export const integrationSyncCommand: CommandDefinition<
   typeof integrationSyncInput,
-  { connectionId: string; provider: string; triggered: true }
+  { connectionId: string; provider: string; triggered: boolean; preview?: IntegrationSyncPreviewOutcome },
+  IntegrationSyncPreviewOutcome | undefined
 > = {
   name: 'integration.sync',
   apiKeyScope: 'write:workspaces',
@@ -94,12 +99,30 @@ export const integrationSyncCommand: CommandDefinition<
     const snap = await ctx.db.collection('integrationConnections').doc(input.connectionId).get();
     const conn = inThisWorkspace(snap.data() as IntegrationConnectionRecord | undefined, ctx.workspaceId, 'Integration connection not found in this workspace.');
     return {
-      title: `Sync ${conn.displayName} (${conn.provider})`,
-      lines: [
+      title: input.dryRun ? `Preview sync ${conn.displayName} (${conn.provider})` : `Sync ${conn.displayName} (${conn.provider})`,
+      lines: input.dryRun ? [
+        conn.syncCursor ? `Map records from saved cursor ${conn.syncCursor}` : 'Map records from the beginning',
+        'Dry run: every record is mapped and classified, and nothing is written.',
+      ] : [
         conn.syncCursor ? `Resume from saved cursor ${conn.syncCursor}` : 'Initial sync from beginning',
         'Every pulled record validates through registered commands.',
       ],
     };
+  },
+  async prepare(ctx, input) {
+    if (!input.dryRun) return undefined;
+    if (ctx.db.sandboxId) {
+      throw new CommandRefusal('A sync preview needs the live connection.', 409, 'LIVE_CONNECTION_REQUIRED');
+    }
+    const snap = await ctx.db.collection('integrationConnections').doc(input.connectionId).get();
+    const conn = inThisWorkspace(snap.data() as IntegrationConnectionRecord | undefined, ctx.workspaceId, 'Integration connection not found in this workspace.');
+    if (conn.status === 'disconnected') {
+      throw new CommandRefusal('Integration connection is disconnected; reconnect before syncing.', 409, 'CONNECTION_DISCONNECTED');
+    }
+    return previewIntegrationConnectionSync(ctx.db, {
+      workspaceId: ctx.workspaceId,
+      connectionId: input.connectionId,
+    });
   },
   async handler(ctx, tx, input) {
     const ref = ctx.db.collection('integrationConnections').doc(input.connectionId);
@@ -107,6 +130,11 @@ export const integrationSyncCommand: CommandDefinition<
     const conn = inThisWorkspace(snap.data() as IntegrationConnectionRecord | undefined, ctx.workspaceId, 'Integration connection not found in this workspace.');
     if (conn.status === 'disconnected') {
       throw new CommandRefusal('Integration connection is disconnected; reconnect before syncing.', 409, 'CONNECTION_DISCONNECTED');
+    }
+    if (input.dryRun) {
+      const preview = ctx.prepared as IntegrationSyncPreviewOutcome | undefined;
+      if (!preview) throw new CommandRefusal('The sync preview could not be prepared; run the command again.', 409, 'PREVIEW_UNAVAILABLE');
+      return { connectionId: conn.id, provider: conn.provider, triggered: false, preview };
     }
     if (!ctx.db.sandboxId) {
       ctx.afterCommit(async () => {
@@ -118,14 +146,16 @@ export const integrationSyncCommand: CommandDefinition<
         return { syncOutcome: outcome };
       });
     }
-    return { connectionId: conn.id, provider: conn.provider, triggered: true as const };
+    return { connectionId: conn.id, provider: conn.provider, triggered: true };
   },
-  audit(_input, result) {
+  audit(input, result) {
     return {
-      action: 'INTEGRATION_SYNC_TRIGGERED',
+      action: input.dryRun ? 'INTEGRATION_SYNC_PREVIEWED' : 'INTEGRATION_SYNC_TRIGGERED',
       entityType: 'integrationConnection',
       entityId: result.connectionId,
-      description: `Triggered incremental sync for ${result.provider} connection ${result.connectionId}`,
+      description: input.dryRun
+        ? `Previewed incremental sync for ${result.provider} connection ${result.connectionId}`
+        : `Triggered incremental sync for ${result.provider} connection ${result.connectionId}`,
     };
   },
   inverse() {

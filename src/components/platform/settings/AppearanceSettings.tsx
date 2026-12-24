@@ -26,6 +26,7 @@ import { PaymentTypesSettings } from './PaymentTypesSettings';
 import { CustomerGroupsSettings } from './CustomerGroupsSettings';
 import { saveWorkspaceSettings } from '../../../lib/workspaceSettingsSave';
 import ResetLayoutPanel from './ResetLayoutPanel';
+import MostUsedSetting from './MostUsedSetting';
 
 export default function AppearanceSettings() {
   const settingsId = useId();
@@ -489,6 +490,9 @@ export default function AppearanceSettings() {
               )} />
             </button>
           </div>
+
+          {/* Most used switch (moved here from the side menu) */}
+          <MostUsedSetting />
 
           {/* Reduced Motion Toggle */}
           <div className="p-5 bg-[var(--panel)] border border-[var(--line)] rounded-xl flex items-center justify-between">

@@ -31,6 +31,8 @@ export interface StepPreview {
   submittedAppId?: string;
   /** The call of that app the step came with; steps of one call belong together. */
   submittedDraft?: string;
+  /** The month this change belongs to is closed: kept as a question for the owner, never recorded until it is opened. */
+  closedMonth?: true;
 }
 
 export interface ReviewStep {

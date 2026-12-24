@@ -21,6 +21,8 @@ export interface StepPreview extends CommandPreview {
   submittedAppId?: string;
   /** The call of that app the step came with (agentPrepare.ts); set by the server only. */
   submittedDraft?: string;
+  /** The month this change belongs to is closed: kept as a question for the owner, never recorded until it is opened. */
+  closedMonth?: true;
 }
 export interface StoredStep {
   id: string;
