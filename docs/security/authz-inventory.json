@@ -16088,7 +16088,7 @@
       "kind": "command",
       "operation": "support.platformstatus",
       "source": "src/server/commands/supportThreads.ts",
-      "fingerprint": "fb1e70bb044f1507814f907c972151f7319c56420387a57d827a6fb8d31bd482",
+      "fingerprint": "c9cee9e1ce5bb092075af292b653da2218f896d2a29d3784b8d598844ec15536",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -16116,7 +16116,7 @@
       "kind": "command",
       "operation": "support.reply",
       "source": "src/server/commands/supportThreads.ts",
-      "fingerprint": "fb1e70bb044f1507814f907c972151f7319c56420387a57d827a6fb8d31bd482",
+      "fingerprint": "c9cee9e1ce5bb092075af292b653da2218f896d2a29d3784b8d598844ec15536",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -16144,7 +16144,7 @@
       "kind": "command",
       "operation": "support.tags",
       "source": "src/server/commands/supportThreads.ts",
-      "fingerprint": "fb1e70bb044f1507814f907c972151f7319c56420387a57d827a6fb8d31bd482",
+      "fingerprint": "c9cee9e1ce5bb092075af292b653da2218f896d2a29d3784b8d598844ec15536",
       "policy": "command-person",
       "details": {
         "roles": [

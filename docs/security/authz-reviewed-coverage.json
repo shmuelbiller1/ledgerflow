@@ -15665,7 +15665,7 @@
     },
     {
       "id": "command:src/server/commands/supportThreads.ts:support.platformstatus#1",
-      "fingerprint": "fb1e70bb044f1507814f907c972151f7319c56420387a57d827a6fb8d31bd482",
+      "fingerprint": "c9cee9e1ce5bb092075af292b653da2218f896d2a29d3784b8d598844ec15536",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -15689,14 +15689,14 @@
       "tests": [
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
-      "assertions": "Signed-out/forged JWT refused 401; non-admin signed-in caller refused 403 ADMIN_REQUIRED; platform admin allowed 200.",
-      "reviewedAtRevision": "1c7c4aff89708b5bb6847014290b10a35a850d30",
+      "assertions": "Signed-out/forged JWT refused 401; non-admin signed-in caller refused 403 ADMIN_REQUIRED; platform admin allowed 200. A support reply's email is written in the opener's language; who may reply, and the ticket checks, are unchanged",
+      "reviewedAtRevision": "37c20b5d0b3fd7a214ead6e2e7b248b6afd322af",
       "reviewedFingerprint": "fb1e70bb044f1507814f907c972151f7319c56420387a57d827a6fb8d31bd482",
       "reviewedPolicy": "command-person"
     },
     {
       "id": "command:src/server/commands/supportThreads.ts:support.reply#1",
-      "fingerprint": "fb1e70bb044f1507814f907c972151f7319c56420387a57d827a6fb8d31bd482",
+      "fingerprint": "c9cee9e1ce5bb092075af292b653da2218f896d2a29d3784b8d598844ec15536",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -15720,14 +15720,14 @@
       "tests": [
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts"
       ],
-      "assertions": "SEC-3 (LF-06, person scope): a non-member replying on another workspace's thread is 403 NOT_A_MEMBER with B's thread byte-identical; the opener replies as user with stored authorUid=opener; authorRole 'admin' spoof is 403 ADMIN_REQUIRED and adds no message.",
-      "reviewedAtRevision": "1c7c4aff89708b5bb6847014290b10a35a850d30",
+      "assertions": "SEC-3 (LF-06, person scope): a non-member replying on another workspace's thread is 403 NOT_A_MEMBER with B's thread byte-identical; the opener replies as user with stored authorUid=opener; authorRole 'admin' spoof is 403 ADMIN_REQUIRED and adds no message. A support reply's email is written in the opener's language; who may reply, and the ticket checks, are unchanged",
+      "reviewedAtRevision": "37c20b5d0b3fd7a214ead6e2e7b248b6afd322af",
       "reviewedFingerprint": "fb1e70bb044f1507814f907c972151f7319c56420387a57d827a6fb8d31bd482",
       "reviewedPolicy": "command-person"
     },
     {
       "id": "command:src/server/commands/supportThreads.ts:support.tags#1",
-      "fingerprint": "fb1e70bb044f1507814f907c972151f7319c56420387a57d827a6fb8d31bd482",
+      "fingerprint": "c9cee9e1ce5bb092075af292b653da2218f896d2a29d3784b8d598844ec15536",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -15751,8 +15751,8 @@
       "tests": [
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
-      "assertions": "Signed-out/forged JWT refused 401; non-admin signed-in caller refused 403 ADMIN_REQUIRED; platform admin allowed 200.",
-      "reviewedAtRevision": "1c7c4aff89708b5bb6847014290b10a35a850d30",
+      "assertions": "Signed-out/forged JWT refused 401; non-admin signed-in caller refused 403 ADMIN_REQUIRED; platform admin allowed 200. A support reply's email is written in the opener's language; who may reply, and the ticket checks, are unchanged",
+      "reviewedAtRevision": "37c20b5d0b3fd7a214ead6e2e7b248b6afd322af",
       "reviewedFingerprint": "fb1e70bb044f1507814f907c972151f7319c56420387a57d827a6fb8d31bd482",
       "reviewedPolicy": "command-person"
     },
