@@ -22,6 +22,7 @@ import { isStockMovesAccount, stockByLocation, transferProblem, type StockMove }
 import { stockMovesReady, writeStockMoves } from './stockMoveService';
 import { writeServerAuditLog } from './auditLogService';
 import { StockAdjustmentError } from './stockAdjustmentService';
+import { unitCostMicroCentsOf, valueOfUnits } from '../../lib/averageCost';
 
 export interface StockTransferInput {
   workspaceId: string; uid: string; email?: string; itemId: string; from: string; to: string; quantity: number; date: string; note?: string;
@@ -44,7 +45,7 @@ async function postMovedValue(db: Firestore, t: Transaction, input: StockTransfe
   const ws = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data() || {};
   if (!ws.stockMovesAccountId) return null;
   const standard = isStandardizing(ws) ? validStandardCost(item.standardCostCents) : null;
-  const value = Math.round(input.quantity * (standard ?? (Number(item.unitCostCents) || 0)));
+  const value = standard !== null ? Math.round(input.quantity * standard) : valueOfUnits(input.quantity, unitCostMicroCentsOf(item));
   if (value === 0) return null;
   const accounts = inChartOrder((await t.get(db.collection('chartAccounts').where('workspaceId', '==', input.workspaceId))).docs.map(d => ({ ...d.data(), id: d.id }) as ChartAccount));
   const between = accounts.find(a => a.id === ws.stockMovesAccountId && isStockMovesAccount(a));
@@ -93,7 +94,7 @@ export async function transferStockInTransaction(db: Firestore, t: Transaction, 
     if (problem) throw new StockAdjustmentError(400, problem);
     const total = Number(item.quantityAtHand) || 0;
     const unitCostCents = Number(item.unitCostCents) || 0;
-    const valueCents = Math.round(input.quantity * unitCostCents);
+    const valueCents = valueOfUnits(input.quantity, unitCostMicroCentsOf(item));
     const transactionId = await postMovedValue(db, t, input, item);
     const common = { workspaceId: input.workspaceId, itemId: input.itemId, itemName: String(item.name || ''), date: input.date, unitCostCents, transactionId, uid: input.uid };
     writeStockMoves(db, t, [

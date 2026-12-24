@@ -9,9 +9,14 @@
  */
 import { useEffect, useState } from 'react';
 import { Building, Loader2, AlertOctagon, ShieldCheck } from 'lucide-react';
+import { planFor } from '../../lib/plans';
+import { planSourceText } from '../../lib/planSourceText';
 import { RowTable } from '../ui/RowTable';
 import { fetchWithAuth, errorMessage } from './SystemCommandCenterShared';
 import { adminWords } from '../../locales/areas/admin';
+import { settingsAccessWords } from '../../locales/areas/settings-access';
+import { fillNodes } from '../../locales/fillNodes';
+import { screenLocale } from '../../lib/monthTitle';
 import { useArea } from '../../locales/useArea';
 import { serverAnswer } from '../../locales/serverAnswer';
 import { stateWord } from '../../lib/stateWord';
@@ -27,11 +32,22 @@ interface WorkspaceDetail {
   computeCreditBalance?: number; apiQuotaMonthlyLimitCents?: number;
   creditCostMultiplier?: number; quotaCentsMultiplier?: number; bypassBilling?: boolean;
   customKeyCreditCharge?: number; customKeyCentsCharge?: number; freeWorkspaceTxCap?: number;
+  seatCount?: number; seatLimit?: number;
   grants: GrantRow[];
+  entitlement?: Entitlement;
+  checkedAt?: string;
+}
+/** What enforcement answers for this workspace, resolved by the server (the customer's Billing screen shows the same). */
+interface Entitlement {
+  effectivePlan: string; planSource: string; billingBypassed: boolean; tester: boolean; stillBilled: boolean;
+  subscriptionStatus: string | null; paymentStatus: string | null; planEndsAt: string | null; grantExpiresAt: string | null;
+  discrepancies: string[];
 }
 
 const POLICY_FIELDS: Array<{ key: keyof WorkspaceDetail; label: string }> = [
-  { key: 'plan', get label() { return adminWords.t('grantManagementPanel.plan'); } },
+  { key: 'plan', get label() { return adminWords.t('workspaceDetailPanel.storedPlan'); } },
+  { key: 'seatCount', get label() { return adminWords.t('workspaceDetailPanel.people'); } },
+  { key: 'seatLimit', get label() { return adminWords.t('workspaceDetailPanel.seatLimitInForce'); } },
   { key: 'concurrentUserLimit', get label() { return adminWords.t('globalDefaultsPanel.concurrentUserLimit'); } },
   { key: 'maxSeats', get label() { return adminWords.t('workspaceDetailPanel.maxSeats'); } },
   { key: 'computeCreditBalance', get label() { return adminWords.t('workspaceDetailPanel.computeCreditBalance'); } },
@@ -44,9 +60,17 @@ const POLICY_FIELDS: Array<{ key: keyof WorkspaceDetail; label: string }> = [
   { key: 'freeWorkspaceTxCap', get label() { return adminWords.t('globalDefaultsPanel.freeWorkspaceTxCap'); } },
 ];
 
-export function WorkspaceDetailPanel({ tenants }: { tenants: Tenant[] }) {
+export function WorkspaceDetailPanel({ tenants, selectedId: openId, onSelect }: {
+  tenants: Tenant[];
+  /** The workspace opened from the registry; without these the panel keeps its own choice. */
+  selectedId?: string | null;
+  onSelect?: (id: string) => void;
+}) {
   const words = useArea(adminWords);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  useArea(settingsAccessWords); // the plan-source words come from there
+  const [ownId, setOwnId] = useState<string | null>(null);
+  const selectedId = openId === undefined ? ownId : openId;
+  const setSelectedId = onSelect ?? setOwnId;
   // One view state, updated only inside async callbacks (react-hooks/set-state-in-effect):
   // the effect body itself never calls setState. Loading is derived: a selection whose
   // response has not landed yet (view.id !== selectedId) is loading.
@@ -65,7 +89,7 @@ export function WorkspaceDetailPanel({ tenants }: { tenants: Tenant[] }) {
           setView({ id: selectedId, detail: null, error: serverAnswer(data?.message) || adminWords.t('workspaceDetailPanel.workspaceDetailUnavailable') });
           return;
         }
-        setView({ id: selectedId, detail: { ...data.workspace, grants: data.grants ?? [] }, error: null });
+        setView({ id: selectedId, detail: { ...data.workspace, grants: data.grants ?? [], entitlement: data.entitlement, checkedAt: data.checkedAt }, error: null });
       })
       .catch(err => { if (active) setView({ id: selectedId, detail: null, error: errorMessage(err) }); });
     return () => { active = false; };
@@ -76,7 +100,7 @@ export function WorkspaceDetailPanel({ tenants }: { tenants: Tenant[] }) {
   const error = view.id === selectedId ? view.error : null;
 
   return (
-    <div className="bg-[var(--surface)] border border-[var(--line)] rounded-xl shadow-3xs overflow-hidden">
+    <div id="workspace-detail" className="bg-[var(--surface)] border border-[var(--line)] rounded-xl shadow-3xs overflow-hidden">
       <div className="p-4 md:p-6 border-b border-[var(--line)] flex items-center gap-3">
         <Building aria-hidden="true" size={16} className="text-[var(--brass-text)]" />
         <h2 className="text-xs font-black uppercase tracking-widest text-[var(--text)]">{words('workspaceDetailPanel.workspaceDetail')}</h2>
@@ -84,7 +108,7 @@ export function WorkspaceDetailPanel({ tenants }: { tenants: Tenant[] }) {
       </div>
       <div className="p-6 md:p-8 space-y-6">
         {tenants.length === 0 ? (
-          <p className="text-sm text-[var(--muted)]">{words('workspaceDetailPanel.noWorkspacesTelemetrySnapshotInspect')}</p>
+          <p className="text-sm text-[var(--muted)]">{words('workspaceDetailPanel.noWorkspacesOnPage')}</p>
         ) : (
           <div className="flex flex-wrap gap-2">
             {tenants.map(t => (
@@ -114,13 +138,29 @@ export function WorkspaceDetailPanel({ tenants }: { tenants: Tenant[] }) {
             <div>
               <h3 className="text-sm font-black uppercase tracking-wider text-[var(--text)]">{detail.name}</h3>
               <p className="text-xs font-mono text-[var(--muted)] mt-0.5">{detail.id}</p>
+              {detail.checkedAt && <p className="text-xs text-[var(--muted)] mt-0.5">{words('workspaceDetailPanel.readAt', { time: new Date(detail.checkedAt).toLocaleString(screenLocale()) })}</p>}
             </div>
+            {detail.entitlement && (
+              <div className="space-y-1 text-sm text-[var(--text)]" role="note" aria-label={words('workspaceDetailPanel.planInForce')}>
+                <p>
+                  {fillNodes(words('workspaceDetailPanel.planInForceIs'), { plan: <strong>{planFor(detail.entitlement.effectivePlan).name}</strong>, source: planSourceText(detail.entitlement.planSource) })}
+                  {detail.entitlement.grantExpiresAt && <> {fillNodes(words('workspaceDetailPanel.until'), { date: <bdi>{detail.entitlement.grantExpiresAt.slice(0, 10)}</bdi> })}</>}
+                  {detail.entitlement.tester && ' · tester'}
+                </p>
+                <p className="text-[var(--muted)]">
+                  {detail.entitlement.stillBilled
+                    ? words('workspaceDetailPanel.stripeStillCharges', { status: detail.entitlement.paymentStatus || detail.entitlement.subscriptionStatus || words('workspaceDetailPanel.statusNotRecorded') })
+                    : words('workspaceDetailPanel.noStripeSubscription')}
+                </p>
+                {detail.entitlement.discrepancies.map(d => <p key={d} className="text-[var(--warn)]">{d}</p>)}
+              </div>
+            )}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {POLICY_FIELDS.map(f => (
                 <div key={f.key} className="p-3 bg-[var(--ink)] rounded-xl border border-[var(--line)]">
                   <p className="text-xs font-bold text-[var(--text)] tracking-wide uppercase">{f.label}</p>
                   <p className="text-sm font-mono text-[var(--text)] mt-1 break-all">
-                    {String(detail[f.key] ?? '—')}
+                    {String(detail[f.key] ?? words('systemTelemetryPanel.notSet'))}
                   </p>
                 </div>
               ))}

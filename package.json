@@ -37,6 +37,8 @@
     "start": "node build/server.cjs",
     "supabase:config": "node scripts/generate-supabase-config.mjs",
     "prepare": "if [ \"$HUSKY\" != \"0\" ]; then husky; fi || true",
+    "ready": "node scripts/ready.mjs",
+    "pins": "NODE_ENV=test ENCRYPTION_SECRET=test-ledgerflow-encr-secret-32ch SYSTEM_SALT=test-ledgerflow-salt-32b-deterministic tsx scripts/pins.ts",
     "ratchet:update": "tsx scripts/update-ratchet.ts",
     "test:cov": "NODE_ENV=test SYSTEM_SALT=test-ledgerflow-salt-32b-deterministic node --import tsx --test --experimental-test-coverage --test-coverage-include='src/**' --test-coverage-exclude='src/tests/**' --test-coverage-exclude='src/**/*.test.ts' --test-coverage-lines=75 --test-coverage-branches=72 --test-coverage-functions=73 src/tests/*.test.ts src/tests/*.test.tsx src/lib/*.test.ts src/server/utils/*.test.ts",
     "test:shard": "NODE_ENV=test SYSTEM_SALT=test-ledgerflow-salt-32b-deterministic node --import tsx --test --test-force-exit --test-timeout=300000 --test-shard=${TEST_SHARD:?set TEST_SHARD, e.g. 1/4} --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./scripts/unit-hang-reporter.mjs --test-reporter-destination=stderr src/tests/*.test.ts src/tests/*.test.tsx src/lib/*.test.ts src/server/utils/*.test.ts",
