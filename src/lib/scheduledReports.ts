@@ -8,6 +8,7 @@ import { addToDateISO } from './calendarDate';
 import { isEmailShape } from './textShape';
 
 import { reportShared } from '../locales/areas/report-shared';
+import { chosenLanguage } from '../locales/table';
 export const SCHEDULED_REPORTS = {
   get 'profit-and-loss'() { return reportShared.t('reportPack.profitLoss'); },
   get 'balance-sheet'() { return reportShared.t('reportPack.balanceSheet'); },
@@ -90,14 +91,15 @@ export const weekdayNames = (): string[] => [
   reportShared.t('scheduledReports.monday'), reportShared.t('scheduledReports.tuesday'), reportShared.t('scheduledReports.wednesday'), reportShared.t('scheduledReports.thursday'),
   reportShared.t('scheduledReports.friday'), reportShared.t('scheduledReports.saturday'), reportShared.t('scheduledReports.sunday'),
 ];
-/** 1 → `1st`: English writes a day of the month so; a language that writes the number alone uses `{day}`. */
-function ordinal(day: number): string {
+/** 1 → `1st` in English; other languages write the number alone. */
+function dayOfMonth(day: number): string {
+  if (chosenLanguage() !== 'en') return String(day);
   if (day % 10 === 1 && day !== 11) return `${day}st`;
   if (day % 10 === 2 && day !== 12) return `${day}nd`;
   return day % 10 === 3 && day !== 13 ? `${day}rd` : `${day}th`;
 }
 /** "the 15th", for the list the day is chosen from. */
-export const monthDayName = (day: number): string => reportShared.t('scheduledReports.monthDay', { day, ordinal: ordinal(day) });
+export const monthDayName = (day: number): string => reportShared.t('scheduledReports.monthDay', { day: dayOfMonth(day) });
 const maxSendDay = (frequency: ReportFrequency) => (frequency === 'weekly' ? 7 : 28);
 
 /** 1 = Monday … 7 = Sunday, from the civil date (2024-01-01 was a Monday). */
@@ -120,5 +122,5 @@ export function sendDayLabel(s: Pick<ScheduledReport, 'frequency' | 'sendDay'>):
   const day = s.sendDay ?? 1;
   return s.frequency === 'weekly'
     ? reportShared.t('scheduledReports.everyWeekday', { weekday: weekdayNames()[day - 1] })
-    : reportShared.t('scheduledReports.everyMonthOn', { day, ordinal: ordinal(day) });
+    : reportShared.t('scheduledReports.everyMonthOn', { day: dayOfMonth(day) });
 }

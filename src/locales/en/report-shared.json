@@ -57,7 +57,7 @@
   "scheduledReports.friday": "Friday",
   "scheduledReports.saturday": "Saturday",
   "scheduledReports.sunday": "Sunday",
-  "scheduledReports.monthDay": "the {ordinal}",
+  "scheduledReports.monthDay": "the {day}",
   "scheduledReports.everyWeekday": "every {weekday}",
-  "scheduledReports.everyMonthOn": "on the {ordinal} of each month"
+  "scheduledReports.everyMonthOn": "on the {day} of each month"
 }
