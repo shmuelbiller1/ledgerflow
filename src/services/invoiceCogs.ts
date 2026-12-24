@@ -90,6 +90,8 @@ export interface OriginalCost {
   costCents: number;
   /** its entry alone, as first posted */
   postedCents: number;
+  /** the cost the line named when it was posted, in millionths of a cent; null when it named none, undefined before 24 December */
+  namedMicro?: number | null;
 }
 
 /**
@@ -102,14 +104,19 @@ export function costsAsPosted(standing: ReadonlyArray<{ id?: string; totalAmount
     const of = metadata?.correctsTxId;
     if (typeof of === 'string') corrected.set(of, (corrected.get(of) || 0) - (Number(metadata?.stockValueCents) || 0));
   }
-  const costs = new Map<string, OriginalCost>();
+  const costs = new Map<string, OriginalCost>(), twice = new Set<string>();
   for (const { id, totalAmountCents, metadata } of standing) {
     if (metadata?.type !== INVOICE_COGS_TYPE || metadata.standard === true) continue;
     const { cogsForLineId, inventoryItemId, quantity } = metadata;
     if (typeof cogsForLineId !== 'string' || typeof inventoryItemId !== 'string' || !(Number(quantity) > 0)) continue;
     const postedCents = Math.abs(Number(totalAmountCents) || 0);
-    costs.set(cogsForLineId, { itemId: inventoryItemId, quantity: Number(quantity), postedCents, costCents: postedCents + (corrected.get(String(id)) || 0) });
+    if (costs.has(cogsForLineId)) twice.add(cogsForLineId);
+    const { namedCostMicro } = metadata;
+    costs.set(cogsForLineId, { itemId: inventoryItemId, quantity: Number(quantity), postedCents, costCents: postedCents + (corrected.get(String(id)) || 0),
+      ...(namedCostMicro === null || typeof namedCostMicro === 'number' ? { namedMicro: namedCostMicro } : {}) });
   }
+  // two lines under one id (a caller of the API may send them): nothing says which goods were whose
+  twice.forEach(id => costs.delete(id));
   return costs;
 }
 
@@ -120,7 +127,7 @@ export function sameCostEntry(stored: CostEntry, planned: CostEntry): boolean {
   if (stored.metadata?.type !== INVOICE_COGS_TYPE || stored.metadata.cogsForLineId !== planned.metadata?.cogsForLineId) return false;
   const facts = ({ date, totalAmountCents, currency, metadata = {}, lines = [] }: CostEntry, keys: string[]) =>
     canonicalJson([String(date).slice(0, 10), totalAmountCents, currency, keys.map(key => metadata[key] ?? null), lines.map(l => [l.accountId, l.amountCents, l.dimensions || {}])]);
-  const keys = [...new Set([...Object.keys(planned.metadata || {}), 'standard', 'standards', 'standardCostCents', 'standardQty', 'locationId', 'customerId'])];
+  const keys = [...new Set([...Object.keys(planned.metadata || {}), 'standard', 'standards', 'standardCostCents', 'standardQty', 'locationId', 'customerId'])].filter(key => key !== 'namedCostMicro');
   return facts(stored, keys) === facts(planned, keys);
 }
 
@@ -170,6 +177,21 @@ export function planInvoiceCogs(input: InvoiceCogsInput): InvoiceCogsPlan {
     if (finite(line.unitCostCents)) return Math.round(line.unitCostCents * 1_000_000);
     return item && (finite(item.unitCostCents) || finite(item.unitCostMicroCents)) ? shelf.get(item.id)?.micro : undefined;
   };
+  const namedMicroOf = (line: NonNullable<Invoice['items']>[number]): number | null =>
+    finite(line.unitCostMicroCents) ? Math.round(line.unitCostMicroCents) : finite(line.unitCostCents) ? Math.round(line.unitCostCents * 1_000_000) : null;
+  // Goods that left with a line before keep the cost they left at, unless a person changed the cost on the line since. A sale
+  // booked at nothing, ahead of its purchase, has no cost to keep. All of them leave before any unit is added: an added unit
+  // is one of those still on the shelf, whichever line it is on.
+  const keptOf = new Map<unknown, { quantity: number; costCents: number }>();
+  for (const line of input.postAtStandard ? [] : invoice.items || []) {
+    const left = line.id ? input.originalCosts?.get(line.id) : undefined, quantity = Number(line.quantity);
+    if (!left || left.itemId !== line.itemId || !(quantity > 0) || left.costCents === 0 || input.originalStandards?.has(String(line.id)) || isConsignorInvoiceLine(line, input.dimensionNodes)) continue;
+    const named = namedMicroOf(line);
+    if (left.namedMicro === undefined ? named !== null && valueOfUnits(left.quantity, named) !== left.postedCents : named !== left.namedMicro) continue;
+    const units = Math.min(quantity, left.quantity), costCents = Math.round(left.costCents * units / left.quantity);
+    keptOf.set(line, { quantity: units, costCents });
+    move(left.itemId, -units, -costCents);
+  }
   let itemLines = 0;
   let unknownCost = 0;
   const costed = (invoice.items || []).flatMap(line => {
@@ -203,13 +225,7 @@ export function planInvoiceCogs(input: InvoiceCogsInput): InvoiceCogsPlan {
     const atHistorical = quantity - remaining;
     const atCurrent = remaining;
     const currentBasis = input.postAtStandard ? validStandardCost(item?.standardCostCents) : null;
-    // goods that left with this line before keep the cost they left at, unless a person changed the cost on the line since
-    const left = currentBasis === null ? input.originalCosts?.get(line.id) : undefined;
-    const lineMicro = finite(line.unitCostMicroCents) ? line.unitCostMicroCents : finite(line.unitCostCents) ? line.unitCostCents * 1_000_000 : undefined;
-    const keeps = left?.itemId === line.itemId && (lineMicro === undefined || valueOfUnits(left.quantity, lineMicro) === left.postedCents) ? left : undefined;
-    const kept = keeps ? Math.min(atCurrent, keeps.quantity) : 0;
-    const keptCost = keeps ? Math.round(keeps.costCents * kept / keeps.quantity) : 0;
-    if (kept > 0) move(line.itemId, -kept, -keptCost);
+    const { quantity: kept, costCents: keptCost } = keptOf.get(line) ?? { quantity: 0, costCents: 0 };
     const added = atCurrent - kept;
     // INV-01: the units at the current basis have a known cost when there is a standard, a line cost
     // or an item cost (zero included); otherwise the cost is unknown and the line is flagged
@@ -254,7 +270,7 @@ export function planInvoiceCogs(input: InvoiceCogsInput): InvoiceCogsPlan {
       status: 'completed',
       type: 'actual',
       createdAt: now,
-      metadata: { invoiceId, type: INVOICE_COGS_TYPE, cogsForInvoiceId: invoiceId, cogsForLineId: lineId, inventoryItemId: itemId, quantity, ...(standardCost !== null ? { standard: true, standardCostCents: standardCost, ...(hasHistoricalBasis && atHistorical < quantity ? { standardQty: atHistorical } : {}) } : {}), ...(hasHistoricalBasis ? { standards: cohorts } : {}), ...(line.dimensions?.location ? { locationId: line.dimensions.location } : {}), ...(invoice.customerId ? { customerId: invoice.customerId } : {}) },
+      metadata: { invoiceId, type: INVOICE_COGS_TYPE, cogsForInvoiceId: invoiceId, cogsForLineId: lineId, inventoryItemId: itemId, quantity, ...(standardCost === null ? { namedCostMicro: namedMicroOf(line) } : {}), ...(standardCost !== null ? { standard: true, standardCostCents: standardCost, ...(hasHistoricalBasis && atHistorical < quantity ? { standardQty: atHistorical } : {}) } : {}), ...(hasHistoricalBasis ? { standards: cohorts } : {}), ...(line.dimensions?.location ? { locationId: line.dimensions.location } : {}), ...(invoice.customerId ? { customerId: invoice.customerId } : {}) },
       lines: [
         // the invoice line's labels (BF-09) go with its cost, so margin by project or location adds up
         { accountId: cogsAccount.id, accountName: cogsAccount.name, amountCents: costCents, debitCents: costCents, creditCents: 0, description: `Cost of ${name}`, ...(line.dimensions ? { dimensions: line.dimensions } : {}) },

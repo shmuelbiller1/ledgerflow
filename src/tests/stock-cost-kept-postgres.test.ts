@@ -55,4 +55,84 @@ describe('an invoice saved again keeps the cost its goods left at', { skip: !pro
     assert.equal(answer.status, 200, JSON.stringify(answer.json));
     assert.deepEqual(await books(), { march: 22_50, stock: 100_00 + 112_00 + 50_00 - 22_50 });
   });
+
+  // found by an independent check of the first version of this rule
+  describe('and in the harder cases', () => {
+    let n = 0;
+    const item = async () => {
+      const name = `Vase ${++n}`;
+      await c.importRows('items', [{ name, sku: `V-${n}`, unitPriceCents: '30.00' }]);
+      return (await c.rows('inventory')).find(i => i.name === name)!.id as string;
+    };
+    const buy = (id: string, quantity: number, cents: number, day: string) => c.bill(`VB-${++n}`, 'Claywork', day, '2026-07-01', [['1300', quantity * cents, undefined, { itemId: id, quantity }]]);
+    const sell = (id: string, lines: Row[], day = '2026-03-05') => c.invoice(`VI-${++n}`, 'Acme', day, '2026-07-01', lines.map(l => ['4000', l.quantity * 30_00, undefined, { itemId: id, rateCents: 30_00, ...l }]) as never);
+    const again = async (id: string, change: (items: Row[]) => Row[]) => {
+      const stored = (await c.rows('invoices')).find(i => i.id === id)!, items = change(stored.items).map(l => ({ ...l, amountCents: l.quantity * 30_00 }));
+      return c.refused('document.post', { action: 'update', collection: 'invoices', docId: id, data: { ...stored, items, amountCents: items.reduce((sum, l) => sum + l.amountCents, 0) } });
+    };
+    /** The invoice's cost of goods, and what is left of the item: units and value. */
+    const state = async (invoice: string, id: string) => {
+      const entries = await c.rows('transactions'), of = new Set(entries.filter(t => t.metadata?.cogsForInvoiceId === invoice && !t.metadata.isReversal).map(t => t.id));
+      for (const t of entries) if (of.has(t.metadata?.correctsTxId)) of.add(t.id);
+      const cost = entries.filter(t => of.has(t.id) || of.has(t.metadata?.reversesTxId)).flatMap(t => t.lines as Row[]).filter(l => l.accountId !== c.account('1300')).reduce((sum, l) => sum + l.amountCents, 0);
+      const moves = (await c.rows('stockMoves')).filter(m => m.itemId === id);
+      return [cost, moves.reduce((sum, m) => sum + m.quantity, 0), moves.reduce((sum, m) => sum + m.valueCents, 0)];
+    };
+    const costRun = async () => { await callApi(app.base, 'POST', '/api/v1/repost', { token: app.token, body: { workspaceId: c.id } }); };
+    const text = (items: Row[]) => items.map(l => ({ ...l, description: `Vase, blue ${++n}` }));
+
+    test('a corrected cost stays through every saving, also when the form named the cost on the line', { timeout: 60_000 }, async () => {
+      const id = await item();
+      await buy(id, 10, 10_00, '2026-03-02');
+      const invoice = await sell(id, [{ quantity: 2, unitCostCents: 10_00 }]);
+      await buy(id, 10, 20_00, '2026-03-01');
+      await costRun();
+      assert.deepEqual(await state(invoice, id), [30_00, 18, 270_00]);
+      for (const _ of [1, 2, 3]) { assert.equal((await again(invoice, text)).status, 200); assert.deepEqual(await state(invoice, id), [30_00, 18, 270_00]); }
+    });
+    test('a cost a person names after a cost run wins, also when it is the first cost again', { timeout: 60_000 }, async () => {
+      const id = await item();
+      await buy(id, 10, 10_00, '2026-03-02');
+      const invoice = await sell(id, [{ quantity: 2 }]);
+      await buy(id, 10, 20_00, '2026-03-01');
+      await costRun();
+      assert.equal((await again(invoice, text)).status, 200);
+      assert.equal((await again(invoice, items => items.map(l => ({ ...l, unitCostCents: 10_00 })))).status, 200);
+      assert.deepEqual(await state(invoice, id), [20_00, 18, 280_00]);
+    });
+    test('an added unit is one still on the shelf, whichever line it is on', { timeout: 60_000 }, async () => {
+      for (const raised of [0, 1]) {
+        const id = await item();
+        await buy(id, 4, 10_00, '2026-03-02');
+        const invoice = await sell(id, [{ quantity: 2 }, { quantity: 2 }]);
+        await buy(id, 1, 14_00, '2026-05-02');
+        assert.equal((await again(invoice, items => items.map((l, i) => (i === raised ? { ...l, quantity: 3 } : l)))).status, 200);
+        assert.deepEqual(await state(invoice, id), [54_00, 0, 0]);
+      }
+    });
+    test('goods sold ahead of their purchase take its cost when the invoice is saved again', { timeout: 60_000 }, async () => {
+      const id = await item();
+      const invoice = await sell(id, [{ quantity: 2 }]);
+      await buy(id, 10, 10_00, '2026-03-01');
+      assert.equal((await again(invoice, text)).status, 200);
+      assert.deepEqual(await state(invoice, id), [20_00, 8, 80_00]);
+    });
+    test('two lines under one id both keep their goods', { timeout: 60_000 }, async () => {
+      const id = await item();
+      await buy(id, 10, 10_00, '2026-03-02');
+      const invoice = await sell(id, [{ id: 'a', quantity: 2 }, { id: 'a', quantity: 2 }]);
+      assert.equal((await again(invoice, text)).status, 200);
+      assert.deepEqual(await state(invoice, id), [40_00, 6, 60_00]);
+    });
+    test('a line can be added to an invoice that shipped its goods before deliveries did', { timeout: 60_000 }, async () => {
+      const id = await item();
+      await buy(id, 10, 10_00, '2026-03-02');
+      const invoice = await sell(id, [{ quantity: 2 }]);
+      await app.db.collection('invoices').doc(invoice).update({ metadata: { convertedFromEstimateId: 'order-1' } });
+      await app.db.collection('workspaces').doc(c.id).update({ goodsLeaveWith: 'delivery' });
+      const added = await again(invoice, items => [...items, { ...items[0], id: 'more', quantity: 1 }]);
+      assert.equal(added.status, 200, JSON.stringify(added.body));
+      assert.deepEqual(await state(invoice, id), [30_00, 7, 70_00]);
+    });
+  });
 });

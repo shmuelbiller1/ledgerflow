@@ -255,11 +255,16 @@ export async function postInvoiceLedger(
     postAtStandard: Boolean(currentWs?.standardCosting?.enabled),
     originalStandards,
   });
-  // a line whose cost entry would come out the same keeps the one it has: its stock moves and a later cost run (EG-1) know
-  // the sale by that entry. One whose cost was corrected since is posted anew, at the corrected cost
-  const kept = new Map(cogs.entries.map(entry => [entry, existingTxs.find(t => sameCostEntry(t, entry) && !existingTxs.some(x => x.metadata?.correctsTxId === t.id))]));
-  const standing = new Set([...kept.values()].map(t => t?.id).filter(Boolean));
-  txsToPost.splice(0, txsToPost.length, ...txsToPost.filter(t => !standing.has(t.metadata?.reversesTxId as string | undefined)), ...cogs.entries.filter(entry => !kept.get(entry)));
+  // when every cost entry would come out the same, the invoice keeps the ones it has: their stock moves and a later cost run
+  // (EG-1) know the sale by them. One that changed, or whose cost was corrected since, and all are posted anew together
+  const posted = existingTxs.filter(t => t.metadata?.type === INVOICE_COGS_TYPE);
+  const free = new Set(posted.filter(t => !existingTxs.some(x => x.metadata?.correctsTxId === t.id)));
+  const same = posted.length === cogs.entries.length && cogs.entries.every(entry => {
+    const found = [...free].find(t => sameCostEntry(t, entry));
+    return found !== undefined && free.delete(found);
+  });
+  const standing = new Set(same ? posted.map(t => t.id) : []);
+  txsToPost.splice(0, txsToPost.length, ...txsToPost.filter(t => !standing.has(t.metadata?.reversesTxId as string)), ...(same ? [] : cogs.entries));
   if (shipsGoods && dimensionNodes.length > 0) {
     const { account: accruedAccount, created: accruedCreated } = ensureConsignmentAccruedAccount(accounts, workspaceId, uid);
     const consignmentAccruals = planInvoiceConsignmentAccruals({
