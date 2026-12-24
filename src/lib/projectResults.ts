@@ -9,6 +9,7 @@ import type { ChartAccount, DimensionNode, Project, Transaction, TransactionLine
 import { isCostOfGoods } from './costOfGoods';
 import { lineLabelShares } from './labelShares';
 import { isProjectLine } from './projectLines';
+import { entriesAfter } from './serverBalances';
 import { isExpenseAccount, isPostable, isRevenueAccount, lineAmount } from './txFilters';
 
 export type ResultKind = 'income' | 'cost';
@@ -46,8 +47,14 @@ export function resultShares(tx: Transaction, accountById: ReadonlyMap<string, C
 
 export interface ProjectResult { incomeCents: number; expenseCents: number; actualCents: number; budgetCents: number }
 
-/** Each project's income, cost and result over the entries given, keyed by the project's id. */
-export function projectResults(projects: readonly Project[], transactions: readonly Transaction[], accounts: readonly ChartAccount[], nodes: readonly DimensionNode[], homeCurrency: string | undefined): Record<string, ProjectResult> {
+/** The server's sums through a day, by project and account (GET /api/v1/balances, byLabel): base-currency cents, debit positive. */
+export interface ProjectOpening { asOf: string; byProject: Record<string, Record<string, number>> }
+
+/**
+ * Each project's income, cost and result, keyed by the project's id. Books too big to load whole pass the server's sums
+ * through the oldest loaded day (`opening`); the entries after that day are added to them.
+ */
+export function projectResults(projects: readonly Project[], transactions: readonly Transaction[], accounts: readonly ChartAccount[], nodes: readonly DimensionNode[], homeCurrency: string | undefined, opening?: ProjectOpening | null): Record<string, ProjectResult> {
   const results: Record<string, ProjectResult> = {};
   for (const p of projects) results[p.id] = { incomeCents: 0, expenseCents: 0, actualCents: 0, budgetCents: p.budgetCents || 0 };
   const accountById = new Map(accounts.map(a => [a.id, a]));
@@ -57,15 +64,21 @@ export function projectResults(projects: readonly Project[], transactions: reado
     if (!found) named.set(value, found = projects.filter(p => isProjectLine({ dimensions: { project: value } } as unknown as TransactionLine, p, nodes)));
     return found;
   };
-  for (const tx of transactions) {
-    if (!isPostable(tx)) continue;
-    for (const { value, kind, cents } of resultShares(tx, accountById, homeCurrency)) {
-      for (const p of projectsOf(value)) {
-        const r = results[p.id];
-        if (kind === 'income') r.incomeCents += cents; else r.expenseCents += cents;
-        r.actualCents = r.incomeCents - r.expenseCents;
-      }
+  const add = ({ value, kind, cents }: ResultShare) => {
+    for (const p of projectsOf(value)) {
+      const r = results[p.id];
+      if (kind === 'income') r.incomeCents += cents; else r.expenseCents += cents;
+      r.actualCents = r.incomeCents - r.expenseCents;
     }
+  };
+  for (const [value, sums] of Object.entries(opening?.byProject || {})) {
+    for (const [accountId, cents] of Object.entries(sums)) {
+      const kind = resultKind({ accountId } as TransactionLine, accountById.get(accountId));
+      if (kind) add({ value, kind, cents: kind === 'income' ? 0 - cents : cents });
+    }
+  }
+  for (const tx of opening ? entriesAfter(transactions as Transaction[], opening.asOf) : transactions) {
+    if (isPostable(tx)) resultShares(tx, accountById, homeCurrency).forEach(add);
   }
   return results;
 }

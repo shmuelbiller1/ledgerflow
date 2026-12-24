@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, render } from '@testing-library/react';
 import ProjectPipeline from '../components/projects/ProjectPipeline';
+import { useProjectResults } from '../hooks/useProjectResults';
 import { isProjectLine } from '../lib/projectLines';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { setComponentWorkspace } from './helpers/componentFixtures';
@@ -34,7 +35,8 @@ test('the pipeline counts a node-labelled expense line in the project\'s Spent',
   const tx = makeTransaction({ id: 't1', workspaceId: 'w', date: '2026-05-01', description: 'Hosting', totalAmountCents: 2500, status: 'completed',
     lines: [nodeLine, { id: 'b', accountId: 'bank', accountName: 'Checking', amountCents: -2500 } as TransactionLine] });
   useLedgerStore.setState({ transactions: [tx], dimensionNodes: nodes });
-  const { container } = render(<ProjectPipeline projects={[project]} onUpdateProject={async () => {}} />);
+  const Board = () => <ProjectPipeline projects={[project]} projectStats={useProjectResults([project]).results} onUpdateProject={async () => {}} />;
+  const { container } = render(<Board />);
   const text = container.textContent || '';
   assert.match(text, /Spent\s*\$25\.00/);
 });
