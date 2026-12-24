@@ -2345,6 +2345,8 @@
   "assistantRouter.pleaseCheckICouldMatchFigure": "Please check: I could not match {amounts} to a figure in your books",
   "cogsStockService.inventoryItemLongerExistsStockChanged": "Inventory item {id} no longer exists; its stock was not changed",
   "cogsStockService.stockNowBelowZero": "Stock of {id} is now {quantityAtHand} (below zero)",
+  "cogsStockService.onlySoldOnInvoiceLine": "Only {line} of that item were sold on this invoice line, and {quantity} would have come back. Return at most what was sold",
+  "cogsStockService.onlyCameInOnBillLine": "Only {line} of that item came in on this bill line, and {quantity} would have gone back to the vendor. Send back at most what came in",
   "creditService.entryBooksSoCantUsedIssue": "{label} {creditId} has no entry in the books, so it can't be used. Issue it first",
   "creditService.largerThanEntryBooksSoCant": "{label} {creditId} is larger than its entry in the books, so it can't be used. Correct it first",
   "customerTaxAddress.usState": "it has no US state",

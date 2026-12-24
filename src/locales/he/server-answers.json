@@ -2345,6 +2345,8 @@
   "assistantRouter.pleaseCheckICouldMatchFigure": "יש לבדוק: לא הצלחתי להתאים את {amounts} למספר בספרים שלכם",
   "cogsStockService.inventoryItemLongerExistsStockChanged": "פריט המלאי {id} כבר לא קיים; המלאי שלו לא השתנה",
   "cogsStockService.stockNowBelowZero": "המלאי של {id} הוא עכשיו {quantityAtHand} (מתחת לאפס)",
+  "cogsStockService.onlySoldOnInvoiceLine": "בשורת החשבונית הזו נמכרו רק {line} מהפריט, ו-{quantity} היו חוזרים. אפשר להחזיר לכל היותר את מה שנמכר",
+  "cogsStockService.onlyCameInOnBillLine": "בשורת החשבון הזו נכנסו רק {line} מהפריט, ו-{quantity} היו חוזרים לספק. אפשר להחזיר לכל היותר את מה שנכנס",
   "creditService.entryBooksSoCantUsedIssue": "ל{label} {creditId} אין פקודה בספרים, ולכן אי אפשר להשתמש בו. יש להנפיק אותו קודם",
   "creditService.largerThanEntryBooksSoCant": "{label} {creditId} גדול מהפקודה שלו בספרים, ולכן אי אפשר להשתמש בו. יש לתקן אותו קודם",
   "customerTaxAddress.usState": "אין בה מדינה בארה״ב",
