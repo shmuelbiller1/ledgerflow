@@ -1,7 +1,7 @@
 import { postedControl } from '../../lib/postedControl';
 import { roundCents } from '../../lib/cents';
 import { planReturnEntries, returnableLines, returnProblem } from '../../lib/salesReturns';
-import { isBetweenCompanies, isCustomersAccount, isIncomeAccount, isSuppliersAccount, resolveAccountRole, tradeFirst } from '../../lib/accountUtils';
+import { isCustomersAccount, isIncomeAccount, isSuppliersAccount, resolveAccountRole, tradeFirst } from '../../lib/accountUtils';
 import { CreditNote, VendorCredit } from '../../types';
 import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { getAccounts, getTransactions, getWorkspaces, inBaseCurrency, verifyLockDate, resolveAccount, postTxsServerApi, findAccount, getInvoices, postingToday, documentMinorRate, liveDocumentPostings, reversalEntries } from './postingCore';

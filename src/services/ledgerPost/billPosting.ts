@@ -1,4 +1,4 @@
-import { isBetweenCompanies, isSuppliersAccount, resolveAccountRole, tradeFirst } from '../../lib/accountUtils';
+import { isSuppliersAccount, resolveAccountRole, tradeFirst } from '../../lib/accountUtils';
 import { postedControl } from '../../lib/postedControl';
 import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { roundCents } from '../../lib/cents';
