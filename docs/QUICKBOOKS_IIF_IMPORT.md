@@ -8,9 +8,11 @@ preview, column mapping, server-side checks and undo as every other list import.
 |---|---|
 | `src/lib/iifImport.ts` | Pure reader: sections → the app's own import tables |
 | `src/components/platform/settings/ImportSettings.tsx` | The *IIF* source, the `.iif`/`.qbi` file path, and the panel that reports what was read and what was refused |
-| `src/tests/iif-import.test.ts` | Reader + shared-importer tests (6) |
+| `src/tests/iif-import.test.ts` | Reader + shared-importer tests (13) |
 | `src/tests/iif-import-view.test.tsx` | Screen tests (4) |
+| `src/tests/iif-classes-view.test.tsx` | Classes panel screen tests (4) |
 | `src/tests/fixtures/iif/lists.iif` | One file holding all four list sections **and** a journal |
+| `src/tests/fixtures/iif/classes.iif` | One file holding only the `!CLASS` section |
 
 ## What is read
 
@@ -20,6 +22,7 @@ preview, column mapping, server-side checks and undo as every other list import.
 | `!CUST` | `NAME`, `EMAIL`, `PHONE1`, `BADDR1…5`, `NOTE`, `TERMS` | Customers |
 | `!VEND` | `NAME`, `EMAIL`, `PHONE1`, `VTYPE` | Vendors |
 | `!ITEM` | `NAME`, `SKU`, `DESC`/`SALESDESC`, `PRICE`, `COST`, `INVITEMTYPE` | Items |
+| `!CLASS` | `NAME`, `PARENT`, `DESC` | The books' **Class** label (see below) |
 
 The QuickBooks account-type codes are translated to the words the shared parser already understands, so
 one validation rule set covers both paths:
@@ -38,7 +41,15 @@ one validation rule set covers both paths:
 | A row with no `NAME` | Nothing to identify or de-duplicate. |
 | An account with an unknown `ACCNTTYPE` | Guessing an account type would change every report that reads it. |
 | A file with no `!HDR` and no list section | Not an IIF; refused whole rather than half-read. |
-| Sections this import does not handle (`!CLASS`, `!BUD`, …) | Named once on screen, not imported. |
+| Sections this import does not handle (`!BUD`, `!CURRENCY`, …) | Named once on screen, not imported. |
+
+**`!CLASS` is not a list record.** The file names classes, and the app holds them as the books' **Class**
+label — never as items, accounts or records. The **Classes in this file** section of the panel reads the
+classes (name, parent, description, file line), shows what the books already hold, and adds the values the
+books lack through the same label-import path the QBO/Xero importers use (`src/lib/importLineLabels.ts`) —
+row by row, with the same preview, role gates and refusal semantics. It posts nothing. The transactions section
+below never reads the Class section. Class rows with no `NAME` are refused with their line number; a row
+before its `!CLASS` column header is refused too (its fields cannot be read).
 
 **On-hand quantity is deliberately left blank.** An IIF list carries no reliable stock figure, and a list
 import must not invent one (the same rule the QBO path follows).
@@ -62,8 +73,9 @@ stock; `Paper box` → 4000 / 2500 cents with no stock.
 
 ## Checks run (22 Oct 2026)
 
-- `npx tsx --test src/tests/iif-import.test.ts` — **6/6**
+- `npx tsx --test src/tests/iif-import.test.ts` — **13/13**
 - `npx tsx --test src/tests/iif-import-view.test.tsx` — **4/4**
+- `npx tsx --test src/tests/iif-classes-view.test.tsx` — **4/4**
 - `npx tsc --noEmit` clean · `npm run lint:eslint` 0 errors / baseline warnings
 - quality ratchet unchanged: no new view (`untestedViews` 44), `filesOver800` 0, `arrayIndexKeys` 0
 - no posting code, no `src/server/` change, no migration, no money arithmetic
@@ -72,6 +84,6 @@ stock; `Paper box` → 4000 / 2500 cents with no stock.
 
 - IIF **transactions** (journals, invoices, bills, payments) — deliberately out of scope here; they belong
   to the document paths with their own validation and posting.
-- Attachments, price levels, employees, classes/locations.
+- Attachments, price levels, employees. (Classes are read as the books' Class label — see above.)
 - Any claim that every QuickBooks edition's IIF variant is supported: the reader follows the documented
   section/column vocabulary and refuses what it cannot map.

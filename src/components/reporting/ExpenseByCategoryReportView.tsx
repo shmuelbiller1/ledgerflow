@@ -5,7 +5,7 @@ import { ReportInputBoundary, ReportInputFailure } from './ReportInputBoundary';
 import { useReportText } from './useReportText';
 import React, { useMemo } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
-import { formatCurrency } from '../../lib/utils';
+import { useReportMoney } from '../../hooks/useReportMoney';
 import { PieChart } from 'lucide-react';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import { EmptyState } from '../ui/EmptyState';
@@ -36,6 +36,7 @@ const LoadedReport: React.FC<Props> = ({
   const bookCurrency = useBookCurrency();
   const start = startDate || (selectedYear ? `${selectedYear}-01-01` : undefined);
   const end = endDate || (selectedYear ? `${selectedYear}-12-31` : undefined);
+  const formatCurrency = useReportMoney({ asOf: end });
 
   // L-123 step 4d: with the loaded list capped, the breakdown comes from the server (every entry of the range)
   const { categories: breakdowns, ...read } = useServerExpenseByCategory(start, end);

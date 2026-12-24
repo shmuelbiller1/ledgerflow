@@ -1,0 +1,6 @@
+!HDR	PROD	VER	REL	IIF	EDITION
+!CLASS	NAME	PARENT	DESC
+CLASS	Retail		Store
+CLASS	Online	Retail	E-commerce
+CLASS			
+CLASS	Legacy	Retail	

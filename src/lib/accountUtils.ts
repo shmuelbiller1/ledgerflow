@@ -18,6 +18,12 @@ export function isIncomeAccount(account: { type?: string } | undefined | null): 
  */
 const NOT_SUPPLIER_DEBT = /\b(?:tax(?:es)?|vat|gst|withh\w*|payroll|wages?|salar(?:y|ies)|social|national insurance|pensions?|benefits?|garnish\w*|deductions?|superannuation|dividends?|interest|loans?|notes?|mortgages?|leases?)\b/;
 
+/**
+ * Money between the companies of a group: the account an intercompany transfer opens is filed under Receivables or
+ * Payables, but it is not what customers owe or suppliers are owed, so no invoice, bill or payment belongs on it.
+ */
+export const isBetweenCompanies = (account: { name?: string; role?: string }) => account.role === 'intercompany' || /\bintercompany\b/i.test(account.name || '');
+
 export function resolveAccountRole(account: ChartAccount | undefined | null): AccountRole {
   if (!account) return 'unknown';
 
@@ -35,6 +41,8 @@ export function resolveAccountRole(account: ChartAccount | undefined | null): Ac
   if (type === 'cost_of_goods' || category === 'cogs' || category === 'direct costs' || name.includes('cost of goods') || name.includes('cogs')) {
     return 'cogs';
   }
+
+  if ((type === 'asset' || type === 'liability') && isBetweenCompanies(account)) return type;
 
   if (type === 'asset') {
     if (subtype === 'undeposited_funds' || name.includes('undeposited')) return 'asset';
@@ -104,3 +112,19 @@ export function openingDebitCents(account: { type?: string; openingBalanceCents?
   return isDebitNatureType(account.type) ? opening : -opening;
 }
 
+/** What the name of an account for retained money says; also the names of its mapping. */
+export const RETAINAGE_RECEIVABLE_KEYS = ['retainage', 'retention'];
+
+export const isRetainageReceivableAccount = (a: Pick<ChartAccount, 'type' | 'category' | 'name'>): boolean =>
+  a.type === 'asset' && a.category === 'Receivables'
+  && ((a.name || '').toLowerCase().includes('retainage') || (a.name || '').toLowerCase().includes('retention'));
+
+/**
+ * The accounts with those that hold retained money ("Retainage Withheld Receivable", "Retention Payable") last: for
+ * picking the account customers owe (or vendors are owed) on when the workspace chose none. Both kinds are filed under
+ * Receivables or Payables, so taking the first one could put every invoice in the retained account.
+ */
+export function tradeFirst<T extends Pick<ChartAccount, 'name'>>(accounts: readonly T[]): T[] {
+  const retained = (a: T) => RETAINAGE_RECEIVABLE_KEYS.some(key => (a.name || '').toLowerCase().includes(key));
+  return [...accounts.filter(a => !retained(a)), ...accounts.filter(retained)];
+}

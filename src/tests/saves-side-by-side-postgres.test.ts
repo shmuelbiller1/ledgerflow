@@ -161,6 +161,26 @@ describe('Saves of different companies side by side (PostgreSQL)', { skip: !url 
     }
   });
 
+  test('a database role that may only add lines goes on beside the others', { timeout: 30_000 }, async () => {
+    const role = `lf_adds_only_${randomUUID().slice(0, 8)}`;
+    const client = await db.pool.connect();
+    try {
+      await client.query(`create role ${role}`);
+      await client.query(`grant usage on schema public to ${role}`);
+      await client.query(`grant select, insert on public."auditLogs" to ${role}`);
+      await client.query(`set role ${role}`);
+      await beginOwnTurn(client, 1_000);
+      assert.equal((await client.query<{ level: string }>("select current_setting('transaction_isolation') as level")).rows[0].level, 'serializable');
+      await client.query('rollback');
+    } finally {
+      await client.query('rollback');
+      await client.query('reset role');
+      await client.query(`drop owned by ${role}`);
+      await client.query(`drop role ${role}`);
+      client.release();
+    }
+  });
+
   test('a session the database ends in the middle of a save fails that save, not the server', { timeout: 30_000 }, async () => {
     const stopped = new Firestore({ connectionString: url, max: 1 });
     try {

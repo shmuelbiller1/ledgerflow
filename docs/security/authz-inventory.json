@@ -10394,6 +10394,36 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "assistant-proposal-tool:src/server/services/agentOperations.ts:propose_workspace_movecurrency#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_workspace_movecurrency",
+      "source": "src/server/services/agentOperations.ts",
+      "line": 1,
+      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "workspace.movecurrency",
+        "roles": [
+          "owner"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/agent-operations-boundary.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "assistant-proposal-tool:src/server/services/agentOperations.ts:propose_workspace_nextnumber#1",
       "kind": "assistant-proposal-tool",
       "operation": "propose_workspace_nextnumber",
@@ -10473,6 +10503,36 @@
         "risk": "normal",
         "apiKeyScope": "write:workspaces",
         "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/agent-operations-boundary.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "assistant-proposal-tool:src/server/services/agentOperations.ts:propose_workspace_reopenmoved#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_workspace_reopenmoved",
+      "source": "src/server/services/agentOperations.ts",
+      "line": 1,
+      "fingerprint": "d81aeb20a3e5cbdea3133507f163ab17d1fc8b28fbfc4f7bbd356be3c346b6d7",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "workspace.reopenmoved",
+        "roles": [
+          "owner"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
         "apiKeyAllowed": false,
         "denyWorkspaceApiKey": false,
         "allowPlatformAdmin": false,
@@ -11081,7 +11141,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -11102,7 +11163,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -11123,7 +11185,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -11144,7 +11207,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -11165,7 +11229,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -11186,7 +11251,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -11207,7 +11273,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -11228,7 +11295,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -11249,7 +11317,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -11270,7 +11339,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -11291,7 +11361,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -11312,7 +11383,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -11333,7 +11405,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -11354,7 +11427,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -11375,7 +11449,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -11396,7 +11471,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -11417,7 +11493,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -11438,7 +11515,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -11459,7 +11537,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -11480,7 +11559,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -11501,7 +11581,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -11522,7 +11603,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -11543,7 +11625,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -11564,7 +11647,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -11817,6 +11901,7 @@
         "src/tests/pwa-bundle-optimization.test.ts",
         "src/tests/qbo-account-not-created.test.tsx",
         "src/tests/qbo-class-location-labels.test.tsx",
+        "src/tests/quickbooks-messy-transactions.test.tsx",
         "src/tests/quote-versions-view.test.tsx",
         "src/tests/r3-report-pack.test.tsx",
         "src/tests/r4-report-notes.test.tsx",
@@ -12162,6 +12247,7 @@
         "src/tests/mentions.test.ts",
         "src/tests/modules.test.tsx",
         "src/tests/money-display-setting.test.ts",
+        "src/tests/move-home-currency-postgres.test.ts",
         "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/notification-email.test.tsx",
         "src/tests/notification-read-route.test.ts",
@@ -12594,6 +12680,7 @@
         "src/tests/mentions.test.ts",
         "src/tests/modules.test.tsx",
         "src/tests/money-display-setting.test.ts",
+        "src/tests/move-home-currency-postgres.test.ts",
         "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/notification-email.test.tsx",
         "src/tests/notification-read-route.test.ts",
@@ -13026,6 +13113,7 @@
         "src/tests/mentions.test.ts",
         "src/tests/modules.test.tsx",
         "src/tests/money-display-setting.test.ts",
+        "src/tests/move-home-currency-postgres.test.ts",
         "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/notification-email.test.tsx",
         "src/tests/notification-read-route.test.ts",
@@ -13458,6 +13546,7 @@
         "src/tests/mentions.test.ts",
         "src/tests/modules.test.tsx",
         "src/tests/money-display-setting.test.ts",
+        "src/tests/move-home-currency-postgres.test.ts",
         "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/notification-email.test.tsx",
         "src/tests/notification-read-route.test.ts",
@@ -13890,6 +13979,7 @@
         "src/tests/mentions.test.ts",
         "src/tests/modules.test.tsx",
         "src/tests/money-display-setting.test.ts",
+        "src/tests/move-home-currency-postgres.test.ts",
         "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/notification-email.test.tsx",
         "src/tests/notification-read-route.test.ts",
@@ -14322,6 +14412,7 @@
         "src/tests/mentions.test.ts",
         "src/tests/modules.test.tsx",
         "src/tests/money-display-setting.test.ts",
+        "src/tests/move-home-currency-postgres.test.ts",
         "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/notification-email.test.tsx",
         "src/tests/notification-read-route.test.ts",
@@ -14754,6 +14845,7 @@
         "src/tests/mentions.test.ts",
         "src/tests/modules.test.tsx",
         "src/tests/money-display-setting.test.ts",
+        "src/tests/move-home-currency-postgres.test.ts",
         "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/notification-email.test.tsx",
         "src/tests/notification-read-route.test.ts",
@@ -15186,6 +15278,7 @@
         "src/tests/mentions.test.ts",
         "src/tests/modules.test.tsx",
         "src/tests/money-display-setting.test.ts",
+        "src/tests/move-home-currency-postgres.test.ts",
         "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/notification-email.test.tsx",
         "src/tests/notification-read-route.test.ts",
@@ -15618,6 +15711,7 @@
         "src/tests/mentions.test.ts",
         "src/tests/modules.test.tsx",
         "src/tests/money-display-setting.test.ts",
+        "src/tests/move-home-currency-postgres.test.ts",
         "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/notification-email.test.tsx",
         "src/tests/notification-read-route.test.ts",
@@ -16050,6 +16144,7 @@
         "src/tests/mentions.test.ts",
         "src/tests/modules.test.tsx",
         "src/tests/money-display-setting.test.ts",
+        "src/tests/move-home-currency-postgres.test.ts",
         "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/notification-email.test.tsx",
         "src/tests/notification-read-route.test.ts",
@@ -17434,6 +17529,7 @@
         "src/tests/mentions.test.ts",
         "src/tests/modules.test.tsx",
         "src/tests/money-display-setting.test.ts",
+        "src/tests/move-home-currency-postgres.test.ts",
         "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/notification-email.test.tsx",
         "src/tests/notification-read-route.test.ts",
@@ -17866,6 +17962,7 @@
         "src/tests/mentions.test.ts",
         "src/tests/modules.test.tsx",
         "src/tests/money-display-setting.test.ts",
+        "src/tests/move-home-currency-postgres.test.ts",
         "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/notification-email.test.tsx",
         "src/tests/notification-read-route.test.ts",
@@ -18298,6 +18395,7 @@
         "src/tests/mentions.test.ts",
         "src/tests/modules.test.tsx",
         "src/tests/money-display-setting.test.ts",
+        "src/tests/move-home-currency-postgres.test.ts",
         "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/notification-email.test.tsx",
         "src/tests/notification-read-route.test.ts",
@@ -18730,6 +18828,7 @@
         "src/tests/mentions.test.ts",
         "src/tests/modules.test.tsx",
         "src/tests/money-display-setting.test.ts",
+        "src/tests/move-home-currency-postgres.test.ts",
         "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/notification-email.test.tsx",
         "src/tests/notification-read-route.test.ts",
@@ -19162,6 +19261,7 @@
         "src/tests/mentions.test.ts",
         "src/tests/modules.test.tsx",
         "src/tests/money-display-setting.test.ts",
+        "src/tests/move-home-currency-postgres.test.ts",
         "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/notification-email.test.tsx",
         "src/tests/notification-read-route.test.ts",
@@ -19594,6 +19694,7 @@
         "src/tests/mentions.test.ts",
         "src/tests/modules.test.tsx",
         "src/tests/money-display-setting.test.ts",
+        "src/tests/move-home-currency-postgres.test.ts",
         "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/notification-email.test.tsx",
         "src/tests/notification-read-route.test.ts",
@@ -20983,6 +21084,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/any4-builder-postgres.test.ts",
         "src/tests/budget-commands.test.ts",
         "src/tests/budget-editors-postgres.test.ts",
         "src/tests/budget-editors.test.ts",
@@ -22307,6 +22409,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/any4-settled-account-postgres.test.ts",
         "src/tests/evt1-commands-and-int1-foundation.test.tsx",
         "src/tests/lifecycle-commands.test.ts",
         "src/tests/security-sec13c-money-routes.test.ts"
@@ -22371,6 +22474,9 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/any4-agency-postgres.test.ts",
+        "src/tests/any4-online-shop-postgres.test.ts",
+        "src/tests/any4-settled-account-postgres.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/evt1-internal-subscribers.test.ts",
         "src/tests/l94-step2-document-post.test.ts",
@@ -22471,6 +22577,7 @@
         "src/tests/main-path-group.test.ts",
         "src/tests/main-path-labels.test.ts",
         "src/tests/main-path.test.ts",
+        "src/tests/move-home-currency-postgres.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/petty-cash.test.ts",
@@ -22597,6 +22704,7 @@
         "src/tests/main-path-group.test.ts",
         "src/tests/main-path-labels.test.ts",
         "src/tests/main-path.test.ts",
+        "src/tests/move-home-currency-postgres.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/palette-role-filter.test.ts",
         "src/tests/pay1-payroll-import.test.ts",
@@ -22715,6 +22823,7 @@
         "src/tests/main-path-group.test.ts",
         "src/tests/main-path-labels.test.ts",
         "src/tests/main-path.test.ts",
+        "src/tests/move-home-currency-postgres.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/petty-cash.test.ts",
@@ -22833,6 +22942,7 @@
         "src/tests/main-path-group.test.ts",
         "src/tests/main-path-labels.test.ts",
         "src/tests/main-path.test.ts",
+        "src/tests/move-home-currency-postgres.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/petty-cash.test.ts",
@@ -22948,6 +23058,7 @@
         "src/tests/main-path-group.test.ts",
         "src/tests/main-path-labels.test.ts",
         "src/tests/main-path.test.ts",
+        "src/tests/move-home-currency-postgres.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/petty-cash.test.ts",
@@ -23061,6 +23172,7 @@
         "src/tests/main-path-group.test.ts",
         "src/tests/main-path-labels.test.ts",
         "src/tests/main-path.test.ts",
+        "src/tests/move-home-currency-postgres.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/petty-cash.test.ts",
@@ -23185,6 +23297,7 @@
         "src/tests/main-path-group.test.ts",
         "src/tests/main-path-labels.test.ts",
         "src/tests/main-path.test.ts",
+        "src/tests/move-home-currency-postgres.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/palette-role-filter.test.ts",
         "src/tests/pay1-payroll-import.test.ts",
@@ -23314,6 +23427,7 @@
         "src/tests/main-path-group.test.ts",
         "src/tests/main-path-labels.test.ts",
         "src/tests/main-path.test.ts",
+        "src/tests/move-home-currency-postgres.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/petty-cash.test.ts",
@@ -23434,6 +23548,7 @@
         "src/tests/main-path-group.test.ts",
         "src/tests/main-path-labels.test.ts",
         "src/tests/main-path.test.ts",
+        "src/tests/move-home-currency-postgres.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/petty-cash.test.ts",
@@ -23552,6 +23667,7 @@
         "src/tests/main-path-group.test.ts",
         "src/tests/main-path-labels.test.ts",
         "src/tests/main-path.test.ts",
+        "src/tests/move-home-currency-postgres.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/petty-cash.test.ts",
@@ -23665,6 +23781,7 @@
         "src/tests/main-path-group.test.ts",
         "src/tests/main-path-labels.test.ts",
         "src/tests/main-path.test.ts",
+        "src/tests/move-home-currency-postgres.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/petty-cash.test.ts",
@@ -23778,6 +23895,7 @@
         "src/tests/main-path-group.test.ts",
         "src/tests/main-path-labels.test.ts",
         "src/tests/main-path.test.ts",
+        "src/tests/move-home-currency-postgres.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/petty-cash.test.ts",
@@ -24332,6 +24450,7 @@
       },
       "relatedTests": [
         "src/tests/account-commands.test.ts",
+        "src/tests/any4-mixed-group-postgres.test.ts",
         "src/tests/audit-gc02-goodwill-label.test.tsx",
         "src/tests/audit-gc03-intercompany-elimination-followups.test.ts",
         "src/tests/audit-gc03-intragroup-inventory-profit.test.ts",
@@ -25298,6 +25417,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/any4-online-shop-postgres.test.ts",
         "src/tests/bf05-phases2-4-consignment.test.tsx",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
@@ -25676,6 +25796,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/any4-mixed-group-postgres.test.ts",
         "src/tests/flo-tool-boundary.test.ts",
         "src/tests/flo15-policy-layout-steps.test.ts",
         "src/tests/flo15-workspace-steps.test.ts",
@@ -25832,6 +25953,66 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "command:src/server/commands/moveCurrency.ts:workspace.movecurrency#1",
+      "kind": "command",
+      "operation": "workspace.movecurrency",
+      "source": "src/server/commands/moveCurrency.ts",
+      "line": 1,
+      "fingerprint": "bd0d4cc0c14803b50a794088041556e01d896517d9b5ad7ab27421e3a57a3676",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/flo-tool-boundary.test.ts",
+        "src/tests/move-home-currency-postgres.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/server/commands/moveCurrency.ts:workspace.reopenmoved#1",
+      "kind": "command",
+      "operation": "workspace.reopenmoved",
+      "source": "src/server/commands/moveCurrency.ts",
+      "line": 1,
+      "fingerprint": "bd0d4cc0c14803b50a794088041556e01d896517d9b5ad7ab27421e3a57a3676",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": true,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/flo-tool-boundary.test.ts",
+        "src/tests/move-home-currency-postgres.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "command:src/server/commands/notifications.ts:notification.read#1",
       "kind": "command",
       "operation": "notification.read",
@@ -25925,6 +26106,8 @@
       },
       "relatedTests": [
         "src/tests/advance-payments.test.ts",
+        "src/tests/any4-agency-postgres.test.ts",
+        "src/tests/any4-settled-account-postgres.test.ts",
         "src/tests/aud09-outside-routers.test.ts",
         "src/tests/audit-il01-il02-form856.test.ts",
         "src/tests/audit-pm01-04-payment-allocations.test.ts",
@@ -26008,6 +26191,7 @@
       },
       "relatedTests": [
         "src/tests/advance-payments.test.ts",
+        "src/tests/any4-settled-account-postgres.test.ts",
         "src/tests/aud09-outside-routers.test.ts",
         "src/tests/audit-il01-il02-form856.test.ts",
         "src/tests/audit-pm01-04-payment-allocations.test.ts",
@@ -26085,6 +26269,8 @@
       },
       "relatedTests": [
         "src/tests/advance-payments.test.ts",
+        "src/tests/any4-online-shop-postgres.test.ts",
+        "src/tests/any4-settled-account-postgres.test.ts",
         "src/tests/aud09-outside-routers.test.ts",
         "src/tests/audit-il01-il02-form856.test.ts",
         "src/tests/audit-pm01-04-payment-allocations.test.ts",
@@ -26163,6 +26349,7 @@
       },
       "relatedTests": [
         "src/tests/advance-payments.test.ts",
+        "src/tests/any4-settled-account-postgres.test.ts",
         "src/tests/aud09-outside-routers.test.ts",
         "src/tests/audit-il01-il02-form856.test.ts",
         "src/tests/audit-pm01-04-payment-allocations.test.ts",
@@ -26316,7 +26503,9 @@
       },
       "relatedTests": [
         "src/tests/advance-payments.test.ts",
+        "src/tests/any4-agency-postgres.test.ts",
         "src/tests/any4-clinic-group-postgres.test.ts",
+        "src/tests/any4-settled-account-postgres.test.ts",
         "src/tests/assistant-complex-books.test.ts",
         "src/tests/aud09-outside-routers.test.ts",
         "src/tests/audit-il01-il02-form856.test.ts",
@@ -27315,6 +27504,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/any4-agency-postgres.test.ts",
         "src/tests/audit-idempotency-body-limits.test.ts",
         "src/tests/cmd1-developer-writes.test.ts",
         "src/tests/commands.test.ts",
@@ -28784,6 +28974,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/any4-agency-postgres.test.ts",
         "src/tests/aup08-time-invoice-remount.test.tsx",
         "src/tests/commands-workspace.test.ts",
         "src/tests/empty-states-next-ten.test.tsx",
@@ -28821,6 +29012,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/any4-agency-postgres.test.ts",
         "src/tests/aup08-time-invoice-remount.test.tsx",
         "src/tests/commands-generated.test.ts",
         "src/tests/commands-workspace.test.ts",
@@ -28860,6 +29052,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/any4-agency-postgres.test.ts",
         "src/tests/aup08-time-invoice-remount.test.tsx",
         "src/tests/commands-workspace.test.ts",
         "src/tests/empty-states-next-ten.test.tsx",
@@ -28895,6 +29088,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/any4-agency-postgres.test.ts",
         "src/tests/aup08-time-invoice-remount.test.tsx",
         "src/tests/commands-workspace.test.ts",
         "src/tests/empty-states-next-ten.test.tsx",
@@ -30077,6 +30271,7 @@
         "capacity": "seats"
       },
       "relatedTests": [
+        "src/tests/any4-agency-postgres.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/flo-tool-boundary.test.ts",
         "src/tests/flo12-batch-steps.test.ts",
@@ -31036,6 +31231,7 @@
       "relatedTests": [
         "src/tests/a70-dunning-send-and-schedule.test.tsx",
         "src/tests/agent-operations-boundary.test.ts",
+        "src/tests/any4-agency-postgres.test.ts",
         "src/tests/business-presets.test.tsx",
         "src/tests/c04-figure-scope.test.tsx",
         "src/tests/c86-send-day-db-shape.test.ts",
@@ -34709,7 +34905,7 @@
       "id": "express-mount:src/server/routes/reportRoutes.ts:reportRouter.use (pathless middleware)#1",
       "kind": "express-mount",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 99,
+      "line": 100,
       "operation": "reportRouter.use (pathless middleware)",
       "fingerprint": "bde62ec2933c61073ce516acbe7aa9ad3d0cfd236dd511d0f05eb8abab6aa763",
       "policy": "route-unreviewed",
@@ -34775,7 +34971,7 @@
       "id": "express-mount:src/server/routes/reportRoutes.ts:reportRouter.use (pathless middleware)#2",
       "kind": "express-mount",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 100,
+      "line": 101,
       "operation": "reportRouter.use (pathless middleware)",
       "fingerprint": "437ed06e6036a796685d584e9a5738a82f55bc30f3da89b687cdff57743d97de",
       "policy": "route-unreviewed",
@@ -34839,7 +35035,7 @@
       "id": "express-mount:src/server/routes/reportRoutes.ts:reportRouter.use (pathless middleware)#3",
       "kind": "express-mount",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 105,
+      "line": 106,
       "operation": "reportRouter.use (pathless middleware)",
       "fingerprint": "3dadacfbcff128065007b44223f447e17571608ce704a9510fcc4cce8e8ccdf0",
       "policy": "route-unreviewed",
@@ -34905,7 +35101,7 @@
       "id": "express-mount:src/server/routes/reportRoutes.ts:reportRouter.use (pathless middleware)#4",
       "kind": "express-mount",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 124,
+      "line": 125,
       "operation": "reportRouter.use (pathless middleware)",
       "fingerprint": "cc6ae2ec396e628046a9fc65f0622192bdb58a6d9e64e025271fabce45a0a669",
       "policy": "route-unreviewed",
@@ -48082,7 +48278,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/aging\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 274,
+      "line": 275,
       "operation": "reportRouter.get \"/aging\"",
       "fingerprint": "ec59e04a186ec9aa2a729fa518bd5560ffebdfad99bbbf7881208313cb01b5e5",
       "policy": "route-unreviewed",
@@ -48148,7 +48344,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/balance-sheet\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 217,
+      "line": 218,
       "operation": "reportRouter.get \"/balance-sheet\"",
       "fingerprint": "7a62c026de5a9e7a57e7d2ac6b8399fd127929661bd98eae8e1d9c4fa52c2c04",
       "policy": "route-unreviewed",
@@ -48216,7 +48412,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/balance-sheet-by-label\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 411,
+      "line": 412,
       "operation": "reportRouter.get \"/balance-sheet-by-label\"",
       "fingerprint": "10756b5d7c72c07b68e6d2803e3f7e2da0cc434a53439a57a5d1d45c8b85a745",
       "policy": "route-unreviewed",
@@ -48280,7 +48476,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/budget-vs-actual\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 616,
+      "line": 618,
       "operation": "reportRouter.get \"/budget-vs-actual\"",
       "fingerprint": "2a2fe1a4a9880993c30b33e794dda85e0aa7125ffad632dea5c0c8c4e8c776a2",
       "policy": "route-unreviewed",
@@ -48344,7 +48540,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/budget-vs-actual/explain\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 635,
+      "line": 637,
       "operation": "reportRouter.get \"/budget-vs-actual/explain\"",
       "fingerprint": "d943804bdd27f7c69bbf51407a5c78df8d150a1d3a7797b0aa001f26214cbeb7",
       "policy": "route-unreviewed",
@@ -48408,7 +48604,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/by-label\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 397,
+      "line": 398,
       "operation": "reportRouter.get \"/by-label\"",
       "fingerprint": "a6d24002bd2a9ab620b5aa162677f1396b8fd1d885aa3fbec4b1e9c4d2576e35",
       "policy": "route-unreviewed",
@@ -48472,7 +48668,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/cash-flow\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 533,
+      "line": 534,
       "operation": "reportRouter.get \"/cash-flow\"",
       "fingerprint": "de60dea187e02e9abc1d5009bfe341490dd90e51b8595a6e568d44142f6d6aee",
       "policy": "route-unreviewed",
@@ -48540,7 +48736,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/explain\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 385,
+      "line": 386,
       "operation": "reportRouter.get \"/explain\"",
       "fingerprint": "eaed471834cef67f855d897b6ab7dbe575d854c27dff0ece488451fcfe63969a",
       "policy": "route-unreviewed",
@@ -48604,7 +48800,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/general-ledger\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 734,
+      "line": 736,
       "operation": "reportRouter.get \"/general-ledger\"",
       "fingerprint": "46afe918b105a1c306e218f0c85f86fb3eba88cb4239141e7542a126d7e7bbb9",
       "policy": "route-unreviewed",
@@ -48670,7 +48866,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/group-summary\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 428,
+      "line": 429,
       "operation": "reportRouter.get \"/group-summary\"",
       "fingerprint": "390b7e9fdea159d63ce72d445f7da1095e0dc2514140e807176325f0839fefbf",
       "policy": "route-unreviewed",
@@ -48734,7 +48930,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/inventory-details\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 320,
+      "line": 321,
       "operation": "reportRouter.get \"/inventory-details\"",
       "fingerprint": "4c5208769dbcc3e17c4843d2e806059dc7d76efa2f961a9035316b13eb03f91a",
       "policy": "route-unreviewed",
@@ -48801,7 +48997,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/statement\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 765,
+      "line": 767,
       "operation": "reportRouter.get \"/statement\"",
       "fingerprint": "910735ffb05930b84cdc8bcb32c23fe5d78140e196a8c9dd52724ee78b0edb84",
       "policy": "route-unreviewed",
@@ -48867,7 +49063,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/stock-aging\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 338,
+      "line": 339,
       "operation": "reportRouter.get \"/stock-aging\"",
       "fingerprint": "b4235a0585a9def92f68c4f4cecc1dc26bcd9cdf1f23e31108da72ec110d1182",
       "policy": "route-unreviewed",
@@ -48934,7 +49130,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/trial-balance\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 455,
+      "line": 456,
       "operation": "reportRouter.get \"/trial-balance\"",
       "fingerprint": "7671348037de8c8424e9da7b0274504398a453dfa18eedf48018fbb292b8efe7",
       "policy": "route-unreviewed",
@@ -49000,7 +49196,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get [\"/profit-and-loss\", \"/pl\"]#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 176,
+      "line": 177,
       "operation": "reportRouter.get [\"/profit-and-loss\", \"/pl\"]",
       "fingerprint": "022c36e0ecabc8bba327c97a92e672679a6045b4c3211078a4bd73dad337fd73",
       "policy": "route-unreviewed",
@@ -49068,7 +49264,7 @@
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.post \"/explain\"#1",
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
-      "line": 391,
+      "line": 392,
       "operation": "reportRouter.post \"/explain\"",
       "fingerprint": "1b3e6dc4915850e3e76c90534d82dc42df63c8d296f481f276b4cdaa89fb9f9d",
       "policy": "route-unreviewed",
@@ -55098,7 +55294,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -55122,7 +55319,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -55146,7 +55344,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -55170,7 +55369,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -55194,7 +55394,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -55218,7 +55419,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -55242,7 +55444,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -55266,7 +55469,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -55290,7 +55494,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -55314,7 +55519,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -55338,7 +55544,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -55362,7 +55569,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -55386,7 +55594,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -55410,7 +55619,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -55434,7 +55644,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -55458,7 +55669,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -55482,7 +55694,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -55506,7 +55719,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -55530,7 +55744,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -55554,7 +55769,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -55578,7 +55794,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -55602,7 +55819,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -55626,7 +55844,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -55650,7 +55869,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -55674,7 +55894,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -55698,7 +55919,8 @@
         "src/tests/q4-whats-new.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/s22-account-sign-in-limit.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/trade-neutral-guard.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -55954,6 +56176,7 @@
         "src/tests/pwa-bundle-optimization.test.ts",
         "src/tests/qbo-account-not-created.test.tsx",
         "src/tests/qbo-class-location-labels.test.tsx",
+        "src/tests/quickbooks-messy-transactions.test.tsx",
         "src/tests/quote-versions-view.test.tsx",
         "src/tests/r3-report-pack.test.tsx",
         "src/tests/r4-report-notes.test.tsx",

@@ -4,7 +4,7 @@
  * server services); when it is not set, the posting picks an account by itself, and `automatic`
  * says which one (the same rule), so the page shows what will really happen.
  */
-import { isUndepositedFundsAccount, resolveAccountRole } from './accountUtils';
+import { isBetweenCompanies, isUndepositedFundsAccount, resolveAccountRole, tradeFirst } from './accountUtils';
 import { advanceAccount } from './advancePayments';
 import { deferredRevenueAccount, prepaidAccount } from './prepaidSchedule';
 import type { ChartAccount } from '../types';
@@ -51,12 +51,12 @@ export const DEFAULT_ACCOUNT_SLOTS: DefaultAccountSlot[] = [
   {
     key: 'ar', label: 'Accounts receivable', hint: 'What customers owe: invoices, payments received, credit notes',
     fits: a => role(a) === 'ar' || a.type === 'asset',
-    automatic: accounts => accounts.find(a => a.type === 'asset' && (a.category === 'Receivables' || name(a).includes('receivable') || a.code === '1100')),
+    automatic: accounts => tradeFirst(accounts).find(a => a.type === 'asset' && !isBetweenCompanies(a) && (a.category === 'Receivables' || name(a).includes('receivable') || a.code === '1100')),
   },
   {
     key: 'ap', label: 'Accounts payable', hint: 'What you owe vendors: bills, payments made, vendor credits',
     fits: a => role(a) === 'ap' || a.type === 'liability',
-    automatic: accounts => accounts.find(a => role(a) === 'ap'),
+    automatic: accounts => tradeFirst(accounts).find(a => role(a) === 'ap'),
   },
   {
     key: 'revenue', label: 'Sales', hint: 'Invoice lines without an account of their own',

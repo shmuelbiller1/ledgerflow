@@ -6,6 +6,7 @@
 import React from 'react';
 import type { ImportKind } from '../../../lib/recordImport';
 import type { IifReadResult } from '../../../lib/iifImport';
+import ImportIifClasses from './ImportIifClasses';
 import ImportIifTransactions from './ImportIifTransactions';
 
 interface ImportIifPanelProps {
@@ -43,6 +44,7 @@ export default function ImportIifPanel({ iif, kind, table, workspaceId, userId }
           </ul>
         )}
       </div>
+      <ImportIifClasses workspaceId={workspaceId} classes={iif.classes} />
       <ImportIifTransactions workspaceId={workspaceId} userId={userId} iif={iif} />
     </>
   );

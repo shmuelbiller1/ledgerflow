@@ -242,7 +242,7 @@ describe('EG-1 step 1: stock cost after a backdated purchase', { skip: !url && '
       assert.equal(fix.date, today, 'the locked day falls back to today, as reversalDate does');
       // finding 8: the sale's accounts and labels
       const sale = (await all<Transaction>('transactions')).find(t => t.metadata?.type === 'invoice-cogs-auto' && t.metadata?.inventoryItemId === gadget)!;
-      assert.deepEqual(sale.lines.map(l => l.dimensions?.project), ['P-7', undefined], 'the sale\'s cost line carries the project');
+      assert.deepEqual(sale.lines.map(l => l.dimensions?.project), ['P-7', 'P-7'], 'both sides of the sale\'s cost carry the project');
       assert.deepEqual(fix.lines.map(l => [l.accountId, l.amountCents, l.dimensions?.project]), sale.lines.map(l => [l.accountId, Math.sign(l.amountCents) * 2_500, l.dimensions?.project]));
       assert.equal(await balance('5000', gadget), 7_500);
       assert.equal((await item(gadget)).unitCostCents, 1_500);

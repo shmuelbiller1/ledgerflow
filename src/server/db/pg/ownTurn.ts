@@ -14,6 +14,8 @@ const BEGIN = 'begin isolation level serializable';
 const codeOf = (err: unknown) => (err as { code?: string }).code;
 const NO_SUCH_TABLE = '42P01';
 const WAITED_TOO_LONG = '55P03';
+/** A role that may only add lines to the history cannot take the lock of a turn. */
+const NOT_ALLOWED = '42501';
 
 export async function beginBesideOthers(runner: Runner): Promise<void> {
   try {
@@ -36,7 +38,7 @@ export async function beginOwnTurn(runner: Runner, waitMs = 2_000): Promise<void
     await runner.query(`lock table ${TABLE} in exclusive mode`);
     await runner.query('set local lock_timeout to default');
   } catch (err) {
-    if (codeOf(err) !== WAITED_TOO_LONG && codeOf(err) !== NO_SUCH_TABLE) throw err;
+    if (![WAITED_TOO_LONG, NO_SUCH_TABLE, NOT_ALLOWED].includes(codeOf(err) || '')) throw err;
     await runner.query('rollback');
     await beginBesideOthers(runner);
   }
