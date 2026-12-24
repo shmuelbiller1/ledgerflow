@@ -49,6 +49,7 @@
   "list.columnVisibility": "הצגת עמודה {number}",
   "list.column": "עמודת {name}",
   "list.description": "תיאור",
+  "list.clearSearch": "ניקוי החיפוש",
   "list.total": "סך הכל",
   "list.theDraftInvoice": "טיוטת החשבונית"
 }

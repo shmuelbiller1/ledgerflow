@@ -1,3 +1,4 @@
+import { ClearSearchButton } from '../ui/ClearSearchButton';
 import { RowTable } from '../ui/RowTable';
 import { fill, useReportText } from './useReportText';
 import { useDialog } from '../../hooks/useDialog';
@@ -246,6 +247,7 @@ emptyRow={<tr>
                     {partial
                       ? (isCustomer ? reportText('r.partial-invoices', 'Loaded invoice history is incomplete. Clear the search, then load full invoice history before treating this report as empty; an open document may be outside the loaded records.') : reportText('r.partial-bills', 'Loaded bill history is incomplete. Clear the search, then load full bill history before treating this report as empty; an open document may be outside the loaded records.'))
                       : (isCustomer ? reportText('r.empty-receivables', 'No outstanding receivables found matching criteria. Clear the search to see every party, or record an open customer invoice in Sales; this report reads saved documents.') : reportText('r.empty-payables', 'No outstanding payables found matching criteria. Clear the search to see every party, or record an open vendor bill in Purchases; this report reads saved documents.'))}
+                    {searchTerm.trim() && <ClearSearchButton onClear={() => setSearchTerm('')} />}
                   </td>
                 </tr>}
 footer={sortedAndFilteredRows.length > 0 && <><tr className="bg-[var(--surface)]/30 font-bold text-[var(--text)] border-t border-[var(--line)]">

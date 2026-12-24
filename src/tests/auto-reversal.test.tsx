@@ -63,11 +63,11 @@ describe('In the journal entry form', () => {
     assert.equal((screen.getByLabelText('on') as HTMLInputElement).value, '2026-10-01');
 
     fireEvent.change(screen.getByLabelText('on'), { target: { value: '2026-09-30' } });
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /COMMIT TO LEDGER/ })); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /RECORD THE ENTRY/ })); });
     assert.equal(calls.filter(c => c.url.includes('/transactions')).length, 0, 'a reversal on the same day is refused');
 
     fireEvent.change(screen.getByLabelText('on'), { target: { value: '2026-10-01' } });
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /COMMIT TO LEDGER/ })); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /RECORD THE ENTRY/ })); });
     await waitFor(() => assert.ok(calls.some(c => c.url.endsWith('/api/v1/transactions/bulk'))));
     const txs = calls.find(c => c.url.endsWith('/api/v1/transactions/bulk'))!.body.transactions as { date: string; lines: { amountCents: number }[] }[];
     assert.deepEqual(txs.map(t => [t.date, t.lines.map(l => l.amountCents)]), [['2026-09-30', [21000, -21000]], ['2026-10-01', [-21000, 21000]]]);

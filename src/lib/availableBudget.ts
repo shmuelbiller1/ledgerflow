@@ -5,8 +5,12 @@
  * period (src/lib/budgetActual.ts); the budget is the same amount the Budget vs Actual report uses.
  */
 import { monthTitle, shortMonth } from './monthTitle';
-import type { ChartAccount, Transaction } from '../types';
-import { budgetMonthAmount, computeBudgetActual, type SavedBudget } from './budgetActual';
+import type { ChartAccount, DimensionNode, Transaction } from '../types';
+import { budgetAccount, budgetMonthAmount, computeBudgetActual, type SavedBudget } from './budgetActual';
+import { budgetLabel } from './budgetByLabel';
+import { lineHasLabel } from './dimensionUtils';
+import { lineAllocationParts } from './labelShares';
+import { lineAmount } from './txFilters';
 import { budgetPeriodMonths } from './bookAlerts';
 import { naturalNet, sumActivity, withoutReplacedPostings, type ActivityByMonth, type PreviewLock } from './periodActivity';
 import { reportWords } from '../locales/areas/report-words';
@@ -84,4 +88,39 @@ export function availableBudget(input: {
     return { name: budget.name || account.name, period: label(months), budgetCents, spentCents, leftCents, wouldExceed: (input.addingCents || 0) > leftCents };
   }
   return null;
+}
+
+export interface BudgetNow { account: ChartAccount; period: string; budgetCents: number; spentCents: number }
+
+/** The months a budget is shown for: its period that holds `today`, or the only (or first) one when today is outside it. */
+export function budgetMonthsNow(budget: SavedBudget, today: string): string[] | null {
+  const own = /^\d{4}(-\d{2})?$/.test(budget.period) ? `${budget.period.slice(0, 4)}-${budget.period.slice(5, 7) || '01'}` : (budget.startDate || budget.createdAt || '').slice(0, 7);
+  return budgetPeriodMonths(budget, today.slice(0, 7)) ?? budgetPeriodMonths(budget, own);
+}
+
+/**
+ * One saved budget as the Budgets screen shows it: its amount and what the books show on its account in the same period,
+ * never over the whole history. A label budget counts only that label's share of each line. `activity` as in
+ * `availableBudget`; it knows no labels, so a label budget is always summed from the entries. Null when the account is
+ * not found (or two share its name).
+ */
+export function budgetNow(input: {
+  budget: SavedBudget; accounts: ChartAccount[]; transactions: Transaction[]; today: string;
+  homeCurrency: string | undefined; nodes?: DimensionNode[]; activity?: ActivityByMonth;
+}): BudgetNow | null {
+  const { budget, homeCurrency } = input;
+  const months = budgetMonthsNow(budget, input.today);
+  const account = budget.targetType === 'account' && typeof budget.targetId === 'string' ? budgetAccount(budget.targetId, input.accounts) : undefined;
+  if (!months || !account) return null;
+  const [first, last] = [months[0], months[months.length - 1]];
+  const budgetCents = months.reduce((sum, m) => sum + budgetMonthAmount(budget, m), 0);
+  const tag = budgetLabel(budget);
+  if (input.activity && !tag) {
+    return { account, period: label(months), budgetCents, spentCents: naturalNet(account, sumActivity(input.activity, first, last, id => id === account.id, a => a.net)) };
+  }
+  const transactions = tag ? input.transactions.map(t => ({ ...t, lines: (t.lines || [])
+    .flatMap(l => lineAllocationParts(l, [tag.dimensionId], lineAmount(l, t, homeCurrency)))
+    .filter(l => lineHasLabel(l, t, tag, input.nodes || [])) })) : input.transactions;
+  const result = computeBudgetActual(budget, input.accounts, transactions, [{ id: 'period', label: '', startDate: `${first}-01`, endDate: lastDay(last) }], homeCurrency);
+  return result && { account, period: label(months), budgetCents, spentCents: result.columns[0].actualCents };
 }

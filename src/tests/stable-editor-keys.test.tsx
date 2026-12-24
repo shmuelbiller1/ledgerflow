@@ -147,7 +147,7 @@ describe('Stable editable transaction rows', () => {
 
     // Replace the removed $20 with the appended line, keeping the original $60 split balanced.
     fireEvent.change(screen.getAllByRole('spinbutton')[5], { target: { value: '20' } });
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Commit Atomic Split' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save the split' })); });
     assert.deepEqual(saved, [
       initialLines[1],
       { accountId: expense.id, accountName: expense.name, amountCents: 2000, description: 'Added line' },
@@ -172,7 +172,7 @@ describe('Stable editable transaction rows', () => {
     assert.ok(descriptionInputs(modalDescription)[2] === thirdInput, 'changing an account must not replace the row');
     assert.ok(document.activeElement === thirdInput);
 
-    fireEvent.click(screen.getAllByTitle('Remove distribution vector')[0]);
+    fireEvent.click(screen.getAllByTitle('Remove this line')[0]);
     assert.ok(descriptionInputs(modalDescription)[1] === thirdInput, 'removing an earlier distribution row preserves the surviving input');
     assert.equal(thirdInput.value, 'Edited bank payment');
     assert.deepEqual(errors, [], 'duplicate account/content rows must not share a React key');
@@ -188,7 +188,7 @@ describe('Stable editable transaction rows', () => {
     let saved: { id: string; updates: Partial<Transaction> } | undefined;
     render(<TransactionEditModal isOpen transaction={transaction} accounts={accounts} onClose={() => {}} onUpdate={(id, updates) => { saved = { id, updates }; }} />);
     fireEvent.change(descriptionInputs(modalDescription)[1], { target: { value: 'Edited supplies line' } });
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Record synchronized changes' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save changes' })); });
     await waitFor(() => assert.ok(saved));
     assert.ok(saved);
     assert.equal(saved.id, transaction.id);

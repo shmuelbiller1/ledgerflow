@@ -1,8 +1,6 @@
 import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
 import { RecordInlineField } from '../ui/RecordInlineField';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
-import { isPostable, lineAmount } from '../../lib/txFilters';
-import type { Budget } from '../../types';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { TruthEngine } from '../../modules/integrity/TruthEngine';
@@ -31,8 +29,13 @@ import AsyncButton from '../ui/AsyncButton';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { Labelled } from '../ui/Labelled';
-import { displayDimensionName, lineHasLabel } from '../../lib/dimensionUtils';
-import { lineAllocationParts } from '../../lib/labelShares';
+import { displayDimensionName } from '../../lib/dimensionUtils';
+import { budgetMonthsNow, budgetNow } from '../../lib/availableBudget';
+import type { SavedBudget } from '../../lib/budgetActual';
+import { isIncomeAccount } from '../../lib/accountUtils';
+import { monthEnd } from '../../lib/periodActivity';
+import { byCodeUnit } from '../../lib/codeUnitOrder';
+import { useServerActivity } from '../../hooks/useServerActivity';
 import { budgetLabel } from '../../lib/budgetByLabel';
 import BudgetControlSetting from './BudgetControlSetting';
 import BudgetEditorsSetting from './BudgetEditorsSetting';
@@ -54,11 +57,15 @@ function BudgetManager() {
   const words = useArea(planning);
   const formId = useId();
   const budgetText = useScreenText(BUDGETS_TEXT);
-  const periodLabel = (period: string) => ({
-    monthly: budgetText('budgets.period.monthly', 'monthly Allocation'),
-    quarterly: budgetText('budgets.period.quarterly', 'quarterly Allocation'),
-    yearly: budgetText('budgets.period.yearly', 'yearly Allocation'),
-  } as Record<string, string>)[period] ?? budgetText('budgets.period.other', '{period} Allocation', { period });
+  /** "Every month · December 2026"; a budget for one year or month says only that. */
+  const periodLabel = (period: string, now: string) => {
+    const every = ({
+      monthly: budgetText('budgets.period.monthly', 'Every month'),
+      quarterly: budgetText('budgets.period.quarterly', 'Every quarter'),
+      yearly: budgetText('budgets.period.yearly', 'Every year'),
+    } as Record<string, string>)[period];
+    return every ? `${every} · ${now}` : now;
+  };
   const user = useAuthStore(workspaceActor);
   // the open workspace lives in the auth store (reading it from the ledger store always gave nothing)
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
@@ -146,7 +153,7 @@ function BudgetManager() {
       } else {
         await runNamedCommand('budget.save', { ...fields, ...(editingBudget ? { id: editingBudget } : {}) }, { workspaceId });
       }
-      toast.success(editingBudget ? budgetText('budgets.updated', 'Objective Updated') : budgetText('budgets.saved', 'Objective Synchronized'));
+      toast.success(editingBudget ? budgetText('budgets.updated', 'Budget changed') : budgetText('budgets.saved', 'Budget saved'));
       setIsAdding(false);
       setEditingBudget(null);
       setBudgetLabelId(''); setBudgetLabelValue('');
@@ -158,44 +165,20 @@ function BudgetManager() {
         startDate: getLocalDateISO()
       });
     } catch {
-      toast.error(budgetText('budgets.saveFailed', 'Could not save budget objective. Please try again.'));
+      toast.error(budgetText('budgets.saveFailed', 'The budget was not saved. Please try again.'));
     }
   };
 
-  const budgetAnalysis = useMemo(() => {
-    return budgets.map((budget: Budget & { startDate?: string }) => {
-      const targetLower = (budget.targetId || '').toLowerCase();
-      // Find matching account ID or name
-      const matchingAccount = accounts.find((a) =>
-        a.id === budget.targetId || 
-        (a.name || '').toLowerCase() === targetLower || 
-        (a.code || '').toLowerCase() === targetLower
-      );
-
-      const actualCents = (transactions || []).filter(isPostable).reduce((sum: number, t) => {
-        // EU-E5: a label budget counts only the lines carrying its label value
-        const label = budgetLabel(budget);
-        // ARCH-6: a line split across label values counts only its share for the budget's value
-        const lines = (t.lines || []).flatMap(l => (label ? lineAllocationParts(l, [label.dimensionId], lineAmount(l, t, budgetCurrency)) : [l])).filter((l) =>
-          (l.accountId === budget.targetId ||
-          (matchingAccount && l.accountId === matchingAccount.id) ||
-          (l.accountName || '').toLowerCase() === targetLower) &&
-          (!label || lineHasLabel(l, t, label, allNodes))
-        );
-        return sum + lines.reduce((s: number, l) => s + Math.max(0, lineAmount(l, t, budgetCurrency) || 0), 0);
-      }, 0);
-      
-      const variance = budget.amountCents - actualCents;
-      const percentUsed = budget.amountCents > 0 ? percentOf(actualCents, budget.amountCents) : 0;
-
-      return {
-        ...budget,
-        actualCents,
-        variance,
-        percentUsed
-      };
-    });
-  }, [budgets, transactions, accounts, allNodes, budgetCurrency]);
+  const today = getLocalDateISO();
+  // every month the shown periods cover; when the loaded entries are capped, the server fills in the older ones
+  const shownMonths = useMemo(() => (budgets as SavedBudget[]).flatMap(b => budgetMonthsNow(b, today) ?? []).sort(byCodeUnit), [budgets, today]);
+  const { activity, serverMonths } = useServerActivity(shownMonths.length ? `${shownMonths[0]}-01` : '', shownMonths.length ? monthEnd(shownMonths[shownMonths.length - 1]) : '');
+  const budgetAnalysis = useMemo(() => (budgets as SavedBudget[]).map(budget => {
+    const now = budgetNow({ budget, accounts, transactions: transactions || [], today, homeCurrency: budgetCurrency, nodes: allNodes, ...(serverMonths ? { activity } : {}) });
+    const spent = now?.spentCents ?? 0;
+    const cap = now?.budgetCents ?? budget.amountCents;
+    return { ...budget, now, title: now?.account.name || budget.targetId, income: isIncomeAccount(now?.account), left: cap - spent, percentUsed: cap > 0 ? percentOf(spent, cap) : spent > 0 ? 101 : 0 };
+  }), [budgets, transactions, accounts, allNodes, budgetCurrency, today, activity, serverMonths]);
 
   return (
     <div className="space-y-12">
@@ -205,10 +188,10 @@ function BudgetManager() {
         <div>
           <div className="flex items-center gap-2 text-xs font-black text-[var(--brass-text)] dark:text-[var(--brass-text)] uppercase tracking-widest truncate mb-4">
             <Target aria-hidden="true" size={14} />
-            {budgetText('budgets.kicker', 'Resource Allocation Matrix')}
+            {budgetText('budgets.kicker', 'Planning')}
           </div>
-          <h1 className="text-3xl md:text-5xl font-black text-[var(--text)] tracking-tighter">{budgetText('budgets.title', 'Budget Protocol')}</h1>
-          <p className="text-[var(--muted)] font-medium text-lg mt-2 italic">{budgetText('budgets.subtitle', 'Strategic variance analysis and predictive consumption monitoring.')}</p>
+          <h1 className="text-3xl md:text-5xl font-black text-[var(--text)] tracking-tighter">{budgetText('budgets.title', 'Budgets')}</h1>
+          <p className="text-[var(--muted)] font-medium text-lg mt-2 italic">{budgetText('budgets.subtitle', 'What you plan to spend, and what was spent.')}</p>
           <BudgetControlSetting />
           <BudgetEditorsSetting />
         </div>
@@ -219,15 +202,15 @@ function BudgetManager() {
             className="flex items-center gap-3 px-8 py-4 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl text-xs font-medium uppercase tracking-wider hover:brightness-95/90 transition-all shadow-2xl"
           >
             <Plus aria-hidden="true" size={18} />
-            {budgetText('budgets.define', 'Define Target')}
+            {budgetText('budgets.define', 'New budget')}
           </button>
         )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         {budgetAnalysis.map((b) => {
-          const isOver = b.percentUsed > 100;
-          const isWarning = b.percentUsed > 85 && b.percentUsed <= 100;
+          const isOver = b.left < 0 && !b.income;
+          const isWarning = !isOver && !b.income && b.percentUsed > 85;
 
           return (
             <motion.div 
@@ -245,22 +228,22 @@ function BudgetManager() {
                   {isOver ? (
                     <div className="px-4 py-1.5 bg-[var(--neg)]/10 text-[var(--neg)] border border-[var(--neg)]/30 rounded-xl text-xs font-medium uppercase tracking-wider flex items-center gap-2">
                       <AlertCircle aria-hidden="true" size={12} />
-                      {budgetText('budgets.critical', 'Critical Limit')}
+                      {budgetText('budgets.critical', 'Over budget')}
                     </div>
                   ) : isWarning ? (
                     <div className="px-4 py-1.5 bg-[var(--warn-soft)] text-[var(--warn)] border border-[var(--warn-line)] rounded-xl text-xs font-medium uppercase tracking-wider flex items-center gap-2">
                       <Zap aria-hidden="true" size={12} />
-                      {budgetText('budgets.warning', 'Warning Alert')}
+                      {budgetText('budgets.warning', 'Almost used up')}
                     </div>
                   ) : (
                     <div className="px-4 py-1.5 bg-[var(--pos)]/10 text-[var(--pos)] border border-[var(--pos)]/30 rounded-xl text-xs font-medium uppercase tracking-wider flex items-center gap-2">
                       <ShieldCheck aria-hidden="true" size={12} />
-                      {budgetText('budgets.stable', 'Stable Allocation')}
+                      {!b.income ? budgetText('budgets.stable', 'Within budget') : b.left > 0 ? budgetText('budgets.onTheWay', 'On the way') : budgetText('budgets.reached', 'Reached')}
                     </div>
                   )}
                   {canWriteBudget && (<>
                   <button 
-                    aria-label={budgetText('budgets.editFor', 'Edit budget for {name}', { name: b.targetId })}
+                    aria-label={budgetText('budgets.editFor', 'Edit budget for {name}', { name: b.title })}
                     onClick={() => {
                       setNewBudget({
                         targetId: b.targetId,
@@ -277,7 +260,7 @@ function BudgetManager() {
                     <Edit2 aria-hidden="true" size={16} />
                   </button>
                   <button 
-                    aria-label={budgetText('budgets.deleteFor', 'Delete budget for {name}', { name: b.targetId })}
+                    aria-label={budgetText('budgets.deleteFor', 'Delete budget for {name}', { name: b.title })}
                     onClick={async () => {
                       // the button is hidden from people who may not edit; refuse defensively too (CodeRabbit #440)
                       if (!canWriteBudget) {
@@ -299,19 +282,19 @@ function BudgetManager() {
               </div>
 
               <div className="space-y-2 relative z-10">
-                 <h2 className="text-2xl font-black text-[var(--text)] tracking-tight uppercase italic truncate"><RecordInlineField collection="budgets" record={b} canEdit={canWriteBudget} field="name" label={budgetText('budgets.nameOf', 'Name of budget {name}', { name: b.targetId })} placeholder={b.targetId} /></h2>
-                 <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em]">{periodLabel(b.period)}</p>
+                 <h2 className="text-2xl font-black text-[var(--text)] tracking-tight uppercase italic truncate"><RecordInlineField collection="budgets" record={b} canEdit={canWriteBudget} field="name" label={budgetText('budgets.nameOf', 'Name of budget {name}', { name: b.title })} placeholder={b.title} /></h2>
+                 <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em]">{b.now ? periodLabel(b.period, b.now.period) : budgetText('budgets.noAccount', 'No account with this name')}</p>
               </div>
 
               <div className="mt-8 space-y-6 relative z-10">
                 <div className="flex justify-between items-end">
                   <div className="flex flex-col">
-                    <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mb-1">{budgetText('budgets.consumption', 'Consumption Flow')}</span>
-                    <span className="text-2xl font-black text-[var(--text)] font-mono tracking-tighter tabular-nums">{formatCurrency(b.actualCents, budgetCurrency)}</span>
+                    <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mb-1">{b.income ? budgetText('budgets.earned', 'Earned') : budgetText('budgets.consumption', 'Spent')}</span>
+                    <span className="text-2xl font-black text-[var(--text)] font-mono tracking-tighter tabular-nums">{b.now ? formatCurrency(b.now.spentCents, budgetCurrency) : '—'}</span>
                   </div>
                   <div className="flex flex-col items-end">
-                    <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mb-1">{budgetText('budgets.cap', 'Cap Magnitude')}</span>
-                    <span className="text-sm font-bold text-[var(--muted)] font-mono tabular-nums"><RecordInlineField collection="budgets" record={b} canEdit={canWriteBudget} field="amountCents" kind="money" display={formatCurrency(b.amountCents, budgetCurrency)} label={budgetText('budgets.amountOf', 'Amount of budget {name}', { name: b.targetId })} /></span>
+                    <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mb-1">{budgetText('budgets.cap', 'Budget')}</span>
+                    <span className="text-sm font-bold text-[var(--muted)] font-mono tabular-nums"><RecordInlineField collection="budgets" record={b} canEdit={canWriteBudget} field="amountCents" kind="money" display={formatCurrency(b.amountCents, budgetCurrency)} label={budgetText('budgets.amountOf', 'Amount of budget {name}', { name: b.title })} /></span>
                   </div>
                 </div>
 
@@ -333,10 +316,12 @@ function BudgetManager() {
                   <span className={cn(
                     isOver ? "text-[var(--neg)] dark:text-[var(--neg)]" : isWarning ? "text-[var(--warn)] dark:text-[var(--warn)]" : "text-[var(--pos)] dark:text-[var(--pos)]"
                   )}>
-                    {budgetText('budgets.utilization', '{percent}% Capacity Utilization', { percent: b.percentUsed.toFixed(1) })}
+                    {budgetText('budgets.utilization', '{percent}% used', { percent: b.percentUsed.toFixed(1) })}
                   </span>
                   <span className="text-[var(--muted)] tabular-nums">
-                    {b.variance > 0 ? budgetText('budgets.buffer', 'Forensic Buffer: {amount}', { amount: formatCurrency(b.variance, budgetCurrency) }) : budgetText('budgets.breached', 'Cap Threshold Breached')}
+                    {!b.now ? null : b.income
+                      ? (b.left > 0 ? budgetText('budgets.toGo', 'To go: {amount}', { amount: formatCurrency(b.left, budgetCurrency) }) : budgetText('budgets.above', 'Above the plan: {amount}', { amount: formatCurrency(-b.left, budgetCurrency) }))
+                      : (b.left >= 0 ? budgetText('budgets.buffer', 'Left: {amount}', { amount: formatCurrency(b.left, budgetCurrency) }) : budgetText('budgets.breached', 'Over by {amount}', { amount: formatCurrency(-b.left, budgetCurrency) }))}
                   </span>
                 </div>
               </div>
@@ -344,7 +329,7 @@ function BudgetManager() {
               <div className="mt-8 pt-6 border-t border-[var(--line)] flex justify-between items-center relative z-10">
                  <div className="flex items-center gap-2">
                     <Layers aria-hidden="true" size={14} className="text-[var(--muted)]" />
-                    <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">{budgetText('budgets.snapshot', 'Analytical Snapshot Matrix')}</span>
+                    <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">{budgetText('budgets.snapshot', 'Budget and actual')}</span>
                  </div>
                  {canWriteBudget && <button 
                    onClick={() => {
@@ -359,7 +344,7 @@ function BudgetManager() {
                      setIsAdding(true);
                    }}
                    className="w-10 h-10 bg-[var(--ink)] rounded-xl flex items-center justify-center text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--surface)] transition-all border border-[var(--line)] group-hover:scale-110" 
-                   aria-label={budgetText('budgets.editObjective', 'Edit budget objective')}
+                   aria-label={budgetText('budgets.editObjective', 'Edit this budget')}
                  >
                     <ArrowUpRight aria-hidden="true" size={18} />
                  </button>}
@@ -401,8 +386,8 @@ function BudgetManager() {
             >
               <div className="flex items-center justify-between mb-10">
                  <div>
-                    <h2 id={overlayTitleId} className="text-2xl md:text-4xl font-black text-[var(--text)] tracking-tight uppercase italic">{budgetText('budgets.dialog.title', 'Define Objective')}</h2>
-                    <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.3em] mt-1">{budgetText('budgets.dialog.subtitle', 'Operational Resource Allocation')}</p>
+                    <h2 id={overlayTitleId} className="text-2xl md:text-4xl font-black text-[var(--text)] tracking-tight uppercase italic">{budgetText('budgets.dialog.title', 'Set a budget')}</h2>
+                    <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.3em] mt-1">{budgetText('budgets.dialog.subtitle', 'Choose what to follow, and how much may be spent')}</p>
                  </div>
                  <button onClick={closeBudgetModal} aria-label={budgetText('budgets.dialog.close', 'Close budget dialog')} className="w-12 h-12 bg-[var(--ink)] rounded-xl flex items-center justify-center text-[var(--muted)] hover:text-[var(--text)] transition-all rotate-45 border border-[var(--line)]">
                     <Plus aria-hidden="true" size={24} />
@@ -411,7 +396,7 @@ function BudgetManager() {
 
               <form onSubmit={handleAddBudget} className="space-y-8">
                 <div className="space-y-2">
-                  <label htmlFor={`${formId}-account`} className="block text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate">{budgetText('budgets.field.account', 'Rule Mapping (Account)')}</label>
+                  <label htmlFor={`${formId}-account`} className="block text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate">{budgetText('budgets.field.account', 'Account')}</label>
                   <div className="relative w-full">
                     <input 
                       id={`${formId}-account`}
@@ -419,7 +404,7 @@ function BudgetManager() {
                       required
                       value={newBudget.targetId}
                       onChange={(e) => setNewBudget({ ...newBudget, targetId: e.target.value })}
-                      placeholder={budgetText('budgets.field.accountPlaceholder', 'Select Protocol Node...')}
+                      placeholder={budgetText('budgets.field.accountPlaceholder', 'Choose an account...')}
                       className="input-field w-full px-8 py-5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-4 focus:ring-[var(--focus)]/10 focus:border-[var(--focus)] transition-all font-black text-[var(--text)] uppercase tracking-widest"
                     />
                     <datalist id={`${formId}-account-list`}>
@@ -432,7 +417,7 @@ function BudgetManager() {
 
                 <div className="grid grid-cols-2 gap-8">
                   <div className="space-y-2">
-                    <label htmlFor={`${formId}-amount`} className="block text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate">{budgetText('budgets.field.amount', 'Target Magnitude ($)')}</label>
+                    <label htmlFor={`${formId}-amount`} className="block text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate">{budgetText('budgets.field.amount', 'Amount')}</label>
                     <div className="relative">
                       <DollarSign aria-hidden="true" className="absolute left-6 top-1/2 -translate-y-1/2 text-[var(--muted)]/30" size={16} />
                       <input 
@@ -447,15 +432,15 @@ function BudgetManager() {
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate" label={budgetText('budgets.field.period', 'Velocity Period')}>
+                    <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate" label={budgetText('budgets.field.period', 'Period')}>
                       <select 
                         value={newBudget.period}
                         onChange={(e) => setNewBudget({ ...newBudget, period: e.target.value })}
                         className="input-field w-full px-8 py-5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-4 focus:ring-[var(--focus)]/10 focus:border-[var(--focus)] transition-all font-black text-[var(--text)] appearance-none cursor-pointer uppercase tracking-widest"
                       >
-                        <option value="monthly">{budgetText('budgets.field.monthly', 'Monthly Cycle')}</option>
-                        <option value="quarterly">{budgetText('budgets.field.quarterly', 'Quarterly Cycle')}</option>
-                        <option value="yearly">{budgetText('budgets.field.yearly', 'Yearly Cycle')}</option>
+                        <option value="monthly">{budgetText('budgets.field.monthly', 'Every month')}</option>
+                        <option value="quarterly">{budgetText('budgets.field.quarterly', 'Every quarter')}</option>
+                        <option value="yearly">{budgetText('budgets.field.yearly', 'Every year')}</option>
                       </select>
                     </Labelled>
                   </div>
@@ -488,14 +473,14 @@ function BudgetManager() {
                     onClick={closeBudgetModal}
                     className="flex-1 py-5 bg-[var(--ink)] text-[var(--muted)] rounded-xl text-xs font-black uppercase tracking-[0.3em] hover:opacity-100 transition-all"
                   >
-                    {budgetText('budgets.abort', 'Abort')}
+                    {budgetText('budgets.abort', 'Cancel')}
                   </button>
                   <AsyncButton 
                     type="submit"
                     loadingText={budgetText('budgets.saving', 'Saving...')}
                     className="flex-[2] py-5 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl text-xs font-black uppercase tracking-[0.3em] hover:translate-y-[-2px] transition-all shadow-2xl"
                   >
-                    {budgetText('budgets.confirm', 'Confirm Allocation')}
+                    {budgetText('budgets.confirm', 'Save budget')}
                   </AsyncButton>
                 </div>
               </form>

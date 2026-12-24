@@ -102,18 +102,18 @@ describe('G-6: a converted screen in Hebrew', () => {
   });
   afterEach(() => { cleanup(); globalThis.fetch = originalFetch; useUIStore.getState().setLanguage('en'); });
 
-  test('Audit Intelligence reads Hebrew when the reader chose Hebrew, and the same English otherwise', async () => {
+  test('Audit checks reads Hebrew when the reader chose Hebrew, and the same English otherwise', async () => {
     useUIStore.getState().setLanguage('he');
     render(<ForensicAudit />);
     assert.ok(screen.getByRole('heading', { level: 1, name: 'בקרת ביקורת' }));
     assert.ok(screen.getByText('מכ״ם תקינות'));
     assert.ok(screen.getByText('פקודות יומן לא מאוזנות'));
     assert.ok(screen.getByRole('button', { name: 'פתיחת יומן הביקורת' }));
-    assert.equal(screen.queryByText('Audit Intelligence'), null);
+    assert.equal(screen.queryByText('Audit checks'), null);
     cleanup();
     useUIStore.getState().setLanguage('en');
     render(<ForensicAudit />);
-    assert.ok(screen.getByRole('heading', { level: 1, name: 'Audit Intelligence' }));
+    assert.ok(screen.getByRole('heading', { level: 1, name: 'Audit checks' }));
     assert.ok(screen.getByText('Unbalanced Journal Entries'));
   });
 });

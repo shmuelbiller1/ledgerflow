@@ -23,6 +23,8 @@ import { currentPage, MAX_PINNED } from './lib/pinnedPages';
 import { useLedgerData } from './hooks/useLedgerData';
 import { useReportPreferencesSync } from './hooks/useReportPreferencesSync';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
+import { useBrowserTitle } from './hooks/useBrowserTitle';
+import { goToListSearch } from './lib/listSearch';
 import { useVisibilityPolling } from './hooks/useVisibilityPolling';
 import { useBillingStore } from './modules/billing/BillingService';
 import { applyUiLanguage } from './lib/i18n/uiLanguage';
@@ -351,6 +353,8 @@ const shortcutMap = useMemo(() => {
       newBill: () => createRecord('bill'),
       newJournalEntry: () => createRecord('journalEntry'),
       palette: () => setCommandPaletteOpen(!isCommandPaletteOpen),
+      // a screen without a search box of its own opens the search for everything
+      listSearch: () => { if (!document.querySelector('[aria-modal="true"]') && !goToListSearch()) setCommandPaletteOpen(true); },
       quickEntry: () => setQuickEntryOpen(!isQuickEntryOpen),
       overview: () => setActiveTab('dashboard'),
       transactions: () => setActiveTab('transactions'),
@@ -388,6 +392,7 @@ const shortcutMap = useMemo(() => {
   ]);
   
   useKeyboardShortcuts(shortcutMap);
+  useBrowserTitle(Boolean(user || isGuest) && !isStandalonePublicRoute && currentPathname !== CONNECT_PATH);
 
   useEffect(() => {
     const handleVisibilityChange = () => {

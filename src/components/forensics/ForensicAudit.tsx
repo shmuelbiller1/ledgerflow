@@ -165,10 +165,10 @@ const ForensicAudit = React.memo(() => {
         <div className="space-y-2">
           <div className="inline-flex items-center gap-2 px-3 py-1 bg-[var(--neg)]/10 text-[var(--neg)] rounded-lg text-xs font-black uppercase tracking-[0.2em] border border-[var(--neg)]/30/20">
             <ShieldAlert size={12} />
-            {auditText('audit.kicker', 'Forensic Integrity Suite')}
+            {auditText('audit.kicker', 'Checks')}
           </div>
-          <h1 className="text-2xl md:text-4xl font-black text-[var(--text)] tracking-tight">{auditText('audit.title', 'Audit Intelligence')}</h1>
-          <p className="text-[var(--muted)] font-medium text-sm">{auditText('audit.subtitle', 'Automated fraud detection and anomaly projection across the general ledger.')}</p>
+          <h1 className="text-2xl md:text-4xl font-black text-[var(--text)] tracking-tight">{auditText('audit.title', 'Audit checks')}</h1>
+          <p className="text-[var(--muted)] font-medium text-sm">{auditText('audit.subtitle', 'Entries that look different from the others and are worth a check.')}</p>
         </div>
       </div>
 

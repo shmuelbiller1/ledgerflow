@@ -58,7 +58,7 @@ for (const screen of screens) {
  */
 const nextScreens = [
   { tab: 'inventory', heading: 'Inventory' },
-  { tab: 'budgets', heading: 'Budget Protocol' },
+  { tab: 'budgets', heading: 'Budgets' },
   { tab: 'projects', heading: 'Project & Initiative Tracking' },
   { tab: 'credit-notes', heading: 'Credit Notes & Vendor Credits' },
 ];

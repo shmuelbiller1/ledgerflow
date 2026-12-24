@@ -115,7 +115,7 @@ describe('OPEN-357: register Min/Max inputs keep currency display while using qu
   afterEach(() => cleanup());
   const gridModel = (filterCriteria: FilterCriteria, onFilterApplied: (next: FilterCriteria) => void): TransactionGridModel => ({
     naturalColumnOrder: [], columnOrder: [], stats: { inflowCents: 0, outflowCents: 0, count: 0 }, formId: 'register-filter',
-    filterCriteria, onFilterApplied, setSearchTerm: () => {}, viewMode: 'grid', selectedIds: new Set<string>(), setSelectedIds: () => {},
+    filterCriteria, onFilterApplied, searchTerm: '', setSearchTerm: () => {}, viewMode: 'grid', selectedIds: new Set<string>(), setSelectedIds: () => {},
     sortConfig: null, handleSort: () => {}, transactionsWithBalance: [], totalBalancedSum: 0, selectedMetricsResult: { sum: 0, mean: 0 },
     activeFilterColumn: 'amount', setActiveFilterColumn: () => {}, columnSearchTerms: {}, setColumnSearchTerms: () => {}, show: () => false,
     columnFilterValues: {}, toggleColumnFilter: () => {}, pivotData: [], isMobileGrid: false, isTabletGrid: false, rowHeight: 48,

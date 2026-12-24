@@ -34,7 +34,7 @@ describe('PR #1457 review regressions', () => {
     try {
       for (const [confidence, layer, expected] of [
         [0.82, 'Rule: test', { label: 'Confident (82%)', bg: 'bg-[var(--pos)]', fg: 'text-[var(--on-pos)]' }],
-        [0.52, 'Bayesian Auto-Learning Model', { label: 'Weak Evidence (52%)', bg: 'bg-[var(--warn)]', fg: 'text-[var(--on-warn)]' }],
+        [0.52, 'Learned from your earlier entries', { label: 'Weak Evidence (52%)', bg: 'bg-[var(--warn)]', fg: 'text-[var(--on-warn)]' }],
       ] as const) {
         MatchingEngine.prototype.debugResolveCategory = () => ({
           accountName: 'Office supplies', layer, confidence,

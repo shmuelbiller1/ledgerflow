@@ -133,7 +133,7 @@ for (const width of [390, 1280]) {
         { module: "/src/components/hr/PayrollView.tsx" },
       ]);
       await expect(
-        page.getByRole("heading", { name: "Payroll & Compensation Engine" }),
+        page.getByRole("heading", { name: "Payroll" }),
       ).toBeVisible();
 
       await page.locator("#add-employee-btn").click();
@@ -157,7 +157,7 @@ for (const width of [390, 1280]) {
       // F-22: trigger 503 on pay run post and assert (Reference req-e2e-503) appears
       await page.locator("#create-pay-run-btn").click();
       await expect(
-        page.getByRole("heading", { name: "Execute Pay Run" }),
+        page.getByRole("heading", { name: "Run payroll" }),
       ).toBeVisible();
       await dialog.getByLabel("Disbursement Date", { exact: true }).fill("2026-06-15");
       await dialog

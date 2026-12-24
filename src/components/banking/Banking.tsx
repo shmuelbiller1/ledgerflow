@@ -130,7 +130,7 @@ export default function Banking() {
               {bankText('heading', 'Bank & Institution Connections')}
             </h1>
             <p className="text-sm text-[var(--color-ledger-muted)] mt-1">
-              {bankText('subtitle', 'Manage your connected financial institutions, live feeds, and reconciliation pipelines.')}
+              {bankText('subtitle', 'Your bank accounts, their transactions, and matching them with your books.')}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 sm:w-3/5 sm:shrink-0">

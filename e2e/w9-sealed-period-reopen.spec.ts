@@ -49,7 +49,7 @@ test('W9 browser: a sealed month refuses a September entry until it is reopened 
   // 2. Posting is refused: the date is named as sealed, and the commit control is disabled.
   await expect(journal.getByText(/falls within a closed and sealed ledger accounting period \(Lock ended: 2026-09-30\)/)).toBeVisible();
   await expect(journal.getByRole('button', { name: 'PERIOD IS SEALED', exact: true })).toBeDisabled();
-  await expect(journal.getByRole('button', { name: 'COMMIT TO LEDGER', exact: true })).toHaveCount(0);
+  await expect(journal.getByRole('button', { name: 'RECORD THE ENTRY', exact: true })).toHaveCount(0);
 
   // 3. The reopen (with its reason, sent by the close screen; checked in month-end-close-journey.spec.ts) is
   //    answered by the server with no lock date, and the store receives that.
@@ -60,11 +60,11 @@ test('W9 browser: a sealed month refuses a September entry until it is reopened 
   await fillEntry(reopened, '2026-09-15');
   await expect(reopened.getByText(/falls within a closed and sealed ledger/)).toHaveCount(0);
   await expect(reopened.getByRole('button', { name: 'PERIOD IS SEALED', exact: true })).toHaveCount(0);
-  await expect(reopened.getByRole('button', { name: 'COMMIT TO LEDGER', exact: true })).toBeEnabled();
+  await expect(reopened.getByRole('button', { name: 'RECORD THE ENTRY', exact: true })).toBeEnabled();
 
   // 4. A date after the lock was never refused, even while the month was closed.
   await reopened.locator('#je-date').fill('2026-10-02');
-  await expect(reopened.getByRole('button', { name: 'COMMIT TO LEDGER', exact: true })).toBeEnabled();
+  await expect(reopened.getByRole('button', { name: 'RECORD THE ENTRY', exact: true })).toBeEnabled();
 
   expect(errors).toEqual([]);
 });

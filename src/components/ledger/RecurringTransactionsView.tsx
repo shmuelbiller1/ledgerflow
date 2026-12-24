@@ -1,3 +1,4 @@
+import { ClearSearchButton } from '../ui/ClearSearchButton';
 import { RowTable } from '../ui/RowTable';
 import React, { useMemo } from 'react';
 import { 
@@ -214,6 +215,7 @@ emptyRow={<tr>
                         <RefreshCw aria-hidden="true" size={48} className="mx-auto mb-4 opacity-10" />
                         <p className="text-sm font-medium">{t('recurringTransactionsView.noScheduleMatchesSearch')}</p>
                         <p className="mt-2 text-xs">{t('recurringTransactionsView.tryOtherWordsClearSearch', { count: recurring.length })}</p>
+                        {searchTerm.trim() && <ClearSearchButton onClear={() => setSearchTerm('')} />}
                       </div>
                     )}
                   </td>
