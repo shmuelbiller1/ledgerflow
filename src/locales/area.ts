@@ -1,5 +1,5 @@
-import { BASE_LANGUAGE, type Language } from './config';
-import { readText, registerAreaText, type TextValues } from './table';
+import type { Language } from './config';
+import { readText, registerArea, type TextValues } from './table';
 
 /**
  * One area of the text table — a group of screens' rows, with its English column in the page from the
@@ -32,7 +32,7 @@ export function defineArea<Table extends Record<string, string>>(
   name: string,
   english: Table
 ): Area<keyof Table & string> {
-  registerAreaText(BASE_LANGUAGE, name, english);
+  registerArea(name, english);
   return {
     name,
     t: (id, values, language) => readText(name, id, values, language),

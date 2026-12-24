@@ -26,6 +26,7 @@ import { usePageSyncedState } from '../../hooks/usePageSyncedState';
 import WithholdingField, { type Withholding } from '../purchases/WithholdingField';
 import { runCommand, ServerCommandError, writeWasAccepted } from '../../lib/runCommand';
 import { UNDO_MS } from '../../lib/undoableChange';
+import { salesWords } from '../../locales/areas/sales';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 const cn = (...classes: (string | false | null | undefined)[]) => classes.filter(Boolean).join(' ');
@@ -65,6 +66,7 @@ export default function ReceivePaymentModal({
   defaultContactId = '',
   defaultDocumentId = ''
 }: ReceivePaymentModalProps) {
+  const words = useArea(salesWords);
   const user = useAuthStore(s => s.user);
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
 
@@ -220,16 +222,16 @@ export default function ReceivePaymentModal({
         method: 'POST',
         body: { workspaceId: currentWorkspaceId, date: paymentDate, reason: 'Undo of the recorded payment' },
       });
-      toast.success('Payment undone — what it paid is due again.');
+      toast.success(words('receivePaymentModal.paymentUndoneWhatPaidDue'));
     } catch (err) {
       // Codex P2 on #1160: a cut-off answer means the void went through; only a refusal leaves the payment as it
       // was, and a dropped connection leaves it unknown — never say "it stands" without knowing
       if (writeWasAccepted(err)) {
-        toast.success('Payment undone — what it paid is due again.');
+        toast.success(words('receivePaymentModal.paymentUndoneWhatPaidDue'));
       } else if (err instanceof ServerCommandError) {
-        toast.error(err.message || 'The payment could not be undone.', { description: 'The payment stands; void it from its record.' });
+        toast.error(err.message || words('receivePaymentModal.paymentCouldNotBeUndone'), { description: words('receivePaymentModal.paymentStandsVoidFromIts') });
       } else {
-        toast.error('We could not tell whether the payment was undone.', { description: 'Open its record to check before trying again.' });
+        toast.error(words('receivePaymentModal.weCouldNotTellWhether'), { description: words('receivePaymentModal.openItsRecordCheckBefore') });
       }
     }
   };
@@ -237,23 +239,23 @@ export default function ReceivePaymentModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentWorkspaceId || !user) {
-      toast.error('Workspace or user context missing');
+      toast.error(words('receivePaymentModal.workspaceUserContextMissing'));
       return;
     }
     if (requestedDocumentUnavailable) {
-      toast.error('The selected document is not available for payment.');
+      toast.error(words('receivePaymentModal.selectedDocumentNotAvailablePayment'));
       return;
     }
     if (paymentAmountCents <= 0) {
-      toast.error('Payment amount must be greater than zero');
+      toast.error(words('receivePaymentModal.paymentAmountMustBeGreater'));
       return;
     }
     if (!selectedDepositAccountId) {
-      toast.error('Please select a Bank / Cash Account');
+      toast.error(words('receivePaymentModal.pleaseSelectBankCashAccount'));
       return;
     }
     if (!contactId) {
-      toast.error(`Please select a ${direction === 'received' ? 'Customer' : 'Vendor'}`);
+      toast.error(direction === 'received' ? words('receivePaymentModal.pleaseSelectCustomer') : words('receivePaymentModal.pleaseSelectVendor'));
       return;
     }
 
@@ -293,17 +295,17 @@ export default function ReceivePaymentModal({
       });
 
       // PREV-5: another workspace was opened while the payment was on its way: say where it went
-      if (workspaceChangedSince(currentWorkspaceId)) toast.info(savedInOtherWorkspace(`The payment of ${formatCurrency(paymentAmountCents, payCurrency)}`, currentWorkspaceId));
+      if (workspaceChangedSince(currentWorkspaceId)) toast.info(savedInOtherWorkspace(words('receivePaymentModal.payment', { amount: formatCurrency(paymentAmountCents, payCurrency) }), currentWorkspaceId));
       else {
         // EU-B5: recording money is reversible — "Done · Undo" for ten seconds, and Undo voids this
         // payment on its own date so the documents are due again. No id in the answer means no Undo
         // is offered rather than a guess at what to void.
         const paymentId = answer?.data?.paymentId;
-        const done = `Payment of ${formatCurrency(paymentAmountCents, payCurrency)} recorded successfully!`;
+        const done = words('receivePaymentModal.paymentRecordedSuccessfully', { amount: formatCurrency(paymentAmountCents, payCurrency) });
         if (paymentId) {
           toast.success(done, {
             duration: UNDO_MS,
-            action: { label: 'Undo', onClick: () => { void undoRecordedPayment(paymentId, date); } },
+            action: { label: words('receivePaymentModal.undo'), onClick: () => { void undoRecordedPayment(paymentId, date); } },
           });
         } else toast.success(done);
       }
@@ -313,7 +315,7 @@ export default function ReceivePaymentModal({
       console.error('Failed to post payment:', err);
       // #939: a 2xx whose answer was cut off is a recorded payment. Saying "not recorded" invites a second one.
       if (writeWasAccepted(err)) {
-        toast.info(`Payment of ${formatCurrency(paymentAmountCents, payCurrency)} recorded; the server's answer could not be read.`, { description: 'Check the payments list before entering it again.' });
+        toast.info(words('receivePaymentModal.paymentRecordedServersAnswerCould', { amount: formatCurrency(paymentAmountCents, payCurrency) }), { description: words('receivePaymentModal.checkPaymentsListBeforeEntering') });
         resetDraft();
         onClose();
         return;
@@ -321,21 +323,19 @@ export default function ReceivePaymentModal({
       // the request never got an answer at all: it may or may not have been recorded. Keep the form (and its
       // operation id) so "try again" replays the same request instead of posting a new one.
       if (!(err instanceof ServerCommandError)) {
-        toast.error('The payment may not have been recorded: the network connection dropped before the server answered.', { description: 'Check the payments list. If it is not there, press Record again: it will not be posted twice.' });
+        toast.error(words('receivePaymentModal.paymentMayNotHaveBeen'), { description: words('receivePaymentModal.checkPaymentsListIfNot') });
         return;
       }
       const language = uiLanguageNow();
       const described = describePaymentRefusal(err, language);
-      const title = language === 'he'
-        ? `התשלום לא נרשם: ${described.title}`
-        : `Payment not recorded: ${described.title.charAt(0).toLowerCase()}${described.title.slice(1)}`;
+      const title = words('receivePaymentModal.notRecorded', { title: `${described.title.charAt(0).toLowerCase()}${described.title.slice(1)}` });
       toast.error(title, { description: described.remedy });
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const requestClose = useGuardedClose(dirty, 'payment', () => {
+  const requestClose = useGuardedClose(dirty, words('receivePaymentModal.payment2'), () => {
     resetDraft();
     onClose();
   }, isOpen);
@@ -359,16 +359,16 @@ export default function ReceivePaymentModal({
             </div>
             <div>
               <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">
-                {direction === 'received' ? 'Receive Customer Payment' : 'Pay Vendor Bill'}
+                {direction === 'received' ? words('receivePaymentModal.receiveCustomerPayment') : words('receivePaymentModal.payVendorBill')}
               </h2>
               <p className="text-xs text-[var(--muted)] dark:text-[var(--faint)]">
-                Record payment and apply to open balances across documents
+                {words('receivePaymentModal.recordPaymentApplyOpenBalances')}
               </p>
             </div>
           </div>
           <button
             type="button"
-            aria-label="Close"
+            aria-label={words('customerTaxCertificatesButton.close')}
             onClick={requestClose}
             className="text-[var(--muted)] hover:text-[var(--muted)] dark:hover:text-[var(--faint)] p-1 rounded-lg"
           >
@@ -377,7 +377,7 @@ export default function ReceivePaymentModal({
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
-          {requestedDocumentUnavailable && <div role="status">{directDocument.status === 'error' ? <>Could not load the selected document. <button type="button" onClick={directDocument.retry}>Try again</button></> : directDocument.status === 'loading' ? 'Loading the selected document…' : 'The selected document is not available for payment.'}</div>}
+          {requestedDocumentUnavailable && <div role="status">{directDocument.status === 'error' ? <>{words('receivePaymentModal.couldNotLoadSelectedDocument')} <button type="button" onClick={directDocument.retry}>{words('invoiceRecordPage.tryAgain')}</button></> : directDocument.status === 'loading' ? words('receivePaymentModal.loadingSelectedDocument') : words('receivePaymentModal.selectedDocumentNotAvailablePayment')}</div>}
           {/* Direction toggle */}
           <div className="grid grid-cols-2 gap-3 p-1 bg-[var(--elevated)] rounded-lg">
             {(['received', 'made'] as const).map(mode => (
@@ -394,7 +394,7 @@ export default function ReceivePaymentModal({
                     : 'text-[var(--muted)] hover:text-[var(--text)]'
                 )}
               >
-                {mode === 'received' ? 'Receive Customer Payment' : 'Pay Vendor Bill'}
+                {mode === 'received' ? words('receivePaymentModal.receiveCustomerPayment') : words('receivePaymentModal.payVendorBill')}
               </button>
             ))}
           </div>
@@ -403,7 +403,7 @@ export default function ReceivePaymentModal({
             {/* Contact selection */}
             <div>
               <label htmlFor="pay-contact" className="block text-xs font-semibold text-[var(--text)] mb-1">
-                {direction === 'received' ? 'Customer' : 'Vendor'} *
+                {direction === 'received' ? words('receivePaymentModal.customer') : words('receivePaymentModal.vendor')}
               </label>
               <select
                 id="pay-contact"
@@ -416,7 +416,7 @@ export default function ReceivePaymentModal({
                 required
                 className="input-field w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]"
               >
-                <option value="">Select {direction === 'received' ? 'Customer' : 'Vendor'}...</option>
+                <option value="">{direction === 'received' ? words('receivePaymentModal.selectCustomer') : words('receivePaymentModal.selectVendor')}</option>
                 {(direction === 'received' ? customers : vendors).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
             </div>
@@ -424,7 +424,7 @@ export default function ReceivePaymentModal({
             {/* Total Payment Amount */}
             <div>
               <label htmlFor="pay-amount" className="block text-xs font-semibold text-[var(--text)] mb-1">
-                Payment Amount ({payCurrency}) *
+                {words('receivePaymentModal.paymentAmount', { payCurrency })}
               </label>
               <input
                 id="pay-amount"
@@ -458,16 +458,13 @@ export default function ReceivePaymentModal({
             {isForeign && (
               <div>
                 <label htmlFor="pay-day-rate" className="block text-xs font-semibold text-[var(--text)] mb-1">
-                  {homeCurrency} for 1 {payCurrency} on the payment day
+                  {words('receivePaymentModal.1PaymentDay', { homeCurrency, payCurrency })}
                 </label>
                 <input id="pay-day-rate" type="number" step="any" min="0" placeholder={String(payDoc?.rate || '')}
                   value={dayRate ? keepRate(dayRate) : ''} onChange={e => { setDirty(true); const n = Number.parseFloat(e.target.value); patchDraft({ bankText: null, rateTyped: true, rateFor: typedFor, dayRateSource: 'typed', dayRate: Number.isFinite(n) && n > 0 ? n : null }); }}
                   className="input-field w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] font-mono" />
                 <p className="mt-1 text-xs text-[var(--muted)]" role="status">
-                  {dayRate
-                    ? `${direction === 'received' ? 'Arrives as' : 'Leaves as'} ${formatCurrency(arrivedCents, homeCurrency)}; ${fxCents === 0 ? 'no exchange difference' : `exchange ${fxCents > 0 ? 'gain' : 'loss'} ${formatCurrency(Math.abs(fxCents), homeCurrency)}`} against the document's rate (${payDoc?.rate})`
-                    : `Without it, the payment is booked at the document's rate (${payDoc?.rate})`}
-                  {rateNote ? ` · ${rateNote}` : ''}
+                  {dayRate ? words(direction === 'received' ? fxCents === 0 ? 'receivePaymentModal.arrivesAsNoExchangeDifference' : fxCents > 0 ? 'receivePaymentModal.arrivesAsExchangeGainAgainst' : 'receivePaymentModal.arrivesAsExchangeLossAgainst' : fxCents === 0 ? 'receivePaymentModal.leavesAsNoExchangeDifference' : fxCents > 0 ? 'receivePaymentModal.leavesAsExchangeGainAgainst' : 'receivePaymentModal.leavesAsExchangeLossAgainst', { amount: formatCurrency(arrivedCents, homeCurrency), amount2: formatCurrency(Math.abs(fxCents), homeCurrency), rate: payDoc?.rate ?? '', value: rateNote ? ` · ${rateNote}` : '' }) : words('receivePaymentModal.withoutPaymentBookedDocumentsRate', { rate: payDoc?.rate ?? '', value: rateNote ? ` · ${rateNote}` : '' })}
                 </p>
               </div>
             )}
@@ -475,7 +472,7 @@ export default function ReceivePaymentModal({
             {/* Date */}
             <div>
               <label htmlFor="pay-date" className="block text-xs font-semibold text-[var(--text)] mb-1">
-                Payment Date *
+                {words('receivePaymentModal.paymentDate')}
               </label>
               <input
                 id="pay-date"
@@ -490,7 +487,7 @@ export default function ReceivePaymentModal({
             {/* Deposit Account */}
             <div>
               <label htmlFor="pay-deposit-acc" className="block text-xs font-semibold text-[var(--text)] mb-1">
-                {direction === 'received' ? 'Deposit to Account' : 'Paid from Account'} *
+                {direction === 'received' ? words('receivePaymentModal.depositAccount') : words('receivePaymentModal.paidFromAccount')}
               </label>
               <select
                 id="pay-deposit-acc"
@@ -508,7 +505,7 @@ export default function ReceivePaymentModal({
             {/* Payment Method */}
             <div>
               <label htmlFor="pay-method" className="block text-xs font-semibold text-[var(--text)] mb-1">
-                Payment Method
+                {words('receivePaymentModal.paymentMethod')}
               </label>
               <select
                 id="pay-method"
@@ -524,13 +521,13 @@ export default function ReceivePaymentModal({
                 }}
                 className="input-field w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]"
               >
-                <option value="bank_transfer">Bank Transfer / Wire</option>
-                <option value="check">Check</option>
-                <option value="card">Credit / Debit Card</option>
-                <option value="cash">Cash</option>
-                <option value="other">Other</option>
+                <option value="bank_transfer">{words('receivePaymentModal.bankTransferWire')}</option>
+                <option value="check">{words('invoiceModalOptionsAndFooter.check')}</option>
+                <option value="card">{words('receivePaymentModal.creditDebitCard')}</option>
+                <option value="cash">{words('invoiceModalOptionsAndFooter.cash')}</option>
+                <option value="other">{words('invoiceModalOptionsAndFooter.other')}</option>
                 {paymentTypes.length > 0 && (
-                  <optgroup label="Your payment types">
+                  <optgroup label={words('receivePaymentModal.yourPaymentTypes')}>
                     {paymentTypes.map(t => <option key={t.id} value={`type:${t.id}`}>{t.name}</option>)}
                   </optgroup>
                 )}
@@ -540,12 +537,12 @@ export default function ReceivePaymentModal({
             {/* Reference */}
             <div>
               <label htmlFor="pay-reference" className="block text-xs font-semibold text-[var(--text)] mb-1">
-                Reference / Check #
+                {words('receivePaymentModal.referenceCheck')}
               </label>
               <input
                 id="pay-reference"
                 type="text"
-                placeholder="e.g. CHK-90412"
+                placeholder={words('receivePaymentModal.eGChk90412')}
                 value={reference}
                 onChange={e => { setDirty(true); patchDraft({ reference: e.target.value }); }}
                 className="input-field w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]"
@@ -557,7 +554,7 @@ export default function ReceivePaymentModal({
           <div className="border border-[var(--line)] rounded-lg overflow-hidden">
             <div className="flex items-center justify-between p-3 bg-[var(--elevated)]/60 border-b border-[var(--line)]">
               <span className="text-xs font-bold text-[var(--text)] uppercase tracking-wider">
-                Apply to Open {direction === 'received' ? 'Invoices' : 'Bills'} ({openDocs.length})
+                {direction === 'received' ? words('receivePaymentModal.applyOpenInvoices', { count: openDocs.length }) : words('receivePaymentModal.applyOpenBills', { count: openDocs.length })}
               </span>
               <button
                 type="button"
@@ -566,13 +563,13 @@ export default function ReceivePaymentModal({
                 className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] disabled:opacity-50 transition-colors"
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                Apply to oldest first
+                {words('receivePaymentModal.applyOldestFirst')}
               </button>
             </div>
 
             {openDocs.length === 0 ? (
               <div className="p-6 text-center text-xs text-[var(--muted)] dark:text-[var(--faint)]">
-                {contactId ? `No open ${direction === 'received' ? 'invoices' : 'bills'} found for this contact.` : `Select a ${direction === 'received' ? 'customer' : 'vendor'} to view open documents.`}
+                {contactId ? direction === 'received' ? words('receivePaymentModal.noOpenInvoicesFoundContact') : words('receivePaymentModal.noOpenBillsFoundContact') : direction === 'received' ? words('receivePaymentModal.selectCustomerViewOpenDocuments') : words('receivePaymentModal.selectVendorViewOpenDocuments')}
               </div>
             ) : (
               <div className="max-h-60 overflow-y-auto divide-y divide-[var(--line)]">
@@ -585,12 +582,12 @@ export default function ReceivePaymentModal({
                       {docItem.date}
                     </div>
                     <div className="col-span-3 font-mono text-[var(--text)]">
-                      Remaining: {formatCurrency(docItem.remainingCents, docItem.currency)}
+                      {words('receivePaymentModal.remaining', { amount: formatCurrency(docItem.remainingCents, docItem.currency) })}
                     </div>
                     <div className="col-span-3">
                       <input
                         id={`alloc-${docItem.id}`}
-                        aria-label={`Allocation amount for document ${docItem.number}`}
+                        aria-label={words('receivePaymentModal.allocationAmountDocument', { number: docItem.number })}
                         type="number"
                         step={amountStep(docItem.currency)}
                         min="0"
@@ -620,15 +617,15 @@ export default function ReceivePaymentModal({
           {/* Payment Summary Footer */}
           <div className="flex flex-wrap items-center justify-between p-3 bg-[var(--surface)]/40 rounded-lg border border-[var(--line)] text-xs gap-4">
             <div>
-              <span className="text-[var(--muted)]">Total Payment:</span>{' '}
+              <span className="text-[var(--muted)]">{words('receivePaymentModal.totalPayment')}</span>{' '}
               <strong className="font-mono text-[var(--text)]">{formatCurrency(paymentAmountCents, payCurrency)}</strong>
             </div>
             <div>
-              <span className="text-[var(--muted)]">Total Applied:</span>{' '}
+              <span className="text-[var(--muted)]">{words('receivePaymentModal.totalApplied')}</span>{' '}
               <strong className="font-mono text-[var(--text)]">{formatCurrency(totalAllocatedCents, payCurrency)}</strong>
             </div>
             <div>
-              <span className="text-[var(--muted)]">Unapplied Balance:</span>{' '}
+              <span className="text-[var(--muted)]">{words('receivePaymentModal.unappliedBalance')}</span>{' '}
               <strong className={cn("font-mono", unappliedCents > 0 ? "text-[var(--warn)] dark:text-[var(--warn)] font-bold" : "text-[var(--text)]")}>
                 {formatCurrency(unappliedCents, payCurrency)}
               </strong>
@@ -641,14 +638,14 @@ export default function ReceivePaymentModal({
               onClick={requestClose}
               className="px-4 py-2 text-sm font-semibold text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg transition-colors"
             >
-              Cancel
+              {words('invoiceModalOptionsAndFooter.cancel')}
             </button>
             <button
               type="submit"
               disabled={isSubmitting || requestedDocumentUnavailable}
               className="px-5 py-2 text-sm font-semibold bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-lg transition-colors disabled:opacity-50 inline-flex items-center gap-2"
             >
-              {isSubmitting ? 'Posting Payment...' : 'Record & Post Payment'}
+              {isSubmitting ? words('receivePaymentModal.postingPayment') : words('receivePaymentModal.recordPostPayment')}
             </button>
           </div>
         </form>

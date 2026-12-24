@@ -8,6 +8,7 @@
  */
 
 import { currencyDigits } from './currencyMinorUnits';
+import { shellWords } from '../locales/areas/shell-words';
 
 /** The same limit as Documents: a photo is stored inside one database record. */
 export const MAX_RECEIPT_BYTES = 700_000;
@@ -43,10 +44,10 @@ export interface ReceiptDraftBill {
 
 /** Why the draft cannot be saved yet, or null when it can. */
 export function receiptDraftProblem(input: Partial<ReceiptDraftInput>): string | null {
-  if (!input.vendorId) return 'Choose who the receipt is from.';
-  if (!Number.isInteger(input.amountCents) || (input.amountCents as number) < 0) return 'The amount must be zero or more.';
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date || '')) return 'Choose the receipt date.';
-  if (!input.receiptDocId) return 'The photo was not saved.';
+  if (!input.vendorId) return shellWords.t('snapReceipt.chooseWhoReceiptFrom');
+  if (!Number.isInteger(input.amountCents) || (input.amountCents as number) < 0) return shellWords.t('snapReceipt.amountMustBeZeroMore');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date || '')) return shellWords.t('snapReceipt.chooseReceiptDate');
+  if (!input.receiptDocId) return shellWords.t('snapReceipt.photoWasNotSaved');
   return null;
 }
 

@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import ExpandableSection from "../ui/ExpandableSection";
 import { useAuthStore } from "../../stores/useAuthStore";
+import { commonWords } from '../../locales/areas/common';
+import { useArea } from '../../locales/useArea';
 
 interface Props {
   kind: "invoice" | "bill";
@@ -22,6 +24,7 @@ function Options({
   hasValues,
   children,
 }: Omit<Props, "kind" | "documentKey"> & { preferenceKey: string }) {
+  const t = useArea(commonWords);
   const [state, setState] = useState(() => ({
     hasValues,
     expanded: hasValues || savedChoice(preferenceKey),
@@ -32,7 +35,7 @@ function Options({
   }
   return (
     <ExpandableSection
-      title="More options"
+      title={t('documentMoreOptions.moreOptions')}
       open={state.expanded}
       onOpenChange={(expanded, source) => {
         setState((previous) =>

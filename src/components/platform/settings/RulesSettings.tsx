@@ -12,6 +12,8 @@ import { AutoRuleSchema } from '../../../schemas';
 import { useAutoRules } from '../../../hooks/useAutoRules';
 import { RulesSettingsView } from './RulesSettingsView';
 import { suggestionsFrom } from '../../../lib/inlineEdit';
+import { settingsRulesWords } from '../../../locales/areas/settings-rules';
+import { useArea } from '../../../locales/useArea';
 function withOccurrenceKeys<T>(items: T[], keyForItem: (item: T) => string) {
   const occurrences = new Map<string, number>();
   return items.map(item => {
@@ -23,6 +25,7 @@ function withOccurrenceKeys<T>(items: T[], keyForItem: (item: T) => string) {
 }
 
 function useRulesSettingsModel() {
+  const words = useArea(settingsRulesWords);
   const formId = useId();
   const currentRole = useCurrentRole();
   const canEditRules = currentRole !== 'viewer';
@@ -107,7 +110,7 @@ function useRulesSettingsModel() {
     formStopOnMatch,
   });
   const ruleDirty = isCreatingRule && ruleBaseline !== '' && currentRuleSnapshot !== ruleBaseline;
-  const closeRuleModal = useGuardedClose(ruleDirty, 'rule', () => setIsCreatingRule(false), isCreatingRule);
+  const closeRuleModal = useGuardedClose(ruleDirty, words('rulesSettings.rule'), () => setIsCreatingRule(false), isCreatingRule);
   const { dialogProps: overlay2DialogProps, titleId: overlay2TitleId } = useDialog(closeRuleModal, isCreatingRule);
 
   const disabledGroups = useMemo(() => disabledRuleGroups(autoRules), [autoRules]);
@@ -115,7 +118,7 @@ function useRulesSettingsModel() {
   const handleToggleGroup = async (name: string) => {
     setGroupError(null);
     try { await updateGroup(name, { groupIsActive: disabledGroups.has(name) }); }
-    catch (error) { setGroupError(error instanceof Error ? error.message : 'The group was not saved.'); }
+    catch (error) { setGroupError(error instanceof Error ? error.message : words('rulesSettings.groupWasNotSaved')); }
   };
   const handleRenameGroup = async (name: string, next: string | number) => {
     await updateGroup(name, { groupName: String(next) });
@@ -320,9 +323,9 @@ function useRulesSettingsModel() {
     };
 
     if (hasFinancialRuleAction(ruleData)) {
-      if (hasOrdinaryRuleAction(ruleData)) { setFormError('Keep account/type actions in a separate rule from tagging and other actions.'); return; }
-      if (formTargetAccountId && !chartAccounts.some(account => account.id === formTargetAccountId)) { setFormError('Choose an active account from this workspace chart.'); return; }
-      if (formBankAccountId && !bankAccounts.some(account => account.id === formBankAccountId)) { setFormError('Choose an existing bank/cash account to preserve.'); return; }
+      if (hasOrdinaryRuleAction(ruleData)) { setFormError(words('rulesSettings.keepAccountTypeActionsSeparate')); return; }
+      if (formTargetAccountId && !chartAccounts.some(account => account.id === formTargetAccountId)) { setFormError(words('rulesSettings.chooseActiveAccountFromWorkspace')); return; }
+      if (formBankAccountId && !bankAccounts.some(account => account.id === formBankAccountId)) { setFormError(words('rulesSettings.chooseExistingBankCashAccount')); return; }
     }
     setFormError(null);
     if (await saveRule(ruleData)) setIsCreatingRule(false);
@@ -386,7 +389,7 @@ function useRulesSettingsModel() {
       });
 
       if (!validated.success) {
-        setAiError('AI generated an invalid rule structure.');
+        setAiError(words('rulesSettings.aiGeneratedInvalidRuleStructure'));
         setIsGeneratingAiRule(false);
         return;
       }
@@ -399,7 +402,7 @@ function useRulesSettingsModel() {
         affectedCount: dryRunRes.summary.totalMatched
       });
     } catch (err) {
-      setAiError(err instanceof Error && err.message ? err.message : 'Failed to generate AI rule');
+      setAiError(err instanceof Error && err.message ? err.message : words('rulesSettings.failedGenerateAiRule'));
     } finally {
       setIsGeneratingAiRule(false);
     }
@@ -427,7 +430,7 @@ function useRulesSettingsModel() {
     try {
       const modified = await applyToExisting(selectedGroup === null ? autoRules : autoRules.filter(rule => (rule.groupName || 'General') === selectedGroup), transactions);
       if (modified === 0) return;
-      setApplySuccessMessage(`Applied the rules to ${modified} transactions (saved).`);
+      setApplySuccessMessage(words('rulesSettings.appliedRulesTransactionsSaved', { modified }));
       setIsTestingRule(false);
       setSafeTimeout(() => setApplySuccessMessage(null), 5000);
     } finally {

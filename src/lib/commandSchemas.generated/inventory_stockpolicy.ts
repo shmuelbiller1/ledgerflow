@@ -12,6 +12,12 @@ export const COMMAND_INPUT_SCHEMA = {
         "invoice",
         "delivery"
       ]
+    },
+    "stockMovesAccountId": {
+      "anyOf": [
+        COMMAND_SCHEMA_PARTS.part53,
+        COMMAND_SCHEMA_PARTS.part21
+      ]
     }
   },
   "additionalProperties": false

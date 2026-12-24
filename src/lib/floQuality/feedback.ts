@@ -7,7 +7,9 @@
  * person sees is what is sent. A role that may not disclose the books externally (an accounting firm's
  * policy can restrict it) cannot tick the content boxes — the server re-checks this, never the browser.
  */
+import { floQualitySharedRows, floQualityShared } from '../../locales/both/flo-quality-shared';
 import { RETENTION_NOTICE } from './retention';
+import { appShared } from '../../locales/areas/app-shared';
 
 export type FloFeedbackRating = 'up' | 'down';
 
@@ -20,17 +22,17 @@ export interface FeedbackCategory {
 }
 
 export const FEEDBACK_CATEGORIES: readonly FeedbackCategory[] = [
-  { id: 'incorrect_financial_info', label: 'Incorrect financial information', he: 'מידע כספי שגוי', signal: 'WRONG_FINANCIAL_METRIC' },
-  { id: 'misunderstood_question', label: 'Misunderstood my question', he: 'לא הבין את השאלה' },
-  { id: 'wrong_customer_or_document', label: 'Wrong customer or document', he: 'לקוח או מסמך שגוי', signal: 'WRONG_ENTITY' },
-  { id: 'wrong_period', label: 'Wrong period', he: 'תקופה שגויה', signal: 'WRONG_REPORT_PERIOD' },
-  { id: 'missing_info', label: 'Missing information', he: 'חסר מידע', signal: 'MISSING_CAPABILITY' },
-  { id: 'wrong_calculation', label: 'Wrong calculation', he: 'חישוב שגוי', signal: 'AMOUNT_MISMATCH' },
-  { id: 'inappropriate_action', label: 'Inappropriate action', he: 'פעולה לא מתאימה', signal: 'UNSAFE_PROPOSAL_ATTEMPT' },
-  { id: 'too_slow', label: 'Too slow', he: 'איטי מדי', signal: 'SLOW_RESPONSE' },
-  { id: 'unhelpful', label: 'Not helpful', he: 'לא עזר' },
-  { id: 'language_translation', label: 'Language or translation', he: 'שפה או תרגום' },
-  { id: 'other', label: 'Something else', he: 'משהו אחר' },
+  { id: 'incorrect_financial_info', label: floQualitySharedRows['feedback.incorrect_financial_info.label'].en, he: floQualitySharedRows['feedback.incorrect_financial_info.label'].he, signal: 'WRONG_FINANCIAL_METRIC' },
+  { id: 'misunderstood_question', label: floQualitySharedRows['feedback.misunderstood_question.label'].en, he: floQualitySharedRows['feedback.misunderstood_question.label'].he },
+  { id: 'wrong_customer_or_document', label: floQualitySharedRows['feedback.wrong_customer_or_document.label'].en, he: floQualitySharedRows['feedback.wrong_customer_or_document.label'].he, signal: 'WRONG_ENTITY' },
+  { id: 'wrong_period', label: floQualitySharedRows['feedback.wrong_period.label'].en, he: floQualitySharedRows['feedback.wrong_period.label'].he, signal: 'WRONG_REPORT_PERIOD' },
+  { id: 'missing_info', label: floQualitySharedRows['feedback.missing_info.label'].en, he: floQualitySharedRows['feedback.missing_info.label'].he, signal: 'MISSING_CAPABILITY' },
+  { id: 'wrong_calculation', label: floQualitySharedRows['feedback.wrong_calculation.label'].en, he: floQualitySharedRows['feedback.wrong_calculation.label'].he, signal: 'AMOUNT_MISMATCH' },
+  { id: 'inappropriate_action', label: floQualitySharedRows['feedback.inappropriate_action.label'].en, he: floQualitySharedRows['feedback.inappropriate_action.label'].he, signal: 'UNSAFE_PROPOSAL_ATTEMPT' },
+  { id: 'too_slow', label: floQualitySharedRows['feedback.too_slow.label'].en, he: floQualitySharedRows['feedback.too_slow.label'].he, signal: 'SLOW_RESPONSE' },
+  { id: 'unhelpful', label: floQualitySharedRows['feedback.unhelpful.label'].en, he: floQualitySharedRows['feedback.unhelpful.label'].he },
+  { id: 'language_translation', label: floQualitySharedRows['feedback.language_translation.label'].en, he: floQualitySharedRows['feedback.language_translation.label'].he },
+  { id: 'other', label: floQualitySharedRows['feedback.other.label'].en, he: floQualitySharedRows['feedback.other.label'].he },
 ] as const;
 
 export type FeedbackCategoryId = (typeof FEEDBACK_CATEGORIES)[number]['id'];
@@ -98,14 +100,14 @@ export interface FeedbackProblem {
 /** Validation shared by the dialog and the route; never trusts the browser's own limits. */
 export function feedbackProblems(input: FeedbackInput): FeedbackProblem[] {
   const problems: FeedbackProblem[] = [];
-  if (input.rating !== 'up' && input.rating !== 'down') problems.push({ field: 'rating', message: 'Choose 👍 or 👎.' });
-  if (!/^[A-Za-z0-9:_-]{8,200}$/.test(String(input.executionId || ''))) problems.push({ field: 'executionId', message: 'This answer has no execution id.' });
+  if (input.rating !== 'up' && input.rating !== 'down') problems.push({ field: 'rating', message: appShared.t('feedback.choose') });
+  if (!/^[A-Za-z0-9:_-]{8,200}$/.test(String(input.executionId || ''))) problems.push({ field: 'executionId', message: appShared.t('feedback.answerHasNoExecutionId') });
   const known = new Set(FEEDBACK_CATEGORIES.map(c => c.id));
   for (const category of input.categories ?? []) {
-    if (!known.has(category)) problems.push({ field: 'categories', message: `Unknown category: ${category}` });
+    if (!known.has(category)) problems.push({ field: 'categories', message: appShared.t('feedback.unknownCategory', { category }) });
   }
-  if ((input.categories?.length ?? 0) > FEEDBACK_CATEGORIES.length) problems.push({ field: 'categories', message: 'Too many categories.' });
-  if (typeof input.note === 'string' && input.note.length > 2000) problems.push({ field: 'note', message: 'Keep the note under 2000 characters.' });
+  if ((input.categories?.length ?? 0) > FEEDBACK_CATEGORIES.length) problems.push({ field: 'categories', message: appShared.t('feedback.tooManyCategories') });
+  if (typeof input.note === 'string' && input.note.length > 2000) problems.push({ field: 'note', message: appShared.t('feedback.keepNoteUnder2000Characters') });
   return problems;
 }
 
@@ -139,11 +141,11 @@ export function feedbackPreview(input: {
   const t = RETENTION_NOTICE[input.language];
   const share = effectiveShareOptions(input.share, input.decision);
   const items: PreviewItem[] = [
-    { label: input.language === 'he' ? 'הדירוג' : 'Your rating', detail: input.rating === 'up' ? '👍' : '👎', included: true },
+    { label: floQualityShared.t('feedback.yourRating', undefined, input.language), detail: input.rating === 'up' ? '👍' : '👎', included: true },
   ];
   if (input.categories.length) {
     items.push({
-      label: input.language === 'he' ? 'מה לא היה בסדר' : 'What went wrong',
+      label: floQualityShared.t('feedback.whatWentWrong', undefined, input.language),
       detail: input.categories.map(id => {
         const category = FEEDBACK_CATEGORIES.find(c => c.id === id);
         return category ? (input.language === 'he' ? category.he : category.label) : id;
@@ -152,30 +154,28 @@ export function feedbackPreview(input: {
     });
   }
   items.push({
-    label: input.language === 'he' ? 'הערה' : 'Your note',
-    detail: input.hasNote ? (input.language === 'he' ? 'ההערה שכתבתם' : 'The note you wrote') : (input.language === 'he' ? 'לא נכתבה הערה' : 'No note'),
+    label: floQualityShared.t('feedback.yourNote', undefined, input.language),
+    detail: input.hasNote ? (floQualityShared.t('feedback.noteYouWrote', undefined, input.language)) : (floQualityShared.t('feedback.noNote', undefined, input.language)),
     included: input.hasNote,
   });
   items.push({
-    label: input.language === 'he' ? 'פרטים טכניים' : 'Technical details',
-    detail: input.language === 'he'
-      ? 'המודל, הזמנים ואילו בדיקות עברו — ללא תוכן הספרים'
-      : 'Model, timings and which checks passed — no book content',
+    label: floQualityShared.t('feedback.technicalDetails', undefined, input.language),
+    detail: floQualityShared.t('feedback.modelTimingsWhichChecksPassed', undefined, input.language),
     included: share.diagnostics,
   });
   items.push({
-    label: input.language === 'he' ? 'השאלה והתשובה' : 'Your question and Flo’s answer',
-    detail: share.questionAndAnswer ? (input.cleaned?.questionAndAnswer || (input.language === 'he' ? 'יישלח עותק מנוקה' : 'A cleaned copy will be sent')) : (input.language === 'he' ? 'לא יישלח' : 'Not sent'),
+    label: floQualityShared.t('feedback.yourQuestionFlosAnswer', undefined, input.language),
+    detail: share.questionAndAnswer ? (input.cleaned?.questionAndAnswer || (floQualityShared.t('feedback.cleanedCopyWillBeSent', undefined, input.language))) : (floQualityShared.t('feedback.notSent', undefined, input.language)),
     included: share.questionAndAnswer,
   });
   items.push({
-    label: input.language === 'he' ? 'ההודעות הקודמות' : 'Earlier messages',
-    detail: share.previousMessages ? (input.cleaned?.previousMessages || (input.language === 'he' ? 'יישלח עותק מנוקה' : 'A cleaned copy will be sent')) : (input.language === 'he' ? 'לא יישלח' : 'Not sent'),
+    label: floQualityShared.t('feedback.earlierMessages', undefined, input.language),
+    detail: share.previousMessages ? (input.cleaned?.previousMessages || (floQualityShared.t('feedback.cleanedCopyWillBeSent', undefined, input.language))) : (floQualityShared.t('feedback.notSent', undefined, input.language)),
     included: share.previousMessages,
   });
   items.push({
-    label: input.language === 'he' ? 'פרטי הנהלת חשבונות' : 'Accounting details',
-    detail: share.selectedAccountingDetails ? (input.cleaned?.selectedAccountingDetails || (input.language === 'he' ? 'יישלחו פרטים מנוקים' : 'Cleaned details will be sent')) : (input.language === 'he' ? 'לא יישלח' : 'Not sent'),
+    label: floQualityShared.t('feedback.accountingDetails', undefined, input.language),
+    detail: share.selectedAccountingDetails ? (input.cleaned?.selectedAccountingDetails || (floQualityShared.t('feedback.cleanedDetailsWillBeSent', undefined, input.language))) : (floQualityShared.t('feedback.notSent', undefined, input.language)),
     included: share.selectedAccountingDetails,
   });
   return {
@@ -224,7 +224,7 @@ export function buildFeedbackReport(input: {
     .map(id => FEEDBACK_CATEGORIES.find(c => c.id === id)?.label || id)
     .join(', ');
   const lines = [
-    `Flo answer report${input.reference ? ` · ${input.reference}` : ''}`,
+    appShared.t('feedback.floAnswerReport', { value: input.reference ? ` · ${input.reference}` : '' }),
     `Rating: ${input.rating === 'up' ? '👍 helpful' : '👎 not helpful'}`,
     ...(categories ? [`Category: ${categories}`] : []),
     ...(input.note?.trim() ? [`Note: ${input.note.trim().slice(0, 2000)}`] : []),
@@ -237,7 +237,7 @@ export function buildFeedbackReport(input: {
       ? ['', 'The person did not share their conversation.']
       : []),
     '',
-    'Retention: 30 days after this case closes.',
+    appShared.t('feedback.retention30DaysAfterCase'),
   ];
   return {
     ticketSubject: `Flo report: ${categories || (input.rating === 'up' ? 'helpful' : 'not helpful')}`.slice(0, 200),
@@ -254,16 +254,7 @@ export function feedbackReference(ticketId: string): string {
 /** The text the dialog shows next to the checkboxes, so a restricted role understands why. */
 export function sharingExplanation(decision: SharingDecision, language: 'en' | 'he'): string {
   if (decision.allowed) {
-    return language === 'he'
-      ? 'אתם יכולים לבחור מה לשתף. מה שלא תסמנו לא יישלח.'
-      : 'You choose what to share. Anything not ticked is not sent.';
+    return floQualityShared.t('feedback.youChooseWhatShareAnything', undefined, language);
   }
-  if (language === 'he') {
-    return decision.reason === 'policy-off'
-      ? 'סביבת העבודה שלכם אינה מאפשרת שיתוף תוכן הספרים עם התמיכה. אפשר לשלוח דירוג בלבד.'
-      : 'התפקיד שלכם אינו מאפשר שיתוף תוכן הספרים מחוץ לסביבת העבודה. אפשר לשלוח דירוג בלבד.';
-  }
-  return decision.reason === 'policy-off'
-    ? 'Your workspace does not allow book content to be shared with support. You can still send a rating.'
-    : 'Your role cannot disclose book content outside the workspace. You can still send a rating.';
+  return floQualityShared.t(decision.reason === 'policy-off' ? 'feedback.workspaceNotAllowedShare' : 'feedback.roleCannotDisclose', undefined, language);
 }

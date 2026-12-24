@@ -50,6 +50,8 @@ import { attachFiles, attachSummary } from '../../services/attachmentActions';
 import StagedAttachmentsField from '../common/StagedAttachmentsField';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { requiredLabelRules, requiredLabelWarnings } from '../../lib/requiredLabels';
+import { ledgerWords } from '../../locales/areas/ledger';
+import { useArea } from '../../locales/useArea';
 
 interface JournalEntryModalProps {
   isOpen: boolean;
@@ -64,6 +66,7 @@ interface JournalEntryModalProps {
 
 /** Edit a journal draft; field alerts describe existing refusals without changing posting rules. */
 export default function JournalEntryModal({ isOpen, onClose, user, accounts, workspaceId, initialEntry }: JournalEntryModalProps) {
+  const tx = useArea(ledgerWords);
   const [description, setDescription] = useState(initialEntry?.description || '');
   const [date, setDate] = useState(getLocalDateISO());
   const [reference, setReference] = useState('');
@@ -150,7 +153,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
     setLines(hasAmounts && starting.picked ? balancedInCurrency(templateRows, { from: baseCurrency, to: transactionCurrency }) : templateRows);
     if (template.description) setDescription(template.description);
     setAdjusting(Boolean(template.adjusting));
-    if (missing) toast.warning(`${missing} ${missing === 1 ? 'line was' : 'lines were'} left out: the account no longer exists`);
+    if (missing) toast.warning(missing === 1 ? tx('journalEntryModal.1LineWasLeftOut') : tx('journalEntryModal.linesWereLeftOutAccount', { missing }));
   };
 
   const saveTemplate = async () => {
@@ -162,19 +165,19 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
       setTemplates(list => [...list.filter(t => t.id !== template.id), template].sort((a, b) => a.name.localeCompare(b.name)));
       setTemplateId(template.id);
       setTemplateName(null);
-      toast.success(replaced ? `Template "${template.name}" replaced` : `Saved as the template "${template.name}"`);
+      toast.success(replaced ? tx('journalEntryModal.templateReplaced', { name: template.name }) : tx('journalEntryModal.savedAsTemplate', { name: template.name }));
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
     }
   };
 
   const removeTemplate = async () => {
-    if (!chosenTemplate || !safeConfirm(`Remove the template "${chosenTemplate.name}"? Entries already made from it stay as they are.`)) return;
+    if (!chosenTemplate || !safeConfirm(tx('journalEntryModal.removeTemplateEntriesAlreadyMade', { name: chosenTemplate.name }))) return;
     try {
       await removeJournalTemplate(workspaceId, chosenTemplate.id);
       setTemplates(list => list.filter(t => t.id !== chosenTemplate.id));
       setTemplateId('');
-      toast.success(`Template "${chosenTemplate.name}" removed`);
+      toast.success(tx('journalEntryModal.templateRemoved', { name: chosenTemplate.name }));
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
     }
@@ -187,7 +190,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
   // typed entry itself was gone on a stray backdrop click).
   const formDirty = Boolean(description.trim() || reference.trim() || lines.some(l => l.accountId || Number(l.debit) || Number(l.credit)));
   const draft = useFormDraft({
-    form: 'journal-entry', label: 'journal entry', workspaceId, open: isOpen,
+    form: 'journal-entry', workspaceId, open: isOpen,
     dirty: formDirty,
     value: draftValue,
     restore: (kept: typeof draftValue) => { setDescription(kept.description); setDate(kept.date); setReference(kept.reference); setLines(kept.lines);
@@ -197,12 +200,12 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
     valid: (v: unknown): v is typeof draftValue => typeof v === 'object' && v !== null && Array.isArray((v as { lines?: unknown }).lines) && (v as { lines: unknown[] }).lines.length > 0,
   });
   const requestClose = () => {
-    if (!formDirty || safeConfirm('Discard your changes to this journal entry?')) { draft.clear(); onClose(); }
+    if (!formDirty || safeConfirm(tx('journalEntryModal.discardYourChangesJournalEntry'))) { draft.clear(); onClose(); }
   };
   // refresh, back and closing the tab cannot be intercepted by the dialog, so they ask here
   // Gitar #1033: Ledger.tsx keeps this dialog mounted and toggles `isOpen`, so the guard must be
   // armed only while it is actually open.
-  useUnsavedChangesGuard(formDirty, 'You have unsaved changes to this journal entry. Leave anyway?', isOpen);
+  useUnsavedChangesGuard(formDirty, tx('journalEntryModal.youHaveUnsavedChangesJournal'), isOpen);
   const { dialogProps, titleId } = useDialog(requestClose, isOpen);
 
   const transactions = useLedgerStore(s => s.transactions);
@@ -264,7 +267,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
         const found = accounts.find(a => a.name === match.accountName);
         if (found && lines[0].accountId === '') {
           setLines(prev => prev.map((lineItem, i) => i === 0 ? { ...lineItem, accountId: found.id, accountName: found.name } : lineItem));
-          toast.info(`Smart Category: Suggesting ${found.name} based on rule patterns.`, { duration: 2000 });
+          toast.info(tx('journalEntryModal.smartCategorySuggestingBasedRule', { name: found.name }), { duration: 2000 });
         }
       }
     }
@@ -289,23 +292,23 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isLocked) {
-      showFieldError('je-date', `Ledger period is sealed. Cannot modify entries on or before ${lockDate}.`);
-      toast.error(`Ledger period is sealed. Cannot modify entries on or before ${lockDate}.`);
+      showFieldError('je-date', tx('journalEntryModal.ledgerPeriodSealedCannotModify', { lockDate: String(lockDate) }));
+      toast.error(tx('journalEntryModal.ledgerPeriodSealedCannotModify', { lockDate: String(lockDate) }));
       return;
     }
     const customProblem = customFieldRequiredProblem(journalCustomFields, 'journal', journalCustomValues);
     if (customProblem) { toast.error(customProblem); return; }
     if (!totals.isBalanced) {
-      showFieldError('je-line-debit-0', 'Journal entry must be balanced (Debits = Credits)');
-      toast.error('Journal entry must be balanced (Debits = Credits)');
+      showFieldError('je-line-debit-0', tx('journalEntryModal.journalEntryMustBeBalanced'));
+      toast.error(tx('journalEntryModal.journalEntryMustBeBalanced'));
       return;
     }
 
     try {
       const isForeignCurrency = transactionCurrency !== baseCurrency;
       if (isForeignCurrency && !(exchangeRate && exchangeRate > 0)) {
-        showFieldError('je-fx-rate', `Enter the exchange rate: how much 1 ${transactionCurrency} is in ${baseCurrency}`);
-        toast.error(`Enter the exchange rate: how much 1 ${transactionCurrency} is in ${baseCurrency}`);
+        showFieldError('je-fx-rate', tx('journalEntryModal.enterExchangeRateHowMuch', { transactionCurrency, baseCurrency }));
+        toast.error(tx('journalEntryModal.enterExchangeRateHowMuch', { transactionCurrency, baseCurrency }));
         return;
       }
       const appliedRate = isForeignCurrency ? exchangeRate as number : 1.0;
@@ -313,8 +316,8 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
       const filteredLines = lines.filter(l => l.accountId && ((l.debit || 0) > 0 || (l.credit || 0) > 0));
       if (filteredLines.length < 2) {
         const missingAccount = lines.findIndex(line => !line.accountId);
-        showFieldError(missingAccount >= 0 ? `je-line-acc-${missingAccount}` : 'je-line-debit-0', 'At least two lines with account assignments are required for double-entry.');
-        toast.error('At least two lines with account assignments are required for double-entry.');
+        showFieldError(missingAccount >= 0 ? `je-line-acc-${missingAccount}` : 'je-line-debit-0', tx('journalEntryModal.leastTwoLinesAccountAssignments'));
+        toast.error(tx('journalEntryModal.leastTwoLinesAccountAssignments'));
         return;
       }
 
@@ -371,7 +374,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
       if (netImbalanceCents !== 0 && mappedLines.length > 0) {
         const roundingAccount = accounts.find(a => resolveAccountRole(a) === 'fx_rounding');
         if (!roundingAccount) {
-          toast.error("Multi-currency rounding difference detected, but no FX rounding account exists. Please add an account with role 'fx_rounding'.");
+          toast.error(tx('journalEntryModal.multiCurrencyRoundingDifferenceDetected'));
           return;
         }
         mappedLines.push({
@@ -447,18 +450,18 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
         // twice — and an auto-reversing entry would duplicate both halves. Both paths are covered:
         // the bulk request has the same exposure as the single one, and missing it was a real bug.
         if (!(error instanceof ServerCommandError && error.accepted)) throw error;
-        toast.info('The journal entry was recorded; its answer could not be read.');
+        toast.info(tx('journalEntryModal.journalEntryWasRecordedIts'));
       }
 
       // PREV-5: another workspace was opened while the entry was on its way: say where it went
-      if (workspaceChangedSince(workspaceId)) toast.info(savedInOtherWorkspace('The journal entry', workspaceId));
-      else toast.success(autoReverse ? `Journal entry recorded; it reverses on ${reverseOn}` : 'Journal entry recorded');
+      if (workspaceChangedSince(workspaceId)) toast.info(savedInOtherWorkspace(tx('journalEntryModal.journalEntry2'), workspaceId));
+      else toast.success(autoReverse ? tx('journalEntryModal.journalEntryRecordedReverses', { reverseOn }) : tx('journalEntryModal.journalEntryRecorded'));
       if (stagedFiles.length > 0 && workspaceId && user.uid && !useAuthStore.getState().isGuest) {
         const { ok, message } = attachSummary(
           await attachFiles(
             workspaceId,
             user.uid,
-            { collection: 'transactions', id: entryId, label: `Journal entry ${reference || description || date}`.trim() },
+            { collection: 'transactions', id: entryId, label: tx('journalEntryModal.journalEntry3', { reference: reference || description || date }).trim() },
             stagedFiles,
           ),
         );
@@ -482,7 +485,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
       console.error("Journal Entry Error:", error);
       // PREV-5: why, in words (it said only "Failed to record journal entry"); the entry stays in the form
       const described = describeError(error, 'create', uiLanguageNow());
-      toast.error(`Journal entry not recorded: ${described.title.charAt(0).toLowerCase()}${described.title.slice(1)}`, { description: described.remedy });
+      toast.error(tx('journalEntryModal.journalEntryNotRecorded', { title: described.title.charAt(0).toLowerCase(), title2: described.title.slice(1) }), { description: described.remedy });
     }
   };
 
@@ -512,11 +515,11 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                   <ArrowRightLeft size={20} className="md:size-[24px]" />
                 </div>
                 <div>
-                  <h2 id={titleId} className="text-xl md:text-2xl font-bold text-[var(--text)] tracking-tight">New Journal Entry</h2>
-                  <p className="text-xs md:text-sm text-[var(--muted)] font-medium">Record manual adjustments to the ledger</p>
+                  <h2 id={titleId} className="text-xl md:text-2xl font-bold text-[var(--text)] tracking-tight">{tx('journalEntryModal.newJournalEntry')}</h2>
+                  <p className="text-xs md:text-sm text-[var(--muted)] font-medium">{tx('journalEntryModal.recordManualAdjustmentsLedger')}</p>
                 </div>
               </div>
-              <button aria-label="Close" onClick={requestClose} className="p-2 hover:bg-[var(--ink)] rounded-full transition-colors shrink-0 cursor-pointer"><X size={20} className="text-[var(--muted)]" /></button>
+              <button aria-label={tx('journalEntryModal.close')} onClick={requestClose} className="p-2 hover:bg-[var(--ink)] rounded-full transition-colors shrink-0 cursor-pointer"><X size={20} className="text-[var(--muted)]" /></button>
             </div>
 
             {/* Form Content */}
@@ -526,10 +529,9 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                 <div className="p-4 rounded-xl bg-[var(--warn)]/10 border border-[var(--warn-line)]/20 text-[var(--warn)] dark:text-[var(--warn)] flex items-start gap-3">
                   <AlertCircle size={20} className="shrink-0 mt-0.5" />
                   <div>
-                    <p className="font-bold text-xs uppercase tracking-wider">Accounting Period Sealed</p>
+                    <p className="font-bold text-xs uppercase tracking-wider">{tx('journalEntryModal.accountingPeriodSealed')}</p>
                     <p className="text-xs opacity-90 leading-relaxed mt-0.5">
-                      This date ({date}) falls within a closed and sealed ledger accounting period (Lock ended: {lockDate}). 
-                      Recording manual journal entries under sealed periods is strictly prohibited by GAAP/IFRS controls.
+                      {tx('journalEntryModal.dateFallsWithinClosedSealed', { date, lockDate: lockDate ?? '' })}
                     </p>
                   </div>
                 </div>
@@ -538,7 +540,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
               {/* Meta Info */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
                 <div className="space-y-2">
-                  <label htmlFor="je-date" className="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest">Date</label>
+                  <label htmlFor="je-date" className="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest">{tx('accountantQueueView.date')}</label>
                   <input 
                     id="je-date"
                     type="date" 
@@ -549,14 +551,14 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                   />
                 </div>
                 <div className="md:col-span-2 space-y-2 relative">
-                  <label htmlFor="je-desc" className="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest">Description</label>
+                  <label htmlFor="je-desc" className="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest">{tx('journalEntryModal.description')}</label>
                   <input 
                     id="je-desc"
                     type="text" 
                     required
                     value={description}
                     onChange={(e) => handleDescriptionChange(e.target.value)}
-                    placeholder="e.g. Monthly depreciation adjustment"
+                    placeholder={tx('journalEntryModal.eGMonthlyDepreciationAdjustment')}
                     className="input-field w-full px-4 md:px-5 py-3 md:py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:border-[var(--focus)] focus:bg-[var(--surface)] transition-all font-bold text-[var(--text)]"
                   />
                   
@@ -576,25 +578,25 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                         className="absolute right-4 top-1/2 translate-y-1 py-1 px-3 bg-[var(--brass-soft)] border border-[var(--brass-line)] text-[var(--brass-text)] rounded-lg text-xs font-black uppercase flex items-center gap-2 hover:bg-[var(--brass-soft)]/80 transition-all shadow-lg z-20 cursor-pointer"
                       >
                         <TypeIcon size={10} />
-                        Did you mean "{suggestion}"?
+                        {tx('journalEntryModal.didYouMean', { suggestion })}
                       </motion.button>
                     )}
                   </AnimatePresence>
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor="je-ref" className="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest">Reference (Optional)</label>
+                  <label htmlFor="je-ref" className="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest">{tx('journalEntryModal.referenceOptional')}</label>
                   <input 
                     id="je-ref"
                     type="text" 
                     value={reference}
                     onChange={(e) => setReference(e.target.value)}
-                    placeholder="e.g. JE-2026-001"
+                    placeholder={tx('journalEntryModal.eGJe2026001')}
                     className="input-field w-full px-4 md:px-5 py-3 md:py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:border-[var(--focus)] focus:bg-[var(--surface)] transition-all shadow-sm font-bold text-[var(--text)]"
                   />
                 </div>
                 
                 <div className="space-y-2">
-                   <label htmlFor="je-currency" className="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest">Currency</label>
+                   <label htmlFor="je-currency" className="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest">{tx('journalEntryModal.currency')}</label>
                    <select 
                      id="je-currency"
                      value={transactionCurrency}
@@ -611,7 +613,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                 {transactionCurrency !== baseCurrency && (
                    <div className="space-y-2">
                      <label htmlFor="je-fx-rate" className="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest">
-                       {baseCurrency} for 1 {transactionCurrency}
+                       {tx('journalEntryModal.1', { baseCurrency })} {transactionCurrency}
                      </label>
                      <input 
                        id="je-fx-rate"
@@ -620,7 +622,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                        min="0"
                        value={exchangeRate ?? ''}
                        onChange={(e) => { setRateTyped(true); const n = Number.parseFloat(e.target.value); setExchangeRate(Number.isFinite(n) && n > 0 ? n : null); }}
-                       placeholder="Type the rate"
+                       placeholder={tx('journalEntryModal.typeRate')}
                        required
                        className="input-field w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:border-[var(--focus)] focus:bg-[var(--surface)] transition-all font-mono font-bold text-[var(--text)]"
                      />
@@ -632,15 +634,15 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
               <div className="flex flex-wrap items-center gap-3 text-sm text-[var(--text)]">
                 <label htmlFor="je-auto-reverse" className="flex items-center gap-2 cursor-pointer">
                   <input id="je-auto-reverse" type="checkbox" checked={autoReverse} onChange={e => setAutoReverse(e.target.checked)} />
-                  Reverse automatically (an accrual)
+                  {tx('journalEntryModal.reverseAutomaticallyAccrual')}
                 </label>
-                <label htmlFor="je-adjusting" className="flex items-center gap-2 cursor-pointer" title="An accountant's adjustment: year-end, audit or correction">
+                <label htmlFor="je-adjusting" className="flex items-center gap-2 cursor-pointer" title={tx('journalEntryModal.accountantsAdjustmentYearEndAudit')}>
                   <input id="je-adjusting" type="checkbox" checked={adjusting} onChange={e => setAdjusting(e.target.checked)} />
-                  Adjusting entry
+                  {tx('journalEntryModal.adjustingEntry')}
                 </label>
                 {autoReverse && (
                   <label htmlFor="je-reverse-on" className="flex items-center gap-2">
-                    <span className="text-[var(--muted)]">on</span>
+                    <span className="text-[var(--muted)]">{tx('journalEntryModal.on')}</span>
                     <input id="je-reverse-on" type="date" value={reverseOn} min={date || undefined} onChange={e => setReverseOnTyped(e.target.value)}
                       className="input-field px-3 py-1.5 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-[var(--text)]" />
                   </label>
@@ -651,29 +653,29 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                 <div className="flex flex-wrap items-center gap-2 text-sm text-[var(--text)]">
                   {templates.length > 0 && (
                     <label htmlFor="je-template" className="flex items-center gap-2">
-                      <span className="text-[var(--muted)]">Start from a template</span>
+                      <span className="text-[var(--muted)]">{tx('journalEntryModal.startFromTemplate')}</span>
                       <select id="je-template" value={templateId} onChange={e => applyTemplate(e.target.value)}
                         className="input-field px-3 py-1.5 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-[var(--text)] cursor-pointer">
-                        <option value="">Choose…</option>
+                        <option value="">{tx('journalEntryModal.choose')}</option>
                         {templates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
                       </select>
                     </label>
                   )}
                   {chosenTemplate && <span className="text-xs text-[var(--muted)]">{templateSummary(chosenTemplate, c => formatCurrency(c, activeCurrency))}</span>}
                   {chosenTemplate && canSaveTemplates && (
-                    <button type="button" onClick={() => void removeTemplate()} className="text-xs text-[var(--muted)] hover:text-[var(--neg)] cursor-pointer">Remove template</button>
+                    <button type="button" onClick={() => void removeTemplate()} className="text-xs text-[var(--muted)] hover:text-[var(--neg)] cursor-pointer">{tx('journalEntryModal.removeTemplate')}</button>
                   )}
                   {canSaveTemplates && (templateName === null ? (
                     <button type="button" onClick={() => setTemplateName(chosenTemplate?.name || description.trim())}
-                      className="text-xs font-semibold text-[var(--brass-text)] hover:underline cursor-pointer">Save as template</button>
+                      className="text-xs font-semibold text-[var(--brass-text)] hover:underline cursor-pointer">{tx('journalEntryModal.saveAsTemplate')}</button>
                   ) : (
                     <span className="flex flex-wrap items-center gap-2">
-                      <input aria-label="Template name" value={templateName} maxLength={60} onChange={e => setTemplateName(e.target.value)} placeholder="e.g. Monthly payroll accrual"
+                      <input aria-label={tx('journalEntryModal.templateName')} value={templateName} maxLength={60} onChange={e => setTemplateName(e.target.value)} placeholder={tx('journalEntryModal.eGMonthlyPayrollAccrual')}
                         dir="auto" className="input-field px-3 py-1.5 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-[var(--text)]" />
                       <button type="button" onClick={() => void saveTemplate()} disabled={!templateName.trim()}
-                        className="px-3 py-1.5 text-xs rounded-lg bg-[var(--brass)] text-[var(--ink)] font-bold disabled:opacity-50 cursor-pointer">Save template</button>
-                      <button type="button" onClick={() => setTemplateName(null)} className="text-xs text-[var(--muted)] hover:underline cursor-pointer">Cancel</button>
-                      <span className="text-xs text-[var(--muted)]">Keeps the accounts and any amounts typed; leave amounts empty to type them each time.</span>
+                        className="px-3 py-1.5 text-xs rounded-lg bg-[var(--brass)] text-[var(--ink)] font-bold disabled:opacity-50 cursor-pointer">{tx('journalEntryModal.saveTemplate')}</button>
+                      <button type="button" onClick={() => setTemplateName(null)} className="text-xs text-[var(--muted)] hover:underline cursor-pointer">{tx('journalEntryModal.cancel')}</button>
+                      <span className="text-xs text-[var(--muted)]">{tx('journalEntryModal.keepsAccountsAnyAmountsTyped')}</span>
                     </span>
                   ))}
                 </div>
@@ -704,33 +706,31 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                 <div className="flex items-start sm:items-center gap-3">
                   {totals.isBalanced ? <CheckCircle2 size={22} className="shrink-0 mt-1 sm:mt-0" /> : <AlertCircle size={22} className="shrink-0 mt-1 sm:mt-0" />}
                   <div>
-                    <p className="font-bold text-xs uppercase tracking-wider">{totals.isBalanced ? "TOPOLOGY SYNCED: BALANCED" : "IMBALANCE DETECTED"}</p>
+                    <p className="font-bold text-xs uppercase tracking-wider">{totals.isBalanced ? tx('journalEntryModal.topologySyncedBalanced') : tx('journalEntryModal.imbalanceDetected')}</p>
                     <p className="text-xs opacity-90 font-medium mt-0.5">
-                      {totals.isBalanced 
-                        ? "The total debits equal the total credits. Your fiscal structure is integrity-verified." 
-                        : "Dimensional mismatch: Debits and credits must be equivalent to commit."}
+                      {totals.isBalanced ? tx('journalEntryModal.totalDebitsEqualTotalCredits') : tx('journalEntryModal.dimensionalMismatchDebitsCreditsMust')}
                     </p>
                   </div>
                 </div>
                 <div className="text-left sm:text-right shrink-0">
-                  <p className="text-xs font-bold uppercase tracking-widest opacity-60">Delta</p>
+                  <p className="text-xs font-bold uppercase tracking-widest opacity-60">{tx('journalEntryModal.delta')}</p>
                   <p className="text-lg font-bold font-mono tracking-tight tabular-nums">{formatCurrency(Math.abs(totals.debit - totals.credit), activeCurrency)}</p>
                 </div>
               </div>
               {/* Z-12: labels the workspace requires on these accounts (a warning; saving still works) */}
               {labelWarnings.length > 0 && (
-                <ul role="status" aria-label="Required labels missing" className="p-3 rounded-xl border border-[var(--warn-line)]/30 bg-[var(--warn)]/10 text-xs text-[var(--warn)] dark:text-[var(--warn)] space-y-0.5">
+                <ul role="status" aria-label={tx('journalEntryModal.requiredLabelsMissing')} className="p-3 rounded-xl border border-[var(--warn-line)]/30 bg-[var(--warn)]/10 text-xs text-[var(--warn)] dark:text-[var(--warn)] space-y-0.5">
                   {labelWarnings.map(w => <li key={w}>{w}</li>)}
                 </ul>
               )}
               <CustomFieldInputs definitions={journalCustomFields} entityType="journal" values={journalCustomValues} onChange={setJournalCustomValues} />
               {isGuest ? (
-                <p className="text-xs text-[var(--muted)]">Files are not saved in the sample company. Sign in to attach files.</p>
+                <p className="text-xs text-[var(--muted)]">{tx('journalEntryModal.filesNotSavedSampleCompany')}</p>
               ) : (
                 <StagedAttachmentsField
                   inputId="journal-attachments"
-                  label="Files and workpapers"
-                  recordNoun="journal entry"
+                  label={tx('journalEntryModal.filesWorkpapers')}
+                  recordNoun={tx('journalEntryModal.journalEntry')}
                   files={stagedFiles}
                   setFiles={setStagedFiles}
                 />
@@ -743,13 +743,13 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                 type="button"
                 onClick={requestClose}
                 className="py-3 px-4 bg-[var(--surface)] border border-[var(--line)] text-[var(--muted)] rounded-xl font-bold hover:bg-[var(--ink)] hover:text-[var(--text)] transition-all order-2 sm:order-1 sm:flex-1 cursor-pointer text-xs uppercase tracking-wider"
-               aria-label="Discard Entry">
-                Discard Entry
+               aria-label={tx('journalEntryModal.discardEntry')}>
+                {tx('journalEntryModal.discardEntry')}
               </button>
               <AsyncButton 
                 onClick={handleSubmit}
                 disabled={!totals.isBalanced || isLocked}
-                loadingText="COMMITTING..."
+                loadingText={tx('journalEntryModal.committing')}
                 className={cn(
                   "py-3 px-4 rounded-xl font-bold transition-all shadow-md order-1 sm:order-2 sm:flex-[2] text-xs uppercase tracking-wider",
                   (totals.isBalanced && !isLocked)
@@ -757,7 +757,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                     : "bg-[var(--ink)] text-[var(--muted)] cursor-not-allowed shadow-none"
                 )}
               >
-                {isLocked ? "PERIOD IS SEALED" : "COMMIT TO LEDGER"}
+                {isLocked ? tx('journalEntryModal.periodSealed') : tx('journalEntryModal.commitLedger')}
               </AsyncButton>
             </div>
           </motion.div>

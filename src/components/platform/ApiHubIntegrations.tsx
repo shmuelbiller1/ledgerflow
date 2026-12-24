@@ -5,6 +5,9 @@ import { commandErrorMessage, runCommand } from '../../lib/runCommand';
 import { workspaceScope } from '../../lib/serverAction';
 import { cn } from '../../lib/utils';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { apiHubWords } from '../../locales/areas/api-hub';
+import { useArea } from '../../locales/useArea';
+import { fillNodes } from '../../locales/fillNodes';
 
 export interface ClientIntegrationConnection {
   id: string;
@@ -62,6 +65,7 @@ const REASON_BADGE_TONE: Record<string, string> = {
 };
 
 export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null }) {
+  const t = useArea(apiHubWords);
   const workspaceRef = useRef(workspaceId);
   useEffect(() => {
     workspaceRef.current = workspaceId;
@@ -118,7 +122,7 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
       return true;
     } catch (err) {
       if (scope.isCurrent()) {
-        toast.error(commandErrorMessage(err) || 'Unable to load integration status');
+        toast.error(commandErrorMessage(err) || t('apiHubIntegrations.unableLoadIntegrationStatus'));
       }
       return false;
     } finally {
@@ -126,7 +130,7 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
         setLoading(false);
       }
     }
-  }, [workspaceId]);
+  }, [workspaceId, t]);
 
   useEffect(() => {
     let cancelled = false;
@@ -146,7 +150,7 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
       })
       .catch(err => {
         if (!cancelled) {
-          toast.error(commandErrorMessage(err) || 'Unable to load integration status');
+          toast.error(commandErrorMessage(err) || apiHubWords.t('apiHubIntegrations.unableLoadIntegrationStatus'));
         }
       })
       .finally(() => {
@@ -199,33 +203,33 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
         if (!scope.isCurrent()) return false;
 
         if (outcome?.kind === 'busy') {
-          toast.error('A sync is already running for this connection.');
+          toast.error(t('apiHubIntegrations.syncAlreadyRunningConnection'));
           return false;
         }
         if (outcome?.kind === 'reauth_required') {
-          toast.error('Credentials expired or were revoked — reconnect this account.');
+          toast.error(t('apiHubIntegrations.credentialsExpiredWereRevokedReconnect'));
           return false;
         }
         if (outcome?.kind === 'no_adapter') {
-          toast.error('No sync connector is active for this provider yet.');
+          toast.error(t('apiHubIntegrations.noSyncConnectorActiveProvider'));
           return false;
         }
         if (outcome?.kind === 'completed' && outcome.run?.status === 'failed') {
-          toast.error(outcome.run.errorSummary || 'Integration sync failed.');
+          toast.error(outcome.run.errorSummary || t('apiHubIntegrations.integrationSyncFailed'));
           return false;
         }
         if (outcome?.kind === 'completed' && outcome.run?.status === 'partial') {
           toast.warning(
-            `Imported ${outcome.run.importedCount ?? 0} record(s); ${outcome.run.quarantinedCount ?? 0} quarantined for review.`,
+            t('apiHubIntegrations.importedRecordSQuarantinedReview', { importedCount: outcome.run.importedCount ?? 0, quarantinedCount: outcome.run.quarantinedCount ?? 0 }),
           );
           return true;
         }
 
-        toast.success('Incremental sync completed');
+        toast.success(t('apiHubIntegrations.incrementalSyncCompleted'));
         return true;
       } catch (err) {
         if (scope.isCurrent()) {
-          toast.error(commandErrorMessage(err) || 'Integration sync failed');
+          toast.error(commandErrorMessage(err) || t('apiHubIntegrations.integrationSyncFailed2'));
         }
         return false;
       }
@@ -246,11 +250,11 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
       if (!scope.isCurrent()) return false;
       const link = res?.data?.connectUrl;
       if (link?.startsWith('https://')) window.location.assign(link);
-      else if (command === 'connectrefresh') toast.message(`Gmail: ${res?.data?.connection?.status ?? 'unknown'}`);
+      else if (command === 'connectrefresh') toast.message(t('apiHubIntegrations.gmail', { status: res?.data?.connection?.status ?? t('apiHubIntegrations.unknown') }));
       await refreshIntegrations();
       return true;
     } catch (err) {
-      if (scope.isCurrent()) toast.error(commandErrorMessage(err) || 'Gmail request failed');
+      if (scope.isCurrent()) toast.error(commandErrorMessage(err) || t('apiHubIntegrations.gmailRequestFailed'));
       return false;
     }
   });
@@ -280,12 +284,12 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
         });
         if (!scope.isCurrent()) return false;
         setExceptions(prev => prev.filter(item => item.id !== exceptionId));
-        toast.success(mode === 'retry' ? 'Quarantined record retried and resolved' : 'Quarantined record dismissed');
+        toast.success(mode === 'retry' ? t('apiHubIntegrations.quarantinedRecordRetriedResolved') : t('apiHubIntegrations.quarantinedRecordDismissed'));
         await refreshIntegrations();
         return true;
       } catch (err) {
         if (scope.isCurrent()) {
-          toast.error(commandErrorMessage(err) || 'Could not update quarantined record');
+          toast.error(commandErrorMessage(err) || t('apiHubIntegrations.couldNotUpdateQuarantinedRecord'));
         }
         return false;
       }
@@ -295,7 +299,7 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
   if (!workspaceId) {
     return (
       <div className="ledger-card p-6 text-xs text-[var(--muted)]">
-        Choose a workspace to review connected accounts and quarantined sync records.
+        {t('apiHubIntegrations.chooseWorkspaceReviewConnectedAccounts')}
       </div>
     );
   }
@@ -308,10 +312,10 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
           <div>
             <h2 className="text-sm font-bold text-[var(--text)] flex items-center gap-2">
               <PlugZap size={16} className="text-[var(--pos)]" aria-hidden="true" />
-              Connected Integration Accounts
+              {t('apiHubIntegrations.connectedIntegrationAccounts')}
             </h2>
             <p className="text-xs text-[var(--muted)] mt-0.5">
-              Inbound webhooks verify raw-body HMAC signatures at <code className="font-mono text-xs">/api/webhooks/:provider</code> and route all mutations through registered commands.
+              {fillNodes(t('apiHubIntegrations.inboundWebhooksVerifyRawBody'), { apiWebhooksProvider: <code className="font-mono text-xs">/api/webhooks/:provider</code> })}
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -323,7 +327,7 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
               className={gmailButton}
             >
               <Mail size={13} aria-hidden="true" className="inline mr-1" />
-              Connect Gmail
+              {t('apiHubIntegrations.connectGmail')}
             </button>
           )}
           <button
@@ -333,14 +337,14 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] hover:bg-[var(--ink)] disabled:opacity-50 cursor-pointer"
           >
             <RefreshCw size={13} className={cn(loading && 'animate-spin')} aria-hidden="true" />
-            Refresh
+            {t('apiHubIntegrations.refresh')}
           </button>
           </div>
         </div>
 
         {connections.length === 0 ? (
           <div className="rounded-lg border border-dashed border-[var(--line)] p-4 text-xs text-[var(--muted)]">
-            No external connector vaults configured in this workspace yet.
+            {t('apiHubIntegrations.noExternalConnectorVaultsConfigured')}
           </div>
         ) : (
           <div className="divide-y divide-[var(--line)] border border-[var(--line)] rounded-lg">
@@ -371,8 +375,8 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
                       )}
                     </div>
                     <div className="text-xs text-[var(--muted)] flex flex-wrap gap-x-4 gap-y-1">
-                      <span>Cursor: <code className="font-mono">{conn.syncCursor ?? 'initial'}</code></span>
-                      {conn.lastSyncedAt && <span>Last synced: {conn.lastSyncedAt.slice(0, 19).replace('T', ' ')} UTC</span>}
+                      <span>{fillNodes(t('apiHubIntegrations.cursor'), { syncCursor: <code className="font-mono">{conn.syncCursor ?? t('apiHubIntegrations.initial')}</code> })}</span>
+                      {conn.lastSyncedAt && <span>{t('apiHubIntegrations.lastSyncedUtc', { lastSyncedAt: conn.lastSyncedAt.slice(0, 19).replace('T', ' ') })}</span>}
                     </div>
                     {conn.lastError && (
                       <p className="text-xs text-[var(--neg)] font-medium">{conn.lastError}</p>
@@ -382,11 +386,11 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
                     <div className="flex gap-2 shrink-0">
                       {conn.status !== 'connected' && (
                         <button type="button" className={gmailButton} onClick={() => { void gmailCommand('connectrefresh', { connectionId: conn.id }); }}>
-                          Check sign-in
+                          {t('apiHubIntegrations.checkSign')}
                         </button>
                       )}
                       <button type="button" className={gmailButton} onClick={() => { void gmailCommand('disconnect', { connectionId: conn.id }); }}>
-                        Disconnect
+                        {t('apiHubIntegrations.disconnect')}
                       </button>
                     </div>
                   )}
@@ -398,7 +402,7 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[var(--contrast-bg)] text-[var(--contrast-fg)] text-xs font-bold hover:brightness-95 disabled:opacity-50 cursor-pointer shrink-0"
                     >
                       <RefreshCw size={12} className={cn(syncing && 'animate-spin')} aria-hidden="true" />
-                      {syncing ? 'Syncing…' : 'Sync Now'}
+                      {syncing ? t('apiHubIntegrations.syncing') : t('apiHubIntegrations.syncNow')}
                     </button>
                   )}
                 </div>
@@ -414,10 +418,10 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
           <div>
             <h3 className="text-sm font-bold text-[var(--text)] flex items-center gap-2">
               <ShieldAlert size={16} className="text-[var(--warn)]" aria-hidden="true" />
-              Sync Exceptions &amp; Quarantine Queue ({exceptions.length})
+              {t('apiHubIntegrations.syncExceptionsQuarantineQueue', { count: exceptions.length })}
             </h3>
             <p className="text-xs text-[var(--muted)] mt-0.5">
-              Unmapped accounts, tax codes, or closed-period imports are quarantined here with scrubbed diagnostics instead of bypassing ledger validation.
+              {t('apiHubIntegrations.unmappedAccountsTaxCodesClosed')}
             </p>
           </div>
         </div>
@@ -425,7 +429,7 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
         {exceptions.length === 0 ? (
           <div className="rounded-lg border border-[var(--pos)]/30 bg-[var(--pos)]/10 p-4 flex items-center gap-2 text-xs text-[var(--pos)]">
             <CheckCircle2 size={15} aria-hidden="true" />
-            All clear — zero quarantined external records waiting for review.
+            {t('apiHubIntegrations.allClearZeroQuarantinedExternal')}
           </div>
         ) : (
           <div className="space-y-3">
@@ -447,7 +451,7 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
                           {exc.provider} · {exc.entityType} <code className="font-mono">{exc.externalId}</code>
                         </span>
                         <span className="text-xs text-[var(--muted)]">
-                          ({exc.occurrences} {exc.occurrences === 1 ? 'attempt' : 'attempts'})
+                          {exc.occurrences === 1 ? t('apiHubIntegrations.1Attempt') : t('apiHubIntegrations.attempts', { occurrences: exc.occurrences })}
                         </span>
                       </div>
                       <p className="text-[var(--text)] font-medium">{exc.message}</p>
@@ -464,8 +468,8 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
                     <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
                       <input
                         type="text"
-                        aria-label={`Resolution note for ${exc.externalId}`}
-                        placeholder="Optional resolution note (e.g. mapped account 4100)"
+                        aria-label={t('apiHubIntegrations.resolutionNote', { externalId: exc.externalId })}
+                        placeholder={t('apiHubIntegrations.optionalResolutionNoteEG')}
                         value={notesByException[exc.id] ?? ''}
                         onChange={(e) => setNotesByException(prev => ({ ...prev, [exc.id]: e.target.value }))}
                         className="input-field flex-1 rounded-md border border-[var(--line)] bg-[var(--ink)] px-2.5 py-1.5 text-xs text-[var(--text)]"
@@ -478,7 +482,7 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
                           className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-[var(--pos)] text-[var(--on-pos)] text-xs font-bold hover:bg-[var(--pos)] disabled:opacity-50 cursor-pointer"
                         >
                           <RotateCcw size={12} aria-hidden="true" />
-                          {retrying ? 'Retrying…' : 'Retry & Resolve'}
+                          {retrying ? t('apiHubIntegrations.retrying') : t('apiHubIntegrations.retryResolve')}
                         </button>
                         <button
                           type="button"
@@ -487,7 +491,7 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
                           className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] text-xs font-semibold hover:bg-[var(--ink)] disabled:opacity-50 cursor-pointer"
                         >
                           <XCircle size={12} aria-hidden="true" />
-                          {dismissing ? 'Dismissing…' : 'Dismiss'}
+                          {dismissing ? t('apiHubIntegrations.dismissing') : t('apiHubIntegrations.dismiss')}
                         </button>
                       </div>
                     </div>
@@ -504,7 +508,7 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
         <section className="ledger-card p-5 space-y-3">
           <h3 className="text-xs font-black uppercase tracking-wider text-[var(--muted)] flex items-center gap-1.5">
             <AlertTriangle size={13} aria-hidden="true" />
-            Recent Sync Runs
+            {t('apiHubIntegrations.recentSyncRuns')}
           </h3>
           <div className="divide-y divide-[var(--line)] border border-[var(--line)] rounded-lg text-xs">
             {recentRuns.slice(0, 8).map((run) => (
@@ -514,7 +518,7 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
                   <span className="font-mono text-xs text-[var(--muted)]">{run.status}</span>
                 </div>
                 <div className="text-xs text-[var(--muted)]">
-                  +{run.importedCount} new · {run.updatedCount} updated · {run.skippedCount} unchanged · {run.quarantinedCount} quarantined
+                  {t('apiHubIntegrations.newUpdatedUnchangedQuarantined', { importedCount: run.importedCount, updatedCount: run.updatedCount, skippedCount: run.skippedCount, quarantinedCount: run.quarantinedCount })}
                 </div>
               </div>
             ))}

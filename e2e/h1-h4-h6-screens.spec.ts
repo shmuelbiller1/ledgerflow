@@ -1,3 +1,4 @@
+import { words } from './helpers/words';
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { mountJourney, remountJourney, settleStyles } from './support/journeyFixture';
@@ -132,7 +133,7 @@ test.describe('H-1 RTL Hebrew · H-4 screen-reader/axe · H-6 empty & failed-loa
       const notice = page.locator('[data-screen-data-notice]');
       await expect(notice).toBeVisible();
       await expect(page.getByRole('button', { name: /ייצוא CSV/ })).toBeDisabled();
-      await notice.getByRole('button', { name: 'Try again' }).click();
+      await notice.getByRole('button', { name: words('he', 'ui', 'screenDataNotice.tryAgain') }).click();
       await expect(notice).toHaveCount(0);
 
       // Re-mark invoices loaded for the next mount.

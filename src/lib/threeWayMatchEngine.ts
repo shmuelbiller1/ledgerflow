@@ -1,5 +1,6 @@
 import { formatCurrency } from './moneyFormat';
 import { PurchaseOrder, GoodsReceipt, Bill, ThreeWayMatchResult } from '../types';
+import { appHelpWords } from '../locales/areas/app-help';
 
 export interface ThreeWayMatchSummary {
   results: ThreeWayMatchResult[];
@@ -65,17 +66,17 @@ export function performThreeWayMatch(
     // A. Check Goods Receipt
     if (matchingReceipts.length === 0) {
       status = 'unreceived';
-      discrepancies.push('No goods receipt recorded for this Purchase Order');
+      discrepancies.push(appHelpWords.t('threeWayMatchEngine.noGoodsReceiptRecordedPurchase'));
       unreceivedCount++;
     } else {
       // Check quantity received vs ordered
       po.items.forEach(poItem => {
         const received = receivedQtyMap[poItem.description] || 0;
         if (received < poItem.quantity) {
-          discrepancies.push(`Quantity deficit on "${poItem.description}": Ordered ${poItem.quantity}, Received ${received}`);
+          discrepancies.push(appHelpWords.t('threeWayMatchEngine.quantityDeficitOrderedReceived', { description: poItem.description, quantity: poItem.quantity, received }));
           if (status === 'matched') status = 'quantity_variance';
         } else if (received > poItem.quantity) {
-          discrepancies.push(`Over-delivery on "${poItem.description}": Ordered ${poItem.quantity}, Received ${received}`);
+          discrepancies.push(appHelpWords.t('threeWayMatchEngine.overDeliveryOrderedReceived', { description: poItem.description, quantity: poItem.quantity, received }));
           if (status === 'matched') status = 'quantity_variance';
         }
       });
@@ -85,7 +86,7 @@ export function performThreeWayMatch(
     if (!matchingBill) {
       if (status !== 'unreceived') {
         status = 'missing_bill';
-        discrepancies.push('Awaiting supplier invoice/bill');
+        discrepancies.push(appHelpWords.t('threeWayMatchEngine.awaitingSupplierInvoiceBill'));
         missingBillCount++;
       }
     } else {
@@ -94,7 +95,7 @@ export function performThreeWayMatch(
       if (Math.abs(priceDiff) > toleranceCents) {
         status = 'price_variance';
         const money = (cents: number) => formatCurrency(cents, matchingBill.currency || po.currency);
-        discrepancies.push(`Price variance: PO was ${money(poAmount)}, Bill is ${money(billAmount)} (Diff: ${money(priceDiff)})`);
+        discrepancies.push(appHelpWords.t('threeWayMatchEngine.priceVariancePoWasBill', { amount: money(poAmount), amount2: money(billAmount), amount3: money(priceDiff) }));
         varianceCount++;
         totalVarianceCents += Math.abs(priceDiff);
       }

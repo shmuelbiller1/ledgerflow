@@ -36,6 +36,8 @@ import {
 } from '../../lib/consignmentStock';
 import { RowTable } from '../ui/RowTable';
 import ConsignorSupplierSection from './ConsignorSupplierSection';
+import { inventoryWords } from '../../locales/areas/inventory';
+import { useArea } from '../../locales/useArea';
 
 export interface ConsignmentStockPanelProps {
   items: ConsignmentItem[];
@@ -63,6 +65,7 @@ export default function ConsignmentStockPanel({
   bills: propBills,
   canEditLocations: propCanEdit,
 }: ConsignmentStockPanelProps) {
+  const t = useArea(inventoryWords);
   useLedgerCollections('customers', 'vendors', 'bills');
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const storeNodes = useLedgerStore(s => s.dimensionNodes || []);
@@ -182,7 +185,7 @@ export default function ConsignmentStockPanel({
             : n,
         ),
       );
-      toast.success(customerId ? 'Marked location as held at customer' : 'Cleared consignee customer mark');
+      toast.success(customerId ? t('consignmentStockPanel.markedLocationAsHeldCustomer') : t('consignmentStockPanel.clearedConsigneeCustomerMark'));
       setSelectedLocId('');
       setSelectedCustomerId('');
     } catch (err) {
@@ -197,20 +200,19 @@ export default function ConsignmentStockPanel({
     <section aria-labelledby="consignment-heading" className="bg-[var(--surface)] rounded-[40px] border border-[var(--line)] p-6 shadow-sm space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 id="consignment-heading" className="text-lg font-black text-[var(--text)]">Consignment stock</h2>
+          <h2 id="consignment-heading" className="text-lg font-black text-[var(--text)]">{t('consignmentStockPanel.consignmentStock')}</h2>
           <p className="text-xs text-[var(--muted)] font-medium mt-1">
             {locRows.length > 0 && (
               <>
-                At consignee locations: {locRows.length} line(s), {money(locTotalCents)}.{' '}
+                {t('consignmentStockPanel.consigneeLocationsLineS', { count: locRows.length, amount: money(locTotalCents) })}{' '}
               </>
             )}
             {legacyRows.length > 0 && (
               <>
-                What is here but a supplier&rsquo;s ({legacySummary.heldCount} items, {money(legacySummary.heldFromSupplierCents)}),
-                and what is ours but elsewhere ({legacySummary.atCount} items, {money(legacySummary.atCustomerCents)}), at the item&rsquo;s cost.{' '}
+                {t('consignmentStockPanel.whatHereButSuppliersItems', { heldCount: legacySummary.heldCount, amount: money(legacySummary.heldFromSupplierCents), atCount: legacySummary.atCount, amount2: money(legacySummary.atCustomerCents) })}{' '}
               </>
             )}
-            Nothing here is posted to the ledger; revenue and COGS post only when an invoice for sold units posts.
+            {t('consignmentStockPanel.nothingHerePostedLedgerRevenue')}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -220,7 +222,7 @@ export default function ConsignmentStockPanel({
               onClick={() => downloadCsv('consignee-locations.csv', CONSIGNEE_LOCATION_CSV_HEADERS, consigneeLocationCsvRows(locRows, currency))}
               className="px-4 py-3 rounded-2xl border border-[var(--line)] text-xs font-black uppercase tracking-widest text-[var(--text)]"
             >
-              Download consignee CSV
+              {t('consignmentStockPanel.downloadConsigneeCsv')}
             </button>
           )}
           {legacyRows.length > 0 && (
@@ -229,7 +231,7 @@ export default function ConsignmentStockPanel({
               onClick={() => downloadCsv('consignment-stock.csv', CONSIGNMENT_CSV_HEADERS, consignmentCsvRows(items, currency))}
               className="px-4 py-3 rounded-2xl border border-[var(--line)] text-xs font-black uppercase tracking-widest text-[var(--text)]"
             >
-              Download CSV
+              {t('consignmentStockPanel.downloadCsv')}
             </button>
           )}
         </div>
@@ -238,14 +240,14 @@ export default function ConsignmentStockPanel({
       {canEditLocations && locationNodes.length > 0 && customers.length > 0 && (
         <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-[var(--line)] bg-[var(--panel)] p-3 text-xs">
           <label className="flex flex-col gap-1 text-[var(--muted)]">
-            Consignee location
+            {t('consignmentStockPanel.consigneeLocation')}
             <select
-              aria-label="Consignee location"
+              aria-label={t('consignmentStockPanel.consigneeLocation')}
               value={selectedLocId}
               onChange={e => setSelectedLocId(e.target.value)}
               className="input-field min-h-9 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-[var(--text)]"
             >
-              <option value="">Choose a location…</option>
+              <option value="">{t('consignmentStockPanel.chooseLocation')}</option>
               {locationNodes.map(loc => (
                 <option key={loc.id} value={loc.id}>
                   {loc.description || loc.id}
@@ -254,14 +256,14 @@ export default function ConsignmentStockPanel({
             </select>
           </label>
           <label className="flex flex-col gap-1 text-[var(--muted)]">
-            Held at customer
+            {t('consignmentStockPanel.heldCustomer')}
             <select
-              aria-label="Held at customer"
+              aria-label={t('consignmentStockPanel.heldCustomer')}
               value={selectedCustomerId}
               onChange={e => setSelectedCustomerId(e.target.value)}
               className="input-field min-h-9 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-[var(--text)]"
             >
-              <option value="">Choose a customer…</option>
+              <option value="">{t('consignmentStockPanel.chooseCustomer')}</option>
               {customers.map(c => (
                 <option key={c.id} value={c.id}>
                   {c.name || c.id}
@@ -275,7 +277,7 @@ export default function ConsignmentStockPanel({
             onClick={() => void assignConsignee(selectedLocId, selectedCustomerId)}
             className="min-h-9 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 font-semibold text-[var(--text)] hover:bg-[var(--elevated)] disabled:opacity-50"
           >
-            Mark as consignee
+            {t('consignmentStockPanel.markAsConsignee')}
           </button>
           {consigneeNodes.map(cn => (
             <span key={cn.id} className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1 text-[var(--text)]">
@@ -286,7 +288,7 @@ export default function ConsignmentStockPanel({
                 onClick={() => void assignConsignee(cn.id, null)}
                 className="text-[var(--neg)] hover:underline"
               >
-                Unmark<span className="sr-only"> {cn.description || cn.id}</span>
+                {t('consignmentStockPanel.unmark')}<span className="sr-only"> {cn.description || cn.id}</span>
               </button>
             </span>
           ))}
@@ -294,10 +296,10 @@ export default function ConsignmentStockPanel({
       )}
 
       {locRows.length > 0 && (
-        <div className="overflow-x-auto" role="region" aria-label="Consignee location stock rows" tabIndex={0}>{/* NOSONAR: S6845 */}
+        <div className="overflow-x-auto" role="region" aria-label={t('consignmentStockPanel.consigneeLocationStockRows')} tabIndex={0}>{/* NOSONAR: S6845 */}
           <RowTable
             rowHeaderColumn={false}
-            caption={<>Ours held at customer locations: location, customer, item, quantity and value at cost</>}
+            caption={<>{t('consignmentStockPanel.oursHeldCustomerLocationsLocation')}</>}
             rows={locRows}
             rowKey={row => row.rowKey}
             tableClassName="w-full text-left border-collapse"
@@ -306,18 +308,18 @@ export default function ConsignmentStockPanel({
             footer={
               <tr className="border-t border-[var(--line)]">
                 <th scope="row" colSpan={5} className="px-4 py-3 text-right text-xs font-black uppercase tracking-widest text-[var(--muted)]">
-                  Total at consignees
+                  {t('consignmentStockPanel.totalConsignees')}
                 </th>
                 <td className="px-4 py-3 text-sm text-right tabular-nums font-black">{money(locTotalCents)}</td>
               </tr>
             }
             columns={[
-              { header: 'Location', className: 'px-4 py-3 text-sm font-semibold text-[var(--text)]', headClassName: 'px-4 py-3 text-xs font-black text-[var(--faint)] uppercase tracking-widest', cell: row => <bdi>{row.locationName}</bdi> },
-              { header: 'Customer', className: 'px-4 py-3 text-sm text-[var(--text)]', headClassName: 'px-4 py-3 text-xs font-black text-[var(--faint)] uppercase tracking-widest', cell: row => <bdi>{row.customerName}</bdi> },
-              { header: 'Item', className: 'px-4 py-3 text-sm font-semibold text-[var(--text)]', headClassName: 'px-4 py-3 text-xs font-black text-[var(--faint)] uppercase tracking-widest', cell: row => <>{row.itemName}{row.sku ? <span className="text-[var(--muted)] font-mono text-xs"> · {row.sku}</span> : null}</> },
-              { header: 'Quantity', align: 'right', className: 'px-4 py-3 text-sm tabular-nums', headClassName: 'px-4 py-3 text-xs font-black text-[var(--faint)] uppercase tracking-widest', cell: row => <>{row.quantity}{row.measurementUnit ? ` ${row.measurementUnit}` : ''}</> },
-              { header: 'Unit cost', align: 'right', className: 'px-4 py-3 text-sm tabular-nums', headClassName: 'px-4 py-3 text-xs font-black text-[var(--faint)] uppercase tracking-widest', cell: row => money(row.unitCostCents) },
-              { header: 'Value at cost', align: 'right', className: 'px-4 py-3 text-sm tabular-nums font-bold', headClassName: 'px-4 py-3 text-xs font-black text-[var(--faint)] uppercase tracking-widest', cell: row => money(row.valueCents) },
+              { header: t('consignmentStockPanel.location'), className: 'px-4 py-3 text-sm font-semibold text-[var(--text)]', headClassName: 'px-4 py-3 text-xs font-black text-[var(--faint)] uppercase tracking-widest', cell: row => <bdi>{row.locationName}</bdi> },
+              { header: t('consignmentStockPanel.customer'), className: 'px-4 py-3 text-sm text-[var(--text)]', headClassName: 'px-4 py-3 text-xs font-black text-[var(--faint)] uppercase tracking-widest', cell: row => <bdi>{row.customerName}</bdi> },
+              { header: t('consignmentStockPanel.item'), className: 'px-4 py-3 text-sm font-semibold text-[var(--text)]', headClassName: 'px-4 py-3 text-xs font-black text-[var(--faint)] uppercase tracking-widest', cell: row => <>{row.itemName}{row.sku ? <span className="text-[var(--muted)] font-mono text-xs"> · {row.sku}</span> : null}</> },
+              { header: t('consignmentStockPanel.quantity'), align: 'right', className: 'px-4 py-3 text-sm tabular-nums', headClassName: 'px-4 py-3 text-xs font-black text-[var(--faint)] uppercase tracking-widest', cell: row => <>{row.quantity}{row.measurementUnit ? ` ${row.measurementUnit}` : ''}</> },
+              { header: t('consignmentStockPanel.unitCost'), align: 'right', className: 'px-4 py-3 text-sm tabular-nums', headClassName: 'px-4 py-3 text-xs font-black text-[var(--faint)] uppercase tracking-widest', cell: row => money(row.unitCostCents) },
+              { header: t('consignmentStockPanel.valueCost'), align: 'right', className: 'px-4 py-3 text-sm tabular-nums font-bold', headClassName: 'px-4 py-3 text-xs font-black text-[var(--faint)] uppercase tracking-widest', cell: row => money(row.valueCents) },
             ]}
           />
         </div>
@@ -345,8 +347,8 @@ export default function ConsignmentStockPanel({
       {legacyRows.length > 0 && !legacyPromptDismissed && (
         <div role="note" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--warn-line)]/60 bg-[var(--warn)]/10 p-4 text-xs text-[var(--text)]">
           <div>
-            <strong>Legacy item-level consignment detected ({legacyRows.length} item{legacyRows.length === 1 ? '' : 's'}):</strong>{' '}
-            consignment is now tracked per Location label (held at a customer or held from a supplier) so mixed owned and consigned stock stay separate. Move these units to a marked Location above, then edit the item to clear its legacy mark.
+            <strong>{legacyRows.length === 1 ? t('consignmentStockPanel.legacyItemLevelConsignmentDetected') : t('consignmentStockPanel.legacyItemLevelConsignmentDetected2', { count: legacyRows.length })}</strong>{' '}
+            {t('consignmentStockPanel.consignmentNowTrackedPerLocation')}
           </div>
           <button
             type="button"
@@ -356,16 +358,16 @@ export default function ConsignmentStockPanel({
             }}
             className="rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 font-semibold text-[var(--text)]"
           >
-            Dismiss
+            {t('consignmentStockPanel.dismiss')}
           </button>
         </div>
       )}
 
       {legacyRows.length > 0 && (
-        <div className="overflow-x-auto" role="region" aria-label="Consignment stock rows" tabIndex={0}>{/* NOSONAR: S6845 */}
+        <div className="overflow-x-auto" role="region" aria-label={t('consignmentStockPanel.consignmentStockRows')} tabIndex={0}>{/* NOSONAR: S6845 */}
           <RowTable
             rowHeaderColumn={false}
-            caption={<>Consignment stock: item, direction, quantity and value at cost</>}
+            caption={<>{t('consignmentStockPanel.consignmentStockItemDirectionQuantity')}</>}
             rows={legacyRows}
             rowKey={row => row.id}
             tableClassName="w-full text-left border-collapse"
@@ -374,17 +376,17 @@ export default function ConsignmentStockPanel({
             footer={
               <tr className="border-t border-[var(--line)]">
                 <th scope="row" colSpan={4} className="px-4 py-3 text-right text-xs font-black uppercase tracking-widest text-[var(--muted)]">
-                  Total at cost
+                  {t('consignmentStockPanel.totalCost')}
                 </th>
                 <td className="px-4 py-3 text-sm text-right tabular-nums font-black">{money(legacySummary.totalCents)}</td>
               </tr>
             }
             columns={[
-              { header: 'Item', className: 'px-4 py-3 text-sm font-semibold text-[var(--text)]', headClassName: 'px-4 py-3 text-xs font-black text-[var(--faint)] uppercase tracking-widest', cell: row => <>{row.name}{row.sku ? <span className="text-[var(--muted)] font-mono text-xs"> · {row.sku}</span> : null}</> },
-              { header: 'Direction', className: 'px-4 py-3 text-xs font-semibold text-[var(--muted)]', headClassName: 'px-4 py-3 text-xs font-black text-[var(--faint)] uppercase tracking-widest', cell: row => row.directionLabel },
-              { header: 'Quantity', align: 'right', className: 'px-4 py-3 text-sm tabular-nums', headClassName: 'px-4 py-3 text-xs font-black text-[var(--faint)] uppercase tracking-widest', cell: row => <>{row.quantity}{row.measurementUnit ? ` ${row.measurementUnit}` : ''}</> },
-              { header: 'Unit cost', align: 'right', className: 'px-4 py-3 text-sm tabular-nums', headClassName: 'px-4 py-3 text-xs font-black text-[var(--faint)] uppercase tracking-widest', cell: row => money(row.unitCostCents) },
-              { header: 'Value at cost', align: 'right', className: 'px-4 py-3 text-sm tabular-nums font-bold', headClassName: 'px-4 py-3 text-xs font-black text-[var(--faint)] uppercase tracking-widest', cell: row => money(row.valueCents) },
+              { header: t('consignmentStockPanel.item'), className: 'px-4 py-3 text-sm font-semibold text-[var(--text)]', headClassName: 'px-4 py-3 text-xs font-black text-[var(--faint)] uppercase tracking-widest', cell: row => <>{row.name}{row.sku ? <span className="text-[var(--muted)] font-mono text-xs"> · {row.sku}</span> : null}</> },
+              { header: t('consignmentStockPanel.direction'), className: 'px-4 py-3 text-xs font-semibold text-[var(--muted)]', headClassName: 'px-4 py-3 text-xs font-black text-[var(--faint)] uppercase tracking-widest', cell: row => row.directionLabel },
+              { header: t('consignmentStockPanel.quantity'), align: 'right', className: 'px-4 py-3 text-sm tabular-nums', headClassName: 'px-4 py-3 text-xs font-black text-[var(--faint)] uppercase tracking-widest', cell: row => <>{row.quantity}{row.measurementUnit ? ` ${row.measurementUnit}` : ''}</> },
+              { header: t('consignmentStockPanel.unitCost'), align: 'right', className: 'px-4 py-3 text-sm tabular-nums', headClassName: 'px-4 py-3 text-xs font-black text-[var(--faint)] uppercase tracking-widest', cell: row => money(row.unitCostCents) },
+              { header: t('consignmentStockPanel.valueCost'), align: 'right', className: 'px-4 py-3 text-sm tabular-nums font-bold', headClassName: 'px-4 py-3 text-xs font-black text-[var(--faint)] uppercase tracking-widest', cell: row => money(row.valueCents) },
             ]}
           />
         </div>

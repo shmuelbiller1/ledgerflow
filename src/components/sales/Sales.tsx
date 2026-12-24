@@ -1,10 +1,11 @@
 import { useNewRecord } from '../../hooks/useNewRecord';
+import { continuing } from '../../lib/formDrafts';
 import { PartyDetailButton } from '../common/PartyDetailButton';
 import { PageHeader } from '../ui/PageHeader';
 import { useDetailReturnFocus } from '../../hooks/useDetailReturnFocus';
 import React, { useCallback, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { Customer, Invoice } from '../../types';
+import type { Customer, Invoice } from '../../types';
 import { Plus, AlertCircle, Activity, ShieldCheck, TrendingUp } from 'lucide-react';
 import { cn, formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { daysOverdue } from '../../lib/aging';
@@ -63,6 +64,8 @@ import { buildCustomerColumns, buildInvoiceColumns } from './salesColumns';
 import SalesSubTabs, { type SalesSubTab } from './SalesSubTabs';
 import { runCommand } from '../../lib/runCommand';
 import { confirmUnsavedLeave } from '../../hooks/useDialog';
+import { salesWords } from '../../locales/areas/sales';
+import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 // #1333 P0.1: Keep the existing EstimatesView in Sales; lazy-load it to preserve the Sales chunk.
@@ -80,6 +83,7 @@ function withCustomer(draft: Partial<Invoice>, customers: Customer[]): Partial<I
 
 /** Accounts receivable workspace screen for customer invoices, receipts, payments, and credit notes. */
 export default function Sales() {
+  const t = useArea(salesWords);
   const language = useUIStore(s => s.language);
   const openRecord = useUIStore(s => s.openRecord);
   const clearFocusRecord = useUIStore(s => s.clearFocusRecord);
@@ -94,18 +98,15 @@ export default function Sales() {
   const homeCurrency = useBookCurrency();
   const approvalSettings = useAuthStore(s => s.getCurrentWorkspace()?.invoiceApproval);
   const canDecideApproval = isApproverRole(useCurrentRole());
-
   const { loading } = useLedgerCollections('creditNotes', 'customers', 'invoices', 'payments');
   const dataHealth = useScreenDataHealth(['creditNotes', 'customers', 'invoices', 'payments', 'accounts']);
   const { addEntity, updateEntity, lastSaveFailure, retryLastSave, dismissSaveFailure } = useEntityOperations();
   const registerRecurringInvoice = useRegisterRecurringInvoice(addEntity);
   const canEditContacts = useCurrentRole() !== 'viewer';
-
   const [spreadingInvoice, setSpreadingInvoice] = useState<Invoice | null>(null);
   const [pickedInvoices, setPickedInvoices] = useState<Set<string>>(() => new Set());
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
   const detailOpenerId = useDetailReturnFocus(selectedCustomerId);
-
   const [activeSubTab, setActiveSubTab] = useState<'invoices' | 'customers' | 'estimates'>('invoices');
   // Keep Estimates behind its module switch; read through to Invoices if disabled mid-session.
   const workspaceModules = useAuthStore(s => s.getCurrentWorkspace()?.modules);
@@ -194,7 +195,7 @@ export default function Sales() {
       setPaymentDocumentId(inv.id);
       setIsPaymentModalOpen(true);
     } else {
-      toast.error('Invoice is missing a customer.');
+      toast.error(salesWords.t('sales.invoiceMissingCustomer'));
     }
   }, []);
 
@@ -214,8 +215,8 @@ export default function Sales() {
       await recordReceiptPayment(currentWorkspaceId || '', savedInvoice, receiptPayment);
     } else {
       showSavedToast({
-        message: `Invoice ${savedInvoice.number || savedInvoice.id} saved`,
-        what: 'The invoice',
+        message: t('sales.invoiceSaved', { number: savedInvoice.number || savedInvoice.id }),
+        what: t('invoiceEmailDialog.invoice'),
         workspaceId: currentWorkspaceId,
         steps: invoiceSavedSteps(savedInvoice),
         run: action => {
@@ -230,7 +231,7 @@ export default function Sales() {
       const { ok, message } = attachSummary(await attachFiles(currentWorkspaceId || '', uid, { collection: 'invoices', id: savedInvoice.id, label: `Invoice ${savedInvoice.number || ''}`.trim() }, attachmentFiles));
       if (ok) toast.success(message); else toast.error(message);
     }
-  }, [currentWorkspaceId, openPaymentForInvoice]);
+  }, [currentWorkspaceId, openPaymentForInvoice, t]);
 
   // F-8: the input of the save that is being retried, so the retry can resume the whole workflow
   // (receipt, attachments, recurring) after the entity write is re-sent. addEntity is idempotent
@@ -244,21 +245,21 @@ export default function Sales() {
     if (typeof data.customerId === 'string' && data.customerId.startsWith('new-')) {
       const name = String(data.customerName || '').trim();
       if (!name) {
-        toast.error("Pick a customer or type a new customer's name.");
-        throw new Error('No customer name');
+        toast.error(t('sales.pickCustomerTypeNewCustomers'));
+        throw new Error(t('sales.noCustomerName'));
       }
       // a customer of that name may already exist (typed with other capitals or spaces, or added a moment ago):
       // use it instead of refusing the invoice; several near-identical names: ask, never add another
       const { party: existing, ambiguous } = matchPartyByName(useLedgerStore.getState().customers, name);
       if (ambiguous) {
-        toast.error(`More than one customer is called "${name}" in different capitals. Pick the customer from the list.`);
-        throw new Error('Ambiguous customer name');
+        toast.error(t('sales.moreThanOneCustomerCalled', { name }));
+        throw new Error(t('sales.ambiguousCustomerName'));
       }
       if (existing) {
         data = { ...data, customerId: existing.id, customerName: existing.name };
       } else {
-        const created = await addEntity('customers', { name, status: 'active' }, `Customer "${name}" added`);
-        if (!created) throw new Error('Customer not saved');
+        const created = await addEntity('customers', { name, status: 'active' }, t('sales.customerAdded', { name }));
+        if (!created) throw new Error(t('sales.customerNotSaved'));
         data = { ...data, customerId: created.id };
       }
     }
@@ -268,15 +269,15 @@ export default function Sales() {
       if (chosen?.name) data = { ...data, customerName: chosen.name };
     }
     try { data = await ensureInvoiceDimensionNodes(data); }
-    catch (err) { toast.error(err instanceof Error && err.message ? err.message : 'Could not save dimension label.'); throw err; }
+    catch (err) { toast.error(err instanceof Error && err.message ? err.message : t('sales.couldNotSaveDimensionLabel')); throw err; }
     let res;
     if (data.id) {
       const { id, ...updates } = data;
       res = await updateEntity('invoices', id, updates);
-      if (!res) throw new Error('Invoice not saved');
+      if (!res) throw new Error(t('sales.invoiceNotSaved'));
     } else {
       res = await addEntity('invoices', data);
-      if (!res) throw new Error('Invoice not saved');
+      if (!res) throw new Error(t('sales.invoiceNotSaved'));
       const savedInvoice = { ...data, id: res.id } as Invoice;
       await afterInvoiceCreated(savedInvoice, input);
     }
@@ -285,7 +286,7 @@ export default function Sales() {
       await registerRecurringInvoice({ ...data, id: (res as { id?: string })?.id } as Invoice);
     }
     return res;
-  }, [addEntity, updateEntity, afterInvoiceCreated, registerRecurringInvoice, setPendingInvoiceInput]);
+  }, [addEntity, updateEntity, afterInvoiceCreated, registerRecurringInvoice, setPendingInvoiceInput, t]);
 
   const onAddCustomer = (data: Partial<Customer>) => {
     if (data.id) {
@@ -296,11 +297,9 @@ export default function Sales() {
   };
 
   useNewRecord('invoice', canEditContacts, () => {
-    setActiveSubTab('invoices'); setSelectedCustomerId(null); setNewInvoiceFor(undefined); setReceiptMode(false); setIsInvoiceModalOpen(true);
+    setActiveSubTab('invoices'); setSelectedCustomerId(null); setNewInvoiceFor(undefined); setReceiptMode(continuing('sale-receipt')); setIsInvoiceModalOpen(true);
   });
-  useNewRecord('customer', canEditContacts, () => {
-    setActiveSubTab('customers'); setSelectedCustomerId(null); setIsCustomerModalOpen(true);
-  });
+  useNewRecord('customer', canEditContacts, () => { setActiveSubTab('customers'); setSelectedCustomerId(null); setIsCustomerModalOpen(true); });
 
   const focusedInvoiceId = useRecordFocus('invoice', {
     ready: invoices.length > 0,
@@ -314,9 +313,9 @@ export default function Sales() {
     try {
       // the write-off reversal answers with the invoice; the screen shows its own success line
       await runCommand({ path: `/api/v1/workspaces/${encodeURIComponent(currentWorkspaceId)}/invoices/${encodeURIComponent(inv.id)}/write-off/reverse`, method: 'POST', body: { reason: 'Customer paid after all' } });
-      toast.success(`Write-off reversed: ${formatCurrency(inv.writtenOffCents || 0, inv.currency || homeCurrency)} is due again. Record the payment now.`);
+      toast.success(salesWords.t('sales.writeOffReversedDueAgain', { amount: formatCurrency(inv.writtenOffCents || 0, inv.currency || homeCurrency) }));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'The write-off could not be reversed');
+      toast.error(err instanceof Error ? err.message : salesWords.t('sales.writeOffCouldNotBe'));
     }
   }, [currentWorkspaceId, homeCurrency]);
 
@@ -351,13 +350,13 @@ export default function Sales() {
   const decideApproval = useCallback((inv: Invoice, decision: 'approved' | 'rejected') => {
     let note: string | undefined;
     if (decision === 'rejected') {
-      const asked = window.prompt(`What should be changed on invoice ${inv.number || ''}? (optional)`);
+      const asked = window.prompt(salesWords.t('sales.whatShouldBeChangedInvoice', { number: inv.number || '' }));
       if (asked === null) return;
       note = asked;
     }
     inBackground(updateEntity('invoices', inv.id, {
       approval: approvalDecision(approvalSettings, decision, { uid: user?.uid, note }),
-    }, decision === 'approved' ? 'Approved — the invoice can be emailed now.' : 'Sent back for changes.'));
+    }, decision === 'approved' ? salesWords.t('sales.approvedInvoiceCanBeEmailed') : salesWords.t('sales.sentBackChanges')));
   }, [approvalSettings, updateEntity, user?.uid]);
 
   const voidInvoice = useCallback(async (inv: Invoice) => {
@@ -451,7 +450,7 @@ export default function Sales() {
       )}
       {previewPdfInvoice && (
         <PdfPreviewModal isOpen={!!previewPdfInvoice} onClose={() => setPreviewPdfInvoice(null)}
-          title={`Invoice ${previewPdfInvoice.number || previewPdfInvoice.id}`} documentType="invoice"
+          title={t('invoiceModal.invoice2', { number: previewPdfInvoice.number || previewPdfInvoice.id })} documentType="invoice"
           documentId={previewPdfInvoice.id} workspaceId={currentWorkspaceId || 'default'}
           filename={`invoice_${previewPdfInvoice.number || previewPdfInvoice.id}.pdf`} />
       )}
@@ -499,7 +498,7 @@ export default function Sales() {
 
   return (
     <div dir={language === 'he' ? 'rtl' : 'ltr'} lang={language} className="w-full space-y-6 p-4 sm:p-6 lg:p-8">
-      <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what="this screen" />
+      <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what={t('sales.screen')} />
       <FreeInvoiceDraftBanner uid={sampleSession ? undefined : signedInUid} workspaceId={sampleSession ? undefined : workspaceIdNow || undefined} language={language} hidden={Boolean(freeDraft) || freeDraftDismissed} onClaimed={draft => { setFreeDraft(draft); setNewInvoiceFor(withCustomer(draft, customers)); setIsInvoiceModalOpen(true); }} />
       {loading && (invoices.length > 0 || customers.length > 0) && (
         <p role="status" className="text-xs text-[var(--muted)] px-1">{salesText('status.refreshing', 'Refreshing this screen…')}</p>
@@ -521,7 +520,7 @@ export default function Sales() {
           <button
             type="button"
             onClick={() => { setReceiptMode(true); setIsInvoiceModalOpen(true); }}
-            title="A sale paid on the spot: the invoice and its payment in one step"
+            title={t('sales.salePaidSpotInvoiceIts')}
             className="flex items-center gap-1.5 px-4 py-2 border border-[var(--line)] text-[var(--text)] rounded-xl text-xs font-bold hover:bg-[var(--ink)] transition-all cursor-pointer"
           >
             <Plus aria-hidden="true" size={15} />
@@ -532,7 +531,7 @@ export default function Sales() {
           <button
             type="button"
             onClick={() => setOpeningOpen(true)}
-            title="The invoices still unpaid when you started: paste them from a spreadsheet"
+            title={t('sales.invoicesStillUnpaidWhenYou')}
             className="px-3 py-2 text-[var(--muted)] rounded-xl text-xs font-semibold hover:text-[var(--text)] hover:underline"
           >
             {salesText('action.openingInvoices', 'Opening invoices')}
@@ -617,8 +616,8 @@ export default function Sales() {
             columns={invoiceColumns}
             totalCount={invoices.length}
             loading={loading}
-            loadingWhat="invoices"
-            loadingState={<LoadingState what="invoices" />}
+            loadingWhat={t('sales.invoices')}
+            loadingState={<LoadingState what={t('sales.invoices')} />}
             searchValue={searchTerm}
             onSearchChange={setSearchTerm}
             manualFilter
@@ -633,7 +632,7 @@ export default function Sales() {
               />
             }
             columnScope="sales-invoices"
-            columnLabel="Invoices"
+            columnLabel={t('sales.invoices2')}
             columnNames={[
               salesText('table.selection', 'Selection'),
               salesText('table.number', 'Number'),
@@ -648,7 +647,7 @@ export default function Sales() {
             selectedIds={pickedInvoices}
             onSelectionChange={setPickedInvoices}
             selectAllLabel={salesText('table.selectAll', 'Select all invoices shown')}
-            selectRowLabel={inv => `Select invoice ${inv.number || ''}`.trim()}
+            selectRowLabel={inv => t('sales.selectInvoice', { number: inv.number || '' }).trim()}
             bulkActions={currentWorkspaceId ? (
               <DocumentBulkBar
                 type="invoice"
@@ -689,7 +688,7 @@ export default function Sales() {
         <div className="ledger-card p-3 sm:p-4 rounded-xl overflow-hidden space-y-4">
           {customers.length > 0 && (
             <div className="space-y-2">
-              <TagFilter tags={customerTags} value={customerTag} onChange={setCustomerTag} label="Show customers with the tag" />
+              <TagFilter tags={customerTags} value={customerTag} onChange={setCustomerTag} label={t('sales.showCustomersTag')} />
               <div className="flex flex-wrap items-center gap-2">
                 <EmailStatementsButton className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[var(--line)] text-xs font-semibold text-[var(--muted)] hover:text-[var(--text)] disabled:opacity-50" />
                 <ShowArchivedToggle count={archivedCustomers} on={showArchivedCustomers} onChange={setShowArchivedCustomers} noun="customer" />
@@ -698,10 +697,10 @@ export default function Sales() {
           )}
           {canEditContacts && (
             <InlineAdd
-              label="New customer name"
-              placeholder="Add a customer: type a name and press Enter"
+              label={t('sales.newCustomerName')}
+              placeholder={t('sales.addCustomerTypeNamePress')}
               existing={customers.map(c => c.name)}
-              onAdd={name => addEntity('customers', { name, status: 'active' }, `Customer "${name}" added`)}
+              onAdd={name => addEntity('customers', { name, status: 'active' }, t('sales.customerAdded', { name }))}
             />
           )}
           <TanStackDataGrid
@@ -711,8 +710,8 @@ export default function Sales() {
             columns={customerColumns}
             totalCount={customers.length}
             loading={loading}
-            loadingWhat="customers"
-            loadingState={<LoadingState what="customers" />}
+            loadingWhat={t('sales.customers')}
+            loadingState={<LoadingState what={t('sales.customers')} />}
             searchValue={customerSearchTerm}
             onSearchChange={setCustomerSearchTerm}
             manualFilter
@@ -720,7 +719,7 @@ export default function Sales() {
             pageSize={50}
             hidePaginationOnSinglePage
             columnScope="sales-customers"
-            columnLabel="Customers"
+            columnLabel={t('sales.customers2')}
             columnNames={[
               salesText('customer.table.profile', 'Customer Profile'),
               salesText('customer.table.contact', 'Contact'),
@@ -735,10 +734,10 @@ export default function Sales() {
                   <div className="min-w-0">
                     <InlineEdit
                       value={cust.name}
-                      label={`Name of ${cust.name}`}
+                      label={t('sales.name', { name: cust.name })}
                       canEdit={canEditContacts}
-                      validate={v => (String(v) ? null : 'A customer needs a name')}
-                      onSave={v => updateEntity('customers', cust.id, { name: v }, 'Name saved')}
+                      validate={v => (String(v) ? null : t('sales.customerNeedsName'))}
+                      onSave={v => updateEntity('customers', cust.id, { name: v }, t('sales.nameSaved'))}
                       className="font-bold text-[var(--text)] text-base"
                     />
                     <ArchivedBadge party={cust} />
@@ -758,8 +757,8 @@ export default function Sales() {
                         setIsInvoiceModalOpen(true);
                       }}
                       className="inline-flex items-center justify-center min-h-11 min-w-11 p-2 text-[var(--pos)] hover:bg-[var(--pos)]/10 rounded"
-                      title="Enter Invoice"
-                      aria-label={`Enter invoice for ${cust.name}`}
+                      title={t('sales.enterInvoice')}
+                      aria-label={t('sales.enterInvoice2', { name: cust.name })}
                     >
                       <Plus aria-hidden="true" size={16} />
                     </button>
@@ -788,7 +787,7 @@ export default function Sales() {
       )}
 
       {estimatesModuleOn && subTab === 'estimates' && (
-        <React.Suspense fallback={<LoadingState what="estimates" />}>
+        <React.Suspense fallback={<LoadingState what={t('sales.estimates')} />}>
           <EstimatesTab />
         </React.Suspense>
       )}

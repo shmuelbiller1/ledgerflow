@@ -9,6 +9,7 @@
  */
 import { code128Problem } from './code128';
 import { isEmailShape } from './textShape';
+import { recordShared } from '../locales/areas/record-shared';
 
 /** The value at a field's path (`metadata.client` reads `record.metadata.client`); `undefined` when the chain breaks. */
 export function recordValueAt(record: Record<string, unknown> | undefined, field: string): unknown {
@@ -38,26 +39,26 @@ const PROJECT_STATUSES = ['active', 'completed', 'archived'];
  */
 export function editableValueProblem(collection: string, field: string, value: unknown): string | null {
   if (PLANNING_AMOUNTS.has(field)) {
-    return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? null : 'Enter a non-negative planning amount.';
+    return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? null : recordShared.t('editableValues.enterNonNegativePlanningAmount');
   }
   if (field === 'aliases') {
-    return Array.isArray(value) && value.every(alias => typeof alias === 'string' && alias.length <= 400) ? null : 'Enter valid text.';
+    return Array.isArray(value) && value.every(alias => typeof alias === 'string' && alias.length <= 400) ? null : recordShared.t('editableValues.enterValidText');
   }
-  if (typeof value !== 'string') return 'Enter valid text.';
-  if (value.length > 10000) return 'Enter valid text.';
-  if (REQUIRED_TEXT.has(field) && !value.trim()) return 'Name is required.';
-  if (field === 'status' && collection === 'projects' && !PROJECT_STATUSES.includes(value)) return 'Choose a project status.';
+  if (typeof value !== 'string') return recordShared.t('editableValues.enterValidText');
+  if (value.length > 10000) return recordShared.t('editableValues.enterValidText');
+  if (REQUIRED_TEXT.has(field) && !value.trim()) return recordShared.t('editableValues.nameRequired');
+  if (field === 'status' && collection === 'projects' && !PROJECT_STATUSES.includes(value)) return recordShared.t('editableValues.chooseProjectStatus');
   if (field === 'assetTag' && value) {
-    if (value !== value.trim()) return 'The asset tag must not start or end with spaces.';
+    if (value !== value.trim()) return recordShared.t('editableValues.assetTagMustNotStart');
     const problem = code128Problem(value);
     if (problem) return problem;
   }
-  if (field === 'email' && value && !isEmailShape(value)) return 'Enter an email address.';
+  if (field === 'email' && value && !isEmailShape(value)) return recordShared.t('editableValues.enterEmailAddress');
   if (DATE_FIELDS.has(field)) {
     const parsed = new Date(`${value}T00:00:00Z`);
     const bad = field === 'date' ? !value || (!/^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value)
       : Boolean(value) && (!/^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value);
-    if (bad) return 'Enter a valid date.';
+    if (bad) return recordShared.t('editableValues.enterValidDate');
   }
   return null;
 }

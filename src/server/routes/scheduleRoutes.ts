@@ -2,7 +2,7 @@ import express from 'express';
 import type { Firestore } from '../db/firestore';
 import { getDb } from '../db/firestore';
 import { isJobScheduleConfigured } from '../jobs/schedulerState';
-import { describeSchedule, type DailyJobRunRecord, type ScheduleView } from '../../lib/jobSchedule';
+import type { DailyJobRunRecord, ScheduleRecord } from '../../lib/jobSchedule';
 
 /**
  * Settings → Schedule (BB-06): the daily run's own record, read for the screen — which jobs it covers,
@@ -18,10 +18,11 @@ export const scheduleRouter = express.Router();
 /** the row the daily run writes for itself */
 const DAILY_RUN_ID = 'daily_latest';
 
-/** The screen's whole answer, from the row the last run left. */
-export async function readSchedule(db: Firestore = getDb(), now = new Date(), cronConfigured = isJobScheduleConfigured()): Promise<ScheduleView> {
+/** The row the last run left, field by field. The screen puts it into words (`describeSchedule`), in the reader's language. */
+export async function readSchedule(db: Firestore = getDb(), now = new Date(), cronConfigured = isJobScheduleConfigured()): Promise<ScheduleRecord> {
   const run = (await db.collection('jobRuns').doc(DAILY_RUN_ID).get()).data() as DailyJobRunRecord | undefined;
-  return describeSchedule({ run: run || null, cronConfigured, now });
+  const { startedAt, finishedAt, status, failedJobs, results } = run || {};
+  return { run: run ? { startedAt, finishedAt, status, failedJobs, results } : null, cronConfigured, now: now.toISOString() };
 }
 
 scheduleRouter.get('/', async (_req, res) => {

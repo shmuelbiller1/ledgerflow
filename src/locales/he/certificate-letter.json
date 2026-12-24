@@ -1,0 +1,11 @@
+{
+  "certificateReminder.notRecorded": "לא נרשם",
+  "certificateReminder.kindRegards": "בברכה,\n{entity}",
+  "certificateReminder.kindRegards2": "בברכה,",
+  "certificateReminder.requestUpdatedTaxExemptionCertificate": "בקשה לאישור פטור ממס מעודכן — {customer}",
+  "certificateReminder.hello": "שלום {customer},",
+  "certificateReminder.pleaseSendUsCurrentTax": "לשם המשך העבודה התקינה אנא שלחו לנו אישור פטור ממס בתוקף.",
+  "certificateReminder.thisLetterRequestOnlyNot": "מסמך זה הוא בקשה בלבד ואינו מהווה קביעה בדבר חבות המס שלכם.",
+  "certificateReminder.recordsShowNoExpiry": "ברשומותינו לא נרשם תוקף לאישור הפטור ממס שלכם: מספר {number}, תוקף {expires} (נבדק ב-{today}).",
+  "certificateReminder.recordsShow": "ברשומותינו נרשם תוקף לאישור הפטור ממס שלכם: מספר {number}, תוקף {expires} (נבדק ב-{today})."
+}

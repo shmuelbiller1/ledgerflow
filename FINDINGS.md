@@ -120,7 +120,7 @@ Impact: `CustomerTaxCertificatesView.tsx:88` prints the list under "Streamlined 
 
 Fix direction: replace LA and MS with GA and UT. Either mark TN as associate, or drop the word "full" from the label. Add a dated source row.
 
-## PR-002: repealed 200-transaction tests still applied (Low-Medium)
+## PR-002: repealed 200-transaction tests still applied (Low-Medium) — fixed in #1055
 
 `usNexus.ts` gives AK (L43), LA (L62), ME (L63) and WY (L97) `transactions: 200, test: 'either'` with no end date. Recorded repeals:
 - Maine: 1 Jan 2022.
@@ -162,11 +162,11 @@ Today neither gap can be reached. P-01-2 shows `public` has **no** permissive IN
 
 `checkVatNumber('GB123456789001', 'GB')` returns `format`. HMRC issues 12-digit branch numbers and `HA` + 3 digits for health authorities. These are warnings only, but they tell the user a valid number is wrong.
 
-## PR-009: withholding suggestion before the table starts (Low)
+## PR-009: withholding suggestion before the table starts (Low) — fixed in #1094
 
 `suggestedWithholdingRate({paymentType:'services-or-assets', residence:'israel', date:'2025-06-01'})` returns `ratePercent: 30` and the reason "No default is asserted for this date (the table starts 2026-01-01)". A screen that reads `ratePercent` will still pre-fill 30%. Return `undefined`, or a null rate, when `date < row.validFrom`.
 
-## PR-010: text comparison in `lf_period_open` (Low)
+## PR-010: text comparison in `lf_period_open` (Low) — fixed in #1339
 
 `d > (w.data->>'lockDate')` compares `text` values. With `lockDate = '2026-01-31'` and `d = '2026-01-31T10:00:00Z'`, the comparison is true, so the date counts as open even though it falls on the lock date. The function now runs only for browser writes through `lf_guard`, and none are permitted (P-01-2). Keep it in mind if a browser write path is reopened: compare `left(d,10)`.
 
@@ -174,7 +174,7 @@ Today neither gap can be reached. P-01-2 shows `public` has **no** permissive IN
 
 `postPaymentLedger` is exported through `LedgerPostService.postPaymentLedger`, but nothing calls it. `grep -rn "postPaymentLedger(" src` finds only its definition. Its reversal path also defaults `currency` to `'USD'` (L210) and `exchangeRate` to `1` (L211). Remove it so no one revives it.
 
-## PR-012: cross-year holiday rows (Low)
+## PR-012: cross-year holiday rows (Low) — fixed in #1094
 
 `holidayCalendarMonthsForYear(2027)` groups by `row.from.slice(0,7)`, so the Skagway window is listed as month `2026-10` inside the 2027 view. This affects display only.
 
@@ -223,7 +223,7 @@ Downstream consumers are `useServerSalesByItem`, `balanceService.ts:527` (assist
 
 Document-level `discountCents` is also not deducted. The posting books it to a separate discount account, so "gross sales" is defensible there. The report should still say so.
 
-## PR-016: SSRF guard accepts IPv6 forms of internal IPv4 addresses (Low, latent)
+## PR-016: SSRF guard accepts IPv6 forms of internal IPv4 addresses (Low, latent) — fixed in #1094
 
 `new URL()` serializes `[::ffff:127.0.0.1]` as `[::ffff:7f00:1]`. `isPrivateOrReservedIPv6` only recognizes the dotted `::ffff:a.b.c.d` form (L103) and has no rule for:
 - `::a.b.c.d` (IPv4-compatible)
@@ -281,7 +281,7 @@ Fix direction: decide whether the quota is money or entries. Filter by the curre
 - Attachments are written by the browser straight into `documents` (`services/attachmentActions.ts` → `saveDocument`, under RLS), so nothing counts vault use. The only storage cap is the 50 MB sandbox-draft limit (`db/pg/sandboxReviewStore.ts:30`).
 - `paymentVolumeCents` is used only to compute the platform fee (`src/lib/paymentVolumeFee.ts:161`), which is correct.
 
-## PR-018: origin allowlist trusts shared-hosting domains and private networks (Low, defense in depth)
+## PR-018: origin allowlist trusts shared-hosting domains and private networks (Low, defense in depth) — fixed in #1105
 
 `createOriginCheck` allows:
 - any `https://*.run.app`, `*.google.com`, `*.googleusercontent.com`, `*.web.app`, `*.firebaseapp.com` and `*.cloudworkstations.dev` origin. Anyone can host a page there.
@@ -338,7 +338,7 @@ Fix direction:
 - Meter on the server where the work happens, rather than trusting a client report.
 - At minimum, restrict the command to the server (system job) or to writer roles, and cap it per user and period.
 
-## PR-022: year-close start date is one day early after a leap-year February year end (Low)
+## PR-022: year-close start date is one day early after a leap-year February year end (Low) — fixed in #1094
 
 `fiscalYearStart` takes the same month-day one year back and adds a day, using Feb 28 when that date does not exist. That is right for a Feb 29 close (2024-02-29 gives 2023-03-01). It is wrong for the year after: the 2025-02-28 close gives 2024-02-29, but the year before ended on 2024-02-29.
 
@@ -376,7 +376,7 @@ In production the standalone pool is 10 with a 15 s timeout (`poolConfig.ts:27,8
 Fix direction: pass `tx` into the services (they already take a `db`), or mark such commands `selfCommitting` so the executor runs them outside a transaction and writes the idempotency record after the service commits, keyed into the service's own transaction.
 
 
-## PR-024: intercompany transfer with a negative amount across currencies (Low; code-traced)
+## PR-024: intercompany transfer with a negative amount across currencies (Low; code-traced) — fixed in #1094
 
 `intercompanyInput.amountCents` is `z.number().int()`, and `prepareIntercompany` refuses only `!amountCents`. Same currency: `targetCents = amountCents`, so both sides flip together, which is a consistent reverse transfer. Different currencies: `givenTargetCents` must be `> 0` (L46).
 
@@ -862,7 +862,7 @@ invoice after: status sent | approval {"state":"approved","decidedBy":"the accou
 
 **Suggested direction:** in `emailInvoice`, when the invoice is held, apply the same rule as `serverApproval`. Refuse when `twoPersonOn(workspace)` and `!mayApprove(true, uid, approval.requestedBy || invoice.uid)`. Also consider refusing to send a `rejected` invoice without an explicit approval.
 
-## PR-045: daily and weekly monitors compute from a capped, unordered subset of entries (Low-Med)
+## PR-045: daily and weekly monitors compute from a capped, unordered subset of entries (Low-Med) — fixed in #1094
 
 **Where:**
 - `src/server/services/bookAlertService.ts:130-147`: `limit(table === 'transactions' ? 20000 : 2000)`, then `cashPosition(...)` and `budgetsOver(...)`.
@@ -1120,7 +1120,7 @@ The real figures are: net margin 33.3%, asset turnover 6,000/22,000 = 0.27x, ROE
 
 **Suggested direction:** use signed revenue (−Σ credit-positive amounts) and signed costs, as the reporting module does; share one helper across the algorithms.
 
-## PR-055: the bills list shows "Overdue" on the due date and for drafts (Low)
+## PR-055: the bills list shows "Overdue" on the due date and for drafts (Low) — fixed in #1094
 
 **Where:** `src/components/purchases/billColumns.tsx:111`: `b.dueDate && new Date(b.dueDate) < new Date() && b.status !== 'paid' && b.status !== 'void'`.
 
@@ -1265,7 +1265,7 @@ KWD books, typed "Paid 1.250 for taxi" (KWD 1.250 = 1250 fils): MagicEntry parse
 
 ---
 
-## PR-062: the invoice and bill lists show foreign amounts in the home currency (Low-Med)
+## PR-062: the invoice and bill lists show foreign amounts in the home currency (Low-Med) — fixed in #1094
 
 **Where:** `src/components/sales/salesColumns.tsx:141` and `src/components/purchases/billColumns.tsx:140`, the Amount column of the invoice list (`Sales.tsx:58`) and of the bill list (`Purchases.tsx:36`). Both do `formatCurrency(row.original.amountCents || 0)` with no currency. Smaller copy: `components/finance/TaxReserveWidget.tsx:345` (upcoming bills list).
 
@@ -1286,7 +1286,7 @@ Workspace currency USD.
 
 **Suggested direction:** `formatCurrency(amountCents, row.currency || homeCurrency)` in both columns (and the widget list).
 
-## PR-063: the dashboard's safe-to-spend subtracts bills at face value and invented reserves (Low-Med)
+## PR-063: the dashboard's safe-to-spend subtracts bills at face value and invented reserves (Low-Med) — fixed in #1094
 
 **Where:** `src/components/finance/TaxReserveWidget.tsx` (Dashboard, "Live tax and spending", autopilot mode). This is the widget PR-050 is about; PR-050 covers its tax slider, this covers the other deductions.
 - Upcoming bills (74-86): every bill not `paid`/`void` with a due date up to the chosen payday, summed as `b.amountCents`. Partial payments (`amountPaidCents`), the bill's currency and drafts are not considered.

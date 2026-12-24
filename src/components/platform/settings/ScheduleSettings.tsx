@@ -1,12 +1,14 @@
 import { runCommand, ServerCommandError } from '../../../lib/runCommand';
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Clock, HelpCircle } from 'lucide-react';
-import type { ScheduledJobView, ScheduleView } from '../../../lib/jobSchedule';
+import { describeSchedule, type ScheduledJobView, type ScheduleRecord } from '../../../lib/jobSchedule';
 import { SCHEDULED_WORK } from '../../../lib/scheduledWork';
 import { scheduledWork } from '../../../locales/areas/scheduled-work';
 import { useArea } from '../../../locales/useArea';
 import RecordMatchesSetting from '../RecordMatchesSetting';
 import ScheduledWorkSetting from '../ScheduledWorkSetting';
+import { appHelpWords } from '../../../locales/areas/app-help';
+import { settingsRulesWords } from '../../../locales/areas/settings-rules';
 
 /**
  * Settings → Schedule (BB-06): what the daily run takes care of, when it last did it, whether anything
@@ -16,26 +18,21 @@ import ScheduledWorkSetting from '../ScheduledWorkSetting';
  * failed about, which is written next to its name.
  */
 const OUTCOME_ICON = { ok: CheckCircle2, failed: AlertTriangle, unknown: HelpCircle } as const;
-const OUTCOME_WORD = { ok: 'ran', failed: 'went wrong', unknown: 'not reported' } as const;
+const OUTCOME_WORD = { get ok() { return settingsRulesWords.t('scheduleSettings.ran'); }, get failed() { return settingsRulesWords.t('scheduleSettings.wentWrong'); }, get unknown() { return settingsRulesWords.t('scheduleSettings.notReported'); } } as const;
 
 // The response crosses an HTTP boundary: a success status alone does not make its contents safe to render.
-function isScheduleView(value: unknown): value is ScheduleView {
+const isText = (value: unknown) => value === undefined || value === null || typeof value === 'string';
+const isMoment = (value: unknown) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value) && Number.isFinite(Date.parse(value));
+function isScheduleRecord(value: unknown): value is ScheduleRecord {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
-  const s = value as Record<string, unknown>;
-  if (!['ok', 'late', 'failed', 'never', 'not_configured'].includes(String(s.state)) ||
-      typeof s.headline !== 'string' || typeof s.detail !== 'string' ||
-      typeof s.nextRunAt !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s.nextRunAt) ||
-      !Number.isFinite(Date.parse(s.nextRunAt)) || !Array.isArray(s.jobs)) return false;
-  const ids = new Set<string>();
-  return s.jobs.every((value: unknown) => {
-    if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
-    const job = value as Record<string, unknown>;
-    if (typeof job.id !== 'string' || !job.id || ids.has(job.id) || typeof job.name !== 'string' ||
-        typeof job.what !== 'string' || typeof job.detail !== 'string' ||
-        !['ok', 'failed', 'unknown'].includes(String(job.outcome))) return false;
-    ids.add(job.id);
-    return true;
-  });
+  const { run, cronConfigured, now } = value as Record<string, unknown>;
+  if (typeof cronConfigured !== 'boolean' || !isMoment(now)) return false;
+  if (run === null) return true;
+  if (!run || typeof run !== 'object' || Array.isArray(run)) return false;
+  const { startedAt, finishedAt, status, failedJobs, results } = run as Record<string, unknown>;
+  return isText(startedAt) && isText(status) && (!finishedAt || isMoment(finishedAt)) &&
+    (failedJobs === undefined || failedJobs === null || (Array.isArray(failedJobs) && failedJobs.every(id => typeof id === 'string'))) &&
+    (results === undefined || results === null || (typeof results === 'object' && !Array.isArray(results) && Object.values(results).every(isText)));
 }
 
 function JobRow({ job }: { job: ScheduledJobView }) {
@@ -56,8 +53,11 @@ function JobRow({ job }: { job: ScheduledJobView }) {
 }
 
 export default function ScheduleSettings() {
+  const words = useArea(settingsRulesWords);
   const t = useArea(scheduledWork);
-  const [schedule, setSchedule] = useState<ScheduleView | null>(null);
+  useArea(appHelpWords); // describeSchedule's sentences: drawn again when their language arrives
+  const [record, setRecord] = useState<ScheduleRecord | null>(null);
+  const schedule = record && describeSchedule({ ...record, now: new Date(record.now) });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -67,13 +67,13 @@ export default function ScheduleSettings() {
       try {
         const data = await runCommand<{ status?: string; message?: string; schedule?: unknown }>({ path: '/api/v1/schedule' });
         if (!live) return;
-        if (!data || data.status !== 'ok' || !isScheduleView(data.schedule)) throw new Error('Invalid schedule response');
-        setSchedule(data.schedule);
+        if (!data || data.status !== 'ok' || !isScheduleRecord(data.schedule)) throw new Error(settingsRulesWords.t('scheduleSettings.invalidScheduleResponse'));
+        setRecord(data.schedule);
       } catch (err) {
         // the server's own sentence when it answered, our words when it did not answer at all.
         // A refusal arrives as ServerCommandError carrying that sentence; a dead connection does not.
         const answered = err instanceof ServerCommandError ? err.message : '';
-        if (live) setError(answered || 'The schedule could not be read. The jobs may still have run — the record of them is what is missing.');
+        if (live) setError(answered || settingsRulesWords.t('scheduleSettings.scheduleCouldNotBeRead'));
       } finally {
         if (live) setLoading(false);
       }
@@ -90,15 +90,13 @@ export default function ScheduleSettings() {
   return (
     <section aria-labelledby="schedule-title" className="p-6 bg-[var(--surface)] border border-[var(--line)] rounded-xl space-y-4">
       <div className="space-y-1">
-        <h2 id="schedule-title" className="text-base font-black text-[var(--text)] uppercase tracking-tight">Schedule</h2>
+        <h2 id="schedule-title" className="text-base font-black text-[var(--text)] uppercase tracking-tight">{words('scheduleSettings.schedule')}</h2>
         <p className="text-xs text-[var(--muted)] max-w-2xl">
-          Once a day the server does the work that must not wait for someone to remember it: the drafts of
-          recurring documents, the reminders and statements people asked for, the notices, and the clearing
-          away of logs past their time. This is what the last run did.
+          {words('scheduleSettings.onceDayServerDoesWork')}
         </p>
       </div>
 
-      {loading && <p role="status" className="text-xs text-[var(--muted)]">Reading the last run…</p>}
+      {loading && <p role="status" className="text-xs text-[var(--muted)]">{words('scheduleSettings.readingLastRun')}</p>}
       {!loading && error && (
         <p role="alert" className="rounded-lg border border-[var(--neg)]/30 bg-[var(--neg)]/10 p-3 text-xs text-[var(--neg)]">{error}</p>
       )}
@@ -109,7 +107,7 @@ export default function ScheduleSettings() {
             <p className="mt-0.5 text-xs">{schedule.detail}</p>
             <p className="mt-1 flex items-center gap-1.5 text-xs">
               <Clock aria-hidden="true" className="h-3.5 w-3.5" />
-              Next run due {schedule.nextRunAt.slice(0, 10)} at {schedule.nextRunAt.slice(11, 16)} UTC
+              {words('scheduleSettings.nextRunDueUtc', { nextRunAt: schedule.nextRunAt.slice(0, 10), nextRunAt2: schedule.nextRunAt.slice(11, 16) })}
             </p>
           </div>
           <ul className="rounded-lg border border-[var(--line)] bg-[var(--ink)] px-3 py-1">
@@ -117,9 +115,9 @@ export default function ScheduleSettings() {
           </ul>
           {schedule.state === 'not_configured' && (
             <p className="text-xs text-[var(--muted)]">
-              Whoever runs this installation sets the cron secret; the time of day it runs at is in
+              {words('scheduleSettings.whoeverRunsInstallationSetsCron')}
               <code className="mx-1 rounded bg-[var(--ink)] px-1 py-0.5 font-mono">vercel.json</code>
-              and is the same for every workspace on it.
+              {words('scheduleSettings.sameEveryWorkspace')}
             </p>
           )}
         </>

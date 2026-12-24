@@ -1,3 +1,4 @@
+import { reportShared } from '../locales/areas/report-shared';
 /**
  * C04 (#1470): what the figures in an assistant's answer cover. The server attaches one to every read of
  * the books, so the label is a fact about the read and never something the model wrote.
@@ -103,5 +104,5 @@ export function summarizeFigureScopes(scopes: readonly FigureScope[]): FigureSco
  */
 export function draftNote(scopes: readonly FigureScope[]): string {
   if (!scopes.some(s => s.books === 'with-draft')) return '';
-  return `(${scopes.some(s => s.books === 'posted') ? 'Part of this' : 'This'} answer counted drafted changes that were not in the books.) `;
+  return scopes.some(s => s.books === 'posted') ? `${reportShared.t('figureScope.partAnswerCountedDraftedChanges')} ` : `${reportShared.t('figureScope.answerCountedDraftedChangesWere')} `;
 }

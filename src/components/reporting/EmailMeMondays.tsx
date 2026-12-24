@@ -5,9 +5,12 @@ import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { saveWorkspaceSettings } from '../../lib/workspaceSettingsSave';
 import { EMAILABLE_REPORTS, addMondayEmail, mondayScheduleFor } from '../../lib/emailMeMondays';
 import { useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 /** EU-F3: one click to get this report every Monday (owners and accountants keep schedules; others see nothing). */
 export default function EmailMeMondays({ reportTab }: { reportTab: string }) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const email = useAuthStore(s => s.user?.email) || '';
@@ -32,9 +35,9 @@ export default function EmailMeMondays({ reportTab }: { reportTab: string }) {
       if (!stillSame()) return;
       const latest = useAuthStore.getState().workspaces;
       useAuthStore.getState().setWorkspaces(latest.map(w => (w.id === workspace.id ? { ...w, scheduledReports: result.next } : w)));
-      toast.success(`You'll get this every Monday for the week before (change it in Settings → Scheduled reports)`);
+      toast.success(t('emailMeMondays.youllGetEveryMondayWeek'));
     } catch {
-      if (stillSame()) toast.error('Could not save the schedule (owners and accountants can).');
+      if (stillSame()) toast.error(t('emailMeMondays.couldNotSaveScheduleOwners'));
     } finally { setBusy(false); }
   };
   return (

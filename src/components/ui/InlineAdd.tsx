@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { uiWords } from '../../locales/areas/ui';
+import { useArea } from '../../locales/useArea';
 
 interface InlineAddProps {
   /** e.g. "Add a customer: type a name and press Enter" */
@@ -20,6 +22,7 @@ interface InlineAddProps {
  * the list, ready to edit in place. No form to open.
  */
 export default function InlineAdd({ placeholder, label, onAdd, existing, suggestions, className }: InlineAddProps) {
+  const t = useArea(uiWords);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
@@ -51,7 +54,7 @@ export default function InlineAdd({ placeholder, label, onAdd, existing, suggest
           className="input-field flex-1 min-w-0 px-2 py-1.5 text-sm bg-transparent border-b border-dashed border-[var(--line)] focus:border-[var(--focus)] focus:outline-none text-[var(--text)] placeholder:text-[var(--faint)]" />
         {suggestions?.length ? <datalist id={listId}>{suggestions.map(s => <option key={s} value={s} />)}</datalist> : null}
       </div>
-      {notice && <p role="status" className="text-xs text-[var(--warn)] pl-6">&quot;{notice}&quot; already exists. Press Enter again to add another one anyway.</p>}
+      {notice && <p role="status" className="text-xs text-[var(--warn)] pl-6">{t('inlineAdd.alreadyExistsPressEnterAgain', { notice })}</p>}
     </div>
   );
 }

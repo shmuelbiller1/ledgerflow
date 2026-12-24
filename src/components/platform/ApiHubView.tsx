@@ -18,7 +18,10 @@ import { cn } from '../../lib/utils';
 
 
 import type { useApiHubModel } from './useApiHubModel';
+import { apiHubWords } from '../../locales/areas/api-hub';
+import { useArea } from '../../locales/useArea';
 export function ApiHubView(model: ReturnType<typeof useApiHubModel>) {
+ const t = useArea(apiHubWords);
  const { currentWorkspaceId, workspaces, setCurrentWorkspaceId, currentWorkspace, activeTab, keysSubTab, setKeysSubTab, activeDoc, docLang, setDocLang } = model;
  return (
     <div className="w-full max-w-7xl mx-auto space-y-6 pt-4 pb-24">
@@ -26,18 +29,18 @@ export function ApiHubView(model: ReturnType<typeof useApiHubModel>) {
         <div>
           <h1 className="text-xl font-bold tracking-tight text-[var(--text)] flex items-center gap-2.5 font-display">
             <Terminal aria-hidden="true" className="text-[var(--text)]" size={18} />
-            API Platform
+            {t('apiHubView.apiPlatform')}
           </h1>
           <p className="text-[var(--muted)] mt-1 max-w-2xl text-xs font-medium">
-            Direct interface to the TruthEngine core data engine. Integrate double-entry telemetry, query AI brain analysis, and orchestrate financial pipelines natively.
+            {t('apiHubView.directInterfaceTruthengineCoreData')}
           </p>
         </div>
 
         {/* Workspace Quick-Picker */}
         <div className="flex items-center gap-2.5 self-start md:self-auto bg-[var(--ink)] border border-[var(--line)] px-3.5 py-1.5 rounded-lg shadow-3xs">
-          <span className="text-xs font-black text-[var(--muted)] uppercase tracking-wider">Workspace:</span>
+          <span className="text-xs font-black text-[var(--muted)] uppercase tracking-wider">{t('apiHubView.workspace')}</span>
           <select
-            aria-label="Workspace"
+            aria-label={t('apiHubView.workspace2')}
             value={currentWorkspaceId || ''}
             onChange={(e) => setCurrentWorkspaceId(e.target.value)}
             className="input-field bg-transparent border-0 font-bold text-xs text-[var(--text)] focus:ring-0 focus:outline-none cursor-pointer pr-1"
@@ -70,7 +73,7 @@ export function ApiHubView(model: ReturnType<typeof useApiHubModel>) {
                   : 'text-[var(--muted)] hover:text-[var(--text)]',
               )}
             >
-              API Keys
+              {t('apiHubView.apiKeys')}
             </button>
             <button
               type="button"
@@ -82,7 +85,7 @@ export function ApiHubView(model: ReturnType<typeof useApiHubModel>) {
                   : 'text-[var(--muted)] hover:text-[var(--text)]',
               )}
             >
-              Outbound Webhooks
+              {t('apiHubView.outboundWebhooks')}
             </button>
             <button
               type="button"
@@ -94,7 +97,7 @@ export function ApiHubView(model: ReturnType<typeof useApiHubModel>) {
                   : 'text-[var(--muted)] hover:text-[var(--text)]',
               )}
             >
-              Integrations &amp; Quarantine
+              {t('apiHubView.integrationsQuarantine')}
             </button>
           </div>
           {keysSubTab === 'keys' ? (
@@ -139,8 +142,8 @@ export function ApiHubView(model: ReturnType<typeof useApiHubModel>) {
              {activeDoc === 'get-ledger' && (
                <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
                  <div>
-                    <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">List Ledger Accounts</h2>
-                    <p className="text-[var(--muted)]">Retrieves the entire structural Chart of Accounts mapped to the workspace.</p>
+                    <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">{t('apiHubView.listLedgerAccounts')}</h2>
+                    <p className="text-[var(--muted)]">{t('apiHubView.retrievesEntireStructuralChartAccounts')}</p>
                  </div>
                  <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed">
@@ -168,8 +171,8 @@ fetch("${apiOrigin()}/api/v1/ledger?workspaceId=${currentWorkspace?.id || 'ws_12
              {activeDoc === 'get-transaction' && (
                <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
                  <div>
-                    <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">List Transactions</h2>
-                    <p className="text-[var(--muted)]">Retrieves transaction records in date order with their double-entry structures intact.</p>
+                    <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">{t('apiHubView.listTransactions')}</h2>
+                    <p className="text-[var(--muted)]">{t('apiHubView.retrievesTransactionRecordsDateOrder')}</p>
                  </div>
                  <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed">
@@ -194,10 +197,10 @@ fetch("${apiOrigin()}/api/v1/transactions?workspaceId=${currentWorkspace?.id || 
                <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
                  <div>
                     <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">
-                       Delete Transaction
+                       {t('apiHubView.deleteTransaction')}
                        <span className="text-xs bg-[var(--neg)] text-[var(--on-neg)] px-2 py-0.5 rounded-full tracking-widest uppercase">DELETE</span>
                     </h2>
-                    <p className="text-[var(--muted)]">Permanently removes a transaction record from the database. Note: Enforces lock period verification automatically.</p>
+                    <p className="text-[var(--muted)]">{t('apiHubView.permanentlyRemovesTransactionRecordFrom')}</p>
                  </div>
                  <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed">
@@ -222,8 +225,8 @@ fetch("${apiOrigin()}/api/v1/transactions/api-1701234567-abcd?workspaceId=${curr
              {activeDoc === 'get-logs' && (
                <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
                  <div>
-                    <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">Fetch Audit Logs</h2>
-                    <p className="text-[var(--muted)]">Obtain the deep API access telemetry, monitoring recent requests and latencies processed against your workspace.</p>
+                    <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">{t('apiHubView.fetchAuditLogs')}</h2>
+                    <p className="text-[var(--muted)]">{t('apiHubView.obtainDeepApiAccessTelemetry')}</p>
                  </div>
                  <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed">
@@ -280,10 +283,10 @@ fetch("${apiOrigin()}/api/v1/logs?workspaceId=${currentWorkspace?.id || 'ws_123'
                <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
                  <div>
                     <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">
-                       Economic Order Quantity (EOQ) Engine
+                       {t('apiHubView.economicOrderQuantityEoqEngine')}
                        <span className="text-xs bg-[var(--brass)] text-[var(--on-brass)] px-2 py-0.5 rounded-full tracking-widest uppercase">POST</span>
                     </h2>
-                    <p className="text-[var(--muted)]">Determine the optimal order quantity to minimize inventory costs.</p>
+                    <p className="text-[var(--muted)]">{t('apiHubView.determineOptimalOrderQuantityMinimize')}</p>
                  </div>
                  <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed">
@@ -326,11 +329,11 @@ const { eoq } = await response.json();`}
                <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
                  <div>
                     <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">
-                       List Managed Workspaces
+                       {t('apiHubView.listManagedWorkspaces')}
                        <span className="text-xs bg-[var(--brass)] text-[var(--on-brass)] px-2 py-0.5 rounded-full tracking-widest uppercase">GET</span>
                     </h2>
                     <p className="text-[var(--muted)]">
-                       Queries and returns all workspace accounts owned or co-managed by this profile context. You can use this to select which workspace to perform financial API calls upon.
+                       {t('apiHubView.queriesReturnsAllWorkspaceAccounts')}
                     </p>
                  </div>
 
@@ -359,11 +362,11 @@ fetch("${apiOrigin()}/api/v1/workspaces", {
                <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
                  <div>
                     <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">
-                       List Workspace Projects
+                       {t('apiHubView.listWorkspaceProjects')}
                        <span className="text-xs bg-[var(--brass)] text-[var(--on-brass)] px-2 py-0.5 rounded-full tracking-widest uppercase">GET</span>
                     </h2>
                     <p className="text-[var(--muted)]">
-                       Retrieves the list of active business projects configured inside your workspace under ledger parameters.
+                       {t('apiHubView.retrievesListActiveBusinessProjects')}
                     </p>
                  </div>
 

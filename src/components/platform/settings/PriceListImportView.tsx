@@ -16,6 +16,9 @@ import {
 } from '../../../lib/priceListImport';
 import type { PriceList } from '../../../lib/priceLists';
 import { RowTable } from '../../ui/RowTable';
+import { settingsImportWords } from '../../../locales/areas/settings-import';
+import { useArea } from '../../../locales/useArea';
+import { fillNodes } from '../../../locales/fillNodes';
 import { openBooksCurrency } from '../../../lib/currencyMinorUnits';
 
 const PROBLEM_CSV_HEADERS = ['Record', 'Problem'];
@@ -28,6 +31,7 @@ const PROBLEM_CSV_HEADERS = ['Record', 'Problem'];
  * customer is still on one list per currency. Owners and accountants import; the sample company saves locally.
  */
 export default function PriceListImportView() {
+  const t = useArea(settingsImportWords);
   useLedgerCollections('inventory');
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const setWorkspaces = useAuthStore(s => s.setWorkspaces);
@@ -91,26 +95,22 @@ export default function PriceListImportView() {
 
   const example = 'Item,List,Price\nSKU-001,Wholesale,12.50\nSKU-002,Wholesale,8\nSKU-003,Export EUR,10.25';
 
-  return <section aria-label="Import price lists" className="p-4 space-y-4 min-w-0">
-    <h2>Import price lists</h2>
+  return <section aria-label={t('priceListImportView.importPriceLists')} className="p-4 space-y-4 min-w-0">
+    <h2>{t('priceListImportView.importPriceLists')}</h2>
     <p className="text-sm text-[var(--muted)]">
-      Bring prices per item and list from a spreadsheet, as CSV with the columns <b>Item</b> (the SKU), <b>List</b>,
-      and <b>Price</b> or <b>Discount %</b> (an optional <b>Currency</b> column takes a three-letter code). The file is
-      read first: rows that cannot be read are named by their record number and left out, and the preview shows
-      what changes before anything is saved. After saving, Undo restores the lists exactly as they were. A list
-      is matched by name in the same currency; a new name becomes a new list with no customers yet.
+      {fillNodes(t('priceListImportView.bringPricesPerItemList'), { item: <b>{t('priceListImportView.item')}</b>, list: <b>{t('priceListImportView.list')}</b>, price: <b>{t('priceListImportView.price')}</b>, discount: <b>{t('priceListImportView.discount')}</b>, currency: <b>{t('priceListImportView.currency')}</b> })}
     </p>
 
-    {!canChange && <p className="text-sm text-[var(--muted)]">Importing price lists takes an owner or accountant.</p>}
-    {isGuest && <p className="text-sm text-[var(--muted)]">{localSample ? "Imports save only in this browser tab’s sample company. Leaving the demo discards them." : "A guest workspace has no server, so the import can be read and previewed but not saved."}</p>}
-    {failed.inventory && <p role="alert" className="text-sm text-[var(--muted)]">The items failed to load, so SKUs cannot be matched now.</p>}
+    {!canChange && <p className="text-sm text-[var(--muted)]">{t('priceListImportView.importingPriceListsTakesOwner')}</p>}
+    {isGuest && <p className="text-sm text-[var(--muted)]">{localSample ? t('priceListImportView.importsSaveOnlyBrowserTabs') : t('priceListImportView.guestWorkspaceHasNoServer')}</p>}
+    {failed.inventory && <p role="alert" className="text-sm text-[var(--muted)]">{t('priceListImportView.itemsFailedLoadSoSkus')}</p>}
 
     <div className="space-y-2">
-      <label className="flex flex-col gap-1 text-sm">CSV text (or choose a file below)
-        <textarea aria-label="CSV to import" rows={7} className="input-field border rounded p-2 bg-[var(--panel)] text-[var(--text)] font-mono text-xs"
+      <label className="flex flex-col gap-1 text-sm">{t('priceListImportView.csvTextChooseFileBelow')}
+        <textarea aria-label={t('priceListImportView.csvImport')} rows={7} className="input-field border rounded p-2 bg-[var(--panel)] text-[var(--text)] font-mono text-xs"
           placeholder={example} value={text} onChange={event => { setText(event.target.value); setRead(null); setUndoPlan(null); }} />
       </label>
-      <input type="file" accept=".csv,text/csv,text/plain" aria-label="Choose a CSV file"
+      <input type="file" accept=".csv,text/csv,text/plain" aria-label={t('priceListImportView.chooseCsvFile')}
         className="text-sm" data-print-hide
         onChange={async event => {
           const file = event.target.files?.[0];
@@ -121,10 +121,10 @@ export default function PriceListImportView() {
         }} />
       <div className="flex flex-wrap gap-3" data-print-hide>
         <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!text.trim() || busy}
-          onClick={runRead}>Read the file</button>
+          onClick={runRead}>{t('priceListImportView.readFile')}</button>
         {read?.problems.length ? <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]"
           onClick={() => downloadCsv('price-list-import-problems', PROBLEM_CSV_HEADERS, read.problems.map(p => [p.line, p.message]))}>
-          Export problems CSV</button> : null}
+          {t('priceListImportView.exportProblemsCsv')}</button> : null}
       </div>
     </div>
 
@@ -132,11 +132,11 @@ export default function PriceListImportView() {
 
     {read && !read.headerProblem && <div className="space-y-2">
       <p className="text-sm">
-        {read.rows.length} row(s) read, {read.problems.length} row(s) left out{read.rows.length ? '' : ' — nothing to import'}
+        {read.rows.length ? t('priceListImportView.rowSReadRowS', { count: read.rows.length, count2: read.problems.length }) : t('priceListImportView.rowSReadRowS2', { count: read.rows.length, count2: read.problems.length })}
       </p>
       {read.problems.length > 0 && <ReportTableScroll nameFromCaption allowDisplayedExport={false}>
         <RowTable
-          caption="Rows left out of the import"
+          caption={t('priceListImportView.rowsLeftOutImport')}
           captionClassName=""
           tableClassName="w-full text-sm"
           headRowClassName=""
@@ -145,22 +145,22 @@ export default function PriceListImportView() {
           rows={read.problems}
           rowKey={(p) => p.line}
           columns={[
-            { header: 'Record', headClassName: 'text-left py-1 px-2', className: 'py-1 px-2', cell: (p) => p.line },
-            { header: 'Problem', headClassName: 'text-left py-1 px-2', rowHeader: true, className: 'text-left font-normal py-1 px-2', cell: (p) => <bdi>{p.message}</bdi> },
+            { header: t('priceListImportView.record'), headClassName: 'text-left py-1 px-2', className: 'py-1 px-2', cell: (p) => p.line },
+            { header: t('importSettings.problem'), headClassName: 'text-left py-1 px-2', rowHeader: true, className: 'text-left font-normal py-1 px-2', cell: (p) => <bdi>{p.message}</bdi> },
           ]}
         />
       </ReportTableScroll>}
     </div>}
 
     {plan && <div className="space-y-2 border rounded p-3 border-[var(--line)]">
-      <h3 className="text-base font-semibold">Preview: {plan.pricesSet} price(s) set on {new Set(read?.rows.map(r => r.list.normalize('NFC').toLocaleLowerCase())).size} list(s){plan.createdLists ? ` · ${plan.createdLists} new list(s) created` : ''}</h3>
+      <h3 className="text-base font-semibold">{t(plan.createdLists ? 'priceListImportView.previewPriceSSetList' : 'priceListImportView.previewPriceSSetList2', { pricesSet: plan.pricesSet, count: new Set(read?.rows.map(r => r.list.normalize('NFC').toLocaleLowerCase())).size, createdLists: plan.createdLists })}</h3>
       {plan.problem
-        ? <p role="alert" className="text-sm">{plan.problem} — the import cannot be saved like this; fix the file or the lists.</p>
+        ? <p role="alert" className="text-sm">{t('priceListImportView.importCannotBeSavedLike', { problem: plan.problem })}</p>
         : <>
           <ReportTableScroll nameFromCaption allowDisplayedExport={false}>
             <RowTable
               rowClassName="border-b border-[var(--line)]/50"
-              caption={(<>The lists after the import</>)}
+              caption={(<>{t('priceListImportView.listsAfterImport')}</>)}
               rows={plan.lists}
               rowKey={l => l.id}
               captionClassName=""
@@ -168,29 +168,29 @@ export default function PriceListImportView() {
               headRowClassName=""
               bodyClassName=""
               columns={[
-                { header: "List", className: "text-left font-normal py-1 px-2", headClassName: "text-left py-1 px-2", cell: (l) => (<><bdi>{l.name}</bdi>{plan.previous.every(p => p.id !== l.id) ? ' (new)' : ''}</>) },
-                { header: "Currency", className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (l) => l.currency || home },
-                { header: "Prices on it", className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (l) => Object.keys(l.prices || {}).length },
-                { header: "Discount", className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (l) => l.discountPercent ? `${l.discountPercent}%` : '—' },
+                { header: t('priceListImportView.list'), className: "text-left font-normal py-1 px-2", headClassName: "text-left py-1 px-2", cell: (l) => (<><bdi>{l.name}</bdi>{plan.previous.every(p => p.id !== l.id) ? ` ${t('priceListImportView.new')}` : ''}</>) },
+                { header: t('priceListImportView.currency'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (l) => l.currency || home },
+                { header: t('priceListImportView.prices'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (l) => Object.keys(l.prices || {}).length },
+                { header: t('priceListImportView.discount2'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (l) => l.discountPercent ? `${l.discountPercent}%` : '—' },
               ]}
             />
           </ReportTableScroll>
           <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={busy || !canChange || (isGuest && !localSample)}
-            onClick={() => plan && save(plan.lists, `Price lists imported: ${plan.pricesSet} price(s) set${plan.createdLists ? `, ${plan.createdLists} list(s) created` : ''}. Undo is available on this screen.`, plan)}>
-            {busy ? 'Saving…' : 'Save the import'}</button>
+            onClick={() => plan && save(plan.lists, plan.createdLists ? t('priceListImportView.priceListsImportedPriceS', { pricesSet: plan.pricesSet, createdLists: plan.createdLists }) : t('priceListImportView.priceListsImportedPriceS2', { pricesSet: plan.pricesSet }), plan)}>
+            {busy ? t('priceListImportView.saving') : t('priceListImportView.saveImport')}</button>
         </>}
     </div>}
 
     {undoPlan && <div className="border rounded p-3 border-[var(--line)] space-y-2">
-      <p className="text-sm">The import saved {undoPlan.pricesSet} price(s){undoPlan.createdLists ? ` and created ${undoPlan.createdLists} list(s)` : ''}. Undo restores the price lists as they were before it.</p>
+      <p className="text-sm">{undoPlan.createdLists ? t('priceListImportView.importSavedPriceSCreated', { pricesSet: undoPlan.pricesSet, createdLists: undoPlan.createdLists }) : t('priceListImportView.importSavedPriceSUndo', { pricesSet: undoPlan.pricesSet })}</p>
       <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={busy || !canChange || (isGuest && !localSample)}
-        onClick={() => save(undoPlan.previous, 'The import was undone; the price lists are as they were.')}>
-        {busy ? 'Saving…' : 'Undo the import'}</button>
+        onClick={() => save(undoPlan.previous, t('priceListImportView.importWasUndonePriceLists'))}>
+        {busy ? t('priceListImportView.saving') : t('priceListImportView.undoImport')}</button>
     </div>}
 
     {read && read.rows.length > 0 && <ReportTableScroll nameFromCaption allowDisplayedExport={false}>
       <RowTable
-        caption="Rows that import"
+        caption={t('priceListImportView.rowsImport')}
         captionClassName=""
         tableClassName="w-full text-sm"
         headRowClassName=""
@@ -199,22 +199,22 @@ export default function PriceListImportView() {
         rows={read.rows}
         rowKey={(row) => row.line}
         columns={[
-          { header: 'Record', headClassName: 'text-left py-1 px-2', className: 'py-1 px-2', cell: (row) => row.line },
+          { header: t('priceListImportView.record'), headClassName: 'text-left py-1 px-2', className: 'py-1 px-2', cell: (row) => row.line },
           {
-            header: 'Item',
+            header: t('priceListImportView.item'),
             headClassName: 'text-left py-1 px-2',
             rowHeader: true,
             className: 'text-left font-normal py-1 px-2',
             cell: (row) => <bdi>{itemName(row.itemId)}</bdi>,
           },
-          { header: 'List', headClassName: 'text-left py-1 px-2', className: 'py-1 px-2', cell: (row) => <bdi>{row.list}</bdi> },
-          { header: 'Price (minor units)', headClassName: 'text-left py-1 px-2', className: 'py-1 px-2', cell: (row) => row.priceCents ?? '' },
+          { header: t('priceListImportView.list'), headClassName: 'text-left py-1 px-2', className: 'py-1 px-2', cell: (row) => <bdi>{row.list}</bdi> },
+          { header: t('priceListImportView.priceMinorUnits'), headClassName: 'text-left py-1 px-2', className: 'py-1 px-2', cell: (row) => row.priceCents ?? '' },
           {
-            header: 'Discount',
+            header: t('priceListImportView.discount2'),
             headClassName: 'text-left py-1 px-2', className: 'py-1 px-2',
             cell: (row) => (row.discountPercent !== undefined ? `${row.discountPercent}%` : ''),
           },
-          { header: 'Currency', headClassName: 'text-left py-1 px-2', className: 'py-1 px-2', cell: (row) => row.currency || home },
+          { header: t('priceListImportView.currency'), headClassName: 'text-left py-1 px-2', className: 'py-1 px-2', cell: (row) => row.currency || home },
         ]}
       />
     </ReportTableScroll>}

@@ -10,7 +10,11 @@ import { EmptyState } from '../ui/EmptyState';
 import type { ColumnDef } from '@tanstack/react-table';
 
 import type { SystemCommandCenterModel } from './SystemCommandCenter';
+import { adminWords } from '../../locales/areas/admin';
+import { useArea } from '../../locales/useArea';
+import { screenLocale } from '../../lib/monthTitle';
 export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel }) {
+ const t = useArea(adminWords);
  const { usersList, usersError, editingUser, setEditingUser, savingUser, userFormState, setUserFormState, startEditingUser, handleSaveUser, suspendingUid, handleSuspendUser, handleReactivateUser, usersQuery, setUsersFilter, usersNextStartAfter, usersCounts, loadMoreUsers, loadingUsers, userDetail, userDetailError, loadingUserDetail, openUserDetail, closeUserDetail } = model;
 
   /**
@@ -38,22 +42,22 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
     return () => clearTimeout(timer);
   }, [searchDraft, setUsersFilter]);
   const columns: ColumnDef<(typeof usersList)[number], unknown>[] = [
-    { id: 'user', accessorFn: row => `${row.email || 'Unknown Email'} ${row.uid}`, header: 'User Details', cell: info => {
+    { id: 'user', accessorFn: row => `${row.email || t('systemUsersPanel.unknownEmail')} ${row.uid}`, header: t('systemUsersPanel.userDetails'), cell: info => {
       const row = info.row.original as (typeof usersList)[number];
       return (
         <span className="flex flex-col">
-          <span className="text-xs font-bold break-all">{row.email || 'Unknown Email'}</span>
+          <span className="text-xs font-bold break-all">{row.email || t('systemUsersPanel.unknownEmail')}</span>
           <span className="text-xs font-mono text-[var(--muted)] break-all">{row.uid}</span>
         </span>
       );
     } },
-    { id: 'role', accessorFn: row => row.role || 'client', header: 'Role', cell: info => (
+    { id: 'role', accessorFn: row => row.role || 'client', header: t('adminOperationsPanel.role'), cell: info => (
       <span className={cn(
         'text-xs font-black tracking-widest uppercase px-2 py-0.5 rounded-full border',
         info.getValue() === 'admin' ? 'bg-[var(--brass)]/10 text-[var(--brass-text)] border-[var(--brass)]/20' : 'bg-[var(--surface)] text-[var(--muted)] border-[var(--line)]',
       )}>{String(info.getValue())}</span>
     ) },
-    { id: 'status', accessorFn: row => row.accountState || 'active', header: 'Status', cell: info => {
+    { id: 'status', accessorFn: row => row.accountState || 'active', header: t('systemTelemetryPanel.status'), cell: info => {
       const state = String(info.getValue());
       const styles: Record<string, string> = {
         active: 'bg-[var(--pos)]/10 text-[var(--pos)] border-[var(--pos)]/30',
@@ -66,15 +70,15 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
         styles[state] || styles.deleted,
       )}>{state}</span>;
     } },
-    { id: 'updatedAt', accessorFn: row => row.updatedAt || '', header: 'Last Updated', cell: info => {
+    { id: 'updatedAt', accessorFn: row => row.updatedAt || '', header: t('systemUsersPanel.lastUpdated'), cell: info => {
       // E2: distinguish "the directory does not know" from a real timestamp.
       const raw = String(info.getValue());
-      if (!raw) return <span className="text-xs text-[var(--muted)]">Unknown</span>;
+      if (!raw) return <span className="text-xs text-[var(--muted)]">{t('systemUsersPanel.unknown')}</span>;
       const when = new Date(raw);
-      if (Number.isNaN(when.getTime())) return <span className="text-xs text-[var(--muted)]">Unknown</span>;
-      return <span className="text-xs font-mono text-[var(--muted)]">{when.toLocaleString()}</span>;
+      if (Number.isNaN(when.getTime())) return <span className="text-xs text-[var(--muted)]">{t('systemUsersPanel.unknown')}</span>;
+      return <span className="text-xs font-mono text-[var(--muted)]">{when.toLocaleString(screenLocale())}</span>;
     } },
-    { id: 'actions', header: 'Actions', cell: info => {
+    { id: 'actions', header: t('systemUsersPanel.actions'), cell: info => {
       const row = info.row.original as (typeof usersList)[number];
       const busy = suspendingUid !== null;
       const state = row.accountState || 'active';
@@ -85,14 +89,14 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
             onClick={() => void openUserDetail(row.uid)}
             className="px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider border border-[var(--brass)]/30 bg-[var(--brass)]/5 text-[var(--brass-text)] hover:bg-[var(--brass)]/10 transition-all"
           >
-            Details
+            {t('systemUsersPanel.details')}
           </button>
           <button
             type="button"
             onClick={() => startEditingUser(row)}
             className="px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:bg-[var(--ink)] transition-all"
           >
-            Modify
+            {t('systemUsersPanel.modify')}
           </button>
           {state === 'suspended' ? (
             <button
@@ -101,7 +105,7 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
               onClick={() => void handleReactivateUser(row)}
               className="px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider border border-[var(--pos)]/30 bg-[var(--pos)]/10 text-[var(--pos)] hover:bg-[var(--pos)]/10 transition-all disabled:opacity-50"
             >
-              Reactivate
+              {t('systemUsersPanel.reactivate')}
             </button>
           ) : state === 'active' ? (
             <button
@@ -110,7 +114,7 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
               onClick={() => void handleSuspendUser(row)}
               className="px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider border border-[var(--neg)]/30 bg-[var(--neg)]/10 text-[var(--neg)] hover:bg-[var(--neg)]/10 transition-all disabled:opacity-50"
             >
-              Suspend
+              {t('systemUsersPanel.suspend')}
             </button>
           ) : null}
         </div>
@@ -123,56 +127,56 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                   <div className="p-4 md:p-6 border-b border-[var(--line)] flex items-center justify-between bg-[var(--ink)]">
                     <div className="flex items-center gap-3">
                       <Users aria-hidden="true" size={16} className="text-[var(--muted)]" />
-                      <h2 className="text-xs font-black uppercase tracking-widest text-[var(--text)]">Platform User Ledger</h2>
+                      <h2 className="text-xs font-black uppercase tracking-widest text-[var(--text)]">{t('systemUsersPanel.platformUserLedger')}</h2>
                     </div>
                   </div>
                   <div className="px-4 pt-4 flex flex-wrap items-end gap-3">
                     <label className="flex flex-col gap-1">
-                      <span className="text-xs font-black uppercase tracking-widest text-[var(--muted)]">Role</span>
+                      <span className="text-xs font-black uppercase tracking-widest text-[var(--muted)]">{t('adminOperationsPanel.role')}</span>
                       <select
                         value={usersQuery.role}
                         onChange={e => setUsersFilter({ role: e.target.value })}
                         className="input-field h-9 bg-[var(--ink)] border border-[var(--line)] rounded-lg px-2 text-xs font-bold text-[var(--text)]"
                       >
-                        <option value="">Any role</option>
-                        <option value="client">Client</option>
-                        <option value="admin">Admin</option>
+                        <option value="">{t('systemUsersPanel.anyRole')}</option>
+                        <option value="client">{t('systemUsersPanel.client')}</option>
+                        <option value="admin">{t('systemUsersPanel.admin')}</option>
                       </select>
                     </label>
                     <label className="flex flex-col gap-1">
-                      <span className="text-xs font-black uppercase tracking-widest text-[var(--muted)]">Status</span>
+                      <span className="text-xs font-black uppercase tracking-widest text-[var(--muted)]">{t('systemTelemetryPanel.status')}</span>
                       <select
                         value={usersQuery.status}
                         onChange={e => setUsersFilter({ status: e.target.value })}
                         className="input-field h-9 bg-[var(--ink)] border border-[var(--line)] rounded-lg px-2 text-xs font-bold text-[var(--text)]"
                       >
-                        <option value="">Any status</option>
-                        <option value="active">Active</option>
-                        <option value="suspended">Suspended</option>
+                        <option value="">{t('systemUsersPanel.anyStatus')}</option>
+                        <option value="active">{t('systemUsersPanel.active')}</option>
+                        <option value="suspended">{t('systemUsersPanel.suspended')}</option>
                       </select>
                     </label>
                     <label className="flex flex-col gap-1">
-                      <span className="text-xs font-black uppercase tracking-widest text-[var(--muted)]">Grant</span>
+                      <span className="text-xs font-black uppercase tracking-widest text-[var(--muted)]">{t('systemUsersPanel.grant')}</span>
                       <select
                         value={usersQuery.grant}
                         onChange={e => setUsersFilter({ grant: e.target.value })}
                         className="input-field h-9 bg-[var(--ink)] border border-[var(--line)] rounded-lg px-2 text-xs font-bold text-[var(--text)]"
                       >
-                        <option value="">Any grant</option>
-                        <option value="active">Active grant (any kind)</option>
-                        <option value="tester">Tester grant</option>
-                        <option value="complimentary">Complimentary grant</option>
-                        <option value="none">No grant</option>
+                        <option value="">{t('systemUsersPanel.anyGrant')}</option>
+                        <option value="active">{t('systemUsersPanel.activeGrantAnyKind')}</option>
+                        <option value="tester">{t('systemUsersPanel.testerGrant')}</option>
+                        <option value="complimentary">{t('systemUsersPanel.complimentaryGrant')}</option>
+                        <option value="none">{t('systemUsersPanel.noGrant')}</option>
                       </select>
                     </label>
                     <label className="flex flex-col gap-1">
-                      <span className="text-xs font-black uppercase tracking-widest text-[var(--muted)]">Plan</span>
+                      <span className="text-xs font-black uppercase tracking-widest text-[var(--muted)]">{t('grantManagementPanel.plan')}</span>
                       <select
                         value={usersQuery.plan}
                         onChange={e => setUsersFilter({ plan: e.target.value })}
                         className="input-field h-9 bg-[var(--ink)] border border-[var(--line)] rounded-lg px-2 text-xs font-bold text-[var(--text)]"
                       >
-                        <option value="">Any plan</option>
+                        <option value="">{t('systemUsersPanel.anyPlan')}</option>
                         {PLAN_FILTERS.map(id => <option key={id} value={id}>{id}</option>)}
                       </select>
                     </label>
@@ -186,33 +190,29 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                         }}
                         className="h-9 px-3 rounded-lg border border-[var(--line)] text-xs font-black uppercase tracking-widest text-[var(--muted)] hover:bg-[var(--ink)] transition-all"
                       >
-                        Reset filters
+                        {t('systemUsersPanel.resetFilters')}
                       </button>
                     ) : null}
                   </div>
                   <p className="px-4 pt-3 text-sm text-[var(--muted)]">
-                    {usersCounts
-                      ? `Showing ${usersList.length} loaded of ${usersCounts.profiles} profiles${usersCounts.orphaned > 0 ? ` · ${usersCounts.orphaned} orphaned identities listed with their state` : ''}`
-                      : `Showing ${usersList.length} profiles`}
-                    {usersQuery.role || usersQuery.status || usersQuery.grant || usersQuery.plan || usersQuery.search ? ' (filtered view; counts are unfiltered totals)' : ''}
-                    {usersNextStartAfter ? ' · more pages available below' : ''}
+                    {usersCounts ? usersCounts.orphaned > 0 ? usersQuery.role || usersQuery.status || usersQuery.grant || usersQuery.plan || usersQuery.search ? t('systemUsersPanel.showingLoadedProfilesOrphanedIdentities', { count: usersList.length, profiles: usersCounts.profiles, orphaned: usersCounts.orphaned }) : t('systemUsersPanel.showingLoadedProfilesOrphanedIdentities2', { count: usersList.length, profiles: usersCounts.profiles, orphaned: usersCounts.orphaned }) : usersQuery.role || usersQuery.status || usersQuery.grant || usersQuery.plan || usersQuery.search ? t('systemUsersPanel.showingLoadedProfilesFilteredView', { count: usersList.length, profiles: usersCounts.profiles }) : t('systemUsersPanel.showingLoadedProfiles', { count: usersList.length, profiles: usersCounts.profiles }) : usersQuery.role || usersQuery.status || usersQuery.grant || usersQuery.plan || usersQuery.search ? t('systemUsersPanel.showingProfilesFilteredViewCounts', { count: usersList.length }) : t('systemUsersPanel.showingProfiles', { count: usersList.length })}{usersNextStartAfter ? ` ${t('systemUsersPanel.morePagesAvailableBelow')}` : ''}
                   </p>
                   {usersError && <p role="alert" className="p-4 text-sm text-[var(--neg)]">{usersError}</p>}
                   {!usersError && <TanStackDataGrid
-                    caption="Platform users"
+                    caption={t('systemUsersPanel.platformUsers')}
                     data={usersList}
                     columns={columns}
                     rowHeaderColumn="user"
                     pageSize={25}
-                    searchPlaceholder="Search by email or id (server-side)..."
-                    searchLabel="Search platform users"
+                    searchPlaceholder={t('systemUsersPanel.searchEmailIdServerSide')}
+                    searchLabel={t('systemUsersPanel.searchPlatformUsers')}
                     searchValue={searchDraft}
                     onSearchChange={setSearchDraft}
                     columnScope="platform-users"
-                    columnLabel="Platform users columns"
-                    columnNames={['User Details', 'Role', 'Status', 'Last Updated', 'Actions']}
-                    emptyState={<EmptyState title="No user records yet" description="Users appear here when they sign in to this deployment." />}
-                    filteredEmptyState={<EmptyState title="No user matches your search" description="Try another email, role or id." />}
+                    columnLabel={t('systemUsersPanel.platformUsersColumns')}
+                    columnNames={[t('systemUsersPanel.userDetails'), t('adminOperationsPanel.role'), t('systemTelemetryPanel.status'), t('systemUsersPanel.lastUpdated'), t('systemUsersPanel.actions')]}
+                    emptyState={<EmptyState title={t('systemUsersPanel.noUserRecordsYet')} description={t('systemUsersPanel.usersAppearHereWhenThey')} />}
+                    filteredEmptyState={<EmptyState title={t('systemUsersPanel.noUserMatchesYourSearch')} description={t('systemUsersPanel.tryAnotherEmailRoleId')} />}
                   />}
                   {usersNextStartAfter ? (
                     <div className="p-4 border-t border-[var(--line)]">
@@ -222,7 +222,7 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                         disabled={loadingUsers}
                         className="w-full py-2.5 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-black uppercase tracking-widest text-[var(--muted)] hover:bg-[var(--ink)] transition-all disabled:opacity-50"
                       >
-                        {loadingUsers ? 'Loading…' : `Load more (${usersList.length} loaded)`}
+                        {loadingUsers ? t('adminOperationsPanel.loading') : t('systemUsersPanel.loadMoreLoaded', { count: usersList.length })}
                       </button>
                     </div>
                   ) : null}
@@ -235,9 +235,9 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                   <div className="bg-[var(--surface)] border border-[var(--brass)] rounded-xl p-6 shadow-xl">
                     <div className="flex items-start justify-between gap-3 mb-4 pb-4 border-b border-[var(--line)]">
                       <div>
-                        <h2 className="text-xs font-black uppercase tracking-widest text-[var(--brass-text)]">Directory Detail</h2>
+                        <h2 className="text-xs font-black uppercase tracking-widest text-[var(--brass-text)]">{t('systemUsersPanel.directoryDetail')}</h2>
                         <div className="flex flex-col mt-1">
-                          <span className="text-xs font-bold text-[var(--text)]">{userDetail.user.email || 'Unknown Email'}</span>
+                          <span className="text-xs font-bold text-[var(--text)]">{userDetail.user.email || t('systemUsersPanel.unknownEmail')}</span>
                           <span className="text-xs font-mono text-[var(--muted)] break-all">{userDetail.user.uid}</span>
                         </div>
                       </div>
@@ -246,30 +246,30 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                         onClick={() => closeUserDetail()}
                         className="px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider border border-[var(--line)] text-[var(--muted)] hover:bg-[var(--ink)] transition-all"
                       >
-                        Close
+                        {t('systemArchitecture.close')}
                       </button>
                     </div>
                     {loadingUserDetail ? (
-                      <p className="text-sm text-[var(--muted)]">Loading directory detail…</p>
+                      <p className="text-sm text-[var(--muted)]">{t('systemUsersPanel.loadingDirectoryDetail')}</p>
                     ) : userDetailError ? (
                       <p role="alert" className="text-sm text-[var(--neg)]">{userDetailError}</p>
                     ) : (
                       <div className="space-y-5 text-xs">
                         <section>
-                          <h3 className="font-black uppercase tracking-widest text-[var(--muted)] mb-2">Identity &amp; role</h3>
+                          <h3 className="font-black uppercase tracking-widest text-[var(--muted)] mb-2">{t('systemUsersPanel.identityRole')}</h3>
                           <ul className="space-y-1 text-[var(--text)]">
-                            <li>{`Directory state: ${userDetail.user.accountState} · role: ${userDetail.user.role}${userDetail.user.isAdmin ? ' (admin index present)' : ''}`}</li>
-                            <li>{`Registered: ${userDetail.user.createdAt || 'Unknown'} · last updated: ${userDetail.user.updatedAt || 'Unknown'}`}</li>
-                            <li>{`Email verified: ${userDetail.user.auth.emailVerified === null ? 'Unavailable' : userDetail.user.auth.emailVerified ? 'yes' : 'no'} · provider: ${userDetail.user.auth.provider || 'Unavailable'} · MFA: ${userDetail.user.auth.mfaEnrolled === null ? 'Unavailable' : userDetail.user.auth.mfaEnrolled ? 'enrolled' : 'not enrolled'}`}</li>
-                            <li>{`Last sign-in: ${userDetail.user.auth.lastSignInAt || 'Unavailable'}`}</li>
-                            <li>{`Claims vs directory: ${userDetail.identity.claimAdmin === null ? 'no claim' : userDetail.identity.claimAdmin ? 'admin claim' : 'no admin claim'} / directory ${userDetail.identity.directoryAdmin ? 'admin' : 'client'}${userDetail.identity.claimSyncNeeded ? ' · projection needs repair' : ''}${userDetail.identity.needsReview ? ' · needs review' : ''}`}</li>
+                            <li>{userDetail.user.isAdmin ? t('systemUsersPanel.directoryStateRoleAdminIndex', { accountState: userDetail.user.accountState, role: userDetail.user.role }) : t('systemUsersPanel.directoryStateRole', { accountState: userDetail.user.accountState, role: userDetail.user.role })}</li>
+                            <li>{t('systemUsersPanel.registeredLastUpdated', { createdAt: userDetail.user.createdAt || t('systemUsersPanel.unknown'), updatedAt: userDetail.user.updatedAt || t('systemUsersPanel.unknown') })}</li>
+                            <li>{userDetail.user.auth.emailVerified === null ? t('systemUsersPanel.emailVerifiedUnavailable') : userDetail.user.auth.emailVerified ? t('systemUsersPanel.emailVerifiedYes') : t('systemUsersPanel.emailVerifiedNo')}{` ${t('systemUsersPanel.provider', { provider: userDetail.user.auth.provider || t('adminOperationsPanel.unavailable') })}`}{userDetail.user.auth.mfaEnrolled === null ? ` ${t('systemUsersPanel.mfaUnavailable')}` : userDetail.user.auth.mfaEnrolled ? ` ${t('systemUsersPanel.mfaEnrolled')}` : ` ${t('systemUsersPanel.mfaNotEnrolled')}`}</li>
+                            <li>{t('systemUsersPanel.lastSign', { lastSignInAt: userDetail.user.auth.lastSignInAt || t('adminOperationsPanel.unavailable') })}</li>
+                            <li>{userDetail.identity.claimAdmin === null ? userDetail.identity.directoryAdmin ? t('systemUsersPanel.claimsVsDirectoryNoClaim') : t('systemUsersPanel.claimsVsDirectoryNoClaim2') : userDetail.identity.claimAdmin ? userDetail.identity.directoryAdmin ? t('systemUsersPanel.claimsVsDirectoryAdminClaim') : t('systemUsersPanel.claimsVsDirectoryAdminClaim2') : userDetail.identity.directoryAdmin ? t('systemUsersPanel.claimsVsDirectoryNoAdmin') : t('systemUsersPanel.claimsVsDirectoryNoAdmin2')}{userDetail.identity.claimSyncNeeded && <> {t('systemUsersPanel.projectionNeedsRepair')}</>}{userDetail.identity.needsReview && <> {t('systemUsersPanel.needsReview')}</>}</li>
                             {userDetail.identity.notes.map(note => <li key={note} className="text-[var(--warn)]">{note}</li>)}
                           </ul>
                         </section>
                         <section>
-                          <h3 className="font-black uppercase tracking-widest text-[var(--muted)] mb-2">Access grants</h3>
+                          <h3 className="font-black uppercase tracking-widest text-[var(--muted)] mb-2">{t('grantManagementPanel.accessGrants')}</h3>
                           {userDetail.activeGrants.length === 0 ? (
-                            <p className="text-[var(--muted)]">No active grant.</p>
+                            <p className="text-[var(--muted)]">{t('systemUsersPanel.noActiveGrant')}</p>
                           ) : (
                             <ul className="space-y-1 text-[var(--text)]">
                               {userDetail.activeGrants.map(g => (
@@ -280,26 +280,26 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                             </ul>
                           )}
                           {userDetail.recentGrants.length > userDetail.activeGrants.length ? (
-                            <p className="text-[var(--muted)] mt-1">{userDetail.recentGrants.length} grants in history (including ended).</p>
+                            <p className="text-[var(--muted)] mt-1">{t('systemUsersPanel.grantsHistoryIncludingEnded', { count: userDetail.recentGrants.length })}</p>
                           ) : null}
                         </section>
                         <section>
-                          <h3 className="font-black uppercase tracking-widest text-[var(--muted)] mb-2">Workspaces &amp; effective access</h3>
+                          <h3 className="font-black uppercase tracking-widest text-[var(--muted)] mb-2">{t('systemUsersPanel.workspacesEffectiveAccess')}</h3>
                           {userDetail.workspaces.length === 0 ? (
-                            <p className="text-[var(--muted)]">No owned or member workspaces.</p>
+                            <p className="text-[var(--muted)]">{t('systemUsersPanel.noOwnedMemberWorkspaces')}</p>
                           ) : (
                             <ul className="space-y-2 text-[var(--text)]">
                               {userDetail.workspaces.map(w => (
                                 <li key={w.id} className="border border-[var(--line)] rounded-lg p-2">
                                   <div className="font-bold">{`${w.name} (${w.relationship})`}</div>
                                   <div>
-                                    {`plan meter: ${w.entitlement.effectivePlan} from ${w.entitlement.planSource} (sources: ${w.entitlement.sources.join(', ') || 'none'})${w.entitlement.tester ? ' · tester' : ''}${w.entitlement.suspended ? ' · suspended' : ''}${w.billingBypassed ? ' · billing bypassed by grant' : ''}`}
+                                    {t('systemUsersPanel.planMeterFromSources', { effectivePlan: w.entitlement.effectivePlan, planSource: w.entitlement.planSource, sources: w.entitlement.sources.join(', ') || t('adminOperationsPanel.none') })}{w.entitlement.tester ? ` ${t('systemUsersPanel.tester')}` : ''}{w.entitlement.suspended ? ` ${t('systemUsersPanel.suspended2')}` : ''}{w.billingBypassed ? ` ${t('systemUsersPanel.billingBypassedGrant')}` : ''}
                                   </div>
                                   <div className="text-[var(--muted)]">
-                                    {`subscription: ${w.subscription.subscriptionStatus || 'none'}${w.subscription.paymentStatus ? ` / ${w.subscription.paymentStatus}` : ''}${w.planBeforeGrant ? ` · plan before grant: ${w.planBeforeGrant}` : ''}`}
+                                    {w.planBeforeGrant ? t('systemUsersPanel.subscriptionPlanBeforeGrant', { subscriptionStatus: w.subscription.subscriptionStatus || t('adminOperationsPanel.none'), value: w.subscription.paymentStatus ? ` / ${w.subscription.paymentStatus}` : '', planBeforeGrant: w.planBeforeGrant }) : t('systemUsersPanel.subscription', { subscriptionStatus: w.subscription.subscriptionStatus || t('adminOperationsPanel.none'), value: w.subscription.paymentStatus ? ` / ${w.subscription.paymentStatus}` : '' })}
                                   </div>
                                   <div className="text-[var(--muted)]">
-                                    {`limits: ${w.limits.computeCreditBalance ?? 'unknown'} compute credits · ${w.limits.apiQuotaMonthlyLimitCents ?? 'unknown'}¢/month API · ${w.limits.maxSeats ?? 'plan default'} seats`}
+                                    {t('systemUsersPanel.limitsComputeCreditsMonthApi', { computeCreditBalance: w.limits.computeCreditBalance ?? t('grantManagementPanel.unknown'), apiQuotaMonthlyLimit: w.limits.apiQuotaMonthlyLimitCents ?? t('grantManagementPanel.unknown'), maxSeats: w.limits.maxSeats ?? t('systemUsersPanel.planDefault') })}
                                   </div>
                                   {w.entitlement.discrepancies.length > 0 ? (
                                     <ul className="mt-1 text-[var(--warn)]">
@@ -312,9 +312,9 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                           )}
                         </section>
                         <section>
-                          <h3 className="font-black uppercase tracking-widest text-[var(--muted)] mb-2">Source disagreements</h3>
+                          <h3 className="font-black uppercase tracking-widest text-[var(--muted)] mb-2">{t('systemUsersPanel.sourceDisagreements')}</h3>
                           {userDetail.drift.length === 0 ? (
-                            <p className="text-[var(--pos)]">All sources agree.</p>
+                            <p className="text-[var(--pos)]">{t('systemUsersPanel.allSourcesAgree')}</p>
                           ) : (
                             <ul className="space-y-1 text-[var(--warn)]">
                               {userDetail.drift.map(d => (
@@ -329,14 +329,14 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                             onClick={() => startEditingUser({ uid: userDetail.user.uid, email: userDetail.user.email || '', role: userDetail.user.role })}
                             className="flex-1 px-3 py-2 rounded-lg text-xs font-black uppercase tracking-wider border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:bg-[var(--ink)] transition-all"
                           >
-                            Edit role
+                            {t('systemUsersPanel.editRole')}
                           </button>
                           <button
                             type="button"
                             onClick={() => closeUserDetail()}
                             className="flex-1 px-3 py-2 rounded-lg text-xs font-black uppercase tracking-wider border border-[var(--line)] text-[var(--muted)] hover:bg-[var(--ink)] transition-all"
                           >
-                            Close
+                            {t('systemArchitecture.close')}
                           </button>
                         </div>
                       </div>
@@ -354,10 +354,10 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                       <Wrench aria-hidden="true" size={14} className="text-[var(--brass-text)]" />
                     </div>
                     <div>
-                      <h2 className="text-xs font-black uppercase tracking-widest text-[var(--text)]">Deep Profile Tuning</h2>
+                      <h2 className="text-xs font-black uppercase tracking-widest text-[var(--text)]">{t('systemUsersPanel.deepProfileTuning')}</h2>
                       {editingUser && (
                         <div className="flex flex-col mt-1">
-                          <span className="text-xs font-bold text-[var(--text)]">{editingUser.email || 'Unknown Email'}</span>
+                          <span className="text-xs font-bold text-[var(--text)]">{editingUser.email || t('systemUsersPanel.unknownEmail')}</span>
                           <span className="text-xs font-mono text-[var(--muted)]">{editingUser.uid}</span>
                         </div>
                       )}
@@ -368,14 +368,14 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                     <form onSubmit={handleSaveUser} className="space-y-6">
                       <div className="space-y-4">
                         <div>
-                          <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-1.5 ml-0.5" label="Authority Role">
+                          <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-1.5 ml-0.5" label={t('systemUsersPanel.authorityRole')}>
                             <select
                               value={userFormState.role}
                               onChange={e => setUserFormState(prev => ({ ...prev, role: e.target.value }))}
                               className="input-field w-full h-11 bg-[var(--ink)] border border-[var(--line)] rounded-xl px-4 text-xs font-bold text-[var(--text)] focus:border-[var(--focus)] outline-none transition-all"
                             >
-                              <option value="client">Client (Standard Access)</option>
-                              <option value="admin">Admin (System Access)</option>
+                              <option value="client">{t('systemUsersPanel.clientStandardAccess')}</option>
+                              <option value="admin">{t('systemUsersPanel.adminSystemAccess')}</option>
                             </select>
                           </Labelled>
                         </div>
@@ -392,20 +392,20 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                           onClick={() => setEditingUser(null)}
                           className="flex-1 px-4 py-3 border border-[var(--line)] rounded-xl text-xs font-black uppercase tracking-widest text-[var(--muted)] hover:bg-[var(--ink)] transition-all"
                         >
-                          Cancel
+                          {t('grantManagementPanel.cancel')}
                         </button>
                         <button
                           type="submit"
                           disabled={savingUser}
                           className="flex-[2] px-4 py-3 bg-[var(--brass)] text-[var(--on-brass)] rounded-xl text-xs font-black uppercase tracking-widest hover:bg-[var(--tech-blue)] transition-all disabled:opacity-50"
-                         aria-label={savingUser ? 'Syncing user directives' : 'Deploy Directives'}>
-                          {savingUser ? 'Syncing...' : 'Deploy Directives'}
+                         aria-label={savingUser ? t('systemUsersPanel.syncingUserDirectives') : t('systemUsersPanel.deployDirectives')}>
+                          {savingUser ? t('systemUsersPanel.syncing') : t('systemUsersPanel.deployDirectives')}
                         </button>
                       </div>
                     </form>
                   ) : (
                     <div className="text-center py-8">
-                      <p className="text-xs font-bold uppercase tracking-widest text-[var(--muted)]">Select a user profile to override limits & roles</p>
+                      <p className="text-xs font-bold uppercase tracking-widest text-[var(--muted)]">{t('systemUsersPanel.selectUserProfileOverrideLimits')}</p>
                     </div>
                   )}
                 </div>

@@ -7,6 +7,7 @@ import type { Bill } from '../types';
 import { claimOf } from './expenseClaims';
 import { receiptsByBill } from './receiptBillLinkage';
 import { validCustomReportPeriod } from './reportCustomPeriod';
+import { importWords } from '../locales/areas/import-words';
 
 export interface ReceiptAttachmentLink {
   id: string;
@@ -77,7 +78,7 @@ export function receiptChecklist(input: ReceiptChecklistInput): ReceiptChecklist
     return [{
       billId: bill.id,
       billNumber: bill.number || bill.id,
-      employeeName: bill.vendorName?.trim() || claim.submittedByName?.trim() || 'Unknown employee',
+      employeeName: bill.vendorName?.trim() || claim.submittedByName?.trim() || importWords.t('receiptChecklist.unknownEmployee'),
       submittedBy: claim.submittedByName?.trim() || '',
       date,
       state: claim.state,

@@ -1,4 +1,5 @@
 import { convertMinorUnits } from './currencyMinorUnits';
+import { reportWords } from '../locales/areas/report-words';
 
 /**
  * A-72: a customer's or vendor's statement scoped to one entity label (the workspace's World /
@@ -351,18 +352,18 @@ export function entityStatementNote(input: {
   mixedLabelDocuments?: number;
 }): string {
   if (!input.entity) return '';
-  const scope = input.entity === UNLABELLED_ENTITY ? 'documents with no entity label' : `the entity “${input.entity}”`;
+  const scope = input.entity === UNLABELLED_ENTITY ? reportWords.t('statementByEntity.documentsNoEntityLabel') : reportWords.t('statementByEntity.entity', { entity: input.entity });
   const n = input.paymentsWithoutScope;
-  const money = (cents: number | undefined, text: string | undefined) => (text ? text : cents ? `${cents} cents` : '');
+  const money = (cents: number | undefined, text: string | undefined) => (text ? text : cents ? reportWords.t('statementByEntity.cents', { cents }) : '');
   const parts: string[] = [];
   if ((input.allocatedElsewhereCents ?? 0) > 0) parts.push(`${money(input.allocatedElsewhereCents, input.formattedElsewhere)} applied to documents outside this entity`);
   if ((input.unappliedCents ?? 0) > 0) parts.push(`${money(input.unappliedCents, input.formattedUnapplied)} applied to no document yet`);
   const breakdown = parts.length ? `: ${parts.join(' and ')}` : '';
   const missing = n > 0
-    ? ` Of ${n} posted payment${n === 1 ? '' : 's'}, ${input.formattedMissing || `${input.paymentsWithoutScopeCents} cents`} ${n === 1 ? 'is' : 'are'} not in this statement${breakdown}.`
+    ? (n === 1 ? ` ${reportWords.t('statementByEntity.1PostedPaymentNotStatement', { formattedMissing: input.formattedMissing || `${input.paymentsWithoutScopeCents} cents`, breakdown })}` : ` ${reportWords.t('statementByEntity.postedPaymentsNotStatement', { n, formattedMissing: input.formattedMissing || `${input.paymentsWithoutScopeCents} cents`, breakdown })}`)
     : '';
   const mixed = (input.mixedLabelDocuments ?? 0) > 0
-    ? ` ${input.mixedLabelDocuments} document${input.mixedLabelDocuments === 1 ? ' carries' : 's carry'} lines for more than one entity and ${input.mixedLabelDocuments === 1 ? 'is' : 'are'} in no single-entity statement; the whole-account statement has ${input.mixedLabelDocuments === 1 ? 'it' : 'them'}.`
+    ? (input.mixedLabelDocuments === 1 ? ` ${reportWords.t('statementByEntity.1DocumentCarriesLinesMore')}` : ` ${reportWords.t('statementByEntity.documentsCarryLinesMoreThan', { mixedLabelDocuments: String(input.mixedLabelDocuments) })}`)
     : '';
-  return `This statement covers ${scope} only, read from the same documents as the whole-account statement.${missing}${mixed} The PDF and e-mailed statements cover the same entity.`;
+  return reportWords.t('statementByEntity.statementCoversOnlyReadFrom', { scope, missing, mixed });
 }

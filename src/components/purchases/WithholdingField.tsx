@@ -3,6 +3,8 @@ import { formatCurrency } from '../../lib/utils';
 import { calculateDocumentTax } from '../../lib/documentMath';
 import { withheldCents, withholdingOn } from '../../lib/tax/withholding';
 import type { DocumentTaxInput } from '../../lib/documentMath';
+import { purchases } from '../../locales/areas/purchases';
+import { useArea } from '../../locales/useArea';
 
 export interface Withholding { withheldCents: number; ratePercent: number; certificate?: string }
 
@@ -25,6 +27,7 @@ export default function WithholdingField({ vendor, date, allocations, bills, cur
   onChange: (w: Withholding | null) => void;
   onUserEdit?: () => void;
 }) {
+  const t = useArea(purchases);
   const id = useId();
   const found = withholdingOn(vendor, date);
   const inherited = found?.state === 'good' ? String(found.certificate.ratePercent) : '';
@@ -63,12 +66,12 @@ export default function WithholdingField({ vendor, date, allocations, bills, cur
 
   return (
     <div className="p-3 rounded-lg border border-[var(--line)] text-xs space-y-1">
-      <label htmlFor={id} className="font-semibold text-[var(--text)]">Tax withheld at source, %</label>
+      <label htmlFor={id} className="font-semibold text-[var(--text)]">{t('withholdingField.taxWithheldSource')}</label>
       <input id={id} type="number" min="0" max="100" step="0.01" value={rate} onChange={e => { setRate(e.target.value); setTyped(e.target.value !== ''); onUserEdit?.(); }} placeholder="0"
         className="input-field w-24 ms-2 px-2 py-1 bg-[var(--panel)] border border-[var(--line)] rounded-md font-mono text-right" />
-      {found?.state === 'good' && <p className="text-[var(--muted)]">Certificate {found.certificate.number || ''}: {found.certificate.ratePercent}%{found.certificate.expires ? `, good until ${found.certificate.expires}` : ''}.</p>}
-      {found?.state === 'expired' && <p role="status" className="text-[var(--warn)]">Their withholding certificate ran out on {found.certificate.expires}: ask for a new one, or withhold at the full rate.</p>}
-      {withheld > 0 && <p role="status">Withheld {formatCurrency(withheld, currency)} on {formatCurrency(paid - vat, currency)} before VAT; the vendor gets {formatCurrency(paid - withheld, currency)}.</p>}
+      {found?.state === 'good' && <p className="text-[var(--muted)]">{found.certificate.expires ? t('withholdingField.certificateGoodUntil', { number: found.certificate.number || '', ratePercent: found.certificate.ratePercent, expires: found.certificate.expires }) : t('withholdingField.certificate', { number: found.certificate.number || '', ratePercent: found.certificate.ratePercent })}</p>}
+      {found?.state === 'expired' && <p role="status" className="text-[var(--warn)]">{t('withholdingField.theirWithholdingCertificateRanOut', { expires: found.certificate.expires ?? '' })}</p>}
+      {withheld > 0 && <p role="status">{t('withholdingField.withheldBeforeVatVendorGets', { amount: formatCurrency(withheld, currency), amount2: formatCurrency(paid - vat, currency), amount3: formatCurrency(paid - withheld, currency) })}</p>}
     </div>
   );
 }

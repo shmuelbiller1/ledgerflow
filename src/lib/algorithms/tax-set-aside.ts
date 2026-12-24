@@ -4,6 +4,8 @@ import { currencyDigits } from '../../lib/currencyMinorUnits';
 import { AlgorithmDefinition } from './types';
 import { isCashAccount, isPostable, lineAmount } from '../../lib/txFilters';
 import { percentOf } from '../percentBar';
+import { insightWords } from '../../locales/areas/insight-words';
+import { insightShared } from '../../locales/areas/insight-shared';
 
 // Calculates running safe-to-spend balance based on virtual envelopes
 export function calculateSafeToSpend(transactions: readonly Transaction[], accounts: readonly ChartAccount[], options: { entityType?: string; taxRatePercent?: number; homeCurrency?: string } = {}) {
@@ -91,18 +93,18 @@ export function calculateSafeToSpend(transactions: readonly Transaction[], accou
 export const TAX_SET_ASIDE_ALGO: AlgorithmDefinition = {
   id: 'tax_set_aside',
   domain: 'planning',
-  name: 'Virtual Tax Envelopes (Safe-to-Spend)',
+  get name() { return insightWords.t('taxSetAside.virtualTaxEnvelopesSafeSpend'); },
   tags: ['Tax', 'Treasury', 'Liquidity', 'Envelopes'],
-  description: 'Maintains a running tax estimate on YTD net profit and a standard operating reserve to calculate a mathematically rigorous "Safe to Spend" number.',
+  get description() { return insightShared.t('taxSetAside.maintainsRunningTaxEstimateYtd'); },
   inputs: [
     {
       kind: 'select',
       key: 'entityType',
-      label: 'Tax Entity Structure',
+      get label() { return insightWords.t('taxSetAside.taxEntityStructure'); },
       options: [
-        { value: 'c_corp', label: 'C-Corporation (21% Flat Federal Tax)' },
-        { value: 'pass_through', label: 'Pass-Through / LLC / Sole Prop (25% Blended Inc + SE Tax)' },
-        { value: 'flat_20', label: 'Flat Tax Reserve (20%)' }
+        { value: 'c_corp', get label() { return insightWords.t('taxSetAside.cCorporation21FlatFederal'); } },
+        { value: 'pass_through', get label() { return insightWords.t('taxSetAside.passThroughLlcSoleProp'); } },
+        { value: 'flat_20', get label() { return insightWords.t('taxSetAside.flatTaxReserve20'); } }
       ],
       defaultValue: 'c_corp'
     }
@@ -117,28 +119,28 @@ export const TAX_SET_ASIDE_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Raw Liquidity', value: `${formatCurrency(result.rawCashCents, ctx.reportingCurrency)}` },
-        { label: 'YTD Tax Reserve', value: `${formatCurrency(result.estimatedTaxCents, ctx.reportingCurrency)}`, color: 'red' },
-        { label: 'Operating Buffer (60-Days)', value: `${formatCurrency(result.recommendedReserveCents, ctx.reportingCurrency)}`, color: 'orange' },
-        { label: 'True Safe-to-Spend', value: `${formatCurrency(result.safeToSpendCents, ctx.reportingCurrency)}`, color: 'green' }
+        { label: insightWords.t('taxSetAside.rawLiquidity'), value: `${formatCurrency(result.rawCashCents, ctx.reportingCurrency)}` },
+        { label: insightWords.t('taxSetAside.ytdTaxReserve'), value: `${formatCurrency(result.estimatedTaxCents, ctx.reportingCurrency)}`, color: 'red' },
+        { label: insightWords.t('taxSetAside.operatingBuffer60Days'), value: `${formatCurrency(result.recommendedReserveCents, ctx.reportingCurrency)}`, color: 'orange' },
+        { label: insightWords.t('taxSetAside.trueSafeSpend'), value: `${formatCurrency(result.safeToSpendCents, ctx.reportingCurrency)}`, color: 'green' }
       ],
       charts: [
           {
              data: [
-                 { name: 'Raw Cash', value: majorOf(result.rawCashCents) },
-                 { name: 'Tax Reserve', value: majorOf(result.estimatedTaxCents) },
-                 { name: 'Opex Buffer', value: majorOf(result.recommendedReserveCents) },
-                 { name: 'Safe to Spend', value: Math.max(0, majorOf(result.safeToSpendCents)) }
+                 { name: insightWords.t('taxSetAside.rawCash'), value: majorOf(result.rawCashCents) },
+                 { name: insightWords.t('taxSetAside.taxReserve'), value: majorOf(result.estimatedTaxCents) },
+                 { name: insightWords.t('taxSetAside.opexBuffer'), value: majorOf(result.recommendedReserveCents) },
+                 { name: insightWords.t('taxSetAside.safeSpend'), value: Math.max(0, majorOf(result.safeToSpendCents)) }
              ],
-             config: { xKey: 'name', yKeys: [{ key: 'value', color: '#10b981', name: `Allocation (${ctx.reportingCurrency})`, type: 'bar' }] }
+             config: { xKey: 'name', yKeys: [{ key: 'value', color: '#10b981', name: insightWords.t('taxSetAside.allocation', { reportingCurrency: ctx.reportingCurrency }), type: 'bar' }] }
           }
       ],
       insights: [
-        `Calculated an effective tax rate of ${result.effectiveTaxRate.toFixed(2)}% resulting in a ${formatCurrency(result.estimatedTaxCents, ctx.reportingCurrency)} projected liability on ${formatCurrency(result.netProfitCents, ctx.reportingCurrency)} YTD net profit (${result.expensesCents > 0 ? `${formatCurrency(result.expensesCents, ctx.reportingCurrency)} recognized expenses` : 'zero expenses'}).`,
-        `Automatically modeled a 60-day operating expense buffer of ${formatCurrency(result.recommendedReserveCents, ctx.reportingCurrency)} based on trailing transactional averages.`,
+        result.expensesCents > 0 ? insightWords.t('taxSetAside.calculatedEffectiveTaxRateResulting', { effectiveTaxRate: result.effectiveTaxRate.toFixed(2), amount: formatCurrency(result.estimatedTaxCents, ctx.reportingCurrency), amount2: formatCurrency(result.netProfitCents, ctx.reportingCurrency), amount3: formatCurrency(result.expensesCents, ctx.reportingCurrency) }) : insightWords.t('taxSetAside.calculatedEffectiveTaxRateResulting2', { effectiveTaxRate: result.effectiveTaxRate.toFixed(2), amount: formatCurrency(result.estimatedTaxCents, ctx.reportingCurrency), amount2: formatCurrency(result.netProfitCents, ctx.reportingCurrency) }),
+        insightWords.t('taxSetAside.automaticallyModeled60DayOperating', { amount: formatCurrency(result.recommendedReserveCents, ctx.reportingCurrency) }),
         result.safeToSpendCents < 0 
-          ? 'WARNING: Current liquidity is insufficient to cover accrued tax liabilities and standard operating reserves. Immediate capital intervention required.'
-          : 'By surfacing "Safe to Spend" instead of "Cash Balance", structural insolvency anxiety is removed. The books are mathematically clear.'
+          ? insightWords.t('taxSetAside.warningCurrentLiquidityInsufficientCover')
+          : insightWords.t('taxSetAside.surfacingSafeSpendInsteadCash')
       ]
     };
   }

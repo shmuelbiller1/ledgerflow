@@ -18,6 +18,7 @@ import { parseCsvChecked } from './csv';
 import { bankStatementDate } from './bankStatementDate';
 import { findColumn } from './xeroDocumentsImport';
 import { currencyDigits } from './currencyMinorUnits';
+import { importShared } from '../locales/areas/import-shared';
 
 export type OpenItemSide = 'customer' | 'vendor';
 
@@ -92,7 +93,7 @@ export function readOpenItemsCsv(csv: string, options: OpenItemReadOptions): Ope
   } catch (err) {
     return { rows: [], openTotalCents: 0, fileProblem: err instanceof Error ? err.message : String(err) };
   }
-  if (!table.length) return { rows: [], openTotalCents: 0, fileProblem: 'The file is empty' };
+  if (!table.length) return { rows: [], openTotalCents: 0, fileProblem: importShared.t('openItemImport.fileEmpty') };
   const header = table[0];
   // the open amount first: "amount still open" also starts with "amount"
   const col = {
@@ -104,7 +105,7 @@ export function readOpenItemsCsv(csv: string, options: OpenItemReadOptions): Ope
   col.amount = header.findIndex((cell, i) => i !== col.open && findColumn([cell], COLUMNS.amount) === 0);
   const missing = (Object.keys(col) as Array<keyof typeof col>).filter(k => col[k] < 0);
   if (missing.length) {
-    return { rows: [], openTotalCents: 0, fileProblem: `Columns missing: ${missing.join(', ')}. The first line must name the columns number, contact, date, due date, currency, amount, amount still open` };
+    return { rows: [], openTotalCents: 0, fileProblem: importShared.t('openItemImport.columnsMissingFirstLineMust', { missing: missing.join(', ') }) };
   }
 
   const contacts = new Map<string, { id: string; name: string }>();
@@ -133,20 +134,20 @@ export function readOpenItemsCsv(csv: string, options: OpenItemReadOptions): Ope
     const open = openItemMinorUnits(cell('open'), currency);
     const key = keyOf(number, contactName);
     let problem: string | null = null;
-    if (!number) problem = 'The number is missing';
-    else if (!contactName) problem = 'The contact is missing';
-    else if (isAmbiguous) problem = `More than one contact is named "${contactName}": rename one so the row names a single contact`
-    else if (!contact) problem = `"${contactName}" is not in your contacts: add it first`;
-    else if (!date) problem = 'The date must be a real date written YYYY-MM-DD';
-    else if (!dueDate) problem = 'The due date must be a real date written YYYY-MM-DD';
-    else if (dueDate < date) problem = 'Due before its own date';
-    else if (date > options.cutOverDate) problem = `Dated after the cut-over date (${options.cutOverDate}): enter it as a normal invoice or bill`;
-    else if (rowCurrency !== currency) problem = `In ${rowCurrency}, not ${currency}: nothing is converted, so enter it by hand`;
-    else if (amount === null || amount <= 0) problem = `The amount must be above 0, with at most ${currencyDigits(currency)} decimals for ${currency}`;
-    else if (open === null || open <= 0) problem = `The amount still open must be above 0, with at most ${currencyDigits(currency)} decimals for ${currency}`;
-    else if (open > amount) problem = 'The amount still open is more than the amount';
-    else if (seen.has(key)) problem = 'The same number appears twice for this contact';
-    else if (booked.has(key)) problem = 'Already in the books for this contact';
+    if (!number) problem = importShared.t('openItemImport.numberMissing');
+    else if (!contactName) problem = importShared.t('openItemImport.contactMissing');
+    else if (isAmbiguous) problem = importShared.t('openItemImport.moreThanOneContactNamed', { contactName })
+    else if (!contact) problem = importShared.t('openItemImport.notYourContactsAddFirst', { contactName });
+    else if (!date) problem = importShared.t('openItemImport.dateMustBeRealDate');
+    else if (!dueDate) problem = importShared.t('openItemImport.dueDateMustBeReal');
+    else if (dueDate < date) problem = importShared.t('openItemImport.dueBeforeItsOwnDate');
+    else if (date > options.cutOverDate) problem = importShared.t('openItemImport.datedAfterCutOverDate', { cutOverDate: options.cutOverDate });
+    else if (rowCurrency !== currency) problem = importShared.t('openItemImport.notNothingConvertedSoEnter', { rowCurrency, currency });
+    else if (amount === null || amount <= 0) problem = importShared.t('openItemImport.amountMustBeAbove0', { currencyDigits: currencyDigits(currency), currency });
+    else if (open === null || open <= 0) problem = importShared.t('openItemImport.amountStillOpenMustBe', { currencyDigits: currencyDigits(currency), currency });
+    else if (open > amount) problem = importShared.t('openItemImport.amountStillOpenMoreThan');
+    else if (seen.has(key)) problem = importShared.t('openItemImport.sameNumberAppearsTwiceContact');
+    else if (booked.has(key)) problem = importShared.t('openItemImport.alreadyBooksContact');
     if (number && contactName) seen.add(key);
     return {
       line: i + 2, number, contactName, ...(contact ? { contactId: contact.id, contactName: contact.name } : {}),
@@ -154,5 +155,5 @@ export function readOpenItemsCsv(csv: string, options: OpenItemReadOptions): Ope
       amountCents: amount ?? 0, openCents: open ?? 0, problem,
     };
   });
-  return { rows, openTotalCents: rows.filter(r => !r.problem).reduce((s, r) => s + r.openCents, 0), fileProblem: rows.length ? null : 'The file has no rows under its headings' };
+  return { rows, openTotalCents: rows.filter(r => !r.problem).reduce((s, r) => s + r.openCents, 0), fileProblem: rows.length ? null : importShared.t('openItemImport.fileHasNoRowsUnder') };
 }

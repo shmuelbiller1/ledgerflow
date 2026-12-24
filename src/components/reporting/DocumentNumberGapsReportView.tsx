@@ -11,6 +11,8 @@ import { downloadCsv } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 /** Drafts, voids and cancelled documents are not part of the issued sequence. */
 const NOT_ISSUED = new Set(['draft', 'void', 'cancelled', 'canceled', 'rejected']);
@@ -30,6 +32,7 @@ interface SourceDocument {
  * numbers instead of judging them.
  */
 export default function DocumentNumberGapsReportView() {
+  const t = useArea(reportingWords);
   const invoices = useLedgerStore(state => state.invoices);
   const bills = useLedgerStore(state => state.bills);
   const creditNotes = useLedgerStore(state => state.creditNotes);
@@ -49,12 +52,12 @@ export default function DocumentNumberGapsReportView() {
     };
     const documents: NumberedDocument[] = [];
     const excluded = { count: 0 };
-    collect(invoices as SourceDocument[], 'Invoice', documents, excluded);
-    collect(bills as SourceDocument[], 'Bill', documents, excluded);
-    collect(creditNotes as SourceDocument[], 'Credit note', documents, excluded);
-    collect(estimates as SourceDocument[], 'Estimate', documents, excluded);
+    collect(invoices as SourceDocument[], t('partyTransactionsShared.type.Invoice'), documents, excluded);
+    collect(bills as SourceDocument[], t('partyTransactionsShared.type.Bill'), documents, excluded);
+    collect(creditNotes as SourceDocument[], t('documentNumberGapsReportView.creditNote'), documents, excluded);
+    collect(estimates as SourceDocument[], t('documentNumberGapsReportView.estimate'), documents, excluded);
     return { report: documentNumberGaps(documents), excludedDrafts: excluded.count, documents: documents.length };
-  }, [invoices, bills, creditNotes, estimates, workspaceId]);
+  }, [invoices, bills, creditNotes, estimates, workspaceId, t]);
 
   const partial = Boolean(truncated.invoices || failed.invoices || truncated.bills || failed.bills ||
     truncated.creditNotes || failed.creditNotes || truncated.estimates || failed.estimates);
@@ -68,11 +71,12 @@ export function DocumentNumberGapsPanel({ report, documents = 0, excludedDrafts 
   loading?: boolean;
   partial?: boolean;
 }) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const [onlyGaps, setOnlyGaps] = useState(false);
   const visible = report.series.filter(series => !onlyGaps || series.missingCount > 0 || series.duplicates.length > 0);
   const missingText = (series: NumberSeriesGap) => series.missing.slice(0, MAX_MISSING_SHOWN).join(', ') +
-    (series.missing.length > MAX_MISSING_SHOWN ? ` … (${series.missingCount} missing in all)` : '');
+    (series.missing.length > MAX_MISSING_SHOWN ? ` ${t('documentNumberGapsReportView.missingAll', { missingCount: series.missingCount })}` : '');
 
   return <section aria-label={reportText('r.document-number-gaps', 'Document number gaps')} className="p-4 space-y-4 min-w-0">
     <h2>{reportText('r.document-number-gaps', 'Document number gaps')}</h2>
@@ -115,11 +119,11 @@ export function DocumentNumberGapsPanel({ report, documents = 0, excludedDrafts 
         bodyClassName=""
         columns={[
           { header: reportText('r.document-type', 'Document type'), className: "text-left font-normal py-1 px-2", headClassName: "text-left py-1 px-2", cell: (series) => series.collection },
-          { header: reportText('r.series', 'Series'), className: "py-1 px-2 font-mono", headClassName: "text-left py-1 px-2", cell: (series) => series.prefix || '(no prefix)' },
+          { header: reportText('r.series', 'Series'), className: "py-1 px-2 font-mono", headClassName: "text-left py-1 px-2", cell: (series) => series.prefix || t('documentNumberGapsReportView.noPrefix') },
           { header: reportText('r.documents-heading', 'Documents'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (series) => series.documents },
           { header: reportText('r.first-last', 'First–last'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (series) => (<>{series.first}–{series.last}</>) },
-          { header: reportText('r.missing', 'Missing'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (series) => series.missingCount === 0 ? 'None' : missingText(series) },
-          { header: reportText('r.repeated', 'Repeated'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (series) => series.duplicates.length === 0 ? 'None' : series.duplicates.map(duplicate => duplicate.number).join(', ') },
+          { header: reportText('r.missing', 'Missing'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (series) => series.missingCount === 0 ? t('documentNumberGapsReportView.none') : missingText(series) },
+          { header: reportText('r.repeated', 'Repeated'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (series) => series.duplicates.length === 0 ? t('documentNumberGapsReportView.none') : series.duplicates.map(duplicate => duplicate.number).join(', ') },
         ]}
       />
       {!loading && !visible.length && <p className="text-sm text-[var(--muted)]">{reportText('r.no-series-to-show', 'No series to show')}{onlyGaps ? ` ${reportText('r.with-a-gap', 'with a gap')}` : ''}.</p>}

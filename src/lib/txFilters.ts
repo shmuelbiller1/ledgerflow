@@ -1,6 +1,7 @@
 import type { AccountingPeriod, Transaction, TransactionLine, ChartAccount } from '../types';
-import { isCostOfGoods } from './costOfGoods';
 import { convertMinorUnits, currencyDigits, minorUnitRate, UNNAMED_BOOKS_CURRENCY } from './currencyMinorUnits';
+import { startupWords } from '../locales/areas/startup';
+import { isCostOfGoods } from './costOfGoods';
 
 /**
  * Checks if a transaction is a simulation/ghost transaction created for scenario forecasting
@@ -130,12 +131,12 @@ export function settleHomeCurrency(t: Pick<Transaction, 'lines' | 'exchangeRate'
   const hasBase = lines.some(l => l.baseAmountCents !== undefined && l.baseAmountCents !== null);
   const allBase = lines.every(l => Number.isSafeInteger(l.baseAmountCents));
   if (hasBase && !allBase) {
-    throw new Error('Validation Failed: explicit home-currency amounts must be present on every line or none');
+    throw new Error(startupWords.t('txFilters.validationFailedExplicitHomeCurrency'));
   }
   if (allBase) {
     const netHome = lines.reduce((sum, l) => sum + (l.baseAmountCents as number), 0);
     if (netHome !== 0) {
-      throw new Error(`Validation Failed: explicit home-currency lines do not balance (${netHome} cents)`);
+      throw new Error(startupWords.t('txFilters.validationFailedExplicitHomeCurrency2', { netHome }));
     }
     return;
   }
@@ -162,7 +163,7 @@ export function settleHomeCurrency(t: Pick<Transaction, 'lines' | 'exchangeRate'
   // exchange gain/loss line (rate 1) — otherwise the entry is refused, however small the gap.
   const foreignRates = new Set(lines.filter(l => rateOf(l) !== 1).map(factorOf));
   if (foreignRates.size > 1 || Math.abs(residual) > lines.length) {
-    throw new Error(`Validation Failed: the lines balance in the foreign currency but differ by ${residual} cents in the home currency (different rates) — add an exchange-difference line`);
+    throw new Error(startupWords.t('txFilters.validationFailedLinesBalanceForeign', { residual }));
   }
   let largest = 0;
   base.forEach((b, i) => { if (Math.abs(b) > Math.abs(base[largest])) largest = i; });

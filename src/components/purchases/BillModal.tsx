@@ -43,6 +43,7 @@ import StagedAttachmentsField from '../common/StagedAttachmentsField';
 import DocumentLineEditor, { type BillEditorLine } from '../common/DocumentLineEditor';
 import { normalizeDimensionsMap } from '../../lib/dimensionNodeActions';
 import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
+import { purchases } from '../../locales/areas/purchases';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /** What the dialog saves: the bill, and for a new one whether it repeats (BE-08; never stored on the bill). */
@@ -74,6 +75,7 @@ const copyLine = (s: NonNullable<Bill['splits']>[number], keepOrder = true) => (
 
 /** Modal form for creating or editing a vendor bill and its line-level accounts, stock items, and dimension labels. */
 export default function BillModal({ isOpen, onClose, onSave, vendors = [], accounts = [], initialBill, saveFailure, onRetrySave, onDismissSaveFailure }: BillModalProps) {
+  const t = useArea(purchases);
   const isGuest = useAuthStore(s => s.isGuest && !s.user);
   // Payables parity with invoices (BE-04/A8-034): only an owner or an accountant signs a bill off, plus
   // whoever an approver named to act in their place until a date (BG-07). The server does not enforce this
@@ -124,7 +126,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
         } catch (e) {
           console.error('Failed to fetch next bill number', e);
           // OPEN-188: say so under the number instead of keeping a made-up one silently
-          setFieldErrors(prev => ({ ...prev, 'bill-number': 'The next number in your series could not be read. Check this number before saving, or close and reopen to try again.' }));
+          setFieldErrors(prev => ({ ...prev, 'bill-number': purchases.t('billModal.nextNumberYourSeriesCould') }));
         }
       };
       void fetchNextNumber();
@@ -270,7 +272,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
     const customProblem = customFieldRequiredProblem(billCustomFields, 'bill', billCustomValues);
     if (customProblem) { toast.error(customProblem); return; }
     if (!bill.vendorId) {
-      showFieldError('bill-vendor', 'Please select a vendor');
+      showFieldError('bill-vendor', t('billModal.pleaseSelectVendor'));
       return;
     }
     if (mustAskForRate({ document: bill, currency: billCurrency, home: workspaceCurrency, savingAs: actionStatus || 'pending', saved: initialBill })) {
@@ -308,12 +310,12 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
     let finalStatus = actionStatus;
     if (statusLockedToPending && !['pending', 'draft', 'void', 'rejected', 'cancelled'].includes(actionStatus)) {
       finalStatus = 'pending';
-      toast.info('This bill is held for approval: an owner or accountant decides it.');
+      toast.info(t('billModal.billHeldApprovalOwnerAccountant'));
     }
     const heldForApproval = !isReviewingPending && approval.requiresApproval && actionStatus === 'approved';
     if (heldForApproval) {
       finalStatus = 'pending';
-      toast.info(`Bill amount exceeds the approval limit (${formatCurrency(billLimit, workspace?.currency || openBooksCurrency())}). Submitted for management approval.`);
+      toast.info(t('billModal.billAmountExceedsApprovalLimit', { amount: formatCurrency(billLimit, workspace?.currency || openBooksCurrency()) }));
       addComment({
         workspaceId: wsId,
         entityType: 'bill',
@@ -380,7 +382,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
   // Gitar #1033: BillModal stays mounted in PurchaseOrdersView while closed (`isOpen={!!billingPO}`),
   // and nothing cleared `dirty` after a save/discard, so the leave-site prompt fired on a page with
   // no unsaved work. Arm it only for an open, edited form.
-  useUnsavedChangesGuard(dirty, 'You have unsaved changes to this bill. Leave anyway?', isOpen);
+  useUnsavedChangesGuard(dirty, t('billModal.youHaveUnsavedChangesBill'), isOpen);
   // the flag lives for the form itself: a save or a discard marks it clean, and reopening an edited
   // bill sets it again, so nothing has to reset it here (and a setState-in-effect would be a warning)
   const markSaved = () => setDirty(false);
@@ -397,12 +399,12 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
       typed ? { rate: kept.bill.exchangeRate ?? 1, used: kept.bill.metadata?.rateUsed as Record<string, unknown> } : undefined);
   };
   const draft = useFormDraft({
-    form: 'bill', label: 'bill', workspaceId: useAuthStore.getState().currentWorkspaceId, documentId: initialBill?.id, open: isOpen, dirty,
+    form: 'bill', workspaceId: useAuthStore.getState().currentWorkspaceId, documentId: initialBill?.id, open: isOpen, dirty,
     value: draftValue, restore: restoreDraft,
     valid: (v: unknown): v is typeof draftValue => typeof v === 'object' && v !== null && typeof (v as { bill?: unknown }).bill === 'object' && (v as { bill?: unknown }).bill !== null && Array.isArray((v as { splits?: unknown }).splits),
   });
   const requestClose = () => {
-    if (!dirty || safeConfirm('Discard your changes to this bill?')) { draft.clear(); markSaved(); onClose(); }
+    if (!dirty || safeConfirm(t('billModal.discardYourChangesBill'))) { draft.clear(); markSaved(); onClose(); }
   };
 
   const { dialogProps, titleId } = useDialog(requestClose, isOpen);
@@ -430,11 +432,11 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
               <CreditCard size={24} />
             </div>
             <div>
-              <h2 id={titleId} className="text-2xl font-black text-[var(--text)] tracking-tight">{editingExisting ? `Edit bill ${bill.number || ''}`.trim() : 'Record New Bill'}</h2>
-              <p className="text-xs text-[var(--muted)] font-bold uppercase tracking-widest">Purchases & Payables</p>
+              <h2 id={titleId} className="text-2xl font-black text-[var(--text)] tracking-tight">{editingExisting ? t('billModal.editBill', { number: bill.number || '' }).trim() : t('billModal.recordNewBill')}</h2>
+              <p className="text-xs text-[var(--muted)] font-bold uppercase tracking-widest">{t('billModal.purchasesPayables')}</p>
             </div>
           </div>
-          <button aria-label="Close" title="Close" onClick={requestClose} className="min-h-11 min-w-11 flex items-center justify-center p-2 hover:bg-[var(--elevated)] rounded-full transition-colors text-[var(--muted)]"><X size={24} /></button>
+          <button aria-label={t('billModal.close')} title={t('billModal.close')} onClick={requestClose} className="min-h-11 min-w-11 flex items-center justify-center p-2 hover:bg-[var(--elevated)] rounded-full transition-colors text-[var(--muted)]"><X size={24} /></button>
         </div>
 
         {draft.banner}
@@ -457,7 +459,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <label htmlFor="bill-vendor" className="micro-label">Vendor</label>
+                <label htmlFor="bill-vendor" className="micro-label">{t('billModal.vendor')}</label>
 
               </div>
               <select
@@ -469,12 +471,12 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
                 onChange={(e) => handleVendorSelect(e.target.value)}
                 className="input-field w-full min-h-11 px-5 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-bold"
               >
-                <option value="">Select Vendor</option>
+                <option value="">{t('billModal.selectVendor')}</option>
                 {safeVendors.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
               </select>{fieldError('bill-vendor')}
             </div>
             <div className="space-y-2">
-              <label htmlFor="bill-date" className="micro-label">Bill Date</label>
+              <label htmlFor="bill-date" className="micro-label">{t('billModal.billDate')}</label>
               <input
                 id="bill-date"
                 type="date"
@@ -487,7 +489,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
               />{fieldError('bill-date')}
             </div>
             <div className="space-y-2">
-              <label htmlFor="bill-due-date" className="micro-label">Due Date</label>
+              <label htmlFor="bill-due-date" className="micro-label">{t('billModal.dueDate')}</label>
               <input
                 id="bill-due-date"
                 type="date"
@@ -498,23 +500,23 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
                 onChange={(e) => { setDueTyped(true); setBill({ ...bill, dueDate: e.target.value }); }}
                 className="input-field w-full min-h-11 px-5 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-bold"
               />{fieldError('bill-due-date')}
-              {usualDueDays !== null && !dueTyped && bill.dueDate === addCalendarDays(bill.date || '', usualDueDays) && <p className="text-xs text-[var(--muted)]">{usualDueDays === 0 ? 'Due on the bill date, like this vendor\'s last bill' : `${usualDueDays} days after the bill date, like this vendor's last bill`}</p>}
+              {usualDueDays !== null && !dueTyped && bill.dueDate === addCalendarDays(bill.date || '', usualDueDays) && <p className="text-xs text-[var(--muted)]">{usualDueDays === 0 ? t('billModal.dueBillDateLikeVendors') : t('billModal.daysAfterBillDateLike', { usualDueDays })}</p>}
             </div>
           </div>
 
           <div className="space-y-4">
             {canSplit && suggested && (
               <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--line)] px-3 py-2 text-xs text-[var(--text)]">
-                <span>Split rule suggested: {suggested.why} ({suggested.rule.shares.map(sh => `${sh.percent}%`).join(' / ')}).</span>
+                <span>{t('billModal.splitRuleSuggested', { why: suggested.why, shares: suggested.rule.shares.map(sh => `${sh.percent}%`).join(' / ') })}</span>
                 <button type="button" onClick={() => { setSplits(applyRule(suggested.rule, splits.filter(sp => sp.amountCents), () => crypto.randomUUID())); setRuleApplied(suggested.rule.id); }}
                   className="rounded-lg border border-[var(--line)] px-2.5 py-1 font-semibold hover:border-[var(--brass-line)]">
-                  Apply {suggested.rule.name}
+                  {t('billModal.apply', { name: suggested.rule.name })}
                 </button>
               </div>
             )}
             {historyHints && <div className="rounded-xl border border-[var(--line)] p-3 text-xs space-y-2">
-              <p>Three latest loaded bills agree on {safeAccounts.find(a => a.id === historyHints.accountId)?.name || 'labels'}{historyHints.dimensions ? `; labels: ${Object.entries(historyHints.dimensions).map(([key, value]) => `${key}: ${value}`).join(', ')}` : ''}. This is a suggestion from loaded records, not a full-history check. Anything already entered stays as it is.</p>
-              <button type="button" className="min-h-11 rounded-lg border border-[var(--line)] px-3 font-semibold" onClick={() => setSplits(prev => prev.map(line => defaults.fill(line, historyHints)))}>Use suggested account and labels</button>
+              <p>{historyHints.dimensions ? t('billModal.threeLatestLoadedBillsAgree', { name: safeAccounts.find(a => a.id === historyHints.accountId)?.name || t('billModal.labels'), entries: Object.entries(historyHints.dimensions).map(([key, value]) => `${key}: ${value}`).join(', ') }) : t('billModal.threeLatestLoadedBillsAgree2', { name: safeAccounts.find(a => a.id === historyHints.accountId)?.name || t('billModal.labels') })}</p>
+              <button type="button" className="min-h-11 rounded-lg border border-[var(--line)] px-3 font-semibold" onClick={() => setSplits(prev => prev.map(line => defaults.fill(line, historyHints)))}>{t('billModal.useSuggestedAccountLabels')}</button>
             </div>}
             <DocumentLineEditor
               side="bill"
@@ -536,7 +538,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
               repeatAction={lastForVendor && splitsEmpty ? (
                 <button type="button" onClick={repeatLast}
                   className="ms-auto me-2 px-3 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider border border-[var(--line)] text-[var(--text)] hover:border-[var(--brass-line)]">
-                  Same as last bill ({lastForVendor.splits?.length} line{lastForVendor.splits?.length === 1 ? '' : 's'})
+                  {lastForVendor.splits?.length === 1 ? t('billModal.sameAsLastBill1') : t('billModal.sameAsLastBillLines', { count: lastForVendor.splits?.length ?? '' })}
                 </button>
               ) : undefined}
             />
@@ -544,13 +546,13 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             <div className="space-y-2">
-              <label htmlFor="bill-tax-code" className="micro-label">Tax</label>
+              <label htmlFor="bill-tax-code" className="micro-label">{t('billModal.tax')}</label>
               <select id="bill-tax-code" value={bill.taxCodeId || ''} onChange={(e) => { defaults.markTax(); setBill({ ...bill, taxCodeId: e.target.value || undefined }); }}
                 className="input-field w-full px-5 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl outline-none font-bold">
-                <option value="">No tax</option>
+                <option value="">{t('billModal.noTax')}</option>
                 {purchaseCodes.map(c => <option key={c.id} value={c.id}>{c.name}{c.treatment !== 'standard' ? ` (${TAX_TREATMENTS[c.treatment]})` : ''}</option>)}
               </select>
-              {purchaseCodes.length === 0 && <p className="text-xs text-[var(--muted)]">Add tax codes in Taxes.</p>}
+              {purchaseCodes.length === 0 && <p className="text-xs text-[var(--muted)]">{t('billModal.addTaxCodesTaxes')}</p>}
               {/* C-46: what the saved bills suggest for this vendor and item — the person accepts. */}
               <TaxCodeSuggestionPanel contactId={bill.vendorId} itemId={splits[0]?.itemId} currentTaxCodeId={bill.taxCodeId} codes={purchaseCodes}
                 onAccept={id => { defaults.markTax(); setBill({ ...bill, taxCodeId: id }); }} />
@@ -558,7 +560,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
             <div className="space-y-2 flex flex-col justify-end pb-3">
               <label htmlFor="bill-prices-include-tax" className="flex items-center gap-2 cursor-pointer">
                 <input id="bill-prices-include-tax" type="checkbox" checked={pricesIncludeTax} onChange={e => setBill({ ...bill, pricesIncludeTax: e.target.checked })} className="w-5 h-5 rounded" />
-                <span className="text-sm font-bold text-[var(--text)]">Amounts include tax (as on the vendor's bill)</span>
+                <span className="text-sm font-bold text-[var(--text)]">{t('billModal.amountsIncludeTaxAsVendors')}</span>
               </label>
             </div>
           </div>
@@ -568,7 +570,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <label htmlFor="bill-number" className="micro-label">Bill Number</label>
+                <label htmlFor="bill-number" className="micro-label">{t('billModal.billNumber')}</label>
                 <input
                   id="bill-number"
                   type="text"
@@ -581,44 +583,44 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
                 />{fieldError('bill-number')}
               </div>
               <div className="space-y-2">
-                <label htmlFor="bill-status" className="micro-label">Status</label>
+                <label htmlFor="bill-status" className="micro-label">{t('billModal.status')}</label>
                 <select
                   id="bill-status"
                   aria-invalid={Boolean(fieldErrors['bill-status'])}
                   aria-describedby={fieldErrors['bill-status'] ? 'bill-status-error' : undefined}
                   value={statusLockedToPending ? 'pending' : bill.status}
                   disabled={statusLockedToPending || bill.status === 'paid'}
-                  title={statusLockedToPending ? 'Held for approval: an owner or accountant decides it' : undefined}
+                  title={statusLockedToPending ? t('billModal.heldApprovalOwnerAccountantDecides') : undefined}
                   onChange={(e) => setBill({ ...bill, status: e.target.value as Bill['status'] })}
                   className="input-field w-full min-h-11 px-5 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-bold"
                 >
-                  <option value="pending">Pending</option>
-                  <option value="unpaid">Unpaid</option>
-                  {bill.status === 'paid' && <option value="paid" disabled>Paid (recorded payment)</option>}
-                  <option value="overdue">Overdue</option>
+                  <option value="pending">{t('billModal.pending')}</option>
+                  <option value="unpaid">{t('billModal.unpaid')}</option>
+                  {bill.status === 'paid' && <option value="paid" disabled>{t('billModal.paidRecordedPayment')}</option>}
+                  <option value="overdue">{t('billModal.overdue')}</option>
                 </select>{fieldError('bill-status')}
-                {bill.status !== 'paid' && <p className="text-xs text-[var(--muted)]">Record a payment to mark this bill paid.</p>}
+                {bill.status !== 'paid' && <p className="text-xs text-[var(--muted)]">{t('billModal.recordPaymentMarkBillPaid')}</p>}
               </div>
             </div>
 
             {!editingExisting && (
               <div className="space-y-2 max-w-xs">
-                <label htmlFor="bill-repeat" className="micro-label">Repeat</label>
+                <label htmlFor="bill-repeat" className="micro-label">{t('billModal.repeat')}</label>
                 {/* BE-08: a draft copy of this bill is made on each date, to check and save */}
                 <select id="bill-repeat" value={repeat} onChange={e => setRepeat(e.target.value as typeof repeat)}
                   className="input-field w-full px-5 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-bold">
-                  <option value="">Doesn't repeat</option>
-                  <option value="weekly">Every week</option>
-                  <option value="monthly">Every month</option>
-                  <option value="quarterly">Every quarter</option>
-                  <option value="yearly">Every year</option>
+                  <option value="">{t('billModal.doesntRepeat')}</option>
+                  <option value="weekly">{t('billModal.everyWeek')}</option>
+                  <option value="monthly">{t('billModal.everyMonth')}</option>
+                  <option value="quarterly">{t('billModal.everyQuarter')}</option>
+                  <option value="yearly">{t('billModal.everyYear')}</option>
                 </select>
               </div>
             )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               <div className="space-y-2">
-                <label htmlFor="bill-currency" className="micro-label">Currency</label>
+                <label htmlFor="bill-currency" className="micro-label">{t('billModal.currency')}</label>
                 <select id="bill-currency" value={billCurrency}
                   onChange={(e) => starting.pick(e.target.value)}
                   className="input-field w-full px-5 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl outline-none font-bold">
@@ -647,24 +649,24 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 border-t border-[var(--line)] pt-8 mt-8">
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <label htmlFor="bill-memo" className="micro-label">Internal Memo</label>
+                  <label htmlFor="bill-memo" className="micro-label">{t('billModal.internalMemo')}</label>
                   <textarea
                     id="bill-memo"
                     value={memo}
                     onChange={(e) => setMemo(e.target.value)}
-                    placeholder="Notes about this bill..."
+                    placeholder={t('billModal.notesAboutBill')}
                     className="input-field w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none resize-none h-24"
                   />
                 </div>
               </div>
               <div className="space-y-4">
-                {isGuest ? <p className="text-sm text-[var(--muted)]">Files are not saved in the sample company. Sign in to attach files.</p> : bill.id ? (
+                {isGuest ? <p className="text-sm text-[var(--muted)]">{t('billModal.filesNotSavedSampleCompany')}</p> : bill.id ? (
                   <AttachmentsPanel target={{ collection: 'bills', id: bill.id, label: `Bill ${bill.number || ''}`.trim() }} />
                 ) : (
                   <StagedAttachmentsField
                     inputId="bill-file-upload"
-                    label="Files and receipts"
-                    recordNoun="bill"
+                    label={t('billModal.filesReceipts')}
+                    recordNoun={t('billModal.bill')}
                     files={attachments}
                     setFiles={setAttachments}
                   />
@@ -695,11 +697,11 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
 
         <div id="bill-save-footer" className="shrink-0 p-3 md:p-6 border-t border-[var(--line)] bg-[var(--ink)]/50 flex flex-col sm:flex-row items-center justify-between gap-2">
           <div className="flex flex-col w-full sm:w-auto min-w-0">
-            <dl className="text-xs text-[var(--muted)] grid grid-cols-[auto_auto] gap-x-4 mb-1 tabular-nums" aria-label="Bill totals">
-              <dt>Lines</dt><dd className="text-right font-mono">{money(totals.subtotalCents)}</dd>
-              {totals.components.map(c => <React.Fragment key={c.name}><dt>{c.name} {c.rate}%{totals.selfAssessedCents ? ' (reverse charge: you account for it)' : pricesIncludeTax ? ' (included)' : ''}</dt><dd className="text-right font-mono">{money(c.taxCents)}</dd></React.Fragment>)}
+            <dl className="text-xs text-[var(--muted)] grid grid-cols-[auto_auto] gap-x-4 mb-1 tabular-nums" aria-label={t('billModal.billTotals')}>
+              <dt>{t('billModal.lines')}</dt><dd className="text-right font-mono">{money(totals.subtotalCents)}</dd>
+              {totals.components.map(c => <React.Fragment key={c.name}><dt>{totals.selfAssessedCents ? t('billModal.reverseChargeYouAccount', { name: c.name, rate: c.rate }) : pricesIncludeTax ? t('billModal.included', { name: c.name, rate: c.rate }) : `${c.name} ${c.rate}%`}</dt><dd className="text-right font-mono">{money(c.taxCents)}</dd></React.Fragment>)}
             </dl>
-            <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">Total Bill Amount</span>
+            <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">{t('billModal.totalBillAmount')}</span>
             <span className="text-2xl sm:text-3xl font-black text-[var(--text)] font-mono tabular-nums">
               {money(totals.amountCents)}
             </span>
@@ -709,40 +711,40 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
               type="button"
               onClick={requestClose}
               className="min-h-11 px-4 sm:px-6 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl font-medium uppercase tracking-wider text-xs hover:bg-[var(--ink)] transition-all"
-             aria-label="Cancel">
-              Cancel
+             aria-label={t('billApproval.cancel')}>
+              {t('billApproval.cancel')}
             </button>
             <AsyncButton
               type="button"
               disabled={isSubmitting}
               onClick={(e) => handleAction(e, 'draft')}
-              loadingText="Saving..."
+              loadingText={t('billModal.saving')}
               className="min-h-11 px-4 sm:px-6 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl font-medium uppercase tracking-wider text-xs hover:bg-[var(--elevated)] transition-all flex items-center justify-center gap-2"
             >
-              Save Draft
+              {t('billModal.saveDraft')}
             </AsyncButton>
             <AsyncButton
               type="submit"
               disabled={isSubmitting}
               onClick={(e) => handleAction(e, 'pending')}
-              loadingText="Saving..."
+              loadingText={t('billModal.saving')}
               className="min-h-11 px-4 sm:px-6 py-3 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl font-medium uppercase tracking-wider text-xs hover:brightness-95 transition-all shadow-lg flex items-center justify-center gap-2"
             >
               <Save size={16} />
-              Save & Close
+              {t('billModal.saveClose')}
             </AsyncButton>
             {mayApproveBill ? (
               <AsyncButton
                 type="button"
                 disabled={isSubmitting}
                 onClick={(e) => handleAction(e, 'approved')}
-                loadingText="Approving..."
+                loadingText={t('billModal.approving')}
                 className="min-h-11 px-4 sm:px-6 py-3 bg-transparent border border-[var(--pos)]/30 text-[var(--pos)] dark:text-[var(--pos)] rounded-xl font-medium uppercase tracking-wider text-xs hover:bg-[var(--pos)]/10 transition-all flex items-center justify-center gap-2"
               >
-                Approve Bill
+                {t('billModal.approveBill')}
               </AsyncButton>
             ) : (
-              <p className="self-center text-xs font-medium text-[var(--muted)]">An owner or accountant approves a bill</p>
+              <p className="self-center text-xs font-medium text-[var(--muted)]">{t('billModal.ownerAccountantApprovesBill')}</p>
             )}
           </div>
         </div>

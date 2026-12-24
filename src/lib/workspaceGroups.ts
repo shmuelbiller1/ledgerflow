@@ -1,3 +1,4 @@
+import { reportShared } from '../locales/areas/report-shared';
 /**
  * Groups of books (DA-01): a person's own grouping of the workspaces they can open, e.g. a holding
  * and its companies, or an accountant's clients by kind. A group has a stable id, a name and its
@@ -41,13 +42,13 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** Why this group can't be saved, or null. */
 export function groupProblem(input: { name?: unknown; workspaceIds?: unknown }): string | null {
   if (input.name !== undefined) {
-    if (typeof input.name !== 'string' || !input.name.trim()) return 'Give the group a name';
-    if (input.name.trim().length > 80) return 'A group name is 80 characters at most';
+    if (typeof input.name !== 'string' || !input.name.trim()) return reportShared.t('workspaceGroups.giveGroupName');
+    if (input.name.trim().length > 80) return reportShared.t('workspaceGroups.groupName80CharactersMost');
   }
   if (input.workspaceIds !== undefined) {
-    if (!Array.isArray(input.workspaceIds) || input.workspaceIds.some(id => typeof id !== 'string' || !id)) return 'Choose the workspaces of the group';
-    if (new Set(input.workspaceIds).size !== input.workspaceIds.length) return 'A workspace is in the group twice';
-    if (input.workspaceIds.length > MAX_GROUP_MEMBERS) return `A group holds ${MAX_GROUP_MEMBERS} workspaces at most`;
+    if (!Array.isArray(input.workspaceIds) || input.workspaceIds.some(id => typeof id !== 'string' || !id)) return reportShared.t('workspaceGroups.chooseWorkspacesGroup');
+    if (new Set(input.workspaceIds).size !== input.workspaceIds.length) return reportShared.t('workspaceGroups.workspaceGroupTwice');
+    if (input.workspaceIds.length > MAX_GROUP_MEMBERS) return reportShared.t('workspaceGroups.groupHoldsWorkspacesMost', { maxGroupMembers: MAX_GROUP_MEMBERS });
   }
   return null;
 }
@@ -63,40 +64,40 @@ export function groupProblem(input: { name?: unknown; workspaceIds?: unknown }):
  */
 export function structureProblem(input: { workspaceIds: string[]; parentId?: unknown; ownership?: unknown; investments?: unknown; acquired?: unknown }): string | null {
   if (input.parentId !== undefined && input.parentId !== null) {
-    if (typeof input.parentId !== 'string' || !input.workspaceIds.includes(input.parentId)) return 'The parent company must be one of the group\'s workspaces';
+    if (typeof input.parentId !== 'string' || !input.workspaceIds.includes(input.parentId)) return reportShared.t('workspaceGroups.parentCompanyMustBeOne');
   }
   if (input.investments !== undefined && input.investments !== null) {
-    if (typeof input.investments !== 'object' || Array.isArray(input.investments)) return 'Choose the parent\'s investment account for each company';
+    if (typeof input.investments !== 'object' || Array.isArray(input.investments)) return reportShared.t('workspaceGroups.chooseParentsInvestmentAccountEach');
     const entries = Object.entries(input.investments as Record<string, unknown>);
-    if (entries.length > 0 && !input.parentId) return 'Choose the parent company before its investments';
+    if (entries.length > 0 && !input.parentId) return reportShared.t('workspaceGroups.chooseParentCompanyBeforeIts');
     for (const [id, accountId] of entries) {
-      if (!input.workspaceIds.includes(id) || id === input.parentId) return 'An investment is given for a company that is not one the parent owns in this group';
-      if (typeof accountId !== 'string' || !accountId || accountId.length > 200) return 'Choose the parent\'s investment account for each company';
+      if (!input.workspaceIds.includes(id) || id === input.parentId) return reportShared.t('workspaceGroups.investmentGivenCompanyNotOne');
+      if (typeof accountId !== 'string' || !accountId || accountId.length > 200) return reportShared.t('workspaceGroups.chooseParentsInvestmentAccountEach');
     }
   }
   if (input.acquired !== undefined && input.acquired !== null) {
-    if (typeof input.acquired !== 'object' || Array.isArray(input.acquired)) return 'Enter the day the parent bought each company';
+    if (typeof input.acquired !== 'object' || Array.isArray(input.acquired)) return reportShared.t('workspaceGroups.enterDayParentBoughtEach');
     const entries = Object.entries(input.acquired as Record<string, unknown>);
-    if (entries.length > 0 && !input.parentId) return 'Choose the parent company before the days it bought the others';
+    if (entries.length > 0 && !input.parentId) return reportShared.t('workspaceGroups.chooseParentCompanyBeforeDays');
     for (const [id, day] of entries) {
-      if (!input.workspaceIds.includes(id) || id === input.parentId) return 'A day bought is given for a company that is not one the parent owns in this group';
-      if (typeof day !== 'string' || !DAY.test(day) || Number.isNaN(Date.parse(day))) return 'The day a company was bought is a date (YYYY-MM-DD)';
+      if (!input.workspaceIds.includes(id) || id === input.parentId) return reportShared.t('workspaceGroups.dayBoughtGivenCompanyNot');
+      if (typeof day !== 'string' || !DAY.test(day) || Number.isNaN(Date.parse(day))) return reportShared.t('workspaceGroups.dayCompanyWasBoughtDate');
     }
   }
   if (input.ownership === undefined || input.ownership === null) return null;
-  if (typeof input.ownership !== 'object' || Array.isArray(input.ownership)) return 'Enter the share owned of each company';
+  if (typeof input.ownership !== 'object' || Array.isArray(input.ownership)) return reportShared.t('workspaceGroups.enterShareOwnedEachCompany');
   const entries = Object.entries(input.ownership as Record<string, unknown>);
-  if (entries.length > 0 && !input.parentId) return 'Choose the parent company before the shares it owns';
+  if (entries.length > 0 && !input.parentId) return reportShared.t('workspaceGroups.chooseParentCompanyBeforeShares');
   for (const [id, share] of entries) {
-    if (!input.workspaceIds.includes(id)) return 'A share is given for a workspace outside the group';
-    if (id === input.parentId) return 'The parent company has no share of itself';
-    if (typeof share !== 'number' || !Number.isFinite(share) || share > 100) return 'A share is a percentage up to 100';
-    if (Math.round(share * 100) / 100 !== share) return 'A share has two decimals at most';
-    if (share < 20) return 'A company owned below 20% is an ordinary investment, not part of the group: leave it out';
+    if (!input.workspaceIds.includes(id)) return reportShared.t('workspaceGroups.shareGivenWorkspaceOutsideGroup');
+    if (id === input.parentId) return reportShared.t('workspaceGroups.parentCompanyHasNoShare');
+    if (typeof share !== 'number' || !Number.isFinite(share) || share > 100) return reportShared.t('workspaceGroups.sharePercentageUp100');
+    if (Math.round(share * 100) / 100 !== share) return reportShared.t('workspaceGroups.shareHasTwoDecimalsMost');
+    if (share < 20) return reportShared.t('workspaceGroups.companyOwnedBelow20Ordinary');
     if (share <= 50) {
       const investments = (input.investments || {}) as Record<string, string>;
-      if (!investments[id] || !((input.acquired || {}) as Record<string, string>)[id]) return 'A company owned 50% or less is on the equity method: choose the parent\'s investment account and the day it was bought';
-      if (Object.entries(investments).some(([other, acc]) => other !== id && acc === investments[id])) return 'A company owned 50% or less needs an investment account of its own';
+      if (!investments[id] || !((input.acquired || {}) as Record<string, string>)[id]) return reportShared.t('workspaceGroups.companyOwned50LessEquity');
+      if (Object.entries(investments).some(([other, acc]) => other !== id && acc === investments[id])) return reportShared.t('workspaceGroups.companyOwned50LessNeeds');
     }
   }
   return null;
@@ -116,16 +117,16 @@ const CURRENCY = /^[A-Z]{3}$/;
 
 /** Why these rates can't be kept, or null. */
 export function keptRatesProblem(input: { reportCurrency?: unknown; startDate?: unknown; endDate?: unknown; rates?: unknown }): string | null {
-  if (typeof input.reportCurrency !== 'string' || !CURRENCY.test(input.reportCurrency)) return 'Say the reporting currency (three letters)';
-  if (typeof input.startDate !== 'string' || !DAY.test(input.startDate) || typeof input.endDate !== 'string' || !DAY.test(input.endDate) || input.startDate > input.endDate) return 'Say the period (YYYY-MM-DD, from before to)';
-  if (!input.rates || typeof input.rates !== 'object' || Array.isArray(input.rates)) return 'Send the rates by currency';
+  if (typeof input.reportCurrency !== 'string' || !CURRENCY.test(input.reportCurrency)) return reportShared.t('workspaceGroups.sayReportingCurrencyThreeLetters');
+  if (typeof input.startDate !== 'string' || !DAY.test(input.startDate) || typeof input.endDate !== 'string' || !DAY.test(input.endDate) || input.startDate > input.endDate) return reportShared.t('workspaceGroups.sayPeriodYyyyMmDd');
+  if (!input.rates || typeof input.rates !== 'object' || Array.isArray(input.rates)) return reportShared.t('workspaceGroups.sendRatesCurrency');
   const entries = Object.entries(input.rates as Record<string, unknown>);
-  if (entries.length === 0 || entries.length > 50) return 'Send the rates by currency';
+  if (entries.length === 0 || entries.length > 50) return reportShared.t('workspaceGroups.sendRatesCurrency');
   for (const [currency, r] of entries) {
-    if (!CURRENCY.test(currency) || currency === input.reportCurrency) return `There are no rates to keep for ${currency}`;
+    if (!CURRENCY.test(currency) || currency === input.reportCurrency) return reportShared.t('workspaceGroups.thereNoRatesKeep', { currency });
     const x = (r || {}) as Record<string, unknown>;
     if (!['closing', 'average', 'historical'].every(k => typeof x[k] === 'number' && Number.isFinite(x[k]) && (x[k] as number) > 0) || Object.keys(x).length !== 3) {
-      return `The closing, average and historical rates for ${currency} are numbers above zero`;
+      return reportShared.t('workspaceGroups.closingAverageHistoricalRatesNumbers', { currency });
     }
   }
   return null;

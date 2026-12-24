@@ -2,15 +2,16 @@ import React, { useId, useState } from 'react';
 import { useSavedViewsStore } from '../../stores/useSavedViewsStore';
 import { computeSavedViewMetrics } from '../../lib/savedViewMetrics';
 import { useLedgerStore } from '../../stores/useLedgerStore';
-import { formatCurrency } from '../../lib/utils';
+import { formatCurrency, cn } from '../../lib/utils';
 import { 
   Wallet, TrendingUp, TrendingDown, Tag, Clock, ShieldAlert, 
   Building, FolderKanban, DollarSign, Sparkles, Filter, Plus, Star, SlidersHorizontal, ChevronDown, ChevronUp
 } from 'lucide-react';
-import { cn } from '../../lib/utils';
 import SavedViewsManagerModal from './SavedViewsManagerModal';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { focusOnMount } from '../../lib/focusOnMount';
+import { uiWords } from '../../locales/areas/ui';
+import { useArea } from '../../locales/useArea';
 import { useLabelCatalog } from '../../hooks/useLabelCatalog';
 import { savedLabelsOf } from '../../lib/labelSearch';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
@@ -38,6 +39,7 @@ interface SavedViewsBarProps {
 }
 
 export default function SavedViewsBar({ currentSearchTerm, className, compact = false }: SavedViewsBarProps) {
+  const t = useArea(uiWords);
   const views = useSavedViewsStore(s => s.views);
   const activeViewId = useSavedViewsStore(s => s.activeViewId);
   const setActiveView = useSavedViewsStore(s => s.setActiveView);
@@ -84,9 +86,9 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
           <div className="flex items-center justify-between gap-2 md:hidden">
             <div className="flex min-w-0 items-center gap-1.5 text-xs">
               <Filter aria-hidden="true" size={14} className="shrink-0 text-[var(--muted)]" />
-              <span className="shrink-0 font-semibold uppercase tracking-wider text-[var(--muted)]">Views</span>
+              <span className="shrink-0 font-semibold uppercase tracking-wider text-[var(--muted)]">{t('savedViewsBar.views')}</span>
               <span className="truncate font-medium text-[var(--text)]">
-                {activeView ? activeView.name : `${displayViews.length} saved`}
+                {activeView ? activeView.name : t('savedViewsBar.saved', { count: displayViews.length })}
               </span>
             </div>
             <button
@@ -97,7 +99,7 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
               className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 text-xs font-semibold text-[var(--text)] hover:bg-[var(--elevated)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]"
             >
               {viewsExpanded ? <ChevronUp aria-hidden="true" size={14} /> : <ChevronDown aria-hidden="true" size={14} />}
-              {viewsExpanded ? 'Hide views' : `Show views (${displayViews.length})`}
+              {viewsExpanded ? t('savedViewsBar.hideViews') : t('savedViewsBar.showViews', { count: displayViews.length })}
             </button>
           </div>
         )}
@@ -112,7 +114,7 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
         >
           <div className="flex min-h-9 items-center gap-1 border-e border-[var(--line)] pe-2 shrink-0">
             <Filter aria-hidden="true" size={14} className="text-[var(--muted)]" />
-            <span className="text-xs font-semibold text-[var(--muted)] uppercase tracking-wider">Views</span>
+            <span className="text-xs font-semibold text-[var(--muted)] uppercase tracking-wider">{t('savedViewsBar.views')}</span>
           </div>
 
           {displayViews.map((view) => {
@@ -146,7 +148,7 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
                       <span className="break-words" title={view.name}>{view.name}</span>
                       {view.isDefault && !compact && (
                         <span className="text-xs px-1 py-0.2 bg-[var(--brass)]/20 text-[var(--brass-text)] rounded font-semibold uppercase tracking-wider">
-                          Default
+                          {t('savedViewsBar.default')}
                         </span>
                       )}
                     </div>
@@ -160,13 +162,13 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
                   </div>
                 </button>
 
-                <button aria-label={view.isPinned ? "Unpin view" : "Pin view"}
+                <button aria-label={view.isPinned ? t('savedViewsBar.unpinView') : t('savedViewsBar.pinView')}
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     togglePinView(view.id);
                   }}
-                  title={view.isPinned ? "Unpin view" : "Pin view"}
+                  title={view.isPinned ? t('savedViewsBar.unpinView') : t('savedViewsBar.pinView')}
                   className="min-h-11 min-w-11 inline-flex items-center justify-center p-1.5 text-[var(--muted)] hover:text-[var(--warn)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]"
                 >
                   <Star aria-hidden="true" size={12} className={cn(view.isPinned && "border-[var(--warn-line)] text-[var(--warn)] opacity-100")} />
@@ -184,15 +186,15 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
               className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium bg-[var(--brass)]/10 text-[var(--brass-text)] hover:bg-[var(--brass)]/20 rounded-lg border border-[var(--brass)]/30 transition-all cursor-pointer"
             >
               <Plus aria-hidden="true" size={13} />
-              <span>Save Active Search</span>
+              <span>{t('savedViewsBar.saveActiveSearch')}</span>
             </button>
           )}
 
           {isSavePromptOpen && (
             <div className="flex items-center gap-1.5 bg-[var(--surface-elevated)] p-1 rounded-lg border border-[var(--brass)] shadow-xs animate-in fade-in duration-150">
-              <input aria-label="View Name"
+              <input aria-label={t('savedViewsBar.viewName')}
                 type="text"
-                placeholder="View Name..."
+                placeholder={t('savedViewsBar.viewName2')}
                 value={newViewName}
                 onChange={(e) => setNewViewName(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleQuickSaveCurrent()}
@@ -202,14 +204,14 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
               <button
                 onClick={handleQuickSaveCurrent}
                 className="btn-tonal min-h-11 px-2 text-xs"
-               aria-label="Save">
-                Save
+               aria-label={t('savedViewsBar.save')}>
+                {t('savedViewsBar.save')}
               </button>
               <button
                 type="button"
                 onClick={() => setIsSavePromptOpen(false)}
                 className="px-1.5 py-1 text-xs text-[var(--muted)] hover:text-[var(--text)]"
-                aria-label="Cancel"
+                aria-label={t('bulkPaymentDialog.cancel')}
               >
                 ✕
               </button>
@@ -226,7 +228,7 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
             )}
           >
             <SlidersHorizontal aria-hidden="true" size={13} />
-            <span>Manage All Views ({views.length})</span>
+            <span>{t('savedViewsBar.manageAllViews', { count: views.length })}</span>
           </button>
         </div>
       </div>

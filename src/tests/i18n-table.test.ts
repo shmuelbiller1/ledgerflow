@@ -1,4 +1,5 @@
 import test, { describe } from 'node:test';
+import { BASE_LANGUAGE, LANGUAGES } from '../locales/config';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -299,8 +300,12 @@ describe('only the chosen language is downloaded', () => {
 
   test('the loader is the one dynamic import, so the bundler makes a chunk per language and area', () => {
     const loader = fs.readFileSync(path.join(root, 'src/locales/load.ts'), 'utf8');
-    assert.match(loader, /import\(`\.\/\$\{language\}\/\$\{area\}\.json`\)/,
-      'a template import is what emits one chunk per language/area; a literal path would bundle every column');
+    for (const language of LANGUAGES.filter(code => code !== BASE_LANGUAGE)) {
+      assert.ok(loader.includes(`${language}: area => import(\`./${language}/\${area}.json\`)`),
+        `${language}: a template import is what emits one chunk per language/area; a literal path would bundle every column`);
+    }
+    assert.doesNotMatch(loader, /import\(`\.\/(?:en|\$\{language\})\//,
+      'English is in the page already: a list of its files would travel with the first screen for nothing');
     for (const file of ['src/locales/table.ts', 'src/locales/area.ts', 'src/locales/useArea.ts', 'src/locales/config.ts']) {
       const source = fs.readFileSync(path.join(root, file), 'utf8');
       assert.doesNotMatch(source, /from '\.\/[a-z]{2}\/|import\(['"]\.\/[a-z]{2}\//, `${file} must not name a language file`);

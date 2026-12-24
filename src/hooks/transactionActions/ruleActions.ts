@@ -13,6 +13,7 @@ import { parseLocalDate } from '../../lib/utils';
 import { AhoCorasick } from '../../lib/algorithms';
 import { handleFirestoreError, OperationType } from '../../lib/firebaseUtils';
 import type { ActionContext, RunRegisteredCommand } from './shared';
+import { actionsWords } from '../../locales/areas/actions';
 
 /** Automation rules: add, change, delete and apply to existing entries. (F-05, moved from useTransactionActions.) */
 function isActiveRuleContext(actorUid: string, workspaceId: string): boolean {
@@ -42,10 +43,10 @@ export function createRuleActions(ctx: ActionContext, runCommand: RunRegisteredC
       if (!isActiveRuleContext(actorUid, originWorkspaceId)) return;
       const rules = useLedgerStore.getState().autoRules as AutoRule[];
       useLedgerStore.getState().setAutoRules(rules.some(rule => rule.id === saved.id) ? rules.map(rule => rule.id === saved.id ? saved : rule) : [...rules, saved]);
-      toast.success('Categorization rule synced');
+      toast.success(actionsWords.t('ruleActions.categorizationRuleSynced'));
     } catch (error) {
       if (isActiveRuleContext(actorUid, originWorkspaceId)) {
-        toast.error('Failed to save rule', { description: error instanceof Error ? error.message : String(error) });
+        toast.error(actionsWords.t('ruleActions.failedSaveRule'), { description: error instanceof Error ? error.message : String(error) });
       }
     }
   };
@@ -58,9 +59,9 @@ export function createRuleActions(ctx: ActionContext, runCommand: RunRegisteredC
       if (guestSession() || currentWorkspaceId === SAMPLE_WORKSPACE_ID) await localDelete('autoRules', id);
       else await runCommand('autorule.delete', { id });
       useLedgerStore.getState().setAutoRules((useLedgerStore.getState().autoRules as AutoRule[]).filter(rule => rule.id !== id));
-      toast.success('Rule removed');
+      toast.success(actionsWords.t('ruleActions.ruleRemoved'));
     } catch (error) {
-      toast.error('Failed to delete rule', { description: error instanceof Error ? error.message : String(error) });
+      toast.error(actionsWords.t('ruleActions.failedDeleteRule'), { description: error instanceof Error ? error.message : String(error) });
     }
   };
 
@@ -78,17 +79,17 @@ export function createRuleActions(ctx: ActionContext, runCommand: RunRegisteredC
         await runCommand('autorule.update', { id, data });
       }
       useLedgerStore.getState().setAutoRules((useLedgerStore.getState().autoRules as AutoRule[]).map(rule => rule.id === id ? { ...rule, ...data } : rule));
-      toast.success('Rule configuration updated');
+      toast.success(actionsWords.t('ruleActions.ruleConfigurationUpdated'));
     } catch (error) {
       if (guestSession() || currentWorkspaceId === SAMPLE_WORKSPACE_ID) handleFirestoreError(error, OperationType.UPDATE, `autoRules/${id}`);
-      toast.error('Failed to update rule', { description: error instanceof Error ? error.message : String(error) });
+      toast.error(actionsWords.t('ruleActions.failedUpdateRule'), { description: error instanceof Error ? error.message : String(error) });
     }
   };
 
   const handleApplyRules = async (ruleIds: string[]) => {
     if (!user || !currentWorkspaceId) return;
     setIsSyncing(true);
-    const loader = toast.loading('Initiating rule execution sequence...');
+    const loader = toast.loading(actionsWords.t('ruleActions.initiatingRuleExecutionSequence'));
     
     // Store original state for rollback if needed
     const originalTransactions = [...useLedgerStore.getState().transactions];
@@ -105,7 +106,7 @@ export function createRuleActions(ctx: ActionContext, runCommand: RunRegisteredC
         .filter(r => ruleIds.includes(r.id));
 
       if (activeRules.length === 0) {
-        toast.info('No active rules found to apply.', { id: loader });
+        toast.info(actionsWords.t('ruleActions.noActiveRulesFoundApply'), { id: loader });
         return;
       }
 
@@ -119,7 +120,7 @@ export function createRuleActions(ctx: ActionContext, runCommand: RunRegisteredC
       
       const acSearch = patterns.length > 0 ? new AhoCorasick(patterns) : null;
       if (!acSearch) {
-        toast.info('No rule patterns to match.', { id: loader });
+        toast.info(actionsWords.t('ruleActions.noRulePatternsMatch'), { id: loader });
         return;
       }
 
@@ -232,14 +233,14 @@ export function createRuleActions(ctx: ActionContext, runCommand: RunRegisteredC
 
       if (count > 0) {
         setTransactions(localUpdatedTxs);
-        toast.success(`Rule mapping complete. ${count} transactions identified and updated.`, { id: loader });
+        toast.success(actionsWords.t('ruleActions.ruleMappingCompleteTransactionsIdentified', { count }), { id: loader });
       } else {
-        toast.info('Scan finished. No matching patterns found.', { id: loader });
+        toast.info(actionsWords.t('ruleActions.scanFinishedNoMatchingPatterns'), { id: loader });
       }
     } catch (error) {
       console.error(error);
       setTransactions(originalTransactions); // Rollback
-      toast.error('Rule execution aborted.', { id: loader });
+      toast.error(actionsWords.t('ruleActions.ruleExecutionAborted'), { id: loader });
     }
   };
 

@@ -23,6 +23,7 @@ import { formatMoney } from './moneyFormat';
 import { readerCentsToMinor, receiptAmountText } from './snapReceipt';
 import { scanDoubts } from './scanText';
 import { normalizeSearchText } from './textNormalization';
+import { tradeWords } from '../locales/areas/trade-words';
 
 export type DocumentFileType = 'pdf' | 'image' | 'spreadsheet' | 'document' | 'other';
 
@@ -314,10 +315,10 @@ export function documentFileType(mimeType: string | undefined): DocumentFileType
 }
 
 const LINK_LABELS: Record<DocumentLinkKind, string> = {
-  invoices: 'Invoice', bills: 'Bill', customers: 'Customer', vendors: 'Vendor',
-  creditNotes: 'Credit note', vendorCredits: 'Vendor credit', estimates: 'Estimate',
-  purchaseOrders: 'Purchase order', supportTickets: 'Support ticket', chartAccounts: 'Account',
-  assets: 'Asset', inventory: 'Item',
+  get invoices() { return tradeWords.t('documentLibrary.invoice'); }, get bills() { return tradeWords.t('documentLibrary.bill'); }, get customers() { return tradeWords.t('documentLibrary.customer'); }, get vendors() { return tradeWords.t('documentLibrary.vendor'); },
+  get creditNotes() { return tradeWords.t('documentLibrary.creditNote'); }, get vendorCredits() { return tradeWords.t('documentLibrary.vendorCredit'); }, get estimates() { return tradeWords.t('documentLibrary.estimate'); },
+  get purchaseOrders() { return tradeWords.t('documentLibrary.purchaseOrder'); }, get supportTickets() { return tradeWords.t('documentLibrary.supportTicket'); }, get chartAccounts() { return tradeWords.t('documentLibrary.account'); },
+  get assets() { return tradeWords.t('documentLibrary.asset'); }, get inventory() { return tradeWords.t('documentLibrary.item'); },
 };
 
 /**
@@ -333,8 +334,8 @@ export function documentOwnerLabel(doc: DocumentLike): string | null {
       : `${LINK_LABELS[kind as DocumentLinkKind]} ${label}`;
   }
   if (label) return label;
-  if (doc.linkedId) return `Record ${doc.linkedId}`;
-  if (doc.linkedTransactionId) return `Entry ${doc.linkedTransactionId}`;
+  if (doc.linkedId) return tradeWords.t('documentLibrary.record', { linkedId: doc.linkedId });
+  if (doc.linkedTransactionId) return tradeWords.t('documentLibrary.entry', { linkedTransactionId: doc.linkedTransactionId });
   return null;
 }
 

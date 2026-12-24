@@ -11,6 +11,7 @@
  */
 import type { Bill, DimensionNode } from '../types';
 import { resolveDimensionLabel } from './dimensionUtils';
+import { tradeWords } from '../locales/areas/trade-words';
 
 export type RetentionState = 'past-due' | 'upcoming' | 'unscheduled' | 'released';
 
@@ -71,9 +72,9 @@ export function retentionInputProblem(input: {
   heldCents: number;
   releaseDate?: string;
 }): string | null {
-  if (!(input.heldCents > 0)) return 'Enter a retention holdback amount above zero.';
-  if (input.heldCents > input.billAmountCents) return 'Retention held back cannot exceed the total bill amount.';
-  if (input.releaseDate && !/^\d{4}-\d{2}-\d{2}$/.test(input.releaseDate)) return 'Release due date must be YYYY-MM-DD.';
+  if (!(input.heldCents > 0)) return tradeWords.t('billRetention.enterRetentionHoldbackAmountAbove');
+  if (input.heldCents > input.billAmountCents) return tradeWords.t('billRetention.retentionHeldBackCannotExceed');
+  if (input.releaseDate && !/^\d{4}-\d{2}-\d{2}$/.test(input.releaseDate)) return tradeWords.t('billRetention.releaseDueDateMustBe');
   return null;
 }
 

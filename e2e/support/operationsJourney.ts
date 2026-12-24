@@ -81,7 +81,7 @@ export async function operationsExample(page: Page, id: OperationsScreen, width:
   ].includes(id);
   const cards = width === 390 && inGrid;
   const row = cards ? page.locator('[data-grid-row][role=listitem]').first() : target.locator('tbody tr').first();
-  for (const field of worked[id]) await expect(row).toContainText(field);
+  for (const field of worked[id]) await expect(row).toContainText(state.he && field === 'Debits' ? 'חיובים' : field);
   if (!cards) {
     await expect(target).toHaveAccessibleName(/\S/);
     await expect(row.getByRole('rowheader')).toHaveCount(1);
@@ -124,7 +124,8 @@ export async function checkOperationsScreen(page: Page, id: OperationsScreen, wi
     await expect(region.locator('[data-grid-active-row=true]')).toHaveCount(1);
   }
   await expect(page.locator('html')).toHaveAttribute('dir', he ? 'rtl' : 'ltr');
-  const wanted = csvFields[id];
+  // 390/light runs in Hebrew, and the file with the problems speaks the reader's language.
+  const wanted = id === 'PriceListImportView' && he ? ['3', 'אין פריט עם ה־SKU "Missing"'] : csvFields[id];
   if (wanted) {
     const button = page
       .getByRole('button', {

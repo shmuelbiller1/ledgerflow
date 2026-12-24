@@ -44,8 +44,6 @@
   "why.loans": "There are loans with their own payment plan. Moving them is not possible yet.",
   "why.splitLabels": "An entry is divided over labels by percentages. Moving that is not possible yet.",
   "why.tooMany": "There are too many records for one move.",
-  "banner": "These books are read only. Since {date} the business is kept in {currency}.",
-  "openNew": "Open the new books",
   "from": "These books continue “{name}”, kept in {home} until {date}. 1 {home} was {rate} {to}.",
   "openOld": "Open the old books",
   "back": "Was the move a mistake? Delete the new books first, then work in these again.",

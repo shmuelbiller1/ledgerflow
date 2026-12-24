@@ -4,7 +4,7 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { DEFAULT_WORKSPACE_DIMENSIONS } from '../../lib/dimensionUtils';
-import { salesByTerritory, salesByTerritoryCsvRows, SALES_BY_TERRITORY_CSV_HEADERS, type SalesByTerritoryReport } from '../../lib/salesByTerritory';
+import { salesByTerritory, salesByTerritoryCsvRows, SALES_BY_TERRITORY_CSV_HEADERS, NO_LOCATION_LABEL, type SalesByTerritoryReport } from '../../lib/salesByTerritory';
 import { normalizeSearchText } from '../../lib/textNormalization';
 import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
 import { formatCurrency } from '../../lib/utils';
@@ -12,6 +12,8 @@ import { downloadCsv } from '../../lib/csvExport';
 import ReportSchedule from './ReportSchedule';
 import type { DimensionDefinition } from '../../types';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
@@ -24,6 +26,7 @@ function locationDefinition(dimensions: DimensionDefinition[] | undefined): Dime
 
 /** A-142: issued invoice item amounts grouped by their stored Location label. */
 export default function SalesByTerritoryReportView({ startDate = '', endDate = '' }: { startDate?: string; endDate?: string }) {
+  const t = useArea(reportingWords);
   const invoices = useLedgerStore(state => state.invoices);
   const dimensionNodes = useLedgerStore(state => state.dimensionNodes);
   const workspaceId = useAuthStore(state => state.currentWorkspaceId);
@@ -45,11 +48,11 @@ export default function SalesByTerritoryReportView({ startDate = '', endDate = '
   }, [invoices, dimensionNodes, workspaceId, workspace?.currency, dimension.id, startDate, endDate, validPeriod]);
 
   const partial = usePartialReportInputs(['invoices']);
-  return <SalesByTerritoryPanel report={report} from={startDate} to={endDate} locationLabel={dimension.name || dimension.label || 'Location'}
+  return <SalesByTerritoryPanel report={report} from={startDate} to={endDate} locationLabel={dimension.name || dimension.label || t('salesByTerritoryReportView.location')}
     currency={workspace?.currency || openBooksCurrency()} loading={loading} partial={partial} validPeriod={validPeriod} />;
 }
 
-export function SalesByTerritoryPanel({ report, from = '', to = '', locationLabel = 'Location', currency = openBooksCurrency(), loading = false, partial = false, validPeriod = true }: {
+export function SalesByTerritoryPanel({ report, from = '', to = '', locationLabel = reportingWords.t('salesByTerritoryReportView.location'), currency = openBooksCurrency(), loading = false, partial = false, validPeriod = true }: {
   report: SalesByTerritoryReport | null;
   from?: string;
   to?: string;
@@ -59,6 +62,7 @@ export function SalesByTerritoryPanel({ report, from = '', to = '', locationLabe
   partial?: boolean;
   validPeriod?: boolean;
 }) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const [search, setSearch] = useState('');
   const query = normalizeSearchText(search.trim());
@@ -91,12 +95,12 @@ export function SalesByTerritoryPanel({ report, from = '', to = '', locationLabe
       columnControls
       allowDisplayedExport={!partial && !loading && validPeriod}
       empty={validPeriod && !loading && !partial ? <p role="status" data-report-empty-state className="text-sm text-[var(--muted)]">{reportText('r.no-issued-invoice-item-line-is-recorded-in-this', 'No issued invoice item line is recorded in this period.')}</p> : null}
-      caption={<>{reportText('r.issued-invoice-line-sales-by', 'Issued invoice line sales by')} {locationLabel}{from || to ? ` ${fill(reportText('r.from-0-to-1', 'from {0} to {1}'), { 0: from || 'any date', 1: to || 'any date' })}` : ''}{reportText('r.amounts-in', '; amounts in $')}{currency} {reportText('r.base-minor-units', 'base minor units')}</>}
+      caption={<>{reportText('r.issued-invoice-line-sales-by', 'Issued invoice line sales by')} {locationLabel}{from || to ? ` ${fill(reportText('r.from-0-to-1', 'from {0} to {1}'), { 0: from || t('expenseByEmployeeReportView.anyDate'), 1: to || t('expenseByEmployeeReportView.anyDate') })}` : ''}{reportText('r.amounts-in', '; amounts in $')}{currency} {reportText('r.base-minor-units', 'base minor units')}</>}
       rowClassName="border-b border-[var(--line)]/50"
       bodyClassName=""
       rows={rows} rowKey={row => row.key}
       columns={[
-        { header: reportText('r.territory', 'Territory'), cell: row => <bdi>{row.locationName}</bdi> },
+        { header: reportText('r.territory', 'Territory'), cell: row => <bdi>{row.locationName === NO_LOCATION_LABEL ? t('salesByTerritoryReportView.unassigned') : row.locationName}</bdi> },
         { header: reportText('r.stored-label-value', 'Stored label value'), cell: row => <bdi>{row.locationValue || '—'}</bdi> },
         { header: reportText('r.invoices-2', 'Invoices'), align: 'right', cell: row => row.invoiceCount },
         { header: reportText('r.invoice-lines', 'Invoice lines'), align: 'right', cell: row => row.lineCount },

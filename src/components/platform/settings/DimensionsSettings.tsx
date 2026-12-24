@@ -42,6 +42,8 @@ import {
 } from '../../../lib/dimensionUtils';
 import AsyncButton from '../../ui/AsyncButton';
 import { Labelled } from '../../ui/Labelled';
+import { settingsRulesWords } from '../../../locales/areas/settings-rules';
+import { fillNodes } from '../../../locales/fillNodes';
 
 function EditableNodeAliases({
   initialValue,
@@ -50,6 +52,7 @@ function EditableNodeAliases({
   initialValue: string;
   onCommit: (newVal: string) => void;
 }) {
+  const t = useArea(settingsRulesWords);
   const [val, setVal] = useState(initialValue);
   const [prevInitial, setPrevInitial] = useState(initialValue);
 
@@ -59,7 +62,7 @@ function EditableNodeAliases({
   }
 
   return (
-    <input aria-label="Value aliases"
+    <input aria-label={t('dimensionsSettings.valueAliases')}
       type="text"
       value={val}
       onChange={e => setVal(e.target.value)}
@@ -73,7 +76,7 @@ function EditableNodeAliases({
           (e.target as HTMLInputElement).blur();
         }
       }}
-      placeholder="e.g. Alias 1, Alias 2"
+      placeholder={t('dimensionsSettings.eGAlias1Alias')}
       className="input-field w-full bg-[var(--surface)] border border-[var(--line)] focus:border-[var(--focus)] rounded-lg px-2.5 py-1 text-xs text-[var(--muted)] outline-none"
     />
   );
@@ -81,6 +84,7 @@ function EditableNodeAliases({
 
 /** Settings view for managing workspace dimension axes, label nodes, aliases, and required-account rules. */
 function DimensionsSettingsContent() {
+  const t = useArea(settingsRulesWords);
   const role = useCurrentRole();
   const canWrite = hasRoleAtLeast(role, 'bookkeeper');
   const canAdmin = hasRoleAtLeast(role, 'accountant');
@@ -135,7 +139,7 @@ function DimensionsSettingsContent() {
     const input = newNodeInputs[dimId];
     const trimmedDesc = input?.description.trim() || '';
     if (!trimmedDesc) {
-      toast.error('Please enter a description for the new value');
+      toast.error(t('dimensionsSettings.pleaseEnterDescriptionNewValue'));
       return false;
     }
 
@@ -164,10 +168,10 @@ function DimensionsSettingsContent() {
           if (!aliasRes.ok) { toast.error(aliasRes.error); return false; }
           setDimensionNodes(useLedgerStore.getState().dimensionNodes);
           setNewNodeInputs(prev => ({ ...prev, [dimId]: { description: '', aliases: '' } }));
-          toast.success(`Added aliases to existing label ${priorMatch.id} ("${priorMatch.description}")`);
+          toast.success(t('dimensionsSettings.addedAliasesExistingLabel', { id: priorMatch.id, description: priorMatch.description }));
           return true;
         }
-        toast.info(`Label "${priorMatch.description}" (${priorMatch.id}) already exists.`);
+        toast.info(t('dimensionsSettings.labelAlreadyExists', { description: priorMatch.description, id: priorMatch.id }));
         return true;
       }
 
@@ -185,8 +189,8 @@ function DimensionsSettingsContent() {
       setNewNodeInputs(prev => ({ ...prev, [dimId]: { description: '', aliases: '' } }));
       toast.success(
         priorMatch?.status === 'archived'
-          ? `Restored archived label ${res.value.id} ("${res.value.description}")`
-          : `Saved value ${res.value.id} ("${res.value.description}")`,
+          ? t('dimensionsSettings.restoredArchivedLabel', { id: res.value.id, description: res.value.description })
+          : t('dimensionsSettings.savedValue', { id: res.value.id, description: res.value.description }),
       );
       return true;
     } finally {
@@ -239,7 +243,7 @@ function DimensionsSettingsContent() {
       }
       return n;
     }));
-    toast.success(nextStatus === 'archived' ? `Archived label ${nodeId}` : `Restored label ${nodeId}`);
+    toast.success(nextStatus === 'archived' ? t('dimensionsSettings.archivedLabel', { nodeId }) : t('dimensionsSettings.restoredLabel', { nodeId }));
     return true;
   };
 
@@ -258,7 +262,7 @@ function DimensionsSettingsContent() {
     const submittedName = newAxisName.trim();
     const submittedKey = newAxisId.trim() || undefined;
     if (!submittedName) {
-      toast.error('Display name is required');
+      toast.error(t('dimensionsSettings.displayNameRequired'));
       return false;
     }
     const scope = identityScope(() => useAuthStore.getState().user?.uid, () => useAuthStore.getState().currentWorkspaceId);
@@ -276,7 +280,7 @@ function DimensionsSettingsContent() {
       setNewAxisId('');
       setNewAxisName('');
       setShowAddAxis(false);
-      toast.success(`Saved label "${res.value.name}" (${res.value.id})`);
+      toast.success(t('dimensionsSettings.savedLabel', { name: res.value.name, id: res.value.id }));
       return true;
     } finally {
       addingAxisRef.current = false;
@@ -309,10 +313,10 @@ function DimensionsSettingsContent() {
       });
       setWorkspaces(updated);
 
-      toast.success('Labels and values saved successfully');
+      toast.success(t('dimensionsSettings.labelsValuesSavedSuccessfully'));
     } catch (err) {
       console.error('Failed to save dimension settings:', err);
-      toast.error(`Save failed: ${(err as Error).message || err}`);
+      toast.error(t('dimensionsSettings.saveFailed', { message: String((err as Error).message || err) }));
     } finally {
       setIsSaving(false);
     }
@@ -329,7 +333,7 @@ function DimensionsSettingsContent() {
       );
 
       if (migrationCount === 0 && updatedNodes.length === dimensionNodes.length) {
-        toast.info('All transaction dimension values are already stored as stable node IDs.');
+        toast.info(t('dimensionsSettings.allTransactionDimensionValuesAlready'));
         setIsMigrating(false);
         return;
       }
@@ -378,10 +382,10 @@ function DimensionsSettingsContent() {
       });
       setWorkspaces(updated);
 
-      toast.success(`Migration complete! Converted ${migrationCount} free-text labels to stable node IDs.`);
+      toast.success(t('dimensionsSettings.migrationCompleteConvertedFreeText', { migrationCount }));
     } catch (err) {
       console.error('Migration failed:', err);
-      toast.error(`Migration failed: ${commandErrorMessage(err, uiLanguageNow())}`);
+      toast.error(t('dimensionsSettings.migrationFailed', { commandErrorMessage: commandErrorMessage(err, uiLanguageNow()) }));
     } finally {
       setIsMigrating(false);
     }
@@ -398,7 +402,7 @@ function DimensionsSettingsContent() {
       );
 
       if (createdCount === 0) {
-        toast.info('All historical free-text paths are already backed by registered nodes.');
+        toast.info(t('dimensionsSettings.allHistoricalFreeTextPaths'));
         setIsMigrating(false);
         return;
       }
@@ -419,10 +423,10 @@ function DimensionsSettingsContent() {
       });
       setWorkspaces(updated);
 
-      toast.success(`One-time backfill complete: minted ${createdCount} new nodes from transaction paths.`);
+      toast.success(t('dimensionsSettings.oneTimeBackfillCompleteMinted', { createdCount }));
     } catch (err) {
       console.error('Backfill failed:', err);
-      toast.error(`Backfill failed: ${(err as Error).message || err}`);
+      toast.error(t('dimensionsSettings.backfillFailed', { message: String((err as Error).message || err) }));
     } finally {
       setIsMigrating(false);
     }
@@ -437,10 +441,10 @@ function DimensionsSettingsContent() {
             <Layers aria-hidden="true" size={22} />
           </div>
           <div>
-            <h2 className="text-xl font-bold text-[var(--text)] tracking-tight">Labels</h2>
-            <p className="text-xs text-[var(--muted)]">Labels group line amounts in reports; tags help you find records.</p>
+            <h2 className="text-xl font-bold text-[var(--text)] tracking-tight">{t('dimensionsSettings.labels')}</h2>
+            <p className="text-xs text-[var(--muted)]">{t('dimensionsSettings.labelsGroupLineAmountsReports')}</p>
             <p className="text-xs text-[var(--muted)] font-medium">
-              Create labels such as Property or Project, then add values to group amounts in your reports.
+              {t('dimensionsSettings.createLabelsSuchAsProperty')}
             </p>
           </div>
         </div>
@@ -448,28 +452,28 @@ function DimensionsSettingsContent() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
           <div className="p-4 bg-[var(--surface)] border border-[var(--line)] rounded-2xl text-xs space-y-1">
             <div className="flex items-center gap-2 text-[var(--muted)] font-bold uppercase tracking-wider text-xs">
-              <Lock aria-hidden="true" size={12} className="text-[var(--brass-text)]" /> Stable label ID
+              <Lock aria-hidden="true" size={12} className="text-[var(--brass-text)]" /> {t('dimensionsSettings.stableLabelId')}
             </div>
             <p className="text-[var(--muted)] font-medium leading-relaxed">
-              Label keys (e.g., <code className="text-[var(--brass-text)] font-bold">category</code>, <code className="text-[var(--brass-text)] font-bold">project</code>) cannot be renamed to prevent orphaned querying history.
+              {fillNodes(t('dimensionsSettings.labelKeysEGCannot'), { category: <code className="text-[var(--brass-text)] font-bold">{t('dimensionsSettings.category')}</code>, project: <code className="text-[var(--brass-text)] font-bold">{t('dimensionsSettings.project')}</code> })}
             </p>
           </div>
 
           <div className="p-4 bg-[var(--surface)] border border-[var(--line)] rounded-2xl text-xs space-y-1">
             <div className="flex items-center gap-2 text-[var(--muted)] font-bold uppercase tracking-wider text-xs">
-              <ShieldCheck aria-hidden="true" size={12} className="text-[var(--pos)]" /> Stable value Identity
+              <ShieldCheck aria-hidden="true" size={12} className="text-[var(--pos)]" /> {t('dimensionsSettings.stableValueIdentity')}
             </div>
             <p className="text-[var(--muted)] font-medium leading-relaxed">
-              Transactions store short stable codes (e.g. <code className="text-[var(--pos)] dark:text-[var(--pos)] font-bold">P1</code>). Changing the description instantly updates all past transactions.
+              {fillNodes(t('dimensionsSettings.transactionsStoreShortStableCodes'), { p1: <code className="text-[var(--pos)] dark:text-[var(--pos)] font-bold">P1</code> })}
             </p>
           </div>
 
           <div className="p-4 bg-[var(--surface)] border border-[var(--line)] rounded-2xl text-xs space-y-1">
             <div className="flex items-center gap-2 text-[var(--muted)] font-bold uppercase tracking-wider text-xs">
-              <Archive aria-hidden="true" size={12} className="text-[var(--warn)]" /> Append-Only Archiving
+              <Archive aria-hidden="true" size={12} className="text-[var(--warn)]" /> {t('dimensionsSettings.appendOnlyArchiving')}
             </div>
             <p className="text-[var(--muted)] font-medium leading-relaxed">
-              Values are archived rather than deleted, keeping existing transaction lines valid while hiding old categories from new entries.
+              {t('dimensionsSettings.valuesArchivedRatherThanDeleted')}
             </p>
           </div>
         </div>
@@ -480,11 +484,11 @@ function DimensionsSettingsContent() {
       <div className="p-6 bg-gradient-to-r from-[var(--brass)]/20 border-[var(--brass-line)]/10 to-transparent border border-[var(--brass)]/20 rounded-[28px] flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div className="space-y-1 max-w-xl">
           <div className="inline-flex items-center gap-2 px-2.5 py-0.5 bg-[var(--brass)]/10 text-[var(--brass-text)] dark:text-[var(--brass-text)] rounded-full text-xs font-bold uppercase tracking-widest">
-            <Database aria-hidden="true" size={12} /> Auto-Migration Engine
+            <Database aria-hidden="true" size={12} /> {t('dimensionsSettings.autoMigrationEngine')}
           </div>
-          <h3 className="text-base font-bold text-[var(--text)]">Migrate Free-Text Labels to Values</h3>
+          <h3 className="text-base font-bold text-[var(--text)]">{t('dimensionsSettings.migrateFreeTextLabelsValues')}</h3>
           <p className="text-xs text-[var(--muted)] font-medium">
-            Scans all existing transaction lines, automatically mints node records for free-text dimension labels, and rewrites lines to store stable node IDs.
+            {t('dimensionsSettings.scansAllExistingTransactionLines')}
           </p>
         </div>
 
@@ -496,7 +500,7 @@ function DimensionsSettingsContent() {
             className="px-4 py-3 bg-[var(--surface)] border border-[var(--brass)]/40 hover:bg-[var(--brass)]/10 text-[var(--brass-text)] dark:text-[var(--brass-text)] font-bold text-xs rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 whitespace-nowrap"
           >
             <Database aria-hidden="true" size={14} />
-            One-Time Value backfill
+            {t('dimensionsSettings.oneTimeValueBackfill')}
           </AsyncButton>
 
           <AsyncButton
@@ -506,7 +510,7 @@ function DimensionsSettingsContent() {
             className="px-6 py-3 bg-[var(--brass)] hover:bg-[var(--brass)] text-[var(--on-brass)] font-bold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-2 whitespace-nowrap"
           >
             <RefreshCw aria-hidden="true" size={14} className={isMigrating ? "animate-spin" : ""} />
-            Run Full Migration Sweep
+            {t('dimensionsSettings.runFullMigrationSweep')}
           </AsyncButton>
         </div>
       </div>
@@ -515,36 +519,36 @@ function DimensionsSettingsContent() {
       {/* Dimension Axes & Nodes */}
       <div className="space-y-8">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-[var(--text)]">Configured labels ({dimensions.length})</h2>
+          <h2 className="text-lg font-bold text-[var(--text)]">{t('dimensionsSettings.configuredLabels', { count: dimensions.length })}</h2>
           {canAdmin && (
             <button
               type="button"
               onClick={() => setShowAddAxis(!showAddAxis)}
               className="px-4 py-2 bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--brass)]/50 text-[var(--text)] text-xs font-bold rounded-xl transition-all flex items-center gap-2"
             >
-              <Plus aria-hidden="true" size={14} /> Add label
+              <Plus aria-hidden="true" size={14} /> {t('dimensionsSettings.addLabel')}
             </button>
           )}
         </div>
 
         {canAdmin && showAddAxis && (
           <div className="p-6 bg-[var(--surface)] border border-[var(--brass)]/30 rounded-2xl space-y-4 animate-fadeIn">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--brass-text)]">Add label</h3>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--brass-text)]">{t('dimensionsSettings.addLabel')}</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1">
-                <Labelled labelClassName="text-xs font-bold text-[var(--muted)] uppercase" label="Label key / ID (Optional — auto-generated if blank)">
+                <Labelled labelClassName="text-xs font-bold text-[var(--muted)] uppercase" label={t('dimensionsSettings.labelKeyIdOptionalAuto')}>
                   <input
                     type="text"
                     disabled={isAddingAxis}
                     value={newAxisId}
                     onChange={e => setNewAxisId(e.target.value)}
-                    placeholder="e.g. cost_center or vehicle"
+                    placeholder={t('dimensionsSettings.eGCostCenterVehicle')}
                     className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-xs text-[var(--text)] outline-none focus:border-[var(--focus)] font-mono disabled:opacity-50"
                   />
                 </Labelled>
               </div>
               <div className="space-y-1">
-                <Labelled labelClassName="text-xs font-bold text-[var(--muted)] uppercase" label="Display Name">
+                <Labelled labelClassName="text-xs font-bold text-[var(--muted)] uppercase" label={t('dimensionsSettings.displayName')}>
                   <input
                     type="text"
                     disabled={isAddingAxis}
@@ -556,7 +560,7 @@ function DimensionsSettingsContent() {
                         void handleAddAxis();
                       }
                     }}
-                    placeholder="e.g. Cost Center or Property"
+                    placeholder={t('dimensionsSettings.eGCostCenterProperty')}
                     className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-xs text-[var(--text)] outline-none focus:border-[var(--focus)] disabled:opacity-50"
                   />
                 </Labelled>
@@ -569,7 +573,7 @@ function DimensionsSettingsContent() {
                 onClick={() => setShowAddAxis(false)}
                 className="px-4 py-2 text-xs font-bold text-[var(--muted)] hover:text-[var(--faint)] disabled:opacity-50"
               >
-                Cancel
+                {t('allocationRulesSettings.cancel')}
               </button>
               <button
                 type="button"
@@ -577,7 +581,7 @@ function DimensionsSettingsContent() {
                 onClick={() => { void handleAddAxis(); }}
                 className="px-5 py-2 btn-tonal hover:bg-[var(--brass)] font-bold text-xs rounded-xl disabled:opacity-50"
               >
-                Create label
+                {t('dimensionsSettings.createLabel')}
               </button>
             </div>
           </div>
@@ -601,17 +605,17 @@ function DimensionsSettingsContent() {
                     </span>
                     {dim.systemDefault && (
                       <span className="px-2 py-0.5 bg-[var(--pos)]/10 text-[var(--pos)] dark:text-[var(--pos)] text-xs font-bold uppercase rounded-full">
-                        System Default
+                        {t('dimensionsSettings.systemDefault')}
                       </span>
                     )}
                     {dim.isWorld && (
                       <span className="px-2 py-0.5 bg-[var(--brass)]/10 text-[var(--brass-text)] text-xs font-bold uppercase rounded-full">
-                        Company
+                        {t('dimensionsSettings.company')}
                       </span>
                     )}
                   </div>
                   <p className="text-xs text-[var(--muted)]">
-                    Label key ID: <span className="font-mono text-[var(--muted)]">{dim.id}</span> (Immutable) — {axisNodes.length} registered value{axisNodes.length === 1 ? '' : 's'}
+                    {axisNodes.length === 1 ? fillNodes(t('dimensionsSettings.labelKeyIdImmutable1'), { id: <span className="font-mono text-[var(--muted)]">{dim.id}</span> }) : fillNodes(t('dimensionsSettings.labelKeyIdImmutableRegistered'), { id: <span className="font-mono text-[var(--muted)]">{dim.id}</span>, count: axisNodes.length })}
                   </p>
                 </div>
               </div>
@@ -619,9 +623,9 @@ function DimensionsSettingsContent() {
               {/* Node List Table */}
               {canWrite && <SlashConversionOffer dimensionId={dim.id} plan={slashPlan} onChanged={() => setDimensionNodes(useLedgerStore.getState().dimensionNodes)} />}
               {axisNodes.length > 0 ? (
-                <div className="overflow-x-auto" role="region" aria-label={`Label values table for ${dim.id}`} tabIndex={0}>{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
+                <div className="overflow-x-auto" role="region" aria-label={t('dimensionsSettings.labelValuesTable', { id: dim.id })} tabIndex={0}>{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
                   <RowTable
-caption={"Labels"}
+caption={t('dimensionsSettings.labels')}
 captionClassName={"sr-only"}
 tableClassName={"w-full text-left text-xs"}
 headRowClassName={''}
@@ -632,23 +636,23 @@ rowKey={({ node }) => node.id}
 rowHeaderClassName={'font-normal text-start'}
 rowClassName={({ node }) => node.status === 'archived' ? 'opacity-50 bg-[var(--surface)]/30' : ''}
 columns={[
-{ header: "Value ID", headClassName: "py-2 px-3 w-24", className: "py-2.5 px-3 font-mono font-bold text-[var(--brass-text)] text-xs", cell: ({ node }) => (node.id) },
-{ header: "Display Description", headClassName: "py-2 px-3", className: "py-2.5 px-3", cell: ({ node, depth }) => (<div style={{ paddingInlineStart: `${depth * 1.25}rem` }}>
-                              <RecordInlineField collection="dimensionNodes" record={node} documentId={`${currentWorkspaceId}_${dim.id}_${node.id}`} field="description" label={`Label ${dim.id} ${node.id}`} canEdit={canWrite} />
+{ header: t('dimensionsSettings.valueId'), headClassName: "py-2 px-3 w-24", className: "py-2.5 px-3 font-mono font-bold text-[var(--brass-text)] text-xs", cell: ({ node }) => (node.id) },
+{ header: t('dimensionsSettings.displayDescription'), headClassName: "py-2 px-3", className: "py-2.5 px-3", cell: ({ node, depth }) => (<div style={{ paddingInlineStart: `${depth * 1.25}rem` }}>
+                              <RecordInlineField collection="dimensionNodes" record={node} documentId={`${currentWorkspaceId}_${dim.id}_${node.id}`} field="description" label={t('dimensionsSettings.label', { id: dim.id, id2: node.id })} canEdit={canWrite} />
                             </div>) },
-{ header: "Parent", headClassName: "py-2 px-3", className: "py-2.5 px-3", cell: ({ node }) => (<LabelParentSelect dimensionId={dim.id} node={node} nodes={dimensionNodes} canWrite={canWrite} onChanged={() => setDimensionNodes(useLedgerStore.getState().dimensionNodes)} />) },
+{ header: t('dimensionsSettings.parent'), headClassName: "py-2 px-3", className: "py-2.5 px-3", cell: ({ node }) => (<LabelParentSelect dimensionId={dim.id} node={node} nodes={dimensionNodes} canWrite={canWrite} onChanged={() => setDimensionNodes(useLedgerStore.getState().dimensionNodes)} />) },
 { header: currencyText('labelColumn'), headClassName: "py-2 px-3", className: "py-2.5 px-3", cell: ({ node }) => (<LabelCurrencySelect dimensionId={dim.id} node={node} home={home} canWrite={canWrite} onChanged={() => setDimensionNodes(useLedgerStore.getState().dimensionNodes)} />) },
-{ header: "Aliases (CSV)", headClassName: "py-2 px-3", className: "py-2.5 px-3", cell: ({ node }) => (canWrite ? <EditableNodeAliases initialValue={(node.aliases || []).join(', ')} onCommit={newVal => { void handleUpdateNodeAliases(node.id, dim.id, newVal); }} /> : <span>{(node.aliases || []).join(', ')}</span>) },
-{ header: "Status", headClassName: "py-2 px-3 w-28", className: "py-2.5 px-3", cell: ({ node }) => (node.status === 'archived' ? (
+{ header: t('dimensionsSettings.aliasesCsv'), headClassName: "py-2 px-3", className: "py-2.5 px-3", cell: ({ node }) => (canWrite ? <EditableNodeAliases initialValue={(node.aliases || []).join(', ')} onCommit={newVal => { void handleUpdateNodeAliases(node.id, dim.id, newVal); }} /> : <span>{(node.aliases || []).join(', ')}</span>) },
+{ header: t('dimensionsSettings.status'), headClassName: "py-2 px-3 w-28", className: "py-2.5 px-3", cell: ({ node }) => (node.status === 'archived' ? (
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[var(--warn)]/10 text-[var(--warn)] text-xs font-bold rounded-full">
-                                <Archive aria-hidden="true" size={10} /> Archived
+                                <Archive aria-hidden="true" size={10} /> {t('dimensionsSettings.archived')}
                               </span>
                             ) : (
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[var(--pos)]/10 text-[var(--pos)] text-xs font-bold rounded-full">
-                                <Check aria-hidden="true" size={10} /> Active
+                                <Check aria-hidden="true" size={10} /> {t('dimensionsSettings.active')}
                               </span>
                             )) },
-{ header: "Actions", headClassName: "py-2 px-3 w-28 text-right", className: "py-2.5 px-3 text-right", cell: ({ node }) => (canWrite ? (
+{ header: t('customFieldsSettings.actions'), headClassName: "py-2 px-3 w-28 text-right", className: "py-2.5 px-3 text-right", cell: ({ node }) => (canWrite ? (
                               <button
                                 type="button"
                                 onClick={() => { void handleToggleArchiveNode(node.id, dim.id); }}
@@ -658,7 +662,7 @@ columns={[
                                     : 'bg-[var(--warn)]/10 text-[var(--warn)] hover:bg-[var(--warn)]/20'
                                 }`}
                               >
-                                {node.status === 'archived' ? 'Unarchive' : 'Archive'}
+                                {node.status === 'archived' ? t('dimensionsSettings.unarchive') : t('dimensionsSettings.archive')}
                                 <span className="sr-only"> {displayDimensionName(dim)} {node.description}</span>
                               </button>
                             ) : (
@@ -669,7 +673,7 @@ columns={[
                 </div>
               ) : (
                 <div className="py-6 text-center border border-dashed border-[var(--line)] rounded-2xl text-xs text-[var(--muted)]">
-                  No registered values for <span className="font-bold text-[var(--muted)]">{displayDimensionName(dim)}</span> yet.{canWrite ? ' Add one below.' : ''}
+                  {canWrite ? fillNodes(t('dimensionsSettings.noRegisteredValuesYetAdd'), { displayDimensionName: <span className="font-bold text-[var(--muted)]">{displayDimensionName(dim)}</span> }) : fillNodes(t('dimensionsSettings.noRegisteredValuesYet'), { displayDimensionName: <span className="font-bold text-[var(--muted)]">{displayDimensionName(dim)}</span> })}
                 </div>
               )}
 
@@ -677,15 +681,15 @@ columns={[
               {canWrite && (
               <div className="p-4 bg-[var(--surface)] border border-[var(--line)] rounded-2xl space-y-3">
                 <div className="text-xs font-bold uppercase tracking-wider text-[var(--brass-text)] flex items-center justify-between">
-                  <span>Add a value</span>
-                  <span className="font-mono text-[var(--muted)]">Next ID: <strong className="text-[var(--brass-text)]">{nextSuggestedId}</strong></span>
+                  <span>{t('dimensionsSettings.addValue')}</span>
+                  <span className="font-mono text-[var(--muted)]">{fillNodes(t('dimensionsSettings.nextId'), { nextSuggestedId: <strong className="text-[var(--brass-text)]">{nextSuggestedId}</strong> })}</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
                   <div className="sm:col-span-2 font-mono text-xs font-bold text-[var(--brass-text)] px-3 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-center">
                     {nextSuggestedId}
                   </div>
                   <div className="sm:col-span-5">
-                    <input aria-label={`Display Description for new ${displayDimensionName(dim)} value`}
+                    <input aria-label={t('dimensionsSettings.displayDescriptionNewValue', { displayDimensionName: displayDimensionName(dim) })}
                       type="text"
                       dir="auto"
                       disabled={addingNodeAxis === dim.id}
@@ -697,12 +701,12 @@ columns={[
                           void handleAddNode(dim.id);
                         }
                       }}
-                      placeholder="Display Description (e.g. Food & Beverage)"
+                      placeholder={t('dimensionsSettings.displayDescriptionEGFood')}
                       className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-xs text-[var(--text)] outline-none focus:border-[var(--focus)] disabled:opacity-50"
                     />
                   </div>
                   <div className="sm:col-span-3">
-                    <input aria-label={`Aliases for new ${displayDimensionName(dim)} value`}
+                    <input aria-label={t('dimensionsSettings.aliasesNewValue', { displayDimensionName: displayDimensionName(dim) })}
                       type="text"
                       dir="auto"
                       disabled={addingNodeAxis === dim.id}
@@ -714,7 +718,7 @@ columns={[
                           void handleAddNode(dim.id);
                         }
                       }}
-                      placeholder="Aliases (comma-separated)"
+                      placeholder={t('dimensionsSettings.aliasesCommaSeparated')}
                       className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-xs text-[var(--text)] outline-none focus:border-[var(--focus)] disabled:opacity-50"
                     />
                   </div>
@@ -725,7 +729,7 @@ columns={[
                       onClick={() => { void handleAddNode(dim.id); }}
                       className="w-full px-3 py-2 btn-tonal hover:bg-[var(--brass)] text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
                     >
-                      <Plus aria-hidden="true" size={14} /> Add value<span className="sr-only"> to {displayDimensionName(dim)}</span>
+                      <Plus aria-hidden="true" size={14} /> {t('dimensionsSettings.addValue2')}<span className="sr-only"> {t('dimensionsSettings.to', { displayDimensionName: displayDimensionName(dim) })}</span>
                     </button>
                   </div>
                 </div>
@@ -754,7 +758,7 @@ columns={[
           onClick={handleSaveChanges}
           className="px-8 py-3 bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] font-black text-xs uppercase tracking-wider rounded-xl shadow-lg transition-all flex items-center gap-2"
         >
-          <Check aria-hidden="true" size={16} /> Save labels
+          <Check aria-hidden="true" size={16} /> {t('dimensionsSettings.saveLabels')}
         </AsyncButton>
       </div>
       )}

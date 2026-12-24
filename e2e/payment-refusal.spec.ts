@@ -1,3 +1,4 @@
+import { words } from './helpers/words';
 import { test, expect } from '@playwright/test';
 import { mountJourney } from './support/journeyFixture';
 
@@ -26,9 +27,9 @@ for (const [width, language] of [[390, 'he'], [1280, 'en']] as const) {
       document.documentElement.lang = lang;
       document.documentElement.dir = lang === 'he' ? 'rtl' : 'ltr';
     }, language);
-    const allocation = page.getByLabel('Allocation amount for document INV-2');
+    const allocation = page.getByLabel(words(language, 'sales', 'receivePaymentModal.allocationAmountDocument', { number: 'INV-2' }));
     await expect(allocation).toHaveValue('80.00');
-    await page.getByRole('button', { name: 'Record & Post Payment' }).click();
+    await page.getByRole('button', { name: words(language, 'sales', 'receivePaymentModal.recordPostPayment') }).click();
     const toast = page.locator('[data-sonner-toast]');
     await expect(toast).toHaveCSS('opacity', '1');
     await expect(toast).toBeInViewport({ ratio: 1 });

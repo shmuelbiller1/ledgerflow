@@ -61,6 +61,8 @@ import { translateScreenString } from '../../lib/i18n/screenTranslations';
 import { useUIStore } from '../../stores/useUIStore';
 import { inBackground } from '../../lib/inBackground';
 import { ReceiptFollowUpInbox } from './ReceiptFollowUpInbox';
+import { purchases } from '../../locales/areas/purchases';
+import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 const NO_VENDORS: Vendor[] = [];
@@ -68,6 +70,7 @@ const NO_BILLS: Bill[] = [];
 
 /** Accounts payable workspace screen for vendor bills, recurring schedules, and vendor management. */
 export default function Purchases() {
+  const t = useArea(purchases);
   // EU-G1: visible text goes through the EN/HE table (src/lib/i18n/screenTranslations.ts)
   const language = useUIStore(s => s.language);
   const purchasesText = useCallback((key: string, fallback: string) => translateScreenString('purchases', key, language, fallback), [language]);
@@ -170,7 +173,7 @@ export default function Purchases() {
   }, [vendors, searchTerm, vendorTag, showArchivedVendors]);
 
   const handleAddVendor = async (data: Partial<Vendor>) => {
-    const created = await addEntity('vendors', data, 'Vendor successfully created');
+    const created = await addEntity('vendors', data, t('purchases.vendorSuccessfullyCreated'));
     if (!created) return false;
     setIsVendorModalOpen(false);
     return true;
@@ -188,15 +191,15 @@ export default function Purchases() {
     try {
       data = await ensureBillDimensionNodes(rawData);
     } catch (err) {
-      toast.error(err instanceof Error && err.message ? err.message : 'Could not save dimension label.');
+      toast.error(err instanceof Error && err.message ? err.message : t('purchases.couldNotSaveDimensionLabel'));
       throw err;
     }
     if (data.id) {
       const { id, ...updates } = data;
-      if (!await updateEntity('bills', id, updates, 'Bill updated')) throw new Error('Bill update was not saved');
+      if (!await updateEntity('bills', id, updates, t('purchases.billUpdated'))) throw new Error(t('purchases.billUpdateWasNotSaved'));
     } else {
-      const created = await addEntity('bills', data, 'Bill successfully recorded');
-      if (!created) throw new Error('Bill was not saved');
+      const created = await addEntity('bills', data, t('purchases.billSuccessfullyRecorded'));
+      if (!created) throw new Error(t('purchases.billWasNotSaved'));
       await finishBillSave(created, input);
     }
     setIsBillModalOpen(false);
@@ -212,7 +215,7 @@ export default function Purchases() {
       const { ok, message } = attachSummary(await attachFiles(useAuthStore.getState().currentWorkspaceId || '', uid, { collection: 'bills', id: created.id, label: `Bill ${data.number || ''}`.trim() }, attachmentFiles));
       if (ok) toast.success(message); else toast.error(message);
     }
-    if (recurringInterval) await addEntity('recurring', recurringBillSchedule(data, recurringInterval), 'Recurring bill scheduled');
+    if (recurringInterval) await addEntity('recurring', recurringBillSchedule(data, recurringInterval), purchases.t('purchases.recurringBillScheduled'));
   }, [addEntity]);
 
   const recordExpected = (e: ExpectedBill) => {
@@ -223,13 +226,13 @@ export default function Purchases() {
     setIsBillModalOpen(true);
   };
   const stopExpecting = (e: ExpectedBill) =>
-    updateEntity('vendors', e.vendorId, { billsExpected: false }, `Bills from ${e.vendorName} are no longer expected`);
+    updateEntity('vendors', e.vendorId, { billsExpected: false }, t('purchases.billsFromNoLongerExpected', { vendorName: e.vendorName }));
 
   const currentUser = useAuthStore(s => s.user);
   const submitClaim = async (c: NewClaim) => {
     let payee: { id: string; name: string } | undefined = vendors.find(v => v.name.trim().toLowerCase() === c.payeeName.toLowerCase());
     if (!payee) {
-      const created = await addEntity('vendors', { name: c.payeeName, type: 'employee', category: 'Employee', status: 'active' }, `${c.payeeName} added as someone to pay back`);
+      const created = await addEntity('vendors', { name: c.payeeName, type: 'employee', category: 'Employee', status: 'active' }, t('purchases.addedAsSomeonePayBack', { payeeName: c.payeeName }));
       if (!created) return;
       payee = { id: created.id, name: c.payeeName };
     }
@@ -245,24 +248,27 @@ export default function Purchases() {
         vendorId: submitted.vendorId, vendorName: submitted.vendorName, date: submitted.date, dueDate: submitted.dueDate,
         status: submitted.status, amountCents: submitted.amountCents, splits: submitted.splits,
         metadata: { ...(snapped.metadata || {}), ...submitted.metadata, receiptDocId: snapped.metadata?.receiptDocId },
-      }, 'Expense claim submitted for approval');
+      }, t('purchases.expenseClaimSubmittedApproval'));
       return;
     }
     await addEntity('bills', claimBill({
       payee, date: c.date, lines: c.lines, note: c.note, currency: homeCurrency, now: new Date().toISOString(),
       submittedBy: currentUser?.uid || '', submittedByName: currentUser?.displayName || currentUser?.email || undefined,
-    }), 'Expense claim submitted for approval');
+    }), t('purchases.expenseClaimSubmittedApproval'));
   };
   const decideClaim = (b: Bill, approve: boolean, reason?: string) =>
-    updateEntity('bills', b.id, claimDecision(b, approve, currentUser?.uid || '', new Date().toISOString(), reason), approve ? 'Claim approved: it is now a bill to pay' : 'Claim rejected');
+    updateEntity('bills', b.id, claimDecision(b, approve, currentUser?.uid || '', new Date().toISOString(), reason), approve ? t('purchases.claimApprovedNowBillPay') : t('purchases.claimRejected'));
 
-  const describeBill = (b: Bill) => `bill ${b.number || ''} from ${b.vendorName || 'this vendor'} (${formatCurrency(b.amountCents || 0, b.currency)})`.replace('bill  from', 'bill from');
+  const describeBill = (b: Bill) => {
+    const values = { vendorName: b.vendorName || purchases.t('purchases.thisVendor'), amount: formatCurrency(b.amountCents || 0, b.currency) };
+    return b.number ? purchases.t('purchases.billNamed', { ...values, number: b.number }) : purchases.t('purchases.billUnnumbered', values);
+  };
 
   const handleDeleteBill = useCallback(async (b: Bill) => {
     const at = useLedgerStore.getState().bills.findIndex(x => x.id === b.id);
     deleteWithUndo({
       key: `bills/${b.id}`,
-      label: `Draft ${describeBill(b)}`,
+      label: purchases.t('purchases.draft', { describeBill: describeBill(b) }),
       hide: () => useLedgerStore.setState(s => ({ bills: s.bills.filter(x => x.id !== b.id) })),
       restore: () => useLedgerStore.setState(s => {
         const rows = s.bills.filter(x => x.id !== b.id);
@@ -276,8 +282,8 @@ export default function Purchases() {
   const undoSpread = useCallback((b: Bill) => undoSpreadRequest('bill', b.workspaceId, b.id), []);
 
   const handleUndoSpread = useCallback(async (b: Bill) => {
-    if (safeConfirm(`Undo the spread of ${describeBill(b)}? Its monthly entries are voided and the whole cost is back in the bill's month.`) && await undoSpread(b)) {
-      toast.success('Spread undone');
+    if (safeConfirm(purchases.t('purchases.undoSpreadItsMonthlyEntries', { describeBill: describeBill(b) })) && await undoSpread(b)) {
+      toast.success(purchases.t('purchases.spreadUndone'));
     }
   }, [undoSpread]);
 
@@ -293,28 +299,28 @@ export default function Purchases() {
       return scope.isCurrent() && data?.workspaceId === workspaceId ? { ...data, id: b.id } as Bill : undefined;
     };
     let current: Bill | undefined;
-    try { current = await readCurrent(); } catch { toast.error('Could not check this bill. Try again before voiding.'); return; }
+    try { current = await readCurrent(); } catch { toast.error(t('purchases.couldNotCheckBillTry')); return; }
     if (!scope.isCurrent() || !current || !billMayBeVoided(current)) {
-      toast.error('This bill has changed or has a payment. Refresh it before voiding.');
+      toast.error(t('purchases.billHasChangedHasPayment'));
       return;
     }
-    const spread = current.prepaidSchedule ? ' Its spread over months is undone too.' : '';
-    if (safeConfirm(`Void ${describeBill(current)}? It stays on record as void and its entries are reversed.${spread}`)) {
+    const spread = current.prepaidSchedule ? ` ${t('purchases.itsSpreadOverMonthsUndone')}` : '';
+    if (safeConfirm(t('purchases.voidStaysRecordAsVoid', { describeBill: describeBill(current), spread }))) {
       if (current.prepaidSchedule && !(await undoSpread(current))) return;
       let latest: Bill | undefined;
-      try { latest = await readCurrent(); } catch { toast.error('Could not check this bill. Try again before voiding.'); return; }
+      try { latest = await readCurrent(); } catch { toast.error(t('purchases.couldNotCheckBillTry')); return; }
       if (!scope.isCurrent() || !latest || !billMayBeVoided(latest)) {
-        toast.error('This bill has changed or has a payment. Refresh it before voiding.');
+        toast.error(t('purchases.billHasChangedHasPayment'));
         return;
       }
-      await updateEntity('bills', latest.id, { status: 'void' }, 'Bill voided');
+      await updateEntity('bills', latest.id, { status: 'void' }, t('purchases.billVoided'));
     }
-  }, [canEditContacts, undoSpread, updateEntity]);
+  }, [canEditContacts, undoSpread, updateEntity, t]);
 
   const openBillPayment = useCallback((bill: Bill) => {
     if (!bill.vendorId || !['approved', 'unpaid', 'overdue', 'partially_paid'].includes(bill.status) ||
         calculateAmountDue(bill) <= 0 || claimOf(bill)?.state === 'submitted') {
-      toast.error('Approve this bill and check what is still due before paying it.');
+      toast.error(purchases.t('purchases.approveBillCheckWhatStill'));
       return;
     }
     setPaymentDocumentId(bill.id);
@@ -351,8 +357,8 @@ export default function Purchases() {
                 value={v.name}
                 label={`${purchasesText('label.nameOf', 'Name of')} ${v.name}`}
                 canEdit={canEditContacts}
-                validate={x => (String(x) ? null : 'A vendor needs a name')}
-                onSave={x => updateEntity('vendors', v.id, { name: x }, 'Name saved')}
+                validate={x => (String(x) ? null : t('purchases.vendorNeedsName'))}
+                onSave={x => updateEntity('vendors', v.id, { name: x }, t('purchases.nameSaved'))}
                 className="font-semibold text-[var(--text)]"
               />
               <ArchivedBadge party={v} />
@@ -373,7 +379,7 @@ export default function Purchases() {
               placeholder={purchasesText('fallback.standard', 'Standard')}
               canEdit={canEditContacts}
               suggestions={vendorCategories}
-              onSave={x => updateEntity('vendors', v.id, { category: x }, 'Category saved')}
+              onSave={x => updateEntity('vendors', v.id, { category: x }, t('purchases.categorySaved'))}
             />
           );
         },
@@ -390,7 +396,7 @@ export default function Purchases() {
               label={`${purchasesText('label.emailOf', 'Email of')} ${v.name}`}
               placeholder={purchasesText('placeholder.email', 'Add email')}
               canEdit={canEditContacts}
-              onSave={x => updateEntity('vendors', v.id, { email: x }, 'Email saved')}
+              onSave={x => updateEntity('vendors', v.id, { email: x }, t('purchases.emailSaved'))}
             />
           );
         },
@@ -407,7 +413,7 @@ export default function Purchases() {
               label={`${purchasesText('label.phoneOf', 'Phone of')} ${v.name}`}
               placeholder={purchasesText('placeholder.phone', 'Add phone')}
               canEdit={canEditContacts}
-              onSave={x => updateEntity('vendors', v.id, { phone: x }, 'Phone saved')}
+              onSave={x => updateEntity('vendors', v.id, { phone: x }, t('purchases.phoneSaved'))}
             />
           );
         },
@@ -433,7 +439,7 @@ export default function Purchases() {
       ),
     };
     return canEditContacts ? [...base, actionsCol] : base;
-  }, [purchasesText, canEditContacts, detailOpenerId, vendorCategories, updateEntity, homeCurrency]);
+  }, [purchasesText, canEditContacts, detailOpenerId, vendorCategories, updateEntity, homeCurrency, t]);
 
   const modals = (
     <>
@@ -619,17 +625,17 @@ export default function Purchases() {
             totalCount={bills.length}
             matchingCount={filteredBills.length}
             loading={loading}
-            loadingWhat="bills"
+            loadingWhat={t('purchases.bills')}
             loadingState={<LoadingState what={purchasesText('what.bills', 'bills')} />}
             searchValue={searchTerm}
             onSearchChange={setSearchTerm}
             manualFilter
-            searchPlaceholder="Search bills..."
+            searchPlaceholder={t('purchases.searchBills')}
             pageSize={billLimit}
             hidePaginationOnSinglePage
             columnScope="purchase-bills"
-            columnLabel="Bills"
-            columnNames={['Selection', 'Vendor', 'Bill #', 'Date', 'Due Date', 'Status', 'Amount', 'Actions']}
+            columnLabel={t('purchases.bills2')}
+            columnNames={[t('purchases.selection'), t('billModal.vendor'), t('purchases.bill'), t('purchases.date'), t('billModal.dueDate'), t('billModal.status'), t('purchases.amount'), t('purchases.actions')]}
             selectable
             selectedIds={pickedBills}
             onSelectionChange={setPickedBills}
@@ -714,7 +720,7 @@ export default function Purchases() {
                 label={purchasesText('label.newVendor', 'New vendor name')}
                 placeholder={purchasesText('placeholder.newVendor', 'Add a vendor: type a name and press Enter')}
                 existing={vendors.map(v => v.name)}
-                onAdd={name => addEntity('vendors', { name }, `Vendor "${name}" added`)}
+                onAdd={name => addEntity('vendors', { name }, t('purchases.vendorAdded', { name }))}
               />
             )}
             <TanStackDataGrid
@@ -723,17 +729,17 @@ export default function Purchases() {
               columns={vendorColumns}
               totalCount={vendors.length}
               loading={loading}
-              loadingWhat="vendors"
+              loadingWhat={t('purchases.vendors')}
               loadingState={<LoadingState what={purchasesText('what.vendors', 'vendors')} />}
               searchValue={searchTerm}
               onSearchChange={setSearchTerm}
               manualFilter
-              searchPlaceholder="Search vendors..."
+              searchPlaceholder={t('purchases.searchVendors')}
               pageSize={50}
               hidePaginationOnSinglePage
               columnScope="purchase-vendors"
-              columnLabel="Vendors"
-              columnNames={['Vendor Name', 'Category', 'Email', 'Phone', 'Outstanding balance', ...(canEditContacts ? ['Actions'] : [])]}
+              columnLabel={t('purchases.vendors2')}
+              columnNames={[t('purchases.vendorName'), t('purchases.category'), t('purchases.email'), t('purchases.phone'), t('purchases.outstandingBalance'), ...(canEditContacts ? ['Actions'] : [])]}
               exportConfig={vendorExport}
               mobileLayout="cards"
               renderCard={v => (
@@ -744,8 +750,8 @@ export default function Purchases() {
                         value={v.name}
                         label={`${purchasesText('label.nameOf', 'Name of')} ${v.name}`}
                         canEdit={canEditContacts}
-                        validate={x => (String(x) ? null : 'A vendor needs a name')}
-                        onSave={x => updateEntity('vendors', v.id, { name: x }, 'Name saved')}
+                        validate={x => (String(x) ? null : t('purchases.vendorNeedsName'))}
+                        onSave={x => updateEntity('vendors', v.id, { name: x }, t('purchases.nameSaved'))}
                         className="font-semibold text-[var(--text)]"
                       />
                       <ArchivedBadge party={v} />

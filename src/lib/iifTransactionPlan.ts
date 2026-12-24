@@ -8,6 +8,7 @@
  */
 import type { IifTransactionGroup } from './iifTransactions';
 import { transactionSourceId } from './iifTransactions';
+import { importWords } from '../locales/areas/import-words';
 
 /** The most lines one entry may have (`TransactionSchema`): the TRNS line and 99 splits. */
 export const MAX_ENTRY_LINES = 100;
@@ -76,21 +77,21 @@ export function planIifTransactions(groups: readonly IifTransactionGroup[], acco
     // A missing account stops the group: QuickBooks must never be given a guessed type for it.
     // An ambiguous name refuses the group too: two accounts with one name is not a match.
     const trnMatches = group.account ? matchIifAccounts(accounts, group.account) : [];
-    if (group.account && trnMatches.length === 0) reasons.push(`line ${group.line}: account "${group.account}" is not in this workspace`);
-    else if (trnMatches.length > 1) reasons.push(`line ${group.line}: account "${group.account}" is ambiguous — ${trnMatches.length} accounts in this workspace share this name; refusing`);
+    if (group.account && trnMatches.length === 0) reasons.push(importWords.t('iifTransactionPlan.lineAccountNotWorkspace', { line: group.line, account: group.account }));
+    else if (trnMatches.length > 1) reasons.push(importWords.t('iifTransactionPlan.lineAccountAmbiguousAccountsWorkspace', { line: group.line, account: group.account, count: trnMatches.length }));
     const trnAccount = trnMatches.length === 1 ? trnMatches[0] : undefined;
     if (trnAccount) lines.push({ accountId: trnAccount.id, accountName: trnAccount.name ?? group.account, amountCents: group.amountCents });
 
     for (const split of group.splits) {
       const matches = split.account ? matchIifAccounts(accounts, split.account) : [];
-      if (split.account && matches.length === 0) reasons.push(`line ${split.line}: account "${split.account}" is not in this workspace`);
-      else if (matches.length > 1) reasons.push(`line ${split.line}: account "${split.account}" is ambiguous — ${matches.length} accounts in this workspace share this name; refusing`);
+      if (split.account && matches.length === 0) reasons.push(importWords.t('iifTransactionPlan.lineAccountNotWorkspace', { line: split.line, account: split.account }));
+      else if (matches.length > 1) reasons.push(importWords.t('iifTransactionPlan.lineAccountAmbiguousAccountsWorkspace', { line: split.line, account: split.account, count: matches.length }));
       const account = matches.length === 1 ? matches[0] : undefined;
       if (account) lines.push({ accountId: account.id, accountName: account.name ?? split.account, amountCents: split.amountCents });
     }
 
     // the server refuses a longer entry, and with it every other one sent in the same request
-    if (group.splits.length + 1 > MAX_ENTRY_LINES) reasons.push(`line ${group.line}: this transaction has ${group.splits.length + 1} lines; one entry can have ${MAX_ENTRY_LINES} at most, so split it in QuickBooks first`);
+    if (group.splits.length + 1 > MAX_ENTRY_LINES) reasons.push(importWords.t('iifTransactionPlan.lineTransactionHasLinesOne', { line: group.line, count: group.splits.length + 1, maxEntryLines: MAX_ENTRY_LINES }));
 
     // A ready group needs its TRNS line and all its splits to exist; anything refused is named.
     if (reasons.length > 0) {

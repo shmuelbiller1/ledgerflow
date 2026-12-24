@@ -30,6 +30,7 @@ import { filterWorkspaceRows, isValidPeriodRange } from '../../lib/reportFrameHe
 import TaxReportFrame from './TaxReportFrame';
 import { useReportDates } from './useReportDates';
 import { fill, useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
 
 const COLLECTIONS = ['invoices', 'bills', 'creditNotes', 'vendorCredits', 'customers', 'accounts'] as const;
 const EMPTY_FILED: FiledTaxReturnRecord[] = [];
@@ -124,7 +125,7 @@ export default function TaxReturnsByRegistrationView({
             workspaceId,
             token: filedReload,
             returns: null,
-            error: err instanceof Error ? err.message : 'Unable to read filed returns.',
+            error: err instanceof Error ? err.message : reportingWords.t('taxReturnsByRegistrationView.unableReadFiledReturns'),
           });
         }
       });

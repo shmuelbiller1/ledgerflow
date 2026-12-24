@@ -2,6 +2,7 @@
 import { REGISTRATION_THRESHOLDS } from '../../tax/registrationThresholds';
 import type { Rule } from '../rules';
 import { where, type RegistrationThresholdEffect, type TaxRulePack } from './shared';
+import { taxShared } from '../../../locales/areas/tax-shared';
 
 export function registrationThresholdPack(): TaxRulePack {
   const rules: Array<Rule<RegistrationThresholdEffect>> = REGISTRATION_THRESHOLDS.map(row => ({
@@ -25,5 +26,5 @@ export function registrationThresholdPack(): TaxRulePack {
     source: row.source,
     status: 'calculation',
   }));
-  return { id: 'registration-thresholds', name: 'Registration and OSS-related turnover thresholds', rules, unmapped: [] };
+  return { id: 'registration-thresholds', name: taxShared.t('registrationThresholdPack.registrationOssRelatedTurnoverThresholds'), rules, unmapped: [] };
 }

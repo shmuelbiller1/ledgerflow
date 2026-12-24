@@ -1,4 +1,5 @@
 import { normalizeSearchText } from './textNormalization';
+import { tradeWords } from '../locales/areas/trade-words';
 export interface ContactCandidate {
   id: string;
   name: string;
@@ -39,17 +40,17 @@ export function detectDuplicateContacts(contacts: ContactCandidate[]): Duplicate
       // Exact tax ID match
       if (c1.taxId && c2.taxId && c1.taxId.trim() === c2.taxId.trim()) {
         matched = true;
-        matchReason = 'Identical Tax ID';
+        matchReason = tradeWords.t('contactUtils.identicalTaxId');
       }
       // Exact email match
       else if (c1.email && c2.email && c1.email.trim().toLowerCase() === c2.email.trim().toLowerCase()) {
         matched = true;
-        matchReason = 'Identical Email Address';
+        matchReason = tradeWords.t('contactUtils.identicalEmailAddress');
       }
       // Normalized name match
       else if (normalize(c1.name) === normalize(c2.name) && normalize(c1.name).length > 2) {
         matched = true;
-        matchReason = 'Normalized Name Match';
+        matchReason = tradeWords.t('contactUtils.normalizedNameMatch');
       }
 
       if (matched) {

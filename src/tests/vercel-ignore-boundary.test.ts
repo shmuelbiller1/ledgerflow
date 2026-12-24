@@ -98,6 +98,7 @@ describe('.vercelignore deployment context boundary', () => {
       'scripts/vercel-csp.ts',
       // Runs first in npm run build.
       'scripts/generate-supabase-config.mjs',
+      'scripts/build-server.mjs',
       // Written by that script and imported by the browser, server and CSP.
       'src/config/supabaseProject.ts',
       'src/main.tsx',
@@ -233,7 +234,7 @@ describe('.vercelignore deployment context boundary', () => {
       'npm run build must run the command generator',
     );
 
-    for (const consumer of ['vite build', 'esbuild server.ts']) {
+    for (const consumer of ['vite build', 'scripts/build-server.mjs']) {
       assert.ok(
         generatorAt < build.indexOf(consumer),
         `the command generator must run before \`${consumer}\` in npm run build`,

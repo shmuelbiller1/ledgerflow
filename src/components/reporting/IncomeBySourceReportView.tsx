@@ -11,6 +11,8 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { useReportText } from './useReportText';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { percentWidthStyle } from '../../lib/percentBar';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 interface Props {
   selectedYear?: number;
@@ -23,6 +25,7 @@ const LoadedReport: React.FC<Props> = ({
   startDate,
   endDate
 }) => {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const bookCurrency = useBookCurrency();
   const start = startDate || (selectedYear ? `${selectedYear}-01-01` : undefined);
@@ -85,10 +88,10 @@ const LoadedReport: React.FC<Props> = ({
           rowHeaderColumn="source"
           pageSize={25}
           searchPlaceholder={reportText('r.search-customers-and-sources', 'Search customers and sources...')}
-          searchLabel="Search customers and sources"
+          searchLabel={t('incomeBySourceReportView.searchCustomersSources')}
           columnScope="report-income-by-source"
-          columnLabel="Income by source columns"
-          columnNames={['Customer / Revenue Source', 'Invoices / Entries', 'Revenue Contribution', 'Total Inflow']}
+          columnLabel={t('incomeBySourceReportView.incomeSourceColumns')}
+          columnNames={[t('incomeBySourceReportView.customerRevenueSource'), t('incomeBySourceReportView.invoicesEntries'), t('incomeBySourceReportView.revenueContribution'), t('incomeBySourceReportView.totalInflow')]}
           exportConfig={read.source === 'loaded-incomplete' ? undefined : {
             filename: 'income-by-source.csv',
             label: reportText('r.export-csv', 'Export CSV'),
