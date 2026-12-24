@@ -23,6 +23,22 @@ know whether a business has one. The use-tax report now has a tick box, "Stock i
 - [ ] May the app leave stock out by itself, on the report and in the quarter steps? *Default: no. Stock is counted until the person ticks
   the box, so the estimate is never too low without anyone knowing. The quarter steps always count it. Best to ask an accountant first.*
 
+## 24 Dec — Flo sets up a new business: two settings and four answers
+
+**What it is.** In the first-run setup a person tells how the business works and can add files. Flo proposes the labels, the accounts, what goes where and rules for bank lines. They answer its questions and accept. Each person gets 250 AI points (25 cents) for this once, apart from the monthly points. Test results: `docs/eval/setup-2026-12-24.md`.
+
+**To turn it on** (it stays hidden until then), in Vercel → Settings → Environment Variables, then redeploy:
+
+| Name | Value |
+|---|---|
+| `ASSISTANT_MODEL_SETUP` | `gpt-6-luna` |
+| `ASSISTANT_MODEL_SETUP_THINKING` | `low` |
+
+1. **Which model reads real people's setup?** DeepSeek V4.1 Flash with thinking off (`deepseek-v4p1-flash-1214`, `none`) did as well and is a little faster. But you decided that real customers' data goes to OpenAI, not Arena, and OpenAI does not have DeepSeek. *Default: Luna on low.*
+2. **Which model reads receipts?** DeepSeek V4.1 Flash read 19 of 20 test receipts fully right, Luna 11 to 13, for about 0.1¢ against 0.04¢ each. The same question about whose servers applies. *AI #1 passed on your answer (24 Dec): DeepSeek through Arena for receipts, everything else at OpenAI. Until the Vercel settings are filled in, Luna reads them. Before real customers: the privacy text must name Arena, and Arena's terms let it train its own AI on what it is sent (item 6 below), so please confirm that you want that for real receipts.*
+3. **May Terra go?** You asked to drop it. It is only the backup when Luna fails. Astra in its place costs 8 times as much per word. You then named Luna or DeepSeek as the backup. On 97 hard questions Luna got 93 or 94 right and DeepSeek 89. *Suggested: `ASSISTANT_MODEL_STRONG` = `gpt-6-luna`. Default: Terra stays until you change it.*
+4. **How many failed plans a day?** A plan that fails costs the person nothing, but it costs you a little. *Default: after 5 failed plans in 24 hours that person waits a day.*
+
 ## 23 Dec — May an outside agent record in the books without asking you each time? (PLAN §21)
 
 You said your goal is an agent that does the whole bookkeeping, marked so you can check and change it. The plan has three levels

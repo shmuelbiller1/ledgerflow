@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T19:49:44.303Z",
+  "generatedAt": "2026-12-24T20:15:51.068Z",
   "issues": [
     {
       "number": 150,
@@ -1048,7 +1048,7 @@
         },
         {
           "id": "ANY-20",
-          "checked": false,
+          "checked": true,
           "text": "ANY-20 (low) · A foreign credit paid back in parts can leave one cent open (left over from ANY-18). Steps: books in euros, a credit of 100.02 dollars at 1.30 is posted at 130.03; it is paid back in two parts of 50.01 dollars, 65.01 euros each. 130.02 of the 130.03 comes off receivables (`refundCredit`). — In #1627 (it stands there as the rest of ANY-18), so AI #7 dropped its own version. AI #7 ran its own tests on #1627 at 53bfa35d9: parts by hand, used and paid back in either order, a supplier'"
         },
         {
@@ -3641,8 +3641,8 @@
         },
         {
           "id": "SF-09",
-          "checked": false,
-          "text": "SF-09 [P3] While a search is open in the admin workspace list, the list is read again every 15 seconds and each read writes its own \"viewed\" row in the audit trail (240 an hour). One row for each new search is enough. Where: `src/server/routes/adminRoutes.ts` (`/api/v1/admin/telemetry`), `SystemCommandCenter.tsx`. From: #1626."
+          "checked": true,
+          "text": "SF-09 [P3] While a search is open in the admin workspace list, the list is read again every 15 seconds and each read writes its own \"viewed\" row in the audit trail (240 an hour). One row for each new search is enough. Where: `src/server/routes/adminRoutes.ts` (`/api/v1/admin/telemetry`), `SystemCommandCenter.tsx`. From: #1626. Fixed in #1665 (3f0183703)."
         }
       ]
     },
