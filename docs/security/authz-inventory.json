@@ -1714,6 +1714,10 @@
       "path": "/api/v1/workspaces/:workspaceId/flo/preferences/diagnostics"
     },
     {
+      "method": "PATCH",
+      "path": "/api/v1/workspaces/:workspaceId/flo/recording"
+    },
+    {
       "method": "POST",
       "path": "/api/v1/workspaces/:workspaceId/import-maps"
     },
@@ -21983,6 +21987,28 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/server/routes/agentRoutes.ts:app.patch '/api/v1/workspaces/:workspaceId/flo/recording'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/agentRoutes.ts",
+      "operation": "app.patch '/api/v1/workspaces/:workspaceId/flo/recording'",
+      "fingerprint": "0ac5f101f8fe9b370f8ef9bc0b69391f7b32a4d2e41c15873b781b1bb2d3a5a6",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "PATCH",
+        "pathExpression": "'/api/v1/workspaces/:workspaceId/flo/recording'",
+        "middleware": [
+          "authenticate",
+          "requireWorkspaceRole(['owner'])"
+        ],
+        "guardCallCandidates": [
+          "requireWorkspaceRole"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/server/routes/agentRoutes.ts:app.post '/api/v1/agent/v1/oauth/authorize'#1",
       "kind": "express-route",
       "source": "src/server/routes/agentRoutes.ts",
@@ -27421,7 +27447,7 @@
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
       "operation": "router.post '/:sandboxId/assistant/turn'",
-      "fingerprint": "d25a2c6634dd7819c1f106aa6b01cb6074503f8cc0ed27b305a0f162b968aa8b",
+      "fingerprint": "4e2a25686fdea053cfbb4967a83e54cad6f45c7fb43a01de862c04d9937386cb",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -27429,7 +27455,7 @@
         "middleware": [
           "floRouteLimiter",
           "options.turnRateLimit ?? brainRateLimiter",
-          "guarded(assistantTurnHandler(live, { readableSandbox, runReadTool, // drafting goes through the review service's add or atomic add-batch intent only draftStep: (req, scope, command, input, execution) => reviewSandbox(req, scope, { kind: 'add', command, input }, live, execution), draftBatch: (req, scope, steps, execution) => reviewSandbox(req, scope, { kind: 'add-batch', steps }, live, execution), }, options))"
+          "guarded(assistantTurnHandler(live, { readableSandbox, runReadTool, // drafting goes through the review service's add or atomic add-batch intent only draftStep: (req, scope, command, input, execution) => reviewSandbox(req, scope, { kind: 'add', command, input }, live, execution), draftBatch: (req, scope, steps, execution) => reviewSandbox(req, scope, { kind: 'add-batch', steps }, live, execution), recordDrafted: (req, scope, stepIds) => recordFloSteps(live, req, scope, stepIds), }, options))"
         ],
         "guardCallCandidates": [
           "reviewSandbox"

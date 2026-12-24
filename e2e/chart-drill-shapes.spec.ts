@@ -11,7 +11,7 @@ for (const width of [1280,390]) test(`account icicle zoom and report-period drag
   });
   await installSmallSample(page);
   await page.goto('/#charts');
-  await page.getByRole('heading',{name:'Executive Financial Visualizer',exact:true}).waitFor({state:'visible',timeout:20000});
+  await page.getByRole('heading',{name:'Charts',exact:true}).waitFor({state:'visible',timeout:20000});
   const mix=page.getByRole('region',{name:'Monthly Profitability & Mix',exact:true});
   await expect(mix.locator('.recharts-surface')).toBeVisible();
   await page.evaluate(async () => {

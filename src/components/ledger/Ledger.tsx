@@ -8,7 +8,7 @@ import React, { useId, useState, useMemo } from 'react';
 import { screenLazy as lazy } from '../../lib/screenLazy';
 import { usePerformanceTrace } from '../../hooks/usePerformanceTrace';
 import { motion, AnimatePresence } from 'motion/react';
-import { BookOpen, Plus, Search, ArrowRightLeft, Scale, ShieldCheck, AlertCircle, Activity, Cpu, Layers, Zap } from 'lucide-react';
+import { BookOpen, Plus, Search, ArrowRightLeft, Scale, ShieldCheck, AlertCircle } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { ChartAccount } from '../../types';
 import type { ReconciliationResult } from './ReconciliationWizard';
@@ -22,7 +22,6 @@ import { addChartAccount } from '../../lib/recordWrites';
 import AsyncButton from '../ui/AsyncButton';
 import { ModalShell } from '../ui/ModalShell';
 import JournalEntryModal from './JournalEntryModal';
-import { LexiconText } from '../../hooks/useLexicon';
 
 // Sub-views (Dynamically loaded to optimize bundle footprint and ensure near-instant initial tab rendering)
 const ChartOfAccountsView = lazy(() => import('./ChartOfAccountsView'));
@@ -44,17 +43,16 @@ interface LedgerSubTabConfig {
   id: SubTab;
   label: string;
   icon: LucideIcon;
-  cardKey: string;
 }
 
 const LEDGER_SUB_TABS: LedgerSubTabConfig[] = [
-  { id: 'coa', get label() { return ledgerWords.t('ledger.chartAccounts'); }, icon: BookOpen, cardKey: 'ledger.tab.coa' },
-  { id: 'journal', get label() { return ledgerWords.t('ledger.generalJournal'); }, icon: ArrowRightLeft, cardKey: 'ledger.tab.journal' },
-  { id: 'trial', get label() { return ledgerWords.t('ledger.trialBalance'); }, icon: Scale, cardKey: 'ledger.tab.trial' }
+  { id: 'coa', get label() { return ledgerWords.t('ledger.chartAccounts'); }, icon: BookOpen },
+  { id: 'journal', get label() { return ledgerWords.t('ledger.generalJournal'); }, icon: ArrowRightLeft },
+  { id: 'trial', get label() { return ledgerWords.t('ledger.trialBalance'); }, icon: Scale }
 ];
 
-const TabButton = ({ label, icon: Icon, active, onClick, cardKey }: { id: SubTab, label: string, icon: LucideIcon, active: boolean, onClick: () => void, cardKey?: string }) => (
-  <button
+const TabButton = ({ label, icon: Icon, active, onClick }: { id: SubTab, label: string, icon: LucideIcon, active: boolean, onClick: () => void }) => (
+  <button type="button"
     onClick={onClick}
     className={cn(
       "flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap border cursor-pointer",
@@ -64,7 +62,7 @@ const TabButton = ({ label, icon: Icon, active, onClick, cardKey }: { id: SubTab
     )}
    >
     <Icon aria-hidden="true" size={14} />
-    {cardKey ? <LexiconText cardKey={cardKey} defaultVal={label} /> : label}
+    {label}
   </button>
 );
 
@@ -320,105 +318,38 @@ const Ledger = React.memo(() => {
 
   return (
     <div className="space-y-6 pb-12">
-      {/* Rule Header with brand gold gradient */}
+      {/* Page heading */}
       <div className="relative overflow-hidden bg-gradient-to-r from-[var(--brass-soft)] via-[var(--surface)]/40 to-[var(--panel)] p-6 rounded-2xl border border-[var(--brass-line)]/50 shadow-sm">
         <div className="absolute -top-16 -left-16 w-56 h-56 bg-[var(--brass)] opacity-10 rounded-full blur-3xl hidden md:block pointer-events-none" />
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--brass-soft)] border border-[var(--brass-line)]/60 text-xs font-mono text-[var(--brass-text)] font-semibold mb-2 shadow-xs">
-              <Layers aria-hidden="true" size={12} />
-              <LexiconText cardKey="ledger.unifiedFinancialLedger" defaultVal="Unified Financial Ledger" />
-            </div>
-            <LexiconText cardKey="ledger.coreMatrix" defaultVal="Core Matrix" as="h1" className="text-2xl sm:text-3xl font-bold text-[var(--text)] tracking-tight" />
-            <LexiconText 
-              cardKey="ledger.coreMatrixSubtitle" 
-              defaultVal="High-fidelity double-entry synchronization with immutable forensic trails." 
-              as="p" 
-              className="text-xs text-[var(--muted)] font-medium mt-1" 
-            />
+            <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text)] tracking-tight">{words('ledger.pageTitle')}</h1>
+            <p className="text-xs text-[var(--muted)] font-medium mt-1">{words('ledger.pageSubtitle')}</p>
+            <p className="text-sm text-[var(--muted)] mt-3">
+              {words('ledger.resultSoFar')}{' '}
+              <span className={cn("font-mono font-bold tabular-nums", totalProfitCents >= 0 ? "text-[var(--pos)]" : "text-[var(--neg)]")}>{formatCurrency(totalProfitCents, bookCurrency)}</span>
+            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <button aria-label={words('ledger.newJournalEntry')}
+            <button type="button"
               onClick={() => setActiveModal('journal')}
               className="h-10 px-4 bg-[var(--surface)]/90 text-[var(--text)] rounded-xl text-xs font-bold hover:bg-[var(--elevated)] transition-all border border-[var(--line)] shadow-xs flex items-center gap-2 cursor-pointer"
             >
               <ArrowRightLeft aria-hidden="true" size={14} />
-              <LexiconText cardKey="ledger.button.journalEntry" defaultVal="Journal Entry" />
+              {words('ledger.newJournalEntry')}
             </button>
-            <button aria-label={words('ledger.appendNodeAddAccount')}
+            <button type="button"
               onClick={() => setActiveModal('account')}
               className="h-10 px-5 bg-gradient-to-r from-[var(--brass)] via-[var(--brass-hover)] to-[var(--brass)] text-[var(--on-brass)] hover:opacity-95 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-md hover:shadow-lg cursor-pointer active:scale-95"
             >
               <Plus aria-hidden="true" size={14} className="stroke-[3px]" />
-              <LexiconText cardKey="ledger.button.appendNode" defaultVal="Append Node" />
+              {words('ledger.appendNodeAddAccount')}
             </button>
           </div>
         </div>
       </div>
 
-      {/* Deterministic Ledger Pulse */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-5 bg-[var(--panel)] rounded-2xl border border-[var(--line)] hover:border-[var(--brass-line)] transition-all relative overflow-hidden shadow-sm bg-gradient-to-b from-[var(--brass-soft)]/30 via-[var(--panel)] to-[var(--panel)] group">
-          <div className="font-mono text-xs uppercase tracking-widest text-[var(--muted)] font-semibold flex items-center justify-between mb-2">
-            <span className="flex items-center gap-1.5"><Scale aria-hidden="true" size={13} className="text-[var(--brass-text)]" /><LexiconText cardKey="ledger.stabilityVector" defaultVal="Stability Vector" /></span>
-          </div>
-          <div className="flex items-center gap-3 mt-1">
-            <div className={cn("w-2.5 h-2.5 rounded-full shrink-0", totalProfitCents !== undefined ? "bg-[var(--pos)] shadow-[0_0_8px_rgba(16,185,129,0.5)]" : "bg-[var(--neg)]")} />
-            <LexiconText cardKey="ledger.verifiedStatus" defaultVal="Verified" as="p" className="text-xl font-bold text-[var(--text)] tracking-tight" />
-          </div>
-          <div className="mt-3 text-xs font-mono text-[var(--muted)]">
-            <LexiconText cardKey="ledger.equilibriumSyncActive" defaultVal="Equilibrium Sync Active" />
-          </div>
-        </div>
-
-        <div className="p-5 bg-[var(--panel)] rounded-2xl border border-[var(--line)] hover:border-[var(--brass-line)] transition-all relative overflow-hidden shadow-sm bg-gradient-to-b from-[var(--brass-soft)]/20 via-[var(--panel)] to-[var(--panel)] group">
-          <div className="font-mono text-xs uppercase tracking-widest text-[var(--muted)] font-semibold flex items-center justify-between mb-2">
-            <span><LexiconText cardKey="ledger.netInternalFlux" defaultVal="Net Internal Flux" /></span>
-            <Activity aria-hidden="true" size={14} className="text-[var(--brass-text)]" />
-          </div>
-          <p className={cn("text-2xl font-mono font-bold tracking-tight mt-1 truncate", totalProfitCents >= 0 ? "text-[var(--pos)]" : "text-[var(--neg)]")}>
-            {formatCurrency(totalProfitCents, bookCurrency)}
-          </p>
-          <div className="mt-3 flex items-center gap-1.5 text-xs font-mono text-[var(--muted)]">
-             <Activity aria-hidden="true" size={12} className="text-[var(--brass-text)] shrink-0" />
-             <LexiconText cardKey="ledger.liveThrottling" defaultVal="Live Throttling" />
-          </div>
-        </div>
-
-        <div className="p-5 bg-[var(--panel)] rounded-2xl border border-[var(--line)] hover:border-[var(--brass-line)] transition-all relative overflow-hidden shadow-sm bg-gradient-to-b from-[var(--brass-soft)]/20 via-[var(--panel)] to-[var(--panel)] group">
-          <div className="font-mono text-xs uppercase tracking-widest text-[var(--muted)] font-semibold flex items-center justify-between mb-2">
-            <span><LexiconText cardKey="ledger.forensicIntegrity" defaultVal="Forensic Integrity" /></span>
-            <ShieldCheck aria-hidden="true" size={14} className="text-[var(--brass-text)]" />
-          </div>
-          <div className="flex items-center gap-2 mt-1">
-             <ShieldCheck aria-hidden="true" size={18} className="text-[var(--pos)] shrink-0" />
-             <LexiconText cardKey="ledger.absoluteStatus" defaultVal="Absolute" as="p" className="text-xl font-bold text-[var(--text)] tracking-tight" />
-          </div>
-          <div className="mt-3 flex items-center gap-1 text-xs font-mono text-[var(--pos)]">
-             <Zap aria-hidden="true" size={12} className="shrink-0" />
-             <LexiconText cardKey="ledger.immutableStatus" defaultVal="100% Immutable" />
-          </div>
-        </div>
-
-        <div className="p-5 bg-[var(--panel)] border border-[var(--brass-line)] rounded-2xl shadow-sm relative overflow-hidden group bg-gradient-to-b from-[var(--brass-soft)] via-[var(--brass-soft)]/30 to-[var(--panel)]">
-          <div className="font-mono text-xs uppercase tracking-widest text-[var(--brass-text)] font-semibold flex items-center justify-between mb-2">
-            <span><LexiconText cardKey="ledger.coreBackboneProtocol" defaultVal="Core Backbone Protocol" /></span>
-            <Cpu aria-hidden="true" size={14} className="text-[var(--brass-text)]" />
-          </div>
-          <div className="flex items-center gap-3 mt-1">
-            <div className="w-8 h-8 rounded-lg bg-[var(--brass-soft)] flex items-center justify-center border border-[var(--brass-line)]/60 shrink-0 shadow-xs">
-               <Cpu aria-hidden="true" size={16} className="text-[var(--brass-text)]" />
-            </div>
-            <p className="text-xs font-mono font-bold text-[var(--brass-text)] tracking-wider truncate">CB-0x{(workspaceId || "TEMP_WS").slice(0, 6).toUpperCase()}</p>
-          </div>
-          <div className="mt-3 flex items-center gap-1 text-xs font-mono text-[var(--muted)]">
-             <ShieldCheck aria-hidden="true" size={12} className="shrink-0 text-[var(--brass-text)]" />
-             <LexiconText cardKey="ledger.nexusSecurityActive" defaultVal="Nexus Security Active" />
-          </div>
-        </div>
-      </div>
-
-       {/* Navigation Matrix */}
+      {/* Which part of the ledger is shown */}
       <div className="flex flex-col gap-4">
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-[var(--line)]">
           {LEDGER_SUB_TABS.map((tab) => (
@@ -429,7 +360,6 @@ const Ledger = React.memo(() => {
               icon={tab.icon} 
               active={activeSubTab === tab.id} 
               onClick={() => setActiveSubTab(tab.id)} 
-              cardKey={tab.cardKey}
             />
           ))}
         </div>
@@ -449,7 +379,7 @@ const Ledger = React.memo(() => {
         )}
       </div>
 
-      {/* Primary Intelligence Core */}
+      {/* The chosen part */}
       <motion.div
         key={activeSubTab}
         initial={{ opacity: 0, y: 20 }}

@@ -1,10 +1,10 @@
 {
   "banking.bankConnectionSBeingSynced": "{busy} bank connection(s) are being synced by another request: try again in a moment.",
   "banking.bankConnectionSCouldNot": "{count} bank connection(s) could not be synced: see Connected banks for why.",
-  "banking.bankCredentialsSavedTransactionFeed": "Bank credentials saved. Transaction feed synchronized.",
+  "banking.bankCredentialsSavedTransactionFeed": "The bank details are saved and the transactions are up to date.",
   "banking.bankFeedError": "Bank feed error: {error}",
   "banking.bankFeedSyncedNoNew": "Bank feed synced. No new transactions.",
-  "banking.synchronizedBankFeed": "Synchronized {accountName} with bank feed.",
+  "banking.synchronizedBankFeed": "{accountName} is up to date with the bank.",
   "banking.unableSyncBankFeed": "Unable to sync bank feed for {accountName}",
   "bankLineDetailsExport.bankLineDetailsFile": "the bank line details file",
   "cashMovementDialog.cashMovement": "cash movement",

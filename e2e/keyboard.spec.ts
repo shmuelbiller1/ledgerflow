@@ -119,18 +119,18 @@ test.describe('Keyboard', () => {
 
   test('a budget target can be opened, filled in and saved with the keyboard only (A-226)', async ({ page }) => {
     await page.goto('/#budgets');
-    await expect(page.getByRole('heading', { name: 'Budget Protocol' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Budgets', exact: true })).toBeVisible();
 
-    const openBtn = page.getByRole('button', { name: 'Define Target', exact: true });
+    const openBtn = page.getByRole('button', { name: 'New budget', exact: true });
     await openBtn.focus();
     await expect(openBtn).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('heading', { name: 'Define Objective' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Set a budget' })).toBeVisible();
 
-    await page.getByLabel('Rule Mapping (Account)', { exact: true }).focus();
+    await page.getByLabel('Account', { exact: true }).focus();
     await page.keyboard.type('Cloud Hosting');
     const reached = new Set<string>();
-    for (let i = 0; i < 20 && !reached.has('Confirm Allocation'); i++) {
+    for (let i = 0; i < 20 && !reached.has('Save budget'); i++) {
       await page.keyboard.press('Tab');
       const label = await page.evaluate(() => {
         const el = document.activeElement as HTMLElement | null;
@@ -140,34 +140,34 @@ test.describe('Keyboard', () => {
         return (byFor || el.getAttribute('aria-label') || el.textContent || '').trim();
       });
       reached.add(label);
-      if (label === 'Target Magnitude ($)') {
+      if (label === 'Amount') {
         await page.keyboard.press('Backspace');
         await page.keyboard.type('2500');
       }
     }
-    for (const field of ['Target Magnitude ($)', 'Velocity Period', 'Abort', 'Confirm Allocation']) {
+    for (const field of ['Amount', 'Period', 'Cancel', 'Save budget']) {
       expect([...reached].some(r => r === field || r.startsWith(field)), `${field} reachable by Tab`).toBe(true);
     }
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('heading', { name: 'Define Objective' })).toBeHidden({ timeout: 8000 });
+    await expect(page.getByRole('heading', { name: 'Set a budget' })).toBeHidden({ timeout: 8000 });
     await expect(page.locator('#main-content')).toContainText('$2,500.00');
     await expect(page.getByRole('button', { name: 'Edit budget for Cloud Hosting' })).toBeVisible();
   });
 
   test('a project can be opened, filled in and saved with the keyboard only (A-226)', async ({ page }) => {
     await page.goto('/#projects');
-    await expect(page.getByRole('heading', { name: 'Project & Initiative Tracking' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Projects', exact: true })).toBeVisible();
 
-    const openBtn = page.getByRole('button', { name: 'Initialize Project', exact: true });
+    const openBtn = page.getByRole('button', { name: 'New project', exact: true });
     await openBtn.focus();
     await expect(openBtn).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('dialog').getByRole('heading', { name: 'Initialize Project' })).toBeVisible();
+    await expect(page.getByRole('dialog').getByRole('heading', { name: 'New project' })).toBeVisible();
 
-    await page.getByLabel('Protocol Name', { exact: true }).focus();
+    await page.getByLabel('Project name', { exact: true }).focus();
     await page.keyboard.type('Keyboard Initiative');
     const reached = new Set<string>();
-    for (let i = 0; i < 20 && !reached.has('INITIALIZE PROTOCOL'); i++) {
+    for (let i = 0; i < 20 && !reached.has('CREATE PROJECT'); i++) {
       await page.keyboard.press('Tab');
       const label = await page.evaluate(() => {
         const el = document.activeElement as HTMLElement | null;
@@ -181,7 +181,7 @@ test.describe('Keyboard', () => {
         await page.keyboard.type('Keyboard-only project flow');
       }
     }
-    for (const field of ['General', 'Publication', 'Event', 'Campaign', 'Strategic Description', 'Cancel', 'INITIALIZE PROTOCOL']) {
+    for (const field of ['General', 'Publication', 'Event', 'Campaign', 'Strategic Description', 'Cancel', 'CREATE PROJECT']) {
       expect([...reached].some(r => r === field || r.startsWith(field)), `${field} reachable by Tab`).toBe(true);
     }
     await page.keyboard.press('Enter');

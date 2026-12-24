@@ -242,5 +242,5 @@
   "savedView.view-pending-audit.name": "ממתינות ועדיין לא נפרעו",
   "savedView.view-pending-audit.about": "תנועות שלא הותאמו, שממתינות או שצריך לבדוק",
   "savedView.view-large-outflows.name": "תשלומים חריגים (מעל $5,000)",
-  "savedView.view-large-outflows.about": "התחייבויות גדולות שהנהלה צריכה לבדוק"
+  "savedView.view-large-outflows.about": "סכומים גדולים שיוצאים"
 }

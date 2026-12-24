@@ -5,7 +5,7 @@
   "budgetLeft.leftGoesOver": "{name}, {period}: נותרו {amount} מתוך {amount2}; הרישום הזה חורג ב־{amount3}",
   "budgetLeft.over": "{name}, {period}: חריגה של {amount} מתוך {amount2}",
   "budgetLeft.overGoesOver": "{name}, {period}: חריגה של {amount} מתוך {amount2}; הרישום הזה חורג ב־{amount3}",
-  "categoryWhyPopover.100DeterministicMatchingPipelineCost": "תהליך התאמה דטרמיניסטי לחלוטין — הכללים מופעלים לפי סדר העלות.",
+  "categoryWhyPopover.100DeterministicMatchingPipelineCost": "הקטגוריה נקבעת לפי הכללים והפקודות הקודמות שלכם, בסדר שלמטה.",
   "categoryWhyPopover.categoryResolutionAuditTrailWhy": "מהלך קביעת הקטגוריה (למה?)",
   "categoryWhyPopover.description": "תיאור: {part}",
   "categoryWhyPopover.extractedLabels": "תגיות שחולצו",
@@ -141,7 +141,7 @@
   "categoryWhyPopover.layer.exact": "התאמה מדויקת לדפוס שנלמד",
   "categoryWhyPopover.layer.partial": "התאמה חלקית לדפוס שנלמד",
   "categoryWhyPopover.layer.fuzzy": "דמיון בטקסט (Jaro-Winkler)",
-  "categoryWhyPopover.layer.learned": "מודל למידה אוטומטי (Bayes)",
+  "categoryWhyPopover.layer.learned": "נלמד מהפקודות הקודמות שלכם",
   "categoryWhyPopover.layer.typo": "תיקון שגיאת הקלדה: {name}",
   "categoryWhyPopover.layer.manual": "נדרש טיפול ידני",
   "categoryWhyPopover.layer.noEvidence": "נדרש טיפול ידני (המודל נמנע: אין ראיה שמבדילה בין החשבונות)",
@@ -156,5 +156,7 @@
   "labelFilterTexts.example": "למשל תל אביב",
   "labelFilterTexts.beneath": "כולל כל מה שתחתיו",
   "labelFilterTexts.add": "הוספת תגית נוספת",
-  "labelFilterTexts.remove": "הסרת תגית {n}"
+  "labelFilterTexts.remove": "הסרת תגית {n}",
+  "recordPage.copy": "העתקת {value}",
+  "recordPage.copied": "הועתק"
 }

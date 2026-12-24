@@ -15,15 +15,15 @@ for (const [currency, expression, minor] of [
 test('DC2: full safe integer range is checked after exact currency scaling, never via a float', () => {
   assert.equal(TruthEngine.parseAmountToCents('9007199254740.991 + 0', 'KWD'), Number.MAX_SAFE_INTEGER);
   assert.equal(TruthEngine.parseAmountToCents('-9007199254740.991 + 0', 'KWD'), -Number.MAX_SAFE_INTEGER);
-  assert.throws(() => TruthEngine.parseAmountToCents('9007199254740.992 + 0', 'KWD'), /Invalid amount format/);
+  assert.throws(() => TruthEngine.parseAmountToCents('9007199254740.992 + 0', 'KWD'), /This is not an amount/);
   assert.throws(() => evaluateAmountExpression('9007199254740.992 + 0', 'KWD'), /too large/);
 });
 test('DC2: existing cents-only evaluator callers retain their contract and limits', () => {
   assert.equal(evaluateAmountExpression('100 / 3 * 2'), 6667);
   assert.equal(evaluateAmountExpression('-1.005 * 1'), -101);
-  assert.throws(() => evaluateAmountExpression('1/0', 'KWD'), /Division by zero/);
-  assert.throws(() => evaluateAmountExpression('1+'.repeat(50) + '1', 'JPY'), /length exceeds/);
-  assert.throws(() => evaluateAmountExpression('('.repeat(13) + '1' + ')'.repeat(13), 'KWD'), /depth exceeds/);
+  assert.throws(() => evaluateAmountExpression('1/0', 'KWD'), /cannot be divided by zero/);
+  assert.throws(() => evaluateAmountExpression('1+'.repeat(50) + '1', 'JPY'), /too long/);
+  assert.throws(() => evaluateAmountExpression('('.repeat(13) + '1' + ')'.repeat(13), 'KWD'), /Too many brackets/);
 });
 
 test('DC2: Flo calculate and practice quick-split retain their explicit cents-only API', async () => {

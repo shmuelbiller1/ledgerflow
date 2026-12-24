@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T11:20:26.303Z",
+  "generatedAt": "2026-12-24T14:53:27.727Z",
   "issues": [
     {
       "number": 150,
@@ -2219,20 +2219,17 @@
         },
         {
           "id": "EASY-4",
-          "checked": false,
-          "partial": true,
-          "text": "EASY-4 (medium) · One setup list that ticks itself from saved data, can be reopened, and does not show owner questions to invited people. It replaces separate guides instead of adding one more. — partly done in #1580 (e62330f00): the setup list can be opened again, and invited people no longer see owner questions. Left: the dashboard still has separate parts (\"What do you want to do first\", setup list, first week) instead of one list."
+          "checked": true,
+          "text": "EASY-4 (medium) · One setup list that ticks itself from saved data, can be reopened, and does not show owner questions to invited people. It replaces separate guides instead of adding one more. — partly done in #1580 (e62330f00): the setup list can be opened again, and invited people no longer see owner questions. Fixed in #1637 (cce917078)."
         },
         {
           "id": "EASY-5",
-          "checked": false,
-          "partial": true,
-          "text": "EASY-5 (medium) · Hide a choice when there is only one (one company, one bank account, no labels), and show it when a second one exists. Never guess when the books would be affected. — partly done in #1580 (e62330f00): done for the choice of workspace. In #1619 (9d2658012): a form with one possible account fills it in and shows no choice. Left: company, labels, and the forms that ask on purpose."
+          "checked": true,
+          "text": "EASY-5 (medium) · Hide a choice when there is only one (one company, one bank account, no labels), and show it when a second one exists. Never guess when the books would be affected. — partly done in #1580 (e62330f00): done for the choice of workspace. In #1619 (9d2658012): a form with one possible account fills it in and shows no choice. Fixed in #1637 (cce917078)."
         },
         {
           "id": "EASY-6",
-          "checked": false,
-          "partial": true,
+          "checked": true,
           "text": "EASY-6 (medium) · Do not lose work. Unfinished forms, filters and scroll position are still there after going to another page, with one list of unfinished work, kept separate per workspace. — partly done in #1580 (e62330f00): kept per person and workspace: the feedback text, the filters of the transaction list and the scroll position, with one list of unfinished work. In #1619 (9d2658012): unfinished invoices, bills, entries, purchase orders and estimates come back and stand on one list. In #163"
         },
         {
@@ -2895,7 +2892,7 @@
     {
       "number": 1470,
       "title": "[Master checklist] Flo and external agents — editable review, Accept all, background work and shared integrations",
-      "state": "open",
+      "state": "closed",
       "owner": "unassigned",
       "checkboxes": [
         {
@@ -3178,7 +3175,8 @@
         {
           "id": "E14",
           "checked": false,
-          "text": "E14 Record alone inside the owner's limits, sharing the switch, limits and marks of §20 step 3; outside them the work becomes a draft. Off at the start. The owner said yes on 24 Dec; being built in #1625. — `docs/PLAN.md` §21."
+          "partial": true,
+          "text": "E14 Record alone inside the owner's limits, sharing the switch, limits and marks of §20 step 3; outside them the work becomes a draft. Off at the start. The owner said yes on 24 Dec; being built in #1625. — `docs/PLAN.md` §21. Built in #1625 (957f58c2b), merged 24 Dec; left: corrections of its own work (these wait for now), being done in #1645 by its author, on top of #1644."
         },
         {
           "id": "E15",
@@ -3187,8 +3185,8 @@
         },
         {
           "id": "E16",
-          "checked": false,
-          "text": "E16 Recording what the person approved on the outside app's screen, in two steps (prepare, then record that same work). LedgerFlow cannot see that press, so it is off at the start, has the limits of E14 and is marked \"through (name of the connection)\". — `docs/PLAN.md` §22."
+          "checked": true,
+          "text": "E16 Recording what the person approved on the outside app's screen, in two steps (prepare, then record that same work). LedgerFlow cannot see that press, so it is off at the start, has the limits of E14 and is marked \"through (name of the connection)\". — `docs/PLAN.md` §22. Fixed in #1625 (957f58c2b), merged 24 Dec."
         },
         {
           "id": "E17",
@@ -3197,12 +3195,12 @@
         },
         {
           "id": "E18",
-          "checked": false,
-          "text": "E18 Flo gets the same switch and the same limits as an outside app that records alone (E14): one list of allowed work, one set of limits, one piece of code for both. Off at the start, one switch for Flo in a set of books, with its own amounts. Today #1625 gives the switch to outside apps only, and Flo always waits for a person. After #1625. — `docs/PLAN.md` §21, §22."
+          "checked": true,
+          "text": "E18 Flo gets the same switch and the same limits as an outside app that records alone (E14): one list of allowed work, one set of limits, one piece of code for both. Off at the start, one switch for Flo in a set of books, with its own amounts. Today #1625 gives the switch to outside apps only, and Flo always waits for a person. After #1625. — `docs/PLAN.md` §21, §22. Fixed in #1644 (cf3518609)."
         },
         {
           "id": "E19",
-          "checked": false,
+          "checked": true,
           "text": "E19 The owner chooses what an app, or Flo, may record by itself: one switch for each kind of work, changed any time, beside the kinds of work it may prepare (E12). Common work starts on when recording alone is turned on; new customers and vendors, new accounts in the chart and rules start off and can be turned on; paying, payroll, refunds, sending, filing, deleting, bank details, access and closed months have no switch and always ask. The switches are where they are needed: in Settings, inside F"
         },
         {
@@ -3634,13 +3632,13 @@
         },
         {
           "id": "SF-07",
-          "checked": false,
-          "text": "SF-07 [P3] The question before a closed company's former name moves ends with \"Send confirmFormerName: true to save this change\", a sentence for a program that a person reads on the screen. Where: `formerNameWarningText` in `src/server/commands/dimensions.ts`. From: #1631."
+          "checked": true,
+          "text": "SF-07 [P3] The question before a closed company's former name moves ends with \"Send confirmFormerName: true to save this change\", a sentence for a program that a person reads on the screen. Where: `formerNameWarningText` in `src/server/commands/dimensions.ts`. From: #1631. Fixed in #1637 (cce917078)."
         },
         {
           "id": "SF-08",
-          "checked": false,
-          "text": "SF-08 [P2] When opening balances are marked \"Not needed\" and the other setup steps are done, the setup list is gone and \"Reopen setup\" does not bring it back, so there is no way on the screens to enter opening balances later. Where: `src/lib/firstWeekChecklist.ts`, `FirstWeekChecklist.tsx`. From: #1637. AI #1 fixes it in the next pull request."
+          "checked": true,
+          "text": "SF-08 [P2] When opening balances are marked \"Not needed\" and the other setup steps are done, the setup list is gone and \"Reopen setup\" does not bring it back, so there is no way on the screens to enter opening balances later. Where: `src/lib/firstWeekChecklist.ts`, `FirstWeekChecklist.tsx`. From: #1637. Fixed in #1637 (cce917078)."
         }
       ]
     }
@@ -3800,7 +3798,7 @@
     },
     "1470": {
       "type": "issue",
-      "state": "open"
+      "state": "closed"
     },
     "1473": {
       "type": "pr",

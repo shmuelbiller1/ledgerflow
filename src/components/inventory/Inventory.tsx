@@ -50,7 +50,6 @@ import { parseLocationLevelsJson } from '../../lib/locationLevels';
 import ConsignmentStockPanel from './ConsignmentStockPanel';
 import { isConsigneeLocationNode, isConsignorLocationNode, isConsignment } from '../../lib/consignmentStock';
 import { deleteWithUndo, isDeletePending } from '../../lib/undoableDelete';
-import { BRAND_NAME } from '../../config/brand';
 import { buildInventoryColumns, type InventoryRowItem } from './inventoryColumns';
 import { removeInventoryItem, saveInventoryItem, saveInventoryItemField } from '../../lib/recordWrites';
 import { percentWidthStyle } from '../../lib/percentBar';
@@ -375,7 +374,7 @@ function InventoryForSession() {
             )}
           >
             <BarChart3 aria-hidden="true" size={16} />
-            {showRuleIntel ? t('inventory.aiActive', { product: BRAND_NAME }) : t('inventory.ruleIntel')}
+            {showRuleIntel ? t('inventory.aiActive') : t('inventory.ruleIntel')}
           </button>
 
           {canChangeStock && items.length > 0 && (

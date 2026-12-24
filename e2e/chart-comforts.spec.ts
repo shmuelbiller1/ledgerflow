@@ -29,8 +29,8 @@ test('intelligence radar and project matrix offer keyboard tables at phone width
  await volume.getByRole('button',{name:'Table',exact:true}).press('Enter');
  await expect(volume.getByRole('table')).toBeVisible();
  await page.getByRole('button',{name:'Toggle Menu',exact:true}).click();
- await page.getByRole('button',{name:/ROI Matrix/}).first().click();
- const projects=page.getByRole('region',{name:'Project Raw Revenue & Profit Matrix',exact:true});
+ await page.getByRole('button',{name:/Return on investment/}).first().click();
+ const projects=page.getByRole('region',{name:'Income and profit per project',exact:true});
  await expect(projects).toBeVisible();
  await projects.getByRole('button',{name:'Table',exact:true}).press('Enter');
  await expect(projects.getByRole('button',{name:'Table',exact:true})).toHaveAttribute('aria-pressed','true');

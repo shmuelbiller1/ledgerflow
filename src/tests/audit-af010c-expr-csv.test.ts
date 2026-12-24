@@ -18,24 +18,24 @@ test('AF-010 expression evaluator: exact rational arithmetic and half-away-from-
   assert.equal(evaluateAmountExpression('0.005'), 1);
   assert.equal(evaluateAmountExpression('-0.005'), -1);
   assert.equal(evaluateAmountExpression(''), 0);
-  assert.throws(() => evaluateAmountExpression('1/0'), /Division by zero/);
-  assert.throws(() => evaluateAmountExpression('1+'), /Unexpected end/);
-  assert.throws(() => evaluateAmountExpression('*3'), /Unexpected token/);
-  assert.throws(() => evaluateAmountExpression('1 2'), /Unexpected tokens remaining/);
-  assert.throws(() => evaluateAmountExpression('1..2'), /Invalid decimal/);
-  assert.throws(() => evaluateAmountExpression('abc'), /Invalid character/);
-  assert.throws(() => evaluateAmountExpression('('.repeat(MAX_PARENTHESIS_DEPTH + 1) + '1'), /depth exceeds/);
-  assert.throws(() => evaluateAmountExpression('9'.repeat(MAX_EXPRESSION_LENGTH + 1)), /length exceeds/);
-  assert.throws(() => evaluateAmountExpression(')1'), /Unmatched closing/);
-  assert.throws(() => evaluateAmountExpression('(1'), /Unmatched opening/);
+  assert.throws(() => evaluateAmountExpression('1/0'), /cannot be divided by zero/);
+  assert.throws(() => evaluateAmountExpression('1+'), /not finished/);
+  assert.throws(() => evaluateAmountExpression('*3'), /out of place/);
+  assert.throws(() => evaluateAmountExpression('1 2'), /extra after the amount/);
+  assert.throws(() => evaluateAmountExpression('1..2'), /not a number/);
+  assert.throws(() => evaluateAmountExpression('abc'), /cannot be used in an amount/);
+  assert.throws(() => evaluateAmountExpression('('.repeat(MAX_PARENTHESIS_DEPTH + 1) + '1'), /Too many brackets/);
+  assert.throws(() => evaluateAmountExpression('9'.repeat(MAX_EXPRESSION_LENGTH + 1)), /too long/);
+  assert.throws(() => evaluateAmountExpression(')1'), /closing bracket too many/);
+  assert.throws(() => evaluateAmountExpression('(1'), /not closed/);
 });
 
 test('AF-010-F7 (P3): the evaluator returns exact integer cents or refuses', () => {
   // fixed: numbers are built on BigInt only, and a result past Number's exact range is refused
   // rather than returned as a rounded float.
-  assert.throws(() => evaluateAmountExpression('1234567890123456789012345.00'), /too large to hold exactly/);
-  assert.throws(() => evaluateAmountExpression('9007199254740993'), /too large to hold exactly/);
-  assert.throws(() => evaluateAmountExpression('-9007199254740993'), /too large to hold exactly/);
+  assert.throws(() => evaluateAmountExpression('1234567890123456789012345.00'), /amount is too large/);
+  assert.throws(() => evaluateAmountExpression('9007199254740993'), /amount is too large/);
+  assert.throws(() => evaluateAmountExpression('-9007199254740993'), /amount is too large/);
   // the largest exact amount still reads, as do large decimals inside the range
   assert.equal(evaluateAmountExpression('90071992547409.91'), Number.MAX_SAFE_INTEGER);
   assert.equal(evaluateAmountExpression('12345678901234.56'), 1234567890123456);

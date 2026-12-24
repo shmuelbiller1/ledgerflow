@@ -3,7 +3,7 @@ import { useDialog } from '../../hooks/useDialog';
 import React, { useEffect, useLayoutEffect, useRef, useState, useId } from 'react';
 import { toast } from 'sonner';
 import { Bell, CheckCheck, X, FileText, CreditCard, Landmark, Users, MailWarning, Settings2, ArrowRight, MessageCircleQuestion } from 'lucide-react';
-import { formatDistanceToNow } from 'date-fns';
+import { fullMoment, howLongAgo } from '../../lib/monthTitle';
 import { unreadCount, useNotificationStore } from '../../stores/useNotificationStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -271,7 +271,7 @@ export default function NotificationDrawer() {
                           </span>
                           <span className="block text-xs text-[var(--muted)] mt-1 leading-relaxed">{serverAnswer(n.message)}</span>
                           <span className="mt-2 flex items-center justify-between text-xs text-[var(--muted)]">
-                            <span>{formatDistanceToNow(new Date(n.createdAt), { addSuffix: true })}</span>
+                            <time dateTime={n.createdAt} title={fullMoment(new Date(n.createdAt))}>{howLongAgo(new Date(n.createdAt))}</time>
                             {n.linkTab && <span className="font-bold flex items-center gap-0.5">{t('notificationDrawer.view')} <ArrowRight size={10} aria-hidden="true" className="rtl:rotate-180" /></span>}
                           </span>
                         </span>

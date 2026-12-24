@@ -177,7 +177,7 @@ describe('Corrections touch only the connection’s own work (PostgreSQL)', { sk
     await assert.rejects(
       () => reviewSandbox(asPerson, { workspaceId: ws, sandboxId: made.json.sandboxId },
         { kind: 'accept', stepIds: [stepId], revision: shown.revision }, db, undefined,
-        { recording: { app: 'App transaction-check', appId: app.id, through: 'App transaction-check', switchedOnBy: owner } }),
+        { recording: { via: 'app_record', app: 'App transaction-check', appId: app.id, through: 'App transaction-check', switchedOnBy: owner } }),
       (error: unknown) => {
         const refusal = error as { message?: string; status?: number; code?: string };
         assert.equal(refusal.message, CORRECTION_OWN_WORK_WAIT);
