@@ -9,6 +9,7 @@ export const COMMAND_INPUT_SCHEMA = {
       "description": "Refuse an existing label instead of replacing it.",
       "type": "boolean"
     },
+    "confirmFormerName": COMMAND_SCHEMA_PARTS.part30,
     "dimensionId": COMMAND_SCHEMA_PARTS.part109,
     "nodeId": COMMAND_SCHEMA_PARTS.part109,
     "fields": {

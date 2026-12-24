@@ -12585,7 +12585,7 @@
     },
     {
       "name": "propose_workspace_dimensionnode",
-      "description": "Propose workspace.dimensionnode for review; never apply it to the live books. Save one value of a workspace label, or change its name, aliases, parent or status; do not use it to move or relabel transactions that already carry the value.\nExample input: {\"node\":{\"id\":\"V12\",\"dimensionId\":\"vehicle\",\"description\":\"Delivery van 12\"}}\nINVALID_INPUT: The value has no code or axis, or the change names fields the label does not have. Send the whole value, or only the fields a label carries.\nDUPLICATE_RECORD: The chosen code is already in use on a create-only request. Reload the values or choose another code.\nNOT_FOUND: The value is not in the selected workspace. Reload the labels and choose a value in this workspace.\nROLE_REQUIRED: The caller is not an owner, accountant, or bookkeeper. Ask a workspace owner to grant an appropriate role.",
+      "description": "Propose workspace.dimensionnode for review; never apply it to the live books. Save one value of a workspace label, or change its name, aliases, parent or status; do not use it to move or relabel transactions that already carry the value.\nExample input: {\"node\":{\"id\":\"V12\",\"dimensionId\":\"vehicle\",\"description\":\"Delivery van 12\"}}\nINVALID_INPUT: The value has no code or axis, or the change names fields the label does not have. Send the whole value, or only the fields a label carries.\nDUPLICATE_RECORD: The chosen code is already in use on a create-only request. Reload the values or choose another code.\nCONFIRM_REQUIRED: The saved value takes a former name of a company with a closed month, and confirmFormerName was not sent. Show how many entries and which months change company, then send confirmFormerName: true when the person agrees.\nNOT_FOUND: The value is not in the selected workspace. Reload the labels and choose a value in this workspace.\nROLE_REQUIRED: The caller is not an owner, accountant, or bookkeeper. Ask a workspace owner to grant an appropriate role.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -12723,6 +12723,9 @@
           },
           "createOnly": {
             "description": "Refuse an existing label instead of replacing it.",
+            "type": "boolean"
+          },
+          "confirmFormerName": {
             "type": "boolean"
           },
           "dimensionId": {
@@ -13001,6 +13004,9 @@
               ],
               "additionalProperties": false
             }
+          },
+          "confirmFormerName": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -13150,6 +13156,9 @@
               ],
               "additionalProperties": false
             }
+          },
+          "confirmFormerName": {
+            "type": "boolean"
           },
           "clearLegacy": {
             "type": "boolean"
