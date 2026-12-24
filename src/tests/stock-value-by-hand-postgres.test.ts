@@ -52,6 +52,10 @@ describe('stock and Inventory by hand', { skip: !process.env.LF_TEST_DATABASE_UR
   const save = (collection: string, document: Row, change: Row) => c.refused('document.post', { action: 'update', collection, docId: document.id, data: { ...document, ...change } });
   const come = (number: string, invoice: Row, quantity: number) => c.refused('document.post', { action: 'create', collection: 'creditNotes', docId: `${c.id}_${number}`, data: { number, customerId: invoice.customerId, customerName: 'Acme', invoiceId: invoice.id, date: '2026-03-20', status: 'open', currency: 'EUR', amountCents: 2_000 * quantity, remainingCents: 2_000 * quantity, returnedGoods: [{ invoiceLineId: invoice.items[0].id, itemId: invoice.items[0].itemId, quantity }] } });
   const adjust = (itemId: string) => ({ inventoryAccountId: c.account('1300'), offsetAccountId: c.account('5990'), date: '2026-03-25', itemId });
+  const repost = async () => {
+    const answer = await fetch(`${app.base}/api/v1/repost`, { method: 'POST', headers: { Authorization: `Bearer ${app.token}`, 'Content-Type': 'application/json', 'X-LedgerFlow-Request': '1' }, body: JSON.stringify({ workspaceId: c.id }) });
+    assert.equal(answer.status, 200, await answer.clone().text());
+  };
   /** Units on hand, cost in cents, worth of the history, and what the entries that name the item put into Inventory. */
   const stock = async (itemId: string) => {
     const [items, moves, entries] = await Promise.all([c.rows('inventory'), c.rows('stockMoves'), c.rows('transactions')]);
@@ -103,6 +107,17 @@ describe('stock and Inventory by hand', { skip: !process.env.LF_TEST_DATABASE_UR
     assert.deepEqual(await stock(id), { units: 10, cost: 600, history: 6_000, inventory: 6_000 });
   });
 
+  test('a sale that was voided counts for nothing when the cost is worked out again', async () => {
+    const id = await item('Siskin');
+    const bill = await buy('B-8', '2026-03-01', id, 2, 200);
+    const invoice = await sell('I-8', '2026-03-05', [[id, 2]]);
+    // the bill was 6.00: both units went out for 2.00, so 4.00 is left with nothing on hand; then the sale is voided
+    assert.equal((await save('bills', bill, { amountCents: 600, splits: [{ ...bill.splits[0], amountCents: 600 }] })).status, 200);
+    assert.equal((await save('invoices', invoice, { status: 'void' })).status, 200);
+    await repost();
+    assert.deepEqual(await stock(id), { units: 2, cost: 300, history: 600, inventory: 600 });
+  });
+
   test('3 bought for 1.00: two lines of one invoice, one written off, and nothing is left behind', async () => {
     const id = await item('Knot');
     await buy('B-4', '2026-03-01', id, 3, 100);
@@ -123,8 +138,7 @@ describe('stock and Inventory by hand', { skip: !process.env.LF_TEST_DATABASE_UR
     const count = await c.run('inventory.count', { ...accounts, counts: [{ itemId: less, counted: 9 }, { itemId: more, counted: 12 }], locationId: 'Dock Four' }) as Row;
     // a bill entered late: 10 more at 3.00 from before the count, so the average on that day was 2.00, not 1.00
     await buy('B-7', '2026-03-02', less, 10, 3_000);
-    const answer = await fetch(`${app.base}/api/v1/repost`, { method: 'POST', headers: { Authorization: `Bearer ${app.token}`, 'Content-Type': 'application/json', 'X-LedgerFlow-Request': '1' }, body: JSON.stringify({ workspaceId: c.id }) });
-    assert.equal(answer.status, 200, await answer.clone().text());
+    await repost();
     const fix = (await c.rows('transactions')).find(t => t.metadata?.type === 'repost-cogs-adjust' && t.metadata.correctsTxId === count.transactionId);
     assert.ok(fix, 'the count is corrected');
     // the one missing cost 2.00, not 1.00: Inventory 1.00 less, the difference 1.00 more

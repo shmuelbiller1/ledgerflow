@@ -130,8 +130,9 @@ const text = (v: unknown) => (typeof v === 'string' && v ? v : '');
  * an owner records on Inventory (adjustments, counts, manual cost of goods). Opening stock is a basis, like a purchase. */
 const ADJUST_KINDS = ['adjustment', 'count', 'manual-cogs'];
 
-/** What the books say beside the moves: what earlier corrections put into the stock's value per entry, and the entries posted at a standard cost. */
-export interface ReplayBooks { corrected: Map<string, number>; standard: Set<string> }
+/** What the books say beside the moves: what earlier corrections put into the stock's value per entry, the entries posted at a
+ * standard cost, and the pairs of an entry and its reversal on the same day: together they are nothing. */
+export interface ReplayBooks { corrected: Map<string, number>; standard: Set<string>; undone?: Set<string> }
 
 /**
  * The replay of one item's history: the average, and what each sale, return or adjustment should have been valued at.
@@ -152,7 +153,7 @@ export function replay(moves: Move[], entries: Map<string, Entry>, fromDate: str
   for (const m of byDate) {
     const q = Number(m.quantity) || 0;
     const day = String(m.date).slice(0, 10);
-    if (m.kind === 'cost-repost') continue;
+    if (m.kind === 'cost-repost' || books.undone?.has(String(m.transactionId || ''))) continue;
     if (m.kind === 'revaluation') {
       // its entry revalued the quantity of that day at the old average: both may now be wrong
       if (day >= fromDate && !refuse) refuse = `it was revalued on ${day}, after the change: revalue it again instead`;
@@ -231,6 +232,18 @@ export function replay(moves: Move[], entries: Map<string, Entry>, fromDate: str
   return { valued, notCorrected, cost: costFields(cost).unitCostCents, costMicroCents: cost, qty, refuse };
 }
 
+/** The entries that a reversal on the same day took back in full, with that reversal: kept in the replay, the goods would leave
+ * and come back, and what their leaving left behind at zero on hand would be lost. */
+function undonePairs(moves: Move[], reverses: Map<string, string>): Set<string> {
+  const of = (id: string) => moves.filter(m => m.transactionId === id && m.kind !== 'cost-repost');
+  const undone = new Set<string>();
+  for (const [id, original] of reverses) {
+    const pair = original ? [...of(original), ...of(id)] : [];
+    if (of(original).length && new Set(pair.map(m => String(m.date).slice(0, 10))).size === 1 && !round6(pair.reduce((s, m) => s + (Number(m.quantity) || 0), 0))) undone.add(id).add(original);
+  }
+  return undone;
+}
+
 /** Reads, replays and (unless a dry run or refused) writes one key, in the transaction `t`. */
 async function repostStockCost(db: Firestore, t: DbTransaction, input: RepostRunInput, row: RepostQueueRow, queueId: string): Promise<RepostKeyResult> {
   const { workspaceId, user } = input;
@@ -265,7 +278,7 @@ async function repostStockCost(db: Firestore, t: DbTransaction, input: RepostRun
     if (!input.dryRun) t.set(queueRef, { status: 'blocked', blockedBy: HISTORY_INCOMPLETE, ...stamp() }, { merge: true });
     return result;
   }
-  const ids = [...new Set(moves.filter(m => (/^(sale|return)/.test(m.kind) || ADJUST_KINDS.includes(m.kind)) && m.transactionId).map(m => String(m.transactionId)))];
+  const ids = [...new Set(moves.filter(m => (/^(sale|return)|-reversal$/.test(m.kind) || ADJUST_KINDS.includes(m.kind)) && m.transactionId).map(m => String(m.transactionId)))];
   const adjustIds = new Set(moves.filter(m => ADJUST_KINDS.includes(m.kind)).map(m => String(m.transactionId || '')));
   const snaps = ids.length ? await t.getAll(...ids.map(id => db.collection('transactions').doc(id))) : [];
   const reversed = new Set<string>();
@@ -283,6 +296,7 @@ async function repostStockCost(db: Firestore, t: DbTransaction, input: RepostRun
     if (!isPostable(e) || e.reversalEventId || reversed.has(e.id)) continue;
     entries.set(e.id, e);
   }
+  const undone = undonePairs(moves, new Map(snaps.map(s => [s.id, text(s.data()?.metadata?.reversesTxId)])));
   // the live corrections already posted for this item, per corrected entry (finding 3: post only what remains)
   const earlier = (await t.get(db.collection('transactions').where('workspaceId', '==', workspaceId).where('metadata.repostKey', '==', itemId))).docs
     .map(d => ({ ...d.data(), id: d.id }) as Entry).filter(e => e.metadata?.repostKind === STOCK_COST_KIND);
@@ -301,7 +315,7 @@ async function repostStockCost(db: Firestore, t: DbTransaction, input: RepostRun
     correctedBy.set(target, { cents: was.cents + (live ? Number(e.metadata?.deltaCents) || 0 : 0), count: was.count + 1 });
   }
 
-  const replayed = replay(moves, entries, row.fromDate, { corrected, standard });
+  const replayed = replay(moves, entries, row.fromDate, { corrected, standard, undone });
   if (replayed.refuse) {
     result.status = 'refused';
     result.reason = `${result.name}: ${replayed.refuse}. Nothing was posted for it.`;
