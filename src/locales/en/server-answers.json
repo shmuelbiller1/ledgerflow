@@ -1938,6 +1938,8 @@
   "platformGrantPreview.chooseWhichPlanLevelComplimentaryGrant": "Choose which plan level the complimentary grant gives",
   "platformGrantPreview.expiryValidDate": "Expiry must be a valid date",
   "platformGrantPreview.expiryFuture": "Expiry must be in the future",
+  "waitingGrants.noWorkspacesToChoose": "This address has no account yet, so there are no workspaces to choose. Give access to all workspaces they own",
+  "waitingGrants.alreadyWaiting": "Access is already waiting for this address. Cancel it first to give it differently",
   "platformGrantService.reasonRequiredAccessGrant": "A reason is required for every access grant",
   "platformGrantService.selectLeastWorkspaceScopedGrant": "Select at least one workspace for a scoped grant",
   "platformGrantService.ownedPerson": "Not owned by this person: {rejected}",

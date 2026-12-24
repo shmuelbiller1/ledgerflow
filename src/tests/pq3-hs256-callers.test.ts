@@ -104,6 +104,8 @@ const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
   'src/tests/cr6-grant-preview-effects.test.ts',
   // #1335 D1: live HTTP admin grant matrix boots liveApiServer/signTestJwt
   'src/tests/d1-admin-grant-api-matrix.test.ts',
+  // access given before the account exists: administrator and first sign-in over HTTP
+  'src/tests/waiting-access-postgres.test.ts',
   // #1470 E18: owner control of Flo’s recording switch boots liveApiServer/signTestJwt
   'src/tests/flo-recording-setting-postgres.test.ts',
   'src/tests/helpers/sec13RouteMatrix.ts',

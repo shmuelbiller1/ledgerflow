@@ -2,6 +2,7 @@ import { OWNERS } from './types';
 import { signInRequired } from './sharedRefusals';
 import { trimmedText, optionalBool, z } from '../../lib/validation';
 import { activeCoveringGrants, mirrorForOutcome } from '../services/platformGrantService';
+import { claimWaitingGrant } from '../services/waitingGrants';
 import { assertEntityCapacity } from '../services/planLimitEnforcement';
 import type { CommandDefinition } from './types';
 
@@ -40,6 +41,8 @@ export const userProvisionCommand: CommandDefinition<typeof userProvisionInput, 
   async handler(ctx, tx) {
     const ref = ctx.db.collection('users').doc(ctx.actor);
     const snapshot = await tx.get(ref);
+    // access an administrator gave to this address before it had an account
+    await claimWaitingGrant(ctx.db, tx, { uid: ctx.actor, email: ctx.email, emailConfirmed: ctx.user.email_verified === true });
     if (snapshot.exists) {
       // a profile that exists is left exactly as it is: this is the row the person's own name and role live on,
       // and a bootstrap that runs on every sign-in must not reset either

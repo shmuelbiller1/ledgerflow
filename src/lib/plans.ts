@@ -1,5 +1,6 @@
 import { BRAND_NAME } from '../config/brand';
 import { appShared } from '../locales/areas/app-shared';
+import { PLAN_AI_CREDITS } from './aiCredits';
 /**
  * The one plan table. The public pricing page, Settings → Billing & Plan, the admin policy dialog,
  * the server's plan capacity meters and Stripe checkout all read from here, so a price or meter is
@@ -61,6 +62,10 @@ export interface Plan {
   recommended?: boolean;
 }
 
+/** The AI a plan includes each month, from the same two limits the server holds it to. */
+const aiEachMonth = (id: PlanId, answers: number) =>
+  appShared.t('plans.aiEachMonth', { credits: PLAN_AI_CREDITS[id].toLocaleString('en-US'), answers: answers.toLocaleString('en-US') });
+
 /** Sets of books, people, storage and AI credits are the owner's final table (22 Dec 2026, #1423). */
 export const PLANS: Plan[] = [
   {
@@ -84,6 +89,7 @@ export const PLANS: Plan[] = [
       appShared.t('plans.feature.free2'),
       appShared.t('plans.feature.free3'),
       appShared.t('plans.feature.free4'),
+      aiEachMonth('free', this.limits.assistantModelTurnsPerMonth),
     ]; },
   },
   {
@@ -107,6 +113,7 @@ export const PLANS: Plan[] = [
       appShared.t('plans.feature.growth2'),
       appShared.t('plans.feature.growth3'),
       appShared.t('plans.feature.growth4'),
+      aiEachMonth('growth', this.limits.assistantModelTurnsPerMonth),
     ]; },
   },
   {
@@ -130,6 +137,7 @@ export const PLANS: Plan[] = [
       appShared.t('plans.feature.pro2'),
       appShared.t('plans.feature.pro3'),
       appShared.t('plans.feature.pro4'),
+      aiEachMonth('pro', this.limits.assistantModelTurnsPerMonth),
     ]; },
   },
   {
@@ -153,6 +161,7 @@ export const PLANS: Plan[] = [
       appShared.t('plans.feature.enterprise2'),
       appShared.t('plans.feature.enterprise3'),
       appShared.t('plans.feature.enterprise4'),
+      aiEachMonth('enterprise', this.limits.assistantModelTurnsPerMonth),
     ]; },
   },
 ];

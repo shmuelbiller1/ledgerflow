@@ -18,6 +18,7 @@ import {
   revokePlatformGrant,
 } from '../services/platformGrantService';
 import { grantPreviewTokenMatches, previewPlatformGrant } from '../services/platformGrantPreview';
+import { cancelWaitingGrant, createWaitingGrant, isWaitingGrantId, nobodyYet } from '../services/waitingGrants';
 import { requireAdminStepUp } from '../services/adminStepUpService';
 import { MAX_GRANT_AI_CREDITS } from '../../lib/entitlements';
 
@@ -266,7 +267,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
       if (uid && !USER_ID.test(uid)) return sendError(res, 'Invalid user id', 400);
       const includeEnded = String(req.query.includeEnded || '') === 'true';
       let grants = await listPlatformGrants(db, uid);
-      if (!includeEnded) grants = grants.filter(g => g.status === 'active');
+      if (!includeEnded) grants = grants.filter(g => g.status === 'active' || g.status === 'waiting');
       await logAdminView(db, req, uid ? `access grants of ${uid}` : 'access grant list');
       res.json({ status: 'success', data: grants.slice(0, 200) });
     } catch (err) {
@@ -280,8 +281,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
       const body = GrantPreviewBody.parse(req.body);
       const target = body.uid
         ? await resolveTarget(body.uid)
-        : await resolveTargetByEmail(body.email!);
-      if (!target) return sendError(res, 'No account uses this email', 404);
+        : await resolveTargetByEmail(body.email!) || { uid: nobodyYet(body.email!), email: body.email! };
       const result = await previewPlatformGrant(getDb(), {
         uid: target.uid,
         email: target.email || '',
@@ -293,7 +293,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
         expiresAt: body.expiresAt ? new Date(body.expiresAt).toISOString() : null,
         ...(body.aiCredits !== undefined ? { aiCredits: body.aiCredits } : {}),
       });
-      res.json({ status: 'success', data: result });
+      res.json({ status: 'success', data: { ...result, noAccountYet: target.uid === nobodyYet(target.email) } });
     } catch (err) {
       handleApiError(res, err);
     }
@@ -306,8 +306,8 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
       const db = getDb();
       const target = body.uid
         ? await resolveTarget(body.uid)
-        : await resolveTargetByEmail(body.email!);
-      if (!target) return sendError(res, 'No account uses this email', 404);
+        : await resolveTargetByEmail(body.email!) || { uid: nobodyYet(body.email!), email: body.email! };
+      const noAccountYet = target.uid === nobodyYet(target.email);
 
       let expiresAt: string | null = null;
       if (body.durationDays) {
@@ -347,6 +347,11 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
         }
         confirmedWorkspaceIds = preview.workspaces.map(w => w.id);
       }
+      if (noAccountYet) {
+        const grant = await createWaitingGrant(db, { uid: authReq.user.uid, email: authReq.user.email || '' },
+          { ...previewInput, reason: body.reason, purpose: body.purpose, ...(operationId ? { operationId } : {}) });
+        return res.json({ status: 'success', data: { grant, workspaces: [], coversFutureWorkspaces: true, noAccountYet: true, rejectedWorkspaceIds: [], stillBilled: [] } });
+      }
 
       const result = await createPlatformGrant(db,
         { uid: authReq.user.uid, email: authReq.user.email || '' },
@@ -379,6 +384,10 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
       if (!/^[A-Za-z0-9_-]{8,64}$/.test(grantId)) return sendError(res, 'Invalid grant id', 400);
       const body = GrantRevokeBody.parse(req.body);
       const authReq = req as AuthenticatedRequest;
+      if (isWaitingGrantId(grantId)) {
+        const grant = await cancelWaitingGrant(getDb(), { uid: authReq.user.uid, email: authReq.user.email || '' }, grantId, body.reason);
+        return res.json({ status: 'success', data: { grant, workspaces: [], stillBypassed: [] } });
+      }
       const result = await revokePlatformGrant(getDb(),
         { uid: authReq.user.uid, email: authReq.user.email || '' }, grantId, body.reason,
         extractCanonicalOperationId(req));
