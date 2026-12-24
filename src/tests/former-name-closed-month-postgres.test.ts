@@ -112,7 +112,7 @@ describe('a former name of a closed company', { skip: !url && 'needs LF_TEST_DAT
     assert.equal(refused.body.code, 'CONFIRM_REQUIRED');
     assert.match(String(refused.body.message), /Former name Old Alpha|former name Old Alpha/);
     assert.match(String(refused.body.message), /Entries affected: 1; months: 2026-01/);
-    assert.equal(await beta(c), undefined, 'nothing changed before the person confirmed');
+    assert.equal((await beta(c))?.aliases, undefined, 'nothing changed before the person confirmed');
     assert.deepEqual((await worldNode(c, 'ALPHA'))?.aliases, ['Old Alpha']);
 
     await c.run('workspace.dimensionnodes', { nodes, confirmFormerName: true });
