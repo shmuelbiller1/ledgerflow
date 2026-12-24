@@ -209,8 +209,8 @@ const LIVE_REPORT_SHAPES: Readonly<Record<string, (data: Row) => Row>> = {
     // every value counts in the total; the columns named are the first 40
     const columns = rows(d.columns);
     return { dimensionId: str(d.dimensionId), columns: columns.slice(0, 40).map(column), ...(columns.length > 40 ? { columnsLeftOut: columns.length - 40 } : {}), total: column(row(d.total)),
-      // a dimension these books do not have puts everything here, which reads like "nothing for that branch"
-      ...(columns.length > 0 && columns.every(c => c.value === 'Unassigned') ? { noEntryHasThisLabel: 'Nothing in this period carries this dimensionId. Check the id: names and ids of the dimensions are in dimensionNodes.' } : {}) };
+      // a dimension these books do not have puts everything here, which reads like "nothing for that branch"; so do labelled entries that cancel out
+      ...(columns.length > 0 && columns.every(c => c.value === 'Unassigned') ? { noBalanceUnderThisLabel: 'No income or expense account has a balance under this dimensionId here. The id may be wrong (names and ids of the dimensions are in dimensionNodes), or its entries cancel out or are only on balance-sheet accounts. This report does not say which.' } : {}) };
   },
   'budget-actual-periods': d => {
     const report = row(d.report), account = row(report.account);

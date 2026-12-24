@@ -67,8 +67,8 @@ describe('What the model sees of a report', () => {
     const part = (balance: number) => ({ total: balance, accounts: { a: { name: 'A', balance } } });
     const quiet = (income: number, expense: number) => 'allZero' in shape('profit-and-loss', { income: part(income), cogs: part(0), expense: part(expense), netIncome: income - expense });
     assert.deepEqual([quiet(0, 0), quiet(5, 5), quiet(0, 5), quiet(5, 0)], [true, false, false, false]);
-    assert.ok('noEntryHasThisLabel' in shape('by-label', { dimensionId: 'wrong', columns: [{ value: 'Unassigned', accounts: [] }], rows: [], total: {} }));
-    assert.ok(!('noEntryHasThisLabel' in shape('by-label', { dimensionId: 'location', columns: [{ value: 'Hillcrest', accounts: [] }, { value: 'Unassigned', accounts: [] }], rows: [], total: {} })));
+    assert.ok('noBalanceUnderThisLabel' in shape('by-label', { dimensionId: 'wrong', columns: [{ value: 'Unassigned', accounts: [] }], rows: [], total: {} }));
+    assert.ok(!('noBalanceUnderThisLabel' in shape('by-label', { dimensionId: 'location', columns: [{ value: 'Hillcrest', accounts: [] }, { value: 'Unassigned', accounts: [] }], rows: [], total: {} })));
   });
 
   test('amounts are also given in normal money, by each record\'s own currency', () => {
@@ -170,11 +170,12 @@ describe('Reports through the real chat', { skip: !process.env.LF_TEST_DATABASE_
   let one: AssistantFixture, two: AssistantFixture;
   /** The model asks for this, then the test reads what came back to it. */
   let ask: Record<string, unknown> = {};
+  let propose: { name: string; args: Record<string, unknown> } | null = null;
   let onAsk: () => Promise<void> = async () => {};
   let got = '';
   const model = { models: { generateContent: async (request: unknown) => {
     const parts = (request as { contents: Array<{ parts?: Array<{ functionResponse?: { response: unknown } }> }> }).contents.flatMap(c => c.parts ?? []).filter(p => p.functionResponse);
-    if (!parts.length) { await onAsk(); return { functionCalls: [{ name: 'run_report', args: ask }] }; }
+    if (!parts.length) { await onAsk(); return { functionCalls: [propose ?? { name: 'run_report', args: ask }] }; }
     got = JSON.stringify(parts);
     return { text: 'Here is what I found.' };
   } } } as unknown as ModelClient;
@@ -190,7 +191,7 @@ describe('Reports through the real chat', { skip: !process.env.LF_TEST_DATABASE_
         lines: [{ accountId: f.bankId, accountName: 'Bank', amountCents: cents }, { accountId: f.salesId, accountName: 'Sales', amountCents: -cents }], createdAt: '2026-10-05T00:00:00.000Z' });
     }
   });
-  beforeEach(() => { got = ''; onAsk = async () => {}; ask = { report: 'profit-and-loss', params: year }; });
+  beforeEach(() => { got = ''; propose = null; onAsk = async () => {}; ask = { report: 'profit-and-loss', params: year }; });
   after(async () => { await host.run(); });
 
   test('a viewer, who may open the report on screen, gets the figures and no entry text; nothing is written', async () => {
@@ -266,6 +267,21 @@ describe('Reports through the real chat', { skip: !process.env.LF_TEST_DATABASE_
     assert.ok(!/1111/.test(got), got);
     assert.equal((await one.liveTurn('Is there anything unusual in how we are doing?', one.teammate)).status, 403);
     await workspace(one).update({ members: [one.owner, one.teammate], roles: { [one.teammate]: 'bookkeeper' } });
+  });
+
+  test('the question which bank account was meant is not put to somebody who was just removed', async () => {
+    await one.live.doc(`chartAccounts/${one.workspaceId}-vault`).create({ id: `${one.workspaceId}-vault`, workspaceId: one.workspaceId, name: 'Quillbrook Vault', type: 'asset', category: 'bank', createdAt: '2026-01-01T00:00:00.000Z' });
+    propose = { name: 'propose_payment_receive', args: { cashAccountId: `${one.workspaceId}-vault` } };
+    const asked = await one.turn('Record a payment from the customer');
+    assert.equal(asked.status, 200, JSON.stringify(asked.json));
+    assert.match(got, /Quillbrook Vault/, 'a member is asked about the account by name');
+    got = '';
+    // the draft is the owner's, so the company changes hands while Flo answers
+    onAsk = async () => { await workspace(one).update({ uid: one.teammate, members: [one.teammate], roles: {} }); };
+    await one.turn('Record a payment from the customer');
+    assert.match(got, /not a member/);
+    assert.ok(!/Quillbrook/.test(got), got);
+    await workspace(one).update({ uid: one.owner, members: [one.owner, one.teammate], roles: { [one.teammate]: 'bookkeeper' } });
   });
 
   test('a company that keeps Flo to one part of the business keeps these reports closed', async () => {

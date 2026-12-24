@@ -401,10 +401,16 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       if (toolResultsForQuality.length < 60) toolResultsForQuality.push(value);
     };
     const units = amountUnits();
+    const stillAllowed = () => reauthorizeAgentCaller(live, { user, workspaceId, workspace, policy: 'sandbox' }, { live, books: live, workspaceId, sandboxId: sandbox.sandboxId });
     let askedWhichCash = false;
     /** Once a turn: a draft on a bank account nobody named stops, so the choice is the person's and not a guess. */
     const cashQuestion = async (inputs: readonly unknown[]): Promise<Record<string, unknown> | null> => {
       if (askedWhichCash || worldScope || !inputs.some(input => typeof (input as { cashAccountId?: unknown } | null)?.cashAccountId === 'string')) return null;
+      // the answer names an account and never reaches the review's own check, so access is read again here: somebody may have left since the turn began
+      try { await stillAllowed(); } catch (err) {
+        if (err instanceof CommandRefusal) return { error: err.message };
+        throw err;
+      }
       const accounts = (await live.collection('chartAccounts').where('workspaceId', '==', workspaceId).get()).docs.map(d => ({ ...d.data(), id: d.id }) as ChartAccount);
       const guessed = inputs.map(input => unnamedCashAccount(input, accounts, `${question}\n${historyText}`)).find(Boolean);
       if (!guessed) return null;
@@ -549,7 +555,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
         timeZone: workspace.timezone, worldScope, client: 'assistant-turn', principalId: user.uid,
         effectivePolicy: `${helpers.readOnly ? 'live-assistant' : 'sandbox'}:${roleInWorkspace(workspace, user.uid)}`,
         sourceScope: worldScope ? `world:${worldScope}` : 'books',
-        authorize: async () => { await reauthorizeAgentCaller(live, { user, workspaceId, workspace, policy: 'sandbox' }, { live, books: live, workspaceId, sandboxId: sandbox.sandboxId }); },
+        authorize: async () => { await stillAllowed(); },
       }),
       currency: typeof workspace.currency === 'string' ? workspace.currency : null,
       modelRule: { choose: reason => chooseModel(question, reason, commands, models), strong: models.strong },
