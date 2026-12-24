@@ -431,15 +431,16 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
         if (parsed.data.steps.some(step => !commands.some(command => command.name === step.command))) {
           return { error: 'A command in this batch is not available to the assistant; nothing was drafted.' };
         }
-        const which = await cashQuestion(parsed.data.steps.map(step => step.input));
+        const proposed = parsed.data.steps.map(step => ({ ...step, input: withWorkspaceId(commands.find(c => c.name === step.command)?.describe.example, step.input, workspaceId) }));
+        const which = await cashQuestion(proposed.map(step => step.input));
         if (which) return which;
         try {
-          const review = await helpers.draftBatch(req, { workspaceId, sandboxId: sandbox.sandboxId }, parsed.data.steps, execution);
-          const drafted = review.steps.slice(-parsed.data.steps.length);
+          const review = await helpers.draftBatch(req, { workspaceId, sandboxId: sandbox.sandboxId }, proposed, execution);
+          const drafted = review.steps.slice(-proposed.length);
           const steps = drafted.map(step => ({ id: step.id, command: step.command, state: step.state }));
           const linksToCommands: Array<{ stepId: string; command: string; risk: 'low' | 'normal' | 'high'; inputHash: string }> = [];
           steps.forEach((step, index) => {
-            const requested = parsed.data.steps[index];
+            const requested = proposed[index];
             countProposal(step.command, requested?.input, step.id);
             linksToCommands.push({
               stepId: step.id, command: step.command, risk: stepRisk(step.command),

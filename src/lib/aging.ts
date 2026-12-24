@@ -169,7 +169,7 @@ export function computePartyAging(
   return [...rows.values()].filter(r => r.total > 0).sort((a, b) => a.partyName.localeCompare(b.partyName));
 }
 
-export interface OpenDocumentRow { id: string; number: string; partyId: string; partyName: string; date: string; dueDate: string; daysOverdue: number; currency: string; amountCents: number; openBaseCents: number }
+export interface OpenDocumentRow { id: string; number: string; partyId: string; partyName: string; date: string; dueDate: string; noDueDate?: true; daysOverdue: number; currency: string; amountCents: number; openBaseCents: number }
 
 /** The documents behind `computePartyAging`, the longest overdue first: what is still open on each, in the base currency. */
 export function openDocuments(parties: Array<{ id: string; name: string }>, documents: Array<Invoice | Bill>, side: 'customer' | 'vendor', today: string,
@@ -179,7 +179,9 @@ export function openDocuments(parties: Array<{ id: string; name: string }>, docu
     const partyId = (side === 'customer' ? (doc as Invoice).customerId : (doc as Bill).vendorId) || '';
     const openBaseCents = outstandingAsOfCents(doc, settlements, today, baseCurrency, voidDates);
     if (!names.has(partyId) || openBaseCents <= 0) return [];
-    return [{ id: doc.id, number: String(doc.number || ''), partyId, partyName: names.get(partyId)!, date: String(doc.date || '').slice(0, 10), dueDate: String(doc.dueDate || '').slice(0, 10),
+    return [{ id: doc.id, number: String(doc.number || ''), partyId, partyName: names.get(partyId)!, date: String(doc.date || '').slice(0, 10), 
+      // without a due date it is due the day it is dated, as `daysOverdue` counts it
+      dueDate: String(doc.dueDate || doc.date || '').slice(0, 10), ...(doc.dueDate ? {} : { noDueDate: true as const }),
       daysOverdue: Math.max(0, daysOverdue(doc, today)), currency: doc.currency || baseCurrency, amountCents: doc.amountCents || 0, openBaseCents }];
   }).sort((a, b) => b.daysOverdue - a.daysOverdue || b.openBaseCents - a.openBaseCents);
 }

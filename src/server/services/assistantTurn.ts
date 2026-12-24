@@ -334,6 +334,16 @@ export interface AssistantTurnInteraction {
   stepLimitReached: boolean;
 }
 
+const DRAFT_SAVED = 'A draft was saved for you to review, but I could not finish my answer. Look at it in the drafts before you ask for it again.';
+const DRAFT_UNSURE = 'I tried to draft this again and cannot tell whether it was saved. Look in the drafts before you ask for it again.';
+/** What may still be said if the second look breaks off after it tried a draft: the first answer, only when nothing was drafted. */
+function standingAnswer(first: string, tool: string, result: unknown): string {
+  if (!first || !tool.startsWith('propose_')) return first;
+  const { drafted, askThePerson, error } = (result ?? {}) as { drafted?: unknown; askThePerson?: unknown; error?: unknown };
+  if (drafted === true || first === DRAFT_SAVED) return DRAFT_SAVED;
+  return askThePerson || (typeof error === 'string' && error.startsWith('Nothing was drafted')) ? first : DRAFT_UNSURE;
+}
+
 export async function runAssistantTurn(input: AssistantTurnInput): Promise<{ answer: string; metric: AssistantTurnMetric; toolResults: unknown[]; traces: AiCallTrace[]; interaction: AssistantTurnInteraction; busy: boolean }> {
   const now = input.now ?? (() => performance.now());
   const started = now();
@@ -413,6 +423,7 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<{ ans
             response = { result };
             toolResults.push(result);
             callsMade.push({ name, result });
+            firstAnswer = standingAnswer(firstAnswer, name, result);
             if (isEmptyToolResult(result)) emptyToolResults += 1;
             if (name === 'find_command' && Array.isArray((result as { matches?: unknown[] })?.matches)
               && ((result as { matches: unknown[] }).matches.length === 0)) findCommandEmpty = true;
@@ -420,6 +431,7 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<{ ans
               if (found.name && !offered.has(String(found.name))) { offered.add(String(found.name)); declarations.push(found); }
             }
           } catch (err) {
+            firstAnswer = standingAnswer(firstAnswer, name, null);
             response = { error: err instanceof Error ? err.message : 'tool failed' };
             status = 'error';
             if (name === 'calculate') calculationFailed = true;
@@ -446,7 +458,7 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<{ ans
       ok = answer.trim().length > 0;
     }
   } catch (err) {
-    // the second look failed: the answer it was about still stands
+    // the second look failed: the answer it was about still stands, unless a draft was made since
     answer = firstAnswer;
     ok = answer.trim().length > 0;
     modelError = true;

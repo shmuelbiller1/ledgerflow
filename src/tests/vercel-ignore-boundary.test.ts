@@ -33,7 +33,6 @@ const BUILD_TIME_GENERATED_FILES = new Set([
   'assistant/systemPrompt.generated.ts',
   'sdk/commands.generated.ts',
   'src/lib/commands.generated.ts',
-  'src/server/commands/openApiSchemas.generated.ts',
 ]);
 
 const isBuildTimeGenerated = (relPath: string) =>

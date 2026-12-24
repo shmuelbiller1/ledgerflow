@@ -146,19 +146,21 @@ export function withNormalAmounts(value: unknown, currency: string | null | unde
 
 /** The amounts a turn was given, by unit, and whether a sum turns normal money into the smallest unit's hundredth again. */
 export function amountUnits() {
-  const major = new Set<number>(), minor = new Set<number>();
+  const major = new Set<number>(), minor = new Set<number>(), counts = new Set<number>();
   const see = (value: unknown): void => {
-    if (Array.isArray(value)) return value.forEach(see);
+    if (Array.isArray(value)) { counts.add(value.length); return value.forEach(see); }
     if (!value || typeof value !== 'object') return;
     for (const [key, v] of Object.entries(value)) {
       if (typeof v !== 'number') see(v);
       else if (/Major$/.test(key)) major.add(Math.abs(v));
       else if (/Cents$/.test(key)) minor.add(Math.abs(v));
+      else if (/count$|quantity$/i.test(key)) counts.add(v);
     }
   };
-  /** "10125 / 100" for a `totalMajor` of 10125. Only sums and differences: "415 * 10 / 100" is a percentage. */
+  /** "10125 / 100" for a `totalMajor` of 10125. Only sums and differences: "415 * 10 / 100" is a percentage, and dividing by a number of things there are is an average. */
   const dividedTwice = (expression: string): number | undefined => {
-    const sum = /^\(?([\d.+-]+)\)?\/(?:100|1000)$/.exec(expression.replace(/\s/g, ''))?.[1];
+    const [, sum, by] = /^\(?([\d.+-]+)\)?\/(100|1000)$/.exec(expression.replace(/\s/g, '')) ?? [];
+    if (counts.has(Number(by))) return undefined;
     return sum?.match(/\d+(?:\.\d+)?/g)?.map(Number).find(n => n !== 0 && major.has(n) && !minor.has(n));
   };
   return { see, dividedTwice };
@@ -179,6 +181,11 @@ function stockByLocation(item: Row): Row {
   if (Math.abs(total - (num(row(item.closing).quantity) ?? Number.NaN)) > 1e-6 || [...on.keys()].every(k => !k)) return {};
   return { byLocation: [...on].map(([location, quantity]) => ({ location: location || null, quantity: Math.round(quantity * 1e6) / 1e6 })) };
 }
+/** A balance by label is not the accounts' whole balance. Said in fixed words: the report's own note holds label names. */
+function labelledBalance(value: unknown): Row {
+  const scope = row(value), left = num(scope.accountOpeningsExcluded) ?? 0;
+  return scope.completeness === 'labelled-history' ? { notCompleteBalances: `Only the lines with this label, since the beginning; they need not balance.${left > 0 ? ` The opening balances of ${left} account(s) carry no label and are left out.` : ''} Tell the person.` } : {};
+}
 const stock = (value: unknown) => ({ quantity: num(row(value).quantity), valueCents: num(row(value).valueCents) });
 
 /**
@@ -193,7 +200,7 @@ const LIVE_REPORT_SHAPES: Readonly<Record<string, (data: Row) => Row>> = {
     ...([d.income, d.cogs, d.expense].every(part => !num(row(part).total) && Object.values(row(row(part).accounts)).every(x => !num(row(x).balance))) ? { nothingPostedInThisPeriod: true } : {}) }),
   'balance-sheet': d => ({ ...capped('assets', balances(d.assets)), ...capped('liabilities', balances(d.liabilities)), ...capped('equity', balances(d.equity)),
     totalAssetsCents: num(d.totalAssets), totalLiabilitiesCents: num(d.totalLiabilities), totalEquityCents: num(d.totalEquity),
-    netIncomeCents: num(d.netIncome), isBalanced: d.isBalanced === true }),
+    netIncomeCents: num(d.netIncome), isBalanced: d.isBalanced === true, ...labelledBalance(d.labelScope) }),
   'by-label': d => {
     const names = new Map(rows(d.rows).map(r => [str(r.id), str(r.name)]));
     const column = (c: Row) => ({ value: str(c.value), incomeCents: num(c.income), costOfGoodsCents: num(c.cogs), grossProfitCents: num(c.grossProfit), expenseCents: num(c.expense),
@@ -220,7 +227,7 @@ const LIVE_REPORT_SHAPES: Readonly<Record<string, (data: Row) => Row>> = {
     return { ...(onlyDue ? { onlyDocumentsDue: { from: day(due.from), to: day(due.to) } } : capped('parties', rows(d.rows).map(p => ({ partyId: str(p.partyId), name: str(p.partyName), totalOpenCents: num(p.total),
       overdueCents: Object.entries(row(p.buckets)).filter(([k]) => k !== 'current').reduce((t, [, v]) => t + (num(v) ?? 0), 0) })).sort((a, b) => (b.totalOpenCents ?? 0) - (a.totalOpenCents ?? 0)))),
       ...(Array.isArray(d.documents) ? { openDocumentCount: documents.length, openTotalCents: sum(documents), overdueDocumentCount: late.length, overdueTotalCents: sum(late),
-        ...capped('documents', documents.map(x => ({ documentId: str(x.id), number: str(x.number), partyId: str(x.partyId), partyName: str(x.partyName), date: day(x.date), dueDate: day(x.dueDate), daysOverdue: num(x.daysOverdue),
+        ...capped('documents', documents.map(x => ({ documentId: str(x.id), number: str(x.number), partyId: str(x.partyId), partyName: str(x.partyName), date: day(x.date), dueDate: day(x.dueDate), ...(x.noDueDate === true ? { noDueDateSoCountedFromItsDate: true } : {}), daysOverdue: num(x.daysOverdue),
           openCents: num(x.openBaseCents), asIssued: { currency: str(x.currency), amountCents: num(x.amountCents) } }))) } : {}) };
   },
   'inventory-details': d => capped('items', rows(d.items).map(i => ({ itemId: str(i.itemId), itemName: str(i.itemName), opening: stock(i.opening), received: num(i.received), issued: num(i.issued),

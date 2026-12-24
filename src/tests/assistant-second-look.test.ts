@@ -58,6 +58,16 @@ describe('the second look', () => {
     }
   });
 
+  test('an answer from before a draft was made is never given after it', async () => {
+    const tries = async (result: unknown, last: Reply) => (await turn([call('propose_journal_create'), { text: 'Nothing was drafted.' }, call('propose_journal_create', { fixed: true }), last],
+      [{ error: 'Nothing was drafted: transaction.date is missing' }, result])).answer;
+    for (const last of [new Error('Model endpoint answered 400'), { text: '' }]) {
+      assert.match(await tries({ drafted: true }, last), /^A draft was saved/);
+      assert.match(await tries({ error: 'The draft could not be created. Review the draft workspace for details.' }, last), /cannot tell whether it was saved/);
+      assert.equal(await tries({ error: 'Nothing was drafted: the period is closed' }, last), 'Nothing was drafted.');
+    }
+  });
+
   test('told to ask the person, asking is the answer', () => {
     assert.deepEqual(reasonsToLookAgain([{ name: 'propose_payment_receive', result: { error: 'x', askThePerson: true } }], []), []);
   });

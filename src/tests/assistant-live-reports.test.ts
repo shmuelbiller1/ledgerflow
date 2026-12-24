@@ -3,6 +3,8 @@
  * The tests try to get around the limits: another company, somebody who left, a report that is not on the list, a
  * field that should stay hidden, and an amount a hundred times too big.
  */
+import { openDocuments } from '../lib/aging';
+import type { Invoice } from '../types';
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, test } from 'node:test';
 import { checkFigures } from '../lib/figureCheck';
@@ -71,6 +73,31 @@ describe('What the model sees of a report', () => {
     for (const wrong of ['10125 / 100', '(10125 - 415) / 100', '10125/1000']) assert.equal(units.dividedTwice(wrong), 10125, wrong);
     // cents, percentages, averages, and a number that is an amount in both units
     for (const right of ['200000 / 100', '(200000 + 50000) / 100', '415 * 10 / 100', '10125 / 10', '10125 - 415', '500 / 100']) assert.equal(units.dividedTwice(right), undefined, right);
+  });
+
+  test('an average over 100 things is not a second division', () => {
+    for (const seen of [{ openDocumentCount: 100, openTotalMajor: 10125 }, { totalMajor: 10125, rows: Array.from({ length: 100 }, () => ({})) }]) {
+      const units = amountUnits();
+      units.see(seen);
+      assert.deepEqual([units.dividedTwice('10125 / 100'), units.dividedTwice('10125 / 1000')], [undefined, 10125]);
+    }
+  });
+
+  test('an invoice without a due date is due the day it is dated, as the aging counts it, and says so', () => {
+    const invoice = { id: 'i', number: '7', customerId: 'c', date: '2026-12-01', status: 'sent', amountCents: 500, currency: 'USD' };
+    const [plain, dated] = [{}, { dueDate: '2026-12-20' }].map(due => openDocuments([{ id: 'c', name: 'Acme' }], [{ ...invoice, ...due } as unknown as Invoice], 'customer', '2026-12-24', 'USD', [])[0]);
+    assert.deepEqual([plain.dueDate, plain.noDueDate, plain.daysOverdue], ['2026-12-01', true, 23]);
+    assert.deepEqual([dated.dueDate, dated.noDueDate, dated.daysOverdue], ['2026-12-20', undefined, 4]);
+    const seen = shape('party-aging', { rows: [], documents: [plain] }).documents as Array<Record<string, unknown>>;
+    assert.equal(seen[0].noDueDateSoCountedFromItsDate, true);
+  });
+
+  test('a balance by label says it is not the whole balance, without the label\'s name', () => {
+    const labelled = (accountOpeningsExcluded: number) => shape('balance-sheet', { assets: { ar: 5 }, labelScope: { completeness: 'labelled-history', accountOpeningsExcluded, note: SECRET, description: SECRET, expression: SECRET } });
+    assert.match(String(labelled(2).notCompleteBalances), /opening balances of 2 account/);
+    assert.match(String(labelled(0).notCompleteBalances), /need not balance\. Tell/);
+    assert.ok(!JSON.stringify(labelled(2)).includes(SECRET));
+    assert.equal(shape('balance-sheet', { assets: { ar: 5 } }).notCompleteBalances, undefined);
   });
 
   test('who owes what is counted for the model', () => {
