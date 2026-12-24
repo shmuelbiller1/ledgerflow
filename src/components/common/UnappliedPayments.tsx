@@ -9,6 +9,8 @@ import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { formatCurrency, formatDecimal, getLocalDateISO, readAmountCents } from '../../lib/utils';
 import { applicableDocuments, suggestApplication, unappliedPayments, type AdvancePayment, type ApplicableDocument } from '../../lib/advancePayments';
+import { contactsWords } from '../../locales/areas/contacts';
+import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 
@@ -18,6 +20,7 @@ import { useBookCurrency } from '../../hooks/useBookCurrency';
  * invoices/bills oldest first; the amounts can be changed before applying.
  */
 export default function UnappliedPayments({ side, partyId, scopedWorkspaceId }: { side: 'customer' | 'vendor'; partyId: string; scopedWorkspaceId?: string | null }) {
+  const t = useArea(contactsWords);
   const received = side === 'customer';
   const allPayments = useLedgerStore(s => s.payments);
   const allInvoices = useLedgerStore(s => s.invoices);
@@ -69,8 +72,8 @@ export default function UnappliedPayments({ side, partyId, scopedWorkspaceId }: 
 
   const apply = async () => {
     if (!open || busy) return;
-    if (badAmount) return toast.error('One of the amounts is not a number. Correct it, then apply.');
-    if (chosen.length === 0) return toast.error(`Enter an amount on at least one ${docWord}`);
+    if (badAmount) return toast.error(t('unappliedPayments.oneAmountsNotNumberCorrect'));
+    if (chosen.length === 0) return toast.error(received ? t('unappliedPayments.enterAmountLeastOneInvoice') : t('unappliedPayments.enterAmountLeastOneBill'));
     if (tooMuch || overDue) return;
     setBusy(true);
     try {
@@ -83,7 +86,7 @@ export default function UnappliedPayments({ side, partyId, scopedWorkspaceId }: 
       });
       const left = Number(data.data?.unappliedCents);
       setLeftAfter(prev => ({ ...prev, [open.id]: Number.isFinite(left) ? left : open.unappliedCents - total }));
-      toast.success(`${formatCurrency(total, currency)} applied`);
+      toast.success(t('unappliedPayments.applied', { amount: formatCurrency(total, currency) }));
       setOpenId(null);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
@@ -96,28 +99,28 @@ export default function UnappliedPayments({ side, partyId, scopedWorkspaceId }: 
     <section aria-labelledby={`unapplied-${partyId}`} className="rounded-xl border border-[var(--warn-line)] dark:border-[var(--warn-line)] bg-[var(--warn-soft)] p-4 space-y-3">
       <h2 id={`unapplied-${partyId}`} className="font-bold text-sm flex items-center gap-2 text-[var(--text)]">
         <Wallet className="w-4 h-4 text-[var(--warn)]" aria-hidden="true" />
-        {received ? 'Paid in advance, not applied to an invoice yet' : 'Paid in advance, not applied to a bill yet'}
+        {received ? t('unappliedPayments.paidAdvanceNotAppliedInvoice') : t('unappliedPayments.paidAdvanceNotAppliedBill')}
       </h2>
       <ul className="space-y-2">
         {waiting.map(p => (
           <li key={p.id} className="text-sm">
             <div className="flex flex-wrap items-center gap-3">
-              <span className="text-[var(--muted)]">{p.date?.slice(0, 10)} · {p.number || 'Payment'}</span>
-              <span className="font-mono font-bold">Unapplied: {formatCurrency(p.unappliedCents, p.currency || baseCurrency)}</span>
+              <span className="text-[var(--muted)]">{p.date?.slice(0, 10)} · {p.number || t('unappliedPayments.payment')}</span>
+              <span className="font-mono font-bold">{t('unappliedPayments.unapplied', { amount: formatCurrency(p.unappliedCents, p.currency || baseCurrency) })}</span>
               {canApply && openId !== p.id && (
                 <button type="button" onClick={() => start(p)} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] font-semibold hover:underline">
-                  Apply to {docWord}s
+                  {received ? t('unappliedPayments.applyInvoices') : t('unappliedPayments.applyBills')}
                 </button>
               )}
             </div>
             {openId === p.id && (
               <div className="mt-2 space-y-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3">
                 {documents.length === 0 ? (
-                  <p className="text-xs text-[var(--muted)]">No open {docWord}s in {p.currency || baseCurrency}. Apply it once there is one.</p>
+                  <p className="text-xs text-[var(--muted)]">{received ? t('unappliedPayments.noOpenInvoicesApplyOnce', { currency: p.currency || baseCurrency }) : t('unappliedPayments.noOpenBillsApplyOnce', { currency: p.currency || baseCurrency })}</p>
                 ) : documents.map(({ doc, dueCents }) => (
                   <div key={doc.id} className="flex items-center gap-2">
                     <label htmlFor={`apply-${p.id}-${doc.id}`} className="flex-1 truncate">
-                      {doc.number || doc.id} · due {doc.dueDate?.slice(0, 10) || doc.date?.slice(0, 10) || '—'} · open {formatCurrency(dueCents, doc.currency || baseCurrency)}
+                      {doc.number || doc.id} {t('unappliedPayments.dueOpen', { dueDate: doc.dueDate?.slice(0, 10) || doc.date?.slice(0, 10) || '—', amount: formatCurrency(dueCents, doc.currency || baseCurrency) })}
                     </label>
                     <input
                       id={`apply-${p.id}-${doc.id}`}
@@ -130,8 +133,8 @@ export default function UnappliedPayments({ side, partyId, scopedWorkspaceId }: 
                     />
                   </div>
                 ))}
-                {tooMuch && <p role="alert" className="text-xs text-[var(--neg)]">That is more than the {formatCurrency(p.unappliedCents, currency)} left on this payment.</p>}
-                {overDue && <p role="alert" className="text-xs text-[var(--neg)]">More than is open on that {docWord}.</p>}
+                {tooMuch && <p role="alert" className="text-xs text-[var(--neg)]">{t('unappliedPayments.moreThanLeftPayment', { amount: formatCurrency(p.unappliedCents, currency) })}</p>}
+                {overDue && <p role="alert" className="text-xs text-[var(--neg)]">{received ? t('unappliedPayments.moreThanOpenInvoice') : t('unappliedPayments.moreThanOpenBill')}</p>}
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
@@ -139,9 +142,9 @@ export default function UnappliedPayments({ side, partyId, scopedWorkspaceId }: 
                     disabled={busy || documents.length === 0 || tooMuch || Boolean(overDue) || total === 0}
                     className="rounded-lg bg-[var(--brass)] px-3 py-1.5 text-xs font-bold text-[var(--on-brass)] disabled:opacity-50"
                   >
-                    {busy ? 'Applying…' : `Apply ${formatCurrency(total, currency)}`}
+                    {busy ? t('unappliedPayments.applying') : t('unappliedPayments.apply', { amount: formatCurrency(total, currency) })}
                   </button>
-                  <button type="button" onClick={() => setOpenId(null)} className="text-xs text-[var(--muted)] hover:underline">Cancel</button>
+                  <button type="button" onClick={() => setOpenId(null)} className="text-xs text-[var(--muted)] hover:underline">{t('mergePartyDialog.cancel')}</button>
                 </div>
               </div>
             )}

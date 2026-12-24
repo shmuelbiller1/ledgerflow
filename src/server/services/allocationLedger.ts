@@ -6,6 +6,7 @@
  * reversal of a write-off (a `reversal` row with negated figures; nothing is deleted). `amountPaidCents` keeps
  * its additive update until the cutover after step 3.
  */
+import type { OpenPart } from '../../lib/openParts';
 import { minorUnitRate } from '../../lib/currencyMinorUnits';
 import { allocateCents } from '../../kernel/templates/TransactionTemplates';
 import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
@@ -36,6 +37,10 @@ export interface NewAllocation {
   transactionId: string | null;
   fxLineIndex: number | null;
   createdBy: string;
+  /** what it took off the document, part by part (`takeFrom`), when it has labels or a part kept back; rows from before 24 Dec 2026 have none, or no `base` */
+  clearedLabels?: OpenPart[];
+  /** the same for the credit it used */
+  settledLabels?: OpenPart[];
 }
 
 export interface SettlementAllocation {
@@ -164,8 +169,9 @@ export function recordAllocation(db: Firestore, tx: { create: (ref: never, data:
   if (!Number.isInteger(row.amountCents) || row.amountCents <= 0) throw new AllocationError(400, 'An allocation is a positive whole amount');
   if (opts.dueCents !== undefined && row.amountCents > opts.dueCents) throw new AllocationError(409, `Allocation of ${row.amountCents} exceeds what is due (${opts.dueCents}) on ${row.documentId}`);
   const id = allocationId(row.kind, row.operationId, row.sourceId, row.documentId);
+  const { clearedLabels, settledLabels, ...figures } = row;
   tx.create(db.collection(ALLOCATIONS).doc(id) as never, {
-    ...row, id, reversesAllocationId: null, reversedBy: null, dateSource: 'recorded', backfillRunId: null,
+    ...figures, ...(clearedLabels ? { clearedLabels } : {}), ...(settledLabels ? { settledLabels } : {}), id, reversesAllocationId: null, reversedBy: null, dateSource: 'recorded', backfillRunId: null,
     createdAt: new Date().toISOString(),
   });
   return id;

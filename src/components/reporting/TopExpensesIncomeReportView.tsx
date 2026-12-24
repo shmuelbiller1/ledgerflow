@@ -1,6 +1,8 @@
 import { ReportInputBoundary } from './ReportInputBoundary';
-import React, { useState } from 'react';
-import { formatCurrency, formatDate } from '../../lib/utils';
+import { useKeptState } from '../../hooks/useKeptState';
+import React from 'react';
+import { formatDate } from '../../lib/utils';
+import { useReportMoney } from '../../hooks/useReportMoney';
 import { useServerTopLines } from '../../hooks/useServerTopLines';
 import { AccountReportResult } from './AccountReportResult';
 import { BarChart3, TrendingDown, TrendingUp } from 'lucide-react';
@@ -10,6 +12,8 @@ import { csvMoneyForBook } from '../../lib/csvExport';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useReportText } from './useReportText';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 interface Props {
   selectedYear?: number;
@@ -22,12 +26,14 @@ const LoadedReport: React.FC<Props> = ({
   startDate,
   endDate
 }) => {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const bookCurrency = useBookCurrency();
-  const [activeTab, setActiveTab] = useState<'expenses' | 'income'>('expenses');
+  const [activeTab, setActiveTab] = useKeptState<'expenses' | 'income'>('report.top-expenses-income.activeTab', 'expenses');
 
   const start = startDate || (selectedYear ? `${selectedYear}-01-01` : undefined);
   const end = endDate || (selectedYear ? `${selectedYear}-12-31` : undefined);
+  const formatCurrency = useReportMoney({ asOf: end });
 
   // L-123 step 4a: with the loaded list capped, the list comes from the server (every entry of the range)
   const { topExpenses, topIncome, ...read } = useServerTopLines(start, end, 25);
@@ -99,10 +105,10 @@ const LoadedReport: React.FC<Props> = ({
           rowHeaderColumn="description"
           pageSize={25}
           searchPlaceholder={reportText('r.search-descriptions-payees-and-accounts', 'Search descriptions, payees and accounts...')}
-          searchLabel="Search descriptions, payees and accounts"
+          searchLabel={t('topExpensesIncomeReportView.searchDescriptionsPayeesAccounts')}
           columnScope={`report-top-lines-${activeTab}`}
-          columnLabel={`Top ${activeTab} columns`}
-          columnNames={['Date', 'Description & Payee', 'Account / Category', 'Amount']}
+          columnLabel={t('topExpensesIncomeReportView.topColumns', { activeTab })}
+          columnNames={[t('bankClearanceReportView.date'), t('topExpensesIncomeReportView.descriptionPayee'), t('topExpensesIncomeReportView.accountCategory'), t('topExpensesIncomeReportView.amount')]}
           exportConfig={read.source === 'loaded-incomplete' ? undefined : {
             filename: `top-${activeTab}.csv`,
             label: reportText('r.export-csv', 'Export CSV'),

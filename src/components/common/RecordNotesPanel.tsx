@@ -28,6 +28,10 @@ import {
 import type { Mentionable } from '../../lib/mentions';
 import { useScreenText } from '../../lib/i18n/screenText';
 import { RECORD_NOTES_TEXT } from '../../lib/i18n/screens/recordNotesText';
+import { commonWords } from '../../locales/areas/common';
+import { useArea } from '../../locales/useArea';
+import { screenLocale } from '../../lib/monthTitle';
+import { sendOnEnter } from '../../lib/sendOnEnter';
 
 const COMMENT_THREAD_METADATA_KEY = 'commentThread';
 
@@ -58,11 +62,12 @@ export interface RecordNotesPanelProps {
 
 const when = (iso: string) => {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString();
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(screenLocale());
 };
 
 /** Notes on one record: newest first, with add and edit-own, plus @mention comment thread (A-21). */
 export default function RecordNotesPanel({ entityType, entityId, entityName, metadata, canEdit = true }: RecordNotesPanelProps) {
+  const t = useArea(commonWords);
   const notesText = useScreenText(RECORD_NOTES_TEXT);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId) || '';
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
@@ -163,7 +168,7 @@ export default function RecordNotesPanel({ entityType, entityId, entityName, met
     if (refusal) { setThreadProblem(refusal); return; }
     setThreadProblem('');
     const id = secureId('note_');
-    if (!id) { setThreadProblem('Could not create a secure identifier. Try a different browser.'); return; }
+    if (!id) { setThreadProblem(t('recordNotesPanel.couldNotCreateSecureIdentifier')); return; }
     const created = newThreadComment(
       {
         id,
@@ -175,7 +180,7 @@ export default function RecordNotesPanel({ entityType, entityId, entityName, met
       },
       people,
     );
-    if (await saveThread([...thread, created], `Comment posted on ${entityName}`)) {
+    if (await saveThread([...thread, created], t('recordNotesPanel.commentPosted', { entityName }))) {
       setThreadDraft('');
     }
   };
@@ -187,7 +192,7 @@ export default function RecordNotesPanel({ entityType, entityId, entityName, met
     if (refusal) { setThreadProblem(refusal); return; }
     setThreadProblem('');
     const updated = editedThreadComment(comment, threadEditDraft, people);
-    if (await saveThread(thread.map(c => (c.id === comment.id ? updated : c)), `Comment updated on ${entityName}`)) {
+    if (await saveThread(thread.map(c => (c.id === comment.id ? updated : c)), t('recordNotesPanel.commentUpdated', { entityName }))) {
       setThreadEditId('');
       setThreadEditDraft('');
     }
@@ -199,18 +204,18 @@ export default function RecordNotesPanel({ entityType, entityId, entityName, met
     if (refusal) { setProblem(refusal); return; }
     setProblem('');
     const id = secureId('note_');
-    if (!id) { setProblem('Could not create a secure identifier. Try a different browser.'); return; }
+    if (!id) { setProblem(t('recordNotesPanel.couldNotCreateSecureIdentifier')); return; }
     const note = addRecordNote({
       id, workspaceId, entityType, entityId, body: text, authorUid, ...(authorName ? { authorName } : {}),
     });
-    if (await save([...notes, note], `Note saved on ${entityName}`)) setDraft('');
+    if (await save([...notes, note], t('recordNotesPanel.noteSaved', { entityName }))) setDraft('');
   };
 
   const edit = async (note: RecordNote) => {
     const refusal = noteProblem(editDraft);
     if (refusal) { setProblem(refusal); return; }
     setProblem('');
-    if (await save(notes.map(n => (n.id === note.id ? editRecordNote(note, editDraft) : n)), `Note updated on ${entityName}`)) {
+    if (await save(notes.map(n => (n.id === note.id ? editRecordNote(note, editDraft) : n)), t('recordNotesPanel.noteUpdated', { entityName }))) {
       setEditingId('');
       setEditDraft('');
     }
@@ -332,6 +337,7 @@ export default function RecordNotesPanel({ entityType, entityId, entityName, met
                           rows={2}
                           value={threadEditDraft}
                           onChange={e => setThreadEditDraft(e.target.value)}
+                          onKeyDown={sendOnEnter(() => { if (!busy) void editThreadReply(comment); })}
                           className="input-field w-full border rounded px-2 py-1 bg-[var(--panel)] text-[var(--text)] text-sm"
                           dir="auto"
                         />
@@ -376,6 +382,8 @@ export default function RecordNotesPanel({ entityType, entityId, entityName, met
                   aria-label={notesText('notes.newComment', 'New comment on {name}', { name: entityName })}
                   value={threadDraft}
                   onChange={e => { setThreadDraft(e.target.value); if (threadProblem) setThreadProblem(''); }}
+                  onKeyDown={sendOnEnter(() => { if (!busy) void addThreadReply(); })}
+                  enterKeyHint="send"
                   placeholder={notesText('notes.replyPlaceholder', 'Write a comment or @mention a teammate')}
                   className="input-field min-h-9 border rounded px-2 bg-[var(--panel)] text-[var(--text)] text-sm"
                   dir="auto"

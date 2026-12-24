@@ -16,7 +16,7 @@ import { formatMoney } from '../../lib/moneyFormat';
 import { figureScopeOf } from '../../lib/figureScope';
 import { answerCents } from '../../lib/askBooks';
 import { cachedToolCall, mergeModelCostCoverage, runAssistantTurn, turnMetric, type AssistantTurnInput, type AssistantTurnInteraction, type AssistantTurnMetric } from './assistantTurn';
-import type { AiCallTrace } from './aiGateway';
+import { BUSY_WAIT_MS, type AiCallTrace } from './aiGateway';
 import type { ModelChoice } from './assistantModels';
 
 export type CodeRoute =
@@ -108,9 +108,9 @@ export function routeQuestion(raw: string): RouteDecision {
   // a balance ("what is my cash balance", "how much is in the bank"): the accounts come from ask_books,
   // the figure from the explain report with no start date, so opening balances and earlier years count
   if (/^(what('s| is)|how much)\b/.test(q) && /\b(balance|in the bank)\b/.test(q) && /\b(cash|bank)\b/.test(q)
-      && !QUALIFIER.test(q.replace(/\btoday\b|\bnow\b|\bin the bank( account)?\b/g, ''))
+      && !QUALIFIER.test(q.replace(/\btoday\b|\bnow\b|\bat the moment\b|\bin the bank( account)?\b/g, ''))
       // today/now or a period ask_books reads (the balance at its end); any other date goes to the model
-      && !UNREAD_PERIOD.test(q.replace(/\btoday\b|\bnow\b/g, ' ').replace(READ_PERIOD, ' '))
+      && !UNREAD_PERIOD.test(q.replace(/\btoday\b|\bnow\b|\bat the moment\b/g, ' ').replace(READ_PERIOD, ' '))
       && !/\d/.test(q.replace(READ_PERIOD, ' '))) {
     return { path: 'code', route: { tool: 'ask_books', args: { question }, template: 'balance' } };
   }
@@ -169,14 +169,18 @@ export function wordCodeAnswer(route: CodeRoute, result: unknown, currency: stri
   return answer && figureScopeOf(result)?.books === 'with-draft' ? answer.replace(/Source: ([a-zA-Z, ]+?)( \(explain this number\))?\.$/, 'Source: $1 and your draft$2.') : answer;
 }
 
+/** "What is my cash balance today / right now?": a balance is already the one of today, so these words change nothing. */
+const NOW_WORDS = new Set(['today', 'now', 'right', 'current', 'currently', 'moment']);
+
 function wordSavedAnswer(route: CodeRoute, result: unknown, currency: string | null): string | null {
   if (!result || typeof result !== 'object' || 'error' in (result as object)) return null;
   const r = result as Record<string, unknown>;
   switch (route.template) {
     case 'figure': {
       const answer = r.answer as { answerCents?: number } | null | undefined;
-      const reading = r.reading as { problem?: string | null; understood?: { accounts?: string[]; period?: string; label?: string | null } } | undefined;
-      if (!answer || typeof answer.answerCents !== 'number' || reading?.problem) return null;
+      const reading = r.reading as { problem?: string | null; unread?: string[]; understood?: { accounts?: string[]; period?: string; label?: string | null } } | undefined;
+      // a word the reader did not use may change the figure (HARD-1): the model answers
+      if (!answer || typeof answer.answerCents !== 'number' || reading?.problem || reading?.unread?.length) return null;
       const amount = money(answer.answerCents, currency);
       if (!amount) return null;
       const accounts = reading?.understood?.accounts?.join(', ') || 'the matching accounts';
@@ -187,8 +191,8 @@ function wordSavedAnswer(route: CodeRoute, result: unknown, currency: string | n
     }
     case 'balance': {
       // the result here is the explain report's (no start date), with the reading attached by answerTurn
-      const reading = r.reading as { problem?: string | null; sense?: 'spent' | 'earned' | 'net'; understood?: { accounts?: string[]; label?: string | null }; filter?: { endDate?: string; label?: unknown; labels?: string } | null } | undefined;
-      if (typeof r.totalCents !== 'number' || !reading || reading.problem) return null;
+      const reading = r.reading as { problem?: string | null; unread?: string[]; sense?: 'spent' | 'earned' | 'net'; understood?: { accounts?: string[]; label?: string | null }; filter?: { endDate?: string; label?: unknown; labels?: string } | null } | undefined;
+      if (typeof r.totalCents !== 'number' || !reading || reading.problem || reading.unread?.some(w => !NOW_WORDS.has(w))) return null;
       const labelled = Boolean(reading.filter?.labels || reading.filter?.label);
       // RCC-1: the explanation says what kind of balance it is; a labelled one must say it leaves the opening balances out
       const completeness = r.completeness as string | undefined;
@@ -245,8 +249,13 @@ function wordSavedAnswer(route: CodeRoute, result: unknown, currency: string | n
       return `Last ${records.length} payments: ${lines.join('; ')}. Source: payments records.`;
     }
     case 'calculation': {
-      // calculate returns { expression, cents, amount } (exact decimal arithmetic, sandboxTools.ts)
-      if (typeof r.cents !== 'number') return null;
+      // calculate returns { expression, cents, amount } (exact decimal arithmetic, sandboxTools.ts); in books with a
+      // third digit { expression, amount } alone
+      if (typeof r.cents !== 'number') {
+        const digits = currency ? currencyDigits(currency) : 2;
+        if (typeof r.amount !== 'number' || digits <= 2) return null;
+        return `${route.args.expression} = ${r.amount.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}. Source: calculate.`;
+      }
       const sign = r.cents < 0 ? '-' : '';
       const abs = Math.abs(r.cents);
       return `${route.args.expression} = ${sign}${Math.trunc(abs / 100).toLocaleString('en-US')}.${String(abs % 100).padStart(2, '0')}. Source: calculate.`;
@@ -301,18 +310,20 @@ const emptyInteraction = (): AssistantTurnInteraction => ({
  * The model loop with the written model rule. The chosen model answers; the strong model answers again
  * (reason `simple-model-failed`) when the simple model failed, or (reason `figure-check-failed`) when its
  * answer states an amount no tool result explains (figureCheck). Both calls count in the metric. No retry
- * once the simple model has drafted a step (it would draft it twice).
+ * once the simple model has drafted a step (it would draft it twice), nor when the provider was too busy: the strong
+ * model is at the same provider. Both share one budget of waiting time.
  */
-async function modelTurnRaw(input: AssistantTurnInput & { currency?: string | null }, routerReason: string, rule?: ModelRule): Promise<RawTurn> {
-  if (!rule) return runAssistantTurn(input);
+async function modelTurnRaw(turnInput: AssistantTurnInput & { currency?: string | null }, routerReason: string, rule?: ModelRule): Promise<RawTurn> {
+  if (!rule) return runAssistantTurn(turnInput);
+  const input = { ...turnInput, busyRetry: { waitBudget: { leftMs: BUSY_WAIT_MS }, ...turnInput.busyRetry } };
   const choice = rule.choose(routerReason);
   const first = await runAssistantTurn({ ...input, model: choice.model });
   // A step the simple model already drafted stays drafted; a fresh retry would not know of it and could
   // draft the same invoice again, so after any propose_ call the turn is returned as it is.
   const drafted = first.metric.toolsCalled.some(name => name.startsWith('propose_'));
   const untraced = first.metric.ok && checkFigures(tidyFigures(first.answer, input.currency), first.toolResults, input.question, input.currency).untraced.length > 0;
-  if ((first.metric.ok && !untraced) || choice.tier === 'strong' || drafted) return { ...first, metric: { ...first.metric, modelTier: choice.tier, modelReason: choice.reason } };
-  const retry = await runAssistantTurn({ ...input, model: rule.strong, retryReasons: [untraced ? 'figure-check-failed' : 'simple-model-failed'] });
+  if ((first.metric.ok && !untraced) || choice.tier === 'strong' || drafted || first.busy) return { ...first, metric: { ...first.metric, modelTier: choice.tier, modelReason: choice.reason } };
+  const retry = await runAssistantTurn({ ...input, model: rule.strong, stepsWithinMs: Math.max(5_000, 35_000 - first.metric.totalMs), retryReasons: [untraced ? 'figure-check-failed' : 'simple-model-failed'] });
   const a = first.metric;
   const b = retry.metric;
   // the strong model failed outright: the simple model's answer, with its warning, beats no answer, unless
@@ -329,6 +340,7 @@ async function modelTurnRaw(input: AssistantTurnInput & { currency?: string | nu
     ...((a.unreportedTokenCalls || b.unreportedTokenCalls) ? { unreportedTokenCalls: (a.unreportedTokenCalls ?? 0) + (b.unreportedTokenCalls ?? 0) } : {}),
     toolCacheHits: a.toolCacheHits + b.toolCacheHits, answerMs: a.totalMs + b.answerMs, totalMs: a.totalMs + b.totalMs,
     costCents: a.costCents === null || b.costCents === null ? null : a.costCents + b.costCents,
+    billableCostCents: a.billableCostCents! + b.billableCostCents!,
     ...((a.costCents === null || b.costCents === null) ? { knownCostCents: (a.ok ? (a.costCents ?? a.knownCostCents ?? 0) : 0) + (b.ok ? (b.costCents ?? b.knownCostCents ?? 0) : 0) } : {}),
     ...((a.providerCostByModel || b.providerCostByModel) ? { providerCostByModel: mergeModelCostCoverage([...(a.providerCostByModel ?? []), ...(b.providerCostByModel ?? [])]) } : {}),
     ...((a.providerCostCalls || b.providerCostCalls) ? { providerCostCents: (a.providerCostCents ?? 0) + (b.providerCostCents ?? 0), providerCostCalls: (a.providerCostCalls ?? 0) + (b.providerCostCalls ?? 0) } : {}) } };

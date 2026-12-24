@@ -1,3 +1,5 @@
+import { shellWords } from '../../locales/areas/shell-words';
+import { helpHeaderWords } from '../../locales/both/help-header';
 import React, { useState } from "react";
 import { createPortal } from "react-dom";
 import { useUIStore } from "../../stores/useUIStore";
@@ -12,6 +14,7 @@ import {
 } from "../../lib/helpCenterArticles";
 import HelpLanguagePicker from "./HelpLanguagePicker";
 import { ScreenManual, RelatedArticle } from "./ScreenManual";
+import { useArea } from '../../locales/useArea';
 
 export function ScreenHelpDialog({
   entry,
@@ -42,16 +45,14 @@ export function ScreenHelpDialog({
         className="w-full max-w-xl max-h-[85dvh] overflow-y-auto p-5 space-y-4 rounded-xl border bg-[var(--panel)] text-[var(--text)]"
       >
         <h2 id={titleId} className="text-xl font-semibold">
-          {lang === "he" ? `עזרה: ${entry.labelHe}` : `Help for ${entry.label}`}
+          {helpHeaderWords.t('screenHelpHeader.helpFor', { label: lang === "he" ? entry.labelHe : entry.label }, lang)}
         </h2>
         {/* A-201: the screen's own description in Hebrew; the general page summary only when it has none */}
         <p>
           {lang === "he" ? entry.helpHe || screenDoc.summaryHe : entry.help}
         </p>
         <p className="text-sm text-[var(--muted)]">
-          {lang === "he"
-            ? "אפשר לערוך נתונים משויכים במגירה הצדית שבה היא מוצעת. השתמשו בכפתור ההצמדה בכותרת כדי לשמור דף בהישג יד במעבר למסך אחר."
-            : "Related metadata can be edited in the shared side drawer where offered. Use the existing header pin control to keep a page handy while visiting another screen."}
+          {helpHeaderWords.t('screenHelpHeader.relatedMetadataCanBeEdited', undefined, lang)}
         </p>
 
         {/* Close help MUST stay first interactive element and Open Help & Guide MUST stay last for focus wrap */}
@@ -62,7 +63,7 @@ export function ScreenHelpDialog({
               className="min-h-11 px-4 border rounded"
               onClick={onClose}
             >
-              {lang === "he" ? "סגירת העזרה" : "Close help"}
+              {helpHeaderWords.t('screenHelpHeader.closeHelp', undefined, lang)}
             </button>
             <HelpLanguagePicker language={lang} onChange={setLang} />
           </div>
@@ -71,7 +72,7 @@ export function ScreenHelpDialog({
           {/* Trial Balance is a Ledger lens, not a Reports route. Keep the parent Ledger guide too. */}
           {activeTab === "ledger" && <ScreenManual doc={findScreenHelpDoc("trial-balance")} screenId="trial-balance" lang={lang} />}
           {related.length > 0 && <div className="space-y-2 border-t border-[var(--line)] pt-3">
-            <h3 className="text-sm font-semibold">{lang === "he" ? "מדריכים קשורים" : "Related how-to guides"}</h3>
+            <h3 className="text-sm font-semibold">{helpHeaderWords.t('screenHelpHeader.relatedHowGuides', undefined, lang)}</h3>
             {related.map(article => <RelatedArticle key={article.id} article={article} lang={lang} />)}
           </div>}
 
@@ -84,7 +85,7 @@ export function ScreenHelpDialog({
                 useUIStore.getState().goToPage({ tab: "help" });
               }}
             >
-              {lang === "he" ? "פתיחת מרכז העזרה" : "Open Help & Guide"}
+              {helpHeaderWords.t('screenHelpHeader.openHelpGuide', undefined, lang)}
             </button>
           </div>
         </div>
@@ -101,17 +102,19 @@ function HelpControl({
   entry: ScreenHelpEntry;
   activeTab: string;
 }) {
+  const t = useArea(shellWords);
+  const label = useUIStore((state) => state.language) === "he" ? entry.labelHe : entry.label;
   const [open, setOpen] = useState(false);
   return (
-    <div className="flex items-center justify-end gap-3 px-4 py-1 md:py-0.5 border-b border-[var(--line)] bg-[var(--surface)]">
-      <span className="text-sm md:text-xs text-[var(--muted)]">{entry.label}</span>
+    <>
       <button
         type="button"
-        className="shrink-0 min-h-11 min-w-11 md:min-h-7 md:min-w-0 px-3 border rounded-lg md:text-xs"
-        aria-label={`Help for ${entry.label}`}
+        className="shrink-0 min-h-11 min-w-11 px-3 border rounded-lg text-xs"
+        aria-label={t('screenHelpHeader.help', { label })}
+        title={t('screenHelpHeader.help', { label })}
         onClick={() => setOpen(true)}
       >
-        ? Help
+        {t('screenHelpHeader.help2')}
       </button>
       {open && (
         <ScreenHelpDialog
@@ -120,7 +123,7 @@ function HelpControl({
           onClose={() => setOpen(false)}
         />
       )}
-    </div>
+    </>
   );
 }
 

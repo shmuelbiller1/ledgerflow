@@ -27,15 +27,19 @@ import type { Estimate, InventoryItem, Invoice, Transaction } from '../../types'
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
+import { screenLocale } from '../../lib/monthTitle';
 
 /** Code names, form numbers, paths and identifiers shown as-is: they are not words to translate (EU-G1). */
 const CODE_NAMES = { c0: 'SKU', printCss: '@media print { /* H-7 (AI #10): the slip is the print root, so the shared rules in src/index.css narrow the paper to it. The body class is kept for the one thing those rules do not do here — the slip\'s own white paper box — and as a fallback for an engine without :has(). */ body.warehouse-packing-print * { visibility: hidden !important; } body.warehouse-packing-print [data-warehouse-packing-slip], body.warehouse-packing-print [data-warehouse-packing-slip] * { visibility: visible !important; } body.warehouse-packing-print [data-warehouse-packing-slip] { position: absolute !important; left: 0 !important; top: 0 !important; width: 100% !important; padding: 24px !important; background: white !important; color: black !important; } }' } as const;
 
 const field = 'min-h-11 min-w-0 max-w-full border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 const PICK_CSV_HEADERS = ['Sales order', 'Customer', 'Location', 'Bin', 'SKU', 'Item', 'Quantity to pick'];
-const displayQty = (value: number) => Number(value).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+const displayQty = (value: number) => Number(value).toLocaleString(screenLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 
 export default function PickPackShipPanel({ embedded = false }: { embedded?: boolean } = {}) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const estimates = useLedgerStore(state => state.estimates) as Estimate[];
   const invoices = useLedgerStore(state => state.invoices) as Invoice[];
@@ -114,15 +118,15 @@ export default function PickPackShipPanel({ embedded = false }: { embedded?: boo
     if (shipmentPending.current) return;
     setProblem('');
     if (!order || !currentSource) {
-      setProblem('Choose an existing delivery or issued invoice first.');
+      setProblem(t('pickPackShipPanel.chooseExistingDeliveryIssuedInvoice'));
       return;
     }
     if (!mayUseCurrentRows) {
-      setProblem('Shipment records are read-only while one of the required lists is still loading, capped, or failed.');
+      setProblem(t('pickPackShipPanel.shipmentRecordsReadOnlyWhile'));
       return;
     }
     if (!user || !workspaceId || !canEdit) {
-      setProblem('You do not have permission to record shipment tracking.');
+      setProblem(t('pickPackShipPanel.youDoNotHavePermission'));
       return;
     }
     const existing = shipmentForSource(order.metadata, currentSource);
@@ -135,7 +139,7 @@ export default function PickPackShipPanel({ embedded = false }: { embedded?: boo
     try {
       token = randomWarehouseToken().toLowerCase();
     } catch (error) {
-      setProblem(error instanceof Error ? error.message : 'Secure ID generation is unavailable.');
+      setProblem(error instanceof Error ? error.message : t('pickPackShipPanel.secureIdGenerationUnavailable'));
       return;
     }
     const record = createShipmentRecord({
@@ -151,18 +155,18 @@ export default function PickPackShipPanel({ embedded = false }: { embedded?: boo
     });
     const path = shipmentFieldPath(currentSource.sourceType, currentSource.sourceId);
     if (!path) {
-      setProblem('The selected fulfilment record has an invalid identifier.');
+      setProblem(t('pickPackShipPanel.selectedFulfilmentRecordHasInvalid'));
       return;
     }
     shipmentPending.current = true;
     setSaving(true);
     try {
-      await updateEntity('estimates', order.id, { [path]: record } as Record<string, unknown>, `Shipment tracking recorded for ${order.number || order.id}.`);
+      await updateEntity('estimates', order.id, { [path]: record } as Record<string, unknown>, t('pickPackShipPanel.shipmentTrackingRecorded', { number: order.number || order.id }));
       setCarrier('');
       setTrackingNumber('');
       setProblem('');
     } catch (error) {
-      setProblem(error instanceof Error ? error.message : 'Shipment tracking could not be saved.');
+      setProblem(error instanceof Error ? error.message : t('pickPackShipPanel.shipmentTrackingCouldNotBe'));
     } finally {
       shipmentPending.current = false;
       setSaving(false);
@@ -178,7 +182,7 @@ export default function PickPackShipPanel({ embedded = false }: { embedded?: boo
     <style>{CODE_NAMES.printCss}</style>
     <div>
       <h3 className="text-lg font-semibold">{reportText('r.pick-pack-and-ship', 'Pick, pack and ship')}</h3>
-      <p className="text-sm text-[var(--muted)]">{reportText('r.pick-quantities-come-from-open-sales-order-lines', 'Pick quantities come from open sales-order lines, using issued invoices when goods leave with an invoice, or posted deliveries and returns when goods leave with a delivery. Printing a packing slip is read-only. A shipped mark adds carrier and tracking details to an existing fulfilment record; it does not deliver goods, reduce stock, create an invoice, or post money.')}</p>
+      <p className="text-sm text-[var(--muted)]">{reportText('r.pick-quantities-come-from-open-sales-order-lines', 'Pick quantities come from open sales-order lines, using issued invoices when goods leave with an invoice, or posted deliveries and returns when goods leave with a delivery. Printing a packing slip is read-only. A shipped mark adds carrier and tracking details to an existing fulfillment record; it does not deliver goods, reduce stock, create an invoice, or post money.')}</p>
     </div>
 
     {loading && <p role="status" className="text-sm text-[var(--muted)]">{reportText('r.loading-orders-invoices-inventory-and-stock-move', 'Loading orders, invoices, inventory and stock movements…')}</p>}
@@ -259,7 +263,7 @@ export default function PickPackShipPanel({ embedded = false }: { embedded?: boo
     <div className="rounded border border-[var(--line)] p-3 space-y-3">
       <h4 className="font-semibold">{reportText('r.record-an-existing-shipment', 'Record an existing shipment')}</h4>
       {!shipmentSources.length
-        ? <p className="text-sm text-[var(--muted)]">{reportText('r.no-existing', 'No existing')} {mode === 'delivery' ? reportText('r.delivery', 'delivery') : reportText('r.issued-invoice', 'issued invoice')} {reportText('r.with-stock-lines-is-available-for-this-order-rec', 'with stock lines is available for this order. Record the normal fulfilment first; this form never creates it.')}</p>
+        ? <p className="text-sm text-[var(--muted)]">{reportText('r.no-existing', 'No existing')} {mode === 'delivery' ? reportText('r.delivery', 'delivery') : reportText('r.issued-invoice', 'issued invoice')} {reportText('r.with-stock-lines-is-available-for-this-order-rec', 'with stock lines is available for this order. Record the normal fulfillment first; this form never creates it.')}</p>
         : <>
           <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm max-w-2xl">{reportText('r.existing', 'Existing')} {mode === 'delivery' ? reportText('r.delivery', 'delivery') : reportText('r.issued-invoice', 'issued invoice')}
             <select aria-label={reportText('r.existing-shipment-source', 'Existing shipment source')} className={['input-field', field].filter(Boolean).join(' ')} value={currentSource ? shipmentSourceKey(currentSource.sourceType, currentSource.sourceId) : ''}
@@ -270,7 +274,7 @@ export default function PickPackShipPanel({ embedded = false }: { embedded?: boo
                 setProblem('');
               }}>
               {unshippedSources.map(source => <option key={shipmentSourceKey(source.sourceType, source.sourceId)} value={shipmentSourceKey(source.sourceType, source.sourceId)}>{source.label} · {source.date || reportText('r.date-not-recorded', 'date not recorded')}</option>)}
-              {!unshippedSources.length && <option value="">{reportText('r.all-current-fulfilments-are-marked-shipped', 'All current fulfilments are marked shipped')}</option>}
+              {!unshippedSources.length && <option value="">{reportText('r.all-current-fulfilments-are-marked-shipped', 'All current fulfillments are marked shipped')}</option>}
             </select>
           </label>
           {unshippedSources.length > 0 && <div className="flex flex-wrap items-end gap-3">
@@ -286,7 +290,7 @@ export default function PickPackShipPanel({ embedded = false }: { embedded?: boo
             <button type="button" onClick={() => { void markShipped(); }} disabled={!canEdit || !mayUseCurrentRows || !currentSource || saving}
               className="min-h-11 px-4 rounded bg-[var(--text)] text-[var(--surface)] disabled:opacity-50">{saving ? reportText('r.saving-shipment', 'Saving shipment…') : reportText('r.mark-shipped', 'Mark shipped')}</button>
           </div>}
-          {!unshippedSources.length && <p className="text-sm text-[var(--muted)]">{reportText('r.every-existing-fulfilment-source-for-this-order', 'Every existing fulfilment source for this order already has a shipment record.')}</p>}
+          {!unshippedSources.length && <p className="text-sm text-[var(--muted)]">{reportText('r.every-existing-fulfilment-source-for-this-order', 'Every existing fulfillment source for this order already has a shipment record.')}</p>}
         </>}
       {problem && <p role="alert" className="text-sm text-[var(--neg)]">{problem}</p>}
 

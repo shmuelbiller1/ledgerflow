@@ -22,6 +22,8 @@ import { runCommand } from '../../lib/runCommand';
 import { chartColor, chartColors, chartTick } from '../../lib/chartPalette';
 import { useScreenText } from '../../lib/i18n/screenText';
 import { FORENSIC_AUDIT_TEXT } from '../../lib/i18n/screens/forensicAuditText';
+import { forensicsWords } from '../../locales/areas/forensics';
+import { screenLocale } from '../../lib/monthTitle';
 
 
 type Anomaly = { id: string; description: string; amountCents: number; reason: string };
@@ -104,7 +106,7 @@ const ForensicAudit = React.memo(() => {
         const data = await runCommand<Record<string, unknown> & { anomalies?: unknown }>({
           path: '/api/v1/forensics/anomaly-scan', method: 'POST', body: { workspaceId: scope },
         });
-        if (!validAnomalies(data?.anomalies)) throw new Error('Invalid anomaly response');
+        if (!validAnomalies(data?.anomalies)) throw new Error(forensicsWords.t('forensicAudit.invalidAnomalyResponse'));
         if (active) setScanResult({ scope, state: 'ready', anomalies: data.anomalies, info: scanInfo(data) });
       } catch {
         if (active) setScanResult({ scope, state: 'error', anomalies: [] });
@@ -142,7 +144,6 @@ const ForensicAudit = React.memo(() => {
       { label: auditText('audit.check.unbalanced', 'Unbalanced Journal Entries'), count: unbalancedCount, status: unbalancedCount === 0 ? 'pass' : 'fail' },
       { label: auditText('audit.check.noProject', 'Missing Project Tags'), count: missingProjectCount, status: missingProjectCount < 5 ? 'pass' : 'warn' },
       { label: auditText('audit.check.duplicates', 'Potential Duplicate Entries'), count: duplicateCount, status: duplicateCount === 0 ? 'pass' : 'warn' },
-      { label: auditText('audit.check.security', 'Security Protocols Active'), count: 4, status: 'pass' },
     ];
   }, [transactions, auditText, homeCurrency]);
 
@@ -156,17 +157,17 @@ const ForensicAudit = React.memo(() => {
   }, [benfordAnalysis, auditText]);
 
   return (
-    <div className="space-y-12 pb-24">
+    <div className="space-y-12 p-4 sm:p-6 lg:p-8 pb-24">
       <LoadedEntriesOnlyNote testId="forensic-audit-loaded-only" what={auditText('audit.whatLoaded', 'the Benford analysis and transaction compliance checks')} />
       {/* Header */}
       <div className="flex items-end justify-between">
         <div className="space-y-2">
           <div className="inline-flex items-center gap-2 px-3 py-1 bg-[var(--neg)]/10 text-[var(--neg)] rounded-lg text-xs font-black uppercase tracking-[0.2em] border border-[var(--neg)]/30/20">
             <ShieldAlert size={12} />
-            {auditText('audit.kicker', 'Forensic Integrity Suite')}
+            {auditText('audit.kicker', 'Checks')}
           </div>
-          <h1 className="text-2xl md:text-4xl font-black text-[var(--text)] tracking-tight">{auditText('audit.title', 'Audit Intelligence')}</h1>
-          <p className="text-[var(--muted)] font-medium text-sm">{auditText('audit.subtitle', 'Automated fraud detection and anomaly projection across the general ledger.')}</p>
+          <h1 className="text-2xl md:text-4xl font-black text-[var(--text)] tracking-tight">{auditText('audit.title', 'Audit checks')}</h1>
+          <p className="text-[var(--muted)] font-medium text-sm">{auditText('audit.subtitle', 'Entries that look different from the others and are worth a check.')}</p>
         </div>
       </div>
 
@@ -251,7 +252,7 @@ const ForensicAudit = React.memo(() => {
                       <p className="text-sm font-black text-[var(--text)] tracking-tight">{t.description}</p>
                       <p className="text-xs text-[var(--muted)]">{t.reason}</p>
                     </div>
-                    <p className="text-sm text-[var(--text)]">{scan.info?.currency ? formatCurrency(t.amountCents, scan.info.currency) : auditText('audit.outliers.minorUnits', '{amount} minor units (currency not supplied)', { amount: t.amountCents.toLocaleString() })}</p>
+                    <p className="text-sm text-[var(--text)]">{scan.info?.currency ? formatCurrency(t.amountCents, scan.info.currency) : auditText('audit.outliers.minorUnits', '{amount} minor units (currency not supplied)', { amount: t.amountCents.toLocaleString(screenLocale()) })}</p>
                  </div>
               )) : <p role="status">{scan.info?.scanned !== undefined ? auditText('audit.outliers.noneAmong', 'No outliers among the {count} entries scanned.', { count: scan.info.scanned }) : auditText('audit.outliers.none', 'No outliers were returned for this limited sample.')}</p>}
            </div>
@@ -279,10 +280,10 @@ const ForensicAudit = React.memo(() => {
 
            <div className="google-card p-4 md:p-8 border-[var(--line)] bg-[var(--contrast-bg)] text-[var(--contrast-fg)]">
               <h3 className="text-xs font-medium uppercase tracking-wider text-[var(--brass-text)] mb-6">
-                 {auditText('audit.protocol', 'Audit Protocol')}
+                 {auditText('audit.protocol', 'How it works')}
               </h3>
               <p className="text-xs text-[var(--faint)] leading-relaxed">
-                 {auditText('audit.protocolHelp', 'All transactions are passed through a series of deterministic and heuristic filters. The integrity suite continuously monitors for data drift and classification mismatches to ensure audit-ready ledger states.')}
+                 {auditText('audit.protocolHelp', 'The entries on this device are checked each time you open this page. A finding is something to look at, not proof of a mistake.')}
               </p>
               <button className="min-h-11 w-full mt-6 py-3 bg-[var(--surface)]/10 hover:bg-[var(--surface)]/20 text-[var(--contrast-fg)] rounded-xl text-xs font-medium uppercase tracking-wider transition-all" type="button" onClick={() => useUIStore.getState().setActiveTab('audit-trail')} aria-label={auditText('audit.openTrail', 'Open audit trail')}>
                  {auditText('audit.openTrail', 'Open audit trail')}

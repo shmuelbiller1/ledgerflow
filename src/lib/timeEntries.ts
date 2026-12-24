@@ -1,3 +1,5 @@
+import { peopleWords } from '../locales/areas/people-words';
+import { peopleShared } from '../locales/areas/people-shared';
 /**
  * Time tracking (V-01 time entries, V-03 billable, V-04 rates, V-05 approval, V-06 time → invoice
  * lines). A person logs time on a day (what, for which customer or project, billable or not) and
@@ -6,6 +8,9 @@
  * Kept with the workspace's documents (kind "timeEntry", and one "timeRates"), written by the server
  * only (src/server/services/timeService.ts).
  */
+import type { DimensionNode } from '../types';
+import type { EntryOrigin } from './entryOrigin';
+
 export const TIME_KIND = 'timeEntry';
 export const RATES_KIND = 'timeRates';
 export const MAX_DESCRIPTION = 300;
@@ -32,6 +37,8 @@ export interface TimeEntry {
   /** U-11: the pay run that paid this time (an hourly employee's); then it is locked */
   paidRunId?: string | null;
   createdAt: string;
+  /** how the entry came in, so an app can correct only the time it recorded itself */
+  entryOrigin?: EntryOrigin;
   approvedBy?: string;
   approvedAt?: string;
 }
@@ -39,7 +46,7 @@ export interface TimeEntry {
 /** V-04: hourly rates in cents by project, customer and person; the first one that applies is used. */
 export interface TimeRates { projects?: Record<string, number>; customers?: Record<string, number>; people?: Record<string, number> }
 
-export const STATUS_LABEL: Record<TimeStatus, string> = { open: 'Not submitted', submitted: 'Waiting for approval', approved: 'Approved', invoiced: 'Invoiced' };
+export const STATUS_LABEL: Record<TimeStatus, string> = { get open() { return peopleWords.t('timeEntries.notSubmitted'); }, get submitted() { return peopleWords.t('timeEntries.waitingApproval'); }, get approved() { return peopleWords.t('timeEntries.approved'); }, get invoiced() { return peopleWords.t('timeEntries.invoiced'); } };
 
 /** "1:30", "1.5", "1,5", "90m" or "2h" into minutes; null when it is not a duration. */
 export function parseDuration(text: string): number | null {
@@ -69,34 +76,52 @@ export const entryValueCents = (entry: Pick<TimeEntry, 'minutes' | 'rateCents' |
 export interface TimeInput { date?: unknown; minutes?: unknown; description?: unknown; customerId?: unknown; projectId?: unknown; billable?: unknown; rateCents?: unknown }
 
 export function timeProblem(input: TimeInput): string | null {
-  if (typeof input.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(input.date)) return 'Choose the day';
-  if (typeof input.minutes !== 'number' || !Number.isSafeInteger(input.minutes) || input.minutes < 1 || input.minutes > 24 * 60) return 'How long: between 1 minute and 24 hours';
+  if (typeof input.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(input.date)) return peopleShared.t('timeEntries.chooseDay');
+  if (typeof input.minutes !== 'number' || !Number.isSafeInteger(input.minutes) || input.minutes < 1 || input.minutes > 24 * 60) return peopleShared.t('timeEntries.howLongBetween1Minute');
   const description = typeof input.description === 'string' ? input.description.trim() : '';
-  if (description.length < 2 || description.length > MAX_DESCRIPTION) return `Say what was done (2 to ${MAX_DESCRIPTION} characters)`;
-  for (const key of ['customerId', 'projectId'] as const) if (input[key] !== undefined && (typeof input[key] !== 'string' || (input[key] as string).length > 200)) return 'Choose the customer or project again';
-  if (input.billable !== undefined && typeof input.billable !== 'boolean') return 'Billable is yes or no';
-  if (input.rateCents !== undefined && (typeof input.rateCents !== 'number' || !Number.isSafeInteger(input.rateCents) || input.rateCents < 0)) return 'The rate is an amount an hour, 0 or more';
-  if (input.billable === true && !input.customerId) return 'Billable time needs its customer';
+  if (description.length < 2 || description.length > MAX_DESCRIPTION) return peopleShared.t('timeEntries.sayWhatWasDone2', { maxDescription: MAX_DESCRIPTION });
+  for (const key of ['customerId', 'projectId'] as const) if (input[key] !== undefined && (typeof input[key] !== 'string' || (input[key] as string).length > 200)) return peopleShared.t('timeEntries.chooseCustomerProjectAgain');
+  if (input.billable !== undefined && typeof input.billable !== 'boolean') return peopleShared.t('timeEntries.billableYesNo');
+  if (input.rateCents !== undefined && (typeof input.rateCents !== 'number' || !Number.isSafeInteger(input.rateCents) || input.rateCents < 0)) return peopleShared.t('timeEntries.rateAmountHour0More');
+  if (input.billable === true && !input.customerId) return peopleShared.t('timeEntries.billableTimeNeedsItsCustomer');
   return null;
 }
 
 export function ratesProblem(rates: unknown): string | null {
-  if (!rates || typeof rates !== 'object') return 'The rates must be a list';
+  if (!rates || typeof rates !== 'object') return peopleShared.t('timeEntries.ratesMustBeList');
   for (const key of ['projects', 'customers', 'people'] as const) {
     const map = (rates as Record<string, unknown>)[key];
     if (map === undefined) continue;
-    if (!map || typeof map !== 'object' || Object.keys(map).length > 2000) return 'The rates must be a list';
-    for (const v of Object.values(map)) if (typeof v !== 'number' || !Number.isSafeInteger(v) || v < 0) return 'Each rate is an amount an hour, 0 or more';
+    if (!map || typeof map !== 'object' || Object.keys(map).length > 2000) return peopleShared.t('timeEntries.ratesMustBeList');
+    for (const v of Object.values(map)) if (typeof v !== 'number' || !Number.isSafeInteger(v) || v < 0) return peopleShared.t('timeEntries.eachRateAmountHour0');
   }
   return null;
 }
 
-/** V-06: approved billable time not yet invoiced, as invoice lines (hours to two decimals, the rate, the amount). */
-export function invoiceLinesFromTime(entries: TimeEntry[], rates: TimeRates | undefined) {
+/**
+ * The Project label of time logged on a project, when the books have that label: the label's own value with the
+ * project's id, or else of the same name, if there is one (as the form stores it), else the project's name.
+ */
+export function projectLabelOf(projects: ReadonlyArray<{ id: string; name: string }>, axes: ReadonlyArray<{ id: string }>, nodes: readonly DimensionNode[] = []) {
+  return (projectId: string | undefined): Record<string, string> | undefined => {
+    const name = projects.find(p => p.id === projectId)?.name.trim();
+    if (!name || !axes.some(a => a.id === 'project')) return undefined;
+    const same = (text: string) => text.trim().toLowerCase() === name.toLowerCase();
+    const values = nodes.filter(n => n.dimensionId === 'project');
+    return { project: (values.find(n => n.id === projectId) ?? values.find(n => same(n.description)))?.id ?? name };
+  };
+}
+
+/**
+ * V-06: approved billable time not yet invoiced, as invoice lines (hours to two decimals, the rate, the amount). A line
+ * for work on a project carries its label, so the income shows under the project (#1319 ANY-4).
+ */
+export function invoiceLinesFromTime(entries: TimeEntry[], rates: TimeRates | undefined, labelsOf: (projectId: string | undefined) => Record<string, string> | undefined = () => undefined) {
   return entries
     .filter(e => e.billable && e.status === 'approved' && !e.invoiceId)
     .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt))
-    .map(e => ({
+    .map(e => ({ e, dimensions: labelsOf(e.projectId) }))
+    .map(({ e, dimensions }) => ({
       id: `time-${e.id}`,
       description: `${e.date} · ${e.description} (${formatDuration(e.minutes)} h)`,
       quantity: Math.round(e.minutes / 60 * 100) / 100,
@@ -104,6 +129,7 @@ export function invoiceLinesFromTime(entries: TimeEntry[], rates: TimeRates | un
       amountCents: entryValueCents(e, rates),
       // no account picked: posting uses the workspace's income account
       accountId: '',
+      ...(dimensions ? { dimensions } : {}),
       metadata: { timeEntryId: e.id },
     }));
 }

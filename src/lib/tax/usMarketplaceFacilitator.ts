@@ -14,6 +14,7 @@
  * effective date for the period in question. Pure data; nothing here calculates or posts.
  */
 import { US_STATE_SALES_TAX } from './usStateSalesTax';
+import { taxWords } from '../../locales/areas/tax-words';
 
 export interface MarketplaceFacilitatorRow {
   state: string;
@@ -36,8 +37,7 @@ const CHECKED = '2026-10-12';
 const ASSERTED_FROM = '2026-01-01';
 
 /** A note on every row, because the same caveat applies to every state in the table. */
-const NOTE = 'the law came into force earlier; read the state’s source for the effective date of an earlier period'
-  + '; the marketplace collects state and, where the state says so, local tax';
+const note = () => taxWords.t('usMarketplaceFacilitator.lawCameIntoForceEarlier');
 
 /** One row per state with a state sales tax, from the same table the rate rules use (never a third list). */
 export const US_MARKETPLACE_FACILITATORS: MarketplaceFacilitatorRow[] = US_STATE_SALES_TAX
@@ -48,9 +48,11 @@ export const US_MARKETPLACE_FACILITATORS: MarketplaceFacilitatorRow[] = US_STATE
     validFrom: ASSERTED_FROM,
     source: row.source,
     checked: CHECKED,
-    note: row.note && /local/i.test(row.note)
-      ? `${NOTE}; marketplace sales count toward the seller’s economic-nexus test in most states`
-      : NOTE,
+    get note() {
+      return row.note && /local/i.test(row.note)
+        ? taxWords.t('usMarketplaceFacilitator.marketplaceSalesCountTowardSellers', { note: note() })
+        : note();
+    },
   }));
 
 /** The jurisdictions whose rows are deliberately not here, with the reason. */
@@ -60,9 +62,11 @@ export const US_MARKETPLACE_ROW_LIMITS: Array<{ state: string; stateName: string
     .map(row => ({
       state: row.state,
       stateName: row.stateName,
-      reason: row.state === 'AK'
-        ? 'no state sales tax: Alaska’s marketplace duty is over local borough taxes, so there is no state rate rule for the channel rule to switch off'
-        : 'no state sales tax, so there is no state rate rule for the channel rule to switch off',
+      get reason() {
+        return row.state === 'AK'
+          ? taxWords.t('usMarketplaceFacilitator.noStateSalesTaxAlaskas')
+          : taxWords.t('usMarketplaceFacilitator.noStateSalesTaxSo');
+      },
     }));
 
 /** The row in force for a state on a date, or undefined when the state is not in the table. */

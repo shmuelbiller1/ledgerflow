@@ -1,3 +1,4 @@
+import { tradeShared } from '../locales/areas/trade-shared';
 /**
  * Signing an estimate online (Y-20): the business sends a private link (`/e/<token>`); the customer
  * reads the estimate, types their full name and ticks "I accept". The server keeps who signed, when,
@@ -29,8 +30,8 @@ export function signState(est: { status?: string; orderedAt?: string; signature?
 /** What the customer sent, checked; null when it is fine. */
 export function signatureProblem(input: { name?: unknown; agree?: unknown }): string | null {
   const name = typeof input.name === 'string' ? input.name.trim() : '';
-  if (name.length < 2 || name.length > MAX_SIGNER_NAME) return `Type your full name (2 to ${MAX_SIGNER_NAME} characters)`;
-  if (!/\p{L}/u.test(name)) return 'Type your full name';
-  if (input.agree !== true) return 'Tick "I accept" to sign';
+  if (name.length < 2 || name.length > MAX_SIGNER_NAME) return tradeShared.t('estimateSignature.typeYourFullName2', { maxSignerName: MAX_SIGNER_NAME });
+  if (!/\p{L}/u.test(name)) return tradeShared.t('estimateSignature.typeYourFullName');
+  if (input.agree !== true) return tradeShared.t('estimateSignature.tickIAcceptSign');
   return null;
 }

@@ -21,22 +21,24 @@ export interface BillStockLine {
   actualValueCents?: number;
   /** its place among the bill's lines */
   line: number;
+  /** W-01: the location the units came in to (the line's Location label) */
+  locationId?: string;
 }
 
 /** Why a bill line with an item can't be saved, or null. */
 export function billItemProblem(line: { itemId?: string; quantity?: number; amountCents?: number }): string | null {
   if (!line.itemId) return null;
   const q = Number(line.quantity);
-  if (!Number.isFinite(q) || q <= 0) return 'Enter how many units came in';
-  if (Math.round(q * 1e6) / 1e6 !== q) return 'Six decimals at most for the units';
-  if (!(Number(line.amountCents) > 0)) return 'Enter what the units cost';
+  if (!Number.isFinite(q) || q <= 0) return stockShared.t('billStock.enterHowManyUnitsCame');
+  if (Math.round(q * 1e6) / 1e6 !== q) return stockShared.t('billStock.sixDecimalsMostUnits');
+  if (!(Number(line.amountCents) > 0)) return stockShared.t('billStock.enterWhatUnitsCost');
   return null;
 }
 
 /** The item lines of a bill, with the share of the posted amount each line got (same order as its lines). */
-export function billStockLines(splits: Array<{ itemId?: string; quantity?: number; landedCost?: boolean }> | undefined, shares: number[]): BillStockLine[] {
+export function billStockLines(splits: Array<{ itemId?: string; quantity?: number; landedCost?: boolean; dimensions?: Record<string, string> }> | undefined, shares: number[]): BillStockLine[] {
   const lines = (splits || []).flatMap((s, line) => (s.itemId && Number(s.quantity) > 0
-    ? [{ itemId: s.itemId, quantity: Number(s.quantity), valueCents: shares[line] || 0, line }]
+    ? [{ itemId: s.itemId, quantity: Number(s.quantity), valueCents: shares[line] || 0, line, ...(s.dimensions?.location?.trim() ? { locationId: s.dimensions.location.trim() } : {}) }]
     : []));
   // BA-03: the lines spread over the items, in proportion to their values (else their units)
   const landed = (splits || []).reduce((sum, s, line) => sum + (!s.itemId && s.landedCost ? shares[line] || 0 : 0), 0);
@@ -55,6 +57,7 @@ export function billStockLines(splits: Array<{ itemId?: string; quantity?: numbe
  */
 import { validStandardCost } from './standardCostSettings';
 import type { InventoryItem } from '../model/operations';
+import { stockShared } from '../locales/areas/stock-shared';
 
 export interface StandardReceiptPlan {
   /** the stock-in lines with their standard values (actual where no standard applies) */

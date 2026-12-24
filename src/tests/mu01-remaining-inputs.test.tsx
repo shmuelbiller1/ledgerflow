@@ -78,7 +78,7 @@ describe('MU-01: typed money in the currency\'s minor units', () => {
     const tx = (id: string, yen: number) => ({ id, date: '2026-11-01', description: id, status: 'completed', type: 'actual', lines: [], totalAmountCents: yen,
       _normalized: { absAmount: yen / 100, sanitizedDescription: id } } as unknown as NormalizedTransaction);
     const options = { normalized: [tx('small', 4000), tx('large', 6000)], filterCriteria: null, accounts: [], activeView: null, dimensionNodes: [],
-      reverseDimensionIndex: new Map<string, Set<string>>(), thresholds: { avg: 0, totalVolume: 0, percentiles: { top10: 0, top25: 0, bottom10: 0 } } };
+      thresholds: { avg: 0, totalVolume: 0, percentiles: { top10: 0, top25: 0, bottom10: 0 } } };
     const ids = (searchTerm: string, currency?: string) => TransactionQueryEngine.query({ ...options, searchTerm, currency }).map(t => t.id);
     assert.deepEqual(ids('> 5000', 'JPY'), ['large']);
     assert.deepEqual(ids('between 3000 and 5000', 'JPY'), ['small']);
@@ -115,7 +115,7 @@ describe('OPEN-357: register Min/Max inputs keep currency display while using qu
   afterEach(() => cleanup());
   const gridModel = (filterCriteria: FilterCriteria, onFilterApplied: (next: FilterCriteria) => void): TransactionGridModel => ({
     naturalColumnOrder: [], columnOrder: [], stats: { inflowCents: 0, outflowCents: 0, count: 0 }, formId: 'register-filter',
-    filterCriteria, onFilterApplied, setSearchTerm: () => {}, viewMode: 'grid', selectedIds: new Set<string>(), setSelectedIds: () => {},
+    filterCriteria, onFilterApplied, searchTerm: '', setSearchTerm: () => {}, viewMode: 'grid', selectedIds: new Set<string>(), setSelectedIds: () => {},
     sortConfig: null, handleSort: () => {}, transactionsWithBalance: [], totalBalancedSum: 0, selectedMetricsResult: { sum: 0, mean: 0 },
     activeFilterColumn: 'amount', setActiveFilterColumn: () => {}, columnSearchTerms: {}, setColumnSearchTerms: () => {}, show: () => false,
     columnFilterValues: {}, toggleColumnFilter: () => {}, pivotData: [], isMobileGrid: false, isTabletGrid: false, rowHeight: 48,

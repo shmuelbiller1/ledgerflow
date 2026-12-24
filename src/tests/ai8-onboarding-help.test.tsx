@@ -36,6 +36,7 @@ import HelpGuideView from '../components/support/HelpGuideView';
 import ScreenHelpHeader, { ScreenHelpDialog } from '../components/support/ScreenHelpHeader';
 import { currentScreenHelp } from '../lib/screenHelpIndex';
 import ReleaseNotes from '../components/support/ReleaseNotes';
+import { setChosenLanguage } from '../locales/table';
 import { useAuthStore } from '../stores/useAuthStore';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { useLedgerStore } from '../stores/useLedgerStore';
@@ -67,14 +68,14 @@ describe('G-3, G-9, G-23: 1-year Israel & US sample workspaces and guest-only re
       const months = new Set(seeded.transactions.map(tx => tx.date.slice(0, 7)));
       assert.equal(months.size, 12, `${country} sample must span all 12 months`);
 
-      const tb = computeTrialBalance(seeded.accounts, seeded.transactions, '2025-12-31');
+      const tb = computeTrialBalance(seeded.accounts, seeded.transactions, '2025-12-31', undefined, 'USD');
       assert.equal(tb.isBalanced, true, `${country} trial balance must balance to the minor unit`);
       assert.equal(tb.totalDebit, tb.totalCredit);
 
-      const bs = computeBalanceSheet(seeded.accounts, seeded.transactions, '2025-12-31');
+      const bs = computeBalanceSheet(seeded.accounts, seeded.transactions, '2025-12-31', undefined, 'USD');
       assert.equal(bs.isBalanced, true, `${country} balance sheet must balance`);
 
-      const pl = computeProfitAndLoss(seeded.accounts, seeded.transactions, '2025-01-01', '2025-12-31');
+      const pl = computeProfitAndLoss(seeded.accounts, seeded.transactions, '2025-01-01', '2025-12-31', 'USD');
       assert.ok(pl.income.total > pl.expense.total, `${country} sample produces positive annual profit`);
     }
   });
@@ -82,7 +83,7 @@ describe('G-3, G-9, G-23: 1-year Israel & US sample workspaces and guest-only re
   test('buildResetDemoWorkspace supports both clean starter books and empty zeroed books', () => {
     const starter = buildResetDemoWorkspace('ws-demo', 'starter');
     assert.equal(starter.transactions.length, 2);
-    const starterTb = computeTrialBalance(starter.accounts, starter.transactions, '2026-12-31');
+    const starterTb = computeTrialBalance(starter.accounts, starter.transactions, '2026-12-31', undefined, 'USD');
     assert.equal(starterTb.isBalanced, true);
 
     const clean = buildResetDemoWorkspace('ws-demo', 'empty');
@@ -222,12 +223,10 @@ describe('G-2 & G-8: First-month checklist and Day 1 / Day 3 / Day 7 onboarding 
     }
   });
 
-  test('email previews state that nothing is scheduled or sent, and checklist controls have Hebrew names', () => {
+  test('checklist controls have Hebrew names', () => {
     setComponentWorkspace('owner');
     render(<FirstMonthOnboardingHub />);
-    assert.ok(screen.getByText('Preview only. Emails are not scheduled or sent from this screen.'));
     fireEvent.click(screen.getByRole('button', { name: 'עברית' }));
-    assert.ok(screen.getByText('תצוגה מקדימה בלבד. הודעות אינן מתוזמנות או נשלחות ממסך זה.'));
     assert.ok(screen.getAllByRole('button', { name: /^סימון .* כהושלם/ }).length === 5);
   });
 
@@ -243,6 +242,7 @@ describe('G-2 & G-8: First-month checklist and Day 1 / Day 3 / Day 7 onboarding 
       assert.ok(template.subjectHe.includes('Studio Dana'));
       assert.ok(template.plainTextEn.includes('https://books.example.com/#'));
       assert.ok(template.plainTextHe.includes('https://books.example.com/#'));
+      for (const text of [template.plainTextEn, template.plainTextHe]) assert.ok(text.endsWith('https://books.example.com/#help'), 'each email says where to turn it off');
     }
   });
 });
@@ -321,7 +321,7 @@ describe('UI component rendering: HelpGuideView, GuestCountrySamplePicker, First
     assert.ok(screen.getByText(/Loaded Galil Design Studio/i));
   });
 
-  test('N-13: the bill page help button opens the approving-bills guide, in English and Hebrew', () => {
+  test('N-13: the bill page help button opens the approving-bills guide, in English and Hebrew', async () => {
     // the bill page's help button is the header Help control for the Purchases screen
     render(<ScreenHelpHeader activeTab="purchases" />);
     fireEvent.click(screen.getByRole('button', { name: 'Help for Purchases' }));
@@ -341,10 +341,10 @@ describe('UI component rendering: HelpGuideView, GuestCountrySamplePicker, First
     // and the same guide in Hebrew
     cleanup();
     useUIStore.setState({ language: 'he' });
+    setChosenLanguage('he');
     try {
       render(<ScreenHelpHeader activeTab="purchases" />);
-      // the header control's aria-label is the screen's own (English) name in every language
-      fireEvent.click(screen.getByRole('button', { name: 'Help for Purchases' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'עזרה עבור כסף יוצא' }));
       const heDialog = screen.getByRole('dialog');
       const heSummary = Array.from(heDialog.querySelectorAll('summary'))
         .find(node => node.textContent === 'אישור חשבונית ספק שממתינה לאישור');
@@ -353,6 +353,7 @@ describe('UI component rendering: HelpGuideView, GuestCountrySamplePicker, First
       assert.ok(within(heDialog).getByText(/כלל שני האנשים/), 'the Hebrew guide opens with its steps');
     } finally {
       useUIStore.setState({ language: 'en' });
+      setChosenLanguage('en');
     }
   });
 

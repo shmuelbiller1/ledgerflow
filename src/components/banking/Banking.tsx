@@ -24,6 +24,9 @@ import { LoadingState } from '../ui/LoadingState';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { translateScreenString } from '../../lib/i18n/screenTranslations';
 import BankLineDetailsExport from './BankLineDetailsExport';
+import { bankingWords } from '../../locales/areas/banking';
+import { useArea } from '../../locales/useArea';
+import { serverAnswer } from '../../locales/serverAnswer';
 
 const BANKING_COLLECTIONS = ['accounts', 'bankLines', 'transactions'] as const;
 
@@ -40,6 +43,7 @@ function accountTypeLabel(value: string | undefined, bankText: (key: string, fal
 }
 
 export default function Banking() {
+  const t = useArea(bankingWords);
   // EU-G1: visible text goes through the EN/HE table (src/lib/i18n/screenTranslations.ts)
   const language = useUIStore(s => s.language);
   const bankText = (key: string, fallback: string) => translateScreenString('banking', key, language, fallback);
@@ -89,28 +93,28 @@ export default function Banking() {
       // stale-async: a sync answered after the books changed belongs to the other books; say nothing here
       if (useAuthStore.getState().currentWorkspaceId !== workspaceId) return;
       setNeedsReconnect(Array.isArray(data.needsReconnect) ? data.needsReconnect as { bankId: string; institutionName: string }[] : []);
-      if (ok && Array.isArray(data.failed) && data.failed.length > 0) toast.warning(`${data.failed.length} bank connection(s) could not be synced: see Connected banks for why.`);
+      if (ok && Array.isArray(data.failed) && data.failed.length > 0) toast.warning(t('banking.bankConnectionSCouldNot', { count: data.failed.length }));
       const busy = ok && Array.isArray(data.busy) ? data.busy.length : 0;
-      if (busy > 0) toast.info(`${busy} bank connection(s) are being synced by another request: try again in a moment.`);
+      if (busy > 0) toast.info(t('banking.bankConnectionSBeingSynced', { busy }));
       if (ok && (data.success || (busy > 0 && Number(data.synced) > 0))) {
-        toast.success(`Synchronized ${accountName} with bank feed.`);
+        toast.success(t('banking.synchronizedBankFeed', { accountName }));
       } else if (ok && busy === 0) {
-        toast.info(data.message || 'Bank feed synced. No new transactions.');
+        toast.info(serverAnswer(data.message) || t('banking.bankFeedSyncedNoNew'));
       } else if (!ok) {
         // a busy-only answer is a 200 and already said "try again" above; only a failed request is an error (Codex on #455)
-        toast.error(`Bank feed error: ${data.error || data.message || 'Failed to sync with institution.'}`);
+        toast.error(t('banking.bankFeedError', { error: serverAnswer(data.error) || serverAnswer(data.message) || t('banking.failedSyncInstitution') }));
       }
     } catch (err) {
       if (useAuthStore.getState().currentWorkspaceId !== workspaceId) return;
       console.error('Error syncing bank feed:', err);
-      toast.error(`Unable to sync bank feed for ${accountName}`);
+      toast.error(t('banking.unableSyncBankFeed', { accountName }));
     } finally {
       setSyncingAccountId(null);
     }
   };
 
   const handleSyncSuccess = () => {
-    toast.success('Bank credentials saved. Transaction feed synchronized.');
+    toast.success(t('banking.bankCredentialsSavedTransactionFeed'));
   };
 
   return (
@@ -123,10 +127,10 @@ export default function Banking() {
           <div className="min-w-0 sm:flex-1">
             <h1 className="text-2xl font-semibold text-[var(--color-ledger-ink)] font-display tracking-tight flex items-center gap-3">
               <Landmark className="w-6 h-6 text-[var(--brass-text)]" />
-              {bankText('heading', 'Bank & Institution Connections')}
+              {bankText('heading', 'Bank Connections')}
             </h1>
             <p className="text-sm text-[var(--color-ledger-muted)] mt-1">
-              {bankText('subtitle', 'Manage your connected financial institutions, live feeds, and reconciliation pipelines.')}
+              {bankText('subtitle', 'Your bank accounts, their transactions, and matching them with your books.')}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 sm:w-3/5 sm:shrink-0">

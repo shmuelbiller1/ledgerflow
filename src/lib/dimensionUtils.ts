@@ -2,6 +2,7 @@ import { TransactionLine, Transaction, DimensionDefinition, SplitAllocation, Dim
 import { byCodeUnit } from './codeUnitOrder';
 import { bracketDimensions } from './textShape';
 import { lineLabel } from './canonicalLineDimensions';
+import { startupWords } from '../locales/areas/startup';
 
 export const DEFAULT_WORKSPACE_DIMENSIONS: DimensionDefinition[] = [
   { id: 'category', name: 'Category', systemDefault: true, sortOrder: 0 },
@@ -27,9 +28,24 @@ export function reportFilterLabels<T extends { id: string; name?: string }>(own:
   return configured.length ? configured : REPORT_DEFAULT_LABELS;
 }
 
-/** Display legacy built-in names without changing stored IDs or custom names. */
-export function displayDimensionName(axis: Pick<DimensionDefinition, 'id' | 'name'>): string {
+/** A dimension's name for a file, a match or a server message: as saved, with the legacy built-in one brought up to date. */
+export function plainDimensionName(axis: Pick<DimensionDefinition, 'id' | 'name'>): string {
   return axis.id === 'world' && axis.name === 'World / Entity' ? 'Company' : axis.name;
+}
+
+const BUILT_IN_NAMES: Record<string, { saved: string; shown: () => string }> = {
+  category: { saved: 'Category', shown: () => startupWords.t('dimensionUtils.category') },
+  world: { saved: 'Company', shown: () => startupWords.t('dimensionUtils.company') },
+  class: { saved: 'Class', shown: () => startupWords.t('dimensionUtils.class') },
+  location: { saved: 'Location', shown: () => startupWords.t('dimensionUtils.location') },
+  project: { saved: 'Project', shown: () => startupWords.t('dimensionUtils.project') },
+};
+
+/** The name to show: a built-in one in the reader's language; a name the workspace chose stays as it was typed. */
+export function displayDimensionName(axis: Pick<DimensionDefinition, 'id' | 'name'>): string {
+  const name = plainDimensionName(axis);
+  const builtIn = Object.prototype.hasOwnProperty.call(BUILT_IN_NAMES, axis.id) ? BUILT_IN_NAMES[axis.id] : undefined;
+  return builtIn?.saved === name ? builtIn.shown() : name;
 }
 
 /**
@@ -110,7 +126,7 @@ export function lineLabelText(line: Pick<TransactionLine, 'class' | 'location' |
  * once per line and keystroke, and each answer scans every node. A node list is replaced, never changed in place.
  */
 const labelNames = new WeakMap<readonly DimensionNode[], Map<string, string>>();
-function labelName(nodes: readonly DimensionNode[] | undefined, dimensionId: string, stored: string): string {
+export function labelName(nodes: readonly DimensionNode[] | undefined, dimensionId: string, stored: string): string {
   if (!nodes || nodes.length === 0) return resolveDimensionLabel(undefined, dimensionId, stored);
   let names = labelNames.get(nodes);
   if (!names) { names = new Map(); labelNames.set(nodes, names); }
@@ -206,6 +222,22 @@ export function storedLineDimension(line: TransactionLine, tx: Transaction | und
 
   // an empty tag value (`project:`) stays '' as getLineDimension always gave it
   return rawVal;
+}
+
+/**
+ * The entry's lines, each carrying on itself every label it answers with, also those that stand only on the entry's
+ * heading (books from before labels lived on the line). An entry that undoes another is made of these: the heading stays
+ * behind, and a line copied without it takes the money back from no branch at all.
+ */
+export function linesWithOwnLabels(entry: { lines?: TransactionLine[] }): TransactionLine[] {
+  const tx = entry as Transaction;
+  const labels = new Set([...Object.keys(tx.dimensions || {}).map(id => id.normalize('NFC').toLowerCase().trim()), ...(tx.tags || []).filter(t => t?.includes(':')).map(t => t.split(':')[0].normalize('NFC').toLowerCase().trim()),
+    ...(['project', 'class', 'location'] as const).filter(id => tx[`${id}Id`])]);
+  labels.delete('category');
+  return (entry.lines || []).map(line => {
+    const missing = [...labels].filter(id => !storedLineDimension(line, undefined, id)).map(id => [id, storedLineDimension(line, tx, id)] as const).filter(([, value]) => value);
+    return missing.length ? { ...line, dimensions: { ...line.dimensions, ...Object.fromEntries(missing) as Record<string, string> } } : line;
+  });
 }
 
 /**
@@ -444,7 +476,7 @@ export function validateSplitAllocations(splits?: SplitAllocation[]): { valid: b
     return {
       valid: false,
       sum: splits.reduce((acc, s) => acc + (s.weight || 0), 0),
-      error: 'Individual split weight allocations must be between 0% (0.0) and 100% (1.0).'
+      error: startupWords.t('dimensionUtils.individualSplitWeightAllocationsMust')
     };
   }
 
@@ -455,7 +487,7 @@ export function validateSplitAllocations(splits?: SplitAllocation[]): { valid: b
     return {
       valid: false,
       sum: roundedSum,
-      error: `Split weights sum to ${(roundedSum * 100).toFixed(1)}%, but must total exactly 100%.`
+      error: startupWords.t('dimensionUtils.splitWeightsSumButMust', { roundedSum: (roundedSum * 100).toFixed(1) })
     };
   }
 

@@ -3,5 +3,11 @@
   "budgetEditors.owners": "רק בעלים (ברירת מחדל)",
   "budgetEditors.bookkeepers": "בעלים, רואי חשבון ומנהלי חשבונות",
   "budgetEditors.saved": "נשמר מי יכול לערוך תקציבים",
-  "budgetEditors.ownersChange": "רק בעלים משנים את זה."
+  "budgetEditors.ownersChange": "רק בעלים משנים את זה.",
+  "budgetControlSetting.budgetControlSaved": "בקרת התקציב נשמרה",
+  "budgetControlSetting.doNotCheck": "לא לבדוק",
+  "budgetControlSetting.refusePosting": "לסרב לרישום",
+  "budgetControlSetting.warnPostDefault": "להזהיר ולרשום (ברירת מחדל)",
+  "budgetControlSetting.whenPostingGoesOverBudget": "כשרישום חורג מתקציב",
+  "budgetManager.budget": "תקציב"
 }

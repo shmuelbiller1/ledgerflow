@@ -13,12 +13,18 @@ import { formatCurrency } from '../../../lib/moneyFormat';
 import { copyWithFeedback } from '../../../lib/clipboard';
 import { useArea } from '../../../locales/useArea';
 import { connectAppWords } from '../../../locales/areas/connect-app';
+import { bookCurrencyFrom } from '../../../lib/bookCurrency';
 import WorkKindChoices from './WorkKindChoices';
+import RecordingChoice from './RecordingChoice';
 import {
   PARTNER_API_BASE, PARTNER_DEFAULT_OPERATIONS, PARTNER_DEFAULT_FIELDS, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_GRANT_MAX_DAYS,
   PARTNER_OPERATIONS, PARTNER_SOURCES_DEFAULT, PARTNER_OPERATION_NAMES, PARTNER_WORK_KINDS,
   type PartnerGrantPublic, type PartnerOperation, type PartnerWorkKind,
 } from '../../../lib/agentPartnerContract';
+import { settingsAccessWords } from '../../../locales/areas/settings-access';
+import { fillNodes } from '../../../locales/fillNodes';
+import { screenLocale } from '../../../lib/monthTitle';
+import { stateWord } from '../../../lib/stateWord';
 
 interface ConsentResponse {
   grant: PartnerGrantPublic;
@@ -31,10 +37,44 @@ interface ConsentResponse {
 
 const sourceText = (sources: string[]) => sources.join(', ');
 
+/** E14/E16: off until the owner sets an amount; the same rules and limits as recording bank matches alone. */
+function RecordingRow({ grant, workspaceId, home, busy, onSaved }: {
+  grant: PartnerGrantPublic; workspaceId: string; home: string; busy: boolean;
+  onSaved: () => Promise<void>;
+}) {
+  const t = useArea(settingsAccessWords);
+  const modes = [
+    { mode: 'record_alone', key: 'recordAlone', title: t('connectedAppsPanel.recordAloneTitle'), note: t('connectedAppsPanel.recordAloneNote') },
+    { mode: 'through_app', key: 'throughApp', title: t('connectedAppsPanel.throughAppTitle'), note: t('connectedAppsPanel.throughAppNote') },
+  ] as const;
+  return (
+    <div className="space-y-2 pt-2 border-t border-[var(--line)]">
+      <p className="text-xs font-bold text-[var(--text)]">{t('connectedAppsPanel.recordingTitle')}</p>
+      {modes.map(({ mode, key, title, note }) => {
+        const stored = grant.recording?.[key] ?? null;
+        return (
+          <div key={mode} className="space-y-2 rounded-lg border border-[var(--line)] p-3">
+            <p className="text-xs font-bold text-[var(--text)]">{title}</p>
+            <p className="text-xs text-[var(--muted)]">{note}</p>
+            <RecordingChoice stored={stored} groups={grant.recording?.groups} home={home} busy={busy}
+              active={stored?.enabled === true && Boolean(stored.askAboveCents) && stored.currency === home}
+              save={async change => {
+                await runCommand({ path: `/api/v1/workspaces/${workspaceId}/connected-apps/${grant.id}/recording`, method: 'PATCH', body: { mode, ...change } });
+                await onSaved();
+              }} />
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function ConnectedAppsPanel() {
+  const t = useArea(settingsAccessWords);
   const words = useArea(connectAppWords);
   const assistantAddress = `${window.location.origin}${PARTNER_API_BASE}/mcp`;
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
+  const home = useAuthStore(s => bookCurrencyFrom(s.getCurrentWorkspace() as never) ?? '');
   const userId = useAuthStore(s => s.user?.uid ?? null);
   const [grants, setGrants] = useState<PartnerGrantPublic[]>([]);
   const [loading, setLoading] = useState(false);
@@ -66,7 +106,7 @@ export default function ConnectedAppsPanel() {
       setGrants(Array.isArray(body.grants) ? body.grants : []);
     } catch (err) {
       if (requestSeq.current !== seq || !sameScope(scopeWorkspaceId, scopeUserId)) return;
-      setError(err instanceof Error ? err.message : 'Connected apps could not be read');
+      setError(err instanceof Error ? err.message : settingsAccessWords.t('connectedAppsPanel.connectedAppsCouldNotBe'));
     } finally {
       if (requestSeq.current === seq && sameScope(scopeWorkspaceId, scopeUserId)) setLoading(false);
     }
@@ -115,11 +155,11 @@ export default function ConnectedAppsPanel() {
       });
       if (requestSeq.current !== seq || !sameScope(scopeWorkspaceId, scopeUserId)) return;
       setConsent({ ...body, workspaceId: scopeWorkspaceId, userId: scopeUserId });
-      toast.success('External assistant connected. Copy the one-time code to the app.');
+      toast.success(t('connectedAppsPanel.externalAssistantConnectedCopyOne'));
       await load();
     } catch (err) {
       if (requestSeq.current !== seq || !sameScope(scopeWorkspaceId, scopeUserId)) return;
-      const message = err instanceof Error ? err.message : 'Consent could not be saved';
+      const message = err instanceof Error ? err.message : t('connectedAppsPanel.consentCouldNotBeSaved');
       setError(message);
       toast.error(message);
     } finally { setBusy(false); }
@@ -130,10 +170,10 @@ export default function ConnectedAppsPanel() {
     setBusy(true);
     try {
       await runCommand({ path: `/api/v1/workspaces/${workspaceId}/connected-apps/${grantId}/schedules/${scheduleId}`, method: 'PATCH', body: { enabled } });
-      toast.success(enabled ? 'Schedule resumed. The worker stops at the next slot.' : 'Schedule paused.');
+      toast.success(t(enabled ? 'connectedAppsPanel.scheduleResumed' : 'connectedAppsPanel.schedulePaused'));
       await load();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Schedule could not be updated');
+      toast.error(err instanceof Error ? err.message : t('connectedAppsPanel.scheduleNotUpdated'));
     } finally { setBusy(false); }
   };
 
@@ -142,11 +182,11 @@ export default function ConnectedAppsPanel() {
     setBusy(true);
     try {
       await runCommand({ path: `/api/v1/workspaces/${workspaceId}/connected-apps/${grantId}/schedules/${scheduleId}`, method: 'DELETE' });
-      toast.success('Schedule deleted.');
+      toast.success(t('connectedAppsPanel.scheduleDeleted'));
       await load();
       return { ok: true };
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Schedule could not be deleted');
+      toast.error(err instanceof Error ? err.message : t('connectedAppsPanel.scheduleNotDeleted'));
       return { ok: false };
     } finally { setBusy(false); }
   };
@@ -161,11 +201,11 @@ export default function ConnectedAppsPanel() {
       await runCommand({ path: `/api/v1/workspaces/${scopeWorkspaceId}/connected-apps/${grantId}`, method: 'DELETE' });
       if (requestSeq.current !== seq || !sameScope(scopeWorkspaceId, scopeUserId)) return;
       if (consent?.grant.id === grantId && consent.workspaceId === scopeWorkspaceId && consent.userId === scopeUserId) setConsent(null);
-      toast.success('Connected app revoked. Its tokens, cached answers, jobs and status links stop working.');
+      toast.success(t('connectedAppsPanel.connectedAppRevokedItsTokens'));
       await load();
     } catch (err) {
       if (requestSeq.current !== seq || !sameScope(scopeWorkspaceId, scopeUserId)) return;
-      toast.error(err instanceof Error ? err.message : 'Connected app could not be revoked');
+      toast.error(err instanceof Error ? err.message : t('connectedAppsPanel.connectedAppCouldNotBe'));
     } finally { setBusy(false); }
   };
 
@@ -174,14 +214,14 @@ export default function ConnectedAppsPanel() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <h2 id="connected-apps-title" className="text-base font-black text-[var(--text)] uppercase tracking-tight flex items-center gap-2">
-            <Link2 size={18} /> Connected external assistants
+            <Link2 size={18} /> {t('connectedAppsPanel.connectedExternalAssistants')}
           </h2>
           <p className="text-xs text-[var(--muted)] max-w-2xl">
-            Give one outside app a limited, expiring grant for this workspace. Consent starts with read-only access. Evidence submission and draft bill proposals must be enabled here. A connected app can never accept, approve, post or move money. Revoking it stops every token, cached response, job and status link it made.
+            {t('connectedAppsPanel.giveOneOutsideAppLimited')}
           </p>
         </div>
         <button type="button" onClick={() => void load()} disabled={loading || !workspaceId} className="btn-tonal text-xs min-h-9 px-3 flex items-center gap-2">
-          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Refresh
+          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> {t('accessReviewPanel.refresh')}
         </button>
       </div>
 
@@ -200,43 +240,43 @@ export default function ConnectedAppsPanel() {
 
       {consent && consent.workspaceId === workspaceId && consent.userId === userId && (
         <div role="status" className="p-4 rounded-xl border border-[var(--brass-line)] bg-[var(--brass)]/10 space-y-2">
-          <p className="text-xs font-bold text-[var(--text)]">One-time consent code for {consent.grant.clientName} ({consent.grant.clientId}). It expires at {new Date(consent.codeExpiresAt).toLocaleTimeString()}.</p>
-          <p className="text-xs text-[var(--muted)]">Grant ID <code className="font-mono text-[var(--text)]">{consent.grant.id}</code> · Client ID <code className="font-mono text-[var(--text)]">{consent.grant.clientId}</code></p>
+          <p className="text-xs font-bold text-[var(--text)]">{t('connectedAppsPanel.oneTimeConsentCodeExpires', { clientName: consent.grant.clientName, clientId: consent.grant.clientId, localeTimeString: new Date(consent.codeExpiresAt).toLocaleTimeString(screenLocale()) })}</p>
+          <p className="text-xs text-[var(--muted)]">{fillNodes(t('connectedAppsPanel.grantIdClientId'), { id: <code className="font-mono text-[var(--text)]">{consent.grant.id}</code>, clientId: <code className="font-mono text-[var(--text)]">{consent.grant.clientId}</code> })}</p>
           <div className="flex flex-wrap items-center gap-2">
             <code className="text-xs font-mono break-all bg-[var(--surface)] border border-[var(--line)] rounded px-2 py-1">{consent.authorizationCode}</code>
             <button type="button" className="btn-tonal text-xs min-h-8 px-2 flex items-center gap-1"
-              onClick={() => void copyWithFeedback(consent.authorizationCode, 'Consent code copied')}>
-              <Copy size={12} /> Copy code
+              onClick={() => void copyWithFeedback(consent.authorizationCode, t('connectedAppsPanel.consentCodeCopied'))}>
+              <Copy size={12} /> {t('connectedAppsPanel.copyCode')}
             </button>
           </div>
-          <p className="text-xs text-[var(--muted)]">The app exchanges this code at {consent.tokenEndpoint} for a short-lived token (PKCE verifier required if the app registered a challenge). The MCP endpoint is {consent.mcpEndpoint}.</p>
+          <p className="text-xs text-[var(--muted)]">{t('connectedAppsPanel.appExchangesCodeShortLived', { tokenEndpoint: consent.tokenEndpoint, mcpEndpoint: consent.mcpEndpoint })}</p>
         </div>
       )}
 
       <form onSubmit={submit} className="space-y-4 border border-[var(--line)] rounded-xl p-4">
-        <h3 className="text-xs font-black uppercase text-[var(--text)] tracking-widest">Connect an app</h3>
+        <h3 className="text-xs font-black uppercase text-[var(--text)] tracking-widest">{t('connectedAppsPanel.connectApp')}</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <label className="text-xs font-bold text-[var(--muted)] space-y-1">Client ID
+          <label className="text-xs font-bold text-[var(--muted)] space-y-1">{t('connectedAppsPanel.clientId')}
             <input className="input-field w-full text-sm" value={clientId} onChange={e => setClientId(e.target.value)} required minLength={3} maxLength={64} />
           </label>
-          <label className="text-xs font-bold text-[var(--muted)] space-y-1">Client name
+          <label className="text-xs font-bold text-[var(--muted)] space-y-1">{t('connectedAppsPanel.clientName')}
             <input className="input-field w-full text-sm" value={clientName} onChange={e => setClientName(e.target.value)} required maxLength={80} />
           </label>
-          <label className="text-xs font-bold text-[var(--muted)] space-y-1">Client version (optional)
+          <label className="text-xs font-bold text-[var(--muted)] space-y-1">{t('connectedAppsPanel.clientVersionOptional')}
             <input className="input-field w-full text-sm" value={clientVersion} onChange={e => setClientVersion(e.target.value)} maxLength={40} />
           </label>
-          <label className="text-xs font-bold text-[var(--muted)] space-y-1">Purpose (shown to reviewers)
+          <label className="text-xs font-bold text-[var(--muted)] space-y-1">{t('connectedAppsPanel.purposeShownReviewers')}
             <input className="input-field w-full text-sm" value={purpose} onChange={e => setPurpose(e.target.value)} required minLength={3} maxLength={200} />
           </label>
-          <label className="text-xs font-bold text-[var(--muted)] space-y-1">Allowed evidence source labels (comma separated)
+          <label className="text-xs font-bold text-[var(--muted)] space-y-1">{t('connectedAppsPanel.allowedEvidenceSourceLabelsComma')}
             <input className="input-field w-full text-sm" value={sources} onChange={e => setSources(e.target.value)} required />
           </label>
-          <label className="text-xs font-bold text-[var(--muted)] space-y-1">Expires in days (1–{PARTNER_GRANT_MAX_DAYS})
+          <label className="text-xs font-bold text-[var(--muted)] space-y-1">{t('connectedAppsPanel.expiresDays1', { partnerGrantMaxDays: PARTNER_GRANT_MAX_DAYS })}
             <input className="input-field w-full text-sm" type="number" min={1} max={PARTNER_GRANT_MAX_DAYS} value={expiresInDays} onChange={e => setExpiresInDays(e.target.value)} required />
           </label>
         </div>
         <fieldset className="space-y-2">
-          <legend className="text-xs font-bold text-[var(--muted)]">Allowed operations</legend>
+          <legend className="text-xs font-bold text-[var(--muted)]">{t('connectedAppsPanel.allowedOperations')}</legend>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
             {PARTNER_OPERATIONS.map(operation => {
               const checked = operations.includes(operation.name);
@@ -245,57 +285,58 @@ export default function ConnectedAppsPanel() {
                 <label key={operation.name} className="flex items-start gap-2 text-xs text-[var(--text)]">
                   <input type="checkbox" checked={checked} disabled={locked || busy}
                     onChange={() => toggleOperation(operation.name)} className="mt-0.5" />
-                  <span><span className="font-mono font-bold">{operation.name}</span> — {operation.description}{locked ? ' (always included)' : ''}</span>
+                  <span><span className="font-mono font-bold">{operation.name}</span> — {operation.description}{locked ? ` ${t('connectedAppsPanel.alwaysIncluded')}` : ''}</span>
                 </label>
               );
             })}
           </div>
           {operations.includes('drafts.prepare') && <WorkKindChoices value={work} onChange={setWork} disabled={busy} />}
-          <p className="text-xs text-[var(--muted)]">The app only does what is ticked here. Everything it prepares waits for you as a draft: it can never record, approve, send, pay or delete anything. Tax numbers and full bank numbers stay hidden from it.</p>
+          <p className="text-xs text-[var(--muted)]">{t('connectedAppsPanel.appOnlyDoesWhatTicked')}</p>
         </fieldset>
         <button type="submit" disabled={busy || !workspaceId} className="btn-primary text-sm min-h-10 px-4 disabled:opacity-50">
-          {busy ? 'Saving…' : 'Give consent'}
+          {busy ? t('aISettings.saving') : t('connectedAppsPanel.giveConsent')}
         </button>
       </form>
 
       <div className="space-y-3">
-        <h3 className="text-xs font-black uppercase text-[var(--text)] tracking-widest">Connected apps ({grants.length})</h3>
-        {grants.length === 0 && <p className="text-xs text-[var(--muted)]">No external assistant is connected to this workspace.</p>}
+        <h3 className="text-xs font-black uppercase text-[var(--text)] tracking-widest">{t('connectedAppsPanel.connectedApps', { count: grants.length })}</h3>
+        {grants.length === 0 && <p className="text-xs text-[var(--muted)]">{t('connectedAppsPanel.noExternalAssistantConnectedWorkspace')}</p>}
         {grants.map(grant => (
           <article key={grant.id} className="p-4 border border-[var(--line)] rounded-xl bg-[var(--ink)]/40 space-y-2">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="space-y-1">
                 <p className="text-sm font-bold text-[var(--text)]">{grant.clientName} <span className="font-mono text-xs text-[var(--muted)]">({grant.clientId})</span></p>
-                <p className="text-xs text-[var(--muted)]">Purpose: {grant.purpose}</p>
-                <p className="text-xs text-[var(--muted)]">Grant ID: <code className="font-mono text-[var(--text)]">{grant.id}</code> · Client ID: <code className="font-mono text-[var(--text)]">{grant.clientId}</code></p>
-                <p className="text-xs text-[var(--muted)]">Status: <span className="font-bold uppercase">{grant.status}</span> · Expires {new Date(grant.expiresAt).toLocaleString()} · Sources: {grant.sources.join(', ')}</p>
-                <p className="text-xs text-[var(--muted)]">Operations: {grant.operations.join(', ')}{grant.work ? ` (${grant.work.join(', ')})` : ''} · Fields: {grant.fields.join(', ')}</p>
-                <p className="text-xs text-[var(--muted)]">Last access: {grant.lastAccessAt ? new Date(grant.lastAccessAt).toLocaleString() : 'never'} · Today: {grant.usage?.requests ?? 0}/{grant.budget.requestsPerDay} requests, {grant.usage?.evidence ?? 0}/{grant.budget.evidencePerDay} evidence, {grant.usage?.proposals ?? 0}/{grant.budget.proposalsPerDay} proposals</p>
-                <p className="text-xs text-[var(--muted)]">Last error: {grant.lastError ? `${grant.lastError.code} (${new Date(grant.lastError.at).toLocaleString()})` : 'none'}</p>
+                <p className="text-xs text-[var(--muted)]">{t('connectedAppsPanel.purpose', { purpose: grant.purpose })}</p>
+                <p className="text-xs text-[var(--muted)]">{fillNodes(t('connectedAppsPanel.grantIdClientId2'), { id: <code className="font-mono text-[var(--text)]">{grant.id}</code>, clientId: <code className="font-mono text-[var(--text)]">{grant.clientId}</code> })}</p>
+                <p className="text-xs text-[var(--muted)]">{fillNodes(t('connectedAppsPanel.statusExpiresSources'), { status: <span className="font-bold uppercase">{stateWord(grant.status)}</span>, value: new Date(grant.expiresAt).toLocaleString(screenLocale()), sources: grant.sources.join(', ') })}</p>
+                <p className="text-xs text-[var(--muted)]">{t('connectedAppsPanel.operationsFields', { operations: `${grant.operations.join(', ')}${grant.work ? ` (${grant.work.join(', ')})` : ''}`, fields: grant.fields.join(', ') })}</p>
+                <p className="text-xs text-[var(--muted)]">{grant.lastAccessAt ? t('connectedAppsPanel.lastAccessTodayRequestsEvidence', { value: new Date(grant.lastAccessAt).toLocaleString(screenLocale()), requests: grant.usage?.requests ?? 0, requestsPerDay: grant.budget.requestsPerDay, evidence: grant.usage?.evidence ?? 0, evidencePerDay: grant.budget.evidencePerDay, proposals: grant.usage?.proposals ?? 0, proposalsPerDay: grant.budget.proposalsPerDay }) : t('connectedAppsPanel.lastAccessNeverTodayRequests', { requests: grant.usage?.requests ?? 0, requestsPerDay: grant.budget.requestsPerDay, evidence: grant.usage?.evidence ?? 0, evidencePerDay: grant.budget.evidencePerDay, proposals: grant.usage?.proposals ?? 0, proposalsPerDay: grant.budget.proposalsPerDay })}</p>
+                <p className="text-xs text-[var(--muted)]">{grant.lastError ? t('connectedAppsPanel.lastError', { code: grant.lastError.code, value: new Date(grant.lastError.at).toLocaleString(screenLocale()) }) : t('connectedAppsPanel.lastErrorNone')}</p>
                 {grant.schedules?.length > 0 && (
                   <div className="space-y-1 pt-1">
-                    <p className="text-xs font-bold text-[var(--text)]">Schedules ({grant.schedules.length})</p>
+                    <p className="text-xs font-bold text-[var(--text)]">{t('connectedAppsPanel.schedules', { count: grant.schedules.length })}</p>
                     {grant.schedules.map(schedule => (
                       <div key={schedule.id} className="flex flex-wrap items-center gap-2 text-xs text-[var(--muted)]">
-                        <span className="font-mono">{schedule.kind} · {schedule.frequency} at {schedule.timeUtc} UTC · {schedule.enabled ? 'active' : 'paused'} · next {new Date(schedule.nextRunAt).toLocaleString()}</span>
-                        <button type="button" disabled={busy || grant.status === 'revoked'} className="btn-tonal text-xs min-h-7 px-2 disabled:opacity-50" onClick={() => void toggleSchedule(grant.id, schedule.id, !schedule.enabled)}>{schedule.enabled ? 'Pause' : 'Resume'}</button>
-                        <button type="button" disabled={busy || grant.status === 'revoked'} className="btn-tonal text-xs min-h-7 px-2 text-[var(--neg)] disabled:opacity-50" onClick={() => void removeSchedule(grant.id, schedule.id)}>Delete</button>
+                        <span className="font-mono">{t(schedule.enabled ? 'connectedAppsPanel.scheduleActive' : 'connectedAppsPanel.schedulePausedNext', { kind: schedule.kind, frequency: schedule.frequency, time: schedule.timeUtc, next: new Date(schedule.nextRunAt).toLocaleString(screenLocale()) })}</span>
+                        <button type="button" disabled={busy || grant.status === 'revoked'} className="btn-tonal text-xs min-h-7 px-2 disabled:opacity-50" onClick={() => void toggleSchedule(grant.id, schedule.id, !schedule.enabled)}>{t(schedule.enabled ? 'connectedAppsPanel.pause' : 'connectedAppsPanel.resume')}</button>
+                        <button type="button" disabled={busy || grant.status === 'revoked'} className="btn-tonal text-xs min-h-7 px-2 text-[var(--neg)] disabled:opacity-50" onClick={() => void removeSchedule(grant.id, schedule.id)}>{t('connectedAppsPanel.delete')}</button>
                       </div>
                     ))}
                   </div>
                 )}
+                <RecordingRow grant={grant} workspaceId={workspaceId ?? ''} home={home} busy={busy} onSaved={load} />
                 {grant.workRequests?.length > 0 && (
                   <div className="space-y-1 pt-1">
-                    <p className="text-xs font-bold text-[var(--text)]">Work requests ({grant.workRequests.length})</p>
+                    <p className="text-xs font-bold text-[var(--text)]">{t('connectedAppsPanel.workRequests', { count: grant.workRequests.length })}</p>
                     {grant.workRequests.slice(-5).map(request => (
-                      <p key={request.id} className="text-xs text-[var(--muted)]"><span className="font-mono">{request.kind}</span> · {request.status} · {request.about ? `${request.about.vendorName}${request.about.invoiceNumber ? ` ${request.about.invoiceNumber}` : ''}, ${request.about.date}, ${formatCurrency(request.about.amountCents, request.about.currency)}` : `evidence ${request.evidenceId}`}{request.note ? ` · ${request.note}` : ''}</p>
+                      <p key={request.id} className="text-xs text-[var(--muted)]"><span className="font-mono">{request.kind}</span> · {stateWord(request.status)} · {request.about ? `${request.about.vendorName}${request.about.invoiceNumber ? ` ${request.about.invoiceNumber}` : ''}, ${request.about.date}, ${formatCurrency(request.about.amountCents, request.about.currency)}` : t('connectedAppsPanel.evidence', { id: request.evidenceId })}{request.note ? ` · ${request.note}` : ''}</p>
                     ))}
                   </div>
                 )}
               </div>
               <button type="button" disabled={busy || grant.status === 'revoked'} onClick={() => void revoke(grant.id)}
                 className="btn-tonal text-xs min-h-9 px-3 flex items-center gap-2 text-[var(--neg)] disabled:opacity-50">
-                <Trash2 size={14} /> {grant.status === 'revoked' ? 'Revoked' : 'Revoke'}
+                <Trash2 size={14} /> {grant.status === 'revoked' ? t('connectedAppsPanel.revoked') : t('connectedAppsPanel.revoke')}
               </button>
             </div>
           </article>

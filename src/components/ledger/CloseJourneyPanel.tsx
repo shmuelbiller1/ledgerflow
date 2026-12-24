@@ -8,14 +8,16 @@ import { cn, formatCurrency } from '../../lib/utils';
 import ReportTableScroll from '../reporting/ReportTableScroll';
 import CloseReportLink from './CloseReportLink';
 import { RowTable } from '../ui/RowTable';
+import { closeWords } from '../../locales/areas/close';
+import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const STATUS: Record<CloseJourneyStatus, { label: string; tone: string; icon: React.ReactNode }> = {
-  done: { label: 'Done', tone: 'text-[var(--pos)]', icon: <CheckCircle2 className="w-5 h-5 text-[var(--pos)]" aria-hidden="true" /> },
-  attention: { label: 'Needs attention', tone: 'text-[var(--warn)] dark:text-[var(--warn)]', icon: <AlertTriangle className="w-5 h-5 text-[var(--warn)]" aria-hidden="true" /> },
-  blocker: { label: 'Blocks the close', tone: 'text-[var(--neg)]', icon: <XCircle className="w-5 h-5 text-[var(--neg)]" aria-hidden="true" /> },
-  review: { label: 'For review', tone: 'text-[var(--muted)]', icon: <Eye className="w-5 h-5 text-[var(--muted)]" aria-hidden="true" /> },
-  'not-applicable': { label: 'Does not apply', tone: 'text-[var(--muted)]', icon: <Circle className="w-5 h-5 text-[var(--muted)]" aria-hidden="true" /> },
+  done: { get label() { return closeWords.t('closeJourneyPanel.done'); }, tone: 'text-[var(--pos)]', icon: <CheckCircle2 className="w-5 h-5 text-[var(--pos)]" aria-hidden="true" /> },
+  attention: { get label() { return closeWords.t('closeJourneyPanel.needsAttention'); }, tone: 'text-[var(--warn)] dark:text-[var(--warn)]', icon: <AlertTriangle className="w-5 h-5 text-[var(--warn)]" aria-hidden="true" /> },
+  blocker: { get label() { return closeWords.t('closeJourneyPanel.blocksClose'); }, tone: 'text-[var(--neg)]', icon: <XCircle className="w-5 h-5 text-[var(--neg)]" aria-hidden="true" /> },
+  review: { get label() { return closeWords.t('closeJourneyPanel.review'); }, tone: 'text-[var(--muted)]', icon: <Eye className="w-5 h-5 text-[var(--muted)]" aria-hidden="true" /> },
+  'not-applicable': { get label() { return closeWords.t('closeJourneyPanel.doesNotApply'); }, tone: 'text-[var(--muted)]', icon: <Circle className="w-5 h-5 text-[var(--muted)]" aria-hidden="true" /> },
 };
 
 /**
@@ -37,6 +39,7 @@ export default function CloseJourneyPanel({
   currency?: string;
   partial?: boolean;
 }) {
+  const t = useArea(closeWords);
   const goToPage = useUIStore(s => s.goToPage);
   const journey = useMemo(() => closeJourney({
     month, state, items, accounts, bankLines, invoices, bills, journalEntries, currency,
@@ -44,30 +47,27 @@ export default function CloseJourneyPanel({
 
   return <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-4" aria-labelledby="close-journey">
     <div>
-      <h2 id="close-journey" className="text-lg font-medium text-[var(--text)]">Close journey</h2>
+      <h2 id="close-journey" className="text-lg font-medium text-[var(--text)]">{t('closeJourneyPanel.closeJourney')}</h2>
       <p className="text-sm text-[var(--muted)] mt-1">
-        The month’s path in order: reconcile each bank, account for every entry, review the open
-        invoices and bills and the accruals, clear the drafts, check the trial balance, lock the
-        month and take the report pack. Each step opens the screen that does the work; signing off
-        and closing stay in the checklist above. Read-only: nothing here is signed, posted or closed.
+        {t('closeJourneyPanel.monthsPathOrderReconcileEach')}
       </p>
     </div>
 
     {journey.problems.map(problem => <p key={problem} role="alert" className="text-sm text-[var(--neg)]">{problem}</p>)}
 
     <p className="text-sm text-[var(--text)]">
-      {journey.done} of {journey.steps.length} steps done{partial && ' in the loaded data only'}
-      {journey.blockers ? ` · ${journey.blockers} blocking` : ''}
-      {journey.attention ? ` · ${journey.attention} needing attention` : ''}
+      {partial ? t('closeJourneyPanel.stepsDoneLoadedDataOnly', { done: journey.done, count: journey.steps.length }) : t('closeJourneyPanel.stepsDone', { done: journey.done, count: journey.steps.length })}
+      {!!journey.blockers && <> {t('closeJourneyPanel.blocking', { blockers: journey.blockers })}</>}
+      {!!journey.attention && <> {t('closeJourneyPanel.needingAttention', { attention: journey.attention })}</>}
       {!partial && journey.readyToClose
-        ? ' · nothing in the recorded data blocks the close.'
-        : journey.nextStep ? ` · next: ${journey.steps.find(s => s.id === journey.nextStep)?.title}.` : ''}
+        ? <> {t('closeJourneyPanel.nothingRecordedDataBlocksClose')}</>
+        : journey.nextStep ? <> {t('closeJourneyPanel.next', { title: (journey.steps.find(s => s.id === journey.nextStep)?.title) ?? '' })}</> : null}
     </p>
 
     <div className="flex flex-wrap items-center gap-x-4 text-sm">
-      <p>Review these reports before locking {month}:</p>
-      <CloseReportLink report="pnl" label="Open Profit & Loss" endDate={journey.endDate} />
-      <CloseReportLink report="balance-sheet" label="Open Balance Sheet" endDate={journey.endDate} />
+      <p>{t('closeJourneyPanel.reviewTheseReportsBeforeLocking', { month })}</p>
+      <CloseReportLink report="pnl" label={t('closeJourneyPanel.openProfitLoss')} endDate={journey.endDate} />
+      <CloseReportLink report="balance-sheet" label={t('closeJourneyPanel.openBalanceSheet')} endDate={journey.endDate} />
     </div>
 
     <ol className="space-y-3">
@@ -92,7 +92,7 @@ export default function CloseJourneyPanel({
               {step.banks.length > 0 && <ReportTableScroll>
                 <RowTable
                   rowClassName="border-b border-[var(--line)]/50"
-                  caption={(<>Each bank account for {month}</>)}
+                  caption={(<>{t('closeJourneyPanel.eachBankAccount', { month })}</>)}
                   rows={step.banks}
                   rowKey={row => row.accountId || 'unassigned'}
                   captionClassName="text-left font-semibold text-[var(--text)] pb-1"
@@ -100,17 +100,17 @@ export default function CloseJourneyPanel({
                   headRowClassName="border-b border-[var(--line)] text-xs text-[var(--muted)]"
                   bodyClassName=""
                   columns={[
-                    { header: "Account", className: "text-left font-normal py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => (<>{row.accountName}{row.unassigned ? ' (check them)' : ''}</>) },
-                    { header: "Bank lines", className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (row) => row.lines },
-                    { header: "Not matched", className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (row) => row.unmatched },
+                    { header: t('closeComparisonPanel.account'), className: "text-left font-normal py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => (<>{row.accountName}{row.unassigned ? ` ${t('closeJourneyPanel.checkThem')}` : ''}</>) },
+                    { header: t('closeJourneyPanel.bankLines'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (row) => row.lines },
+                    { header: t('closeJourneyPanel.notMatched'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (row) => row.unmatched },
                   ]}
                 />
               </ReportTableScroll>}
-              {step.tab === 'reports' ? <CloseReportLink report={step.screen} label={`Open ${step.screenLabel}`}
+              {step.tab === 'reports' ? <CloseReportLink report={step.screen} label={t('closeJourneyPanel.open', { screenLabel: step.screenLabel })}
                 endDate={step.id === 'trial-balance' ? journey.endDate : undefined} /> : (
                 <button type="button" onClick={() => goToPage({ tab: step.tab })}
                   className="min-h-11 mt-2 text-sm font-semibold text-[var(--brass-text)] hover:underline inline-flex items-center gap-1">
-                  Open {step.screenLabel} <ArrowRight className="w-3 h-3" aria-hidden="true" />
+                  {t('closeJourneyPanel.open', { screenLabel: step.screenLabel })} <ArrowRight className="w-3 h-3" aria-hidden="true" />
                 </button>
               )}
             </div>

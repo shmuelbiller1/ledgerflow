@@ -1,4 +1,5 @@
 import type { Area } from '../../locales/area';
+import type { Language } from '../../locales/config';
 import { registerAreaText, type TextTable } from '../../locales/table';
 
 /**
@@ -16,10 +17,8 @@ import { registerAreaText, type TextTable } from '../../locales/table';
  * They are deliberately tiny and React-free: the server imports the report strings as well.
  */
 
-export interface ColumnPair {
-  en: string;
-  he: string;
-}
+/** One row in every language: what a `label: { en, he }` written in the code used to be. */
+export type ColumnPair = Record<Language, string>;
 
 function register<Keys extends string>(area: Area<Keys>, en: TextTable, he: TextTable): void {
   registerAreaText('en', area.name, en);

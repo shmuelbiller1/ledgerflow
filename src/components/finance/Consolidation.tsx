@@ -1,19 +1,26 @@
 import type { TransactionLine } from '../../types';
 import React, { useState, useMemo } from 'react';
 import { Layers, Download, BarChart3, TrendingUp, Globe, ShieldCheck, AlertTriangle } from 'lucide-react';
-import { cn, formatCurrency } from '../../lib/utils';
+import { cn, formatCurrency, formatDate } from '../../lib/utils';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { IntercompanyEliminationEngine } from '../../lib/intercompanyElimination';
+import { entriesByValueCode } from '../../lib/labelShares';
 import { isIncomeAccount } from '../../lib/accountUtils';
 import { buildSelfProvingEliminations } from '../../lib/selfBalancingDimensions';
 import { labelRoleFindings } from '../../lib/labelRoles';
-import { computeSharedTransactionIdentity } from '../../lib/algorithms/shared-transaction-identity';
+import { intercompanyPairRows } from '../../lib/intercompanyPairs';
+import { financeWords } from '../../locales/areas/finance';
+import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 export default function Consolidation() {
+  const t = useArea(financeWords);
   const bookCurrency = useBookCurrency();
-  const transactions = useLedgerStore(s => s.transactions);
+  const written = useLedgerStore(s => s.transactions);
+  const values = useLedgerStore(s => s.dimensionNodes);
+  // a company named by its code and by its name is one company, or its own entries look like trade between two
+  const transactions = useMemo(() => entriesByValueCode(written, 'world', values || []), [written, values]);
   const accounts = useLedgerStore(s => s.accounts);
   const currentWorkspace = useAuthStore(s => s.getCurrentWorkspace());
   const workspaceId = currentWorkspace?.id || 'default';
@@ -39,10 +46,7 @@ export default function Consolidation() {
     return p.status === 'unmatched_counterparty' && Boolean(other) && other !== workspaceId;
   }).length;
   const discrepancies = selfProvingReport.discrepancyCount - elsewhere;
-  const sharedIdentity = useMemo(
-    () => computeSharedTransactionIdentity(transactions),
-    [transactions],
-  );
+  const paired = useMemo(() => intercompanyPairRows(transactions), [transactions]);
   const dimensionFindings = useMemo(
     () => labelRoleFindings(transactions, currentWorkspace?.dimensions, accounts),
     [transactions, currentWorkspace?.dimensions, accounts],
@@ -56,29 +60,29 @@ export default function Consolidation() {
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-3 text-[var(--text)]">
             <Layers className="w-6 h-6 text-[var(--brass-text)]" />
-            Multi-Entity Consolidation
+            {t('consolidation.multiEntityConsolidation')}
           </h1>
           <p className="text-sm text-[var(--muted)] mt-1">
-            Dynamic coordinate-based sub-ledgers with automatic intercompany transfer elimination.
+            {t('consolidation.dynamicCoordinateBasedSubLedgers')}
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
           <div className="bg-[var(--surface)]/80 min-h-11 px-3 py-1.5 rounded-xl border border-[var(--line)] flex items-center gap-2 text-xs font-mono text-[var(--faint)]">
             <Globe className="w-3.5 h-3.5 text-[var(--pos)]" />
-            <span>Companies: {summary.worldStatements.length}</span>
+            <span>{t('consolidation.companies', { count: summary.worldStatements.length })}</span>
           </div>
-          <div className="min-w-0 space-y-1"><button className="disabled:cursor-not-allowed disabled:opacity-50 min-h-11 px-4 bg-[var(--brass)] text-[var(--on-brass)] rounded-xl text-sm font-bold flex items-center gap-2 hover:bg-[var(--brass)] transition-colors" type="button" disabled aria-describedby="consolidation-export-help" title="Export is unavailable until complete consolidated history is supported." aria-label="Export Report">
-            <Download className="w-4 h-4" /> Export Report
+          <div className="min-w-0 space-y-1"><button className="disabled:cursor-not-allowed disabled:opacity-50 min-h-11 px-4 bg-[var(--brass)] text-[var(--on-brass)] rounded-xl text-sm font-bold flex items-center gap-2 hover:bg-[var(--brass)] transition-colors" type="button" disabled aria-describedby="consolidation-export-help" title={t('consolidation.exportUnavailableUntilCompleteConsolidated')} aria-label={t('consolidation.exportReport')}>
+            <Download className="w-4 h-4" /> {t('consolidation.exportReport')}
           </button>
-            <p id="consolidation-export-help" className="text-xs text-[var(--muted)] max-w-sm">Export is unavailable until complete consolidated history is supported.</p></div>
+            <p id="consolidation-export-help" className="text-xs text-[var(--muted)] max-w-sm">{t('consolidation.exportUnavailableUntilCompleteConsolidated')}</p></div>
         </div>
       </div>
 
       <div className="flex-1 overflow-auto p-4 sm:p-8">
         <div className="flex flex-wrap p-1 bg-[var(--surface)] border border-[var(--line)] rounded-xl shadow-sm hover:shadow-md transition-shadow duration-200 mb-6 w-full sm:w-max">
           {[
-            { id: 'matrix', label: 'Consolidated Matrix', icon: BarChart3 },
-            { id: 'adjustments', label: 'Top-Level Adjustments', icon: TrendingUp }
+            { id: 'matrix', label: t('consolidation.consolidatedMatrix'), icon: BarChart3 },
+            { id: 'adjustments', label: t('consolidation.topLevelAdjustments'), icon: TrendingUp }
           ].map(tab => (
              <button
                 key={tab.id}
@@ -96,18 +100,18 @@ export default function Consolidation() {
         {activeTab === 'matrix' && (
           <div className="bg-[var(--surface)] border border-[var(--line)] rounded-2xl overflow-hidden shadow-sm">
             <div className="p-4 bg-[var(--ink)] border-b border-[var(--line)] text-xs font-bold text-[var(--text)] uppercase tracking-wider flex flex-wrap justify-between items-center gap-2">
-              <span>Company sub-ledgers</span>
-              <span className="text-[var(--neg)] font-mono text-xs tabular-nums">Intercompany Eliminations: {formatCurrency(summary.eliminatedTransferCents, bookCurrency)}</span>
+              <span>{t('consolidation.companySubLedgers')}</span>
+              <span className="text-[var(--neg)] font-mono text-xs tabular-nums">{t('consolidation.intercompanyEliminations', { amount: formatCurrency(summary.eliminatedTransferCents, bookCurrency) })}</span>
             </div>
             
             <div className="overflow-x-auto">
             <div className="divide-y divide-[var(--line)] min-w-[700px]">
               <div className="grid grid-cols-12 p-4 bg-[var(--surface)]/80 dark:bg-[var(--elevated)] text-xs font-bold text-[var(--muted)] uppercase tracking-wider">
-                <div className="col-span-4">Company / Sub-ledger</div>
-                <div className="col-span-2 text-right">Transactions</div>
-                <div className="col-span-2 text-right">Total Revenue</div>
-                <div className="col-span-2 text-right">Total Expenses</div>
-                <div className="col-span-2 text-right text-[var(--brass-text)] dark:text-[var(--brass-text)]">Net Income</div>
+                <div className="col-span-4">{t('consolidation.companySubLedger')}</div>
+                <div className="col-span-2 text-right">{t('consolidation.transactions')}</div>
+                <div className="col-span-2 text-right">{t('consolidation.totalRevenue')}</div>
+                <div className="col-span-2 text-right">{t('consolidation.totalExpenses')}</div>
+                <div className="col-span-2 text-right text-[var(--brass-text)] dark:text-[var(--brass-text)]">{t('consolidation.netIncome')}</div>
               </div>
 
               {summary.worldStatements.map(stmt => (
@@ -126,7 +130,7 @@ export default function Consolidation() {
               ))}
 
               <div className="grid grid-cols-12 p-4 items-center bg-[var(--contrast-bg)] text-[var(--contrast-fg)] font-mono text-sm font-bold">
-                <div className="col-span-4 font-sans uppercase tracking-wider text-xs">Consolidated Group Total</div>
+                <div className="col-span-4 font-sans uppercase tracking-wider text-xs">{t('consolidation.consolidatedGroupTotal')}</div>
                 <div className="col-span-2 text-right text-[var(--muted)]">{transactions.length}</div>
                 <div className="col-span-2 text-right text-[var(--pos)] tabular-nums">{formatCurrency(summary.consolidatedRevenueCents, bookCurrency)}</div>
                 <div className="col-span-2 text-right text-[var(--faint)] tabular-nums">{formatCurrency(summary.consolidatedExpenseCents, bookCurrency)}</div>
@@ -145,27 +149,25 @@ export default function Consolidation() {
               <div className="p-5 bg-[var(--surface)] border border-[var(--line)] rounded-2xl">
                 <div className="flex items-center gap-2 text-xs font-bold uppercase text-[var(--muted)]">
                   <ShieldCheck className="w-4 h-4 text-[var(--pos)]" aria-hidden="true" />
-                  Self-Proving Eliminations
+                  {t('consolidation.selfProvingEliminations')}
                 </div>
                 <p className="text-2xl font-black mt-2 text-[var(--text)]">
-                  {discrepancies > 0 || (selfProvingReport.untranslatedCount || 0) > 0 ? `${discrepancies} discrepancy`
-                    : elsewhere > 0 ? 'Not checked here' : 'Balanced (0 discrepancy)'}
+                  {discrepancies > 0 || (selfProvingReport.untranslatedCount || 0) > 0 ? t('consolidation.discrepancy', { discrepancies }) : elsewhere > 0 ? t('consolidation.notCheckedHere') : t('consolidation.balanced0Discrepancy')}
                 </p>
                 <p className="text-xs text-[var(--muted)] mt-1">
-                  {selfProvingReport.matchedCount} matched Due From / Due To pairs · {formatCurrency(selfProvingReport.totalEliminatedCents, bookCurrency)} eliminated
-                  {elsewhere > 0 && ` · ${elsewhere} with the other side in another company, not checked on this screen`}
+                  {t(elsewhere > 0 ? 'consolidation.matchedDueFromDuePairs' : 'consolidation.matchedDueFromDuePairs2', { matchedCount: selfProvingReport.matchedCount, amount: formatCurrency(selfProvingReport.totalEliminatedCents, bookCurrency), elsewhere })}
                 </p>
               </div>
               <div className="p-5 bg-[var(--surface)] border border-[var(--line)] rounded-2xl">
                 <div className="flex items-center gap-2 text-xs font-bold uppercase text-[var(--muted)]">
                   <Globe className="w-4 h-4 text-[var(--brass-text)]" aria-hidden="true" />
-                  Bilateral Identity Hashes
+                  {t('consolidation.bilateralIdentityHashes')}
                 </div>
                 <p className="text-2xl font-black mt-2 text-[var(--text)]">
-                  {sharedIdentity.totalSharedCount}
+                  {paired.length}
                 </p>
                 <p className="text-xs text-[var(--muted)] mt-1">
-                  SHA-256 dual-perspective intercompany records
+                  {t('consolidation.sha256DualPerspectiveIntercompany')}
                 </p>
               </div>
               <div className="p-5 bg-[var(--surface)] border border-[var(--line)] rounded-2xl">
@@ -175,25 +177,25 @@ export default function Consolidation() {
                   ) : (
                     <AlertTriangle className="w-4 h-4 text-[var(--warn)]" aria-hidden="true" />
                   )}
-                  Self-Balancing Dimensions
+                  {t('consolidation.selfBalancingDimensions')}
                 </div>
                 <p className="text-2xl font-black mt-2 text-[var(--text)]">
-                  {dimensionFindings.length === 0 ? 'All balanced' : `${dimensionFindings.length} open`}
+                  {dimensionFindings.length === 0 ? t('consolidation.allBalanced') : t('consolidation.open', { count: dimensionFindings.length })}
                 </p>
                 <p className="text-xs text-[var(--muted)] mt-1">
-                  Each self-balancing fund, property, or entity nets to zero
+                  {t('consolidation.eachSelfBalancingFundProperty')}
                 </p>
               </div>
             </div>
 
-            {sharedIdentity.pairs.length > 0 && (
+            {paired.length > 0 && (
               <div className="bg-[var(--surface)] border border-[var(--line)] rounded-2xl p-5">
-                <h2 className="text-sm font-bold text-[var(--text)] mb-3">Shared-Identity Intercompany Ledger</h2>
+                <h2 className="text-sm font-bold text-[var(--text)] mb-3">{t('consolidation.sharedIdentityIntercompanyLedger')}</h2>
                 <div className="space-y-2 text-xs font-mono">
-                  {sharedIdentity.pairs.slice(0, 8).map(pair => (
+                  {paired.slice(0, 8).map(pair => (
                     <div key={pair.txId} className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-[var(--ink)] border border-[var(--line)]">
-                      <span className="font-sans font-semibold text-[var(--text)]">{pair.sourceEntity} → {pair.targetEntity}</span>
-                      <span className="text-[var(--muted)]">{pair.hashSignature}</span>
+                      <span className="font-sans font-semibold text-[var(--text)]">{formatDate(pair.date)} · {pair.description}</span>
+                      <span className="text-[var(--muted)]">{pair.reference}</span>
                       <span className="font-bold text-[var(--pos)]">{formatCurrency(pair.amountCents, bookCurrency)}</span>
                     </div>
                   ))}

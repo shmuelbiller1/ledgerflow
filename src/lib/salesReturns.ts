@@ -10,6 +10,7 @@
 import type { CreditNote, Invoice, Transaction, TransactionLine } from '../types';
 import { INVOICE_COGS_TYPE } from '../services/invoiceCogs';
 import { isPostable } from './txFilters';
+import { appShared } from '../locales/areas/app-shared';
 
 export const SALES_RETURN_TYPE = 'credit-return-auto';
 
@@ -39,6 +40,8 @@ export interface ReturnableLine {
   unitPriceCents: number;
   /** W-01: where the units left from; they come back there */
   locationId?: string;
+  /** the labels the sale's cost was posted with; the cost comes back with them */
+  dimensions?: Record<string, string>;
 }
 
 const round6 = (n: number) => Math.round(n * 1e6) / 1e6;
@@ -63,6 +66,7 @@ export function returnableLines(invoice: Pick<Invoice, 'id' | 'items'>, ledger: 
     if (!sale) return [];
     const sold = Number(sale.metadata?.quantity) || 0;
     if (sold <= 0) return [];
+    const soldFor = (sale.lines || []).find(l => l.dimensions && Object.keys(l.dimensions).length > 0)?.dimensions;
     const earlierReturns = entries
       .filter(t => t.metadata?.type === SALES_RETURN_TYPE && t.metadata?.returnForLineId === line.id && t.metadata?.creditNoteId !== exceptCreditNoteId);
     const returned = round6(earlierReturns.reduce((s, t) => s + (Number(t.metadata?.quantity) || 0), 0));
@@ -76,6 +80,7 @@ export function returnableLines(invoice: Pick<Invoice, 'id' | 'items'>, ledger: 
       unitPriceCents: Number(line.rateCents) || 0,
       ...(sale.metadata?.standard === true ? { saleStandard: true } : {}),
       ...(typeof sale.metadata?.locationId === 'string' && sale.metadata.locationId ? { locationId: sale.metadata.locationId } : {}),
+      ...(soldFor ? { dimensions: soldFor } : {}),
     }];
   });
 }
@@ -84,9 +89,9 @@ export function returnableLines(invoice: Pick<Invoice, 'id' | 'items'>, ledger: 
 export function returnProblem(goods: ReturnedGoods[], lines: ReturnableLine[]): string | null {
   for (const g of goods) {
     const line = lines.find(l => l.invoiceLineId === g.invoiceLineId);
-    if (!line || line.itemId !== g.itemId) return 'Goods can be returned only from the stock lines of the credited invoice';
-    if (!Number.isFinite(g.quantity) || g.quantity < 0 || round6(g.quantity) !== g.quantity) return `Enter how many of ${line.description || 'the item'} came back`;
-    if (g.quantity > line.returnable) return `Only ${line.returnable} of ${line.description || 'the item'} can come back (${line.sold} sold, ${line.returned} already returned)`;
+    if (!line || line.itemId !== g.itemId) return appShared.t('salesReturns.goodsCanBeReturnedOnly');
+    if (!Number.isFinite(g.quantity) || g.quantity < 0 || round6(g.quantity) !== g.quantity) return appShared.t('salesReturns.enterHowManyCameBack', { description: line.description || 'the item' });
+    if (g.quantity > line.returnable) return appShared.t('salesReturns.onlyCanComeBackSold', { returnable: line.returnable, description: line.description || 'the item', sold: line.sold, returned: line.returned });
   }
   return null;
 }
@@ -120,9 +125,10 @@ export function planReturnEntries(input: {
     // a zero-cost return still brings its units back to stock: the entry carries the quantity at zero
     // value, as the zero-cost sale that shipped them did
     const name = line.description || 'item';
+    const labels = line.dimensions ? { dimensions: line.dimensions } : {};
     const entryLines: TransactionLine[] = [
-      { accountId: input.inventoryAccount.id, accountName: input.inventoryAccount.name, amountCents: cents, debitCents: cents, creditCents: 0, description: `Returned to stock: ${name}` },
-      { accountId: input.cogsAccount.id, accountName: input.cogsAccount.name, amountCents: -cents, debitCents: 0, creditCents: cents, description: `Cost of ${name} returned` },
+      { accountId: input.inventoryAccount.id, accountName: input.inventoryAccount.name, amountCents: cents, debitCents: cents, creditCents: 0, description: `Returned to stock: ${name}`, ...labels },
+      { accountId: input.cogsAccount.id, accountName: input.cogsAccount.name, amountCents: -cents, debitCents: 0, creditCents: cents, description: `Cost of ${name} returned`, ...labels },
     ];
     return [{
       uid: input.uid, workspaceId: input.workspaceId, date: creditNote.date,

@@ -1,11 +1,14 @@
 import React, { Suspense } from 'react';
 import { toast } from 'sonner';
 import { reportClientError } from '../../lib/errorTracker';
+import { startupWords } from '../../locales/areas/startup';
 
 interface LazyOverlayBoundaryProps {
   label: string;
   onDismiss?: () => void;
   onRetry?: () => void;
+  /** a part of the page nobody asked for (a side-menu group): it is left out without a message */
+  quiet?: boolean;
   children?: React.ReactNode;
 }
 
@@ -47,16 +50,17 @@ export class LazyOverlayBoundary extends React.Component<LazyOverlayBoundaryProp
     }).catch((reportErr) => { console.warn('[LazyOverlayBoundary] Telemetry delivery skipped:', reportErr); });
 
     onDismiss?.();
+    if (this.props.quiet) return;
     const loadFailure = isChunkLoadFailure(error);
-    toast.error(loadFailure ? `${label} could not load.` : `${label} encountered an unexpected error and closed.`, {
+    toast.error(loadFailure ? startupWords.t('lazyOverlayBoundary.couldNotLoad', { label }) : startupWords.t('lazyOverlayBoundary.encounteredUnexpectedErrorClosed', { label }), {
       id: `lazy-overlay-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
       description: loadFailure
-        ? 'Your open work is safe. Check your connection or try again.'
-        : 'Your open work is safe.',
+        ? startupWords.t('lazyOverlayBoundary.yourOpenWorkSafeCheck')
+        : startupWords.t('lazyOverlayBoundary.yourOpenWorkSafe'),
       ...(onRetry
         ? {
             action: {
-              label: 'Retry',
+              label: startupWords.t('lazyOverlayBoundary.retry'),
               onClick: () => onRetry(),
             },
           }

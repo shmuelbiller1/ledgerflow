@@ -1,3 +1,4 @@
+import { inOneSaving, workspaceIn } from '../db/oneSaving';
 import { booksCurrency } from '../../lib/bookCurrency';
 import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { ledgerCreate, ledgerMark } from './ledgerDoor';
@@ -49,9 +50,8 @@ export async function disposeAsset(db: Firestore, input: DisposeInput, outerTx?:
     const problem = portionProblem(Number(input.portionPercent));
     if (problem) throw new DisposalError(400, problem);
   }
-  const run = <R>(work: (t: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
-  return run(async t => {
-    const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
+  return inOneSaving(db, outerTx, async t => {
+    const workspace = await workspaceIn(db, t, input.workspaceId);
     if (!workspace) throw new DisposalError(404, 'Workspace not found');
     if (!WRITERS.includes(workspaceRole(workspace, input.uid))) throw new DisposalError(403, 'Viewers cannot dispose of assets');
     const today = formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC');
@@ -160,9 +160,8 @@ export async function disposeAsset(db: Firestore, input: DisposeInput, outerTx?:
 
 /** Undo a disposal: its entry is voided and the asset is as it was before, while the date is open. */
 export async function undoDisposal(db: Firestore, input: Actor & { assetId: string }, outerTx?: DbTransaction) {
-  const run = <R>(work: (t: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
-  return run(async t => {
-    const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
+  return inOneSaving(db, outerTx, async t => {
+    const workspace = await workspaceIn(db, t, input.workspaceId);
     if (!workspace) throw new DisposalError(404, 'Workspace not found');
     if (!WRITERS.includes(workspaceRole(workspace, input.uid))) throw new DisposalError(403, 'Viewers cannot change assets');
     const assetRef = db.collection('assets').doc(input.assetId);

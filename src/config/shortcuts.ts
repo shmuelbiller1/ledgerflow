@@ -1,3 +1,4 @@
+import { shortcutsWords } from '../locales/areas/shortcuts';
 /**
  * Keyboard shortcuts (I-10): one list for the keys App.tsx listens to and the "Keyboard shortcuts"
  * card (press ?, or "Keyboard shortcuts" in the command palette). Keys are written as
@@ -9,7 +10,7 @@
 export type ShortcutId =
   | 'newInvoice' | 'newBill' | 'newJournalEntry'
   | 'palette' | 'quickEntry' | 'overview' | 'transactions' | 'ledger' | 'reports' | 'export'
-  | 'import' | 'theme' | 'focus' | 'diagnostics' | 'architecture' | 'shortcuts' | 'pinPage';
+  | 'import' | 'theme' | 'focus' | 'diagnostics' | 'healthCheck' | 'shortcuts' | 'pinPage' | 'listSearch';
 
 export interface Shortcut {
   id: ShortcutId;
@@ -19,23 +20,24 @@ export interface Shortcut {
 }
 
 export const SHORTCUTS: Shortcut[] = [
-  { id: 'newInvoice', keys: ['n i'], label: 'New invoice' },
-  { id: 'newBill', keys: ['n b'], label: 'New bill' },
-  { id: 'newJournalEntry', keys: ['n j'], label: 'New journal entry' },
-  { id: 'palette', keys: ['mod+k'], label: 'Command palette (search and go anywhere)' },
-  { id: 'quickEntry', keys: ['mod+shift+e'], label: 'Quick entry' },
-  { id: 'overview', keys: ['mod+1'], label: 'Overview' },
-  { id: 'transactions', keys: ['mod+2'], label: 'Transactions' },
-  { id: 'ledger', keys: ['mod+3'], label: 'Ledger & Journal' },
-  { id: 'reports', keys: ['mod+4'], label: 'Reports' },
-  { id: 'export', keys: ['mod+e'], label: 'Export transactions' },
-  { id: 'import', keys: ['mod+i'], label: 'Import a bank statement' },
-  { id: 'theme', keys: ['mod+shift+d'], label: 'Light / dark theme' },
-  { id: 'focus', keys: ['mod+shift+f'], label: 'Focus mode' },
-  { id: 'diagnostics', keys: ['mod+shift+k'], label: 'Diagnostic console' },
-  { id: 'architecture', keys: ['mod+shift+a'], label: 'System architecture' },
-  { id: 'shortcuts', keys: ['?', 'mod+/'], label: 'Keyboard shortcuts' },
-  { id: 'pinPage', keys: ['alt+p'], label: 'Pin or unpin this page (pinned pages: Alt+1 … Alt+9)' },
+  { id: 'newInvoice', keys: ['n i'], get label() { return shortcutsWords.t('shortcuts.newInvoice'); } },
+  { id: 'newBill', keys: ['n b'], get label() { return shortcutsWords.t('shortcuts.newBill'); } },
+  { id: 'newJournalEntry', keys: ['n j'], get label() { return shortcutsWords.t('shortcuts.newJournalEntry'); } },
+  { id: 'palette', keys: ['mod+k'], get label() { return shortcutsWords.t('shortcuts.commandPaletteSearchGoAnywhere'); } },
+  { id: 'listSearch', keys: ['/', 'shift+/'], get label() { return shortcutsWords.t('shortcuts.searchThisList'); } },
+  { id: 'quickEntry', keys: ['mod+shift+e'], get label() { return shortcutsWords.t('shortcuts.quickEntry'); } },
+  { id: 'overview', keys: ['mod+1'], get label() { return shortcutsWords.t('shortcuts.overview'); } },
+  { id: 'transactions', keys: ['mod+2'], get label() { return shortcutsWords.t('shortcuts.transactions'); } },
+  { id: 'ledger', keys: ['mod+3'], get label() { return shortcutsWords.t('shortcuts.ledgerJournal'); } },
+  { id: 'reports', keys: ['mod+4'], get label() { return shortcutsWords.t('shortcuts.reports'); } },
+  { id: 'export', keys: ['mod+e'], get label() { return shortcutsWords.t('shortcuts.exportTransactions'); } },
+  { id: 'import', keys: ['mod+i'], get label() { return shortcutsWords.t('shortcuts.importBankStatement'); } },
+  { id: 'theme', keys: ['mod+shift+d'], get label() { return shortcutsWords.t('shortcuts.lightDarkTheme'); } },
+  { id: 'focus', keys: ['mod+shift+f'], get label() { return shortcutsWords.t('shortcuts.focusMode'); } },
+  { id: 'diagnostics', keys: ['mod+shift+k'], get label() { return shortcutsWords.t('shortcuts.diagnosticConsole'); } },
+  { id: 'healthCheck', keys: ['mod+shift+a'], get label() { return shortcutsWords.t('shortcuts.ledgerHealthCheck'); } },
+  { id: 'shortcuts', keys: ['?', 'mod+/'], get label() { return shortcutsWords.t('shortcuts.keyboardShortcuts'); } },
+  { id: 'pinPage', keys: ['alt+p'], get label() { return shortcutsWords.t('shortcuts.pinUnpinPagePinnedPages'); } },
 ];
 
 /** True on a Mac (⌘, ⇧ labels); Ctrl / Shift elsewhere. */

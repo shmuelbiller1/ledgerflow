@@ -1,4 +1,5 @@
 import { BRAND_NAME } from '../config/brand';
+import { appShared } from '../locales/areas/app-shared';
 /**
  * The one plan table. The public pricing page, Settings → Billing & Plan, the admin policy dialog,
  * the server's plan capacity meters and Stripe checkout all read from here, so a price or meter is
@@ -63,8 +64,8 @@ export interface Plan {
 /** Sets of books, people, storage and AI credits are the owner's final table (22 Dec 2026, #1423). */
 export const PLANS: Plan[] = [
   {
-    id: 'free', name: 'Free', monthlyUsd: 0,
-    description: `For trying ${BRAND_NAME} and solo books with unlimited entries`,
+    id: 'free', get name() { return appShared.t('plans.free'); }, monthlyUsd: 0,
+    get description() { return appShared.t('plans.tryingSoloBooksUnlimitedEntries', { product: BRAND_NAME }); },
     limits: {
       transactions: null,
       entities: 2,
@@ -78,16 +79,16 @@ export const PLANS: Plan[] = [
       assistantModelTurnsPerMonth: 50,
       assistantCentsPerMonth: 25,
     },
-    features: [
-      'Unlimited ledger entries & bank rules',
-      '2 companies · unlimited custom dimensions & labels',
-      '1 person · 500 MB document vault',
-      'All standard reports & English/Hebrew invoices',
-    ],
+    get features() { return [
+      appShared.t('plans.feature.free1'),
+      appShared.t('plans.feature.free2'),
+      appShared.t('plans.feature.free3'),
+      appShared.t('plans.feature.free4'),
+    ]; },
   },
   {
-    id: 'growth', name: 'Growth', monthlyUsd: 29,
-    description: 'For active businesses, growing teams and boutique bookkeepers',
+    id: 'growth', get name() { return appShared.t('plans.growth'); }, monthlyUsd: 29,
+    get description() { return appShared.t('plans.activeBusinessesGrowingTeamsBoutique'); },
     limits: {
       transactions: null,
       entities: 10,
@@ -101,16 +102,16 @@ export const PLANS: Plan[] = [
       assistantModelTurnsPerMonth: 1_000,
       assistantCentsPerMonth: 500,
     },
-    features: [
-      'Unlimited entries & calibrated auto-posting',
-      '10 companies · 5 firm clients · unlimited custom dimensions & labels',
-      '5 people · $50k/mo payment volume tier',
-      'Bank import, Pay-by-Bank (ACH) & multi-currency',
-    ],
+    get features() { return [
+      appShared.t('plans.feature.growth1'),
+      appShared.t('plans.feature.growth2'),
+      appShared.t('plans.feature.growth3'),
+      appShared.t('plans.feature.growth4'),
+    ]; },
   },
   {
-    id: 'pro', name: 'Pro', monthlyUsd: 99, recommended: true,
-    description: 'For groups of companies, multi-branch businesses & accounting practices',
+    id: 'pro', get name() { return appShared.t('plans.pro'); }, monthlyUsd: 99, recommended: true,
+    get description() { return appShared.t('plans.groupsCompaniesMultiBranchBusinesses'); },
     limits: {
       transactions: null,
       entities: 50,
@@ -124,16 +125,16 @@ export const PLANS: Plan[] = [
       assistantModelTurnsPerMonth: 5_000,
       assistantCentsPerMonth: 2_500,
     },
-    features: [
-      'Unlimited entries · 50 companies · 25 people',
-      '25 firm clients · unlimited custom dimensions & labels',
-      'Owner Advisor (late-payer & hiring scenarios)',
-      'Self-balancing labels, payroll, stock & lender pack',
-    ],
+    get features() { return [
+      appShared.t('plans.feature.pro1'),
+      appShared.t('plans.feature.pro2'),
+      appShared.t('plans.feature.pro3'),
+      appShared.t('plans.feature.pro4'),
+    ]; },
   },
   {
-    id: 'enterprise', name: 'Enterprise', monthlyUsd: 299,
-    description: 'For consolidated groups, CPA firms & large organisations',
+    id: 'enterprise', get name() { return appShared.t('plans.enterprise'); }, monthlyUsd: 299,
+    get description() { return appShared.t('plans.consolidatedGroupsCpaFirmsLarge'); },
     limits: {
       transactions: null,
       entities: 250,
@@ -147,12 +148,12 @@ export const PLANS: Plan[] = [
       assistantModelTurnsPerMonth: 25_000,
       assistantCentsPerMonth: 7_500,
     },
-    features: [
-      'Up to 250 consolidated companies & NCI eliminations',
-      '100 people · 250 firm clients · unlimited custom dimensions & labels',
-      'Zero vendor payout platform fee · 0.10% card tier',
-      'Tamper-evident hash chain, US+IL dual tax & two-person rule',
-    ],
+    get features() { return [
+      appShared.t('plans.feature.enterprise1'),
+      appShared.t('plans.feature.enterprise2'),
+      appShared.t('plans.feature.enterprise3'),
+      appShared.t('plans.feature.enterprise4'),
+    ]; },
   },
 ];
 

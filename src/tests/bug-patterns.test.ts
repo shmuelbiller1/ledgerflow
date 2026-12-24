@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { scan, scanFinancialIntegrity, counts, tickedRows, type Kind } from '../../scripts/bug-patterns';
 import { runOnce, workspaceScope, attempt, allSettledWrites } from '../lib/serverAction';
+import { readScreenSource } from './helpers/screenSource';
 
 const found = scan();
 
@@ -104,7 +105,7 @@ test('all 13 issue mechanisms have explicit call-site recall (not just any findi
   assert.equal(ISSUE_MECHANISMS.length, 13);
   assert.equal(new Set(ISSUE_MECHANISMS.map(x => x.issue)).size, 13);
   const missing = ISSUE_MECHANISMS.flatMap(({ issue, file, markers }) => {
-    const source = fs.readFileSync(file, 'utf8');
+    const source = readScreenSource(file);
     return markers.filter(marker => !source.includes(marker)).map(marker => `#${issue} ${file}: missing ${marker}`);
   });
   assert.deepEqual(missing, [], 'Update issue-specific regression coverage whenever an implementation changes');
@@ -186,11 +187,11 @@ test('#657: financial scanner catches variable-held collection("transactions") d
 test('AU-6: the door refuses entries that could not be valid', async () => {
   const { checkLedgerEntry } = await import('../server/services/ledgerDoor');
   const ok = { workspaceId: 'w', totalAmountCents: 500, lines: [{ accountId: 'a', amountCents: 500 }, { accountId: 'b', amountCents: -500 }] };
-  assert.doesNotThrow(() => checkLedgerEntry(ok));
-  assert.throws(() => checkLedgerEntry({ ...ok, workspaceId: '' }), /workspace/);
-  assert.throws(() => checkLedgerEntry({ ...ok, lines: [{ accountId: 'a', amountCents: 500 }, { accountId: 'b', amountCents: -400 }] }));
-  assert.throws(() => checkLedgerEntry({ ...ok, lines: [{ accountId: 'a', amountCents: 5.5 }, { accountId: 'b', amountCents: -5.5 }] }), /whole cents/);
-  assert.throws(() => checkLedgerEntry({ ...ok, totalAmountCents: 900 }), /does not match/);
+  assert.doesNotThrow(() => checkLedgerEntry(ok, 'USD'));
+  assert.throws(() => checkLedgerEntry({ ...ok, workspaceId: '' }, 'USD'), /workspace/);
+  assert.throws(() => checkLedgerEntry({ ...ok, lines: [{ accountId: 'a', amountCents: 500 }, { accountId: 'b', amountCents: -400 }] }, 'USD'));
+  assert.throws(() => checkLedgerEntry({ ...ok, lines: [{ accountId: 'a', amountCents: 5.5 }, { accountId: 'b', amountCents: -5.5 }] }, 'USD'), /whole cents/);
+  assert.throws(() => checkLedgerEntry({ ...ok, totalAmountCents: 900 }, 'USD'), /does not match/);
 });
 
 

@@ -7,7 +7,7 @@ import { errorMessage, requestUser } from '../auth/requestUser';
 import type { DocumentData, Firestore } from '../db/firestore';
 import type { ReportReadScope } from '../reports/readScope';
 import { WorkspaceIdSchema } from '../../schemas';
-import { computePartyAging } from '../../lib/aging';
+import { computePartyAging, openDocuments } from '../../lib/aging';
 import { documentVoidDates } from '../reports/documentVoidDates';
 import { loadAgingSettlements } from '../reports/agingSettlements';
 import {
@@ -62,9 +62,14 @@ export function createOperationalReportRouter({ db, authorize }: ReportReadScope
     const parsed = WorkspaceIdSchema.extend({
       side: z.enum(['customer', 'vendor']),
       asOfDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-    }).safeParse(req.query);
+      detail: z.literal('documents').optional(),
+      // only the documents due in these days, both included
+      dueFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+      dueTo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    }).refine(q => q.detail || !(q.dueFrom || q.dueTo), 'dueFrom and dueTo need detail=documents')
+      .refine(q => !q.dueFrom || !q.dueTo || q.dueFrom <= q.dueTo, 'dueFrom is after dueTo').safeParse(req.query);
     if (!parsed.success) return sendReportError(res, 'Invalid parameters', 400, parsed.error.issues);
-    const { workspaceId, side, asOfDate } = parsed.data;
+    const { workspaceId, side, asOfDate, detail, dueFrom, dueTo } = parsed.data;
 
     try {
       const { data: workspace } = await authorize(workspaceId, requestUser(req));
@@ -80,7 +85,9 @@ export function createOperationalReportRouter({ db, authorize }: ReportReadScope
         documentVoidDates(db, workspaceId, documentType),
       ]);
       const rows = computePartyAging(parties, documents, side, asOfDate, baseCurrency, settlements, voidDates);
-      return res.json({ rows, provenance: serverProvenance() });
+      const open = detail ? { documents: openDocuments(parties, documents, side, asOfDate, baseCurrency, settlements, voidDates)
+        .filter(d => (!dueFrom || d.dueDate >= dueFrom) && (!dueTo || (d.dueDate !== '' && d.dueDate <= dueTo))), ...(dueFrom || dueTo ? { due: { from: dueFrom, to: dueTo } } : {}) } : {};
+      return res.json({ rows, ...open, provenance: serverProvenance() });
     } catch (error) {
       return handleCommonError(res, error, 'Failed to generate party aging report');
     }
@@ -158,7 +165,7 @@ export function createOperationalReportRouter({ db, authorize }: ReportReadScope
     const { workspaceId, startDate, endDate, mode, budgetId } = parsed.data;
 
     try {
-      await authorize(workspaceId, requestUser(req));
+      const { data: workspace } = await authorize(workspaceId, requestUser(req));
       const [allBudgets, accounts, transactions] = await Promise.all([
         streamWorkspaceCollection<SavedBudget>(db, 'budgets', workspaceId),
         streamWorkspaceCollection<ChartAccount>(db, 'chartAccounts', workspaceId),
@@ -169,7 +176,7 @@ export function createOperationalReportRouter({ db, authorize }: ReportReadScope
       const budget = (budgetId ? budgets.find(b => b.id === budgetId) : undefined)
         || budgets.find(b => b.targetType === 'account');
       const periods = splitReportPeriods(startDate, endDate, mode);
-      const report = budget ? computeBudgetActual(budget, accounts, transactions, periods) : null;
+      const report = budget ? computeBudgetActual(budget, accounts, transactions, periods, booksCurrency(workspace)) : null;
       return res.json({ budgets, report, provenance: serverProvenance() });
     } catch (error) {
       return handleCommonError(res, error, 'Failed to generate budget vs actual periods report');

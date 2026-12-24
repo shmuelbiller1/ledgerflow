@@ -17,6 +17,7 @@
 import type { ChartAccount, Transaction, TransactionLine } from '../types';
 import { resolveAccountRole } from './accountUtils';
 import { isPostable, lineAmount } from './txFilters';
+import { booksWords } from '../locales/areas/books-words';
 
 /** The metadata key every petty cash entry carries, so the screen can tell its movements apart. */
 export const PETTY_CASH_KEY = 'pettyCash';
@@ -74,12 +75,12 @@ export function overShortChoices(accounts: ChartAccount[]): ChartAccount[] {
  * What the ledger says is in the box: every posted line on the box account, in the entry's own
  * exchange rate. This is the "book" side of a count — a draft or void entry moves nothing.
  */
-export function pettyCashBalanceCents(boxAccountId: string, transactions: Transaction[]): number {
+export function pettyCashBalanceCents(boxAccountId: string, transactions: Transaction[], homeCurrency: string | undefined): number {
   let sum = 0;
   for (const tx of transactions || []) {
     if (!isPostable(tx)) continue;
     for (const transactionLine of tx.lines || []) {
-      if (transactionLine.accountId === boxAccountId) sum += lineAmount(transactionLine, tx);
+      if (transactionLine.accountId === boxAccountId) sum += lineAmount(transactionLine, tx, homeCurrency);
     }
   }
   return sum === 0 ? 0 : sum;
@@ -94,13 +95,13 @@ export interface PettyCashMovement {
 }
 
 /** The posted entries that touched the box, newest first, with what each moved. */
-export function pettyCashMovements(boxAccountId: string, transactions: Transaction[]): PettyCashMovement[] {
+export function pettyCashMovements(boxAccountId: string, transactions: Transaction[], homeCurrency: string | undefined): PettyCashMovement[] {
   const movements: PettyCashMovement[] = [];
   for (const tx of transactions || []) {
     if (!isPostable(tx)) continue;
     const amountCents = (tx.lines || [])
       .filter(l => l.accountId === boxAccountId)
-      .reduce((sum, l) => sum + lineAmount(l, tx), 0);
+      .reduce((sum, l) => sum + lineAmount(l, tx, homeCurrency), 0);
     if (!amountCents) continue;
     const kind = tx.metadata?.[PETTY_CASH_KEY];
     movements.push({
@@ -115,8 +116,8 @@ export function pettyCashMovements(boxAccountId: string, transactions: Transacti
 
 function boxProblem(boxAccountId: string, accounts: ChartAccount[]): string | null {
   const box = accounts.find(a => a.id === boxAccountId);
-  if (!box) return 'Choose the petty cash account (a cash-type bank account).';
-  if (resolveAccountRole(box) !== 'cash') return `${accountName(box)} is not a bank or cash account.`;
+  if (!box) return booksWords.t('pettyCash.choosePettyCashAccountCash');
+  if (resolveAccountRole(box) !== 'cash') return booksWords.t('loans.notBankCashAccount', { accountName: accountName(box) });
   return null;
 }
 
@@ -124,11 +125,11 @@ function boxProblem(boxAccountId: string, accounts: ChartAccount[]): string | nu
 export function spendProblem(draft: PettyCashSpendDraft, accounts: ChartAccount[]): string | null {
   const badBox = boxProblem(draft.boxAccountId, accounts);
   if (badBox) return badBox;
-  if (!Number.isInteger(draft.amountCents) || draft.amountCents <= 0) return 'Give a positive amount.';
+  if (!Number.isInteger(draft.amountCents) || draft.amountCents <= 0) return booksWords.t('pettyCash.givePositiveAmount');
   const category = accounts.find(a => a.id === draft.categoryAccountId);
-  if (!category) return 'Choose the expense account the spending goes to.';
-  if (category.type !== 'expense') return `${accountName(category)} is not an expense account.`;
-  if (!DATE.test(draft.date)) return 'Give the date of the spending.';
+  if (!category) return booksWords.t('pettyCash.chooseExpenseAccountSpendingGoes');
+  if (category.type !== 'expense') return booksWords.t('loans.notExpenseAccount', { accountName: accountName(category) });
+  if (!DATE.test(draft.date)) return booksWords.t('pettyCash.giveDateSpending');
   return null;
 }
 
@@ -136,12 +137,12 @@ export function spendProblem(draft: PettyCashSpendDraft, accounts: ChartAccount[
 export function topUpProblem(draft: PettyCashTopUpDraft, accounts: ChartAccount[]): string | null {
   const badBox = boxProblem(draft.boxAccountId, accounts);
   if (badBox) return badBox;
-  if (!Number.isInteger(draft.amountCents) || draft.amountCents <= 0) return 'Give a positive amount.';
+  if (!Number.isInteger(draft.amountCents) || draft.amountCents <= 0) return booksWords.t('pettyCash.givePositiveAmount');
   const bank = accounts.find(a => a.id === draft.bankAccountId);
-  if (!bank) return 'Choose the bank account the top-up comes from.';
-  if (resolveAccountRole(bank) !== 'cash') return `${accountName(bank)} is not a bank or cash account.`;
-  if (bank.id === draft.boxAccountId) return 'The top-up must come from a different account than the box itself.';
-  if (!DATE.test(draft.date)) return 'Give the date of the top-up.';
+  if (!bank) return booksWords.t('pettyCash.chooseBankAccountTopUp');
+  if (resolveAccountRole(bank) !== 'cash') return booksWords.t('loans.notBankCashAccount', { accountName: accountName(bank) });
+  if (bank.id === draft.boxAccountId) return booksWords.t('pettyCash.topUpMustComeFrom');
+  if (!DATE.test(draft.date)) return booksWords.t('pettyCash.giveDateTopUp');
   return null;
 }
 
@@ -149,12 +150,12 @@ export function topUpProblem(draft: PettyCashTopUpDraft, accounts: ChartAccount[
 export function countProblem(draft: PettyCashCountDraft, accounts: ChartAccount[]): string | null {
   const badBox = boxProblem(draft.boxAccountId, accounts);
   if (badBox) return badBox;
-  if (!Number.isInteger(draft.countedCents) || draft.countedCents < 0) return 'The cash counted cannot be negative.';
+  if (!Number.isInteger(draft.countedCents) || draft.countedCents < 0) return booksWords.t('pettyCash.cashCountedCannotBeNegative');
   const overShort = accounts.find(a => a.id === draft.overShortAccountId);
-  if (!overShort) return 'Choose the over/short account the difference goes to.';
-  if (overShort.type !== 'expense') return `${accountName(overShort)} is not an expense account.`;
-  if (overShort.id === draft.boxAccountId) return 'The over/short account cannot be the box itself.';
-  if (!DATE.test(draft.date)) return 'Give the date of the count.';
+  if (!overShort) return booksWords.t('pettyCash.chooseOverShortAccountDifference');
+  if (overShort.type !== 'expense') return booksWords.t('loans.notExpenseAccount', { accountName: accountName(overShort) });
+  if (overShort.id === draft.boxAccountId) return booksWords.t('pettyCash.overShortAccountCannotBe');
+  if (!DATE.test(draft.date)) return booksWords.t('pettyCash.giveDateCount');
   return null;
 }
 
@@ -277,5 +278,5 @@ export function createPettyCashCountEntry(input: EntryContext & {
 
 /** The sentence over the box: what the ledger says is in it. */
 export function boxSentence(box: ChartAccount, balanceCents: number, money: (cents: number) => string): string {
-  return `${money(balanceCents)} in ${box.name}, by the books.`;
+  return booksWords.t('pettyCash.books', { amount: money(balanceCents), name: box.name });
 }

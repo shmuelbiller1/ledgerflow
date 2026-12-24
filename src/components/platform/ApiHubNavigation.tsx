@@ -4,7 +4,10 @@ import { cn } from '../../lib/utils';
 
 
 import type { useApiHubModel } from './useApiHubModel';
+import { apiHubWords } from '../../locales/areas/api-hub';
+import { useArea } from '../../locales/useArea';
 export function ApiHubNavigation({ model }: { model: ReturnType<typeof useApiHubModel> }) {
+ const t = useArea(apiHubWords);
  const { activeTab, setActiveTab, loadBillingStatus, fetchLogs } = model;
  return (<div className="flex bg-[var(--ink)] border border-[var(--line)] p-1.5 rounded-xl gap-1 mb-6 max-w-4xl shrink-0 overflow-x-auto">
         <button
@@ -14,7 +17,7 @@ export function ApiHubNavigation({ model }: { model: ReturnType<typeof useApiHub
             activeTab === 'overview' ? "bg-[var(--surface)] text-[var(--text)] shadow-2xs border border-[var(--line)] font-bold" : "text-[var(--muted)] hover:text-[var(--text)]"
           )}
         >
-          Overview
+          {t('apiHubNavigation.overview')}
         </button>
         <button
           onClick={() => setActiveTab('keys')}
@@ -23,7 +26,7 @@ export function ApiHubNavigation({ model }: { model: ReturnType<typeof useApiHub
             activeTab === 'keys' ? "bg-[var(--surface)] text-[var(--text)] shadow-2xs border border-[var(--line)] font-bold" : "text-[var(--muted)] hover:text-[var(--text)]"
           )}
         >
-          Auth Keys
+          {t('apiHubNavigation.authKeys')}
         </button>
         <button
           onClick={() => setActiveTab('docs')}
@@ -32,7 +35,7 @@ export function ApiHubNavigation({ model }: { model: ReturnType<typeof useApiHub
             activeTab === 'docs' ? "bg-[var(--surface)] text-[var(--text)] shadow-2xs border border-[var(--line)] font-bold" : "text-[var(--muted)] hover:text-[var(--text)]"
           )}
         >
-          Docs
+          {t('apiHubNavigation.docs')}
         </button>
         <button
           onClick={() => setActiveTab('sandbox')}
@@ -41,7 +44,7 @@ export function ApiHubNavigation({ model }: { model: ReturnType<typeof useApiHub
             activeTab === 'sandbox' ? "bg-[var(--surface)] text-[var(--text)] shadow-2xs border border-[var(--line)] font-bold text-[var(--pos)] font-black" : "text-[var(--muted)] hover:text-[var(--text)]"
           )}
         >
-          ⚡ Playground Sandbox
+          {t('apiHubNavigation.playgroundSandbox')}
         </button>
         <button
           onClick={() => {
@@ -53,7 +56,7 @@ export function ApiHubNavigation({ model }: { model: ReturnType<typeof useApiHub
             activeTab === 'logs' ? "bg-[var(--surface)] text-[var(--text)] shadow-2xs border border-[var(--line)] font-bold text-[var(--brass-text)]" : "text-[var(--muted)] hover:text-[var(--text)]"
           )}
         >
-          API Logs
+          {t('apiHubNavigation.apiLogs')}
         </button>
         <button
           onClick={() => {
@@ -65,7 +68,7 @@ export function ApiHubNavigation({ model }: { model: ReturnType<typeof useApiHub
             activeTab === 'billing' ? "bg-[var(--surface)] text-[var(--text)] shadow-2xs border border-[var(--line)] font-bold text-[var(--brass-text)]" : "text-[var(--muted)] hover:text-[var(--text)]"
           )}
         >
-          Compute Metering
+          {t('apiHubNavigation.computeMetering')}
         </button>
       </div>);
 }

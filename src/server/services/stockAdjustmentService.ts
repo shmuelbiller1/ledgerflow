@@ -1,6 +1,8 @@
+import { workspaceIn } from '../db/oneSaving';
 import { booksCurrency } from '../../lib/bookCurrency';
 import { ledgerWrite } from './ledgerDoor';
 import Decimal from 'decimal.js';
+import { averageAfter, costFields, unitCostMicroCentsOf, valueOfUnits } from '../../lib/averageCost';
 import { FieldValue } from '../db/firestore';
 import type { Firestore, Transaction } from '../db/firestore';
 import { assertPeriodOpen, validateWorkspaceAccounts } from '../db/firestore';
@@ -63,7 +65,12 @@ export interface StockAdjustmentResult {
   items: Array<{ itemId: string; name: string; before: number; after: number; valueCents: number; unitCostCents: number }>;
 }
 
+const ENTRY_KIND = { purchase: 'stock-purchase', opening: 'stock-opening', adjustment: 'stock-adjustment', count: 'stock-count' } as const;
 const KIND_LABEL = { purchase: 'Stock purchase', opening: 'Opening stock', adjustment: 'Stock adjustment', count: 'Stock count' } as const;
+
+/** What one unit changes hands at: the price given for a purchase, else the item's exact average. */
+const unitMicroOf = (kind: StockAdjustmentInput['kind'], change: StockChange, item: { unitCostCents?: unknown; unitCostMicroCents?: unknown }) =>
+  (kind === 'purchase' && change.unitCostCents !== undefined ? change.unitCostCents * 1_000_000 : unitCostMicroCentsOf(item));
 
 export interface StockAdjustmentAccounts {
   inventoryAcc: { id: string; name: string };
@@ -94,8 +101,7 @@ export async function prepareAdjustStock(db: Firestore, input: StockAdjustmentIn
       if (!item || item.workspaceId !== workspaceId) return [];
       const before = Number(item.quantityAtHand) || 0;
       const delta = input.kind === 'count' ? Number(change.counted) - before : Number(change.quantityChange) || 0;
-      const unitCost = input.kind === 'purchase' && change.unitCostCents !== undefined ? change.unitCostCents : Number(item.unitCostCents) || 0;
-      const valueCents = Math.round(delta * unitCost);
+      const valueCents = valueOfUnits(delta, unitMicroOf(input.kind, change, item));
       return valueCents ? [{ accountId: inventoryAcc.id, amountCents: valueCents }, { accountId: offsetAcc.id, amountCents: -valueCents }] : [];
     });
     if (changes.length) {
@@ -119,7 +125,7 @@ export async function adjustStockInTransaction(db: Firestore, t: Transaction, in
   // books, so an adjust/count/manual-purchase that posts Inventory at the item's actual cost (unitCostCents)
   // would leave the account out of step with the standard-valued stock. These paths were not converted to the
   // standard basis, so they are refused for standard items until they are.
-  const ws = (await t.get(db.collection('workspaces').doc(workspaceId))).data() as Record<string, unknown> | undefined;
+  const ws = await workspaceIn(db, t, workspaceId) as Record<string, unknown> | undefined;
   const standardizing = isStandardizing(ws);
   if (input.locationId) {
     const locNodes = (
@@ -162,17 +168,12 @@ export async function adjustStockInTransaction(db: Firestore, t: Transaction, in
       if (delta.isZero()) return;
       const after = before.plus(delta);
       if (after.lt(0)) throw new StockAdjustmentError(400, `${item.name || change.itemId}: only ${before.toNumber()} on hand, cannot remove ${delta.abs().toNumber()}`);
-      const itemCost = new Decimal(Number(item.unitCostCents) || 0);
-      const unitCost = kind === 'purchase' && change.unitCostCents !== undefined ? new Decimal(change.unitCostCents) : itemCost;
-      if (unitCost.lte(0) && kind !== 'count') throw new StockAdjustmentError(400, `${item.name || change.itemId} has no cost; set its unit cost first`);
-      const valueCents = delta.mul(unitCost).round().toNumber();
-      const data: Record<string, unknown> = { quantityAtHand: after.toNumber(), updatedAt: FieldValue.serverTimestamp() };
-      if (kind === 'purchase' && delta.gt(0)) {
-        // weighted average cost of what is on hand after the purchase
-        const average = before.mul(itemCost).plus(delta.mul(unitCost)).div(after).round().toNumber();
-        data.unitCostCents = average;
-      }
-      moves.push({ itemId: change.itemId, name: String(item.name || change.itemId), before: before.toNumber(), after: after.toNumber(), valueCents, unitCostCents: unitCost.toNumber() });
+      const unitMicro = unitMicroOf(kind, change, item);
+      if (unitMicro <= 0 && kind !== 'count') throw new StockAdjustmentError(400, `${item.name || change.itemId} has no cost; set its unit cost first`);
+      const valueCents = valueOfUnits(delta.toNumber(), unitMicro);
+      const average = averageAfter(before.toNumber(), unitCostMicroCentsOf(item), delta.toNumber(), valueCents);
+      const data: Record<string, unknown> = { quantityAtHand: after.toNumber(), ...costFields(average), updatedAt: FieldValue.serverTimestamp() };
+      moves.push({ itemId: change.itemId, name: String(item.name || change.itemId), before: before.toNumber(), after: after.toNumber(), valueCents, unitCostCents: costFields(unitMicro).unitCostCents });
       updates.push({ ref: refs[i], data });
     });
 
@@ -182,14 +183,17 @@ export async function adjustStockInTransaction(db: Firestore, t: Transaction, in
 
     if (moves.some(m => m.valueCents !== 0)) {
       const label = KIND_LABEL[kind];
+      // W-01: both sides carry the place, so its own books balance and its Inventory is what stands in it
+      const place = input.locationId ? { dimensions: { location: input.locationId } } : {};
       const lines = moves.filter(m => m.valueCents !== 0).map((m, n) => ({
         id: `line-${n + 1}`,
         accountId: inventoryAcc.id,
         accountName: inventoryAcc.name,
         amountCents: m.valueCents,
         description: `${m.name}: ${m.before} → ${m.after}`,
+        ...place,
       }));
-      lines.push({ id: `line-${lines.length + 1}`, accountId: offsetAcc.id, accountName: offsetAcc.name, amountCents: -valueCents, description: input.reason ? `${label}: ${input.reason}` : label });
+      lines.push({ id: `line-${lines.length + 1}`, accountId: offsetAcc.id, accountName: offsetAcc.name, amountCents: -valueCents, description: input.reason ? `${label}: ${input.reason}` : label, ...place });
       const planned = {
         id: 'stock-adjustment-budget-plan', workspaceId, uid: input.user.uid, date, status: 'completed', type: 'journal', currency,
         totalAmountCents: Math.abs(valueCents), lines,
@@ -207,7 +211,7 @@ export async function adjustStockInTransaction(db: Firestore, t: Transaction, in
         type: 'journal',
         status: 'approved',
         createdAt: new Date().toISOString(),
-        metadata: { type: `stock-${kind}`, reason: input.reason || null, items: moves.map(m => ({ itemId: m.itemId, before: m.before, after: m.after })) },
+        metadata: { type: ENTRY_KIND[kind], reason: input.reason || null, items: moves.map(m => ({ itemId: m.itemId, before: m.before, after: m.after })) },
         lines,
       }, { workspaceId, user: input.user, wsData: input.wsData }, undefined, t);
       transactionId = tx.id;

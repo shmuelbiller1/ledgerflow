@@ -1,6 +1,7 @@
 import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import React, { useMemo, useState } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
 import { usePagedRows } from '../../hooks/usePagedRows';
 import { ShowMoreRows } from '../common/ShowMoreRows';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -19,6 +20,9 @@ import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import ListSavedFiltersMenu from '../ui/ListSavedFiltersMenu';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { useReportText } from '../reporting/useReportText';
+import { financeWords } from '../../locales/areas/finance';
+import { useArea } from '../../locales/useArea';
+import { stateWord } from '../../lib/stateWord';
 
 function withOccurrenceKeys<T>(items: T[], keyForItem: (item: T) => string) {
   const occurrences = new Map<string, number>();
@@ -31,6 +35,7 @@ function withOccurrenceKeys<T>(items: T[], keyForItem: (item: T) => string) {
 }
 
 function PaymentsView() {
+  const t = useArea(financeWords);
   const reportText = useReportText();
   const role = useCurrentRole();
   // cheques (BE-13) are printed by the people who can pay bills
@@ -55,7 +60,7 @@ function PaymentsView() {
   const [filesPayment, setFilesPayment] = useState<import("../../types").Payment | null>(null);
   const filesDialog = useDialog(() => setFilesPayment(null), Boolean(filesPayment));
   
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useKeptState('payments.search', '');
 
   const filteredPayments = useMemo(() => {
     const term = searchTerm.toLowerCase();
@@ -72,11 +77,11 @@ function PaymentsView() {
     // A-276: w-full min-w-0, so the 800 px table scrolls inside its box on a phone instead of
     // blowing this flex item out to its content width and clipping off the edge
     <div className="w-full min-w-0 p-8 max-w-7xl mx-auto space-y-8 animate-in fade-in duration-500">
-      <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what="this register" />
+      <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what={t('paymentsView.register')} />
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
         <div>
-          <h1 className="text-4xl font-black tracking-tighter text-[var(--text)]">Payments Register</h1>
-          <p className="text-[var(--muted)] mt-2 font-medium">Global ledger of settled capital flows</p>
+          <h1 className="text-4xl font-black tracking-tighter text-[var(--text)]">{t('paymentsView.paymentsRegister')}</h1>
+          <p className="text-[var(--muted)] mt-2 font-medium">{t('paymentsView.globalLedgerSettledCapitalFlows')}</p>
         </div>
       </div>
 
@@ -85,9 +90,9 @@ function PaymentsView() {
           <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none">
             <Search aria-hidden="true" size={18} className="text-[var(--muted)] group-focus-within:text-[var(--brass-text)] transition-colors" />
           </div>
-          <input aria-label="Search payments by entity, method, or reference"
+          <input aria-label={t('paymentsView.searchPaymentsEntityMethodReference')}
             type="text"
-            placeholder="Search payments by entity, method, or reference..."
+            placeholder={t('paymentsView.searchPaymentsEntityMethodReference2')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="input-field w-full pl-12 pr-4 py-4 bg-[var(--surface)] border border-[var(--line)] rounded-[24px] focus:outline-none focus:ring-4 focus:ring-[var(--focus)] focus:border-[var(--focus)] transition-all text-[var(--text)] font-medium placeholder:text-[var(--faint)] shadow-sm"
@@ -103,24 +108,24 @@ function PaymentsView() {
 
       <div className="ledger-card p-1 rounded-xl overflow-hidden">
         <TanStackDataGrid
-caption="Payments Register"
+caption={t('paymentsView.paymentsRegister')}
 data={paged.visible}
 pageSize={paged.visible.length}
 getRowId={payment => payment.id}
 columnScope="payments-register"
 rowHeaderColumn="entity"
 hidePaginationOnSinglePage
-columnNames={['Date','Entity','Method & Ref','Amount','Allocations','Actions']}
-columnLabel="Payments"
+columnNames={[t('creditActionDialog.date'),t('paymentsView.entity'),t('paymentsView.methodRef'),t('creditActionDialog.amount'),t('paymentsView.allocations'),t('paymentsView.actions')]}
+columnLabel={t('paymentsView.payments')}
 enableGlobalFilter={false}
 emptyState={<div className="p-4 text-center">
                     <div className="absolute technical-grid inset-0 opacity-5 pointer-events-none" />
-                    {loading ? <LoadingState what="payments" /> : (
+                    {loading ? <LoadingState what={t('paymentsView.payments2')} /> : (
                     <div className="relative z-10 flex flex-col items-center gap-4">
                       <div className="w-20 h-20 bg-[var(--elevated)]/20 rounded-xl flex items-center justify-center text-[var(--muted)]/30">
                         <DollarSign aria-hidden="true" size={40} />
                       </div>
-                      <p className="text-base font-black text-[var(--muted)] uppercase tracking-[0.3em]">No payments recorded</p>
+                      <p className="text-base font-black text-[var(--muted)] uppercase tracking-[0.3em]">{t('paymentsView.noPaymentsRecorded')}</p>
                     </div>
                     )}
                   </div>}
@@ -130,11 +135,11 @@ columns={[
 { id: 'entity', header: reportText('r.entity-2', 'Entity'), accessorFn: payment => payment.contactName, cell: ({ row: { original: payment } }) => (<div className="flex flex-col">
                       <span className="font-black text-[var(--text)] text-base tracking-tight">{payment.contactName || payment.contactId}</span>
                       <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-1">
-                        {payment.direction === 'received' ? 'Customer' : payment.direction === 'made' ? 'Vendor' : 'Entity'}
+                        {payment.direction === 'received' ? t('paymentsView.customer') : payment.direction === 'made' ? t('paymentsView.vendor') : t('paymentsView.entity')}
                       </span>
                     </div>) },
 { id: 'method-ref', header: reportText('r.col-method-ref', 'Method & Ref'), accessorFn: payment => payment.method, cell: ({ row: { original: payment } }) => (<div className="flex flex-col">
-                      <span className="font-bold text-[var(--text)] capitalize">{payment.method}</span>
+                      <span className="font-bold text-[var(--text)] capitalize">{stateWord(payment.method)}</span>
                       {payment.reference && (
                         <span className="text-xs font-mono text-[var(--muted)] mt-1">{payment.reference}</span>
                       )}
@@ -154,46 +159,46 @@ columns={[
 { id: 'actions', header: reportText('r.actions', 'Actions'), enableSorting: false, cell: ({ row: { original: payment } }) => (<div className="text-end tabular-nums">{<div className="flex items-center justify-end gap-2">
                       <button
                         type="button"
-                        aria-label={`Files for payment ${payment.reference || payment.contactName || payment.id}`}
+                        aria-label={t('paymentsView.filesPayment', { reference: payment.reference || payment.contactName || payment.id })}
                         onClick={() => setFilesPayment(payment)}
                         className="p-2 text-[var(--muted)] hover:text-[var(--brass-text)] hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
-                        title="Attached files"
+                        title={t('paymentsView.attachedFiles')}
                       >
                         <Paperclip aria-hidden="true" size={16} />
                       </button>
-                      <button aria-label="Preview PDF Receipt"
+                      <button aria-label={t('paymentsView.previewPdfReceipt')}
                         onClick={() => setPreviewPayment(payment)}
                         className="p-2 text-[var(--muted)] hover:text-[var(--brass-text)] hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
-                        title="Preview PDF Receipt"
+                        title={t('paymentsView.previewPdfReceipt')}
                       >
                         <Eye aria-hidden="true" size={16} />
                       </button>
-                      <button aria-label="Download PDF Receipt"
+                      <button aria-label={t('paymentsView.downloadPdfReceipt')}
                         onClick={() => downloadDocumentPdf('payment', payment.id, currentWorkspaceId || 'default', `receipt_${payment.number || payment.id}.pdf`)}
                         className="p-2 text-[var(--muted)] hover:text-[var(--brass-text)] hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
-                        title="Download PDF Receipt"
+                        title={t('paymentsView.downloadPdfReceipt')}
                       >
                         <Download aria-hidden="true" size={16} />
                       </button>
                       {canPrintCheques && payment.direction === 'made' && payment.status !== 'void' && (
-                        <button type="button" aria-label={`Print cheque for ${payment.contactName || 'the vendor'}`}
+                        <button type="button" aria-label={t('paymentsView.printCheque', { contactName: payment.contactName || t('paymentsView.vendor2') })}
                           onClick={() => downloadDocumentPdf('cheque', payment.id, currentWorkspaceId || 'default', `cheque_${payment.reference || payment.number || payment.id}.pdf`)}
                           className="p-2 text-[var(--muted)] hover:text-[var(--brass-text)] hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
-                          title="Print cheque (US Letter, cheque on top)">
+                          title={t('paymentsView.printChequeUsLetterCheque')}>
                           <Printer aria-hidden="true" size={16} />
                         </button>
                       )}
                     </div>}</div>) }
 ]}
 />
-        <ShowMoreRows shown={paged.visible.length} total={paged.total} noun="payments" onMore={paged.more} onAll={paged.all} />
+        <ShowMoreRows shown={paged.visible.length} total={paged.total} noun={t('paymentsView.payments2')} onMore={paged.more} onAll={paged.all} />
       </div>
 
       {previewPayment && (
         <PdfPreviewModal
           isOpen={!!previewPayment}
           onClose={() => setPreviewPayment(null)}
-          title={`Payment Receipt ${previewPayment.number || previewPayment.id}`}
+          title={t('paymentsView.paymentReceipt', { number: previewPayment.number || previewPayment.id })}
           documentType="payment"
           documentId={previewPayment.id}
           workspaceId={currentWorkspaceId || 'default'}
@@ -211,11 +216,11 @@ columns={[
           >
             <div className="flex items-center justify-between gap-2 border-b border-[var(--line)] pb-3">
               <h2 id={filesDialog.titleId} className="text-sm font-bold text-[var(--text)]">
-                Payment files · {filesPayment.reference || filesPayment.contactName || filesPayment.id}
+                {t('paymentsView.paymentFiles', { reference: filesPayment.reference || filesPayment.contactName || filesPayment.id })}
               </h2>
               <button
                 type="button"
-                aria-label="Close payment files"
+                aria-label={t('paymentsView.closePaymentFiles')}
                 onClick={() => setFilesPayment(null)}
                 className="p-1.5 rounded text-[var(--muted)] hover:text-[var(--text)]"
               >

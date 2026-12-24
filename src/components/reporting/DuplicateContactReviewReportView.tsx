@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
@@ -10,13 +11,16 @@ import ReportTableScroll from './ReportTableScroll';
 import type { Customer, Vendor } from '../../types';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
+import { stateWord } from '../../lib/stateWord';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 const SIGNAL_LABEL: Record<DuplicateMatchSignal, string> = {
-  'tax-id': 'Same tax ID',
-  email: 'Same email',
-  phone: 'Same phone',
-  name: 'Same normalized name (weak)',
+  get 'tax-id'() { return reportingWords.t('duplicateContactReviewReportView.sameTaxId'); },
+  get email() { return reportingWords.t('duplicateContactReviewReportView.sameEmail'); },
+  get phone() { return reportingWords.t('duplicateContactReviewReportView.samePhone'); },
+  get name() { return reportingWords.t('duplicateContactReviewReportView.sameNormalizedNameWeak'); },
 };
 
 function taxIdOf(contact: Customer | Vendor): string | undefined {
@@ -58,8 +62,9 @@ export function DuplicateContactReviewPanel({ report, loading = false, partial =
   loading?: boolean;
   partial?: boolean;
 }) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
-  const [filter, setFilter] = useState<'all' | 'identifier-match' | 'name-only'>('all');
+  const [filter, setFilter] = useKeptState<'all' | 'identifier-match' | 'name-only'>('report.duplicate-contact-review.filter', 'all');
   const [search, setSearch] = useState('');
   const query = normalizeSearchText(search.trim());
   const visible = report.pairs.filter(pair => {
@@ -110,10 +115,10 @@ export function DuplicateContactReviewPanel({ report, loading = false, partial =
         headRowClassName=""
         bodyClassName=""
         columns={[
-          { header: reportText('r.first-record', 'First record'), className: "text-left font-normal py-1 px-2", headClassName: "text-left py-1 px-2", cell: (pair) => (<><bdi>{pair.left.name || reportText('r.no-name-recorded', 'No name recorded')}</bdi><div className="text-xs text-[var(--muted)]">{pair.left.kind} · <code>{pair.left.id}</code></div></>) },
-          { header: reportText('r.second-record', 'Second record'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (pair) => (<><bdi>{pair.right.name || reportText('r.no-name-recorded', 'No name recorded')}</bdi><div className="text-xs text-[var(--muted)]">{pair.right.kind} · <code>{pair.right.id}</code></div></>) },
+          { header: reportText('r.first-record', 'First record'), className: "text-left font-normal py-1 px-2", headClassName: "text-left py-1 px-2", cell: (pair) => (<><bdi>{pair.left.name || reportText('r.no-name-recorded', 'No name recorded')}</bdi><div className="text-xs text-[var(--muted)]">{stateWord(pair.left.kind)} · <code>{pair.left.id}</code></div></>) },
+          { header: reportText('r.second-record', 'Second record'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (pair) => (<><bdi>{pair.right.name || reportText('r.no-name-recorded', 'No name recorded')}</bdi><div className="text-xs text-[var(--muted)]">{stateWord(pair.right.kind)} · <code>{pair.right.id}</code></div></>) },
           { header: reportText('r.match-reasons', 'Match reasons'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (pair) => pair.signals.map(signal => SIGNAL_LABEL[signal]).join(' · ') },
-          { header: reportText('r.review-strength', 'Review strength'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (pair) => pair.strength === 'name-only' ? 'Weak name suggestion' : 'Identifier match — still review' },
+          { header: reportText('r.review-strength', 'Review strength'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (pair) => pair.strength === 'name-only' ? t('duplicateContactReviewReportView.weakNameSuggestion') : t('duplicateContactReviewReportView.identifierMatchStillReview') },
         ]}
       />
       {!loading && !visible.length && <p className="text-sm text-[var(--muted)]">{reportText('r.no-candidate-pair-matches-this-filter-a-match-is', 'No candidate pair matches this filter. A match is not proof that two records are the same person or business.')}</p>}

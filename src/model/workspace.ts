@@ -16,7 +16,7 @@ import type { AlertSettings, AlertsSent } from '../lib/bookAlerts';
 import type { NotificationType } from '../lib/notifications';
 import type { ScheduledWorkflows } from '../lib/scheduledWork';
 import type { CustomFieldDef } from '../lib/customFields';
-import type { EntityMetadata, DimensionDefinition, Transaction } from './ledger';
+import type { EntityMetadata, DimensionDefinition } from './ledger';
 
 // Workspaces, people and the app: members, invites, notifications, audit log, dashboards, partners.
 // Part of src/types.ts (F-10): import from '../types' as before; it re-exports this file.
@@ -37,6 +37,9 @@ export interface AppNotification {
   eventKey?: string;
 }
 
+/** The other side of a move to another home currency: `rate` is what one of the old currency was worth in the new one on `date`. */
+export interface BooksMove { workspaceId: string; name: string; currency: string; date: string; rate: number }
+
 export interface Workspace {
   id: string;
   uid: string;
@@ -53,6 +56,10 @@ export interface Workspace {
   softLockDate?: string | null;
   /** Partial unlock of a closed date range. Server-only. */
   lockException?: LockException | null;
+  /** Moved to another home currency (#1319 ANY-8 b): these books are read only and the work goes on in the new ones. Server-only. */
+  movedTo?: BooksMove | null;
+  /** The books these were opened from, when the business moved to another home currency. Server-only. */
+  movedFrom?: BooksMove | null;
   /** Workspace email texts (src/lib/emailTemplates.ts); missing ones use the defaults. */
   emailTemplates?: EmailTemplates;
   /** Logo, colour, address, footer and terms on document PDFs (src/lib/branding.ts); set by the server. */
@@ -113,6 +120,8 @@ export interface Workspace {
   refuseNegativeStock?: boolean;
   /** BF-08 step 2: when stock leaves, with the invoice (default) or with a delivery (src/lib/deliveries.ts; server only, owners) */
   goodsLeaveWith?: 'invoice' | 'delivery';
+  /** The balance-sheet account a move of stock between locations passes its value through; none (the default) moves the units only */
+  stockMovesAccountId?: string | null;
   /** M-21 step 2: post receipts and sales at the item's standard cost, differences to a variance account
    * (src/lib/standardCost.ts; server only, owners and accountants). Off by default. */
   standardCosting?: import('../lib/standardCostSettings').StandardCostingSettings;
@@ -318,74 +327,5 @@ export interface User {
 }
 
 export type UserProfile = User;
-
-export interface AnalyticalMetrics {
-  kpis: {
-    revenue: number;
-    prevRevenue: number;
-    expenses: number;
-    prevExpenses: number;
-    netCash: number;
-    prevNetCash: number;
-    burnRate: number;
-    prevBurnRate: number;
-    totalCash: number;
-    runwayMonths: number;
-    healthScore: number;
-    complianceScore: number;
-    volatility: number;
-    cashVelocity: number;
-    concentrationIndex: number;
-    grossMargin: number;
-    operatingMargin: number;
-    currentRatio: number;
-    quickRatio: number;
-    yieldEfficiency: number;
-    prevHealthScore?: number;
-    monteCarloRunway?: { confidence95: number; confidence50: number; failureProbability: number };
-    correlations?: { pairs: { a: string; b: string; score: number; lag: number }[] };
-  };
-  trends: {
-    revenue: number;
-    expenses: number;
-    netCash: number;
-    burnRate: number;
-  };
-  timeSeries: {
-    date: string;
-    inflow: number;
-    outflow: number;
-    balance: number;
-    net: number;
-  }[];
-  allocations: {
-    name: string;
-    value: number;
-  }[];
-  recentActivity: Transaction[];
-  anomalies: {
-    transactionId: string;
-    score: number; // 0-1
-    reason: string;
-    zScore?: number;
-    signature?: string;
-  }[];
-  periodicity: {
-    period: number;
-    confidence: number;
-    label: string;
-  }[];
-  graphCentrality: {
-    id: string;
-    name: string;
-    score: number;
-    type: 'account' | 'merchant';
-  }[];
-  layerStatus: {
-    name: string;
-    status: 'active' | 'standby' | 'error';
-    algorithm: string;
-  }[];
-}
 
 export type AppTab = string;

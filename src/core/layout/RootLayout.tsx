@@ -1,4 +1,7 @@
 import PinnedPagesBar from '../../components/layout/PinnedPagesBar';
+import Breadcrumbs from '../../components/layout/Breadcrumbs';
+import ScreenHelpHeader from '../../components/support/ScreenHelpHeader';
+import { useMostUsedTracker } from '../../hooks/useMostUsedTracker';
 import type { AppTab, FilterCriteria } from '../../types';
 import React, { Suspense } from 'react';
 import { cn, getLocalDateISO } from '../../lib/utils';
@@ -21,6 +24,7 @@ import { useUIStore } from '../../stores/useUIStore';
 
 import ConnectionBanner from '../../components/platform/ConnectionBanner';
 import DataStatusBar from '../../components/layout/DataStatusBar';
+import MovedBooksBanner from '../../components/layout/MovedBooksBanner';
 import PendingDeletionBanner from '../../components/layout/PendingDeletionBanner';
 import LedgerBackupReminder from '../../components/platform/LedgerBackupReminder';
 
@@ -33,6 +37,8 @@ import { useSystemActions } from '../../hooks/useSystemActions';
 
 import { BRAND_NAME } from '../../config/brand';
 import { useLayoutSync } from '../../lib/layoutSync';
+import { layoutWords } from '../../locales/areas/layout';
+import { useArea } from '../../locales/useArea';
 const CommandPalette = createRetryableLazy(() => import('../../components/layout/CommandPalette'));
 const ShortcutOverlay = createRetryableLazy(() => import('../../components/layout/ShortcutOverlay'));
 const DiagnosticConsole = createRetryableLazy(() => import('../../components/intelligence/DiagnosticConsole'));
@@ -40,7 +46,9 @@ const FloatingAssistant = createRetryableLazy(() => import('../../components/int
 
 /** Authenticated and guest workspace shell hosting navigation, views, and global overlays. */
 export function RootLayout() {
+  const t = useArea(layoutWords);
   const { handleAction } = useCommandDispatcher();
+  useMostUsedTracker();
   useServerOpeningSync(); // L-123 step 3b: the server's balances behind computedAccounts
   const txActions = useTransactionActions();
   const ai = useAIActions();
@@ -91,10 +99,8 @@ export function RootLayout() {
     aiBlueprint: useUIStore(state => state.isAIBlueprintOpen),
     commandCenter: useUIStore(state => state.isCommandCenterOpen),
     converter: useUIStore(state => state.isConverterOpen),
-    integrity: useUIStore(state => state.isIntegrityOpen),
     healthCheck: useUIStore(state => state.isHealthCheckOpen),
     entanglement: useUIStore(state => state.isEntanglementOpen),
-    architecture: useUIStore(state => state.isArchitectureOpen)
   };
 
   const handlers = {
@@ -106,10 +112,8 @@ export function RootLayout() {
     closeAIBlueprint: () => useUIStore.getState().setAIBlueprintOpen(false),
     closeCommandCenter: () => useUIStore.getState().setCommandCenterOpen(false),
     closeConverter: () => useUIStore.getState().setConverterOpen(false),
-    closeIntegrity: () => useUIStore.getState().setIntegrityOpen(false),
     closeHealthCheck: () => useUIStore.getState().setHealthCheckOpen(false),
     closeEntanglement: () => useUIStore.getState().setEntanglementOpen(false),
-    closeArchitecture: () => useUIStore.getState().setArchitectureOpen(false),
     handleAction,
     txActions,
     handleQuickAdd: txActions?.handleQuickAdd,
@@ -120,7 +124,7 @@ export function RootLayout() {
     },
     handleAIQuery: async (q: string) => {
       if (ai?.handleAIQuery) return await ai.handleAIQuery(q);
-      return { response: `Analyzed query: ${q}` };
+      return { response: t('rootLayout.analyzedQuery', { q }) };
     },
     handleFilter: (filter: FilterCriteria) => {
       useUIStore.getState().setFilterCriteria(filter);
@@ -137,7 +141,7 @@ export function RootLayout() {
       {/* E-29: keyboard users skip the navigation */}
       {/* the address hash picks the screen, so this moves focus instead of changing the hash */}
       <a href="#main-content" onClick={(e) => { e.preventDefault(); document.getElementById('main-content')?.focus(); }} className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:start-2 focus:z-[1000] focus:inline-flex focus:min-h-11 focus:items-center focus:px-3 focus:rounded-lg focus:border focus:border-[var(--line)] focus:bg-[var(--surface)] focus:text-[var(--text)] focus:shadow-lg">
-        Skip to content
+        {t('rootLayout.skipContent')}
       </a>
       <div className="flex-1 flex overflow-hidden relative">
         {/* Mobile/Tablet Backdrop Dimmer */}
@@ -169,8 +173,23 @@ export function RootLayout() {
         <ConnectionBanner />
         <LedgerBackupReminder />
         <PendingDeletionBanner />
+        <MovedBooksBanner />
         <DataStatusBar />
         {!isFocusMode && <Header onLogout={handleLogout} onLoginPrompt={handleLoginPrompt} />}
+        {!isFocusMode && (
+          <div className="flex min-h-11 shrink-0 items-center gap-2 border-b border-[var(--line)] bg-[var(--surface)] px-2 lg:px-4">
+            <Breadcrumbs />
+            <div className="ms-auto shrink-0">
+              <ScreenHelpHeader activeTab={activeTab as string} />
+            </div>
+          </div>
+        )}
+        {/* Focus mode hides the header rows but keeps contextual Help reachable. */}
+        {isFocusMode && (
+          <div className="flex min-h-11 shrink-0 items-center justify-end border-b border-[var(--line)] bg-[var(--surface)] px-2 lg:px-4">
+            <ScreenHelpHeader activeTab={activeTab as string} />
+          </div>
+        )}
         {!isFocusMode && <PinnedPagesBar />}
         {!isFocusMode && <ModuleSubNav activeTab={activeTab as unknown as string} onTabChange={setActiveTab as unknown as (tabId: string) => void} />}
         
@@ -188,12 +207,12 @@ export function RootLayout() {
       </div>
       
       {/* Non-modal: keeps the current page mounted while the person asks for help. */}
-      {canUseAssistant && <LazyOverlayBoundary key={dialogScope} label="Ask Flo"><FloatingAssistant /></LazyOverlayBoundary>}
+      {canUseAssistant && <LazyOverlayBoundary key={dialogScope} label={t('rootLayout.askFlo')}><FloatingAssistant /></LazyOverlayBoundary>}
       {/* Overlays & Global Components */}
       <BottomNav activeTab={activeTab as unknown as string} onTabChange={setActiveTab as unknown as (tabId: string) => void} />
       {isCommandPaletteOpen && (
         <LazyOverlayBoundary
-          label="Command palette"
+          label={t('commandPalette.commandPalette')}
           onDismiss={() => setCommandPaletteOpen(false)}
           onRetry={() => setCommandPaletteOpen(true)}
         >
@@ -205,7 +224,7 @@ export function RootLayout() {
       </Suspense>
       {isShortcutOverlayOpen && (
         <LazyOverlayBoundary
-          label="Keyboard shortcuts"
+          label={t('shortcutOverlay.keyboardShortcuts')}
           onDismiss={() => setShortcutOverlayOpen(false)}
           onRetry={() => setShortcutOverlayOpen(true)}
         >
@@ -214,7 +233,7 @@ export function RootLayout() {
       )}
       {isDiagnosticConsoleOpen && (
         <LazyOverlayBoundary
-          label="Diagnostic console"
+          label={t('rootLayout.diagnosticConsole')}
           onDismiss={() => setDiagnosticConsoleOpen(false)}
           onRetry={() => setDiagnosticConsoleOpen(true)}
         >

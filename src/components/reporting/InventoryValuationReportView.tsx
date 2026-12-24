@@ -19,6 +19,8 @@ import { inventoryAsOf, type InventoryAsOf } from '../../lib/inventoryAsOf';
 import type { ItemDetails } from '../../lib/stockMoves';
 import { StockClosingPanel } from './StockClosingPanel';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 type Row = InventoryValuationRow & { unknownReason?: string };
@@ -29,7 +31,7 @@ const HISTORY_START = '1900-01-01';
 async function readHistory(workspaceId: string, endDate: string): Promise<ItemDetails[]> {
   const query = new URLSearchParams({ workspaceId, startDate: HISTORY_START, endDate }).toString();
   const data = await runCommand<{ items?: ItemDetails[] }>({ path: `/api/v1/reports/inventory-details?${query}` });
-  if (!Array.isArray(data?.items)) throw new Error('The stock history was not returned.');
+  if (!Array.isArray(data?.items)) throw new Error(reportingWords.t('inventoryValuationReportView.stockHistoryWasNotReturned'));
   return data.items;
 }
 
@@ -59,7 +61,9 @@ export const InventoryValuationReportView: React.FC<{ asOfDate?: string }> = (pr
 };
 
 function ValuationFigures({ asOfDate: pageAsOfDate }: { asOfDate?: string }) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
+  const currency = useBookCurrency();
   const inventory = useLedgerStore(s => s.inventory);
   const accounts = useLedgerStore(s => s.accounts);
   const transactions = useLedgerStore(s => s.transactions);
@@ -73,10 +77,9 @@ function ValuationFigures({ asOfDate: pageAsOfDate }: { asOfDate?: string }) {
   const valuationDate = asOfDate && !future ? asOfDate : today;
   // M-21 step 2: a workspace posting at standard values the stock at the standard in this report too
   const standardCosting = useAuthStore(s => Boolean(s.getCurrentWorkspace()?.standardCosting?.enabled));
-  const report = useMemo(() => computeInventoryValuation(inventory || [], accounts || [], transactions || [], valuationDate, standardCosting),
-    [inventory, accounts, transactions, valuationDate, standardCosting]);
+  const report = useMemo(() => computeInventoryValuation(inventory || [], accounts || [], transactions || [], valuationDate, standardCosting, currency),
+    [inventory, accounts, transactions, valuationDate, standardCosting, currency]);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
-  const currency = useBookCurrency();
   const unknownCap = useLedgerStore(s => s.isDataTruncated && !Object.values(s.truncatedCollections).some(Boolean));
   const chartCapped = useLedgerStore(s => isCollectionCapped(s.truncatedCollections, 'accounts'));
   const ledgerPartial = useLedgerStore(s => isCollectionCapped(s.truncatedCollections, 'transactions')) || chartCapped || unknownCap;
@@ -125,8 +128,8 @@ function ValuationFigures({ asOfDate: pageAsOfDate }: { asOfDate?: string }) {
   const exportCsv = () => {
     // nothing to export until the date's figures are known: an empty file would read as no stock
     if (itemsPartial) { toast.error(reportText('r.stock-export-incomplete', 'CSV is unavailable because the full item list is not loaded.')); return; }
-    if (future) { toast.error(`${asOfDate} is after today: there is no stock valuation for it yet.`); return; }
-    if (past && !asOf) { toast.error(historyError ? `The stock on ${asOfDate} is not available: ${historyError}` : `The stock history for ${asOfDate} is still being read.`); return; }
+    if (future) { toast.error(t('inventoryValuationReportView.afterTodayThereNoStock', { asOfDate })); return; }
+    if (past && !asOf) { toast.error(historyError ? t('inventoryValuationReportView.stockNotAvailable', { asOfDate, historyError }) : t('inventoryValuationReportView.stockHistoryStillBeingRead', { asOfDate })); return; }
     // what the file holds: the stock on the date from the history (unknowns say so, never 0), or today's stock
     try {
       const cellMoney = csvMoneyForCurrency(currency.trim().toUpperCase());
@@ -139,7 +142,7 @@ function ValuationFigures({ asOfDate: pageAsOfDate }: { asOfDate?: string }) {
       toast.error(reportText('r.report-csv-unavailable', 'CSV could not be created. Check the book currency and report amounts.'));
       return;
     }
-    toast.success('Inventory Valuation exported to CSV');
+    toast.success(t('inventoryValuationReportView.inventoryValuationExportedCsv'));
   };
 
   const unknown = (r: Row) => r.unknownReason ? <span className="text-[var(--muted)]">{reportText('r.unknown', 'Unknown')}</span> : null;

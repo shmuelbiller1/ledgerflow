@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
 import { ShowMoreRows } from '../common/ShowMoreRows';
 import { usePagedRows } from '../../hooks/usePagedRows';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -12,6 +13,8 @@ import { LoadingState } from '../ui/LoadingState';
 import ReportEmptyState from './ReportEmptyState';
 import { isCollectionCapped } from '../../lib/ledgerCollections';
 import { CappedCollectionsNote } from '../common/LoadedEntriesOnlyNote';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 const field = 'px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
@@ -23,6 +26,7 @@ const qty = (n: number) => String(Math.round(n * 1e6) / 1e6);
  * each item's units and amount add up below (src/lib/itemRegister.ts).
  */
 export default function ItemRegisterReportView() {
+  const words = useArea(reportingWords);
   const reportText = useReportText();
   const { loading } = useLedgerCollections('inventory', 'invoices', 'bills');
   const home = useBookCurrency();
@@ -31,8 +35,8 @@ export default function ItemRegisterReportView() {
   const invoices = useLedgerStore(s => s.invoices);
   const bills = useLedgerStore(s => s.bills);
   const openRecord = useUIStore(s => s.openRecord);
-  const [side, setSide] = useState<'sales' | 'purchases'>('sales');
-  const [itemId, setItemId] = useState('');
+  const [side, setSide] = useKeptState<'sales' | 'purchases'>('report.item-register.side', 'sales');
+  const [itemId, setItemId] = useKeptState('report.item-register.itemId', '');
   const [from, setFrom] = useState(`${getLocalDateISO().slice(0, 4)}-01-01`);
   const [to, setTo] = useState(getLocalDateISO());
   // R-5: one name lookup per line from a map (not a search of every item), and the register computed once per input
@@ -115,7 +119,7 @@ export default function ItemRegisterReportView() {
               { header: reportText('r.amount', 'Amount'), align: 'right', className: "font-mono py-1 px-2", headClassName: "font-semibold py-1 px-2", cell: (r) => formatCurrency(r.amountCents, r.currency || home) },
             ]}
           />
-          <ShowMoreRows shown={paged.visible.length} total={paged.total} noun="lines" onMore={paged.more} onAll={paged.all} />
+          <ShowMoreRows shown={paged.visible.length} total={paged.total} noun={words('itemRegisterReportView.lines')} onMore={paged.more} onAll={paged.all} />
         </div>
       )}
     </section>

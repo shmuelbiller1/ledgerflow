@@ -12,6 +12,8 @@ import {
   PAYROLL_ACCOUNT_ROLES, PAYROLL_COLUMN_SETS, payrollEntries, readPayrollCsv,
   type PayrollAccountRole, type PayrollAccounts, type PayrollProvider,
 } from '../../lib/payrollProviderImport';
+import { hrWords } from '../../locales/areas/hr';
+import { useArea } from '../../locales/useArea';
 
 interface PayrollImportDialogProps {
   workspaceId: string;
@@ -32,6 +34,7 @@ const accountLabel = (a: ChartAccount) => `${a.code ? `${a.code} - ` : ''}${a.na
  * does not have, a row that does not add up or a facility the books do not have stops the import with the reason.
  */
 export default function PayrollImportDialog({ workspaceId, accounts, dimensions, currency, onClose }: PayrollImportDialogProps) {
+  const t = useArea(hrWords);
   const [provider, setProvider] = useState<PayrollProvider>('gusto');
   const [csv, setCsv] = useState('');
   const [fileName, setFileName] = useState('');
@@ -39,7 +42,7 @@ export default function PayrollImportDialog({ workspaceId, accounts, dimensions,
   const [labelDimensionId, setLabelDimensionId] = useState('');
   const [saving, setSaving] = useState(false);
   const dirty = provider !== 'gusto' || Boolean(csv || fileName || labelDimensionId) || Object.values(chosen).some(Boolean);
-  const guardedClose = useGuardedClose(dirty && !saving, 'payroll import', onClose);
+  const guardedClose = useGuardedClose(dirty && !saving, t('payrollImportDialog.payrollImport'), onClose);
   const { dialogProps, titleId } = useDialog(guardedClose, true);
   const [serverProblems, setServerProblems] = useState<string[]>([]);
   // a new file or a second click makes an earlier answer stale: only the latest request's answer is shown
@@ -91,7 +94,7 @@ export default function PayrollImportDialog({ workspaceId, accounts, dimensions,
       }
       if (mine !== requestSeq.current) return;
       const posted = data.entries || [];
-      toast.success(`Payroll recorded: ${posted.length} ${posted.length === 1 ? 'entry' : 'entries'} (${posted.map(p => p.payDate).join(', ')})`);
+      toast.success(t(posted.length === 1 ? 'payrollImportDialog.payrollRecorded1Entry' : 'payrollImportDialog.payrollRecordedEntries', { count: posted.length, posted: posted.map(p => p.payDate).join(', ') }));
       onClose();
     } catch (err) {
       if (mine === requestSeq.current) setServerProblems([(err as Error).message]);
@@ -105,43 +108,43 @@ export default function PayrollImportDialog({ workspaceId, accounts, dimensions,
       <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
           <div>
-            <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">Import payroll from a provider</h2>
-            <p className="text-xs text-[var(--muted)]">Records what your payroll provider ran: one entry per pay date. It does not run payroll.</p>
+            <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{t('payrollImportDialog.importPayrollFromProvider')}</h2>
+            <p className="text-xs text-[var(--muted)]">{t('payrollImportDialog.recordsWhatYourPayrollProvider')}</p>
           </div>
-          <button type="button" onClick={guardedClose} aria-label="Close payroll import" className="min-h-11 min-w-11 p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <button type="button" onClick={guardedClose} aria-label={t('payrollImportDialog.closePayrollImport')} className="min-h-11 min-w-11 p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
         <form onSubmit={submit} className="p-5 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label htmlFor="payroll-import-provider" className={label}>Provider</label>
+              <label htmlFor="payroll-import-provider" className={label}>{t('payrollImportDialog.provider')}</label>
               <select id="payroll-import-provider" value={provider} onChange={e => setProvider(e.target.value as PayrollProvider)} className={['input-field', field].filter(Boolean).join(' ')}>
                 {(Object.keys(PAYROLL_COLUMN_SETS) as PayrollProvider[]).map(p => <option key={p} value={p}>{PAYROLL_COLUMN_SETS[p].name}</option>)}
               </select>
             </div>
             <div>
-              <label htmlFor="payroll-import-file" className={label}>CSV file</label>
+              <label htmlFor="payroll-import-file" className={label}>{t('payrollImportDialog.csvFile')}</label>
               <input id="payroll-import-file" type="file" accept=".csv,text/csv" onChange={e => loadFile(e.target.files?.[0])} className={field} />
             </div>
             <div className="sm:col-span-2">
-              <label htmlFor="payroll-import-label" className={label}>Split costs by label (optional)</label>
+              <label htmlFor="payroll-import-label" className={label}>{t('payrollImportDialog.splitCostsLabelOptional')}</label>
               <select id="payroll-import-label" value={labelDimensionId} onChange={e => setLabelDimensionId(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')}>
-                <option value="">Do not split</option>
+                <option value="">{t('payrollImportDialog.doNotSplit')}</option>
                 {dimensions.filter(d => !d.isWorld).map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
               </select>
-              <p className="text-xs text-[var(--muted)] mt-1">The file's department or location must name one of this label's values exactly.</p>
+              <p className="text-xs text-[var(--muted)] mt-1">{t('payrollImportDialog.filesDepartmentLocationMustName')}</p>
             </div>
           </div>
 
           {csv && !read.problems.length && (
             <fieldset className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <legend className="text-sm font-semibold text-[var(--text)] mb-2">Accounts</legend>
+              <legend className="text-sm font-semibold text-[var(--text)] mb-2">{t('payrollImportDialog.accounts')}</legend>
               {needed.map(r => (
                 <div key={r.role}>
                   <label htmlFor={`payroll-import-${r.role}`} className={label}>{r.label}</label>
                   <select id={`payroll-import-${r.role}`} value={chosen[r.role] || ''} onChange={e => setChosen(c => ({ ...c, [r.role]: e.target.value || undefined }))} className={['input-field', field].filter(Boolean).join(' ')}>
-                    <option value="">Choose an account</option>
+                    <option value="">{t('payrollImportDialog.chooseAccount')}</option>
                     {choicesFor(r.side, r.role).map(a => <option key={a.id} value={a.id}>{accountLabel(a)}</option>)}
                   </select>
                 </div>
@@ -159,11 +162,11 @@ export default function PayrollImportDialog({ workspaceId, accounts, dimensions,
           {!problems.length && preview.payDates.map(p => (
             <div key={p.payDate} className="border border-[var(--line)] rounded-lg" data-testid="payroll-import-preview">
               <div className="px-3 py-2 bg-[var(--panel)] text-sm font-semibold text-[var(--text)] flex justify-between">
-                <span>Pay date {p.payDate} · {p.totals.people} {p.totals.people === 1 ? 'person' : 'people'}</span>
-                <span className="tabular-nums">Cost {formatCurrency(p.totals.costCents, currency)}</span>
+                <span>{p.totals.people === 1 ? t('payrollImportDialog.payDate1Person', { payDate: p.payDate }) : t('payrollImportDialog.payDatePeople', { payDate: p.payDate, people: p.totals.people })}</span>
+                <span className="tabular-nums">{t('payrollImportDialog.cost', { amount: formatCurrency(p.totals.costCents, currency) })}</span>
               </div>
               <ReportSchedule
-                caption={<>The entry for the pay date {p.payDate}</>}
+                caption={<>{t('payrollImportDialog.entryPayDate', { payDate: p.payDate })}</>}
                 captionClassName="sr-only"
                 tableClassName="w-full text-xs"
                 headRowClassName="text-[var(--muted)]"
@@ -177,14 +180,14 @@ export default function PayrollImportDialog({ workspaceId, accounts, dimensions,
                 rowKey={({ r }) => r.role}
                 rowHeaderClassName="font-normal text-start"
                 columns={[
-                  { header: 'Account', headClassName: 'text-left px-3 py-1', className: 'px-3 py-1 text-[var(--text)]', cell: ({ name }) => name },
+                  { header: t('directDepositDialog.account'), headClassName: 'text-left px-3 py-1', className: 'px-3 py-1 text-[var(--text)]', cell: ({ name }) => name },
                   {
-                    header: 'Debit',
+                    header: t('payrollImportDialog.debit'),
                     headClassName: 'text-right px-3 py-1', className: 'px-3 py-1 text-right tabular-nums',
                     cell: ({ cents }) => (cents > 0 ? formatCurrency(cents, currency) : ''),
                   },
                   {
-                    header: 'Credit',
+                    header: t('payrollImportDialog.credit'),
                     headClassName: 'text-right px-3 py-1', className: 'px-3 py-1 text-right tabular-nums',
                     cell: ({ cents }) => (cents < 0 ? formatCurrency(-cents, currency) : ''),
                   },
@@ -193,11 +196,11 @@ export default function PayrollImportDialog({ workspaceId, accounts, dimensions,
             </div>
           ))}
 
-          <p className="text-xs text-[var(--muted)]">The same file is refused a second time. To correct an imported pay date, reverse its entry (Reverse &amp; Correct), then import the corrected file. Pay the net amount from the bank to the payroll clearing account.</p>
+          <p className="text-xs text-[var(--muted)]">{t('payrollImportDialog.sameFileRefusedSecondTime')}</p>
           <div className="flex justify-end gap-3">
-            <button type="button" onClick={guardedClose} className="min-h-11 px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--elevated)]">Cancel</button>
+            <button type="button" onClick={guardedClose} className="min-h-11 px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--elevated)]">{t('directDepositDialog.cancel')}</button>
             <button type="submit" disabled={saving || !!problems.length || !preview.payDates.length} className="min-h-11 px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--contrast-bg)] text-[var(--contrast-fg)] disabled:opacity-50">
-              {saving ? 'Recording…' : `Record ${preview.payDates.length || ''} ${preview.payDates.length === 1 ? 'entry' : 'entries'}`.replace(/\s+/g, ' ')}
+              {saving ? t('payrollImportDialog.recording') : !preview.payDates.length ? t('payrollImportDialog.recordNoEntries') : t(preview.payDates.length === 1 ? 'payrollImportDialog.recordOneEntry' : 'payrollImportDialog.recordEntries', { count: preview.payDates.length })}
             </button>
           </div>
         </form>

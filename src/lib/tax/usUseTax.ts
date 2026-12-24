@@ -11,6 +11,9 @@
  *    period carry no sales tax, what base of each is taxable by the item's own A-31 category in the
  *    chosen state, and the estimated tax at the state-level rate in force on the bill's date.
  *
+ * Stock bought to resell owes no use tax (the buyer owes it only on what it takes for its own use), so with
+ * `stockForResale` the stock items on the bills are shown on their own and left out of the estimate.
+ *
  * Honesty: the estimate is **state-level only** (county, city and district use-tax additions follow
  * the state's own rules and are not concluded here); a bill line with no item or an unknown category
  * is listed as *unclear for a person to review* and is never counted in the estimate; a bill whose
@@ -33,7 +36,7 @@ export function usUseTaxPack(): TaxRulePack {
     .filter(row => row.rate > 0)
     .map(row => rateRule<UseTaxEffect>({
       id: `us-use-tax-${slug(row.state)}-${slug(row.validFrom)}`,
-      name: `${row.stateName}: use tax where the seller charged no ${row.state} sales tax`,
+      name: taxWords.t('usUseTax.useTaxWhereSellerCharged', { stateName: row.stateName, state: row.state }),
       scope: 'line',
       when: [where('country', ['US']), where('state', [row.state]), where('taxCollectedBySeller', ['no'])],
       effect: {
@@ -41,13 +44,13 @@ export function usUseTaxPack(): TaxRulePack {
         state: row.state,
         stateName: row.stateName,
         rate: row.rate,
-        note: 'state-level rate only; local additions follow the state’s own use-tax rules, and category exemptions are the state’s own answers (A-31)',
+        note: taxWords.t('usUseTax.stateLevelRateOnlyLocal'),
       },
       validFrom: row.validFrom,
       ...(row.validTo ? { validTo: row.validTo } : {}),
-      source: { authority: `${row.stateName} revenue department`, url: row.source, retrieved: row.checked },
+      source: { authority: taxWords.t('usUseTax.revenueDepartment', { stateName: row.stateName }), url: row.source, retrieved: row.checked },
     }));
-  return { id: 'us-use-tax', name: 'US state use tax on uncollected purchases', rules, unmapped: [] };
+  return { id: 'us-use-tax', name: taxWords.t('usUseTax.usStateUseTaxUncollected'), rules, unmapped: [] };
 }
 
 /* ------------------------------------------------------------- the review list */
@@ -71,6 +74,8 @@ export interface UseTaxBill {
 export interface UseTaxItem {
   id: string;
   productTaxCategory?: string;
+  /** none = stock */
+  itemType?: 'stock' | 'service';
 }
 
 export interface UseTaxRow {
@@ -85,6 +90,8 @@ export interface UseTaxRow {
   exemptCents: number;
   /** lines a person must review: no item, an unknown category, or a category the state leaves open */
   unclearCents: number;
+  /** stock bought to resell: no use tax is due on it, so it is shown and never estimated */
+  resaleCents: number;
   /** the state-level rate in force on the bill's date, or undefined when the table has none */
   rate: number | undefined;
   /** taxable lines at the state rate plus reduced lines at their own rate; unclear lines are never estimated */
@@ -97,6 +104,8 @@ export interface UseTaxReview {
   from: string;
   to: string;
   rows: UseTaxRow[];
+  /** all the stock bought to resell on these bills */
+  resaleCents: number;
   totals: { taxableCents: number; unclearCents: number; estimatedUseTaxCents: number };
   skipped: { taxCharged: number; otherCurrency: number; undated: number; notRecorded: number };
   /** a plain-word problem with the request itself; undefined when the review ran */
@@ -121,19 +130,21 @@ export function reviewUseTax(input: {
   to: string;
   workspaceId?: string;
   homeCurrency: string;
+  /** TAX-RESALE: the stock items on these bills are bought to resell; false or absent when they are bought to use */
+  stockForResale?: boolean;
 }): UseTaxReview {
   const state = (input.state || '').toUpperCase();
   const home = input.homeCurrency.toUpperCase();
   const skipped = { taxCharged: 0, otherCurrency: 0, undated: 0, notRecorded: 0 };
-  const base: UseTaxReview = { state, from: input.from, to: input.to, rows: [], totals: { taxableCents: 0, unclearCents: 0, estimatedUseTaxCents: 0 }, skipped };
-  if (!state) return { ...base, problem: 'Choose the state the purchases are used in.' };
+  const base: UseTaxReview = { state, from: input.from, to: input.to, rows: [], resaleCents: 0, totals: { taxableCents: 0, unclearCents: 0, estimatedUseTaxCents: 0 }, skipped };
+  if (!state) return { ...base, problem: taxWords.t('usUseTax.chooseStatePurchasesUsed') };
   if (!USE_TAX_STATES.includes(state)) {
     return NO_STATE_SALES_TAX.includes(state)
-      ? { ...base, problem: `${state} has no state sales tax, so this table has no state use tax for it; local rules are not concluded here.` }
-      : { ...base, problem: `${state} is not in the state sales-tax table (A-22), so no rate is known here.` };
+      ? { ...base, problem: taxWords.t('usUseTax.hasNoStateSalesTax', { state }) }
+      : { ...base, problem: taxWords.t('usUseTax.notStateSalesTaxTable', { state }) };
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.from) || !/^\d{4}-\d{2}-\d{2}$/.test(input.to) || input.from > input.to) {
-    return { ...base, problem: 'The period needs two dates, from first.' };
+    return { ...base, problem: taxWords.t('ilImportServices.periodNeedsTwoDatesFrom') };
   }
   const itemsById = new Map(input.items.map(item => [item.id, item]));
   const scoped = input.bills.filter(bill => !input.workspaceId || !bill.workspaceId || bill.workspaceId === input.workspaceId);
@@ -152,14 +163,15 @@ export function reviewUseTax(input: {
     const rate = stateSalesTaxRate(state, date);
     const row: UseTaxRow = {
       billId: bill.id, date, vendor: bill.vendorName || '', billNumber: bill.number || '', currency: home,
-      taxableCents: 0, reducedCents: 0, exemptCents: 0, unclearCents: 0, rate, estimatedUseTaxCents: 0, note: '',
+      taxableCents: 0, reducedCents: 0, exemptCents: 0, unclearCents: 0, resaleCents: 0, rate, estimatedUseTaxCents: 0, note: '',
     };
-    const lines: Array<{ amountCents: number; treatment: TaxTreatment | 'unknown'; reducedRate?: number }> = bill.splits && bill.splits.length
+    const lines: Array<{ amountCents: number; treatment: TaxTreatment | 'unknown' | 'resale'; reducedRate?: number }> = bill.splits && bill.splits.length
       ? bill.splits.map(split => {
         // an item the line names but the loaded list cannot read is unknown — never the default
         // category; an item that is loaded with no category of its own is 'general' (the vocabulary's
         // own default), which is a recorded fact, not a guess
         const item = split.itemId ? itemsById.get(split.itemId) : undefined;
+        if (input.stockForResale && item && item.itemType !== 'service') return { amountCents: split.amountCents, treatment: 'resale' as const };
         const category = item ? effectiveTaxCategory(item.productTaxCategory) : undefined;
         // UT-01 (audit #1002): the treatment in force on the bill's date, or unknown
         const found = category ? productTreatment(state, category, date) : undefined;
@@ -170,7 +182,8 @@ export function reviewUseTax(input: {
       : [{ amountCents: bill.amountCents, treatment: 'unknown' as const }];
     let estimated = 0;
     for (const line of lines) {
-      if (line.treatment === 'exempt') row.exemptCents += line.amountCents;
+      if (line.treatment === 'resale') row.resaleCents += line.amountCents;
+      else if (line.treatment === 'exempt') row.exemptCents += line.amountCents;
       else if (line.treatment === 'reduced') {
         row.reducedCents += line.amountCents;
         if (line.reducedRate !== undefined && rate !== undefined) estimated += Math.round(line.amountCents * line.reducedRate);
@@ -185,13 +198,14 @@ export function reviewUseTax(input: {
       }
     }
     row.estimatedUseTaxCents = estimated;
-    row.note = rate === undefined ? 'no state rate is known for this date; review on the state’s own return'
-      : row.unclearCents > 0 ? 'some lines have no item category or one the state leaves open: review them, they are not estimated'
+    row.note = rate === undefined ? taxWords.t('usUseTax.noStateRateKnownDate')
+      : row.unclearCents > 0 ? taxWords.t('usUseTax.someLinesHaveNoItem')
       : '';
     rows.push(row);
   }
   rows.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.vendor.localeCompare(b.vendor)));
   base.rows = rows;
+  base.resaleCents = rows.reduce((sum, row) => sum + row.resaleCents, 0);
   base.totals = {
     taxableCents: rows.reduce((sum, row) => sum + row.taxableCents + row.reducedCents, 0),
     unclearCents: rows.reduce((sum, row) => sum + row.unclearCents, 0),
@@ -201,8 +215,9 @@ export function reviewUseTax(input: {
 }
 
 import { csvMoneyIn } from '../csvExport';
+import { taxWords } from '../../locales/areas/tax-words';
 
-export const USE_TAX_CSV_HEADERS = ['Bill date', 'Vendor', 'Bill number', 'Taxable base', 'Reduced-rate base', 'Exempt base', 'Unclear base (review)', 'State rate %', 'Estimated use tax', 'Currency', 'Note'];
+export const USE_TAX_CSV_HEADERS = ['Bill date', 'Vendor', 'Bill number', 'Taxable base', 'Reduced-rate base', 'Exempt base', 'Unclear base (review)', 'State rate %', 'Estimated use tax', 'Currency', 'Note', 'Stock bought to resell'];
 
 export function reviewUseTaxCsvRows(review: UseTaxReview): string[][] {
   return review.rows.map(row => {
@@ -215,7 +230,7 @@ export function reviewUseTaxCsvRows(review: UseTaxReview): string[][] {
       money(row.unclearCents),
       // the rate is a percentage, not money: three decimals, trailing zeros trimmed
       row.rate !== undefined ? (row.rate * 100).toFixed(3).replace(/\.?(?<!0)0+$/, '') : '',
-      money(row.estimatedUseTaxCents), row.currency, row.note,
+      money(row.estimatedUseTaxCents), row.currency, row.note, money(row.resaleCents),
     ];
   });
 }

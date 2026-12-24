@@ -1,6 +1,9 @@
 import React from 'react';
 import { AlertCircle, RefreshCw } from 'lucide-react';
 import { reportClientError } from '../lib/errorTracker';
+import { startupWords } from '../locales/areas/startup';
+import { BRAND_NAME } from '../config/brand';
+import { isChunkLoadFailure, reloadForNewVersionUnlessUnsaved } from '../lib/chunkReload';
 
 interface Props {
   children: React.ReactNode;
@@ -22,6 +25,8 @@ export class FallbackBoundary extends React.Component<Props, State> {
   }
 
   public componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
+    // a new version went live while this tab was open: its old file is gone, so load the new version
+    if (isChunkLoadFailure(error) && reloadForNewVersionUnlessUnsaved()) return;
     console.error('Uncaught error:', error, errorInfo);
     console.debug("CRASH_DUMP:", error.stack || error.message);
     reportClientError(error, {
@@ -31,6 +36,14 @@ export class FallbackBoundary extends React.Component<Props, State> {
   }
 
   public render() {
+    if (this.state.hasError && isChunkLoadFailure(this.state.error)) {
+      return (
+        <div role="status" className="p-8 max-w-xl mx-auto my-12 text-center space-y-4">
+          <p className="text-sm text-[var(--text)]">{startupWords.t('fallbackBoundary.newVersionReady', { product: BRAND_NAME })}</p>
+          <button type="button" className="btn-tonal min-h-11 px-4" onClick={() => window.location.reload()}>{startupWords.t('fallbackBoundary.reloadApplication')}</button>
+        </div>
+      );
+    }
     if (this.state.hasError) {
       return (
         <div className="min-h-screen flex items-center justify-center bg-[var(--ink)] p-6">
@@ -40,15 +53,15 @@ export class FallbackBoundary extends React.Component<Props, State> {
             </div>
             
             <div className="space-y-2">
-              <h1 className="text-2xl font-semibold text-[var(--text)] tracking-tight font-display">System Exception Detected</h1>
+              <h1 className="text-2xl font-semibold text-[var(--text)] tracking-tight font-display">{startupWords.t('fallbackBoundary.systemExceptionDetected')}</h1>
               <p className="text-sm font-medium text-[var(--muted)]">
-                The application encountered an unexpected error. Please reload the interface.
+                {startupWords.t('fallbackBoundary.applicationEncounteredUnexpectedErrorPlease')}
               </p>
             </div>
 
             <div className="p-4 bg-[var(--ink)] rounded-xl border border-[var(--line)] text-left overflow-auto max-h-40">
               <code className="text-xs font-mono text-[var(--neg)] break-words">
-                {this.state.error?.message || "Unknown rendering exception"}
+                {this.state.error?.message || startupWords.t('fallbackBoundary.unknownRenderingException')}
               </code>
             </div>
 
@@ -57,7 +70,7 @@ export class FallbackBoundary extends React.Component<Props, State> {
               className="btn-primary flex items-center justify-center gap-2 w-full active:scale-[0.98]"
             >
               <RefreshCw size={16} />
-              Reload Application
+              {startupWords.t('fallbackBoundary.reloadApplication')}
             </button>
           </div>
         </div>

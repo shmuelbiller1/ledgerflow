@@ -4,6 +4,8 @@ import { writerRoleRequired } from './sharedRefusals';
 import { consigneeLocationHoldings, consignorLocationHoldings, resolveLocationNode } from '../../lib/consignmentStock';
 import type { StockMove } from '../../lib/stockMoves';
 import type { DimensionNode } from '../../types';
+import { formerNameMoveImpact, type FormerNameImpact } from '../services/worldLockNames';
+import { keepLockNames } from '../services/lockedCompanyNames';
 import { HttpError } from '../auth/requestUser';
 import { FieldValue } from '../db/firestore';
 import { CommandRefusal } from '../utils/commandExecutor';
@@ -68,6 +70,7 @@ const axisSchema = z.object({
   systemDefault: optionalBool,
   role: z.enum(['informational', 'attributed', 'self-balancing']).optional(),
   enforceOnPost: optionalBool,
+  onlyWhereUsed: optionalBool,
   requiredOn: z.object({
     accountIds: z.array(idSchema).max(5000),
     since: z.string().max(40),
@@ -79,6 +82,7 @@ export const dimensionNodeInput = z.object({
   /** write the whole value (`node`), or change the fields named here (`fields`) — not both */
   node: nodeSchema.optional(),
   createOnly: optionalBool.describe('Refuse an existing label instead of replacing it.'),
+  confirmFormerName: optionalBool,
   dimensionId: idSchema.optional(),
   nodeId: idSchema.optional(),
   fields: z.object({
@@ -116,6 +120,19 @@ const nodeRowId = (workspaceId: string, dimensionId: string, nodeId: string) => 
 function assertNodeMayBeSaved(current: Record<string, unknown> | undefined, workspaceId: string, createOnly?: boolean) {
   if (current && (createOnly || current.workspaceId !== workspaceId)) {
     throw new CommandRefusal('This label code is already taken.', 409, 'DUPLICATE_RECORD');
+  }
+}
+
+function formerNameWarningText(impact: FormerNameImpact): string {
+  const formerNames = impact.formerNames.join(', ');
+  const entries = impact.entries;
+  const months = impact.months.join(', ');
+  return `Warning: saving gives another company the former name ${formerNames} of a closed company. Entries affected: ${entries}; months: ${months}. Save anyway?`;
+}
+
+function refuseFormerNameImpact(impact: FormerNameImpact | null, confirmed?: boolean): void {
+  if (impact && !confirmed) {
+    throw new CommandRefusal(formerNameWarningText(impact), 409, 'CONFIRM_REQUIRED', { confirmFormerName: true, ...impact });
   }
 }
 
@@ -223,6 +240,7 @@ async function saveNodeBatch(
   tx: Parameters<CommandDefinition<typeof dimensionNodeInput, NodeResult>['handler']>[1],
   nodes: Array<z.output<typeof nodeSchema>>,
   createOnly?: boolean,
+  confirmFormerName?: boolean,
 ) {
   const byId = new Map<string, z.output<typeof nodeSchema>>();
   for (const n of nodes) byId.set(nodeRowId(ctx.workspaceId, n.dimensionId, n.id), n);
@@ -235,6 +253,8 @@ async function saveNodeBatch(
     assertNodeMayBeSaved(cur, ctx.workspaceId, createOnly);
     await checkConsignee(ctx, tx, n.dimensionId, n.id, cur, n.consignment ?? null, n.status, cache);
   }
+  refuseFormerNameImpact(await formerNameMoveImpact(ctx.db, ctx.workspaceId, ctx.workspace, nodes as unknown as DimensionNode[], tx), confirmFormerName);
+  await keepLockNames(ctx.db, tx, ctx.workspaceId, nodes as unknown as DimensionNode[]);
   const now = new Date().toISOString();
   for (const [id, n] of entries) {
     const { updatedAt: _u, ...rest } = n;
@@ -248,7 +268,7 @@ export const dimensionNodeCommand: CommandDefinition<typeof dimensionNodeInput, 
   roles: NODE_ROLES,
   async handler(ctx: CommandContext, tx, input: NodeInput) {
     if (input.node) {
-      await saveNodeBatch(ctx, tx, [input.node], input.createOnly);
+      await saveNodeBatch(ctx, tx, [input.node], input.createOnly, input.confirmFormerName);
       return { id: input.node.id, dimensionId: input.node.dimensionId, status: input.node.status };
     }
     const rowId = nodeRowId(ctx.workspaceId, input.dimensionId!, input.nodeId!);
@@ -262,6 +282,8 @@ export const dimensionNodeCommand: CommandDefinition<typeof dimensionNodeInput, 
     const patch = Object.fromEntries(Object.entries(named).filter(([, value]) => value !== undefined));
     if (Object.keys(patch).length === 0) return { id: input.nodeId!, dimensionId: input.dimensionId! };
     await checkConsignee(ctx, tx, input.dimensionId!, input.nodeId!, current, input.fields?.consignment, input.fields?.status);
+    refuseFormerNameImpact(await formerNameMoveImpact(ctx.db, ctx.workspaceId, ctx.workspace, [{ ...current, ...patch } as unknown as DimensionNode], tx), input.confirmFormerName);
+    await keepLockNames(ctx.db, tx, ctx.workspaceId, [{ ...current, ...patch } as unknown as DimensionNode]);
     tx.update(ref, { ...patch, updatedAt: new Date().toISOString() });
     return { id: input.nodeId!, dimensionId: input.dimensionId!, status: patch.status as string | undefined };
   },
@@ -270,11 +292,16 @@ export const dimensionNodeCommand: CommandDefinition<typeof dimensionNodeInput, 
       const { id, dimensionId, description } = input.node;
       const existing = await ctx.db.collection('dimensionNodes').doc(nodeRowId(ctx.workspaceId, dimensionId, id)).get();
       assertNodeMayBeSaved(existing.data(), ctx.workspaceId, input.createOnly);
-      return { title: `${input.createOnly ? 'Create' : 'Save'} the label ${id}`, lines: [dimensionId, description] };
+      const impact = await formerNameMoveImpact(ctx.db, ctx.workspaceId, ctx.workspace, [input.node as unknown as DimensionNode]);
+      return { title: `${input.createOnly ? 'Create' : 'Save'} the label ${id}`, lines: [dimensionId, description, ...(impact ? [formerNameWarningText(impact)] : [])] };
     }
     const snapshot = await ctx.db.collection('dimensionNodes').doc(nodeRowId(ctx.workspaceId, input.dimensionId!, input.nodeId!)).get();
     if (!snapshot.exists) throw new HttpError('This label is not in the selected workspace.', 404);
-    return { title: `Change the label ${input.nodeId}`, lines: Object.keys(input.fields || {}) };
+    const current = snapshot.data() as Record<string, unknown>;
+    const { updatedAt: _sentAt, ...named } = input.fields || {};
+    const patch = Object.fromEntries(Object.entries(named).filter(([, value]) => value !== undefined));
+    const impact = await formerNameMoveImpact(ctx.db, ctx.workspaceId, ctx.workspace, [{ ...current, ...patch } as unknown as DimensionNode]);
+    return { title: `Change the label ${input.nodeId}`, lines: [...Object.keys(input.fields || {}), ...(impact ? [formerNameWarningText(impact)] : [])] };
   },
   audit(_input: NodeInput, result: NodeResult) {
     return {
@@ -292,6 +319,7 @@ export const dimensionNodeCommand: CommandDefinition<typeof dimensionNodeInput, 
     refusals: [
       { code: 'INVALID_INPUT', when: 'The value has no code or axis, or the change names fields the label does not have.', next: 'Send the whole value, or only the fields a label carries.' },
       { code: 'DUPLICATE_RECORD', when: 'The chosen code is already in use on a create-only request.', next: 'Reload the values or choose another code.' },
+      { code: 'CONFIRM_REQUIRED', when: 'The saved value takes a former name of a company with a closed month, and confirmFormerName was not sent.', next: 'Show how many entries and which months change company, then send confirmFormerName: true when the person agrees.' },
       { code: 'NOT_FOUND', when: 'The value is not in the selected workspace.', next: 'Reload the labels and choose a value in this workspace.' },
       writerRoleRequired,
     ],
@@ -358,6 +386,7 @@ export const dimensionAxesCommand: CommandDefinition<typeof dimensionAxesInput, 
 export const dimensionNodesMigrateInput = z.object({
   /** the legacy rows, exactly as they sat on the workspace document */
   nodes: z.array(nodeSchema).max(450),
+  confirmFormerName: optionalBool,
   /**
    * Whether this call is the last of the tree, and may therefore clear the legacy field. A chunked caller sends
    * `false` for every chunk but the last: clearing on the first one would drop the rest of the tree if a later
@@ -379,7 +408,7 @@ export const dimensionNodesMigrateCommand: CommandDefinition<typeof dimensionNod
     if (!snapshot.exists) {
       throw Object.assign(new HttpError('This workspace is no longer open.', 404), { code: 'NOT_FOUND' });
     }
-    await saveNodeBatch(ctx, tx, input.nodes);
+    await saveNodeBatch(ctx, tx, input.nodes, undefined, input.confirmFormerName);
     const cleared = input.clearLegacy !== false;
     if (cleared) tx.update(ref, { dimensionNodes: FieldValue.delete() });
     return { migrated: input.nodes.length, cleared };
@@ -432,6 +461,7 @@ export const dimensionNodesMigrateCommand: CommandDefinition<typeof dimensionNod
  */
 export const dimensionNodesInput = z.object({
   nodes: z.array(nodeSchema).min(1).max(450),
+  confirmFormerName: optionalBool,
 }).strict();
 
 type NodesInput = z.output<typeof dimensionNodesInput>;
@@ -442,14 +472,18 @@ export const dimensionNodesCommand: CommandDefinition<typeof dimensionNodesInput
   input: dimensionNodesInput,
   roles: NODE_ROLES,
   async handler(ctx: CommandContext, tx, input: NodesInput) {
-    await saveNodeBatch(ctx, tx, input.nodes);
+    await saveNodeBatch(ctx, tx, input.nodes, undefined, input.confirmFormerName);
     const axes = [...new Set(input.nodes.map(node => node.dimensionId))];
     return { saved: input.nodes.length, axes };
   },
-  async preview(_ctx: CommandContext, input: NodesInput) {
+  async preview(ctx: CommandContext, input: NodesInput) {
+    const impact = await formerNameMoveImpact(ctx.db, ctx.workspaceId, ctx.workspace, input.nodes as unknown as DimensionNode[]);
     return {
       title: `Save ${input.nodes.length} label value(s)`,
-      lines: [...new Set(input.nodes.map(node => node.dimensionId))].map(axis => `${axis}: ${input.nodes.filter(node => node.dimensionId === axis).length}`),
+      lines: [
+        ...[...new Set(input.nodes.map(node => node.dimensionId))].map(axis => `${axis}: ${input.nodes.filter(node => node.dimensionId === axis).length}`),
+        ...(impact ? [formerNameWarningText(impact)] : []),
+      ],
     };
   },
   audit(_input: NodesInput, result: DimensionNodesSaved) {

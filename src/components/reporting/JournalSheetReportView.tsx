@@ -10,6 +10,9 @@ import { useReportText, fill } from './useReportText';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import ReportEmptyState from './ReportEmptyState';
 import { CappedCollectionsNote } from '../common/LoadedEntriesOnlyNote';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
+import { stateWord } from '../../lib/stateWord';
 
 interface Props {
   selectedYear?: number;
@@ -18,6 +21,7 @@ interface Props {
 }
 
 export const JournalSheetReportView: React.FC<Props> = ({ selectedYear, startDate, endDate }) => {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   // R-11 / #926: the sheet says "in your base currency"; the amounts follow the book's currency
   const bookCurrency = useBookCurrency();
@@ -92,7 +96,7 @@ export const JournalSheetReportView: React.FC<Props> = ({ selectedYear, startDat
                   <span className="font-mono text-xs font-bold text-[var(--muted)]">{entry.date}</span>
                   <span className="font-bold text-sm">{entry.description}</span>
                   {entry.type && (
-                    <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-[var(--surface)] text-[var(--muted)] uppercase">{entry.type}</span>
+                    <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-[var(--surface)] text-[var(--muted)] uppercase">{stateWord(entry.type)}</span>
                   )}
                 </div>
                 <div className="flex items-center gap-4 text-xs font-mono">
@@ -125,7 +129,7 @@ export const JournalSheetReportView: React.FC<Props> = ({ selectedYear, startDat
               </div>
             </div>
           ))}
-          <ShowMoreRows shown={visible.length} total={paged.total} noun="entries" onMore={paged.more} onAll={paged.all} />
+          <ShowMoreRows shown={visible.length} total={paged.total} noun={t('journalSheetReportView.entries')} onMore={paged.more} onAll={paged.all} />
         </div>
       )}
     </div>

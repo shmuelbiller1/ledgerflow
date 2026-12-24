@@ -2,6 +2,7 @@ import type { AutoRule, ChartAccount, DimensionNode, Transaction, TransactionLin
 import { setLineDimension } from './dimensionUtils';
 import { disabledRuleGroups, evaluateRuleCondition, ruleGroupName } from './rulesEngine';
 import { byCodeUnit } from './codeUnitOrder';
+import { importShared } from '../locales/areas/import-shared';
 
 /**
  * EG-9: the bank-feed rules, as one pure function used by the server (every imported or synced bank
@@ -103,7 +104,7 @@ export function suggestFromRules(rules: AutoRule[], line: BankRuleLine, context:
       if (!(key in out.dimensions) && typeof value === 'string') out.dimensions[key] = value;
     }
     // a rule's project / class / location (the Rules screen's fields) is a label too; before, a bank line ignored it
-    const labels: Array<[string, string | undefined]> = [['project', rule.action?.targetProject], ['class', rule.action?.targetClass], ['location', rule.action?.targetLocation]];
+    const labels: Array<[string, string | undefined]> = [[importShared.t('bankRules.project'), rule.action?.targetProject], [importShared.t('bankRules.class'), rule.action?.targetClass], [importShared.t('bankRules.location'), rule.action?.targetLocation]];
     for (const [key, value] of labels) {
       const name = typeof value === 'string' ? value.trim() : '';
       if (name && !(key in out.dimensions)) out.dimensions[key] = setLineDimension({} as TransactionLine, key, name, context.nodes as DimensionNode[] | undefined).dimensions?.[key] ?? name;

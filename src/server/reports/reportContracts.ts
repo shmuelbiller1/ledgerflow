@@ -67,7 +67,7 @@ export const ROUTE_CONTRACTS: readonly RouteContract[] = [
   r('/inventory-details', ['startDate', 'endDate'], period('activity-and-balance')),
   r('/stock-aging', ['asOf'], asOf('balance', 'not-applicable')),
   // ── operational (operationalReportRoutes.ts) ──────────────────────────────────────────────────────────────────
-  r('/party-aging', ['side', 'asOfDate'], asOf('documents', 'not-applicable')),
+  r('/party-aging', ['side', 'asOfDate', 'detail', 'dueFrom', 'dueTo'], asOf('documents', 'not-applicable')),
   r('/party-balances', ['asOfDate'], asOf('documents', 'not-applicable')),
   r('/payment-methods', ['startDate', 'endDate', 'compareStartDate', 'compareEndDate'], period()),
   r('/budget-actual-periods', ['startDate', 'endDate', 'mode', 'budgetId'], period()),
@@ -96,6 +96,7 @@ export const ROUTE_CONTRACTS: readonly RouteContract[] = [
   b('/transactions-by-reference', ['from', 'to'], period()),
   b('/general-ledger', ['from', 'to'], { ...period('activity-and-balance'), openingBalances: 'included' }),
   b('/entry-query', ['from', 'to', 'q', 'min', 'max', 'accounts'], period()),
+  b('/older-entries', ['through', 'kind', 'id'], { ...period(), dates: 'none' }),
   b('/entry-years', [], { ...period(), dates: 'none' }),
 ];
 
@@ -152,6 +153,14 @@ export function enforceRouteContract(mount: RouteContract['mount']): express.Req
 export const REGISTRY_LABEL_REPORT_IDS = ['profit-and-loss', 'balance-sheet', 'trial-balance', 'cash-flow-statement', 'general-ledger'] as const;
 
 /** Flo's `run_report` `params` description, from the contracts: where a label filter is taken and how it is written. */
+/**
+ * The reports that answer the usual questions, so a model names one that exists. Sent with every question, so it stays
+ * short; `report-contract-coverage.test.ts` checks each address and parameter against the contracts above.
+ */
+export function runReportNamesDescription(): string {
+  return 'With startDate, endDate: profit-and-loss, by-label (dimensionId), inventory-details. party-balances (asOfDate). aging (type ar: customers owe, ap: owed to suppliers).';
+}
+
 export function runReportParamsDescription(): string {
   const routes = [...new Set(ROUTE_CONTRACTS.filter(c => c.labels && c.method === 'GET' && c.path !== '/pl').map(c => c.path.slice(1)))];
   return [

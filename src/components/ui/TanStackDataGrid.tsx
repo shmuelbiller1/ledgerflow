@@ -1,4 +1,4 @@
-import { useListText } from '../../lib/i18n/useListText';
+import { listsWords } from '../../locales/both/lists';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useGridVirtualization } from './useGridVirtualization';
 import { useGridRecordFocus } from './useGridRecordFocus';
@@ -31,10 +31,13 @@ import { downloadCsv } from '../../lib/csvExport';
 import { listExportTable, type ListExportConfig } from '../../lib/listCsvExports';
 import { useCompactViewport } from '../../lib/useCompactViewport';
 import { isRowNavKey, nextRowId, rowAnnouncement } from '../../lib/rowKeyboardNav';
+import { ClearSearchButton } from './ClearSearchButton';
 import { EmptyState } from './EmptyState';
 import { LoadingState } from './LoadingState';
 import ListColumnChooser from './ListColumnChooser';
 import SavedViewsBar from './SavedViewsBar';
+import { uiWords } from '../../locales/areas/ui';
+import { useArea } from '../../locales/useArea';
 
 /**
  * What "Export CSV" writes. `columns` (optional, parallel to `headers`) ties each export column to a
@@ -136,9 +139,9 @@ export function TanStackDataGrid<TData extends object>({
   matchingCount,
   totalCount,
   dir,
-  caption = 'Data table',
+  caption = uiWords.t('tanStackDataGrid.dataTable'),
   loading = false,
-  loadingWhat = 'records',
+  loadingWhat = uiWords.t('tanStackDataGrid.records'),
   loadingState,
   emptyState,
   filteredEmptyState,
@@ -152,8 +155,8 @@ export function TanStackDataGrid<TData extends object>({
   getRowId,
   selectedIds,
   onSelectionChange,
-  selectAllLabel = 'Select all rows shown',
-  selectRowLabel = () => 'Select row',
+  selectAllLabel = uiWords.t('tanStackDataGrid.selectAllRowsShown'),
+  selectRowLabel = () => uiWords.t('tanStackDataGrid.selectRow'),
   bulkActions,
   selectionSummary,
   footerContent,
@@ -169,8 +172,9 @@ export function TanStackDataGrid<TData extends object>({
   renderDetail,
   hidePaginationOnSinglePage = false,
 }: TanStackDataGridProps<TData>) {
-  const listText = useListText();
-  const searchPlaceholder = prompt ?? listText('Search records...');
+  const t = useArea(uiWords);
+  const listText = useArea(listsWords);
+  const searchPlaceholder = prompt ?? listText('list.searchRecords');
   const columnNames = namedColumns ?? (columnLabel ? columns.map(c => typeof c.header === 'string' ? c.header : c.id ?? '') : undefined);
   const [sorting, setSorting] = useState<SortingState>([]);
   /**
@@ -364,7 +368,7 @@ export function TanStackDataGrid<TData extends object>({
       <tfoot className="border-t border-[var(--line)]">
         <tr className="font-semibold">
           {drawnIds.map((id, index) => {
-            if (index === valueAt) return <td key={id} className="px-4 py-3 text-xs text-[var(--text)] tabular-nums">{totals.value}</td>;
+            if (index === valueAt) return <td key={id} className="px-3 py-3 text-end text-xs text-[var(--text)] tabular-nums">{totals.value}</td>;
             if (index === 0) return <th key={id} scope="row" className="px-4 py-3 text-xs text-start">{totals.label}</th>;
             return <td key={id} className="px-4 py-3" />;
           })}
@@ -373,6 +377,8 @@ export function TanStackDataGrid<TData extends object>({
     );
   }, [totals, filteredRows, table, selectable, columns.length]);
 
+  /** P2-52: numbers stand at the end of their column, under a heading that does too. */
+  const holdsNumbers = (columnId: string) => typeof filteredRows[0]?.getValue(columnId) === 'number';
   const pageCount = table.getPageCount() || 1;
 
   const rowIds = useMemo(() => visibleRows.map(row => resolveRowId(row.original as TData, row.index)), [visibleRows, resolveRowId]);
@@ -435,13 +441,16 @@ export function TanStackDataGrid<TData extends object>({
     return wrapWithColumnScope(
       emptyState ?? (
         <EmptyState
-          title="Nothing here yet"
-          description="Records you add will appear in this list."
+          title={t('tanStackDataGrid.nothingHereYet')}
+          description={t('tanStackDataGrid.recordsYouAddWillAppear')}
         />
       ),
     );
   }
 
+  // P2-62: the words that hid every row can be taken away right here, on every list and report that uses this table
+  const clearSearch = enableGlobalFilter && activeSearch.trim() && visibleRows.length === 0
+    ? <ClearSearchButton onClear={() => handleSearchUpdate('')} /> : null;
   const hasToolbar = enableGlobalFilter || Boolean(toolbarExtra) || showSavedViews || Boolean(columnScope && columnNames?.length) || Boolean(exportConfig);
 
   return wrapWithColumnScope(
@@ -453,7 +462,7 @@ export function TanStackDataGrid<TData extends object>({
               <div className="relative flex-1 min-w-[200px] max-w-xs">
                 <Search aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" size={15} />
                 <input
-                  aria-label={searchLabel || searchPlaceholder || 'Search table'}
+                  aria-label={searchLabel || searchPlaceholder || t('tanStackDataGrid.searchTable')}
                   type="text"
                   value={activeSearch}
                   onChange={e => handleSearchUpdate(e.target.value)}
@@ -489,11 +498,11 @@ export function TanStackDataGrid<TData extends object>({
                 className="inline-flex min-h-11 md:min-h-9 items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] hover:bg-[var(--elevated)] transition-colors"
               >
                 <Download aria-hidden="true" size={14} />
-                <span>{exportConfig.label || 'Export CSV'}</span>
+                <span>{exportConfig.label || t('tanStackDataGrid.exportCsv')}</span>
               </button>
             )}
             <span className="text-xs text-[var(--muted)] font-medium tabular-nums">
-              {listText('Showing {shown} of {total} entries', { shown: visibleRows.length, total: matchingCount ?? filteredRows.length })}
+              {listText('list.showingOfEntries', { shown: visibleRows.length, total: matchingCount ?? filteredRows.length })}
             </span>
           </div>
         </div>
@@ -520,7 +529,7 @@ export function TanStackDataGrid<TData extends object>({
           className="sr-only"
         >
           {activeRowVisible && activeRowId !== null
-            ? rowAnnouncement(rowIds.map(id => ({ id })), activeRowId, (row, index) => (announceRow ? announceRow(row) : `Row ${index + 1}`), visibleRows.map(row => row.original as TData))
+            ? rowAnnouncement(rowIds.map(id => ({ id })), activeRowId, (row, index) => (announceRow ? announceRow(row) : t('tanStackDataGrid.row', { index: index + 1 })), visibleRows.map(row => row.original as TData))
             : ''}
         </p>
       )}
@@ -528,11 +537,11 @@ export function TanStackDataGrid<TData extends object>({
       {showCards ? (
         <div className="space-y-3">
           {visibleRows.length === 0 ? (
-            filteredEmptyState ?? (
+            <>{filteredEmptyState ?? (
               <div className="px-4 py-8 text-center text-xs text-[var(--muted)] font-medium rounded-2xl border border-[var(--line)] bg-[var(--surface)]">
-                {listText('No records found matching query')}
+                {listText('list.noRecordsFoundMatchingQuery')}
               </div>
-            )
+            )}{clearSearch}</>
           ) : (
             <div ref={gridRef} role="region" aria-label={caption} tabIndex={0} className="space-y-3 outline-none rounded-2xl focus-visible:ring-2 focus-visible:ring-[var(--focus)]">{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
             <div role="list" className="space-y-3">
@@ -624,14 +633,14 @@ export function TanStackDataGrid<TData extends object>({
                               : 'none'
                             : undefined
                         }
-                        className="px-3 py-3 text-xs font-bold text-[var(--muted)] uppercase tracking-wider select-none hover:bg-[var(--elevated)] transition-colors"
+                        className={cn('px-3 py-3 text-xs font-bold text-[var(--muted)] uppercase tracking-wider select-none hover:bg-[var(--elevated)] transition-colors', holdsNumbers(header.column.id) ? 'text-end' : 'text-start')}
                       >
                         {canSort ? (
                           <button
                             type="button"
                             data-grid-sort-header
                             onClick={header.column.getToggleSortingHandler()}
-                            className="flex items-center gap-1.5 uppercase font-bold tracking-wider cursor-pointer text-[var(--text)]"
+                            className={cn('flex items-center gap-1.5 text-start uppercase font-bold tracking-wider cursor-pointer text-[var(--text)]', holdsNumbers(header.column.id) && 'ms-auto text-end')}
                           >
                             {flexRender(header.column.columnDef.header, header.getContext())}
                             {{
@@ -657,7 +666,8 @@ export function TanStackDataGrid<TData extends object>({
               {visibleRows.length === 0 ? (
                 <tr>
                   <td colSpan={allColumns.length} className="px-4 py-8 text-center text-xs text-[var(--muted)] font-medium">
-                    {filteredEmptyState ?? listText('No records found matching query')}
+                    {filteredEmptyState ?? listText('list.noRecordsFoundMatchingQuery')}
+                    {clearSearch}
                   </td>
                 </tr>
               ) : (
@@ -696,7 +706,7 @@ export function TanStackDataGrid<TData extends object>({
                             {renderCellContent(cell)}
                           </th>
                         ) : (
-                          <td key={cell.id} className="px-3 py-3 text-xs text-[var(--text)] font-medium">
+                          <td key={cell.id} className={cn('px-3 py-3 text-xs text-[var(--text)] font-medium', holdsNumbers(cell.column.id) && 'text-end')}>
                             {renderCellContent(cell)}
                           </td>
                         ),
@@ -728,7 +738,7 @@ export function TanStackDataGrid<TData extends object>({
           <div className="flex items-center gap-1">
             <button
               type="button"
-              aria-label={listText('First page')}
+              aria-label={listText('list.firstPage')}
               onClick={() => table.setPageIndex(0)}
               disabled={!table.getCanPreviousPage()}
               className="p-2 min-h-11 min-w-11 md:min-h-8 md:min-w-8 flex items-center justify-center text-[var(--muted)] hover:text-[var(--text)] disabled:opacity-30 rounded-lg hover:bg-[var(--elevated)] cursor-pointer"
@@ -737,7 +747,7 @@ export function TanStackDataGrid<TData extends object>({
             </button>
             <button
               type="button"
-              aria-label={listText('Previous page')}
+              aria-label={listText('list.previousPage')}
               onClick={() => table.previousPage()}
               disabled={!table.getCanPreviousPage()}
               className="p-2 min-h-11 min-w-11 md:min-h-8 md:min-w-8 flex items-center justify-center text-[var(--muted)] hover:text-[var(--text)] disabled:opacity-30 rounded-lg hover:bg-[var(--elevated)] cursor-pointer"
@@ -745,11 +755,11 @@ export function TanStackDataGrid<TData extends object>({
               <ChevronLeft aria-hidden="true" size={16} />
             </button>
             <span className="px-3 text-xs font-bold text-[var(--text)] tabular-nums">
-              {listText('Page {page} of {total}', { page: table.getState().pagination.pageIndex + 1, total: pageCount })}
+              {listText('list.pageOf', { page: table.getState().pagination.pageIndex + 1, total: pageCount })}
             </span>
             <button
               type="button"
-              aria-label={listText('Next page')}
+              aria-label={listText('list.nextPage')}
               onClick={() => table.nextPage()}
               disabled={!table.getCanNextPage()}
               className="p-2 min-h-11 min-w-11 md:min-h-8 md:min-w-8 flex items-center justify-center text-[var(--muted)] hover:text-[var(--text)] disabled:opacity-30 rounded-lg hover:bg-[var(--elevated)] cursor-pointer"
@@ -758,7 +768,7 @@ export function TanStackDataGrid<TData extends object>({
             </button>
             <button
               type="button"
-              aria-label={listText('Last page')}
+              aria-label={listText('list.lastPage')}
               onClick={() => table.setPageIndex(pageCount - 1)}
               disabled={!table.getCanNextPage()}
               className="p-2 min-h-11 min-w-11 md:min-h-8 md:min-w-8 flex items-center justify-center text-[var(--muted)] hover:text-[var(--text)] disabled:opacity-30 rounded-lg hover:bg-[var(--elevated)] cursor-pointer"
@@ -768,14 +778,14 @@ export function TanStackDataGrid<TData extends object>({
           </div>
 
           <select
-            aria-label={listText('Rows per page')}
+            aria-label={listText('list.rowsPerPage')}
             value={table.getState().pagination.pageSize}
             onChange={e => table.setPageSize(Number(e.target.value))}
             className="input-field px-2.5 py-1.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-xs font-semibold text-[var(--text)] focus:outline-none"
           >
             {pageSizeOptions.map(size => (
               <option key={size} value={size}>
-                {listText('Show {size} rows', { size })}
+                {listText('list.showRows', { size })}
               </option>
             ))}
           </select>

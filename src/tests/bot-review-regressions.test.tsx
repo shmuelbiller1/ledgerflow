@@ -34,7 +34,7 @@ describe('PR #1457 review regressions', () => {
     try {
       for (const [confidence, layer, expected] of [
         [0.82, 'Rule: test', { label: 'Confident (82%)', bg: 'bg-[var(--pos)]', fg: 'text-[var(--on-pos)]' }],
-        [0.52, 'Bayesian Auto-Learning Model', { label: 'Weak Evidence (52%)', bg: 'bg-[var(--warn)]', fg: 'text-[var(--on-warn)]' }],
+        [0.52, 'Learned from your earlier entries', { label: 'Weak Evidence (52%)', bg: 'bg-[var(--warn)]', fg: 'text-[var(--on-warn)]' }],
       ] as const) {
         MatchingEngine.prototype.debugResolveCategory = () => ({
           accountName: 'Office supplies', layer, confidence,
@@ -66,10 +66,10 @@ describe('PR #1457 review regressions', () => {
     assert.ok(fills.every(Boolean), 'every preset has a concrete colour');
     const pressed = () => buttons.filter(button => button.getAttribute('aria-pressed') === 'true');
     assert.equal(pressed().length, 1, 'a new view starts with one selected preset');
-    assert.equal(pressed()[0].getAttribute('aria-label'), 'Colour #3b82f6', 'the default new-view colour is the blue preset');
-    fireEvent.click(group.querySelector('button[aria-label="Colour #ef4444"]')!);
+    assert.equal(pressed()[0].getAttribute('aria-label'), 'Color #3b82f6', 'the default new-view colour is the blue preset');
+    fireEvent.click(group.querySelector('button[aria-label="Color #ef4444"]')!);
     assert.equal(pressed().length, 1, 'choosing another preset leaves only one selected');
-    assert.equal(pressed()[0].getAttribute('aria-label'), 'Colour #ef4444');
+    assert.equal(pressed()[0].getAttribute('aria-label'), 'Color #ef4444');
   });
 
   test('virtualized transaction rows fit the shared inline editor height in compact and Pro modes', async () => {

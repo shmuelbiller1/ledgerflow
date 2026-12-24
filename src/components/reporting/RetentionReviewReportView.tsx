@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
 import { useCollection } from '../../hooks/useCollection';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -13,6 +14,8 @@ import type { AttachmentCollection } from '../../lib/attachments';
 import type { Bill, CreditNote, DimensionNode, Estimate, Invoice, PurchaseOrder, VendorCredit } from '../../types';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 /** Code names, paths and URL shapes shown as-is: they are not words to translate (EU-G1). */
 const CODE_NAMES = { setting: 'Workspace.retention', uk: 'UK' } as const;
@@ -181,8 +184,9 @@ export function RetentionReviewPanel({ report, asOfDate, loading = false, partia
   attachmentIndexAvailable?: boolean;
   attachmentError?: boolean;
 }) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
-  const [filter, setFilter] = useState<'all' | 'due' | 'not-due' | 'unclassified'>('all');
+  const [filter, setFilter] = useKeptState<'all' | 'due' | 'not-due' | 'unclassified'>('report.retention-review.filter', 'all');
   const [search, setSearch] = useState('');
   const validAsOf = validCustomReportPeriod({ startDate: asOfDate, endDate: asOfDate });
   const query = normalizeSearchText(search.trim());
@@ -266,9 +270,9 @@ export function RetentionReviewPanel({ report, asOfDate, loading = false, partia
             { header: reportText('r.status', 'Status'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.recordStatus || '—' },
             { header: reportText('r.entity-2', 'Entity'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => (<><bdi>{row.entity}</bdi><div className="text-xs text-[var(--muted)]">{row.profileSource}</div></>) },
             { header: reportText('r.country', 'Country'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => (<>{row.countryName}{row.countryCode && row.countryName !== row.countryCode ? ` (${row.countryCode === 'GB' ? 'UK' : row.countryCode})` : ''}</>) },
-            { header: reportText('r.col-period', 'Period'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.periodYears === undefined ? '—' : `${row.periodYears} years` },
+            { header: reportText('r.col-period', 'Period'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.periodYears === undefined ? '—' : t('retentionReviewReportView.years', { periodYears: row.periodYears }) },
             { header: reportText('r.review-due', 'Review due'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.reviewDueOn || '—' },
-            { header: reportText('r.review-status', 'Review status'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.reviewState === 'due' ? 'Due for review' : row.reviewState === 'not-due' ? 'Not yet due' : 'Unclassified' },
+            { header: reportText('r.review-status', 'Review status'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.reviewState === 'due' ? t('retentionReviewReportView.dueReview') : row.reviewState === 'not-due' ? t('retentionReviewReportView.notYetDue') : t('retentionReviewReportView.unclassified') },
             { header: reportText('r.reason', 'Reason'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.reason || '—' },
             { header: reportText('r.source-record', 'Source record'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => <bdi>{row.relatedRecord || '—'}</bdi> },
           ]}

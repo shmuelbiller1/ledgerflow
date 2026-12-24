@@ -1,0 +1,12 @@
+{
+  "capability.calculation.badgeEn": "Calculation only",
+  "capability.calculation.summaryEn": "Calculation only — check these figures with an accountant before filing with a tax authority.",
+  "capability.reviewed.badgeEn": "Reviewed by an accountant",
+  "capability.reviewed.summaryEn": "Reviewed by an accountant — confirm no entries changed since review before filing.",
+  "capability.filing-ready.badgeEn": "Filing-ready",
+  "capability.filing-ready.summaryEn": "Filing-ready — validated against the authority format for this period.",
+  "entityProfiles.vat": "VAT number",
+  "entityProfiles.company": "Company registry",
+  "entityProfiles.tax": "Tax ID",
+  "entityProfiles.other": "Other"
+}

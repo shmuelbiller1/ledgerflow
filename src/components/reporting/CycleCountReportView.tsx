@@ -1,4 +1,5 @@
 import { useReportDates } from './useReportDates';
+import { useKeptState } from '../../hooks/useKeptState';
 import ReportSchedule from './ReportSchedule';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -8,7 +9,7 @@ import { useUIStore } from '../../stores/useUIStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { resolveDimensionLabel } from '../../lib/dimensionUtils';
 import {
-  COUNT_POSTING_NOTE, countInputProblem, countSheetVariance, enterCount, markReady, openCountSheet,
+  countInputProblem, countSheetVariance, enterCount, markReady, openCountSheet,
   readyProblem, type CountSheet,
 } from '../../lib/cycleCounts';
 import { findItemByBarcode, isScannerBurst, readScan } from '../../lib/barcodeScan';
@@ -21,6 +22,8 @@ import InventoryWorkflowTabs from './InventoryWorkflowTabs';
 import ReportEmptyState from './ReportEmptyState';
 import { CappedCollectionsNote } from '../common/LoadedEntriesOnlyNote';
 import { fill, useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
@@ -37,6 +40,7 @@ const CSV_HEADERS = ['Item', 'SKU', 'Expected', 'Counted', 'Difference', 'Unit c
  * differences, values — is computed by `src/lib/cycleCounts.ts` and shown as it is.
  */
 export default function CycleCountReportView({ endDate = '', loadMoves = loadWorkspaceStockMoves, embedded = false }: { endDate?: string; loadMoves?: (workspaceId: string) => Promise<StockMove[]>; embedded?: boolean }) {
+  const t = useArea(reportingWords);
   const dates = useReportDates();
   const reportText = useReportText();
   const items = useLedgerStore(state => state.inventory);
@@ -53,13 +57,13 @@ export default function CycleCountReportView({ endDate = '', loadMoves = loadWor
   const [note, setNote] = useState('');
   const [scanInput, setScanInput] = useState('');
   const [scanMessage, setScanMessage] = useState('');
-  const [activeWorkflow, setActiveWorkflow] = useState<'cycle-count' | 'warehouse'>('cycle-count');
+  const [activeWorkflow, setActiveWorkflow] = useKeptState<'cycle-count' | 'warehouse'>('report.cycle-count.activeWorkflow', 'cycle-count');
   const goToPage = useUIStore(s => s.goToPage);
   const keystrokeTimes = useRef<number[]>([]);
 
   const currency = workspace?.currency || openBooksCurrency();
   const locations = useMemo(() => (nodes || []).filter(n => n.dimensionId === 'location' && n.status !== 'archived'), [nodes]);
-  const locationName = (id: string) => (id === NO_LOCATION ? 'No location' : resolveDimensionLabel(nodes, 'location', id) || id);
+  const locationName = (id: string) => (id === NO_LOCATION ? t('cycleCountReportView.noLocation') : resolveDimensionLabel(nodes, 'location', id) || id);
 
   useEffect(() => {
     let live = true;
@@ -79,7 +83,7 @@ export default function CycleCountReportView({ endDate = '', loadMoves = loadWor
       ...(note.trim() ? { note: note.trim() } : {}),
     });
     setSheet(opened);
-    if (!opened.rows.length) toast.info('The ledger puts nothing at this place — tick “every item” for a full count.');
+    if (!opened.rows.length) toast.info(t('cycleCountReportView.ledgerPutsNothingPlaceTick'));
   };
 
   const variance = sheet ? countSheetVariance(sheet) : null;
@@ -92,7 +96,7 @@ export default function CycleCountReportView({ endDate = '', loadMoves = loadWor
     const result = markReady(sheet, who, new Date().toISOString());
     if (result.problem) { toast.error(result.problem); return; }
     setSheet(result.sheet);
-    toast.success('Sheet marked ready. The adjustment is posted from the Inventory stock count, not here.');
+    toast.success(t('cycleCountReportView.sheetMarkedReadyAdjustmentPosted'));
   };
 
   const onScanBarcode = () => {
@@ -106,22 +110,22 @@ export default function CycleCountReportView({ endDate = '', loadMoves = loadWor
     }
     const match = findItemByBarcode(items, scan.code);
     if (match.status === 'none') {
-      setScanMessage(`No item has barcode “${scan.code}”.`);
+      setScanMessage(t('cycleCountReportView.noItemHasBarcode', { code: scan.code }));
       return;
     }
     if (match.status === 'ambiguous') {
-      setScanMessage(`More than one item uses barcode “${scan.code}” (${match.items.map(i => i.name).join(', ')}) — enter the count on its row.`);
+      setScanMessage(t('cycleCountReportView.moreThanOneItemUses', { code: scan.code, items: match.items.map(i => i.name).join(', ') }));
       return;
     }
     const row = sheet.rows.find(r => r.itemId === match.item.id);
     if (!row) {
-      setScanMessage(`${match.item.name} (${scan.code}) is not on this sheet — tick “List every item” and reopen the sheet to count it here.`);
+      setScanMessage(t('cycleCountReportView.notSheetTickListEvery', { name: match.item.name, code: scan.code }));
       return;
     }
     const nextQty = (row.counted ?? 0) + 1;
     setSheet(current => (current ? enterCount(current, match.item.id, String(nextQty)) : current));
     setScanInput('');
-    setScanMessage(`Scanned ${match.item.name} (${scan.code})${burst ? ' via scanner' : ''}: counted quantity is now ${nextQty}.`);
+    setScanMessage(burst ? t('cycleCountReportView.scannedViaScannerCountedQuantity', { name: match.item.name, code: scan.code, nextQty }) : t('cycleCountReportView.scannedCountedQuantityNow', { name: match.item.name, code: scan.code, nextQty }));
   };
 
   return <>
@@ -133,7 +137,7 @@ export default function CycleCountReportView({ endDate = '', loadMoves = loadWor
     <div role="tabpanel" id="inventory-workflow-panel" aria-labelledby={activeWorkflow === 'cycle-count' ? 'inventory-tab-cycle-count' : 'inventory-tab-warehouse'}>
     {activeWorkflow === 'warehouse' ? <WarehouseOperationsReportView embedded={embedded} /> : <section aria-label={reportText('r.inventory-cycle-count', 'Inventory cycle count')} className="p-4 space-y-4 min-w-0">
     <h2>{reportText('r.inventory-cycle-count', 'Inventory cycle count')}</h2>
-    <p className="text-sm text-[var(--muted)]">{reportText('r.a-count-sheet-for-one-place-the-ledger-s-expecte', 'A count sheet for one place: the ledger\'s expected quantity, what was counted, and the variance in units and at each item\'s own cost.')} {COUNT_POSTING_NOTE}</p>
+    <p className="text-sm text-[var(--muted)]">{reportText('r.a-count-sheet-for-one-place-the-ledger-s-expecte', 'A count sheet for one place: the ledger\'s expected quantity, what was counted, and the variance in units and at each item\'s own cost.')} {t('cycleCountReportView.countPostingNote')}</p>
     {/* R-11 / #926: when the item list is capped in this browser a sheet could leave stock out, so say so */}
     <CappedCollectionsNote testId="cycle-count-capped" keys={['inventory']} what={reportText('r.this-count-sheet', 'this count sheet')} />
     <p className="text-sm text-[var(--muted)]">{reportText('r.a-row-left-blank-is-never-read-as-zero-it-is-lis', 'A row left blank is never read as zero — it is listed as not counted. A row whose stock history does not explain its quantity is marked, so a difference is not blamed on the count before the history is checked. Expected quantities come from the stock-moves ledger (per Location); an item with no history uses its own quantity on hand and says so.')}</p>
@@ -176,7 +180,7 @@ export default function CycleCountReportView({ endDate = '', loadMoves = loadWor
     {sheet && variance && <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
         <h3 className="text-base font-semibold">{locationName(sheet.locationId)} — {dates.dateText(sheet.date)}{sheet.note ? ` — ${sheet.note}` : ''}</h3>
-        <span className={`text-xs px-2 py-1 rounded ${marked ? 'bg-[var(--panel)] text-[var(--text)]' : 'bg-[var(--panel)] text-[var(--muted)]'}`}>{marked ? fill(reportText('r.ready-marked-by-0', 'Ready — marked by {0}'), { 0: sheet.markedReadyBy || 'a person' }) : reportText('r.open', 'Open')}</span>
+        <span className={`text-xs px-2 py-1 rounded ${marked ? 'bg-[var(--panel)] text-[var(--text)]' : 'bg-[var(--panel)] text-[var(--muted)]'}`}>{marked ? fill(reportText('r.ready-marked-by-0', 'Ready — marked by {0}'), { 0: sheet.markedReadyBy || t('cycleCountReportView.person') }) : reportText('r.open', 'Open')}</span>
         <button type="button" onClick={onMarkReady} disabled={marked || Boolean(problem)} className="min-h-11 px-4 rounded border border-[var(--line)] disabled:opacity-50">{reportText('r.mark-ready-no-posting', 'Mark ready (no posting)')}</button>
         <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]"
           onClick={() => downloadCsv(`cycle-count-${sheet.date}`, CSV_HEADERS, sheet.rows.map(row => {

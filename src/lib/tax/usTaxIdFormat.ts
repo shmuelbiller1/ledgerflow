@@ -1,3 +1,4 @@
+import { taxWords } from '../../locales/areas/tax-words';
 /**
  * E-14 — Pure US tax identifier presentation and typing-warning helpers.
  *
@@ -18,12 +19,12 @@ export type UsTaxIdCheck =
   | { state: 'valid-format'; kind: UsTaxIdKind; masked: string; problem: null };
 
 const WARNINGS: Readonly<Record<UsTaxIdProblem, string>> = {
-  characters: 'Enter only ASCII digits and the standard separators for the selected tax ID type.',
-  layout: 'Enter nine digits in the selected EIN or SSN layout.',
-  area: 'This SSN begins with a number that the SSA does not assign.',
-  group: 'The SSN middle two digits cannot be 00.',
-  serial: 'The SSN last four digits cannot be 0000.',
-  placeholder: 'An all-zero number is a placeholder, not a usable tax ID.',
+  get characters() { return taxWords.t('usTaxIdFormat.enterOnlyAsciiDigitsStandard'); },
+  get layout() { return taxWords.t('usTaxIdFormat.enterNineDigitsSelectedEin'); },
+  get area() { return taxWords.t('usTaxIdFormat.ssnBeginsNumberSsaDoes'); },
+  get group() { return taxWords.t('usTaxIdFormat.ssnMiddleTwoDigitsCannot'); },
+  get serial() { return taxWords.t('usTaxIdFormat.ssnLastFourDigitsCannot'); },
+  get placeholder() { return taxWords.t('usTaxIdFormat.allZeroNumberPlaceholderNot'); },
 };
 
 /**

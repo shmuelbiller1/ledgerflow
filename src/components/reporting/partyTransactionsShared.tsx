@@ -16,7 +16,10 @@ import { usePartialReportInputs } from '../../hooks/usePartialReportInputs';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { LoadingState } from '../ui/LoadingState';
 import { useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { stateWord } from '../../lib/stateWord';
 
 /**
  * Configuration for a party-transaction report (customer or vendor).
@@ -32,8 +35,10 @@ export interface TransactionsByPartyConfig<P, D1, D2> {
   title: string;
   description: string;
   icon: LucideIcon;
-  /** Column header for the party name (e.g. 'Customer' / 'Vendor'). */
+  /** The party's name in the exported file (e.g. 'Customer' / 'Vendor'). */
   partyHeader: string;
+  /** Column header for the party name on the screen. */
+  partyLabel: string;
   /** Document type treated as income on this view ('Invoice' / 'Bill'). */
   incomeType: string;
   /** Footer label for the income total. */
@@ -75,12 +80,14 @@ export function TransactionsByPartyView<P, D1, D2>({
   startDate?: string;
   endDate?: string;
 }) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const {
     title,
     description,
     icon,
     partyHeader,
+    partyLabel,
     incomeType,
     incomeLabel,
     paymentType,
@@ -96,8 +103,18 @@ export function TransactionsByPartyView<P, D1, D2>({
     collections,
     computeFn,
     typeColors,
-    cappedWhat = 'this list of transactions',
+    cappedWhat = t('partyTransactionsShared.listTransactions'),
   } = config;
+
+  // the row's type is compared and totalled as it is saved; only the name on screen is translated
+  const typeLabels: Record<string, string> = {
+    Invoice: t('partyTransactionsShared.type.Invoice'),
+    'Credit Note': t('partyTransactionsShared.type.CreditNote'),
+    Payment: t('partyTransactionsShared.type.Payment'),
+    Bill: t('partyTransactionsShared.type.Bill'),
+    'Vendor Credit': t('partyTransactionsShared.type.VendorCredit'),
+    'Vendor Payment': t('partyTransactionsShared.type.VendorPayment'),
+  };
 
   const parties = useLedgerStore(partyStore);
   const docs1 = useLedgerStore(docStore1);
@@ -193,7 +210,7 @@ export function TransactionsByPartyView<P, D1, D2>({
     },
     {
       key: 'partyName',
-      header: partyHeader,
+      header: partyLabel,
       render: (item) => (
         <span className="font-medium text-[var(--text)]">
           {item.partyName}
@@ -210,7 +227,7 @@ export function TransactionsByPartyView<P, D1, D2>({
             'bg-[var(--surface)] text-[var(--text)] dark:bg-[var(--surface)]/30 dark:text-[var(--faint)]'
           }`}
         >
-          {item.type}
+          {typeLabels[item.type] ?? item.type}
         </span>
       ),
     },
@@ -224,7 +241,7 @@ export function TransactionsByPartyView<P, D1, D2>({
       header: reportText('r.status', 'Status'),
       render: (item) => (
         <span className="capitalize text-xs text-[var(--muted)] dark:text-[var(--faint)]">
-          {item.status}
+          {stateWord(item.status)}
         </span>
       ),
     },

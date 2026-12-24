@@ -8,6 +8,7 @@
  *   estimateDraftsDue, ESTIMATE_FREQUENCIES).
  */
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
+import { useKeptState } from '../../hooks/useKeptState';
 import ExpandableSection from '../ui/ExpandableSection';
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -43,6 +44,8 @@ import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { EstimateSignLink } from '../sales/EstimateSignLink';
 import type { Customer, Estimate, RecurringTransaction } from '../../types';
 import { fill, useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /** Code names, paths and URL shapes shown as-is: they are not words to translate (EU-G1). */
@@ -55,6 +58,7 @@ export default function CustomerQuotesReportView() {
 }
 
 function CustomerQuotesContent() {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
@@ -68,7 +72,7 @@ function CustomerQuotesContent() {
   const recurring = useLedgerStore(s => s.recurring) as Array<RecurringTransaction & { sourceEstimateId?: string }>;
 
   const [today, setToday] = useState<string>(() => getLocalDateISO());
-  const [quoteState, setQuoteState] = useState('all');
+  const [quoteState, setQuoteState] = useKeptState('report.customer-quotes.quoteState', 'all');
   const [customerFilter, setCustomerFilter] = useState<string>('__all__');
   const [selectedEstId, setSelectedEstId] = useState<string>('');
   const [proposalTitle, setProposalTitle] = useState<string>('');
@@ -193,7 +197,7 @@ function CustomerQuotesContent() {
     if (!selectedEstimate || repeating || alreadyRepeating || schedulesUnknown || recurringEstimateProblem({ frequency, customerId: selectedEstimate.customerId, lines: selectedEstimate.lines || [] })) return;
     setRepeating(true);
     // the saved schedule starts from the real date; the assessment date only drives the preview
-    void addEntity('recurring', recurringEstimateSchedule(selectedEstimate, frequency, getLocalDateISO()), `Estimate ${selectedEstimate.number} will repeat ${frequency}`)
+    void addEntity('recurring', recurringEstimateSchedule(selectedEstimate, frequency, getLocalDateISO()), t('customerQuotesReportView.estimateWillRepeat', { number: String(selectedEstimate.number), frequency }))
       .finally(() => setRepeating(false));
   };
 
@@ -253,7 +257,7 @@ function CustomerQuotesContent() {
         ]),
       );
     } catch (err) {
-      if (stillCurrent()) toast.error(err instanceof Error ? err.message : 'The customer-quotes CSV could not be exported.');
+      if (stillCurrent()) toast.error(err instanceof Error ? err.message : t('customerQuotesReportView.customerQuotesCsvCouldNot'));
     } finally {
       actionScope.dispose();
       if (csvExportScope.current === actionScope) csvExportScope.current = null;
@@ -526,7 +530,7 @@ function CustomerQuotesContent() {
                     {reportText('r.draft-quotes-due-now', 'Draft quotes due now:')} <strong>{recurringInfo.drafts.length}</strong>
                     {recurringInfo.drafts.length > 0 && (
                       <span className="text-[var(--muted)]">
-                        {' '}({recurringInfo.drafts.map(d => `${d.dueDate} → next ${d.nextOccurrence}`).join('; ')})
+                        {' '}({recurringInfo.drafts.map(d => t('customerQuotesReportView.next', { dueDate: d.dueDate, nextOccurrence: d.nextOccurrence })).join('; ')})
                       </span>
                     )}
                   </div>

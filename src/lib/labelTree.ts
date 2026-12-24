@@ -5,6 +5,8 @@
  * existing "Region / Property" names into parents — shown first, never applied silently.
  */
 import type { DimensionNode } from '../types';
+import { shellWords } from '../locales/areas/shell-words';
+import { recordShared } from '../locales/areas/record-shared';
 
 const inLabel = (nodes: readonly DimensionNode[], dimensionId: string) => nodes.filter(n => n.dimensionId === dimensionId);
 
@@ -23,6 +25,14 @@ export function ancestors(nodes: readonly DimensionNode[], dimensionId: string, 
 /** Every value below this one, at any depth. */
 export function descendants(nodes: readonly DimensionNode[], dimensionId: string, nodeId: string): DimensionNode[] {
   return walkBelow(childIndex(nodes, dimensionId), nodeId);
+}
+
+/** These values and every value beneath any of them; the tree is read once however many values are given. */
+export function withDescendants(nodes: readonly DimensionNode[], dimensionId: string, ids: Iterable<string>): Set<string> {
+  const byParent = childIndex(nodes, dimensionId);
+  const out = new Set(ids);
+  if (byParent.size) for (const id of [...out]) for (const child of walkBelow(byParent, id)) out.add(child.id);
+  return out;
 }
 
 /** Each parent id → its children in the label, built once (a lookup instead of a scan per value). */
@@ -54,11 +64,11 @@ function walkBelow(byParent: Map<string, DimensionNode[]>, nodeId: string): Dime
 /** Why `parentId` cannot be this value's parent, or null when it can (null parent = top level). */
 export function parentProblem(nodes: readonly DimensionNode[], dimensionId: string, nodeId: string, parentId: string | null): string | null {
   if (!parentId) return null;
-  if (parentId === nodeId) return 'A value cannot be its own parent.';
+  if (parentId === nodeId) return shellWords.t('labelTree.valueCannotBeItsOwn');
   const parent = inLabel(nodes, dimensionId).find(n => n.id === parentId);
-  if (!parent) return 'Choose a value of the same label as the parent.';
-  if (parent.status === 'archived') return 'An archived value cannot be a parent.';
-  if (descendants(nodes, dimensionId, nodeId).some(d => d.id === parentId)) return 'That value is already under this one; choosing it would make a loop.';
+  if (!parent) return shellWords.t('labelTree.chooseValueSameLabelAs');
+  if (parent.status === 'archived') return shellWords.t('labelTree.archivedValueCannotBeParent');
+  if (descendants(nodes, dimensionId, nodeId).some(d => d.id === parentId)) return shellWords.t('labelTree.valueAlreadyUnderOneChoosing');
   return null;
 }
 
@@ -150,11 +160,11 @@ function analyzeSlashConversions(nodes: readonly DimensionNode[], dimensionId: s
   for (const c of candidates) {
     const k = slashKey(c.newName);
     if (existingNames.has(k)) {
-      skipped.push({ nodeId: c.nodeId, from: c.from, newName: c.newName, parentName: c.parentName, reason: `another value already uses "${c.newName}"` });
+      skipped.push({ nodeId: c.nodeId, from: c.from, newName: c.newName, parentName: c.parentName, reason: recordShared.t('labelTree.anotherValueAlreadyUses', { newName: c.newName }) });
     } else if (newParentNames.has(k)) {
-      skipped.push({ nodeId: c.nodeId, from: c.from, newName: c.newName, parentName: c.parentName, reason: `"${c.newName}" is also a parent to be created` });
+      skipped.push({ nodeId: c.nodeId, from: c.from, newName: c.newName, parentName: c.parentName, reason: recordShared.t('labelTree.alsoParentBeCreated', { newName: c.newName }) });
     } else if ((newNameCounts.get(k) || 0) > 1) {
-      skipped.push({ nodeId: c.nodeId, from: c.from, newName: c.newName, parentName: c.parentName, reason: `more than one value would become "${c.newName}"` });
+      skipped.push({ nodeId: c.nodeId, from: c.from, newName: c.newName, parentName: c.parentName, reason: recordShared.t('labelTree.moreThanOneValueWould', { newName: c.newName }) });
     } else {
       plan.push(c);
     }

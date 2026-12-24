@@ -1,6 +1,6 @@
 import { integer, optionalText, optionalBool, z } from '../../lib/validation';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
-import { worldValuesOfPayload } from '../../lib/periodLock';
+import { commandWorlds } from '../../lib/periodLock';
 import { STAGE_KINDS } from '../../lib/stages';
 import { commandStageReader, recordCommandReads } from '../db/pg/commandStage';
 import { getDb } from '../db/firestore';
@@ -187,7 +187,7 @@ async function executeStep(actor: StepActor, db: Firestore, tx: Transaction, com
   await command.authorizeInput?.(base, input);
   await checkExplicitLinks(command.name, input, db, tx, workspaceId);
   const date = resolveCommandDate(command, base, input);
-  if (date) assertCommandCommitAccess(command, workspace, user, workspaceId, date, worldValuesOfPayload(input, workspace));
+  if (date) assertCommandCommitAccess(command, workspace, user, workspaceId, date, commandWorlds(command, input, workspace));
   const ctx = { ...base, effectiveDate: date };
   const prepared = await command.prepare?.(ctx, input);
   const { result, summary } = await handlePreparedCommand(command, { ...ctx, prepared, afterCommit(callback) {

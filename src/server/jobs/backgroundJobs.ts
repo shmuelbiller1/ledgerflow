@@ -65,7 +65,8 @@ export class BackgroundJobConflict extends Error {
 export const DEFAULT_MAX_ATTEMPTS = 5;
 export const DEFAULT_LEASE_SECONDS = 120;
 const RETRY_BASE_MS = 2_000;
-const RETRY_CAP_MS = 15 * 60_000;
+// Bounded early retries: all five default attempts fit inside one serverless drain (see #1470 D09).
+const RETRY_CAP_MS = 8_000;
 
 function canonicalJson(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(canonicalJson);
@@ -118,7 +119,7 @@ export function isPermanentFailure(error: unknown): boolean {
   const code = String(raw?.code || '').toUpperCase();
   const status = Number(raw?.status ?? raw?.statusCode ?? 0);
   if (raw?.name === 'PostingInputError' || raw?.name === 'StoredFileRefused' || raw?.name === 'BackgroundJobConflict') return true;
-  if (['POSTINGINPUTERROR', 'PERIOD_LOCKED', 'ROLE_REVOKED', 'INVALID_INPUT', 'NOT_FOUND', 'SOURCE_NOT_ALLOWED', 'CONNECTION_DISCONNECTED', 'CONNECTION_UNAVAILABLE', 'CONNECTION_REAUTH_REQUIRED', 'LINK_TARGET_NOT_FOUND', 'NOT_A_FILE', 'NOT_UPLOADER'].includes(code)) return true;
+  if (['POSTINGINPUTERROR', 'PERIOD_LOCKED', 'ROLE_REVOKED', 'INVALID_INPUT', 'NOT_FOUND', 'SOURCE_NOT_ALLOWED', 'CONNECTION_DISCONNECTED', 'CONNECTION_UNAVAILABLE', 'CONNECTION_REAUTH_REQUIRED', 'LINK_TARGET_NOT_FOUND', 'NOT_A_FILE', 'NOT_UPLOADER', 'AI_BUDGET_EXPIRED'].includes(code)) return true;
   if (status === 400 || status === 401 || status === 403 || status === 404 || status === 409 || status === 422) return true;
   const message = String(raw?.message || '');
   return /missing source document|role revoked|not a member|closed period|period.*locked|invalid input|not in the selected workspace|not in this workspace/i.test(message);
@@ -203,7 +204,7 @@ export async function enqueueBackgroundJob(
   });
 }
 
-/** Mark expired leases at their attempt cap as dead letters before a claim pass. */
+/** Mark expired leases at their attempt cap as dead letters before a claim pass; a pass for one company leaves the others alone. */
 export async function recoverExpiredBackgroundJobs(db: Firestore, now = new Date(), workspaceId?: string): Promise<number> {
   const nowIso = now.toISOString();
   if (isLivePg(db)) {
@@ -224,7 +225,10 @@ export async function recoverExpiredBackgroundJobs(db: Firestore, now = new Date
     );
     return res.rowCount ?? 0;
   }
-  const snap = await db.collection('backgroundJobs').where('status', '==', 'running').get();
+  const running = workspaceId
+    ? db.collection('backgroundJobs').where('workspaceId', '==', workspaceId).where('status', '==', 'running')
+    : db.collection('backgroundJobs').where('status', '==', 'running');
+  const snap = await running.get();
   let recovered = 0;
   for (const doc of snap.docs) {
     const job = asJob(doc.data());

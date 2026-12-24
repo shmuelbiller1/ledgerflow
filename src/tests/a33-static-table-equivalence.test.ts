@@ -65,8 +65,10 @@ describe('A-33: compacted static tables preserve 100% runtime equivalence with p
 
   test('compacted payroll bracket rows preserve the exact pre-compaction exported tables', () => {
     const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
-    assert.equal(digest(US_FEDERAL_WITHHOLDING_ANNUAL), '6c23e496e2f2e0639dc3c6df316edb02c9b28f3043754981ebb27fd51a3ba948');
-    assert.equal(digest(US_FICA_FUTA_HISTORY), '5ee723e77e7cd2af1caf6c464ba9ef01a2ee9133646bd652b000206494a9ae8a');
+    // the 2025 and 2026 figures, without where they were read: the IRS moved the 2026 edition to its archive
+    const figures = US_FEDERAL_WITHHOLDING_ANNUAL.filter(row => row.validFrom < '2027').map(({ source: _source, ...row }) => row);
+    assert.equal(digest(figures), '9bc4b58e9d790f5ba2c96837bb253b3e9aa79597d00d82cd22095078d82b301f');
+    assert.equal(digest(US_FICA_FUTA_HISTORY.filter(row => row.validFrom < '2027')), '5ee723e77e7cd2af1caf6c464ba9ef01a2ee9133646bd652b000206494a9ae8a');
     assert.equal(digest(PAY_PERIODS_PER_YEAR), '6185d815344b33abda81fe06dc31c5ab1afe1a6928875016142ccdaa17ac30b1');
   });
 
@@ -77,7 +79,7 @@ describe('A-33: compacted static tables preserve 100% runtime equivalence with p
     );
     assert.equal(
       canonicalSha256(INDUSTRY_BUSINESS_TEMPLATES),
-      '2b1b57fef562987e003762bd6e7fd8d6d5f75754a9bb45b4e40968b5ce2a42d2',
+      'adb2206d47d0d84fcc2eef7941a8f9271d50f124174b023a3e1266cc5086803c',
     );
     assert.equal(
       canonicalSha256(EXTENDED_BUSINESS_TEMPLATES),

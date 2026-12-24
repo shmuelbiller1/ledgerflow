@@ -1,3 +1,5 @@
+import { refusalsRows } from '../locales/both/refusals';
+import { serverWords } from '../locales/serverAnswer';
 import { describeError, errorMessage, type DescribedError } from './errorRemedies';
 import type { UiLanguage } from './i18n/uiLanguage';
 
@@ -5,53 +7,53 @@ import type { UiLanguage } from './i18n/uiLanguage';
 // Keep their copy with the lazy Sales/Purchases screens, not in the bootstrap error dictionary.
 const PAYMENT_REFUSALS: ReadonlyArray<{ match: RegExp; en: DescribedError; he: DescribedError }> = [
   {
-    match: /^overpayment not allowed: allocation of /i,
+    match: /^overpayment not allowed: /i,
     en: {
-      title: 'The allocated amount is more than the document balance',
-      remedy: 'Reduce the amount applied to the invoice or bill after checking its current balance.',
+      title: refusalsRows['paymentRefusals.title'].en,
+      remedy: refusalsRows['paymentRefusals.remedy'].en,
     },
     he: {
-      title: 'הסכום שהוקצה גבוה מיתרת המסמך',
-      remedy: 'יש לבדוק את היתרה העדכנית בחשבונית או בחשבון הספק ולהקטין את הסכום שהוקצה למסמך.',
+      title: refusalsRows['paymentRefusals.title'].he,
+      remedy: refusalsRows['paymentRefusals.remedy'].he,
     },
   },
   {
-    match: /^total allocated amount \(\d+ cents\) exceeds payment amount \(\d+ cents\)$/i,
+    match: /^total allocated amount \(.+\) exceeds payment amount \(.+\)$/i,
     en: {
-      title: 'The amounts applied add up to more than the payment',
-      remedy: 'Reduce the amounts applied so their total is no more than the payment amount.',
+      title: refusalsRows['paymentRefusals.title2'].en,
+      remedy: refusalsRows['paymentRefusals.remedy2'].en,
     },
     he: {
-      title: 'סך הסכומים שהוקצו גבוה מסכום התשלום',
-      remedy: 'יש להקטין את הסכומים שהוקצו כך שהסכום הכולל שלהם לא יעלה על סכום התשלום.',
+      title: refusalsRows['paymentRefusals.title2'].he,
+      remedy: refusalsRows['paymentRefusals.remedy2'].he,
     },
   },
   {
     match: /^cannot record a payment against a (draft|void) document$/i,
     en: {
-      title: 'This invoice or bill is a draft or has been voided',
-      remedy: 'Choose an open invoice or bill that still has a balance.',
+      title: refusalsRows['paymentRefusals.title3'].en,
+      remedy: refusalsRows['paymentRefusals.remedy3'].en,
     },
     he: {
-      title: 'החשבונית או חשבון הספק עדיין בטיוטה או בוטלו',
-      remedy: 'יש לבחור חשבונית פתוחה או חשבון ספק פתוח שנותרה בהם יתרה לתשלום.',
+      title: refusalsRows['paymentRefusals.title3'].he,
+      remedy: refusalsRows['paymentRefusals.remedy3'].he,
     },
   },
   {
     match: /^one payment can only pay documents in the same currency \(and exchange rate\); record separate payments$/i,
     en: {
-      title: 'These documents have different currencies or exchange rates',
-      remedy: 'Record separate payments for documents with different currencies or exchange rates.',
+      title: refusalsRows['paymentRefusals.title4'].en,
+      remedy: refusalsRows['paymentRefusals.remedy4'].en,
     },
     he: {
-      title: 'למסמכים האלה יש מטבעות או שערי חליפין שונים',
-      remedy: 'יש לרשום תשלומים נפרדים למסמכים במטבעות או בשערי חליפין שונים.',
+      title: refusalsRows['paymentRefusals.title4'].he,
+      remedy: refusalsRows['paymentRefusals.remedy4'].he,
     },
   },
 ];
 
 export function describePaymentRefusal(error: unknown, language: UiLanguage): DescribedError {
-  const message = errorMessage(error);
+  const message = serverWords(errorMessage(error));
   // Specific refusals win even if the message contains an internal identifier such as 'offline'.
   const result = PAYMENT_REFUSALS.find(({ match }) => match.test(message));
   return result ? { ...result[language] } : describeError(error, 'create', language);

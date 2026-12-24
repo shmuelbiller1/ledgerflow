@@ -13,6 +13,7 @@ import JournalView, { type JournalListEntry } from '../components/ledger/Journal
 import JournalEntryModal from '../components/ledger/JournalEntryModal';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { makeChartAccount } from './fixtures';
+import { forgetKeptLists } from '../lib/keptLists';
 
 const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 const entry = (id: string, date: string, description: string, over: Partial<JournalListEntry> = {}): JournalListEntry => ({
@@ -29,7 +30,7 @@ const entries = [
 ];
 
 describe('The journal list', () => {
-  afterEach(() => cleanup());
+  afterEach(() => { cleanup(); forgetKeptLists(); });
 
   test('hand-typed entries newest first; all of them on request; search', () => {
     render(<JournalView journalEntries={entries} formatCurrency={money} canEdit />);
@@ -57,9 +58,13 @@ describe('The journal list', () => {
   test('a bank deposit can be reversed from the list; other system entries cannot', () => {
     const deposit = { ...entries[0], id: 'dep', kind: 'actual', deposit: true, description: 'Deposit of 2 payments', date: '2026-10-03', reversedBy: undefined, isReversal: false };
     const invoice = { ...deposit, id: 'inv', deposit: false, description: 'Invoice INV-9' };
-    render(<JournalView journalEntries={[deposit, invoice]} formatCurrency={money} canEdit onReverse={() => {}} />);
+    const refund = { ...invoice, id: 'ref', refund: true, description: 'Credit paid back' };
+    const payRun = { ...invoice, id: 'pay', kind: 'journal', undoneElsewhere: true, description: 'Payroll' };
+    render(<JournalView journalEntries={[deposit, invoice, refund, payRun]} formatCurrency={money} canEdit onReverse={() => {}} />);
     // listed in the view the journal opens with, so the person finds it
     assert.ok(screen.getByRole('button', { name: 'Reverse Deposit of 2 payments of 2026-10-03' }));
+    assert.ok(screen.getByRole('button', { name: 'Reverse Credit paid back of 2026-10-03' }));
+    assert.equal(screen.queryByRole('button', { name: 'Reverse Payroll of 2026-10-03' }), null, 'a pay run has its own undo');
     fireEvent.click(screen.getByLabelText('Entries typed in by hand only'));
     assert.equal(screen.queryByRole('button', { name: 'Reverse Invoice INV-9 of 2026-10-03' }), null);
   });
@@ -90,7 +95,7 @@ describe('The journal list', () => {
 });
 
 describe('Duplicating into the journal form', () => {
-  afterEach(() => cleanup());
+  afterEach(() => { cleanup(); forgetKeptLists(); });
 
   test('the form starts with the entry\'s description and lines', () => {
     const accounts = [makeChartAccount({ id: 'rent', code: '6000', name: 'Rent', type: 'expense' }), makeChartAccount({ id: 'bank', code: '1000', name: 'Checking', type: 'asset', category: 'Cash' })];
@@ -106,7 +111,7 @@ describe('Duplicating into the journal form', () => {
 });
 
 describe('Adjusting entries (BD-03)', () => {
-  afterEach(() => cleanup());
+  afterEach(() => { cleanup(); forgetKeptLists(); });
 
   test('marked in the list, and listed alone on request', () => {
     const withAdjusting = [...entries, entry('adj', '2026-12-31', 'Year-end accrual', { adjusting: true })];

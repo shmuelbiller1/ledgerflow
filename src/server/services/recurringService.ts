@@ -81,6 +81,12 @@ function bookCurrencyOf(workspace: DocumentData): string {
   return currency;
 }
 
+/** A schedule after it made one: its next day, its count, and no trouble left on it. */
+const movedOn = (rule: DocumentData | undefined, date: string, nextOccurrence: string) => ({
+  nextOccurrence, lastOccurrence: date, generatedCount: (Number(rule?.generatedCount) || 0) + 1,
+  lastErrorCode: FieldValue.delete(), lastErrorAt: FieldValue.delete(), updatedAt: new Date().toISOString(),
+});
+
 async function generateInvoice(db: Firestore, rule: RecurringTransaction, date: string, nextOccurrence: string) {
   const key = `${rule.id}:${date}`;
   const existing = await db.collection('invoices').where('workspaceId', '==', rule.workspaceId).where('recurrenceOccurrenceKey', '==', key).limit(1).get();
@@ -127,10 +133,7 @@ async function generateInvoice(db: Firestore, rule: RecurringTransaction, date: 
     // occurrence burns no invoice number (it is never allocated outside the serializable block)
     number = await allocateInTransaction(db, tx, rule.workspaceId, 'invoice');
     tx.set(invoiceRef, { ...invoice, number });
-    tx.update(db.collection('recurring').doc(rule.id), {
-      nextOccurrence, lastOccurrence: date, generatedCount: (Number(ruleSnap.data()?.generatedCount) || 0) + 1,
-      lastErrorCode: FieldValue.delete(), lastErrorAt: FieldValue.delete(), updatedAt: new Date().toISOString(),
-    });
+    tx.update(ruleSnap.ref, movedOn(ruleSnap.data(), date, nextOccurrence));
   });
   await notify(db, {
     workspaceId: rule.workspaceId, workspace, kind: 'invoice.draft_ready',
@@ -176,10 +179,7 @@ async function generateBill(db: Firestore, rule: RecurringTransaction & { billTe
     if (!ruleSnap.exists || !ruleSnap.data()?.isActive) throw new RecurringSkip(`Schedule ${rule.id} is paused`);
     if (!again.empty) throw new RecurringSkip(`Occurrence ${key} already generated`);
     tx.set(billRef, bill);
-    tx.update(db.collection('recurring').doc(rule.id), {
-      nextOccurrence, lastOccurrence: date, generatedCount: (Number(ruleSnap.data()?.generatedCount) || 0) + 1,
-      lastErrorCode: FieldValue.delete(), lastErrorAt: FieldValue.delete(), updatedAt: new Date().toISOString(),
-    });
+    tx.update(ruleSnap.ref, movedOn(ruleSnap.data(), date, nextOccurrence));
   });
   await notify(db, {
     workspaceId: rule.workspaceId, workspace, kind: 'bill.draft_ready',
@@ -242,10 +242,7 @@ async function generateEstimate(db: Firestore, rule: RecurringTransaction & { es
     }).filter(([, v]) => v !== undefined));
     tx.set(estimateRef, estimate);
     customerName = estimate.customerName;
-    tx.update(db.collection('recurring').doc(rule.id), {
-      nextOccurrence, lastOccurrence: date, generatedCount: (Number(ruleSnap.data()?.generatedCount) || 0) + 1,
-      lastErrorCode: FieldValue.delete(), lastErrorAt: FieldValue.delete(), updatedAt: new Date().toISOString(),
-    });
+    tx.update(ruleSnap.ref, movedOn(ruleSnap.data(), date, nextOccurrence));
   });
   await notify(db, {
     workspaceId: rule.workspaceId, workspace, kind: 'estimate.draft_ready',
@@ -296,7 +293,7 @@ async function generateEntry(db: Firestore, rule: RecurringTransaction, generate
     } as Transaction;
     settleHomeCurrency(entryToPost, bookCurrencyOf(wsNow));
     // #654: the total is the settled home-currency debits, as every validated entry's is
-    entryToPost.totalAmountCents = getAbsoluteTotal(entryToPost);
+    entryToPost.totalAmountCents = getAbsoluteTotal(entryToPost, bookCurrencyOf(wsNow));
     assertPostingOpen(date, wsNow, rule.uid, worldValuesOfEntry(entryToPost, wsNow));
     // Generated postings use the same strict dimension gate as hand-entered entries: a recurring
     // template without its required labels must not keep posting after enforceOnPost is enabled.
@@ -314,10 +311,7 @@ async function generateEntry(db: Firestore, rule: RecurringTransaction, generate
       throw err;
     }
     await ledgerWrite(tx, txRef, entryToPost as unknown as Record<string, unknown>);
-    tx.update(db.collection('recurring').doc(rule.id), {
-      nextOccurrence, lastOccurrence: date, generatedCount: (Number(ruleSnap.data()?.generatedCount) || 0) + 1,
-      lastErrorCode: FieldValue.delete(), lastErrorAt: FieldValue.delete(), updatedAt: new Date().toISOString(),
-    });
+    tx.update(ruleSnap.ref, movedOn(ruleSnap.data(), date, nextOccurrence));
   });
   return { txId: txRef.id };
 }
@@ -329,11 +323,14 @@ export async function processRecurring(db: Firestore, asOf?: string): Promise<Pr
   const { generatedTransactions } = findDueRecurring([...rules.values()], asOf);
   result.totalDue = generatedTransactions.length;
   const failedRules = new Set<string>();
+  // books that moved to another home currency are read only: their schedules stop without a complaint every day
+  const owners = [...new Set(generatedTransactions.map(item => rules.get(item.templateId)?.workspaceId).filter((id): id is string => Boolean(id)))];
+  const moved = new Set((owners.length ? await db.getAll(...owners.map(id => db.collection('workspaces').doc(id))) : []).filter(doc => doc.data()?.movedTo).map(doc => doc.id));
 
   for (const item of generatedTransactions) {
     const rule = rules.get(item.templateId);
     const operationId = `${item.templateId}:${item.transaction.date}`;
-    if (!rule?.workspaceId || failedRules.has(item.templateId)) continue; // later occurrences wait for the first
+    if (!rule?.workspaceId || failedRules.has(item.templateId) || moved.has(rule.workspaceId)) continue; // later occurrences wait for the first
     try {
       const out = await withEntryOrigin({ via: 'recurring', from: { kind: 'recurring', id: rule.id } }, () => isInvoiceSchedule(rule)
         ? generateInvoice(db, rule, String(item.transaction.date), item.updatedNextOccurrence)

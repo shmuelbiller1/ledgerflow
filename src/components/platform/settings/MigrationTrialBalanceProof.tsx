@@ -12,12 +12,15 @@ import {
 import { BRAND_NAME } from '../../../config/brand';
 import { runCommand } from '../../../lib/runCommand';
 import { RowTable } from '../../ui/RowTable';
+import { settingsImportWords } from '../../../locales/areas/settings-import';
+import { useArea } from '../../../locales/useArea';
 
 type ServerMigrationResponse = ServerTrialBalanceSnapshot & {
   migrationControls?: ServerMigrationControlsSnapshot;
 };
 
 export function MigrationTrialBalanceProof({ workspaceId }: { workspaceId: string }) {
+  const t = useArea(settingsImportWords);
   const bookCurrency = useBookCurrency();
   const [date, setDate] = useState('');
   const [sourceText, setSourceText] = useState('');
@@ -42,17 +45,17 @@ export function MigrationTrialBalanceProof({ workspaceId }: { workspaceId: strin
     try {
       const text = await file.text();
       if (seq !== requestSeq.current) return;
-      if (text.length > 2_000_000) throw new Error('Trial balance file exceeds 2 MB.');
+      if (text.length > 2_000_000) throw new Error(t('migrationTrialBalanceProof.trialBalanceFileExceeds2'));
       const parsed = readSourceTrialBalance(text, bookCurrency);
       if (parsed.lines.length === 0) {
-        throw new Error(parsed.problems[0] || 'Expected Trial Balance columns: Account, Debit, Credit.');
+        throw new Error(parsed.problems[0] || t('migrationTrialBalanceProof.expectedTrialBalanceColumnsAccount'));
       }
       setSourceText(text);
       setSource(parsed);
       setSourceFile(file.name);
     } catch (cause) {
       if (seq !== requestSeq.current) return;
-      setError(cause instanceof Error ? cause.message : 'Cannot read the source trial balance.');
+      setError(cause instanceof Error ? cause.message : t('migrationTrialBalanceProof.cannotReadSourceTrialBalance'));
     }
   };
 
@@ -73,7 +76,7 @@ export function MigrationTrialBalanceProof({ workspaceId }: { workspaceId: strin
     try {
       const token = await getIdToken();
       if (seq !== requestSeq.current) return;
-      if (!token) throw new Error('Sign in again before reading the server trial balance.');
+      if (!token) throw new Error(t('migrationTrialBalanceProof.signAgainBeforeReadingServer'));
       const query = new URLSearchParams({
         workspaceId,
         asOfDate: date,
@@ -84,7 +87,7 @@ export function MigrationTrialBalanceProof({ workspaceId }: { workspaceId: strin
       setProof(evaluateMigrationReadiness(sourceText, data, bookCurrency));
     } catch (cause) {
       if (seq !== requestSeq.current) return;
-      setError(cause instanceof Error ? cause.message : 'Comparison failed.');
+      setError(cause instanceof Error ? cause.message : t('migrationTrialBalanceProof.comparisonFailed'));
     } finally {
       if (seq === requestSeq.current) setBusy(false);
     }
@@ -97,14 +100,14 @@ export function MigrationTrialBalanceProof({ workspaceId }: { workspaceId: strin
     ? [
         {
           id: 'debits',
-          measure: 'Debits',
+          measure: t('migrationTrialBalanceProof.debits'),
           source: amount(proof.sourceDebitCents),
           ledger: amount(proof.ledgerDebitCents),
           difference: amount(proof.debitDifferenceCents),
         },
         {
           id: 'credits',
-          measure: 'Credits',
+          measure: t('migrationTrialBalanceProof.credits'),
           source: amount(proof.sourceCreditCents),
           ledger: amount(proof.ledgerCreditCents),
           difference: amount(proof.creditDifferenceCents),
@@ -124,16 +127,16 @@ export function MigrationTrialBalanceProof({ workspaceId }: { workspaceId: strin
   return (
     <section className="ledger-card rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-4" aria-labelledby="migration-proof-title">
       <div>
-        <h2 id="migration-proof-title" className="text-lg font-bold text-[var(--text)]">Migration balance &amp; control verification</h2>
+        <h2 id="migration-proof-title" className="text-lg font-bold text-[var(--text)]">{t('migrationTrialBalanceProof.migrationBalanceControlVerification')}</h2>
         <p className="text-sm text-[var(--muted)]">
-          Upload a QuickBooks, Xero, or CSV Trial Balance with Account, Debit, and Credit columns. Compare it with {BRAND_NAME}&apos;s saved trial balance, A/R, A/P, cash, and tax payable on the same cutoff date. This does not import or post anything.
+          {t('migrationTrialBalanceProof.uploadQuickbooksXeroCsvTrial', { product: BRAND_NAME })}
         </p>
       </div>
       <p className="text-xs text-[var(--muted)]">
-        Use the same company, book currency ({activeCurrency}), accounting basis, and cutoff date in both systems. Account codes or names must match unambiguously.
+        {t('migrationTrialBalanceProof.useSameCompanyBookCurrency', { activeCurrency })}
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="text-sm font-medium text-[var(--text)]">Source Trial Balance CSV (QuickBooks / Xero / CSV)
+        <label className="text-sm font-medium text-[var(--text)]">{t('migrationTrialBalanceProof.sourceTrialBalanceCsvQuickbooks')}
           <input
             type="file"
             accept=".csv,text/csv"
@@ -141,7 +144,7 @@ export function MigrationTrialBalanceProof({ workspaceId }: { workspaceId: strin
             onChange={e => { void readSource(e.target.files?.[0]); e.target.value = ''; }}
           />
         </label>
-        <label className="text-sm font-medium text-[var(--text)]">Both books as of
+        <label className="text-sm font-medium text-[var(--text)]">{t('migrationTrialBalanceProof.bothBooksAs')}
           <input
             type="date"
             value={date}
@@ -152,7 +155,7 @@ export function MigrationTrialBalanceProof({ workspaceId }: { workspaceId: strin
       </div>
       {source && (
         <p className="text-xs text-[var(--muted)]">
-          {sourceFile}: {source.lines.length} accounts; source debits {amount(source.totalDebitCents)}, credits {amount(source.totalCreditCents)}.
+          {t('migrationTrialBalanceProof.accountsSourceDebitsCredits', { sourceFile, count: source.lines.length, amount: amount(source.totalDebitCents), amount2: amount(source.totalCreditCents) })}
         </p>
       )}
       <button
@@ -161,9 +164,9 @@ export function MigrationTrialBalanceProof({ workspaceId }: { workspaceId: strin
         onClick={() => { void compare(); }}
         className="rounded-lg border border-[var(--line)] bg-[var(--panel)] px-4 py-2 text-sm font-semibold text-[var(--text)] disabled:opacity-50"
       >
-        {busy ? 'Reading server figures…' : 'Compare saved trial balances'}
+        {busy ? t('migrationTrialBalanceProof.readingServerFigures') : t('migrationTrialBalanceProof.compareSavedTrialBalances')}
       </button>
-      {error && <p role="alert" className="text-sm text-[var(--neg)]">Comparison unavailable: {error}</p>}
+      {error && <p role="alert" className="text-sm text-[var(--neg)]">{t('migrationTrialBalanceProof.comparisonUnavailable', { error })}</p>}
       {proof && (
         <div className="space-y-3" aria-live="polite">
           {proof.ready ? (
@@ -172,21 +175,19 @@ export function MigrationTrialBalanceProof({ workspaceId }: { workspaceId: strin
               data-testid="migration-ready-banner"
               className="rounded-xl border border-[var(--pos)]/30/40 bg-[var(--pos)]/10 px-3 py-2 font-semibold text-sm text-[var(--pos)] dark:text-[var(--pos)]"
             >
-              You are ready — every account and all 5 migration totals (trial balance, A/R, A/P, cash, and tax payable) match {BRAND_NAME} on {date}.
+              {t('migrationTrialBalanceProof.youReadyEveryAccountAll', { product: BRAND_NAME, date })}
             </p>
           ) : (
             <p role="status" className="font-semibold text-sm text-[var(--text)]">
-              {!proof.hasServerControls && proof.tbMatch
-                ? 'Trial balance figures match by account for this comparison.'
-                : 'Not ready yet — migration differences require review.'}
+              {!proof.hasServerControls && proof.tbMatch ? t('migrationTrialBalanceProof.trialBalanceFiguresMatchAccount') : t('migrationTrialBalanceProof.notReadyYetMigrationDifferences')}
             </p>
           )}
           {proof.problems.map(problem => (
             <p key={problem} className="text-xs text-[var(--neg)]">{problem}</p>
           ))}
-          <div className="overflow-x-auto" role="region" aria-label="Trial balance comparison" tabIndex={0}>{/* NOSONAR: S6845 — named, keyboard-scrollable schedule */}
+          <div className="overflow-x-auto" role="region" aria-label={t('migrationTrialBalanceProof.trialBalanceComparison')} tabIndex={0}>{/* NOSONAR: S6845 — named, keyboard-scrollable schedule */}
             <RowTable
-              caption={<>Source versus {BRAND_NAME} migration totals</>}
+              caption={<>{t('migrationTrialBalanceProof.sourceVersusMigrationTotals', { product: BRAND_NAME })}</>}
               captionClassName="sr-only"
               tableClassName="w-full text-sm tabular-nums"
               headRowClassName=""
@@ -195,16 +196,16 @@ export function MigrationTrialBalanceProof({ workspaceId }: { workspaceId: strin
               rows={summaryRows}
               rowKey={(row) => row.id}
               columns={[
-                { header: 'Measure', headClassName: 'text-left py-2', className: 'text-left py-2', cell: (row) => row.measure },
-                { header: 'Source', headClassName: 'text-right py-2', className: 'text-right', cell: (row) => row.source },
+                { header: t('migrationTrialBalanceProof.measure'), headClassName: 'text-left py-2', className: 'text-left py-2', cell: (row) => row.measure },
+                { header: t('migrationTrialBalanceProof.source'), headClassName: 'text-right py-2', className: 'text-right', cell: (row) => row.source },
                 { header: BRAND_NAME, headClassName: 'text-right py-2', className: 'text-right', cell: (row) => row.ledger },
-                { header: 'Difference', headClassName: 'text-right py-2', className: 'text-right', cell: (row) => row.difference },
+                { header: t('migrationTrialBalanceProof.difference'), headClassName: 'text-right py-2', className: 'text-right', cell: (row) => row.difference },
               ]}
             />
           </div>
           {proof.subledgerControls && (proof.subledgerControls.openArCount > 0 || proof.subledgerControls.openApCount > 0) && (
             <p className="text-xs text-[var(--muted)]" data-testid="migration-subledger-summary">
-              Open documents on {date}: A/R {amount(proof.subledgerControls.openArCents)} ({proof.subledgerControls.openArCount}) · A/P {amount(proof.subledgerControls.openApCents)} ({proof.subledgerControls.openApCount}).
+              {t('migrationTrialBalanceProof.openDocumentsRP', { date, amount: amount(proof.subledgerControls.openArCents), openArCount: proof.subledgerControls.openArCount, amount2: amount(proof.subledgerControls.openApCents), openApCount: proof.subledgerControls.openApCount })}
             </p>
           )}
           {proof.differences.length > 0 && (
@@ -212,23 +213,23 @@ export function MigrationTrialBalanceProof({ workspaceId }: { workspaceId: strin
               <RowTable
                 rowHeaderColumn={false}
                 rowClassName="border-t border-[var(--line)]"
-                caption={<>Accounts with discrepancies</>}
+                caption={<>{t('migrationTrialBalanceProof.accountsDiscrepancies')}</>}
                 rows={proof.differences}
                 rowKey={(row) => row.accountId || row.label}
                 tableClassName="w-full text-xs tabular-nums"
                 headRowClassName=""
                 bodyClassName=""
                 columns={[
-                  { header: 'Account', className: 'py-2', headClassName: 'text-left', cell: (row) => row.label },
-                  { header: 'Reason', headClassName: 'text-left', cell: (row) => row.why || 'difference' },
-                  { header: 'Difference', align: 'right', headClassName: '', cell: (row) => amount(row.differenceCents) },
+                  { header: t('importIifTransactions.account'), className: 'py-2', headClassName: 'text-left', cell: (row) => row.label },
+                  { header: t('migrationTrialBalanceProof.reason'), headClassName: 'text-left', cell: (row) => row.why || t('migrationTrialBalanceProof.plainDifference') },
+                  { header: t('migrationTrialBalanceProof.difference'), align: 'right', headClassName: '', cell: (row) => amount(row.differenceCents) },
                 ]}
               />
             </div>
           )}
           {!proof.ready && (
             <p className="text-xs font-semibold text-[var(--text)]">
-              Financial migration NOT verified. Resolve the account, control-total, or open-document differences above before treating migrated balances as ready.
+              {t('migrationTrialBalanceProof.financialMigrationNotVerifiedResolve')}
             </p>
           )}
         </div>

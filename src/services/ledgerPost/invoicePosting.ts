@@ -1,11 +1,11 @@
-import { isIncomeAccount, resolveAccountRole } from '../../lib/accountUtils';
-import { RETAINAGE_RECEIVABLE_KEYS, isRetainageReceivableAccount } from '../../lib/retainageAccount';
+import { isCustomersAccount, isIncomeAccount, isRetainageReceivableAccount, resolveAccountRole, RETAINAGE_RECEIVABLE_KEYS, tradeFirst } from '../../lib/accountUtils';
+import { postedControl } from '../../lib/postedControl';
 import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { roundCents } from '../../lib/cents';
 import { Invoice } from '../../types';
 import { calculateDocumentTax, cashPostedWithDocumentCents, depositAppliedCents } from '../../lib/documentMath';
-import { TransactionTemplates } from '../../kernel/templates/TransactionTemplates';
-import { INVOICE_COGS_TYPE, planInvoiceCogs } from '../invoiceCogs';
+import { spreadLabels, TransactionTemplates } from '../../kernel/templates/TransactionTemplates';
+import { INVOICE_COGS_TYPE, planInvoiceCogs, salesComingBack } from '../invoiceCogs';
 import {
   CONSIGNMENT_COGS_TYPE,
   ensureConsignmentAccruedAccount,
@@ -54,11 +54,14 @@ export async function postInvoiceLedger(
   const currentWs = workspaces.find(w => w.id === workspaceId);
   const mappings = currentWs?.defaultAccountMappings || {};
 
-  const arAccount = resolveAccount(
-    accounts,
+  // saved again after payments or credits settled part of it: they stand on the account it was posted to, so it stays there
+  const settledAt = Number(invoiceData.settledByRecordsCents) > 0
+    ? postedControl(liveDocumentPostings(getTransactions(context), t => t.metadata?.invoiceId === invoiceId), accounts, invoiceData) : undefined;
+  const arAccount = settledAt || resolveAccount(
+    tradeFirst(accounts),
     mappings,
     ['ar', 'accounts receivable', 'receivables', 'receivable'],
-    a => a.type === 'asset' && (a.category === 'Receivables' || a.name.toLowerCase().includes('receivable') || a.code === '1100'),
+    isCustomersAccount,
     'Accounts Receivable (A/R)'
   );
 
@@ -81,9 +84,10 @@ export async function postInvoiceLedger(
   // 1. Reversing entries for the standing postings: never one already reversed, and never a
   // separate-lifecycle bad-debt write-off/recovery entry managed exclusively by badDebtService (A8-013)
   const today = postingToday(context);
+  // goods that came back name the invoice too, but they are the credit note's own: undone with it, never with the invoice
   const existingTxs = liveDocumentPostings(
     getTransactions(context),
-    t => t.metadata?.invoiceId === invoiceId,
+    t => t.metadata?.invoiceId === invoiceId && !t.metadata?.creditNoteId,
     { excludeTypes: new Set(['invoice-bad-debt-writeoff', 'invoice-bad-debt-recovery']) },
   );
   const txsToPost = reversalEntries(existingTxs, {
@@ -202,10 +206,11 @@ export async function postInvoiceLedger(
       type: 'actual',
       createdAt: new Date().toISOString(),
       metadata: { invoiceId, customerId: invoiceData.customerId, type: 'invoice-deposit' },
-      lines: [
+      // DIM-1: it carries the invoice lines' labels, as a payment does, so each one's receivable goes down by its share
+      lines: spreadLabels([
         { accountId: depositAccount.id, accountName: depositAccount.name, amountCents: depositAmount, description, exchangeRate: rate },
         { accountId: arAccount.id, accountName: arAccount.name, amountCents: -depositAmount, description, exchangeRate: rate },
-      ],
+      ], docLines),
     }, workspaceId, context, invoiceData.metadata?.rateUsed as never));
   }
 
@@ -243,6 +248,7 @@ export async function postInvoiceLedger(
     inventoryAccount: findAccount(accounts, mappings, ['inventory', 'stock', 'inventory asset'], a => resolveAccountRole(a) === 'inventory'),
     cogsAccount,
     items: loadedInventory,
+    comingBack: salesComingBack(existingTxs),
     dimensionNodes,
     // M-21 step 2: a workspace posting at standard relieves the stock at the item's standard
     postAtStandard: Boolean(currentWs?.standardCosting?.enabled),

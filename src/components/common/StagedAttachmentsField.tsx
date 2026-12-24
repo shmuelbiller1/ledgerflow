@@ -9,6 +9,8 @@ import {
   formatBytes,
 } from '../../lib/attachments';
 import { safeEmbeddedDocumentUrl } from '../../lib/documentUrl';
+import { commonWords } from '../../locales/areas/common';
+import { useArea } from '../../locales/useArea';
 
 export interface StagedAttachmentsFieldProps {
   inputId: string;
@@ -45,7 +47,7 @@ function readStagedDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result || ''));
-    reader.onerror = () => reject(new Error(`Could not read ${file.name}`));
+    reader.onerror = () => reject(new Error(commonWords.t('stagedAttachmentsField.couldNotRead', { name: file.name })));
     reader.readAsDataURL(file);
   });
 }
@@ -65,6 +67,7 @@ export default function StagedAttachmentsField({
   describedBy,
   fieldError,
 }: StagedAttachmentsFieldProps) {
+  const t = useArea(commonWords);
   const [dragActive, setDragActive] = useState(false);
   const [preview, setPreview] = useState<StagedPreviewState | null>(null);
   const mounted = useRef(false);
@@ -87,7 +90,7 @@ export default function StagedAttachmentsField({
       else accepted.push(file);
     }
     if (incoming.length > MAX_FILES_AT_ONCE) {
-      refused.push(`Only the first ${MAX_FILES_AT_ONCE} files were staged at once.`);
+      refused.push(t('stagedAttachmentsField.onlyFirstFilesWereStaged', { maxFilesAtOnce: MAX_FILES_AT_ONCE }));
     }
     if (refused.length > 0) {
       toast.error(refused.join('; '));
@@ -109,7 +112,7 @@ export default function StagedAttachmentsField({
       if (!mounted.current || request !== previewRequest.current) return;
       const mimeType = String(file.type || '').toLowerCase();
       if (!attachmentPreviewKind({ mimeType, fileUrl })) {
-        toast.error(`${file.name} cannot be safely previewed inline.`);
+        toast.error(t('stagedAttachmentsField.cannotBeSafelyPreviewedInline', { name: file.name }));
         return;
       }
       setPreview({ name: file.name, fileUrl, mimeType });
@@ -151,10 +154,10 @@ export default function StagedAttachmentsField({
           }`}
         >
           <span className="text-xs font-bold text-[var(--muted)] dark:text-[var(--faint)] uppercase tracking-widest">
-            Drop files here or select files
+            {t('stagedAttachmentsField.dropFilesHereSelectFiles')}
           </span>
           <span className="text-xs text-[var(--muted)]">
-            Up to 700 KB per file · PDF, JPEG, PNG, WebP preview supported
+            {t('stagedAttachmentsField.up700KbPerFile')}
           </span>
           <input
             id={inputId}
@@ -172,7 +175,7 @@ export default function StagedAttachmentsField({
         </label>
 
         {files.length > 0 && (
-          <ul className="space-y-1.5 mt-2" aria-label={`Files to keep with the ${recordNoun}`}>
+          <ul className="space-y-1.5 mt-2" aria-label={t('stagedAttachmentsField.filesKeep', { recordNoun })}>
             {files.map((f, idx) => (
               <li
                 key={stagedFileKey(f)}
@@ -187,9 +190,9 @@ export default function StagedAttachmentsField({
                     <button
                       type="button"
                       onClick={() => { void openPreview(f); }}
-                      aria-label={`Preview ${f.name}`}
+                      aria-label={t('stagedAttachmentsField.preview', { name: f.name })}
                       className="p-1 text-[var(--muted)] hover:text-[var(--brass-text)] rounded"
-                      title={`Preview ${f.name}`}
+                      title={t('stagedAttachmentsField.preview', { name: f.name })}
                     >
                       <Eye size={13} aria-hidden="true" />
                     </button>
@@ -197,7 +200,7 @@ export default function StagedAttachmentsField({
                   <button
                     type="button"
                     onClick={() => { closePreview(); setFiles(prev => prev.filter((_, i) => i !== idx)); }}
-                    aria-label={`Don't attach ${f.name}`}
+                    aria-label={t('stagedAttachmentsField.dontAttach', { name: f.name })}
                     className="p-1 text-[var(--faint)] hover:text-[var(--neg)] rounded"
                   >
                     <X size={13} aria-hidden="true" />
@@ -208,7 +211,7 @@ export default function StagedAttachmentsField({
           </ul>
         )}
         {files.length > 0 && (
-          <p className="text-xs text-[var(--muted)]">Kept with the {recordNoun} when you save it.</p>
+          <p className="text-xs text-[var(--muted)]">{t('stagedAttachmentsField.keptWhenYouSave', { recordNoun })}</p>
         )}
       </div>
 
@@ -226,7 +229,7 @@ export default function StagedAttachmentsField({
               </h4>
               <button
                 type="button"
-                aria-label="Close preview"
+                aria-label={t('stagedAttachmentsField.closePreview')}
                 onClick={closePreview}
                 className="p-1.5 rounded text-[var(--muted)] hover:text-[var(--text)]"
               >
@@ -238,7 +241,7 @@ export default function StagedAttachmentsField({
                 <img src={previewSrc} alt={preview.name} className="max-h-[70vh] max-w-full object-contain rounded" />
               ) : (
                 <iframe
-                  title={`Preview of ${preview.name}`}
+                  title={t('stagedAttachmentsField.preview2', { name: preview.name })}
                   src={previewSrc}
                   sandbox=""
                   className="w-full h-[70vh] rounded border border-[var(--line)] bg-white"

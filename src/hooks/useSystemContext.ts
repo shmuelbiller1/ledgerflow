@@ -4,8 +4,8 @@ import { useAuthStore } from '../stores/useAuthStore';
 import { useUIStore } from '../stores/useUIStore';
 import { useEntityOperations } from './useEntityOperations';
 import { useTransactionActions } from './useTransactionActions';
-import { useAIActions } from './useAIActions';
 import { VIEW_COMPONENTS, APP_TABS } from '../config/registry';
+import { actionsWords } from '../locales/areas/actions';
 
 export function useCommandDispatcher() {
   const setQuickEntryOpen = useUIStore(state => state.setQuickEntryOpen);
@@ -13,7 +13,6 @@ export function useCommandDispatcher() {
   const setCommandPaletteOpen = useUIStore(state => state.setCommandPaletteOpen);
   const setTemplateSelectorOpen = useUIStore(state => state.setTemplateSelectorOpen);
   const setConverterOpen = useUIStore(state => state.setConverterOpen);
-  const setIntegrityOpen = useUIStore(state => state.setIntegrityOpen);
   const setGuideOpen = useUIStore(state => state.setGuideOpen);
   const setCommandCenterOpen = useUIStore(state => state.setCommandCenterOpen);
   const setActiveTab = useUIStore(state => state.setActiveTab);
@@ -22,28 +21,19 @@ export function useCommandDispatcher() {
   const { updateEntity } = useEntityOperations();
 
   const txActions = useTransactionActions();
-  const aiActions = useAIActions();
 
-  type CommandDetails = { transactions?: Parameters<typeof txActions.handleBulkRepair>[0]; entityType: string; id: string; updates: Parameters<typeof updateEntity>[2]; imbalances?: unknown; tab: string; channel?: string; subTab?: string; projectId?: string };
+  type CommandDetails = { entityType: string; id: string; updates: Parameters<typeof updateEntity>[2]; tab: string; channel?: string; subTab?: string; projectId?: string };
 
   const handleAction = useCallback((action: string, details?: unknown) => {
     const actionMap: Record<string, () => void> = {
       'open-converter': () => setConverterOpen(true),
-      'open-integrity': () => setIntegrityOpen(true),
       'open-health-check': () => useUIStore.getState().setHealthCheckOpen(true),
       'open-guide': () => setGuideOpen(true),
       'open-command-palette': () => setCommandPaletteOpen(true),
       'open-shortcuts': () => useUIStore.getState().setShortcutOverlayOpen(true),
       'quick-entry': () => setQuickEntryOpen(true),
       'new-entry': () => setQuickEntryOpen(true),
-      'bulk-repair-ledger': () => txActions.handleBulkRepair((details as CommandDetails)?.transactions || []),
       'update': () => updateEntity((details as CommandDetails)?.entityType, (details as CommandDetails)?.id, (details as CommandDetails)?.updates),
-      'fix-ledger-imbalances': () => {
-        // Usually handled by bulk update, or directly in UI
-        if((details as CommandDetails)?.imbalances) {
-          toast.info('Fixing imbalances');
-        }
-      },
       'export': () => {
         const url = new URL(window.location.href);
         url.searchParams.set('exportDialog', '1');
@@ -52,7 +42,6 @@ export function useCommandDispatcher() {
         window.dispatchEvent(new Event('ledgerflow:open-export'));
       },
       'reset-workspace': () => txActions.handleResetWorkspace(),
-      'analyze-trends': () => aiActions.handleAnalyzeTrends(),
       'select-architecture': () => setTemplateSelectorOpen(true),
       'settings': () => setActiveTab('settings'),
       'reports': () => setActiveTab('reports'),
@@ -93,18 +82,18 @@ export function useCommandDispatcher() {
     } else if (action === 'print') {
       window.print();
     } else if (action === 'generate') {
-      toast.success('Report updated successfully.');
+      toast.success(actionsWords.t('useSystemContext.reportUpdatedSuccessfully'));
     } else if (action === 'filter_project') {
       if ((details as CommandDetails)?.projectId) {
         useAuthStore.setState({ currentProjectId: (details as { projectId: string }).projectId });
-        toast.info('Filtered view by selected project');
+        toast.info(actionsWords.t('useSystemContext.filteredViewSelectedProject'));
       }
     } else {
       console.warn(`Unmapped command received: ${action}`);
     }
   }, [
-    setConverterOpen, setIntegrityOpen, setGuideOpen, setCommandPaletteOpen,
-    setQuickEntryOpen, txActions, aiActions, setTemplateSelectorOpen,
+    setConverterOpen, setGuideOpen, setCommandPaletteOpen,
+    setQuickEntryOpen, txActions, setTemplateSelectorOpen,
     setActiveTab, setFilterCriteria, activeTab, setImporterOpen, setCommandCenterOpen, updateEntity,
   ]);
 

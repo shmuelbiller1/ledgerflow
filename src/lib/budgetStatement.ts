@@ -1,5 +1,5 @@
 import type { ChartAccount } from '../types';
-import { resolveAccountRole } from './accountUtils';
+import { isCostOfGoods } from './costOfGoods';
 import { budgetMonthAmount, type SavedBudget } from './budgetActual';
 import { splitReportPeriods } from './reportColumns';
 import { budgetLabel } from './budgetByLabel';
@@ -19,7 +19,6 @@ export function budgetAccount(budget: SavedBudget, accounts: ChartAccount[]): Ch
   return named.length === 1 ? named[0] : undefined;
 }
 
-const isCogs = (a: ChartAccount) => a.type === 'cost_of_goods' || a.category === 'COGS' || a.category === 'Direct Costs' || resolveAccountRole(a) === 'cogs';
 
 /**
  * R-2: the P&L the budgets plan for `start`…`end` — each income, cost-of-sales and expense account's budgeted cents
@@ -36,7 +35,7 @@ export function budgetPL(budgets: SavedBudget[], accounts: ChartAccount[], start
     const account = budgetAccount(budget, accounts);
     if (!account) continue;
     const section = account.type === 'income' || account.type === 'revenue' ? pl.income
-      : isCogs(account) ? pl.cogs
+      : isCostOfGoods(account) ? pl.cogs
         : account.type === 'expense' ? pl.expense : null;
     if (!section) continue;
     const cents = months.reduce((sum, month) => sum + budgetMonthAmount(budget, month), 0);

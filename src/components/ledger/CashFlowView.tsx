@@ -3,7 +3,8 @@ import { usePageSyncedState } from '../../hooks/usePageSyncedState';
 import React, { useId, useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { getComparePeriod } from '../../lib/fiscalCalendar';
-import { formatCurrency, cn, getLocalDateISO, monthBoundsISO } from '../../lib/utils';
+import { cn, getLocalDateISO, monthBoundsISO } from '../../lib/utils';
+import { useReportMoney } from '../../hooks/useReportMoney';
 import { currentReportExportContext, exportToExcel } from '../../lib/excelExport';
 import { computeCashFlow, scopeCashFlowToLabels } from '../../server/reports/computeReports';
 import { LabelExpressionError, resolveLabelExpression, singleLabelExpression } from '../../lib/labelExpression';
@@ -18,6 +19,8 @@ import ReportEmptyState from '../reporting/ReportEmptyState';
 import { STATEMENT_COLLECTIONS, useBrowserProvenance } from '../../hooks/useBrowserProvenance';
 import { provenanceFromResponse } from '../../lib/reportProvenance';
 import { useReportLabelFilter } from '../reporting/ReportLabelFilter';
+import { statementsWords } from '../../locales/areas/statements';
+import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { percentOf } from '../../lib/percentBar';
 
@@ -30,6 +33,7 @@ interface CashFlowViewProps {
 }
 
 export default function CashFlowView({ startDate, endDate, compareStartDate, compareEndDate }: CashFlowViewProps = {}) {
+  const words = useArea(statementsWords);
   const bookCurrency = useBookCurrency();
   const reportText = useReportText();
   const formId = useId();
@@ -43,7 +47,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
   // with no control left to clear it (Codex P2 on #1160).
   const capped = useLedgerStore(s => Boolean(s.truncatedCollections?.transactions));
   const nodes = useLedgerStore(s => s.dimensionNodes);
-  const { filter: labelFilter, control: labelControl, dimensions: labelDimensions } = useReportLabelFilter();
+  const { filter: labelFilter, control: labelControl, dimensions: labelDimensions } = useReportLabelFilter({ several: true });
   const effectiveFilter = capped ? null : labelFilter;
   const accounts = useMemo(() => {
     return computedAccounts && computedAccounts.length > 0 ? computedAccounts : rawAccounts;
@@ -56,6 +60,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
     start: monthBoundsISO(getLocalDateISO()).start,
     end: getLocalDateISO()
   }));
+  const formatCurrency = useReportMoney({ asOf: dateRange.end });
   const [isComparative, setIsComparative] = usePageSyncedState(
     JSON.stringify([startDate, compareStartDate]), startDate ? Boolean(compareStartDate) : undefined, false);
 
@@ -131,44 +136,44 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
     if (businessType === 'personal') {
       return {
         title: reportText('r.statement-of-cash-flows-household', 'Statement of Cash Flows (Household)'),
-        operating: "Living & Household Cash Flow",
-        operatingSub: "Daily living inflows & standard expenses",
-        investing: "Asset Portfolio & Savings Flows",
-        investingSub: "Acquisition or sale of financial assets",
-        financing: "Debt & Capital Transfers",
-        financingSub: "Lending, credit card repayments & mortgage servicing",
-        netChange: "Household Net Cash Position Shift",
-        netChangeSub: "Liquidity delta synthesis position",
-        netSectionLabel: (sec: string) => `Net Household Cash from ${sec}`
+        operating: words('cashFlowView.livingHouseholdCashFlow'),
+        operatingSub: words('cashFlowView.dailyLivingInflowsStandardExpenses'),
+        investing: words('cashFlowView.assetPortfolioSavingsFlows'),
+        investingSub: words('cashFlowView.acquisitionSaleFinancialAssets'),
+        financing: words('cashFlowView.debtCapitalTransfers'),
+        financingSub: words('cashFlowView.lendingCreditCardRepaymentsMortgage'),
+        netChange: words('cashFlowView.householdNetCashPositionShift'),
+        netChangeSub: words('cashFlowView.liquidityDeltaSynthesisPosition'),
+        netSectionLabel: (sec: string) => words('cashFlowView.netHouseholdCashFrom', { sec })
       };
     } else if (businessType === 'nonprofit') {
       return {
         title: reportText('r.statement-of-cash-flows-fund', 'Statement of Cash Flows (Fund)'),
-        operating: "Operating & Public Program Cash Flow",
-        operatingSub: "Charitable grant receipts & program spending outflows",
-        investing: "Charitable Capital & Program Outlays",
-        investingSub: "Development of program infrastructure",
-        financing: "Endowments & Borrowing",
-        financingSub: "Restricted endowment funds & borrowing",
-        netChange: "Net Shift in Reserve Liquidity",
-        netChangeSub: "Liquidity delta synthesis position",
-        netSectionLabel: (sec: string) => `Net Fund Flow from ${sec}`
+        operating: words('cashFlowView.operatingPublicProgramCashFlow'),
+        operatingSub: words('cashFlowView.charitableGrantReceiptsProgramSpending'),
+        investing: words('cashFlowView.charitableCapitalProgramOutlays'),
+        investingSub: words('cashFlowView.developmentProgramInfrastructure'),
+        financing: words('cashFlowView.endowmentsBorrowing'),
+        financingSub: words('cashFlowView.restrictedEndowmentFundsBorrowing'),
+        netChange: words('cashFlowView.netShiftReserveLiquidity'),
+        netChangeSub: words('cashFlowView.liquidityDeltaSynthesisPosition'),
+        netSectionLabel: (sec: string) => words('cashFlowView.netFundFlowFrom', { sec })
       };
     } else {
       return {
         title: reportText('r.statement-of-cash-flows', 'Statement of Cash Flows'),
-        operating: "Operating Activities",
-        operatingSub: "Core operational receipts & vendor disbursements",
-        investing: "Investing Activities",
-        investingSub: "Capital expenditure & direct asset asset acquisition",
-        financing: "Financing Activities",
-        financingSub: "Long-term liabilities, debt servicing & equity transactions",
-        netChange: "Net Increase / Decrease in Cash",
-        netChangeSub: "Liquidity delta synthesis position",
-        netSectionLabel: (sec: string) => `Net Cash from ${sec}`
+        operating: words('cashFlowView.operatingActivities'),
+        operatingSub: words('cashFlowView.coreOperationalReceiptsVendorDisbursements'),
+        investing: words('cashFlowView.investingActivities'),
+        investingSub: words('cashFlowView.capitalExpenditureDirectAssetAsset'),
+        financing: words('cashFlowView.financingActivities'),
+        financingSub: words('cashFlowView.longTermLiabilitiesDebtServicing'),
+        netChange: words('cashFlowView.netIncreaseDecreaseCash'),
+        netChangeSub: words('cashFlowView.liquidityDeltaSynthesisPosition'),
+        netSectionLabel: (sec: string) => words('cashFlowView.netCashFrom', { sec })
       };
     }
-  }, [businessType, reportText]);
+  }, [businessType, reportText, words]);
 
   const localCalculation = useMemo(() => {
     // the same statement the server builds (src/server/reports/computeReports.ts, tested).
@@ -236,10 +241,10 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
   const exportCashFlow = async () => {
     const isComp = isComparative;
     const columns = [
-      { header: 'Metric', key: 'metric', width: 40 },
-      { header: 'Amount ($)', key: 'amount', width: 20 },
-      { header: isComp ? 'Prior Period ($)' : '', key: 'prior', width: 20 },
-      { header: isComp ? 'Variance %' : '', key: 'variance', width: 15 },
+      { header: words('cashFlowView.metric'), key: 'metric', width: 40 },
+      { header: words('cashFlowView.amount'), key: 'amount', width: 20 },
+      { header: isComp ? words('cashFlowView.priorPeriod') : '', key: 'prior', width: 20 },
+      { header: isComp ? words('balanceSheetView.variance2') : '', key: 'variance', width: 15 },
     ];
 
     if (labelRefusal) return;

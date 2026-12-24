@@ -30,8 +30,9 @@ export interface TransactionsByReference {
 export function computeTransactionsByReference(
   transactions: Transaction[],
   documents: { invoices?: Pick<Invoice, 'id' | 'number'>[]; bills?: Pick<Bill, 'id' | 'number'>[] },
-  startDate?: string,
-  endDate?: string
+  startDate: string | undefined,
+  endDate: string | undefined,
+  homeCurrency: string | undefined,
 ): TransactionsByReference {
   const invoiceNumber = new Map((documents.invoices || []).map(i => [i.id, i.number]));
   const billNumber = new Map((documents.bills || []).map(b => [b.id, b.number]));
@@ -52,7 +53,7 @@ export function computeTransactionsByReference(
       date: tx.date || '',
       description: tx.description || '',
       source: meta.reversesTxId ? 'Reversal' : own ? 'Entry' : invoiceRef ? 'Invoice' : 'Bill',
-      amountCents: getAbsoluteTotal(tx),
+      amountCents: getAbsoluteTotal(tx, homeCurrency),
     });
   }
 

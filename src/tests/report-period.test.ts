@@ -89,8 +89,8 @@ describe('P&L compared with the same period last year', () => {
   test('previous-year numbers come from the compare period only', () => {
     const period = getReportPeriod('month', 2026, 0, 2);
     const compare = getComparePeriod(period.startDate, period.endDate, 'lastYear')!;
-    const now = computeProfitAndLoss(accounts, transactions, period.startDate, period.endDate);
-    const before = computeProfitAndLoss(accounts, transactions, compare.startDate, compare.endDate);
+    const now = computeProfitAndLoss(accounts, transactions, period.startDate, period.endDate, 'USD');
+    const before = computeProfitAndLoss(accounts, transactions, compare.startDate, compare.endDate, 'USD');
     assert.equal(now.income.total, 55000);
     assert.equal(before.income.total, 40000);
     assert.equal(now.netIncome - before.netIncome, 43000 - 30000);
@@ -105,7 +105,7 @@ describe('Report generator (npm run scaffold:report)', () => {
     for (const f of ['src/server/reports/salesByRegionReport.ts', 'src/components/reporting/SalesByRegionView.tsx', 'src/tests/sales-by-region-report.test.ts']) {
       assert.ok(fs.existsSync(path.join(root, f)), f);
     }
-    assert.match(fs.readFileSync(path.join(root, 'src/server/reports/salesByRegionReport.ts'), 'utf8'), /isPostable\(tx\)[\s\S]*lineAmount\(line, tx\)/);
+    assert.match(fs.readFileSync(path.join(root, 'src/server/reports/salesByRegionReport.ts'), 'utf8'), /isPostable\(tx\)[\s\S]*lineAmount\(line, tx, homeCurrency\)/);
     assert.match(out, /componentName: 'SalesByRegionView'/);
     assert.throws(run);
     fs.rmSync(root, { recursive: true, force: true });

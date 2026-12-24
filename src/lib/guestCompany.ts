@@ -1,3 +1,4 @@
+import { appHelpWords } from '../locales/areas/app-help';
 import { buildSampleBusinessYear } from './sampleBusinessYear';
 import { getLocalDateISO } from './calendarDate';
 import { initializeGuestDatabase, guestRows, guestTableNames, writeGuestBatch, type GuestOperation, guestReady, guestSession, queryGuestRows, SAMPLE_WORKSPACE_ID, type GuestTables, subscribeGuestDatabase } from './db/guestDatabase';
@@ -64,7 +65,7 @@ export function publishGuestCompany(): void {
 /** Keep the existing country picker/reset on the same persistent sample copy as the forms. */
 export function replaceGuestCompany(records: { currency: string; accounts: Array<{ id: string }>; customers: Array<{ id: string }>; vendors: Array<{ id: string }>; invoices: Array<{ id: string }>; bills: Array<{ id: string }>; transactions: Array<{ id: string }> }, name: string): void {
   const session = guestSession();
-  if (!session) throw new Error('The sample company is closed.');
+  if (!session) throw new Error(appHelpWords.t('guestCompany.sampleCompanyClosed'));
   const operations: GuestOperation[] = guestTableNames(session).filter(table => table !== 'workspaces').flatMap(table => guestRows(table).map(row => ({ op: 'delete' as const, table, id: row.id })));
   for (const key of ['accounts', 'customers', 'vendors', 'invoices', 'bills', 'transactions'] as const) {
     for (const record of records[key]) operations.push({ op: 'set', table: key === 'accounts' ? 'chartAccounts' : key, id: record.id, data: { ...record, workspaceId: SAMPLE_WORKSPACE_ID } });

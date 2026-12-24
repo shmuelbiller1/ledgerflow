@@ -27,6 +27,9 @@ import {
 } from '../../lib/workOrders';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
+import { stateWord } from '../../lib/stateWord';
 
 /** Code names, form numbers, paths and identifiers shown as-is: they are not words to translate (EU-G1). */
 const CODE_NAMES = { c0: 'Bench B · retail packaging' } as const;
@@ -34,6 +37,7 @@ const CODE_NAMES = { c0: 'Bench B · retail packaging' } as const;
 const field = 'w-full px-3 py-2 text-sm bg-[var(--panel)] border border-[var(--line)] rounded-lg text-[var(--text)]';
 
 export default function WorkOrdersView() {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const inventory = useLedgerStore(s => s.inventory);
   const { loading } = useLedgerCollections('inventory');
@@ -65,12 +69,12 @@ export default function WorkOrdersView() {
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedKit) {
-      toast.error('Select a kit / bundle item first.');
+      toast.error(t('workOrdersView.selectKitBundleItemFirst'));
       return;
     }
     const qty = Math.floor(Number(qtyInput) || 0);
     if (qty < 1) {
-      toast.error('Quantity to build must be at least 1 whole kit.');
+      toast.error(t('workOrdersView.quantityBuildMustBeLeast'));
       return;
     }
     const year = new Date().toISOString().slice(0, 4);
@@ -160,7 +164,7 @@ export default function WorkOrdersView() {
                 {previewPlan.problem ? ` — ${previewPlan.problem}` : ` ${reportText('r.all-components-on-hand', '— all components on hand')}`}
               </div>
               <div className="text-[var(--muted)]">
-                {reportText('r.components-needed', 'Components needed:')} {(previewPlan.consumption || []).map(c => `${c.name} × ${c.needed} (on hand: ${c.onHand})`).join(' · ')}
+                {reportText('r.components-needed', 'Components needed:')} {(previewPlan.consumption || []).map(c => t('workOrdersView.hand', { name: c.name, needed: c.needed, onHand: c.onHand })).join(' · ')}
               </div>
             </div>
           )}
@@ -214,7 +218,7 @@ export default function WorkOrdersView() {
                         <option value="cancelled">{reportText('r.cancelled', 'Cancelled')}</option>
                       </select>
                     ) : (
-                      <span className="text-xs font-semibold">{wo.status}</span>
+                      <span className="text-xs font-semibold">{stateWord(wo.status)}</span>
                     ) },
             ]}
           />

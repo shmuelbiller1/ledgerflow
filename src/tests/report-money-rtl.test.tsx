@@ -33,7 +33,7 @@ for (const style of ['minus', 'accounting'] as const) {
     setup(style);
     const accounts = [makeChartAccount({ id: 'cash' }), makeChartAccount({ id: 'sales', name: 'מכירות Sales', type: 'income', category: 'Revenue' })];
     const transactions = [makeTransaction({ date: '2024-02-15', totalAmountCents: 123456, lines: [{ accountId: 'cash', amountCents: -123456 }, { accountId: 'sales', amountCents: 123456 }] })];
-    const total = computeProfitAndLoss(accounts, transactions, '2024-02-01', '2024-02-29');
+    const total = computeProfitAndLoss(accounts, transactions, '2024-02-01', '2024-02-29', 'USD');
     const view = render(<div dir="rtl"><StatementColumns kind="pl" title="Profit and Loss" accounts={accounts} transactions={transactions}
       startDate="2024-02-01" endDate="2024-02-29" compare={false} mode="total" onModeChange={() => {}}
       showPercent onPercentChange={() => {}} totalData={total} previousTotalData={total} totalAuthoritative

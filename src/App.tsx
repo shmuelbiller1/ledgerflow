@@ -1,13 +1,15 @@
 import TestEnvironmentBanner from './components/support/TestEnvironmentBanner';
 import { runCommand, ServerCommandError } from './lib/runCommand';
-import { useState, useEffect, useMemo, useCallback, useRef, useTransition, lazy, Suspense } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef, useTransition, Suspense } from 'react';
+import { screenLazy as lazy } from './lib/screenLazy';
 import { usePerformanceTrace } from './hooks/usePerformanceTrace';
 import { auth } from './firebase';
 import { onAuthStateChanged, onSecondFactorRequired, onPasswordRecovery, setNewPassword, verifySecondFactor, signOut, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, signInWithPasskey, passkeysOff, createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, recordPolicyAcceptance } from './lib/db/auth';
 import { hasAcceptedCurrentPolicy } from './lib/legal/policy';
 import { PolicyAcceptanceScreen } from './components/legal/PolicyAcceptanceScreen';
-import { CONNECT_PATH, forgetConnectLink, onKeptLink, rememberConnectLink, takeConnectLink } from './lib/pendingConnect';
-import { Toaster, toast } from 'sonner';
+import { CONNECT_PATH, forgetConnectLink, onKeptLink, rememberConnectLink, safeConnectLink, takeConnectLink } from './lib/pendingConnect';
+import { toast } from 'sonner';
+import { AppMessages } from './components/AppMessages';
 import { motion } from 'motion/react';
 
 // Stores & Hooks
@@ -22,6 +24,7 @@ import { currentPage, MAX_PINNED } from './lib/pinnedPages';
 import { useLedgerData } from './hooks/useLedgerData';
 import { useReportPreferencesSync } from './hooks/useReportPreferencesSync';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
+import { goToListSearch } from './lib/listSearch';
 import { useVisibilityPolling } from './hooks/useVisibilityPolling';
 import { useBillingStore } from './modules/billing/BillingService';
 import { applyUiLanguage } from './lib/i18n/uiLanguage';
@@ -36,6 +39,8 @@ import CookieConsent from './components/legal/CookieConsent';
 import { canOpenShortcutHelp } from './lib/shortcutOverlay';
 import { createRetryableLazy } from './lib/lazyWithRetry';
 import { LazyOverlayBoundary } from './components/ui/LazyOverlayBoundary';
+import { startupWords } from './locales/areas/startup';
+import { useArea } from './locales/useArea';
 
 const loadRootLayout = () => import('./core/layout/RootLayout').then(m => ({ default: m.RootLayout }));
 const RootLayout = lazy(loadRootLayout);
@@ -80,21 +85,21 @@ function ResilientBackgroundMount({
         .catch(() => {
           if (!active) return;
           if (pendingClick) {
-            toast.error('The feedback form could not load.', {
+            toast.error(startupWords.t('app.feedbackFormCouldNotLoad'), {
               id: 'feedback-widget-load-warning',
-              description: 'Check your connection or retry loading it.',
+              description: startupWords.t('app.checkYourConnectionRetryLoading'),
               action: {
-                label: 'Retry',
+                label: startupWords.t('lazyOverlayBoundary.retry'),
                 onClick: () => retry(),
               },
             });
           }
           if (!warnOnFailure) return;
-          toast.warning('Automatic ledger checks could not load.', {
+          toast.warning(startupWords.t('app.automaticLedgerChecksCouldNot'), {
             id: 'ledger-auditor-load-warning',
-            description: 'Check your connection or retry loading them.',
+            description: startupWords.t('app.checkYourConnectionRetryLoading2'),
             action: {
-              label: 'Retry',
+              label: startupWords.t('lazyOverlayBoundary.retry'),
               onClick: () => retry(),
             },
           });
@@ -149,6 +154,7 @@ const LegalModal = createRetryableLazy(() => import('./components/legal/LegalMod
 
 /** Root application component coordinating authentication, public capability routes, and workspace shell. */
 export default function App() {
+  const t = useArea(startupWords);
   const [isPending, startTransition] = useTransition();
   usePerformanceTrace("App");
 
@@ -258,8 +264,6 @@ export default function App() {
   const setDiagnosticConsoleOpen = useUIStore(state => state.setDiagnosticConsoleOpen);
   const isShortcutOverlayOpen = useUIStore(state => state.isShortcutOverlayOpen);
   const setShortcutOverlayOpen = useUIStore(state => state.setShortcutOverlayOpen);
-  const isArchitectureOpen = useUIStore(state => state.isArchitectureOpen);
-  const setArchitectureOpen = useUIStore(state => state.setArchitectureOpen);
   const toggleFocusMode = useUIStore(state => state.toggleFocusMode);
 
   // High-Performance Data Ingress
@@ -347,6 +351,8 @@ const shortcutMap = useMemo(() => {
       newBill: () => createRecord('bill'),
       newJournalEntry: () => createRecord('journalEntry'),
       palette: () => setCommandPaletteOpen(!isCommandPaletteOpen),
+      // a screen without a search box of its own opens the search for everything
+      listSearch: () => { if (!document.querySelector('[aria-modal="true"]') && !goToListSearch()) setCommandPaletteOpen(true); },
       quickEntry: () => setQuickEntryOpen(!isQuickEntryOpen),
       overview: () => setActiveTab('dashboard'),
       transactions: () => setActiveTab('transactions'),
@@ -357,7 +363,7 @@ const shortcutMap = useMemo(() => {
       theme: () => useUIStore.getState().setTheme(useUIStore.getState().theme === 'dark' ? 'light' : 'dark'),
       focus: () => toggleFocusMode(),
       diagnostics: () => setDiagnosticConsoleOpen(!isDiagnosticConsoleOpen),
-      architecture: () => setArchitectureOpen(!isArchitectureOpen),
+      healthCheck: () => { const ui = useUIStore.getState(); ui.setHealthCheckOpen(!ui.isHealthCheckOpen); },
       // The help is a dialog too. Opening it over another dialog would put it behind that dialog's
       // overlay (the Saved Views manager sits at z-[200], the help at z-[100]) and trap the keyboard
       // in something the person cannot see, so a dialog that is open keeps the `?` key.
@@ -377,8 +383,8 @@ const shortcutMap = useMemo(() => {
     return base;
   }, [
     isCommandPaletteOpen, isQuickEntryOpen, isDiagnosticConsoleOpen,
-    isShortcutOverlayOpen, isArchitectureOpen, speedDials, navigateTool, canCreateRecords,
-    openExportDialog, setActiveTab, setArchitectureOpen, setCommandPaletteOpen,
+    isShortcutOverlayOpen, speedDials, navigateTool, canCreateRecords,
+    openExportDialog, setActiveTab, setCommandPaletteOpen,
     setDiagnosticConsoleOpen, setImporterOpen, setQuickEntryOpen,
     setShortcutOverlayOpen, toggleFocusMode
   ]);
@@ -408,7 +414,11 @@ const shortcutMap = useMemo(() => {
     if (!user) { rememberConnectLink(); return; }
     if (onKeptLink()) { forgetConnectLink(); return; }
     const link = window.location.pathname === '/' ? takeConnectLink() : null;
-    if (link) window.location.replace(link);
+    const target = link ? safeConnectLink(link) : null;
+    if (target) {
+      const destination = new URL(target, window.location.origin);
+      if (destination.origin === window.location.origin) window.location.replace(`${destination.pathname}${destination.search}${destination.hash}`);
+    }
   }, [user, isInitializing]);
   // Y-30: a workspace this person is in may require two-step login this session has not passed
   const twoStep = useTwoStepSetup(user?.uid ?? null, !user || user.isAnonymous || isGuest || Boolean(pendingSecondFactor));
@@ -421,7 +431,7 @@ const shortcutMap = useMemo(() => {
 
   const handleGuest = () => {
     setIsGuest(true);
-    toast.info('Entered Guest Mode');
+    toast.info(t('app.enteredGuestMode'));
   };
 
 
@@ -435,10 +445,10 @@ const shortcutMap = useMemo(() => {
     try {
       await signInWithPopup(auth, provider);
       setIsGuest(false);
-      toast.success('SUCCESSFULLY LOGGED IN WITH GOOGLE');
+      toast.success(t('app.successfullyLoggedGoogle'));
     } catch (e) {
       console.error("Google Sign-In failed:", e);
-      toast.error('Google Sign-In failed or was cancelled.');
+      toast.error(t('app.googleSignFailedWasCancelled'));
     }
   };
 
@@ -451,10 +461,10 @@ const shortcutMap = useMemo(() => {
       const cred = await createUserWithEmailAndPassword(auth, email, pass);
       await sendEmailVerification(cred.user);
       setIsGuest(false);
-      toast.success('Account created! Please check your email for a verification link.');
+      toast.success(t('app.accountCreatedPleaseCheckYour'));
     } catch (e) {
       console.error("Signup failed:", e);
-      toast.error(errorMessage(e) || 'Signup failed');
+      toast.error(errorMessage(e) || t('app.signupFailed'));
       throw e;
     }
   };
@@ -462,9 +472,9 @@ const shortcutMap = useMemo(() => {
   const handlePasswordReset = async (email: string) => {
     try {
       await sendPasswordResetEmail(auth, email);
-      toast.success('Password reset email sent! Please check your inbox.');
+      toast.success(t('app.passwordResetEmailSentPlease'));
     } catch (e) {
-      toast.error(errorMessage(e) || 'Failed to send reset email');
+      toast.error(errorMessage(e) || t('app.failedSendResetEmail'));
     }
   };
 
@@ -476,11 +486,11 @@ const shortcutMap = useMemo(() => {
     try {
       const cred = await signInWithPasskey(auth);
       setIsGuest(false);
-      if (cred.secondFactorRequired) toast.info('Passkey accepted. Enter the code from your authenticator app.');
-      else toast.success('SUCCESSFULLY LOGGED IN');
+      if (cred.secondFactorRequired) toast.info(t('app.passkeyAcceptedEnterCodeFrom'));
+      else toast.success(t('app.successfullyLogged'));
     } catch (e) {
       console.error('Passkey sign-in failed:', e);
-      toast.error(passkeysOff(e) ? 'Passkey sign-in is not turned on yet. Sign in with your password or Google.' : 'Passkey sign-in failed or was cancelled.');
+      toast.error(passkeysOff(e) ? t('app.passkeySignNotTurnedYet') : t('app.passkeySignFailedWasCancelled'));
     }
   };
 
@@ -493,13 +503,13 @@ const shortcutMap = useMemo(() => {
       const cred = await signInWithEmailAndPassword(auth, email, pass);
       setIsGuest(false);
       if (cred.secondFactorRequired) {
-        toast.info('Password accepted. Enter the code from your authenticator app.');
+        toast.info(t('app.passwordAcceptedEnterCodeFrom'));
       } else {
-        toast.success('SUCCESSFULLY LOGGED IN');
+        toast.success(t('app.successfullyLogged'));
       }
     } catch (e) {
       console.error("Login failed:", e);
-      toast.error('Login failed: ' + errorMessage(e));
+      toast.error(t('app.loginFailed', { errorMessage: errorMessage(e) }));
       throw e;
     }
   };
@@ -548,8 +558,7 @@ const shortcutMap = useMemo(() => {
   if (window.location.pathname.startsWith('/c/')) {
     return (
       <Suspense fallback={<InitializationScreen language={language} />}>
-        {/* the portal is in English whatever this browser's app language is */}
-        <div lang="en" dir="ltr"><CustomerPortalPage /></div>
+        <CustomerPortalPage />
       </Suspense>
     );
   }
@@ -607,7 +616,7 @@ const shortcutMap = useMemo(() => {
   if (passwordRecovery && user) {
     return (
       <Suspense fallback={<InitializationScreen language={language} />}>
-        <NewPasswordScreen email={user.email || ''} onSave={async (password) => { await setNewPassword(auth, password); toast.success('New password saved'); }} onSignOut={() => { void signOut(auth); }} />
+        <NewPasswordScreen email={user.email || ''} onSave={async (password) => { await setNewPassword(auth, password); toast.success(t('app.newPasswordSaved')); }} onSignOut={() => { void signOut(auth); }} />
       </Suspense>
     );
   }
@@ -633,7 +642,7 @@ const shortcutMap = useMemo(() => {
           onAccept={async () => { await recordPolicyAcceptance(); setPolicyAcceptedFor(uid); }}
           onSignOut={() => { void signOut(auth); }}
         />
-        <Toaster theme="light" position="top-right" expand={false} richColors closeButton />
+        <AppMessages />
       </>
     );
   }
@@ -643,7 +652,7 @@ const shortcutMap = useMemo(() => {
     return (
       <>
         <AuthScreen onLogin={handleLogin} onEmailLogin={handleEmailLogin} onEmailSignup={handleEmailSignup} onPasswordReset={handlePasswordReset} onGuest={handleGuest} onPasskeyLogin={handlePasskeyLogin} language={language} />
-        <Toaster theme="light" position="top-right" expand={false} richColors closeButton />
+        <AppMessages />
       </>
     );
   }
@@ -654,7 +663,7 @@ const shortcutMap = useMemo(() => {
         <Suspense fallback={<InitializationScreen language={language} />}>
           <OAuthAuthorizePage />
         </Suspense>
-        <Toaster theme="light" position="top-right" expand={false} richColors closeButton />
+        <AppMessages />
       </FallbackBoundary>
     );
   }
@@ -662,7 +671,7 @@ const shortcutMap = useMemo(() => {
   return (
     <FallbackBoundary>
       <div dir={language === 'he' ? 'rtl' : 'ltr'} className="h-[100dvh] w-full bg-[var(--ink)] overflow-hidden flex flex-col font-sans text-[var(--text)]">
-        <Toaster theme="light" position="top-right" expand={false} richColors closeButton className={isQuietMode ? 'opacity-0 pointer-events-none' : ''} />
+        <AppMessages quiet={isQuietMode} />
         {/* Google-grade Progress Line */}
         {isPending && (
           <div className="fixed top-0 left-0 right-0 h-1 z-[1000] overflow-hidden">
@@ -683,7 +692,7 @@ const shortcutMap = useMemo(() => {
         <CookieConsent onOpenPrivacyPolicy={() => { setLegalModalTab('privacy'); setIsLegalModalOpen(true); }} />
         {isLegalModalOpen && (
           <LazyOverlayBoundary
-            label="Legal policy"
+            label={t('policyAcceptanceScreen.legalPolicy')}
             onDismiss={() => setIsLegalModalOpen(false)}
             onRetry={() => setIsLegalModalOpen(true)}
           >

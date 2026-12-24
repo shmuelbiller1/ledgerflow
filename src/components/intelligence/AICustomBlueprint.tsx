@@ -17,6 +17,10 @@ import { BUSINESS_TEMPLATES } from '../../lib/businessTemplates';
 import { cn } from '../../lib/utils';
 import { toast } from 'sonner';
 import { Labelled } from '../ui/Labelled';
+import { intelligenceWords } from '../../locales/areas/intelligence';
+import { shellWords } from '../../locales/areas/shell-words';
+import { useArea } from '../../locales/useArea';
+import { stateWord } from '../../lib/stateWord';
 
 interface AICustomBlueprintProps {
   isOpen: boolean;
@@ -35,6 +39,8 @@ function withStableKeys<T>(items: T[], getContentKey: (item: T) => string) {
 }
 
 export default function AICustomBlueprint({ isOpen, onClose, onGenerated }: AICustomBlueprintProps) {
+  const t = useArea(intelligenceWords);
+  const tShell = useArea(shellWords);
   const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(onClose, isOpen);
   const [description, setDescription] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
@@ -43,7 +49,7 @@ export default function AICustomBlueprint({ isOpen, onClose, onGenerated }: AICu
 
   const handleGenerate = async () => {
     if (!description.trim()) {
-      toast.error("Please describe your business first.");
+      toast.error(t('aICustomBlueprint.pleaseDescribeYourBusinessFirst'));
       return;
     }
 
@@ -105,7 +111,7 @@ export default function AICustomBlueprint({ isOpen, onClose, onGenerated }: AICu
           name: bestMatch.name,
           description: bestMatch.description,
           industry: bestMatch.name,
-          strategicAdvice: ["Based on algorithmic matching, this is the optimal structure.", "Monitor your key expense categories.", "Review income channels periodically."],
+          strategicAdvice: [t('aICustomBlueprint.basedAlgorithmicMatchingOptimalStructure'), t('aICustomBlueprint.monitorYourKeyExpenseCategories'), t('aICustomBlueprint.reviewIncomeChannelsPeriodically')],
           chartOfAccounts: bestMatch.accounts.map(a => ({
              category: a.category,
              code: a.code,
@@ -117,10 +123,10 @@ export default function AICustomBlueprint({ isOpen, onClose, onGenerated }: AICu
       }
 
       setGeneratedData(data);
-      toast.success("Blueprint mapped successfully!");
+      toast.success(t('aICustomBlueprint.blueprintMappedSuccessfully'));
     } catch (error) {
       console.error("Mapping Error:", error);
-      toast.error("Failed to map blueprint. Please try again.");
+      toast.error(t('aICustomBlueprint.failedMapBlueprintPleaseTry'));
     } finally {
       setIsGenerating(false);
     }
@@ -145,22 +151,22 @@ export default function AICustomBlueprint({ isOpen, onClose, onGenerated }: AICu
               <Sparkles size={32} />
             </div>
             <div>
-              <h2 id={overlayTitleId} className="text-2xl font-black text-[var(--text)] tracking-tight">Analytical Architect</h2>
-              <p className="text-sm text-[var(--muted)]">Describe your business model, and we'll architect the system structure.</p>
+              <h2 id={overlayTitleId} className="text-2xl font-black text-[var(--text)] tracking-tight">{t('aICustomBlueprint.analyticalArchitect')}</h2>
+              <p className="text-sm text-[var(--muted)]">{t('aICustomBlueprint.describeYourBusinessModelWell')}</p>
             </div>
           </div>
-          <button aria-label="Close" onClick={onClose} className="p-3 hover:bg-[var(--surface)] rounded-full transition-colors"><X size={24} className="text-[var(--faint)]" /></button>
+          <button aria-label={tShell('aICustomBlueprint.close')} onClick={onClose} className="p-3 hover:bg-[var(--surface)] rounded-full transition-colors"><X size={24} className="text-[var(--faint)]" /></button>
         </div>
 
         <div className="flex-1 overflow-auto p-4 md:p-10">
           {!generatedData ? (
             <div className="max-w-2xl mx-auto space-y-8 py-10">
               <div className="space-y-4">
-                <Labelled labelClassName="block text-xs font-medium uppercase tracking-wider text-[var(--faint)]" label="How does your business work?">
+                <Labelled labelClassName="block text-xs font-medium uppercase tracking-wider text-[var(--faint)]" label={t('aICustomBlueprint.howDoesYourBusinessWork')}>
                   <textarea 
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    placeholder="e.g., I run a boutique coffee shop that also sells beans online. I have 3 employees and rent a space in downtown..."
+                    placeholder={t('aICustomBlueprint.eGIRunBoutique')}
                     className="input-field w-full h-48 px-8 py-6 bg-[var(--ink)] border-2 border-[var(--line)] rounded-xl focus:outline-none focus:border-[var(--warn-line)] transition-all text-lg leading-relaxed resize-none"
                   />
                 </Labelled>
@@ -171,18 +177,18 @@ export default function AICustomBlueprint({ isOpen, onClose, onGenerated }: AICu
                   <div className="w-10 h-10 bg-[var(--surface)] rounded-xl flex items-center justify-center text-[var(--text)] shadow-sm">
                     <BookOpen size={20} />
                   </div>
-                  <h4 className="font-bold text-[var(--text)]">Custom COA</h4>
+                  <h4 className="font-bold text-[var(--text)]">{t('aICustomBlueprint.customCoa')}</h4>
                   <p className="text-xs text-[var(--muted)] leading-relaxed">
-                    AI will generate a Chart of Accounts tailored to your specific industry and revenue streams.
+                    {t('aICustomBlueprint.aiWillGenerateChartAccounts')}
                   </p>
                 </div>
                 <div className="p-6 bg-[var(--ink)] rounded-xl border border-[var(--line)] space-y-3">
                   <div className="w-10 h-10 bg-[var(--surface)] rounded-xl flex items-center justify-center text-[var(--text)] shadow-sm">
                     <Layout size={20} />
                   </div>
-                  <h4 className="font-bold text-[var(--text)]">Visual Topology</h4>
+                  <h4 className="font-bold text-[var(--text)]">{t('aICustomBlueprint.visualTopology')}</h4>
                   <p className="text-xs text-[var(--muted)] leading-relaxed">
-                    A custom dashboard schema will be built to visualize your unique money flow.
+                    {t('aICustomBlueprint.customDashboardSchemaWillBe')}
                   </p>
                 </div>
               </div>
@@ -196,16 +202,16 @@ export default function AICustomBlueprint({ isOpen, onClose, onGenerated }: AICu
                     ? "bg-[var(--surface)] text-[var(--faint)] cursor-not-allowed" 
                     : "bg-[var(--warn)] text-[var(--on-warn)] hover:bg-[var(--warn)]"
                 )}
-               aria-label="Loader2 action">
+               aria-label={t('aICustomBlueprint.loader2Action')}>
                 {isGenerating ? (
                   <>
                     <Loader2 className="animate-spin" size={24} />
-                    Building Blueprint...
+                    {t('aICustomBlueprint.buildingBlueprint')}
                   </>
                 ) : (
                   <>
                     <Wand2 size={24} />
-                    Generate Blueprint
+                    {t('aICustomBlueprint.generateBlueprint')}
                   </>
                 )}
               </button>
@@ -229,7 +235,7 @@ export default function AICustomBlueprint({ isOpen, onClose, onGenerated }: AICu
                     <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
                       <Sparkles size={40} />
                     </div>
-                    <span className="text-xs font-medium uppercase tracking-wider text-[var(--muted)] mb-4 block">Strategy 0{i+1}</span>
+                    <span className="text-xs font-medium uppercase tracking-wider text-[var(--muted)] mb-4 block">{t('aICustomBlueprint.strategy0')}{i+1}</span>
                     <p className="text-sm font-medium leading-relaxed">{advice}</p>
                   </div>
                 ))}
@@ -237,7 +243,7 @@ export default function AICustomBlueprint({ isOpen, onClose, onGenerated }: AICu
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
                 <div className="space-y-6">
-                  <h4 className="micro-label">Generated Chart of Accounts</h4>
+                  <h4 className="micro-label">{t('aICustomBlueprint.generatedChartAccounts')}</h4>
                   <div className="bg-[var(--ink)] rounded-xl border border-[var(--line)] overflow-hidden">
                     <div className="divide-y divide-[var(--line)]">
                       {withStableKeys(showAllAccounts ? generatedData.chartOfAccounts : generatedData.chartOfAccounts.slice(0, 8), (acc) => JSON.stringify(
@@ -253,7 +259,7 @@ export default function AICustomBlueprint({ isOpen, onClose, onGenerated }: AICu
                             acc.type === 'income' ? 'bg-[var(--pos)]/10 text-[var(--pos)]' :
                             acc.type === 'expense' ? 'bg-[var(--neg)]/10 text-[var(--neg)]' :
                             'bg-[var(--brass-soft)] text-[var(--brass-text)]'
-                          )}>{acc.type}</span>
+                          )}>{stateWord(acc.type)}</span>
                         </div>
                       ))}
                       {generatedData.chartOfAccounts.length > 8 && (
@@ -261,7 +267,7 @@ export default function AICustomBlueprint({ isOpen, onClose, onGenerated }: AICu
                           onClick={() => setShowAllAccounts(!showAllAccounts)}
                           className="w-full p-4 text-center text-xs text-[var(--brass-text)] font-bold hover:underline cursor-pointer bg-[var(--surface)]/30"
                         >
-                          {showAllAccounts ? 'Show Top 8 Accounts' : `+ ${generatedData.chartOfAccounts.length - 8} more accounts (Click to expand)`}
+                          {showAllAccounts ? t('aICustomBlueprint.showTop8Accounts') : t('aICustomBlueprint.moreAccountsClickExpand', { count: generatedData.chartOfAccounts.length - 8 })}
                         </button>
                       )}
                     </div>
@@ -269,14 +275,14 @@ export default function AICustomBlueprint({ isOpen, onClose, onGenerated }: AICu
                 </div>
 
                 <div className="space-y-6">
-                  <h4 className="micro-label">Dashboard Structure</h4>
+                  <h4 className="micro-label">{t('aICustomBlueprint.dashboardStructure')}</h4>
                   <div className="bg-[var(--ink)] rounded-xl border border-[var(--line)] p-4 md:p-8 flex flex-col items-center justify-center text-center min-h-[300px]">
                     <div className="w-20 h-20 bg-[var(--surface)] rounded-xl flex items-center justify-center text-[var(--faint)] mb-6 border border-[var(--line)] shadow-sm">
                       <Layout size={40} />
                     </div>
-                    <p className="text-sm font-bold text-[var(--text)] mb-2">Structure Ready</p>
+                    <p className="text-sm font-bold text-[var(--text)] mb-2">{t('aICustomBlueprint.structureReady')}</p>
                     <p className="text-xs text-[var(--muted)] leading-relaxed">
-                      {generatedData.dashboardSchema.nodes!.length} nodes and {generatedData.dashboardSchema.links!.length} connections mapped to your business model.
+                      {t('aICustomBlueprint.nodesConnectionsMappedYourBusiness', { count: generatedData.dashboardSchema.nodes!.length, count2: generatedData.dashboardSchema.links!.length })}
                     </p>
                   </div>
                 </div>
@@ -287,13 +293,13 @@ export default function AICustomBlueprint({ isOpen, onClose, onGenerated }: AICu
                   onClick={() => setGeneratedData(null)}
                   className="px-10 py-5 bg-[var(--surface)] text-[var(--muted)] rounded-xl font-black border border-[var(--line)] hover:bg-[var(--ink)] transition-all"
                 >
-                  Start Over
+                  {t('aICustomBlueprint.startOver')}
                 </button>
                 <button 
                   onClick={handleApply}
                   className="flex-1 py-5 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl font-black hover:brightness-95 transition-all shadow-xl shadow-zinc-900/20 flex items-center justify-center gap-2"
-                 aria-label="Apply & Save Blueprint">
-                  Apply & Save Blueprint
+                 aria-label={t('aICustomBlueprint.applySaveBlueprint')}>
+                  {t('aICustomBlueprint.applySaveBlueprint')}
                   <ArrowRight size={20} />
                 </button>
               </div>
@@ -304,7 +310,7 @@ export default function AICustomBlueprint({ isOpen, onClose, onGenerated }: AICu
         <div className="p-4 md:p-8 bg-[var(--ink)] border-t border-[var(--line)] flex items-center gap-4">
           <AlertCircle className="text-[var(--faint)]" size={20} />
           <p className="text-xs text-[var(--muted)] font-medium">
-            AI-generated blueprints are starting points. You can always customize accounts and dashboard nodes later.
+            {t('aICustomBlueprint.aiGeneratedBlueprintsStartingPoints')}
           </p>
         </div>
     </ModalShell>

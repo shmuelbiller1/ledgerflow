@@ -2,7 +2,8 @@ import type { ColumnLayout } from '../../lib/columnLayout';
 import { orderedGridTracks } from '../../lib/transactionColumns';
 import { TruthEngine } from '../../modules/integrity/TruthEngine';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { Transaction, AnalyticalMetrics } from '../../types';
+import { Transaction } from '../../types';
+import type { FarFromUsual } from '../../lib/farFromUsual';
 
 import { toast } from 'sonner';
 import { amountChange, isDocumentEntry, isHandEntered } from '../../lib/transactionEdits';
@@ -19,6 +20,8 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerComputation } from '../../hooks/useLedgerComputation';
 
 import { useTimeout } from '../../hooks/useTimeout';
+import { ledgerWords } from '../../locales/areas/ledger';
+import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 export const GridEditor = ({
@@ -34,6 +37,7 @@ export const GridEditor = ({
   type?: 'text' | 'number' | 'category',
   label: string
 }) => {
+  const t = useArea(ledgerWords);
   const [val, setVal] = useState(value);
   const inputRef = useRef<HTMLInputElement>(null);
   const { setSafeTimeout } = useTimeout();
@@ -95,7 +99,7 @@ export const GridEditor = ({
                className="w-full text-left px-4 py-2 hover:bg-[var(--surface)]/5 flex items-center justify-between group/s"
              >
                 <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest group-hover/s:text-[var(--pos)]">{s.name}</span>
-                <span className="text-xs font-bold text-[var(--faint)] uppercase">TAB</span>
+                <span className="text-xs font-bold text-[var(--faint)] uppercase">{t('transactionGridShared.tab')}</span>
              </button>
            ))}
         </div>
@@ -110,7 +114,7 @@ export interface VirtualRowProps extends ListChildComponentProps {
     selectedIds: Set<string>;
     focusedCell: { id: string, field: string, index: number } | null;
     editingCell: { id: string, field: string } | null;
-    anomalyMap: Map<string, AnalyticalMetrics['anomalies'][number]>;
+    anomalyMap: Map<string, FarFromUsual>;
     deterministicConflicts: ReturnType<typeof useLedgerComputation>['conflicts'];
     onToggleSelection: (id: string) => void;
     onVoid: (id: string) => void;
@@ -138,6 +142,7 @@ export interface VirtualRowProps extends ListChildComponentProps {
 }
 
 export const VirtualRow = React.memo(({ index, style, data }: VirtualRowProps) => {
+  const t = useArea(ledgerWords);
   const tx = data.transactions[index];
   if (!tx) return <div style={style} />;
 
@@ -192,7 +197,7 @@ export const VirtualRow = React.memo(({ index, style, data }: VirtualRowProps) =
           {data.editingCell.field === 'description' && (
             <div data-editor-column="description" style={editorStyle('description')} className="relative z-[70] pointer-events-auto">
               <GridEditor
-                label="Transaction description"
+                label={t('transactionGridShared.transactionDescription')}
                 value={tx.description}
                 onSave={(v) => {
                   data.onUpdate?.(tx.id, { description: v as string });
@@ -205,7 +210,7 @@ export const VirtualRow = React.memo(({ index, style, data }: VirtualRowProps) =
           {data.editingCell.field === 'amountCents' && (
             <div data-editor-column="amount" style={editorStyle('amount')} className="relative z-[70] pointer-events-auto">
               <GridEditor
-                label="Transaction amount"
+                label={t('transactionGridShared.transactionAmount')}
                 value={minorToMajor(tx.totalAmountCents, tx.currency || openBooksCurrency())}
                 type="number"
                 onSave={(v) => {
@@ -213,8 +218,8 @@ export const VirtualRow = React.memo(({ index, style, data }: VirtualRowProps) =
                   // entries typed in by hand (I-22), the same rule as editing in the row
                   const next = amountChange(tx, TruthEngine.parseAmountToCents(v || '0', tx.currency || openBooksCurrency()));
                   if (next) data.onUpdate?.(tx.id, next);
-                  else if (!isHandEntered(tx)) toast.info('This entry comes from an invoice, bill, payment or bank line: change it there.');
-                  else toast.info('Enter an amount above 0. An entry with several lines is changed in the entry itself.');
+                  else if (!isHandEntered(tx)) toast.info(t('transactionGridShared.entryComesFromInvoiceBill'));
+                  else toast.info(t('transactionGridShared.enterAmountAbove0Entry'));
                   data.setEditingCell(null);
                 }}
                 onClose={() => data.setEditingCell(null)}
@@ -224,7 +229,7 @@ export const VirtualRow = React.memo(({ index, style, data }: VirtualRowProps) =
           {data.editingCell.field === 'category' && !data.isMobileGrid && (
             <div data-editor-column="category" style={editorStyle('category')} className="relative z-[70] pointer-events-auto">
               <GridEditor
-                label="Transaction account"
+                label={t('transactionGridShared.transactionAccount')}
                 value={resolveAccountName(accounts, (soleCategoryLine(tx, accounts) || tx.lines?.[0])?.accountId, (soleCategoryLine(tx, accounts) || tx.lines?.[0])?.accountName)}
                 type="category"
                 onSave={(v) => {
@@ -233,9 +238,9 @@ export const VirtualRow = React.memo(({ index, style, data }: VirtualRowProps) =
                   const target = accounts.find(a => a.name === v || a.id === v);
                   const lines = target && !isDocumentEntry(tx) ? recategorizeLines(tx.lines || [], accounts, { accountId: target.id, accountName: target.name }) : null;
                   if (lines) data.onUpdate?.(tx.id, { lines });
-                  else toast.info(!target ? 'Pick an account from the list.' : isDocumentEntry(tx)
-                    ? 'This entry comes from an invoice, bill or payment: change it there.'
-                    : 'This entry has no single category (a transfer or journal entry): open it to change the accounts.');
+                  else toast.info(!target ? t('transactionGridShared.pickAccountFromList') : isDocumentEntry(tx)
+                    ? t('transactionGridShared.entryComesFromInvoiceBill2')
+                    : t('transactionGridShared.entryHasNoSingleCategory'));
                   data.setEditingCell(null);
                 }}
                 onClose={() => data.setEditingCell(null)}
@@ -245,7 +250,7 @@ export const VirtualRow = React.memo(({ index, style, data }: VirtualRowProps) =
           {data.editingCell.field === 'project' && !data.isMobileGrid && !data.isTabletGrid && (
             <div data-editor-column="project" style={editorStyle('project')} className="relative z-[70] pointer-events-auto">
               <GridEditor
-                label="Transaction project"
+                label={t('transactionGridShared.transactionProject')}
                 value={tx.project || ''}
                 onSave={(v) => {
                   const next = String(v ?? '').trim();

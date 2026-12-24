@@ -1,7 +1,7 @@
 import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { CreditNote, VendorCredit } from '../../types';
@@ -34,9 +34,15 @@ import VendorReturnFields from './VendorReturnFields';
 import AttachmentsPanel from '../common/AttachmentsPanel';
 import { returnableBillLines, vendorReturnLines, vendorReturnProblem } from '../../lib/vendorReturns';
 import { useReportText } from '../reporting/useReportText';
+import { financeWords } from '../../locales/areas/finance';
+import { useArea } from '../../locales/useArea';
+import { useOlderEntries } from '../../hooks/useOlderEntries';
+import { OlderEntriesNote } from '../common/OlderEntriesNote';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { stateWord } from '../../lib/stateWord';
 
 function CreditNotesView() {
+  const t = useArea(financeWords);
   const reportText = useReportText();
   const [activeTab, setActiveTab] = useState<'customer' | 'vendor'>('customer');
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -54,7 +60,6 @@ function CreditNotesView() {
   const creditNotes = useLedgerStore(s => s.creditNotes || []);
   const vendorCredits = useLedgerStore(s => s.vendorCredits || []);
   const invoices = useLedgerStore(s => s.invoices || []);
-  const transactions = useLedgerStore(s => s.transactions || []);
   const bills = useLedgerStore(s => s.bills || []);
   const { loading } = useLedgerCollections('bills', 'creditNotes', 'customers', 'invoices', 'vendorCredits', 'vendors');
   const dataHealth = useScreenDataHealth(['bills', 'creditNotes', 'customers', 'invoices', 'vendorCredits', 'vendors']);
@@ -69,7 +74,7 @@ function CreditNotesView() {
     try {
       return await nextDocumentNumber(currentWorkspaceId || '', type);
     } catch (err) {
-      toast.error('Not saved: no document number', { description: err instanceof Error ? err.message : String(err) });
+      toast.error(t('creditNotesView.notSavedNoDocumentNumber'), { description: err instanceof Error ? err.message : String(err) });
       return null;
     }
   };
@@ -80,6 +85,9 @@ function CreditNotesView() {
   const [customerId, setCustomerId] = useState('');
   const [vendorId, setVendorId] = useState('');
   const [invoiceId, setInvoiceId] = useState('');
+  // the goods a sale of a closed year took out can come back too
+  const older = useOlderEntries(useMemo(() => (invoiceId ? { kind: 'invoice', id: invoiceId } : null), [invoiceId]));
+  const transactions = older.entries;
   // BF-06: how many of each stock line of the credited invoice came back
   const [returned, setReturned] = useState<Record<string, string>>({});
   const [billId, setBillId] = useState('');
@@ -106,11 +114,11 @@ function CreditNotesView() {
   const submitCustomerCreditNote = async (targetStatus: 'draft' | 'open') => {
     const amountCents = typedCents();
     if (!customerId) {
-      toast.error('Please select a customer');
+      toast.error(t('creditNotesView.pleaseSelectCustomer'));
       return;
     }
     if (Number.isNaN(amountCents) || amountCents <= 0) {
-      toast.error('Please enter a valid positive amount');
+      toast.error(t('creditNotesView.pleaseEnterValidPositiveAmount'));
       return;
     }
 
@@ -142,9 +150,7 @@ function CreditNotesView() {
       ...(returnedGoods.length > 0 ? { returnedGoods } : {}),
     };
 
-    const msg = targetStatus === 'draft'
-      ? `Draft credit note ${newCreditNote.number} saved — issue when ready.`
-      : `Credit Note ${newCreditNote.number} issued successfully!`;
+    const msg = t(targetStatus === 'draft' ? 'creditNotesView.draftCreditNoteSavedIssue' : 'creditNotesView.creditNoteIssuedSuccessfully', { number: String(newCreditNote.number) });
     await addEntity('creditNotes', newCreditNote, msg);
     resetForm();
   };
@@ -158,11 +164,11 @@ function CreditNotesView() {
     e.preventDefault();
     const amountCents = typedCents();
     if (!vendorId) {
-      toast.error('Please select a vendor');
+      toast.error(t('creditNotesView.pleaseSelectVendor'));
       return;
     }
     if (Number.isNaN(amountCents) || amountCents <= 0) {
-      toast.error('Please enter a valid positive amount');
+      toast.error(t('creditNotesView.pleaseEnterValidPositiveAmount'));
       return;
     }
 
@@ -193,7 +199,7 @@ function CreditNotesView() {
       ...(returnedGoods.length ? { returnedGoods } : {}),
     };
 
-    await addEntity('vendorCredits', newVendorCredit, `Vendor Credit ${newVendorCredit.number} logged successfully!`);
+    await addEntity('vendorCredits', newVendorCredit, t('creditNotesView.vendorCreditLoggedSuccessfully', { number: String(newVendorCredit.number) }));
     resetForm();
   };
 
@@ -224,7 +230,7 @@ function CreditNotesView() {
   );
   const closeCreateModal = useGuardedClose(
     createDirty,
-    activeTab === 'customer' ? 'credit note' : 'vendor credit',
+    activeTab === 'customer' ? t('creditNotesView.creditNote') : t('creditNotesView.vendorCredit'),
     resetForm,
     showCreateModal,
   );
@@ -233,16 +239,16 @@ function CreditNotesView() {
 
   return (
     <div className="w-full min-w-0 p-6 max-w-7xl mx-auto space-y-6">
-      <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what="this screen" />
+      <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what={t('creditNotesView.screen')} />
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold text-[var(--text)] flex items-start gap-2">
             <RotateCcw className="w-6 h-6 shrink-0 text-[var(--brass-text)] dark:text-[var(--brass-text)]" />
-            Credit Notes & Vendor Credits
+            {t('creditNotesView.creditNotesVendorCredits')}
           </h1>
           <p className="text-sm text-[var(--muted)] dark:text-[var(--faint)] mt-1">
-            Issue customer refunds and record supplier rebates without corrupting A/R and A/P aging buckets.
+            {t('creditNotesView.issueCustomerRefundsRecordSupplier')}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -252,7 +258,7 @@ function CreditNotesView() {
             className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--brass)] text-[var(--on-brass)] font-medium text-sm rounded-lg hover:bg-[var(--brass-hover)] transition shadow-sm"
           >
             <Plus className="w-4 h-4" />
-            {activeTab === 'customer' ? 'New Credit Note' : 'New Vendor Credit'}
+            {activeTab === 'customer' ? t('creditNotesView.newCreditNote') : t('creditNotesView.newVendorCredit')}
           </button>}
         </div>
       </div>
@@ -268,7 +274,7 @@ function CreditNotesView() {
           }`}
         >
           <Users className="w-4 h-4" />
-          Customer Credit Notes (A/R)
+          {t('creditNotesView.customerCreditNotesR')}
           <span className="ml-1 px-2 py-0.5 text-xs bg-[var(--brass-soft)] text-[var(--brass-text)] dark:text-[var(--brass-text)] rounded-full font-semibold">
             {creditNotes.length}
           </span>
@@ -282,7 +288,7 @@ function CreditNotesView() {
           }`}
         >
           <Building2 className="w-4 h-4" />
-          Vendor Credits (A/P)
+          {t('creditNotesView.vendorCreditsP')}
           <span className="ml-1 px-2 py-0.5 text-xs bg-[var(--pos)]/10 text-[var(--pos)] rounded-full font-semibold">
             {vendorCredits.length}
           </span>
@@ -292,74 +298,74 @@ function CreditNotesView() {
       {/* Main List */}
       {activeTab === 'customer' ? (
         <div className="bg-white dark:bg-[var(--surface)] rounded-xl border border-[var(--line)] dark:border-[var(--line)] overflow-hidden shadow-sm">
-          {loading ? <LoadingState what="credit notes" /> : creditNotes.length === 0 ? (
+          {loading ? <LoadingState what={t('creditNotesView.creditNotes')} /> : creditNotes.length === 0 ? (
             <EmptyState
-              title="No Customer Credit Notes"
-              description="Issue credit notes for refunds or overbilling adjustments."
-              actionLabel="New Credit Note"
+              title={t('creditNotesView.noCustomerCreditNotes')}
+              description={t('creditNotesView.issueCreditNotesRefundsOverbilling')}
+              actionLabel={t('creditNotesView.newCreditNote')}
               onAction={() => setShowCreateModal(true)}
             />
           ) : (
-            <div role="region" aria-label="Scrollable credits" tabIndex={0} className="overflow-x-auto">{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
+            <div role="region" aria-label={t('creditNotesView.scrollableCredits')} tabIndex={0} className="overflow-x-auto">{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
               <TanStackDataGrid
-caption={"Credit notes"}
+caption={t('creditNotesView.creditNotes2')}
 data={creditNotes.map((cn) => { const attachmentKey = `creditNotes:${cn.id}`;
-                    const label = `Credit note ${cn.number || cn.id}`;
+                    const label = t('creditNotesView.creditNote2', { number: cn.number || cn.id });
 return { cn, attachmentKey, label }; })}
 getRowId={({ attachmentKey }) => attachmentKey}
 columnScope="credit-notes"
-columnLabel={"Credit notes"}
+columnLabel={t('creditNotesView.creditNotes2')}
 rowHeaderColumn="number"
 hidePaginationOnSinglePage
 getRowProps={() => ({ className: "hover:bg-[var(--surface)] dark:hover:bg-[var(--surface)]/50" })}
 renderDetail={({ cn, attachmentKey, label }) => (filesOpen(attachmentKey) && (<AttachmentsPanel target={{ collection: 'creditNotes', id: cn.id, label }} />))}
 columns={[
-{ id: 'number', header: reportText('r.number', 'Number'), accessorFn: ({ cn }) => cn.number, cell: ({ row: { original: { cn, label: _label } } }) => (<InlineEdit value={cn.number} label={`Number of credit note ${cn.number || ''}`.trim()} canEdit={canEdit}
+{ id: 'number', header: reportText('r.number', 'Number'), accessorFn: ({ cn }) => cn.number, cell: ({ row: { original: { cn, label: _label } } }) => (<InlineEdit value={cn.number} label={t('creditNotesView.numberCreditNote', { number: cn.number || '' }).trim()} canEdit={canEdit}
                           validate={x => duplicateNumber(creditNotes, cn.id, String(x))}
-                          onSave={x => updateEntity('creditNotes', cn.id, { number: String(x) }, 'Credit note number saved')} />) },
+                          onSave={x => updateEntity('creditNotes', cn.id, { number: String(x) }, t('creditNotesView.creditNoteNumberSaved'))} />) },
 { id: 'customer', header: reportText('r.customer', 'Customer'), accessorFn: ({ cn }) => cn.customerName, cell: ({ row: { original: { cn } } }) => (cn.customerName) },
-{ id: 'date', header: reportText('r.rov.col.date', 'Date'), accessorFn: ({ cn }) => cn.date, cell: ({ row: { original: { cn, label: _label } } }) => (<InlineEdit kind="date" value={cn.date?.slice(0, 10)} label={`Date of credit note ${cn.number}`} canEdit={canEdit && creditDateEditable(cn)}
-                          onSave={x => updateEntity('creditNotes', cn.id, { date: String(x) }, 'Date saved')} />) },
-{ id: 'reason', header: reportText('r.reason', 'Reason'), accessorFn: ({ cn }) => cn.reason, cell: ({ row: { original: { cn, label: _label } } }) => (<InlineEdit value={cn.reason} label={`Reason for credit note ${cn.number}`} placeholder="Add a reason" canEdit={canEdit} suggestions={reasonSuggestions}
-                          onSave={x => updateEntity('creditNotes', cn.id, { reason: String(x) }, 'Reason saved')} />) },
+{ id: 'date', header: reportText('r.rov.col.date', 'Date'), accessorFn: ({ cn }) => cn.date, cell: ({ row: { original: { cn, label: _label } } }) => (<InlineEdit kind="date" value={cn.date?.slice(0, 10)} label={t('creditNotesView.dateCreditNote', { number: String(cn.number) })} canEdit={canEdit && creditDateEditable(cn)}
+                          onSave={x => updateEntity('creditNotes', cn.id, { date: String(x) }, t('creditNotesView.dateSaved'))} />) },
+{ id: 'reason', header: reportText('r.reason', 'Reason'), accessorFn: ({ cn }) => cn.reason, cell: ({ row: { original: { cn, label: _label } } }) => (<InlineEdit value={cn.reason} label={t('creditNotesView.reasonCreditNote', { number: String(cn.number) })} placeholder={t('creditNotesView.addReason')} canEdit={canEdit} suggestions={reasonSuggestions}
+                          onSave={x => updateEntity('creditNotes', cn.id, { reason: String(x) }, t('creditNotesView.reasonSaved'))} />) },
 { id: 'amount', header: reportText('r.amount', 'Amount'), accessorFn: ({ cn }) => cn.amountCents, cell: ({ row: { original: { cn } } }) => (<div className="text-end tabular-nums">{<Money cents={cn.amountCents} currency={cn.currency} colored />}</div>) },
 { id: 'remaining-credit', header: reportText('r.col-remaining-credit', 'Remaining Credit'), accessorFn: ({ cn }) => cn.remainingCents, cell: ({ row: { original: { cn } } }) => (<div className="text-end tabular-nums">{<Money cents={cn.remainingCents} currency={cn.currency} colored />}</div>) },
 { id: 'status', header: reportText('r.status', 'Status'), accessorFn: ({ cn }) => cn.status, cell: ({ row: { original: { cn } } }) => (<span className={`px-2 py-1 text-xs rounded-full font-semibold ${cn.status === 'draft' ? 'bg-[var(--warn-soft)] text-[var(--warn)] dark:text-[var(--warn)]' : cn.status === 'void' ? 'bg-[var(--surface)] text-[var(--muted)] dark:bg-[var(--surface)] dark:text-[var(--faint)]' : 'bg-[var(--pos)]/10 text-[var(--pos)] dark:text-[var(--pos)]'}`}>
-                          {cn.status.toUpperCase()}
+                          {stateWord(cn.status).toUpperCase()}
                         </span>) },
 { id: 'actions', header: reportText('r.actions', 'Actions'), enableSorting: false, cell: ({ row: { original: { cn, attachmentKey, label: _label } } }) => (<div className="text-end tabular-nums">{<div className="flex items-center justify-end gap-1.5">
-                          <button type="button" aria-expanded={filesOpen(attachmentKey)} aria-label={`Manage files for credit note ${cn.number || ''}`.trim()}
+                          <button type="button" aria-expanded={filesOpen(attachmentKey)} aria-label={t('creditNotesView.manageFilesCreditNote', { number: cn.number || '' }).trim()}
                             onClick={() => toggleFiles(attachmentKey)}
-                            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--muted)] hover:text-[var(--brass-text)] focus-visible:outline focus-visible:outline-2" title="Files">
+                            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--muted)] hover:text-[var(--brass-text)] focus-visible:outline focus-visible:outline-2" title={t('creditNotesView.files')}>
                             <Paperclip className="w-4 h-4" aria-hidden="true" />
                           </button>
                           {canEdit && cn.status === 'draft' && (
                             <button
                               type="button"
-                              aria-label={`Issue credit note ${cn.number || ''}`.trim()}
-                              onClick={() => void updateEntity('creditNotes', cn.id, { status: 'open' }, `Credit Note ${cn.number || cn.id} issued`)}
+                              aria-label={t('creditNotesView.issueCreditNote', { number: cn.number || '' }).trim()}
+                              onClick={() => void updateEntity('creditNotes', cn.id, { status: 'open' }, t('creditNotesView.creditNoteIssued', { number: cn.number || cn.id }))}
                               className="min-h-11 rounded-md border border-[var(--brass)] px-2.5 py-1 text-xs font-bold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:bg-[var(--brass-soft)] dark:hover:bg-[var(--brass)]"
                             >
-                              Issue
+                              {t('creditNotesView.issue')}
                             </button>
                           )}
                           {usable(cn) && (
                             <>
-                              <button type="button" onClick={() => setCreditAction({ kind: 'customer', mode: 'apply', id: cn.id, number: cn.number, partyId: cn.customerId, partyName: cn.customerName, remainingCents: cn.remainingCents, currency: cn.currency })} className="rounded-md border border-[var(--line)] px-2 py-1 text-xs font-bold hover:border-[var(--brass-line)]">Apply</button>
-                              <button type="button" onClick={() => setCreditAction({ kind: 'customer', mode: 'refund', id: cn.id, number: cn.number, partyId: cn.customerId, partyName: cn.customerName, remainingCents: cn.remainingCents, currency: cn.currency })} className="rounded-md border border-[var(--line)] px-2 py-1 text-xs font-bold hover:border-[var(--brass-line)]">Refund</button>
+                              <button type="button" onClick={() => setCreditAction({ kind: 'customer', mode: 'apply', id: cn.id, number: cn.number, partyId: cn.customerId, partyName: cn.customerName, remainingCents: cn.remainingCents, currency: cn.currency })} className="rounded-md border border-[var(--line)] px-2 py-1 text-xs font-bold hover:border-[var(--brass-line)]">{t('creditNotesView.apply')}</button>
+                              <button type="button" onClick={() => setCreditAction({ kind: 'customer', mode: 'refund', id: cn.id, number: cn.number, partyId: cn.customerId, partyName: cn.customerName, remainingCents: cn.remainingCents, currency: cn.currency })} className="rounded-md border border-[var(--line)] px-2 py-1 text-xs font-bold hover:border-[var(--brass-line)]">{t('creditNotesView.refund')}</button>
                             </>
                           )}
-                          <button type="button" aria-label={`Preview PDF of credit note ${cn.number || ''}`.trim()}
+                          <button type="button" aria-label={t('creditNotesView.previewPdfCreditNote', { number: cn.number || '' }).trim()}
                             onClick={() => setPreviewCreditNote(cn)}
                             className="p-1.5 text-[var(--muted)] hover:text-[var(--brass-text)] hover:bg-[var(--surface)] dark:hover:bg-[var(--surface)] rounded-md transition-colors"
-                            title="Preview PDF"
+                            title={t('creditNotesView.previewPdf')}
                           >
                             <Eye className="w-4 h-4" />
                           </button>
-                          <button type="button" aria-label={`Download PDF of credit note ${cn.number || ''}`.trim()}
+                          <button type="button" aria-label={t('creditNotesView.downloadPdfCreditNote', { number: cn.number || '' }).trim()}
                             onClick={() => downloadDocumentPdf('creditNote', cn.id, currentWorkspaceId || 'default', `credit_note_${cn.number || cn.id}.pdf`)}
                             className="p-1.5 text-[var(--muted)] hover:text-[var(--brass-text)] hover:bg-[var(--surface)] dark:hover:bg-[var(--surface)] rounded-md transition-colors"
-                            title="Download PDF"
+                            title={t('creditNotesView.downloadPdf')}
                           >
                             <Download className="w-4 h-4" />
                           </button>
@@ -371,52 +377,52 @@ columns={[
         </div>
       ) : (
         <div className="bg-white dark:bg-[var(--surface)] rounded-xl border border-[var(--line)] dark:border-[var(--line)] overflow-hidden shadow-sm">
-          {loading ? <LoadingState what="vendor credits" /> : vendorCredits.length === 0 ? (
+          {loading ? <LoadingState what={t('creditNotesView.vendorCredits')} /> : vendorCredits.length === 0 ? (
             <EmptyState
-              title="No Vendor Credits"
-              description="Record rebates, returned goods, or price adjustments from suppliers."
-              actionLabel="New Vendor Credit"
+              title={t('creditNotesView.noVendorCredits')}
+              description={t('creditNotesView.recordRebatesReturnedGoodsPrice')}
+              actionLabel={t('creditNotesView.newVendorCredit')}
               onAction={() => setShowCreateModal(true)}
             />
           ) : (
-            <div role="region" aria-label="Scrollable credits" tabIndex={0} className="overflow-x-auto">{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
+            <div role="region" aria-label={t('creditNotesView.scrollableCredits')} tabIndex={0} className="overflow-x-auto">{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
               <TanStackDataGrid
-caption={"Vendor credits"}
+caption={t('creditNotesView.vendorCredits2')}
 data={vendorCredits.map((vc) => { const attachmentKey = `vendorCredits:${vc.id}`;
-                    const label = `Vendor credit ${vc.number || vc.id}`;
+                    const label = t('creditNotesView.vendorCredit2', { number: vc.number || vc.id });
 return { vc, attachmentKey, label }; })}
 getRowId={({ attachmentKey }) => attachmentKey}
 columnScope="credit-notes-vendor"
-columnLabel={"Vendor credits"}
+columnLabel={t('creditNotesView.vendorCredits2')}
 rowHeaderColumn="number"
 hidePaginationOnSinglePage
 getRowProps={() => ({ className: "hover:bg-[var(--surface)] dark:hover:bg-[var(--surface)]/50" })}
 renderDetail={({ vc, attachmentKey, label }) => (filesOpen(attachmentKey) && (<AttachmentsPanel target={{ collection: 'vendorCredits', id: vc.id, label }} />))}
 columns={[
-{ id: 'number', header: reportText('r.number', 'Number'), accessorFn: ({ vc }) => vc.number, cell: ({ row: { original: { vc, label: _label } } }) => (<InlineEdit value={vc.number} label={`Number of vendor credit ${vc.number || ''}`.trim()} canEdit={canEdit}
+{ id: 'number', header: reportText('r.number', 'Number'), accessorFn: ({ vc }) => vc.number, cell: ({ row: { original: { vc, label: _label } } }) => (<InlineEdit value={vc.number} label={t('creditNotesView.numberVendorCredit', { number: vc.number || '' }).trim()} canEdit={canEdit}
                           validate={x => duplicateNumber(vendorCredits, vc.id, String(x))}
-                          onSave={x => updateEntity('vendorCredits', vc.id, { number: String(x) }, 'Vendor credit number saved')} />) },
+                          onSave={x => updateEntity('vendorCredits', vc.id, { number: String(x) }, t('creditNotesView.vendorCreditNumberSaved'))} />) },
 { id: 'vendor', header: reportText('r.vendor', 'Vendor'), accessorFn: ({ vc }) => vc.vendorName, cell: ({ row: { original: { vc } } }) => (vc.vendorName) },
-{ id: 'date', header: reportText('r.rov.col.date', 'Date'), accessorFn: ({ vc }) => vc.date, cell: ({ row: { original: { vc, label: _label } } }) => (<InlineEdit kind="date" value={vc.date?.slice(0, 10)} label={`Date of vendor credit ${vc.number}`} canEdit={canEdit && creditDateEditable(vc)}
-                          onSave={x => updateEntity('vendorCredits', vc.id, { date: String(x) }, 'Date saved')} />) },
-{ id: 'reason', header: reportText('r.reason', 'Reason'), accessorFn: ({ vc }) => vc.reason, cell: ({ row: { original: { vc, label: _label } } }) => (<InlineEdit value={vc.reason} label={`Reason for vendor credit ${vc.number}`} placeholder="Add a reason" canEdit={canEdit} suggestions={reasonSuggestions}
-                          onSave={x => updateEntity('vendorCredits', vc.id, { reason: String(x) }, 'Reason saved')} />) },
+{ id: 'date', header: reportText('r.rov.col.date', 'Date'), accessorFn: ({ vc }) => vc.date, cell: ({ row: { original: { vc, label: _label } } }) => (<InlineEdit kind="date" value={vc.date?.slice(0, 10)} label={t('creditNotesView.dateVendorCredit', { number: String(vc.number) })} canEdit={canEdit && creditDateEditable(vc)}
+                          onSave={x => updateEntity('vendorCredits', vc.id, { date: String(x) }, t('creditNotesView.dateSaved'))} />) },
+{ id: 'reason', header: reportText('r.reason', 'Reason'), accessorFn: ({ vc }) => vc.reason, cell: ({ row: { original: { vc, label: _label } } }) => (<InlineEdit value={vc.reason} label={t('creditNotesView.reasonVendorCredit', { number: String(vc.number) })} placeholder={t('creditNotesView.addReason')} canEdit={canEdit} suggestions={reasonSuggestions}
+                          onSave={x => updateEntity('vendorCredits', vc.id, { reason: String(x) }, t('creditNotesView.reasonSaved'))} />) },
 { id: 'amount', header: reportText('r.amount', 'Amount'), accessorFn: ({ vc }) => vc.amountCents, cell: ({ row: { original: { vc } } }) => (<div className="text-end tabular-nums">{<Money cents={vc.amountCents} currency={vc.currency} colored />}</div>) },
 { id: 'remaining-credit', header: reportText('r.col-remaining-credit', 'Remaining Credit'), accessorFn: ({ vc }) => vc.remainingCents, cell: ({ row: { original: { vc } } }) => (<div className="text-end tabular-nums">{<Money cents={vc.remainingCents} currency={vc.currency} colored />}</div>) },
 { id: 'status', header: reportText('r.status', 'Status'), accessorFn: ({ vc }) => vc.status, cell: ({ row: { original: { vc } } }) => (<span className="px-2 py-1 text-xs rounded-full bg-[var(--pos)]/10 text-[var(--pos)] dark:text-[var(--pos)] font-semibold">
-                          {vc.status.toUpperCase()}
+                          {stateWord(vc.status).toUpperCase()}
                         </span>) },
 { id: 'actions', header: reportText('r.actions', 'Actions'), enableSorting: false, cell: ({ row: { original: { vc, attachmentKey, label: _label } } }) => (<div className="text-end tabular-nums">{<div className="flex items-center justify-end gap-1.5">
-                          <button type="button" aria-expanded={filesOpen(attachmentKey)} aria-label={`Manage files for vendor credit ${vc.number || ''}`.trim()}
+                          <button type="button" aria-expanded={filesOpen(attachmentKey)} aria-label={t('creditNotesView.manageFilesVendorCredit', { number: vc.number || '' }).trim()}
                             onClick={() => toggleFiles(attachmentKey)}
-                            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--muted)] hover:text-[var(--brass-text)] focus-visible:outline focus-visible:outline-2" title="Files">
+                            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--muted)] hover:text-[var(--brass-text)] focus-visible:outline focus-visible:outline-2" title={t('creditNotesView.files')}>
                             <Paperclip className="w-4 h-4" aria-hidden="true" />
                           </button>
                           {usable(vc) && (<>
-                            <button type="button" onClick={() => setCreditAction({ kind: 'vendor', mode: 'apply', id: vc.id, number: vc.number, partyId: vc.vendorId, partyName: vc.vendorName, remainingCents: vc.remainingCents, currency: vc.currency })} className="rounded-md border border-[var(--line)] px-2 py-1 text-xs font-bold hover:border-[var(--brass-line)]">Apply</button>
-                            <button type="button" onClick={() => setCreditAction({ kind: 'vendor', mode: 'refund', id: vc.id, number: vc.number, partyId: vc.vendorId, partyName: vc.vendorName, remainingCents: vc.remainingCents, currency: vc.currency })} className="rounded-md border border-[var(--line)] px-2 py-1 text-xs font-bold hover:border-[var(--brass-line)]">Refund</button>
+                            <button type="button" onClick={() => setCreditAction({ kind: 'vendor', mode: 'apply', id: vc.id, number: vc.number, partyId: vc.vendorId, partyName: vc.vendorName, remainingCents: vc.remainingCents, currency: vc.currency })} className="rounded-md border border-[var(--line)] px-2 py-1 text-xs font-bold hover:border-[var(--brass-line)]">{t('creditNotesView.apply')}</button>
+                            <button type="button" onClick={() => setCreditAction({ kind: 'vendor', mode: 'refund', id: vc.id, number: vc.number, partyId: vc.vendorId, partyName: vc.vendorName, remainingCents: vc.remainingCents, currency: vc.currency })} className="rounded-md border border-[var(--line)] px-2 py-1 text-xs font-bold hover:border-[var(--brass-line)]">{t('creditNotesView.refund')}</button>
                           </>)}
-                          <button type="button" onClick={() => setPreviewCreditNote({ ...vc, pdfKind: 'vendorCredit' })} aria-label={`PDF of vendor credit ${vc.number || ''}`.trim()} className="rounded-md border border-[var(--line)] px-2 py-1 text-xs font-bold hover:border-[var(--brass-line)]">PDF</button>
+                          <button type="button" onClick={() => setPreviewCreditNote({ ...vc, pdfKind: 'vendorCredit' })} aria-label={t('creditNotesView.pdfVendorCredit', { number: vc.number || '' }).trim()} className="rounded-md border border-[var(--line)] px-2 py-1 text-xs font-bold hover:border-[var(--brass-line)]">{t('creditNotesView.pdf')}</button>
                         </div>}</div>) }
 ]}
 />
@@ -433,20 +439,20 @@ columns={[
           <div className="bg-white dark:bg-[var(--surface)] border border-[var(--line)] dark:border-[var(--line)] rounded-xl p-6 w-full max-w-lg shadow-xl space-y-4">
             <h2 id={titleId} className="text-xl font-bold text-[var(--text)] flex items-center gap-2">
               <RotateCcw className="w-5 h-5 text-[var(--brass-text)]" />
-              {activeTab === 'customer' ? 'Issue Customer Credit Note' : 'Record Vendor Credit'}
+              {activeTab === 'customer' ? t('creditNotesView.issueCustomerCreditNote') : t('creditNotesView.recordVendorCredit')}
             </h2>
 
             <form onSubmit={once(activeTab === 'customer' ? handleCreateCustomerCreditNote : handleCreateVendorCredit)} className="space-y-4">
               {activeTab === 'customer' ? (
                 <div>
-                  <Labelled labelClassName="block text-sm font-medium text-[var(--text)] mb-1" label="Select Customer">
+                  <Labelled labelClassName="block text-sm font-medium text-[var(--text)] mb-1" label={t('creditNotesView.selectCustomer')}>
                     <select
                       value={customerId}
                       onChange={(e) => setCustomerId(e.target.value)}
                       required
                       className="input-field w-full p-2.5 bg-[var(--surface)] dark:bg-[var(--surface)] border border-[var(--line)] dark:border-[var(--line)] rounded-lg text-sm text-[var(--text)]"
                     >
-                      <option value="">-- Choose Customer --</option>
+                      <option value="">{t('creditNotesView.chooseCustomer')}</option>
                       {customers.map(c => (
                         <option key={c.id} value={c.id}>{c.name}</option>
                       ))}
@@ -455,10 +461,10 @@ columns={[
                   {/* BF-06: the invoice the credit is for, and the goods that came back from it */}
                   {customerId && (
                     <div className="mt-3 space-y-3">
-                      <Labelled labelClassName="block text-sm font-medium text-[var(--text)] mb-1" label="For invoice (optional)">
+                      <Labelled labelClassName="block text-sm font-medium text-[var(--text)] mb-1" label={t('creditNotesView.invoiceOptional')}>
                         <select value={invoiceId} onChange={(e) => { setInvoiceId(e.target.value); setReturned({}); }}
                           className="input-field w-full p-2.5 bg-[var(--surface)] dark:bg-[var(--surface)] border border-[var(--line)] dark:border-[var(--line)] rounded-lg text-sm text-[var(--text)]">
-                          <option value="">-- Not for one invoice --</option>
+                          <option value="">{t('creditNotesView.notOneInvoice')}</option>
                           {invoices.filter(i => i.customerId === customerId && !['draft', 'void', 'cancelled'].includes(String(i.status))).map(i => (
                             <option key={i.id} value={i.id}>{i.number || i.id} · {i.date}</option>
                           ))}
@@ -466,34 +472,35 @@ columns={[
                       </Labelled>
                       {invoiceId && (() => {
                         const invoice = invoices.find(i => i.id === invoiceId);
-                        return invoice ? (
+                        return invoice ? (<>
+                          <OlderEntriesNote read={older} />
                           <ReturnedGoodsFields lines={returnableLines(invoice, transactions)} value={returned} onChange={setReturned}
                             currency={invoice.currency || workspaceCurrency} onUsePrice={cents => setAmountStr(formatDecimal(cents, invoice.currency || workspaceCurrency))} />
-                        ) : null;
+                        </>) : null;
                       })()}
                     </div>
                   )}
                 </div>
               ) : (
                 <div>
-                  <Labelled labelClassName="block text-sm font-medium text-[var(--text)] mb-1" label="Select Vendor">
+                  <Labelled labelClassName="block text-sm font-medium text-[var(--text)] mb-1" label={t('creditNotesView.selectVendor')}>
                     <select
                       value={vendorId}
                       onChange={(e) => { setVendorId(e.target.value); setBillId(''); setSentBack({}); }}
                       required
                       className="input-field w-full p-2.5 bg-[var(--surface)] dark:bg-[var(--surface)] border border-[var(--line)] dark:border-[var(--line)] rounded-lg text-sm text-[var(--text)]"
                     >
-                      <option value="">-- Choose Vendor --</option>
+                      <option value="">{t('creditNotesView.chooseVendor')}</option>
                       {vendors.map(v => (
                         <option key={v.id} value={v.id}>{v.name}</option>
                       ))}
                     </select>
                   </Labelled>
                   {vendorId && (
-                    <Labelled labelClassName="block text-sm font-medium text-[var(--text)] mt-3 mb-1" label="Credited bill (optional)">
+                    <Labelled labelClassName="block text-sm font-medium text-[var(--text)] mt-3 mb-1" label={t('creditNotesView.creditedBillOptional')}>
                       <select value={billId} onChange={e => { setBillId(e.target.value); setSentBack({}); }}
                         className="input-field w-full p-2.5 bg-[var(--surface)] dark:bg-[var(--surface)] border border-[var(--line)] dark:border-[var(--line)] rounded-lg text-sm text-[var(--text)]">
-                        <option value="">None</option>
+                        <option value="">{t('creditNotesView.none')}</option>
                         {bills.filter(b => b.vendorId === vendorId && !['void', 'draft', 'cancelled', 'rejected'].includes(String(b.status))).map(b => (
                           <option key={b.id} value={b.id}>{b.number || b.id} · {b.date || ''}</option>
                         ))}
@@ -514,7 +521,7 @@ columns={[
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Labelled labelClassName="block text-sm font-medium text-[var(--text)] mb-1" label={`Amount (${creditCurrency})`}>
+                  <Labelled labelClassName="block text-sm font-medium text-[var(--text)] mb-1" label={t('creditNotesView.amount', { creditCurrency })}>
                     <input
                       type="text"
                       inputMode="decimal"
@@ -527,7 +534,7 @@ columns={[
                   </Labelled>
                 </div>
                 <div>
-                  <Labelled labelClassName="block text-sm font-medium text-[var(--text)] mb-1" label="Date">
+                  <Labelled labelClassName="block text-sm font-medium text-[var(--text)] mb-1" label={t('creditActionDialog.date')}>
                     <input
                       type="date"
                       value={dateStr}
@@ -540,12 +547,12 @@ columns={[
               </div>
 
               <div>
-                <Labelled labelClassName="block text-sm font-medium text-[var(--text)] mb-1" label="Reason / Description">
+                <Labelled labelClassName="block text-sm font-medium text-[var(--text)] mb-1" label={t('creditNotesView.reasonDescription')}>
                   <input
                     type="text"
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
-                    placeholder={activeTab === 'customer' ? 'e.g. Returned merchandise / price adjustment' : 'e.g. Volume discount rebate'}
+                    placeholder={activeTab === 'customer' ? t('creditNotesView.eGReturnedMerchandisePrice') : t('creditNotesView.eGVolumeDiscountRebate')}
                     className="input-field w-full p-2.5 bg-[var(--surface)] dark:bg-[var(--surface)] border border-[var(--line)] dark:border-[var(--line)] rounded-lg text-sm text-[var(--text)]"
                   />
                 </Labelled>
@@ -557,7 +564,7 @@ columns={[
                   onClick={closeCreateModal}
                   className="px-4 py-2 text-sm text-[var(--muted)] dark:text-[var(--faint)] hover:text-[var(--text)]"
                 >
-                  Cancel
+                  {t('accountRegisterView.cancel')}
                 </button>
                 {activeTab === 'customer' && (
                   <button
@@ -566,14 +573,14 @@ columns={[
                     onClick={e => void once(async () => submitCustomerCreditNote('draft'))(e as unknown as React.FormEvent)}
                     className="px-4 py-2 border border-[var(--line)] dark:border-[var(--line)] text-[var(--text)] dark:text-[var(--faint)] font-medium text-sm rounded-lg hover:bg-[var(--surface)] dark:hover:bg-[var(--surface)] transition disabled:opacity-50"
                   >
-                    Save as draft
+                    {t('creditNotesView.saveAsDraft')}
                   </button>
                 )}
                 <button
                   type="submit" disabled={saving}
                   className="px-4 py-2 btn-tonal font-medium text-sm rounded-lg transition disabled:opacity-50"
                 >
-                  {saving ? 'Saving…' : 'Save & Post'}
+                  {saving ? t('creditActionDialog.saving') : t('creditNotesView.savePost')}
                 </button>
               </div>
               {/* F-8: a save that never reached the server keeps the form and offers Retry */}

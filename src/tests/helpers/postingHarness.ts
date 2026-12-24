@@ -41,7 +41,7 @@ export function postingContext(currency = 'USD') {
 
 /** Line amounts by account id — the shape assertions are written against. */
 export function byAccount(tx: Transaction): Record<string, number> {
-  return Object.fromEntries(tx.lines.map(line => [line.accountId, lineAmount(line, tx)]));
+  return Object.fromEntries(tx.lines.map(line => [line.accountId, lineAmount(line, tx, 'USD')]));
 }
 
 export interface PostingHarness {

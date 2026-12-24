@@ -1,5 +1,5 @@
 import { staleTaxTable } from '../../lib/tax/taxTableLastDays';
-import { useListText } from '../../lib/i18n/useListText';
+import { listsWords } from '../../locales/both/lists';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import { runCommand, commandErrorMessage, ServerCommandError } from '../../lib/runCommand';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
@@ -12,7 +12,7 @@ import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { ChartAccount, Employee, PayRun } from '../../types';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { computePeriodPayroll, PAYROLL_DISCLAIMER, REGIONAL_TAX_LOOKUPS } from '../../lib/payroll-engine';
+import { computePeriodPayroll, REGIONAL_TAX_LOOKUPS } from '../../lib/payroll-engine';
 import { formatCurrency, formatDate, getLocalDateISO, readAmountCents } from '../../lib/utils';
 import { isCashAccount } from '../../lib/txFilters';
 import { contractorsToReport, necThresholdCents, yearToDate, ytdFicaWages } from '../../lib/payRunPosting';
@@ -39,10 +39,16 @@ import { asPaidFor, hoursToPay, isHourly, type PayableTime } from '../../lib/hou
 import { isEmailShape } from '../../lib/textShape';
 import { secureId } from '../../lib/secureId';
 import { addEmployee } from '../../lib/recordWrites';
+import { hrWords } from '../../locales/areas/hr';
+import { peopleWords } from '../../locales/areas/people-words';
+import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
+import { serverWords } from '../../locales/serverAnswer';
+import { stateWord } from '../../lib/stateWord';
 
 const PayrollViewContent: React.FC = () => {
+  const t = useArea(hrWords);
   const bookCurrency = useBookCurrency();
   const employees = useLedgerStore(s => (s.employees || []) as Employee[]);
   const payRuns = useLedgerStore(s => (s.payRuns || []) as PayRun[]);
@@ -54,7 +60,8 @@ const PayrollViewContent: React.FC = () => {
   const user = useAuthStore(s => s.user);
   const currentWorkspace = getCurrentWorkspace();
 
-  const listText = useListText();
+  const listText = useArea(listsWords);
+  const people = useArea(peopleWords);
   const [activeTab, setActiveTab] = useState<'runs' | 'employees'>('runs');
   const [isAddingEmployee, setIsAddingEmployee] = useState(false);
   const [isGeneratingRun, setIsGeneratingRun] = useState(false);
@@ -114,7 +121,7 @@ const PayrollViewContent: React.FC = () => {
 
   const closeEmployeeModal = useGuardedClose(
     employeeDirty,
-    'employee',
+    t('payrollView.employee'),
     () => {
       if (employeeSaving) return;
       resetEmployeeDraft();
@@ -186,7 +193,7 @@ const PayrollViewContent: React.FC = () => {
 
   const closePayRunModal = useGuardedClose(
     runDirty,
-    'pay run',
+    t('payrollView.payRun'),
     () => {
       if (!posting) setIsGeneratingRun(false);
     },
@@ -245,14 +252,14 @@ const PayrollViewContent: React.FC = () => {
   const handleSaveEmployee = async () => {
     if (!empName || !empSalary || employeeBusy.current) return;
     const session = inlineRecordAdapter.session();
-    if (!session?.writable) { setEmployeeError('Your workspace role cannot add employees.'); return; }
+    if (!session?.writable) { setEmployeeError(t('payrollView.yourWorkspaceRoleCannotAdd')); return; }
 
     const salaryCents = readAmountCents(empSalary, { currency: currentWorkspace?.currency }) ?? Number.NaN; // review #1062: the books' minor units
-    if (!Number.isSafeInteger(salaryCents) || salaryCents < 0) { setEmployeeError('Enter a valid annual salary.'); return; }
-    if (empEmail && !isEmailShape(empEmail)) { setEmployeeError('Enter a valid email address.'); return; }
+    if (!Number.isSafeInteger(salaryCents) || salaryCents < 0) { setEmployeeError(t('payrollView.enterValidAnnualSalary')); return; }
+    if (empEmail && !isEmailShape(empEmail)) { setEmployeeError(t('payrollView.enterValidEmailAddress')); return; }
     if (!employeeDraftIdentity.current) {
       const id = secureId('emp_');
-      if (!id) { setEmployeeError('Could not create a secure employee ID in this browser.'); return; }
+      if (!id) { setEmployeeError(t('payrollView.couldNotCreateSecureEmployee')); return; }
       employeeDraftIdentity.current = { id, createdAt: new Date().toISOString() };
     }
     const identity = employeeDraftIdentity.current;
@@ -277,21 +284,21 @@ const PayrollViewContent: React.FC = () => {
     try {
       await addEmployee(newEmp.workspaceId, { ...newEmp });
       const current = inlineRecordAdapter.session();
-      if (!current?.writable || current.uid !== session.uid || current.workspaceId !== session.workspaceId) throw new Error('Workspace changed. Reopen the roster.');
+      if (!current?.writable || current.uid !== session.uid || current.workspaceId !== session.workspaceId) throw new Error(t('payrollView.workspaceChangedReopenRoster'));
       useLedgerStore.setState(state => ({ employees: [...state.employees.filter(employee => employee.id !== newEmp.id), newEmp] }));
       employeeDraftIdentity.current = null;
       setIsAddingEmployee(false);
       setEmpName(''); setEmpEmail(''); setEmpRole(''); setEmpSalary('');
-      setSuccessMessage(`Added employee "${newEmp.name}" to roster.`);
+      setSuccessMessage(t('payrollView.addedEmployeeRoster', { name: newEmp.name }));
       setSafeTimeout(() => setSuccessMessage(null), 4000);
-    } catch (error) { setEmployeeError(error instanceof Error ? error.message : 'Could not save the employee. Your draft is retained.'); }
+    } catch (error) { setEmployeeError(error instanceof Error ? error.message : t('payrollView.couldNotSaveEmployeeYour')); }
     finally { employeeBusy.current = false; setEmployeeSaving(false); }
   };
 
   const handlePostPayRunToLedger = async (again = false) => {
     if (calculatedPayRun.items.length === 0 || !currentWorkspace?.id) return;
     if (!selectedBankAccountId || !wagesAccountId || !taxExpenseAccountId || !liabilitiesAccountId) {
-      setPostError('Choose the bank account, the wages and payroll tax expense accounts and the payroll liabilities account.');
+      setPostError(t('payrollView.chooseBankAccountWagesPayroll'));
       return;
     }
     setPosting(true);
@@ -307,8 +314,8 @@ const PayrollViewContent: React.FC = () => {
         // a 409 here is not a failure: it is the server saying a pay run for this date is already
         // posted or waiting, and asking whether a second one is really wanted. That question keeps
         // its own wording, so it is caught before the generic message.
-        if (err instanceof ServerCommandError && err.status === 409 && !again && /already (posted|waiting)/.test(err.message)) {
-          if (window.confirm(`${err.message}. ${needsApproval ? 'Prepare' : 'Post'} another pay run on ${runPayDate}?`)) { setPosting(false); await handlePostPayRunToLedger(true); }
+        if (err instanceof ServerCommandError && err.status === 409 && !again && /already (posted|waiting)/.test(serverWords(err.message))) {
+          if (window.confirm(needsApproval ? t('payrollView.prepareAnotherPayRun', { reason: err.message, runPayDate }) : t('payrollView.postAnotherPayRun', { reason: err.message, runPayDate }))) { setPosting(false); await handlePostPayRunToLedger(true); }
           return;
         }
         throw err;
@@ -322,9 +329,7 @@ const PayrollViewContent: React.FC = () => {
         employerTaxCents: data.employerTaxCents, deductionsCents: data.deductionsCents };
       setPayRuns([...payRuns.filter(r => r.id !== record.id), record]);
       setIsGeneratingRun(false);
-      setSuccessMessage(waits
-        ? `Pay run of ${formatDate(runPayDate)} sent for approval: an owner approves it before it is posted (${formatCurrency(data.costCents, bookCurrency)} total cost).`
-        : `Pay run of ${formatDate(runPayDate)} posted: ${formatCurrency(data.costCents, bookCurrency)} total cost, ${formatCurrency(data.netCents, bookCurrency)} paid out.`);
+      setSuccessMessage(t(waits ? 'payrollView.payRunSentApprovalOwner' : 'payrollView.payRunPostedTotalCost', { date: formatDate(runPayDate), amount: formatCurrency(data.costCents, bookCurrency), amount2: formatCurrency(data.netCents, bookCurrency) }));
       setSafeTimeout(() => setSuccessMessage(null), 5000);
     } catch (err) {
       setPostError(commandErrorMessage(err, uiLanguageNow()));
@@ -340,16 +345,16 @@ const PayrollViewContent: React.FC = () => {
         <div>
           <h1 className="text-xl font-bold text-[var(--text)] flex items-center gap-2">
             <Users aria-hidden="true" className="w-5 h-5 text-[var(--text)]" />
-            Payroll & Compensation Engine
+            {t('payrollView.payrollCompensationEngine')}
           </h1>
           <p className="text-sm text-[var(--muted)] mt-1">
-            Progressive gross-to-net calculations, statutory tax withholding schedules, and atomic general ledger postings.
+            {t('payrollView.progressiveGrossNetCalculationsStatutory')}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {canRunPayroll && (
             <button onClick={() => setImportOpen(true)} className="min-h-11 px-3.5 py-2 text-xs font-semibold bg-[var(--elevated)] hover:bg-[var(--elevated)] text-[var(--text)] rounded-lg border border-[var(--line)] cursor-pointer" id="import-payroll-btn">
-              Import from payroll provider
+              {t('payrollView.importFromPayrollProvider')}
             </button>
           )}
           <button
@@ -359,7 +364,7 @@ const PayrollViewContent: React.FC = () => {
             id="add-employee-btn"
           >
             <Plus aria-hidden="true" className="w-3.5 h-3.5" />
-            Add Employee
+            {t('payrollView.addEmployee')}
           </button>
           <button
             onClick={openRun}
@@ -368,7 +373,7 @@ const PayrollViewContent: React.FC = () => {
             id="create-pay-run-btn"
           >
             <Play aria-hidden="true" className="w-3.5 h-3.5" />
-            Generate Pay Run
+            {t('payrollView.generatePayRun')}
           </button>
         </div>
       </div>
@@ -381,8 +386,8 @@ const PayrollViewContent: React.FC = () => {
       <div className="p-3 bg-[var(--warn-soft)] border border-[var(--warn-line)] rounded-lg text-[var(--warn)] text-xs flex items-start gap-2.5">
         <AlertCircle aria-hidden="true" className="w-4 h-4 text-[var(--warn)] shrink-0 mt-0.5" />
         <div>
-          <span className="font-bold">Statutory Note: </span>
-          {PAYROLL_DISCLAIMER}
+          <span className="font-bold">{t('payrollView.statutoryNote')} </span>
+          {people('payrollEngine.disclaimer')}
         </div>
       </div>
 
@@ -392,7 +397,7 @@ const PayrollViewContent: React.FC = () => {
             <CheckCircle2 aria-hidden="true" className="w-4 h-4 text-[var(--pos)]" />
             <span>{successMessage}</span>
           </div>
-          <button aria-label="Dismiss payroll confirmation" onClick={() => setSuccessMessage(null)} className="text-[var(--pos)] hover:text-[var(--pos)]">
+          <button aria-label={t('payrollView.dismissPayrollConfirmation')} onClick={() => setSuccessMessage(null)} className="text-[var(--pos)] hover:text-[var(--pos)]">
             <X aria-hidden="true" className="w-4 h-4" />
           </button>
         </div>
@@ -406,7 +411,7 @@ const PayrollViewContent: React.FC = () => {
             activeTab === 'runs' ? 'bg-[var(--surface)] text-[var(--text)] shadow-xs' : 'text-[var(--muted)] hover:text-[var(--text)]'
           }`}
         >
-          Pay Runs History ({payRuns.length})
+          {t('payrollView.payRunsHistory', { count: payRuns.length })}
         </button>
         <button
           onClick={() => setActiveTab('employees')}
@@ -414,7 +419,7 @@ const PayrollViewContent: React.FC = () => {
             activeTab === 'employees' ? 'bg-[var(--surface)] text-[var(--text)] shadow-xs' : 'text-[var(--muted)] hover:text-[var(--text)]'
           }`}
         >
-          Employee Directory ({employees.length})
+          {t('payrollView.employeeDirectory', { count: employees.length })}
         </button>
       </div>
 
@@ -425,9 +430,9 @@ const PayrollViewContent: React.FC = () => {
         payRuns.length === 0 ? (
           <div className="text-center py-12 bg-[var(--surface)] rounded-lg border border-[var(--line)] p-6">
             <Briefcase aria-hidden="true" className="w-8 h-8 text-[var(--faint)] mx-auto mb-3" />
-            <h2 className="text-sm font-semibold text-[var(--text)]">No Pay Runs Processed Yet</h2>
+            <h2 className="text-sm font-semibold text-[var(--text)]">{t('payrollView.noPayRunsProcessedYet')}</h2>
             <p className="text-xs text-[var(--muted)] mt-1 max-w-md mx-auto">
-              Add employees to your roster and execute your first automated pay run to calculate deductions and post wages to the ledger.
+              {t('payrollView.addEmployeesYourRosterExecute')}
             </p>
             <button
               onClick={openRun}
@@ -435,7 +440,7 @@ const PayrollViewContent: React.FC = () => {
               className="mt-4 px-4 py-2 text-xs font-semibold bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-lg inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
             >
               <Play aria-hidden="true" className="w-3.5 h-3.5" />
-              Generate First Pay Run
+              {t('payrollView.generateFirstPayRun')}
             </button>
           </div>
         ) : (
@@ -447,9 +452,9 @@ const PayrollViewContent: React.FC = () => {
         employees.length === 0 ? (
           <div className="text-center py-12 bg-[var(--surface)] rounded-lg border border-[var(--line)] p-6">
             <Users aria-hidden="true" className="w-8 h-8 text-[var(--faint)] mx-auto mb-3" />
-            <h2 className="text-sm font-semibold text-[var(--text)]">No Employees in Directory</h2>
+            <h2 className="text-sm font-semibold text-[var(--text)]">{t('payrollView.noEmployeesDirectory')}</h2>
             <p className="text-xs text-[var(--muted)] mt-1 max-w-md mx-auto">
-              Add team members to calculate recurring payroll obligations, tax withholdings, and pay stubs.
+              {t('payrollView.addTeamMembersCalculateRecurring')}
             </p>
             <button
               disabled={!canWrite}
@@ -457,7 +462,7 @@ const PayrollViewContent: React.FC = () => {
               className="mt-4 px-4 py-2 text-xs font-semibold bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Plus aria-hidden="true" className="w-3.5 h-3.5" />
-              Add Employee
+              {t('payrollView.addEmployee')}
             </button>
           </div>
         ) : (
@@ -468,28 +473,28 @@ const PayrollViewContent: React.FC = () => {
                 return { emp, est };
               })}
               getRowId={({ emp }) => emp.id}
-              caption={listText('Employees')}
+              caption={listText('list.employees')}
               columnScope="payroll"
-              columnLabel={listText('Employees')}
+              columnLabel={listText('list.employees')}
               rowHeaderColumn="employee"
               hidePaginationOnSinglePage
 
               columns={[
                 {
-                  id: 'employee', header: listText('Employee'), accessorFn: ({ emp }) => emp.name,
+                  id: 'employee', header: listText('list.employee'), accessorFn: ({ emp }) => emp.name,
                   cell: ({ row: { original: { emp } } }) => <EmployeeInlineDetails employee={emp} />,
                 },
                 {
-                  id: 'role', header: listText('Role & State'), accessorFn: ({ emp }) => emp.state,
+                  id: 'role', header: listText('list.roleState'), accessorFn: ({ emp }) => emp.state,
                   cell: ({ row: { original: { emp } } }) => (
                     <>
-                      <span className="sr-only">Role is editable beside the employee name</span>
+                      <span className="sr-only">{t('payrollView.roleEditableBesideEmployeeName')}</span>
                       <div className="text-xs text-[var(--muted)]">
                         {emp.workerType === 'contractor' ? (
-                          'Contractor · nothing withheld'
+                          t('payrollView.contractorNothingWithheld')
                         ) : (
                           <>
-                            {emp.state || 'CA'} &bull; {emp.filingStatus || 'Single'}
+                            {emp.state || t('payrollView.ca')} {'•'} {emp.filingStatus || t('payrollModals.single')}
                           </>
                         )}
                       </div>
@@ -497,11 +502,11 @@ const PayrollViewContent: React.FC = () => {
                   ),
                 },
                 {
-                  id: 'frequency', header: listText('Frequency'), accessorFn: ({ emp }) => emp.payFrequency,
+                  id: 'frequency', header: listText('list.frequency'), accessorFn: ({ emp }) => emp.payFrequency,
                   cell: ({ row: { original: { emp } } }) => emp.payFrequency,
                 },
                 {
-                  id: 'gross', header: listText('Annual Gross'), accessorFn: ({ emp }) => emp.salaryCents,
+                  id: 'gross', header: listText('list.annualGross'), accessorFn: ({ emp }) => emp.salaryCents,
                   cell: ({ row: { original: { emp } } }) => (
                     <div className="text-right font-mono font-medium text-[var(--text)]">
                       <>
@@ -514,7 +519,7 @@ const PayrollViewContent: React.FC = () => {
                   ),
                 },
                 {
-                  id: 'net', header: listText('Period Net Pay'), accessorFn: ({ est }) => est.netPayCents,
+                  id: 'net', header: listText('list.periodNetPay'), accessorFn: ({ est }) => est.netPayCents,
                   cell: ({ row: { original: { emp, est } } }) => (
                     <div className="text-right font-mono font-bold text-[var(--pos)]">
                       <>
@@ -527,26 +532,25 @@ const PayrollViewContent: React.FC = () => {
                   ),
                 },
                 {
-                  id: 'paid', header: listText('Paid in {year}', { year: thisYear }), accessorFn: ({ emp }) => ytd.get(emp.id)?.grossCents,
+                  id: 'paid', header: listText('list.paidIn', { year: thisYear }), accessorFn: ({ emp }) => ytd.get(emp.id)?.grossCents,
                   cell: ({ row: { original: { emp } } }) => (
                     <div className="text-right font-mono text-[var(--text)]">
                       {ytd.get(emp.id) ? (
                         <>
-                          <div>{formatCurrency(ytd.get(emp.id)!.grossCents, bookCurrency)} gross</div>
+                          <div>{t('payrollView.gross', { amount: formatCurrency(ytd.get(emp.id)!.grossCents, bookCurrency) })}</div>
                           <div className="text-xs text-[var(--muted)]">
-                            {formatCurrency(ytd.get(emp.id)!.withheldCents, bookCurrency)} withheld · {formatCurrency(ytd.get(emp.id)!.netCents, bookCurrency)} net · {ytd.get(emp.id)!.runs} run
-                            {ytd.get(emp.id)!.runs === 1 ? '' : 's'}
+                            {t(ytd.get(emp.id)!.runs === 1 ? 'payrollView.withheldNet1Run' : 'payrollView.withheldNetRuns', { amount: formatCurrency(ytd.get(emp.id)!.withheldCents, bookCurrency), amount2: formatCurrency(ytd.get(emp.id)!.netCents, bookCurrency), runs: ytd.get(emp.id)!.runs })}
                           </div>
                         </>
                       ) : (
-                        <span className="text-[var(--muted)]">nothing yet</span>
+                        <span className="text-[var(--muted)]">{t('payrollView.nothingYet')}</span>
                       )}
                     </div>
                   ),
                 },
                 {
                   id: 'timeOff',
-                  header: listText('Time off'),
+                  header: listText('list.timeOff'),
                   cell: ({ row: { original: { emp } } }) => (
                     <div className="text-right">
                       <TimeOffCell employee={emp} runs={payRuns} canWrite={canWrite} />
@@ -554,11 +558,11 @@ const PayrollViewContent: React.FC = () => {
                   ),
                 },
                 {
-                  id: 'status', header: listText('Status'), accessorFn: ({ emp }) => emp.status,
+                  id: 'status', header: listText('list.status'), accessorFn: ({ emp }) => emp.status,
                   cell: ({ row: { original: { emp } } }) => (
                     <div className="text-center">
                       <span className="inline-block px-2 py-0.5 bg-[var(--pos)]/10 text-[var(--pos)] border border-[var(--pos)]/30 rounded-full text-xs font-semibold">
-                        {emp.status}
+                        {stateWord(emp.status)}
                       </span>
                     </div>
                   ),
@@ -567,8 +571,8 @@ const PayrollViewContent: React.FC = () => {
             />
           {necList.length > 0 && (
             <section aria-labelledby="nec-title" className="border-t border-[var(--line)] p-4 text-xs">
-              <h2 id="nec-title" className="text-sm font-semibold text-[var(--text)]">1099-NEC for {thisYear}</h2>
-              <p className="text-[var(--muted)] mt-0.5">{necThresholdCents(thisYear) !== undefined ? `Contractors paid ${formatCurrency(necThresholdCents(thisYear)!, 'USD')} or more this year by posted pay runs (the IRS 1099-NEC threshold for ${thisYear}); each needs a 1099-NEC.` : `No IRS 1099-NEC threshold is recorded for ${thisYear} yet, so every contractor paid by posted pay runs is listed for review.`}</p>
+              <h2 id="nec-title" className="text-sm font-semibold text-[var(--text)]">{t('payrollView.1099Nec', { thisYear })}</h2>
+              <p className="text-[var(--muted)] mt-0.5">{t(necThresholdCents(thisYear) !== undefined ? 'payrollView.contractorsPaidMoreYearPosted' : 'payrollView.noIrs1099NecThreshold', { amount: formatCurrency(necThresholdCents(thisYear)!, 'USD'), thisYear })}</p>
               <ul className="mt-2 divide-y divide-[var(--line)]">
                 {necList.map(c => (
                   <li key={c.employeeId} className="py-1.5 flex justify-between"><span>{c.name}</span><span className="font-mono">{formatCurrency(c.paidCents, bookCurrency)}</span></li>
@@ -652,9 +656,10 @@ const PayrollViewContent: React.FC = () => {
 
 
 export const PayrollView: React.FC = () => {
+  const t = useArea(hrWords);
   const uid = useAuthStore(state => state.user?.uid), workspace = useAuthStore(state => state.currentWorkspaceId);
   const role = useCurrentRole();
-  if (role === 'viewer') return <section className="p-4 text-[var(--text)]"><h1 className="text-xl font-bold">Payroll</h1><p className="mt-2">Payroll records are restricted to book writers. Ask an authorized person for payroll details.</p></section>;
+  if (role === 'viewer') return <section className="p-4 text-[var(--text)]"><h1 className="text-xl font-bold">{t('payrollView.payroll')}</h1><p className="mt-2">{t('payrollView.payrollRecordsRestrictedBookWriters')}</p></section>;
   return <PayrollViewContent key={`${uid}:${workspace}`} />;
 };
 

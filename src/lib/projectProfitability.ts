@@ -80,7 +80,7 @@ const pct = (denom: number, num: number): number | null => (denom === 0 ? null :
 export function computeProjectProfitability(input: ProjectProfitabilityInput): ProjectProfitabilityRow[] {
   const { invoices, transactions, accounts, items = [], projects, dimensionNodes, startDate, endDate, baseCurrency } = input;
   const itemCost = new Map(items.map(i => [i.id, i.unitCostCents]));
-  const posted = postedCogsByInvoiceLine(transactions, accounts);
+  const posted = postedCogsByInvoiceLine(transactions, accounts, baseCurrency);
   type Accum = { project: string; revenueCents: number; invoiceCostCents: number; expenseCents: number; costIsEstimate: boolean };
   const rows = new Map<string, Accum>();
 

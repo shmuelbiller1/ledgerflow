@@ -4,6 +4,8 @@ import { APP_TABS, isTabVisible } from '../../config/registry';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { businessKinds } from '../../lib/businessKinds';
+import { layoutWords } from '../../locales/areas/layout';
+import { useArea } from '../../locales/useArea';
 
 interface ModuleSubNavProps {
   activeTab: string;
@@ -11,11 +13,13 @@ interface ModuleSubNavProps {
 }
 
 export default function ModuleSubNav({ activeTab, onTabChange }: ModuleSubNavProps) {
+  const words = useArea(layoutWords);
   const scrollRef = useRef<HTMLDivElement>(null);
   const user = useAuthStore(s => s.user);
   const isGuest = useAuthStore(s => s.isGuest);
   useAuthStore(s => s.userProfile);
   const isOwner = useAuthStore(s => s.isAdmin);
+  const language = useUIStore(s => s.language);
   const isProMode = useUIStore(s => s.isProMode);
   const developerMode = useUIStore(s => s.developerMode);
   // BB-07: a module turned off leaves the menu
@@ -55,7 +59,7 @@ export default function ModuleSubNav({ activeTab, onTabChange }: ModuleSubNavPro
         ref={scrollRef}
         data-testid="module-navigation"
         role="navigation"
-        aria-label="Module pages"
+        aria-label={words('moduleSubNav.modulePages')}
         className="flex overflow-x-auto no-scrollbar items-center gap-1.5 py-2.5"
       >
         {groupTabs.map(tab => {
@@ -76,7 +80,7 @@ export default function ModuleSubNav({ activeTab, onTabChange }: ModuleSubNavPro
               )}
             >
               {Icon && <Icon size={14} aria-hidden="true" className="text-[var(--brass-text)]" />}
-              <span>{tab.label.en}</span>
+              <span>{tab.label[language] || tab.label.en}</span>
             </button>
           );
         })}

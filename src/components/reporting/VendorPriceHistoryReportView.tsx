@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
@@ -10,14 +11,15 @@ import { downloadCsv } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { fill, useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 const TREND_LABEL: Record<ReturnType<typeof priceTrend>, string> = {
-  up: 'Higher',
-  down: 'Lower',
-  flat: 'Unchanged',
-  single: 'One purchase so far',
+  get up() { return reportingWords.t('vendorPriceHistoryReportView.higher'); },
+  get down() { return reportingWords.t('vendorPriceHistoryReportView.lower'); },
+  get flat() { return reportingWords.t('vendorPriceHistoryReportView.unchanged'); },
+  get single() { return reportingWords.t('vendorPriceHistoryReportView.onePurchaseSoFar'); },
 };
 
 /**
@@ -43,7 +45,7 @@ export function VendorPriceHistoryPanel({ from = '', to = '' }: { from?: string;
 
   const windowValid = validCustomReportPeriod({ startDate: from, endDate: to });
   const valid = windowValid || (!from && !to);
-  const [vendorId, setVendorId] = useState('');
+  const [vendorId, setVendorId] = useKeptState('report.vendor-price-history.vendorId', '');
   const [itemFilter, setItemFilter] = useState('');
   const [chartKey, setChartKey] = useState('');
 
@@ -110,10 +112,10 @@ export function VendorPriceHistoryPanel({ from = '', to = '' }: { from?: string;
           { header: reportText('r.currency-2', 'Currency'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.currency },
           { header: reportText('r.purchases', 'Purchases'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.points.length },
           { header: reportText('r.units', 'Units'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.units },
-          { header: reportText('r.first', 'First'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => formatCurrency(row.firstUnitCents, row.currency) },
-          { header: reportText('r.last', 'Last'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => formatCurrency(row.lastUnitCents, row.currency) },
-          { header: reportText('r.lowest-2', 'Lowest'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => formatCurrency(row.minUnitCents, row.currency) },
-          { header: reportText('r.highest', 'Highest'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => formatCurrency(row.maxUnitCents, row.currency) },
+          { header: reportText('r.first', 'First'), className: "text-end py-1 px-2", headClassName: "text-end py-1 px-2", cell: (row) => formatCurrency(row.firstUnitCents, row.currency) },
+          { header: reportText('r.last', 'Last'), className: "text-end py-1 px-2", headClassName: "text-end py-1 px-2", cell: (row) => formatCurrency(row.lastUnitCents, row.currency) },
+          { header: reportText('r.lowest-2', 'Lowest'), className: "text-end py-1 px-2", headClassName: "text-end py-1 px-2", cell: (row) => formatCurrency(row.minUnitCents, row.currency) },
+          { header: reportText('r.highest', 'Highest'), className: "text-end py-1 px-2", headClassName: "text-end py-1 px-2", cell: (row) => formatCurrency(row.maxUnitCents, row.currency) },
           { header: reportText('r.change-2', 'Change'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => (<>{row.changePercent === undefined ? '—' : `${row.changePercent > 0 ? '+' : ''}${row.changePercent.toFixed(2)}%`}{row.changes > 0 ? ` ${fill(reportText('r.0-moves', '({0} moves)'), { 0: row.changes })}` : ''}</>) },
           { header: reportText('r.trend', 'Trend'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => TREND_LABEL[priceTrend(row)] },
         ]}

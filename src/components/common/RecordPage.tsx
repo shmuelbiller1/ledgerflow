@@ -1,6 +1,9 @@
 import React, { useEffect, useRef } from 'react';
-import { ArrowLeft, Check } from 'lucide-react';
+import { ArrowLeft, Check, Copy } from 'lucide-react';
+import { copyWithFeedback } from '../../lib/clipboard';
 import { cn } from '../../lib/utils';
+import { commonWords } from '../../locales/areas/common';
+import { useArea } from '../../locales/useArea';
 
 export interface RecordStep {
   id: string;
@@ -31,6 +34,8 @@ export interface RecordPageProps {
   dir?: 'ltr' | 'rtl' | 'auto';
   lang?: string;
   title: string;
+  /** the number of the document, with a button that copies it (P2-57) */
+  copyNumber?: string;
   subtitle?: React.ReactNode;
   badge?: React.ReactNode;
   steps?: RecordStep[];
@@ -65,6 +70,7 @@ export function RecordPage({
   dir,
   lang,
   title,
+  copyNumber,
   subtitle,
   badge,
   steps,
@@ -79,6 +85,7 @@ export function RecordPage({
   notes,
   history,
 }: RecordPageProps) {
+  const t = useArea(commonWords);
   const backRef = useRef<HTMLButtonElement>(null);
   const pageRef = useRef<HTMLDivElement>(null);
 
@@ -116,6 +123,13 @@ export function RecordPage({
           <div className="space-y-1.5 min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text)]"><bdi>{title}</bdi></h1>
+              {copyNumber && (
+                <button type="button" data-print-hide onClick={() => void copyWithFeedback(copyNumber, t('recordPage.copied'))}
+                  aria-label={t('recordPage.copy', { value: copyNumber })} title={t('recordPage.copy', { value: copyNumber })}
+                  className="btn-icon inline-flex min-h-11 min-w-11 items-center justify-center text-[var(--muted)] hover:text-[var(--text)]">
+                  <Copy aria-hidden="true" size={16} />
+                </button>
+              )}
               {badge}
             </div>
             {subtitle && (
@@ -143,7 +157,7 @@ export function RecordPage({
       </div>
 
       {steps && steps.length > 0 && (
-        <nav aria-label="Record progress" className="p-4 rounded-2xl border border-[var(--line)] bg-[var(--panel)]">
+        <nav aria-label={t('recordPage.recordProgress')} className="p-4 rounded-2xl border border-[var(--line)] bg-[var(--panel)]">
           <ol className="flex flex-wrap items-center gap-2 sm:gap-4">
             {steps.map((step, index) => (
               <li key={step.id} className="flex items-center gap-2" aria-current={step.current ? 'step' : undefined}>
@@ -191,7 +205,7 @@ export function RecordPage({
       )}
 
       {details && (
-        <section aria-label="Record details" className="p-5 rounded-2xl border border-[var(--line)] bg-[var(--surface)]">
+        <section aria-label={t('recordPage.recordDetails')} className="p-5 rounded-2xl border border-[var(--line)] bg-[var(--surface)]">
           {details}
         </section>
       )}
@@ -199,7 +213,7 @@ export function RecordPage({
       {children}
 
       {related && (
-        <section aria-label="Related records" className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <section aria-label={t('recordPage.relatedRecords')} className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {related}
         </section>
       )}
@@ -220,7 +234,7 @@ export function RecordPage({
       )}
 
       {history && (
-        <section aria-label="Record history" className="p-5 rounded-2xl border border-[var(--line)] bg-[var(--surface)]">
+        <section aria-label={t('recordPage.recordHistory')} className="p-5 rounded-2xl border border-[var(--line)] bg-[var(--surface)]">
           {history}
         </section>
       )}

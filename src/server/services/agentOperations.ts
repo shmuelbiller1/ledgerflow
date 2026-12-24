@@ -6,6 +6,7 @@
  * service what is allowed and runs through the same checks. HTTP parsing and response status
  * mapping stay in `sandboxRoutes.ts`; conversation orchestration stays in `assistantTurnHandler.ts`.
  */
+import { getIsoCurrency } from '../../lib/isoCurrencyReference';
 import express from 'express';
 import { BrandingSchema } from '../../lib/branding';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
@@ -60,7 +61,9 @@ const HIGH_RISK_STEPS: ReadonlySet<string> = new Set([
 const STEP_DENIED: ReadonlySet<string> = new Set(['estimate.signlink', 'vendor.portallinkcreate', 'vendor.portallinkrevoke', 'vendorupload.accept', 'vendorupload.reject', 'document.remove', 'record.delete', 'journal.intercompany', 'contact.merge', 'contact.delete',
   'savedlist.approvaldelegate', 'savedlist.roledashboard', 'savedlist.facts', 'period.unlock', 'period.relock',
   'payroll.approve', 'payroll.reject', 'payroll.approval', 'payroll.posting', 'payroll.import',
-  'inventory.consignmentmove']);
+  'inventory.consignmentmove',
+  // letting a rule record alone is an owner's own word, like the switch it works under
+  'autorule.recordalone']);
 const SNAPSHOT_UNDO_DENIED = new Set(['workspace.modules', 'stages.define', 'stages.move', 'time.rates']);
 
 const validDisplayLocale = (value: string) => {
@@ -379,7 +382,14 @@ export const LIVE_READ_TOOLS: ReadonlySet<string> = new Set(['list_records', 'ge
 export const WORLD_SCOPED_READ_TOOLS: ReadonlySet<string> = new Set(['list_records', 'get_record', 'search_records', 'calculate']);
 export const LIVE_COLLECTIONS: ReadonlySet<string> = new Set(['bills', 'budgets', 'chartAccounts', 'creditNotes', 'customers', 'dimensionNodes', 'documents', 'estimates', 'fixedAssets', 'inventory', 'invoices', 'journalEntries', 'loans', 'paymentAllocations', 'payments', 'periods', 'projects', 'purchaseOrders', 'reconciliations', 'recurring', 'stockMoves', 'taxRates', 'transactions', 'vendorCredits', 'vendors']);
 export const DEFAULT_LIVE_SEARCH = ['customers', 'vendors', 'invoices', 'bills', 'payments', 'transactions', 'chartAccounts', 'inventory', 'projects', 'documents'];
-export const LIVE_REPORTS: ReadonlySet<string> = new Set(['aging']);
+/**
+ * The reports the chat may open (owner, 23 and 24 Dec 2026: the money and stock reports; the one that joins
+ * several companies stays out). Each runs through its own route as the person asking, so somebody who may not open it on
+ * screen is refused here too, and only the fields in `LIVE_REPORT_SHAPES` (assistantFieldPolicy.ts) reach the model.
+ * `budget-vs-actual` stays out: it sets one month against a whole year's or quarter's budget (HARD-6).
+ */
+export const LIVE_REPORTS: ReadonlySet<string> = new Set(['aging', 'profit-and-loss', 'balance-sheet', 'by-label', 'budget-actual-periods', 'inventory-details', 'party-aging',
+  'registry/sales-by-customer', 'registry/expenses-by-vendor', 'registry/tax-summary', 'cash-flow', 'trial-balance', 'general-ledger', 'balance-sheet-by-label', 'stock-aging', 'payment-methods']);
 export const LIVE_BALANCES: ReadonlySet<string> = new Set<string>();
 /** C02 plan policy for in-app assistant reads. No plan gate is added here: every current plan allows the same reads. */
 export const ASSISTANT_PLAN_READ_TOOLS: Readonly<Record<PlanId, readonly string[]>> = {
@@ -573,7 +583,7 @@ export async function executeAgentRead(caller: AgentCaller, handle: AgentBookHan
       case 'list_records': return ok(await listRecords(books, workspaceId, input, recordReadPolicy, worldScope));
       case 'get_record': return ok(await getRecord(books, workspaceId, input, recordReadPolicy, worldScope));
       case 'search_records': return ok(await searchRecords(books, workspaceId, input, recordReadPolicy, worldScope));
-      case 'calculate': return ok(calculate(input));
+      case 'calculate': return ok(calculate(input, typeof currentWorkspace.currency === 'string' && getIsoCurrency(currentWorkspace.currency) ? currentWorkspace.currency : undefined));
       case 'list_proposals': {
         parse(listProposalsInput, input);
         return ok({ proposals: [await storedSandboxProposal(live.pool, binding, false)] });

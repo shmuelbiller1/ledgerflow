@@ -1,7 +1,7 @@
 /**
  * AI credits (docs/design/AI-CREDITS.md): what an AI call costs us, plus a markup, shown as whole
  * credits. 1 credit = $0.001 of price, so 1 cent of price = 10 credits. Failed calls and answers the
- * books give without a model are never charged.
+ * books give without a model are never charged; the markup covers failed calls.
  */
 
 /** Default markup on real model cost (20%); the admin can override it per workspace (`aiCreditMarkup`). */
@@ -147,6 +147,11 @@ export function aiCreditBalance(ws: Record<string, unknown>, costCentsThisMonth:
     unlimited: ws.aiUnlimited === true || ws.bypassBilling === true,
   };
 }
+
+/** Owner, 24 Dec 2026: every person gets 25 cents of AI once, to set up their business, on top of the plan's monthly credits. */
+export const SETUP_AI_CREDITS = 25 * CREDITS_PER_CENT;
+/** Credits held while a setup is being worked out: more than any plan in the setup test cost. */
+export const RESERVED_SETUP_CREDITS = 30;
 
 /**
  * Credits held for a model turn from its reservation until it is settled, so turns asked together cannot

@@ -27,12 +27,15 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { isCollectionCapped } from '../../lib/ledgerCollections';
+import { ledgerWords } from '../../locales/areas/ledger';
+import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { stateWord } from '../../lib/stateWord';
 
 /** Edit in place (I-22): one field of an account. System accounts keep their code (the database refuses it). */
 async function saveAccountField(account: ChartAccount, field: 'name' | 'code' | 'description' | 'category', value: string | number) {
   await saveChartAccount(account.workspaceId, { id: account.id, [field]: value });
-  toast.success('Saved');
+  toast.success(ledgerWords.t('chartOfAccountsView.saved'));
 }
 
 /**
@@ -42,13 +45,13 @@ async function saveAccountField(account: ChartAccount, field: 'name' | 'code' | 
  */
 async function saveAccountParent(account: ChartAccount, parentId: string | null) {
   await saveChartAccount(account.workspaceId, { id: account.id, parentId });
-  toast.success(parentId ? `"${account.name}" moved into its group` : `"${account.name}" moved to the top level`);
+  toast.success(parentId ? ledgerWords.t('chartOfAccountsView.movedIntoItsGroup', { name: account.name }) : ledgerWords.t('chartOfAccountsView.movedTopLevel', { name: account.name }));
 }
 
 /** Archive (hidden from pickers and this list; history kept) or bring an account back (I-22). */
 async function setAccountArchived(account: ChartAccount, archived: boolean) {
   await saveChartAccount(account.workspaceId, { id: account.id, archived });
-  toast.success(archived ? `"${account.name}" archived` : `"${account.name}" restored`);
+  toast.success(archived ? ledgerWords.t('chartOfAccountsView.archived', { name: account.name }) : ledgerWords.t('chartOfAccountsView.restored', { name: account.name }));
 }
 
 /** The chart's own order: by account code. */
@@ -65,6 +68,7 @@ interface ChartOfAccountsViewProps {
 }
 
 export default function ChartOfAccountsView({ accounts: allAccounts, searchTerm, formatCurrency, onDrillDown, onDeleteAccount, onAddAccount }: ChartOfAccountsViewProps) {
+  const t = useArea(ledgerWords);
   const requestedAccount = useUIStore(s => s.focusRecord?.type === 'account' ? s.focusRecord.id : null);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const bookCurrency = useBookCurrency();
@@ -139,7 +143,7 @@ export default function ChartOfAccountsView({ accounts: allAccounts, searchTerm,
     const current = accounts.find(a => a.id === account.parentId);
     const offered = current && !allowed.some(a => a.id === current.id) ? [current, ...allowed] : allowed;
     return [
-      { value: '', label: 'No parent (top level)' },
+      { value: '', label: t('chartOfAccountsView.noParentTopLevel') },
       ...offered.map(a => ({ value: a.id, label: `${a.code} · ${a.name}` })),
     ];
   };
@@ -151,16 +155,16 @@ export default function ChartOfAccountsView({ accounts: allAccounts, searchTerm,
 
   return (
     <div className="bg-[var(--surface)] rounded-xl border border-[var(--line)]/85 shadow-3xs overflow-hidden">
-      {capped && <p role="status" className="m-3 text-sm text-[var(--muted)]">Only part of the chart is loaded; the list and its export are incomplete.</p>}
-      {requestedAccount && (!current || (!loaded && !failed) || direct.status === 'loading') && <p role="status" className="m-3">Loading the linked account…</p>}
-      {requestedAccount && current && failed && <div role="status" className="m-3">The chart could not be loaded. <button type="button" onClick={() => retryAccounts('accounts')}>Try again</button></div>}
-      {requestedAccount && current && direct.status === 'error' && <div role="status" className="m-3">The linked account could not be checked. <button type="button" onClick={direct.retry}>Try again</button></div>}
-      {requestedAccount && current && !failed && (direct.status === 'missing' || (!!loaded && !capped && !listedAccount)) && <p role="status" className="m-3">That account was not found in these books.</p>}
+      {capped && <p role="status" className="m-3 text-sm text-[var(--muted)]">{t('chartOfAccountsView.onlyPartChartLoadedList')}</p>}
+      {requestedAccount && (!current || (!loaded && !failed) || direct.status === 'loading') && <p role="status" className="m-3">{t('chartOfAccountsView.loadingLinkedAccount')}</p>}
+      {requestedAccount && current && failed && <div role="status" className="m-3">{t('chartOfAccountsView.chartCouldNotBeLoaded')} <button type="button" onClick={() => retryAccounts('accounts')}>{t('chartOfAccountsView.tryAgain')}</button></div>}
+      {requestedAccount && current && direct.status === 'error' && <div role="status" className="m-3">{t('chartOfAccountsView.linkedAccountCouldNotBe')} <button type="button" onClick={direct.retry}>{t('chartOfAccountsView.tryAgain')}</button></div>}
+      {requestedAccount && current && !failed && (direct.status === 'missing' || (!!loaded && !capped && !listedAccount)) && <p role="status" className="m-3">{t('chartOfAccountsView.accountWasNotFoundThese')}</p>}
       {direct.status === 'found' && direct.record && <section id={recordElementId('account', direct.record.id)} aria-current="true" className="m-3 rounded-lg border border-[var(--brass-line)] p-4">
-        <p className="text-xs font-semibold">Linked account · outside the loaded chart</p>
+        <p className="text-xs font-semibold">{t('chartOfAccountsView.linkedAccountOutsideLoadedChart')}</p>
         <p className="font-bold">{direct.record.code} · {direct.record.name}</p>
-        <p className="text-sm">{direct.record.type}{direct.record.isArchived ? ' · Archived' : ''}</p>
-        <p className="text-sm text-[var(--muted)]">Balance and account actions are unavailable here because the chart is incomplete.</p>
+        <p className="text-sm">{stateWord(direct.record.type)}{direct.record.isArchived ? ` ${t('chartOfAccountsView.archived2')}` : ''}</p>
+        <p className="text-sm text-[var(--muted)]">{t('chartOfAccountsView.balanceAccountActionsUnavailableHere')}</p>
       </section>}
       {(archivedCount > 0 || listed.length > 0) && (
         <div className="flex flex-wrap items-center justify-between gap-2 m-3">
@@ -168,7 +172,7 @@ export default function ChartOfAccountsView({ accounts: allAccounts, searchTerm,
             {archivedCount > 0 && (
               <button type="button" aria-pressed={showArchived} onClick={() => setShowArchived(v => !v)}
                 className="option-state inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[var(--line)] text-xs font-semibold text-[var(--muted)] hover:text-[var(--text)]">
-                <Archive aria-hidden="true" size={13} /> {showArchived ? 'Hide archived accounts' : `Show archived accounts (${archivedCount})`}
+                <Archive aria-hidden="true" size={13} /> {showArchived ? t('chartOfAccountsView.hideArchivedAccounts') : t('chartOfAccountsView.showArchivedAccounts', { archivedCount })}
               </button>
             )}
           </div>
@@ -182,14 +186,14 @@ export default function ChartOfAccountsView({ accounts: allAccounts, searchTerm,
               )}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] hover:border-[var(--brass-line)]"
             >
-              <Download aria-hidden="true" size={13} /> Export CSV
+              <Download aria-hidden="true" size={13} /> {t('accountantQueueView.exportCsv')}
             </button>
           )}
         </div>
       )}
-      <div className="overflow-x-auto" role="region" aria-label="Chart of accounts table" tabIndex={0}>{/* NOSONAR: S6845 — focusable scroll region lets keyboard users pan the wide table on narrow screens */}
+      <div className="relative overflow-x-auto" role="region" aria-label={t('chartOfAccountsView.chartAccountsTable')} tabIndex={0}>{/* NOSONAR: S6845 — focusable scroll region lets keyboard users pan the wide table on narrow screens */}
         <RowTable
-caption={"Chart of accounts"}
+caption={t('chartOfAccountsView.chartAccounts')}
 captionClassName={"sr-only"}
 tableClassName={"w-full border-collapse text-start text-xs min-w-[750px]"}
 headRowClassName={''}
@@ -211,9 +215,9 @@ rowProps={({ account }) => ({ id: recordElementId('account', account.id), 'aria-
 emptyRow={accounts.length === 0 && !requestedAccount && !capped ? <tr>
                 <td colSpan={6}>
                   <EmptyState
-                    title="No accounts yet"
-                    description="Choose a chart of accounts to get started, or add your first account."
-                    actionLabel={onAddAccount ? 'Add your first account' : undefined}
+                    title={t('chartOfAccountsView.noAccountsYet')}
+                    description={t('chartOfAccountsView.chooseChartAccountsGetStarted')}
+                    actionLabel={onAddAccount ? t('chartOfAccountsView.addYourFirstAccount') : undefined}
                     onAction={onAddAccount}
                   />
                 </td>
@@ -226,15 +230,15 @@ columns={[
               ) : (
                 <div className="w-5" />
               )}
-              <InlineEdit value={account.code} label={`Code of ${account.name}`} canEdit={canEdit && !account.isSystem}
-                validate={v => !String(v) ? 'An account needs a code' : codes.has(String(v)) && codes.get(String(v)) !== account.id ? `${v} is already used` : null}
+              <InlineEdit value={account.code} label={t('chartOfAccountsView.code', { name: account.name })} canEdit={canEdit && !account.isSystem}
+                validate={v => !String(v) ? t('chartOfAccountsView.accountNeedsCode') : codes.has(String(v)) && codes.get(String(v)) !== account.id ? t('chartOfAccountsView.alreadyUsed', { v }) : null}
                 onSave={v => saveAccountField(account, 'code', v)} />
             </div>) },
-{ header: reportText('r.col-account-name-lower', 'Account name'), rowHeader: true, headClassName: "p-4 font-bold text-xs text-[var(--muted)]", className: "p-4", cellProps: ({ account }) => ({ "onClick": () => onDrillDown(account.name) }), cell: ({ account }) => (<><InlineEdit value={account.name} label={`Name of ${account.name}`} canEdit={canEdit}
-              validate={v => String(v) ? null : 'An account needs a name'} onSave={v => saveAccountField(account, 'name', v)}
+{ header: reportText('r.col-account-name-lower', 'Account name'), rowHeader: true, headClassName: "p-4 font-bold text-xs text-[var(--muted)]", className: "p-4", cellProps: ({ account }) => ({ "onClick": () => onDrillDown(account.name) }), cell: ({ account }) => (<><InlineEdit value={account.name} label={t('chartOfAccountsView.name', { name: account.name })} canEdit={canEdit}
+              validate={v => String(v) ? null : t('chartOfAccountsView.accountNeedsName')} onSave={v => saveAccountField(account, 'name', v)}
               className="font-bold text-[var(--text)] uppercase tracking-tight text-xs block" />
-            {account.isArchived && <span className="inline-block mt-0.5 px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-[var(--ink)] text-[var(--muted)] border border-[var(--line)]">Archived</span>}
-            <InlineEdit value={account.description} label={`Description of ${account.name}`} placeholder={canEdit ? 'Add description' : undefined} canEdit={canEdit}
+            {account.isArchived && <span className="inline-block mt-0.5 px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-[var(--ink)] text-[var(--muted)] border border-[var(--line)]">{t('chartOfAccountsView.archived3')}</span>}
+            <InlineEdit value={account.description} label={t('chartOfAccountsView.description', { name: account.name })} placeholder={canEdit ? t('chartOfAccountsView.addDescription') : undefined} canEdit={canEdit}
               onSave={v => saveAccountField(account, 'description', v)} className="text-xs text-[var(--muted)] mt-0.5 truncate max-w-md block" /></>) },
 { header: reportText('r.type', 'Type'), headClassName: "p-4 font-bold text-xs text-[var(--muted)]", className: "p-4", cell: ({ account }) => (<span className={cn(
               "px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider border",
@@ -243,15 +247,15 @@ columns={[
               account.type === 'equity' ? "bg-[var(--brass-soft)] border-[var(--brass-line)] text-[var(--brass-text)]" :
               isIncomeAccount(account) ? "bg-[var(--pos)]/10 border-[var(--pos)]/30 text-[var(--pos)]" : "bg-[var(--neg)]/10 border-[var(--neg)]/30 text-[var(--neg)]"
             )}>
-              {account.type}
+              {stateWord(account.type)}
             </span>) },
-{ header: reportText('r.category', 'Category'), headClassName: "p-4 font-bold text-xs text-[var(--muted)]", className: "p-4 text-[var(--muted)] text-xs font-medium", cell: ({ account, parent }) => (<><InlineEdit value={account.category} label={`Category of ${account.name}`} placeholder="Uncategorized" canEdit={canEdit}
+{ header: reportText('r.category', 'Category'), headClassName: "p-4 font-bold text-xs text-[var(--muted)]", className: "p-4 text-[var(--muted)] text-xs font-medium", cell: ({ account, parent }) => (<><InlineEdit value={account.category} label={t('chartOfAccountsView.category', { name: account.name })} placeholder={t('chartOfAccountsView.uncategorized')} canEdit={canEdit}
               suggestions={categories} onSave={v => saveAccountField(account, 'category', v)} />
             {/* K-14: which account this one sits inside, chosen in place; a viewer reads it */}
             <div className="flex items-center gap-1.5 mt-1">
-              <span className="text-xs font-bold uppercase tracking-wider opacity-60">Inside</span>
-              <InlineEdit kind="select" value={account.parentId || ''} label={`Parent account of ${account.name}`} canEdit={canEdit}
-                display={parent ? parent.name : 'No parent'}
+              <span className="text-xs font-bold uppercase tracking-wider opacity-60">{t('chartOfAccountsView.inside')}</span>
+              <InlineEdit kind="select" value={account.parentId || ''} label={t('chartOfAccountsView.parentAccount', { name: account.name })} canEdit={canEdit}
+                display={parent ? parent.name : t('chartOfAccountsView.noParent')}
                 options={parentOptions(account)}
                 validate={value => accountParentProblem(accounts, account, String(value))}
                 onSave={value => saveAccountParent(account, String(value) || null)} />
@@ -260,7 +264,7 @@ columns={[
             "p-4 text-right font-bold font-mono text-xs tabular-nums",
             account.balanceCents < 0 ? "text-[var(--neg)]" : "text-[var(--text)]"
           ) }), cell: ({ account }) => (formatCurrency(account.balanceCents, bookCurrency)) },
-{ header: <span className="sr-only">Actions</span>, headClassName: "p-4 w-10", className: "p-4 text-right relative", cell: ({ account }) => (<>{canEdit && <button aria-label={`Account options for ${account.name}`}
+{ header: <span className="sr-only">{t('chartOfAccountsView.actions')}</span>, headClassName: "p-4 w-10", className: "p-4 text-right relative", cell: ({ account }) => (<>{canEdit && <button aria-label={t('chartOfAccountsView.accountOptions', { name: account.name })}
               onClick={(e) => {
                 e.stopPropagation();
                 setShowOptionsId(showOptionsId === account.id ? null : account.id);
@@ -284,7 +288,7 @@ columns={[
                       className="w-full flex items-center gap-2 px-3 py-2 text-[var(--text)] hover:bg-[var(--ink)] rounded transition-all text-xs font-bold uppercase tracking-wider"
                     >
                       {account.isArchived ? <ArchiveRestore aria-hidden="true" size={12} /> : <Archive aria-hidden="true" size={12} />}
-                      {account.isArchived ? 'Restore' : 'Archive'}
+                      {account.isArchived ? t('chartOfAccountsView.restore') : t('chartOfAccountsView.archive')}
                     </button>
                     {canMerge && !account.isSystem && !account.role && (
                       <button type="button"
@@ -292,7 +296,7 @@ columns={[
                         className="w-full flex items-center gap-2 px-3 py-2 text-[var(--text)] hover:bg-[var(--ink)] rounded transition-all text-xs font-bold uppercase tracking-wider"
                       >
                         <GitMerge aria-hidden="true" size={12} />
-                        Merge into…
+                        {t('chartOfAccountsView.mergeInto')}
                       </button>
                     )}
                     {/* an account with entries is archived instead (its history stays); one without is deleted */}
@@ -304,7 +308,7 @@ columns={[
                       className="w-full flex items-center gap-2 px-3 py-2 text-[var(--neg)] hover:bg-[var(--neg)]/10 rounded transition-all text-xs font-bold uppercase tracking-wider"
                     >
                       <Trash2 aria-hidden="true" size={12} />
-                      Delete
+                      {t('chartOfAccountsView.delete')}
                     </button>
                   </motion.div>
                 </>

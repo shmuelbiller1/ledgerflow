@@ -17,6 +17,7 @@ import type { ActionContext, ImportedTransaction, ImportedBankLine } from './sha
 import type { PostingHelpers } from './postingHelpers';
 import type { EntryActions } from './entryActions';
 import { runCommand } from '../../lib/runCommand';
+import { actionsWords } from '../../locales/areas/actions';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /** Bringing entries in: statement/file import and receipt reading. (F-05, moved from useTransactionActions.) */
@@ -40,7 +41,7 @@ export function createImportActions(ctx: ActionContext, posting: PostingHelpers,
     const lockedRows = newTransactions.filter(tx => !alreadyInBook(tx) && isPeriodLocked(tx.date, tx)).length;
 
     setIsSyncing(true);
-    const loader = toast.loading(`Synchronizing ${newTransactions.length} transactions...`);
+    const loader = toast.loading(actionsWords.t('importActions.synchronizingTransactions', { count: newTransactions.length }));
 
     try {
       const txsToMatch = newTransactions.filter(tx => !alreadyInBook(tx) && !isPeriodLocked(tx.date, tx));
@@ -185,22 +186,22 @@ export function createImportActions(ctx: ActionContext, posting: PostingHelpers,
       // of that workspace's list, and the message says where they went
       const imported = newTransactions.length - duplicateRows - lockedRows - skipped;
       if (workspaceChangedSince(currentWorkspaceId)) {
-        toast.info(savedInOtherWorkspace(`The import of ${imported} transactions`, currentWorkspaceId), { id: loader });
+        toast.info(savedInOtherWorkspace(actionsWords.t('importActions.importTransactions', { imported }), currentWorkspaceId), { id: loader });
         return true;
       }
       const current = useLedgerStore.getState().transactions;
       setTransactions([...storedTxs, ...current]);
       const leftOut: string[] = [];
-      if (duplicateRows + skipped > 0) leftOut.push(`${duplicateRows + skipped} already imported`);
-      if (lockedRows > 0) leftOut.push(`${lockedRows} in a locked month, left out`);
-      toast.success(`Imported ${imported} transactions${leftOut.length ? ` (${leftOut.join(', ')})` : ''}.`, { id: loader });
+      if (duplicateRows + skipped > 0) leftOut.push(actionsWords.t('importActions.alreadyImported', { count: duplicateRows + skipped }));
+      if (lockedRows > 0) leftOut.push(actionsWords.t('importActions.lockedMonthLeftOut', { count: lockedRows }));
+      toast.success(actionsWords.t('importActions.importedTransactions', { imported, value: leftOut.length ? ` (${leftOut.join(', ')})` : '' }), { id: loader });
       return true;
     } catch (error) {
       // PREV-5: handleFirestoreError rethrows, so this message never showed and the import rejected
       // instead of returning false; the reason now goes into the one message shown
       console.error('[FORENSIC ERROR] WRITE: transactions-batch-import', error);
       const described = describeError(error, 'write', uiLanguageNow());
-      toast.error(`Import failed: ${described.title.charAt(0).toLowerCase()}${described.title.slice(1)}. Nothing was imported; your selection is kept so you can try again.`, { id: loader, description: described.remedy });
+      toast.error(actionsWords.t('importActions.importFailedNothingWasImported', { title: described.title.charAt(0).toLowerCase(), title2: described.title.slice(1) }), { id: loader, description: described.remedy });
       return false;
     } finally {
       setIsSyncing(false);
@@ -216,7 +217,7 @@ export function createImportActions(ctx: ActionContext, posting: PostingHelpers,
     // 2. Prevent duplicate processing
     const isDuplicate = parsingQueue.some((item) => item.idempotencyKey === idempotencyKey && item.status !== 'error');
     if (isDuplicate) {
-      toast.info(`Receipt ${file.name} is already being processed.`);
+      toast.info(actionsWords.t('importActions.receiptAlreadyBeingProcessed', { name: file.name }));
       return;
     }
 
@@ -229,7 +230,7 @@ export function createImportActions(ctx: ActionContext, posting: PostingHelpers,
       status: 'uploading'
     });
 
-    const loader = toast.loading(`Parsing ${file.name}...`);
+    const loader = toast.loading(actionsWords.t('importActions.parsing', { name: file.name }));
     
     try {
       updateParsingItem(parsingId, { status: 'parsing' });
@@ -240,7 +241,7 @@ export function createImportActions(ctx: ActionContext, posting: PostingHelpers,
       
       if (!read) {
         updateParsingItem(parsingId, { status: 'error' });
-        toast.error(`Extraction failed for ${file.name}`, { id: loader });
+        toast.error(actionsWords.t('importActions.extractionFailed', { name: file.name }), { id: loader });
         return;
       }
       const books = currentWorkspace?.currency || openBooksCurrency();
@@ -258,7 +259,7 @@ export function createImportActions(ctx: ActionContext, posting: PostingHelpers,
       const validation = validateReceiptPayload(data);
       if (!validation.valid) {
         updateParsingItem(parsingId, { status: 'error' });
-        toast.error(validation.error || 'Receipt validation failed', { id: loader });
+        toast.error(validation.error || actionsWords.t('importActions.receiptValidationFailed'), { id: loader });
         return;
       }
       
@@ -302,10 +303,10 @@ export function createImportActions(ctx: ActionContext, posting: PostingHelpers,
         // #111: the receipt is "done" only when the entry was really saved
         if (!success) {
           updateParsingItem(parsingId, { status: 'error' });
-          toast.error(`${file.name} was read but the entry was not updated`, { id: loader });
+          toast.error(actionsWords.t('importActions.wasReadButEntryWas', { name: file.name }), { id: loader });
           return;
         }
-        toast.success(`${file.name} matched and verified with ${data.lines?.length || 0} items`, { id: loader });
+        toast.success(actionsWords.t('importActions.matchedVerifiedItems', { name: file.name, count: data.lines?.length || 0 }), { id: loader });
       } else {
         const saved = await handleQuickAdd({ 
           description: data.vendorName || 'Receipt Entry',
@@ -317,10 +318,10 @@ export function createImportActions(ctx: ActionContext, posting: PostingHelpers,
         });
         if (!saved) {
           updateParsingItem(parsingId, { status: 'error' });
-          toast.error(`${file.name} was read but the entry was not saved`, { id: loader });
+          toast.error(actionsWords.t('importActions.wasReadButEntryWas2', { name: file.name }), { id: loader });
           return;
         }
-        toast.success(`${file.name} processed with ${debitLines.length} line items`, { id: loader });
+        toast.success(actionsWords.t('importActions.processedLineItems', { name: file.name, count: debitLines.length }), { id: loader });
       }
       
       updateParsingItem(parsingId, { status: 'done' });
@@ -332,7 +333,7 @@ export function createImportActions(ctx: ActionContext, posting: PostingHelpers,
 
     } catch {
       updateParsingItem(parsingId, { status: 'error' });
-      toast.error(`AI processing failed for ${file.name}`, { id: loader });
+      toast.error(actionsWords.t('importActions.aiProcessingFailed', { name: file.name }), { id: loader });
     }
   };
 

@@ -6,6 +6,7 @@
  * Today every tax screen and export in LedgerFlow is `'calculation'` — figures come from saved
  * workspace records and must be checked with an accountant before filing with any tax authority.
  */
+import { taxBothRows } from '../../locales/both/tax-both';
 import { isVerified, type Fact, type FactSources } from '../rules/facts';
 import { profileFacts } from '../rules/fromTaxProfiles';
 import type { TaxProfiles } from './profile';
@@ -21,22 +22,22 @@ export interface TaxCapabilityCopy {
 
 export const TAX_CAPABILITY_COPY: Readonly<Record<TaxCapabilityLevel, TaxCapabilityCopy>> = {
   calculation: {
-    badgeEn: 'Calculation only',
-    badgeHe: 'חישוב בלבד',
-    summaryEn: 'Calculation only — check these figures with an accountant before filing with a tax authority.',
-    summaryHe: 'חישוב בלבד — יש לבדוק את הסכומים מול רואה חשבון לפני הגשה לרשות המס.',
+    badgeEn: taxBothRows['capability.calculation.badgeEn'].en,
+    badgeHe: taxBothRows['capability.calculation.badgeEn'].he,
+    summaryEn: taxBothRows['capability.calculation.summaryEn'].en,
+    summaryHe: taxBothRows['capability.calculation.summaryEn'].he,
   },
   reviewed: {
-    badgeEn: 'Reviewed by an accountant',
-    badgeHe: 'נבדק בידי רואה חשבון',
-    summaryEn: 'Reviewed by an accountant — confirm no entries changed since review before filing.',
-    summaryHe: 'נבדק בידי רואה חשבון — ודאו שלא בוצעו שינויים מאז הבדיקה לפני ההגשה.',
+    badgeEn: taxBothRows['capability.reviewed.badgeEn'].en,
+    badgeHe: taxBothRows['capability.reviewed.badgeEn'].he,
+    summaryEn: taxBothRows['capability.reviewed.summaryEn'].en,
+    summaryHe: taxBothRows['capability.reviewed.summaryEn'].he,
   },
   'filing-ready': {
-    badgeEn: 'Filing-ready',
-    badgeHe: 'מוכן להגשה',
-    summaryEn: 'Filing-ready — validated against the authority format for this period.',
-    summaryHe: 'מוכן להגשה — אומת מול מבנה הדיווח של רשות המס לתקופה זו.',
+    badgeEn: taxBothRows['capability.filing-ready.badgeEn'].en,
+    badgeHe: taxBothRows['capability.filing-ready.badgeEn'].he,
+    summaryEn: taxBothRows['capability.filing-ready.summaryEn'].en,
+    summaryHe: taxBothRows['capability.filing-ready.summaryEn'].he,
   },
 };
 

@@ -11,6 +11,7 @@
 import type { ChartAccount, Transaction } from '../types';
 import { openingDebitCents } from './accountUtils';
 import { isPostable, lineAmount } from './txFilters';
+import { appShared } from '../locales/areas/app-shared';
 
 export interface ClosingSnapshot {
   /** the last day of the closed month */
@@ -29,7 +30,7 @@ export interface ClosingSnapshot {
 }
 
 /** Account id → balance on the date (zeros left out), and how many entries counted. */
-export function balancesAsOf(accounts: Array<Pick<ChartAccount, 'id' | 'openingBalanceCents'> & { type?: string }>, transactions: Transaction[], asOfDate: string, opts: { openingAsStored?: boolean } = {}): { balances: Record<string, number>; entries: number } {
+export function balancesAsOf(accounts: Array<Pick<ChartAccount, 'id' | 'openingBalanceCents'> & { type?: string }>, transactions: Transaction[], asOfDate: string, opts: { openingAsStored?: boolean; homeCurrency: string | undefined }): { balances: Record<string, number>; entries: number } {
   const sums = new Map<string, number>();
   // N-13: opening balances are in the account's own direction; a snapshot taken before that rule
   // compares with them as they were stored (openingAsStored), so nothing looks changed since the close
@@ -40,7 +41,7 @@ export function balancesAsOf(accounts: Array<Pick<ChartAccount, 'id' | 'openingB
     entries++;
     for (const l of tx.lines || []) {
       if (!l?.accountId) continue;
-      sums.set(l.accountId, (sums.get(l.accountId) || 0) + lineAmount(l, tx));
+      sums.set(l.accountId, (sums.get(l.accountId) || 0) + lineAmount(l, tx, opts.homeCurrency));
     }
   }
   const balances: Record<string, number> = {};
@@ -48,8 +49,8 @@ export function balancesAsOf(accounts: Array<Pick<ChartAccount, 'id' | 'openingB
   return { balances, entries };
 }
 
-export function takeClosingSnapshot(accounts: Array<Pick<ChartAccount, 'id' | 'openingBalanceCents'> & { type?: string }>, transactions: Transaction[], asOfDate: string, takenAt = new Date().toISOString()): ClosingSnapshot {
-  const { balances, entries } = balancesAsOf(accounts, transactions, asOfDate);
+export function takeClosingSnapshot(accounts: Array<Pick<ChartAccount, 'id' | 'openingBalanceCents'> & { type?: string }>, transactions: Transaction[], asOfDate: string, takenAt: string, homeCurrency: string | undefined): ClosingSnapshot {
+  const { balances, entries } = balancesAsOf(accounts, transactions, asOfDate, { homeCurrency });
   return {
     asOfDate, takenAt, entries, openingRule: 'own-direction',
     accounts: Object.entries(balances).map(([accountId, cents]) => ({ accountId, cents })).sort((a, b) => a.accountId.localeCompare(b.accountId)),
@@ -69,7 +70,7 @@ export function snapshotChanges(snapshot: Pick<ClosingSnapshot, 'accounts'>, now
     const nowCents = now.balances?.[id] || 0;
     if (atCloseCents === nowCents) continue;
     const account = byId.get(id);
-    changes.push({ accountId: id, code: account?.code || '', name: account?.name || `Removed account (${id})`, atCloseCents, nowCents, differenceCents: nowCents - atCloseCents });
+    changes.push({ accountId: id, code: account?.code || '', name: account?.name || appShared.t('closingSnapshot.removedAccount', { id }), atCloseCents, nowCents, differenceCents: nowCents - atCloseCents });
   }
   return changes.sort((a, b) => a.code.localeCompare(b.code) || a.name.localeCompare(b.name));
 }

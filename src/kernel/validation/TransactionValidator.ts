@@ -1,3 +1,5 @@
+import { canonicalLineDimensions } from '../../lib/canonicalLineDimensions';
+import { linesWithOwnLabels } from '../../lib/dimensionUtils';
 import { isDeepStrictEqual } from 'node:util';
 import { Transaction, type DimensionDefinition } from '../../types';
 import { DoubleEntryValidator, PostingInputError } from './DoubleEntryValidator';
@@ -29,7 +31,8 @@ function isExactReversalOf(tx: Transaction, original: Transaction): boolean {
   if (String(tx.metadata?.reversesTxId || '') !== String(original.id || '')) return false;
   if (tx.workspaceId !== original.workspaceId) return false;
   const lines = tx.lines || [];
-  const originals = original.lines || [];
+  // a label on the original's heading is on the reversal's own line
+  const originals = linesWithOwnLabels(original);
   if (lines.length === 0 || lines.length !== originals.length) return false;
   return lines.every((line, index) => {
     const orig = originals[index];
@@ -37,13 +40,10 @@ function isExactReversalOf(tx: Transaction, original: Transaction): boolean {
     if (Number.isSafeInteger(orig.baseAmountCents)) {
       if (line.baseAmountCents !== -(orig.baseAmountCents as number)) return false;
     } else if (line.baseAmountCents !== orig.baseAmountCents) return false;
-    return isDeepStrictEqual(line.dimensions ?? {}, orig.dimensions ?? {})
+    // ARCH-2: a row saved with the older label fields and its reversal saved without them carry the same labels
+    return isDeepStrictEqual(canonicalLineDimensions(line).dimensions ?? {}, canonicalLineDimensions(orig).dimensions ?? {})
       && isDeepStrictEqual(line.tags ?? [], orig.tags ?? [])
-      && isDeepStrictEqual(line.splitAllocations ?? [], orig.splitAllocations ?? [])
-      && (line.project ?? undefined) === (orig.project ?? undefined)
-      && (line.department ?? undefined) === (orig.department ?? undefined)
-      && (line.location ?? undefined) === (orig.location ?? undefined)
-      && (line.class ?? undefined) === (orig.class ?? undefined);
+      && isDeepStrictEqual(line.splitAllocations ?? [], orig.splitAllocations ?? []);
   });
 }
 
@@ -93,6 +93,7 @@ export class TransactionValidator {
     // database scope"). Falls back to the caller's handle only for a plain mock transaction with no `db`.
     const db = t?.db ?? context.db ?? getDb();
     
+    const homeCurrency = (context.wsData as { currency?: string } | undefined)?.currency;
     // Ensure ownership & workspace (N14: Unconditionally enforce ownership)
     transaction.workspaceId = context.workspaceId;
     transaction.uid = context.user.uid;
@@ -104,7 +105,7 @@ export class TransactionValidator {
 
     // #88 & N15 - Semantic contract: totalAmountCents is ALWAYS absolute positive safe integer, using FX-aware line amounts
     if (Array.isArray(transaction.lines) && transaction.lines.length > 0) {
-      const calculatedTotal = getAbsoluteTotal(transaction as Transaction);
+      const calculatedTotal = getAbsoluteTotal(transaction as Transaction, homeCurrency);
       if (!Number.isSafeInteger(calculatedTotal)) {
         throw new PostingInputError(`Validation Failed: totalAmountCents exceeds safe integer bounds.`);
       }
@@ -178,7 +179,7 @@ export class TransactionValidator {
 
     // 5. Double Entry (in the entry's currency, then in the home currency — BUG-07)
     DoubleEntryValidator.validateJournalEntry(validatedTx);
-    settleHomeCurrency(validatedTx, (context.wsData as { currency?: string } | undefined)?.currency);
+    settleHomeCurrency(validatedTx, homeCurrency);
     // Strict axis gates are opt-in. Advisory findings remain the default; an opted-in axis refuses
     // a post when any line lacks its value or a self-balancing value does not net to zero.
     const dimensions = (context.wsData as { dimensions?: DimensionDefinition[] } | undefined)?.dimensions || [];
@@ -188,7 +189,7 @@ export class TransactionValidator {
       if (strictRefusal) throw new PostingInputError(strictRefusal);
     }
     // #654: settling can move a rounding cent onto a line; the total follows the settled home amounts
-    if (Array.isArray(validatedTx.lines) && validatedTx.lines.length > 0) validatedTx.totalAmountCents = getAbsoluteTotal(validatedTx);
+    if (Array.isArray(validatedTx.lines) && validatedTx.lines.length > 0) validatedTx.totalAmountCents = getAbsoluteTotal(validatedTx, homeCurrency);
     
     // 6. Server-Authoritative Forensic Hash Stamping
     if (!process.env.SYSTEM_SALT && process.env.NODE_ENV !== 'test') {

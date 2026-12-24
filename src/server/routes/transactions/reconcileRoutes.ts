@@ -1,3 +1,5 @@
+import { commandRunner } from '../../utils/commandRunner';
+import { booksCurrency } from '../../../lib/bookCurrency';
 import { getCurrencyDivisor } from '../../../lib/moneyFormat';
 import express from 'express';
 import { getDb, isWorkspaceMemberData } from '../../db/firestore';
@@ -44,7 +46,7 @@ export async function handleReconcile(req: express.Request, res: express.Respons
     // the legacy answer to a malformed batch was a 400 with the first problem as its error
     return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid request' });
   }
-  const { executeCommand } = await import('../../utils/commandExecutor');
+  const { executeCommand } = await commandRunner();
   await executeCommand(req, res, {
     definition: reconcileCommand,
     workspaceId: String((req.body as { workspaceId?: unknown } | undefined)?.workspaceId || ''),
@@ -91,7 +93,7 @@ export function registerReconcileRoutes(transactionRouter: express.Router): void
   transactionRouter.post('/reconcile', async (req, res) => {
     const parsed = reconcileInput.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid request' });
-    const { executeCommand } = await import('../../utils/commandExecutor');
+    const { executeCommand } = await commandRunner();
     await executeCommand(req, res, reconcileInvocation(req, parsed.data));
   });
 
@@ -99,13 +101,13 @@ export function registerReconcileRoutes(transactionRouter: express.Router): void
   transactionRouter.post('/bank-lines/:id/pay', async (req, res) => {
     const invocation = parseBankLineCommand(req, res, bankLinePayCommand);
     if (!invocation) return;
-    const { executeCommand } = await import('../../utils/commandExecutor');
+    const { executeCommand } = await commandRunner();
     await executeCommand(req, res, invocation);
   });
   transactionRouter.post('/bank-lines/:id/split', async (req, res) => {
     const invocation = parseBankLineCommand(req, res, bankLineSplitCommand);
     if (!invocation) return;
-    const { executeCommand } = await import('../../utils/commandExecutor');
+    const { executeCommand } = await commandRunner();
     await executeCommand(req, res, invocation);
   });
 
@@ -117,7 +119,7 @@ export function registerReconcileRoutes(transactionRouter: express.Router): void
     const user = requestUser(req);
     const workspaceId = String(body?.workspaceId || '');
     if (user.developerWorkspaceId && user.developerWorkspaceId !== workspaceId) return res.status(403).json({ error: 'This API key is for another workspace' });
-    const { executeCommand } = await import('../../utils/commandExecutor');
+    const { executeCommand } = await commandRunner();
     const outcome = await executeCommand(req, res, {
       definition: bankRulesRerunCommand,
       workspaceId,
@@ -140,7 +142,7 @@ export function registerReconcileRoutes(transactionRouter: express.Router): void
     // Strict allowlist validation (#78) runs inside the command; its refusal keeps the old 400 shape
     const parsed = updateBankLineCommandInput.safeParse({ workspaceId, id, data: updatePayload });
     if (!parsed.success) return res.status(400).json({ error: 'Schema validation failed', details: parsed.error.issues });
-    const { executeCommand } = await import('../../utils/commandExecutor');
+    const { executeCommand } = await commandRunner();
     const outcome = await executeCommand(req, res, {
       definition: updateBankLineCommand,
       workspaceId,
@@ -236,7 +238,7 @@ export function registerReconcileRoutes(transactionRouter: express.Router): void
         .filter(tx => !tx.isCleared && isPostable(tx));
 
       const suggestions = externalBankLines.map((bankLine: ExternalBankLine) => {
-        const lineAmt = Math.abs(bankLine.amountCents || Math.round((bankLine.amount || 0) * getCurrencyDivisor(String(wsDoc.data()?.currency || ''))));
+        const lineAmt = Math.abs(bankLine.amountCents || Math.round((bankLine.amount || 0) * getCurrencyDivisor(booksCurrency(wsDoc.data()))));
         const lineDesc = bankLine.description || bankLine.merchant || '';
         let lineTime: number | null = null;
         if (bankLine.date) {
@@ -251,7 +253,7 @@ export function registerReconcileRoutes(transactionRouter: express.Router): void
         let highestConfidence = 0;
 
         for (const tx of unclearedTxs) {
-          const txAmt = Math.abs(getAbsoluteTotal(tx));
+          const txAmt = Math.abs(getAbsoluteTotal(tx, booksCurrency(wsDoc.data())));
           const amtMatch = txAmt === lineAmt;
           const amtClose = Math.abs(txAmt - lineAmt) <= 100;
 
@@ -315,7 +317,7 @@ export function registerReconcileRoutes(transactionRouter: express.Router): void
       return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid request', details: parsed.error.issues });
     }
     const undo = parsed.data.cleared === false;
-    const { executeCommand } = await import('../../utils/commandExecutor');
+    const { executeCommand } = await commandRunner();
     await executeCommand(req, res, {
       definition: clearEntriesCommand,
       workspaceId,
@@ -339,7 +341,7 @@ export function registerReconcileRoutes(transactionRouter: express.Router): void
       // the legacy answer named the first problem and carried the issues
       return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid reconciliation payload', details: parsed.error.issues });
     }
-    const { executeCommand } = await import('../../utils/commandExecutor');
+    const { executeCommand } = await commandRunner();
     await executeCommand(req, res, {
       definition: completeReconciliationCommand,
       workspaceId: String((req.body as { workspaceId?: unknown } | undefined)?.workspaceId || ''),

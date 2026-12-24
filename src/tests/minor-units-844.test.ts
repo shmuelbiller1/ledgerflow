@@ -43,8 +43,8 @@ test('a prepaid spread of a yen bill is in home cents', () => {
 
 test('entries without stored home amounts convert by their own minor units', () => {
   const kwd = { currency: 'KWD', exchangeRate: 3.25, totalAmountCents: 1_000, lines: [] } as unknown as Transaction;
-  assert.equal(lineAmount({ amountCents: 1_000 } as TransactionLine, kwd), 325);
-  assert.equal(baseAbsoluteTotal(kwd), 325);
+  assert.equal(lineAmount({ amountCents: 1_000 } as TransactionLine, kwd, 'USD'), 325);
+  assert.equal(baseAbsoluteTotal(kwd, 'USD'), 325);
   // rate 1 is already the home currency, whatever the entry says
-  assert.equal(lineAmount({ amountCents: 1_234 } as TransactionLine, { exchangeRate: 1, currency: 'JPY' } as unknown as Transaction), 1_234);
+  assert.equal(lineAmount({ amountCents: 1_234 } as TransactionLine, { exchangeRate: 1, currency: 'JPY' } as unknown as Transaction, 'USD'), 1_234);
 });

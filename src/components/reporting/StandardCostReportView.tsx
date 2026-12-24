@@ -55,7 +55,7 @@ export default function StandardCostReportView() {
         <div>
           <h2>{reportText('r.standard-cost-variance', 'Standard cost variance')}</h2>
           <p className="text-sm text-[var(--muted)]">
-            {reportText('r.compares-each-stock-item-s-moving-weighted-avera', 'Compares each stock item’s moving weighted average cost against its planned standard cost. A positive variance means the stock cost more than planned (unfavourable). This screen is read-only.')}
+            {reportText('r.compares-each-stock-item-s-moving-weighted-avera', 'Compares each stock item’s moving weighted average cost against its planned standard cost. A positive variance means the stock cost more than planned (unfavorable). This screen is read-only.')}
           </p>
         </div>
         {report.rows.length > 0 && (

@@ -16,6 +16,8 @@
 import type { Rule } from './rules';
 import type { TaxEffect, TaxRulePack } from './packs/shared';
 import { taxRulePacks } from './packs/index';
+import { taxWords } from '../../locales/areas/tax-words';
+import { taxShared } from '../../locales/areas/tax-shared';
 
 export type CoverageKind =
   | 'rate' | 'taxability'
@@ -31,17 +33,17 @@ export const COVERAGE_KINDS: CoverageKind[] = [
 ];
 
 export const COVERAGE_KIND_LABELS: Record<CoverageKind, string> = {
-  rate: 'Rate',
-  taxability: 'Taxability',
-  nexus: 'Nexus',
-  registration: 'Registration',
-  filing: 'Filing',
-  marketplace: 'Marketplace',
-  withholding: 'Withholding',
-  'reverse-charge': 'Reverse charge',
-  scheme: 'Scheme',
-  'use-tax': 'Use tax',
-  'import-vat': 'Import VAT',
+  get rate() { return taxWords.t('coverage.rate'); },
+  get taxability() { return taxWords.t('coverage.taxability'); },
+  get nexus() { return taxWords.t('coverage.nexus'); },
+  get registration() { return taxWords.t('coverage.registration'); },
+  get filing() { return taxWords.t('coverage.filing'); },
+  get marketplace() { return taxWords.t('coverage.marketplace'); },
+  get withholding() { return taxWords.t('coverage.withholding'); },
+  get 'reverse-charge'() { return taxShared.t('coverage.reverseCharge'); },
+  get scheme() { return taxWords.t('coverage.scheme'); },
+  get 'use-tax'() { return taxWords.t('coverage.useTax'); },
+  get 'import-vat'() { return taxWords.t('coverage.importVat'); },
 };
 
 /** One kind per rule. A rate that accumulates is a rate; one that replaces or switches off another is a taxability answer. */

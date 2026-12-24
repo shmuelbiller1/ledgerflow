@@ -1,4 +1,5 @@
 import type { Bill, Invoice, Transaction } from '../types';
+import { appHelpWords } from '../locales/areas/app-help';
 
 /**
  * "What changed since I last looked" (I-20): counts of what happened in the books after the
@@ -29,12 +30,11 @@ export function changesSince(
 
 /** "3 new transactions · 1 invoice paid", or '' when nothing changed. */
 export function describeChanges(c: ChangesSince): string {
-  const part = (n: number, one: string, many: string) => (n ? `${n} ${n === 1 ? one : many}` : '');
   return [
-    part(c.newTransactions, 'new transaction', 'new transactions'),
-    part(c.newInvoices, 'new invoice', 'new invoices'),
-    part(c.invoicesPaid, 'invoice paid', 'invoices paid'),
-    part(c.newBills, 'new bill', 'new bills'),
+    !c.newTransactions ? '' : c.newTransactions === 1 ? appHelpWords.t('sinceLastVisit.1NewTransaction') : appHelpWords.t('sinceLastVisit.newTransactions', { newTransactions: c.newTransactions }),
+    !c.newInvoices ? '' : c.newInvoices === 1 ? appHelpWords.t('sinceLastVisit.1NewInvoice') : appHelpWords.t('sinceLastVisit.newInvoices', { newInvoices: c.newInvoices }),
+    !c.invoicesPaid ? '' : c.invoicesPaid === 1 ? appHelpWords.t('sinceLastVisit.1InvoicePaid') : appHelpWords.t('sinceLastVisit.invoicesPaid', { invoicesPaid: c.invoicesPaid }),
+    !c.newBills ? '' : c.newBills === 1 ? appHelpWords.t('sinceLastVisit.1NewBill') : appHelpWords.t('sinceLastVisit.newBills', { newBills: c.newBills }),
   ].filter(Boolean).join(' · ');
 }
 

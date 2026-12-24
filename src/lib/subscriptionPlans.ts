@@ -24,6 +24,7 @@
 import type { Customer, RecurringTransaction } from '../types';
 import { getLocalDateISO } from './calendarDate';
 import { byCodeUnit } from './codeUnitOrder';
+import { tradeWords } from '../locales/areas/trade-words';
 
 export type PlanStatus = 'active' | 'paused' | 'completed';
 
@@ -161,7 +162,7 @@ export function subscriptionPlans(input: SubscriptionPlansInput): SubscriptionPl
     const row: SubscriptionPlanRow = {
       planId: plan.id,
       customerId,
-      customerName: names.get(customerId) || template.customerName || `Unknown customer (${customerId})`,
+      customerName: names.get(customerId) || template.customerName || tradeWords.t('subscriptionPlans.unknownCustomer', { customerId }),
       description: plan.description || template.number || 'Recurring invoice',
       frequency: plan.frequency,
       status,
@@ -227,7 +228,7 @@ export function subscriptionPlans(input: SubscriptionPlansInput): SubscriptionPl
     const own = rows.filter(row => row.customerId === customerId && row.currency === currency);
     byCustomer.push({
       customerId,
-      customerName: names.get(customerId) || own[0]?.customerName || `Unknown customer (${customerId})`,
+      customerName: names.get(customerId) || own[0]?.customerName || tradeWords.t('subscriptionPlans.unknownCustomer', { customerId }),
       currency,
       plans: own.length,
       activePlans: own.filter(row => row.status === 'active').length,

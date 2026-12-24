@@ -1,5 +1,6 @@
 import { RowTable } from '../ui/RowTable';
-import React, { useState } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
+import React from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
@@ -12,6 +13,8 @@ import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
 import { formatCurrency } from '../../lib/utils';
 import ReportTableScroll from './ReportTableScroll';
 import { useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 /**
  * Deferred-revenue waterfall (J-14): invoices spread over months (K-16) with what is earned in each
@@ -19,8 +22,9 @@ import { useReportText } from './useReportText';
  * expenses (bills, K-17). Read-only, from the monthly entries.
  */
 export default function SpreadWaterfallView({ startDate = '', endDate = '' }: { startDate?: string; endDate?: string }) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
-  const [side, setSide] = useState<SpreadSide>('invoice');
+  const [side, setSide] = useKeptState<SpreadSide>('report.spread-waterfall.side', 'invoice');
   const truncated = useLedgerStore(s => s.truncatedCollections);
   const failed = useDataNeedsStore(s => s.failed);
   const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
@@ -30,14 +34,11 @@ export default function SpreadWaterfallView({ startDate = '', endDate = '' }: { 
   const waiting = loading && !settled;
   const valid = validCustomReportPeriod({ startDate, endDate });
   const { waterfall: result, source } = useServerSpreadWaterfall(side, startDate, endDate, valid && !waiting);
-  const title = side === 'invoice' ? 'Deferred revenue waterfall' : 'Prepaid expenses waterfall';
-  const done = side === 'invoice' ? 'Earned' : 'Expensed';
-  const left = side === 'invoice' ? 'Still deferred' : 'Still prepaid';
   const money = (cents: number) => formatCurrency(cents, currency);
 
   return (
     <section aria-label={reportText('r.deferred-revenue-waterfall', 'Deferred revenue waterfall')} className="p-4 space-y-4 min-w-0">
-      <h2>{title}</h2>
+      <h2>{side === 'invoice' ? t('spreadWaterfallView.deferredRevenueWaterfall') : t('spreadWaterfallView.prepaidExpensesWaterfall')}</h2>
       <p>
         {startDate} – {endDate}. {side === 'invoice'
           ? reportText('r.invoices-spread-over-the-months-their-income-is', 'Invoices spread over the months their income is earned in (Sales → Spread): what is earned each month, by the end of the period, and what is still deferred after it.')
@@ -59,7 +60,7 @@ export default function SpreadWaterfallView({ startDate = '', endDate = '' }: { 
           <RowTable
             caption={
               <>
-                {title}: {startDate} – {endDate}
+                {side === 'invoice' ? t('spreadWaterfallView.deferredRevenueWaterfall2', { startDate, endDate }) : t('spreadWaterfallView.prepaidExpensesWaterfall2', { startDate, endDate })}
               </>
             }
             captionClassName=""
@@ -94,7 +95,7 @@ export default function SpreadWaterfallView({ startDate = '', endDate = '' }: { 
               {
                 header: (
                   <>
-                    {done} {reportText('r.by-2', 'by')} {endDate}
+                    {side === 'invoice' ? t('spreadWaterfallView.earnedBy', { endDate }) : t('spreadWaterfallView.expensedBy', { endDate })}
                   </>
                 ),
                 headClassName: '', className: 'text-right font-mono',
@@ -103,7 +104,7 @@ export default function SpreadWaterfallView({ startDate = '', endDate = '' }: { 
               {
                 header: (
                   <>
-                    {left} {reportText('r.after', 'after')} {endDate}
+                    {side === 'invoice' ? t('spreadWaterfallView.deferredAfter', { endDate }) : t('spreadWaterfallView.prepaidAfter', { endDate })}
                   </>
                 ),
                 headClassName: '', className: 'text-right font-mono',

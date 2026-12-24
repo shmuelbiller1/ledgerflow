@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
@@ -11,15 +12,17 @@ import { downloadCsv } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 const STATUS_LABEL: Record<ThreeWayStatus, string> = {
-  matched: 'Matched',
-  quantity_variance: 'Quantity variance',
-  price_variance: 'Price variance',
-  unreceived: 'Not received',
-  missing_bill: 'Awaiting bill',
+  get matched() { return reportingWords.t('threeWayMatchReviewView.matched'); },
+  get quantity_variance() { return reportingWords.t('threeWayMatchReviewView.quantityVariance'); },
+  get price_variance() { return reportingWords.t('threeWayMatchReviewView.priceVariance'); },
+  get unreceived() { return reportingWords.t('threeWayMatchReviewView.notReceived'); },
+  get missing_bill() { return reportingWords.t('threeWayMatchReviewView.awaitingBill'); },
 };
 
 /**
@@ -36,6 +39,7 @@ export default function ThreeWayMatchReviewView({ startDate = '', endDate = '' }
 
 /** The review for the orders it is given (the wrapper above reads them). */
 export function ThreeWayMatchReviewPanel({ from = '', to = '', orders, ordersLoading = false }: { from?: string; to?: string; orders: PurchaseOrder[]; ordersLoading?: boolean }) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const bills = useLedgerStore(state => state.bills);
   const vendors = useLedgerStore(state => state.vendors);
@@ -44,7 +48,7 @@ export function ThreeWayMatchReviewPanel({ from = '', to = '', orders, ordersLoa
   const workspaceId = useAuthStore(state => state.currentWorkspaceId);
   const workspace = useAuthStore(state => state.getCurrentWorkspace());
   const { loading: loadingLedger } = useLedgerCollections('bills', 'vendors');
-  const [status, setStatus] = useState<ThreeWayStatus | 'all'>('all');
+  const [status, setStatus] = useKeptState<ThreeWayStatus | 'all'>('report.three-way-match-review.status', 'all');
 
   const report = useMemo(() => threeWayReview({
     orders: orders.filter(order => !workspaceId || order.workspaceId === workspaceId),
@@ -102,11 +106,11 @@ export function ThreeWayMatchReviewPanel({ from = '', to = '', orders, ordersLoa
           { header: reportText('r.issued', 'Issued'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.issueDate || '—' },
           { header: reportText('r.currency-2', 'Currency'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.currency || home },
           { header: reportText('r.result', 'Result'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => STATUS_LABEL[row.status] },
-          { header: reportText('r.ordered', 'Ordered'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => formatCurrency(row.orderedCents, row.currency || home) },
-          { header: reportText('r.received', 'Received'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => formatCurrency(row.receivedCents, row.currency || home) },
+          { header: reportText('r.ordered', 'Ordered'), className: "text-end py-1 px-2", headClassName: "text-end py-1 px-2", cell: (row) => formatCurrency(row.orderedCents, row.currency || home) },
+          { header: reportText('r.received', 'Received'), className: "text-end py-1 px-2", headClassName: "text-end py-1 px-2", cell: (row) => formatCurrency(row.receivedCents, row.currency || home) },
           { header: reportText('r.billed-2', 'Billed'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.billedCents ? formatCurrency(row.billedCents, row.currency || home) : '—' },
           { header: reportText('r.variance', 'Variance'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.billId ? `${formatCurrency(row.varianceCents, row.currency || home)}${row.variancePercent === undefined ? '' : ` (${row.variancePercent > 0 ? '+' : ''}${row.variancePercent.toFixed(2)}%)`}` : '—' },
-          { header: reportText('r.what-the-check-found', 'What the check found'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.findings.length ? <ul className="list-disc pl-4">{row.findings.map(finding => <li key={finding}>{finding}</li>)}</ul> : 'Order, receipt and bill agree.' },
+          { header: reportText('r.what-the-check-found', 'What the check found'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.findings.length ? <ul className="list-disc pl-4">{row.findings.map(finding => <li key={finding}>{finding}</li>)}</ul> : t('threeWayMatchReviewView.orderReceiptBillAgree') },
         ]}
       />
       {!loading && !report.rows.length && <p className="text-sm text-[var(--muted)]">{reportText('r.no-purchase-order-in-this-window', 'No purchase order in this window.')}</p>}

@@ -23,19 +23,19 @@ const entry = (id: string, type: string | undefined, lines: Array<[string, numbe
 const sale = (type = 'asset-disposal') => entry('sale', type, [['depexp', 500], ['accdep', 4000], ['bank', 9000], ['equip', -12000], ['gain', -1500]]);
 
 test('a sale with a gain is 9,000 of investing cash and nothing operating', () => {
-  const r = computeCashFlow(accounts, [sale()]);
+  const r = computeCashFlow(accounts, [sale()], undefined, undefined, 'USD');
   assert.deepEqual([r.investing.total, r.operating.total, r.netChange], [9000, 0, 9000]);
 });
 
 test('a partial disposal, a loss, and no proceeds', () => {
-  assert.equal(computeCashFlow(accounts, [sale('asset-partial-disposal')]).investing.total, 9000);
+  assert.equal(computeCashFlow(accounts, [sale('asset-partial-disposal')], undefined, undefined, 'USD').investing.total, 9000);
   const loss = entry('loss', 'asset-disposal', [['accdep', 4000], ['bank', 6000], ['depexp', 2000], ['equip', -12000]]);
-  assert.deepEqual([computeCashFlow(accounts, [loss]).investing.total, computeCashFlow(accounts, [loss]).operating.total], [6000, 0]);
+  assert.deepEqual([computeCashFlow(accounts, [loss], undefined, undefined, 'USD').investing.total, computeCashFlow(accounts, [loss], undefined, undefined, 'USD').operating.total], [6000, 0]);
   const scrapped = entry('scrap', 'asset-disposal', [['accdep', 12000], ['equip', -12000]]);
-  assert.equal(computeCashFlow(accounts, [scrapped]).netChange, 0);
+  assert.equal(computeCashFlow(accounts, [scrapped], undefined, undefined, 'USD').netChange, 0);
 });
 
 test('ordinary cash sales stay operating', () => {
-  const r = computeCashFlow(accounts, [entry('cashsale', undefined, [['bank', 500], ['sales', -500]])]);
+  const r = computeCashFlow(accounts, [entry('cashsale', undefined, [['bank', 500], ['sales', -500]])], undefined, undefined, 'USD');
   assert.deepEqual([r.operating.total, r.investing.total], [500, 0]);
 });

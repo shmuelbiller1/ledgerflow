@@ -23,8 +23,8 @@ IDs: `P2-<n>`. Tier 1 before tier 2 before tier 3, unless an item blocks real us
 - [ ] P2-7 Accountant journey: invite an accountant → they see a queue of what needs them (questions, approvals, adjustments) → they sign off a period.
 - [x] P2-8 Report picker (D-44) and one consistent report frame: header (entity, period, basis), filters, export, drill-down — the same on every report. *(done — ReportPicker.tsx (D-44 done in the archive); checked 17 Nov, #766)*
 - [ ] P2-9 Navigation map: group ~160 screens into clear sections; nothing reachable only by search; dead screens removed.
-- [ ] P2-10 Remove every demo/fake screen or label it clearly (API Hub demo, "Precision Core", telemetry simulators) — FOR_YOU item 11.
-- [ ] P2-11 Plain words everywhere: one pass over every screen for invented jargon ("synthesis", "protocol", "topology", "velocity"), with a glossary and a lint rule listing banned words.
+- [~] P2-10 Remove every demo/fake screen or label it clearly (API Hub demo, "Precision Core", telemetry simulators) — FOR_YOU item 11. — partly done in #1672 (fe59548dc): invented scores, made-up security claims and simulated scans are gone from the overview, entry checks, stock, Time Machine and the tools.
+- [~] P2-11 Plain words everywhere: one pass over every screen for invented jargon ("synthesis", "protocol", "topology", "velocity"), with a glossary and a lint rule listing banned words. — partly done in #1672 (fe59548dc): the overview, checks, tools, closing and settings screens.
 - [ ] P2-12 Hebrew right-to-left: every screen checked in Hebrew documents mode; numbers and dates never reversed.
 - [ ] P2-13 Phone: the ten main screens fully usable at 390px (invoice, bill, bank, reports, dashboard).
 - [ ] P2-14 Access and plans screen for the owner (ACC-1) and an honest billing page (ACC-2).
@@ -39,7 +39,7 @@ IDs: `P2-<n>`. Tier 1 before tier 2 before tier 3, unless an item blocks real us
 - [ ] P2-24 Forms: the same layout, labels above fields, errors under the field, Save at the same place.
 - [x] P2-25 Dark mode: every input readable (D-45), every chart colour checked. *(done — D-45 merged in #163; checked 17 Nov, #766)*
 - [x] P2-26 Loading: skeletons on lists and reports instead of spinners. *(done — ReportSkeleton.tsx, LoadingState.tsx; checked 17 Nov, #766)*
-- [ ] P2-27 Toasts: one style; errors stay until dismissed; success disappears.
+- [x] P2-27 Toasts: one style; errors stay until dismissed; success disappears. — fixed in #1651 (c021cecde)
 - [ ] P2-28 Confirm dialogs only for destructive actions; undo for the rest.
 - [x] P2-29 Keyboard: every screen usable without a mouse; visible focus. *(done — useDialog.ts focus trap (#146), rowKeyboardNav.ts, e2e/keyboard-reports.spec.ts; checked 17 Nov, #766)*
 - [x] P2-30 Settings: 30 tabs grouped into five sections with search. *(done — Settings.tsx: five groups with search (41 tabs today, not 30); checked 17 Nov, #766)*
@@ -52,21 +52,21 @@ IDs: `P2-<n>`. Tier 1 before tier 2 before tier 3, unless an item blocks real us
 
 ## Tier 3 — small polish (good first tasks; batch them 10 at a time)
 
-- [ ] P2-50 Page titles in the browser tab match the screen.
+- [x] P2-50 Page titles in the browser tab match the screen. — fixed in #1641 (4f31774f5)
 - [x] P2-51 Every icon-only button has a tooltip and an accessible name. *(done — icon-button-labels.test.ts + icon-button-a11y-guard.test.ts; checked 17 Nov, #766)*
-- [ ] P2-52 Numbers right-aligned in every table column of money.
-- [ ] P2-53 Negative money shown the same way everywhere (user setting: minus or brackets).
-- [ ] P2-54 Long names truncate with a tooltip instead of breaking the layout.
-- [ ] P2-55 Remember the last filter per report per user.
-- [ ] P2-56 Search box focus with "/" on list screens.
-- [ ] P2-57 Copy buttons on IDs and document numbers.
-- [ ] P2-58 Relative dates ("3 days ago") have the exact date on hover.
+- [x] P2-52 Numbers right-aligned in every table column of money. — fixed in #1651 (c021cecde)
+- [x] P2-53 Negative money shown the same way everywhere (user setting: minus or brackets). — fixed in #1641 (4f31774f5)
+- [x] P2-54 Long names truncate with a tooltip instead of breaking the layout. — fixed in #1651 (c021cecde)
+- [x] P2-55 Remember the last filter per report per user. — fixed in #1651 (c021cecde)
+- [x] P2-56 Search box focus with "/" on list screens. — fixed in #1641 (4f31774f5)
+- [x] P2-57 Copy buttons on IDs and document numbers. — fixed in #1641 (4f31774f5)
+- [x] P2-58 Relative dates ("3 days ago") have the exact date on hover. — fixed in #1641 (4f31774f5)
 - [ ] P2-59 Consistent capitalisation of buttons (sentence case).
-- [ ] P2-60 No horizontal scroll on any phone screen.
+- [x] P2-60 No horizontal scroll on any phone screen. — fixed in #1651 (c021cecde)
 - [x] P2-61 Favicon and app icon for installed (PWA) use. *(done — vite.config.ts VitePWA manifest, 192/512 icons; checked 17 Nov, #766)*
-- [ ] P2-62 Empty search results suggest clearing filters.
-- [ ] P2-63 Unsaved-changes warning on every form.
-- [ ] P2-64 Spellcheck pass on all English strings.
+- [x] P2-62 Empty search results suggest clearing filters. — fixed in #1641 (4f31774f5)
+- [x] P2-63 Unsaved-changes warning on every form. — fixed in #1641 (4f31774f5)
+- [x] P2-64 Spellcheck pass on all English strings. — fixed in #1651 (c021cecde)
 - [ ] P2-65 Hebrew strings reviewed by a native speaker (owner) — list exported for review.
 
 ## How items get here

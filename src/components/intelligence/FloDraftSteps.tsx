@@ -8,6 +8,11 @@ import { formatCurrency } from '../../lib/moneyFormat';
 import { assistantDate, assistantErrorText, assistantTextIn, useAssistantText } from './assistantText';
 import { useUiLanguage } from '../../lib/i18n/useUiLanguage';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
+import { intelligenceWords } from '../../locales/areas/intelligence';
+import { useArea } from '../../locales/useArea';
+import type { FloRecordingReport } from '../../lib/floRecording';
+import FloWaitReason from './FloWaitReason';
+import { serverAnswer } from '../../locales/serverAnswer';
 
 /**
  * Flo agent-first (#1067): the steps Flo drafted, accepted or removed right in the chat, so a person can work
@@ -16,7 +21,7 @@ import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
  */
 type StepState = 'pending' | 'accepted' | 'rejected' | 'needs-recheck' | 'failed' | 'undone';
 type StepCategory = 'ready' | 'needsInput' | 'duplicates' | 'separateConfirmation' | 'completed' | 'needsRecheck' | 'failed';
-interface StepPreview { submittedApp?: string; submittedDraft?: string; title: string; lines: string[]; accounts?: Array<{ accountId: string; accountName?: string; amountCents: number; description?: string }>; effectiveDate?: string }
+interface StepPreview { closedMonth?: true; submittedApp?: string; submittedDraft?: string; title: string; lines: string[]; accounts?: Array<{ accountId: string; accountName?: string; amountCents: number; description?: string }>; effectiveDate?: string }
 interface Step { id: string; command: string; preview: StepPreview; state: StepState; failureReason: string | null }
 interface ReviewPlan { categories: Record<StepCategory, string[]>; skipped?: Array<{ stepId: string; reason: string; message: string }> }
 interface Review { id: string; revision: string; steps: Step[]; plan?: ReviewPlan }
@@ -33,7 +38,8 @@ const isMissing = (err: unknown) => err instanceof ServerCommandError && err.sta
 
 const OPEN: ReadonlySet<StepState> = new Set(['pending', 'needs-recheck', 'failed']);
 
-export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, locked = false, onBeforeChange, onAfterChange, draftId }: { /** only the work a connected app sent together (#1470 E15) */ draftId?: string; base: string; sandboxId: string; tick: number; onChanged?: () => void; currency?: string; locked?: boolean; onBeforeChange?: () => boolean; onAfterChange?: () => void }) {
+export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, locked = false, onBeforeChange, onAfterChange, draftId, waiting, onOpenRecording }: { /** why Flo did not record these by itself (#1470 E19) */ waiting?: FloRecordingReport['waiting']; onOpenRecording?: () => void; /** only the work a connected app sent together (#1470 E15) */ draftId?: string; base: string; sandboxId: string; tick: number; onChanged?: () => void; currency?: string; locked?: boolean; onBeforeChange?: () => boolean; onAfterChange?: () => void }) {
+  const words = useArea(intelligenceWords);
   const [review, setReview] = useState<Review | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -66,8 +72,8 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, lock
 
   /** `stepIds` left out means every ready step the server lets through together; high-risk ones stay for their own confirmation (Codex #1075). */
   const act = async (kind: 'accept' | 'reject', stepIds?: string[], confirmHighRisk?: string): Promise<ActionResult> => {
-    if (!review || review.id !== sandboxId) return failed('No draft is open');
-    if (busy || (onBeforeChange && !onBeforeChange())) return failed('Another assistant action is in progress');
+    if (!review || review.id !== sandboxId) return failed(words('floDraftSteps.noDraftOpen'));
+    if (busy || (onBeforeChange && !onBeforeChange())) return failed(words('floDraftSteps.anotherAssistantActionProgress'));
     setBusy(true); setError('');
     try {
       const rechecked = (stepIds ?? []).filter(id => review.steps.find(s => s.id === id)?.state === 'needs-recheck');
@@ -120,8 +126,14 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, lock
       case 'high-risk': return t('High-risk: confirm separately');
       case 'dependency': return t('Depends on an earlier step that is not ready');
       case 'needs-recheck': return t('Books changed: recheck');
-      default: return entry.message;
+      default: return serverAnswer(entry.message);
     }
+  };
+  const waitOf = (step: Step) => waiting?.find(row => row.stepId === step.id);
+  /** the first change that waits for this reason carries the button, so it is not repeated down the list */
+  const offeredOn = (step: Step) => {
+    const wait = waitOf(step);
+    return Boolean(wait) && open.find(other => { const row = waitOf(other); return row?.code === wait!.code && row.group === wait!.group; })?.id === step.id;
   };
   const ready = plan ? open.filter(s => categoryOf(s) === 'ready') : open.filter(s => s.state !== 'failed');
   // a failed reload only matters when there are changes on screen to keep
@@ -135,6 +147,7 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, lock
   if (!open.length && !confirming && !error && !reloadFailed) return null;
   const failedText = (step: Step): string => {
     const reason = step.failureReason;
+    if (step.preview.closedMonth) return t('This month is closed, so nothing was recorded. Open the month and look here again, or change the date in Assistant drafts, or remove it.');
     if (draftId) return reason ? t('Nothing was applied: this change can no longer be made ({reason}). Remove it, or ask {name} to prepare it again.', { reason, name: app })
       : t('Nothing was applied: this change can no longer be made. Remove it, or ask {name} to prepare it again.', { name: app });
     return reason ? t('Nothing was applied: this change can no longer be made ({reason}). Remove it, or ask Flo to draft it again.', { reason })
@@ -163,14 +176,15 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, lock
         {categoryOf(step) !== 'needsRecheck' && categoryOf(step) !== 'failed' && reasonFor(step) && (
           <p className={categoryOf(step) === 'separateConfirmation' ? 'text-[var(--warn)] dark:text-[var(--warn)]' : 'text-[var(--muted)]'}>{reasonFor(step)}</p>
         )}
-        {step.state === 'failed' && <p role="status" className="text-[var(--neg)] dark:text-[var(--neg)]">{failedText(step)}</p>}
+        {step.state === 'failed' && <p role="status" className={step.preview.closedMonth ? 'text-[var(--warn)]' : 'text-[var(--neg)] dark:text-[var(--neg)]'}>{failedText(step)}</p>}
         <ul className="list-disc ps-5 text-[var(--muted)]">{step.preview.lines.map(line => <li key={line}>{line}</li>)}</ul>
         {/* the posting itself, as the server will record it, so a person checks the real change, not Flo's words (Codex #1075) */}
         {step.preview.effectiveDate && <p className="text-xs text-[var(--muted)]">{t('Dated {day}', { day: assistantDate(step.preview.effectiveDate, language) })}</p>}
         {step.preview.accounts?.length ? <ul aria-label={t('Posting lines')} className="mt-1 space-y-0.5 text-xs">
           {step.preview.accounts.map(line => <li key={`${line.accountId}:${line.amountCents}:${line.description ?? ''}`} className="flex justify-between gap-2">
-            <bdi>{line.accountName || line.accountId}</bdi><span className="tabular-nums">{currency ? formatCurrency(line.amountCents, currency) : 'Currency unavailable'}</span></li>)}
+            <bdi>{line.accountName || line.accountId}</bdi><span className="tabular-nums">{currency ? formatCurrency(line.amountCents, currency) : words('floDraftSteps.currencyUnavailable')}</span></li>)}
         </ul> : null}
+        {waitOf(step) && <FloWaitReason wait={waitOf(step)!} offer={offeredOn(step)} onOpenSettings={onOpenRecording} />}
         <div className="mt-2 flex flex-wrap gap-2">
           {acceptable(step) && !(draftId && ready.length === 1 && ready[0].id === step.id) && <button type="button" className={button} disabled={busy || locked} onClick={() => void act('accept', [step.id])}><Check aria-hidden="true" size={16} /> {t('Accept')}</button>}
           <button type="button" className={button} disabled={busy || locked} onClick={() => void act('reject', [step.id])}><X aria-hidden="true" size={16} /> {t('Remove')}</button>

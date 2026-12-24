@@ -20,6 +20,8 @@ import { formatCurrency } from './moneyFormat';
 import { openingDebitCents, resolveAccountRole } from './accountUtils';
 import type { RecordType } from './recordLinks';
 import { ledgerKeyOfCollection } from './ledgerCollections';
+import { amountMoved } from './openParts';
+import { booksShared } from '../locales/areas/books-shared';
 
 export { RECORD_TABS } from './recordLinks';
 export type { RecordType } from './recordLinks';
@@ -92,6 +94,8 @@ export interface DataCheck {
 
 const ISSUED = new Set(['sent', 'pending', 'approved', 'paid', 'partially_paid', 'overdue']);
 const label = (doc: { number?: string; id: string }) => doc.number || doc.id;
+/** The one or two details a record is missing, joined as the reader's language joins them. */
+const missingWords = (names: string[]) => (names.length === 2 ? booksShared.t('dataChecks.two', { first: names[0], last: names[1] }) : names.join(', '));
 
 /** Groups by key and returns the groups with more than one member. */
 function duplicates<T>(items: T[], key: (item: T) => string | null): T[][] {
@@ -107,81 +111,81 @@ function duplicates<T>(items: T[], key: (item: T) => string | null): T[][] {
 export const DATA_CHECKS: DataCheck[] = [
   {
     id: 'unbalanced',
-    label: 'Entries whose debits and credits differ',
-    remedy: 'Open the entry and correct its lines, or reverse it.',
-    run: ({ transactions }) => transactions.filter(isPostable).flatMap(tx => {
+    get label() { return booksShared.t('dataChecks.entriesWhoseDebitsCreditsDiffer'); },
+    get remedy() { return booksShared.t('dataChecks.openEntryCorrectItsLines'); },
+    run: ({ transactions, baseCurrency }) => transactions.filter(isPostable).flatMap(tx => {
       const lines = tx.lines || [];
       if (lines.length === 0) return [];
       // balanced in the entry's own currency (the server's rule) or after each line's own rate.
       // Only the converted sum used to count, and rounding each converted line makes balanced
       // foreign entries look a cent off (+5.5 → 6, −5.5 → −5; see L-164).
       const sum = lines.reduce((s, l) => s + (l.amountCents || 0), 0);
-      if (sum === 0 || lines.reduce((s, l) => s + lineAmount(l, tx), 0) === 0) return [];
+      if (sum === 0 || lines.reduce((s, l) => s + lineAmount(l, tx, baseCurrency), 0) === 0) return [];
       return [{
         id: `unbalanced-${tx.id}`, checkId: 'unbalanced', severity: 'high' as const,
-        title: `Entry ${tx.description || tx.id} does not balance`,
-        description: `Its debits exceed its credits by ${formatCurrency(sum, tx.currency)} (${tx.date || 'no date'}).`,
+        title: booksShared.t('dataChecks.entryDoesNotBalance', { description: tx.description || tx.id }),
+        description: booksShared.t('dataChecks.itsDebitsExceedItsCredits', { amount: formatCurrency(sum, tx.currency), date: tx.date || 'no date' }),
         record: { type: 'transaction' as const, id: tx.id },
       }];
     }),
   },
   {
     id: 'missing-account',
-    label: 'Entry lines pointing to an account that no longer exists',
-    remedy: 'Move the line to an existing account.',
+    get label() { return booksShared.t('dataChecks.entryLinesPointingAccountNo'); },
+    get remedy() { return booksShared.t('dataChecks.moveLineExistingAccount'); },
     run: ({ transactions, accounts }) => {
       const ids = new Set(accounts.map(a => a.id));
       return transactions.filter(isPostable).flatMap(tx => (tx.lines || []).flatMap((l, n) => (l.accountId && !ids.has(l.accountId) ? [{
         id: `missing-account-${tx.id}-${n}`, checkId: 'missing-account', severity: 'high' as const,
-        title: `Entry ${tx.description || tx.id} uses a missing account`,
-        description: `Line ${n + 1} points to "${l.accountName || l.accountId}", which is not in the chart of accounts.`,
+        title: booksShared.t('dataChecks.entryUsesMissingAccount', { description: tx.description || tx.id }),
+        description: booksShared.t('dataChecks.linePointsWhichNotChart', { n: n + 1, accountName: l.accountName || l.accountId }),
         record: { type: 'transaction' as const, id: tx.id },
       }] : [])));
     },
   },
   {
     id: 'duplicate-invoice-number',
-    label: 'Two invoices with the same number (Z-07)',
-    remedy: 'Give one of them a new number, or void the duplicate.',
+    get label() { return booksShared.t('dataChecks.twoInvoicesSameNumberZ'); },
+    get remedy() { return booksShared.t('dataChecks.giveOneThemNewNumber'); },
     run: ({ invoices }) => duplicates(invoices.filter(i => i.status !== 'void' && i.status !== 'draft'), i => (i.number ? i.number.trim().toLowerCase() : null))
       .map(group => ({
         id: `dup-invoice-${group[0].number}`, checkId: 'duplicate-invoice-number', severity: 'medium' as const,
-        title: `Invoice number ${group[0].number} is used ${group.length} times`,
-        description: `Customers: ${group.map(i => i.customerName || i.customerId).join(', ')}.`,
+        title: booksShared.t('dataChecks.invoiceNumberUsedTimes', { number: String(group[0].number), count: group.length }),
+        description: booksShared.t('dataChecks.customers', { group: group.map(i => i.customerName || i.customerId).join(', ') }),
         record: { type: 'invoice' as const, id: group[1].id },
       })),
   },
   {
     id: 'duplicate-bill',
-    label: 'The same vendor bill entered twice (Z-08)',
-    remedy: 'Check both bills; void the one entered by mistake.',
+    get label() { return booksShared.t('dataChecks.sameVendorBillEnteredTwice'); },
+    get remedy() { return booksShared.t('dataChecks.checkBothBillsVoidOne'); },
     run: ({ bills }) => duplicates(bills.filter(b => b.status !== 'void' && b.status !== 'draft'), b => (b.number ? `${b.vendorId}|${b.number.trim().toLowerCase()}` : null))
       .map(group => ({
         id: `dup-bill-${group[0].vendorId}-${group[0].number}`, checkId: 'duplicate-bill', severity: 'high' as const,
-        title: `Bill ${group[0].number} from ${group[0].vendorName || 'the same vendor'} is entered ${group.length} times`,
-        description: `Amounts: ${group.map(b => formatCurrency(b.amountCents, b.currency)).join(', ')}. Paying both would pay the vendor twice.`,
+        title: booksShared.t('dataChecks.billFromEnteredTimes', { number: String(group[0].number), vendorName: group[0].vendorName || 'the same vendor', count: group.length }),
+        description: booksShared.t('dataChecks.amountsPayingBothWouldPay', { group: group.map(b => formatCurrency(b.amountCents, b.currency)).join(', ') }),
         record: { type: 'bill' as const, id: group[1].id },
       })),
   },
   {
     id: 'future-dated',
-    label: 'Entries dated in the future (Z-10)',
-    remedy: 'Check the date; future dates are usually typing mistakes.',
+    get label() { return booksShared.t('dataChecks.entriesDatedFutureZ10'); },
+    get remedy() { return booksShared.t('dataChecks.checkDateFutureDatesUsually'); },
     run: ({ transactions, today }) => {
       const limit = today;
       return transactions.filter(tx => isPostable(tx) && typeof tx.date === 'string' && tx.date.slice(0, 10) > limit && !tx.metadata?.scheduled)
         .map(tx => ({
           id: `future-${tx.id}`, checkId: 'future-dated', severity: 'low' as const,
-          title: `Entry dated ${tx.date.slice(0, 10)}`,
-          description: `${tx.description || tx.id} is dated after today.`,
+          title: booksShared.t('dataChecks.entryDated', { date: tx.date.slice(0, 10) }),
+          description: booksShared.t('dataChecks.datedAfterToday', { description: tx.description || tx.id }),
           record: { type: 'transaction' as const, id: tx.id },
         }));
     },
   },
   {
     id: 'empty-invoice',
-    label: 'Issued invoices with no amount, no lines, or lines without an account (Z-14)',
-    remedy: 'Add the missing lines or accounts, or void the invoice.',
+    get label() { return booksShared.t('dataChecks.issuedInvoicesNoAmountNo'); },
+    get remedy() { return booksShared.t('dataChecks.addMissingLinesAccountsVoid'); },
     run: ({ invoices }) => invoices.filter(i => ISSUED.has(i.status)).flatMap(inv => {
       const items = inv.items || [];
       const problems: string[] = [];
@@ -191,7 +195,7 @@ export const DATA_CHECKS: DataCheck[] = [
       if (noAccount > 0) problems.push(`${noAccount} line(s) have no income account (posted to the default one)`);
       return problems.length === 0 ? [] : [{
         id: `empty-invoice-${inv.id}`, checkId: 'empty-invoice', severity: inv.amountCents > 0 ? 'low' as const : 'medium' as const,
-        title: `Invoice ${label(inv)}: ${problems[0]}`,
+        title: booksShared.t('dataChecks.invoice', { label: label(inv), problems: problems[0] }),
         description: problems.join('; ') + '.',
         record: { type: 'invoice' as const, id: inv.id },
       }];
@@ -199,97 +203,97 @@ export const DATA_CHECKS: DataCheck[] = [
   },
   {
     id: 'overpaid',
-    label: 'Invoices and bills paid more than their total',
-    remedy: 'Check the payments; refund or keep the extra as a credit.',
+    get label() { return booksShared.t('dataChecks.invoicesBillsPaidMoreThan'); },
+    get remedy() { return booksShared.t('dataChecks.checkPaymentsRefundKeepExtra'); },
     run: ({ invoices, bills }) => [
       ...invoices.map(d => ({ d, type: 'invoice' as const })),
       ...bills.map(d => ({ d, type: 'bill' as const })),
     ].filter(({ d }) => (d.amountPaidCents || 0) > (d.amountCents || 0)).map(({ d, type }) => ({
       id: `overpaid-${type}-${d.id}`, checkId: 'overpaid', severity: 'medium' as const,
-      title: `${type === 'invoice' ? 'Invoice' : 'Bill'} ${label(d)} is overpaid`,
-      description: `Paid ${formatCurrency(d.amountPaidCents, d.currency)} on a total of ${formatCurrency(d.amountCents, d.currency)}.`,
+      title: type === 'invoice' ? booksShared.t('dataChecks.invoiceOverpaid', { label: label(d) }) : booksShared.t('dataChecks.billOverpaid', { label: label(d) }),
+      description: booksShared.t('dataChecks.paidTotal', { amount: formatCurrency(d.amountPaidCents, d.currency), amount2: formatCurrency(d.amountCents, d.currency) }),
       record: { type, id: d.id },
     })),
   },
   {
     id: 'foreign-without-rate',
-    label: 'Documents in another currency without an exchange rate (Z-15)',
-    remedy: 'Set the exchange rate on the document so it is booked at the right amount.',
+    get label() { return booksShared.t('dataChecks.documentsAnotherCurrencyWithoutExchange'); },
+    get remedy() { return booksShared.t('dataChecks.setExchangeRateDocumentSo'); },
     run: ({ invoices, bills, baseCurrency }) => [
       ...invoices.map(d => ({ d, type: 'invoice' as const })),
       ...bills.map(d => ({ d, type: 'bill' as const })),
     ].filter(({ d }) => d.currency && d.currency.toUpperCase() !== (baseCurrency || '').toUpperCase() && !(Number(d.exchangeRate) > 0 && d.exchangeRate !== 1) && d.status !== 'draft' && d.status !== 'void')
       .map(({ d, type }) => ({
         id: `fx-${type}-${d.id}`, checkId: 'foreign-without-rate', severity: 'high' as const,
-        title: `${type === 'invoice' ? 'Invoice' : 'Bill'} ${label(d)} is in ${d.currency} at rate 1`,
-        description: `It is booked as if 1 ${d.currency} = 1 ${baseCurrency}.`,
+        title: type === 'invoice' ? booksShared.t('dataChecks.invoiceRate1', { label: label(d), currency: String(d.currency) }) : booksShared.t('dataChecks.billRate1', { label: label(d), currency: String(d.currency) }),
+        description: booksShared.t('dataChecks.bookedAsIf11', { currency: String(d.currency), baseCurrency }),
         record: { type, id: d.id },
       })),
   },
   {
     id: 'home-currency-rate',
-    label: 'Documents in your own currency that carry an exchange rate',
-    remedy: 'Set the rate to 1, so the document is not converted as if it were in another currency.',
+    get label() { return booksShared.t('dataChecks.documentsYourOwnCurrencyCarry'); },
+    get remedy() { return booksShared.t('dataChecks.setRate1SoDocument'); },
     run: ({ invoices, bills, baseCurrency }) => [
       ...invoices.map(d => ({ d, type: 'invoice' as const })),
       ...bills.map(d => ({ d, type: 'bill' as const })),
     ].filter(({ d }) => (!d.currency || d.currency === baseCurrency) && Number(d.exchangeRate) > 0 && d.exchangeRate !== 1 && d.status !== 'draft' && d.status !== 'void')
       .map(({ d, type }) => ({
         id: `home-rate-${type}-${d.id}`, checkId: 'home-currency-rate', severity: 'medium' as const,
-        title: `${type === 'invoice' ? 'Invoice' : 'Bill'} ${label(d)} is in ${baseCurrency} at rate ${d.exchangeRate}`,
-        description: 'Reports convert it with that rate, so it counts for more or less than its amount.',
+        title: type === 'invoice' ? booksShared.t('dataChecks.invoiceRate', { label: label(d), baseCurrency, exchangeRate: String(d.exchangeRate) }) : booksShared.t('dataChecks.billRate', { label: label(d), baseCurrency, exchangeRate: String(d.exchangeRate) }),
+        description: booksShared.t('dataChecks.reportsConvertRateSoCounts'),
         record: { type, id: d.id },
       })),
   },
   {
     id: 'negative-stock',
-    label: 'Items with negative stock (Z-09)',
-    remedy: 'Record the missing purchase or correct the stock count.',
+    get label() { return booksShared.t('dataChecks.itemsNegativeStockZ09'); },
+    get remedy() { return booksShared.t('dataChecks.recordMissingPurchaseCorrectStock'); },
     run: ({ inventory }) => (inventory || []).filter(i => (i.quantityAtHand || 0) < 0).map(i => ({
       id: `negative-stock-${i.id}`, checkId: 'negative-stock', severity: 'medium' as const,
-      title: `${i.name || i.id}: ${i.quantityAtHand} in stock`,
-      description: 'More was sold than was bought or counted.',
+      title: booksShared.t('dataChecks.stock', { name: i.name || i.id, quantityAtHand: String(i.quantityAtHand) }),
+      description: booksShared.t('dataChecks.moreWasSoldThanWas'),
       record: { type: 'item' as const, id: i.id },
     })),
   },
   {
     id: 'recurring-problem',
-    label: 'Recurring schedules that could not run',
-    remedy: 'Open the schedule and fix what it says, or pause it.',
+    get label() { return booksShared.t('dataChecks.recurringSchedulesCouldNotRun'); },
+    get remedy() { return booksShared.t('dataChecks.openScheduleFixWhatSays'); },
     run: ({ recurring }) => recurring.filter(r => r.isActive && r.lastErrorCode).map(r => ({
       id: `recurring-${r.id}`, checkId: 'recurring-problem', severity: 'medium' as const,
-      title: `Recurring "${r.description}" could not run`,
+      title: booksShared.t('dataChecks.recurringCouldNotRun', { description: r.description }),
       description: String(r.lastErrorCode),
       record: { type: 'recurring' as const, id: r.id },
     })),
   },
   {
     id: 'stale-receivable',
-    label: 'Invoices unpaid for more than 180 days',
-    remedy: 'Chase the customer, or write the invoice off as bad debt.',
+    get label() { return booksShared.t('dataChecks.invoicesUnpaidMoreThan180'); },
+    get remedy() { return booksShared.t('dataChecks.chaseCustomerWriteInvoiceOff'); },
     run: ({ invoices, today }) => invoices.filter(i => ISSUED.has(i.status) && i.dueDate && calculateAmountDue(i) > 0 && i.dueDate.slice(0, 10) < shiftDays(today, -180))
       .map(i => ({
         id: `stale-${i.id}`, checkId: 'stale-receivable', severity: 'low' as const,
-        title: `Invoice ${label(i)} is more than 180 days overdue`,
-        description: `Due ${i.dueDate.slice(0, 10)}; ${formatCurrency(calculateAmountDue(i), i.currency)} still due.`,
+        title: booksShared.t('dataChecks.invoiceMoreThan180Days', { label: label(i) }),
+        description: booksShared.t('dataChecks.dueStillDue', { dueDate: i.dueDate.slice(0, 10), amount: formatCurrency(calculateAmountDue(i), i.currency) }),
         record: { type: 'invoice' as const, id: i.id },
       })),
   },
   {
     id: 'tax-posting',
-    label: 'Tax in the ledger differs from the document',
-    remedy: 'Repost the document (Month-end close → Postings), or have the owner run the tax recompute, which posts an adjusting entry.',
-    run: ({ invoices, bills, transactions, baseCurrency, books }) => findTaxDifferences({ invoices, bills, transactions, books }).map(d => ({
+    get label() { return booksShared.t('dataChecks.taxLedgerDiffersFromDocument'); },
+    get remedy() { return booksShared.t('dataChecks.repostDocumentMonthEndClose'); },
+    run: ({ invoices, bills, transactions, baseCurrency, books }) => findTaxDifferences({ invoices, bills, transactions, baseCurrency, books }).map(d => ({
       id: `tax-${d.id}`, checkId: 'tax-posting', severity: 'medium' as const,
-      title: `${d.kind === 'invoice' ? 'Invoice' : 'Bill'} ${d.number}: tax in the ledger is ${formatCurrency(d.postedTaxCents, baseCurrency)}, the document says ${formatCurrency(d.expectedTaxCents, baseCurrency)}`,
-      description: `${d.party ? `${d.party}. ` : ''}Difference ${formatCurrency(d.differenceCents, baseCurrency)} (home currency).`,
+      title: d.kind === 'invoice' ? booksShared.t('dataChecks.invoiceTaxLedgerDocumentSays', { number: d.number, amount: formatCurrency(d.postedTaxCents, baseCurrency), amount2: formatCurrency(d.expectedTaxCents, baseCurrency) }) : booksShared.t('dataChecks.billTaxLedgerDocumentSays', { number: d.number, amount: formatCurrency(d.postedTaxCents, baseCurrency), amount2: formatCurrency(d.expectedTaxCents, baseCurrency) }),
+      description: booksShared.t('dataChecks.differenceHomeCurrency', { value: d.party ? `${d.party}. ` : '', amount: formatCurrency(d.differenceCents, baseCurrency) }),
       record: { type: d.kind, id: d.id },
     })),
   },
   {
     id: 'suspense-balance',
-    label: 'Suspense, uncategorized or clearing accounts not at zero (Z-11)',
-    remedy: 'Move each entry in it to the right account; these accounts should end at zero.',
+    get label() { return booksShared.t('dataChecks.suspenseUncategorizedClearingAccountsNot'); },
+    get remedy() { return booksShared.t('dataChecks.moveEachEntryRightAccount'); },
     run: ({ accounts, transactions, baseCurrency }) => {
       const holding = accounts.filter(a => SUSPENSE.test(`${a.name || ''} ${a.category || ''} ${a.subtype || ''}`));
       if (holding.length === 0) return [];
@@ -298,15 +302,15 @@ export const DATA_CHECKS: DataCheck[] = [
         if (!isPostable(tx)) continue;
         for (const l of tx.lines || []) {
           const b = balance.get(l.accountId);
-          if (b) { b.cents += lineAmount(l, tx); b.entries += 1; }
+          if (b) { b.cents += lineAmount(l, tx, baseCurrency); b.entries += 1; }
         }
       }
       return holding.flatMap(a => {
         const b = balance.get(a.id)!;
         return b.cents === 0 ? [] : [{
           id: `suspense-${a.id}`, checkId: 'suspense-balance', severity: 'medium' as const,
-          title: `${a.name} holds ${formatCurrency(Math.abs(b.cents), baseCurrency)}`,
-          description: `${b.entries} line(s) are parked there (${b.cents > 0 ? 'debit' : 'credit'} balance); reports show them in the wrong place until they are moved.`,
+          title: booksShared.t('dataChecks.holds', { name: a.name, amount: formatCurrency(Math.abs(b.cents), baseCurrency) }),
+          description: b.cents > 0 ? booksShared.t('dataChecks.lineSParkedThereDebit', { entries: b.entries }) : booksShared.t('dataChecks.lineSParkedThereCredit', { entries: b.entries }),
           record: { type: 'account' as const, id: a.id },
         }];
       });
@@ -314,8 +318,8 @@ export const DATA_CHECKS: DataCheck[] = [
   },
   {
     id: 'stale-unreconciled',
-    label: 'Bank lines waiting more than 30 days to be matched (Z-13)',
-    remedy: 'Match each line to its entry in Reconcile, create the entry, or ignore the line if it is not yours.',
+    get label() { return booksShared.t('dataChecks.bankLinesWaitingMoreThan'); },
+    get remedy() { return booksShared.t('dataChecks.matchEachLineItsEntry'); },
     run: ({ bankLines, accounts, today }) => {
       const cutoff = shiftDays(today, -30);
       const waiting = (bankLines || []).filter(l => l.status === 'pending' && typeof l.date === 'string' && l.date.slice(0, 10) < cutoff);
@@ -323,11 +327,11 @@ export const DATA_CHECKS: DataCheck[] = [
       for (const line of waiting) byAccount.set(line.accountId || '', [...(byAccount.get(line.accountId || '') || []), line]);
       return [...byAccount.entries()].map(([accountId, lines]) => {
         const oldest = lines.reduce((a, b) => (a.date <= b.date ? a : b), lines[0]);
-        const name = accounts.find(a => a.id === accountId)?.name || 'a bank account';
+        const name = accounts.find(a => a.id === accountId)?.name || booksShared.t('dataChecks.bankAccount');
         return {
           id: `stale-bank-${accountId || 'none'}`, checkId: 'stale-unreconciled', severity: 'low' as const,
-          title: `${lines.length} bank line(s) in ${name} not matched for over 30 days`,
-          description: `The oldest is from ${oldest.date.slice(0, 10)}: ${oldest.description || 'no description'}. The bank balance and the books can't agree until they are matched.`,
+          title: booksShared.t('dataChecks.bankLineSNotMatched', { count: lines.length, name }),
+          description: booksShared.t('dataChecks.oldestFromBankBalanceBooks', { date: oldest.date.slice(0, 10), description: oldest.description || 'no description' }),
           record: { type: 'bankLine' as const, id: oldest.id },
         };
       });
@@ -335,8 +339,8 @@ export const DATA_CHECKS: DataCheck[] = [
   },
   {
     id: 'cleared-before-issued',
-    label: 'Entries the bank cleared before they were made (CB-21)',
-    remedy: 'Check the entry\'s date, or whether its statement line belongs to another entry: undo the match in Reconcile and match it again.',
+    get label() { return booksShared.t('dataChecks.entriesBankClearedBeforeThey'); },
+    get remedy() { return booksShared.t('dataChecks.checkEntrysDateWhetherIts'); },
     run: ({ bankLines, transactions }) => {
       const byId = new Map(transactions.filter(isPostable).map(t => [t.id, t]));
       return (bankLines || []).flatMap(line => {
@@ -347,8 +351,8 @@ export const DATA_CHECKS: DataCheck[] = [
         if (!tx || !cleared || !made || shiftDays(made, -3) <= cleared) return [];
         return [{
           id: `cleared-early-${line.id}`, checkId: 'cleared-before-issued', severity: 'medium' as const,
-          title: `${tx.description || 'An entry'} (${made}) was cleared by a statement line of ${cleared}`,
-          description: 'A cheque or payment can\'t clear before it is made: the entry\'s date is wrong, or the statement line was matched to the wrong entry.',
+          title: booksShared.t('dataChecks.wasClearedStatementLine', { description: tx.description || 'An entry', made, cleared }),
+          description: booksShared.t('dataChecks.chequePaymentCantClearBefore'),
           record: { type: 'transaction' as const, id: tx.id },
         }];
       });
@@ -356,8 +360,8 @@ export const DATA_CHECKS: DataCheck[] = [
   },
   {
     id: 'payment-ledger',
-    label: 'Payments without their entry, or with another amount (CB-23)',
-    remedy: 'Open the payment: void it and record it again, or undo the entry that cancelled its posting.',
+    get label() { return booksShared.t('dataChecks.paymentsWithoutTheirEntryAnother'); },
+    get remedy() { return booksShared.t('dataChecks.openPaymentVoidRecordAgain'); },
     run: ({ payments, transactions, baseCurrency, truncated }) => {
       if (!payments) return [];
       const byId = new Map(transactions.map(t => [t.id, t]));
@@ -387,31 +391,31 @@ export const DATA_CHECKS: DataCheck[] = [
         const entry = posting.get(p.id) || linked(p as never);
         if ((postedTwice.get(p.id) || 0) > 1 && !cutEntries) {
           return [{ id: `payment-ledger-${p.id}`, checkId: 'payment-ledger', severity: 'high' as const,
-            title: `Payment ${name}${who ? ` (${who})` : ''} is in the ledger more than once`,
-            description: 'Its money is counted twice. Reverse the extra entry.',
+            title: booksShared.t('dataChecks.paymentLedgerMoreThanOnce', { name, value: who ? ` (${who})` : '' }),
+            description: booksShared.t('dataChecks.itsMoneyCountedTwiceReverse'),
             record: { type: 'transaction' as const, id: entry!.id } }];
         }
         if (!entry) {
           return [{ id: `payment-ledger-${p.id}`, checkId: 'payment-ledger', severity: 'high' as const,
-            title: `Payment ${name}${who ? ` (${who})` : ''} has no entry in the ledger`,
-            description: 'The payment is recorded but its money is not in the books, so the bank and the receivables or payables disagree with it.' }];
+            title: booksShared.t('dataChecks.paymentHasNoEntryLedger', { name, value: who ? ` (${who})` : '' }),
+            description: booksShared.t('dataChecks.paymentRecordedButItsMoney') }];
         }
         // a payment at another day's rate books the difference as exchange gain or loss: not compared
         if (p.paymentExchangeRate) return [];
         const expected = convertMinorUnits(p.amountCents || 0, p.exchangeRate && p.exchangeRate > 0 ? p.exchangeRate : 1, p.currency || baseCurrency, baseCurrency);
-        const booked = Math.round(Number(entry.totalAmountCents) || 0);
+        const booked = Math.round(amountMoved(entry));
         if (booked === expected) return [];
         return [{ id: `payment-ledger-${p.id}`, checkId: 'payment-ledger', severity: 'high' as const,
-          title: `Payment ${name}${who ? ` (${who})` : ''} is ${formatCurrency(expected, baseCurrency)}, its entry ${formatCurrency(booked, baseCurrency)}`,
-          description: 'The payment record and its entry in the ledger say different amounts.',
+          title: booksShared.t('dataChecks.paymentItsEntry', { name, value: who ? ` (${who})` : '', amount: formatCurrency(expected, baseCurrency), amount2: formatCurrency(booked, baseCurrency) }),
+          description: booksShared.t('dataChecks.paymentRecordItsEntryLedger'),
           record: { type: 'transaction' as const, id: entry.id } }];
       });
     },
   },
   {
     id: 'missing-label',
-    label: 'Entries missing a required label (Z-12)',
-    remedy: 'Open the entry and fill in the label. The rules (which label on which accounts) are in Settings → Dimensions.',
+    get label() { return booksShared.t('dataChecks.entriesMissingRequiredLabelZ'); },
+    get remedy() { return booksShared.t('dataChecks.openEntryFillLabelRules'); },
     run: ({ transactions, accounts, dimensions }) => {
       // an entry that was corrected and its reversal cancel out: only the entry that replaced them counts
       const reversed = new Set(transactions.map(t => t.metadata?.reversesTxId || t.metadata?.reversedTransactionId).filter(Boolean));
@@ -421,8 +425,8 @@ export const DATA_CHECKS: DataCheck[] = [
       if (missing.length === 0) return [];
       return [{
         id: `missing-label-${tx.id}`, checkId: 'missing-label', severity: 'low' as const,
-        title: `${tx.description || 'Entry'} (${missing[0].date}): ${missing.map(m => `no ${m.dimensionName} on ${m.accountName}`).join('; ')}`,
-        description: 'Reports by that label show this entry under "Unassigned" until it is filled in.',
+        title: `${tx.description || 'Entry'} (${missing[0].date}): ${missing.map(m => booksShared.t('dataChecks.no', { dimensionName: m.dimensionName, accountName: m.accountName })).join('; ')}`,
+        description: booksShared.t('dataChecks.reportsLabelShowEntryUnder'),
         record: { type: 'transaction' as const, id: tx.id },
       }];
       });
@@ -430,8 +434,8 @@ export const DATA_CHECKS: DataCheck[] = [
   },
   {
     id: 'label-role',
-    label: 'Entries that do not meet a label\'s role (DIM-3)',
-    remedy: 'Open the entry and give every line a value of the label; for a self-balancing label, each value\'s lines must add up to zero (split the line). The roles are in Settings → Dimensions.',
+    get label() { return booksShared.t('dataChecks.entriesDoNotMeetLabels'); },
+    get remedy() { return booksShared.t('dataChecks.openEntryGiveEveryLine'); },
     run: ({ transactions, accounts, dimensions, baseCurrency }) => {
       const byEntry = new Map<string, ReturnType<typeof labelRoleFindings>>();
       for (const p of labelRoleFindings(transactions, dimensions, accounts)) byEntry.set(p.transactionId, [...(byEntry.get(p.transactionId) || []), p]);
@@ -442,11 +446,11 @@ export const DATA_CHECKS: DataCheck[] = [
           id: `label-role-${first.transactionId}`, checkId: 'label-role', severity: unbalanced ? 'medium' as const : 'low' as const,
           title: `${first.description} (${first.date}): ${problems.map(p => (p.kind === 'unbalanced'
             // the difference is already in base minor units: state it in the book's decimals
-            ? `${p.dimensionName} ${p.value} is off by ${formatCurrency(p.cents || 0, baseCurrency)}`
-            : `no ${p.dimensionName} on ${p.accountName}`)).join('; ')}`,
+            ? booksShared.t('dataChecks.off', { dimensionName: p.dimensionName, value: String(p.value), amount: formatCurrency(p.cents || 0, baseCurrency) })
+            : booksShared.t('dataChecks.no', { dimensionName: p.dimensionName, accountName: String(p.accountName) }))).join('; ')}`,
           description: unbalanced
-            ? 'This label is self-balancing: its values\' balance sheets do not balance until each value\'s lines in this entry add up to zero.'
-            : 'This label is fully attributed: reports by it show this line under "Unassigned" until it is filled in.',
+            ? booksShared.t('dataChecks.labelSelfBalancingItsValues')
+            : booksShared.t('dataChecks.labelFullyAttributedReportsShow'),
           record: { type: 'transaction' as const, id: first.transactionId },
         };
       });
@@ -454,22 +458,22 @@ export const DATA_CHECKS: DataCheck[] = [
   },
   {
     id: 'stock-history',
-    label: 'Stock on hand that its history does not explain (W-02)',
-    remedy: 'Open the item\'s Stock history on Inventory: the changes listed should end at the quantity on hand. Count the stock to set it right.',
+    get label() { return booksShared.t('dataChecks.stockHandItsHistoryDoes'); },
+    get remedy() { return booksShared.t('dataChecks.openItemsStockHistoryInventory'); },
     run: ({ inventory, stockMoves }) => {
       if (!stockMoves?.length) return [];
       const byItem = new Map<string, StockMove[]>();
       for (const m of stockMoves) byItem.set(m.itemId, [...(byItem.get(m.itemId) || []), m]);
       return (inventory || []).flatMap(item => {
         const problem = stockHistoryProblem(item, byItem.get(item.id) || []);
-        return problem ? [{ id: `stock-history-${item.id}`, checkId: 'stock-history', severity: 'medium' as const, title: problem, description: 'The quantity changed without a recorded reason, or a change was recorded twice.', record: { type: 'item' as const, id: item.id } }] : [];
+        return problem ? [{ id: `stock-history-${item.id}`, checkId: 'stock-history', severity: 'medium' as const, title: problem, description: booksShared.t('dataChecks.quantityChangedWithoutRecordedReason'), record: { type: 'item' as const, id: item.id } }] : [];
       });
     },
   },
   {
     id: 'filing-party-details',
-    label: 'Customers and vendors missing tax IDs or addresses needed for filings (A-196)',
-    remedy: 'Add the contact\'s tax/VAT ID and postal address on Sales or Purchases before preparing the return.',
+    get label() { return booksShared.t('dataChecks.customersVendorsMissingTaxIds'); },
+    get remedy() { return booksShared.t('dataChecks.addContactsTaxVatId'); },
     run: ({ customers, vendors, invoices, bills, payments, today, baseCurrency, workspaceCountry }) => {
       const taxYear = Number(today.slice(0, 4)) || 2026;
       const findings: CheckFinding[] = contactsMissingFilingDetails({
@@ -485,30 +489,30 @@ export const DATA_CHECKS: DataCheck[] = [
         id: `filing-party-details-${row.kind}-${row.contactId}`,
         checkId: 'filing-party-details',
         severity: 'low' as const,
-        title: `${row.name}: missing ${row.missingFields.map(f => (f === 'taxId' ? 'tax ID' : 'address')).join(' and ')}`,
-        description: `${row.filingReasons.join('; ')}. Tax ID status: ${row.maskedTaxId}.`,
+        title: booksShared.t('dataChecks.missing', { name: row.name, missingFields: missingWords(row.missingFields.map(f => booksShared.t(f === 'taxId' ? 'dataChecks.field.taxId' : 'dataChecks.field.address'))) }),
+        description: booksShared.t('dataChecks.taxIdStatus', { filingReasons: row.filingReasons.join('; '), maskedTaxId: row.maskedTaxId }),
         record: row.record,
       }));
       return [...filingDetailsSkippedChecks(taxYear, baseCurrency).map(row => ({
         id: 'filing-party-details-1099-threshold-unavailable',
         checkId: 'filing-party-details',
         severity: 'low' as const,
-        title: `${row.check}: not checked`,
+        title: booksShared.t('dataChecks.notChecked', { check: row.check }),
         description: row.reason,
       })), ...findings];
     },
   },
   {
     id: 'item-missing-pricing',
-    label: 'Items without cost or selling price (A-197)',
-    remedy: 'Open the item on Inventory and fill in its unit cost and selling price so invoices and COGS post real amounts.',
+    get label() { return booksShared.t('dataChecks.itemsWithoutCostSellingPrice'); },
+    get remedy() { return booksShared.t('dataChecks.openItemInventoryFillIts'); },
     run: ({ inventory }) => {
       const fullItems = (inventory || []).filter(i => typeof i.unitCostCents === 'number' || typeof i.unitPriceCents === 'number');
       return itemsMissingPricing(fullItems).map(row => ({
         id: `item-missing-pricing-${row.itemId}`,
         checkId: 'item-missing-pricing',
         severity: 'low' as const,
-        title: `${row.name}: missing ${row.missingFields.map(f => (f === 'cost' ? 'unit cost' : 'selling price')).join(' and ')}`,
+        title: booksShared.t('dataChecks.missing', { name: row.name, missingFields: missingWords(row.missingFields.map(f => booksShared.t(f === 'cost' ? 'dataChecks.field.unitCost' : 'dataChecks.field.sellingPrice'))) }),
         description: row.reason,
         record: row.record,
       }));
@@ -518,8 +522,8 @@ export const DATA_CHECKS: DataCheck[] = [
   ...STOCK_INVARIANT_CHECKS,
   {
     id: 'settlement-ledger',
-    label: 'Amount paid on invoices and bills that their payment-ledger rows do not add up to (EG-10)',
-    remedy: 'Open the document and compare its payments with what it says is paid; record or void the payment that is missing or extra.',
+    get label() { return booksShared.t('dataChecks.amountPaidInvoicesBillsTheir'); },
+    get remedy() { return booksShared.t('dataChecks.openDocumentCompareItsPayments'); },
     run: ({ invoices, bills, allocations, truncated }) => {
       if (!allocations) return [];
       // with rows missing, a document's rows add up to less than it paid: not a mismatch to report
@@ -546,8 +550,8 @@ export const DATA_CHECKS: DataCheck[] = [
         if (rows === paid) continue;
         findings.push({
           id: `settlement-ledger-${type}-${d.id}`, checkId: 'settlement-ledger', severity: 'medium',
-          title: `${type === 'invoice' ? 'Invoice' : 'Bill'} ${label(d)} says ${formatCurrency(paid, d.currency)} paid, its payment-ledger rows${withDocument ? ' and the part paid with it' : ''} add up to ${formatCurrency(rows, d.currency)}`,
-          description: `Difference ${formatCurrency(paid - rows, d.currency)}.`,
+          title: type === 'invoice' ? withDocument ? booksShared.t('dataChecks.invoiceSaysPaidItsPayment', { label: label(d), amount: formatCurrency(paid, d.currency), amount2: formatCurrency(rows, d.currency) }) : booksShared.t('dataChecks.invoiceSaysPaidItsPayment2', { label: label(d), amount: formatCurrency(paid, d.currency), amount2: formatCurrency(rows, d.currency) }) : withDocument ? booksShared.t('dataChecks.billSaysPaidItsPayment', { label: label(d), amount: formatCurrency(paid, d.currency), amount2: formatCurrency(rows, d.currency) }) : booksShared.t('dataChecks.billSaysPaidItsPayment2', { label: label(d), amount: formatCurrency(paid, d.currency), amount2: formatCurrency(rows, d.currency) }),
+          description: booksShared.t('dataChecks.difference', { amount: formatCurrency(paid - rows, d.currency) }),
           record: { type, id: d.id },
         });
       }
@@ -557,7 +561,7 @@ export const DATA_CHECKS: DataCheck[] = [
         findings.push({
           id: `settlement-ledger-no-rows-${type}`, checkId: 'settlement-ledger', severity: 'low',
           title: `${docs.length} open ${type}(s) with an amount paid have no ledger rows yet, migration may not be applied`,
-          description: `Not counted as a mismatch: ${docs.slice(0, 5).join(', ')}${docs.length > 5 ? ', …' : ''}. Payments recorded before the payment ledger have no rows until the backfill runs.`,
+          description: booksShared.t('dataChecks.notCountedAsMismatchPayments', { docs: docs.slice(0, 5).join(', '), value: docs.length > 5 ? ', …' : '' }),
         });
       }
       return findings;
@@ -565,8 +569,8 @@ export const DATA_CHECKS: DataCheck[] = [
   },
   {
     id: 'control-balance',
-    label: 'Receivable or payable account balance that differs from the open invoices or bills (EG-10)',
-    remedy: 'Look for entries posted to the receivable or payable account by hand, or documents whose posting is missing (Month-end close → Postings).',
+    get label() { return booksShared.t('dataChecks.receivablePayableAccountBalanceDiffers'); },
+    get remedy() { return booksShared.t('dataChecks.lookEntriesPostedReceivablePayable'); },
     run: ({ invoices, bills, accounts, transactions, allocations, creditNotes, vendorCredits, baseCurrency, truncated }) => {
       // a balance over part of the entries or documents is not a difference to report
       const cut = (truncated || []).filter(k => ['transactions', 'accounts', 'chartAccounts', 'invoices', 'bills', 'creditNotes', 'vendorCredits'].includes(k));
@@ -578,7 +582,7 @@ export const DATA_CHECKS: DataCheck[] = [
         const control = new Set(controls.map(a => a.id));
         // the opening balances (debit-positive), then the entries
         let ledger = controls.reduce((s, a) => s + openingDebitCents(a), 0);
-        for (const tx of transactions) if (isPostable(tx)) for (const l of tx.lines || []) if (control.has(l.accountId)) ledger += lineAmount(l, tx);
+        for (const tx of transactions) if (isPostable(tx)) for (const l of tx.lines || []) if (control.has(l.accountId)) ledger += lineAmount(l, tx, baseCurrency);
         if (role === 'ap') ledger = 0 - ledger; // payables carry a credit balance
         const type = role === 'ar' ? 'invoice' : 'bill';
         const docs = open.filter(o => o.type === type);
@@ -599,11 +603,10 @@ export const DATA_CHECKS: DataCheck[] = [
           return s + home(Math.max(0, d.amountCents || 0)) - home(depositAppliedCents(d)) - settled;
         }, 0) - unappliedCents(role === 'ar' ? creditNotes : vendorCredits, baseCurrency);
         if (ledger === expected) return [];
-        const name = role === 'ar' ? 'Accounts receivable' : 'Accounts payable';
         return [{
           id: `control-balance-${role}`, checkId: 'control-balance', severity: 'medium' as const,
-          title: `${name} is ${formatCurrency(ledger, baseCurrency)}, the open ${type}s add up to ${formatCurrency(expected, baseCurrency)}`,
-          description: `Difference ${formatCurrency(ledger - expected, baseCurrency)} over ${docs.length} open ${type}(s) (home currency).`,
+          title: role === 'ar' ? booksShared.t('dataChecks.accountsReceivableOpenInvoicesAdd', { amount: formatCurrency(ledger, baseCurrency), amount2: formatCurrency(expected, baseCurrency) }) : booksShared.t('dataChecks.accountsPayableOpenBillsAdd', { amount: formatCurrency(ledger, baseCurrency), amount2: formatCurrency(expected, baseCurrency) }),
+          description: role === 'ar' ? booksShared.t('dataChecks.differenceOverOpenInvoiceS', { amount: formatCurrency(ledger - expected, baseCurrency), count: docs.length }) : booksShared.t('dataChecks.differenceOverOpenBillS', { amount: formatCurrency(ledger - expected, baseCurrency), count: docs.length }),
         }];
       });
     },
@@ -650,8 +653,8 @@ export function truncatedInputs(truncatedCollections: Record<string, boolean> | 
 function incompleteFinding(checkId: string, cut: string[]): CheckFinding {
   return {
     id: `${checkId}-incomplete`, checkId, severity: 'low',
-    title: 'Not checked: the data read is incomplete',
-    description: `Only part of ${cut.join(', ')} was read (a limit was reached), so totals over it would show differences that are not there.`,
+    title: booksShared.t('dataChecks.notCheckedDataReadIncomplete'),
+    description: booksShared.t('dataChecks.onlyPartWasReadLimit', { cut: cut.join(', ') }),
   };
 }
 
@@ -673,8 +676,8 @@ export function runDataChecks(ctx: CheckContext, checks: DataCheck[] = DATA_CHEC
       // dashboard. Do not expose exception text that could contain record data.
       return [{
         id: `check-error-${check.id}`, checkId: check.id, severity: 'medium' as const,
-        title: `${check.label}: unavailable`,
-        description: 'This check could not finish. Its results are unavailable; other checks still ran. Try again, and contact support if the problem persists.',
+        title: booksShared.t('dataChecks.unavailable', { label: check.label }),
+        description: booksShared.t('dataChecks.checkCouldNotFinishIts'),
       }];
     }
   }).sort((a, b) => order[a.severity] - order[b.severity]);

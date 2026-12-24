@@ -1,9 +1,12 @@
+import { minorToMajor } from '../currencyMinorUnits';
+import { formatCurrency } from '../moneyFormat';
 import { AlgorithmDefinition } from './types';
 import { Transaction } from '../../types';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { computeLedgerCloseAnchor } from '../auditHashChain';
+import { shellWords } from '../../locales/areas/shell-words';
 
-export function runContinuousCloseCheck(transactions: readonly Transaction[], homeCurrency?: string) {
+export function runContinuousCloseCheck(transactions: readonly Transaction[], homeCurrency: string | undefined) {
   const totalCount = transactions.length;
   const postedCount = transactions.filter(isPostable).length;
   const pendingCount = totalCount - postedCount;
@@ -24,7 +27,7 @@ export function runContinuousCloseCheck(transactions: readonly Transaction[], ho
   const balanced = totalDebitsCents === totalCreditsCents;
   const healthPercent = totalCount > 0 ? Math.round((postedCount / totalCount) * 100) : 100;
 
-  const anchor = computeLedgerCloseAnchor(transactions);
+  const anchor = computeLedgerCloseAnchor(transactions, undefined, homeCurrency);
   const hashAnchor = anchor.shortAnchor;
 
   return {
@@ -43,37 +46,33 @@ export function runContinuousCloseCheck(transactions: readonly Transaction[], ho
 export const CONTINUOUS_CLOSE_ALGO: AlgorithmDefinition = {
   id: 'continuous_close',
   domain: 'system',
-  name: 'Silent Micro-Close & Nightly Hash Anchor',
-  description: 'Reconciles, flags unfiled items, and computes hash-anchored snapshots every night so the books are always closed and audit-ready.',
+  get name() { return shellWords.t('continuousClose.silentMicroCloseNightlyHash'); },
+  get description() { return shellWords.t('continuousClose.reconcilesFlagsUnfiledItemsComputes'); },
   inputs: [],
   compute: (ctx, _inputs) => {
-    const { transactions } = ctx;
-    const res = runContinuousCloseCheck(transactions, ctx.reportingCurrency);
+    // ctx holds posted entries only: what is waiting for review is not seen here, so nothing is said about it
+    const res = runContinuousCloseCheck(ctx.transactions, ctx.reportingCurrency);
+    const difference = Math.abs(res.totalDebitsCents - res.totalCreditsCents);
 
     return {
       metrics: [
-        { label: 'Micro-Close Status', value: res.balanced ? 'Books Balanced ✓' : 'Out of Balance ⚠' },
-        { label: 'Ledger Health', value: `${res.healthPercent}% Reconciled` },
-        { label: 'Unfiled / Pending Entries', value: `${res.pendingCount}` },
-        { label: 'Hash Anchor Snapshot', value: res.hashAnchor }
+        { label: shellWords.t('continuousClose.debitsEqualCredits'), value: res.balanced ? shellWords.t('continuousClose.yes') : shellWords.t('continuousClose.offBy', { amount: formatCurrency(difference, ctx.reportingCurrency) }), color: res.balanced ? 'green' : 'red' },
+        { label: shellWords.t('continuousClose.entriesChecked'), value: res.postedCount },
+        { label: shellWords.t('continuousClose.fingerprint'), value: res.hashAnchor }
       ],
       charts: [
         {
           data: [
-            { name: 'Reconciled', count: res.postedCount },
-            { name: 'Pending Review', count: res.pendingCount }
+            { name: shellWords.t('continuousClose.debits'), amount: minorToMajor(res.totalDebitsCents, ctx.reportingCurrency) },
+            { name: shellWords.t('continuousClose.credits'), amount: minorToMajor(res.totalCreditsCents, ctx.reportingCurrency) }
           ],
           config: {
             xKey: 'name',
-            yKeys: [{ key: 'count', color: '#10b981', name: 'Transaction Count', type: 'bar' }]
+            yKeys: [{ key: 'amount', color: '#10b981', name: shellWords.t('continuousClose.total', { currency: ctx.reportingCurrency }), type: 'bar' }]
           }
         }
       ],
-      insights: [
-        `Silent micro-close completed. Hash Anchor: ${res.hashAnchor}.`,
-        res.balanced ? 'Debit/Credit balance holds exact equality across all accounts.' : 'Unbalanced transactions detected in pending queue.',
-        'Zero tax-season crunch — the ledger is verified and closed continuously.'
-      ]
+      insights: [shellWords.t('continuousClose.whatFingerprintIs'), shellWords.t('continuousClose.closesNothing')]
     };
   }
 };

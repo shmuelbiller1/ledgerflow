@@ -1,7 +1,13 @@
-export interface Bookmark { tab: string; sub?: string }
-export interface BookmarkRegistry { tabs: readonly string[]; reports: readonly string[]; settings: readonly string[] }
+import { RECORD_TABS } from './recordLinks';
+
+/** Records with a page of their own. A bookmark keeps only what it is and its id: a name stays out of the browser's storage. */
+export const BOOKMARK_RECORDS = ['invoice', 'bill', 'customer', 'vendor'] as const;
+export interface BookmarkRecord { type: (typeof BOOKMARK_RECORDS)[number]; id: string }
+export interface Bookmark { tab: string; sub?: string; action?: string; record?: BookmarkRecord }
+export const recordBookmark = (record: BookmarkRecord): Bookmark => ({ tab: RECORD_TABS[record.type], record });
+export interface BookmarkRegistry { tabs: readonly string[]; reports: readonly string[]; settings: readonly string[]; actions?: readonly string[] }
 export const MAX_BOOKMARKS = 40;
-export const bookmarkKey = (page: Bookmark) => JSON.stringify([page.tab, page.sub || '']);
+export const bookmarkKey = (page: Bookmark) => JSON.stringify([page.tab, page.sub || '', page.action || '', ...(page.record ? [page.record.type, page.record.id] : [])]);
 export const bookmarkStorageKey = (uid: string, workspace: string) => `ledgerflow:bookmarks:v1:${JSON.stringify([uid, workspace])}`;
 export function validBookmark(value: unknown, registry: BookmarkRegistry): Bookmark | null {
   if (!value || typeof value !== 'object') return null;
@@ -12,7 +18,16 @@ export function validBookmark(value: unknown, registry: BookmarkRegistry): Bookm
     const subs = page.tab === 'reports' ? registry.reports : page.tab === 'settings' ? registry.settings : [];
     if (!subs.includes(page.sub)) return null;
   }
-  return page.sub ? { tab: page.tab, sub: page.sub } : { tab: page.tab };
+  if (page.action !== undefined) {
+    if (typeof page.action !== 'string' || !(registry.actions || []).includes(page.action)) return null;
+  }
+  const record = page.record as Partial<BookmarkRecord> | undefined;
+  if (record !== undefined) {
+    const type = BOOKMARK_RECORDS.find(known => known === record?.type);
+    if (!type || RECORD_TABS[type] !== page.tab || typeof record?.id !== 'string' || !record.id || record.id.length > 200) return null;
+    return recordBookmark({ type, id: record.id });
+  }
+  return { tab: page.tab, ...(page.sub ? { sub: page.sub } : {}), ...(page.action ? { action: page.action } : {}) };
 }
 export function parseBookmarks(raw: string | null, registry: BookmarkRegistry): Bookmark[] {
   try {

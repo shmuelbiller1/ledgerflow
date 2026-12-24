@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { withCommandOrigin } from './entryOriginContext';
+import { withCommandOrigin, isRecordedAlone } from './entryOriginContext';
 import { errorMessage, HttpError, requestUser } from '../auth/requestUser';
 import { Request, Response } from 'express';
 import type { Firestore, Transaction as CommandTransaction } from '../db/firestore';
@@ -7,7 +7,8 @@ import { getDb, isWorkspaceMemberData } from '../db/firestore';
 import { commandStageId } from '../db/pg/commandStage';
 import { roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { requirePlanCapacity } from '../middleware/planCapacity';
-import { lockMessage, postingLock, WORLDS_UNKNOWN, worldValuesOfPayload, type PostingWorlds } from '../../lib/periodLock';
+import { PENDING_DELETION_ALLOWED, worksInMovedBooks } from './movedBooks';
+import { commandWorlds, lockMessage, MOVED_BOOKS, postingLock, WORLDS_UNKNOWN, type PostingWorlds } from '../../lib/periodLock';
 import { writeServerAuditLog } from '../services/auditLogService';
 import { deriveCommandDomainEvents } from '../events/domainEvents';
 import { recordDomainEventEffectIntents } from '../events/internalSubscribers';
@@ -312,8 +313,6 @@ function previewErrorOutcome(error: unknown, command: string): Exclude<CommandPr
  * Commands a workspace scheduled for deletion still accepts: cancelling the deletion, and retention
  * (a legal hold or a longer grace period), which must stay possible until the purge runs.
  */
-const PENDING_DELETION_ALLOWED = new Set(['workspace.canceldeletion', 'workspace.retention']);
-
 export function assertWorkspaceActiveForCommand(workspace: Record<string, unknown>, commandName: string): void {
   ensureExtensionPostingBridge();
   // Finishing usage accounting is not a write to the books. The legacy meter also accepts a
@@ -325,6 +324,7 @@ export function assertWorkspaceActiveForCommand(workspace: Record<string, unknow
   if (workspace.status === 'pending_deletion' && !PENDING_DELETION_ALLOWED.has(commandName)) {
     throw new CommandRefusal('This workspace is scheduled for deletion and cannot accept changes. Restore it first.', 409, 'WORKSPACE_PENDING_DELETION');
   }
+  if (workspace.movedTo && !worksInMovedBooks(commandName)) throw new CommandRefusal(MOVED_BOOKS, 409, 'BOOKS_MOVED');
   const owningExtension = extensionRegistry.ownerOfCommand(commandName);
   if (owningExtension && !extensionRegistry.isEnabledForWorkspace(workspace, owningExtension.id)) {
     throw new CommandRefusal(
@@ -474,7 +474,7 @@ export async function handlePreparedCommand(command: AnyCommandDefinition, ctx: 
     ?? ((ctx.db.sandboxId || !outboxWriter) ? (index: number) => `sandbox_evt_${index}` : undefined);
   const envelopes = deriveCommandDomainEvents(
     command,
-    effectiveAllocator ? { ...ctx, allocateEventId: effectiveAllocator } : ctx,
+    { ...(effectiveAllocator ? { ...ctx, allocateEventId: effectiveAllocator } : ctx), ...(isRecordedAlone() ? { recordedAlone: true } : {}) },
     input,
     result,
     summaries,
@@ -593,7 +593,7 @@ export async function runRegisteredCommand(
   }
   const baseContext = { ...initialContext, ...(date ? { effectiveDate: date } : {}) };
   if (date) {
-    const lock = postingLock(date, workspace, user.uid, worldValuesOfPayload(input, workspace));
+    const lock = postingLock(date, workspace, user.uid, commandWorlds(command, input, workspace));
     if (lock) return { ok: false, status: 400, command: command.name, message: lockMessage(date, lock), code: 'PERIOD_LOCKED', details: { lockDate: lock.through } };
   }
   if (command.capacity) {
@@ -632,7 +632,7 @@ export async function runRegisteredCommand(
     if (!personScope) {
       const latest = await tx.get(db.collection('workspaces').doc(workspaceId));
       const latestWorkspace = latest.data();
-      context.role = assertCommandCommitAccess(command, latestWorkspace, user, workspaceId, date, worldValuesOfPayload(input, latestWorkspace as never));
+      context.role = assertCommandCommitAccess(command, latestWorkspace, user, workspaceId, date, commandWorlds(command, input, latestWorkspace as never));
       context.workspace = latestWorkspace || {};
     }
     const run = async () => {
@@ -669,7 +669,7 @@ export async function runRegisteredCommand(
         db,
         // an implicit key never had a pre-upgrade legacy record, and one would replay with no age limit
         ...(command.legacyKey && !implicitKey ? { legacyKey: command.legacyKey(workspaceId, operationId) } : {}),
-        ...(implicitKey ? { replayWindowMs: IMPLICIT_REPLAY_WINDOW_MS } : {}), maxAttempts: command.maxAttempts,
+        ...(implicitKey ? { replayWindowMs: IMPLICIT_REPLAY_WINDOW_MS } : {}), maxAttempts: command.maxAttempts, mayTakeTurn: true,
         ...(command.idempotencyReplay ? { shouldReplay: (tx, storedResult) => command.idempotencyReplay!(initialContext, tx, input, storedResult) } : {}),
         ...(command.idempotencyReplacementKey ? { replacementKey: (scopedKey, storedResult) => command.idempotencyReplacementKey!(scopedKey, input, storedResult) } : {}),
       }, handlerInTransaction, () => {
@@ -677,7 +677,7 @@ export async function runRegisteredCommand(
         didRunHandler = false;
       });
     } else {
-      result = await db.runTransaction(handlerInTransaction, { maxAttempts: command.maxAttempts });
+      result = await db.runTransaction(handlerInTransaction, { maxAttempts: command.maxAttempts, mayTakeTurn: true });
     }
     if (didRunHandler) {
       const fields = await runCommandAfterCommit(afterCommitCallbacks);
@@ -745,7 +745,7 @@ export async function previewCommand(
   }
   const context = { ...initialContext, ...(date ? { effectiveDate: date } : {}) };
   if (date) {
-    const lock = postingLock(date, workspace, user.uid, worldValuesOfPayload(input, workspace));
+    const lock = postingLock(date, workspace, user.uid, commandWorlds(command, input, workspace));
     if (lock) return previewErrorOutcome(new CommandRefusal(lockMessage(date, lock), 400, 'PERIOD_LOCKED', { lockDate: lock.through }), command.name);
   }
   if (command.capacity) {

@@ -8,6 +8,7 @@ import { addMonthsYMD } from './fiscalCalendar';
 import { resolveDimensionLabel, stableLabelValue } from './dimensionUtils';
 import { resolveSellerProfile, type TaxProfiles } from './tax/profile';
 import { validCustomReportPeriod } from './reportCustomPeriod';
+import { tradeWords } from '../locales/areas/trade-words';
 
 export type RetentionReviewCollection = 'invoices' | 'bills' | 'creditNotes' | 'vendorCredits' | 'estimates' | 'purchaseOrders';
 export type RetentionReviewState = 'due' | 'not-due' | 'unclassified';
@@ -21,20 +22,20 @@ export interface RetentionPeriodInput {
 }
 
 export const RECORD_RETENTION_REVIEW_PERIODS: readonly RetentionPeriodInput[] = [
-  { countryCode: 'IL', countryName: 'Israel', years: 7, source: 'Owner-specified A-144 review timetable' },
-  { countryCode: 'US', countryName: 'United States', years: 7, source: 'Owner-specified A-144 review timetable' },
-  { countryCode: 'GB', countryName: 'United Kingdom', years: 6, source: 'Owner-specified A-144 review timetable' },
+  { countryCode: 'IL', countryName: 'Israel', years: 7, get source() { return tradeWords.t('retentionReview.ownerSpecified144ReviewTimetable'); } },
+  { countryCode: 'US', countryName: 'United States', years: 7, get source() { return tradeWords.t('retentionReview.ownerSpecified144ReviewTimetable'); } },
+  { countryCode: 'GB', countryName: 'United Kingdom', years: 6, get source() { return tradeWords.t('retentionReview.ownerSpecified144ReviewTimetable'); } },
 ];
 
 const COUNTRY_PERIOD = new Map(RECORD_RETENTION_REVIEW_PERIODS.map(period => [period.countryCode, period]));
 const REVIEWABLE_ATTACHMENT_COLLECTIONS = new Set<RetentionReviewCollection>(['invoices', 'bills', 'estimates', 'purchaseOrders']);
 const COLLECTION_LABELS: Record<RetentionReviewCollection, string> = {
-  invoices: 'Invoice',
-  bills: 'Bill',
-  creditNotes: 'Credit note',
-  vendorCredits: 'Vendor credit',
-  estimates: 'Estimate',
-  purchaseOrders: 'Purchase order',
+  get invoices() { return tradeWords.t('documentLibrary.invoice'); },
+  get bills() { return tradeWords.t('documentLibrary.bill'); },
+  get creditNotes() { return tradeWords.t('documentLibrary.creditNote'); },
+  get vendorCredits() { return tradeWords.t('documentLibrary.vendorCredit'); },
+  get estimates() { return tradeWords.t('documentLibrary.estimate'); },
+  get purchaseOrders() { return tradeWords.t('documentLibrary.purchaseOrder'); },
 };
 
 export interface RetentionSourceRecord {
@@ -135,7 +136,7 @@ function valuesForRecord(record: RetentionSourceRecord, dimensionId: string, nod
 }
 
 function recordLabel(record: RetentionSourceRecord): string {
-  if (record.collection === 'bills' && asObject(record.metadata?.expenseClaim)) return 'Expense claim';
+  if (record.collection === 'bills' && asObject(record.metadata?.expenseClaim)) return tradeWords.t('retentionReview.expenseClaim');
   return COLLECTION_LABELS[record.collection];
 }
 
@@ -169,7 +170,7 @@ function resolveEntityContext(
   const countryName = period?.countryName || (countryCode || 'Unknown');
   const resolved: ResolvedEntityContext = {
     entity,
-    profileSource: profile.from[0] || 'No matching Tax profile',
+    profileSource: profile.from[0] || tradeWords.t('retentionReview.noMatchingTaxProfile'),
     countryCode,
     countryName,
     period,
@@ -206,10 +207,10 @@ function classify(input: {
   const reviewState: RetentionReviewState = reviewDueOn
     ? (reviewDueOn <= input.asOfDate ? 'due' : 'not-due')
     : 'unclassified';
-  const reason = input.missingSource ? 'The linked source record is not in the loaded history'
-    : !date ? 'No valid document date'
-    : !countryCode ? 'Country is not recorded in the resolved Tax profile'
-    : !period ? `No A-144 review period is specified for ${countryCode}`
+  const reason = input.missingSource ? tradeWords.t('retentionReview.linkedSourceRecordNotLoaded')
+    : !date ? tradeWords.t('retentionReview.noValidDocumentDate')
+    : !countryCode ? tradeWords.t('retentionReview.countryNotRecordedResolvedTax')
+    : !period ? tradeWords.t('retentionReview.no144ReviewPeriodSpecified', { countryCode })
     : undefined;
 
   return {
@@ -263,7 +264,7 @@ function cmpStr(a: string, b: string): number {
 
 /** Review supported documents and their linked files using saved Tax profiles and calendar-year arithmetic. */
 export function retentionReview(input: RetentionReviewInput): RetentionReviewReport {
-  if (!validDate(input.asOfDate)) throw new Error('Choose a valid as-of date.');
+  if (!validDate(input.asOfDate)) throw new Error(tradeWords.t('retentionReview.chooseValidAsDate'));
   const dimensionId = input.worldDimensionId || 'world';
   const nodes = input.dimensionNodes || [];
   const contextCache = new Map<string, ResolvedEntityContext>();
@@ -284,7 +285,7 @@ export function retentionReview(input: RetentionReviewInput): RetentionReviewRep
         key: `attachment:${attachment.id}:missing-source`,
         recordId: attachment.id,
         recordNumber: attachment.name || attachment.id,
-        recordType: `${COLLECTION_LABELS[collection]} attachment`,
+        recordType: tradeWords.t('retentionReview.attachment', { collectionLabels: COLLECTION_LABELS[collection] }),
         recordDate: undefined,
         recordStatus: '',
         profiles: input.profiles,
@@ -302,7 +303,7 @@ export function retentionReview(input: RetentionReviewInput): RetentionReviewRep
         key: `attachment:${attachment.id}:${parentRow.key}`,
         recordId: attachment.id,
         recordNumber: attachment.name || attachment.id,
-        recordType: `${parentRow.recordType} attachment`,
+        recordType: tradeWords.t('retentionReview.attachment2', { recordType: parentRow.recordType }),
         relatedRecord: parentRow.recordNumber,
       });
     }

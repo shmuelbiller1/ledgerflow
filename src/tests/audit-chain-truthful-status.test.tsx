@@ -10,8 +10,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { AUDIT_CHAIN_LIMITS, chainAuditEntries, describeAuditChain, verifyAuditHashChain } from '../lib/auditHashChain';
+import { chainAuditEntries, describeAuditChain, verifyAuditHashChain } from '../lib/auditHashChain';
 import { buildLenderReadyPackage } from '../lib/lenderReadyPackage';
+import { shellWords } from '../locales/areas/shell-words';
 import AuditEvidencePackPanel from '../components/platform/settings/AuditEvidencePackPanel';
 import AuditTrail from '../components/forensics/AuditTrail';
 import { getSupabase } from '../lib/db/client';
@@ -120,7 +121,7 @@ describe('the lender certificate', () => {
     assert.match(text, /Audit Trail Hash-Chain Status: +NO TAMPERING FOUND IN THE 2 CHAINED RECORDS PRESENT/);
     assert.match(text, new RegExp(`Audit Trail Head Hash: +${records[1].entryHash} \\(record 2\\)`));
     assert.match(text, /Chained Audit Entries Checked: +2 \(legacy pre-chain: 0\)/);
-    assert.ok(text.includes(`Hash-Chain Scope:                              ${AUDIT_CHAIN_LIMITS}`));
+    assert.ok(text.includes(`Hash-Chain Scope:                              ${shellWords.t('auditHashChain.limits')}`));
   });
 
   test('a broken chain is reported as broken with its reason', () => {

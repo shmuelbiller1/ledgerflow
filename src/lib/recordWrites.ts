@@ -14,13 +14,14 @@
  * command, which is where the rules live. What lives here is only *which command* and *which row*; a helper that
  * invented a field would still be refused by the server.
  */
-import { runNamedCommand } from './commandByName';
+import { runLabelCommand, runNamedCommand } from './commandByName';
 import { FieldValue } from './db/firestore';
 import { localAdd, localCreateOrReplay, localDelete, localGet, localSet, localUpdate, localUpdateMany } from './db/localStore';
 import { guestSession } from './db/guestDatabase';
 import { sameRecordValue } from './editableRecords';
 import { PLAIN_RECORD_SERVER_KEYS } from './plainRecords';
 import { recordValueAt } from './editableValues';
+import { shellWords } from '../locales/areas/shell-words';
 
 /** The sample company's own copy of a row: a patch when it exists, a full write when it does not. */
 async function localRow(table: string, id: string, fields: Record<string, unknown>, create = false): Promise<void> {
@@ -50,7 +51,7 @@ export async function saveRecordFields(
     if (expected && Object.keys(expected).length) {
       const stored = await localGet(collection, id);
       const moved = Object.keys(expected).find(field => !sameRecordValue(recordValueAt(stored, field), expected[field]));
-      if (moved) throw new Error(`${moved} was changed by someone else. Reload its current value before saving.`);
+      if (moved) throw new Error(shellWords.t('recordWrites.wasChangedSomeoneElseReload', { moved }));
     }
     await localUpdate(collection, id, { ...fields, updatedAt: new Date().toISOString() });
     return;
@@ -322,7 +323,7 @@ export async function saveDimensionNodes<T extends { id: string; dimensionId: st
     return { id, dimensionId, description, aliases, status, parentId, consignment, defaultCurrency, createdAt };
   };
   for (let i = 0; i < nodes.length; i += 450) {
-    await runNamedCommand('workspace.dimensionnodes', { nodes: nodes.slice(i, i + 450).map(node => value(node as unknown as Record<string, unknown>)) }, { workspaceId });
+    await runLabelCommand('workspace.dimensionnodes', { nodes: nodes.slice(i, i + 450).map(node => value(node as unknown as Record<string, unknown>)) }, { workspaceId });
   }
 }
 

@@ -3,7 +3,7 @@ import { INDUSTRY_BUSINESS_TEMPLATES } from './businessTemplatesIndustry';
 import { EXTENDED_BUSINESS_TEMPLATES } from './businessTemplatesExtended';
 import { GENERAL_BUSINESS_TEMPLATES } from './businessTemplatesGeneral';
 import { ChartAccount, DashboardSchema } from '../types';
-import { resolveAccountRole } from './accountUtils';
+import { isCustomersAccount, isSuppliersAccount } from './accountUtils';
 
 export interface BusinessTemplate {
   id: string;
@@ -40,12 +40,12 @@ const DOCUMENT_ACCOUNTS: ReadonlyArray<{ codes: string[]; account: TemplateAccou
   {
     codes: ['1200', '1100', '1190', '1290'],
     account: { name: 'Accounts Receivable', type: 'asset', category: 'Receivables' },
-    there: a => a.type === 'asset' && (a.category === 'Receivables' || accountName(a).includes('receivable') || a.code === '1100'),
+    there: a => isCustomersAccount(a as ChartAccount),
   },
   {
     codes: ['2000', '2010', '2090'],
     account: { name: 'Accounts Payable', type: 'liability', category: 'Payables' },
-    there: a => a.type === 'liability' && (resolveAccountRole(a as ChartAccount) === 'ap' || a.code === '2000'),
+    there: a => isSuppliersAccount(a as ChartAccount),
   },
   {
     codes: ['2100', '2110', '2190'],

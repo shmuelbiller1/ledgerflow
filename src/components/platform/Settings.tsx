@@ -9,13 +9,14 @@ import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { useScreenText } from '../../lib/i18n/screenText';
 import { SETTINGS_TEXT } from '../../lib/i18n/screens/settingsText';
+import { settingsWords } from '../../locales/areas/settings';
 
 const SETTINGS_GROUPS = [
-  { name: 'Workspace', ids: ['appearance', 'team', 'security', 'billing', 'modules', 'groups', 'shortcuts'] },
-  { name: 'Accounting', ids: ['defaults', 'tax-profiles', 'facts', 'entity-profiles', 'currencies', 'dimensions', 'tags', 'split-rules'] },
-  { name: 'Documents & sales', ids: ['online-payments', 'templates', 'branding', 'branding-profiles', 'numbering', 'price-lists', 'price-list-import', 'custom-fields', 'sales-reps', 'stages'] },
-  { name: 'Automation', ids: ['rules', 'rule', 'emails', 'schedule', 'incoming-events', 'scheduled-reports', 'alerts'] },
-  { name: 'Data & developer', ids: ['import', 'export', 'developer'] },
+  { get name() { return settingsWords.t('settings.workspace'); }, ids: ['appearance', 'team', 'security', 'billing', 'modules', 'groups', 'shortcuts'] },
+  { get name() { return settingsWords.t('settings.accounting'); }, ids: ['defaults', 'tax-profiles', 'facts', 'entity-profiles', 'currencies', 'dimensions', 'tags', 'split-rules'] },
+  { get name() { return settingsWords.t('settings.documentsSales'); }, ids: ['online-payments', 'templates', 'branding', 'branding-profiles', 'numbering', 'price-lists', 'price-list-import', 'custom-fields', 'sales-reps', 'stages'] },
+  { get name() { return settingsWords.t('settings.automation'); }, ids: ['rules', 'rule', 'emails', 'schedule', 'incoming-events', 'scheduled-reports', 'alerts'] },
+  { get name() { return settingsWords.t('settings.dataDeveloper'); }, ids: ['import', 'export', 'developer'] },
 ];
 
 export default function Settings() {

@@ -7,12 +7,13 @@ import { getLocalDateISO } from '../../lib/utils';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
 
 const CSV_HEADERS = ['Valid from', 'Valid to', 'Hundredths of a cent per mile', 'Rate per mile', 'Source', 'Note'];
 
 /** The table stores the rate in tenths of a cent (6550 = 65.5¢), because a mileage rate needs three decimals of a dollar. */
 // rateCentsPerMile is hundredths of a cent (7250 = 72.5¢); dividing by 10 showed 725.0¢
-const centsPerMile = (hundredthsOfCent: number) => `${(hundredthsOfCent / 100).toFixed(1)}¢ per mile`;
+const centsPerMile = (hundredthsOfCent: number) => reportingWords.t('mileageRatesReportView.perMile', { hundredthsOfCent: (hundredthsOfCent / 100).toFixed(1) });
 
 function rowsToCsv(rows: typeof US_MILEAGE_RATES) {
   return rows.map(r => [r.validFrom, r.validTo || '', String(r.rateCentsPerMile), centsPerMile(r.rateCentsPerMile), r.source.url, r.note || '']);
@@ -31,7 +32,7 @@ export default function MileageRatesReportView() {
     <section aria-label={reportText('r.us-mileage-rates', 'US mileage rates')} className="p-4 space-y-4 min-w-0">
       <h2>{reportText('r.us-standard-mileage-rates-business', 'US standard mileage rates (business)')}</h2>
       <p className="text-sm text-[var(--muted)]">
-        {reportText('r.the-irs-business-standard-mileage-rate-that-was', 'The IRS business standard mileage rate that was in force on a date. This table is a dated reference from')} <a className="underline" href="https://www.irs.gov/tax-professionals/standard-mileage-rates">{reportText('r.irs-standard-mileage-rates', 'IRS standard mileage rates')}</a>{reportText('r.an-expense-claim-still-records-the-rate-the-pers', '. An expense claim still records the rate the person typed; the rate shown here is a suggestion only. 2022 had a mid-year increase; 2026 is 72.5¢ (IRS Notice 2026-10), and a later year shows no rate until the IRS publishes it. Nothing here posts, files or calculates tax — it is calculation status only.')}
+        {reportText('r.the-irs-business-standard-mileage-rate-that-was', 'The IRS business standard mileage rate that was in force on a date. This table is a dated reference from')} <a className="underline" href="https://www.irs.gov/tax-professionals/standard-mileage-rates">{reportText('r.irs-standard-mileage-rates', 'IRS standard mileage rates')}</a>{reportText('r.an-expense-claim-still-records-the-rate-the-pers', '. An expense claim still records the rate the person typed; the rate shown here is a suggestion only. 2022 and 2026 had an increase in the middle of the year, and a later year shows no rate until the IRS publishes it. Nothing here posts, files or calculates tax — it is calculation status only.')}
       </p>
 
       <div className="flex flex-wrap items-end gap-3">
@@ -68,7 +69,7 @@ export default function MileageRatesReportView() {
           ]}
         />
       </ReportTableScroll>
-      <p className="text-xs text-[var(--muted)]">{reportText('r.source-irs-standard-mileage-rates-page-medical-m', 'Source: IRS standard mileage rates page. Medical/moving (22¢ from 2022) and charitable (14¢) are not in this business table. A year the IRS has not published yet has no row.')}</p>
+      <p className="text-xs text-[var(--muted)]">{reportText('r.source-irs-standard-mileage-rates-page-medical-m', 'Source: IRS standard mileage rates page. The medical, moving and charity rates are not in this business table. A year the IRS has not published yet has no row.')}</p>
     </section>
   );
 }

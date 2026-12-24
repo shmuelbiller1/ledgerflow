@@ -12,6 +12,7 @@
 export type DuplicateBillSignal = 'same-document-number' | 'same-reference' | 'same-day' | 'within-3-days';
 
 import { csvMoneyIn } from './csvExport';
+import { tradeWords } from '../locales/areas/trade-words';
 
 export interface ReviewBill {
   id: string;
@@ -82,8 +83,8 @@ function summary(bill: ReviewBill): DuplicateBillSummary {
   return {
     id: bill.id,
     vendor: clean(bill.vendorName) || clean(bill.vendorId),
-    number: clean(bill.number) || 'No number',
-    date: clean(bill.date) || 'No date',
+    number: clean(bill.number) || tradeWords.t('duplicateBills.noNumber'),
+    date: clean(bill.date) || tradeWords.t('duplicateBills.noDate'),
     status: clean(bill.status) || 'No status',
   };
 }
@@ -107,6 +108,21 @@ export function looksLikeSameBill(bill: Omit<ReviewBill, 'id' | 'vendorId'>, rea
   const [a, b] = [dayNumber(clean(bill.date).slice(0, 10)), dayNumber(read.date)];
   return Boolean(comparable(bill.vendorName)) && comparable(bill.vendorName) === comparable(read.vendorName)
     && a !== null && b !== null && Math.abs(a - b) <= DATE_WINDOW_DAYS;
+}
+
+/**
+ * The bills in the books a new one may be entered a second time for: the same vendor, currency and amount, and either the
+ * same number or at most three days apart. `homeCurrency` stands for a bill that names none.
+ */
+export function billsLikeNew(bills: readonly ReviewBill[], fresh: Omit<ReviewBill, 'id'>, homeCurrency?: string): ReviewBill[] {
+  const currency = (bill: { currency?: string }) => (clean(bill.currency) || clean(homeCurrency)).toUpperCase();
+  const day = dayNumber(clean(fresh.date).slice(0, 10));
+  if (!clean(fresh.vendorId) || !Number.isSafeInteger(fresh.amountCents) || fresh.amountCents <= 0) return [];
+  return bills.filter(bill => {
+    if (bill.vendorId !== fresh.vendorId || bill.amountCents !== fresh.amountCents || currency(bill) !== currency(fresh) || NON_PAYABLE_STATUSES.has(clean(bill.status).toLowerCase())) return false;
+    const other = dayNumber(clean(bill.date).slice(0, 10));
+    return sameBillNumber(bill, fresh) || (day !== null && other !== null && Math.abs(day - other) <= DATE_WINDOW_DAYS);
+  });
 }
 
 /**

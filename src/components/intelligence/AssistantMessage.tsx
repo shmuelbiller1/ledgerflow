@@ -3,6 +3,9 @@ import Markdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { BookOpenCheck, Check, Copy, ExternalLink, Sparkles, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { ASSISTANT_NAME, sourceLabel, type AnswerSource } from '../../config/assistantIdentity';
+import type { FloRecordingReport } from '../../lib/floRecording';
+import { useArea } from '../../locales/useArea';
+import { recordingAloneWords } from '../../locales/areas/recording-alone';
 import { useAssistantText, type AssistantString } from './assistantText';
 import { answerLinkHash, type AnswerLink } from '../../lib/assistantRecordLinks';
 import type { FigureScope } from '../../lib/figureScope';
@@ -11,7 +14,7 @@ import { figureScopeText } from './figureScopeText';
 import { openNewTabsIn } from '../../stores/useAuthStore';
 import { FloFeedbackDialog } from './FloFeedbackDialog';
 
-export interface ChatMessage { id: number; role: 'user' | 'assistant'; text: string; source?: AnswerSource; page?: string; links?: AnswerLink[]; figures?: FigureScope[]; executionId?: string }
+export interface ChatMessage { id: number; role: 'user' | 'assistant'; text: string; source?: AnswerSource; page?: string; pageSub?: string; links?: AnswerLink[]; figures?: FigureScope[]; executionId?: string; recording?: FloRecordingReport }
 
 /**
  * A-287: the model's Markdown, rendered safely. Raw HTML in an answer is never rendered (react-markdown drops it
@@ -97,8 +100,9 @@ export function AssistantMessage({ message, question, previousMessages, workspac
       <p className="mb-1 text-xs font-semibold text-[var(--muted)]">{ASSISTANT_NAME}</p>
       <div className="prose prose-sm max-h-[60vh] max-w-none overflow-y-auto break-words text-[var(--text)] [&_table]:my-2 [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto" data-testid="answer-body"
         {...(message.text.length > LONG_ANSWER || hasTable(message.text) ? { tabIndex: 0, role: 'region', 'aria-label': t('Answer, scrolls') } : {})}><AnswerMarkdown text={message.text} />
-        {message.page && <a className="link-affordance" href={`${window.location.pathname}#${message.page}`} onClick={openHere} onAuxClick={openHere} target="_blank" rel="noopener noreferrer">{(() => { const [before, after] = t('Open {page} in a new tab').split('{page}'); return <>{before}<bdi>{message.page}</bdi>{after}</>; })()}</a>}
+        {message.page && <a className="link-affordance" href={`${window.location.pathname}#${message.page}${message.pageSub ? `/${encodeURIComponent(message.pageSub)}` : ''}`} onClick={openHere} onAuxClick={openHere} target="_blank" rel="noopener noreferrer">{(() => { const [before, after] = t('Open {page} in a new tab').split('{page}'); return <>{before}<bdi>{message.page}</bdi>{after}</>; })()}</a>}
         {message.links?.map(l => <a key={`${l.type}:${l.id}`} href={`${window.location.pathname}${answerLinkHash(l)}`} onClick={openHere} onAuxClick={openHere} target="_blank" rel="noopener noreferrer" className="block">{(() => { const [before, after] = t('Open {record} in a new tab').split('{record}'); return <>{before}<bdi>{l.label}</bdi>{after}</>; })()}</a>)}</div>
+      {Boolean(message.recording?.recorded.length) && <FloRecorded recorded={message.recording!.recorded} />}
       {scope && <p data-testid="figure-scope" className={`mt-2 break-words text-xs ${scope.counted === 'draft' ? 'font-semibold text-[var(--text)]' : 'text-[var(--muted)]'}`}>{t('Figures:')} {scope.text}</p>}
       <div className="flex flex-wrap items-end justify-between gap-2">
         {message.source && <AnswerBadge source={message.source} />}
@@ -126,6 +130,16 @@ export function AssistantMessage({ message, question, previousMessages, workspac
         {...(accountingDetails ? { accountingDetails } : {})} answer={message.text}
         onClose={() => setFeedback(null)} onSubmitted={value => setRating(value)} />}
     </div>
+  </div>;
+}
+
+/** What the owner's switch let Flo record in this answer, with the way to look at it or undo it. */
+function FloRecorded({ recorded }: Pick<FloRecordingReport, 'recorded'>) {
+  const t = useArea(recordingAloneWords);
+  return <div role="status" className="mt-3 rounded-lg border border-[var(--pos)]/30 p-2 text-sm text-[var(--text)]">
+    <p className="font-semibold">{recorded.length === 1 ? t('recorded.one') : t('recorded.many', { count: recorded.length })}</p>
+    <ul className="list-disc ps-5">{recorded.map(row => <li key={row.stepId}><bdi>{row.title}</bdi></li>)}</ul>
+    <a className="link-affordance inline-flex min-h-11 items-center" href={`${window.location.pathname}#audit`} target="_blank" rel="noopener noreferrer">{t('recorded.see')}</a>
   </div>;
 }
 

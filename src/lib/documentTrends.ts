@@ -5,9 +5,10 @@ import {customerGrossProfit} from './customerGrossProfit';
 import {isOpeningBalanceDocument} from './partyOpeningBalance';
 import {addToDateISO,monthBoundsISO} from './calendarDate';
 import {validCustomReportPeriod} from './reportCustomPeriod';
+import { tradeShared } from '../locales/areas/trade-shared';
 export interface TrendRow {id:string;month:string;partyId:string;name:string;cents:number}
 function trendMonths(asOfDate:string){
- if(!validCustomReportPeriod({startDate:asOfDate,endDate:asOfDate}))throw new Error('Choose a valid report end date.');
+ if(!validCustomReportPeriod({startDate:asOfDate,endDate:asOfDate}))throw new Error(tradeShared.t('customerCohortReport.chooseValidReportEndDate'));
  const currentMonth=asOfDate.slice(0,7)+'-01';
  return Array.from({length:12},(_,index)=>{
   const startDate=addToDateISO(currentMonth,{months:index-11});
@@ -27,7 +28,7 @@ export function salesTrends(input:SalesTrendInput,asOfDate:string,group:'custome
 }
 export function purchaseTrendsByVendor(vendors:Vendor[],bills:Bill[],asOfDate:string,baseCurrency:string):TrendRow[]{
  const names=new Map(vendors.map(vendor=>[vendor.id,vendor]));
- for(const bill of bills)if(!names.has(bill.vendorId))names.set(bill.vendorId,{id:bill.vendorId,uid:bill.uid,workspaceId:bill.workspaceId,name:bill.vendorName||`Unknown vendor (${bill.vendorId})`,category:''});
+ for(const bill of bills)if(!names.has(bill.vendorId))names.set(bill.vendorId,{id:bill.vendorId,uid:bill.uid,workspaceId:bill.workspaceId,name:bill.vendorName||tradeShared.t('documentTrends.unknownVendor', { vendorId: bill.vendorId }),category:''});
  return trendMonths(asOfDate).flatMap(period=>{
   const docs=bills.filter(bill=>!isOpeningBalanceDocument(bill)&&Boolean(bill.date)&&bill.date!>=period.startDate&&bill.date!.slice(0,10)<=period.endDate).map(bill=>({...bill,date:bill.date!.slice(0,10)}));
   return computeVendorBalanceSummary([...names.values()],docs,[],[],baseCurrency,period.endDate).filter(row=>row.totalBilledCents!==0).map(row=>({id:`${period.month}:${row.vendorId}`,month:period.month,partyId:row.vendorId,name:row.name,cents:row.totalBilledCents}));

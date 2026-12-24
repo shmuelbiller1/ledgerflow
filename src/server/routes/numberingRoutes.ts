@@ -1,3 +1,4 @@
+import { commandRunner } from '../utils/commandRunner';
 import express from 'express';
 import { z } from '../../lib/validation';
 import { getDb } from '../db/firestore';
@@ -66,7 +67,7 @@ export function createNumberingRouter(dependencies: CommandRunnerDependencies = 
     if (!series.success) return fail(res, series.error);
 
     // Import lazily to avoid the executor's existing workspaceRoutes role-helper cycle during router setup.
-    const { executeCommand, withLegacyInputIdempotencyHash } = await import('../utils/commandExecutor');
+    const { executeCommand, withLegacyInputIdempotencyHash } = await commandRunner();
     await executeCommand(req, res, {
       definition: withLegacyInputIdempotencyHash(numberingUpdateCommand),
       workspaceId: String(params.workspaceId),

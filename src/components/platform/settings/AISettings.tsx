@@ -7,7 +7,11 @@ import { saveWorkspaceSettings } from '../../../lib/workspaceSettingsSave';
 import { runNamedCommand } from '../../../lib/commandByName';
 import AsyncButton from '../../ui/AsyncButton';
 import RememberedChoices from './RememberedChoices';
+import FloRecordingSetting from './FloRecordingSetting';
 import { attempt, failed, ok, runOnce, type ActionResult } from '../../../lib/serverAction';
+import { settingsAccessWords } from '../../../locales/areas/settings-access';
+import { useArea } from '../../../locales/useArea';
+import { fillNodes } from '../../../locales/fillNodes';
 
 /** Model and provider configuration belongs to the server; this screen must not imply otherwise. */
 export default function AISettings() {
@@ -21,6 +25,7 @@ export default function AISettings() {
 }
 
 function AISettingsContent({ workspaceId, initialThreshold, initialAiOff, initialWorldScope, worldNodes }: { workspaceId?: string; initialThreshold: number; initialAiOff: boolean; initialWorldScope: string; worldNodes: Array<{ id: string; name: string }> }) {
+  const t = useArea(settingsAccessWords);
   const [threshold, setThreshold] = useState(initialThreshold);
   const [worldScope, setWorldScope] = useState(initialWorldScope);
   const [savingWorldScope, setSavingWorldScope] = useState(false);
@@ -32,77 +37,78 @@ function AISettingsContent({ workspaceId, initialThreshold, initialAiOff, initia
   // one write at a time (runOnce), and the radios are disabled while it runs, so a later choice
   // never races an earlier one still in flight
   const saveAi = async (off: boolean): Promise<ActionResult> => {
-    if (!workspaceId) { toast.error('Select a workspace first.'); return failed('Select a workspace first.'); }
+    if (!workspaceId) { toast.error(t('aISettings.selectWorkspaceFirst')); return failed(t('aISettings.selectWorkspaceFirst')); }
     setSavingAi(true);
     const result = await attempt(() => runOnce(`ai-answers:${workspaceId}`, () => saveWorkspaceSettings(workspaceId, { aiAnswers: off ? 'off' : 'on' })));
     setSavingAi(false);
-    if (!result.ok) { toast.error(result.error || 'Could not save the AI setting.'); return failed(result.error); }
+    if (!result.ok) { toast.error(result.error || t('aISettings.couldNotSaveAiSetting')); return failed(result.error); }
     setSavedHere({ over: initialAiOff, off });
-    toast.success(off ? 'AI answers turned off.' : 'AI answers turned on.');
+    toast.success(off ? t('aISettings.aiAnswersTurnedOff') : t('aISettings.aiAnswersTurned'));
     return ok(undefined);
   };
   const saveWorldScope = async () => {
-    if (!workspaceId) { toast.error('Select a workspace first.'); return; }
+    if (!workspaceId) { toast.error(t('aISettings.selectWorkspaceFirst')); return; }
     setSavingWorldScope(true);
     const result = await attempt(() => runOnce(`assistant-world-scope:${workspaceId}`, () =>
       saveWorkspaceSettings(workspaceId, { assistantWorldScope: worldScope || null })));
     setSavingWorldScope(false);
-    if (!result.ok) { toast.error(result.error || 'Could not save the assistant world boundary.'); return; }
-    toast.success(worldScope ? 'Assistant reads are limited to this world.' : 'Assistant world boundary removed.');
+    if (!result.ok) { toast.error(result.error || t('aISettings.couldNotSaveAssistantWorld')); return; }
+    toast.success(worldScope ? t('aISettings.assistantReadsLimitedWorld') : t('aISettings.assistantWorldBoundaryRemoved'));
   };
   const navigate = useUIStore(s => s.setActiveTab);
   const save = async () => {
-    if (!workspaceId) { toast.error('Select a workspace first.'); return; }
+    if (!workspaceId) { toast.error(t('aISettings.selectWorkspaceFirst')); return; }
     try {
       await saveWorkspaceSettings(workspaceId, { matchingThreshold: threshold });
       useLedgerStore.getState().setMatchingThreshold(threshold);
-      toast.success('Matching threshold saved.');
-    } catch (err) { toast.error(err instanceof Error ? err.message : 'Could not save the matching threshold.'); }
+      toast.success(t('aISettings.matchingThresholdSaved'));
+    } catch (err) { toast.error(err instanceof Error ? err.message : t('aISettings.couldNotSaveMatchingThreshold')); }
   };
   const reset = async () => {
-    if (!workspaceId) { toast.error('Select a workspace first.'); return; }
+    if (!workspaceId) { toast.error(t('aISettings.selectWorkspaceFirst')); return; }
     try {
       await runNamedCommand('autorule.reset', {}, { workspaceId });
       useLedgerStore.getState().setAnalyticalPatternCache({});
-      toast.success('Learned matching patterns cleared.');
-    } catch (err) { toast.error(err instanceof Error ? err.message : 'Could not clear matching patterns.'); }
+      toast.success(t('aISettings.learnedMatchingPatternsCleared'));
+    } catch (err) { toast.error(err instanceof Error ? err.message : t('aISettings.couldNotClearMatchingPatterns')); }
   };
   return <div className="space-y-6">
     <section className="ledger-card space-y-4 p-6" aria-labelledby="ai-settings-title">
-      <h2 id="ai-settings-title" className="text-xl font-bold">AI assistant</h2>
-      <p className="text-sm text-[var(--muted)]">The assistant’s AI provider and models are configured by the service, not by a setting on this page. Some questions are answered directly from your books without an AI model. Other AI features may use different services.</p>
-      <p className="text-sm text-[var(--muted)]">You do not need to enter an API key here. The assistant can suggest drafts, but changes only reach your books after you review and accept them.</p>
+      <h2 id="ai-settings-title" className="text-xl font-bold">{t('aISettings.aiAssistant')}</h2>
+      <p className="text-sm text-[var(--muted)]">{t('aISettings.assistantsAiProviderModelsConfigured')}</p>
+      <p className="text-sm text-[var(--muted)]">{t('aISettings.youDoNotNeedEnter')}</p>
       <div className="space-y-2 rounded-lg border border-[var(--line)] p-3">
-        <label htmlFor="assistant-world-scope" className="block text-sm font-semibold">Assistant world read boundary</label>
-        <p className="text-xs text-[var(--muted)]">When set, record lookups require an exact world tag. Broad report and book-question tools are disabled because they cannot guarantee a world-only result; chat history and turn-result replay are also withheld. This does not change what workspace members can read elsewhere.</p>
+        <label htmlFor="assistant-world-scope" className="block text-sm font-semibold">{t('aISettings.assistantWorldReadBoundary')}</label>
+        <p className="text-xs text-[var(--muted)]">{t('aISettings.whenSetRecordLookupsRequire')}</p>
         <select id="assistant-world-scope" value={worldScope} onChange={event => setWorldScope(event.target.value)} disabled={!workspaceId || savingWorldScope} className="input-field min-h-10 w-full rounded border border-[var(--line)] bg-[var(--surface)] px-3 text-sm">
-          <option value="">No world boundary</option>
+          <option value="">{t('aISettings.noWorldBoundary')}</option>
           {worldNodes.map(node => <option key={node.id} value={node.id}>{node.name}</option>)}
         </select>
-        <AsyncButton variant="secondary" onClick={saveWorldScope} disabled={!workspaceId || savingWorldScope} loadingText="Saving…" className="min-h-10 rounded-lg border border-[var(--line)] px-3 text-sm font-semibold disabled:opacity-50">Save assistant boundary</AsyncButton>
-        {worldNodes.length === 0 && <p className="text-xs text-[var(--muted)]">Create a world axis and at least one world value to configure this boundary.</p>}
+        <AsyncButton variant="secondary" onClick={saveWorldScope} disabled={!workspaceId || savingWorldScope} loadingText={t('aISettings.saving')} className="min-h-10 rounded-lg border border-[var(--line)] px-3 text-sm font-semibold disabled:opacity-50">{t('aISettings.saveAssistantBoundary')}</AsyncButton>
+        {worldNodes.length === 0 && <p className="text-xs text-[var(--muted)]">{t('aISettings.createWorldAxisLeastOne')}</p>}
       </div>
       <fieldset className="space-y-2" disabled={savingAi} aria-busy={savingAi}>
-        <legend className="text-sm font-semibold">AI answers</legend>
+        <legend className="text-sm font-semibold">{t('aISettings.aiAnswers')}</legend>
         <label className="flex items-start gap-2 text-sm"><input type="radio" name="ai-answers" checked={!aiOff} onChange={() => void saveAi(false)} className="mt-1" />
-          <span><b>On</b>: questions your books cannot answer directly are answered by AI and use AI credits.</span></label>
+          <span>{fillNodes(t('aISettings.questionsYourBooksCannotAnswer'), { on: <b>{t('aISettings.on')}</b> })}</span></label>
         <label className="flex items-start gap-2 text-sm"><input type="radio" name="ai-answers" checked={aiOff} onChange={() => void saveAi(true)} className="mt-1" />
-          <span><b>Off</b>: only answers calculated from your books. No AI is used and no AI credits are spent.</span></label>
+          <span>{fillNodes(t('aISettings.onlyAnswersCalculatedFromYour'), { off: <b>{t('aISettings.off')}</b> })}</span></label>
       </fieldset>
-      <button type="button" onClick={() => navigate('copilot')} className="min-h-11 rounded-lg bg-[var(--brass)] px-4 text-sm font-semibold text-[var(--on-brass)]">Open AI assistant</button>
+      <FloRecordingSetting />
+      <button type="button" onClick={() => navigate('copilot')} className="min-h-11 rounded-lg bg-[var(--brass)] px-4 text-sm font-semibold text-[var(--on-brass)]">{t('aISettings.openAiAssistant')}</button>
     </section>
     <RememberedChoices />
     <section className="ledger-card space-y-4 p-6" aria-labelledby="matching-title">
-      <h2 id="matching-title" className="text-xl font-bold">Matching preferences</h2>
-      <label htmlFor="matching-threshold" className="block text-sm font-semibold">Matching confidence: {Math.round(threshold * 100)}%</label>
+      <h2 id="matching-title" className="text-xl font-bold">{t('aISettings.matchingPreferences')}</h2>
+      <label htmlFor="matching-threshold" className="block text-sm font-semibold">{t('aISettings.matchingConfidence', { threshold: Math.round(threshold * 100) })}</label>
       <input id="matching-threshold" type="range" min="0.50" max="0.99" step="0.01" value={threshold} onChange={e => setThreshold(Number(e.target.value))} className="w-full" />
-      <p className="text-sm text-[var(--muted)]">A higher threshold requires a closer match before a pattern is applied.</p>
-      <AsyncButton variant="secondary" onClick={save} disabled={!workspaceId} loadingText="Saving…" className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold disabled:opacity-50">Save matching threshold</AsyncButton>
+      <p className="text-sm text-[var(--muted)]">{t('aISettings.higherThresholdRequiresCloserMatch')}</p>
+      <AsyncButton variant="secondary" onClick={save} disabled={!workspaceId} loadingText={t('aISettings.saving')} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold disabled:opacity-50">{t('aISettings.saveMatchingThreshold')}</AsyncButton>
     </section>
     <section className="ledger-card space-y-3 p-6" aria-labelledby="patterns-title">
-      <h2 id="patterns-title" className="text-xl font-bold">Learned matching patterns</h2>
-      <p className="text-sm text-[var(--muted)]">Clear learned patterns for this workspace. Your structured rules are kept.</p>
-      <AsyncButton variant="secondary" onClick={reset} disabled={!workspaceId} loadingText="Clearing…" className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold disabled:opacity-50">Clear learned patterns</AsyncButton>
+      <h2 id="patterns-title" className="text-xl font-bold">{t('aISettings.learnedMatchingPatterns')}</h2>
+      <p className="text-sm text-[var(--muted)]">{t('aISettings.clearLearnedPatternsWorkspaceYour')}</p>
+      <AsyncButton variant="secondary" onClick={reset} disabled={!workspaceId} loadingText={t('aISettings.clearing')} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold disabled:opacity-50">{t('aISettings.clearLearnedPatterns')}</AsyncButton>
     </section>
   </div>;
 }

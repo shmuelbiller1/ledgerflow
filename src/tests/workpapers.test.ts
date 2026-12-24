@@ -43,7 +43,7 @@ const transactions = [
 ];
 
 describe('buildWorkpapers: the list of one month', () => {
-  const result = buildWorkpapers({ accounts, transactions, month: '2026-09' });
+  const result = buildWorkpapers({ homeCurrency: 'USD', accounts, transactions, month: '2026-09' });
 
   test('every account with a balance at month end, by code, with the ledger\'s own figures', () => {
     assert.equal(result.endDate, '2026-09-30');
@@ -75,9 +75,9 @@ describe('buildWorkpapers: the list of one month', () => {
   });
 
   test('a leap February ends on the 29th; a plain one on the 28th', () => {
-    assert.equal(buildWorkpapers({ accounts, transactions, month: '2028-02' }).endDate, '2028-02-29');
-    assert.equal(buildWorkpapers({ accounts, transactions, month: '2026-02' }).endDate, '2026-02-28');
-    const leap = buildWorkpapers({
+    assert.equal(buildWorkpapers({ homeCurrency: 'USD', accounts, transactions, month: '2028-02' }).endDate, '2028-02-29');
+    assert.equal(buildWorkpapers({ homeCurrency: 'USD', accounts, transactions, month: '2026-02' }).endDate, '2026-02-28');
+    const leap = buildWorkpapers({ homeCurrency: 'USD',
       accounts: [makeChartAccount({ id: 'rent', code: '5000', name: 'Rent', type: 'expense' })],
       transactions: [tx('l1', '2028-02-29', [line('rent', 1_000)]), tx('l2', '2028-03-01', [line('rent', 2_000)])],
       month: '2028-02',

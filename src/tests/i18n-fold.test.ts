@@ -46,27 +46,27 @@ const FOLDED_AREAS = [
 const COUNTS: Record<string, number> = {
   'screen-strings': 343,
   'screen-help': 234,
-  'reports-shared': 89,
+  'reports-shared': 69, // twenty rows went with the made-up scan figures of the old entry checks; no screen names them
   'reports-r11': 40,
   'reports-more': 561,
   'reports-more2': 510,
-  'reports-more3': 455,
-  'reports-more4': 679,
+  'reports-more3': 458, // three rows added: stock bought to resell, in the use-tax estimate
+  'reports-more4': 680,
   'reports-more5': 577,
   'reports-more6': 665,
   'reports-more7': 93,
   'reports-more8': 22,
   'reports-more9': 50,
-  'reports-main': 468,
-  overview: 63,
+  'reports-main': 472, // the label picker's six rows moved to `common`: a list screen reads them too (D-62)
+  overview: 72,
   onboarding: 71,
-  setup: 56,
-  'screen-forensics-audit': 32,
+  setup: 96, // 40 added with "Let Flo set up your books"
+  'screen-forensics-audit': 31, // "Security protocols active" was a fixed 4, not a check
   'screen-forensics-audit-trail': 22,
   'screen-forensics-data-health': 17,
   'screen-help-view': 20,
-  'screen-overview-dashboard': 28,
-  'screen-planning-budgets': 51,
+  'screen-overview-dashboard': 10,
+  'screen-planning-budgets': 56,
   'screen-planning-forecast': 31,
   'screen-settings': 17,
   'screen-support': 59,
@@ -126,23 +126,23 @@ describe('I18N-2: the folded tables', () => {
   });
 
   test('the arrays the screens import still hold every row, in the order they did', () => {
-    assert.equal(REPORTS_TRANSLATION_BUNDLE.strings.length, 4209, 'the Reports bundle: the rows it had before the move, and the ones added since');
-    assert.equal(SHARED_REPORT_STRINGS.length, 89);
+    assert.equal(REPORTS_TRANSLATION_BUNDLE.strings.length, 4197, 'the Reports bundle: the rows it had before the move, and the ones added since');
+    assert.equal(SHARED_REPORT_STRINGS.length, 69);
     assert.equal(R11_REPORT_STRINGS.length, 40);
-    assert.equal(MORE_REPORT_STRINGS.length, 3652);
+    assert.equal(MORE_REPORT_STRINGS.length, 3656);
     assert.equal(EVEN_MORE_REPORT_STRINGS.length, 510);
-    assert.equal(LAST_REPORT_STRINGS.length, 455);
-    assert.equal(FIFTH_REPORT_STRINGS.length, 679);
+    assert.equal(LAST_REPORT_STRINGS.length, 458);
+    assert.equal(FIFTH_REPORT_STRINGS.length, 680);
     assert.equal(REPORT_STRINGS_5.length, 577);
     assert.equal(REPORT_STRINGS_6.length, 665);
     assert.equal(REPORT_STRINGS_7.length, 93);
     assert.equal(REPORT_STRINGS_8.length, 22);
     assert.equal(REPORT_STRINGS_9.length, 50);
-    assert.equal(OVERVIEW_TRANSLATIONS.length, 63);
+    assert.equal(OVERVIEW_TRANSLATIONS.length, 72);
     assert.equal(ONBOARDING_STRINGS.length, 71);
-    assert.equal(SETUP_TRANSLATIONS.length, 56);
+    assert.equal(SETUP_TRANSLATIONS.length, 96);
     assert.equal(SCREEN_TEXT_PARTS.length, 14, 'the screens’ text parts');
-    assert.equal(SCREEN_TEXT_PARTS.reduce((total, part) => total + part.strings.length, 0), 455, 'their rows');
+    assert.equal(SCREEN_TEXT_PARTS.reduce((total, part) => total + part.strings.length, 0), 441, 'their rows');
     // the shared table is first in the bundle, as it was: a key listed twice kept the first copy
     assert.equal(REPORTS_TRANSLATION_BUNDLE.strings[0].key, SHARED_REPORT_STRINGS[0].key);
     assert.equal(REPORTS_TRANSLATION_BUNDLE.strings.at(-1)?.key, MORE_REPORT_STRINGS.at(-1)?.key);

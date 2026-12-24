@@ -1,4 +1,5 @@
 import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
+import { useKeptState } from '../../hooks/useKeptState';
 import { amountStep } from '../../lib/currencyMinorUnits';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import { workspaceActor } from '../../lib/guestActor';
@@ -10,6 +11,9 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { useGuardedClose } from '../../hooks/useUnsavedChangesGuard';
+import { useFormDraft } from '../../hooks/useFormDraft';
+import { useNewRecord } from '../../hooks/useNewRecord';
+import { keptWith } from '../../lib/formDrafts';
 import { formatCurrency, formatDate, getLocalDateISO, readAmountCents } from '../../lib/utils';
 import { isDefinitiveCommandRefusal } from '../../lib/commandTransport';
 import { Plus, ArrowRight, FileText, Eye, Download, Paperclip } from 'lucide-react';
@@ -37,6 +41,9 @@ import { blankEstimateLine, estimateLinesProblem, type EstimateLineDraft, toEsti
 import { type OrderPart, type OrderStage, hasItemLines, isOrder, orderPartInvoice, orderProgress, orderStage, partCents, partLabel, resolvePart, orderPartSelectionKey } from '../../lib/salesOrders';
 import type { Estimate } from '../../types';
 import { saveEstimate, setEstimateStatus } from '../../lib/recordWrites';
+import { estimatesWords } from '../../locales/areas/estimates';
+import { useArea } from '../../locales/useArea';
+import { fillNodes } from '../../locales/fillNodes';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 type EstimateRow = Estimate & { currency?: string; description?: string };
@@ -53,10 +60,10 @@ type PendingPartAttempt = {
 // Keep uncertain retries outside the view component: Sales unmounts this screen when another tab opens.
 const pendingPartAttempts = new Map<string, PendingPartAttempt>();
 const FILTERS: Array<{ id: 'all' | 'quotes' | 'orders' | 'done'; label: string; stages: OrderStage[] | null }> = [
-  { id: 'all', label: 'All', stages: null },
-  { id: 'quotes', label: 'Quotes', stages: ['quote'] },
-  { id: 'orders', label: 'Orders to invoice', stages: ['order', 'partly invoiced'] },
-  { id: 'done', label: 'Invoiced or closed', stages: ['invoiced', 'declined', 'expired'] },
+  { id: 'all', get label() { return estimatesWords.t('estimatesView.all'); }, stages: null },
+  { id: 'quotes', get label() { return estimatesWords.t('estimatesView.quotes'); }, stages: ['quote'] },
+  { id: 'orders', get label() { return estimatesWords.t('estimatesView.ordersInvoice'); }, stages: ['order', 'partly invoiced'] },
+  { id: 'done', get label() { return estimatesWords.t('estimatesView.invoicedClosed'); }, stages: ['invoiced', 'declined', 'expired'] },
 ];
 const STAGE_STYLE: Record<OrderStage, string> = {
   quote: 'bg-[var(--warn)]/10 text-[var(--warn)] dark:text-[var(--warn)]',
@@ -67,6 +74,7 @@ const STAGE_STYLE: Record<OrderStage, string> = {
   expired: 'bg-[var(--muted)]/10 text-[var(--muted)]' };
 
 function EstimatesView() {
+  const t = useArea(estimatesWords);
   const user = useAuthStore(workspaceActor);
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   // #1333 P0.2: "Open invoice" and the invoiced numbers on an order open the draft the conversion
@@ -123,7 +131,7 @@ function EstimatesView() {
   const [delivering, setDelivering] = useState<EstimateRow | null>(null);
   const [ordering, setOrdering] = useState<string | null>(null);
   const [customerReference, setCustomerReference] = useState('');
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]['id']>('all');
+  const [filter, setFilter] = useKeptState<(typeof FILTERS)[number]['id']>('estimates.status', 'all');
   const rows = (estimates as EstimateRow[]).map(est => {
     const progress = orderProgress(est, invoices || []);
     return { est, progress, stage: orderStage(est, progress) };
@@ -148,7 +156,16 @@ function EstimatesView() {
     setExpiryDate('');
     setLines([]);
   };
-  const closeCreateEstimate = useGuardedClose(estimateDirty, 'estimate', resetCreateEstimate, isCreating);
+  // EASY-6: a half-written estimate is still there after going to another page
+  const draftValue = { customerId, customerName: customers.find(c => c.id === customerId)?.name || '', description, amountDollars, lines, expiryDate, currency: workspaceCurrency };
+  const draft = useFormDraft({
+    form: 'estimate', workspaceId: currentWorkspaceId, open: isCreating, dirty: estimateDirty, value: draftValue,
+    restore: kept => { setCustomerId(kept.customerId); setDescription(kept.description); setAmountDollars(kept.amountDollars); setLines(kept.lines); setExpiryDate(kept.expiryDate); },
+    // the amounts were typed in that currency, so a draft in another one cannot be taken back
+    valid: (v: unknown): v is typeof draftValue => keptWith(v, ['customerId', 'description', 'amountDollars', 'expiryDate'], 'lines') && v.currency === workspaceCurrency,
+  });
+  useNewRecord('estimate', canWrite, () => setIsCreating(true));
+  const closeCreateEstimate = useGuardedClose(estimateDirty, t('estimatesView.estimate'), () => { draft.clear(); resetCreateEstimate(); }, isCreating);
 
   const handleCreateEstimate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -161,11 +178,11 @@ function EstimatesView() {
     // MU-01: the amount is typed in the workspace currency, so its own minor units
     const typedCents = readAmountCents(amountDollars, { currency: workspaceCurrency });
     if (lines.length === 0 && (typedCents === null || typedCents <= 0)) {
-      toast.error('Please enter a valid amount');
+      toast.error(t('estimatesView.pleaseEnterValidAmount'));
       return;
     }
     if (!customerId) {
-      toast.error('Please select a customer');
+      toast.error(t('estimatesView.pleaseSelectCustomer'));
       return;
     }
 
@@ -177,7 +194,7 @@ function EstimatesView() {
       try {
         allocatedEstNumber = await nextDocumentNumber(currentWorkspaceId, 'estimate');
       } catch (e) {
-        toast.error('Not saved: no estimate number', { description: e instanceof Error ? e.message : String(e) });
+        toast.error(t('estimatesView.notSavedNoEstimateNumber'), { description: e instanceof Error ? e.message : String(e) });
         return;
       }
 
@@ -198,10 +215,11 @@ function EstimatesView() {
       };
 
       await saveEstimate(currentWorkspaceId, estData as unknown as Record<string, unknown>);
-      toast.success('Estimate created successfully');
+      toast.success(t('estimatesView.estimateCreatedSuccessfully'));
+      draft.clear();
       resetCreateEstimate();
     } catch (err) {
-      toast.error((err as Error).message || 'Failed to create estimate');
+      toast.error((err as Error).message || t('estimatesView.failedCreateEstimate'));
     } finally {
       setIsSubmitting(false);
     }
@@ -217,7 +235,7 @@ function EstimatesView() {
     } catch (e) {
       console.error('Failed to fetch next invoice number', e);
     }
-    toast.error('Could not get the next invoice number. Please try again.');
+    toast.error(t('estimatesView.couldNotGetNextInvoice'));
     return undefined;
   };
 
@@ -245,14 +263,14 @@ function EstimatesView() {
         currency: est.currency || workspaceCurrency,
         metadata: { convertedFromEstimateId: est.id, convertedFromEstimateNumber: est.number || est.id } });
       if (!converted.created) {
-        toast.info(`This quote was already converted to invoice ${converted.invoiceNumber}.`);
+        toast.info(t('estimatesView.quoteWasAlreadyConvertedInvoice', { invoiceNumber: converted.invoiceNumber }));
         return;
       }
 
       const deposit = estimateDeposits(payments || [], est.id);
-      toast.success(`Estimate converted to draft invoice ${invoiceNumber}. Open it from this row ("Open invoice") or from Sales → Invoices, then review and send it.${deposit.unappliedCents > 0 ? ` Its deposit of ${formatCurrency(deposit.unappliedCents, est.currency)} is applied with "Apply deposit" once it is sent.` : ''}`);
+      toast.success(t(deposit.unappliedCents > 0 ? 'estimatesView.estimateConvertedDraftInvoiceOpen' : 'estimatesView.estimateConvertedDraftInvoiceOpen2', { invoiceNumber, amount: formatCurrency(deposit.unappliedCents, est.currency) }));
     } catch (err) {
-      toast.error((err as Error).message || 'Failed to convert estimate');
+      toast.error((err as Error).message || t('estimatesView.failedConvertEstimate'));
     } finally {
       setConvertingId(null);
     }
@@ -266,18 +284,18 @@ function EstimatesView() {
         ...(customerReference.trim() ? { customerReference: customerReference.trim().slice(0, 100) } : {}) });
       setOrdering(null);
       setCustomerReference('');
-      toast.success(`Estimate ${est.number || ''} is now an order. "Invoice" bills it in one go or in parts.`);
+      toast.success(t('estimatesView.estimateNowOrderInvoiceBills', { number: est.number || '' }));
     } catch (err) {
-      toast.error((err as Error).message || 'The order could not be saved');
+      toast.error((err as Error).message || t('estimatesView.orderCouldNotBeSaved'));
     }
   };
 
   const declineEstimate = async (est: EstimateRow) => {
     try {
       await setEstimateStatus(currentWorkspaceId || '', est.id, 'declined');
-      toast.success(`Estimate ${est.number || ''} marked declined`);
+      toast.success(t('estimatesView.estimateMarkedDeclined', { number: est.number || '' }));
     } catch (err) {
-      toast.error((err as Error).message || 'Could not mark it declined');
+      toast.error((err as Error).message || t('estimatesView.couldNotMarkDeclined'));
     }
   };
 
@@ -290,7 +308,7 @@ function EstimatesView() {
       const selectionKey = orderPartSelectionKey(chosen);
       const retained = pendingParts[pendingKey];
       if (retained && retained.selectionKey !== selectionKey) {
-        throw new Error('A previous invoice request may have succeeded. Retry its original selection before starting a different part.');
+        throw new Error(t('estimatesView.previousInvoiceRequestMayHave'));
       }
       attempt = retained;
       if (!attempt) {
@@ -324,30 +342,30 @@ function EstimatesView() {
       });
       forgetPendingPart(pendingKey, attempt.operationId);
       const finished = progress.invoicedCents + cents >= progress.totalCents;
-      toast.success(`Draft invoice ${converted.invoiceNumber} for ${formatCurrency(cents, est.currency)} created${finished ? ': the order is fully invoiced' : `; ${formatCurrency(progress.leftCents - cents, est.currency)} left on the order`}. Review it in Sales, then send it.`);
+      toast.success(t(finished ? 'estimatesView.draftInvoiceCreatedOrderFully' : 'estimatesView.draftInvoiceCreatedLeftOrder', { invoiceNumber: converted.invoiceNumber, amount: formatCurrency(cents, est.currency), amount2: formatCurrency(progress.leftCents - cents, est.currency) }));
     } catch (err) {
       if (attempt && isDefinitiveCommandRefusal(err)) {
         forgetPendingPart(pendingKey, attempt.operationId);
       }
       // The dialog closes only on success. Definitive refusals release their attempt so the person can
       // adjust against fresh progress; ambiguous outcomes keep the exact selection and payload locked.
-      toast.error((err as Error).message || 'The part invoice could not be created');
+      toast.error((err as Error).message || t('estimatesView.partInvoiceCouldNotBe'));
       throw err;
     }
   };
 
   return (
     <div className="w-full min-w-0 p-6 space-y-6 max-w-7xl mx-auto">
-      <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what="this screen" />
+      <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what={t('estimatesView.screen')} />
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-[var(--line)] pb-4">
         <div className="flex min-w-0 items-center gap-3">
           <div className="shrink-0 p-2.5 rounded-xl bg-[var(--brass)]/10 text-[var(--brass-text)] dark:text-[var(--brass-text)]">
             <FileText className="w-6 h-6" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-xl font-bold text-[var(--text)]">Estimates & Quotes</h1>
+            <h1 className="text-xl font-bold text-[var(--text)]">{t('estimatesView.estimatesQuotes')}</h1>
             <p className="text-xs text-[var(--muted)] dark:text-[var(--faint)]">
-              Create proposals, track client approvals, and convert quotes directly into invoices
+              {t('estimatesView.createProposalsTrackClientApprovals')}
             </p>
           </div>
         </div>
@@ -357,31 +375,32 @@ function EstimatesView() {
           className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-lg transition-colors"
         >
           <Plus className="w-4 h-4" />
-          New Estimate
+          {t('estimatesView.newEstimate')}
         </button>
       </div>
 
       {/* New Estimate Modal / Form */}
       {isCreating && (
         <form onSubmit={handleCreateEstimate} className="p-6 bg-[var(--surface)] border border-[var(--line)] rounded-xl space-y-4">
-          <h2 className="text-sm font-bold text-[var(--text)]">Create New Quote / Estimate</h2>
+          <h2 className="text-sm font-bold text-[var(--text)]">{t('estimatesView.createNewQuoteEstimate')}</h2>
+          {draft.banner}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <Labelled labelClassName="block text-xs font-semibold text-[var(--text)] mb-1" label="Customer *">
+              <Labelled labelClassName="block text-xs font-semibold text-[var(--text)] mb-1" label={t('estimatesView.customer')}>
                 <select
                   value={customerId}
                   onChange={e => setCustomerId(e.target.value)}
                   required
                   className="input-field w-full px-3 py-2 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]"
                 >
-                  <option value="">Select Customer...</option>
+                  <option value="">{t('estimatesView.selectCustomer')}</option>
                   {customers.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               </Labelled>
             </div>
             <div>
               {lines.length === 0 ? (
-                <Labelled labelClassName="block text-xs font-semibold text-[var(--text)] mb-1" label={`Amount (${workspaceCurrency === 'USD' ? '$' : workspaceCurrency}) *`}>
+                <Labelled labelClassName="block text-xs font-semibold text-[var(--text)] mb-1" label={t('estimatesView.amount', { workspaceCurrency: workspaceCurrency === 'USD' ? '$' : workspaceCurrency })}>
                   <input
                     type="number"
                     step={amountStep(workspaceCurrency)}
@@ -394,12 +413,12 @@ function EstimatesView() {
                   />
                 </Labelled>
               ) : (
-                <p className="text-xs"><span className="block font-semibold text-[var(--text)] mb-1">Amount</span>
-                  <span className="font-mono font-bold">{formatCurrency(lines.reduce((sum, l) => sum + l.amountCents, 0), workspaceCurrency)}</span> from the lines</p>
+                <p className="text-xs"><span className="block font-semibold text-[var(--text)] mb-1">{t('estimateLinesEditor.amount')}</span>
+                  {fillNodes(t('estimatesView.fromLines'), { amount: <span className="font-mono font-bold">{formatCurrency(lines.reduce((sum, l) => sum + l.amountCents, 0), workspaceCurrency)}</span> })}</p>
               )}
             </div>
             <div>
-              <Labelled labelClassName="block text-xs font-semibold text-[var(--text)] mb-1" label="Expiration Date">
+              <Labelled labelClassName="block text-xs font-semibold text-[var(--text)] mb-1" label={t('estimatesView.expirationDate')}>
                 <input
                   type="date"
                   value={expiryDate}
@@ -410,10 +429,10 @@ function EstimatesView() {
             </div>
           </div>
           <div>
-            <Labelled labelClassName="block text-xs font-semibold text-[var(--text)] mb-1" label="Description / Project Scope">
+            <Labelled labelClassName="block text-xs font-semibold text-[var(--text)] mb-1" label={t('estimatesView.descriptionProjectScope')}>
               <input
                 type="text"
-                placeholder="e.g. Website Design & Custom ERP Development"
+                placeholder={t('estimatesView.eGWebsiteDesignCustom')}
                 value={description}
                 onChange={e => setDescription(e.target.value)}
                 className="input-field w-full px-3 py-2 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]"
@@ -425,7 +444,7 @@ function EstimatesView() {
           ) : (
             <button type="button" onClick={() => setLines([blankEstimateLine(description, amountDollars, workspaceCurrency)])}
               className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">
-              Add lines (items, quantities, prices)
+              {t('estimatesView.addLinesItemsQuantitiesPrices')}
             </button>
           )}
           <div className="flex justify-end gap-2">
@@ -434,21 +453,21 @@ function EstimatesView() {
               onClick={closeCreateEstimate}
               className="px-3 py-1.5 text-xs text-[var(--muted)] hover:bg-[var(--elevated)] dark:hover:bg-[var(--surface)] rounded-lg"
             >
-              Cancel
+              {t('estimateDepositDialog.cancel')}
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
               className="px-4 py-1.5 text-xs font-semibold bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-lg"
             >
-              Save Estimate
+              {t('estimatesView.saveEstimate')}
             </button>
           </div>
         </form>
       )}
 
       {estimates.length > 0 && (
-        <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
+        <div role="group" aria-label={t('estimatesView.show')} className="flex flex-wrap gap-2">
           {FILTERS.map(f => {
             const count = f.stages ? rows.filter(r => f.stages!.includes(r.stage)).length : rows.length;
             return (
@@ -462,137 +481,137 @@ function EstimatesView() {
       )}
 
       {/* Estimates Table */}
-      <div role="region" aria-label="Estimates table" tabIndex={0} className="border border-[var(--line)] rounded-xl overflow-x-auto bg-[var(--panel)] shadow-2xs">{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
-        {loading ? <LoadingState what="estimates" /> : estimates.length === 0 ? (
+      <div role="region" aria-label={t('estimatesView.estimatesTable')} tabIndex={0} className="border border-[var(--line)] rounded-xl overflow-x-auto bg-[var(--panel)] shadow-2xs">{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
+        {loading ? <LoadingState what={t('estimatesView.estimates')} /> : estimates.length === 0 ? (
           <EmptyState
-            title="No estimates yet"
-            description="An estimate quotes a price before the sale; once accepted it becomes the invoice without retyping."
-            actionLabel={canWrite ? 'Add your first estimate' : undefined}
+            title={t('estimatesView.noEstimatesYet')}
+            description={t('estimatesView.estimateQuotesPriceBeforeSale')}
+            actionLabel={canWrite ? t('estimatesView.addYourFirstEstimate') : undefined}
             onAction={canWrite ? () => setIsCreating(true) : undefined}
           />
         ) : (
           <TanStackDataGrid
-caption={"Estimates"}
+caption={t('estimatesView.estimates2')}
 data={shownRows.map(({ est, progress, stage }) => { const attachmentKey = `estimates:${est.id}`;
-                const label = `Estimate ${est.number || est.id}`;
+                const label = t('estimatesView.estimate2', { number: est.number || est.id });
 return { est, progress, stage, attachmentKey, label }; })}
 getRowId={({ attachmentKey }) => attachmentKey}
 columnScope="estimates"
-columnLabel={"Estimates"}
+columnLabel={t('estimatesView.estimates2')}
 rowHeaderColumn="estimate"
 hidePaginationOnSinglePage
 enableGlobalFilter={false}
-emptyState={<div className="p-4 text-center">Nothing here.</div>}
+emptyState={<div className="p-4 text-center">{t('estimatesView.nothingHere')}</div>}
 getRowProps={() => ({ className: "hover:bg-[var(--elevated)]/30" })}
 renderDetail={({ est, attachmentKey, label }) => (filesOpen(attachmentKey) && (<AttachmentsPanel target={{ collection: 'estimates', id: est.id, label }} workspaceId={est.workspaceId} />))}
 columns={[
-{ id: 'estimate', header: "Estimate #", accessorFn: ({ est }) => est.number, cell: ({ row: { original: { est, label: _label } } }) => (<><RecordInlineField collection="estimates" record={est} field="number" label={`Reference of estimate ${est.number}`} display={`#${est.number}`} canEdit={est.status === 'draft'} /><div><RecordInlineField collection="estimates" record={est} field="notes" kind="textarea" label={`Notes of estimate ${est.number}`} canEdit={est.status === 'draft'} placeholder="Add notes" /></div></>) },
-{ id: 'customer', header: "Customer", accessorFn: ({ est }) => est.customerName, cell: ({ row: { original: { est } } }) => (est.customerName) },
-{ id: 'date', header: "Date", accessorFn: ({ est }) => est.date, cell: ({ row: { original: { est, label: _label } } }) => (<><RecordInlineField collection="estimates" record={est} field="date" kind="date" label={`Date of estimate ${est.number}`} canEdit={est.status === 'draft'} /><div>Expires: <RecordInlineField collection="estimates" record={est} field="expiryDate" kind="date" label={`Expiry of estimate ${est.number}`} canEdit={est.status === 'draft'} placeholder="Add expiry" /></div></>) },
-{ id: 'status', header: "Status", accessorFn: ({ est }) => est.status, cell: ({ row: { original: { est, progress, stage } } }) => (<><span className={`px-2 py-0.5 rounded-full text-xs font-bold uppercase ${STAGE_STYLE[stage]}`}>
+{ id: 'estimate', header: t('estimatesView.estimate3'), accessorFn: ({ est }) => est.number, cell: ({ row: { original: { est, label: _label } } }) => (<><RecordInlineField collection="estimates" record={est} field="number" label={t('estimatesView.referenceEstimate', { number: String(est.number) })} display={`#${est.number}`} canEdit={est.status === 'draft'} /><div><RecordInlineField collection="estimates" record={est} field="notes" kind="textarea" label={t('estimatesView.notesEstimate', { number: String(est.number) })} canEdit={est.status === 'draft'} placeholder={t('estimatesView.addNotes')} /></div></>) },
+{ id: 'customer', header: t('estimatesView.customer2'), accessorFn: ({ est }) => est.customerName, cell: ({ row: { original: { est } } }) => (est.customerName) },
+{ id: 'date', header: t('estimatesView.date'), accessorFn: ({ est }) => est.date, cell: ({ row: { original: { est, label: _label } } }) => (<><RecordInlineField collection="estimates" record={est} field="date" kind="date" label={t('estimatesView.dateEstimate', { number: String(est.number) })} canEdit={est.status === 'draft'} /><div>{t('estimatesView.expires')} <RecordInlineField collection="estimates" record={est} field="expiryDate" kind="date" label={t('estimatesView.expiryEstimate', { number: String(est.number) })} canEdit={est.status === 'draft'} placeholder={t('estimatesView.addExpiry')} /></div></>) },
+{ id: 'status', header: t('estimatesView.status'), accessorFn: ({ est }) => est.status, cell: ({ row: { original: { est, progress, stage } } }) => (<><span className={`px-2 py-0.5 rounded-full text-xs font-bold uppercase ${STAGE_STYLE[stage]}`}>
                       {stage}
                     </span>
                     {isOrder(est) && (
                       <div className="mt-1 text-xs text-[var(--muted)]">
-                        {est.customerReference && <div>Customer ref {est.customerReference}</div>}
-                        {progress.invoices.length > 0 && <div>Invoiced {formatCurrency(progress.invoicedCents, est.currency)} ({progress.invoices.map((inv, i) => (
+                        {est.customerReference && <div>{t('estimatesView.customerRef', { customerReference: est.customerReference })}</div>}
+                        {progress.invoices.length > 0 && <div>{t('estimatesView.invoiced', { amount: formatCurrency(progress.invoicedCents, est.currency) })}{progress.invoices.map((inv, i) => (
                           <React.Fragment key={inv.id}>{i > 0 && ', '}<button type="button" onClick={() => openRecord({ type: 'invoice', id: inv.id })}
                             className="underline decoration-dotted underline-offset-2 hover:text-[var(--brass-text)]"
-                            title={`Open invoice ${inv.number || inv.id}`}>{inv.number || inv.id}</button></React.Fragment>
+                            title={t('estimatesView.openInvoice', { number: inv.number || inv.id })}>{inv.number || inv.id}</button></React.Fragment>
                         ))})</div>}
-                        {progress.leftCents > 0 && <div className="font-semibold text-[var(--text)]">{formatCurrency(progress.leftCents, est.currency)} left to invoice</div>}
+                        {progress.leftCents > 0 && <div className="font-semibold text-[var(--text)]">{t('estimatesView.leftInvoice', { amount: formatCurrency(progress.leftCents, est.currency) })}</div>}
                       </div>
                     )}</>) },
-{ id: 'amount', header: "Amount", accessorFn: ({ est }) => est.amountCents, cell: ({ row: { original: { est } } }) => (<div className="text-end tabular-nums">{<>{formatCurrency(est.amountCents, est.currency)}
+{ id: 'amount', header: t('estimateLinesEditor.amount'), accessorFn: ({ est }) => est.amountCents, cell: ({ row: { original: { est } } }) => (<div className="text-end tabular-nums">{<>{formatCurrency(est.amountCents, est.currency)}
                     {(() => {
                       const deposit = estimateDeposits(payments || [], est.id);
                       return deposit.receivedCents > 0 ? (
                         <div className="text-xs font-semibold text-[var(--pos)]">
-                          Deposit received {formatCurrency(deposit.receivedCents, est.currency)}{deposit.unappliedCents > 0 && est.status === 'converted' ? ' · apply it on the invoice' : ''}
+                          {t(deposit.unappliedCents > 0 && est.status === 'converted' ? 'estimatesView.depositReceivedApplyInvoice' : 'estimatesView.depositReceived', { amount: formatCurrency(deposit.receivedCents, est.currency) })}
                         </div>
                       ) : null;
                     })()}</>}</div>) },
-{ id: 'actions', header: "Actions", enableSorting: false, cell: ({ row: { original: { est, progress, stage, attachmentKey, label: _label } } }) => (<div className="text-end tabular-nums">{<><div className="flex items-center justify-end gap-1.5">
-                      <button type="button" aria-expanded={filesOpen(attachmentKey)} aria-label={`Manage files for estimate ${est.number || est.id}`}
-                        onClick={() => toggleFiles(attachmentKey)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--muted)] hover:text-[var(--brass-text)] focus-visible:outline focus-visible:outline-2" title="Files">
+{ id: 'actions', header: t('estimatesView.actions'), enableSorting: false, cell: ({ row: { original: { est, progress, stage, attachmentKey, label: _label } } }) => (<div className="text-end tabular-nums">{<><div className="flex items-center justify-end gap-1.5">
+                      <button type="button" aria-expanded={filesOpen(attachmentKey)} aria-label={t('estimatesView.manageFilesEstimate', { number: est.number || est.id })}
+                        onClick={() => toggleFiles(attachmentKey)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--muted)] hover:text-[var(--brass-text)] focus-visible:outline focus-visible:outline-2" title={t('estimatesView.files')}>
                         <Paperclip className="w-4 h-4" aria-hidden="true" />
                       </button>
-                      <button type="button" onClick={() => setPreviewEstimate(est)} aria-label={`Preview PDF for estimate ${est.number || est.id}`}
-                        className="inline-flex min-h-11 items-center justify-center gap-1 px-2 text-[var(--muted)] hover:text-[var(--brass-text)] hover:bg-[var(--elevated)] rounded-md transition-colors" title="Preview PDF">
+                      <button type="button" onClick={() => setPreviewEstimate(est)} aria-label={t('estimatesView.previewPdfEstimate', { number: est.number || est.id })}
+                        className="inline-flex min-h-11 items-center justify-center gap-1 px-2 text-[var(--muted)] hover:text-[var(--brass-text)] hover:bg-[var(--elevated)] rounded-md transition-colors" title={t('estimatesView.previewPdf')}>
                         <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                         {/* WCAG AA: slate-500 on the dark row's panel is 3.36:1; slate-300 reaches
                             ~10:1 and keeps the label readable in both themes. */}
-                        <span className="text-xs font-semibold dark:text-[var(--faint)]">Preview</span>
+                        <span className="text-xs font-semibold dark:text-[var(--faint)]">{t('estimatesView.preview')}</span>
                       </button>
-                      <button type="button" onClick={() => downloadDocumentPdf('estimate', est.id, currentWorkspaceId || 'default', `estimate_${est.number || est.id}.pdf`)} aria-label={`Download PDF for estimate ${est.number || est.id}`}
-                        className="inline-flex min-h-11 min-w-11 items-center justify-center text-[var(--muted)] hover:text-[var(--brass-text)] hover:bg-[var(--elevated)] rounded-md transition-colors" title="Download PDF">
+                      <button type="button" onClick={() => downloadDocumentPdf('estimate', est.id, currentWorkspaceId || 'default', `estimate_${est.number || est.id}.pdf`)} aria-label={t('estimatesView.downloadPdfEstimate', { number: est.number || est.id })}
+                        className="inline-flex min-h-11 min-w-11 items-center justify-center text-[var(--muted)] hover:text-[var(--brass-text)] hover:bg-[var(--elevated)] rounded-md transition-colors" title={t('estimatesView.downloadPdf')}>
                         <Download className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
                       {canTakeDeposit && !['converted', 'declined', 'expired'].includes(est.status) && (
-                        <button type="button" disabled={isGuest} title={isGuest ? 'Deposits need a signed-in workspace.' : undefined} onClick={() => { if (!isGuest) setDepositFor(est); }}
+                        <button type="button" disabled={isGuest} title={isGuest ? t('estimatesView.depositsNeedSignedWorkspace') : undefined} onClick={() => { if (!isGuest) setDepositFor(est); }}
                           className="px-2.5 py-1 text-xs font-semibold border border-[var(--line)] text-[var(--text)] rounded-md hover:bg-[var(--elevated)]"
-                          aria-label={`Take a deposit for estimate ${est.number || ''}`.trim()}>
-                          Deposit
+                          aria-label={t('estimatesView.takeDepositEstimate', { number: est.number || '' }).trim()}>
+                          {t('estimatesView.deposit')}
                         </button>
                       )}
                       {canWrite && stage === 'quote' && (
                         <>
                           <button type="button" onClick={() => { setOrdering(est.id); setCustomerReference(''); }}
                             className="px-2.5 py-1 text-xs font-semibold border border-[var(--brass)]/40 text-[var(--brass-text)] dark:text-[var(--brass-text)] rounded-md hover:bg-[var(--brass)]/10"
-                            aria-label={`Make estimate ${est.number || est.id} an order`} title="The customer said yes: invoice it in one go or in parts">
-                            Order
+                            aria-label={t('estimatesView.makeEstimateOrder', { number: est.number || est.id })} title={t('estimatesView.customerSaidYesInvoiceOne')}>
+                            {t('estimatesView.order')}
                           </button>
                           {currentWorkspaceId && !isGuest && <EstimateSignLink workspaceId={currentWorkspaceId} estimate={est} />}
                           <button type="button" onClick={() => void declineEstimate(est)}
                             className="px-2.5 py-1 text-xs text-[var(--muted)] hover:text-[var(--text)] hover:underline"
-                            aria-label={`Mark estimate ${est.number || est.id} declined`}>
-                            Declined
+                            aria-label={t('estimatesView.markEstimateDeclined', { number: est.number || est.id })}>
+                            {t('estimatesView.declined')}
                           </button>
                         </>
                       )}
                       {deliveriesShip && isOrder(est) && hasItemLines(est) && stage !== 'declined' && (
                         <button type="button" onClick={() => setDelivering(est)}
                           className="px-2.5 py-1 text-xs font-semibold border border-[var(--brass)]/40 text-[var(--brass-text)] dark:text-[var(--brass-text)] rounded-md hover:bg-[var(--brass)]/10 ms-1"
-                          aria-label={`Deliver order ${est.number || ''}`.trim()} title="Goods leaving: stock goes down and their cost is booked">
-                          Deliver
+                          aria-label={t('estimatesView.deliverOrder', { number: est.number || '' }).trim()} title={t('estimatesView.goodsLeavingStockGoesDown')}>
+                          {t('estimatesView.deliver')}
                         </button>
                       )}
                       {canWrite && isOrder(est) && progress.leftCents > 0 && stage !== 'declined' && (
                         <button type="button" onClick={() => setInvoicing(est)}
                           className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-md transition-colors ms-1"
-                          aria-label={`Invoice order ${est.number || ''}`.trim()}>
-                          <span>Invoice</span>
+                          aria-label={t('orderInvoiceDialog.invoiceOrder', { number: est.number || '' }).trim()}>
+                          <span>{t('estimatesView.invoice')}</span>
                           <ArrowRight className="w-3 h-3 rtl:rotate-180" aria-hidden="true" />
                         </button>
                       )}
                       {est.status !== 'converted' && !isOrder(est) && stage !== 'declined' && (
                         <button type="button" onClick={() => void handleConvertToInvoice(est)} disabled={convertingId !== null}
                           className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-md transition-colors ms-1 disabled:opacity-60 disabled:cursor-not-allowed"
-                          title="Create a draft invoice from this estimate — nothing is sent or posted until you review it">
-                          <span>{convertingId === est.id ? 'Converting…' : 'Convert to invoice'}</span>
+                          title={t('estimatesView.createDraftInvoiceFromEstimate')}>
+                          <span>{convertingId === est.id ? t('estimatesView.converting') : t('estimatesView.convertInvoice')}</span>
                           <ArrowRight className="w-3 h-3 rtl:rotate-180" aria-hidden="true" />
                         </button>
                       )}
                       {est.status === 'converted' && est.convertedInvoiceId && (
                         <button type="button" onClick={() => openRecord({ type: 'invoice', id: est.convertedInvoiceId! })}
                           className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold border border-[var(--pos)]/30/40 text-[var(--pos)] rounded-md hover:bg-[var(--pos)]/10 ms-1"
-                          aria-label={`Open the draft invoice for estimate ${est.number || est.id}`}
-                          title="The draft invoice this estimate became: open it to review, edit and send">
+                          aria-label={t('estimatesView.openDraftInvoiceEstimate', { number: est.number || est.id })}
+                          title={t('estimatesView.draftInvoiceEstimateBecameOpen')}>
                           <FileText className="w-3 h-3" aria-hidden="true" />
-                          <span>Open invoice</span>
+                          <span>{t('estimatesView.openInvoice2')}</span>
                         </button>
                       )}
                     </div>
                     <EstimateSignedNote signature={est.signature} />
-                    {dueMilestones(est.milestones, getLocalDateISO()).slice(0, 1).map(m => <p key={m.id} className="mt-1 text-right text-xs font-semibold text-[var(--warn)] dark:text-[var(--warn)]">Milestone due: <bdi>{m.label}</bdi> ({m.percent}%), {formatDate(m.due!)}</p>)}
+                    {dueMilestones(est.milestones, getLocalDateISO()).slice(0, 1).map(m => <p key={m.id} className="mt-1 text-right text-xs font-semibold text-[var(--warn)] dark:text-[var(--warn)]">{fillNodes(t('estimatesView.milestoneDue'), { label: <bdi>{m.label}</bdi>, percent: m.percent, date: formatDate(m.due!) })}</p>)}
                     {ordering === est.id && (
                       <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
-                        <label className="flex items-center gap-1 text-[var(--muted)]">Customer&apos;s reference
-                          <input value={customerReference} onChange={e => setCustomerReference(e.target.value)} placeholder="Their PO number (optional)"
+                        <label className="flex items-center gap-1 text-[var(--muted)]">{t('estimatesView.customersReference')}
+                          <input value={customerReference} onChange={e => setCustomerReference(e.target.value)} placeholder={t('estimatesView.theirPoNumberOptional')}
                             className="input-field px-2 py-1 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" />
                         </label>
-                        <button type="button" onClick={() => void confirmOrder(est)} className="px-2.5 py-1 rounded-md bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] font-semibold">Make it an order</button>
-                        <button type="button" onClick={() => setOrdering(null)} className="text-[var(--muted)] hover:underline">Cancel</button>
+                        <button type="button" onClick={() => void confirmOrder(est)} className="px-2.5 py-1 rounded-md bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] font-semibold">{t('estimatesView.makeOrder')}</button>
+                        <button type="button" onClick={() => setOrdering(null)} className="text-[var(--muted)] hover:underline">{t('estimateDepositDialog.cancel')}</button>
                       </div>
                     )}</>}</div>) }
 ]}
@@ -610,7 +629,7 @@ columns={[
         <PdfPreviewModal
           isOpen={!!previewEstimate}
           onClose={() => setPreviewEstimate(null)}
-          title={`Estimate ${previewEstimate.number || previewEstimate.id}`}
+          title={t('estimatesView.estimate2', { number: previewEstimate.number || previewEstimate.id })}
           documentType="estimate"
           documentId={previewEstimate.id}
           workspaceId={currentWorkspaceId || 'default'}

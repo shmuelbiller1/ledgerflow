@@ -9,6 +9,8 @@ import {
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 /** Code names, form numbers, paths and identifiers shown as-is: they are not words to translate (EU-G1). */
 const CODE_NAMES = { c0: 'Houston, Harris…' } as const;
@@ -24,6 +26,7 @@ const dollars = (cents: number) => formatCurrency(cents, 'USD');
  * Read-only: the import is previewed here, nothing is saved, posted or filed.
  */
 export default function GsaPerDiemReportView() {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const today = getLocalDateISO();
   const [fiscalChoice, setFiscalChoice] = useState('');
@@ -104,15 +107,15 @@ export default function GsaPerDiemReportView() {
         tableClassName="w-full text-sm"
         headRowClassName=""
         bodyClassName=""
-        emptyRow={<tr><td colSpan={5} className="py-2 px-2">{reportText('r.no-locality-matches-a-place-with-no-locality-of', 'No locality matches — a place with no locality of its own takes the standard rate, it is not given a neighbour\'s.')}</td></tr>}
+        emptyRow={<tr><td colSpan={5} className="py-2 px-2">{reportText('r.no-locality-matches-a-place-with-no-locality-of', 'No locality matches — a place with no locality of its own takes the standard rate, it is not given a neighbor\'s.')}</td></tr>}
         columns={[
           { header: reportText('r.locality', 'Locality'), className: "text-left font-normal py-1 px-2", headClassName: "text-left py-1 px-2", cell: (l) => gsaLocalityLabel(l) },
           { header: reportText('r.county-location-defined', 'County / location defined'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (l) => l.county },
           { header: reportText('r.m-ie-per-day', 'M&IE per day'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (l) => dollars(l.mieCents) },
           { header: reportText('r.lodging-cap-per-night', 'Lodging cap per night'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (l) => [...new Set(l.seasons.map(s => s.lodgingCents).filter((c): c is number => c !== null))].map(c => dollars(c)).join(' / ') || '—' },
           { header: reportText('r.seasons', 'Seasons'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (l) => l.seasons.some(s => s.begin)
-                  ? l.seasons.map(s => `${s.begin || '…'} to ${s.end || '…'}`).join('; ')
-                  : `All of FY${read.fiscalYear}` },
+                  ? l.seasons.map(s => t('gsaPerDiemReportView.to', { begin: s.begin || '…', end: s.end || '…' })).join('; ')
+                  : t('gsaPerDiemReportView.allFy', { fiscalYear: read.fiscalYear }) },
         ]}
       />
     </ReportTableScroll>}

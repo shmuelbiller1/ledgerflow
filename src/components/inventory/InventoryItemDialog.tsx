@@ -19,6 +19,8 @@ import RecordNotesPanel from '../common/RecordNotesPanel';
 import type { InventoryItem } from '../../types';
 
 import ItemImagePanel from './ItemImagePanel';
+import { inventoryWords } from '../../locales/areas/inventory';
+import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 interface InventoryItemDialogProps {
@@ -44,6 +46,7 @@ interface InventoryItemDialogProps {
 
 /** The add / edit item form of the Inventory screen (F-16: moved out of Inventory.tsx). */
 export default function InventoryItemDialog({ open, editingItem, categories, taxCodes = [], allItems = [], canChangeStock, stockActionsAvailable = true, currency = openBooksCurrency(), onClose, onSubmit, onItemImageChange, onAdjust, onRevalue }: InventoryItemDialogProps) {
+  const t = useArea(inventoryWords);
   const { formRef, clearFieldError } = useNativeFormErrors(open);
   // ISS-130: with stock on hand the cost is on the books; it changes by a revaluation, never by this form
   // ISS-130: stock above zero has a value on the books; its cost changes only through a revaluation
@@ -69,7 +72,7 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
     || partToAdd !== ''
     || JSON.stringify(parts) !== JSON.stringify(editingItem?.bundleParts || [])
     || JSON.stringify(documentDefaults) !== JSON.stringify(itemDefaults());
-  const requestClose = useGuardedClose(dirty, 'item', onClose, open);
+  const requestClose = useGuardedClose(dirty, t('inventoryItemDialog.item'), onClose, open);
   const { dialogProps: itemDialogProps, titleId: itemTitleId } = useDialog(requestClose, open);
   const choices = useMemo(() => bundlePartChoices(editingItem?.id || '', allItems), [allItems, editingItem?.id]);
   const partsProblem = parts.length ? bundleProblem({ id: editingItem?.id || '', name: '' }, parts, allItems) : undefined;
@@ -123,9 +126,9 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
             >
               <div className="p-4 md:p-8 border-b border-[var(--line)] flex items-center justify-between">
                 <h2 id={itemTitleId} className="text-xl font-black text-[var(--text)] tracking-tighter">
-                  {editingItem ? 'Edit Inventory Item' : 'New Inventory Item'}
+                  {editingItem ? t('inventoryItemDialog.editInventoryItem') : t('inventoryItemDialog.newInventoryItem')}
                 </h2>
-                <button type="button" aria-label="Close item dialog"
+                <button type="button" aria-label={t('inventoryItemDialog.closeItemDialog')}
                   onClick={requestClose} 
                   className="min-h-11 min-w-11 p-2 hover:bg-[var(--surface)] rounded-full transition-colors"
                 >
@@ -134,7 +137,7 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
               </div>
               <form ref={formRef} onInput={() => setFormEdited(true)} onChange={() => setFormEdited(true)} onSubmit={event => { if (partsProblem) { event.preventDefault(); formRef.current?.querySelector<HTMLSelectElement>('#inv-bundle-part')?.focus(); return; } setFormEdited(false); onSubmit(event); }} className="p-4 md:p-8 grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div className="sm:col-span-2 space-y-2">
-                  <label htmlFor="inv-item-name" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">Item Name</label>
+                  <label htmlFor="inv-item-name" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">{t('inventoryItemDialog.itemName')}</label>
                   <input 
                     id="inv-item-name" dir="auto"
                     name="name" 
@@ -144,7 +147,7 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                   />
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor="inv-sku" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">SKU</label>
+                  <label htmlFor="inv-sku" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">{t('inventoryItemDialog.sku')}</label>
                   <input 
                     id="inv-sku"
                     name="sku" 
@@ -154,7 +157,7 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                   />
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor="inv-category" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">Category</label>
+                  <label htmlFor="inv-category" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">{t('inventory.category')}</label>
                   <input 
                     id="inv-category"
                     name="category" 
@@ -164,19 +167,19 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                   />
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor="inv-item-type" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">Kind</label>
+                  <label htmlFor="inv-item-type" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">{t('inventoryItemDialog.kind')}</label>
                   <select id="inv-item-type" name="itemType" defaultValue={editingItem?.itemType || 'stock'} disabled={Boolean(editingItem?.quantityAtHand)}
                     className="input-field w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--line)] transition-all font-bold">
-                    <option value="stock">Stock item (counted, costed when sold)</option>
-                    <option value="service">Service (no stock: fills the price on invoices)</option>
+                    <option value="stock">{t('inventoryItemDialog.stockItemCountedCostedWhen')}</option>
+                    <option value="service">{t('inventoryItemDialog.serviceNoStockFillsPrice')}</option>
                   </select>
-                  {Boolean(editingItem?.quantityAtHand) && <p className="text-xs text-[var(--muted)]">It has stock on hand, so it stays a stock item.</p>}
+                  {Boolean(editingItem?.quantityAtHand) && <p className="text-xs text-[var(--muted)]">{t('inventoryItemDialog.hasStockHandSoStays')}</p>}
                 </div>
                 <datalist id="inv-category-options">
                   {categories.map(c => <option key={c} value={c} />)}
                 </datalist>
                 <div className="space-y-2">
-                  <label htmlFor="inv-unit-cost" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">Unit Cost ({currency})</label>
+                  <label htmlFor="inv-unit-cost" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">{t('inventoryItemDialog.unitCost', { currency })}</label>
                   <input 
                     id="inv-unit-cost"
                     name="unitCost" 
@@ -189,12 +192,12 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                     className="input-field w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--line)] transition-all font-bold read-only:opacity-70" 
                   />
                   {costLocked && editingItem && <p id="inv-unit-cost-locked" className="text-xs text-[var(--muted)]">
-                    It has stock on hand, so its cost is on the books: change it with a revaluation, which posts the difference.
-                    {onRevalue && <> <button type="button" onClick={() => onRevalue(editingItem)} className="min-h-11 px-1 font-semibold text-[var(--pos)] hover:underline">Revalue cost</button></>}
+                    {t('inventoryItemDialog.hasStockHandSoIts')}
+                    {onRevalue && <> <button type="button" onClick={() => onRevalue(editingItem)} className="min-h-11 px-1 font-semibold text-[var(--pos)] hover:underline">{t('inventoryItemDialog.revalueCost')}</button></>}
                   </p>}
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor="inv-unit-price" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">Unit Price ({currency})</label>
+                  <label htmlFor="inv-unit-price" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">{t('inventoryItemDialog.unitPrice', { currency })}</label>
                   <input 
                     id="inv-unit-price"
                     name="unitPrice" 
@@ -207,19 +210,19 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                 </div>
                 {editingItem ? (
                   <div className="space-y-2">
-                    <p className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">Quantity at Hand</p>
+                    <p className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">{t('inventoryItemDialog.quantityHand')}</p>
                     <div className="flex items-center justify-between px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-xl font-bold">
                       <span className="tabular-nums">{editingItem.quantityAtHand}</span>
                       {canChangeStock && (
                         <button type="button" disabled={!stockActionsAvailable} onClick={() => { if (stockActionsAvailable) onAdjust(editingItem); }} className="text-xs font-semibold text-[var(--pos)] hover:underline">
-                          Adjust stock
+                          {t('inventoryItemDialog.adjustStock')}
                         </button>
                       )}
                     </div>
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    <label htmlFor="inv-quantity" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">Opening stock</label>
+                    <label htmlFor="inv-quantity" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">{t('inventoryItemDialog.openingStock')}</label>
                     <input
                       id="inv-quantity"
                       name="quantity"
@@ -231,90 +234,90 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                       aria-describedby="inv-quantity-help"
                       className="input-field w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--line)] transition-all font-bold"
                     />
-                    <p id="inv-quantity-help" className="text-xs text-[var(--muted)]">{stockActionsAvailable ? 'Recorded at the unit cost against Opening Balance Equity.' : 'Opening stock needs a signed-in workspace. This item will start with zero stock.'}</p>
+                    <p id="inv-quantity-help" className="text-xs text-[var(--muted)]">{stockActionsAvailable ? t('inventoryItemDialog.recordedUnitCostAgainstOpening') : t('inventoryItemDialog.openingStockNeedsSignedWorkspace')}</p>
                   </div>
                 )}
                 <div className="space-y-2">
-                  <label htmlFor="inv-default-tax" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">Default tax code</label>
+                  <label htmlFor="inv-default-tax" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">{t('inventoryItemDialog.defaultTaxCode')}</label>
                   <select id="inv-default-tax" name="defaultTaxCodeId" defaultValue={editingItem?.defaultTaxCodeId || ''}
                     className="input-field w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--line)] transition-all font-bold">
-                    <option value="">No default (the invoice's tax choice)</option>
+                    <option value="">{t('inventoryItemDialog.noDefaultInvoicesTaxChoice')}</option>
                     {taxCodes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                   </select>
-                  <p className="text-xs text-[var(--muted)]">Choosing this item on an invoice fills this tax code; it can still be changed there.</p>
+                  <p className="text-xs text-[var(--muted)]">{t('inventoryItemDialog.choosingItemInvoiceFillsTax')}</p>
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor="inv-tax-category" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">Tax category</label>
+                  <label htmlFor="inv-tax-category" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">{t('inventoryItemDialog.taxCategory')}</label>
                   <select id="inv-tax-category" name="productTaxCategory" defaultValue={editingItem?.productTaxCategory || ''}
                     className="input-field w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--line)] transition-all font-bold">
-                    <option value="">General goods (the default)</option>
+                    <option value="">{t('inventoryItemDialog.generalGoodsDefault')}</option>
                     {TAX_CATEGORIES.filter(c => c.id !== 'general').map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
                   </select>
-                  <p className="text-xs text-[var(--muted)]">Which kind of thing this is, so a state's taxability table (Reports → Tax) can treat it correctly. It never changes a price or a posting.</p>
+                  <p className="text-xs text-[var(--muted)]">{t('inventoryItemDialog.whichKindThingSoStates')}</p>
                 </div>
                 <div className="md:col-span-2">
                   <DocumentDefaultsEditor side="item" value={documentDefaults} onChange={setDocumentDefaults} showTax={false} />
                   <input type="hidden" name="documentDefaults" value={JSON.stringify(documentDefaults)} />
                 </div>
                 <div className="space-y-2 md:col-span-2">
-                  <span id="inv-bundle-label" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">Bundle parts</span>
+                  <span id="inv-bundle-label" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">{t('inventoryItemDialog.bundleParts')}</span>
                   <input type="hidden" name="bundleParts" value={JSON.stringify(parts)} />
                   <div className="flex flex-wrap items-center gap-2" role="group" aria-labelledby="inv-bundle-label">
-                    <label htmlFor="inv-bundle-part" className="sr-only">Item to add as a bundle part</label>
+                    <label htmlFor="inv-bundle-part" className="sr-only">{t('inventoryItemDialog.itemAddAsBundlePart')}</label>
                     <select aria-invalid={Boolean(candidateProblem || partsProblem)} aria-describedby={[candidateProblem && 'inv-bundle-candidate-error', partsProblem && 'inv-bundle-parts-error'].filter(Boolean).join(' ') || undefined} id="inv-bundle-part" value={partToAdd} onChange={e => { clearFieldError('inv-bundle-qty'); setPartToAdd(e.target.value); }}
                       className="input-field max-w-full min-w-0 px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-2xl font-bold text-sm">
-                      <option value="">Choose an item…</option>
+                      <option value="">{t('inventoryItemDialog.chooseItem')}</option>
                       {choices.map(i => <option key={i.id} value={i.id}>{i.name}</option>)}
                     </select>
-                    <label htmlFor="inv-bundle-qty" className="sr-only">How many of the part one bundle holds</label>
+                    <label htmlFor="inv-bundle-qty" className="sr-only">{t('inventoryItemDialog.howManyPartOneBundle')}</label>
                     <input id="inv-bundle-qty" aria-invalid={Boolean(candidateProblem)} aria-describedby={candidateProblem ? 'inv-bundle-candidate-error' : undefined} type="number" min={1} step={1} value={partQuantity} onChange={e => setPartQuantity(e.target.value)}
                       className="input-field w-24 px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-2xl font-bold text-sm" />
-                    <button type="button" disabled={!partToAdd || Boolean(candidateProblem)} onClick={addPart} className="px-4 py-3 rounded-2xl bg-[var(--text)] text-[var(--surface)] text-xs font-black uppercase tracking-widest">Add part</button>
+                    <button type="button" disabled={!partToAdd || Boolean(candidateProblem)} onClick={addPart} className="px-4 py-3 rounded-2xl bg-[var(--text)] text-[var(--surface)] text-xs font-black uppercase tracking-widest">{t('inventoryItemDialog.addPart')}</button>
                   </div>
                   {candidateProblem && <p id="inv-bundle-candidate-error" role="alert" className="text-xs text-[var(--muted)]">{candidateProblem}</p>}
                   {parts.length > 0 && (
-                    <ul className="flex flex-wrap gap-2" aria-label="Bundle parts chosen">
+                    <ul className="flex flex-wrap gap-2" aria-label={t('inventoryItemDialog.bundlePartsChosen')}>
                       {parts.map(part => (
                         <li key={part.itemId} className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-[var(--line)] text-xs font-semibold">
-                          <span>{part.quantity} × {allItems.find(i => i.id === part.itemId)?.name || 'a removed item'}</span>
-                          <button type="button" aria-label={`Remove ${allItems.find(i => i.id === part.itemId)?.name || 'the removed part'}`}
+                          <span>{part.quantity} × {allItems.find(i => i.id === part.itemId)?.name || t('inventoryItemDialog.removedItem')}</span>
+                          <button type="button" aria-label={t('inventoryItemDialog.remove', { name: allItems.find(i => i.id === part.itemId)?.name || t('inventoryItemDialog.removedPart') })}
                             onClick={() => setParts(prev => prev.filter(p => p.itemId !== part.itemId))} className="min-h-11 min-w-11 text-[var(--muted)] hover:text-[var(--text)]">×</button>
                         </li>
                       ))}
                     </ul>
                   )}
                   {partsProblem && <p id="inv-bundle-parts-error" role="alert" className="text-xs text-[var(--warn)]">{partsProblem}</p>}
-                  <p className="text-xs text-[var(--muted)]">Record the parts and quantities that define this bundle. Automatic expansion into invoice lines is not available here; saving this configuration does not move stock or post an entry.</p>
+                  <p className="text-xs text-[var(--muted)]">{t('inventoryItemDialog.recordPartsQuantitiesDefineBundle')}</p>
                   <label className="flex items-center gap-2 text-xs text-[var(--muted)]">
                     <input type="checkbox" name="assembleOnDemand" defaultChecked={Boolean(editingItem?.assembleOnDemand)} />
-                    Assemble on demand — the kit is built from its parts when it is needed (a note only; the Reports → Kit Assembly plan reads the parts’ stock)
+                    {t('inventoryItemDialog.assembleDemandKitBuiltFrom')}
                   </label>
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor="inv-commodity-code" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">Commodity code</label>
+                  <label htmlFor="inv-commodity-code" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">{t('inventoryItemDialog.commodityCode')}</label>
                   <input id="inv-commodity-code" name="commodityCode" inputMode="numeric" pattern="[0-9]{4} ?[0-9]{2} ?[0-9]{2}" maxLength={11} defaultValue={itemTradeOf(editingItem).commodityCode}
-                    aria-describedby="inv-trade-help" placeholder="8 digits, e.g. 8471 3000"
+                    aria-describedby="inv-trade-help" placeholder={t('inventoryItemDialog.8DigitsEG8471')}
                     className="input-field w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--line)] transition-all font-bold" />
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor="inv-net-mass" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">Net mass per unit (kg)</label>
+                  <label htmlFor="inv-net-mass" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">{t('inventoryItemDialog.netMassPerUnitKg')}</label>
                   <input id="inv-net-mass" name="netMassKg" type="number" min={0} step="any" defaultValue={itemTradeOf(editingItem).netMassKg}
                     aria-describedby="inv-trade-help"
                     className="input-field w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--line)] transition-all font-bold" />
                 </div>
-                <p id="inv-trade-help" className="md:col-span-2 text-xs text-[var(--muted)]">For goods sold to or bought from other EU countries: the Intrastat report (Reports → Tax) groups them by this code and adds up their mass. Leave blank otherwise.</p>
+                <p id="inv-trade-help" className="md:col-span-2 text-xs text-[var(--muted)]">{t('inventoryItemDialog.goodsSoldBoughtFromOther')}</p>
                 {editingItem?.consignment ? (
                   <div className="space-y-2 md:col-span-2">
-                    <label htmlFor="inv-consignment" className="text-xs font-bold text-[var(--warn)] uppercase tracking-widest">Legacy consignment mark (retired)</label>
+                    <label htmlFor="inv-consignment" className="text-xs font-bold text-[var(--warn)] uppercase tracking-widest">{t('inventoryItemDialog.legacyConsignmentMarkRetired')}</label>
                     <select id="inv-consignment" name="consignment" defaultValue={editingItem.consignment}
                       className="input-field w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--line)] transition-all font-bold">
                       {CONSIGNMENT_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
-                    <p className="text-xs text-[var(--muted)]">Consignment is now tracked per Location label (Inventory → Consignment stock). Choose Regular stock here once you have moved this item&rsquo;s stock to a consignee or consignor location.</p>
+                    <p className="text-xs text-[var(--muted)]">{t('inventoryItemDialog.consignmentNowTrackedPerLocation')}</p>
                   </div>
                 ) : null}
                 <div className="space-y-2">
-                  <label htmlFor="inv-reorder-point" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">Reorder Point</label>
+                  <label htmlFor="inv-reorder-point" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">{t('inventoryItemDialog.reorderPoint')}</label>
                   <input 
                     id="inv-reorder-point"
                     name="reorderPoint" 
@@ -325,51 +328,51 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                   />
                 </div>
                 <fieldset className="space-y-2 md:col-span-2">
-                  <legend className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">Stock levels per location</legend>
+                  <legend className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">{t('inventoryItemDialog.stockLevelsPerLocation')}</legend>
                   <input type="hidden" name="locationLevels" value={levelsJson} />
                   {locationNodes.length === 0 && (
-                    <p className="text-xs text-[var(--muted)]">No locations yet — add Location values under Settings → Labels first.</p>
+                    <p className="text-xs text-[var(--muted)]">{t('inventoryItemDialog.noLocationsYetAddLocation')}</p>
                   )}
                   {locationNodes.map(node => {
                     const problem = levelProblem(levelDrafts[node.id]?.min || '', levelDrafts[node.id]?.max || '');
                     const errorId = `inv-level-error-${node.id}`;
                     return <div key={node.id} className="flex flex-wrap items-center gap-2">
                       <span className="text-xs font-semibold min-w-28 flex-1">{node.description}</span>
-                      <label htmlFor={`inv-level-min-${node.id}`} className="sr-only">Minimum at {node.description}</label>
-                      <input id={`inv-level-min-${node.id}`} type="number" min="0" step="1" placeholder="Min"
-                        aria-label={`Minimum at ${node.description}`} aria-invalid={Boolean(problem)} aria-describedby={problem ? errorId : undefined}
+                      <label htmlFor={`inv-level-min-${node.id}`} className="sr-only">{t('inventoryItemDialog.minimum', { description: node.description })}</label>
+                      <input id={`inv-level-min-${node.id}`} type="number" min="0" step="1" placeholder={t('inventoryItemDialog.min')}
+                        aria-label={t('inventoryItemDialog.minimum', { description: node.description })} aria-invalid={Boolean(problem)} aria-describedby={problem ? errorId : undefined}
                         value={levelDrafts[node.id]?.min || ''}
                         onChange={e => setLevelDrafts(prev => ({ ...prev, [node.id]: { min: e.target.value, max: prev[node.id]?.max || '' } }))}
                         className="input-field w-24 px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-2xl font-bold text-sm" />
-                      <label htmlFor={`inv-level-max-${node.id}`} className="sr-only">Maximum at {node.description}</label>
-                      <input id={`inv-level-max-${node.id}`} type="number" min="0" step="1" placeholder="Max"
-                        aria-label={`Maximum at ${node.description}`} aria-invalid={Boolean(problem)} aria-describedby={problem ? errorId : undefined}
+                      <label htmlFor={`inv-level-max-${node.id}`} className="sr-only">{t('inventoryItemDialog.maximum', { description: node.description })}</label>
+                      <input id={`inv-level-max-${node.id}`} type="number" min="0" step="1" placeholder={t('inventoryItemDialog.max')}
+                        aria-label={t('inventoryItemDialog.maximum', { description: node.description })} aria-invalid={Boolean(problem)} aria-describedby={problem ? errorId : undefined}
                         value={levelDrafts[node.id]?.max || ''}
                         onChange={e => setLevelDrafts(prev => ({ ...prev, [node.id]: { min: prev[node.id]?.min || '', max: e.target.value } }))}
                         className="input-field w-24 px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-2xl font-bold text-sm" />
                       {problem && <p id={errorId} role="alert" className="text-xs text-[var(--warn)]">{problem}</p>}
                     </div>;
                   })}
-                  <p className="text-xs text-[var(--muted)]">When a location falls below its minimum, the reorder suggestions offer to top it up to the maximum. Blank leaves the location out; this never moves stock by itself.</p>
+                  <p className="text-xs text-[var(--muted)]">{t('inventoryItemDialog.whenLocationFallsBelowIts')}</p>
                 </fieldset>
                 <div className="space-y-2">
-                  <label htmlFor="inv-uom" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">UOM (e.g. pack, kg)</label>
+                  <label htmlFor="inv-uom" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">{t('inventoryItemDialog.uomEGPackKg')}</label>
                   <input 
                     id="inv-uom" dir="auto"
                     name="measurementUnit" 
                     type="text" 
                     list="inv-uom-options"
                     defaultValue={editingItem?.measurementUnit}
-                    placeholder="Optional"
+                    placeholder={t('consignorSupplierSection.optional')}
                     className="input-field w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--line)] transition-all font-bold" 
                   />
-                  <p className="text-xs text-[var(--muted)]">Choose a suggested unit or keep your own label, including Hebrew. The unit and package size are item settings; this form does not convert posted stock or invoice quantities.</p>
+                  <p className="text-xs text-[var(--muted)]">{t('inventoryItemDialog.chooseSuggestedUnitKeepYour')}</p>
                   <datalist id="inv-uom-options">
                     {UNITS.map(u => <option key={u.id} value={u.id}>{u.label}</option>)}
                   </datalist>
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor="inv-units-per-pkg" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">Units per Package</label>
+                  <label htmlFor="inv-units-per-pkg" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">{t('inventoryItemDialog.unitsPerPackage')}</label>
                   <input 
                     id="inv-units-per-pkg"
                     name="unitsPerPackage" 
@@ -383,18 +386,18 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                 <div className="sm:col-span-2 pt-4">
                   <AsyncButton 
                     type="submit" disabled={Boolean(partsProblem)}
-                    loadingText={editingItem ? 'Updating...' : 'Adding...'}
+                    loadingText={editingItem ? t('inventoryItemDialog.updating') : t('inventoryItemDialog.adding')}
                     className="w-full py-5 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl font-black hover:brightness-95 transition-all shadow-xl shadow-zinc-900/20"
                   >
-                    {editingItem ? 'Update Item' : 'Add to Inventory'}
+                    {editingItem ? t('inventoryItemDialog.updateItem') : t('inventoryItemDialog.addInventory')}
                   </AsyncButton>
                 </div>
               </form>
               {editingItem?.id && (
                 <div className="space-y-6 p-4 md:p-8 border-t border-[var(--line)]">
-                  <ItemImagePanel itemId={editingItem.id} itemName={editingItem.name || 'this item'} workspaceId={editingItem.workspaceId || ''}
+                  <ItemImagePanel itemId={editingItem.id} itemName={editingItem.name || t('inventoryItemDialog.item2')} workspaceId={editingItem.workspaceId || ''}
                     onChange={() => onItemImageChange?.(editingItem.id)} />
-                  <RecordNotesPanel entityType="item" entityId={editingItem.id} entityName={editingItem.name || 'this item'}
+                  <RecordNotesPanel entityType="item" entityId={editingItem.id} entityName={editingItem.name || t('inventoryItemDialog.item2')}
                     metadata={(editingItem as { metadata?: Record<string, unknown> }).metadata}
                     canEdit={canChangeStock} />
                 </div>

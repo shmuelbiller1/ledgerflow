@@ -37,6 +37,8 @@ const APPEARANCE_KEYS = [
   'lf_font_size_scale', 'lf_font_size_preset', 'lf_font_family', 'lf_row_density', 'lf_accent_color',
   'lf_high_contrast', 'lf_reduce_motion', 'lf_theme', 'lf_date_format', 'lf_number_decimals', 'lf_default_landing',
 ] as const;
+/** The language of the app. It follows the person like the rest, and is how the server knows which language to email them in. */
+export const APP_LANGUAGE_KEY = 'lf_language';
 
 export const MAX_LAYOUT_KEYS = 300;
 export const MAX_LAYOUT_VALUE = 20_000;
@@ -48,7 +50,7 @@ export function isLayoutKey(key: string): boolean {
   return (LAYOUT_KEYS as readonly string[]).includes(key) || LAYOUT_PREFIXES.some(p => key.startsWith(p));
 }
 export function isSyncedKey(key: string): boolean {
-  return isLayoutKey(key) || (APPEARANCE_KEYS as readonly string[]).includes(key) || key.startsWith(PERSONAL_CURRENCY_PREFIX);
+  return isLayoutKey(key) || (APPEARANCE_KEYS as readonly string[]).includes(key) || key === APP_LANGUAGE_KEY || key.startsWith(PERSONAL_CURRENCY_PREFIX);
 }
 /** A person-scoped key belongs to `uid` only when it names them; unscoped keys are this browser's. */
 export function belongsTo(key: string, uid: string | undefined): boolean {
@@ -83,6 +85,8 @@ export function applyLayout(values: Record<string, string>, uid?: string, store:
   let changed = false;
   // a setup key this browser has but the saved setup does not was reset on another device
   for (const key of keysOf(store, k => isSyncedKey(k) && belongsTo(k, uid))) {
+    // a setup saved before the language was part of it says nothing about the language
+    if (key === APP_LANGUAGE_KEY) continue;
     // only an entry the profile could have held is gone because of a reset; a full profile proves nothing
     if (!(key in values) && fits(key, store.getItem(key)) && Object.keys(values).length < MAX_LAYOUT_KEYS) { store.removeItem(key); changed = true; }
   }

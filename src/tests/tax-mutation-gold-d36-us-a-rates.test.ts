@@ -25,12 +25,14 @@ test('D-36 us-a: the FICA/FUTA year and the withholding table in force, first an
   assert.equal(getFicaRatesOn('2026-12-31').socialSecurityWageBaseCents, 18_450_000);
   assert.equal(getFicaRatesOn('2025-12-31').socialSecurityWageBaseCents, 17_610_000);
   assert.equal(getFicaRatesOn('2025-01-01').socialSecurityWageBaseCents, 17_610_000);
-  assert.equal(error(() => getFicaRatesOn('2027-01-01')), 'No FICA/FUTA rates available for date "2027-01-01". Supported range: 2025-01-01 to 2026-12-31.');
-  assert.equal(error(() => getFicaRatesOn('2024-12-31')), 'No FICA/FUTA rates available for date "2024-12-31". Supported range: 2025-01-01 to 2026-12-31.');
+  assert.equal(error(() => getFicaRatesOn('2028-01-01')), 'No FICA/FUTA rates available for date "2028-01-01". Supported range: 2025-01-01 to 2027-12-31.');
+  assert.equal(error(() => getFicaRatesOn('2024-12-31')), 'No FICA/FUTA rates available for date "2024-12-31". Supported range: 2025-01-01 to 2027-12-31.');
   assert.equal(getFederalWithholdingTable('single', false, '2026-12-31')?.validFrom, '2026-01-01');
   assert.equal(getFederalWithholdingTable('single', false, '2025-12-31')?.validFrom, '2025-01-01');
   assert.equal(getFederalWithholdingTable('head_of_household', true, '2026-01-01')?.validTo, '2026-12-31');
-  assert.equal(getFederalWithholdingTable('single', false, '2027-01-01'), undefined);
+  assert.equal(getFederalWithholdingTable('single', false, '2027-01-01')?.validTo, '2027-12-31');
+  assert.equal(getFicaRatesOn('2027-01-01').socialSecurityWageBaseCents, 19_230_000);
+  assert.equal(getFederalWithholdingTable('single', false, '2028-01-01'), undefined);
 });
 
 test('D-36 us-a: withholding, FICA and FUTA default to 1 January 2026; no wage is no tax on any date', () => {
@@ -75,7 +77,7 @@ test('D-36 us-a: past every wage base, nothing more is due (and never less than 
 
 test('D-36 us-a: the mileage and per-diem rows in force, by vehicle, day and currency', () => {
   const us = mileageRateFor({ country: 'US', date: '2026-12-31T23:00:00Z', unit: 'mi', currency: 'USD' });
-  assert.deepEqual([us?.row.validFrom, us?.rateText, us?.matchesCurrency, us?.matchesUnit], ['2026-01-01', '0.725', true, true]);
+  assert.deepEqual([us?.row.validFrom, us?.rateText, us?.matchesCurrency, us?.matchesUnit], ['2026-07-01', '0.76', true, true]);
   assert.equal(mileageRateFor({ country: 'US', date: '2026-03-01', unit: 'km', currency: 'EUR' })?.matchesCurrency, false);
   assert.equal(mileageRateFor({ country: 'US', date: '2026-03-01', unit: 'km', currency: 'USD' })?.matchesUnit, false);
   assert.equal(mileageRateFor({ country: 'GB', date: '2026-05-01', vehicle: 'motorcycle', unit: 'mi', currency: 'GBP' })?.rateText, '0.24');
@@ -97,7 +99,7 @@ test('D-36 us-a: the line under a suggested rate says what it is, per what, and 
   const irs = '(Internal Revenue Service, https://www.irs.gov/newsroom/irs-sets-2026-business-standard-mileage-rate-at-725-cents-per-mile-up-25-cents, read 2026-11-22)';
   assert.equal(rateSuggestionText(us, '2026-03-01'), `The table suggests USD 0.725 per mile for 2026-03-01. It fills the rate while the field is empty; what you type is what the claim records. ${irs}`);
   const onKm = mileageRateFor({ country: 'US', date: '2026-03-01', unit: 'km', currency: 'USD' })!;
-  assert.equal(rateSuggestionText(onKm, '2026-03-01'), `The table suggests USD 0.725 per mile for 2026-03-01. The rate is per mile, so it does not fill this kilometre line. ${irs}`);
+  assert.equal(rateSuggestionText(onKm, '2026-03-01'), `The table suggests USD 0.725 per mile for 2026-03-01. The rate is per mile, so it does not fill this kilometer line. ${irs}`);
   const kmRow: MileageSuggestion = { ...us, row: { ...us.row, unit: 'km' }, matchesUnit: false };
   assert.equal(rateSuggestionText(kmRow, '2026-03-01'), `The table suggests USD 0.725 per km for 2026-03-01. The rate is per km, so it does not fill this mile line. ${irs}`);
   const gsa = '(U.S. General Services Administration, https://www.gsa.gov/travel/plan-a-trip/per-diem-rates, read 2026-10-21)';

@@ -199,8 +199,9 @@ export function buildSampleBusinessYear(options: SampleBusinessYearOptions = {})
     for (let m = 0; m < 12; m++) monthly[`${year}-${pad2(m + 1)}`] = (idx < 2 ? 4_500_000 : 1_250_000) + m * 65_000;
     return {
       id: `bud-${idx + 1}`, workspaceId: wsId, name: `${accountById.get(accountId)?.name || accountId} ${year}`,
-      accountId, year, amountCents: Object.values(monthly).reduce((s, v) => s + v, 0), monthlyAmounts: monthly, currency: 'USD',
-    } as unknown as Budget;
+      uid: 'owner-sample', targetType: 'account', targetId: accountId, period: String(year), createdAt: `${startDate}T00:00:00Z`,
+      amountCents: Object.values(monthly).reduce((s, v) => s + v, 0),
+    } as Budget;
   });
 
   const customers: Customer[] = Array.from({ length: 36 }, (_, idx) => {
@@ -253,7 +254,7 @@ export function buildSampleBusinessYear(options: SampleBusinessYearOptions = {})
       id: `item-${padN(i + 1, 3)}`, workspaceId: wsId,
       sku: isService ? `SRV-${padN(i - 35, 3)}` : `SKU-${padN(i + 1, 3)}`,
       name: isService ? `Field Calibration Service ${i - 35}` : `Precision Valve & Sensor ${i + 1}`,
-      category: isService ? 'Services' : i < 12 ? 'Serialised Hardware' : i < 24 ? 'Batch Consumables' : 'Fittings & Spares',
+      category: isService ? 'Services' : i < 12 ? 'Serialized Hardware' : i < 24 ? 'Batch Consumables' : 'Fittings & Spares',
       itemType: isService ? 'service' : 'stock',
       unitCostCents, unitPriceCents, quantityAtHand: 0,
       reorderPoint: isService ? 0 : 18 + (i % 5) * 6,

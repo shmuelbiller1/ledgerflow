@@ -148,4 +148,33 @@ describe('Month-End Close: this client\'s own steps', () => {
     await waitFor(() => assert.ok(screen.getByText('Count the stock')));
     assert.equal((useAuthStore.getState().workspaces[0] as { closeSteps?: CloseStep[] }).closeSteps?.length, 3);
   });
+
+  test('closing one company: what stands under it closes too only when that is ticked', async () => {
+    open('owner');
+    const ws = useAuthStore.getState().workspaces[0];
+    act(() => {
+      useAuthStore.setState({ workspaces: [{ ...ws, closeSteps: [], dimensions: [{ id: 'world', name: 'Company', isWorld: true }] } as never] });
+      useLedgerStore.setState({ transactions: [{ id: 't1', workspaceId: ws.id, date: '2026-05-04', description: 'Sale', status: 'completed', type: 'actual', currency: 'USD', totalAmountCents: 0,
+        lines: [{ accountId: 'a', amountCents: 0, dimensions: { world: 'ALPHA' } }] } as never] });
+    });
+    const box = () => screen.queryByRole('checkbox', { name: /^Also everything under ALPHA/ }) as HTMLInputElement | null;
+    assert.equal(box(), null, 'no question about it for the whole business');
+    const choose = (value: string) => fireEvent.change(screen.getByLabelText('Company to close'), { target: { value } });
+    const close = async () => {
+      calls = [];
+      const button = screen.getByRole('button', { name: /^Soft close/ }) as HTMLButtonElement;
+      await waitFor(() => assert.equal(button.disabled, false));
+      fireEvent.click(button);
+      await waitFor(() => assert.ok(calls.some(c => c.url.endsWith('/periods/2026-05/close'))));
+      return calls.find(c => c.url.endsWith('/periods/2026-05/close'))!.body;
+    };
+    choose('ALPHA');
+    assert.equal(box()!.checked, false, 'off until someone ticks it');
+    assert.deepEqual(await close(), { mode: 'soft', world: 'ALPHA' });
+    fireEvent.click(box()!);
+    assert.deepEqual(await close(), { mode: 'soft', world: 'ALPHA', beneath: true });
+    choose('');
+    choose('ALPHA');
+    assert.equal(box()!.checked, false, 'asked again for each company');
+  });
 });

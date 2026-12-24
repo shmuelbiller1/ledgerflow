@@ -1,22 +1,9 @@
 import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
+import { useKeptState } from '../../hooks/useKeptState';
 import { useDialog } from '../../hooks/useDialog';
 import React, { useState, useEffect, useId } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  FileText, 
-  Upload, 
-  Search, 
-  Trash2, 
-  Download, 
-  ExternalLink,
-  Paperclip,
-  CheckCircle2,
-  Clock,
-  X,
-  File,
-  Brain,
-  Sparkles
-} from 'lucide-react';
+import { FileText, Upload, Search, Trash2, Download, ExternalLink, Paperclip, CheckCircle2, Clock, X, File, Brain, Sparkles } from 'lucide-react';
 import { cn, safeConfirm, formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { safeDownloadDocumentUrl, safeEmbeddedDocumentUrl } from '../../lib/documentUrl';
 import AsyncButton from '../ui/AsyncButton';
@@ -42,10 +29,13 @@ import { inBackground } from '../../lib/inBackground';
 import { runWrite } from '../../lib/runCommand';
 import { removeAttachment } from '../../services/attachmentActions';
 import EvidenceIntakePanel from './EvidenceIntakePanel';
+import { forensicsWords } from '../../locales/areas/forensics';
+import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 
 function Vault() {
+  const words = useArea(forensicsWords);
   const bookCurrency = useBookCurrency();
   const uploadId = useId();
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
@@ -55,11 +45,11 @@ function Vault() {
   const accounts = useLedgerStore(s => s.accounts);
   const [documents, setDocuments] = useState<Array<CloudDocument & { uploadKey?: string }>>([]);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [filterTag, setFilterTag] = useState<string | null>(null);
+  const [searchTerm, setSearchTerm] = useKeptState('documents.search', '');
+  const [filterTag, setFilterTag] = useKeptState<string | null>('documents.tag', null);
   // J-7: filter by file type, by the record it belongs to, and by month (a tag filter still works).
   const [fileType, setFileType] = useState<DocumentFileType | 'all'>('all');
-  const [linkedTo, setLinkedTo] = useState<DocumentLinkKind | 'unlinked' | 'all'>('all');
+  const [linkedTo, setLinkedTo] = useKeptState<DocumentLinkKind | 'unlinked' | 'all'>('documents.linked', 'all');
   const [month, setMonth] = useState<string | 'all'>('all');
   const [loadError, setLoadError] = useState('');
   const [loadVersion, setLoadVersion] = useState(0);
@@ -100,7 +90,7 @@ function Vault() {
       setLoading(false);
     }, (failure?: { message?: string }) => {
       // a failed read is not "no documents": say so and offer the retry
-      setLoadError(failure?.message || 'The documents could not be loaded.');
+      setLoadError(failure?.message || forensicsWords.t('vault.documentsCouldNotBeLoaded'));
       setLoading(false);
     });
   }, [workspaceId, uid, setSafeTimeout, loadVersion]);
@@ -111,11 +101,11 @@ function Vault() {
     if (!file) return;
 
     if (file.size > 700000) {
-      toast.error('File too large. Maximum size is 700KB to safely fit within database document limits.');
+      toast.error(words('vault.fileTooLargeMaximumSize'));
       return;
     }
 
-    const toastId = toast.loading('Uploading document...');
+    const toastId = toast.loading(words('vault.uploadingDocument'));
     
     try {
       const reader = new FileReader();
@@ -140,7 +130,7 @@ function Vault() {
 
           if (!workspaceId || !uid) {
             // guest mode: nothing is saved anywhere, and the message says so
-            toast.success('Kept on this screen only: sign in to save documents', { id: toastId });
+            toast.success(words('vault.keptScreenOnlySignSave'), { id: toastId });
             return;
           }
           try {
@@ -158,21 +148,21 @@ function Vault() {
           } catch (saveErr) {
             // not saved: it doesn't stay on the list as if it were
             setDocuments(prev => prev.filter(d => d.id !== generatedId));
-            toast.error(`Not saved: ${(saveErr as Error)?.message || 'the database refused it'}`, { id: toastId });
+            toast.error(words('vault.notSaved', { message: (saveErr as Error)?.message || words('vault.databaseRefused') }), { id: toastId });
             return;
           }
 
-          toast.success('Document uploaded to Vault', { id: toastId });
+          toast.success(words('vault.documentUploadedVault'), { id: toastId });
         } catch (uploadErr) {
-          toast.error((uploadErr as Error)?.message || 'Failed to save document to database', { id: toastId });
+          toast.error((uploadErr as Error)?.message || words('vault.failedSaveDocumentDatabase'), { id: toastId });
         }
       };
       reader.onerror = () => {
-        toast.error('Failed to read file', { id: toastId });
+        toast.error(words('vault.failedReadFile'), { id: toastId });
       };
       reader.readAsDataURL(file);
     } catch (err) {
-      toast.error((err as Error)?.message || 'Failed to upload document', { id: toastId });
+      toast.error((err as Error)?.message || words('vault.failedUploadDocument'), { id: toastId });
     }
   };
 
@@ -189,9 +179,9 @@ function Vault() {
     } catch (saveErr) {
       if (useAuthStore.getState().currentWorkspaceId !== scanFor) return false;
       setUnsavedOcr({ docId: doc.id, text: ocrText });
-      toast.error('Scanned draft is ready, but searchable OCR text could not be saved', {
+      toast.error(words('vault.scannedDraftReadyButSearchable'), {
         ...(toastId !== undefined ? { id: toastId } : {}),
-        description: (saveErr as Error)?.message || 'Save failed',
+        description: (saveErr as Error)?.message || words('vault.saveFailed'),
       });
       return false;
     }
@@ -199,7 +189,7 @@ function Vault() {
 
   const handleScanReceipt = async () => {
     if (!selectedDoc || isScanning) return;
-    const toastId = toast.loading('Initializing Deep OCR Scan...');
+    const toastId = toast.loading(words('vault.initializingDeepOcrScan'));
     const scanFor = workspaceId;
     const sameBooks = () => useAuthStore.getState().currentWorkspaceId === scanFor;
     setIsScanning(true);
@@ -209,14 +199,14 @@ function Vault() {
     try {
       const sourceUrl = safeEmbeddedDocumentUrl(selectedDoc.fileUrl);
       if (!sourceUrl) {
-        toast.error('This file address is not a PDF, image or https link, so it cannot be scanned.', { id: toastId });
+        toast.error(words('vault.fileAddressNotPdfImage'), { id: toastId });
         return;
       }
       const response = await fetch(sourceUrl);
-      if (!response.ok) throw new Error(`The document could not be fetched (HTTP ${response.status}).`);
+      if (!response.ok) throw new Error(words('vault.documentCouldNotBeFetched', { status: response.status }));
       const blob = await response.blob();
       const file = new window.File([blob], selectedDoc.name, { type: selectedDoc.mimeType });
-      toast.loading('Analyzing document structure...', { id: toastId });
+      toast.loading(words('vault.analyzingDocumentStructure'), { id: toastId });
       const parsedData = await aiService.parseReceipt(file);
       const draft = parsedData as (typeof parsedData & { status?: string; needsReview?: string[]; confidence?: number }) | null;
       if (!sameBooks()) { toast.dismiss(toastId); return; }
@@ -225,14 +215,14 @@ function Vault() {
         const ocrText = buildScannedOcrText(draft);
         if (ocrText && !(await persistDocOcr(selectedDoc, ocrText, toastId))) return;
         const unclear = draft.needsReview ?? [];
-        if (unclear.length) toast.warning(`Draft ready. Check before recording: ${unclear.join(', ')}`, { id: toastId });
-        else toast.success('Document analysis complete', { id: toastId });
+        if (unclear.length) toast.warning(words('vault.draftReadyCheckBeforeRecording', { unclear: unclear.join(', ') }), { id: toastId });
+        else toast.success(words('vault.documentAnalysisComplete'), { id: toastId });
       } else {
-        throw new Error("Could not extract meaningful ledger data from document.");
+        throw new Error(words('vault.couldNotExtractMeaningfulLedger'));
       }
     } catch (err) {
       if (!sameBooks()) { toast.dismiss(toastId); return; }
-      toast.error('AI processing failed', { id: toastId, description: (err as Error)?.message || 'Unknown network error' });
+      toast.error(words('vault.aiProcessingFailed'), { id: toastId, description: (err as Error)?.message || words('vault.unknownNetworkError') });
     } finally {
       setIsScanning(false);
     }
@@ -241,16 +231,16 @@ function Vault() {
   const handleInjectTransaction = async () => {
     if (!selectedDoc || !extractedData) return;
     if (workspaceId && selectedDoc.workspaceId && selectedDoc.workspaceId !== workspaceId) {
-      toast.error('This document belongs to other books. Open it there to record it.');
+      toast.error(words('vault.documentBelongsOtherBooksOpen'));
       return;
     }
     if (selectedDoc.linkedTransactionId) {
-      toast.info('This document is already linked to a ledger entry.');
+      toast.info(words('vault.documentAlreadyLinkedLedgerEntry'));
       return;
     }
 
     if (extractedData.totalAmountCents === undefined) {
-      toast.error('The total could not be read exactly. Enter the receipt by hand with its total.');
+      toast.error(words('vault.totalCouldNotBeRead'));
       return;
     }
 
@@ -259,19 +249,19 @@ function Vault() {
       return;
     }
 
-    const toastId = toast.loading('Injecting into ledger...');
+    const toastId = toast.loading(words('vault.injectingIntoLedger'));
 
     try {
       const amountCents = Math.abs(extractedData.totalAmountCents ?? 0);
-      const vendor = extractedData.vendorName || extractedData.merchant || extractedData.description || 'Receipt Auto-sync';
+      const vendor = extractedData.vendorName || extractedData.merchant || extractedData.description || words('vault.receiptAutoSync');
 
       const receiptPayload = receiptToRecord(extractedData, vendor);
 
       const validation = validateReceiptPayload(receiptPayload);
       if (!validation.valid) {
-        toast.error('Receipt validation failed', {
+        toast.error(words('vault.receiptValidationFailed'), {
           id: toastId,
-          description: validation.error || 'Invalid receipt data'
+          description: validation.error || words('vault.invalidReceiptData')
         });
         return;
       }
@@ -308,38 +298,38 @@ function Vault() {
       }) ?? {};
       const createdTxId = resData.transaction?.id || resData.id || receiptOpId;
 
-      if (!createdTxId) throw new Error('The ledger entry was created but its id was not returned. Check the ledger before retrying.');
+      if (!createdTxId) throw new Error(words('vault.ledgerEntryWasCreatedBut'));
       await saveDocument(workspaceId || selectedDoc.workspaceId, {
         id: selectedDoc.id,
         linkedTransactionId: createdTxId,
       });
       setDocuments(prev => prev.map(d => d.id === selectedDoc.id ? { ...d, linkedTransactionId: createdTxId } : d));
 
-      toast.success('Ledger injected and cryptographically linked!', { id: toastId });
+      toast.success(words('vault.ledgerInjectedCryptographicallyLinked'), { id: toastId });
       setExtractedData(null);
       setSelectedDoc(null);
     } catch (err) {
-      toast.error('Failed to inject into ledger', { id: toastId, description: (err as Error)?.message });
+      toast.error(words('vault.failedInjectIntoLedger'), { id: toastId, description: (err as Error)?.message });
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!safeConfirm('Are you sure you want to delete this document?')) return;
+    if (!safeConfirm(words('vault.youSureYouWantDelete'))) return;
     if (!workspaceId || !uid) {
       setDocuments(prev => prev.filter(d => d.id !== id));
       // the delete button sits inside the card that opens the document, and the click can still land
       // there; the functional form closes the overlay even when this handler captured no selection
       setSelectedDoc(prev => (prev?.id === id ? null : prev));
-      toast.success('Document removed from this screen');
+      toast.success(words('vault.documentRemovedFromScreen'));
       return;
     }
     try {
       await removeAttachment(workspaceId, id);
       setDocuments(prev => prev.filter(d => d.id !== id));
       setSelectedDoc(prev => (prev?.id === id ? null : prev));
-      toast.success('Document deleted');
+      toast.success(words('vault.documentDeleted'));
     } catch (err) {
-      toast.error(err instanceof Error && err.message ? err.message : 'The document could not be removed.');
+      toast.error(err instanceof Error && err.message ? err.message : words('vault.documentCouldNotBeRemoved'));
     }
   };
 
@@ -352,7 +342,7 @@ function Vault() {
   const selectedOwner = selectedDoc ? documentOwnerLabel(selectedDoc) : null;
 
   const allTags = Array.from(new Set(documents.flatMap(d => d.tags || [])));
-  const FILE_TYPE_LABELS: Record<DocumentFileType, string> = { pdf: 'PDF', image: 'Image', spreadsheet: 'Spreadsheet', document: 'Document', other: 'Other' };
+  const FILE_TYPE_LABELS: Record<DocumentFileType, string> = { pdf: 'PDF', image: words('vault.image'), spreadsheet: words('vault.spreadsheet'), document: words('vault.document'), other: words('vault.other') };
   const clearFilters = () => {
     setSearchTerm('');
     setFileType('all');
@@ -369,15 +359,15 @@ function Vault() {
     <div className="space-y-8 h-full min-w-0 flex flex-col">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 min-w-0">
         <div>
-          <h1 className="text-3xl md:text-5xl font-black text-[var(--text)] tracking-tighter mb-2">Documents</h1>
-          <p className="text-[var(--muted)] font-black text-xs uppercase tracking-widest truncate opacity-80">Enterprise Secure Storage • Encryption Active</p>
+          <h1 className="text-3xl md:text-5xl font-black text-[var(--text)] tracking-tighter mb-2">{words('vault.documents')}</h1>
+          <p className="text-[var(--muted)] font-black text-xs uppercase tracking-widest truncate opacity-80">{words('vault.enterpriseSecureStorageEncryptionActive')}</p>
         </div>
         <div className="flex items-center gap-4">
           <label htmlFor={uploadId} className="h-12 px-6 bg-[var(--brass)] text-[var(--ink)] rounded-xl cursor-pointer flex items-center gap-3 font-bold text-xs uppercase tracking-wider hover:opacity-90 transition-all shadow-md group">
             <div className="w-7 h-7 bg-black/10 rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform">
               <Upload aria-hidden="true" size={16} />
             </div>
-            Protocol Upload
+            {words('vault.protocolUpload')}
             <input id={uploadId} type="file" className="hidden" onChange={handleFileUpload} />
           </label>
         </div>
@@ -389,10 +379,10 @@ function Vault() {
         <div className="relative min-w-0 w-full sm:w-auto flex-1">
           <Search aria-hidden="true" className="absolute left-6 top-1/2 -translate-y-1/2 text-[var(--muted)] opacity-40" size={24} />
           <input 
-            aria-label="Search documents by name, tag, or checksum"
+            aria-label={words('vault.searchDocumentsNameTagChecksum')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search documents by name, tag, OCR text, or checksum..."
+            placeholder={words('vault.searchDocumentsNameTagOcr')}
             className="input-field w-full pl-16 pr-6 h-12 bg-transparent border-none focus:ring-0 text-sm font-bold placeholder:opacity-30"
           />
         </div>
@@ -418,43 +408,43 @@ function Vault() {
       {/* J-7: filter by file type, by the record the file belongs to, and by month. */}
       <div className="flex flex-wrap items-end gap-3 bg-[var(--surface)] p-3 rounded-2xl border border-[var(--line)]">
         <div className="space-y-1">
-          <label htmlFor="doc-type" className="block text-xs font-black uppercase tracking-widest text-[var(--muted)]">Type</label>
+          <label htmlFor="doc-type" className="block text-xs font-black uppercase tracking-widest text-[var(--muted)]">{words('vault.type')}</label>
           <select id="doc-type" value={fileType} onChange={e => setFileType(e.target.value as DocumentFileType | 'all')}
             className="input-field h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]">
-            <option value="all">All files ({counts.all ?? 0})</option>
+            <option value="all">{words('vault.allFiles', { all: counts.all ?? 0 })}</option>
             {(Object.keys(FILE_TYPE_LABELS) as DocumentFileType[]).map(type => (
               <option key={type} value={type}>{FILE_TYPE_LABELS[type]} ({counts[type] ?? 0})</option>
             ))}
           </select>
         </div>
         <div className="space-y-1">
-          <label htmlFor="doc-linked" className="block text-xs font-black uppercase tracking-widest text-[var(--muted)]">Belongs to</label>
+          <label htmlFor="doc-linked" className="block text-xs font-black uppercase tracking-widest text-[var(--muted)]">{words('vault.belongs')}</label>
           <select id="doc-linked" value={linkedTo} onChange={e => setLinkedTo(e.target.value as DocumentLinkKind | 'unlinked' | 'all')}
             className="input-field h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]">
-            <option value="all">Anything</option>
+            <option value="all">{words('vault.anything')}</option>
             {DOCUMENT_LINK_KINDS.filter(kind => counts[kind]).map(kind => (
-              <option key={kind} value={kind}>{kind === 'chartAccounts' ? 'Account' : kind === 'purchaseOrders' ? 'Purchase order' : kind === 'creditNotes' ? 'Credit note' : kind === 'vendorCredits' ? 'Vendor credit' : kind === 'supportTickets' ? 'Support ticket' : kind.charAt(0).toUpperCase() + kind.slice(1)} ({counts[kind]})</option>
+              <option key={kind} value={kind}>{kind === 'chartAccounts' ? words('vault.account', { counts: counts[kind] }) : kind === 'purchaseOrders' ? words('vault.purchaseOrder', { counts: counts[kind] }) : kind === 'creditNotes' ? words('vault.creditNote', { counts: counts[kind] }) : kind === 'vendorCredits' ? words('vault.vendorCredit', { counts: counts[kind] }) : kind === 'supportTickets' ? words('vault.supportTicket', { counts: counts[kind] }) : `${kind.charAt(0).toUpperCase() + kind.slice(1)} (${counts[kind]})`}</option>
             ))}
-            <option value="unlinked">No record yet ({counts.unlinked ?? 0})</option>
+            <option value="unlinked">{words('vault.noRecordYet', { unlinked: counts.unlinked ?? 0 })}</option>
           </select>
         </div>
         <div className="space-y-1">
-          <label htmlFor="doc-month" className="block text-xs font-black uppercase tracking-widest text-[var(--muted)]">Month</label>
+          <label htmlFor="doc-month" className="block text-xs font-black uppercase tracking-widest text-[var(--muted)]">{words('vault.month')}</label>
           <select id="doc-month" value={month} onChange={e => setMonth(e.target.value)}
             className="input-field h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]">
-            <option value="all">Every month</option>
+            <option value="all">{words('vault.everyMonth')}</option>
             {months.map(value => <option key={value} value={value}>{value}</option>)}
           </select>
         </div>
         {filtersActive && (
           <button type="button" onClick={clearFilters}
             className="h-11 px-4 rounded-lg border border-[var(--line)] text-sm font-semibold text-[var(--text)] hover:bg-[var(--panel)]">
-            Clear filters
+            {words('vault.clearFilters')}
           </button>
         )}
         <p className="ml-auto text-xs text-[var(--muted)]" role="status">
-          Showing {filteredDocs.length} of {documents.length} file{documents.length === 1 ? '' : 's'}
-          {undated > 0 && month !== 'all' && <> · {undated} without a date are always shown</>}
+          {documents.length === 1 ? words('vault.showing1File', { count: filteredDocs.length }) : words('vault.showingFiles', { count: filteredDocs.length, count2: documents.length })}
+          {undated > 0 && month !== 'all' && <> {words('vault.withoutDateAlwaysShown', { undated })}</>}
         </p>
       </div>
 
@@ -473,11 +463,11 @@ function Vault() {
                 </div>
                 <div className="flex items-center gap-2">
                   {documentOwnerLabel(docItem) ? (
-                    <div className="w-8 h-8 flex items-center justify-center bg-[var(--pos)]/10 text-[var(--pos)] rounded-xl border border-[var(--pos)]/30" title={`Belongs to ${documentOwnerLabel(docItem)}`}>
+                    <div className="w-8 h-8 flex items-center justify-center bg-[var(--pos)]/10 text-[var(--pos)] rounded-xl border border-[var(--pos)]/30" title={words('vault.belongs2', { documentOwnerLabel: String(documentOwnerLabel(docItem)) })}>
                       <Paperclip aria-hidden="true" size={16} />
                     </div>
                   ) : (
-                    <div className="w-8 h-8 flex items-center justify-center bg-[var(--warn-soft)] text-[var(--warn)] rounded-xl border border-[var(--warn-line)]" title="Not attached to a record yet">
+                    <div className="w-8 h-8 flex items-center justify-center bg-[var(--warn-soft)] text-[var(--warn)] rounded-xl border border-[var(--warn-line)]" title={words('vault.notAttachedRecordYet')}>
                       <Clock aria-hidden="true" size={16} />
                     </div>
                   )}
@@ -487,18 +477,18 @@ function Vault() {
               <div className="space-y-2">
                 <h3 className="text-base font-black text-[var(--text)] line-clamp-1 leading-none tracking-tight">{docItem.name}</h3>
                 <div className="flex items-center gap-3 text-xs font-bold text-[var(--muted)] uppercase tracking-[0.1em] font-mono">
-                  <span>{formatDocDate(docItem.createdAt, 'MMM dd, yyyy', 'No date')}</span>
+                  <span>{formatDocDate(docItem.createdAt, '', words('vault.noDate'))}</span>
                   <span className="w-1 h-1 bg-[var(--surface)] rounded-full" />
-                  <span>{((docItem.sizeBytes || 0) / 1024).toFixed(1)} KB</span>
+                  <span>{words('vault.kb.ofSize', { size: ((docItem.sizeBytes || 0) / 1024).toFixed(1) })}</span>
                   <span className="w-1 h-1 bg-[var(--surface)] rounded-full" />
                   <span>{documentFileType(docItem.mimeType)}</span>
                 </div>
-                <p className="text-xs text-[var(--muted)] line-clamp-1" title={documentOwnerLabel(docItem) || 'Not attached to a record yet'}>
-                  {documentOwnerLabel(docItem) ? `Belongs to ${documentOwnerLabel(docItem)}` : 'Not attached to a record yet'}
+                <p className="text-xs text-[var(--muted)] line-clamp-1" title={documentOwnerLabel(docItem) || words('vault.notAttachedRecordYet')}>
+                  {documentOwnerLabel(docItem) ? words('vault.belongs2', { documentOwnerLabel: documentOwnerLabel(docItem) ?? '' }) : words('vault.notAttachedRecordYet')}
                 </p>
                 {searchTerm.trim() && documentOcrMatchSnippet(docItem, searchTerm) && (
                   <p data-testid="vault-ocr-snippet" className="text-xs font-medium text-[var(--pos)] line-clamp-2">
-                    OCR match: {documentOcrMatchSnippet(docItem, searchTerm)}
+                    {words('vault.ocrMatch', { documentOcrMatchSnippet: documentOcrMatchSnippet(docItem, searchTerm) ?? '' })}
                   </p>
                 )}
               </div>
@@ -514,15 +504,15 @@ function Vault() {
               <div className="absolute top-6 right-6 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity flex items-center gap-2">
                  <button
                   type="button"
-                  aria-label={`Open ${docItem.name}`}
-                  title="Open this file"
+                  aria-label={words('vault.open', { name: docItem.name })}
+                  title={words('vault.openFile')}
                   onClick={event => { event.stopPropagation(); selectDoc(docItem); }}
                   className="w-10 h-10 flex items-center justify-center bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl hover:brightness-95 transition-all shadow-sm"
                 >
                   <ExternalLink aria-hidden="true" size={16} />
                 </button>
                  <AsyncButton 
-                  aria-label={`Delete document ${docItem.name}`}
+                  aria-label={words('vault.deleteDocument', { name: docItem.name })}
                   onClick={async event => { event.stopPropagation(); inBackground(handleDelete(docItem.id)); }}
                   className="w-10 h-10 flex items-center justify-center bg-[var(--neg)]/10 text-[var(--neg)] rounded-xl hover:bg-[var(--neg)] hover:text-[var(--on-neg)] transition-all shadow-sm border border-[var(--neg)]/30"
                 >
@@ -535,10 +525,10 @@ function Vault() {
           {loadError && !loading && (
             <div className="col-span-full py-20 flex flex-col items-center justify-center bg-[var(--surface)] border-2 border-[var(--neg)] rounded-xl text-center" role="alert">
               <File aria-hidden="true" size={48} className="text-[var(--neg)] mb-4" />
-              <h2 className="text-xl font-black text-[var(--text)] mb-2">Your documents could not be loaded</h2>
-              <p className="text-sm text-[var(--muted)] max-w-md mx-auto mb-4">{loadError} Nothing has been deleted; this is a read failure.</p>
+              <h2 className="text-xl font-black text-[var(--text)] mb-2">{words('vault.yourDocumentsCouldNotBe')}</h2>
+              <p className="text-sm text-[var(--muted)] max-w-md mx-auto mb-4">{loadError} {words('vault.nothingHasBeenDeletedRead')}</p>
               <button type="button" onClick={() => { setLoadError(''); setLoading(true); setLoadVersion(v => v + 1); }}
-                className="h-11 px-5 rounded-lg bg-[var(--brass)] text-[var(--on-brass)] font-bold text-sm">Try again</button>
+                className="h-11 px-5 rounded-lg bg-[var(--brass)] text-[var(--on-brass)] font-bold text-sm">{words('vault.tryAgain')}</button>
             </div>
           )}
 
@@ -549,14 +539,14 @@ function Vault() {
               </div>
               {documents.length > 0 && filtersActive ? (
                 <>
-                  <h2 className="text-3xl font-black text-[var(--text)] tracking-tight mb-3">No file matches these filters</h2>
-                  <p className="text-[var(--muted)] max-w-sm mx-auto text-xs font-black uppercase tracking-[0.2em] opacity-50">There {documents.length === 1 ? 'is' : 'are'} {documents.length} file{documents.length === 1 ? '' : 's'} here; none of them is a {fileType === 'all' ? 'match' : FILE_TYPE_LABELS[fileType].toLowerCase()}{month !== 'all' ? ` from ${month}` : ''}{linkedTo !== 'all' ? ` attached to ${linkedTo}` : ''}.</p>
-                  <button type="button" onClick={clearFilters} className="mt-6 h-11 px-5 rounded-lg bg-[var(--brass)] text-[var(--on-brass)] font-bold text-sm">Clear the filters</button>
+                  <h2 className="text-3xl font-black text-[var(--text)] tracking-tight mb-3">{words('vault.noFileMatchesTheseFilters')}</h2>
+                  <p className="text-[var(--muted)] max-w-sm mx-auto text-xs font-black uppercase tracking-[0.2em] opacity-50"><>{documents.length === 1 ? words('vault.there1FileHere') : words('vault.thereFilesHere', { count: documents.length })}</>{' '}<>{fileType === 'all' ? month !== 'all' ? linkedTo !== 'all' ? words('vault.noneThemMatchFromAttached', { month, linkedTo }) : words('vault.noneThemMatchFrom', { month }) : linkedTo !== 'all' ? words('vault.noneThemMatchAttached', { linkedTo }) : words('vault.noneThemMatch') : words(month !== 'all' ? linkedTo !== 'all' ? 'vault.noneThemFromAttached' : 'vault.noneThemFrom' : linkedTo !== 'all' ? 'vault.noneThemAttached' : 'vault.noneThem', { fileTypeLabels: FILE_TYPE_LABELS[fileType].toLowerCase(), month, linkedTo })}</></p>
+                  <button type="button" onClick={clearFilters} className="mt-6 h-11 px-5 rounded-lg bg-[var(--brass)] text-[var(--on-brass)] font-bold text-sm">{words('vault.clearFilters2')}</button>
                 </>
               ) : (
                 <>
-                  <h2 className="text-3xl font-black text-[var(--text)] tracking-tight mb-3">No documents yet</h2>
-                  <p className="text-[var(--muted)] max-w-sm mx-auto text-xs font-black uppercase tracking-[0.2em] opacity-50">Nothing is stored here. Use Upload above to keep a receipt or a signed contract; files you attach to an invoice or a bill also appear here.</p>
+                  <h2 className="text-3xl font-black text-[var(--text)] tracking-tight mb-3">{words('vault.noDocumentsYet')}</h2>
+                  <p className="text-[var(--muted)] max-w-sm mx-auto text-xs font-black uppercase tracking-[0.2em] opacity-50">{words('vault.nothingStoredHereUseUpload')}</p>
                 </>
               )}
             </div>
@@ -589,11 +579,11 @@ function Vault() {
                   <div>
                     <h2 id={overlayTitleId} className="text-2xl font-black text-[var(--text)] tracking-tight line-clamp-1 leading-none mb-2">{selectedDoc.name}</h2>
                     <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-40 font-mono">
-                      Timestamp: {formatDocDate(selectedDoc.createdAt, 'yyyy-MM-dd HH:mm:ss', 'No date')}
+                      {words('vault.timestamp', { docDate: formatDocDate(selectedDoc.createdAt, 'yyyy-MM-dd HH:mm:ss', words('vault.noDate')) })}
                     </p>
                   </div>
                 </div>
-                <button onClick={() => selectDoc(null)} aria-label="Close document details" className="w-12 h-12 flex items-center justify-center hover:bg-[var(--ink)] rounded-xl transition-all text-[var(--muted)]">
+                <button onClick={() => selectDoc(null)} aria-label={words('vault.closeDocumentDetails')} className="w-12 h-12 flex items-center justify-center hover:bg-[var(--ink)] rounded-xl transition-all text-[var(--muted)]">
                   <X aria-hidden="true" size={28} />
                 </button>
               </div>
@@ -610,7 +600,7 @@ function Vault() {
                   <div className="w-full flex flex-col items-center gap-4">
                     <iframe
                       src={embedUrl}
-                      title={`Preview ${selectedDoc.name}`}
+                      title={words('vault.preview', { name: selectedDoc.name })}
                       sandbox=""
                       className="w-full h-[34rem] rounded-2xl border border-[var(--line)] bg-white shadow-sm"
                     />
@@ -623,7 +613,7 @@ function Vault() {
                         className="h-11 px-6 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl inline-flex items-center gap-2 font-black text-xs uppercase tracking-widest hover:brightness-95 shadow-md"
                       >
                         <Download aria-hidden="true" size={16} />
-                        Export to Reader
+                        {words('vault.exportReader')}
                       </a>
                     )}
                   </div>
@@ -633,8 +623,8 @@ function Vault() {
                       <File aria-hidden="true" size={48} />
                     </div>
                     <div>
-                      <h3 className="text-xl font-black text-[var(--text)] tracking-tight">{downloadUrl ? 'Preview Restricted' : 'File link unavailable'}</h3>
-                      <p className="text-sm font-medium text-[var(--muted)] mt-2">MIME: {selectedDoc.mimeType || 'Unknown'}</p>
+                      <h3 className="text-xl font-black text-[var(--text)] tracking-tight">{downloadUrl ? words('vault.previewRestricted') : words('vault.fileLinkUnavailable')}</h3>
+                      <p className="text-sm font-medium text-[var(--muted)] mt-2">{words('vault.mime', { mimeType: selectedDoc.mimeType || words('vault.unknown') })}</p>
                     </div>
                     {downloadUrl ? (
                       <a 
@@ -645,10 +635,10 @@ function Vault() {
                         className="h-14 px-8 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl inline-flex items-center gap-3 font-black text-xs uppercase tracking-widest hover:brightness-95 shadow-xl"
                       >
                         <Download aria-hidden="true" size={20} />
-                        Export to Reader
+                        {words('vault.exportReader')}
                       </a>
                     ) : (
-                      <p className="text-xs font-medium text-[var(--muted)]">This file has no safe address to open (only stored files and https links are opened).</p>
+                      <p className="text-xs font-medium text-[var(--muted)]">{words('vault.fileHasNoSafeAddress')}</p>
                     )}
                   </div>
                 )}
@@ -657,7 +647,7 @@ function Vault() {
               <div className="p-4 md:p-10 bg-[var(--surface)] border-t border-[var(--line)] space-y-8">
                  <div className="grid grid-cols-2 gap-6">
                     <div className="p-6 bg-[var(--ink)]/30 rounded-xl border border-[var(--line)]">
-                       <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-40 mb-3">Protocol Status</p>
+                       <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-40 mb-3">{words('vault.protocolStatus')}</p>
                        <div className="flex items-center gap-3 font-black text-xs tracking-widest">
                           {selectedOwner ? (
                             <>
@@ -665,8 +655,8 @@ function Vault() {
                                 <CheckCircle2 aria-hidden="true" size={16} />
                               </div>
                               <div className="min-w-0">
-                                <span className="text-[var(--pos)] block">CERTIFIED LINK</span>
-                                <span className="text-xs font-semibold tracking-normal text-[var(--muted)] block truncate">Belongs to {selectedOwner}</span>
+                                <span className="text-[var(--pos)] block">{words('vault.certifiedLink')}</span>
+                                <span className="text-xs font-semibold tracking-normal text-[var(--muted)] block truncate">{words('vault.belongs3', { selectedOwner })}</span>
                               </div>
                             </>
                           ) : (
@@ -674,28 +664,28 @@ function Vault() {
                               <div className="w-6 h-6 flex items-center justify-center bg-[var(--warn-soft)] text-[var(--warn)] rounded-lg shrink-0">
                                 <Clock aria-hidden="true" size={16} />
                               </div>
-                              <span className="text-[var(--warn)]">ISOLATED DEPOSIT</span>
+                              <span className="text-[var(--warn)]">{words('vault.isolatedDeposit')}</span>
                             </>
                           )}
                        </div>
                     </div>
                     <div className="p-6 bg-[var(--ink)]/30 rounded-xl border border-[var(--line)] font-mono">
-                       <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-40 mb-3">Data Magnitude</p>
-                       <p className="font-black text-sm text-[var(--text)] tracking-tight">{((selectedDoc.sizeBytes || 0) / 1024).toFixed(1)} KB</p>
+                       <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-40 mb-3">{words('vault.dataMagnitude')}</p>
+                       <p className="font-black text-sm text-[var(--text)] tracking-tight">{words('vault.kb', { size: ((selectedDoc.sizeBytes || 0) / 1024).toFixed(1) })}</p>
                     </div>
                  </div>
 
                  {selectedDoc.linkedTransactionId && (
                    <div className="space-y-3">
-                     <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-40 px-1">Linked Transaction Association</p>
+                     <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-40 px-1">{words('vault.linkedTransactionAssociation')}</p>
                      <div className="p-6 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl flex items-center justify-between border border-white/5 shadow-xl group cursor-pointer overflow-hidden relative">
                         <div className="absolute inset-0 bg-[var(--surface)]/5 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity" />
                         <div className="relative z-10">
                           <p className="text-sm font-bold tracking-tight">
-                            {transactions.find(t => t.id === selectedDoc.linkedTransactionId)?.description || 'Unknown Transaction'}
+                            {transactions.find(t => t.id === selectedDoc.linkedTransactionId)?.description || words('vault.unknownTransaction')}
                           </p>
                           <p className="text-xs font-black text-[var(--contrast-fg)]/30 uppercase tracking-[0.3em] mt-2 font-mono">
-                             ID: {selectedDoc.linkedTransactionId.substring(0, 8)} • {transactions.find(t => t.id === selectedDoc.linkedTransactionId)?.date || ''}
+                             {words('vault.id', { linkedTransactionId: selectedDoc.linkedTransactionId.substring(0, 8), date: transactions.find(t => t.id === selectedDoc.linkedTransactionId)?.date || '' })}
                           </p>
                         </div>
                         <ExternalLink aria-hidden="true" size={20} className="text-[var(--contrast-fg)]/20 group-hover:text-[var(--pos)] transition-colors z-10" />
@@ -705,23 +695,23 @@ function Vault() {
 
                  {extractedData && !selectedDoc.linkedTransactionId && (
                    <div className="space-y-3 pt-2">
-                     <p className="text-xs font-black text-[var(--pos)] uppercase tracking-widest truncate px-1">AI Extracted Geometry</p>
+                     <p className="text-xs font-black text-[var(--pos)] uppercase tracking-widest truncate px-1">{words('vault.aiExtractedGeometry')}</p>
                      <div className="p-6 bg-[var(--pos)]/10 rounded-xl border border-[var(--pos)]/30">
                         <div className="grid grid-cols-2 gap-4">
                            <div>
-                              <p className="text-xs font-black text-[var(--pos)]/50 uppercase tracking-widest mb-1">Detected Merchant</p>
-                              <p className="text-sm font-bold text-[var(--pos)]">{extractedData.vendorName || extractedData.merchant || 'Unknown'}</p>
+                              <p className="text-xs font-black text-[var(--pos)]/50 uppercase tracking-widest mb-1">{words('vault.detectedMerchant')}</p>
+                              <p className="text-sm font-bold text-[var(--pos)]">{extractedData.vendorName || extractedData.merchant || words('vault.unknown')}</p>
                            </div>
                            <div>
-                              <p className="text-xs font-black text-[var(--pos)]/50 uppercase tracking-widest mb-1">Parsed Date</p>
+                              <p className="text-xs font-black text-[var(--pos)]/50 uppercase tracking-widest mb-1">{words('vault.parsedDate')}</p>
                               <p className="text-sm font-bold text-[var(--pos)]">{extractedData.date}</p>
                            </div>
                            <div>
-                              <p className="text-xs font-black text-[var(--pos)]/50 uppercase tracking-widest mb-1">Total Amount</p>
-                              <p className="text-sm font-bold font-mono text-[var(--pos)] tabular-nums">{extractedData.totalAmountCents === undefined ? 'Not readable' : formatCurrency(extractedData.totalAmountCents, extractedData.currency || bookCurrency)}</p>
+                              <p className="text-xs font-black text-[var(--pos)]/50 uppercase tracking-widest mb-1">{words('vault.totalAmount')}</p>
+                              <p className="text-sm font-bold font-mono text-[var(--pos)] tabular-nums">{extractedData.totalAmountCents === undefined ? words('vault.notReadable') : formatCurrency(extractedData.totalAmountCents, extractedData.currency || bookCurrency)}</p>
                            </div>
                            <div>
-                              <p className="text-xs font-black text-[var(--pos)]/50 uppercase tracking-widest mb-1">Confidence</p>
+                              <p className="text-xs font-black text-[var(--pos)]/50 uppercase tracking-widest mb-1">{words('vault.confidence')}</p>
                               <p className="text-sm font-bold text-[var(--pos)]">{Math.round(extractedData.confidence)}%</p>
                            </div>
                         </div>
@@ -729,20 +719,20 @@ function Vault() {
                           <p className="mt-4 text-xs font-bold text-[var(--warn)]" role="status">{receiptInOtherCurrency(extractedData.currency, bookCurrency)}</p>
                         )}
                         {!!extractedData.needsReview?.length && (
-                          <p className="mt-4 text-xs font-bold text-[var(--warn)]" role="status">Check before recording: {extractedData.needsReview.join(', ')}</p>
+                          <p className="mt-4 text-xs font-bold text-[var(--warn)]" role="status">{words('vault.checkBeforeRecording', { needsReview: extractedData.needsReview.join(', ') })}</p>
                         )}
                         {unsavedOcr?.docId === selectedDoc.id && (
                           <div className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-[var(--warn-soft)] px-3 py-2 text-xs font-bold text-[var(--warn)]" role="status">
-                            <span>Searchable OCR text is not saved yet.</span>
-                            <button type="button" onClick={async () => { if (await persistDocOcr(selectedDoc, unsavedOcr.text)) toast.success('Searchable OCR text saved'); }} className="underline hover:opacity-80">Retry saving OCR text</button>
+                            <span>{words('vault.searchableOcrTextNotSaved')}</span>
+                            <button type="button" onClick={async () => { if (await persistDocOcr(selectedDoc, unsavedOcr.text)) toast.success(words('vault.searchableOcrTextSaved')); }} className="underline hover:opacity-80">{words('vault.retrySavingOcrText')}</button>
                           </div>
                         )}
                         <button 
                           onClick={handleInjectTransaction}
                           className="w-full mt-6 h-12 bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-xl font-black text-xs uppercase tracking-[0.2em] transition-all flex items-center justify-center gap-2 shadow-sm"
-                         aria-label="Inject & Sync Ledger">
+                         aria-label={words('vault.injectSyncLedger')}>
                           <CheckCircle2 aria-hidden="true" size={16} />
-                          Inject & Sync Ledger
+                          {words('vault.injectSyncLedger')}
                         </button>
                      </div>
                    </div>
@@ -756,12 +746,12 @@ function Vault() {
                       {isScanning ? (
                         <>
                           <Sparkles aria-hidden="true" size={16} className="animate-spin-slow text-[var(--pos)]" />
-                          <span className="text-[var(--pos)]">Scanning Tensor...</span>
+                          <span className="text-[var(--pos)]">{words('vault.scanningTensor')}</span>
                         </>
                       ) : (
                         <>
                           <Brain aria-hidden="true" size={16} className={selectedDoc.linkedTransactionId ? "opacity-30" : "text-[var(--pos)]"} />
-                          {selectedDoc.linkedTransactionId ? 'Already Synced' : 'Deep OCR Scan'}
+                          {selectedDoc.linkedTransactionId ? words('vault.alreadySynced') : words('vault.deepOcrScan')}
                         </>
                       )}
                     </button>
@@ -773,10 +763,10 @@ function Vault() {
                         className="h-14 px-8 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl flex-[0.7] font-black text-xs uppercase tracking-[0.2em] hover:bg-[var(--ink)] transition-all flex items-center justify-center gap-3"
                       >
                         <ExternalLink aria-hidden="true" size={18} />
-                        Raw
+                        {words('vault.raw')}
                       </a>
                     ) : null}
-                    <AsyncButton aria-label={`Delete document ${selectedDoc.name}`}
+                    <AsyncButton aria-label={words('vault.deleteDocument', { name: selectedDoc.name })}
                       onClick={async () => handleDelete(selectedDoc.id)}
                       className="w-14 h-14 flex items-center justify-center bg-[var(--neg)]/10 text-[var(--neg)] rounded-xl hover:bg-[var(--neg)] hover:text-[var(--on-neg)] transition-all shadow-sm border border-[var(--neg)]/30"
                     >

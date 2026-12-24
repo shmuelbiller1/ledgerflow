@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import pg from 'pg';
 import { expectBrowserPatchDenied, pgWorkspaceCommands } from './helpers/pgWriteBoundary';
+import { holdBackgroundJobs } from './helpers/backgroundJobLock';
 
 /**
  * 27 Oct, live site: "Set up your books" could not save the business. The server had written fields of its own onto
@@ -10,6 +11,8 @@ import { expectBrowserPatchDenied, pgWorkspaceCommands } from './helpers/pgWrite
  * with a field outside the allowed list. Real migrated Postgres/RLS.
  */
 test('the owner saves the business step on a workspace the server has written to, and cannot change the server fields', { skip: !process.env.LF_TEST_DATABASE_URL && 'LF_TEST_DATABASE_URL not set' }, async () => {
+  // security-sec13m runs the real daily job, which writes `ledgerHealth` on every workspace: not while this one is compared
+  const jobs = await holdBackgroundJobs();
   const client = new pg.Client({ connectionString: process.env.LF_TEST_DATABASE_URL }); await client.connect();
   const id = `setup_save_${randomBytes(6).toString('hex')}`;
   const owner = `${id}_owner`;
@@ -46,5 +49,6 @@ test('the owner saves the business step on a workspace the server has written to
     await commands.close();
     await client.query('delete from public."auditLogs" where workspace_id = $1', [id]);
     await client.query('delete from public.workspaces where id = $1', [id]); await client.end();
+    await jobs.release();
   }
 });

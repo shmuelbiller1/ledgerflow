@@ -1,3 +1,5 @@
+import { stockWords } from '../locales/areas/stock-words';
+import { stockShared } from '../locales/areas/stock-shared';
 /**
  * A-9 (W-09) slow-moving stock. For each stock item on hand: the quantity and value on hand
  * (quantity × the item's unit cost, the figure the stock screen shows), the day it last sold, how
@@ -9,13 +11,14 @@
  * make the item sold again); the stock-aging report (`stockAging`) is the first-in-first-out view.
  * Pure: the screen passes in the items and invoices it already holds.
  */
+import { stockWorthCents } from './averageCost';
 
 export const SLOW_MOVING_BUCKETS = [
-  { key: '0-30', label: '0–30 days', maxDays: 30 },
-  { key: '31-90', label: '31–90 days', maxDays: 90 },
-  { key: '91-180', label: '91–180 days', maxDays: 180 },
-  { key: '180+', label: 'More than 180 days', maxDays: Infinity },
-  { key: 'never', label: 'Never sold', maxDays: Infinity },
+  { key: '0-30', get label() { return stockShared.t('agedInventoryByLot.030Days'); }, maxDays: 30 },
+  { key: '31-90', get label() { return stockShared.t('slowMovingStock.3190Days'); }, maxDays: 90 },
+  { key: '91-180', get label() { return stockShared.t('agedInventoryByLot.91180Days'); }, maxDays: 180 },
+  { key: '180+', get label() { return stockWords.t('slowMovingStock.moreThan180Days'); }, maxDays: Infinity },
+  { key: 'never', get label() { return stockWords.t('slowMovingStock.neverSold'); }, maxDays: Infinity },
 ] as const;
 
 export type SlowMovingBucketKey = typeof SLOW_MOVING_BUCKETS[number]['key'];
@@ -26,6 +29,7 @@ export interface SlowMovingItemInput {
   sku?: string;
   quantityAtHand: number;
   unitCostCents: number;
+  unitCostMicroCents?: number;
   itemType?: 'stock' | 'service';
 }
 
@@ -102,7 +106,7 @@ export function slowMovingRows(items: readonly SlowMovingItemInput[], invoices: 
       sku: item.sku || '',
       quantity: item.quantityAtHand,
       unitCostCents: item.unitCostCents,
-      valueCents: Math.round(item.quantityAtHand * item.unitCostCents),
+      valueCents: stockWorthCents(item),
       lastSold: last,
       daysSinceSold,
       bucket: slowMovingBucket(daysSinceSold),

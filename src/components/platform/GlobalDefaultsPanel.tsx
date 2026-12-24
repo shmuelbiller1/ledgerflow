@@ -12,6 +12,9 @@ import { Sliders, Loader2, AlertOctagon, CheckCircle2, ShieldAlert } from 'lucid
 import { toast } from 'sonner';
 import { fetchWithAuth, errorMessage } from './SystemCommandCenterShared';
 import { Labelled } from '../ui/Labelled';
+import { adminWords } from '../../locales/areas/admin';
+import { useArea } from '../../locales/useArea';
+import { serverAnswer } from '../../locales/serverAnswer';
 
 interface DefaultFields {
   concurrentUserLimit?: number;
@@ -24,7 +27,7 @@ interface DefaultFields {
 }
 interface Diff { field: string; current: unknown; default: unknown }
 interface PreviewWorkspace { id: string; name: string; diffs: Diff[] }
-interface Preview { defaults: DefaultFields; workspaces: PreviewWorkspace[] }
+interface Preview { defaults: DefaultFields; workspaces: PreviewWorkspace[]; total?: number; nextStartAfter?: string | null }
 interface ApplyOutcome {
   updated: Array<{ id: string; fields: string[] }>;
   skipped: Array<{ id: string; reason: string }>;
@@ -41,16 +44,17 @@ const EMPTY_FORM: DefaultFields = {
 };
 
 const NUMBER_FIELDS: Array<{ key: keyof DefaultFields; label: string; hint: string }> = [
-  { key: 'concurrentUserLimit', label: 'Concurrent user limit', hint: 'Default simultaneous users per workspace' },
-  { key: 'apiQuotaMonthlyLimitCents', label: 'Monthly API quota (cents)', hint: 'Default monthly quota cap in cents' },
-  { key: 'creditCostMultiplier', label: 'Credit cost multiplier', hint: 'Default multiplier on credit charges' },
-  { key: 'quotaCentsMultiplier', label: 'Quota cents multiplier', hint: 'Default multiplier on quota cents' },
-  { key: 'customKeyCreditCharge', label: 'Custom key credit charge', hint: 'Default credits charged per custom key' },
-  { key: 'customKeyCentsCharge', label: 'Custom key cents charge', hint: 'Default cents charged per custom key' },
-  { key: 'freeWorkspaceTxCap', label: 'Free workspace tx cap', hint: 'Default transaction cap for free workspaces' },
+  { key: 'concurrentUserLimit', get label() { return adminWords.t('globalDefaultsPanel.concurrentUserLimit'); }, get hint() { return adminWords.t('globalDefaultsPanel.defaultSimultaneousUsersPerWorkspace'); } },
+  { key: 'apiQuotaMonthlyLimitCents', get label() { return adminWords.t('globalDefaultsPanel.monthlyApiQuotaCents'); }, get hint() { return adminWords.t('globalDefaultsPanel.defaultMonthlyQuotaCapCents'); } },
+  { key: 'creditCostMultiplier', get label() { return adminWords.t('globalDefaultsPanel.creditCostMultiplier'); }, get hint() { return adminWords.t('globalDefaultsPanel.defaultMultiplierCreditCharges'); } },
+  { key: 'quotaCentsMultiplier', get label() { return adminWords.t('globalDefaultsPanel.quotaCentsMultiplier'); }, get hint() { return adminWords.t('globalDefaultsPanel.defaultMultiplierQuotaCents'); } },
+  { key: 'customKeyCreditCharge', get label() { return adminWords.t('globalDefaultsPanel.customKeyCreditCharge'); }, get hint() { return adminWords.t('globalDefaultsPanel.defaultCreditsChargedPerCustom'); } },
+  { key: 'customKeyCentsCharge', get label() { return adminWords.t('globalDefaultsPanel.customKeyCentsCharge'); }, get hint() { return adminWords.t('globalDefaultsPanel.defaultCentsChargedPerCustom'); } },
+  { key: 'freeWorkspaceTxCap', get label() { return adminWords.t('globalDefaultsPanel.freeWorkspaceTxCap'); }, get hint() { return adminWords.t('globalDefaultsPanel.defaultTransactionCapFreeWorkspaces'); } },
 ];
 
 export function GlobalDefaultsPanel() {
+  const words = useArea(adminWords);
   const [form, setForm] = useState<DefaultFields>(EMPTY_FORM);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -75,7 +79,7 @@ export function GlobalDefaultsPanel() {
     applyOperation.current = { payload: '', id: '' };
   };
 
-  const runPreview = async () => {
+  const runPreview = async (startAfter = '') => {
     const seq = ++previewSeq.current;
     const proposedDefaults = form;
     setLoading(true);
@@ -84,11 +88,11 @@ export function GlobalDefaultsPanel() {
       const res = await fetchWithAuth('/api/v1/admin/workspace-defaults/preview', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ defaults: proposedDefaults }),
+        body: JSON.stringify({ defaults: proposedDefaults, ...(startAfter ? { startAfter } : {}) }),
       });
       const data = (await res.json().catch(() => ({}))) as Preview & { status?: string; message?: string };
       if (seq !== previewSeq.current) return;
-      if (!res.ok || data?.status !== 'success') throw new Error(data?.message || 'Preview unavailable');
+      if (!res.ok || data?.status !== 'success') throw new Error(serverAnswer(data?.message) || words('globalDefaultsPanel.previewUnavailable'));
       setPreview(data);
       setSelected(new Set(data.workspaces.filter(w => w.diffs.length > 0).map(w => w.id)));
     } catch (err) {
@@ -112,10 +116,10 @@ export function GlobalDefaultsPanel() {
     const currentPreview = preview;
     const targets = currentPreview.workspaces.filter(w => selected.has(w.id));
     if (targets.length === 0) {
-      toast.warning('Select at least one workspace to apply the defaults to.');
+      toast.warning(words('globalDefaultsPanel.selectLeastOneWorkspaceApply'));
       return;
     }
-    if (!window.confirm(`Apply these defaults to ${targets.length} workspace(s)? Plan, balances, seats, subscriptions and grants are never touched.`)) return;
+    if (!window.confirm(words('globalDefaultsPanel.applyTheseDefaultsWorkspaceS', { count: targets.length }))) return;
     const seq = ++applySeq.current;
     // Apply the exact values the server previewed, not a newer form object. An unchanged retry
     // reuses its operation id; any changed values or targets produce a new operation identity.
@@ -136,14 +140,14 @@ export function GlobalDefaultsPanel() {
       });
       const data = await res.json().catch(() => ({}));
       if (seq !== applySeq.current) return;
-      if (!res.ok || data?.status !== 'success') throw new Error(data?.message || 'Apply failed');
+      if (!res.ok || data?.status !== 'success') throw new Error(serverAnswer(data?.message) || words('globalDefaultsPanel.applyFailed'));
       const result: ApplyOutcome = { updated: data.data?.updated ?? [], skipped: data.data?.skipped ?? [] };
       applyOperation.current = { payload: '', id: '' };
       setOutcome(result);
       if (result.updated.length) {
-        toast.success(`Defaults applied to ${result.updated.length} workspace(s)${result.skipped.length ? `; ${result.skipped.length} skipped` : ''}.`);
+        toast.success(result.skipped.length ? words('globalDefaultsPanel.defaultsAppliedWorkspaceSSkipped', { count: result.updated.length, count2: result.skipped.length }) : words('globalDefaultsPanel.defaultsAppliedWorkspaceS', { count: result.updated.length }));
       } else {
-        toast.warning(`No workspaces changed${result.skipped.length ? `; ${result.skipped.length} skipped` : ''}.`);
+        toast.warning(result.skipped.length ? words('globalDefaultsPanel.noWorkspacesChangedSkipped', { count: result.skipped.length }) : words('globalDefaultsPanel.noWorkspacesChanged'));
       }
       await runPreview();
     } catch (err) {
@@ -158,14 +162,12 @@ export function GlobalDefaultsPanel() {
     <div className="bg-[var(--surface)] border border-[var(--line)] rounded-xl shadow-3xs overflow-hidden">
       <div className="p-4 md:p-6 border-b border-[var(--line)] flex items-center gap-3">
         <Sliders aria-hidden="true" size={16} className="text-[var(--brass-text)]" />
-        <h2 className="text-xs font-black uppercase tracking-widest text-[var(--text)]">Global workspace policy defaults</h2>
+        <h2 className="text-xs font-black uppercase tracking-widest text-[var(--text)]">{words('globalDefaultsPanel.globalWorkspacePolicyDefaults')}</h2>
       </div>
       <div className="p-6 md:p-8 space-y-6">
         <p className="flex items-start gap-2 text-sm text-[var(--muted)]">
           <ShieldAlert aria-hidden="true" size={14} className="mt-0.5 shrink-0" />
-          Defaults cover operational policy fields only. Applying them never overwrites a workspace's
-          plan (paid subscription), compute credit balance, seats, or any grant — the server contract
-          does not accept those fields.
+          {words('globalDefaultsPanel.defaultsCoverOperationalPolicyFields')}
         </p>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -189,12 +191,12 @@ export function GlobalDefaultsPanel() {
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
-            onClick={runPreview}
+            onClick={() => runPreview()}
             disabled={loading || applying}
             className="px-4 py-2 rounded-xl bg-[var(--ink)] text-[var(--text)] text-xs font-black uppercase tracking-widest border border-[var(--line)] hover:bg-[var(--brass)] hover:text-[var(--on-brass)] transition-all cursor-pointer disabled:opacity-50"
           >
             {loading ? <Loader2 aria-hidden="true" size={12} className="animate-spin inline mr-1.5" /> : null}
-            Preview affected workspaces
+            {words('globalDefaultsPanel.previewAffectedWorkspaces')}
           </button>
           <button
             type="button"
@@ -203,7 +205,7 @@ export function GlobalDefaultsPanel() {
             className="px-4 py-2 rounded-xl bg-[var(--brass)] text-[var(--ink)] text-xs font-black uppercase tracking-widest border border-[var(--brass)] hover:opacity-90 transition-all cursor-pointer disabled:opacity-50"
           >
             {applying ? <Loader2 aria-hidden="true" size={12} className="animate-spin inline mr-1.5" /> : null}
-            Apply to selected ({selected.size})
+            {words('globalDefaultsPanel.applySelected', { count: selected.size })}
           </button>
         </div>
 
@@ -213,11 +215,11 @@ export function GlobalDefaultsPanel() {
 
         {outcome && (
           <div className="rounded-xl border border-[var(--line)] bg-[var(--panel)] p-3 space-y-2" role="status" aria-live="polite">
-            <h3 className="text-xs font-black uppercase tracking-wider text-[var(--text)]">Last apply outcome</h3>
-            {outcome.updated.length === 0 && outcome.skipped.length === 0 && <p className="text-xs text-[var(--muted)]">No target outcomes were returned.</p>}
+            <h3 className="text-xs font-black uppercase tracking-wider text-[var(--text)]">{words('globalDefaultsPanel.lastApplyOutcome')}</h3>
+            {outcome.updated.length === 0 && outcome.skipped.length === 0 && <p className="text-xs text-[var(--muted)]">{words('globalDefaultsPanel.noTargetOutcomesWereReturned')}</p>}
             <ul className="space-y-1 text-xs text-[var(--muted)]">
-              {outcome.updated.map(item => <li key={`updated-${item.id}`}>{item.id}: updated {item.fields.join(', ')}</li>)}
-              {outcome.skipped.map(item => <li key={`skipped-${item.id}`}>{item.id}: skipped — {item.reason}</li>)}
+              {outcome.updated.map(item => <li key={`updated-${item.id}`}>{words('globalDefaultsPanel.updated', { id: item.id, fields: item.fields.join(', ') })}</li>)}
+              {outcome.skipped.map(item => <li key={`skipped-${item.id}`}>{words('globalDefaultsPanel.skipped', { id: item.id, reason: item.reason })}</li>)}
             </ul>
           </div>
         )}
@@ -225,10 +227,16 @@ export function GlobalDefaultsPanel() {
         {preview && (
           <div className="space-y-3">
             <h3 className="text-sm font-black uppercase tracking-wider text-[var(--text)]">
-              Safe preview — {preview.workspaces.filter(w => w.diffs.length > 0).length} of {preview.workspaces.length} workspaces differ
+              {words('globalDefaultsPanel.safePreviewWorkspacesDiffer', { count: preview.workspaces.filter(w => w.diffs.length > 0).length, count2: preview.workspaces.length })}
             </h3>
+            {(preview.total ?? 0) > preview.workspaces.length && (
+              <div className="flex flex-wrap items-center gap-3 text-sm text-[var(--muted)]">
+                <p>{words('globalDefaultsPanel.pageShows', { count: preview.workspaces.length, total: preview.total ?? preview.workspaces.length })}</p>
+                {preview.nextStartAfter && <button type="button" disabled={loading || applying} onClick={() => runPreview(preview.nextStartAfter ?? '')} className="min-h-11 rounded-xl border border-[var(--line)] px-4 text-xs font-bold disabled:opacity-40">{words('globalDefaultsPanel.nextWorkspaces')}</button>}
+              </div>
+            )}
             {preview.workspaces.length === 0 ? (
-              <p className="text-sm text-[var(--muted)]">No workspaces in the snapshot.</p>
+              <p className="text-sm text-[var(--muted)]">{words('globalDefaultsPanel.noWorkspacesSnapshot')}</p>
             ) : (
               preview.workspaces.map(w => (
                 <div key={w.id} className="p-3 bg-[var(--ink)] rounded-xl border border-[var(--line)]">
@@ -246,13 +254,13 @@ export function GlobalDefaultsPanel() {
                   {w.diffs.length === 0 ? (
                     <p className="ml-6 text-xs text-[var(--muted)] mt-1 flex items-center gap-1">
                       <CheckCircle2 aria-hidden="true" size={12} className="text-[var(--pos)]" />
-                      Already matches the proposed defaults — nothing would change.
+                      {words('globalDefaultsPanel.alreadyMatchesProposedDefaultsNothing')}
                     </p>
                   ) : (
                     <ul className="ml-6 mt-1 space-y-0.5">
                       {w.diffs.map(d => (
                         <li key={d.field} className="text-xs font-mono text-[var(--muted)]">
-                          {d.field}: <span className="text-[var(--neg)]">{d.current === null ? 'not set' : String(d.current)}</span> → <span className="text-[var(--pos)]">{String(d.default)}</span>
+                          {d.field}: <span className="text-[var(--neg)]">{d.current === null ? words('globalDefaultsPanel.notSet') : String(d.current)}</span> → <span className="text-[var(--pos)]">{String(d.default)}</span>
                         </li>
                       ))}
                     </ul>

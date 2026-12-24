@@ -25,10 +25,12 @@ import {
   PARTNER_DEFAULT_BUDGET, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_GRANT_MAX_DAYS, PARTNER_ISSUER, PARTNER_OPERATION_NAMES, PARTNER_WORK_KINDS, type PartnerWorkKind,
   PARTNER_POLICY_VERSION, PARTNER_REFRESH_TTL_SECONDS, PARTNER_REPORT_FIELDS, PARTNER_SOURCE_PATTERN,
   PARTNER_SOURCES_DEFAULT, PARTNER_TOKEN_PREFIX, PARTNER_TOKEN_TTL_SECONDS, type PartnerBudget, type PartnerGrantPublic,
-  type PartnerOperation, type PartnerReportField, type PartnerSchedule, type PartnerTokenResponse, type PartnerWorkRequestView,
+  type PartnerOperation, type PartnerQuestion, type PartnerReportField, type PartnerSchedule, type PartnerTokenResponse, type PartnerWorkRequestView,
 } from '../../lib/agentPartnerContract';
 import { effectivePlanLimits } from '../services/planLimitEnforcement';
 import { derivePartnerAllowedOperations, isPartnerOperationDeclared, needsWriterRole } from '../services/partnerPolicy';
+import type { RecordMatchesSwitchWithDaily } from '../../lib/scheduledWork';
+import type { RecordingGroup } from '../../lib/recordingRules';
 
 export const AGENT_GRANTS_COLLECTION = 'agentGrants';
 export const AGENT_CLIENTS_COLLECTION = 'agentClients';
@@ -68,7 +70,11 @@ export interface AgentClientRecord {
 export interface AgentGrantUsage { day: string; requests: number; evidence: number; proposals: number }
 
 /** E12: one call that prepared drafts. The steps themselves live in the person's review sandbox and carry this id. */
-export interface AgentPreparedDraft { id: string; requestHash: string; sandboxId: string; createdAt: string }
+export interface AgentPreparedDraft {
+  id: string; requestHash: string; sandboxId: string; createdAt: string;
+  /** E16: the exact effect the app showed the person; a change in between refuses the record and shows it again */
+  effectHash?: string;
+}
 
 export interface AgentGrantRecord {
   id: string;
@@ -111,6 +117,18 @@ export interface AgentGrantRecord {
   workRequests?: PartnerWorkRequestView[];
   /** the latest prepared drafts, newest last */
   drafts?: AgentPreparedDraft[];
+  /** E17: what it asked, oldest first */
+  questions?: PartnerQuestion[];
+  /** E14: record alone inside the owner's limits (off unless set here with an amount) */
+  recordAlone?: RecordMatchesSwitchWithDaily;
+  /** E16: record what the person approved on the app's screen, in two steps (off unless set here with an amount) */
+  throughApp?: RecordMatchesSwitchWithDaily;
+  /** E19: groups of work this connection may record; missing means the default everyday groups */
+  recordingGroups?: RecordingGroup[];
+  /** cents converted to the books' currency that this connection recorded on `day` (UTC) */
+  recordingDaily?: { day: string; acceptedCents: number };
+  /** the day (in the books' time zone) on which work arrived after that day's notice */
+  untoldSince?: string | null;
   createdAtBy?: string;
 }
 
@@ -275,6 +293,7 @@ export function publicGrantView(grant: AgentGrantRecord, now = Date.now()): Part
     createdAt: grant.createdAt, updatedAt: grant.updatedAt, revokedAt: grant.revokedAt ?? null,
     lastAccessAt: grant.lastAccessAt ?? null, lastError: grant.lastError ?? null,
     usage: grant.usage ?? emptyUsage(new Date(now)), schedules: grant.schedules ?? [],
+    recording: { recordAlone: grant.recordAlone ?? null, throughApp: grant.throughApp ?? null, ...(grant.recordingGroups ? { groups: grant.recordingGroups } : {}) },
     workRequests: (grant.workRequests ?? []).map(record => ({
       id: record.id, kind: record.kind, status: record.status, evidenceId: record.evidenceId,
       ...(record.proposalId ? { proposalId: record.proposalId } : {}), ...(record.sandboxId ? { sandboxId: record.sandboxId } : {}),
@@ -300,7 +319,7 @@ async function findAgentClient(find: FindIn): Promise<{ id: string; grantId?: st
 const appIn = (db: Firestore, collection: string, workspaceId: string, clientId: string) =>
   db.collection(collection).where('workspaceId', '==', workspaceId).where('clientId', '==', clientId);
 
-async function requireWorkspaceOwner(db: Firestore, workspaceId: string, actorUid: string): Promise<Record<string, unknown>> {
+export async function requireWorkspaceOwner(db: Firestore, workspaceId: string, actorUid: string): Promise<Record<string, unknown>> {
   const workspace = (await db.collection('workspaces').doc(workspaceId).get()).data() as Record<string, unknown> | undefined;
   if (!workspace || !isWorkspaceMemberData(workspace, { uid: actorUid }, workspaceId)) {
     throw new AgentGrantRefused('Workspace not found', 404, 'NOT_FOUND');
@@ -371,7 +390,12 @@ export async function consentAgentGrant(
       usage: emptyUsage(new Date(now)), lastAccessAt: previous?.lastAccessAt ?? null, lastError: null,
       // Allowing the app again without work requests also stops the work it had scheduled.
       schedules: (previous?.schedules ?? []).map(schedule => operations.includes('work.request') ? schedule : { ...schedule, enabled: false, updatedAt: at }), workRequests: previous?.workRequests ?? [],
-      drafts: previous?.drafts ?? [],
+      drafts: previous?.drafts ?? [], questions: previous?.questions ?? [], untoldSince: previous?.untoldSince ?? null,
+      // recording alone or through the app needs both operations; taking one away turns it off
+      ...(previous?.recordAlone && operations.includes('drafts.prepare') && operations.includes('drafts.record') ? { recordAlone: previous.recordAlone } : {}),
+      ...(previous?.throughApp && operations.includes('drafts.prepare') && operations.includes('drafts.record') ? { throughApp: previous.throughApp } : {}),
+      ...(previous?.recordingGroups ? { recordingGroups: previous.recordingGroups } : {}),
+      ...(previous?.recordingDaily ? { recordingDaily: previous.recordingDaily } : {}),
       createdAtBy: previous?.createdAtBy ?? actor.uid,
     };
     grant = nextGrant;
@@ -431,6 +455,8 @@ export async function revokeAgentGrant(
       ...grant, status: 'revoked', revokedAt: at, revokedBy: actor.uid, updatedAt: at,
       tokenVersion: grant.tokenVersion + 1, codeHash: null, codeChallenge: null, codeChallengeMethod: null,
       codeExpiresAt: null, codeUsedAt: grant.codeUsedAt ?? null, refreshHash: null, refreshExpiresAt: null,
+      ...(grant.recordAlone ? { recordAlone: { ...grant.recordAlone, enabled: false } } : {}),
+      ...(grant.throughApp ? { throughApp: { ...grant.throughApp, enabled: false } } : {}),
       schedules: (grant.schedules ?? []).map(schedule => ({ ...schedule, enabled: false, updatedAt: at })),
       workRequests: (grant.workRequests ?? []).map(request => request.status === 'requested' || request.status === 'in_progress'
         ? { ...request, status: 'cancelled', updatedAt: at } : request),

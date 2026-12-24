@@ -11,6 +11,8 @@ import { claimOf } from '../../lib/expenseClaims';
 import { inBackground } from '../../lib/inBackground';
 import { daysOverdue } from '../../lib/aging';
 import { billMayBeVoided } from './billVoidEligibility';
+import { purchases } from '../../locales/areas/purchases';
+import { stateWord } from '../../lib/stateWord';
 
 type PurchaseText = (key: string, fallback: string) => string;
 
@@ -61,7 +63,7 @@ export function buildBillColumns({
               display={b.number || b.id.slice(0, 8).toUpperCase()}
               label={purchasesText('label.billNumberFrom', 'Number of bill from {vendor}').replace('{vendor}', () => b.vendorName || purchasesText('fallback.vendor', 'vendor'))}
               canEdit={canEditBill(b) && b.status !== 'void'}
-              onSave={x => updateEntity('bills', b.id, { number: String(x) }, 'Bill number saved')}
+              onSave={x => updateEntity('bills', b.id, { number: String(x) }, purchases.t('billRecordPage.billNumberSaved'))}
               className="text-[var(--muted)] font-mono text-xs"
             />
             <button id={billOpenerId(b.id)} type="button" onClick={() => openRecord({ type: 'bill', id: b.id })}
@@ -82,9 +84,9 @@ export function buildBillColumns({
           <InlineEdit
             kind="date"
             value={b.date?.slice(0, 10)}
-            label={`Date of bill ${b.number || ''}`.trim()}
+            label={purchases.t('billColumns.dateBill', { number: b.number || '' }).trim()}
             canEdit={canEditBill(b) && b.status === 'draft'}
-            onSave={x => updateEntity('bills', b.id, { date: String(x) }, 'Date saved')}
+            onSave={x => updateEntity('bills', b.id, { date: String(x) }, purchases.t('billColumns.dateSaved'))}
           />
         );
       },
@@ -98,10 +100,10 @@ export function buildBillColumns({
           <InlineEdit
             kind="date"
             value={b.dueDate?.slice(0, 10)}
-            label={`Due date of bill ${b.number || ''}`.trim()}
+            label={purchases.t('billColumns.dueDateBill', { number: b.number || '' }).trim()}
             canEdit={canEditBill(b) && b.status !== 'paid' && b.status !== 'void'}
-            validate={x => (b.date && String(x) < b.date.slice(0, 10) ? 'The due date is before the bill date' : null)}
-            onSave={x => updateEntity('bills', b.id, { dueDate: String(x) }, 'Due date saved')}
+            validate={x => (b.date && String(x) < b.date.slice(0, 10) ? purchases.t('billRecordPage.dueDateBeforeBillDate') : null)}
+            onSave={x => updateEntity('bills', b.id, { dueDate: String(x) }, purchases.t('billRecordPage.dueDateSaved'))}
           />
         );
       },
@@ -129,7 +131,7 @@ export function buildBillColumns({
                   : 'bg-[var(--warn-soft)] text-[var(--warn)]'
             }`}>
               {b.status === 'paid' ? <CheckCircle size={10} aria-hidden="true" /> : <AlertCircle size={10} aria-hidden="true" />}
-              {b.status || purchasesText('status.unpaid', 'Unpaid')}
+              {stateWord(b.status) || purchasesText('status.unpaid', 'Unpaid')}
             </span>
             {isHeld(b) && (
               <div className="mt-1">

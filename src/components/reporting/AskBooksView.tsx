@@ -10,6 +10,7 @@ import ReportEmptyState from './ReportEmptyState';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
 import ExpandableSection from '../ui/ExpandableSection';
+import { reportingWords } from '../../locales/areas/reporting';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 interface Line { key: string; date: string; description: string; payee?: string; accountName: string; amountCents: number; document: { type: 'invoice' | 'bill' | 'transaction'; id: string } | null; bankMatched: boolean; attachments: number }
@@ -63,7 +64,7 @@ export default function AskBooksView() {
         path: `/api/v1/reports/explain?${key}`,
         parse: (raw): Explanation => {
           const body = raw as Explanation;
-          if (!Array.isArray(body.lines)) throw new ServerCommandError(200, 'The answer could not be calculated');
+          if (!Array.isArray(body.lines)) throw new ServerCommandError(200, reportingWords.t('askBooksView.answerCouldNotBeCalculated'));
           return body;
         },
       });
@@ -98,6 +99,8 @@ export default function AskBooksView() {
         <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3 text-sm">
           <h3 className="font-semibold text-[var(--text)]">{reportText('r.read-as', 'Read as')}</h3>
           {reading.problem && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{reading.problem}{/[.?!]$/.test(reading.problem) ? '' : '.'}</p>}
+          {/* HARD-1: words the reading did not use may change the figure, so the answer never hides them */}
+          {!reading.problem && reading.unread?.length ? <p role="status" className="text-xs text-[var(--warn)]">{fill(reportText('r.words-not-used', 'These words were not used: {words}. Check the accounts below.'), { words: reading.unread.map(w => `"${w}"`).join(', ') })}</p> : null}
           <dl className="grid gap-2 sm:grid-cols-[8rem_1fr]">
             <dt className="text-[var(--muted)]">{reportText('r.accounts', 'Accounts')}</dt>
             <dd>

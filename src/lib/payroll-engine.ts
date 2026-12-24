@@ -3,6 +3,7 @@ import { TruthEngine } from '../modules/integrity/TruthEngine';
 import { getLocalDateISO } from './calendarDate';
 import { afterTaxLines, preTaxLines, type DeductionLine } from './payrollDeductions';
 import { calculateFederalIncomeTaxWithholding, calculateFicaTax, calculateFutaTax, type UsPayFrequency, type UsPayrollFilingStatus } from './tax/usFederalPayroll';
+import { peopleShared } from '../locales/areas/people-shared';
 
 export const PAYROLL_DISCLAIMER = 'Estimations for financial forecasting, budgeting, and enterprise liability planning only. Not a certified tax calculation for official IRS/state tax returns.';
 
@@ -62,7 +63,7 @@ export function getPeriodsPerYear(frequency: Employee['payFrequency']): number {
  * engine inflated 2026 by 3% a year): they borrow the nearest verified year and say so, and such a
  * run cannot be posted. State and local amounts stay flat estimates (see PAYROLL_DISCLAIMER).
  */
-export const VERIFIED_PAYROLL_YEARS = [2025, 2026] as const;
+export const VERIFIED_PAYROLL_YEARS = [2025, 2026, 2027] as const;
 export const isVerifiedPayrollYear = (year: number) => (VERIFIED_PAYROLL_YEARS as readonly number[]).includes(year);
 const tablesYear = (year: number) => Math.min(Math.max(year, VERIFIED_PAYROLL_YEARS[0]), VERIFIED_PAYROLL_YEARS[VERIFIED_PAYROLL_YEARS.length - 1]);
 
@@ -227,7 +228,7 @@ export function computePeriodPayroll(employee: Employee, payDateOrYear: string |
   const employeeCityTaxCents = cityApplies ? Math.round(taxableGrossCents * (regionalConfig.cityRate || 0)) : 0;
   const employeeCountyTaxCents = 0;
   const localTaxNotCalculated = cityApplies && (regionalConfig.countyRate || 0) > 0 && regionalConfig.countyName
-    ? [`${regionalConfig.countyName}: the county is not recorded for this employee, so no county tax is included`] : [];
+    ? [peopleShared.t('payrollEngine.countyNotRecordedEmployeeSo', { countyName: regionalConfig.countyName })] : [];
 
   // 5. FUTA: 0.6% on the first $7,000 of the year's wages
   const employerFutaCents = calculateFutaTax(ficaWagesCents, ytd, date).futaTaxCents;

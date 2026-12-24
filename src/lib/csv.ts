@@ -1,3 +1,4 @@
+import { importShared } from '../locales/areas/import-shared';
 /**
  * CSV text → rows of cells (RFC 4180): quoted cells may hold the delimiter, line breaks and
  * doubled quotes (""). The delimiter (comma, semicolon or tab) is taken from the first line, so
@@ -45,7 +46,7 @@ export function parseCsvChecked(input: string, delimiter = detectDelimiter(input
 export function parseCsvCheckedWithLines(input: string, delimiter = detectDelimiter(input.replace(/^\uFEFF/, ''))): { rows: string[][]; lines: number[] } {
   const { rows, lines, unclosedQuote } = readCsv(input, delimiter);
   if (unclosedQuote) {
-    throw new Error('CSV: a quoted cell is never closed (the file may be cut off or have a stray quote). Nothing was imported.');
+    throw new Error(importShared.t('csv.csvQuotedCellNeverClosed'));
   }
   return { rows, lines };
 }
@@ -60,7 +61,7 @@ const MAX_CSV_CHARS = 50_000_000;
 function readCsv(input: string, delimiter: string): { rows: string[][]; lines: number[]; unclosedQuote: boolean } {
   const text = input.replace(/^\uFEFF/, '');
   if (text.length > MAX_CSV_CHARS) {
-    throw new Error(`CSV: file is too large (max ${MAX_CSV_CHARS} characters).`);
+    throw new Error(importShared.t('csv.csvFileTooLargeMax', { maxCsvChars: MAX_CSV_CHARS }));
   }
   const rows: string[][] = [];
   const lines: number[] = [];
@@ -179,7 +180,9 @@ export function sanitizeCsvCell(value: unknown): string {
   if (value === null || value === undefined) return '""';
   if (typeof value === 'number') return String(value);
 
-  let str = String(value);
+  // The mark that keeps "-$12.00" in reading order on a Hebrew screen (formatCurrency) is for the screen only.
+  // It goes before the formula check, so it cannot hide what follows it.
+  let str = String(value).replace(/\u200E(?=[-+(\u2212])/g, '');
 
   if (looksLikeFormula(str)) {
     str = "'" + str;

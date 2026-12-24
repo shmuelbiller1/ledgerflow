@@ -1,3 +1,4 @@
+import { recordWords } from '../locales/areas/record-words';
 /**
  * R-10 (#924), the screen half: a project's split rules are percentages of a whole, so the
  * screen must refuse a share outside 0–100 (two decimals) and a set that does not add to 100
@@ -47,28 +48,28 @@ export function splitRuleProblems(rules: readonly SplitRuleLine[]): SplitRulePro
 
   rules.forEach((rule, index) => {
     const line = index + 1;
-    const name = rule.partnerName?.trim() || rule.partnerId?.trim() || `line ${line}`;
+    const name = rule.partnerName?.trim() || rule.partnerId?.trim() || recordWords.t('projectSplitRules.line', { line });
     if (!rule.partnerId || !rule.partnerId.trim()) {
-      problems.push({ kind: 'missing-partner', line, message: `Line ${line} names no partner: choose one.` });
+      problems.push({ kind: 'missing-partner', line, message: recordWords.t('projectSplitRules.lineNamesNoPartnerChoose', { line }) });
     } else if (seen.has(rule.partnerId.trim())) {
       problems.push({
         kind: 'duplicate-partner', line,
-        message: `Line ${line} repeats ${name}, already on line ${seen.get(rule.partnerId.trim())}: each partner appears once.`,
+        message: recordWords.t('projectSplitRules.lineRepeatsAlreadyLineEach', { line, name, get: String(seen.get(rule.partnerId.trim())) }),
       });
     } else {
       seen.set(rule.partnerId.trim(), line);
     }
     if (!Number.isFinite(rule.percentage)) {
-      problems.push({ kind: 'out-of-range', line, message: `Line ${line} (${name}) has no percentage.` });
+      problems.push({ kind: 'out-of-range', line, message: recordWords.t('projectSplitRules.lineHasNoPercentage', { line, name }) });
     } else if (rule.percentage <= 0 || rule.percentage > 100) {
       problems.push({
         kind: 'out-of-range', line,
-        message: `Line ${line} (${name}) is ${rule.percentage}%: a share must be above 0% and at most 100%.`,
+        message: recordWords.t('projectSplitRules.lineShareMustBeAbove', { line, name, percentage: rule.percentage }),
       });
     } else if (decimalsOf(rule.percentage) > MAX_DECIMALS) {
       problems.push({
         kind: 'too-many-decimals', line,
-        message: `Line ${line} (${name}) has more than two decimals: round it to ${MAX_DECIMALS}.`,
+        message: recordWords.t('projectSplitRules.lineHasMoreThanTwo', { line, name, maxDecimals: MAX_DECIMALS }),
       });
     }
   });
@@ -80,8 +81,8 @@ export function splitRuleProblems(rules: readonly SplitRuleLine[]): SplitRulePro
     problems.push({
       kind: 'total-not-100', total,
       message: total < 100
-        ? `The shares add up to ${twoDecimals(total)}%: ${twoDecimals(100 - total)}% of the project belongs to nobody.`
-        : `The shares add up to ${twoDecimals(total)}%: more than the whole project.`,
+        ? recordWords.t('projectSplitRules.sharesAddUpProjectBelongs', { twoDecimals: twoDecimals(total), twoDecimals2: twoDecimals(100 - total) })
+        : recordWords.t('projectSplitRules.sharesAddUpMoreThan', { twoDecimals: twoDecimals(total) }),
     });
   }
   return problems;
@@ -89,7 +90,7 @@ export function splitRuleProblems(rules: readonly SplitRuleLine[]): SplitRulePro
 
 /** What the screen shows above the save button: nothing when the set is ready to save. */
 export function splitRulesSaveProblem(rules: readonly SplitRuleLine[]): string | null {
-  if (!rules.length) return 'Add at least one partner share before saving.';
+  if (!rules.length) return recordWords.t('projectSplitRules.addLeastOnePartnerShare');
   const problems = splitRuleProblems(rules);
   return problems.length ? problems.map(problem => problem.message).join(' ') : null;
 }

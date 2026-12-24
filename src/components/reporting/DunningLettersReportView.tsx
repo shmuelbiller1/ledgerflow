@@ -1,4 +1,5 @@
 import { useReportDates } from './useReportDates';
+import { useKeptState } from '../../hooks/useKeptState';
 import { RowTable } from '../ui/RowTable';
 import React, { useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -26,6 +27,8 @@ import {
 } from '../../lib/dunningLetters';
 import type { Invoice } from '../../types';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const DAY_MS = 86_400_000;
@@ -50,6 +53,7 @@ interface OverdueRow {
  * and logged on each invoice.
  */
 export default function DunningLettersReportView() {
+  const t = useArea(reportingWords);
   const dates = useReportDates();
   const reportText = useReportText();
   const role = useCurrentRole();
@@ -75,13 +79,13 @@ export default function DunningLettersReportView() {
   const [sendingInvoiceId, setSendingInvoiceId] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState('');
   const [actionError, setActionError] = useState('');
-  const [filter, setFilter] = useState<'due' | 'all'>('due');
+  const [filter, setFilter] = useKeptState<'due' | 'all'>('report.dunning-letters.filter', 'due');
   const [selectedId, setSelectedId] = useState('');
   const [language, setLanguage] = useState<DunningLanguage>('en');
 
 
   const home = workspace?.currency || openBooksCurrency();
-  const company = workspace?.name || 'our company';
+  const company = workspace?.name || t('dunningLettersReportView.ourCompany');
   const today = getLocalDateISO();
 
   const canSaveSchedule = !isGuest && Boolean(workspaceId) && (role === 'owner' || role === 'accountant');
@@ -110,7 +114,7 @@ export default function DunningLettersReportView() {
         const stepDue = nextDunningStep(sentLog, inv.id, daysOverdue, schedule.schedule) || 0;
         return {
           invoice: inv,
-          customerName: inv.customerName || byId.get(inv.customerId) || 'No customer',
+          customerName: inv.customerName || byId.get(inv.customerId) || t('dunningLettersReportView.noCustomer'),
           outstandingCents,
           currency: inv.currency || home,
           daysOverdue,
@@ -120,7 +124,7 @@ export default function DunningLettersReportView() {
       })
       .filter(row => row.outstandingCents > 0)
       .sort((a, b) => b.daysOverdue - a.daysOverdue || a.invoice.id.localeCompare(b.invoice.id));
-  }, [invoices, customers, workspaceId, home, today, schedule]);
+  }, [invoices, customers, workspaceId, home, today, schedule, t]);
 
   const shown = filter === 'all' ? rows : rows.filter(r => r.stepDue > 0);
   const selected = shown.find(r => r.invoice.id === selectedId) || shown.find(r => r.stepDue > 0) || shown[0];
@@ -169,7 +173,7 @@ export default function DunningLettersReportView() {
       toast.success(msg);
       return true;
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Could not save dunning schedule.';
+      const msg = err instanceof Error ? err.message : t('dunningLettersReportView.couldNotSaveDunningSchedule');
       setActionError(msg);
       toast.error(msg);
       return false;
@@ -227,7 +231,7 @@ export default function DunningLettersReportView() {
       toast.success(msg);
       return true;
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'The email could not be sent.';
+      const msg = err instanceof Error ? err.message : t('dunningLettersReportView.emailCouldNotBeSent');
       setActionError(msg);
       toast.error(msg);
       return false;

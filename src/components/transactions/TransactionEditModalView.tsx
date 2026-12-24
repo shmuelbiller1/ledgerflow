@@ -1,6 +1,6 @@
 import { useEntryOriginText } from '../../hooks/useEntryOriginText';
 import { rateUsedId, rateUsedText, type RateUsed } from '../../lib/rateUsed';
-import React from 'react';
+import React, { useState } from 'react';
 import { X, Calendar, FileText, Building2, Trash2, Plus, ShieldAlert, Hash, Sliders, RefreshCcw } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { toast } from 'sonner';
@@ -9,6 +9,7 @@ import { amountStep, formatCurrency, formatDecimal, getLocalDateISO, parseAmount
 import CategoryWhyPopover from '../common/CategoryWhyPopover';
 import { DimensionValueActions, InlineAddDimensionAxis } from '../common/DimensionValueActions';
 import { getLineDimension, extractUniqueDimensionPaths } from '../../lib/dimensionUtils';
+import { requiredLabelRules } from '../../lib/requiredLabels';
 import { buildTransactionLineDimensionPatch } from '../../lib/dimensionNodeActions';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import TagInput from './TagInput';
@@ -20,9 +21,13 @@ import AttachmentsPanel from '../common/AttachmentsPanel';
 import type { TransactionEditModalModel } from './TransactionEditModal';
 import { runCommand } from '../../lib/runCommand';
 import { safeEmbeddedDocumentUrl } from '../../lib/documentUrl';
+import { fillNodes } from '../../locales/fillNodes';
+import { useArea } from '../../locales/useArea';
+import { transactionsWords } from '../../locales/areas/transactions';
 
 /** Presentation modal for editing or reversing a multi-line ledger transaction and its dimension labels. */
 export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPreview, fxAccounts, fxAccountId, setFxAccountId, fxLabels, setFxLabelsChosen, fxApproved, setFxApprovedKey, fxPreviewKey, transaction, accounts, lockDate, onClose, onReverseAndCorrect, withOccurrenceKeys, formId, baseCurrency, isDocBacked, dimensionNodes, isReverseMode, setIsReverseMode, reversalDate, setReversalDate, correctionReason, setCorrectionReason, date, setDate, description, setDescription, payee, setPayee, type, setType, status, setStatus, project, setProject, isCleared, setIsCleared, isFlagged, setIsFlagged, fileUrls, setFileUrls, originalCurrency, setOriginalCurrency, exchangeRate, setExchangeRate, isFetchingRate, setIsFetchingRate, transactions, payeeChoices, projectChoices, rankedAccounts, guessedAccountId, activeDimensions, lines, lineKeys, isLocked, totalAmountCents, sumLines, handleAddLine, handleRemoveLine, handleLineChange, handleSave, dialogProps, titleId }: TransactionEditModalModel) {
+  const t = useArea(transactionsWords);
   const workspaceProjects = useLedgerStore(s => s.projects || []);
   const { label: enteredLabel, originText } = useEntryOriginText();
   // Manual journals created by JournalEntryModal store already-converted home
@@ -37,6 +42,12 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
     ? transaction.currency
     : (originalCurrency || transaction.currency || baseCurrency);
   const currencyOptions = Array.from(new Set([baseCurrency, originalCurrency, 'USD', 'EUR', 'GBP', 'ILS', 'JPY', 'CAD', 'KWD'].filter(Boolean)));
+  // EASY-5: books that use no labels are not asked for one on every line; one button brings the fields
+  const [labelsWanted, setLabelsWanted] = useState(false);
+  const labelAxes = activeDimensions.filter(d => d.id !== 'category');
+  const labelsInUse = workspaceProjects.length > 0 || (dimensionNodes || []).some(n => n.status !== 'archived') || requiredLabelRules(activeDimensions).length > 0
+    || labelAxes.some(d => extractUniqueDimensionPaths([transaction, ...transactions], d.id).length > 0);
+  const shownAxes = labelsWanted || labelsInUse ? labelAxes : [];
   return (
     <AnimatePresence>
       <div {...dialogProps} className="fixed inset-0 z-[210] flex items-center justify-center p-4">
@@ -67,22 +78,22 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
               </div>
               <div>
                 <h2 id={titleId} className="text-lg font-bold text-[var(--text)] tracking-tight flex items-center gap-2">
-                  {isReverseMode ? 'Reverse & Correct Entry' : 'Edit Ledger Entry details'}
+                  {isReverseMode ? t('transactionEditModalView.reverseCorrectEntry') : t('transactionEditModalView.editLedgerEntryDetails')}
                 </h2>
                 <p className="text-xs text-[var(--faint)] font-mono uppercase tracking-widest mt-0.5">
-                  ID: {transaction.id.slice(0, 12)}...{isReverseMode && ' • Atomic Reversal & Correction'}
+                  {t(isReverseMode ? 'transactionEditModalView.idAtomicReversalCorrection' : 'transactionEditModalView.id', { id: transaction.id.slice(0, 12) })}
                 </p>
                 {!isReverseMode && <p data-testid="entry-origin" className="text-xs text-[var(--muted)] mt-0.5">{enteredLabel}: <bdi>{originText(transaction)}</bdi></p>}
               </div>
             </div>
 
-            <button aria-label="Close" 
+            <button aria-label={t('splitEditor.close')} 
               onClick={onClose} 
               className="p-2 hover:bg-[var(--surface)] rounded-full transition-all text-[var(--faint)] hover:text-[var(--text)]"
             ><X aria-hidden="true" size={18} /></button>
           </div>
 
-          {refreshError && <div role="status" className="px-6 py-3">Could not refresh this entry. Your draft is still open. <button type="button" aria-label="Retry entry refresh" onClick={onRetryRefresh}>Try again</button></div>}
+          {refreshError && <div role="status" className="px-6 py-3">{t('transactionEditModalView.couldNotRefreshEntryYour')} <button type="button" aria-label={t('transactionEditModalView.retryEntryRefresh')} onClick={onRetryRefresh}>{t('transactionEditModalView.tryAgain')}</button></div>}
 
           {/* Form Content body */}
           <div className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 space-y-8">
@@ -92,9 +103,9 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
               <div className="flex items-start gap-3 p-4 bg-[var(--brass-soft)] border border-[var(--brass-line)] rounded-2xl text-[var(--brass-text)] dark:text-[var(--brass-text)]">
                 <RefreshCcw aria-hidden="true" className="shrink-0 mt-0.5 text-[var(--brass-text)] dark:text-[var(--brass-text)]" size={18} />
                 <div className="text-xs space-y-1">
-                  <p className="font-bold">Sanctioned Closed-Period Correction</p>
+                  <p className="font-bold">{t('transactionEditModalView.sanctionedClosedPeriodCorrection')}</p>
                   <p className="text-[var(--brass-text)]/90 dark:text-[var(--brass-text)] leading-relaxed">
-                    This action atomically posts a reversal to zero out the original locked entry, sets <code className="font-mono bg-[var(--brass-soft)] px-1 py-0.5 rounded">reversalEventId</code> on the original, and posts this corrected entry into the open period.
+                    {fillNodes(t('transactionEditModalView.sanctionedExplained'), { field: <code className="font-mono bg-[var(--brass-soft)] px-1 py-0.5 rounded">reversalEventId</code> })}
                   </p>
                 </div>
               </div>
@@ -105,9 +116,9 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
               <div className="flex items-start gap-3 p-4 bg-[var(--warn-soft)] border border-[var(--warn-line)] rounded-2xl text-[var(--warn)]">
                 <ShieldAlert aria-hidden="true" className="shrink-0 mt-0.5 text-[var(--warn)]" size={18} />
                 <div className="text-xs space-y-1">
-                  <p className="font-bold">This entry belongs to a document</p>
+                  <p className="font-bold">{t('transactionEditModalView.entryBelongsDocument')}</p>
                   <p className="text-[var(--warn)]/90 leading-relaxed">
-                    Void or credit the invoice, bill, or payment it came from so the source document and general ledger stay synchronized.
+                    {t('transactionEditModalView.voidCreditInvoiceBillPayment')}
                   </p>
                 </div>
               </div>
@@ -119,9 +130,9 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                 <div className="flex items-start gap-3">
                   <ShieldAlert aria-hidden="true" className="shrink-0 mt-0.5 text-[var(--warn)]" size={18} />
                   <div className="text-xs space-y-1">
-                    <p className="font-bold">Period Locked (Absolute Integrity Principle)</p>
+                    <p className="font-bold">{t('transactionEditModalView.periodLockedAbsoluteIntegrityPrinciple')}</p>
                     <p className="text-[var(--warn)]/90 leading-relaxed">
-                      This transaction Date ({date}) is prior to the lock date ({lockDate}). Direct edits are prohibited, but you can Reverse & Correct.
+                      {t('transactionEditModalView.transactionDatePriorLockDate', { date, lockDate: lockDate ?? '' })}
                     </p>
                   </div>
                 </div>
@@ -131,7 +142,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                     onClick={() => setIsReverseMode(true)}
                     className="px-3 py-1.5 bg-[var(--warn)] hover:bg-[var(--warn)] text-[var(--on-warn)] rounded-lg text-xs font-bold shrink-0 transition-colors shadow-sm"
                   >
-                    Reverse & Correct
+                    {t('transactionEditModalView.reverseCorrect')}
                   </button>
                 )}
               </div>
@@ -142,7 +153,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
               <div className="p-4 bg-[var(--surface)] dark:bg-[var(--surface)]/50 rounded-2xl border border-[var(--line)] grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label htmlFor={`${formId}-tx-reversal-date`} className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest flex items-center gap-1">
-                    <Calendar aria-hidden="true" size={12} /> Reversal Date (Open Period)
+                    <Calendar aria-hidden="true" size={12} /> {t('transactionEditModalView.reversalDateOpenPeriod')}
                   </label>
                   <input
                     id={`${formId}-tx-reversal-date`}
@@ -154,14 +165,14 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                 </div>
                 <div>
                   <label htmlFor={`${formId}-tx-correction-reason`} className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest flex items-center gap-1">
-                    <FileText aria-hidden="true" size={12} /> Reason for Correction / Audit Note
+                    <FileText aria-hidden="true" size={12} /> {t('transactionEditModalView.reasonCorrectionAuditNote')}
                   </label>
                   <input
                     id={`${formId}-tx-correction-reason`}
                     type="text"
                     value={correctionReason}
                     onChange={(e) => setCorrectionReason(e.target.value)}
-                    placeholder="e.g. Reclassified to correct department"
+                    placeholder={t('transactionEditModalView.eGReclassifiedCorrectDepartment')}
                     className="input-field w-full mt-1.5 bg-white dark:bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[var(--focus)]"
                   />
                 </div>
@@ -173,7 +184,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
               
               <div className="space-y-1.5Col">
                 <label htmlFor={`${formId}-tx-date`} className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest flex items-center gap-1">
-                  <Calendar aria-hidden="true" size={11} /> Transaction Date
+                  <Calendar aria-hidden="true" size={11} /> {t('transactionEditModalView.transactionDate')}
                 </label>
                 <input
                   id={`${formId}-tx-date`}
@@ -187,7 +198,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
 
               <div className="md:col-span-2 space-y-1.5">
                 <label htmlFor={`${formId}-tx-description`} className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest flex items-center gap-1">
-                  <FileText aria-hidden="true" size={11} /> Description
+                  <FileText aria-hidden="true" size={11} /> {t('transactionEditModalView.description')}
                 </label>
                 <input
                   id={`${formId}-tx-description`}
@@ -195,7 +206,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                   disabled={isLocked}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="e.g. AWS Production Virtual Servers"
+                  placeholder={t('transactionEditModalView.eGAwsProductionVirtual')}
                   className="input-field w-full px-4 py-2.5 bg-[var(--ink)] border border-[var(--line)]/80 rounded-xl focus:ring-2 focus:ring-[var(--line)]/10 focus:border-[var(--line)] focus:bg-[var(--surface)] outline-none transition-all text-sm font-semibold text-[var(--text)] placeholder:text-[var(--faint)] disabled:opacity-50"
                 />
               </div>
@@ -207,7 +218,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
               
               <div className="space-y-1.5">
                 <label htmlFor={`${formId}-tx-payee`} className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest flex items-center gap-1">
-                  <Building2 aria-hidden="true" size={11} /> Payee / counterparty
+                  <Building2 aria-hidden="true" size={11} /> {t('transactionEditModalView.payeeCounterparty')}
                 </label>
                 <input
                   id={`${formId}-tx-payee`}
@@ -216,7 +227,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                   value={payee}
                   list={`${formId}-payee-list`}
                   onChange={(e) => setPayee(e.target.value)}
-                  placeholder="e.g. Amazon Web Services"
+                  placeholder={t('transactionEditModalView.eGAmazonWebServices')}
                   className="input-field w-full px-4 py-2 bg-[var(--ink)] border border-[var(--line)]/80 rounded-xl focus:ring-2 focus:ring-[var(--line)]/10 focus:border-[var(--line)] focus:bg-[var(--surface)] outline-none transition-all text-xs font-semibold text-[var(--text)]"
                 />
                 <datalist id={`${formId}-payee-list`}>{payeeChoices.map(p => <option key={p} value={p} />)}</datalist>
@@ -224,7 +235,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
 
               <div className="space-y-1.5">
                 <label htmlFor={`${formId}-tx-project`} className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest flex items-center gap-1">
-                  Custom Project Code
+                  {t('transactionEditModalView.customProjectCode')}
                 </label>
                 <input
                   id={`${formId}-tx-project`}
@@ -233,7 +244,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                   value={project}
                   list={`${formId}-project-list`}
                   onChange={(e) => setProject(e.target.value)}
-                  placeholder="e.g. PRJ-METRICS"
+                  placeholder={t('transactionEditModalView.eGPrjMetrics')}
                   className="input-field w-full px-4 py-2 bg-[var(--ink)] border border-[var(--line)]/80 rounded-xl focus:ring-2 focus:ring-[var(--line)]/10 focus:border-[var(--line)] focus:bg-[var(--surface)] outline-none transition-all text-xs font-semibold text-[var(--text)] uppercase"
                 />
                 <datalist id={`${formId}-project-list`}>{projectChoices.map(p => <option key={p} value={p} />)}</datalist>
@@ -241,7 +252,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
 
               <div className="space-y-1.5">
                 <label htmlFor={`${formId}-tx-type`} className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">
-                  Vector Type
+                  {t('transactionEditModalView.vectorType')}
                 </label>
                 <select
                   id={`${formId}-tx-type`}
@@ -250,16 +261,16 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                   onChange={(e) => setType(e.target.value as unknown as React.SetStateAction<"actual" | "forecast" | "adjustment" | "reversal" | "journal" | "expense" | "income" | "bank_import">)}
                   className="input-field w-full px-3 py-2 bg-[var(--ink)] border border-[var(--line)] hover:border-[var(--line)] rounded-xl text-xs font-semibold text-[var(--text)] outline-none focus:bg-[var(--surface)]"
                 >
-                  <option value="actual">Actual Ledger Node</option>
-                  <option value="forecast">Forecast projection</option>
-                  <option value="adjustment">Manual Adjustment</option>
-                  <option value="reversal">Reversal Entry</option>
+                  <option value="actual">{t('transactionEditModalView.actualLedgerNode')}</option>
+                  <option value="forecast">{t('transactionEditModalView.forecastProjection')}</option>
+                  <option value="adjustment">{t('transactionEditModalView.manualAdjustment')}</option>
+                  <option value="reversal">{t('transactionEditModalView.reversalEntry')}</option>
                 </select>
               </div>
 
               <div className="space-y-1.5">
                 <label htmlFor={`${formId}-tx-status`} className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">
-                  Process Status
+                  {t('transactionEditModalView.processStatus')}
                 </label>
                 <select
                   id={`${formId}-tx-status`}
@@ -268,18 +279,18 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                   onChange={(e) => setStatus(e.target.value as unknown as React.SetStateAction<"draft" | "pending" | "certified" | "completed" | "failed" | "flagged" | "reconciled" | "reviewed" | "overdue" | "approved" | "void">)}
                   className="input-field w-full px-3 py-2 bg-[var(--ink)] border border-[var(--line)] hover:border-[var(--line)] rounded-xl text-xs font-semibold text-[var(--text)] outline-none focus:bg-[var(--surface)]"
                 >
-                  <option value="completed">Completed / Signed</option>
-                  <option value="pending">Pending Validation</option>
-                  <option value="flagged">Flagged for Audit</option>
+                  <option value="completed">{t('transactionEditModalView.completedSigned')}</option>
+                  <option value="pending">{t('transactionEditModalView.pendingValidation')}</option>
+                  <option value="flagged">{t('transactionEditModalView.flaggedAudit')}</option>
                   {(transaction.status === 'reconciled' || status === 'reconciled') && (
-                    <option value="reconciled">Reconciled Lock</option>
+                    <option value="reconciled">{t('transactionEditModalView.reconciledLock')}</option>
                   )}
                 </select>
               </div>
 
               <div className="space-y-1.5">
                 <label htmlFor={`${formId}-tx-original-currency`} className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">
-                  Currency Context
+                  {t('transactionEditModalView.currencyContext')}
                 </label>
                 <select
                   id={`${formId}-tx-original-currency`}
@@ -302,7 +313,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                 <div className="space-y-1.5 md:col-span-3">
                   <div className="flex items-center justify-between">
                     <label htmlFor={`${formId}-exchange-rate`} className="text-xs font-bold text-[var(--pos)] uppercase tracking-widest">
-                      Historical Exchange Rate Offset (1 {originalCurrency} = {baseCurrency})
+                      {t('transactionEditModalView.historicalRate', { originalCurrency, baseCurrency })}
                     </label>
                     <button
                       type="button"
@@ -323,12 +334,12 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                              // Quote is 1 baseCurrency = X originalCurrency. We need 1 originalCurrency = X baseCurrency (1 / X).
                              const baseRate = 1 / data.quotes[quoteKey];
                              setExchangeRate(Number(baseRate.toFixed(6)));
-                             toast.success('Market rate synchronized from Currency API');
+                             toast.success(t('transactionEditModalView.marketRateSynchronizedFromCurrency'));
                           } else {
-                             toast.error('Failed to sync rate', { description: data.error?.info || 'Unknown error' });
+                             toast.error(t('transactionEditModalView.failedSyncRate'), { description: data.error?.info || t('transactionEditModalView.unknownError') });
                           }
                         } catch (err) {
-                          toast.error('Failed to fetch rate', { description: (err as Error).message });
+                          toast.error(t('transactionEditModalView.failedFetchRate'), { description: (err as Error).message });
                         } finally {
                           setIsFetchingRate(false);
                         }
@@ -336,7 +347,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                       className="text-xs font-bold text-[var(--pos)] hover:text-[var(--pos)] disabled:opacity-50 flex items-center gap-1"
                     >
                       <RefreshCcw aria-hidden="true" size={12} className={isFetchingRate ? 'animate-spin' : ''} />
-                      Sync from Market
+                      {t('transactionEditModalView.syncFromMarket')}
                     </button>
                   </div>
                   <input
@@ -361,9 +372,9 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
               <div className="flex items-center justify-between border-b border-[var(--line)] pb-2">
                 <div>
                   <h3 className="text-xs font-bold text-[var(--text)] uppercase tracking-wider flex items-center gap-1.5">
-                    <Hash aria-hidden="true" size={13} className="text-[var(--muted)]" /> Ledger Line Distribution Coordinates
+                    <Hash aria-hidden="true" size={13} className="text-[var(--muted)]" /> {t('transactionEditModalView.ledgerLineDistributionCoordinates')}
                   </h3>
-                  <p className="text-xs text-[var(--faint)]">Specify precise split mappings to enforce trial balance zero-sum equivalence</p>
+                  <p className="text-xs text-[var(--faint)]">{t('transactionEditModalView.specifyPreciseSplitMappingsEnforce')}</p>
                 </div>
 
                 {!isLocked && (
@@ -377,23 +388,23 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                            const cc = accounts.find(a => a.type === 'liability' || a.type === 'asset');
                            if (cc && lines.length === 2) {
                              handleLineChange(0, { accountId: cc.id, accountName: cc.name, description: 'Inter-Account Transfer Link' });
-                             toast.success('Converted leg to transfer. P&L expense nullified.');
+                             toast.success(t('transactionEditModalView.convertedLegTransferPL'));
                            } else {
-                             toast.error('Ensure you have 2 lines minimum and a valid Liability account setup.');
+                             toast.error(t('transactionEditModalView.ensureYouHave2Lines'));
                            }
                         }
                       }}
                       className="flex items-center gap-1 px-3 py-1 bg-[var(--pos)]/10 text-[var(--pos)] hover:bg-[var(--pos)]/10 border border-[var(--pos)]/30 text-xs uppercase tracking-widest font-black rounded-lg transition-all"
                     >
-                      Convert to Transfer
+                      {t('transactionEditModalView.convertTransfer')}
                     </button>
                     <button
                       type="button"
                       onClick={handleAddLine}
                       className="flex items-center gap-1 px-3 py-1 bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] text-xs font-bold rounded-lg transition-all"
-                     aria-label="Add Split Vector">
+                     aria-label={t('transactionEditModalView.addSplitVector')}>
                       <Plus aria-hidden="true" size={12} />
-                      <span>Add Split Vector</span>
+                      <span>{t('transactionEditModalView.addSplitVector')}</span>
                     </button>
                   </div>
                 )}
@@ -408,14 +419,14 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                     {/* Top Row: Account & Amount & Delete */}
                     <div className="md:col-span-6 space-y-1">
                       <div className="flex items-center justify-between">
-                        <div className="text-xs font-bold text-[var(--faint)] uppercase tracking-wider">Chart of Account</div>
+                        <div className="text-xs font-bold text-[var(--faint)] uppercase tracking-wider">{t('transactionEditModalView.chartAccount')}</div>
                         <CategoryWhyPopover 
                           description={description} 
                           accountName={line.accountName} 
                         />
                       </div>
                       <select
-                        aria-label={`Chart of Account for line ${idx + 1}`}
+                        aria-label={t('transactionEditModalView.chartAccountLine', { idx: idx + 1 })}
                         disabled={isLocked}
                         value={line.accountId}
                         onChange={(e) => {
@@ -427,21 +438,21 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                         }}
                         className="input-field w-full bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--line)] rounded-xl px-2.5 py-1.5 text-xs font-bold text-[var(--text)] outline-none"
                       >
-                        <option value="uncategorized">Select Account</option>
+                        <option value="uncategorized">{t('transactionEditModalView.selectAccount')}</option>
                         {rankedAccounts.map(acc => (
                           <option key={acc.id} value={acc.id}>
-                            {acc.name} ({acc.code}) [{acc.type}]{acc.id === guessedAccountId ? ' · suggested' : ''}
+                            {acc.id === guessedAccountId ? t('transactionEditModalView.suggested', { name: acc.name, code: acc.code, type: acc.type }) : `${acc.name} (${acc.code}) [${acc.type}]`}
                           </option>
                         ))}
                       </select>
                     </div>
 
                     <div className="md:col-span-5 space-y-1">
-                      <div className="text-xs font-bold text-[var(--faint)] uppercase tracking-wider text-right">Amount</div>
+                      <div className="text-xs font-bold text-[var(--faint)] uppercase tracking-wider text-right">{t('inlineEntryRow.amount')}</div>
                       <div className="relative">
                         <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-[var(--faint)] font-mono">$</span>
                         <input
-                          aria-label={`Amount for line ${idx + 1}`}
+                          aria-label={t('transactionEditModalView.amountLine', { idx: idx + 1 })}
                           type="number"
                           step={amountStep(displayCurrency)}
                           placeholder={formatDecimal(0, displayCurrency)}
@@ -459,11 +470,11 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                     <div className="md:col-span-1 pt-4 text-center">
                       {!isLocked && (
                         <button
-                          aria-label={`Remove distribution line ${idx + 1}`}
+                          aria-label={t('transactionEditModalView.removeDistributionLine', { idx: idx + 1 })}
                           type="button"
                           onClick={() => handleRemoveLine(idx)}
                           className="p-1 px-2.5 text-[var(--neg)] hover:bg-[var(--neg)]/10 hover:text-[var(--neg)] rounded-lg transition-all"
-                          title="Remove distribution vector"
+                          title={t('transactionEditModalView.removeDistributionVector')}
                         >
                           <Trash2 aria-hidden="true" size={14} />
                         </button>
@@ -471,7 +482,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                     </div>
 
                     {/* Bottom Row: Additional Dimensions */}
-                    {activeDimensions.filter(d => d.id !== 'category').map(dim => {
+                    {shownAxes.map(dim => {
                       const dimVal = getLineDimension(line, transaction, dim.id, dimensionNodes);
                       const resolvedDimVal =
                         dim.id === 'project' && dimVal !== 'Unassigned'
@@ -490,7 +501,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                           <div className="text-xs font-bold text-[var(--faint)] uppercase tracking-wider">{dim.name}</div>
                           <div className="relative">
                             <input
-                              aria-label={`${dim.name} for line ${idx + 1}`}
+                              aria-label={t('transactionEditModalView.line', { name: dim.name, idx: idx + 1 })}
                               list={`${formId}-dim-list-${idx}-${dim.id}`}
                               value={displayVal}
                               disabled={isLocked}
@@ -508,7 +519,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                                   lineKeys[idx],
                                 );
                               }}
-                              placeholder={`Type or select ${dim.name.toLowerCase()}`}
+                              placeholder={t('exchangeDifferenceReview.typeSelect', { name: dim.name.toLowerCase() })}
                               className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl px-2.5 py-1.5 text-xs text-[var(--text)] outline-none focus:border-[var(--line)]"
                             />
                             <datalist id={`${formId}-dim-list-${idx}-${dim.id}`}>
@@ -554,23 +565,27 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                       );
                     })}
 
+                    {shownAxes.length < labelAxes.length && !isLocked && idx === 0 && <div className="md:col-span-2 flex items-end">
+                      <button type="button" onClick={() => setLabelsWanted(true)} className="btn-quiet min-h-11">{t('transactionEditModalView.addLabels')}</button>
+                    </div>}
+
                     <div className="md:col-span-3 space-y-1">
-                      <div className="text-xs font-bold text-[var(--faint)] uppercase tracking-wider">Tags</div>
+                      <div className="text-xs font-bold text-[var(--faint)] uppercase tracking-wider">{t('tagInput.tags')}</div>
                       <TagInput
-                        aria-label={`Tags for line ${idx + 1}`}
+                        aria-label={t('transactionEditModalView.tagsLine', { idx: idx + 1 })}
                         tags={line.tags || []}
                         onChange={(tags) => handleLineChange(idx, { tags })}
                         disabled={isLocked}
-                        placeholder="Add tag and press Enter"
+                        placeholder={t('transactionEditModalView.addTagPressEnter')}
                       />
                     </div>
 
                     <div className="md:col-span-3 space-y-1">
-                      <div className="text-xs font-bold text-[var(--faint)] uppercase tracking-wider">Line Notes</div>
+                      <div className="text-xs font-bold text-[var(--faint)] uppercase tracking-wider">{t('transactionEditModalView.lineNotes')}</div>
                       <input
-                        aria-label={`Line Notes for line ${idx + 1}`}
+                        aria-label={t('transactionEditModalView.lineNotesLine', { idx: idx + 1 })}
                         type="text"
-                        placeholder="Optional details..."
+                        placeholder={t('transactionEditModalView.optionalDetails')}
                         disabled={isLocked}
                         value={line.description || ''}
                         onChange={(e) => handleLineChange(idx, { description: e.target.value })}
@@ -585,7 +600,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
             {/* Reconciliation and Balance audit strip */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-[var(--ink)] p-4 rounded-xl border border-[var(--line)]">
               <div className="space-y-1">
-                <span className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">Reconciliation Checklist</span>
+                <span className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">{t('transactionEditModalView.reconciliationChecklist')}</span>
                 <div className="flex gap-4 items-center">
                   <label htmlFor={`${formId}-cleared`} className="flex items-center gap-1.5 cursor-pointer select-none">
                     <input 
@@ -596,7 +611,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                       onChange={(e) => setIsCleared(e.target.checked)}
                       className="rounded text-[var(--text)] focus:ring-[var(--line)]/10 cursor-pointer accent-zinc-900"
                     />
-                    <span className="text-xs text-[var(--muted)] font-medium">Cleared and Verified</span>
+                    <span className="text-xs text-[var(--muted)] font-medium">{t('transactionEditModalView.clearedVerified')}</span>
                   </label>
                   
                   <label htmlFor={`${formId}-flagged`} className="flex items-center gap-1.5 cursor-pointer select-none">
@@ -608,19 +623,19 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                       onChange={(e) => setIsFlagged(e.target.checked)}
                       className="rounded text-[var(--text)] focus:ring-[var(--line)]/10 cursor-pointer accent-zinc-900"
                     />
-                    <span className="text-xs text-[var(--warn)] font-medium">Flag for deep auditing</span>
+                    <span className="text-xs text-[var(--warn)] font-medium">{t('transactionEditModalView.flagDeepAuditing')}</span>
                   </label>
                 </div>
               </div>
 
               <div className="text-right flex flex-col justify-center space-y-0.5">
-                <span className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">Total Transaction Sum</span>
+                <span className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">{t('transactionEditModalView.totalTransactionSum')}</span>
                 <div className="text-sm font-mono font-black text-[var(--text)]">
                   {formatCurrency(totalAmountCents, displayCurrency)}
                 </div>
                 {sumLines !== 0 && (
                   <p className="text-xs text-[var(--warn)] font-medium tabular-nums">
-                    Trial balance variance offset: {formatCurrency(sumLines, displayCurrency)}
+                    {t('transactionEditModalView.trialBalanceVarianceOffset', { amount: formatCurrency(sumLines, displayCurrency) })}
                   </p>
                 )}
               </div>
@@ -631,13 +646,13 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-xs font-bold text-[var(--text)] uppercase tracking-wider flex items-center gap-1.5">
-                    <FileText aria-hidden="true" size={13} className="text-[var(--muted)]" /> Source Documents & Receipts
+                    <FileText aria-hidden="true" size={13} className="text-[var(--muted)]" /> {t('transactionEditModalView.sourceDocumentsReceipts')}
                   </h3>
-                  <p className="text-xs text-[var(--faint)]">Attach underlying evidence for this specific vector node.</p>
+                  <p className="text-xs text-[var(--faint)]">{t('transactionEditModalView.attachUnderlyingEvidenceSpecificVector')}</p>
                 </div>
                 <label htmlFor={`${formId}-documents`} className="flex items-center gap-1 px-3 py-1 bg-[var(--surface)] hover:bg-[var(--surface)] text-[var(--text)] border border-[var(--line)] text-xs font-bold rounded-lg transition-all cursor-pointer">
                   <Plus aria-hidden="true" size={12} />
-                  <span>Attach Document</span>
+                  <span>{t('transactionEditModalView.attachDocument')}</span>
                   <input
                     id={`${formId}-documents`}
                     type="file"
@@ -669,16 +684,16 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                     return (
                     <div key={key} className="relative group rounded-xl border border-[var(--line)] overflow-hidden bg-[var(--surface)] h-24 flex items-center justify-center">
                       {safeImageSrc ? (
-                        <img src={safeImageSrc} alt="Attached receipt" className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity" />
+                        <img src={safeImageSrc} alt={t('transactionEditModalView.attachedReceipt')} className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity" />
                       ) : (
                         <div className="flex flex-col items-center gap-1 text-[var(--faint)]">
                           <FileText aria-hidden="true" size={24} />
-                          <span className="text-xs uppercase font-bold tracking-widest">Document</span>
+                          <span className="text-xs uppercase font-bold tracking-widest">{t('transactionEditModalView.document')}</span>
                         </div>
                       )}
                       
                       {!isLocked && (
-                        <button aria-label="Remove attached document"
+                        <button aria-label={t('transactionEditModalView.removeAttachedDocument')}
                           onClick={() => setFileUrls(prev => prev.filter((_, index) => index !== i))}
                           className="absolute top-1 right-1 p-1 bg-[var(--neg)]/80 hover:bg-[var(--neg)] text-[var(--on-neg)] rounded-md opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity"
                         >
@@ -716,13 +731,13 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
               onClick={onClose}
               type="button"
               className="px-4 py-2 hover:bg-[var(--surface)] rounded-xl text-xs font-semibold text-[var(--muted)] hover:text-[var(--text)] transition-colors"
-             aria-label="Cancel">
-              Cancel
+             aria-label={t('entryLinks.cancel')}>
+              {t('entryLinks.cancel')}
             </button>
             <AsyncButton
               onClick={handleSave}
               disabled={isLocked}
-              loadingText={isReverseMode ? "Posting Reversal & Correction..." : "Recording..."}
+              loadingText={isReverseMode ? t('transactionEditModalView.postingReversalCorrection') : t('transactionEditModalView.recording')}
               className={cn(
                 "px-5 py-2 rounded-xl text-xs font-bold transition-all shadow-md disabled:opacity-50",
                 isReverseMode 
@@ -730,7 +745,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                   : "bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface)] shadow-zinc-800/15"
               )}
             >
-              {isReverseMode ? 'Post Reversal & Correction' : 'Record synchronized changes'}
+              {isReverseMode ? t('transactionEditModalView.postReversalCorrection') : t('transactionEditModalView.recordSynchronizedChanges')}
             </AsyncButton>
           </div>
 
@@ -742,11 +757,12 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
 
 /** BM-06: the exchange rates this entry was converted at (one, or two on a payment: the document's and the day's). */
 function RatesUsed({ metadata }: { metadata?: Record<string, unknown> | null }) {
+  const t = useArea(transactionsWords);
   const rates = ((metadata?.ratesUsed as RateUsed[] | undefined) || (metadata?.rateUsed ? [metadata.rateUsed as RateUsed] : []))
     .filter(r => r && typeof r.rate === 'number' && typeof r.currency === 'string');
   if (rates.length === 0) return null;
-  return <section aria-label="Exchange rates used" className="text-xs text-[var(--text)] space-y-1">
-    <h3 className="font-bold uppercase tracking-wider text-xs text-[var(--muted)]">Exchange rates used</h3>
+  return <section aria-label={t('transactionEditModalView.exchangeRatesUsed')} className="text-xs text-[var(--text)] space-y-1">
+    <h3 className="font-bold uppercase tracking-wider text-xs text-[var(--muted)]">{t('transactionEditModalView.exchangeRatesUsed')}</h3>
     <ul className="list-disc ps-5">{rates.map(r => <li key={rateUsedId(r)}>{rateUsedText(r)}</li>)}</ul>
   </section>;
 }

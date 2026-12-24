@@ -1,30 +1,37 @@
 import React, { useState } from "react";
 import { screenHelpIndex, searchScreenHelp } from "../../lib/screenHelpIndex";
+import { supportWords } from '../../locales/areas/support';
+import { useArea } from '../../locales/useArea';
+
+const GROUP_TEXT = {
+  Screen: 'allScreensHelp.group.screen', Report: 'allScreensHelp.group.report', Settings: 'allScreensHelp.group.settings',
+  Intelligence: 'allScreensHelp.group.intelligence', 'Analytical tool': 'allScreensHelp.group.analyticalTool',
+} as const;
 export default function AllScreensHelp() {
+  const t = useArea(supportWords);
   const [query, setQuery] = useState("");
   const [entries] = useState(screenHelpIndex);
   const rows = searchScreenHelp(entries, query);
   return (
     <section
-      aria-label="All screens"
+      aria-label={t('allScreensHelp.allScreens')}
       className="w-full h-full overflow-y-auto p-4 md:p-6 space-y-4"
     >
-      <h2 className="text-xl font-semibold">All screens</h2>
+      <h2 className="text-xl font-semibold">{t('allScreensHelp.allScreens')}</h2>
       <p>
-        Find a screen by its English or Hebrew name, or by words in its help.
-        Descriptions explain implemented workflows and their limits.
+        {t('allScreensHelp.findScreenItsEnglishHebrew')}
       </p>
       <label className="block">
-        Search screen help{" "}
+        {t('allScreensHelp.searchScreenHelp')}{" "}
         <input
           className="input-field block min-h-11 w-full border rounded px-3 bg-[var(--panel)]"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Name or help text, including Hebrew"
+          placeholder={t('allScreensHelp.nameHelpTextIncludingHebrew')}
         />
       </label>
       <p role="status">
-        {rows.length} of {entries.length} screen descriptions
+        {t('allScreensHelp.screenDescriptions', { count: rows.length, count2: entries.length })}
       </p>
       <ul className="space-y-4">
         {rows.map((entry) => (
@@ -33,7 +40,7 @@ export default function AllScreensHelp() {
             className="p-4 border rounded-xl bg-[var(--panel)]"
           >
             <h3 className="font-semibold">
-              {entry.group}: {entry.label}
+              {t(GROUP_TEXT[entry.group as keyof typeof GROUP_TEXT])}: {entry.label}
             </h3>
             <p>{entry.help}</p>
             {/* A-201: Hebrew readers see the same description without switching screens */}
@@ -45,7 +52,7 @@ export default function AllScreensHelp() {
           </li>
         ))}
       </ul>
-      {!rows.length && <p>No screen descriptions match these words.</p>}
+      {!rows.length && <p>{t('allScreensHelp.noScreenDescriptionsMatchThese')}</p>}
     </section>
   );
 }

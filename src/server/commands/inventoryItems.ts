@@ -1,6 +1,7 @@
 import { trimmedText, integer, optionalBool, unknownDict, positiveNumber, recordId, nonnegativeSafeInteger, trimmedId200, trimmedLabel120, z } from '../../lib/validation';
 
 import { HttpError } from '../auth/requestUser';
+import { removeItemCard } from '../services/itemCards';
 import type { CommandContext, CommandDefinition } from './types';
 
 const itemMissing = { code: 'NOT_FOUND', when: 'The item is not in the selected workspace.', next: 'Reload the list and choose an item in this workspace.' };
@@ -31,7 +32,8 @@ function ownItem(ctx: CommandContext, snapshot: { exists: boolean; data(): unkno
  *   them, so a card edit cannot silently move where a sale's cost is posted.
  *
  * `inventoryitem.delete` removes the card; a card with stock on hand is refused (`CONFLICT`) rather than deleted with
- * value still attached to it, and the screen's confirmation is what decides to deplete first.
+ * value still attached to it; the server keeps a copy, which comes back when the item's stock moves again
+ * (`services/itemCards.ts`), and the screen's confirmation is what decides to deplete first.
  */
 const idSchema = recordId;
 const cents = nonnegativeSafeInteger;
@@ -295,20 +297,20 @@ export const inventoryItemDeleteCommand: CommandDefinition<typeof inventoryItemD
     const ref = ctx.db.collection('inventory').doc(input.id);
     const existing = ownItem(ctx, await tx.get(ref));
     const onHand = Number(existing?.quantityAtHand || 0);
-    if (Number.isFinite(onHand) && onHand > 0) {
+    if (Number.isFinite(onHand) && onHand !== 0) {
       throw Object.assign(new HttpError(
         `"${String(existing?.name || input.id)}" still has ${onHand} on hand, which the books count as value. Record the stock out first (a count or an adjustment), then remove the card.`,
         409,
       ), { code: 'CONFLICT' });
     }
-    tx.delete(ref);
+    await removeItemCard(ctx.db, tx, { workspaceId: ctx.workspaceId, itemId: input.id, actor: ctx.actor, item: existing || {} });
     return { id: input.id, name: typeof existing?.name === 'string' ? existing.name : undefined };
   },
   async preview(ctx: CommandContext, input: DeleteInput) {
     const existing = ownItem(ctx, await ctx.db.collection('inventory').doc(input.id).get());
     return {
       title: `Remove ${String(existing?.name || input.id)}`,
-      lines: ['The card is removed; nothing has stock on it, so no value moves'],
+      lines: ['The card is removed; nothing has stock on it, so no value moves', 'If a sale or bill of it is undone later, the card comes back with its stock'],
     };
   },
   audit(_input: DeleteInput, result: { id: string; name?: string }) {

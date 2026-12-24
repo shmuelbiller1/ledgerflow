@@ -1,8 +1,8 @@
 /**
  * Settings → Schedule (BB-06), the tab itself: it asks once, shows what the last run did job by job,
  * says when the next one is due, and reads like the sentences the rules produce rather than like a
- * status code. The payload is built by `describeSchedule` itself, so what the screen shows is what the
- * rules say — a screen that quietly re-worded them would fail here.
+ * status code. The server answers the run's own record and the screen words it through
+ * `describeSchedule` — a screen that quietly re-worded the rules would fail here.
  */
 import './helpers/dom';
 import test, { afterEach, beforeEach, describe } from 'node:test';
@@ -10,16 +10,16 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import ScheduleSettings from '../components/platform/settings/ScheduleSettings';
-import { DAILY_JOBS, describeSchedule } from '../lib/jobSchedule';
+import { DAILY_JOBS } from '../lib/jobSchedule';
 import { stubFetchWithBodies } from './helpers/dom';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 
 const results = Object.fromEntries(DAILY_JOBS.map(j => [j.id, 'ok']));
 const okRun = { finishedAt: '2026-10-05T06:11:00Z', status: 'ok', failedJobs: [] as string[], results };
 
-/** the answer the route would give, from the same rules */
+/** the answer the route gives: the record, unworded */
 const payload = (run: unknown, cronConfigured = true, now = '2026-10-05T07:30:00Z') =>
-  ({ status: 'ok', schedule: describeSchedule({ run: run as never, cronConfigured, now: new Date(now) }) });
+  ({ status: 'ok', schedule: { run, cronConfigured, now } });
 
 /** the little word each job's row carries next to its name */
 const chips = () => Array.from(document.querySelectorAll('li span')).map(spot => spot.textContent || '');
@@ -74,10 +74,11 @@ describe('the schedule tab', () => {
 
   test('malformed success responses are reported as unreadable, not rendered as a healthy schedule', async () => {
     const valid = payload(okRun).schedule;
-    for (const schedule of [null, {}, { ...valid, nextRunAt: null }, { ...valid, jobs: null },
-      { ...valid, jobs: [{ ...valid.jobs[0], outcome: 'unexpected' }] },
-      { ...valid, jobs: [{ ...valid.jobs[0], name: {} }] },
-      { ...valid, jobs: [valid.jobs[0], valid.jobs[0]] }]) {
+    for (const schedule of [null, {}, { ...valid, now: null }, { ...valid, now: 'soon' }, { ...valid, cronConfigured: undefined },
+      { ...valid, run: [] }, { ...valid, run: 'ok' },
+      { ...valid, run: { ...okRun, finishedAt: 'yesterday' } },
+      { ...valid, run: { ...okRun, failedJobs: 'reminders' } },
+      { ...valid, run: { ...okRun, results: { reminders: {} } } }]) {
       stubFetchWithBodies(200, { status: 'ok', schedule });
       render(<ScheduleSettings />);
       await waitFor(() => assert.match(screen.getByRole('alert').textContent || '', /could not be read/i));

@@ -20,6 +20,8 @@ import { stepStatusLabel } from './journeyStatus';
 import { PCN874_DRAFT_CLOSING_WIDTH, PCN874_DRAFT_HEADER_WIDTH, PCN874_DRAFT_TRANSACTION_WIDTH } from '../../lib/tax/pcn874Draft';
 import { useReportText, fill } from './useReportText';
 import { FilledChangesCell } from './filedChangesCell';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 const MONTH_TEXT = /^\d{4}-\d{2}$/;
@@ -328,6 +330,7 @@ export function IsraelMonthJourneyPanel({ journey, preview, currency = 'ILS', mo
   loading?: boolean;
   partial?: boolean;
 }) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const goToPage = useUIStore(state => state.goToPage);
   const problem = israelMonthProblem(monthText, getLocalDateISO());
@@ -353,7 +356,7 @@ export function IsraelMonthJourneyPanel({ journey, preview, currency = 'ILS', mo
     </div>
 
     <JourneyNotices problem={problem} loading={loading} partial={partial} problems={journey?.problems}
-      loadingText="Loading the month&rsquo;s documents and the returns recorded for it…" />
+      loadingText={t('israelMonthJourneyReportView.loadingMonthsDocumentsReturnsRecorded')} />
 
     {journey && <p className="text-sm">
       <b>{journey.month}</b> ({journey.startDate} {reportText('r.to-2', 'to')} {journey.endDate}) · {journey.done} {reportText('r.of', 'of')} {journey.steps.length} {reportText('r.steps-done', 'steps done')}
@@ -425,13 +428,14 @@ export function IsraelMonthJourneyPanel({ journey, preview, currency = 'ILS', mo
 }
 
 function VatReturnTable({ returns, currency, onRecordFiled }: { returns: IsraelMonth['steps'][number]['returns']; currency: string; onRecordFiled?: (r: { registration: string; startDate: string; endDate: string }) => Promise<void> }) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const [saving, setSaving] = useState('');
   const [problem, setProblem] = useState('');
   const record = async (r: IsraelMonth['steps'][number]['returns'][number]) => {
     if (!onRecordFiled || saving) return;
     // CON-4b review: the same question as filing the whole workspace's return (TaxLiabilityView), naming the registration
-    if (!window.confirm(`File the return of ${r.registration.split(':').pop()} for ${r.startDate} to ${r.endDate}? A copy is kept and can't be changed.`)) return;
+    if (!window.confirm(t('israelMonthJourneyReportView.fileReturnCopyKeptCant', { pop: String(r.registration.split(':').pop()), startDate: r.startDate, endDate: r.endDate }))) return;
     setSaving(r.registration);
     setProblem('');
     try { await onRecordFiled(r); } catch (err) { setProblem(err instanceof Error ? err.message : String(err)); } finally { setSaving(''); }
@@ -450,17 +454,17 @@ function VatReturnTable({ returns, currency, onRecordFiled }: { returns: IsraelM
       columns={[
         { header: reportText('r.registration', 'Registration'), className: "text-left font-normal py-1 px-2", headClassName: "text-left py-1 px-2", cell: (r) => (<><span className="block">{r.registration.split(':').pop()}</span><span className="block text-xs text-[var(--muted)]">{r.startMonth === r.endMonth ? r.startMonth : fill(reportText('r.month-range', '{from} to {to}'), { from: r.startMonth, to: r.endMonth })}</span></>) },
         { header: reportText('r.documents-2', 'Documents'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (r) => r.documentCount },
-        { header: reportText('r.taxable-sales', 'Taxable sales'), className: "py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (r) => formatCurrency(r.taxableSalesCents, currency) },
-        { header: reportText('r.output-vat', 'Output VAT'), className: "py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (r) => formatCurrency(r.outputVatCents, currency) },
-        { header: reportText('r.zero-rated', 'Zero-rated'), className: "py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (r) => formatCurrency(r.zeroRatedSalesCents, currency) },
-        { header: reportText('r.input-vat-other', 'Input VAT, other'), className: "py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (r) => formatCurrency(r.otherInputVatCents, currency) },
-        { header: reportText('r.input-vat-equipment', 'Input VAT, equipment'), className: "py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (r) => formatCurrency(r.fixedAssetInputVatCents, currency) },
-        { header: reportText('r.to-pay-reclaim', 'To pay / reclaim'), className: "py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (r) => (<>{formatCurrency(Math.abs(r.toPayCents), currency)}{r.toPayCents < 0 ? ` ${reportText('r.reclaim', '(reclaim)')}` : ''}</>) },
-        { header: reportText('r.due-date-2', 'Due date'), className: "py-1 px-2 whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (r) => r.dueDate || (r.filing ? `${r.filing} report` : 'not stated') },
-        { header: reportText('r.recorded-as-filed', 'Recorded as filed'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (r) => r.filed ? 'Yes' : onRecordFiled && !r.pending
+        { header: reportText('r.taxable-sales', 'Taxable sales'), className: "text-end py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-end py-1 px-2", cell: (r) => formatCurrency(r.taxableSalesCents, currency) },
+        { header: reportText('r.output-vat', 'Output VAT'), className: "text-end py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-end py-1 px-2", cell: (r) => formatCurrency(r.outputVatCents, currency) },
+        { header: reportText('r.zero-rated', 'Zero-rated'), className: "text-end py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-end py-1 px-2", cell: (r) => formatCurrency(r.zeroRatedSalesCents, currency) },
+        { header: reportText('r.input-vat-other', 'Input VAT, other'), className: "text-end py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-end py-1 px-2", cell: (r) => formatCurrency(r.otherInputVatCents, currency) },
+        { header: reportText('r.input-vat-equipment', 'Input VAT, equipment'), className: "text-end py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-end py-1 px-2", cell: (r) => formatCurrency(r.fixedAssetInputVatCents, currency) },
+        { header: reportText('r.to-pay-reclaim', 'To pay / reclaim'), className: "text-end py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-end py-1 px-2", cell: (r) => (<>{formatCurrency(Math.abs(r.toPayCents), currency)}{r.toPayCents < 0 ? ` ${reportText('r.reclaim', '(reclaim)')}` : ''}</>) },
+        { header: reportText('r.due-date-2', 'Due date'), className: "py-1 px-2 whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (r) => r.dueDate || (r.filing ? t('israelMonthJourneyReportView.report', { filing: r.filing }) : t('israelMonthJourneyReportView.notStated')) },
+        { header: reportText('r.recorded-as-filed', 'Recorded as filed'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (r) => r.filed ? t('israelMonthJourneyReportView.yes') : onRecordFiled && !r.pending
             ? <button type="button" className="min-h-11 px-3 rounded border border-[var(--line)]" disabled={saving === r.registration}
               onClick={() => { void record(r); }}>{saving === r.registration ? reportText('r.recording', 'Recording…') : fill(reportText('r.record-reg-as-filed', 'Record {registration} as filed'), { registration: r.registration.split(':').pop() ?? '' })}</button>
-            : 'Not recorded here' },
+            : t('israelMonthJourneyReportView.notRecordedHere') },
         // T-08: the box-by-box differences against the filed copy, or the fact that nothing changed
         { header: reportText('r.since-filed', 'Since filed'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (r) => (<FilledChangesCell changes={r.changes} currency={currency} reportText={reportText} />) },
       ]}
@@ -476,6 +480,7 @@ function allocationStatusLabel(status: IlAllocationCase['status'], reportText: R
 }
 
 function AllocationTable({ cases, currency }: { cases: IsraelMonth['steps'][number]['allocation']; currency: string }) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   return <ReportTableScroll>
     <RowTable
@@ -491,12 +496,12 @@ function AllocationTable({ cases, currency }: { cases: IsraelMonth['steps'][numb
         { header: reportText('r.invoice-2', 'Invoice'), className: "text-left font-normal py-1 px-2", headClassName: "text-left py-1 px-2", cell: (c) => c.number || c.invoiceId },
         { header: reportText('r.customer', 'Customer'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (c) => c.customerName || '—' },
         { header: reportText('r.date-2', 'Date'), className: "py-1 px-2 whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (c) => c.date },
-        { header: reportText('r.before-vat', 'Before VAT'), className: "py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (c) => formatCurrency(c.netCents, currency) },
-        { header: reportText('r.threshold', 'Threshold'), className: "py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (c) => formatCurrency(c.thresholdCents, currency) },
+        { header: reportText('r.before-vat', 'Before VAT'), className: "text-end py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-end py-1 px-2", cell: (c) => formatCurrency(c.netCents, currency) },
+        { header: reportText('r.threshold', 'Threshold'), className: "text-end py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-end py-1 px-2", cell: (c) => formatCurrency(c.thresholdCents, currency) },
         // AR-02/03: whether the number is required, or the answer is open (a missing fact, or mixed tax to review)
         { header: reportText('r.allocation-status', 'Status'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (c) => allocationStatusLabel(c.status, reportText) },
         { header: reportText('r.recorded-number', 'Recorded number'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (c) => c.recorded || 'none' },
-        { header: reportText('r.what-to-do', 'What to do'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (c) => c.problem || 'Recorded and 9 digits.' },
+        { header: reportText('r.what-to-do', 'What to do'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (c) => c.problem || t('israelMonthJourneyReportView.recorded9Digits') },
       ]}
     />
   </ReportTableScroll>;

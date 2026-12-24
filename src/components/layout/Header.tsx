@@ -16,6 +16,9 @@ const NotificationDrawer = createRetryableLazy(() => import('./NotificationDrawe
 
 import { useRecentRecordTracking } from '../../hooks/useRecentRecordTracking';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
+import { layoutWords } from '../../locales/areas/layout';
+import { useArea } from '../../locales/useArea';
+import { stateWord } from '../../lib/stateWord';
 
 interface HeaderProps {
   onLogout?: () => void;
@@ -24,6 +27,7 @@ interface HeaderProps {
 
 /** Workspace top navigation bar with search, quick create, theme toggle, and notifications. */
 const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderProps) {
+  const words = useArea(layoutWords);
   const user = useAuthStore(state => state.user);
   const currentWorkspaceId = useAuthStore(state => state.currentWorkspaceId);
   const workspaces = useAuthStore(state => state.workspaces);
@@ -63,7 +67,7 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
   return (
     <header className="h-16 bg-[var(--surface)] border-b border-[var(--line)] flex items-center justify-between px-4 sm:px-6 shrink-0 relative z-30 text-[var(--text)]">
       <div className="flex items-center gap-3 flex-1 min-w-0">
-        <button aria-label="Open navigation menu"
+        <button aria-label={words('header.openNavigationMenu')}
           onClick={() => setSidebarOpen(true)}
           className="lg:hidden btn-quiet btn-icon -ms-2"
         >
@@ -72,15 +76,15 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
         
         <div className="hidden lg:flex min-w-0 items-center gap-2 font-mono text-xs text-[var(--muted)]">
           <Compass aria-hidden="true" size={15} className="text-[var(--brass-text)] shrink-0" />
-          <span className="text-[var(--text)] font-semibold truncate max-w-[220px]" title={currentWorkspace?.name || 'Main Ledger'}>{currentWorkspace?.name || 'Main Ledger'}</span>
+          <span className="text-[var(--text)] font-semibold truncate max-w-[220px]" title={currentWorkspace?.name || words('header.mainLedger')}>{currentWorkspace?.name || words('header.mainLedger')}</span>
           <span className="text-[var(--faint)]">·</span>
           <span className={`shrink-0 px-2 py-0.5 rounded text-xs font-semibold uppercase tracking-wider ${
             currentRole === 'owner' ? 'bg-[var(--brass-soft)] text-[var(--brass-text)] border border-[var(--brass-line)]' :
             currentRole === 'accountant' ? 'bg-[var(--pos)]/10 text-[var(--pos)] border border-[var(--pos)]/25' :
             currentRole === 'bookkeeper' ? 'bg-[var(--warn)]/10 text-[var(--warn)] border border-[var(--warn-line)]/20' :
             'bg-[var(--surface)] text-[var(--muted)] border border-[var(--line)]'
-          }`} title={`Your current role in this workspace is ${currentRole}`}>
-            {currentRole}
+          }`} title={words('header.yourCurrentRoleWorkspace', { currentRole: stateWord(currentRole) })}>
+            {stateWord(currentRole)}
           </span>
           {collaborators.length > 0 && (
             <div className="flex items-center gap-1.5 ms-2 ps-2 border-s border-[var(--line)]">
@@ -97,7 +101,7 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
                   </div>
                 ))}
               </div>
-              <span className="text-xs font-mono text-[var(--muted)]">{collaborators.length} active</span>
+              <span className="text-xs font-mono text-[var(--muted)]">{words('header.active', { count: collaborators.length })}</span>
             </div>
           )}
         </div>
@@ -111,7 +115,7 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
         >
           <Search aria-hidden="true" size={15} className="text-[var(--faint)] group-hover:text-[var(--brass-text)] transition-colors" />
           <span className="font-mono text-xs text-[var(--faint)] truncate">
-            Search, or type what you want to do
+            {words('header.searchTypeWhatYouWant')}
           </span>
           <div className="ms-auto flex items-center gap-1 shrink-0">
             <kbd dir="ltr" className="px-1.5 py-0.5 text-xs bg-[var(--surface)] border border-[var(--line)] rounded font-mono text-[var(--faint)]">⌘K</kbd>
@@ -128,8 +132,8 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
         <button
           onClick={() => setCommandPaletteOpen(true)}
           className="md:hidden btn-quiet btn-icon -ms-1"
-          title="Search, or type what you want to do"
-          aria-label="Search, or type what you want to do"
+          title={words('header.searchTypeWhatYouWant')}
+          aria-label={words('header.searchTypeWhatYouWant')}
         >
           <Search aria-hidden="true" size={18} />
         </button>
@@ -138,8 +142,8 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
         <button
           onClick={() => setActiveTab('help' as unknown as string)}
           className="btn-quiet btn-icon"
-          title="Open Help & Operational Guide"
-          aria-label="Open Help & Operational Guide"
+          title={words('header.openHelpOperationalGuide')}
+          aria-label={words('header.openHelpOperationalGuide')}
         >
           <HelpCircle aria-hidden="true" size={17} />
         </button>
@@ -151,8 +155,8 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
             onClick={() => setActiveTab('support' as unknown as string)}
             // phones keep the header's existing buttons within the width; there Support stays in the menu
             className="hidden sm:inline-flex btn-quiet btn-icon"
-            title={isAdmin ? 'Support inbox: messages from all users' : 'Contact support'}
-            aria-label={isAdmin ? 'Support inbox' : 'Contact support'}
+            title={isAdmin ? words('header.supportInboxMessagesFromAll') : words('header.contactSupport')}
+            aria-label={isAdmin ? words('header.supportInbox') : words('header.contactSupport')}
           >
             <Headphones aria-hidden="true" size={17} />
           </button>
@@ -162,8 +166,8 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
         <button
           onClick={() => setDrawerOpen(true)}
           className="btn-quiet btn-icon relative"
-          title="Open Notifications"
-          aria-label={unread > 0 ? `Open Notifications (${unread} unread)` : 'Open Notifications'}
+          title={words('header.openNotifications')}
+          aria-label={unread > 0 ? words('header.openNotificationsUnread', { unread }) : words('header.openNotifications')}
         >
           <Bell aria-hidden="true" size={17} />
           {unread > 0 && (
@@ -179,8 +183,8 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
         <button
           onClick={toggleTheme}
           className="hidden sm:inline-flex btn-quiet btn-icon"
-          title="Toggle light/dark map view"
-         aria-label="Toggle light/dark map view">
+          title={words('header.toggleLightDarkMapView')}
+         aria-label={words('header.toggleLightDarkMapView')}>
           {isDark ? <Sun aria-hidden="true" size={17} /> : <Moon aria-hidden="true" size={17} />}
         </button>
 
@@ -191,18 +195,18 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
             {isAdmin && (
               <button
                 onClick={() => setActiveTab('system-command-center' as unknown as string)}
-                title="Open Admin Control Panel"
+                title={words('header.openAdminControlPanel')}
                 className="hidden sm:inline-flex min-h-9 items-center gap-1.5 px-2.5 py-1 text-xs font-mono font-bold text-[var(--brass-text)] bg-[var(--brass-soft)] hover:bg-[var(--brass)] hover:text-[var(--on-brass)] border border-[var(--brass-line)] rounded-md transition-colors cursor-pointer"
               >
                 <ShieldCheck aria-hidden="true" size={12} />
-                <span>ADMIN PANEL</span>
+                <span>{words('header.adminPanel')}</span>
               </button>
             )}
             <button
               type="button"
               onClick={onLogout}
-              aria-label={`Logged in as ${user.email || 'user'}${isAdmin ? ' (Administrator)' : ''}. Click to Log Out.`}
-              title={`Logged in as ${user.email}${isAdmin ? ' (Administrator)' : ''}. Click to Log Out.`}
+              aria-label={words(isAdmin ? 'header.loggedAsAdministratorClickLog' : 'header.loggedAsClickLogOut', { email: user.email || words('header.user') })}
+              title={words(isAdmin ? 'header.loggedAsAdministratorClickLog' : 'header.loggedAsClickLogOut', { email: String(user.email) })}
               className="h-11 w-11 rounded-full bg-[var(--brass-soft)] border border-[var(--brass-line)] flex items-center justify-center text-[var(--brass-text)] text-xs font-mono font-bold cursor-pointer hover:bg-[var(--brass)] hover:text-[var(--on-brass)] transition-colors"
             >
               <span aria-hidden="true">{user.email?.[0]?.toUpperCase() || 'S'}</span>
@@ -212,15 +216,15 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
           <button
             onClick={onLoginPrompt || onLogout}
             className="hidden sm:inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap h-9 px-3 text-xs font-medium text-[var(--text)] bg-[var(--brass-soft)] border border-[var(--brass-line)] rounded-lg hover:bg-[var(--elevated)] transition-colors"
-            title="Currently in Guest Mode. Click to sign in.">
-            <span>Guest</span>{' '}
-            <span className="text-xs text-[var(--brass-text)] font-semibold">Sign In</span>
+            title={words('header.currentlyGuestModeClickSign')}>
+            <span>{words('header.guest')}</span>{' '}
+            <span className="text-xs text-[var(--brass-text)] font-semibold">{words('header.sign')}</span>
           </button>
         )}
       </div>
       {isDrawerOpen && (
         <LazyOverlayBoundary
-          label="Notifications"
+          label={words('header.notifications')}
           onDismiss={() => setDrawerOpen(false)}
           onRetry={() => setDrawerOpen(true)}
         >

@@ -23,9 +23,13 @@ import { monthCloseState } from '../../lib/periodLock';
 import { isPostable, calculateTransactionImpact, lineAmount, isRevenueAccount, isExpenseAccount } from '../../lib/txFilters';
 import { useServerActivity } from '../../hooks/useServerActivity';
 import { countActivity, sumActivity } from '../../lib/periodActivity';
+import { financeWords } from '../../locales/areas/finance';
+import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { monthTitle } from '../../lib/monthTitle';
 
 function FiscalPeriodManager() {
+  const words = useArea(financeWords);
   const bookCurrency = useBookCurrency();
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const workspaces = useAuthStore(s => s.workspaces);
@@ -51,7 +55,7 @@ function FiscalPeriodManager() {
       const isLocked = monthCloseState(pId, workspace) !== 'open';
       list.push({
         id: pId,
-        label: format(curr, 'MMMM yyyy'),
+        label: monthTitle(pId),
         startDate: format(startOfMonth(curr), 'yyyy-MM-dd'),
         endDate: format(endOfMonth(curr), 'yyyy-MM-dd'),
         isLocked
@@ -72,9 +76,9 @@ function FiscalPeriodManager() {
         body: { mode: 'hard' },
       });
       setWorkspaces(workspaces.map(w => (w.id === currentWorkspaceId ? { ...w, lockDate: data.lockDate, softLockDate: data.softLockDate } : w)));
-      toast.success(`${month} closed`);
+      toast.success(words('fiscalPeriodManager.closed', { month }));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'The period could not be closed');
+      toast.error(e instanceof Error ? e.message : words('fiscalPeriodManager.periodCouldNotBeClosed'));
     } finally {
       setIsProcessing(false);
     }
@@ -99,7 +103,7 @@ function FiscalPeriodManager() {
     );
 
     const accountMap = new Map(accounts.map(a => [a.id, a]));
-    const totalImpact = periodTxs.reduce((sum, t) => sum + calculateTransactionImpact(t, accountMap), 0);
+    const totalImpact = periodTxs.reduce((sum, t) => sum + calculateTransactionImpact(t, accountMap, bookCurrency), 0);
     
     // Check for unbalanced JEs in this period
     const unbalanced = periodTxs.filter(t => {
@@ -119,12 +123,12 @@ function FiscalPeriodManager() {
     const audit = runPeriodAudit(period);
     
     if (!audit.isBalanced) {
-      toast.error(`Cannot close period: Found ${audit.unbalancedCount} unbalanced transactions.`);
+      toast.error(words('fiscalPeriodManager.cannotClosePeriodFoundUnbalanced', { unbalancedCount: audit.unbalancedCount }));
       return;
     }
 
     if (audit.txCount === 0) {
-      toast.warning("Closing an empty period. No transactions found.");
+      toast.warning(words('fiscalPeriodManager.closingEmptyPeriodNoTransactions'));
     }
 
     await closeMonth(period.id);
@@ -137,26 +141,26 @@ function FiscalPeriodManager() {
         <div>
           <h1 className="text-xl font-bold text-[var(--text)] flex items-center gap-2.5">
             <Lock className="w-5 h-5 text-[var(--brass-text)] dark:text-[var(--brass-text)]" />
-            Fiscal Periods & Hard Close
+            {words('fiscalPeriodManager.fiscalPeriodsHardClose')}
           </h1>
           <p className="text-xs text-[var(--muted)] mt-1">
-            Manage accounting periods and lock finished ones, so entries dated in them cannot be posted or changed without an override.
+            {words('fiscalPeriodManager.manageAccountingPeriodsLockFinished')}
           </p>
         </div>
 
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 px-3 py-1.5 bg-[var(--surface)] dark:bg-[var(--elevated)] rounded-xl border border-[var(--line)]">
             <ShieldCheck className="w-3.5 h-3.5 text-[var(--pos)]" />
-            <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-tight">Active Lock Date:</span>
-            <span className="text-xs font-mono font-bold text-[var(--text)]">{lockDate || 'NONE'}</span>
+            <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-tight">{words('fiscalPeriodManager.activeLockDate')}</span>
+            <span className="text-xs font-mono font-bold text-[var(--text)]">{lockDate || words('fiscalPeriodManager.none')}</span>
           </div>
           {lockDate && (
             <button 
               onClick={() => setActiveTab('month-end-close')}
               disabled={isProcessing}
               className="p-2 bg-[var(--neg)]/10 text-[var(--neg)] hover:bg-[var(--neg)]/10 rounded-xl transition-colors cursor-pointer"
-              title="Reopen a period (Month-End Close, with a reason)"
-              aria-label="Reopen a period in Month-End Close"
+              title={words('fiscalPeriodManager.reopenPeriodMonthEndClose')}
+              aria-label={words('fiscalPeriodManager.reopenPeriodMonthEndClose2')}
             >
               <Unlock className="w-4 h-4" />
             </button>
@@ -167,7 +171,7 @@ function FiscalPeriodManager() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Period List */}
         <div className="lg:col-span-2 space-y-3">
-          <h2 className="text-sm font-bold text-[var(--text)] px-1">Accounting Cycles</h2>
+          <h2 className="text-sm font-bold text-[var(--text)] px-1">{words('fiscalPeriodManager.accountingCycles')}</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {periods.map(p => (
               <div 
@@ -207,12 +211,12 @@ function FiscalPeriodManager() {
                     "text-xs font-bold px-2 py-0.5 rounded-full uppercase",
                     p.isLocked ? "bg-[var(--elevated)] text-[var(--muted)]" : "bg-[var(--pos)]/10 text-[var(--pos)]"
                   )}>
-                    {p.isLocked ? 'Closed' : 'Open Cycle'}
+                    {p.isLocked ? words('fiscalPeriodManager.closed2') : words('fiscalPeriodManager.openCycle')}
                   </span>
                   
                   {!p.isLocked && (
                     <button type="button" onClick={() => setSelectedPeriod(p.id)} className="min-h-11 text-xs font-bold text-[var(--brass-text)] dark:text-[var(--brass-text)] flex items-center gap-1">
-                      Review period <ArrowRight className="w-3 h-3" />
+                      {words('fiscalPeriodManager.reviewPeriod')} <ArrowRight className="w-3 h-3" />
                     </button>
                   )}
                 </div>
@@ -226,21 +230,21 @@ function FiscalPeriodManager() {
           <div className="bg-[var(--panel)] p-6 rounded-3xl border border-[var(--color-ledger-line)] shadow-xs sticky top-6">
             <h2 className="text-sm font-bold text-[var(--text)] mb-4 flex items-center gap-2">
               <History className="w-4 h-4 text-[var(--muted)]" />
-              Period Closing Audit
+              {words('fiscalPeriodManager.periodClosingAudit')}
             </h2>
 
             {selectedPeriod ? (
               <div className="space-y-6">
                 <div className="p-4 bg-[var(--surface)] dark:bg-[var(--elevated)] rounded-2xl border border-[var(--line)] space-y-3">
-                  <p className="text-xs font-bold text-[var(--muted)] uppercase">Target: {periods.find(p => p.id === selectedPeriod)?.label}</p>
+                  <p className="text-xs font-bold text-[var(--muted)] uppercase">{words('fiscalPeriodManager.target', { label: (periods.find(p => p.id === selectedPeriod)?.label) ?? '' })}</p>
                   
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs text-[var(--muted)]">Total Transactions</span>
+                      <span className="text-xs text-[var(--muted)]">{words('fiscalPeriodManager.totalTransactions')}</span>
                       <span className="text-xs font-mono font-bold">{runPeriodAudit(periods.find(p => p.id === selectedPeriod)!).txCount}</span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-xs text-[var(--muted)]">Net Period Impact</span>
+                      <span className="text-xs text-[var(--muted)]">{words('fiscalPeriodManager.netPeriodImpact')}</span>
                       <span className={cn(
                         "text-xs font-mono font-bold",
                         runPeriodAudit(periods.find(p => p.id === selectedPeriod)!).netImpact >= 0 ? "text-[var(--pos)]" : "text-[var(--neg)]"
@@ -249,16 +253,16 @@ function FiscalPeriodManager() {
                       </span>
                     </div>
                     <div className="flex items-center justify-between pt-2 border-t border-[var(--line)]">
-                      <span className="text-xs font-bold text-[var(--text)]">Integrity Check</span>
+                      <span className="text-xs font-bold text-[var(--text)]">{words('fiscalPeriodManager.integrityCheck')}</span>
                       {runPeriodAudit(periods.find(p => p.id === selectedPeriod)!).isBalanced ? (
                         <div className="flex items-center gap-1 text-[var(--pos)]">
                           <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span className="text-xs font-bold uppercase">Balanced</span>
+                          <span className="text-xs font-bold uppercase">{words('fiscalPeriodManager.balanced')}</span>
                         </div>
                       ) : (
                         <div className="flex items-center gap-1 text-[var(--neg)]">
                           <AlertTriangle className="w-3.5 h-3.5" />
-                          <span className="text-xs font-bold uppercase">Unbalanced</span>
+                          <span className="text-xs font-bold uppercase">{words('fiscalPeriodManager.unbalanced')}</span>
                         </div>
                       )}
                     </div>
@@ -272,17 +276,17 @@ function FiscalPeriodManager() {
                     className="w-full py-3 bg-[var(--contrast-bg)] hover:brightness-95 disabled:bg-[var(--muted)] text-[var(--contrast-fg)] text-xs font-bold rounded-xl transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <Lock className="w-3.5 h-3.5" />
-                    Hard Close Period
+                    {words('fiscalPeriodManager.hardClosePeriod')}
                   </button>
                   <p className="text-xs text-center text-[var(--muted)] italic px-2">
-                    Closing a period prevents any future modifications or deletions of transactions within this cycle.
+                    {words('fiscalPeriodManager.closingPeriodPreventsAnyFuture')}
                   </p>
                 </div>
               </div>
             ) : (
               <div className="py-12 text-center text-[var(--muted)]">
                 <Settings2 className="w-8 h-8 mx-auto mb-2 opacity-50" />
-                <p className="text-xs font-medium">Select a period to run audit and initiate closing.</p>
+                <p className="text-xs font-medium">{words('fiscalPeriodManager.selectPeriodRunAuditInitiate')}</p>
               </div>
             )}
           </div>
@@ -291,12 +295,12 @@ function FiscalPeriodManager() {
             <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:scale-110 transition-transform">
               <FileText className="w-24 h-24 rotate-12" />
             </div>
-            <h3 className="text-sm font-bold text-[var(--on-brass)] mb-2 relative z-10">Year-End Close</h3>
+            <h3 className="text-sm font-bold text-[var(--on-brass)] mb-2 relative z-10">{words('fiscalPeriodManager.yearEndClose')}</h3>
             <p className="text-xs text-[var(--on-brass)]/85 mb-4 relative z-10 leading-relaxed">
-              Review closing checks in the closing workspace. This button does not close a year or post an entry.
+              {words('fiscalPeriodManager.reviewClosingChecksClosingWorkspace')}
             </p>
             <button type="button" onClick={() => setActiveTab('month-end-close')} className="w-full min-h-11 py-2 bg-[var(--on-brass)]/15 hover:bg-[var(--on-brass)]/25 text-[var(--on-brass)] text-xs font-bold rounded-lg border border-[var(--on-brass)]/30 transition-all cursor-pointer relative z-10">
-              Open closing workspace
+              {words('fiscalPeriodManager.openClosingWorkspace')}
             </button>
           </div>
         </div>

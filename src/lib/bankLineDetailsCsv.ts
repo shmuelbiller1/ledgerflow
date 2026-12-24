@@ -1,5 +1,6 @@
 import type { BankStatementLine, ChartAccount } from '../types';
 import { csvMoneyForBook, type CsvValue } from './csvExport';
+import { importWords } from '../locales/areas/import-words';
 
 /**
  * B-5: one row per bank line with where it came from, so an accountant can trace any line back to the bank
@@ -12,13 +13,13 @@ export const BANK_LINE_DETAILS_HEADERS = [
   'Matched entry ID', 'Line ID',
 ] as const;
 
-const STATUS: Record<BankStatementLine['status'], string> = { pending: 'To review', matched: 'Matched', ignored: 'Ignored' };
+const STATUS: Record<BankStatementLine['status'], string> = { get pending() { return importWords.t('bankLineDetailsCsv.review'); }, get matched() { return importWords.t('bankLineDetailsCsv.matched'); }, get ignored() { return importWords.t('bankLineDetailsCsv.ignored'); } };
 
 /** The same words as the details panel; an unknown source is written as saved, a missing one as not recorded. */
 function sourceText(source: string | undefined): string {
-  if (source === 'plaid') return 'Bank feed (Plaid)';
-  if (source === 'statement_import') return 'Statement import';
-  return source?.trim() || 'Not recorded';
+  if (source === 'plaid') return importWords.t('bankLineDetailsCsv.bankFeedPlaid');
+  if (source === 'statement_import') return importWords.t('bankLineDetailsCsv.statementImport');
+  return source?.trim() || importWords.t('bankLineDetailsCsv.notRecorded');
 }
 
 /** Only the open books' lines: a list still holding another workspace's rows never leaks them into the file. */

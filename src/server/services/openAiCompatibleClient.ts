@@ -94,15 +94,23 @@ function reportedCostCents(usd: unknown): number | undefined {
   return typeof usd === 'number' && Number.isFinite(usd) && usd >= 0 && Number.isFinite(usd * 100) ? usd * 100 : undefined;
 }
 
+/** A refused model call: its status, and what the provider said about waiting. Never its body, which can hold prompts. */
+export type ModelEndpointError = Error & { providerCostCents?: number; status?: number; retryAfterMs?: number; limit?: string; traceId?: string };
+/** A header value that is safe to log: a short code or id, nothing else. */
+const shortHeader = (value: string | null | undefined) => (value && /^[\w.-]{1,80}$/.test(value) ? value : undefined);
+
 export function openAiCompatibleClient(options: { baseUrl: string; apiKey?: string; fetchImpl?: typeof fetch; timeoutMs?: number }): ModelClient {
   const doFetch = options.fetchImpl ?? fetch;
   return { models: { async generateContent(req) {
-    const config = (req.config ?? {}) as { systemInstruction?: string; tools?: Array<{ functionDeclarations?: FunctionDeclaration[] }>; responseMimeType?: string; responseJsonSchema?: unknown; abortSignal?: AbortSignal; toolConfig?: { functionCallingConfig?: { mode?: string } } };
+    const config = (req.config ?? {}) as { systemInstruction?: string; maxOutputTokens?: number; reasoningEffort?: string; tools?: Array<{ functionDeclarations?: FunctionDeclaration[] }>; responseMimeType?: string; responseJsonSchema?: unknown; abortSignal?: AbortSignal; toolConfig?: { functionCallingConfig?: { mode?: string } } };
     const declarations = (config.tools ?? []).flatMap(t => t.functionDeclarations ?? []);
     const body = {
       model: req.model,
       messages: toChatMessages(String(config.systemInstruction ?? ''), (req.contents ?? []) as Content[]),
       ...(declarations.length ? { tools: toChatTools(declarations) } : {}),
+      // an answer without a limit makes the provider set money aside for the longest one
+      ...(config.maxOutputTokens ? { max_completion_tokens: config.maxOutputTokens } : {}),
+      ...(config.reasoningEffort ? { reasoning_effort: config.reasoningEffort } : {}),
       // Gemini's "no function calls" setting: the tools stay (the history refers to them), none may be called
       ...(declarations.length && config.toolConfig?.functionCallingConfig?.mode === 'NONE' ? { tool_choice: 'none' } : {}),
       // a JSON reply was asked for (receipt reading): the schema when given, else JSON mode
@@ -123,7 +131,13 @@ export function openAiCompatibleClient(options: { baseUrl: string; apiKey?: stri
     if (!res.ok) {
       // Some providers attach usage to an unsuccessful response. Only retain the validated cost;
       // never propagate their error body, which can contain prompts or account information.
-      const error = new Error(`Model endpoint answered ${res.status}`) as Error & { providerCostCents?: number };
+      const error = new Error(`Model endpoint answered ${res.status}`) as ModelEndpointError;
+      error.status = res.status;
+      // how long the provider asks to wait (seconds or a date), which limit was hit, and the id its support asks for
+      const wait = res.headers?.get('retry-after');
+      if (wait) error.retryAfterMs = Math.max(0, /^\d+(\.\d+)?$/.test(wait.trim()) ? Number(wait) * 1000 : Date.parse(wait) - Date.now()) || undefined;
+      error.limit = shortHeader(res.headers?.get('x-arena-rate-limit-dimension'));
+      error.traceId = shortHeader(res.headers?.get('x-arena-trace-id'));
       try {
         const body = await res.json() as ChatReply;
         const cost = reportedCostCents(body.usage?.cost);

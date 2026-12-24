@@ -1,4 +1,5 @@
 import { useReportDates } from './useReportDates';
+import { useKeptState } from '../../hooks/useKeptState';
 import { RowTable } from '../ui/RowTable';
 import React, { useMemo, useState } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -16,6 +17,8 @@ import { formatCurrency, workspaceYearMonth } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
 import { useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 /** Code names, form numbers, paths and identifiers shown as-is: they are not words to translate (EU-G1). */
 const CODE_NAMES = { c0: 'SKU' } as const;
@@ -45,7 +48,7 @@ export default function DataQualityReportView() {
 
   const defaultYear = workspaceYearMonth().year;
   const [taxYear, setTaxYear] = useState<number>(defaultYear);
-  const [scope, setScope] = useState<FilterScope>('all');
+  const [scope, setScope] = useKeptState<FilterScope>('report.data-quality.scope', 'all');
   const [search, setSearch] = useState('');
 
   // the book's own currency; '' when it names none, so the checks that need a currency say they could not run
@@ -108,6 +111,7 @@ export function DataQualityReportPanel({
   loading?: boolean;
   partial?: boolean;
 }) {
+  const t = useArea(reportingWords);
   const dates = useReportDates();
   const reportText = useReportText();
   const openRecord = useUIStore(s => s.openRecord);
@@ -332,7 +336,7 @@ export function DataQualityReportPanel({
                   {
                     header: reportText('r.missing', 'Missing'),
                     headClassName: 'text-left py-2 px-2', className: 'py-2 px-2',
-                    cell: (row) => row.missingFields.map((f) => (f === 'taxId' ? 'Tax ID' : 'Address')).join(', '),
+                    cell: (row) => row.missingFields.map((f) => (f === 'taxId' ? t('dataQualityReportView.taxId') : t('dataQualityReportView.address'))).join(', '),
                   },
                   { header: reportText('r.why-needed', 'Why needed'), headClassName: 'text-left py-2 px-2', className: 'py-2 px-2', cell: (row) => row.filingReasons.join('; ') },
                   {
@@ -401,7 +405,7 @@ export function DataQualityReportPanel({
                   {
                     header: reportText('r.missing', 'Missing'),
                     headClassName: 'text-left py-2 px-2', className: 'py-2 px-2',
-                    cell: (row) => row.missingFields.map((f) => (f === 'cost' ? 'Unit cost' : 'Selling price')).join(', '),
+                    cell: (row) => row.missingFields.map((f) => (f === 'cost' ? t('dataQualityReportView.unitCost') : t('dataQualityReportView.sellingPrice'))).join(', '),
                   },
                   { header: reportText('r.effect-on-books', 'Effect on books'), headClassName: 'text-left py-2 px-2', className: 'py-2 px-2', cell: (row) => row.reason },
                   {

@@ -130,7 +130,7 @@ describe('A-262: helpful empty states on the next ten screens', () => {
     assert.ok(await screen.findByText('No budgets yet'), 'plain words');
     assert.equal(document.body.textContent?.includes('Zero Objectives'), false, 'the jargon is gone');
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Add your first budget' })); });
-    assert.ok(await screen.findByText('Define Objective'), 'the budget form opens');
+    assert.ok(await screen.findByText('Set a budget'), 'the budget form opens');
   });
 
   test('Team & Invites: with nobody joined, the members list says what it is for', async () => {

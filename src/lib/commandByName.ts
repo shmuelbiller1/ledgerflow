@@ -1,4 +1,5 @@
-import { runCommand } from './runCommand';
+import { runCommand, ServerCommandError } from './runCommand';
+import { startupWords } from '../locales/areas/startup';
 
 /**
  * One command by name, from a module that is not a React hook.
@@ -27,7 +28,7 @@ export async function runNamedCommand<T = unknown>(
 ): Promise<T> {
   const { COMMAND_MANIFEST } = await import('./commands.generated');
   const entry = COMMAND_MANIFEST.find(command => command.name === name);
-  if (!entry) throw new Error(`"${name}" is not a registered command.`);
+  if (!entry) throw new Error(startupWords.t('commandByName.notRegisteredCommand', { name }));
   const answer = await runCommand<{ data?: T }>({
     path: entry.runPath,
     method: 'POST',
@@ -38,4 +39,15 @@ export async function runNamedCommand<T = unknown>(
   // the route answers `{ status, command, data, replayed }`; a caller wants what the command returned, and
   // reading `.profile` off the envelope (as one did) is silently `undefined`
   return (answer && typeof answer === 'object' && 'data' in answer ? answer.data : answer) as T;
+}
+
+/** Run a label command. When it warns that a closed company's former name changes company, ask the person once. */
+export async function runLabelCommand<T = unknown>(name: string, input: Record<string, unknown>, options: { workspaceId?: string } = {}): Promise<T> {
+  try {
+    return await runNamedCommand<T>(name, input, options);
+  } catch (error) {
+    if (!(error instanceof ServerCommandError) || (error.body as { code?: string } | null | undefined)?.code !== 'CONFIRM_REQUIRED') throw error;
+    if (typeof window === 'undefined' || !window.confirm(error.message)) throw error;
+    return runNamedCommand<T>(name, { ...input, confirmFormerName: true }, options);
+  }
 }

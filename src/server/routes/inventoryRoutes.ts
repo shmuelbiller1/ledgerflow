@@ -6,11 +6,10 @@
  * its audit line. Reads (the delivery note PDF, the stock closing report, the landed-cost plan)
  * stay here.
  */
+import { commandRunner } from '../utils/commandRunner';
 import express from 'express';
 import { errorMessage } from '../auth/requestUser';
-import { getWorkspaceUserRole } from './workspaceRoutes';
-import { validateWorkspaceMember } from '../db/firestore';
-import type { RequestUser } from '../auth/requestUser';
+import { passMember } from '../auth/memberGate';
 import { getDb } from '../db/firestore';
 import { DELIVERY_ID } from '../../lib/deliveries';
 import { generateDeliveryNotePdf, layoutDeliveryNote } from '../services/deliveryNotePdf';
@@ -76,7 +75,7 @@ export function createInventoryRouter(dependencies: CommandRunnerDependencies = 
   router.post('/cogs', stockGate(dependencies, STOCK_ROLES), async (req, res) => {
     const input = inventoryCogsInput.safeParse(req.body);
     if (!input.success) return res.status(400).json({ error: input.error.issues[0]?.message || 'Check the fields', details: input.error.issues });
-    const { executeCommand, withLegacyInputIdempotencyHash } = await import('../utils/commandExecutor');
+    const { executeCommand, withLegacyInputIdempotencyHash } = await commandRunner();
     await executeCommand(req, res, {
       definition: withLegacyInputIdempotencyHash(inventoryCogsCommand),
       workspaceId: workspaceOf(req), input: input.data, formatResponse: okBody,
@@ -87,7 +86,7 @@ export function createInventoryRouter(dependencies: CommandRunnerDependencies = 
   router.post('/adjust', stockGate(dependencies, STOCK_ROLES), async (req, res) => {
     const input = inventoryAdjustInput.safeParse(req.body);
     if (!input.success) return res.status(400).json({ error: input.error.issues[0]?.message || 'Check the fields', details: input.error.issues });
-    const { executeCommand, withLegacyInputIdempotencyHash } = await import('../utils/commandExecutor');
+    const { executeCommand, withLegacyInputIdempotencyHash } = await commandRunner();
     await executeCommand(req, res, {
       definition: withLegacyInputIdempotencyHash(inventoryAdjustCommand),
       workspaceId: workspaceOf(req), input: input.data, formatResponse: okBody,
@@ -98,7 +97,7 @@ export function createInventoryRouter(dependencies: CommandRunnerDependencies = 
   router.post('/count', stockGate(dependencies, STOCK_ROLES), async (req, res) => {
     const input = inventoryCountInput.safeParse(req.body);
     if (!input.success) return res.status(400).json({ error: input.error.issues[0]?.message || 'Check the fields', details: input.error.issues });
-    const { executeCommand, withLegacyInputIdempotencyHash } = await import('../utils/commandExecutor');
+    const { executeCommand, withLegacyInputIdempotencyHash } = await commandRunner();
     await executeCommand(req, res, {
       definition: withLegacyInputIdempotencyHash(inventoryCountCommand),
       workspaceId: workspaceOf(req), input: input.data, formatResponse: okBody,
@@ -109,7 +108,7 @@ export function createInventoryRouter(dependencies: CommandRunnerDependencies = 
   router.post('/revalue', stockGate(dependencies, ['owner', 'accountant']), async (req, res) => {
     const input = inventoryRevalueInput.safeParse(req.body);
     if (!input.success) return res.status(400).json({ error: input.error.issues[0]?.message || 'Check the fields', details: input.error.issues });
-    const { executeCommand, withLegacyInputIdempotencyHash } = await import('../utils/commandExecutor');
+    const { executeCommand, withLegacyInputIdempotencyHash } = await commandRunner();
     await executeCommand(req, res, {
       definition: withLegacyInputIdempotencyHash(inventoryRevalueCommand),
       workspaceId: workspaceOf(req), input: input.data, formatResponse: okBody,
@@ -120,9 +119,9 @@ export function createInventoryRouter(dependencies: CommandRunnerDependencies = 
   router.put('/stock-policy', stockGate(dependencies, ['owner']), async (req, res) => {
     const input = inventoryStockPolicyInput.safeParse(req.body);
     if (!input.success) {
-      return res.status(400).json({ error: 'Say whether to refuse sales beyond stock (true or false), or when stock leaves (invoice or delivery)' });
+      return res.status(400).json({ error: 'Say whether to refuse sales beyond stock (true or false), when stock leaves (invoice or delivery), or the account moved stock passes its value through' });
     }
-    const { executeCommand, withLegacyInputIdempotencyHash } = await import('../utils/commandExecutor');
+    const { executeCommand, withLegacyInputIdempotencyHash } = await commandRunner();
     await executeCommand(req, res, {
       definition: withLegacyInputIdempotencyHash(inventoryStockPolicyCommand),
       workspaceId: workspaceOf(req), input: input.data, formatResponse: okBody,
@@ -133,7 +132,7 @@ export function createInventoryRouter(dependencies: CommandRunnerDependencies = 
   router.post('/deliveries', stockGate(dependencies, STOCK_ROLES), async (req, res) => {
     const input = inventoryDeliverInput.safeParse(req.body);
     if (!input.success) return res.status(400).json({ error: input.error.issues[0]?.message || 'Check the fields' });
-    const { executeCommand, withLegacyInputIdempotencyHash } = await import('../utils/commandExecutor');
+    const { executeCommand, withLegacyInputIdempotencyHash } = await commandRunner();
     await executeCommand(req, res, {
       definition: withLegacyInputIdempotencyHash(inventoryDeliverCommand),
       workspaceId: workspaceOf(req), input: input.data, formatResponse: okBody,
@@ -172,7 +171,7 @@ export function createInventoryRouter(dependencies: CommandRunnerDependencies = 
   router.post('/deliveries/returns', stockGate(dependencies, STOCK_ROLES), async (req, res) => {
     const input = inventoryReturnInput.safeParse(req.body);
     if (!input.success) return res.status(400).json({ error: input.error.issues[0]?.message || 'Check the fields' });
-    const { executeCommand, withLegacyInputIdempotencyHash } = await import('../utils/commandExecutor');
+    const { executeCommand, withLegacyInputIdempotencyHash } = await commandRunner();
     await executeCommand(req, res, {
       definition: withLegacyInputIdempotencyHash(inventoryReturnCommand),
       workspaceId: workspaceOf(req), input: input.data, formatResponse: okBody,
@@ -187,7 +186,7 @@ export function createInventoryRouter(dependencies: CommandRunnerDependencies = 
       const badId = !DELIVERY_ID.test(deliveryId);
       return res.status(400).json({ error: badId ? 'Unknown delivery id' : input.error.issues[0]?.message || 'Check the fields' });
     }
-    const { executeCommand, withLegacyInputIdempotencyHash } = await import('../utils/commandExecutor');
+    const { executeCommand, withLegacyInputIdempotencyHash } = await commandRunner();
     await executeCommand(req, res, {
       definition: withLegacyInputIdempotencyHash(inventoryUndoDeliveryCommand),
       workspaceId: workspaceOf(req), input: input.data, formatResponse: okBody,
@@ -198,7 +197,7 @@ export function createInventoryRouter(dependencies: CommandRunnerDependencies = 
   router.post('/transfer', stockGate(dependencies, STOCK_ROLES), async (req, res) => {
     const input = inventoryTransferInput.safeParse(req.body);
     if (!input.success) return res.status(400).json({ error: input.error.issues[0]?.message || 'Check the fields' });
-    const { executeCommand, withLegacyInputIdempotencyHash } = await import('../utils/commandExecutor');
+    const { executeCommand, withLegacyInputIdempotencyHash } = await commandRunner();
     await executeCommand(req, res, {
       definition: withLegacyInputIdempotencyHash(inventoryTransferCommand),
       workspaceId: workspaceOf(req), input: input.data, formatResponse: okBody,
@@ -234,17 +233,7 @@ function stockGate(
     const workspaceId = String(named[0] || '');
     if (!workspaceId) return void res.status(400).json({ error: 'Workspace ID required' });
     res.locals.workspaceId = workspaceId;
-    try {
-      const db = (dependencies.getDb || getDb)();
-      await validateWorkspaceMember(db, workspaceId, (req as unknown as { user: RequestUser }).user);
-      const role = await getWorkspaceUserRole(db, workspaceId, (req as unknown as { user: RequestUser }).user.uid);
-      if (!roles.includes(role)) return void res.status(403).json({ error: `Forbidden: requires one of roles [${roles.join(', ')}]` });
-      next();
-    } catch (error) {
-      if (/Unauthorized|not a member|FORBIDDEN/i.test(errorMessage(error))) return void res.status(403).json({ error: 'Forbidden' });
-      if (errorMessage(error) === 'NOT_FOUND' || /Workspace not found/i.test(errorMessage(error))) return void res.status(404).json({ error: 'Workspace not found' });
-      res.status(500).json({ error: 'Role Authorization Error', details: errorMessage(error) });
-    }
+    await passMember(dependencies.getDb || getDb, workspaceId, roles, req, res, next);
   };
 }
 

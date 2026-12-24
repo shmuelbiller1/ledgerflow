@@ -13,7 +13,7 @@ other AI (Codex, Arena, a new one) can take the lead role by following this file
 3. **Check before pushing:** type check, ESLint (warnings must not rise above the ratchet) and the
    tests the change reaches, against a real Postgres (`docs/TRACKER.md` top says how to start it); GitHub runs the full set.
    Before merging, test the pull request together with the newest `main` here instead of pushing `main` into it.
-   Name the agent who clears "Small findings from pull requests" in #1513 at 15 items or once a day (`AGENTS.md`).
+   Name the agent who clears "Small findings from pull requests" in #1620 at 15 items or once a day (`AGENTS.md`).
 4. **Screenshots.** If a screen changed on purpose, run Actions → "Refresh visual baselines" with the
    screens' names. It puts the new images on a branch `visual-baselines/<run id>` (never on main):
    `git fetch origin <that branch>`, **open the images and look at them**, then merge the branch.
@@ -25,6 +25,8 @@ other AI (Codex, Arena, a new one) can take the lead role by following this file
 7. **Owner questions** go in `docs/FOR_YOU.md` with the default used for ordinary reversible choices. Material policy questions block the affected work until decided; keep moving on independent work.
 8. **Plan** (`docs/PLAN.md`) is brought up to date when a batch of work lands, and **`docs/RELEASE_GATE.md`**
    (the workflow table the release decision follows) is updated for every workflow touched.
+9. **What's new, every week.** The page inside the app reads `src/content/whats-new.json` (English and Hebrew). Add one
+   entry a week, in a code pull request, in plain words for the people who use the books. It went stale for two weeks in December.
 
 ## Audit backlog reconciliation and risk-first queues
 

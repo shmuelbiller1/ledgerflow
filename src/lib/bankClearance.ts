@@ -28,7 +28,7 @@ export interface ClearanceSummary {
   bankBalanceCents: number;
 }
 
-export function bankClearance(accountId: string, transactions: Transaction[], bankLines: BankStatementLine[], from: string, to: string): ClearanceSummary {
+export function bankClearance(accountId: string, transactions: Transaction[], bankLines: BankStatementLine[], from: string, to: string, homeCurrency: string | undefined): ClearanceSummary {
   const reversed = reversedTransactionIds(transactions);
   const clearedBy = new Map<string, string>();
   for (const l of bankLines) {
@@ -39,7 +39,7 @@ export function bankClearance(accountId: string, transactions: Transaction[], ba
   }
   const live = transactions.filter(t => isPostable(t) && !reversed.has(t.id) && !t.metadata?.isReversal && !t.reversalEventId);
   const onAccount = live.flatMap(t => {
-    const cents = (t.lines || []).filter(l => l.accountId === accountId).reduce((s, l) => s + lineAmount(l, t), 0);
+    const cents = (t.lines || []).filter(l => l.accountId === accountId).reduce((s, l) => s + lineAmount(l, t, homeCurrency), 0);
     if (cents === 0) return [];
     const clearedOn = clearedBy.get(t.id) ?? (t.status === 'reconciled' ? '' : null);
     return [{ id: t.id, date: String(t.date || '').slice(0, 10), description: String(t.description || ''), amountCents: cents, clearedOn }];

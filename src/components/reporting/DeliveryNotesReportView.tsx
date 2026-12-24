@@ -4,6 +4,7 @@
  * show prices (default: goods only, no prices).
  */
 import { RowTable } from '../ui/RowTable';
+import { useKeptState } from '../../hooks/useKeptState';
 import React, { useMemo, useState } from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -24,6 +25,8 @@ import type { Customer, Estimate, InventoryItem, Invoice, Transaction } from '..
 import ReportTableScroll from './ReportTableScroll';
 import { printElementById } from '../../lib/printRoot';
 import { fill, useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 interface SourceEntry {
@@ -41,6 +44,7 @@ export default function DeliveryNotesReportView({ embedded = false }: { embedded
 }
 
 function DeliveryNotesContent({ embedded }: { embedded: boolean }) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
@@ -75,7 +79,7 @@ function DeliveryNotesContent({ embedded }: { embedded: boolean }) {
       if (workspaceId && est.workspaceId && est.workspaceId !== workspaceId) continue;
       if (est.status === 'declined') continue;
       const customer = est.customerId ? customersById.get(est.customerId) : undefined;
-      const customerName = est.customerName || customer?.name || 'Customer';
+      const customerName = est.customerName || customer?.name || t('contactBalanceSummaryView.customer');
       const currency = (customer?.currency || homeCurrency).toUpperCase();
       const orderNum = est.number || est.id;
 
@@ -131,7 +135,7 @@ function DeliveryNotesContent({ embedded }: { embedded: boolean }) {
       if (workspaceId && inv.workspaceId && inv.workspaceId !== workspaceId) continue;
       if (inv.status === 'void' || inv.status === 'cancelled' || inv.status === 'rejected') continue;
       const customer = inv.customerId ? customersById.get(inv.customerId) : undefined;
-      const customerName = inv.customerName || customer?.name || 'Customer';
+      const customerName = inv.customerName || customer?.name || t('contactBalanceSummaryView.customer');
       const currency = (inv.currency || homeCurrency).toUpperCase();
       const invNum = inv.number || inv.id;
       const metaDn = typeof inv.metadata?.deliveryNoteNumber === 'string' ? inv.metadata.deliveryNoteNumber : undefined;
@@ -175,7 +179,7 @@ function DeliveryNotesContent({ embedded }: { embedded: boolean }) {
     }
 
     return { sources: list, existingNumbers: numbers };
-  }, [estimates, invoices, transactions, itemsById, customersById, workspaceId, homeCurrency, today, reportText]);
+  }, [estimates, invoices, transactions, itemsById, customersById, workspaceId, homeCurrency, today, reportText, t]);
 
   const defaultNextNumber = useMemo(
     () => nextDeliveryNoteNumber(existingNumbers, currentYear),
@@ -189,7 +193,7 @@ function DeliveryNotesContent({ embedded }: { embedded: boolean }) {
   const [customDate, setCustomDate] = useState<string>('');
 
   const [search, setSearch] = useState('');
-  const [sourceType, setSourceType] = useState('all');
+  const [sourceType, setSourceType] = useKeptState('report.delivery-notes.sourceType', 'all');
   const filteredSources = useMemo(() => sources.filter(source =>
     (sourceType === 'all' || (sourceType === 'invoice' ? source.key.startsWith('invoice:') : source.key.startsWith('order'))) &&
     source.label.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())), [sources, sourceType, search]);

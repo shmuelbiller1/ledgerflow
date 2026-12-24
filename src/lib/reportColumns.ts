@@ -16,6 +16,8 @@ import {
 import { getFiscalQuarter } from "./fiscalCalendar";
 import { csvMoneyForCurrency } from "./csvExport";
 import { accountGroupLayout, groupSubtotals } from "./accountGroups";
+import { reportWords } from '../locales/areas/report-words';
+import { reportShared } from '../locales/areas/report-shared';
 
 export type ReportColumnMode = "total" | "months" | "quarters";
 export type StatementKind = "pl" | "bs";
@@ -71,7 +73,7 @@ export function splitReportPeriods(
     return [];
   if (mode === "total")
     return [
-      { id: `${startDate}:${endDate}`, label: "Total", startDate, endDate },
+      { id: `${startDate}:${endDate}`, label: reportShared.t('reportColumns.total'), startDate, endDate },
     ];
   const periods: ReportPeriod[] = [];
   let cursor = startDate;
@@ -108,7 +110,7 @@ export function computeReportColumns(
   periods: ReportPeriod[],
   previousPeriods: ReportPeriod[] = [],
   /** the books' currency, so an entry in another currency with no stored home amount converts at the books' decimals */
-  homeCurrency?: string,
+  homeCurrency: string | undefined,
 ): ReportColumn[] {
   const compute = (period: ReportPeriod) =>
     kind === "pl"
@@ -250,7 +252,7 @@ export function statementRows(
   const section = (id: string, title: string, members: ChartAccount[]) => {
     rows.push({ id: `heading:${id}`, label: title, heading: true });
     rows.push(...accountRows(members));
-    rows.push({ id: `total:${id}`, label: `Total ${title}`, total: true });
+    rows.push({ id: `total:${id}`, label: reportWords.t('reportColumns.total2', { title }), total: true });
   };
   if ("income" in data) {
     section(
@@ -263,13 +265,13 @@ export function statementRows(
       "Cost of goods sold",
       accounts.filter((account) => account.id in data.cogs.accounts),
     );
-    rows.push({ id: "total:grossProfit", label: "Gross profit", total: true });
+    rows.push({ id: "total:grossProfit", label: reportWords.t('groupSummaryExport.grossProfit'), total: true });
     section(
       "expense",
       "Expenses",
       accounts.filter((account) => account.id in data.expense.accounts),
     );
-    rows.push({ id: "total:netIncome", label: "Net income", total: true });
+    rows.push({ id: "total:netIncome", label: reportWords.t('groupSummaryExport.netIncome'), total: true });
   } else {
     section(
       "assets",
@@ -282,15 +284,15 @@ export function statementRows(
       accounts.filter((account) => account.type === "liability"),
     );
     // Current earnings are a separate equity row, included once in the equity subtotal.
-    rows.push({ id: "heading:equity", label: "Equity", heading: true });
+    rows.push({ id: "heading:equity", label: reportWords.t('reportColumns.equity'), heading: true });
     rows.push(
       ...accountRows(accounts.filter((account) => account.type === "equity")),
     );
-    rows.push({ id: "total:retainedEarnings", label: "Current earnings" });
-    rows.push({ id: "total:equity", label: "Total Equity", total: true });
+    rows.push({ id: "total:retainedEarnings", label: reportWords.t('reportColumns.currentEarnings') });
+    rows.push({ id: "total:equity", label: reportWords.t('reportColumns.totalEquity'), total: true });
     rows.push({
       id: "total:claims",
-      label: "Total liabilities and equity",
+      label: reportWords.t('reportColumns.totalLiabilitiesEquity'),
       total: true,
     });
   }
@@ -304,14 +306,14 @@ export function statementColumnCsv(
   showPercent: boolean,
   compare: boolean,
   accounts: ChartAccount[] = [],
-  compareLabel = "Previous",
+  compareLabel = reportWords.t('reportColumns.previous'),
   currency: string,
 ): { headers: string[]; rows: string[][] } {
   // a local writer in the statement's own currency, named apart from the two-decimal csvMoney helper
   const money = csvMoneyForCurrency(currency.trim().toUpperCase());
   const headers = ["Account", "Code"];
   for (const column of columns) {
-    const label = `${column.period.label} (${column.period.startDate} to ${column.period.endDate})`;
+    const label = reportWords.t('reportColumns.to', { label: column.period.label, startDate: column.period.startDate, endDate: column.period.endDate });
     headers.push(label);
     if (showPercent) headers.push(`${label} % of total`);
     if (compare)

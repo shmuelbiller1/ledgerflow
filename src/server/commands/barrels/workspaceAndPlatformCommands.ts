@@ -25,6 +25,7 @@ import { userProvisionCommand, workspaceCreateCommand } from '../bootstrap';
 import { workspaceBudgetControlCommand } from '../budgetControl';
 import { workspaceBudgetEditorsCommand } from '../budgetEditors';
 import { workspaceCorrectCurrencyCommand } from '../correctCurrency';
+import { workspaceMoveCurrencyCommand, workspaceReopenMovedCommand } from '../moveCurrency';
 import { workspaceScheduledWorkCommand } from '../scheduledWork';
 import { SELLER_BILLING_COMMANDS } from '../sellerBilling';
 import { CLIENT_QUERY_COMMANDS } from '../clientQueries';
@@ -48,6 +49,7 @@ import { notificationsReadCommand } from '../notifications';
 import { recordDeleteCommand, recordSaveCommand } from '../plainRecords';
 import { presenceBeatCommand, presenceLeaveCommand } from '../presence';
 import { recordFieldsCommand } from '../records';
+import { ruleRecordAloneCommand } from '../ruleRecording';
 import { autoRuleLearnCommand, autoRuleResetCommand } from '../rulePatterns';
 import {
   allocationRulesSaveCommand,
@@ -117,6 +119,8 @@ export const WORKSPACE_AND_PLATFORM_COMMANDS: readonly AnyCommandDefinition[] = 
   workspaceBudgetControlCommand,
   workspaceBudgetEditorsCommand,
   workspaceCorrectCurrencyCommand,
+  workspaceMoveCurrencyCommand,
+  workspaceReopenMovedCommand,
   workspaceScheduledWorkCommand,
   workspaceModulesCommand,
   bankReconnectCommand,
@@ -127,6 +131,7 @@ export const WORKSPACE_AND_PLATFORM_COMMANDS: readonly AnyCommandDefinition[] = 
   autoRuleGroupCommand,
   autoRuleLearnCommand,
   autoRuleRecordHitsCommand,
+  ruleRecordAloneCommand,
   notificationsReadCommand,
   supportTicketCommand,
   supportMessageCommand,

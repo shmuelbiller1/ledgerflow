@@ -31,20 +31,20 @@ const budgets: SavedBudget[] = [
 
 describe('What is left', () => {
   test('a month: 2,000.00 for October, 1,200.00 spent (September does not count), 800.00 left; 1,000.00 more would go over', () => {
-    assert.deepEqual(availableBudget({ budgets, accounts, transactions, accountId: 'rent', date: '2026-10-20', addingCents: 100_000 }),
+    assert.deepEqual(availableBudget({ homeCurrency: 'USD', budgets, accounts, transactions, accountId: 'rent', date: '2026-10-20', addingCents: 100_000 }),
       { name: 'Rent', period: 'October 2026', budgetCents: 200_000, spentCents: 120_000, leftCents: 80_000, wouldExceed: true });
-    assert.equal(availableBudget({ budgets, accounts, transactions, accountId: 'rent', date: '2026-10-20', addingCents: 80_000 })?.wouldExceed, false, 'exactly what is left fits');
+    assert.equal(availableBudget({ homeCurrency: 'USD', budgets, accounts, transactions, accountId: 'rent', date: '2026-10-20', addingCents: 80_000 })?.wouldExceed, false, 'exactly what is left fits');
   });
 
   test('a quarter, matched by the account name: Oct–Dec; the bill being edited is not counted against itself', () => {
-    const left = availableBudget({ budgets, accounts, transactions, accountId: 'travel', date: '2026-11-15' })!;
+    const left = availableBudget({ homeCurrency: 'USD', budgets, accounts, transactions, accountId: 'travel', date: '2026-11-15' })!;
     assert.deepEqual([left.period, left.budgetCents, left.spentCents, left.leftCents], ['Oct–Dec 2026', 300_000, 90_000, 210_000]);
-    assert.equal(availableBudget({ budgets, accounts, transactions, accountId: 'travel', date: '2026-11-15', excludeDocumentId: 'b9' })?.spentCents, 0);
+    assert.equal(availableBudget({ homeCurrency: 'USD', budgets, accounts, transactions, accountId: 'travel', date: '2026-11-15', excludeDocumentId: 'b9' })?.spentCents, 0);
   });
 
   test('no budget on the account, or no account: nothing to say', () => {
-    assert.equal(availableBudget({ budgets, accounts, transactions, accountId: 'bank', date: '2026-10-20' }), null);
-    assert.equal(availableBudget({ budgets, accounts, transactions, accountId: '', date: '2026-10-20' }), null);
+    assert.equal(availableBudget({ homeCurrency: 'USD', budgets, accounts, transactions, accountId: 'bank', date: '2026-10-20' }), null);
+    assert.equal(availableBudget({ homeCurrency: 'USD', budgets, accounts, transactions, accountId: '', date: '2026-10-20' }), null);
   });
 });
 
@@ -61,5 +61,15 @@ describe('Under the account where money is entered', () => {
     assert.equal(screen.getByRole('status').textContent, 'Rent, October 2026: $800.00 left of $2,000.00; this goes $200.00 over');
     rerender(<BudgetLeft accountId="bank" date="2026-10-20" addingCents={100_000} currency="USD" />);
     assert.equal(screen.queryByRole('status'), null);
+  });
+
+  test('a form that names no currency gets the books\' own: a 100.00 dollar entry at 150 is 15,000 yen', () => {
+    setComponentWorkspace('bookkeeper', 'JPY');
+    const old = makeTransaction({ id: 'usd', date: '2026-10-03', status: 'completed', currency: 'USD', exchangeRate: 150,
+      lines: [{ accountId: 'rent', amountCents: 10_000 }, { accountId: 'bank', amountCents: -10_000 }] } as never);
+    useLedgerStore.setState({ budgets: [{ ...budgets[0], amountCents: 100_000 }], accounts, transactions: [old] } as never);
+    markComponentCollectionsLoaded('budgets');
+    render(<BudgetLeft accountId="rent" date="2026-10-20" />);
+    assert.equal(screen.getByRole('status').textContent, 'Rent, October 2026: ¥85,000 left of ¥100,000');
   });
 });

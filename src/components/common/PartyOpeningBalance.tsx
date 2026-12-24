@@ -13,7 +13,11 @@ import { isOpeningBalanceDocument, openingBalanceDocument } from '../../lib/part
 import { parseInlineValue } from '../../lib/inlineEdit';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import type { PartySide } from './PartyModal';
+import { contactsWords } from '../../locales/areas/contacts';
+import { useArea } from '../../locales/useArea';
+import { fillNodes } from '../../locales/fillNodes';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
+import { stateWord } from '../../lib/stateWord';
 
 /**
  * A customer's or vendor's opening balance (BA-02), right on their page: type what they owed on
@@ -21,6 +25,7 @@ import { openBooksCurrency } from '../../lib/currencyMinorUnits';
  * Balance Equity, so aging, statements and balances include it and it is paid like any other.
  */
 export default function PartyOpeningBalance({ side, party }: { side: PartySide; party: { id: string; name: string } }) {
+  const t = useArea(contactsWords);
   const id = useId();
   const docKey = side === 'customer' ? 'invoices' : 'bills';
   useLedgerCollections('invoices', 'bills', 'accounts');
@@ -44,15 +49,15 @@ export default function PartyOpeningBalance({ side, party }: { side: PartySide; 
   const existing = docs.find(d => d.workspaceId === workspace?.id && (side === 'customer' ? d.customerId : d.vendorId) === party.id && isOpeningBalanceDocument(d) && d.status !== 'void');
 
   if (existing) {
-    return <span>{formatCurrency(existing.amountCents, currency)} on {existing.date} <span className="text-[var(--muted)]">({existing.status})</span></span>;
+    return <span>{fillNodes(t('partyOpeningBalance.on'), { amount: formatCurrency(existing.amountCents, currency), date: existing.date ?? '', part: <span className="text-[var(--muted)]">({stateWord(existing.status)})</span> })}</span>;
   }
-  if (capped || !health.ready || loadedWorkspace !== workspace?.id || (isGuest && !docLoaded)) return <span className="text-[var(--muted)]">Cannot check opening balance while the document list is incomplete.</span>;
-  if (!canEdit) return <span className="text-[var(--muted)]">None</span>;
-  if (accountsCapped || !accountsHealth.ready || (isGuest && !accountsLoaded)) return <span className="text-[var(--muted)]">Cannot add an opening balance while the account list is incomplete.</span>;
+  if (capped || !health.ready || loadedWorkspace !== workspace?.id || (isGuest && !docLoaded)) return <span className="text-[var(--muted)]">{t('partyOpeningBalance.cannotCheckOpeningBalanceWhile')}</span>;
+  if (!canEdit) return <span className="text-[var(--muted)]">{t('partyOpeningBalance.none')}</span>;
+  if (accountsCapped || !accountsHealth.ready || (isGuest && !accountsLoaded)) return <span className="text-[var(--muted)]">{t('partyOpeningBalance.cannotAddOpeningBalanceWhile')}</span>;
 
   const add = async () => {
     const cents = parseInlineValue('money', amount, currency); // MU-01: the books' minor units
-    if (typeof cents !== 'number' || cents <= 0) { toast.error('Enter an amount above 0'); return; }
+    if (typeof cents !== 'number' || cents <= 0) { toast.error(t('partyOpeningBalance.enterAmountAbove0')); return; }
     setBusy(true);
     try {
       let equity: { id: string; name: string } | null = accounts.find(a => a.workspaceId === workspace?.id && !a.isArchived && isOpeningBalanceEquity(a)) || null;
@@ -63,7 +68,7 @@ export default function PartyOpeningBalance({ side, party }: { side: PartySide; 
         equity = ref ? { id: ref.id, name: 'Opening Balance Equity' } : null;
       }
       if (!equity) return;
-      const message = `Opening balance of ${formatCurrency(cents, currency)} added for ${party.name}`;
+      const message = t('partyOpeningBalance.openingBalanceAdded', { amount: formatCurrency(cents, currency), name: party.name });
       if (side === 'customer') await addEntity('invoices', openingBalanceDocument('customer', party, equity, cents, date, currency), message);
       else await addEntity('bills', openingBalanceDocument('vendor', party, equity, cents, date, currency), message);
       setAmount('');
@@ -77,13 +82,13 @@ export default function PartyOpeningBalance({ side, party }: { side: PartySide; 
   const field = 'px-2 py-1 rounded-md border border-[var(--line)] bg-[var(--panel)] text-[var(--text)] text-xs';
   return (
     <span className="flex flex-wrap items-center gap-1.5">
-      <label htmlFor={`${id}-amount`} className="sr-only">Opening balance of {party.name}</label>
+      <label htmlFor={`${id}-amount`} className="sr-only">{t('partyOpeningBalance.openingBalance', { name: party.name })}</label>
       <input id={`${id}-amount`} inputMode="decimal" placeholder="0.00" value={amount} onChange={e => setAmount(e.target.value)}
         onKeyDown={e => { if (e.key === 'Enter') void add(); }} className={`input-field ${field} w-24 text-right`} />
-      <label htmlFor={`${id}-date`} className="sr-only">Opening balance date</label>
+      <label htmlFor={`${id}-date`} className="sr-only">{t('partyOpeningBalance.openingBalanceDate')}</label>
       <input id={`${id}-date`} type="date" value={date} onChange={e => setDate(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} />
       <button type="button" disabled={busy || !amount.trim()} onClick={add} className="px-2 py-1 rounded-md border border-[var(--line)] font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] disabled:opacity-50">
-        {busy ? 'Adding…' : 'Add'}
+        {busy ? t('openingDocumentsDialog.adding') : t('partyOpeningBalance.add')}
       </button>
     </span>
   );

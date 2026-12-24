@@ -5,13 +5,14 @@ import type { ResolvedEntry } from '../lib/intentResolver';
 import type { AutoRule, DashboardSchema } from '../types';
 export interface GeneratedBlueprint { name: string; description: string; industry?: string; strategicAdvice?: string[]; chartOfAccounts: Partial<ChartAccount>[]; dashboardSchema: Partial<DashboardSchema> }
 interface AIProcessResponses { 'parse-business-blueprint': GeneratedBlueprint; 'build-auto-rule': Partial<AutoRule> & { rule?: Partial<AutoRule> } }
-import { Transaction, Project, ChartAccount, AnalyticalMetrics } from "../types";
+import { Transaction, ChartAccount } from "../types";
 import { IntentResolver } from "../lib/intentResolver";
 import { getIdToken } from "../firebase";
 import { useAuthStore } from "../stores/useAuthStore";
 import { maskCardNumbers } from '../lib/cardNumberMask';
 import { countBeforeWord } from '../lib/textShape';
 import { fetchWithTimeout } from '../lib/fetchWithTimeout';
+import { shellWords } from '../locales/areas/shell-words';
 
 const UNMASKED_PAYLOAD_KEYS = new Set([
   'workspaceId',
@@ -51,15 +52,6 @@ export function scrubAiPayloadCards<T>(value: T, key?: string, depth = 0): T {
   return value;
 }
 
-export interface StrategicDirectives {
-  directives: string[];
-  scenarios: string[];
-  /** null when no model answered */
-  confidence: number | null;
-  /** true when the AI was unavailable or failed: nothing was inferred */
-  degraded?: boolean;
-}
-
 class AIService {
   /**
    * F-26 (client half): every client call to the AI route gets a hard timeout (the server
@@ -72,7 +64,7 @@ class AIService {
   private async callBackend<T>(task: string, payload: Record<string, unknown>): Promise<T> {
     const idToken = await getIdToken();
     const isGuest = typeof window !== 'undefined' && localStorage.getItem('isGuest') === 'true';
-    if (!idToken && !isGuest) throw new Error("Authentication required for AI operations - falling back to local heuristic");
+    if (!idToken && !isGuest) throw new Error(shellWords.t('aiService.authenticationRequiredAiOperationsFalling'));
 
     const selectedModel = typeof window !== 'undefined' ? (localStorage.getItem('lf_selected_ai_model') || 'Gemini 3.8 Flash (Default)') : 'Gemini 3.8 Flash (Default)';
     const workspaceId = payload?.workspaceId || useAuthStore.getState().currentWorkspaceId;
@@ -87,7 +79,7 @@ class AIService {
     }, AIService.AI_CALL_TIMEOUT_MS);
 
     if (!response.ok) {
-      let message = "AI Backend Failure";
+      let message = shellWords.t('aiService.aiBackendFailure');
       try {
         const err = await response.json();
         message = err.error?.message || err.message || message;
@@ -97,7 +89,7 @@ class AIService {
           if (rawText && rawText.length < 200) {
             message = rawText;
           } else {
-            message = `HTTP Error ${response.status} ${response.statusText}`;
+            message = shellWords.t('aiService.httpError', { status: response.status, statusText: response.statusText });
           }
         } catch {
           // Ignore text parsing fallback error
@@ -109,26 +101,12 @@ class AIService {
     try {
       return await response.json();
     } catch (e) {
-      throw new Error("Failed to parse response from AI processing engine", { cause: e });
+      throw new Error(shellWords.t('aiService.failedParseResponseFromAi'), { cause: e });
     }
   }
 
   async process<K extends keyof AIProcessResponses>(task: K, payload: Record<string, unknown>): Promise<AIProcessResponses[K]> {
     return await this.callBackend(task, payload);
-  }
-
-  async generateStrategicAnalysis(
-    mode: 'growth' | 'stability' | 'tax-optimization' | 'exit',
-    data: { metrics: AnalyticalMetrics; projects: Project[] },
-    _userApiKey?: string
-  ): Promise<StrategicDirectives> {
-    try {
-      return await this.callBackend<StrategicDirectives>('strategic-analysis', { mode, data });
-    } catch (error) {
-      console.warn(`[AI] strategic analysis for '${mode}' unavailable:`, error);
-      // say it failed: no canned advice or confidence (strategic review, 11 Oct)
-      return { directives: [], scenarios: [], confidence: null, degraded: true };
-    }
   }
 
   async generateForecast(transactions: Transaction[], horizon: number, _userApiKey?: string) {
@@ -157,7 +135,7 @@ class AIService {
     try {
       return await this.callBackend<{ trends: unknown[]; anomalies: unknown[]; strategicAdvice: string[] }>('analyze-trends', { transactions, context });
     } catch {
-      return { trends: [], anomalies: [], strategicAdvice: ["AI analysis layer encountered an anomaly."] };
+      return { trends: [], anomalies: [], strategicAdvice: [shellWords.t('aiService.aiAnalysisCouldNotRun')] };
     }
   }
 
@@ -212,7 +190,7 @@ class AIService {
       const base64Data = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(String(reader.result ?? '').split(',')[1] ?? '');
-        reader.onerror = () => reject(reader.error ?? new Error('The file could not be read'));
+        reader.onerror = () => reject(reader.error ?? new Error(shellWords.t('aiService.fileCouldNotBeRead')));
         reader.readAsDataURL(file);
       });
       if (!base64Data) return null;
@@ -294,7 +272,7 @@ class AIService {
         state,
         annualIncomeCents: 12000000,
         childTaxCreditAmountCents: dependentsCount * 2000 * 100,
-        explanation: `Staged: Mapped using clientside analyzer parameters. Ensure filing status and state match your standard parameters.`
+        explanation: shellWords.t('aiService.stagedMappedUsingClientsideAnalyzer')
       };
     }
   }

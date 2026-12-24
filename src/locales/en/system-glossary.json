@@ -1,0 +1,23 @@
+{
+  "systemGlossary.dashboard.welcome.title": "Welcome to the System",
+  "systemGlossary.dashboard.welcome.subtitle": "Complete these steps to get your ERP fully operational.",
+  "systemGlossary.dashboard.onboarding.step1.title": "Create Workspace",
+  "systemGlossary.dashboard.onboarding.step1.desc": "Set up your business profile and preferences.",
+  "systemGlossary.dashboard.onboarding.step2.title": "Add Bank Accounts",
+  "systemGlossary.dashboard.onboarding.step2.desc": "Connect or create asset accounts to track cash flow.",
+  "systemGlossary.dashboard.onboarding.step3.title": "Create First Invoice",
+  "systemGlossary.dashboard.onboarding.step3.desc": "Get paid by your customers and record sales.",
+  "systemGlossary.overview": "Overview",
+  "systemGlossary.transactions": "Transactions",
+  "systemGlossary.generalLedger": "General Ledger",
+  "systemGlossary.trialBalance": "Trial Balance",
+  "systemGlossary.profitAndLoss": "Profit & Loss",
+  "systemGlossary.balanceSheet": "Balance Sheet",
+  "systemGlossary.reconciliation": "Reconciliation",
+  "systemGlossary.settings": "Settings",
+  "systemGlossary.budget": "Budgets",
+  "systemGlossary.secureAuthentication": "Secure Authentication",
+  "systemGlossary.loginWithGoogle": "Login with Google",
+  "systemGlossary.connectingSecureVault": "Loading your files",
+  "systemGlossary.professionalFinancialManagement": "Professional financial management for modern business. Smart auditing and reporting."
+}

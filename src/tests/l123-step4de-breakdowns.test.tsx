@@ -63,18 +63,18 @@ describe('L-123 step 4d: expense by category (no database)', () => {
 
   test('every entry gives the hand-worked breakdown; the loaded four do not', () => {
     assert.equal(openingCutoff(loaded), `${Y}-02-10`);
-    assert.deepEqual(brief(computeExpenseByCategory(accounts, all, from, to)), TRUTH);
-    assert.deepEqual(brief(computeExpenseByCategory(accounts, loaded, from, to)), ['Rent 700 1 116.7', 'Fuel -100 1 -16.7']);
-    assert.deepEqual(briefIncome(computeIncomeBySource(accounts, all, from, to)), TRUTH_INCOME);
-    assert.deepEqual(briefIncome(computeIncomeBySource(accounts, loaded, from, to)), ['Sales 800 1 100.0']);
-    assert.deepEqual(briefTags(computeTagReport(accounts, all, from, to)), TRUTH_TAGS);
-    assert.deepEqual(briefTags(computeTagReport(accounts, loaded, from, to)), []);
+    assert.deepEqual(brief(computeExpenseByCategory(accounts, all, from, to, 'USD')), TRUTH);
+    assert.deepEqual(brief(computeExpenseByCategory(accounts, loaded, from, to, 'USD')), ['Rent 700 1 116.7', 'Fuel -100 1 -16.7']);
+    assert.deepEqual(briefIncome(computeIncomeBySource(accounts, all, from, to, 'USD')), TRUTH_INCOME);
+    assert.deepEqual(briefIncome(computeIncomeBySource(accounts, loaded, from, to, 'USD')), ['Sales 800 1 100.0']);
+    assert.deepEqual(briefTags(computeTagReport(accounts, all, from, to, 'USD')), TRUTH_TAGS);
+    assert.deepEqual(briefTags(computeTagReport(accounts, loaded, from, to, 'USD')), []);
   });
 
   test('tag breakdown on screen: the server\'s tags when capped, none from the loaded four', async () => {
     setLoadedAccountReportWorkspace();
     useLedgerStore.setState({ accounts, transactions: loaded, truncatedCollections: { transactions: true } } as never);
-    globalThis.fetch = (async () => Response.json({ status: 'success', tags: computeTagReport(accounts, all, from, to) })) as typeof fetch;
+    globalThis.fetch = (async () => Response.json({ status: 'success', tags: computeTagReport(accounts, all, from, to, 'USD') })) as typeof fetch;
     render(<TagBreakdownReportView selectedYear={Y} />);
     await waitFor(() => assert.ok(document.body.textContent!.includes('Q1'), document.body.textContent!), { timeout: 5000 });
     assert.ok(document.body.textContent!.includes(formatCurrency(600, undefined)), 'Q1 net 600');
@@ -86,10 +86,10 @@ describe('L-123 step 4d: expense by category (no database)', () => {
       if (k === 1 && account === 'sales') return { description: '__proto__' };
       return k === 0 && account === 'rent' ? { category: '__proto__' } : {};
     });
-    assert.deepEqual(briefIncome(computeIncomeBySource(accounts, odd, from, to)), ['__proto__ 1500 1 65.2', 'Sales 800 1 34.8']);
+    assert.deepEqual(briefIncome(computeIncomeBySource(accounts, odd, from, to, 'USD')), ['__proto__ 1500 1 65.2', 'Sales 800 1 34.8']);
     const oddTags = ledger(ws, (k, account) => (k === 0 && account === 'rent' ? { tags: ['__proto__'] } : {}));
-    assert.deepEqual(briefTags(computeTagReport(accounts, oddTags, from, to)), ['__proto__ 0/900/-900 1']);
-    assert.deepEqual(brief(computeExpenseByCategory(accounts, odd, from, to)), ['__proto__ 900 1 50.0', 'Rent 700 1 38.9', 'Fuel 200 1 11.1']);
+    assert.deepEqual(briefTags(computeTagReport(accounts, oddTags, from, to, 'USD')), ['__proto__ 0/900/-900 1']);
+    assert.deepEqual(brief(computeExpenseByCategory(accounts, odd, from, to, 'USD')), ['__proto__ 900 1 50.0', 'Rent 700 1 38.9', 'Fuel 200 1 11.1']);
     assert.equal(({} as Record<string, unknown>).total, undefined);
     assert.equal(({} as Record<string, unknown>).count, undefined);
   });
@@ -101,7 +101,7 @@ describe('L-123 step 4d: expense by category (no database)', () => {
     globalThis.fetch = (async (input: RequestInfo | URL) => {
       urls.push(String(input));
       const q = new URL(String(input), 'http://x').searchParams;
-      const sources = computeIncomeBySource(accounts, all, q.get('from')!, q.get('to')!);
+      const sources = computeIncomeBySource(accounts, all, q.get('from')!, q.get('to')!, 'USD');
       return new Response(JSON.stringify({ status: 'success', sources }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     }) as typeof fetch;
     const table = () => document.querySelector('#income-by-source-report table')?.textContent || '';
@@ -133,7 +133,7 @@ describe('L-123 step 4d: expense by category (no database)', () => {
       urls.push(String(input));
       const q = new URL(String(input), 'http://x').searchParams;
       if (!String(input).includes('/expense-by-category')) return new Response('{}', { status: 404 });
-      const categories = computeExpenseByCategory(accounts, all, q.get('from')!, q.get('to')!);
+      const categories = computeExpenseByCategory(accounts, all, q.get('from')!, q.get('to')!, 'USD');
       return new Response(JSON.stringify({ status: 'success', categories }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     }) as typeof fetch;
     const table = () => document.querySelector('#expense-by-category-report table')?.textContent || '';

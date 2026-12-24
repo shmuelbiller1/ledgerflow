@@ -16,6 +16,8 @@ import ReportTableScroll from './ReportTableScroll';
 import type { Payment } from '../../types';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 /** Code names, form numbers, paths and identifiers shown as-is: they are not words to translate (EU-G1). */
@@ -66,6 +68,7 @@ export function Vendor1099ReadinessPanel({ report, currency = openBooksCurrency(
   partial?: boolean;
   validYear?: boolean;
 }) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const [needsAttention, setNeedsAttention] = useState(false);
   const rows = report?.rows || [];
@@ -119,12 +122,12 @@ export function Vendor1099ReadinessPanel({ report, currency = openBooksCurrency(
           columns={[
             { header: reportText('r.vendor', 'Vendor'), className: "text-left font-normal py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => (<><bdi>{row.vendor}</bdi><div className="text-xs text-[var(--muted)]"><code>{row.vendorId}</code></div></>) },
             { header: reportText('r.tax-country', 'Tax country'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.country },
-            { header: reportText('r.paid', 'Paid'), className: "py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (row) => formatCurrency(row.paidCents, currency) },
-            { header: reportText('r.over-threshold', 'Over threshold'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.overThreshold ? 'Yes' : 'No' },
-            { header: reportText('r.tax-id', 'Tax ID'), className: "py-1 px-2 font-mono", headClassName: "text-left py-1 px-2", cell: (row) => row.taxId.masked || 'Not recorded' },
-            { header: reportText('r.address', 'Address'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.addressRecorded ? 'Recorded' : 'Missing' },
+            { header: reportText('r.paid', 'Paid'), className: "text-end py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-end py-1 px-2", cell: (row) => formatCurrency(row.paidCents, currency) },
+            { header: reportText('r.over-threshold', 'Over threshold'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.overThreshold ? t('israelMonthJourneyReportView.yes') : t('us1099PreviewReportView.no') },
+            { header: reportText('r.tax-id', 'Tax ID'), className: "py-1 px-2 font-mono", headClassName: "text-left py-1 px-2", cell: (row) => row.taxId.masked || t('vendor1099ReadinessReportView.notRecorded') },
+            { header: reportText('r.address', 'Address'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.addressRecorded ? t('vendor1099ReadinessReportView.recorded') : t('israeliAnnualPartySummaryView.missing') },
             { header: CODE_NAMES.c0, className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (_row) => (<>{reportText('r.not-recorded-here', 'Not recorded here')}</>) },
-            { header: reportText('r.readiness', 'Readiness'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.state === 'needs-tax-details' ? 'Missing details' : row.state === 'over-threshold' ? 'Details recorded — review' : 'Below the threshold' },
+            { header: reportText('r.readiness', 'Readiness'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.state === 'needs-tax-details' ? t('vendor1099ReadinessReportView.missingDetails') : row.state === 'over-threshold' ? t('vendor1099ReadinessReportView.detailsRecordedReview') : t('vendor1099ReadinessReportView.belowThreshold') },
             { header: reportText('r.what-to-check', 'What to check'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.missing.join(' ') },
           ]}
         />

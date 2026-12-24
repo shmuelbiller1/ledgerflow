@@ -4,12 +4,14 @@ import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { doc, getDoc } from './db/firestore';
 import { localSet, localUpdate } from './db/localStore';
-import { runNamedCommand } from './commandByName';
+import { runLabelCommand, runNamedCommand } from './commandByName';
 import { ServerCommandError } from './runCommand';
 import { db } from '../firebase';
 import { DEFAULT_WORKSPACE_DIMENSIONS } from './dimensionUtils';
 import type { DimensionDefinition, DimensionNode } from '../types';
 import { trimChar } from './textShape';
+import { shellWords } from '../locales/areas/shell-words';
+import { recordShared } from '../locales/areas/record-shared';
 
 /** Normalizes text for case-insensitive Unicode comparisons. */
 export const norm = (value: string) => value.normalize('NFC').toLowerCase().trim();
@@ -59,8 +61,8 @@ export function deriveDimensionAxisId(
   const existingIds = new Set(existingDimensions.map(d => d.id.toLowerCase()));
   if (explicitKey !== undefined && explicitKey.trim() !== '') {
     const cleaned = explicitKey.toLowerCase().trim().replace(/[^a-z0-9_-]/g, '');
-    if (!cleaned) throw new Error('Dimension key must contain letters or numbers.');
-    if (existingIds.has(cleaned)) throw new Error(`Dimension axis "${cleaned}" already exists.`);
+    if (!cleaned) throw new Error(shellWords.t('dimensionNodeCore.dimensionKeyMustContainLetters'));
+    if (existingIds.has(cleaned)) throw new Error(recordShared.t('dimensionNodeCore.dimensionAxisAlreadyExists', { cleaned }));
     return cleaned;
   }
   const slug = trimChar(displayName.normalize('NFKD').toLowerCase().trim().replace(/\s+/g, '_').replace(/[^a-z0-9_-]/g, ''), '_');
@@ -126,7 +128,7 @@ export const defaultDimensionNodeAdapter: DimensionNodeActionAdapter = {
       await localSet('dimensionNodes', nodeDocId(workspaceId, node.dimensionId, node.id), { ...node, workspaceId });
       return;
     }
-    await runNamedCommand('workspace.dimensionnode', { node }, { workspaceId });
+    await runLabelCommand('workspace.dimensionnode', { node }, { workspaceId });
   },
   createOnlyNode: async (workspaceId, node) => {
     if (!db) return 'created';
@@ -138,7 +140,7 @@ export const defaultDimensionNodeAdapter: DimensionNodeActionAdapter = {
       return 'created';
     }
     try {
-      await runNamedCommand('workspace.dimensionnode', { node, createOnly: true }, { workspaceId });
+      await runLabelCommand('workspace.dimensionnode', { node, createOnly: true }, { workspaceId });
       return 'created';
     } catch (error) {
       if (error instanceof ServerCommandError && error.status === 409 && (error.body as { code?: string } | undefined)?.code === 'DUPLICATE_RECORD') return 'conflict';
@@ -156,7 +158,7 @@ export const defaultDimensionNodeAdapter: DimensionNodeActionAdapter = {
       return;
     }
     const { updatedAt: _sentAt, ...named } = fields;
-    await runNamedCommand('workspace.dimensionnode', { dimensionId, nodeId, fields: named }, { workspaceId });
+    await runLabelCommand('workspace.dimensionnode', { dimensionId, nodeId, fields: named }, { workspaceId });
   },
   readWorkspace: async workspaceId => {
     if (!db) return undefined;
@@ -176,7 +178,7 @@ export const defaultDimensionNodeAdapter: DimensionNodeActionAdapter = {
 export function assertSameSession(adapter: DimensionNodeActionAdapter, initial: DimensionActionSession) {
   const current = adapter.session();
   if (!current || current.uid !== initial.uid || current.workspaceId !== initial.workspaceId || current.sampleSession !== initial.sampleSession) {
-    throw new Error('Workspace or signed-in user changed before the label finished saving.');
+    throw new Error(shellWords.t('dimensionNodeCore.workspaceSignedUserChangedBefore'));
   }
   return current;
 }

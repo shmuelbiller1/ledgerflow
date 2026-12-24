@@ -10,6 +10,7 @@
  */
 import type { Invoice } from '../types';
 import { convertMinorUnits } from './currencyMinorUnits';
+import { tradeShared } from '../locales/areas/trade-shared';
 
 export interface SalesRep {
   id: string;
@@ -32,41 +33,41 @@ export const SALES_REP_ID = /^sr_[a-z0-9]{6,20}$/;
 const norm = (s: string) => s.normalize('NFC').toLocaleLowerCase().replace(/\s+/g, ' ').trim();
 
 export function salesRepsProblem(reps: unknown): string | null {
-  if (!Array.isArray(reps)) return 'The sales reps must be a list';
-  if (reps.length > MAX_SALES_REPS) return `${MAX_SALES_REPS} sales reps at most`;
+  if (!Array.isArray(reps)) return tradeShared.t('salesReps.salesRepsMustBeList');
+  if (reps.length > MAX_SALES_REPS) return tradeShared.t('salesReps.salesRepsMost', { maxSalesReps: MAX_SALES_REPS });
   const names = new Set<string>();
   const taken = new Map<string, string>();
   for (const raw of reps) {
     const rep = (raw || {}) as Partial<SalesRep>;
     const name = typeof rep.name === 'string' ? rep.name.trim() : '';
-    if (name.length < 2 || name.length > 80) return 'Each sales rep needs a name of 2 to 80 characters';
-    if (names.has(norm(name))) return `"${name}" is in the list twice`;
+    if (name.length < 2 || name.length > 80) return tradeShared.t('salesReps.eachSalesRepNeedsName');
+    if (names.has(norm(name))) return tradeShared.t('priceLists.listTwice', { name });
     names.add(norm(name));
-    if (rep.id !== undefined && (typeof rep.id !== 'string' || !SALES_REP_ID.test(rep.id))) return `"${name}": its id is not one of this workspace's sales reps`;
+    if (rep.id !== undefined && (typeof rep.id !== 'string' || !SALES_REP_ID.test(rep.id))) return tradeShared.t('salesReps.itsIdNotOneWorkspaces', { name });
     const p = rep.commissionPercent;
-    if (typeof p !== 'number' || !Number.isFinite(p) || p <= 0 || p > 100 || Math.round(p * 100) / 100 !== p) return `"${name}": the commission is a percentage above 0, at most 100, two decimals at most`;
+    if (typeof p !== 'number' || !Number.isFinite(p) || p <= 0 || p > 100 || Math.round(p * 100) / 100 !== p) return tradeShared.t('salesReps.commissionPercentageAbove0Most', { name });
     if (rep.groupRates !== undefined) {
       if (!rep.groupRates || typeof rep.groupRates !== 'object' || Array.isArray(rep.groupRates)) {
-        return `"${name}": item-group rates must be an object of group → percentage`;
+        return tradeShared.t('salesReps.itemGroupRatesMustBe', { name });
       }
       const entries = Object.entries(rep.groupRates);
-      if (entries.length > 50) return `"${name}": 50 item-group overrides at most`;
+      if (entries.length > 50) return tradeShared.t('salesReps.50ItemGroupOverridesMost', { name });
       const seenGroups = new Set<string>();
       for (const [group, gp] of entries) {
-        if (!group.trim() || group.length > 80) return `"${name}": each item group name must be 1 to 80 characters`;
+        if (!group.trim() || group.length > 80) return tradeShared.t('salesReps.eachItemGroupNameMust', { name });
         const gk = norm(group);
-        if (seenGroups.has(gk)) return `"${name}": "${group.trim()}" is in the item-group rates twice`;
+        if (seenGroups.has(gk)) return tradeShared.t('salesReps.itemGroupRatesTwice', { name, group: group.trim() });
         seenGroups.add(gk);
         if (typeof gp !== 'number' || !Number.isFinite(gp) || gp < 0 || gp > 100 || Math.round(gp * 100) / 100 !== gp) {
-          return `"${name}": the rate for "${group}" must be between 0 and 100, two decimals at most`;
+          return tradeShared.t('salesReps.rateMustBeBetween0', { name, group });
         }
       }
     }
     if (rep.customerIds !== undefined) {
-      if (!Array.isArray(rep.customerIds) || rep.customerIds.length > 5000 || rep.customerIds.some(c => typeof c !== 'string' || !c || c.length > 200)) return `"${name}": choose their customers`;
+      if (!Array.isArray(rep.customerIds) || rep.customerIds.length > 5000 || rep.customerIds.some(c => typeof c !== 'string' || !c || c.length > 200)) return tradeShared.t('salesReps.chooseTheirCustomers', { name });
       for (const c of rep.customerIds) {
         const other = taken.get(c);
-        if (other) return `A customer is looked after by both "${other}" and "${name}": one rep each`;
+        if (other) return tradeShared.t('salesReps.customerLookedAfterBothOne', { other, name });
         taken.set(c, name);
       }
     }

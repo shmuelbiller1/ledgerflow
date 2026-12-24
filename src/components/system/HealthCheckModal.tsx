@@ -1,13 +1,14 @@
+import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 import { useDialog } from '../../hooks/useDialog';
 import { ModalShell } from '../ui/ModalShell';
-import React, { useEffect, useState } from 'react';
+import React, { useMemo } from 'react';
 import { AnimatePresence } from 'motion/react';
-import { X, Activity, CheckCircle2, AlertTriangle, ShieldCheck, RefreshCw } from 'lucide-react';
+import { X, Activity, CheckCircle2, AlertTriangle, RefreshCw } from 'lucide-react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
-import { useAuthStore } from '../../stores/useAuthStore';
-import { buildHealthCheckReport, type HealthCheckReport } from '../../lib/ledgerHealthCheck';
-import { useTimeout } from '../../hooks/useTimeout';
+import { buildHealthCheckReport } from '../../lib/ledgerHealthCheck';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
+import { systemWords } from '../../locales/areas/system';
+import { useArea } from '../../locales/useArea';
 
 interface HealthCheckModalProps {
   isOpen: boolean;
@@ -15,44 +16,15 @@ interface HealthCheckModalProps {
 }
 
 export default function HealthCheckModal({ isOpen, onClose }: HealthCheckModalProps) {
+  const t = useArea(systemWords);
   const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(onClose, isOpen);
   const transactions = useLedgerStore(s => s.transactions);
-  useLedgerStore(s => s.accounts);
   const bankLines = useLedgerStore(s => s.bankLines);
   useLedgerCollections('bankLines');
-  useAuthStore(s => s.currentWorkspaceId);
-  useAuthStore(s => s.workspaces);
-  
 
-  const [isScanning, setIsScanning] = useState(false);
-  const [report, setReport] = useState<HealthCheckReport | null>(null);
-  const { setSafeTimeout } = useTimeout();
-
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const startTimer = setTimeout(() => {
-      setIsScanning(true);
-    }, 0);
-    const timer = setTimeout(() => {
-      setReport(buildHealthCheckReport(transactions, bankLines));
-      setIsScanning(false);
-    }, 1500);
-
-    return () => {
-      clearTimeout(startTimer);
-      clearTimeout(timer);
-    };
-  }, [isOpen, transactions, bankLines]);
-
-  const handleManualScan = () => {
-    setIsScanning(true);
-    setReport(null);
-    setSafeTimeout(() => {
-      setReport(buildHealthCheckReport(transactions, bankLines));
-      setIsScanning(false);
-    }, 1500);
-  };
+  // read straight from the loaded books, so it is right the moment it opens and stays right while they change;
+  // `t` is a dependency because the messages come out in the screen's language
+  const report = useMemo(() => { void t; return isOpen ? buildHealthCheckReport(transactions, bankLines, openBooksCurrency()) : null; }, [isOpen, t, transactions, bankLines]);
 
   if (!isOpen) return null;
 
@@ -67,30 +39,17 @@ export default function HealthCheckModal({ isOpen, onClose }: HealthCheckModalPr
                 <Activity aria-hidden="true" size={20} />
               </div>
               <div>
-                <h2 id={overlayTitleId} className="text-xl font-bold text-[var(--text)]">Ledger Health Check</h2>
-                <p className="text-sm text-[var(--muted)]">"Are my books right?"</p>
+                <h2 id={overlayTitleId} className="text-xl font-bold text-[var(--text)]">{t('healthCheckModal.ledgerHealthCheck')}</h2>
+                <p className="text-sm text-[var(--muted)]">{t('healthCheckModal.myBooksRight')}</p>
               </div>
             </div>
-            <button aria-label="Close health check dialog" onClick={onClose} className="p-2 text-[var(--muted)] hover:text-[var(--muted)] rounded-lg transition-colors hover:bg-[var(--elevated)]/50">
+            <button aria-label={t('healthCheckModal.closeHealthCheckDialog')} onClick={onClose} className="p-2 text-[var(--muted)] hover:text-[var(--muted)] rounded-lg transition-colors hover:bg-[var(--elevated)]/50">
               <X aria-hidden="true" size={20} />
             </button>
           </div>
 
           <div className="p-6 overflow-y-auto flex-1">
-            {isScanning ? (
-              <div className="flex flex-col items-center justify-center py-12 space-y-6">
-                <div className="relative">
-                  <div className="w-16 h-16 border-4 border-[var(--line)] border-t-indigo-600 rounded-full animate-spin" />
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <ShieldCheck aria-hidden="true" className="w-6 h-6 text-[var(--brass-text)]" />
-                  </div>
-                </div>
-                <div className="text-center">
-                  <h3 className="text-lg font-medium text-[var(--text)]">Scanning Ledgers...</h3>
-                  <p className="text-[var(--muted)] mt-1">Running 12 validation rules across all records.</p>
-                </div>
-              </div>
-            ) : report ? (
+            {report ? (
               <div className="space-y-6">
                 
                 <div className="flex items-center justify-center p-6 bg-[var(--surface)] rounded-2xl border border-[var(--line)]">
@@ -99,7 +58,7 @@ export default function HealthCheckModal({ isOpen, onClose }: HealthCheckModalPr
                       {report.score}
                       <span className="text-xl text-[var(--muted)]">/ 100</span>
                     </div>
-                    <p className="text-sm font-medium text-[var(--muted)] mt-2 uppercase tracking-wider">Health Score</p>
+                    <p className="text-sm font-medium text-[var(--muted)] mt-2 uppercase tracking-wider">{t('healthCheckModal.healthScore')}</p>
                   </div>
                 </div>
 
@@ -125,9 +84,9 @@ export default function HealthCheckModal({ isOpen, onClose }: HealthCheckModalPr
                   <div className="p-4 bg-[var(--brass-soft)] border border-[var(--brass-line)] rounded-xl flex gap-3">
                     <RefreshCw aria-hidden="true" className="text-[var(--brass-text)] shrink-0 mt-0.5" size={20} />
                     <div>
-                      <h4 className="text-sm font-bold text-[var(--brass-text)]">Recommendation</h4>
+                      <h4 className="text-sm font-bold text-[var(--brass-text)]">{t('healthCheckModal.recommendation')}</h4>
                       <p className="text-sm text-[var(--brass-text)] mt-1">
-                        Head over to the Inbox to clear your pending items and anomalies to bring your books to perfect health.
+                        {t('healthCheckModal.headOverInboxClearYour')}
                       </p>
                     </div>
                   </div>
@@ -138,14 +97,7 @@ export default function HealthCheckModal({ isOpen, onClose }: HealthCheckModalPr
           
           <div className="p-6 border-t border-[var(--line)] bg-[var(--surface)] flex justify-end gap-3">
             <button onClick={onClose} className="px-5 py-2 text-[var(--muted)] font-medium hover:bg-[var(--elevated)]/50 rounded-lg transition-colors">
-              Close
-            </button>
-            <button 
-              onClick={handleManualScan}
-              disabled={isScanning}
-              className="px-5 py-2 bg-[var(--brass)] text-[var(--on-brass)] font-medium hover:bg-[var(--brass-hover)] rounded-lg transition-colors shadow-sm disabled:opacity-50"
-            >
-              Run Again
+              {t('healthCheckModal.close')}
             </button>
           </div>
       </ModalShell>

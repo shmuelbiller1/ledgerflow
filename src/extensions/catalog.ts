@@ -4,6 +4,7 @@
  * Separates minimal module bootstrap descriptors (`EXTENSION_MODULE_SPECS`) from richer
  * bilingual/view metadata so `app-[hash].js` stays well under its 260 KB budget.
  */
+import { extensionsRows } from '../locales/both/extensions';
 import type {
   ExtensionBusinessType,
   ExtensionManifest,
@@ -13,6 +14,7 @@ import type {
   ExtensionTargetEntity,
   ExtensionViews,
 } from './contract';
+import { appShared } from '../locales/areas/app-shared';
 
 export interface ExtensionModuleSpec {
   readonly id: string;
@@ -28,15 +30,15 @@ export interface ExtensionModuleSpec {
 export const EXTENSION_MODULE_SPECS: readonly ExtensionModuleSpec[] = [
   {
     id: 'loans',
-    name: 'Loans',
-    about: 'Loans with their repayment schedule, posted month by month.',
+    get name() { return appShared.t('catalog.loans'); },
+    get about() { return appShared.t('catalog.loansTheirRepaymentSchedulePosted'); },
     tabs: ['loans'],
     businessTypes: ['realestate'],
   },
   {
     id: 'vertical-accounting',
-    name: 'Lease & Revenue Compliance',
-    about: 'ASC 842 right-of-use lease capitalization and ASC 606 deferred revenue recognition.',
+    get name() { return appShared.t('catalog.leaseRevenueCompliance'); },
+    get about() { return appShared.t('catalog.asc842RightUseLease'); },
     tabs: [],
     defaultForNewWorkspace: true,
     businessTypes: ['realestate', 'service', 'construction'],
@@ -53,7 +55,7 @@ export function extensionDependenciesProblem(
     if (!(e.id in modules ? modules[e.id] === true : m.defaultEnabled !== false)) continue;
     for (const dep of m.dependsOn || []) {
       if (dep in modules && !modules[dep]) {
-        return `"${'meta' in e ? e.meta.label.en : e.name}" requires "${dep}" to remain enabled.`;
+        return appShared.t('catalog.requiresRemainEnabled', { en: 'meta' in e ? e.meta.label.en : e.name, dep });
       }
     }
   }
@@ -72,11 +74,8 @@ export const LOANS_CATALOG_ENTRY: ExtensionCatalogEntry = {
   id: 'loans',
   version: '1.0.0',
   meta: {
-    label: { en: 'Loans', he: 'הלוואות' },
-    description: {
-      en: 'Loans with their repayment schedule, posted month by month.',
-      he: 'ניהול הלוואות, לוחות סילוקין ותשלומים חודשיים.',
-    },
+    label: extensionsRows['catalog.loans.meta.label'],
+    description: extensionsRows['catalog.loans.meta.description'],
     category: 'lending',
     defaultEnabled: true,
     defaultForNewWorkspace: false,
@@ -88,7 +87,7 @@ export const LOANS_CATALOG_ENTRY: ExtensionCatalogEntry = {
     sidebarTabs: [
       {
         id: 'loans',
-        label: { en: 'Loans', he: 'הלוואות' },
+        label: extensionsRows['catalog.loans.views.sidebarTabs.loans.label'],
         groupId: 'money_out',
       },
     ],
@@ -96,7 +95,7 @@ export const LOANS_CATALOG_ENTRY: ExtensionCatalogEntry = {
       {
         id: 'record-loan-installment',
         entity: 'loan',
-        label: { en: 'Record Installment', he: 'רישום תשלום הלוואה' },
+        label: extensionsRows['catalog.loans.views.recordActions.record-loan-installment.label'],
         commandName: 'loan.payment',
       },
     ],
@@ -107,11 +106,8 @@ export const VERTICAL_ACCOUNTING_CATALOG_ENTRY: ExtensionCatalogEntry = {
   id: 'vertical-accounting',
   version: '1.0.0',
   meta: {
-    label: { en: 'Lease & Revenue Compliance', he: 'חכירות והכרה בהכנסה' },
-    description: {
-      en: 'ASC 842 right-of-use lease capitalization and ASC 606 deferred revenue recognition.',
-      he: 'היוון חכירות (ASC 842) והכרה מדורגת בהכנסה נדחית (ASC 606).',
-    },
+    label: extensionsRows['catalog.vertical-accounting.meta.label'],
+    description: extensionsRows['catalog.vertical-accounting.meta.description'],
     category: 'compliance',
     defaultEnabled: true,
     defaultForNewWorkspace: true,
@@ -123,14 +119,14 @@ export const VERTICAL_ACCOUNTING_CATALOG_ENTRY: ExtensionCatalogEntry = {
       {
         id: 'compliance-schedule',
         entity: 'invoice',
-        label: { en: 'Revenue Schedule', he: 'לוח הכרה בהכנסה' },
+        label: extensionsRows['catalog.vertical-accounting.views.recordTabs.compliance-schedule.label'],
       },
     ],
     recordActions: [
       {
         id: 'recognize-deferred-revenue',
         entity: 'invoice',
-        label: { en: 'Recognize Deferred Revenue', he: 'הכרה בהכנסה נדחית' },
+        label: extensionsRows['catalog.vertical-accounting.views.recordActions.recognize-deferred-revenue.label'],
         commandName: 'revenue.recognize',
       },
     ],

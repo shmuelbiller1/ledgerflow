@@ -11,6 +11,9 @@ import { useUIStore } from '../../stores/useUIStore';
 import { useVisibilityPolling } from '../../hooks/useVisibilityPolling';
 
 import { AdminUser, TenantTelemetry, TelemetryLog, CommandCenterTelemetry, errorMessage, fetchWithAuth } from './SystemCommandCenterShared';
+import { adminWords } from '../../locales/areas/admin';
+import { useArea } from '../../locales/useArea';
+import { serverAnswer } from '../../locales/serverAnswer';
 // Workspace telemetry is sampled and includes derived balances. It is not a safe write snapshot.
 const WORKSPACE_POLICY_WRITES_AVAILABLE = false;
 
@@ -34,7 +37,10 @@ type UsersQuery = { role: string; status: string; grant: string; plan: string; s
 const EMPTY_USERS_QUERY: UsersQuery = { role: '', status: '', grant: '', plan: '', search: '' };
 
 /** Provides tenant telemetry, global billing controls, and tab-scoped polling for SystemCommandCenter. */
+type WorkspacesQuery = { search: string; startAfter: string };
+
 function useSystemCommandCenterModel() {
+  const t = useArea(adminWords);
   const formId = useId();
   const [telemetry, setTelemetry] = useState<CommandCenterTelemetry | null>(null);
   const [loading, setLoading] = useState(true);
@@ -84,6 +90,13 @@ function useSystemCommandCenterModel() {
   // Directory query generation (review P2): a filter change supersedes every in-flight page, so a
   // slow older response may neither overwrite the list/cursor nor append stale rows.
   const usersFetchSeq = useRef(0);
+  const telemetrySeq = useRef(0);
+  // E14: the registry's own search and page, and the workspace whose detail is open below it
+  const [workspacesQuery, setWorkspacesQuery] = useState<WorkspacesQuery>({ search: '', startAfter: '' });
+  const workspacesQueryNow = useRef(workspacesQuery);
+  const [openWorkspaceId, setOpenWorkspaceId] = useState<string | null>(null);
+  /** The filter as it is now: a save that ends after the filter was changed re-reads the new one, not the one it began with. */
+  const usersQueryNow = useRef(usersQuery);
   const [activeMainTab, setActiveMainTab] = useState<'workspaces' | 'users' | 'global' | 'lexicon' | 'audit' | 'flo'>('workspaces');
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
   const [savingUser, setSavingUser] = useState(false);
@@ -118,13 +131,13 @@ function useSystemCommandCenterModel() {
       plan: tenant.plan || 'sandbox',
       concurrentUserLimit: Number(tenant.concurrentUserLimit) || 50,
       maxSeats: Number(tenant.maxSeats) || 3,
-      computeCreditBalance: tenant.computeCreditBalance !== undefined ? Number(tenant.computeCreditBalance) : 100000,
+      computeCreditBalance: typeof tenant.computeCreditBalance === 'number' ? Number(tenant.computeCreditBalance) : 100000,
       apiQuotaMonthlyLimitCents: Number(tenant.apiQuotaMonthlyLimitCents) || 0,
-      creditCostMultiplier: tenant.creditCostMultiplier !== undefined ? Number(tenant.creditCostMultiplier) : 1.0,
-      quotaCentsMultiplier: tenant.quotaCentsMultiplier !== undefined ? Number(tenant.quotaCentsMultiplier) : 1.0,
+      creditCostMultiplier: typeof tenant.creditCostMultiplier === 'number' ? Number(tenant.creditCostMultiplier) : 1.0,
+      quotaCentsMultiplier: typeof tenant.quotaCentsMultiplier === 'number' ? Number(tenant.quotaCentsMultiplier) : 1.0,
       bypassBilling: tenant.bypassBilling === true,
-      customKeyCreditCharge: tenant.customKeyCreditCharge !== undefined ? Number(tenant.customKeyCreditCharge) : 10,
-      customKeyCentsCharge: tenant.customKeyCentsCharge !== undefined ? Number(tenant.customKeyCentsCharge) : 0
+      customKeyCreditCharge: typeof tenant.customKeyCreditCharge === 'number' ? Number(tenant.customKeyCreditCharge) : 10,
+      customKeyCentsCharge: typeof tenant.customKeyCentsCharge === 'number' ? Number(tenant.customKeyCentsCharge) : 0
     });
   };
 
@@ -145,12 +158,12 @@ function useSystemCommandCenterModel() {
         if (data.status === 'success') {
           // Re-fetch telemetry immediately to reflect updates cleanly
           await fetchTelemetry();
-          setEditingWorkspace(null);
+          setEditingWorkspace(open => (open?.id === editingWorkspace.id ? null : open));
         } else {
-          throw new Error(data.message || 'Failed to update workspace policies');
+          throw new Error(serverAnswer(data.message) || t('systemCommandCenter.failedUpdateWorkspacePolicies'));
         }
       } else {
-         throw new Error('Administrative database returned non-success code.');
+         throw new Error(t('systemCommandCenter.administrativeDatabaseReturnedNonSuccess'));
       }
     } catch (err) {
       toast.error(errorMessage(err));
@@ -167,18 +180,19 @@ function useSystemCommandCenterModel() {
     setBulkSyncing(true);
     setBulkSyncProgress(0);
     setBulkSyncTotal(list.length);
-    setBulkSyncStatusText('Commencing ledger re-alignment...');
+    setBulkSyncStatusText(t('systemCommandCenter.startingUpdate'));
 
+    const notSaved: string[] = [];
     try {
       for (let i = 0; i < list.length; i++) {
         const tenant = list[i];
-        setBulkSyncStatusText(`Re-deploying system multipliers to tenant: ${tenant.id}...`);
+        setBulkSyncStatusText(t('systemCommandCenter.updatingWorkspace', { id: tenant.id }));
 
         const payload = {
           plan: tenant.plan || 'sandbox',
           concurrentUserLimit: Number(tenant.concurrentUserLimit) || 50,
           maxSeats: Number(tenant.maxSeats) || 3,
-          computeCreditBalance: tenant.computeCreditBalance !== undefined ? Number(tenant.computeCreditBalance) : 100000,
+          computeCreditBalance: typeof tenant.computeCreditBalance === 'number' ? Number(tenant.computeCreditBalance) : 100000,
           apiQuotaMonthlyLimitCents: Number(tenant.apiQuotaMonthlyLimitCents) || 0,
           creditCostMultiplier: Number(globalConfig.creditCostMultiplier),
           quotaCentsMultiplier: Number(globalConfig.quotaCentsMultiplier),
@@ -187,22 +201,25 @@ function useSystemCommandCenterModel() {
           customKeyCentsCharge: Number(globalConfig.customKeyCentsCharge)
         };
 
-        await fetchWithAuth(`/api/v1/admin/workspaces/${tenant.id}`, {
+        const res = await fetchWithAuth(`/api/v1/admin/workspaces/${tenant.id}`, {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json'
           },
           body: JSON.stringify(payload)
         });
+        // fetch only throws when there is no answer at all: a refusal has to be read
+        if (!res.ok) notSaved.push(tenant.name || tenant.id);
 
         setBulkSyncProgress(i + 1);
       }
 
-      setBulkSyncStatusText('Refreshing global configurations...');
+      setBulkSyncStatusText(t('systemCommandCenter.loadingSettingsAgain'));
       await fetchTelemetry();
-      setShowBulkSuccess(true);
+      if (notSaved.length) toast.error(t('systemCommandCenter.workspacesNotUpdated', { failed: notSaved.length, total: list.length, names: `${notSaved.slice(0, 5).join(', ')}${notSaved.length > 5 ? '…' : ''}` }));
+      else setShowBulkSuccess(true);
     } catch (error) {
-      toast.error(`Bulk Sync Error: ${errorMessage(error)}`);
+      toast.error(t('systemCommandCenter.bulkSyncError', { errorMessage: errorMessage(error) }));
     } finally {
       setBulkSyncing(false);
     }
@@ -212,7 +229,7 @@ function useSystemCommandCenterModel() {
   const handleTriggerStressEvent = (type: 'db_timeout' | 'quota_low' | 'normal_gemini') => {
     const secureRandomInt = (maxExclusive: number) => {
       if (!Number.isInteger(maxExclusive) || maxExclusive <= 0) {
-        throw new Error('maxExclusive must be a positive integer');
+        throw new Error(t('systemCommandCenter.maxexclusiveMustBePositiveInteger'));
       }
 
       const UINT32_RANGE = 0x100000000; // 2^32
@@ -274,14 +291,15 @@ function useSystemCommandCenterModel() {
 
       if (!res.ok) {
         const data = await res.json();
-        throw new Error(data.message || 'Failed to update user');
+        throw new Error(serverAnswer(data.message) || t('systemCommandCenter.failedUpdateUser'));
       }
 
-      toast.success('User updated successfully');
+      toast.success(t('systemCommandCenter.userUpdatedSuccessfully'));
 
       // Re-fetch users instantly so the row shows the confirmed after-state.
-      await fetchUsersData(usersQuery);
-      setEditingUser(null);
+      await fetchUsersData(usersQueryNow.current);
+      // another person's form opened while this one was saving stays open
+      setEditingUser(open => (open?.uid === editingUser.uid ? null : open));
     } catch (err) {
       toast.error(errorMessage(err));
     } finally {
@@ -298,12 +316,11 @@ function useSystemCommandCenterModel() {
     if (suspendingUid) return false;
     const requestId = ++suspendSeq.current;
     const reason = window.prompt(
-      `Suspend ${u.email || u.uid}? Their sessions are deleted and their sign-in tokens stop working immediately. ` +
-      'Enter a reason (at least 8 characters); books and data are never touched.');
+      t('systemCommandCenter.suspendTheirSessionsDeletedTheir', { email: u.email || u.uid }));
     if (reason === null) return false;
     const trimmed = reason.trim();
     if (trimmed.length < 8) {
-      toast.error('A reason of at least 8 characters is required to suspend an account.');
+      toast.error(t('systemCommandCenter.reasonLeast8CharactersRequired'));
       return false;
     }
     setSuspendingUid(u.uid);
@@ -315,16 +332,14 @@ function useSystemCommandCenterModel() {
       });
       const data = await res.json();
       if (!res.ok || !data || data.status !== 'success') {
-        throw new Error(data?.message || `Suspension returned HTTP ${res.status}.`);
+        throw new Error(serverAnswer(data?.message) || t('systemCommandCenter.suspensionReturnedHttp', { status: res.status }));
       }
       // A newer suspend/reactivate started while this one was in flight: drop the stale tail.
       if (requestId !== suspendSeq.current) return false;
       const result = data.data || {};
       toast.success(
-        `Suspended — sessions ${result.sessionsRevoked ? 'revoked' : 'revocation FAILED'}, ` +
-        `sign-in ${result.authBanned ? 'blocked' : 'ban FAILED'} ` +
-        `(accountStatus: ${result.accountStatus || 'suspended'}, enforcement: ${result.enforcement || 'complete'})`);
-      await fetchUsersData(usersQuery);
+        t(result.sessionsRevoked ? result.authBanned ? 'systemCommandCenter.suspendedSessionsRevokedSignBlocked' : 'systemCommandCenter.suspendedSessionsRevokedSignBan' : result.authBanned ? 'systemCommandCenter.suspendedSessionsRevocationFailedSign' : 'systemCommandCenter.suspendedSessionsRevocationFailedSign2', { accountStatus: String(result.accountStatus || 'suspended'), enforcement: String(result.enforcement || 'complete') }));
+      await fetchUsersData(usersQueryNow.current);
       if (userDetail?.user.uid === u.uid) void openUserDetail(u.uid);
       return true;
     } catch (err) {
@@ -338,7 +353,7 @@ function useSystemCommandCenterModel() {
   const handleReactivateUser = async (u: AdminUser): Promise<boolean> => {
     if (suspendingUid) return false;
     const requestId = ++suspendSeq.current;
-    if (!window.confirm(`Reactivate ${u.email || u.uid}? Their account can sign in again; grants and roles are unchanged.`)) return false;
+    if (!window.confirm(t('systemCommandCenter.reactivateTheirAccountCanSign', { email: u.email || u.uid }))) return false;
     setSuspendingUid(u.uid);
     try {
       const res = await fetchWithAuth(`/api/v1/admin/users/${u.uid}/reactivate`, {
@@ -348,12 +363,12 @@ function useSystemCommandCenterModel() {
       });
       const data = await res.json();
       if (!res.ok || !data || data.status !== 'success') {
-        throw new Error(data?.message || `Reactivation returned HTTP ${res.status}.`);
+        throw new Error(serverAnswer(data?.message) || t('systemCommandCenter.reactivationReturnedHttp', { status: res.status }));
       }
       if (requestId !== suspendSeq.current) return false;
       const result = data.data || {};
-      toast.success(`Reactivated — accountStatus: ${result.accountStatus || 'active'}, enforcement: ${result.enforcement || 'complete'}`);
-      await fetchUsersData(usersQuery);
+      toast.success(t('systemCommandCenter.reactivatedAccountstatusEnforcement', { accountStatus: String(result.accountStatus || 'active'), enforcement: String(result.enforcement || 'complete') }));
+      await fetchUsersData(usersQueryNow.current);
       if (userDetail?.user.uid === u.uid) void openUserDetail(u.uid);
       return true;
     } catch (err) {
@@ -380,13 +395,14 @@ function useSystemCommandCenterModel() {
         const data = await res.json();
         const updatedConfig = parseGlobalConfig(data.data);
         if (data.status === 'success' && updatedConfig) {
-          setGlobalConfig(updatedConfig);
-          toast.success('Global pricing updated');
+          // anything typed while this was saving is kept, so it is not lost and can be saved next
+          setGlobalConfig(now => (now === globalConfig ? updatedConfig : now));
+          toast.success(t('systemCommandCenter.globalPricingUpdated'));
         } else {
-          throw new Error(data.message || 'Failed to update global pricing formulas');
+          throw new Error(serverAnswer(data.message) || t('systemCommandCenter.failedUpdateGlobalPricingFormulas'));
         }
       } else {
-        throw new Error('Server returned non-success response code.');
+        throw new Error(t('systemCommandCenter.serverReturnedNonSuccessResponse'));
       }
     } catch (err) {
       toast.error(errorMessage(err));
@@ -395,23 +411,37 @@ function useSystemCommandCenterModel() {
     }
   };
 
-    const fetchTelemetry = async () => {
+    // The page being looked at: a refresh reads the same page again instead of jumping back to the first.
+    const fetchTelemetry = async (query: WorkspacesQuery = workspacesQueryNow.current) => {
+      // only the newest read may show: a slow older answer (or its failure) must not replace it
+      const request = ++telemetrySeq.current;
       try {
-        const res = await fetchWithAuth('/api/v1/admin/telemetry');
-        if (!res.ok) throw new Error(`Admin telemetry returned HTTP ${res.status}.`);
+        const params = new URLSearchParams();
+        if (query.search) params.set('search', query.search);
+        if (query.startAfter) params.set('startAfter', query.startAfter);
+        const res = await fetchWithAuth(`/api/v1/admin/telemetry${params.size ? `?${params}` : ''}`);
+        if (!res.ok) throw new Error(adminWords.t('systemCommandCenter.adminTelemetryReturnedHttp', { status: res.status }));
         const data: unknown = await res.json();
         if (!data || typeof data !== 'object' || !('status' in data) || data.status !== 'success' ||
             !('tenants' in data) || !Array.isArray(data.tenants) || !('liveLogs' in data) || !Array.isArray(data.liveLogs)) {
-          throw new Error('The admin telemetry response was not readable.');
+          throw new Error(adminWords.t('systemCommandCenter.adminTelemetryResponseWasNot'));
         }
+        if (request !== telemetrySeq.current) return;
         setTelemetry(data as CommandCenterTelemetry);
         setTelemetryError('');
       } catch (error) {
+        if (request !== telemetrySeq.current) return;
         setTelemetry(null);
         setTelemetryError(errorMessage(error));
       } finally {
         setLoading(false);
       }
+    };
+
+    const showWorkspaces = (query: WorkspacesQuery) => {
+      workspacesQueryNow.current = query;
+      setWorkspacesQuery(query);
+      void fetchTelemetry(query);
     };
 
     const fetchUsersData = async (query: UsersQuery = EMPTY_USERS_QUERY, opts: { startAfter?: string; append?: boolean } = {}) => {
@@ -433,10 +463,10 @@ function useSystemCommandCenterModel() {
         if (opts.startAfter) params.set('startAfter', opts.startAfter);
         const qs = params.toString();
         const res = await fetchWithAuth(`/api/v1/admin/users${qs ? `?${qs}` : ''}`);
-        if (!res.ok) throw new Error(`Admin users returned HTTP ${res.status}.`);
+        if (!res.ok) throw new Error(adminWords.t('systemCommandCenter.adminUsersReturnedHttp', { status: res.status }));
         const data: unknown = await res.json();
         if (!data || typeof data !== 'object' || !('status' in data) || data.status !== 'success' ||
-            !('users' in data) || !Array.isArray(data.users)) throw new Error('The admin users response was not readable.');
+            !('users' in data) || !Array.isArray(data.users)) throw new Error(adminWords.t('systemCommandCenter.adminUsersResponseWasNot'));
         const payload = data as { users: AdminUser[]; orphaned?: AdminUser[]; counts?: { profiles: number; orphaned: number }; nextStartAfter?: string };
         if (generation !== usersFetchSeq.current) return; // superseded while in flight
         // Orphaned auth identities ride along with the first page (the server only returns them
@@ -462,6 +492,7 @@ function useSystemCommandCenterModel() {
     /** B1: apply a filter/search change — always a fresh first page, never a stale merge. */
     const setUsersFilter = (patch: Partial<UsersQuery>) => {
       const next: UsersQuery = { ...usersQuery, ...patch };
+      usersQueryNow.current = next;
       setUsersQuery(next);
       setUsersPaged(false); // a new query starts back at the un-paged view
       void fetchUsersData(next);
@@ -481,10 +512,10 @@ function useSystemCommandCenterModel() {
       setUserDetailError('');
       try {
         const res = await fetchWithAuth(`/api/v1/admin/users/${uid}`);
-        if (!res.ok) throw new Error(`Directory detail returned HTTP ${res.status}.`);
+        if (!res.ok) throw new Error(t('systemCommandCenter.directoryDetailReturnedHttp', { status: res.status }));
         const data: unknown = await res.json();
         if (!data || typeof data !== 'object' || (data as { status?: string }).status !== 'success' ||
-            !('data' in data)) throw new Error('The directory detail response was not readable.');
+            !('data' in data)) throw new Error(t('systemCommandCenter.directoryDetailResponseWasNot'));
         // A newer selection started while this one was in flight: drop the stale tail.
         if (requestId !== detailSeq.current) return;
         setUserDetail((data as { data: DirectoryUserDetail }).data);
@@ -508,7 +539,7 @@ function useSystemCommandCenterModel() {
         const data = await res.json();
         const config = parseGlobalConfig(data?.globalAdminConfig);
         if (data?.status !== 'success' || !config) {
-          throw new Error('Invalid global configuration');
+          throw new Error(adminWords.t('systemCommandCenter.invalidGlobalConfiguration'));
         }
         setGlobalConfig(config);
         setGlobalConfigLoaded(true);
@@ -529,7 +560,7 @@ function useSystemCommandCenterModel() {
     };
   }, []);
 
-  useVisibilityPolling(fetchTelemetry, 15_000, {
+  useVisibilityPolling(() => fetchTelemetry(), 15_000, {
     enabled: activeMainTab === 'workspaces' || activeMainTab === 'audit',
   });
   useVisibilityPolling(() => {
@@ -549,7 +580,7 @@ function useSystemCommandCenterModel() {
 
   useAuthStore(s => s.isAdmin);
 
-  return { overlay1DialogProps, overlay1TitleId, overlay2DialogProps, overlay2TitleId, formatPlatformUsdQuota, formId, telemetry, loading, telemetryError, usersError, workspacePolicyWritesAvailable: WORKSPACE_POLICY_WRITES_AVAILABLE, lexiconOverrides, setLexiconOverride, editingWorkspace, setEditingWorkspace, savingWorkspace, activeFormTab, setActiveFormTab, simulatedQueries, setSimulatedQueries, customKeyRatio, setCustomKeyRatio, simulatedLogs, setSimulatedLogs, bulkSyncing, bulkSyncProgress, bulkSyncTotal, bulkSyncStatusText, showBulkSuccess, setShowBulkSuccess, usersList, activeMainTab, setActiveMainTab, editingUser, setEditingUser, savingUser, userFormState, setUserFormState, formState, setFormState, startEditing, handleSaveWorkspaceLimits, handleBulkApplyBaseline, handleTriggerStressEvent, globalConfig, setGlobalConfig, globalConfigLoaded, updatingGlobal, startEditingUser, handleSaveUser, handleSaveGlobalConfig, totalErrors, liveErrors, suspendingUid, handleSuspendUser, handleReactivateUser, usersQuery, setUsersFilter, usersNextStartAfter, usersCounts, loadMoreUsers, loadingUsers, userDetail, userDetailError, loadingUserDetail, openUserDetail, closeUserDetail };
+  return { workspacesQuery, showWorkspaces, openWorkspaceId, setOpenWorkspaceId, overlay1DialogProps, overlay1TitleId, overlay2DialogProps, overlay2TitleId, formatPlatformUsdQuota, formId, telemetry, loading, telemetryError, usersError, workspacePolicyWritesAvailable: WORKSPACE_POLICY_WRITES_AVAILABLE, lexiconOverrides, setLexiconOverride, editingWorkspace, setEditingWorkspace, savingWorkspace, activeFormTab, setActiveFormTab, simulatedQueries, setSimulatedQueries, customKeyRatio, setCustomKeyRatio, simulatedLogs, setSimulatedLogs, bulkSyncing, bulkSyncProgress, bulkSyncTotal, bulkSyncStatusText, showBulkSuccess, setShowBulkSuccess, usersList, activeMainTab, setActiveMainTab, editingUser, setEditingUser, savingUser, userFormState, setUserFormState, formState, setFormState, startEditing, handleSaveWorkspaceLimits, handleBulkApplyBaseline, handleTriggerStressEvent, globalConfig, setGlobalConfig, globalConfigLoaded, updatingGlobal, startEditingUser, handleSaveUser, handleSaveGlobalConfig, totalErrors, liveErrors, suspendingUid, handleSuspendUser, handleReactivateUser, usersQuery, setUsersFilter, usersNextStartAfter, usersCounts, loadMoreUsers, loadingUsers, userDetail, userDetailError, loadingUserDetail, openUserDetail, closeUserDetail };
 }
 
 export type SystemCommandCenterModel = ReturnType<typeof useSystemCommandCenterModel>;

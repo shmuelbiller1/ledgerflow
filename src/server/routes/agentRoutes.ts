@@ -16,18 +16,21 @@ import { authenticate } from '../http/serverKit';
 import { requestUser } from '../auth/requestUser';
 import type { ServerContext } from '../http/serverKit';
 import { requireWorkspaceRole } from './workspaceRoutes';
+import { LEDGER_WRITER_ROLES } from '../middleware/requireLedgerWriter';
 import { getDb } from '../db/firestore';
 import {
   AgentGrantRefused, agentConsentSchema, agentGrantContext, consentAgentGrant, createAgentAuthenticate,
   exchangeAgentGrantCode, listAgentGrants, recordAgentGrantError, refreshAgentGrantToken, revokeAgentGrant,
   type AgentRequest,
 } from '../auth/agentGrant';
+import { agentRecordingSchema, setAgentRecording } from '../services/partnerRecording';
 import {
   partnerCapabilities, parsePartnerReportQuery,
   partnerReadReport, partnerReportDefinition, partnerReportParamsFor, proposePartnerBill, runPartnerOperation, submitPartnerEvidence,
 } from '../services/agentPartner';
 import { partnerReadBooks } from '../services/agentBooks';
-import { partnerFindAction, partnerPrepareDrafts } from '../services/agentPrepare';
+import { partnerFindAction, partnerPrepareDrafts, partnerRecordDraft } from '../services/agentPrepare';
+import { answerQuestions, partnerAskQuestions, waitingQuestions } from '../services/agentQuestions';
 import {
   partnerGetStatus, partnerListStatus, partnerListWorkRequests, createPartnerWorkRequest, workRequestBudget, setPartnerScheduleEnabled, removePartnerSchedule,
 } from '../services/agentWorkRequests';
@@ -48,6 +51,7 @@ import {
   PARTNER_RATE_LIMIT_DEFAULT_PER_MINUTE, PARTNER_REPORT_NAMES, PARTNER_SUPPORTED_CONTRACT_VERSIONS,
   type PartnerBookRead,
 } from '../../lib/agentPartnerContract';
+import { floRecordingInput, setFloRecording } from '../services/floRecordingService';
 
 const CORRELATION_PATTERN = /^[A-Za-z0-9._:-]{1,100}$/;
 
@@ -298,6 +302,19 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
     res.status(result.created ? 201 : 200).json({ status: 'success', ...result, correlationId: correlationFor(req) });
   });
 
+  // E16: record that same prepared work by its number; refused and shown again if anything changed in between.
+  surface.post('/drafts/:draftId/record', async (req, res) => {
+    const context = agentGrantContext(req);
+    const result = await runPartnerOperation(db, context, 'drafts.record', async () => partnerRecordDraft(db, context, req.params.draftId, req.body), { budgetKind: 'proposal' });
+    res.json({ status: 'success', ...result, correlationId: correlationFor(req) });
+  });
+
+  surface.post('/questions', async (req, res) => {
+    const context = agentGrantContext(req);
+    const result = await runPartnerOperation(db, context, 'drafts.prepare', async () => partnerAskQuestions(db, context, req.body));
+    res.json({ status: 'success', ...result, correlationId: correlationFor(req) });
+  });
+
   surface.post('/evidence', async (req, res) => {
     const context = agentGrantContext(req);
     const key = req.headers['idempotency-key'];
@@ -396,6 +413,33 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
     }
   });
 
+  app.patch('/api/v1/workspaces/:workspaceId/connected-apps/:grantId/recording', authenticate, requireWorkspaceRole(['owner']), async (req, res) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    try {
+      const parsed = agentRecordingSchema.safeParse(req.body);
+      if (!parsed.success) return sendSettingsError(res, new AgentGrantRefused('Invalid recording setting', 400, 'INVALID_INPUT', parsed.error.issues));
+      const user = requestUser(req);
+      const grant = await setAgentRecording(db, String(req.params.workspaceId), String(req.params.grantId),
+        { uid: user.uid, ...(user.email ? { email: user.email } : {}) }, parsed.data);
+      res.json({ status: 'success', grant });
+    } catch (error) { sendSettingsError(res, error); }
+  });
+
+  // E18: Flo's own switch. A person who owns the books only: never an API key, an assistant or a connected app.
+  app.patch('/api/v1/workspaces/:workspaceId/flo/recording', authenticate, requireWorkspaceRole(['owner']), async (req, res) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    try {
+      const user = requestUser(req);
+      if (user.usedApiKeyId || user.developerWorkspaceId || user.assistantSandboxId || user.agentGrantId) {
+        return sendSettingsError(res, new AgentGrantRefused('Only the owner can change this', 403, 'PERSON_ONLY'));
+      }
+      const parsed = floRecordingInput.safeParse(req.body);
+      if (!parsed.success) return sendSettingsError(res, new AgentGrantRefused('Invalid recording setting', 400, 'INVALID_INPUT', parsed.error.issues));
+      const recording = await setFloRecording(db, String(req.params.workspaceId), { uid: user.uid, ...(user.email ? { email: user.email } : {}) }, parsed.data);
+      res.json({ status: 'success', recording });
+    } catch (error) { sendSettingsError(res, error); }
+  });
+
   app.patch('/api/v1/workspaces/:workspaceId/connected-apps/:grantId/schedules/:scheduleId', authenticate, requireWorkspaceRole(['owner']), async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store');
     try {
@@ -411,6 +455,27 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
     try {
       const grant = await removePartnerSchedule(db, String(req.params.workspaceId), String(req.params.grantId), String(req.params.scheduleId));
       res.json({ status: 'success', grant });
+    } catch (error) { sendSettingsError(res, error); }
+  });
+
+  // ── E17: the questions of connected apps, answered together by the person ─────────────────────
+  app.get('/api/v1/workspaces/:workspaceId/agent-questions', authenticate, requireWorkspaceRole(LEDGER_WRITER_ROLES), async (req, res) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    try {
+      const workspaceId = String(req.params.workspaceId);
+      const workspace = (await db.collection('workspaces').doc(workspaceId).get()).data() ?? {};
+      res.json({ status: 'success', apps: await waitingQuestions(db, workspace, workspaceId, requestUser(req).uid) });
+    } catch (error) { sendSettingsError(res, error); }
+  });
+
+  app.post('/api/v1/workspaces/:workspaceId/agent-questions/answers', authenticate, requireWorkspaceRole(LEDGER_WRITER_ROLES), async (req, res) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    try {
+      const user = requestUser(req);
+      const workspaceId = String(req.params.workspaceId);
+      const workspace = (await db.collection('workspaces').doc(workspaceId).get()).data() ?? {};
+      const result = await answerQuestions(db, workspace, workspaceId, { uid: user.uid, ...(user.email ? { email: user.email } : {}) }, req.body);
+      res.json({ status: 'success', ...result });
     } catch (error) { sendSettingsError(res, error); }
   });
 

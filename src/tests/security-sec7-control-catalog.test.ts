@@ -257,7 +257,7 @@ describe('SEC-7 DEF-106: settlement bounds refuse an over-application (needs LF_
     const res = await call('/api/v1/payments/credits/apply', { kind: 'customer', creditId: `${ws}_cn`, documentId: `${ws}_inv`, amountCents: 99999, date: '2026-06-30' });
     assert.equal(res.status, 400, `an over-application must be refused 400 with the remaining bound, got ${res.status}`);
     const body = await res.text();
-    assert.match(body, /Only 30000 cents are left/, 'the refusal states the exact remaining bound');
+    assert.match(body, /Only \$300\.00 is left on this credit/, 'the refusal states the exact remaining bound in currency and names the credit');
 
     const cn = (await db.collection('creditNotes').doc(`${ws}_cn`).get()).data();
     assert.equal(cn?.remainingCents, 30000, 'the credit is untouched');

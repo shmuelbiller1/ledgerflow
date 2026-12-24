@@ -9,7 +9,8 @@ import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React, { useState } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { DRAFT_MAX_AGE_MS, draftKey, useFormDraft } from '../hooks/useFormDraft';
+import { DRAFT_MAX_AGE_MS, draftKey } from '../lib/formDrafts';
+import { useFormDraft } from '../hooks/useFormDraft';
 import { useAuthStore } from '../stores/useAuthStore';
 
 beforeEach(() => {
@@ -20,7 +21,7 @@ afterEach(() => cleanup());
 
 function Form({ ws, open, onSaved }: { ws: string; open: boolean; onSaved?: () => void }) {
   const [text, setText] = useState('');
-  const draft = useFormDraft({ form: 'invoice', label: 'invoice', workspaceId: ws, open, dirty: text !== '', value: { text }, restore: (k: { text: string }) => setText(k.text),
+  const draft = useFormDraft({ form: 'invoice', workspaceId: ws, open, dirty: text !== '', value: { text }, restore: (k: { text: string }) => setText(k.text),
     valid: (v: unknown): v is { text: string } => typeof (v as { text?: unknown } | null)?.text === 'string' });
   if (!open) return null;
   return (

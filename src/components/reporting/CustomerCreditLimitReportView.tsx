@@ -1,5 +1,6 @@
 import { usePartialReportInputs } from '../../hooks/usePartialReportInputs';
-import React, { useMemo, useState } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
+import React, { useMemo } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -14,6 +15,8 @@ import {
   type CreditLimitRow,
 } from '../../lib/customerCreditLimits';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const stateLabelsFor = (reportText: ReturnType<typeof useReportText>): Record<CreditLimitRow['state'], string> => ({
@@ -29,6 +32,7 @@ const stateLabelsFor = (reportText: ReturnType<typeof useReportText>): Record<Cr
  * report changes no amount, posts nothing and decides nothing.
  */
 export default function CustomerCreditLimitReportView() {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const customers = useLedgerStore(state => state.customers);
   const invoices = useLedgerStore(state => state.invoices);
@@ -37,7 +41,7 @@ export default function CustomerCreditLimitReportView() {
   const { loading } = useLedgerCollections('customers', 'invoices');
   const { updateEntity } = useEntityOperations();
   const canEdit = useCurrentRole() !== 'viewer';
-  const [state, setState] = useState<CreditLimitRow['state'] | 'all'>('all');
+  const [state, setState] = useKeptState<CreditLimitRow['state'] | 'all'>('report.customer-credit-limit.state', 'all');
 
   const home = workspace?.currency || openBooksCurrency();
   const report = useMemo(() => {
@@ -99,7 +103,7 @@ export default function CustomerCreditLimitReportView() {
                     const cents = typeof next === 'number' ? next : 0;
                     await updateEntity('customers', customer.id, {
                       metadata: { [CREDIT_LIMIT_METADATA_KEY]: cents },
-                    }, `Credit limit of ${row.name} saved`);
+                    }, t('customerCreditLimitReportView.creditLimitSaved', { name: row.name }));
                   }} />; } },
         { header: reportText('r.open-balance', 'Open balance'), align: 'right', cell: row => formatCurrency(row.openCents, home) },
         { header: reportText('r.overdue-2', 'Overdue'), align: 'right', cell: row => row.overdueCents ? formatCurrency(row.overdueCents, home) : '—' },

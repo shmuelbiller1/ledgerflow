@@ -10,6 +10,7 @@
 import type { ChartAccount, Transaction } from '../types';
 import { LedgerEngine } from '../kernel/ledger/LedgerEngine';
 import { isPostable, lineAmount, transactionDate } from './txFilters';
+import { startupWords } from '../locales/areas/startup';
 
 /** What the server answered: base-currency cents per account id, debit positive, entries dated ≤ asOf (no account openings). */
 export interface ServerOpening {
@@ -62,8 +63,8 @@ const debitNature = (a: ChartAccount) => a.type === 'asset' || a.type === 'expen
  * Each account with `balanceCents` (its natural sign, as computedAccounts in useLedgerStore): the account's own
  * opening, the server's sum through `opening.asOf`, and the loaded entries after it (LedgerEngine, as today).
  */
-export function withServerOpening(accounts: ChartAccount[], transactions: Transaction[], opening: ServerOpening): ChartAccount[] {
-  const open = LedgerEngine.computeDimensionalBalances(accounts, entriesAfter(transactions, opening.asOf));
+export function withServerOpening(accounts: ChartAccount[], transactions: Transaction[], opening: ServerOpening, homeCurrency: string | undefined): ChartAccount[] {
+  const open = LedgerEngine.computeDimensionalBalances(accounts, entriesAfter(transactions, opening.asOf), undefined, homeCurrency);
   return accounts.map(acc => {
     const signed = (open.get(acc.id)?.total || 0) + (opening.accounts[acc.id] || 0);
     return { ...acc, balanceCents: debitNature(acc) ? signed : -signed };
@@ -84,9 +85,9 @@ export const SERVER_OPENING_ENTRY_ID = 'l123-server-opening';
 export function foldServerOpening(transactions: Transaction[], opening: ServerOpening | null): Transaction[] {
   if (!opening) return transactions;
   const lines = Object.entries(opening.accounts).filter(([, cents]) => cents).map(([accountId, amountCents]) => ({ accountId, amountCents }));
-  const total = lines.reduce((sum, l) => sum + Math.max(0, lineAmount(l)), 0);
+  const total = lines.reduce((sum, l) => sum + Math.max(0, lineAmount(l, undefined, undefined)), 0);
   const folded = {
-    id: SERVER_OPENING_ENTRY_ID, workspaceId: opening.workspaceId, date: opening.asOf, description: `Balances through ${opening.asOf} (server)`,
+    id: SERVER_OPENING_ENTRY_ID, workspaceId: opening.workspaceId, date: opening.asOf, description: startupWords.t('serverBalances.balancesThroughServer', { asOf: opening.asOf }),
     totalAmountCents: total, status: 'completed', type: 'journal', lines,
   } as unknown as Transaction;
   return [folded, ...entriesAfter(transactions, opening.asOf).filter(isPostable)];

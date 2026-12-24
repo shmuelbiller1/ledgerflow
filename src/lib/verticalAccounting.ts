@@ -279,6 +279,7 @@ export function computeOwnerStatement(input: {
   managementFeeBps: number;
   reserveHoldbackCents?: number;
   dimensionId?: string;
+  homeCurrency: string | undefined;
 }): OwnerStatementReport {
   const dimId = input.dimensionId || 'location';
   const accountById = new Map(input.accounts.map(a => [a.id, a]));
@@ -291,11 +292,11 @@ export function computeOwnerStatement(input: {
     if (!day || day < input.period.from || day > input.period.to) continue;
 
     for (const line of tx.lines || []) {
-      const propVal = getLineDimension(line, tx, dimId) || line.location || line.project;
+      const propVal = getLineDimension(line, tx, dimId);
       if (propVal !== input.propertyId) continue;
 
       const acc = accountById.get(line.accountId);
-      const amt = Math.trunc(lineAmount(line, tx));
+      const amt = Math.trunc(lineAmount(line, tx, input.homeCurrency));
       if (acc?.type === 'revenue') {
         grossRentalIncomeCents += -amt;
       } else if (acc?.type === 'expense') {
@@ -427,6 +428,7 @@ export function computeStatementOfFunctionalExpenses(
   transactions: readonly Transaction[],
   accounts: readonly ChartAccount[],
   period: { from: string; to: string },
+  homeCurrency: string | undefined,
 ): StatementOfFunctionalExpenses {
   const accountById = new Map(accounts.map(a => [a.id, a]));
   const byCategory = new Map<string, FunctionalExpenseMatrixRow>();
@@ -438,7 +440,7 @@ export function computeStatementOfFunctionalExpenses(
 
     for (const line of tx.lines || []) {
       const acc = accountById.get(line.accountId);
-      const amt = Math.trunc(lineAmount(line, tx));
+      const amt = Math.trunc(lineAmount(line, tx, homeCurrency));
       const isExpense = acc ? acc.type === 'expense' : amt > 0;
       if (!isExpense || amt === 0) continue;
 

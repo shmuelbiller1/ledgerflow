@@ -25,6 +25,7 @@ export const COMMAND_INPUT_SCHEMA = {
             ]
           },
           "enforceOnPost": COMMAND_SCHEMA_PARTS.part30,
+          "onlyWhereUsed": COMMAND_SCHEMA_PARTS.part30,
           "requiredOn": {
             "type": "object",
             "properties": {

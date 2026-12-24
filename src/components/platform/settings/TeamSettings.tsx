@@ -1,5 +1,6 @@
+import { planSourceText } from '../../../lib/planSourceText';
 import { useDialog, useUnsavedChangesGuard } from '../../../hooks/useDialog';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Users, UserPlus, Trash2, ShieldCheck, Check, RefreshCw, Copy, Shield, Activity, Clock, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../../stores/useAuthStore';
@@ -15,6 +16,12 @@ import { copyWithFeedback } from '../../../lib/clipboard';
 import { planFor } from '../../../lib/plans';
 import { isEmailShape } from '../../../lib/textShape';
 import { percentWidthStyle } from '../../../lib/percentBar';
+import { settingsAccessWords } from '../../../locales/areas/settings-access';
+import { useArea } from '../../../locales/useArea';
+import { fillNodes } from '../../../locales/fillNodes';
+import { screenLocale } from '../../../lib/monthTitle';
+import { serverAnswer } from '../../../locales/serverAnswer';
+import { stateWord } from '../../../lib/stateWord';
 
 export default function TeamSettings() {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
@@ -23,6 +30,7 @@ export default function TeamSettings() {
 }
 
 function ScopedTeamSettings() {
+  const t = useArea(settingsAccessWords);
   const currentWorkspace = useAuthStore(s => s.getCurrentWorkspace());
   const workspaceId = currentWorkspace?.id || 'default_workspace';
   // same seat rule as the server (ACC-1, CR5): the plan's seats (Free 1); free access given by LedgerFlow has no cap
@@ -34,10 +42,12 @@ function ScopedTeamSettings() {
   const [invites, setInvites] = useState<WorkspaceInvite[]>([]);
   const [ownerUid, setOwnerUid] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(true);
+  // the list stays on screen while it is read again after a save: taking it away drops the focus of whoever is in it
+  const [listShown, setListShown] = useState(false);
   // #1335 B7: the seat policy the screen reports is the EFFECTIVE one enforcement applies
   // (platform grants and the preserved legacy bypass decide it), not only the raw stored fields.
   // Absent while loading or when the server does not report it: fall back to the raw values.
-  const [effectivePolicy, setEffectivePolicy] = useState<{ seatLimit?: number; bypassed?: boolean; plan?: string; planSource?: string; grantExpiresAt?: string | null; hasSubscription?: boolean } | null>(null);
+  const [effectivePolicy, setEffectivePolicy] = useState<{ seatLimit?: number; bypassed?: boolean; plan?: string; planSource?: string; tester?: boolean; grantExpiresAt?: string | null; hasSubscription?: boolean } | null>(null);
   
   const [selectedRole, setSelectedRole] = useState<WorkspaceRole>('viewer');
   const [inviteEmail, setInviteEmail] = useState('');
@@ -57,7 +67,12 @@ function ScopedTeamSettings() {
   const [memberLogs, setMemberLogs] = useState<AuditLog[]>([]);
   const [logsLoading, setLogsLoading] = useState<boolean>(false);
 
+  // only the newest read is shown: one that began before a change would bring back what the change took away
+  const newestRead = useRef(0);
+  const reading = useRef(false);
   const fetchTeamData = useCallback(async () => {
+    const mine = ++newestRead.current;
+    reading.current = true;
     try {
       setLoading(true);
       const [membersData, rolesData, invitesData, billingResult] = await Promise.all([
@@ -70,6 +85,7 @@ function ScopedTeamSettings() {
         runCommand<Record<string, unknown>>({ path: `/api/v1/billing/status?workspaceId=${encodeURIComponent(workspaceId)}` })
           .catch(() => null),
       ]);
+      if (mine !== newestRead.current) return;
       if (membersData.status === 'success') {
         setMembers(membersData.members || []);
         if (membersData.ownerUid) setOwnerUid(membersData.ownerUid);
@@ -85,6 +101,7 @@ function ScopedTeamSettings() {
           bypassed: billingResult.effectiveBillingBypassed === true,
           plan: typeof billingResult.effectivePlan === 'string' ? billingResult.effectivePlan : undefined,
           planSource: typeof billingResult.planSource === 'string' ? billingResult.planSource : undefined,
+          tester: billingResult.effectiveTester === true,
           grantExpiresAt: typeof billingResult.effectiveGrantExpiresAt === 'string' ? billingResult.effectiveGrantExpiresAt : null,
           hasSubscription: billingResult.hasSubscription === true,
         });
@@ -96,9 +113,9 @@ function ScopedTeamSettings() {
         setInvites(invitesData.invites.filter((i: WorkspaceInvite) => i.status === 'pending'));
       }
     } catch (err) {
-      if (isCurrent()) toast.error('Failed to load team settings', { description: (err as Error).message });
+      if (isCurrent() && mine === newestRead.current) toast.error(settingsAccessWords.t('teamSettings.failedLoadTeamSettings'), { description: (err as Error).message });
     } finally {
-      if (isCurrent()) setLoading(false);
+      if (isCurrent() && mine === newestRead.current) { reading.current = false; setLoading(false); setListShown(true); }
     }
   }, [request, workspaceId, canManage, role, isCurrent]);
 
@@ -114,13 +131,15 @@ function ScopedTeamSettings() {
   const seatsRemaining = Math.max(0, effectiveSeatLimit - activeSeatCount);
   const isSeatLimitReached = !effectiveUnlimited && activeSeatCount >= effectiveSeatLimit;
 
+  const readAgainIfReading = () => { if (reading.current) void fetchTeamData(); };
+
   const handleSendInvite = async (next: string | number) => {
     const email = String(next).trim();
-    if (isSeatLimitReached) throw new Error(`Workspace seat limit reached (${effectiveSeatLimit} seats).`);
+    if (isSeatLimitReached) throw new Error(t('teamSettings.workspaceSeatLimitReachedSeats', { effectiveSeatLimit }));
     await request(`/api/v1/workspaces/${workspaceId}/invites`, {
       method: 'POST', body: JSON.stringify({ email, role: selectedRole }),
     }, true);
-    toast.success(`Invitation created for ${email}`);
+    toast.success(t('teamSettings.invitationCreated', { email }));
     void fetchTeamData();
   };
 
@@ -130,9 +149,10 @@ function ScopedTeamSettings() {
       method: 'PATCH', body: JSON.stringify({ role: newRole }),
     }, true);
     setRoles(prev => ({ ...prev, [targetUid]: newRole }));
+    readAgainIfReading();
     useAuthStore.setState(state => ({ workspaces: state.workspaces.map(workspace => workspace.id === workspaceId
       ? { ...workspace, roles: { ...workspace.roles, [targetUid]: newRole } } : workspace) }));
-    toast.success(`Role updated to ${newRole.toUpperCase()}`);
+    toast.success(t('teamSettings.roleUpdated', { newRole: newRole.toUpperCase() }));
   };
 
   const handleRemoveMember = async () => {
@@ -140,8 +160,9 @@ function ScopedTeamSettings() {
     try {
       await request(`/api/v1/workspaces/${workspaceId}/members/${encodeURIComponent(removeTarget)}`, { method: 'DELETE' }, true);
       setMembers(prev => prev.filter(uid => uid !== removeTarget));
+      readAgainIfReading();
       setRemoveTarget(null);
-      toast.success('Member removed from workspace.');
+      toast.success(t('teamSettings.memberRemovedFromWorkspace'));
     } catch (error) {
       if (isCurrent()) setRemoveError((error as Error).message);
     }
@@ -151,15 +172,16 @@ function ScopedTeamSettings() {
     try {
       await request(`/api/v1/workspaces/${workspaceId}/invites/${encodeURIComponent(inviteId)}`, { method: 'DELETE' }, true);
       setInvites(prev => prev.filter(i => (i.id || i.inviteId) !== inviteId));
-      toast.success('Invite revoked successfully.');
+      readAgainIfReading();
+      toast.success(t('teamSettings.inviteRevokedSuccessfully'));
     } catch (err) {
-      if (isCurrent()) toast.error('Error revoking invite', { description: (err as Error).message });
+      if (isCurrent()) toast.error(t('teamSettings.errorRevokingInvite'), { description: (err as Error).message });
     }
   };
 
   const handleCopyInviteLink = (inviteToken: string) => {
     const link = `${window.location.origin}/invite/${inviteToken}`;
-    void copyWithFeedback(link, 'Invite link copied to clipboard!');
+    void copyWithFeedback(link, t('teamSettings.inviteLinkCopiedClipboard'));
   };
 
   const handleOpenMemberActivity = async (uid: string, email?: string) => {
@@ -171,7 +193,7 @@ function ScopedTeamSettings() {
         setMemberLogs(data.logs || data.auditLogs || []);
       }
     } catch {
-      if (isCurrent()) toast.error('Failed to load member activity history');
+      if (isCurrent()) toast.error(t('teamSettings.failedLoadMemberActivityHistory'));
     } finally {
       if (isCurrent()) setLogsLoading(false);
     }
@@ -181,11 +203,11 @@ function ScopedTeamSettings() {
     <div className="space-y-8 max-w-5xl">
       {removeTarget && <div {...removeDialogProps} className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
         <div className="w-full max-w-md rounded-xl bg-[var(--surface)] p-6 space-y-4">
-          <h2 id={removeTitleId} className="[unicode-bidi:plaintext]">{`Remove ${removeTarget}?`}</h2>
-          <p>This person will lose access to this workspace. Their recorded work remains.</p>
+          <h2 id={removeTitleId} className="[unicode-bidi:plaintext]">{t('teamSettings.remove', { removeTarget })}</h2>
+          <p>{t('teamSettings.personWillLoseAccessWorkspace')}</p>
           {removeError && <p role="alert">{removeError}</p>}
-          <button type="button" disabled={saving} onClick={() => setRemoveTarget(null)}>Cancel</button>
-          <button type="button" disabled={saving} onClick={() => void handleRemoveMember()}>Remove member</button>
+          <button type="button" disabled={saving} onClick={() => setRemoveTarget(null)}>{t('teamSettings.cancel')}</button>
+          <button type="button" disabled={saving} onClick={() => void handleRemoveMember()}>{t('teamSettings.removeMember')}</button>
         </div>
       </div>}
       {/* Header & Seat Gauge */}
@@ -193,19 +215,19 @@ function ScopedTeamSettings() {
         <div className="space-y-1">
           <h2 className="text-xl font-black text-[var(--text)] tracking-tight flex items-center gap-2">
             <Users aria-hidden="true" size={22} className="text-[var(--brass-text)]" />
-            Workspace Team & Role Management
+            {t('teamSettings.workspaceTeamRoleManagement')}
           </h2>
           <p className="text-xs text-[var(--muted)] max-w-xl">
-            Control member roles and permissions for <span className="font-bold text-[var(--text)]">{currentWorkspace?.name || 'this workspace'}</span>. Role gates enforce access across reports, transactions, period locks, and administration.
+            {fillNodes(t('teamSettings.controlMemberRolesPermissionsRole'), { name: <span className="font-bold text-[var(--text)]">{currentWorkspace?.name || t('requireTwoStepPanel.workspace')}</span> })}
           </p>
         </div>
 
         {/* Seat Limit Badge */}
         <div className="p-4 bg-[var(--ink)]/50 border border-[var(--line)] rounded-2xl shrink-0 space-y-2 min-w-[200px]">
           <div className="flex items-center justify-between text-xs font-bold">
-            <span className="text-[var(--muted)] uppercase tracking-wider text-xs">Seat Capacity</span>
+            <span className="text-[var(--muted)] uppercase tracking-wider text-xs">{t('teamSettings.seatCapacity')}</span>
             <span className={isSeatLimitReached ? "text-[var(--warn)] dark:text-[var(--warn)] font-mono" : "text-[var(--pos)] dark:text-[var(--pos)] font-mono"}>
-              {activeSeatCount} / {effectiveUnlimited ? 'Unlimited' : effectiveSeatLimit} Used
+              {effectiveUnlimited ? t('teamSettings.unlimitedUsed', { activeSeatCount }) : t('teamSettings.used', { activeSeatCount, effectiveSeatLimit })}
             </span>
           </div>
           <div className="w-full h-2 bg-[var(--surface)] rounded-full overflow-hidden border border-[var(--line)]">
@@ -215,58 +237,54 @@ function ScopedTeamSettings() {
             />
           </div>
           <div className="text-xs text-[var(--muted)] font-medium text-right">
-            {effectiveUnlimited ? "Unlimited seats" : isSeatLimitReached ? "Limit reached · Upgrade required" : `${seatsRemaining} available seats`}
+            {effectiveUnlimited ? t('teamSettings.unlimitedSeats') : isSeatLimitReached ? t('teamSettings.limitReachedUpgradeRequired') : t('teamSettings.availableSeats', { seatsRemaining })}
           </div>
           {effectivePolicy && <div className="space-y-1 border-t border-[var(--line)] pt-2 text-xs text-[var(--muted)]">
             <p>
-              Effective {planFor(effectivePolicy.plan || currentWorkspace?.plan).name} access
-              {effectivePolicy.planSource ? ` · ${effectivePolicy.planSource.replaceAll('_', ' ')}` : ''}
-              {effectivePolicy.grantExpiresAt ? ` · through ${effectivePolicy.grantExpiresAt.slice(0, 10)}` : ''}
+              {effectivePolicy.grantExpiresAt ? t('teamSettings.effectiveAccessThrough', { name: planFor(effectivePolicy.plan || currentWorkspace?.plan).name, value: effectivePolicy.planSource ? ` · ${planSourceText(effectivePolicy.planSource)}${effectivePolicy.tester ? ` ${t('billingSettings.testerAccess')}` : ''}` : '', grantExpiresAt: effectivePolicy.grantExpiresAt.slice(0, 10) }) : t('teamSettings.effectiveAccess', { name: planFor(effectivePolicy.plan || currentWorkspace?.plan).name, value: effectivePolicy.planSource ? ` · ${planSourceText(effectivePolicy.planSource)}${effectivePolicy.tester ? ` ${t('billingSettings.testerAccess')}` : ''}` : '' })}
             </p>
             <p role="note">
-              {effectivePolicy.hasSubscription
-                ? 'A Stripe subscription is recorded. Access grants do not cancel it or stop its charges; review Settings → Billing & Plan.'
-                : 'No Stripe subscription is recorded for this workspace.'}
+              {effectivePolicy.hasSubscription ? t('teamSettings.stripeSubscriptionRecordedAccessGrants') : t('teamSettings.noStripeSubscriptionRecordedWorkspace')}
             </p>
           </div>}
         </div>
       </div>
 
       {/* Invite Form */}
-      <RequireRole requiredRole="owner" disableOnly tooltip="Only the workspace owner can invite new members">
+      <RequireRole requiredRole="owner" disableOnly tooltip={t('teamSettings.onlyWorkspaceOwnerCanInvite')}>
         <div className="p-6 bg-[var(--surface)] border border-[var(--line)] rounded-[24px] space-y-5">
           <div className="text-xs font-black uppercase tracking-wider text-[var(--muted)] flex items-center gap-1.5">
-            <UserPlus aria-hidden="true" size={15} className="text-[var(--brass-text)]" /> Invite Team Member or Accountant
+            <UserPlus aria-hidden="true" size={15} className="text-[var(--brass-text)]" /> {t('teamSettings.inviteTeamMemberAccountant')}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
             {canManage ? <form className="relative sm:col-span-6 flex gap-2" onSubmit={async event => {
               event.preventDefault();
               const email = inviteEmail.trim();
-              if (!isEmailShape(email)) { setInviteError('Enter a valid email address.'); return; }
+              if (!isEmailShape(email)) { setInviteError(t('teamSettings.enterValidEmailAddress')); return; }
               setInviting(true); setInviteError('');
               try { await handleSendInvite(email); setInviteEmail(''); }
-              catch (failure) { setInviteError(failure instanceof Error ? failure.message : 'The invitation was not created.'); }
+              catch (failure) { setInviteError(failure instanceof Error ? failure.message : t('teamSettings.invitationWasNotCreated')); }
               finally { setInviting(false); }
             }}>
-              <input type="email" aria-label="Invite team member email" value={inviteEmail} placeholder="name@example.com"
+              <input type="email" aria-label={t('teamSettings.inviteTeamMemberEmail')} value={inviteEmail} placeholder={t('teamSettings.nameExampleCom')}
                 disabled={!canManage || saving || inviting || isSeatLimitReached} onChange={event => { setInviteEmail(event.target.value); setInviteError(''); }}
                 className="input-field min-h-11 flex-1 min-w-0 px-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-sm text-[var(--text)]" />
               <button type="submit" disabled={!canManage || saving || inviting || isSeatLimitReached || !inviteEmail.trim()}
-                className="min-h-11 px-4 rounded-xl btn-tonal text-xs font-bold disabled:opacity-50">{inviting ? 'Sending…' : 'Send invite'}</button>
+                className="min-h-11 px-4 rounded-xl btn-tonal text-xs font-bold disabled:opacity-50">{inviting ? t('teamSettings.sending') : t('teamSettings.sendInvite')}</button>
               {inviteError && <p role="alert" className="absolute -bottom-6 left-0 text-xs text-[var(--neg)]">{inviteError}</p>}
-            </form> : <p className="sm:col-span-6 text-sm text-[var(--muted)]">Only the workspace owner can invite people.</p>}
+            </form> : <p className="sm:col-span-6 text-sm text-[var(--muted)]">{t('teamSettings.onlyWorkspaceOwnerCanInvite2')}</p>}
 
             <div className="sm:col-span-4">
-              <select disabled={!canManage || saving} aria-label="Role for invited team member"
+              <select disabled={!canManage || saving} aria-label={t('teamSettings.roleInvitedTeamMember')}
                 value={selectedRole}
                 onChange={(e) => setSelectedRole(e.target.value as WorkspaceRole)}
                 className="input-field w-full px-3 py-2.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-bold text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--focus)] capitalize"
               >
-                <option value="viewer">Viewer (Read-Only)</option>
-                <option value="bookkeeper">Bookkeeper (Transactions/Invoices)</option>
-                <option value="accountant">Accountant (Close Periods/Chart of Accounts)</option>
-                <option value="owner">Owner (Full Admin)</option>
+                <option value="viewer">{t('teamSettings.viewerReadOnly')}</option>
+                <option value="bookkeeper">{t('teamSettings.bookkeeperTransactionsInvoices')}</option>
+                <option value="accountant">{t('teamSettings.accountantClosePeriodsChartAccounts')}</option>
+                <option value="owner">{t('teamSettings.ownerFullAdmin')}</option>
               </select>
             </div>
 
@@ -276,7 +294,7 @@ function ScopedTeamSettings() {
           {/* Selected Role Powers Explainer */}
           <div className="p-4 bg-[var(--ink)]/40 border border-[var(--line)] rounded-2xl space-y-2">
             <div className="flex items-center justify-between text-xs font-black text-[var(--brass-text)] dark:text-[var(--brass-text)] uppercase tracking-wider">
-              <span>Role Powers: {ROLE_DESCRIPTIONS[selectedRole].title}</span>
+              <span>{t('teamSettings.rolePowers', { title: ROLE_DESCRIPTIONS[selectedRole].title })}</span>
               <Shield aria-hidden="true" size={14} />
             </div>
             <p className="text-xs text-[var(--text)]">
@@ -297,7 +315,7 @@ function ScopedTeamSettings() {
       {invites.length > 0 && (
         <div className="p-6 bg-[var(--surface)] border border-[var(--line)] rounded-[24px] space-y-4">
           <div className="text-xs font-black uppercase tracking-wider text-[var(--warn)] flex items-center gap-2">
-            <Clock aria-hidden="true" size={16} /> Pending Invitations ({invites.length})
+            <Clock aria-hidden="true" size={16} /> {t('teamSettings.pendingInvitations', { count: invites.length })}
           </div>
 
           <div className="space-y-2">
@@ -307,11 +325,11 @@ function ScopedTeamSettings() {
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold font-mono text-[var(--text)]">{inv.email}</span>
                     <span className="px-2 py-0.5 rounded text-xs font-black uppercase tracking-wider bg-[var(--warn)]/10 text-[var(--warn)] border border-[var(--warn-line)]/20">
-                      {inv.role}
+                      {stateWord(inv.role)}
                     </span>
                   </div>
                   <div className="text-xs text-[var(--muted)] flex items-center gap-2">
-                    <span>Expires: {new Date(inv.expiresAt).toLocaleDateString()}</span>
+                    <span>{t('teamSettings.expires', { date: new Date(inv.expiresAt).toLocaleDateString(screenLocale()) })}</span>
                   </div>
                 </div>
 
@@ -319,19 +337,19 @@ function ScopedTeamSettings() {
                   <button
                     onClick={() => handleCopyInviteLink(inv.token)}
                     className="px-2.5 py-1.5 bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--brass)] text-[var(--text)] rounded-lg text-xs font-semibold flex items-center gap-1 transition-all"
-                    title="Copy invite acceptance link"
+                    title={t('teamSettings.copyInviteAcceptanceLink')}
                   >
                     <Copy aria-hidden="true" size={12} />
-                    <span>Copy Link</span>
+                    <span>{t('teamSettings.copyLink')}</span>
                   </button>
-                  <RequireRole requiredRole="owner" disableOnly tooltip="Only the workspace owner can revoke invites">
+                  <RequireRole requiredRole="owner" disableOnly tooltip={t('teamSettings.onlyWorkspaceOwnerCanRevoke')}>
                     <button
                       disabled={saving} onClick={() => handleRevokeInvite(inv.id || inv.inviteId || '')}
                       className="p-1.5 text-[var(--neg)] hover:bg-[var(--neg)]/10 rounded-lg transition-colors text-xs font-bold flex items-center gap-1"
-                      title="Revoke invitation"
+                      title={t('teamSettings.revokeInvitation')}
                     >
                       <Trash2 aria-hidden="true" size={14} />
-                      <span className="text-xs uppercase">Revoke</span>
+                      <span className="text-xs uppercase">{t('connectedAppsPanel.revoke')}</span>
                     </button>
                   </RequireRole>
                 </div>
@@ -346,35 +364,35 @@ function ScopedTeamSettings() {
         <div className="flex items-center justify-between border-b border-[var(--line)] pb-3">
           <div className="text-xs font-black uppercase tracking-wider text-[var(--muted)] flex items-center gap-2">
             <Users aria-hidden="true" size={16} className="text-[var(--brass-text)]" />
-            Authorized Active Workspace Members ({activeSeatCount})
+            {t('teamSettings.authorizedActiveWorkspaceMembers', { activeSeatCount })}
           </div>
           <button
             onClick={fetchTeamData}
             className="text-xs font-bold text-[var(--muted)] hover:text-[var(--faint)] flex items-center gap-1"
           >
-            <RefreshCw aria-hidden="true" size={12} className={loading ? 'animate-spin' : ''} /> Refresh
+            <RefreshCw aria-hidden="true" size={12} className={loading ? 'animate-spin' : ''} /> {t('accessReviewPanel.refresh')}
           </button>
         </div>
 
-        {loading ? (
-          <div className="py-8 text-center text-xs text-[var(--muted)] font-mono">Loading team members and roles...</div>
+        {loading && !listShown && members.length === 0 ? (
+          <div className="py-8 text-center text-xs text-[var(--muted)] font-mono">{t('teamSettings.loadingTeamMembersRoles')}</div>
         ) : (
           <div className="space-y-2">
             {/* Owner Row */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 rounded-xl bg-[var(--ink)]/40 border border-[var(--line)] gap-3">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-full bg-[var(--brass)]/10 border border-[var(--brass)]/30 text-[var(--brass-text)] dark:text-[var(--brass-text)] font-black flex items-center justify-center text-xs">
-                  OW
+                  {t('teamSettings.ow')}
                 </div>
                 <div>
                   <div className="text-xs font-bold text-[var(--text)] font-mono flex items-center gap-2">
-                    {ownerUid || currentWorkspace?.uid || 'Primary Owner'}
+                    {ownerUid || currentWorkspace?.uid || t('teamSettings.primaryOwner')}
                     <span className="px-1.5 py-0.5 rounded text-xs font-black uppercase tracking-widest bg-[var(--brass)]/10 text-[var(--brass-text)] dark:text-[var(--brass-text)] border border-[var(--brass)]/20">
-                      Primary
+                      {t('teamSettings.primary')}
                     </span>
                   </div>
                   <div className="text-xs text-[var(--muted)] flex items-center gap-1">
-                    <ShieldCheck aria-hidden="true" size={10} className="text-[var(--brass-text)]" /> Workspace Creator & Owner
+                    <ShieldCheck aria-hidden="true" size={10} className="text-[var(--brass-text)]" /> {t('teamSettings.workspaceCreatorOwner')}
                   </div>
                 </div>
               </div>
@@ -384,10 +402,10 @@ function ScopedTeamSettings() {
                   onClick={() => handleOpenMemberActivity(ownerUid || currentWorkspace?.uid || '')}
                   className="px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--brass)] text-[var(--text)] rounded-lg text-xs font-bold uppercase tracking-wider flex items-center gap-1 transition-all"
                 >
-                  <Activity aria-hidden="true" size={12} /> Activity Log
+                  <Activity aria-hidden="true" size={12} /> {t('teamSettings.activityLog')}
                 </button>
                 <span className="text-xs font-black uppercase tracking-widest px-3 py-1 rounded-lg bg-[var(--brass)]/10 text-[var(--brass-text)] dark:text-[var(--brass-text)] border border-[var(--brass)]/20">
-                  Owner
+                  {t('teamSettings.owner')}
                 </span>
               </div>
             </div>
@@ -406,7 +424,7 @@ function ScopedTeamSettings() {
                     <div>
                       <div className="text-xs font-bold text-[var(--text)] font-mono">{mUid}</div>
                       <div className="text-xs text-[var(--muted)] flex items-center gap-1">
-                        <Check aria-hidden="true" size={10} className="text-[var(--pos)]" /> Active Member
+                        <Check aria-hidden="true" size={10} className="text-[var(--pos)]" /> {t('teamSettings.activeMember')}
                       </div>
                     </div>
                   </div>
@@ -416,24 +434,24 @@ function ScopedTeamSettings() {
                       onClick={() => handleOpenMemberActivity(mUid)}
                       className="px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--brass)] text-[var(--text)] rounded-lg text-xs font-bold uppercase tracking-wider flex items-center gap-1 transition-all"
                     >
-                      <Activity aria-hidden="true" size={12} /> Activity
+                      <Activity aria-hidden="true" size={12} /> {t('teamSettings.activity')}
                     </button>
 
-                    <InlineEdit value={currentRole} kind="select" label={`Role of ${mUid}`}
+                    <InlineEdit value={currentRole} kind="select" label={t('teamSettings.role', { mUid })}
                       canEdit={canManage && !isOwner && !saving}
                       options={Object.entries(ROLE_DESCRIPTIONS).map(([value, info]) => ({ value, label: info.title }))}
-                      display={ROLE_DESCRIPTIONS[currentRole]?.title || 'Viewer'}
+                      display={ROLE_DESCRIPTIONS[currentRole]?.title || t('teamSettings.viewer')}
                       onSave={next => handleRoleChange(mUid, next)} />
 
                     {!isOwner && (
-                      <RequireRole requiredRole="owner" disableOnly tooltip="Only the workspace owner can remove members">
+                      <RequireRole requiredRole="owner" disableOnly tooltip={t('teamSettings.onlyWorkspaceOwnerCanRemove')}>
                         <button
                           disabled={saving} onClick={() => { setRemoveError(''); setRemoveTarget(mUid); }}
                           className="p-1.5 text-[var(--neg)] hover:bg-[var(--neg)]/10 rounded-lg transition-colors text-xs font-bold flex items-center gap-1"
-                          title="Revoke workspace access"
+                          title={t('teamSettings.revokeWorkspaceAccess')}
                         >
                           <Trash2 aria-hidden="true" size={14} />
-                          <span className="text-xs uppercase">Revoke</span>
+                          <span className="text-xs uppercase">{t('connectedAppsPanel.revoke')}</span>
                         </button>
                       </RequireRole>
                     )}
@@ -444,8 +462,8 @@ function ScopedTeamSettings() {
 
             {members.length === 0 && (
               <EmptyState
-                title="No team members yet"
-                description="Bookkeepers and accountants you invite show here with their role and activity. Send an invitation above to collaborate."
+                title={t('teamSettings.noTeamMembersYet')}
+                description={t('teamSettings.bookkeepersAccountantsYouInviteShow')}
               />
             )}
           </div>
@@ -460,10 +478,10 @@ function ScopedTeamSettings() {
               <div className="flex items-center gap-2">
                 <Activity aria-hidden="true" size={18} className="text-[var(--brass-text)]" />
                 <h3 id={overlayTitleId} className="text-sm font-bold text-[var(--text)] uppercase tracking-wider">
-                  Member Activity History — {selectedMemberForLogs.email || selectedMemberForLogs.uid}
+                  {t('teamSettings.memberActivityHistory', { email: selectedMemberForLogs.email || selectedMemberForLogs.uid })}
                 </h3>
               </div>
-              <button aria-label="Close member activity"
+              <button aria-label={t('teamSettings.closeMemberActivity')}
                 onClick={() => setSelectedMemberForLogs(null)}
                 className="p-1 text-[var(--muted)] hover:text-[var(--faint)] rounded-lg"
               >
@@ -473,10 +491,10 @@ function ScopedTeamSettings() {
 
             <div className="p-6 overflow-y-auto flex-1 space-y-3">
               {logsLoading ? (
-                <div className="py-8 text-center text-xs text-[var(--muted)] font-mono">Loading activity history...</div>
+                <div className="py-8 text-center text-xs text-[var(--muted)] font-mono">{t('teamSettings.loadingActivityHistory')}</div>
               ) : memberLogs.length === 0 ? (
                 <div className="py-8 text-center text-xs text-[var(--muted)] italic">
-                  No activity logs recorded for this member.
+                  {t('teamSettings.noActivityLogsRecordedMember')}
                 </div>
               ) : (
                 memberLogs.map((log) => (
@@ -489,11 +507,11 @@ function ScopedTeamSettings() {
                         <span>{log.entityType}</span>
                       </div>
                       <p className="text-[var(--muted)] text-xs mt-1 font-mono">
-                        {log.details?.description || log.entityId}
+                        {serverAnswer(log.details?.description) || log.entityId}
                       </p>
                     </div>
                     <div className="text-xs text-[var(--muted)] font-mono">
-                      {new Date(log.timestamp).toLocaleString()}
+                      {new Date(log.timestamp).toLocaleString(screenLocale())}
                     </div>
                   </div>
                 ))

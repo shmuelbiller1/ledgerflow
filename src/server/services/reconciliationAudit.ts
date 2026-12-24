@@ -19,11 +19,12 @@ export function cashMovementRefusal(
   line: { accountId?: unknown; amountCents?: unknown },
   entryLines: unknown,
   accountsById: ReadonlyMap<string, DocumentData>,
-  entry: { exchangeRate?: unknown; currency?: unknown } = {},
+  entry: { exchangeRate?: unknown; currency?: unknown },
+  homeCurrency: string | undefined,
 ): string | null {
   const amount = Number(line.amountCents);
   const lines = Array.isArray(entryLines) ? entryLines as Array<{ accountId?: unknown; amountCents?: unknown }> : [];
-  const home = (l: { amountCents?: unknown }) => lineAmount(l as Parameters<typeof lineAmount>[0], entry as Parameters<typeof lineAmount>[1]);
+  const home = (l: { amountCents?: unknown }) => lineAmount(l as Parameters<typeof lineAmount>[0], entry as Parameters<typeof lineAmount>[1], homeCurrency);
   const ownAccount = typeof line.accountId === 'string' && line.accountId ? line.accountId : null;
   const isCash = (id: string) => resolveAccountRole(accountsById.get(id) as ChartAccount | undefined) === 'cash';
   const legs = new Map<string, number>();

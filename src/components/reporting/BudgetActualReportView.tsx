@@ -1,4 +1,5 @@
 import { fill, useReportText } from './useReportText';
+import { useKeptState } from '../../hooks/useKeptState';
 import { budgetLabel } from '../../lib/budgetByLabel';
 import { useMemo, useRef, useState } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -40,7 +41,7 @@ export default function BudgetActualReportView({ selectedYear = new Date().getFu
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [error, setError] = useState<{key: string; message: string} | null>(null);
   const [selection, setSelection] = usePageSyncedState(key, '', '');
-  const [mode, setMode] = useState<'total' | 'months'>('total');
+  const [mode, setMode] = useKeptState<'total' | 'months'>('report.budget-actual.mode', 'total');
   const [drill, setDrill] = useState<{ key: string; name: string; transactions: Transaction[]; explain?: ExplainRequest } | null>(null);
   const current = history?.key === key ? history : null;
   const baUrl = workspaceId ? `/api/v1/reports/budget-actual-periods?${new URLSearchParams({ workspaceId, startDate: from, endDate: to, mode, ...(selection ? { budgetId: selection } : {}) })}` : '';
@@ -56,7 +57,7 @@ export default function BudgetActualReportView({ selectedYear = new Date().getFu
   const transactions = current?.transactions || cachedTransactions;
   const budget = budgets.find(b => b.id === selection) || budgets.find(b => b.targetType === 'account');
   const periods = useMemo(() => splitReportPeriods(from, to, mode), [from, to, mode]);
-  const localReport = useMemo(() => budget ? computeBudgetActual(budget, accounts, transactions, periods) : null, [budget, accounts, transactions, periods]);
+  const localReport = useMemo(() => budget ? computeBudgetActual(budget, accounts, transactions, periods, bookCurrency) : null, [budget, accounts, transactions, periods, bookCurrency]);
   const report = (!current && activeServer) ? activeServer.report : localReport;
   const pending = useRef(false);
   async function load() {
@@ -104,9 +105,9 @@ export default function BudgetActualReportView({ selectedYear = new Date().getFu
       bodyClassName=""
       columns={[
         { header: reportText('r.col-period', 'Period'), className: "p-3", headClassName: "p-3", cell: (column) => column.period.label },
-        { header: reportText('r.col-budget', 'Budget'), className: "p-3", headClassName: "p-3", cell: (column) => formatCurrency(column.budgetCents, bookCurrency) },
+        { header: reportText('r.col-budget', 'Budget'), className: "p-3", headClassName: "p-3", align: 'right', cell: (column) => formatCurrency(column.budgetCents, bookCurrency) },
         { header: reportText('r.col-actual', 'Actual'), headClassName: "p-3", cell: (column) => <button type="button" className="min-h-11 px-3 underline tabular-nums" aria-label={fill(reportText('r.budget-drill', '{amount}: entries for {account}, {period}'), { amount: formatCurrency(column.actualCents, bookCurrency), account: report.account.name, period: column.period.label })} onClick={() => setDrill({ key, name: report.account.name, transactions: column.drillTransactions, explain: { accountIds: [report.account.id], startDate: column.period.startDate, endDate: column.period.endDate, expectedCents: column.actualCents, sign: isDebitNatureType(report.account.type) ? 1 : -1, label: column.period.label } })}>{formatCurrency(column.actualCents, bookCurrency)}</button> },
-        { header: reportText('r.col-difference', 'Difference'), className: "p-3", headClassName: "p-3", cell: (column) => formatCurrency(column.differenceCents, bookCurrency) },
+        { header: reportText('r.col-difference', 'Difference'), className: "p-3", headClassName: "p-3", align: 'right', cell: (column) => formatCurrency(column.differenceCents, bookCurrency) },
         { header: reportText('r.col-pct-used', '% used'), className: "p-3", headClassName: "p-3", cell: (column) => column.percentUsed === null ? '—' : `${column.percentUsed.toFixed(1)}%` },
       ]}
     /></div>}

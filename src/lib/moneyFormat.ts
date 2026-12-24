@@ -2,6 +2,7 @@ import Decimal from 'decimal.js';
 import { currencyDigits, openBooksCurrency, UNNAMED_BOOKS_CURRENCY } from './currencyMinorUnits';
 import { readBrowserWorkspacePrefs } from './workspacePrefs';
 import { isPlainDecimal } from './textShape';
+import { startupWords } from '../locales/areas/startup';
 
 // Set default rounding mode to HALF_UP (standard financial rounding)
 Decimal.set({ rounding: Decimal.ROUND_HALF_UP });
@@ -48,7 +49,7 @@ export function moneyText(cents: number | null | undefined, currency: string, di
 
 /** Number styles offered (BB-05, BM-01..BM-03); the workspace may keep another valid one. */
 export const MONEY_LOCALES = [
-  { value: '', label: 'This browser\'s' },
+  { value: '', get label() { return startupWords.t('moneyFormat.browsers'); } },
   { value: 'en-US', label: 'United States' },
   { value: 'en-GB', label: 'United Kingdom' },
   { value: 'he-IL', label: 'Israel' },
@@ -88,6 +89,13 @@ export function currencyChartValue(cents: number, currency: string | null | unde
   return cents / getCurrencyDivisor(target);
 }
 
+/**
+ * On a right-to-left page "-$12.00" is drawn as "$12.00-": the sign has no direction of its own. A mark nobody sees
+ * keeps it in front. Amounts written the Hebrew way bring their own marks, and `parseAmount…` drops them all.
+ */
+const signFirst = (text: string): string =>
+  (typeof document !== 'undefined' && document.documentElement?.dir === 'rtl' && /^[-+(\u2212]/.test(text) ? `\u200E${text}` : text);
+
 export function formatCurrency(
   cents: number | undefined | null,
   currency: string | null | undefined,
@@ -95,7 +103,7 @@ export function formatCurrency(
 ): string {
   const targetCurrency = currency || readWindowBaseCurrency();
   const resolvedDisplay = moneyDisplay ?? readBrowserWorkspacePrefs()?.moneyDisplay;
-  return formatMoney(cents, targetCurrency, resolvedDisplay);
+  return signFirst(formatMoney(cents, targetCurrency, resolvedDisplay));
 }
 
 /**
@@ -123,7 +131,7 @@ export function formatSignedAmount(
   moneyDisplay?: MoneyDisplaySettings,
 ): string {
   const sign = direction === 'in' ? '+' : direction === 'out' ? '\u2212' : '';
-  return `${sign}${formatCurrency(Math.abs(cents || 0), currency, moneyDisplay)}`;
+  return signFirst(`${sign}${formatCurrency(Math.abs(cents || 0), currency, moneyDisplay)}`);
 }
 
 /**
@@ -213,9 +221,9 @@ export function parseAmountToCents(val: string | number | undefined | null, opts
   }
   const text = normalizeAmountSeparators(plainAmountText(val), { locale: opts.locale, currency: opts.currency });
   if (!/\d/.test(text)) return 0;
-  if (/\d[\s\p{L}\p{Sc}]*[+*/×÷=][\s\p{L}\p{Sc}(]*\d/u.test(text)) throw new Error(`"${text}" is not an amount`);
+  if (/\d[\s\p{L}\p{Sc}]*[+*/×÷=][\s\p{L}\p{Sc}(]*\d/u.test(text)) throw new Error(startupWords.t('moneyFormat.notAmount', { text }));
   const cleanStr = text.replace(/[^0-9.-]/g, '');
-  if (!isPlainDecimal(cleanStr)) throw new Error(`"${text}" is not an amount`);
+  if (!isPlainDecimal(cleanStr)) throw new Error(startupWords.t('moneyFormat.notAmount', { text }));
   const minorUnits = new Decimal(cleanStr).mul(divisor).round().toNumber();
   return text.startsWith('(') ? -Math.abs(minorUnits) : minorUnits;
 }

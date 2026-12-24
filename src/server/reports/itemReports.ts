@@ -7,7 +7,9 @@ import { isOpeningBalanceDocument } from '../../lib/partyOpeningBalance';
 import { validStandardCost } from '../../lib/standardCostSettings';
 import { calculateDocumentNet } from '../../lib/documentMath';
 import { splitMinorUnits } from '../../lib/tax/euTradeReports';
+import { shareOverLines } from '../../kernel/templates/TransactionTemplates';
 import { SALES_RETURN_TYPE } from '../../lib/salesReturns';
+import { REPOST_COGS_TYPE, stockWorthCents } from '../../lib/averageCost';
 
 /** Invoice lines that have no inventory item are grouped under this key. */
 export const NO_ITEM_KEY = '__no_item__';
@@ -50,8 +52,6 @@ export interface SalesByItemInput {
 }
 
 const CREDIT_NOTE_IS_ISSUED = new Set<string>(['open', 'applied', 'partially_applied']);
-// Kept local to avoid importing server db types from repostMarker.ts into the browser bundle.
-const REPOST_COGS_TYPE = 'repost-cogs-adjust';
 
 function marginPct(salesCents: number, marginCents: number): number | null {
   return salesCents > 0 ? (marginCents / salesCents) * 100 : null;
@@ -68,7 +68,7 @@ function inDocumentRange(date: string | undefined, start?: string, end?: string)
  * metadata.cogsForInvoiceId / cogsForLineId. A posting that was later reversed does not
  * count (and neither does its reversal), so the line falls back to an estimate.
  */
-export function postedCogsByInvoiceLine(transactions: Transaction[], accounts: ChartAccount[], homeCurrency?: string): Map<string, number> {
+export function postedCogsByInvoiceLine(transactions: Transaction[], accounts: ChartAccount[], homeCurrency: string | undefined): Map<string, number> {
   const accountById = new Map(accounts.map(a => [a.id, a]));
   const reversed = new Set<string>();
   for (const tx of transactions) {
@@ -242,9 +242,9 @@ export function computeSalesByItem(input: SalesByItemInput): SalesByItemReport {
           ensureRow(undefined).salesCents -= netBase;
         }
       } else if (invoice && invItems.length > 0) {
-        const weights = invItems.map(l => Math.max(0, Number(l.amountCents) || 0));
+        const weights = invItems.map(l => Number(l.amountCents) || 0);
         if (weights.some(w => w > 0)) {
-          const allocated = splitMinorUnits(netBase, weights);
+          const allocated = shareOverLines(netBase, weights);
           invItems.forEach((line, idx) => {
             ensureRow(line.itemId, line.description).salesCents -= allocated[idx];
           });
@@ -309,7 +309,7 @@ export interface JournalSheet {
  * are left out via isPostable), oldest first, with debits and credits in the base currency.
  * Balance is checked on the amounts as posted, the same rule the posting validator applies.
  */
-export function computeJournalSheet(transactions: Transaction[], accounts: ChartAccount[], startDate?: string, endDate?: string, homeCurrency?: string): JournalSheet {
+export function computeJournalSheet(transactions: Transaction[], accounts: ChartAccount[], startDate: string | undefined, endDate: string | undefined, homeCurrency: string | undefined): JournalSheet {
   const accountById = new Map(accounts.map(a => [a.id, a]));
   const entries = transactions
     .filter(tx => isPostable(tx) && inDocumentRange(tx.date, startDate, endDate))
@@ -384,14 +384,14 @@ export interface InventoryValuation {
  * For historical stock-movement reconstruction as of an earlier date, see `src/lib/inventoryAsOf.ts`.
  */
 export function computeInventoryValuation(
-  items: Pick<InventoryItem, 'id' | 'name' | 'sku' | 'unitCostCents' | 'quantityAtHand' | 'reorderPoint' | 'category' | 'standardCostCents'>[],
+  items: Pick<InventoryItem, 'id' | 'name' | 'sku' | 'unitCostCents' | 'unitCostMicroCents' | 'quantityAtHand' | 'reorderPoint' | 'category' | 'standardCostCents'>[],
   accounts: ChartAccount[],
   transactions: Transaction[],
-  asOfDate?: string,
+  asOfDate: string | undefined,
   /** M-21 step 2: value the stock at each item's standard cost (the books post it that way then) */
-  standardCosting?: boolean,
+  standardCosting: boolean | undefined,
   /** CUR-1b: the books' currency, for lines without a stored home amount */
-  homeCurrency?: string,
+  homeCurrency: string | undefined,
 ): InventoryValuation {
   const valued = items.map(item => {
     const quantity = Number(item.quantityAtHand) || 0;
@@ -406,7 +406,7 @@ export function computeInventoryValuation(
       category: item.category || '',
       quantity,
       unitCostCents,
-      valueCents: quantity > 0 ? Math.round(quantity * unitCostCents) : 0,
+      valueCents: standard === null ? stockWorthCents(item) : quantity > 0 ? Math.round(quantity * unitCostCents) : 0,
       sharePct: 0,
       belowReorder: quantity <= (Number(item.reorderPoint) || 0) && Number(item.reorderPoint) > 0,
     };

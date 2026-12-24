@@ -1,6 +1,7 @@
 import { validStandardCost } from '../lib/standardCostSettings';
 import { isConsignorInvoiceLine } from '../lib/consignmentStock';
-import type { ChartAccount, DimensionNode, InventoryItem, Invoice, TransactionLine } from '../types';
+import { averageAfter, REPOST_COGS_TYPE, unitCostMicroCentsOf, valueOfUnits } from '../lib/averageCost';
+import type { ChartAccount, DimensionNode, InventoryItem, Invoice, Transaction, TransactionLine } from '../types';
 
 /** metadata.type of the cost-of-goods-sold entry posted for one invoice line. */
 export const INVOICE_COGS_TYPE = 'invoice-cogs-auto';
@@ -65,7 +66,9 @@ export interface InvoiceCogsInput {
   baseCurrency: string;
   inventoryAccount?: Pick<ChartAccount, 'id' | 'name'>;
   cogsAccount?: Pick<ChartAccount, 'id' | 'name'>;
-  items: Pick<InventoryItem, 'id' | 'name' | 'unitCostCents' | 'unitCostMicroCents' | 'standardCostCents'>[];
+  items: Array<Pick<InventoryItem, 'id' | 'name' | 'unitCostCents' | 'unitCostMicroCents' | 'standardCostCents'> & { quantityAtHand?: number }>;
+  /** what this invoice sold before it was saved again: those units come back at their cost before the new ones go out */
+  comingBack?: Array<{ itemId: string; quantity: number; valueCents: number }>;
   /** BF-05 phase 2: Location label values so lines from `'from-supplier'` locations skip owned Inventory COGS */
   dimensionNodes?: DimensionNode[];
   /** M-21 step 2: the workspace posts at standard, so the cost of goods relieves stock at the item's standard */
@@ -75,6 +78,21 @@ export interface InvoiceCogsInput {
    * of an unchanged sale line keeps its original carrying basis instead of repricing it at the item's
    * current standard — and a line re-pointed at a different item does not inherit that basis */
   originalStandards?: Map<string, { itemId: string; cohorts: Array<{ standardCostCents: number; quantity: number }> }>;
+}
+
+/**
+ * What the invoice sold before it was saved again: each sale at its cost with the corrections of that cost (repost),
+ * which are undone with it. One move per sale, as the server undoes them: a correction on its own says nothing while the
+ * shelf is empty, and the entries come in no particular order.
+ */
+export function salesComingBack(live: readonly Transaction[]): NonNullable<InvoiceCogsInput['comingBack']> {
+  return live.flatMap(sale => {
+    const meta = sale.metadata as { type?: string; inventoryItemId?: string; quantity?: number; standard?: boolean } | undefined;
+    if (meta?.type !== INVOICE_COGS_TYPE || !meta.inventoryItemId || meta.standard) return [];
+    const corrected = live.reduce((sum, t) => (t.metadata?.type === REPOST_COGS_TYPE && t.metadata.correctsTxId === sale.id && t.metadata.itemId === meta.inventoryItemId
+      ? sum + (Number(t.metadata.stockValueCents) || 0) : sum), 0);
+    return [{ itemId: meta.inventoryItemId, quantity: Number(meta.quantity) || 0, valueCents: sale.totalAmountCents - corrected }];
+  });
 }
 
 /**
@@ -94,16 +112,19 @@ export function planInvoiceCogs(input: InvoiceCogsInput): InvoiceCogsPlan {
   const { invoiceId, invoice, date, uid, workspaceId, baseCurrency, inventoryAccount, cogsAccount } = input;
   const itemById = new Map(input.items.map(i => [i.id, i]));
   const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
-  // INV-02: the exact unit cost in millionths of a cent — an explicit line cost wins, then the item's
-  // exact average (only while it still agrees with its cent figure: a write that changed the cents
-  // without the exact figure leaves it stale), then the item's cent figure
+  // the count and the average as this invoice's lines leave them, one after the other: an item on two lines costs what
+  // both take together, to the cent
+  const shelf = new Map(input.items.map(i => [i.id, { quantity: Number(i.quantityAtHand) || 0, micro: unitCostMicroCentsOf(i) }]));
+  const move = (itemId: string, quantity: number, valueCents: number) => {
+    const now = shelf.get(itemId);
+    if (now) shelf.set(itemId, { quantity: now.quantity + quantity, micro: averageAfter(now.quantity, now.micro, quantity, valueCents) });
+  };
+  for (const back of input.comingBack || []) move(back.itemId, back.quantity, back.valueCents);
+  // INV-02: the exact unit cost in millionths of a cent: an explicit line cost wins, then the item's average
   const microCostOf = (line: NonNullable<Invoice['items']>[number], item: InvoiceCogsInput['items'][number] | undefined): number | undefined => {
     if (finite(line.unitCostMicroCents)) return Math.round(line.unitCostMicroCents);
     if (finite(line.unitCostCents)) return Math.round(line.unitCostCents * 1_000_000);
-    const itemCents = finite(item?.unitCostCents) ? Math.round(item!.unitCostCents) : undefined;
-    const itemMicro = finite(item?.unitCostMicroCents) ? Math.round(item!.unitCostMicroCents) : undefined;
-    if (itemMicro !== undefined && (itemCents === undefined || Math.round(itemMicro / 1_000_000) === itemCents)) return itemMicro;
-    return itemCents !== undefined ? itemCents * 1_000_000 : undefined;
+    return item && (finite(item.unitCostCents) || finite(item.unitCostMicroCents)) ? shelf.get(item.id)?.micro : undefined;
   };
   let itemLines = 0;
   let unknownCost = 0;
@@ -143,8 +164,9 @@ export function planInvoiceCogs(input: InvoiceCogsInput): InvoiceCogsPlan {
     const currentMicro = atCurrent > 0 ? (currentBasis !== null ? currentBasis * 1_000_000 : microCostOf(line, item)) : 0;
     const costKnown = atCurrent <= 0 || currentMicro !== undefined;
     if (!costKnown) { unknownCost += 1; return []; }
-    const currentCost = Math.round((atCurrent * (currentMicro as number)) / 1_000_000);
+    const currentCost = valueOfUnits(atCurrent, currentMicro as number);
     const costCents = historicalCost + currentCost;
+    if (atHistorical <= 0 && currentBasis === null) move(line.itemId, -quantity, -costCents);
     const standard = atHistorical > 0 ? (atHistoricalCohorts[0]?.standardCostCents ?? null) : currentBasis;
     // a recorded basis only exists for lines that already had a cost-of-goods entry; a fresh sale has
     // no historical basis, and its whole quantity is at the current standard (no cohort markers)
@@ -184,7 +206,7 @@ export function planInvoiceCogs(input: InvoiceCogsInput): InvoiceCogsPlan {
       lines: [
         // the invoice line's labels (BF-09) go with its cost, so margin by project or location adds up
         { accountId: cogsAccount.id, accountName: cogsAccount.name, amountCents: costCents, debitCents: costCents, creditCents: 0, description: `Cost of ${name}`, ...(line.dimensions ? { dimensions: line.dimensions } : {}) },
-        { accountId: inventoryAccount.id, accountName: inventoryAccount.name, amountCents: -costCents, debitCents: 0, creditCents: costCents, description: `Inventory out: ${name}` },
+        { accountId: inventoryAccount.id, accountName: inventoryAccount.name, amountCents: -costCents, debitCents: 0, creditCents: costCents, description: `Inventory out: ${name}`, ...(line.dimensions ? { dimensions: line.dimensions } : {}) },
       ],
     };
   });

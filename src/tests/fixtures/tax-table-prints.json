@@ -921,12 +921,18 @@
    "annually": "6b86b273ff"
   },
   "US_FEDERAL_WITHHOLDING_ANNUAL": [
-   "eb943c1002",
-   "89fa94249b",
-   "93b3dd3109",
-   "085b6b6830",
-   "192dbf8f5b",
-   "bc698b9138",
+   "33385bf936",
+   "b5ee6a8f6b",
+   "de5a914b85",
+   "89244873a4",
+   "9071e3abd5",
+   "75d1b5f42e",
+   "257201f7a5",
+   "7107068a9e",
+   "3db190fe67",
+   "9b2af21248",
+   "5864e12b82",
+   "aaba775b2e",
    "b62f92963c",
    "a396b245fd",
    "cae03ce0c4",
@@ -935,6 +941,7 @@
    "5531cc281e"
   ],
   "US_FICA_FUTA_HISTORY": [
+   "17eda837ab",
    "8cfb11ca2a",
    "9404fbafd3"
   ]
@@ -1089,7 +1096,8 @@
    "47216ecb58",
    "9fed15e02f",
    "ea72c2e362",
-   "e5ad981255",
+   "9ff266e33d",
+   "530b20880a",
    "a8c42e461a",
    "2a1f78a81f",
    "2132e1c86d",
@@ -2178,7 +2186,7 @@
   "US_EXEMPTION_CERTIFICATE_TYPES": [
    "6ebad5a589",
    "6c3e29ba35",
-   "602dd41319",
+   "d1b9983021",
    "3551ad3415",
    "8f042a06f0",
    "64ccce5ede",
@@ -2321,7 +2329,8 @@
    "ff72320324",
    "7dd80fee41",
    "3c099fff92",
-   "8cbd9ee5b7"
+   "f137b302f0",
+   "b4063ce10f"
   ],
   "usMileageRateProblems()": []
  },
@@ -2812,7 +2821,7 @@
  "src/lib/tax/filedReturns.ts": {},
  "src/lib/tax/taxTableLastDays.ts": {
   "TAX_TABLES": {
-   "us-federal-payroll": "7bf6d2e4c9",
+   "us-federal-payroll": "0deb538b7e",
    "us-1099-thresholds": "0deb538b7e",
    "us-mileage": "7bf6d2e4c9",
    "uk-vat": "7bf6d2e4c9",

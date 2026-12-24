@@ -7,6 +7,7 @@
  * supplier source tax withheld alongside Form 856.
  */
 import React, { useMemo, useState } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
 import { Download, FileSpreadsheet } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -21,8 +22,11 @@ import {
 } from '../../lib/israeliAnnualPartySummary';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 export default function IsraeliAnnualPartySummaryView() {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const customers = useLedgerStore(s => s.customers);
   const vendors = useLedgerStore(s => s.vendors);
@@ -38,7 +42,7 @@ export default function IsraeliAnnualPartySummaryView() {
 
   const currentYear = Number(getLocalDateISO().slice(0, 4));
   const [year, setYear] = useState(currentYear);
-  const [tab, setTab] = useState<'customers' | 'vendors'>('customers');
+  const [tab, setTab] = useKeptState<'customers' | 'vendors'>('report.israeli-annual-party-summary.tab', 'customers');
 
   const summary = useMemo(
     () => computeIsraeliAnnualSummary({
@@ -162,7 +166,7 @@ export default function IsraeliAnnualPartySummaryView() {
               bodyClassName="divide-y divide-[var(--line)]"
               columns={[
                 { header: reportText('r.customer', 'Customer'), className: "px-4 py-3 font-medium text-[var(--text)]", headClassName: "px-4 py-3 text-start", cell: (r) => r.customerName },
-                { header: reportText('r.dealer-vat-id', 'Dealer / VAT ID'), className: "px-4 py-3 font-mono text-xs text-[var(--muted)]", headClassName: "px-4 py-3 text-start", cell: (r) => r.maskedTaxId || 'Missing' },
+                { header: reportText('r.dealer-vat-id', 'Dealer / VAT ID'), className: "px-4 py-3 font-mono text-xs text-[var(--muted)]", headClassName: "px-4 py-3 text-start", cell: (r) => r.maskedTaxId || t('israeliAnnualPartySummaryView.missing') },
                 { header: reportText('r.docs', 'Docs'), className: "px-4 py-3 text-end tabular-nums", headClassName: "px-4 py-3 text-end", cell: (r) => r.documentCount },
                 { header: reportText('r.net-pre-vat', 'Net pre-VAT'), className: "px-4 py-3 text-end tabular-nums", headClassName: "px-4 py-3 text-end", cell: (r) => formatCurrency(r.netSalesCents, baseCurrency) },
                 { header: reportText('r.vat', 'VAT'), className: "px-4 py-3 text-end tabular-nums", headClassName: "px-4 py-3 text-end", cell: (r) => formatCurrency(r.vatChargedCents, baseCurrency) },
@@ -207,7 +211,7 @@ export default function IsraeliAnnualPartySummaryView() {
             bodyClassName="divide-y divide-[var(--line)]"
             columns={[
               { header: reportText('r.vendor', 'Vendor'), className: "px-4 py-3 font-medium text-[var(--text)]", headClassName: "px-4 py-3 text-start", cell: (r) => r.vendorName },
-              { header: reportText('r.dealer-tax-id', 'Dealer / Tax ID'), className: "px-4 py-3 font-mono text-xs text-[var(--muted)]", headClassName: "px-4 py-3 text-start", cell: (r) => r.maskedTaxId || 'Missing' },
+              { header: reportText('r.dealer-tax-id', 'Dealer / Tax ID'), className: "px-4 py-3 font-mono text-xs text-[var(--muted)]", headClassName: "px-4 py-3 text-start", cell: (r) => r.maskedTaxId || t('israeliAnnualPartySummaryView.missing') },
               { header: reportText('r.docs', 'Docs'), className: "px-4 py-3 text-end tabular-nums", headClassName: "px-4 py-3 text-end", cell: (r) => r.documentCount },
               { header: reportText('r.gross-billed', 'Gross billed'), className: "px-4 py-3 text-end tabular-nums font-semibold", headClassName: "px-4 py-3 text-end", cell: (r) => formatCurrency(r.grossBilledCents, baseCurrency) },
               { header: reportText('r.input-vat', 'Input VAT'), className: "px-4 py-3 text-end tabular-nums", headClassName: "px-4 py-3 text-end", cell: (r) => formatCurrency(r.inputVatCents, baseCurrency) },

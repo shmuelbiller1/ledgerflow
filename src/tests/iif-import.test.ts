@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { applyMapping, guessMapping, prepareImport } from '../lib/recordImport';
 import { decodeIifBytes, readIif } from '../lib/iifImport';
+import { planLabelImport } from '../lib/labelImport';
+import { DEFAULT_WORKSPACE_DIMENSIONS } from '../lib/dimensionUtils';
 
 /**
  * E-29 worked figures (fixtures/iif/lists.iif):
@@ -52,7 +54,7 @@ test('E-29 a row it cannot read is reported with its line, never guessed', () =>
   assert.equal(result.skipped.length, 2);
   const accounts = result.skipped.find(entry => entry.type === 'ACCNT');
   assert.equal(accounts?.line, 8);
-  assert.match(accounts?.reason || '', /WEIRDTYPE.*not a recognised account type/);
+  assert.match(accounts?.reason || '', /WEIRDTYPE.*not a recognized account type/);
   const customers = result.skipped.find(entry => entry.type === 'CUST');
   assert.equal(customers?.line, 12);
   assert.match(customers?.reason || '', /no NAME/);
@@ -86,15 +88,65 @@ test('E-29 the tables feed the shared importer unchanged: the chart of accounts 
   assert.deepEqual(preparedCustomers.records.map(record => record.data.name), ['Acme Ltd', 'Beta Co']);
 });
 
-test('E-29 an unknown section is named once and skipped; a file with no sections is refused', () => {
+test('E-29 the classes fixture reads the classes, their parents and their descriptions', () => {
+  const result = readIif(fixture('classes.iif'), 'USD');
+  assert.deepEqual(result.classes, [
+    { row: 3, name: 'Retail', parent: '', description: 'Store' },
+    { row: 4, name: 'Online', parent: 'Retail', description: 'E-commerce' },
+    { row: 6, name: 'Legacy', parent: 'Retail', description: '' },
+  ]);
+  assert.equal(result.skipped.length, 1);
+  assert.equal(result.skipped[0].line, 5);
+  assert.equal(result.skipped[0].type, 'CLASS');
+  assert.match(result.skipped[0].reason, /no NAME/);
+  assert.deepEqual(result.unknownSections, []);
+});
+
+test('E-29 classes are read as the books\' Class label, with parent and description kept', () => {
   const result = readIif([
     '!HDR\tPROD\tVER',
-    '!CLASS\tNAME\tREFNUM',
-    'CLASS\tRetail\tX1',
+    '!CLASS\tNAME\tPARENT\tDESC',
+    'CLASS\tRetail\t\tStore',
+    'CLASS\tOnline\tRetail\tE-commerce',
     '!CUST\tNAME\tEMAIL',
     'CUST\tAcme\ta@example.com',
   ].join('\n'), 'USD');
-  assert.deepEqual(result.unknownSections, ['!CLASS', 'CLASS']);
+  assert.deepEqual(result.classes, [
+    { row: 3, name: 'Retail', parent: '', description: 'Store' },
+    { row: 4, name: 'Online', parent: 'Retail', description: 'E-commerce' },
+  ]);
+  assert.deepEqual(result.unknownSections, [], 'an imported section is never named as an unknown one');
+  assert.equal(result.counts.customers, 1);
+  assert.equal(result.counts.accounts, 0);
+});
+
+test('E-29 a class row with no NAME is skipped with its line number; the section before its header is refused', () => {
+  const result = readIif([
+    '!HDR\tPROD\tVER',
+    'CLASS\tNowhere',
+    '!CLASS\tNAME\tPARENT',
+    'CLASS\tRetail\t',
+    'CLASS\t\t',
+  ].join('\n'), 'USD');
+  assert.equal(result.classes.length, 1, 'the one row with a name is read');
+  assert.deepEqual(result.classes[0].name, 'Retail');
+  assert.equal(result.skipped.length, 2);
+  assert.equal(result.skipped[0].line, 2, 'the row before its !CLASS header is refused');
+  assert.equal(result.skipped[0].type, 'CLASS');
+  assert.match(result.skipped[0].reason, /before its !CLASS column header/);
+  assert.equal(result.skipped[1].line, 5);
+  assert.match(result.skipped[1].reason, /no NAME/);
+});
+
+test('E-29 an unknown section is named once and skipped; a file with no sections is refused', () => {
+  const result = readIif([
+    '!HDR\tPROD\tVER',
+    '!BUD\tNAME\tREFNUM',
+    'BUD\tRetail\tX1',
+    '!CUST\tNAME\tEMAIL',
+    'CUST\tAcme\ta@example.com',
+  ].join('\n'), 'USD');
+  assert.deepEqual(result.unknownSections, ['!BUD', 'BUD']);
   assert.equal(result.counts.customers, 1);
   assert.throws(() => readIif('name,email\nAcme,a@example.com', 'USD'), /does not look like a QuickBooks IIF file/);
   assert.throws(() => readIif('   ', 'USD'), /file is empty/);
@@ -153,4 +205,18 @@ test('decodeIifBytes keeps accented names from Windows-1252 QuickBooks files and
   const utf8 = new TextEncoder().encode('Café 山田');
   assert.equal(decodeIifBytes(cp1252), 'Café');
   assert.equal(decodeIifBytes(utf8), 'Café 山田');
+});
+
+test('#1477 SF-03: a class named by its path sits under its parent, and a hidden class is not added', () => {
+  const read = readIif([
+    '!CLASS\tNAME\tREFNUM\tTIMESTAMP\tHIDDEN',
+    'CLASS\tNorth\t1\t1\tN', 'CLASS\tNorth:Shop\t2\t1\tN', 'CLASS\tSouth\t3\t1\tN', 'CLASS\tSouth:Shop\t4\t1\tN',
+    'CLASS\tEast:Shop\t5\t1\tN', 'CLASS\tOld\t6\t1\tY', '',
+  ].join('\n'), 'USD');
+  assert.deepEqual(read.classes.map(c => [c.name, c.parent]), [['North', ''], ['North:Shop', 'North'], ['South', ''], ['South:Shop', 'South'], ['East:Shop', '']]);
+  assert.match(read.skipped.map(s => s.reason).join(), /"Old" is hidden in QuickBooks/);
+  const plan = planLabelImport(read.classes.map(c => ({ row: c.row, label: 'Class', name: c.name, ...(c.parent ? { parent: c.parent } : {}) })), DEFAULT_WORKSPACE_DIMENSIONS, []);
+  assert.deepEqual(plan.problems, []);
+  assert.deepEqual(plan.create.map(n => [n.description, plan.create.find(p => p.id === n.parentId)?.description]),
+    [['North', undefined], ['North:Shop', 'North'], ['South', undefined], ['South:Shop', 'South'], ['East:Shop', undefined]]);
 });

@@ -13,7 +13,7 @@ import {
   emergencyRequestProblems, emergencyState,
   type EmergencyGrant, type EmergencyReason, type EmergencyRequest,
 } from '../../lib/floQuality/access';
-import { FLO_COLLECTIONS, logFloAccess } from './floQualityService';
+import { FLO_COLLECTIONS, logFloAccess, stageFloAccess } from './floQualityService';
 
 /** The state a grant is in now; `active` only inside its approved window. */
 export { emergencyState };
@@ -61,13 +61,14 @@ export async function createEmergencyGrant(db: Firestore, input: EmergencyReques
  * hash-chained access history and the server audit log.
  *
  * The read and the write are one transaction. A revoke (or an expiry) that lands in between is seen by
- * the retried read and refused, so an approval can never resurrect a grant that was taken away.
+ * the retried read and refused, so an approval can never resurrect a grant that was taken away. Both log lines are
+ * part of it: when either cannot be written nothing is approved, and trying again approves and logs.
  */
 export async function approveEmergencyGrant(db: Firestore, input: {
   id: string; approverUid: string; approverEmail: string;
 }): Promise<EmergencyGrant> {
   const ref = db.collection(FLO_COLLECTIONS.emergencyAccess).doc(input.id);
-  const { approved, changed } = await db.runTransaction(async tx => {
+  return db.runTransaction(async tx => {
     const snap = await tx.get(ref);
     if (!snap.exists) throw Object.assign(new Error('Grant not found'), { status: 404, code: 'GRANT_NOT_FOUND' });
     const grant = snap.data() as unknown as EmergencyGrant;
@@ -77,8 +78,8 @@ export async function approveEmergencyGrant(db: Firestore, input: {
     const state = emergencyState(grant);
     if (state === 'revoked') throw Object.assign(new Error('This grant was revoked'), { status: 409, code: 'GRANT_REVOKED' });
     if (state === 'expired') throw Object.assign(new Error('This grant has expired; open a new one'), { status: 409, code: 'GRANT_EXPIRED' });
-    // Approving twice keeps the first approval (and its window) rather than extending access.
-    if (state === 'active') return { approved: { ...grant, status: 'active' as const }, changed: false };
+    // Approving twice keeps the first approval (and its window) rather than extending access, and is not logged twice.
+    if (state === 'active') return { ...grant, status: 'active' as const };
     const now = new Date();
     const next = {
       ...grant,
@@ -87,23 +88,19 @@ export async function approveEmergencyGrant(db: Firestore, input: {
       approvedAt: now.toISOString(),
       expiresAt: new Date(now.getTime() + Number(grant.minutes ?? 0) * 60_000).toISOString(),
     };
-    tx.set(ref, next);
-    return { approved: next, changed: true };
-  });
-  // A re-approval changes nothing and is not logged twice.
-  if (changed) {
-    await logFloAccess(db, {
+    await stageFloAccess(db, tx, {
       actorUid: input.approverUid, actorEmail: input.approverEmail, mode: 'emergency', action: 'approve_emergency',
-      workspaceId: approved.workspaceId, grantId: input.id, purpose: `approved ${approved.ticket}`,
-      ...(approved.resource ? { resource: approved.resource } : {}),
+      workspaceId: grant.workspaceId, grantId: input.id, purpose: `approved ${grant.ticket}`,
+      ...(grant.resource ? { resource: grant.resource } : {}),
     });
+    tx.set(ref, next);
     await writeServerAuditLog({
-      workspaceId: approved.workspaceId, uid: input.approverUid, email: input.approverEmail, action: 'flo.emergency_access_approved',
+      workspaceId: grant.workspaceId, uid: input.approverUid, email: input.approverEmail, action: 'flo.emergency_access_approved',
       entityType: 'floQuality', entityId: input.id,
-      details: { description: `Emergency Flo access approved for ${approved.minutes} minutes; ticket ${approved.ticket}`, before: null, after: { approvedByUid: input.approverUid } },
-    }, { db });
-  }
-  return approved;
+      details: { description: `Emergency Flo access approved for ${grant.minutes} minutes; ticket ${grant.ticket}`, before: null, after: { approvedByUid: input.approverUid } },
+    }, { db, tx });
+    return next;
+  });
 }
 
 export async function revokeEmergencyGrant(db: Firestore, input: {

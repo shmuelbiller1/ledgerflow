@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { screenLazy as lazy } from '../../lib/screenLazy';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { monthBrushPeriod } from '../../lib/chartDrillShapes';
@@ -11,14 +12,17 @@ import FinancialChartPanels from '../charts/FinancialChartPanels';
 import CashRunwayChart from '../charts/CashRunwayChart';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { TrendingUp, Flame, Clock } from 'lucide-react';
+import { financeWords } from '../../locales/areas/finance';
+import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
-const AccountBalanceChart = React.lazy(() => import('../charts/AccountBalanceChart'));
+const AccountBalanceChart = lazy(() => import('../charts/AccountBalanceChart'));
 
 export default function FinancialChartsDashboard() {
   const uid = useAuthStore(state => state.user?.uid), workspace = useAuthStore(state => state.currentWorkspaceId);
   return <ScopedChartsDashboard key={JSON.stringify([uid, workspace])} />;
 }
 function ScopedChartsDashboard() {
+  const t = useArea(financeWords);
   const bookCurrency = useBookCurrency();
   const uid = useAuthStore(state => state.user?.uid), workspace = useAuthStore(state => state.currentWorkspaceId);
   const scope = JSON.stringify([uid, workspace]);
@@ -59,8 +63,8 @@ function ScopedChartsDashboard() {
       {/* Top Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-[var(--line)]">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--text)] tracking-tight">Executive Financial Visualizer</h1>
-          <p className="text-xs text-[var(--muted)] font-medium">Real-time burn rate, cash runway, income trends, and category distribution</p>
+          <h1 className="text-2xl font-bold text-[var(--text)] tracking-tight">{t('financialChartsDashboard.executiveFinancialVisualizer')}</h1>
+          <p className="text-xs text-[var(--muted)] font-medium">{t('financialChartsDashboard.realTimeBurnRateCash')}</p>
         </div>
 
         <div className="flex items-center gap-2 bg-[var(--surface)] dark:bg-[var(--elevated)] p-1 rounded-xl">
@@ -70,7 +74,7 @@ function ScopedChartsDashboard() {
               timeRange === '6m' ? 'bg-[var(--panel)] text-[var(--text)] shadow-xs' : 'text-[var(--muted)] hover:text-[var(--text)]'
             }`}
           >
-            Last 6 Months
+            {t('financialChartsDashboard.last6Months')}
           </button>
           <button
             onClick={() => { setTimeRange('12m'); choosePeriod(undefined); }}
@@ -78,7 +82,7 @@ function ScopedChartsDashboard() {
               timeRange === '12m' ? 'bg-[var(--panel)] text-[var(--text)] shadow-xs' : 'text-[var(--muted)] hover:text-[var(--text)]'
             }`}
           >
-            Last 12 Months
+            {t('financialChartsDashboard.last12Months')}
           </button>
         </div>
       </div>
@@ -87,56 +91,56 @@ function ScopedChartsDashboard() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="p-6 bg-[var(--panel)] border border-[var(--line)] rounded-2xl shadow-xs">
           <div className="flex items-center justify-between text-[var(--muted)] mb-2">
-            <span className="text-xs font-semibold uppercase tracking-wider">Cash Runway</span>
+            <span className="text-xs font-semibold uppercase tracking-wider">{t('financialChartsDashboard.cashRunway')}</span>
             <Clock size={18} className="text-[var(--pos)]" />
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-extrabold text-[var(--text)]">{data.runwayMonths ?? '—'}</span>
-            <span className="text-xs font-semibold text-[var(--muted)]">months remaining</span>
+            <span className="text-xs font-semibold text-[var(--muted)]">{t('financialChartsDashboard.monthsRemaining')}</span>
           </div>
-          <p className="text-xs text-[var(--muted)] mt-2">{data.runwayMonths === null ? 'Needs a cash balance and some spending in the period' : `Based on a cash balance of ${formatCurrency(data.totalCashCents, bookCurrency)}`}</p>
+          <p className="text-xs text-[var(--muted)] mt-2">{data.runwayMonths === null ? t('financialChartsDashboard.needsCashBalanceSomeSpending') : t('financialChartsDashboard.basedCashBalance', { amount: formatCurrency(data.totalCashCents, bookCurrency) })}</p>
         </div>
 
         <div className="p-6 bg-[var(--panel)] border border-[var(--line)] rounded-2xl shadow-xs">
           <div className="flex items-center justify-between text-[var(--muted)] mb-2">
-            <span className="text-xs font-semibold uppercase tracking-wider">Average Monthly Burn</span>
+            <span className="text-xs font-semibold uppercase tracking-wider">{t('financialChartsDashboard.averageMonthlyBurn')}</span>
             <Flame size={18} className="text-[var(--neg)]" />
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-extrabold text-[var(--text)]">{formatCurrency(data.avgBurnCents, bookCurrency)}</span>
             <span className="text-xs font-semibold text-[var(--muted)]">/ mo</span>
           </div>
-          <p className="text-xs text-[var(--muted)] mt-2">Average operating expenses over selected period</p>
+          <p className="text-xs text-[var(--muted)] mt-2">{t('financialChartsDashboard.averageOperatingExpensesOverSelected')}</p>
         </div>
 
         <div className="p-6 bg-[var(--panel)] border border-[var(--line)] rounded-2xl shadow-xs">
           <div className="flex items-center justify-between text-[var(--muted)] mb-2">
-            <span className="text-xs font-semibold uppercase tracking-wider">Net Profit Trend</span>
+            <span className="text-xs font-semibold uppercase tracking-wider">{t('financialChartsDashboard.netProfitTrend')}</span>
             <TrendingUp size={18} className="text-[var(--brass-text)]" />
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-extrabold text-[var(--text)]">
               {formatCurrency(data.months.reduce((sum, m) => sum + m.profitCents, 0), bookCurrency)}
             </span>
-            <span className="text-xs font-semibold text-[var(--pos)]">net total</span>
+            <span className="text-xs font-semibold text-[var(--pos)]">{t('financialChartsDashboard.netTotal')}</span>
           </div>
-          <p className="text-xs text-[var(--muted)] mt-2">Cumulative net margin for period</p>
+          <p className="text-xs text-[var(--muted)] mt-2">{t('financialChartsDashboard.cumulativeNetMarginPeriod')}</p>
         </div>
       </div>
 
       <div className="space-y-2">
-        <p role="status">{period ? `Report period: ${period.startDate} to ${period.endDate}` : 'No plotted months available for a report period.'}</p>
-        <p className="text-sm">Time plots show loaded whole-month buckets; the report link and account chart use exact selected dates.</p>
-        {partial && <p role="alert">Loaded ledger history is incomplete. Time plots and summary figures are provisional; the signed-in account chart reads its balances separately from the server.</p>}
-        {serverAsOf && <p data-testid="charts-balances-source" className="text-xs text-[var(--muted)]">Cash and runway include every entry through {serverAsOf} as summed by the server, plus the loaded entries after it; the monthly figures read the loaded entries.</p>}
-        <p className="text-sm">{!months.length && 'No time-series months are available to brush. '}The brush sets the report period and both time-series windows. Summary cards, cash allocation and expense mix retain their existing {timeRange === '6m' ? 'six' : 'twelve'}-month / loaded-history calculation scopes.</p>
-        {period && <a className="inline-flex min-h-11 items-center underline" href={`?${reportParams}#reports`}>Open P&amp;L for selected period</a>}
-        {selectedPeriod && <button type="button" className="min-h-11 px-3 border rounded ml-2" onClick={() => choosePeriod(undefined)}>Reset report period</button>}
+        <p role="status">{period ? t('financialChartsDashboard.reportPeriod', { startDate: period.startDate, endDate: period.endDate }) : t('financialChartsDashboard.noPlottedMonthsAvailableReport')}</p>
+        <p className="text-sm">{t('financialChartsDashboard.timePlotsShowLoadedWhole')}</p>
+        {partial && <p role="alert">{t('financialChartsDashboard.loadedLedgerHistoryIncompleteTime')}</p>}
+        {serverAsOf && <p data-testid="charts-balances-source" className="text-xs text-[var(--muted)]">{t('financialChartsDashboard.cashRunwayIncludeEveryEntry', { serverAsOf })}</p>}
+        <p className="text-sm">{!months.length ? `${t('financialChartsDashboard.noTimeSeriesMonthsAvailable')} ` : ''}{`${t('financialChartsDashboard.brushSetsReportPeriodBoth')} `}{timeRange === '6m' ? t('financialChartsDashboard.summaryCardsCashAllocationExpense') : t('financialChartsDashboard.summaryCardsCashAllocationExpense2')}</p>
+        {period && <a className="inline-flex min-h-11 items-center underline" href={`?${reportParams}#reports`}>{t('financialChartsDashboard.openPLSelectedPeriod')}</a>}
+        {selectedPeriod && <button type="button" className="min-h-11 px-3 border rounded ml-2" onClick={() => choosePeriod(undefined)}>{t('financialChartsDashboard.resetReportPeriod')}</button>}
       </div>
       {/* D-55: the runway card's two figures, month by month */}
       <CashRunwayChart totalCashCents={data.totalCashCents} avgBurnCents={data.avgBurnCents} startMonth={today.slice(0, 7)} currency={currency} />
       <FinancialChartPanels key={timeRange} data={data} currency={currency} selectionRange={selectionRange} onRangeChange={onRangeChange} onRangeReset={() => choosePeriod(undefined)} emptyPeriod={!!selectedPeriod && !chosen.length} />
-      {period && <React.Suspense fallback={<p role="status">Loading account balance chart…</p>}><AccountBalanceChart endDate={period.endDate} currency={currency} /></React.Suspense>}
+      {period && <React.Suspense fallback={<p role="status">{t('financialChartsDashboard.loadingAccountBalanceChart')}</p>}><AccountBalanceChart endDate={period.endDate} currency={currency} /></React.Suspense>}
       <ChartExploration months={chosen.map(row => row.month)} currency={currency} />
     </div>
   );

@@ -1,3 +1,5 @@
+import { workspaceIn } from '../db/oneSaving';
+import { booksCurrency } from '../../lib/bookCurrency';
 import { nonempty, unknownDict, z } from '../../lib/validation';
 import type { DocumentData, Firestore } from '../db/firestore';
 import { FieldValue, isWorkspaceMemberData } from '../db/firestore';
@@ -149,7 +151,7 @@ export async function updateBankLineInTransaction(
   if (!lineSnap.exists || stored.workspaceId !== input.workspaceId) {
     throw new UpdateBankLineError(404, `Bank line ${input.id} not found in workspace`);
   }
-  const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
+  const workspace = await workspaceIn(db, t, input.workspaceId);
   if (!workspace) throw new UpdateBankLineError(404, 'Workspace not found');
   if (typeof stored.date === 'string' && stored.date) {
     try { assertPostingOpen(stored.date, workspace as never, input.uid, [...worldValuesOfEntry(stored as never, workspace as never), ...worldValuesOfEntry(validatedData as never, workspace as never)]); }
@@ -174,7 +176,7 @@ export async function updateBankLineInTransaction(
           if (snap.exists) accounts.set(snap.id, snap.data() || {});
         }
       }
-      const refusal = cashMovementRefusal(stored, entryLines, accounts, matched.data() || {});
+      const refusal = cashMovementRefusal(stored, entryLines, accounts, matched.data() || {}, booksCurrency(workspace));
       if (refusal) throw new UpdateBankLineError(400, refusal);
     }
   }
@@ -245,6 +247,7 @@ export async function completeReconciliationInTransaction(
   const { workspaceId, accountId, statementDate, statementBalanceCents } = input;
   const { reconciliationId, uniqueTxIds, completedAt, beginningBalanceCents } = prepared;
 
+  const homeCurrency = booksCurrency(await workspaceIn(db, t, workspaceId));
   const accountSnap = await t.get(db.collection('chartAccounts').doc(accountId));
   if (!accountSnap.exists || accountSnap.data()?.workspaceId !== workspaceId) {
     throw new CompleteReconciliationError(404, `Account ${accountId} not found in workspace`);
@@ -272,7 +275,7 @@ export async function completeReconciliationInTransaction(
   }
   // The statement closes a period: recheck it against the workspace row read in this
   // transaction, because a serialized retry may have closed it after preflight.
-  const statementWorkspace = (await t.get(db.collection('workspaces').doc(workspaceId))).data();
+  const statementWorkspace = await workspaceIn(db, t, workspaceId);
   try {
     assertPostingOpen(statementDate, statementWorkspace as never, actor.uid, WORLDS_UNKNOWN);
   } catch (error) {
@@ -290,13 +293,13 @@ export async function completeReconciliationInTransaction(
     if (unposted) {
       throw new CompleteReconciliationError(409, `Transaction ${uniqueTxIds[i]} cannot clear account ${accountId}: ${unposted}`);
     }
-    const refusal = cashMovementRefusal({ accountId, amountCents: 0 }, txData.lines, accMap, txData);
+    const refusal = cashMovementRefusal({ accountId, amountCents: 0 }, txData.lines, accMap, txData, homeCurrency);
     if (refusal) {
       throw new CompleteReconciliationError(400, `Transaction ${uniqueTxIds[i]} cannot clear account ${accountId}: ${refusal}`);
     }
     const legs = new Map<string, number>();
     for (const l of (txData.lines || []) as Array<{ accountId?: string }>) {
-      if (l?.accountId === accountId) legs.set(accountId, (legs.get(accountId) || 0) + (lineAmount(l as never, txData) || 0));
+      if (l?.accountId === accountId) legs.set(accountId, (legs.get(accountId) || 0) + (lineAmount(l as never, txData, homeCurrency) || 0));
     }
     selectedCents += legs.get(accountId) || 0;
   }

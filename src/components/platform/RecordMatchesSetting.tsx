@@ -59,7 +59,7 @@ export default function RecordMatchesSetting() {
   return (
     <div className="rounded-lg border border-[var(--line)] p-3">
       <h3 className="text-sm font-bold text-[var(--text)]">{t('alone.title')}</h3>
-      <p className="max-w-2xl text-xs text-[var(--muted)]">{t('alone.what')}</p>
+      <p className="max-w-2xl text-xs text-[var(--muted)]">{t('alone.what')} {t('alone.rules')}</p>
       <p className="mt-1 max-w-2xl text-xs text-[var(--muted)]">{t('alone.never')}</p>
       <p data-testid="record-matches-state" className="mt-2 text-sm font-semibold text-[var(--text)]">{status}</p>
       {on && stored?.at && <p className="text-xs text-[var(--muted)]">{t('alone.since', { who: stored.byUid === uid ? t('alone.you') : t('alone.otherOwner'), date: formatDate(stored.at) })}</p>}

@@ -1,6 +1,7 @@
 /**
  * E-29: QuickBooks Desktop **IIF** (Intuit Interchange Format) → the existing validated record-import
- * tables (Settings → Import data). Lists: accounts, customers, vendors, items.
+ * tables (Settings → Import data). Lists: accounts, customers, vendors, items, and the classes of
+ * the books' Class label — a class is a label, never a list record (the QBO/Xero label import wires it the same way).
  *
  * IIF is tab-separated. A line beginning with `!` is a section: `!ACCNT` followed by the column names
  * of that section, then one row per record starting with the same word. QuickBooks also writes
@@ -16,13 +17,34 @@
  */
 import type { ImportKind } from './recordImport';
 import { parseIifTransactions, type IifTransactionGroup } from './iifTransactions';
+import { importWords } from '../locales/areas/import-words';
 
 export type IifKind = ImportKind;
+
+/**
+ * One class the file carries, read from its !CLASS section. The name is the class's NAME cell,
+ * never a guess; the parent and description cells are kept when the file carries those columns.
+ */
+export interface IifClass {
+  /** 1-based line number of the CLASS row in the file. */
+  row: number;
+  /** the CLASS row's NAME cell (never empty — a row with no NAME is skipped). */
+  name: string;
+  /** the class it sits under: the PARENT cell, else the start of its own name when the file has that class; '' for neither. */
+  parent: string;
+  /** the CLASS row's DESCRIPTION cell ('' when the file carries no such column or the cell is empty). */
+  description: string;
+}
 
 export interface IifReadResult {
   /** Ready-to-import tables, one per kind: a header row plus records, in the app's own column names. */
   tables: Record<IifKind, string[][]>;
   counts: Record<IifKind, number>;
+  /**
+   * The class rows of the file's !CLASS section, in file order. Classes are the books' Class label:
+   * each entry is one value, with its parent when the file names one.
+   */
+  classes: IifClass[];
   /**
    * The transaction groups the file carries: every TRNS/SPL/ENDTRNS block, read with its line
    * numbers. `transactionsRefused` is the number of those that are refused (unbalanced or unreadable).
@@ -32,7 +54,7 @@ export interface IifReadResult {
   transactionsRefused: number;
   /** Rows and sections that could not be read, with the file line number and the reason. */
   skipped: Array<{ line: number; type: string; reason: string }>;
-  /** Section words this reader does not import (e.g. `!CLASS`, `!BUD`), reported once each. */
+  /** Section words this reader does not import (e.g. `!BUD`), reported once each. */
   unknownSections: string[];
 }
 
@@ -101,7 +123,7 @@ export function decodeIifBytes(bytes: ArrayBuffer | Uint8Array): string {
  * Throws only when the file is not IIF at all; everything else is reported in `skipped`.
  */
 export function readIif(content: string, currency: string): IifReadResult {
-  if (!content.trim()) throw new Error('The file is empty.');
+  if (!content.trim()) throw new Error(importWords.t('iifImport.fileEmpty'));
   const lines = content.split(/\r?\n/);
   const tables: Record<IifKind, string[][]> = {
     accounts: [IIF_HEADERS.accounts],
@@ -112,6 +134,7 @@ export function readIif(content: string, currency: string): IifReadResult {
   const headers = new Map<string, string[]>();
   const skipped: IifReadResult['skipped'] = [];
   const unknownSections: string[] = [];
+  const classes: IifClass[] = [];
   let sawHeader = false;
   let sawTransactionSection = false;
 
@@ -135,7 +158,7 @@ export function readIif(content: string, currency: string): IifReadResult {
 
     if (type.startsWith('!')) {
       const name = type.slice(1);
-      if (SECTION_KIND[name]) {
+      if (SECTION_KIND[name] || name === 'CLASS') {
         // The section's own column names follow the section word; keep them for the data rows.
         headers.set(name, parts.slice(1).map(cell => clean(cell).toUpperCase()));
       } else if (!unknownSections.includes(type) && name !== 'HDR') {
@@ -144,15 +167,39 @@ export function readIif(content: string, currency: string): IifReadResult {
       continue;
     }
 
+    // The CLASS section is a list too, but a class is the books' Class label, not an import record.
+    if (type === 'CLASS') {
+      const classHeader = headers.get('CLASS');
+      if (!classHeader) {
+        skipped.push({ line: lineNumber, type, reason: importWords.t('iifImport.rowComesBeforeItsColumn', { type }) });
+        continue;
+      }
+      const value = (name: string): string => {
+        const position = classHeader.indexOf(name);
+        return position < 0 ? '' : clean(parts[position + 1]);
+      };
+      const className = value('NAME');
+      if (!className) {
+        skipped.push({ line: lineNumber, type, reason: importWords.t('iifImport.rowNoNameWasSkipped', { type }) });
+        continue;
+      }
+      if (value('HIDDEN').toUpperCase() === 'Y') {
+        skipped.push({ line: lineNumber, type, reason: importWords.t('iifImport.classHiddenQuickbooksSoNot', { className }) });
+        continue;
+      }
+      classes.push({ row: lineNumber, name: className, parent: value('PARENT'), description: value('DESC') || value('DESCRIPTION') });
+      continue;
+    }
+
     const kind = SECTION_KIND[type];
     if (!kind) {
-      // A data row of a section we do not import (a class, a budget…): reported, not imported.
+      // A data row of a section we do not import (a budget…): reported, not imported.
       if (type && !unknownSections.includes(type)) unknownSections.push(type);
       continue;
     }
     const header = headers.get(type);
     if (!header) {
-      skipped.push({ line: lineNumber, type, reason: `this ${type} row comes before its !${type} column header, so its fields cannot be read.` });
+      skipped.push({ line: lineNumber, type, reason: importWords.t('iifImport.rowComesBeforeItsColumn', { type }) });
       continue;
     }
 
@@ -162,7 +209,7 @@ export function readIif(content: string, currency: string): IifReadResult {
     };
     const name = value('NAME');
     if (!name) {
-      skipped.push({ line: lineNumber, type, reason: `a ${type} row with no NAME was skipped; nothing could be identified to import.` });
+      skipped.push({ line: lineNumber, type, reason: importWords.t('iifImport.rowNoNameWasSkipped', { type }) });
       continue;
     }
 
@@ -170,7 +217,7 @@ export function readIif(content: string, currency: string): IifReadResult {
       const rawType = value('ACCNTTYPE').toUpperCase();
       const accountType = ACCOUNT_TYPES[rawType];
       if (!accountType) {
-        skipped.push({ line: lineNumber, type, reason: `account "${name}" has QuickBooks type "${rawType || '(empty)'}", which is not a recognised account type; it was not imported with a guessed type.` });
+        skipped.push({ line: lineNumber, type, reason: importWords.t('iifImport.accountHasQuickbooksTypeWhich', { name, rawType: rawType || '(empty)' }) });
         continue;
       }
       tables.accounts.push([name, value('ACCNUM'), accountType, '', '', value('DESC'), '']);
@@ -203,7 +250,7 @@ export function readIif(content: string, currency: string): IifReadResult {
   }
 
   if (!sawHeader && !sawTransactionSection && transactions.length === 0 && ![...headers.keys()].length) {
-    throw new Error('This does not look like a QuickBooks IIF file: no !HDR and no list sections were found.');
+    throw new Error(importWords.t('iifImport.doesNotLookLikeQuickbooks'));
   }
 
   const counts: Record<IifKind, number> = {
@@ -212,5 +259,13 @@ export function readIif(content: string, currency: string): IifReadResult {
     vendors: tables.vendors.length - 1,
     items: tables.items.length - 1,
   };
-  return { tables, counts, transactions, transactionsRefused, skipped, unknownSections };
+  // QuickBooks names a class with its path ("North:Shop"): it sits under the class its path starts with. The whole name is
+  // kept, because two classes may each have a "Shop", and other QuickBooks files name it the same way.
+  const named = new Set(classes.map(c => c.name));
+  for (const c of classes) {
+    const above = c.name.slice(0, Math.max(0, c.name.lastIndexOf(':')));
+    if (!c.parent && named.has(above)) c.parent = above;
+  }
+
+  return { tables, counts, classes, transactions, transactionsRefused, skipped, unknownSections };
 }

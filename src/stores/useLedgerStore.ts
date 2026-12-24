@@ -356,7 +356,7 @@ export const useLedgerStore = create<LedgerState>((set, get) => ({
       // Sidebar, the widgets, the health checks) gets the server's balance plus the loaded entries after its day
       const opening = get().serverOpening;
       const useOpening = !!opening && opening.asOf === openingCutoff(transactions) && (!opening.dayFingerprint || opening.dayFingerprint === openingDayFingerprint(transactions, opening.asOf));
-      const balances = LedgerEngine.computeDimensionalBalances(accounts, useOpening ? entriesAfter(transactions, opening.asOf) : transactions);
+      const balances = LedgerEngine.computeDimensionalBalances(accounts, useOpening ? entriesAfter(transactions, opening.asOf) : transactions, undefined, get().baseCurrency);
       let totalBal = 0;
       let changed = false;
       
@@ -594,7 +594,7 @@ export const useLedgerStore = create<LedgerState>((set, get) => ({
   runFullAudit: () => {
     const { transactions, accounts } = get();
     if (!transactions.length || !accounts.length) return;
-    const auditResult = DoubleEntryAuditor.auditLedger(transactions, accounts);
+    const auditResult = DoubleEntryAuditor.auditLedger(transactions, accounts, undefined, get().baseCurrency);
     set({ auditResult });
 
     const hasIssues = !auditResult.isBalanced || 

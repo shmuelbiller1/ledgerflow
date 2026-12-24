@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
@@ -11,7 +12,10 @@ import ReportTableScroll from './ReportTableScroll';
 import type { Bill } from '../../types';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
+import { stateWord } from '../../lib/stateWord';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 
@@ -63,14 +67,15 @@ export function DuplicateBillsReviewPanel({ review, currency = openBooksCurrency
   loading?: boolean;
   partial?: boolean;
 }) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
-  const [strength, setStrength] = useState<'all' | 'documented' | 'date-window'>('all');
+  const [strength, setStrength] = useKeptState<'all' | 'documented' | 'date-window'>('report.duplicate-bills-review.strength', 'all');
   const [search, setSearch] = useState('');
   const query = normalizeSearchText(search.trim());
   const evidence = (pair: DuplicateBillPair) => pair.signals.map(signal =>
-    signal === 'same-document-number' ? 'Same document number'
-      : signal === 'same-reference' ? 'Same order reference'
-        : signal === 'same-day' ? 'Same day' : 'Within 3 days').join(' · ');
+    signal === 'same-document-number' ? t('duplicateBillsReviewView.sameDocumentNumber')
+      : signal === 'same-reference' ? t('duplicateBillsReviewView.sameOrderReference')
+        : signal === 'same-day' ? t('duplicateBillsReviewView.sameDay') : t('duplicateBillsReviewView.within3Days')).join(' · ');
   const visible = review.pairs.filter(pair => {
     if (strength !== 'all' && pair.strength !== strength) return false;
     if (!query) return true;
@@ -120,9 +125,9 @@ export function DuplicateBillsReviewPanel({ review, currency = openBooksCurrency
         columns={[
           { header: reportText('r.vendor', 'Vendor'), className: "text-left font-normal py-1 px-2", headClassName: "text-left py-1 px-2", cell: (pair) => (<><bdi>{pair.left.vendor}</bdi>
               <div className="text-xs text-[var(--muted)]">{pair.strength === 'documented' ? reportText('r.shared-document-evidence', 'Shared document evidence') : reportText('r.date-window-only-review', 'Date window only — review')}</div></>) },
-          { header: reportText('r.first-bill', 'First bill'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (pair) => (<><bdi>{pair.left.number}</bdi><div className="text-xs text-[var(--muted)]">{pair.left.date} · {pair.left.status}</div></>) },
-          { header: reportText('r.second-bill', 'Second bill'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (pair) => (<><bdi>{pair.right.number}</bdi><div className="text-xs text-[var(--muted)]">{pair.right.date} · {pair.right.status}</div></>) },
-          { header: reportText('r.amount', 'Amount'), className: "py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (pair) => formatCurrency(pair.amountCents, currency) },
+          { header: reportText('r.first-bill', 'First bill'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (pair) => (<><bdi>{pair.left.number}</bdi><div className="text-xs text-[var(--muted)]">{pair.left.date} · {stateWord(pair.left.status)}</div></>) },
+          { header: reportText('r.second-bill', 'Second bill'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (pair) => (<><bdi>{pair.right.number}</bdi><div className="text-xs text-[var(--muted)]">{pair.right.date} · {stateWord(pair.right.status)}</div></>) },
+          { header: reportText('r.amount', 'Amount'), className: "text-end py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-end py-1 px-2", cell: (pair) => formatCurrency(pair.amountCents, currency) },
           { header: reportText('r.days-apart', 'Days apart'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (pair) => pair.daysApart },
           { header: reportText('r.evidence', 'Evidence'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (pair) => evidence(pair) },
         ]}

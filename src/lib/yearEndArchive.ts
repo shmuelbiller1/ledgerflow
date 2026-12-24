@@ -21,6 +21,7 @@ import { toCsv } from './csvExport';
 import { recordExportTable } from './workspaceExports';
 import { readStoredZip, type JsonObject, type ZipEntry } from './workspaceArchive';
 import { byCodeUnit } from './codeUnitOrder';
+import { importWords } from '../locales/areas/import-words';
 
 /** The collections a year-end archive writes, in the order an accountant reads them. */
 export const YEAR_ARCHIVE_COLLECTIONS = [
@@ -97,7 +98,7 @@ export function planYearArchive(
   options: YearArchivePlanOptions,
 ): YearArchivePlan {
   const { year } = options;
-  if (!Number.isInteger(year) || year < 1900 || year > 2200) throw new Error('Choose a year between 1900 and 2200.');
+  if (!Number.isInteger(year) || year < 1900 || year > 2200) throw new Error(importWords.t('yearEndArchive.chooseYearBetween19002200'));
   const files: YearArchiveFilePlan[] = [];
   const counts: Record<string, unknown> = {};
   const undated: Record<string, number> = {};
@@ -318,7 +319,7 @@ export async function fetchYearArchivePdfBatches({
     if (signal.aborted) return { aborted: true, entries: [], pdfCount: 0, missing: [] };
     const from = processed + 1;
     const to = processed + batch.length;
-    const at = from === to ? `Invoice PDF ${from} of ${total}` : `Invoice PDFs ${from}–${to} of ${total}`;
+    const at = from === to ? importWords.t('yearEndArchive.invoicePdf', { from, total }) : importWords.t('yearEndArchive.invoicePdfs', { from, to, total });
     onProgress?.(`${at}…`);
 
     const ids = batch.map(file => String(file.documentId));
@@ -337,7 +338,7 @@ export async function fetchYearArchivePdfBatches({
         response = current;
         break;
       }
-      onProgress?.(`${at}: the server makes about 10 PDF batches a minute, waiting to continue…`);
+      onProgress?.(importWords.t('yearEndArchive.serverMakesAbout10Pdf', { progress: at }));
       if (!(await pauseImpl(pdfRetryDelayMs(current.headers), signal))) {
         return { aborted: true, entries: [], pdfCount: 0, missing: [] };
       }

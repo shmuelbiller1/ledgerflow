@@ -34,9 +34,9 @@ const bill = {
 
 describe('Which line, and how far', () => {
   test('the biggest expense line of the bill, in the home currency', () => {
-    assert.deepEqual(billExpenseLine(bill, accounts), { accountId: 'ins', baseCents: 120011 });
-    assert.deepEqual(billExpenseLine({ ...bill, exchangeRate: 2 }, accounts), { accountId: 'ins', baseCents: 240022 });
-    assert.equal(billExpenseLine({ ...bill, splits: [{ accountId: 'ap', amountCents: 1 }] }, accounts), undefined, 'no expense line');
+    assert.deepEqual(billExpenseLine(bill, accounts, 'USD'), { accountId: 'ins', baseCents: 120011 });
+    assert.deepEqual(billExpenseLine({ ...bill, exchangeRate: 2 }, accounts, 'USD'), { accountId: 'ins', baseCents: 240022 });
+    assert.equal(billExpenseLine({ ...bill, splits: [{ accountId: 'ap', amountCents: 1 }] }, accounts, 'USD'), undefined, 'no expense line');
   });
 
   test('progress in words', () => {

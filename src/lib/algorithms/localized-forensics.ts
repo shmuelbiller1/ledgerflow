@@ -2,6 +2,7 @@ import { minorToMajor } from '../currencyMinorUnits';
 import { AlgorithmDefinition } from './types';
 import { Transaction } from '../../types';
 import { baseAbsoluteTotal } from '../txFilters';
+import { insightWords } from '../../locales/areas/insight-words';
 
 export interface LocalizedAnomalyNode {
   coordinatePath: string;
@@ -27,7 +28,7 @@ export function computeLocalizedForensics(transactions: readonly Transaction[], 
 
   transactions.forEach(tx => {
     const amt = minorToMajor(baseAbsoluteTotal(tx, bookCurrency), bookCurrency);
-    const payee = tx.payee || 'Unspecified Payee';
+    const payee = tx.payee || insightWords.t('localizedForensics.unspecifiedPayee');
     
     // Group by Payee/Vendor
     const vendorKey = `vendor:${payee}`;
@@ -87,9 +88,9 @@ export function computeLocalizedForensics(transactions: readonly Transaction[], 
 
     if (score >= 25) {
       const reasons: string[] = [];
-      if (benfordChiSquare > 12) reasons.push(`First digits fail Benford (χ²=${benfordChiSquare.toFixed(1)})`);
-      if (zScoreSpike > 2.0) reasons.push(`Reimbursements/spend spiked ${zScoreSpike.toFixed(1)}σ above mean`);
-      if (roundNumDensity > 0.4) reasons.push(`${Math.round(roundNumDensity * 100)}% round-number invoices`);
+      if (benfordChiSquare > 12) reasons.push(insightWords.t('localizedForensics.firstDigitsFailBenford', { benfordChiSquare: benfordChiSquare.toFixed(1) }));
+      if (zScoreSpike > 2.0) reasons.push(insightWords.t('localizedForensics.reimbursementsSpendSpikedAboveMean', { zScoreSpike: zScoreSpike.toFixed(1) }));
+      if (roundNumDensity > 0.4) reasons.push(insightWords.t('localizedForensics.roundNumberInvoices', { roundNumDensity: Math.round(roundNumDensity * 100) }));
 
       results.push({
         coordinatePath: node.path,
@@ -99,7 +100,7 @@ export function computeLocalizedForensics(transactions: readonly Transaction[], 
         zScoreSpike: Number.parseFloat(zScoreSpike.toFixed(1)),
         roundNumDensity: Number.parseFloat(roundNumDensity.toFixed(2)),
         budgetDriftPercent: Math.round(score * 0.8),
-        flaggedReason: reasons.join('; ') || 'Statistical variance detected across node transactions',
+        flaggedReason: reasons.join('; ') || insightWords.t('localizedForensics.statisticalVarianceDetectedAcrossNode'),
         sampleTxIds: node.txIds.slice(0, 3)
       });
     }
@@ -111,8 +112,8 @@ export function computeLocalizedForensics(transactions: readonly Transaction[], 
 export const LOCALIZED_FORENSICS_ALGO: AlgorithmDefinition = {
   id: 'localized_forensics',
   domain: 'forensics',
-  name: 'Localized Forensics & Coordinate Anomaly Detective',
-  description: 'Runs Benford Law, Z-Score spikes, and round-number density on individual coordinate nodes (projects, vendors, properties) instead of global haystack alerts.',
+  get name() { return insightWords.t('localizedForensics.localizedForensicsCoordinateAnomalyDetective'); },
+  get description() { return insightWords.t('localizedForensics.runsBenfordLawZScore'); },
   inputs: [],
   compute: (ctx, _inputs) => {
     const { transactions } = ctx;
@@ -122,10 +123,10 @@ export const LOCALIZED_FORENSICS_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Coordinate Nodes Analyzed', value: `${transactions.length * 2} sub-nodes` },
-        { label: 'High-Risk Nodes Identified', value: `${anomalies.filter(a => a.score >= 50).length}` },
-        { label: 'Top Risk Coordinate', value: anomalies[0]?.coordinatePath || 'None (Clean)' },
-        { label: 'Scan Latency', value: `${ms.toFixed(2)} ms` }
+        { label: insightWords.t('localizedForensics.coordinateNodesAnalyzed'), value: insightWords.t('localizedForensics.subNodes', { count: transactions.length * 2 }) },
+        { label: insightWords.t('localizedForensics.highRiskNodesIdentified'), value: `${anomalies.filter(a => a.score >= 50).length}` },
+        { label: insightWords.t('localizedForensics.topRiskCoordinate'), value: anomalies[0]?.coordinatePath || insightWords.t('localizedForensics.noneClean') },
+        { label: insightWords.t('localizedForensics.scanLatency'), value: `${ms.toFixed(2)} ms` }
       ],
       charts: [
         {
@@ -135,13 +136,13 @@ export const LOCALIZED_FORENSICS_ALGO: AlgorithmDefinition = {
           })),
           config: {
             xKey: 'name',
-            yKeys: [{ key: 'score', color: '#6366f1', name: 'Anomaly Score', type: 'bar' }]
+            yKeys: [{ key: 'score', color: '#6366f1', name: insightWords.t('localizedForensics.anomalyScore'), type: 'bar' }]
           }
         }
       ],
       insights: anomalies.length > 0
-        ? anomalies.slice(0, 4).map(a => `⚠︎ ${a.coordinatePath} — Score ${a.score}/100: ${a.flaggedReason}`)
-        : ['✔ All coordinate subtrees passed localized Benford and Z-score integrity checks with 0 high-risk nodes.']
+        ? anomalies.slice(0, 4).map(a => insightWords.t('localizedForensics.score100', { coordinatePath: a.coordinatePath, score: a.score, flaggedReason: a.flaggedReason }))
+        : [insightWords.t('localizedForensics.allCoordinateSubtreesPassedLocalized')]
     };
   }
 };

@@ -2,6 +2,7 @@ import type { Bill, Invoice } from '../types';
 import { calculateAmountDue, cashPostedWithDocumentCents, depositAppliedCents } from './documentMath';
 import { isOpenBill, isOpenInvoice } from './txFilters';
 import { toBaseCents } from '../server/reports/partyReports';
+import { tradeShared } from '../locales/areas/trade-shared';
 
 /**
  * Receivables / payables aging, one rule for the A/R and A/P aging screens and the /aging API
@@ -9,11 +10,11 @@ import { toBaseCents } from '../server/reports/partyReports';
  * base currency, by days past the due date (the document date when there is none).
  */
 export const AGING_BUCKETS = [
-  { key: 'current', label: 'Current' },
-  { key: 'd1_30', label: '1–30 days' },
-  { key: 'd31_60', label: '31–60 days' },
-  { key: 'd61_90', label: '61–90 days' },
-  { key: 'd90plus', label: 'Over 90 days' },
+  { key: 'current', get label() { return tradeShared.t('aging.current'); } },
+  { key: 'd1_30', get label() { return tradeShared.t('aging.130Days'); } },
+  { key: 'd31_60', get label() { return tradeShared.t('aging.3160Days'); } },
+  { key: 'd61_90', get label() { return tradeShared.t('aging.6190Days'); } },
+  { key: 'd90plus', get label() { return tradeShared.t('aging.over90Days'); } },
 ] as const;
 export type AgingBucketKey = (typeof AGING_BUCKETS)[number]['key'];
 export type AgingTotals = Record<AgingBucketKey, number>;
@@ -167,6 +168,23 @@ export function computePartyAging(
     row.total += owed;
   }
   return [...rows.values()].filter(r => r.total > 0).sort((a, b) => a.partyName.localeCompare(b.partyName));
+}
+
+export interface OpenDocumentRow { id: string; number: string; partyId: string; partyName: string; date: string; dueDate: string; noDueDate?: true; daysOverdue: number; currency: string; amountCents: number; openBaseCents: number }
+
+/** The documents behind `computePartyAging`, the longest overdue first: what is still open on each, in the base currency. */
+export function openDocuments(parties: Array<{ id: string; name: string }>, documents: Array<Invoice | Bill>, side: 'customer' | 'vendor', today: string,
+  baseCurrency: string, settlements: SettlementEvent[], voidDates?: ReadonlyMap<string, string>): OpenDocumentRow[] {
+  const names = new Map(parties.map(p => [p.id, p.name]));
+  return documents.flatMap(doc => {
+    const partyId = (side === 'customer' ? (doc as Invoice).customerId : (doc as Bill).vendorId) || '';
+    const openBaseCents = outstandingAsOfCents(doc, settlements, today, baseCurrency, voidDates);
+    if (!names.has(partyId) || openBaseCents <= 0) return [];
+    return [{ id: doc.id, number: String(doc.number || ''), partyId, partyName: names.get(partyId)!, date: String(doc.date || '').slice(0, 10), 
+      // without a due date it is due the day it is dated, as `daysOverdue` counts it
+      dueDate: String(doc.dueDate || doc.date || '').slice(0, 10), ...(doc.dueDate ? {} : { noDueDate: true as const }),
+      daysOverdue: Math.max(0, daysOverdue(doc, today)), currency: doc.currency || baseCurrency, amountCents: doc.amountCents || 0, openBaseCents }];
+  }).sort((a, b) => b.daysOverdue - a.daysOverdue || b.openBaseCents - a.openBaseCents);
 }
 
 export interface PartyStats { outstandingCents: number; overdueCents: number; lifetimeCents: number; paymentsCents: number }

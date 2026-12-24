@@ -16,6 +16,7 @@
  */
 import type { Transaction } from '../../types';
 import { isPostable } from '../../lib/txFilters';
+import { DOCUMENT_POSTING_TYPES, recordEntry } from '../../lib/recordEntries';
 
 /** isPostable excludes all three. Posted entries must use an explicit reversal workflow. */
 const UNPOSTS = new Set(['failed', 'draft', 'void']);
@@ -134,15 +135,6 @@ export function keepServerOwnedPartialUpdate(stored: Record<string, unknown>, pa
   return next;
 }
 
-/** The `metadata.type` values the invoice, bill, payment and credit postings write for the document itself. */
-const DOCUMENT_POSTING_TYPES = new Set([
-  'invoice-accrual', 'invoice-payment', 'invoice-deposit', 'invoice-reversal',
-  'bill-accrual', 'bill-payment', 'bill-reversal',
-  'payment-posting', 'payment-application', 'payment-reversal', 'standalone-payment',
-  'credit-note-issuance', 'credit-note-reversal',
-  'vendor-credit-issuance', 'vendor-credit-reversal',
-]);
-
 /**
  * True when the entry is a document's own ledger posting — the one #652/#662 reported. A system run's
  * entry that merely names a document (cost of goods sold for an invoice, a landed cost charged to a
@@ -160,13 +152,19 @@ export function isDocumentPosting(tx: Pick<Transaction, 'metadata'> | null | und
 export const isBankDeposit = (entry: Pick<Transaction, 'metadata'> | null | undefined): boolean =>
   (entry?.metadata as { type?: unknown } | undefined)?.type === 'bank-deposit';
 
-/** What a deposit's entry says it moved. Marking it cleared or reconciled against the bank stays allowed. */
-const DEPOSIT_FIELDS = new Set(['lines', 'amountCents', 'totalAmountCents', 'date', 'currency', 'exchangeRate', 'baseAmountCents', 'type', 'metadata', 'isDeleted', 'deletedAt']);
+/** What such an entry says it moved. Marking it cleared or reconciled against the bank stays allowed. */
+const MOVED_FIELDS = new Set(['lines', 'amountCents', 'totalAmountCents', 'date', 'currency', 'exchangeRate', 'baseAmountCents', 'type', 'metadata', 'isDeleted', 'deletedAt']);
 
-/** A deposit's entry is not rewritten: its payments would stay marked while the books said something else. */
-export function depositEditRefusal(tx: Pick<Transaction, 'metadata'> | null | undefined, admin = false, changedKeys?: string[]): string | null {
-  if (admin || !isBankDeposit(tx) || (changedKeys && !changedKeys.some(k => DEPOSIT_FIELDS.has(k) || k.startsWith('metadata.')))) return null;
-  return 'This entry is a bank deposit. Reverse it and make the deposit again instead of editing it.';
+/** Such an entry is not rewritten: its record would stay as it was while the books said something else. */
+export function recordEntryEditRefusal(tx: Pick<Transaction, 'metadata'> | null | undefined, admin = false, changedKeys?: string[]): string | null {
+  if (admin || (changedKeys && !changedKeys.some(k => MOVED_FIELDS.has(k) || k.startsWith('metadata.')))) return null;
+  return recordEntry(tx)?.instead ?? null;
+}
+
+/** The refusal for reversing one that has an undo of its own. */
+export function recordEntryReverseRefusal(tx: Pick<Transaction, 'metadata'> | null | undefined, admin = false): string | null {
+  const entry = recordEntry(tx);
+  return admin || !entry || entry.reverse ? null : entry.instead;
 }
 
 /**
@@ -181,8 +179,11 @@ export function documentEntryRefusal(
   admin = false,
   changedKeys?: string[],
 ): string | null {
-  if (!tx || admin || !isDocumentPosting(tx)) return null;
+  const movedStock = (tx?.metadata as { type?: unknown } | undefined)?.type === 'stock-transfer';
+  if (!tx || admin || !(movedStock || isDocumentPosting(tx))) return null;
   if (changedKeys && !touchesFinancialField(changedKeys)) return null;
+  // its value would go back while the units stayed where they were moved to
+  if (movedStock) return 'This entry moved stock between locations. Move the stock back in Inventory instead of editing or reversing the entry.';
   return 'This entry belongs to a source document. Change it through that document instead of editing or reversing the ledger entry.';
 }
 

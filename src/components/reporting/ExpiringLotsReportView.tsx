@@ -6,6 +6,7 @@
  * on hand is not known and is never computed here. Read-only.
  */
 import React, { useMemo, useState } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
 import { ShowMoreRows } from '../common/ShowMoreRows';
 import { usePagedRows } from '../../hooks/usePagedRows';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -23,16 +24,19 @@ import type { InventoryItem, Invoice, PurchaseOrder } from '../../types';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 const STATUS_LABEL: Record<LotExpiryStatus, string> = {
-  expired: 'Expired',
-  expiring: 'Expiring soon',
-  ok: 'OK',
-  'no-date': 'No expiry recorded',
-  'sale-only': 'Recorded at sale only',
+  get expired() { return reportingWords.t('expiringLotsReportView.expired'); },
+  get expiring() { return reportingWords.t('expiringLotsReportView.expiringSoon'); },
+  get ok() { return reportingWords.t('expiringLotsReportView.ok'); },
+  get 'no-date'() { return reportingWords.t('expiringLotsReportView.noExpiryRecorded'); },
+  get 'sale-only'() { return reportingWords.t('expiringLotsReportView.recordedSaleOnly'); },
 };
 
 export default function ExpiringLotsReportView({ purchaseOrders: purchaseOrdersProp }: { purchaseOrders?: PurchaseOrder[] } = {}) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const inventory = useLedgerStore(s => s.inventory) as InventoryItem[];
   const invoices = useLedgerStore(s => s.invoices) as Invoice[];
@@ -43,8 +47,8 @@ export default function ExpiringLotsReportView({ purchaseOrders: purchaseOrdersP
   const { data: loadedOrders, loading: ordersLoading, truncated: ordersTruncated } = useCollection<PurchaseOrder>('purchaseOrders', { orderByField: 'createdAt', orderDirection: 'desc', limit: 500 });
   const purchaseOrders = purchaseOrdersProp ?? loadedOrders;
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState<'all' | LotExpiryStatus>('all');
-  const [warnDays, setWarnDays] = useState('30');
+  const [status, setStatus] = useKeptState<'all' | LotExpiryStatus>('report.expiring-lots.status', 'all');
+  const [warnDays, setWarnDays] = useKeptState('report.expiring-lots.warnDays', '30');
 
   const today = getLocalDateISO();
   const itemsById = useMemo(
@@ -192,7 +196,7 @@ export default function ExpiringLotsReportView({ purchaseOrders: purchaseOrdersP
               { header: reportText('r.last-sold', 'Last sold'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.lastSold || '—' },
             ]}
           />
-          <ShowMoreRows shown={paged.visible.length} total={paged.total} noun="lots" onMore={paged.more} onAll={paged.all} />
+          <ShowMoreRows shown={paged.visible.length} total={paged.total} noun={t('expiringLotsReportView.lots')} onMore={paged.more} onAll={paged.all} />
         </ReportTableScroll>
       )}
     </section>

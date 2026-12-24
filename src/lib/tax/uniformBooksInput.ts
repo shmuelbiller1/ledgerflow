@@ -37,6 +37,7 @@ import type {
 } from '../../types';
 import type { TaxProfiles } from './profile';
 import type { UniformDocumentType, UniformFixtureInput, UniformPaymentMethod } from './uniformStructure';
+import { taxWords } from '../../locales/areas/tax-words';
 
 /**
  * The Israeli dealer number (עוסק מורשה) the books-level tax profile records — A000 field 1003,
@@ -263,7 +264,7 @@ export function buildUniformBooksInput(source: UniformBooksSource): UniformBooks
     transactionNo += 1;
     const date8 = uniformDate8(tx.date);
     for (const line of tx.lines) {
-      const amountCents = lineAmount(line, tx);
+      const amountCents = lineAmount(line, tx, source.baseCurrency);
       if (!amountCents) continue;
       const account = accountById.get(line.accountId);
       const accountKey = account?.code || line.accountId;
@@ -288,7 +289,7 @@ export function buildUniformBooksInput(source: UniformBooksSource): UniformBooks
   const priorYearEnd = `${String(Number(year) - 1).padStart(4, '0')}-12-31`;
   const prior: Record<string, number> = source.priorEntryBalances
     ? Object.fromEntries(source.accounts.map(account => [account.id, openingDebitCents(account) + (source.priorEntryBalances?.[account.id] ?? 0)]))
-    : balancesAsOf(source.accounts as ChartAccount[], source.transactions as Transaction[], priorYearEnd).balances;
+    : balancesAsOf(source.accounts as ChartAccount[], source.transactions as Transaction[], priorYearEnd, { homeCurrency: source.baseCurrency }).balances;
   const openingByKey = new Map<string, number>();
   let earlierProfitAccounts = 0;
   for (const account of source.accounts) {
@@ -302,7 +303,7 @@ export function buildUniformBooksInput(source: UniformBooksSource): UniformBooks
     openingByKey.set(key, (openingByKey.get(key) ?? 0) + cents);
   }
   if (earlierProfitAccounts > 0) {
-    notes.push(`${earlierProfitAccounts} income or expense account(s) have entries before ${year}; they open the year at zero and that earlier profit or loss is not added to an equity account's opening balance, because the books record no year-end close.`);
+    notes.push(taxWords.t('uniformBooksInput.incomeExpenseAccountSHave', { earlierProfitAccounts, year }));
   }
   const seenKeys = new Set<string>();
   const accounts: UniformFixtureInput['accounts'] = [];
@@ -323,7 +324,7 @@ export function buildUniformBooksInput(source: UniformBooksSource): UniformBooks
   // An entry line whose account is not in the chart would reference a missing B110: report it.
   for (const key of referencedKeys) {
     if (seenKeys.has(key)) continue;
-    notes.push(`Journal account ${key} is not in the chart of accounts; the writer will report the missing B110 record.`);
+    notes.push(taxWords.t('uniformBooksInput.journalAccountNotChartAccounts', { key }));
     accounts.push({
       accountKey: key,
       accountName: key,
@@ -354,7 +355,7 @@ export function buildUniformBooksInput(source: UniformBooksSource): UniformBooks
     if (!sameCurrency(currency)) {
       // The figures are in the document's own currency; converting or relabelling them would
       // misstate the file, so the document is left out and the download is blocked instead.
-      problems.push(`Document ${documentNumber(doc)} is in ${currency}; the Uniform Structure file needs ${source.baseCurrency} amounts, so it cannot be written.`);
+      problems.push(taxWords.t('uniformBooksInput.documentUniformStructureFileNeeds', { documentNumber: documentNumber(doc), currency: String(currency), baseCurrency: source.baseCurrency }));
       return;
     }
     const taxCents = documentTaxCents(doc);
@@ -389,7 +390,7 @@ export function buildUniformBooksInput(source: UniformBooksSource): UniformBooks
       continue;
     }
     if (!sameCurrency(payment.currency)) {
-      problems.push(`A posted payment on ${date8} is in ${payment.currency}; the Uniform Structure file needs ${source.baseCurrency} amounts, so it cannot be written.`);
+      problems.push(taxWords.t('uniformBooksInput.postedPaymentUniformStructureFile', { date8, currency: String(payment.currency), baseCurrency: source.baseCurrency }));
       continue;
     }
     const documentNo = documentNumber(payment);
@@ -411,16 +412,16 @@ export function buildUniformBooksInput(source: UniformBooksSource): UniformBooks
   documents.sort((a, b) => (a.issueDate === b.issueDate ? a.documentNo.localeCompare(b.documentNo) : a.issueDate.localeCompare(b.issueDate)));
 
   if (skipped.documents > 0) {
-    notes.push(`${skipped.documents} draft or void document(s) in ${year} are not written to the file.`);
+    notes.push(taxWords.t('uniformBooksInput.draftVoidDocumentSNot', { documents: skipped.documents, year }));
   }
   if (skipped.receiptsWithoutNumber > 0) {
-    notes.push(`${skipped.receiptsWithoutNumber} posted customer payment(s) in ${year} have no receipt number; the writer reports each one rather than inventing a number.`);
+    notes.push(taxWords.t('uniformBooksInput.postedCustomerPaymentSHave', { receiptsWithoutNumber: skipped.receiptsWithoutNumber, year }));
   }
   if (skipped.vendorPayments > 0) {
-    notes.push(`${skipped.vendorPayments} posted payment(s) to vendors in ${year} are not receipts and are not written as documents.`);
+    notes.push(taxWords.t('uniformBooksInput.postedPaymentSVendorsNot', { vendorPayments: skipped.vendorPayments, year }));
   }
   if (source.inventoryItemCount > 0) {
-    notes.push(`${source.inventoryItemCount} inventory item(s) exist, but M100 stock records are not written by this version: opening/in/out totals are not carried by the item records and are not invented.`);
+    notes.push(taxWords.t('uniformBooksInput.inventoryItemSExistBut', { inventoryItemCount: source.inventoryItemCount }));
   }
 
   const input: UniformFixtureInput = {

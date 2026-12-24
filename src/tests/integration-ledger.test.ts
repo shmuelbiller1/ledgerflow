@@ -49,7 +49,7 @@ describe('End-to-End Accounting Engine Integration', () => {
       }
     ];
 
-    const computed = LedgerEngine.recomputeAccountBalances(sampleAccounts, transactions, []);
+    const computed = LedgerEngine.recomputeAccountBalances(sampleAccounts, transactions, [], 'USD');
 
     // Verify Cash account
     const cashAcc = computed.find(a => a.id === 'acc_1010');
@@ -106,7 +106,7 @@ describe('End-to-End Accounting Engine Integration', () => {
       }
     ];
 
-    const computed = LedgerEngine.recomputeAccountBalances(sampleAccounts, transactions, []);
+    const computed = LedgerEngine.recomputeAccountBalances(sampleAccounts, transactions, [], 'USD');
 
     // Calculate Balance Sheet components directly
     let totalAssets = 0;

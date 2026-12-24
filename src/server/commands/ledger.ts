@@ -1,3 +1,4 @@
+import { booksCurrency } from '../../lib/bookCurrency';
 import { WRITERS } from './types';
 import { writerRoleRequired } from './sharedRefusals';
 import { optionalText, z } from '../../lib/validation';
@@ -36,7 +37,7 @@ async function prepareJournal(ctx: Omit<CommandContext, 'prepared' | 'afterCommi
   if (raw.workspaceId !== ctx.workspaceId) throw new HttpError('Input workspaceId must match the command workspace', 400);
   // RV2: reversalEventId / parentEventId are the server's to set (a sent one would make the entry unreversible)
   const draft = { ...stripServerOwnedEntryFields(raw), uid: ctx.actor } as Record<string, unknown>;
-  if (!draft.totalAmountCents) draft.totalAmountCents = getAbsoluteTotal(draft as unknown as Transaction);
+  if (!draft.totalAmountCents) draft.totalAmountCents = getAbsoluteTotal(draft as unknown as Transaction, booksCurrency(ctx.workspace));
   const parsed = TransactionSchema.safeParse(draft);
   if (!parsed.success) throw Object.assign(new HttpError('Schema validation failed', 400), { details: parsed.error.issues });
   const docKey = documentPostedByServer({ transactions: [parsed.data] });
@@ -117,7 +118,7 @@ export const journalCreateCommand: CommandDefinition<typeof journalCreateInput, 
   inverse() { return null; },
   risk: 'normal',
   describe: {
-    sentence: 'Create a balanced journal entry when recording a bookkeeping adjustment, and do not use it to issue invoices, receive payments, or bypass a source document.',
+    sentence: 'Create a balanced journal entry: transfer or move money between two of the business\'s own accounts (bank, cash, savings, card), record money the owner puts in or takes out, or make a bookkeeping adjustment or correction. Do not use it to issue invoices, receive payments, or bypass a source document.',
     example: { transaction: { workspaceId: 'ws_123', date: '2026-06-30', description: 'Record depreciation', lines: [{ accountId: 'acc_expense', amountCents: 10000 }, { accountId: 'acc_asset', amountCents: -10000 }] } },
     refusals: [
       { code: 'INVALID_INPUT', when: 'The entry is missing required fields, has invalid cents, or does not balance.', next: 'Correct the entry and make sure its lines add to zero.' },

@@ -22,6 +22,7 @@ import type { EvidenceProposal } from '../integrations/evidenceIntake';
 import { progressOf } from './agentRunView';
 import { entryCounts } from './billSourceGuard';
 import type { AgentRunPhase, AgentRunRecord } from './agentRuns';
+import { ASSISTANT_HOLD_MS, assistantLimitRefusal, assistantUsage } from '../middleware/planCapacity';
 
 /** A finished or cancelled run is kept this long. Daily preparation counts on it to know which files were tried. */
 export const RUN_KEPT_DAYS = 30;
@@ -138,9 +139,9 @@ export async function updateRunFenced(
   job: BackgroundJobRecord,
   run: AgentRunRecord,
   phase: AgentRunPhase,
+  now: Date = new Date(),
 ): Promise<boolean> {
   const progress = stepProgress(run, phase);
-  const now = new Date();
   const nowIso = now.toISOString();
   const leaseExpiresAt = new Date(now.getTime() + DEFAULT_LEASE_SECONDS * 1000).toISOString();
   return db.runTransaction(async tx => {
@@ -301,8 +302,9 @@ export async function handleJobFailure(
   job: BackgroundJobRecord,
   error: unknown,
   progress?: BackgroundJobProgress,
+  now: Date = new Date(),
 ): Promise<void> {
-  const failed = await failBackgroundJob(db, { jobId: job.id, leaseToken: job.leaseToken!, error, progress });
+  const failed = await failBackgroundJob(db, { jobId: job.id, leaseToken: job.leaseToken!, error, progress, now });
   if (!failed.ok) return;
   const runId = String(job.payload.runId || '');
   const run = await findRun(db, job.workspaceId, runId);
@@ -320,7 +322,7 @@ export async function handleJobFailure(
     return;
   }
   const redacted = redactJobError(error);
-  const nowIso = new Date().toISOString();
+  const nowIso = now.toISOString();
   if (failed.deadLettered) {
     let next: AgentRunRecord = {
       ...run,
@@ -388,4 +390,36 @@ export async function cleanupUnrecordedDrafts(db: Firestore, run: AgentRunRecord
   for (const bill of bills.docs) {
     if (!recorded.has(bill.id) && bill.data()?.status === 'draft') await cleanupCancelledDraft(db, job, run.id, run.actorUid, bill.id);
   }
+}
+
+/** #1470 D11: a run that needs a model stops with this code when the AI allowance is used up. */
+export const AI_BUDGET_EXPIRED = 'AI_BUDGET_EXPIRED' as const;
+
+/**
+ * Expire a run whose allowance was already used up before it could call the model. A background run
+ * that makes no model call has no reservation, so it never checks or consumes the allowance and never
+ * expires here. The run's own in-flight reservation is left out of the check, then released by the
+ * standard failure handler. Returns the refusal message, or null when the run may continue.
+ */
+export async function expireAgentRunBudget(db: Firestore, run: AgentRunRecord, now: Date): Promise<string | null> {
+  if (!run.reservationId || run.usageSettled) return null;
+  const ws = (await db.collection('workspaces').doc(run.workspaceId).get()).data();
+  if (!ws) return null;
+  const usage = (await assistantUsage(db, run.workspaceId, ws, now))!;
+  const own = (await db.collection('billingLedgerTraces').doc(run.reservationId).get()).data() as
+    { aiCredits?: unknown; timestamp?: unknown; assistantTurn?: { reserved?: unknown } } | undefined;
+  // assistantUsage counts a row's model turn for the whole month, including a lapsed reservation,
+  // but counts the reservation's credit hold only while it has not lapsed. Subtract the own model turn
+  // whenever it is in this month; subtract the own credit hold only while it is still counted there.
+  const at = typeof own?.timestamp === 'string' ? own.timestamp : '';
+  const inMonth = own?.assistantTurn?.reserved === true && at.slice(0, 7) === usage.month;
+  const held = inMonth && at >= new Date(now.getTime() - ASSISTANT_HOLD_MS).toISOString();
+  const ownCredits = Number(own?.aiCredits);
+  const hold = held && Number.isFinite(ownCredits) ? Math.max(0, ownCredits) : 0;
+  const base = {
+    ...usage,
+    modelTurns: Math.max(0, usage.modelTurns - (inMonth ? 1 : 0)),
+    credits: { ...usage.credits!, used: Math.max(0, usage.credits!.used - hold) },
+  };
+  return assistantLimitRefusal(base)?.message ?? null;
 }

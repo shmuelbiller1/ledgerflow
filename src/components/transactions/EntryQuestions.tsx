@@ -6,6 +6,9 @@ import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { ASKER_ROLES, MAX_QUESTION, questionProblem } from '../../lib/clientQueries';
 import { askAboutEntry, useClientQueries } from '../../services/clientQueryActions';
 import ClientQueryThread from '../ledger/ClientQueryThread';
+import { transactionsWords } from '../../locales/areas/transactions';
+import { useArea } from '../../locales/useArea';
+import { sendOnEnter } from '../../lib/sendOnEnter';
 
 /**
  * "Ask about this entry" (BD-07) in the entry's edit window: the questions already asked about it,
@@ -13,6 +16,7 @@ import ClientQueryThread from '../ledger/ClientQueryThread';
  * is notified and answers here or on the Questions screen.
  */
 export default function EntryQuestions({ transactionId }: { transactionId: string }) {
+  const t = useArea(transactionsWords);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId) || '';
   const uid = useAuthStore(s => s.user?.uid) || '';
   const role = useCurrentRole();
@@ -35,7 +39,7 @@ export default function EntryQuestions({ transactionId }: { transactionId: strin
       setQuestion('');
       setAsking(false);
       reload();
-      toast.success('Question sent. The owner gets a notification.');
+      toast.success(t('entryQuestions.questionSentOwnerGetsNotification'));
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
     } finally { setBusy(false); }
@@ -46,23 +50,23 @@ export default function EntryQuestions({ transactionId }: { transactionId: strin
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id={`${boxId}-title`} className="text-sm font-semibold text-[var(--text)] flex items-center gap-2">
           <MessageCircleQuestion className="w-4 h-4" aria-hidden="true" />
-          Questions about this entry{queries.length ? ` (${queries.length})` : ''}
+          {t('entryQuestions.questionsAboutEntry', { value: queries.length ? ` (${queries.length})` : '' })}
         </h3>
         {mayAsk && !asking && (
           <button type="button" onClick={() => setAsking(true)} className="rounded-xl border border-[var(--line)] px-3 py-1.5 text-xs font-semibold text-[var(--text)] hover:bg-[var(--ink)]">
-            Ask about this entry
+            {t('entryQuestions.askAboutEntry')}
           </button>
         )}
       </div>
       {asking && (
         <div className="space-y-2 rounded-2xl border border-[var(--line)] bg-[var(--ink)] p-3">
-          <label htmlFor={boxId} className="text-xs font-semibold text-[var(--muted)]">Your question for the owner (for example: what was this for, and which receipt goes with it?)</label>
-          <textarea id={boxId} value={question} onChange={e => setQuestion(e.target.value)} maxLength={MAX_QUESTION} rows={3} placeholder="Write @name (their email before the @) to tell someone"
+          <label htmlFor={boxId} className="text-xs font-semibold text-[var(--muted)]">{t('entryQuestions.yourQuestionOwnerExampleWhat')}</label>
+          <textarea id={boxId} value={question} onChange={e => setQuestion(e.target.value)} onKeyDown={sendOnEnter(() => { if (!busy && question.trim().length >= 3) void ask(); })} enterKeyHint="send" maxLength={MAX_QUESTION} rows={3} placeholder={t('entryQuestions.writeNameTheirEmailBefore')}
             className="input-field w-full rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text)]" />
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => { setAsking(false); setQuestion(''); }} className="px-3 py-1.5 text-xs font-semibold text-[var(--muted)]">Cancel</button>
+            <button type="button" onClick={() => { setAsking(false); setQuestion(''); }} className="px-3 py-1.5 text-xs font-semibold text-[var(--muted)]">{t('entryLinks.cancel')}</button>
             <button type="button" onClick={ask} disabled={busy || question.trim().length < 3} className="rounded-xl bg-[var(--text)] px-3 py-1.5 text-xs font-semibold text-[var(--surface)] disabled:opacity-50">
-              {busy ? 'Sending…' : 'Send question'}
+              {busy ? t('entryQuestions.sending') : t('entryQuestions.sendQuestion')}
             </button>
           </div>
         </div>

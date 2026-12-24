@@ -29,7 +29,7 @@ describe('ARCH-6: one dimension engine in every report', () => {
       ] },
       { accountId: 'cash', amountCents: -10_001, dimensions: { property: 'House 1' } },
     ]);
-    const report = profitByLabel(accounts, [bill], 'property', '2026-03-01', '2026-03-31');
+    const report = profitByLabel(accounts, [bill], 'property', '2026-03-01', '2026-03-31', 'USD');
     const expense = Object.fromEntries(report.columns.map(c => [c.value, c.expense]));
     assert.equal(expense['House 1'] + expense['House 2'], 10_001);
     assert.ok(Math.abs(expense['House 1'] - expense['House 2']) <= 1, JSON.stringify(expense));
@@ -40,7 +40,7 @@ describe('ARCH-6: one dimension engine in every report', () => {
     const line: TransactionLine = { accountId: 'repairs', amountCents: 1_000, baseAmountCents: 3_337, splitAllocations: [
       { dimensions: { property: 'A' }, weight: 1 }, { dimensions: { property: 'B' }, weight: 1 }, { dimensions: { property: 'A' }, weight: 1 },
     ] };
-    const parts = lineLabelShares(line, undefined, 'property');
+    const parts = lineLabelShares(line, undefined, 'property', 'USD');
     assert.deepEqual(parts.map(p => p.value), ['A', 'B']);
     assert.equal(parts.reduce((s, p) => s + p.line.amountCents, 0), 1_000);
     assert.equal(parts.reduce((s, p) => s + (p.line.baseAmountCents ?? 0), 0), 3_337);
@@ -49,9 +49,9 @@ describe('ARCH-6: one dimension engine in every report', () => {
 
   test('allocations that do not name the label, or weights that cannot share, leave the line whole', () => {
     const other: TransactionLine = { accountId: 'repairs', amountCents: 500, dimensions: { property: 'A' }, splitAllocations: [{ dimensions: { project: 'X' }, weight: 1 }] };
-    assert.deepEqual(lineLabelShares(other, undefined, 'property').map(p => [p.value, p.line.amountCents]), [['A', 500]]);
+    assert.deepEqual(lineLabelShares(other, undefined, 'property', 'USD').map(p => [p.value, p.line.amountCents]), [['A', 500]]);
     const broken: TransactionLine = { accountId: 'repairs', amountCents: 500, splitAllocations: [{ dimensions: { property: 'A' }, weight: -1 }, { dimensions: { property: 'B' }, weight: 2 }] };
-    assert.deepEqual(lineLabelShares(broken, undefined, 'property').map(p => p.line.amountCents), [500]);
+    assert.deepEqual(lineLabelShares(broken, undefined, 'property', 'USD').map(p => p.line.amountCents), [500]);
   });
 
   test('property: for any ledger and any label, the columns add back to the P&L, account by account', () => {
@@ -75,8 +75,8 @@ describe('ARCH-6: one dimension engine in every report', () => {
         lines.push({ accountId: 'cash', amountCents: -net, ...(rnd(2) ? { dimensions: { property: values[rnd(3)] } } : {}) });
         ledger.push(entry(`e${run}-${e}`, lines));
       }
-      const report = profitByLabel(accounts, ledger, 'property', '2026-03-01', '2026-03-31');
-      const pl = computeProfitAndLoss(accounts, ledger, '2026-03-01', '2026-03-31');
+      const report = profitByLabel(accounts, ledger, 'property', '2026-03-01', '2026-03-31', 'USD');
+      const pl = computeProfitAndLoss(accounts, ledger, '2026-03-01', '2026-03-31', 'USD');
       for (const key of ['income', 'cogs', 'expense', 'netIncome'] as const) {
         assert.equal(report.columns.reduce((s, c) => s + c[key], 0), report.total[key], `run ${run} ${key}`);
       }

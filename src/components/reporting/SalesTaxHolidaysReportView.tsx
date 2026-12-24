@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
 import ExpandableSection from '../ui/ExpandableSection';
 import { getLocalDateISO } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
@@ -13,15 +14,16 @@ import {
   holidayCalendarCsvRows, holidayCalendarMonthsForYear, holidayCalendarStatesForYear, holidayCalendarYears, nextHolidayWindow,
 } from '../../lib/tax/usSalesTaxHolidayCalendar';
 import { useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 
 const capWords = bandCapWords;
 
 const KIND_WORDS: Record<string, string> = {
-  'exempt': 'qualifying items carry no sales tax in the window',
-  'reduced-rate': 'the rate falls — it is not zero, and local tax may still apply',
-  'restricted-purchaser': 'only a named class of buyer is relieved; the goods are not tax-free',
+  get 'exempt'() { return reportingWords.t('salesTaxHolidaysReportView.qualifyingItemsCarryNoSales'); },
+  get 'reduced-rate'() { return reportingWords.t('salesTaxHolidaysReportView.rateFallsNotZeroLocal'); },
+  get 'restricted-purchaser'() { return reportingWords.t('salesTaxHolidaysReportView.onlyNamedClassBuyerRelieved'); },
 };
 
 /**
@@ -35,7 +37,7 @@ const KIND_WORDS: Record<string, string> = {
 export default function SalesTaxHolidaysReportView({ today = '' }: { today?: string }) {
   const reportText = useReportText();
   const [asOf, setAsOf] = useState(today || getLocalDateISO());
-  const [stateFilter, setStateFilter] = useState<string>('all');
+  const [stateFilter, setStateFilter] = useKeptState<string>('report.sales-tax-holidays.stateFilter', 'all');
   const [checkState, setCheckState] = useState<string>('TX');
   const [checkBand, setCheckBand] = useState<string>('clothing-footwear');
   const [checkPrice, setCheckPrice] = useState<string>('45.00');

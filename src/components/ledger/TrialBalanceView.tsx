@@ -21,6 +21,7 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { isPostable, lineAmount, isTransactionInDateRange } from '../../lib/txFilters';
 import { useFinancialReporting, ServerTrialBalanceData } from '../../hooks/useFinancialReporting';
 import MonthNavigator from '../ui/MonthNavigator';
+import { useReportMoney } from '../../hooks/useReportMoney';
 import { csvMoneyForBook, downloadCsv } from '../../lib/csvExport';
 import { minorToMajor } from '../../lib/currencyMinorUnits';
 import { ACCOUNT_GROUP_INDENT_PX, accountGroupLayout, groupSubtotals, toggleAccountGroup, visibleGroupRows } from '../../lib/accountGroups';
@@ -36,7 +37,10 @@ import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import PrintLayoutControl from '../reporting/PrintLayoutControl';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from '../reporting/useReportText';
+import { statementsWords } from '../../locales/areas/statements';
+import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { stateWord } from '../../lib/stateWord';
 
 /** the trial balance worked out here also reads the journal entries */
 const TB_COLLECTIONS = [...STATEMENT_COLLECTIONS, 'journalEntries'] as const;
@@ -57,6 +61,7 @@ type SortField = 'code' | 'name' | 'type' | 'debit' | 'credit';
 type SortDir = 'asc' | 'desc';
 
 export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown, asOfDate: pageAsOfDate }: TrialBalanceViewProps) {
+  const t = useArea(statementsWords);
   const bookCurrency = useBookCurrency();
   const reportText = useReportText();
   const transactions = useLedgerStore(s => s.transactions || []);
@@ -66,6 +71,7 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
   const dataHealth = useScreenDataHealth(['accounts', 'transactions', 'journalEntries']);
   
   const [asOfDate, setAsOfDate] = usePageSyncedState(pageAsOfDate || '', pageAsOfDate, () => format(new Date(), 'yyyy-MM-dd'));
+  useReportMoney({ asOf: asOfDate });
   // L-123 step 3c: the browser-side sum reads the server's balances through the oldest loaded day
   const { entries: balanceTx, serverAsOf } = useBalanceEntries(transactions, asOfDate);
   const [sortField, setSortField] = useState<SortField>('code');
@@ -318,11 +324,11 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
 
   const handleExportExcel = async () => {
     const columns = [
-      { header: 'Account Code', key: 'code', width: 15 },
-      { header: 'Account Name', key: 'name', width: 35 },
-      { header: 'Classification', key: 'type', width: 18 },
-      { header: 'Debit ($)', key: 'debit', width: 16 },
-      { header: 'Credit ($)', key: 'credit', width: 16 },
+      { header: t('trialBalanceView.accountCode'), key: 'code', width: 15 },
+      { header: t('balanceSheetView.accountName'), key: 'name', width: 35 },
+      { header: t('trialBalanceView.classification'), key: 'type', width: 18 },
+      { header: t('trialBalanceView.debit'), key: 'debit', width: 16 },
+      { header: t('trialBalanceView.credit'), key: 'credit', width: 16 },
     ];
 
     const rows = trialBalance.lines.map(line => ({
@@ -573,7 +579,7 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
                         {row.member.name}
                       </p>
                       <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">
-                        {row.member.type} {reportText('r.classification', 'Classification •')} {((row.member as typeof row.member & { category?: string }).category) || reportText('r.standard', 'Standard')}
+                        {stateWord(row.member.type)} {reportText('r.classification', 'Classification •')} {((row.member as typeof row.member & { category?: string }).category) || reportText('r.standard', 'Standard')}
                       </p>
                     </div>
                   </div>

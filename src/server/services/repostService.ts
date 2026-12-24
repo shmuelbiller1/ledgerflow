@@ -2,7 +2,7 @@
  * EG-1 step 1 (docs/design/EG-1-repost-engine.md): the repost run for `stock-cost`. For each item marked in
  * `repostQueue` (the lf_repost_mark trigger on stockMoves), ONE database transaction reads the item's history,
  * replays it in date order (ties: the order written) with the same moving-average formula as the posting
- * (movingAverageCents), and works out what each live sale (invoice or delivery cost of goods) and each customer
+ * (averageAfter), and works out what each live sale (invoice or delivery cost of goods) and each customer
  * return (credit-return-auto, which comes back at its sale's cost) should have been valued at. An entry whose value
  * differs from what is in the books for it (the entry plus every live earlier correction of it) gets ONE adjustment
  * entry for the remaining difference, on the entry's own accounts and labels (each line scaled by the difference,
@@ -22,6 +22,7 @@
  * Open-question defaults of the design are used: run on request only; the entry's day; leave below-zero sales;
  * move to today unless strictLock; adjustment entries; owners and accountants.
  */
+import { workspaceIn } from '../db/oneSaving';
 import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { FieldValue } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
@@ -33,7 +34,7 @@ import { DELIVERY_COGS_TYPE } from '../../lib/deliveries';
 import { SALES_RETURN_TYPE } from '../../lib/salesReturns';
 import { compareMoves, ownedStockMoves, type StockMove } from '../../lib/stockMoves';
 import type { Transaction } from '../../types';
-import { movingAverageCents, unitCostMicroCentsOf } from './cogsStockService';
+import { averageAfter, costFields, unitCostMicroCentsOf, valueOfUnits } from '../../lib/averageCost';
 import { ledgerWrite } from './ledgerDoor';
 import { stockMovesReady, writeStockMoves } from './stockMoveService';
 import { writeServerAuditLog } from './auditLogService';
@@ -43,7 +44,6 @@ import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency'
 export { REPOST_COGS_TYPE };
 
 export const HISTORY_INCOMPLETE = 'history-incomplete';
-const PURCHASE_KINDS = ['purchase', 'purchase-reversal', 'purchase-return', 'purchase-return-reversal'];
 const round6 = (n: number) => Math.round(n * 1e6) / 1e6;
 
 /** The books' currency, or a refusal: these amounts are kept in it, so there is no dollar default. */
@@ -129,24 +129,32 @@ const text = (v: unknown) => (typeof v === 'string' && v ? v : '');
 /** Stock changes valued at the average of their day and corrected with it: sales, customer returns, and the moves
  * an owner records on Inventory (adjustments, counts, manual cost of goods). Opening stock is a basis, like a purchase. */
 const ADJUST_KINDS = ['adjustment', 'count', 'manual-cogs'];
-const BASIS_KINDS = [...PURCHASE_KINDS, 'opening'];
 
-/** The replay of one item's history: the average, and what each sale, return or adjustment should have been valued at. */
-export function replay(moves: Move[], entries: Map<string, Entry>, fromDate: string) {
+/** What the books say beside the moves: what earlier corrections put into the stock's value per entry, the entries posted at a
+ * standard cost, and the pairs of an entry and its reversal on the same day: together they are nothing. */
+export interface ReplayBooks { corrected: Map<string, number>; standard: Set<string>; undone?: Set<string> }
+
+/**
+ * The replay of one item's history: the average, and what each sale, return or adjustment should have been valued at.
+ * Like the posting, every move takes its value along (src/lib/averageCost.ts): the corrected one, or what is in the books
+ * where nothing is corrected. So at the end the units on hand × the average is what the corrected books carry.
+ */
+export function replay(moves: Move[], entries: Map<string, Entry>, fromDate: string, books?: ReplayBooks) {
+  const replayBooks = books ?? { corrected: new Map<string, number>(), standard: new Set<string>() };
   const byDate = [...moves].sort(compareMoves);
   const undoneLanded = new Set(moves.filter(m => m.kind === 'landed-cost' && m.correctsTxId).map(m => String(m.correctsTxId)));
   let qty = 0;
   // INV-02: the replay's average runs in micro-cent precision like the posting (the item's
   // unitCostMicroCents carries a fractional average a cent-rounded replay would lose)
   let cost = 0;
-  const saleUnit = new Map<string, number>();
+  const sales = new Map<string, { quantity: number; cents: number; back: number; backCents: number }>();
   const valued: Array<{ entry: Entry; move: Move; of: RepostCorrection['of']; date: string; cents: number }> = [];
   const notCorrected: RepostKeyResult['notCorrected'] = [];
   let refuse = '';
   for (const m of byDate) {
     const q = Number(m.quantity) || 0;
     const day = String(m.date).slice(0, 10);
-    if (m.kind === 'cost-repost') continue;
+    if (m.kind === 'cost-repost' || replayBooks.undone?.has(String(m.transactionId || ''))) continue;
     if (m.kind === 'revaluation') {
       // its entry revalued the quantity of that day at the old average: both may now be wrong
       if (day >= fromDate && !refuse) refuse = `it was revalued on ${day}, after the change: revalue it again instead`;
@@ -160,18 +168,17 @@ export function replay(moves: Move[], entries: Map<string, Entry>, fromDate: str
       if (undoneLanded.has(String(m.transactionId || '')) || m.correctsTxId) continue;
       const value = Number(m.valueCents) || 0;
       if (day >= fromDate && !refuse) refuse = `a landed cost was posted on ${day}, after the change: undo it (Landed cost → Undo) and land it again`;
-      else if (qty > 0) cost = movingAverageCents(qty, cost, value * 1_000_000, qty);
+      else if (qty > 0) cost = averageAfter(qty, cost, 0, value);
       else if (value !== 0 && !refuse) refuse = `a landed cost on ${day} has no stock on hand to go to in the replay: undo it and land it again`;
       continue;
     }
     const after = round6(qty + q);
     // M-21 step 2: a receipt under standard-cost posting carries its actual cost beside the standard value
     // it posted at; the replay's average keeps the actual basis (the books carry the stock at the standard)
-    if (BASIS_KINDS.includes(m.kind) && after > 0) cost = movingAverageCents(qty, cost, (Number(m.actualValueCents ?? m.valueCents) || 0) * 1_000_000, after);
+    let value = (Number(m.actualValueCents ?? m.valueCents) || 0) + (replayBooks.corrected.get(String(m.transactionId || '')) || 0);
     const entry = m.transactionId ? entries.get(m.transactionId) : undefined;
     const meta = (entry?.metadata || {}) as Record<string, unknown>;
     if (entry && m.kind === 'sale') {
-      saleUnit.set(`${text(meta.invoiceId)}|${text(meta.cogsForLineId)}`, cost);
       // M-21 step 2: a sale posted at the standard carries its COGS at quantity × standard, not the moving
       // average; a backdated receipt must not reprice it. Leave standard-posted sales alone (no correction),
       // and value their returns at the standard too (set below from the move's own standard value).
@@ -182,18 +189,29 @@ export function replay(moves: Move[], entries: Map<string, Entry>, fromDate: str
       }
       if (day >= fromDate) {
         if (after < 0) notCorrected.push({ transactionId: entry.id, date: day, reason: 'sold below zero: count the stock' });
-        else valued.push({ entry, move: m, of: 'sale', date: day, cents: Math.round(-q * cost / 1_000_000) });
+        else {
+          value = valueOfUnits(q, cost);
+          valued.push({ entry, move: m, of: 'sale', date: day, cents: -value });
+        }
       }
-    } else if (entry && m.kind === 'return' && day >= fromDate) {
-      const unit = meta.type === SALES_RETURN_TYPE ? saleUnit.get(`${text(meta.invoiceId)}|${text(meta.returnForLineId)}`) : undefined;
+      sales.set(`${text(meta.invoiceId)}|${text(meta.cogsForLineId)}`, { quantity: -q, cents: -value, back: 0, backCents: 0 });
+    } else if (entry && m.kind === 'return') {
+      const sale = meta.type === SALES_RETURN_TYPE ? sales.get(`${text(meta.invoiceId)}|${text(meta.returnForLineId)}`) : undefined;
       if (meta.standard === true) {
         // M-21 step 2: a return of a standard-posted sale comes back at the standard, not the average
-        if (!refuse) refuse = `a return on ${day} was posted at the standard cost: the cost replay does not reprice standard-posted entries, so it cannot correct them. Revalue the stock or undo the backdated change instead.`;
+        if (day >= fromDate && !refuse) refuse = `a return on ${day} was posted at the standard cost: the cost replay does not reprice standard-posted entries, so it cannot correct them. Revalue the stock or undo the backdated change instead.`;
         qty = after;
         continue;
       }
-      if (unit === undefined) notCorrected.push({ transactionId: entry.id, date: day, reason: 'a return whose sale is not in the replay' });
-      else valued.push({ entry, move: m, of: 'return', date: day, cents: Math.round(q * unit / 1_000_000) });
+      if (sale) {
+        // as the credit note posts it (salesReturns.ts): the line's share so far, less what came back before
+        sale.back = round6(sale.back + q);
+        if (day >= fromDate) {
+          value = Math.max(0, (sale.back >= sale.quantity ? sale.cents : Math.round(sale.cents * sale.back / sale.quantity)) - sale.backCents);
+          valued.push({ entry, move: m, of: 'return', date: day, cents: value });
+        }
+        sale.backCents += value;
+      } else if (day >= fromDate) notCorrected.push({ transactionId: entry.id, date: day, reason: 'a return whose sale is not in the replay' });
     } else if (ADJUST_KINDS.includes(m.kind) && q !== 0 && day >= fromDate) {
       if (meta.standard === true) {
         // M-21 step 2: an adjustment posted at the standard is left alone, like a standard-posted sale
@@ -202,19 +220,36 @@ export function replay(moves: Move[], entries: Map<string, Entry>, fromDate: str
         continue;
       }
       if (!entry) { if (!refuse) refuse = `its ${m.kind} on ${day} has no entry in the books to correct`; }
-      else valued.push({ entry, move: m, of: 'adjustment', date: day, cents: Math.round(Math.abs(q) * cost / 1_000_000) });
+      else {
+        value = valueOfUnits(q, cost);
+        valued.push({ entry, move: m, of: 'adjustment', date: day, cents: Math.abs(value) });
+      }
     }
+    // a transfer moves nothing in or out; what was sold at a standard leaves the average (the actual cost) alone
+    if (!m.kind.startsWith('transfer-') && !replayBooks.standard.has(String(m.transactionId || ''))) cost = averageAfter(qty, cost, q, value);
     qty = after;
   }
   // `cost` stays in whole cents for callers and reports; the exact micro-cent average rides beside it
-  return { valued, notCorrected, cost: Math.round(cost / 1_000_000), costMicroCents: cost, qty, refuse };
+  return { valued, notCorrected, cost: costFields(cost).unitCostCents, costMicroCents: cost, qty, refuse };
+}
+
+/** The entries that a reversal on the same day took back in full, with that reversal: kept in the replay, the goods would leave
+ * and come back, and what their leaving left behind at zero on hand would be lost. */
+function undonePairs(moves: Move[], reverses: Map<string, string>): Set<string> {
+  const of = (id: string) => moves.filter(m => m.transactionId === id && m.kind !== 'cost-repost');
+  const undone = new Set<string>();
+  for (const [id, original] of reverses) {
+    const pair = original ? [...of(original), ...of(id)] : [];
+    if (of(original).length && new Set(pair.map(m => String(m.date).slice(0, 10))).size === 1 && !round6(pair.reduce((s, m) => s + (Number(m.quantity) || 0), 0))) undone.add(id).add(original);
+  }
+  return undone;
 }
 
 /** Reads, replays and (unless a dry run or refused) writes one key, in the transaction `t`. */
 async function repostStockCost(db: Firestore, t: DbTransaction, input: RepostRunInput, row: RepostQueueRow, queueId: string): Promise<RepostKeyResult> {
   const { workspaceId, user } = input;
   const itemId = row.key;
-  const ws = (await t.get(db.collection('workspaces').doc(workspaceId))).data() || {};
+  const ws = await workspaceIn(db, t, workspaceId) || {};
   const itemSnap = await t.get(db.collection('inventory').doc(itemId));
   const item = itemSnap.exists ? itemSnap.data() || {} : null;
   const lockDate = typeof ws.lockDate === 'string' && ws.lockDate ? ws.lockDate : null;
@@ -244,7 +279,7 @@ async function repostStockCost(db: Firestore, t: DbTransaction, input: RepostRun
     if (!input.dryRun) t.set(queueRef, { status: 'blocked', blockedBy: HISTORY_INCOMPLETE, ...stamp() }, { merge: true });
     return result;
   }
-  const ids = [...new Set(moves.filter(m => (m.kind === 'sale' || m.kind === 'return' || ADJUST_KINDS.includes(m.kind)) && m.transactionId).map(m => String(m.transactionId)))];
+  const ids = [...new Set(moves.filter(m => (/^(sale|return)|-reversal$/.test(m.kind) || ADJUST_KINDS.includes(m.kind)) && m.transactionId).map(m => String(m.transactionId)))];
   const adjustIds = new Set(moves.filter(m => ADJUST_KINDS.includes(m.kind)).map(m => String(m.transactionId || '')));
   const snaps = ids.length ? await t.getAll(...ids.map(id => db.collection('transactions').doc(id))) : [];
   const reversed = new Set<string>();
@@ -253,6 +288,8 @@ async function repostStockCost(db: Firestore, t: DbTransaction, input: RepostRun
     snap.docs.filter(d => isPostable(d.data() as Transaction)).forEach(d => reversed.add(String(d.data().metadata?.reversesTxId)));
   }
   const entries = new Map<string, Entry>();
+  const standard = new Set(snaps.filter(s => s.data()?.metadata?.standard === true).map(s => s.id));
+  for (const s of snaps) if (standard.has(String(s.data()?.metadata?.reversesTxId || ''))) standard.add(s.id);
   for (const s of snaps) {
     const e = s.exists ? ({ ...s.data(), id: s.id } as Entry) : null;
     const type = e?.metadata?.type;
@@ -260,6 +297,7 @@ async function repostStockCost(db: Firestore, t: DbTransaction, input: RepostRun
     if (!isPostable(e) || e.reversalEventId || reversed.has(e.id)) continue;
     entries.set(e.id, e);
   }
+  const undone = undonePairs(moves, new Map(snaps.map(s => [s.id, text(s.data()?.metadata?.reversesTxId)])));
   // the live corrections already posted for this item, per corrected entry (finding 3: post only what remains)
   const earlier = (await t.get(db.collection('transactions').where('workspaceId', '==', workspaceId).where('metadata.repostKey', '==', itemId))).docs
     .map(d => ({ ...d.data(), id: d.id }) as Entry).filter(e => e.metadata?.repostKind === STOCK_COST_KIND);
@@ -269,14 +307,16 @@ async function repostStockCost(db: Firestore, t: DbTransaction, input: RepostRun
     snap.docs.filter(d => isPostable(d.data() as Transaction)).forEach(d => earlierReversed.add(String(d.data().metadata?.reversesTxId)));
   }
   const correctedBy = new Map<string, { cents: number; count: number }>();
+  const corrected = new Map<string, number>();
   for (const e of earlier) {
     const target = String(e.metadata?.correctsTxId || '');
     const was = correctedBy.get(target) || { cents: 0, count: 0 };
     const live = isPostable(e) && !e.reversalEventId && !earlierReversed.has(e.id);
+    if (live) corrected.set(target, (corrected.get(target) || 0) + (Number(e.metadata?.stockValueCents) || 0));
     correctedBy.set(target, { cents: was.cents + (live ? Number(e.metadata?.deltaCents) || 0 : 0), count: was.count + 1 });
   }
 
-  const replayed = replay(moves, entries, row.fromDate);
+  const replayed = replay(moves, entries, row.fromDate, { corrected, standard, undone });
   if (replayed.refuse) {
     result.status = 'refused';
     result.reason = `${result.name}: ${replayed.refuse}. Nothing was posted for it.`;
@@ -294,9 +334,10 @@ async function repostStockCost(db: Firestore, t: DbTransaction, input: RepostRun
     const deltaCents = v.cents - beforeCents;
     if (deltaCents === 0) continue;
     const original = v.entry.lines || [];
-    // the Inventory line is the one that moved the item's value; the other side is the line of the opposite sign
+    // the Inventory line is the one that moved the item's value; the other side is the line on another account (a count of
+    // several items has more than one Inventory line, and its difference can have either sign)
     const stockLine = original.find(l => Number(l.amountCents) === moved && moved !== 0);
-    const offsetLine = [...original].reverse().find(l => Math.sign(Number(l.amountCents)) === -Math.sign(moved));
+    const offsetLine = stockLine && [...original].reverse().find(l => l.accountId !== stockLine.accountId);
     if (!stockLine || !offsetLine) {
       result.status = 'refused';
       result.reason = `${result.name}: the entry ${v.entry.id} does not show which lines moved its value, so it cannot be corrected. Nothing was posted for it.`;
@@ -357,12 +398,14 @@ async function repostStockCost(db: Firestore, t: DbTransaction, input: RepostRun
         : text(meta.deliveryId) ? { documentType: 'delivery' as const, documentId: text(meta.deliveryId) } : {};
     writtenMoves.push({
       workspaceId, itemId, itemName: result.name, date: c.date, kind: 'cost-repost' as const, quantity: 0, quantityBefore: quantity, quantityAfter: quantity,
-      unitCostCents: replayed.cost, valueCents: c.direction * c.deltaCents, transactionId: c.entryId, correctsTxId: c.correctsTxId, ...doc, uid: user.uid,
+      unitCostCents: replayed.cost, valueCents: c.direction * c.deltaCents, transactionId: c.entryId, correctsTxId: c.correctsTxId, ...doc,
+      // the warehouse whose Inventory the correction changes
+      ...(c.lines[0]?.dimensions?.location ? { locationId: c.lines[0].dimensions.location } : {}), uid: user.uid,
     });
   }
   writeStockMoves(db, t, writtenMoves);
   result.posted = prepared.length;
-  if (replayed.cost !== oldCost || replayed.costMicroCents !== unitCostMicroCentsOf(item)) t.update(db.collection('inventory').doc(itemId), { unitCostCents: replayed.cost, unitCostMicroCents: replayed.costMicroCents, updatedAt: FieldValue.serverTimestamp() });
+  if (replayed.cost !== oldCost || replayed.costMicroCents !== unitCostMicroCentsOf(item)) t.update(db.collection('inventory').doc(itemId), { ...costFields(replayed.costMicroCents), updatedAt: FieldValue.serverTimestamp() });
   t.set(queueRef, { status: 'clean', blockedBy: null, ...stamp() }, { merge: true });
   await writeServerAuditLog({
     workspaceId, uid: user.uid, email: user.email, action: 'repost', entityType: STOCK_COST_KIND, entityId: itemId,

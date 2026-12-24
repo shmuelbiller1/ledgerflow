@@ -11,9 +11,11 @@
 
 export type ConsignmentKind = 'from-supplier' | 'at-customer';
 
+import { unitCostMicroCentsOf, valueOfUnits } from './averageCost';
 import { minorToMajor } from './currencyMinorUnits';
 import { stockByLocation, type StockMove } from './stockMoves';
 import type { DimensionNode } from '../types';
+import { shellWords } from '../locales/areas/shell-words';
 
 export interface ConsignmentItem {
   id: string;
@@ -21,6 +23,7 @@ export interface ConsignmentItem {
   sku?: string;
   quantityAtHand: number;
   unitCostCents: number;
+  unitCostMicroCents?: number;
   unitPriceCents?: number;
   measurementUnit?: string;
   consignment?: string;
@@ -39,11 +42,11 @@ export interface ConsignmentRow {
   measurementUnit?: string;
 }
 
-export const CONSIGNMENT_OPTIONS: Array<{ value: string; label: string; description: string }> = /* @__PURE__ */ (() => [
-  { value: '', label: 'Not consignment', description: 'Ordinary stock of this business.' },
-  { value: 'from-supplier', label: 'Held from a supplier', description: 'The supplier still owns it; it sits here until it sells.' },
-  { value: 'at-customer', label: 'Ours, held elsewhere', description: 'Our stock is at a customer, showroom or repair shop.' },
-])();
+export const CONSIGNMENT_OPTIONS: Array<{ value: string; label: string; description: string }> = [
+  { value: '', get label() { return shellWords.t('consignmentStock.notConsignment'); }, get description() { return shellWords.t('consignmentStock.ordinaryStockBusiness'); } },
+  { value: 'from-supplier', get label() { return shellWords.t('consignmentStock.heldFromSupplier'); }, get description() { return shellWords.t('consignmentStock.supplierStillOwnsSitsHere'); } },
+  { value: 'at-customer', get label() { return shellWords.t('consignmentStock.oursHeldElsewhere'); }, get description() { return shellWords.t('consignmentStock.ourStockCustomerShowroomRepair'); } },
+];
 
 /** The direction of an item's mark, or undefined when it is ordinary stock. */
 export function consignmentKind(item: { consignment?: string } | null | undefined): ConsignmentKind | undefined {
@@ -61,7 +64,7 @@ export function consignmentLabel(kind: ConsignmentKind | undefined): string {
 
 /** Value at the item's own cost: quantity × unit cost, whole cents (the parts' rule: no made-up value). */
 export function consignmentValueCents(item: ConsignmentItem): number {
-  return Math.round(item.quantityAtHand * item.unitCostCents);
+  return valueOfUnits(item.quantityAtHand, unitCostMicroCentsOf(item));
 }
 
 /** The consignment rows of a list, in the report's order (direction, then name). */

@@ -1,437 +1,17 @@
-import { Transaction, Project, TransactionLine, AnalyticalMetrics, ChartAccount } from "../types";
-import { lineLabel } from '../lib/canonicalLineDimensions';
+import { Transaction, ChartAccount } from "../types";
 import { TruthEngine } from '../modules/integrity/TruthEngine';
 
-import { format, addMonths } from "date-fns";
+import { addMonths } from "date-fns";
 
 import { predictHoltWinters } from "../lib/algorithms";
 import { parseLocalDate } from '../lib/utils';
-import { isPostable, calculateTransactionImpact, lineAmount, isExpenseAccount, isInflow, isOutflow } from '../lib/txFilters';
+import { isPostable, calculateTransactionImpact, isInflow, isOutflow } from '../lib/txFilters';
 import { byCodeUnit } from '../lib/codeUnitOrder';
 import { minorToMajor } from '../lib/currencyMinorUnits';
-import { formatMoney } from '../lib/moneyFormat';
-import { percentOf } from '../lib/percentBar';
-
-export interface Insight {
-  type: string;
-  title: string;
-  description: string;
-  impact: "low" | "medium" | "high" | "critical";
-  confidence: number;
-}
+import { shellWords } from '../locales/areas/shell-words';
+import { screenLocale } from '../lib/monthTitle';
 
 export class StrategicEngine {
-  static analyze(data: { metrics: AnalyticalMetrics; projects: Project[] }, transactions: Transaction[], accounts: ChartAccount[], currency?: string): Insight[] {
-    // Every amount insight below is stated in the caller's book currency; formatMoney's own USD
-    // fallback is the one place a missing currency is decided (for the demo preview's metrics).
-    if (!transactions || transactions.length === 0 || !data?.metrics || !data.metrics.kpis || (data.metrics.kpis.revenue === 0 && data.metrics.kpis.expenses === 0)) {
-      return [];
-    }
-    const insights: Insight[] = [];
-    // Some callers intentionally provide KPI-only snapshots. Treat a missing series as no historical
-    // window rather than crashing the console or inventing data for series-based analysis.
-    const timeSeries = Array.isArray(data.metrics.timeSeries) ? data.metrics.timeSeries : [];
-    const accountMap = new Map(accounts.map(a => [a.id, a]));
-    
-    // 1. Burn Rate Analysis (Deterministic)
-    const currentBurn = data.metrics.kpis.expenses;
-    const prevBurn = data.metrics.kpis.prevExpenses;
-
-    if (prevBurn > 0) {
-      const burnIncrease = ((currentBurn - prevBurn) / prevBurn) * 100;
-      if (burnIncrease > 15) {
-        insights.push({
-          type: "risk",
-          title: "Burn Rate Acceleration",
-          description: `Operational burn has increased by ${burnIncrease.toFixed(1)}% compared to the previous period. Investigate variable overhead.`,
-          impact: "high",
-          confidence: 1.0
-        });
-      }
-    }
-
-    // 2. Liquidity Analytics
-    const netIncome = data.metrics.kpis.revenue - data.metrics.kpis.expenses;
-    if (netIncome < 0 && data.metrics.kpis.expenses > 0) {
-        const totalCash = data.metrics.kpis.totalCash;
-        const runwayMonths = data.metrics.kpis.runwayMonths;
-        
-        if (runwayMonths < 6) {
-          insights.push({
-            type: "risk",
-            title: "Capital Runway Exhaustion",
-            description: `Current burn rates indicate a projected runway of ${runwayMonths.toFixed(1)} months based on ${formatMoney(totalCash, currency)} net liquidity.`,
-            impact: "critical",
-            confidence: 0.95
-          });
-        }
-    }
-
-    // 3. Anomalous Vendor Spike Detection
-    const vendorActivity: Record<string, number[]> = {};
-    const vendorPrices: Record<string, Record<string, number>> = {}; // vendor -> item -> price
-
-    transactions.filter(isPostable).forEach(t => {
-       const vendor = (t.payee || (t.description || "Vendor").split(' ')[0]).toUpperCase();
-       const impact = Math.abs(calculateTransactionImpact(t, accountMap));
-       if (impact === 0) return;
-
-       if (!vendorActivity[vendor]) vendorActivity[vendor] = [];
-       vendorActivity[vendor].push(impact);
-
-       // Deep Item Tracking for Arbitrage
-       const desc = (t.description || '').toLowerCase();
-       if (!vendorPrices[vendor]) vendorPrices[vendor] = {};
-       // Crude item extraction for advice
-       const matches = desc.match(/[a-z]{3,}/g);
-       if (matches) {
-          matches.slice(0, 2).forEach(m => {
-             if (!vendorPrices[vendor][m] || impact < vendorPrices[vendor][m]) {
-                vendorPrices[vendor][m] = impact;
-             }
-          });
-       }
-    });
-
-    // Detect Cross-Vendor Arbitrage Opportunities
-    const itemCompetivity: Record<string, { min: number, minVendor: string, max: number, maxVendor: string }> = {};
-    Object.entries(vendorPrices).forEach(([vendor, items]) => {
-       Object.entries(items).forEach(([item, price]) => {
-          if (!itemCompetivity[item]) {
-             itemCompetivity[item] = { min: price, minVendor: vendor, max: price, maxVendor: vendor };
-          } else {
-             if (price < itemCompetivity[item].min) {
-                itemCompetivity[item].min = price;
-                itemCompetivity[item].minVendor = vendor;
-             }
-             if (price > itemCompetivity[item].max) {
-                itemCompetivity[item].max = price;
-                itemCompetivity[item].maxVendor = vendor;
-             }
-          }
-       });
-    });
-
-    Object.entries(itemCompetivity).forEach(([item, data]) => {
-       const delta = data.max - data.min;
-       if (delta > data.min * 0.25 && data.min > 0) {
-          insights.push({
-             type: "efficiency",
-             title: `Arbitrage Found: ${item.toUpperCase()}`,
-             description: `Identified 25%+ price variance. Sourcing from ${data.minVendor} instead of ${data.maxVendor} yields approximately ${formatMoney(delta, currency)} per cycle.`,
-             impact: "high",
-             confidence: 0.9
-          });
-       }
-    });
-
-    for (const [vendor, amounts] of Object.entries(vendorActivity)) {
-       if (amounts.length >= 3) {
-          const current = amounts[amounts.length - 1];
-          const avg = amounts.slice(0, -1).reduce((a, b) => a + b, 0) / (amounts.length - 1 || 1);
-          if (current > avg * 1.8) {
-             insights.push({
-                type: "integrity",
-                title: `Spend Anomaly: ${vendor}`,
-                description: `Outflow to ${vendor} is 80% higher than historical baseline (${formatMoney(current, currency)} vs avg ${formatMoney(avg, currency)}).`,
-                impact: "medium",
-                confidence: 0.88
-             });
-          }
-       }
-    }
-
-    // 4. Tax Liability Projection
-    if (data.metrics.kpis.revenue > 0) {
-       const estTax = (data.metrics.kpis.revenue - data.metrics.kpis.expenses) * 0.25; // 25% est tax
-       if (estTax > 0) {
-          insights.push({
-             type: "efficiency",
-             title: "Tax Liability Projection",
-             description: `Projected tax liability for current cycle is approximately ${formatMoney(estTax, currency)}. Allocate to reserve.`,
-             impact: "low",
-             confidence: 0.7
-          });
-       }
-    }
-
-    // 5. Project Liquidity Risk
-    const atRiskProjects = data.projects.filter(p => {
-       if (p.status !== 'active' || p.budgetCents <= 0) return false;
-       
-       const spentCents = transactions.filter(isPostable).reduce((sum, t) => {
-          const projectLine = t.lines?.find((l: TransactionLine) => lineLabel(l, 'project') === p.id);
-          if (projectLine) {
-             const amt = lineAmount(projectLine, t, currency);
-             const account = accountMap.get(projectLine.accountId);
-             if (isExpenseAccount(account) && amt > 0) {
-               return sum + amt;
-             }
-          }
-          return sum;
-       }, 0);
-
-       return (spentCents / p.budgetCents) > 0.9;
-    });
-
-    if (atRiskProjects.length > 0) {
-      insights.push({
-        type: "risk",
-        title: "Budget Saturation",
-        description: `${atRiskProjects.length} core projects (including ${atRiskProjects[0].name}) have utilized >90% of allocated capital core.`,
-        impact: "critical",
-        confidence: 1.0
-      });
-    }
-
-    // 6. Duplicate Identification
-    const seen: Record<string, string[]> = {};
-    transactions.forEach(t => {
-      const impact = calculateTransactionImpact(t, accountMap);
-      const key = `${t.date}-${impact}-${t.description.substring(0, 8).toLowerCase()}`;
-      if (!seen[key]) seen[key] = [];
-      seen[key].push(t.id);
-    });
-    const dupCount = Object.values(seen).filter(ids => ids.length > 1).length;
-    if (dupCount > 0) {
-      insights.push({
-        type: "integrity",
-        title: "Potential Duplicates",
-        description: `Detected ${dupCount} sets of transactions with identical signatures (Amt/Date/Target). High audit risk.`,
-        impact: "high",
-        confidence: 0.98
-      });
-    }
-
-    // 7. Flow Variance Analysis (Volatility Index)
-    const dailyInflow = transactions.filter(t => isInflow(t, accountMap)).length;
-    const dailyOutflow = transactions.filter(t => isOutflow(t, accountMap)).length;
-    if (dailyOutflow > dailyInflow * 3) {
-       insights.push({
-          type: "efficiency",
-          title: "High Outbound Density",
-          description: "Transaction frequency is heavily skewed towards outbound vectors. Operational drag is significant.",
-          impact: "medium",
-          confidence: 0.85
-       });
-    }
-
-    // 8. Recursive Sector Risk (Concentration)
-    const categoryExposure: Record<string, number> = {};
-    transactions.filter(isPostable).forEach(t => {
-       t.lines?.forEach(l => {
-         const acc = accountMap.get(l.accountId);
-         if (isExpenseAccount(acc)) {
-           const cat = l.accountName || l.accountId;
-           categoryExposure[cat] = (categoryExposure[cat] || 0) + lineAmount(l, t, currency);
-         }
-       });
-    });
-
-    const totalExposure = Object.values(categoryExposure).reduce((a, b) => a + b, 0);
-    for (const [cat, amt] of Object.entries(categoryExposure)) {
-       if (amt > totalExposure * 0.45 && cat !== 'Unknown') {
-          insights.push({
-             type: "risk",
-             title: "Structural Concentration",
-             description: `Sector '${cat}' represents ${(percentOf(amt, totalExposure)).toFixed(1)}% of total capital flow. Diversification recommended.`,
-             impact: "high",
-             confidence: 0.92
-          });
-       }
-    }
-
-    // 9. Monte Carlo Simulation for Runway Confidence
-    const simulation = this.runMonteCarlo({ ...data.metrics, timeSeries }, transactions);
-    if (simulation) {
-      data.metrics.kpis.monteCarloRunway = simulation;
-      if (simulation.failureProbability > 0.05) {
-        insights.push({
-          type: "risk",
-          title: "Statistical Runway Risk",
-          description: `Simulation modeling (10k sequences) indicates a ${(simulation.failureProbability * 100).toFixed(1)}% probability of capital exhaustion within the next 90 days.`,
-          impact: simulation.failureProbability > 0.2 ? "critical" : "high",
-          confidence: 0.99
-        });
-      }
-    }
-
-    // 10. Lagged Correlation Detection (e.g. Marketing -> Revenue)
-    const correlationMatrix = this.detectCorrelations(transactions);
-    if (correlationMatrix.length > 0) {
-      data.metrics.kpis.correlations = { pairs: correlationMatrix };
-      correlationMatrix.forEach(pair => {
-        if (pair.score > 0.7) {
-          insights.push({
-             type: "efficiency",
-             title: "Causal Revenue Driver",
-             description: `High correlation (${(pair.score * 100).toFixed(0)}%) detected between '${pair.a}' and '${pair.b}' with a ${pair.lag}-day lag. Optimizing ${pair.a} may drive future yield.`,
-             impact: "medium",
-             confidence: pair.score
-          });
-        }
-      });
-    }
-
-    // 11. Goal Seek Logic: Reaching Positive Cash Flow
-    if (data.metrics.kpis.netCash < 0) {
-      const gap = Math.abs(data.metrics.kpis.netCash);
-      const safeExpenses = data.metrics.kpis.expenses || 1;
-      
-      insights.push({
-        type: "efficiency",
-        title: "Mathematical Goal Seek",
-        description: `To reach break-even status, a ${(percentOf(gap, data.metrics.kpis.revenue || 1)).toFixed(1)}% increase in revenue OR a ${(percentOf(gap, safeExpenses)).toFixed(1)}% reduction in overhead is required.`,
-        impact: "high",
-        confidence: 1.0
-      });
-    }
-
-    // 12. Corporate Vitality Proxy (Deterministic)
-    const safeExpensesForProxy = data.metrics.kpis.expenses > 0 ? data.metrics.kpis.expenses : 1;
-    const liquidityProxy = (data.metrics.kpis.revenue * 3) / (safeExpensesForProxy * 2); // Velocity-weighted proxy
-    
-    if (liquidityProxy < 1.2) {
-       insights.push({
-         type: "risk",
-         title: "Liquidity Constraint Detected",
-         description: `Deterministic check: Velocity-weighted Liquidity Proxy is ${liquidityProxy.toFixed(2)}. Business may face friction meeting short-term obligations.`,
-         impact: "high",
-         confidence: 1.0
-       });
-    }
-
-    // 13. Revenue Acceleration Analysis
-    const revs = timeSeries.map((d) => d.inflow);
-    if (revs.length > 30) {
-       const firstHalf = revs.slice(0, Math.floor(revs.length / 2)).reduce((a: number, b: number) => a + b, 0);
-       const secondHalf = revs.slice(Math.floor(revs.length / 2)).reduce((a: number, b: number) => a + b, 0);
-       const acceleration = (secondHalf - firstHalf) / (firstHalf || 1);
-       
-       if (Math.abs(acceleration) > 0.1) {
-          insights.push({
-            type: acceleration > 0 ? "growth" : "risk",
-            title: `Revenue ${acceleration > 0 ? 'Acceleration' : 'Deceleration'}`,
-            description: `Velocity check: Top-line yield has shifted by ${(acceleration * 100).toFixed(1)}% relative to the prior window.`,
-            impact: "medium",
-            confidence: 0.95
-          });
-       }
-    }
-
-    return insights;
-  }
-
-  private static runMonteCarlo(metrics: AnalyticalMetrics, _transactions: Transaction[]) {
-    // Percentages only: the simulation works in major units, and no money figure is printed from it.
-    const dailyOutflows = metrics.timeSeries.filter(d => d.outflow > 0).map(d => d.outflow);
-    if (dailyOutflows.length < 10) return null;
-
-    const mean = dailyOutflows.reduce((a, b) => a + b, 0) / (dailyOutflows.length || 1);
-    const variance = dailyOutflows.reduce((varSum: number, node: number) => varSum + Math.pow(node - mean, 2), 0) / (dailyOutflows.length || 1);
-    const stdDev = Math.sqrt(variance);
-
-    const SIMULATIONS = 10000;
-    const DAYS = 90;
-    let failures = 0;
-    const endBalances = [];
-
-    const startingCash = minorToMajor(metrics.kpis.totalCash, 'USD'); // internal simulation scale only; no figure is shown
-
-    for (let s = 0; s < SIMULATIONS; s++) {
-      let balance = startingCash;
-      let failed = false;
-      for (let d = 0; d < DAYS; d++) {
-        // Simple normal distribution sample (Box-Muller)
-        const u = 1 - Math.random();
-        const v = 1 - Math.random();
-        const z = Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
-        
-        const change = mean + (z * stdDev);
-        balance -= change;
-        
-        if (balance <= 0) {
-          failed = true;
-          break;
-        }
-      }
-      if (failed) failures++;
-      endBalances.push(balance);
-    }
-
-    endBalances.sort((a, b) => a - b);
-    return {
-      confidence95: Math.max(0, endBalances[Math.floor(SIMULATIONS * 0.05)]),
-      confidence50: Math.max(0, endBalances[Math.floor(SIMULATIONS * 0.50)]),
-      failureProbability: failures / SIMULATIONS
-    };
-  }
-
-  private static detectCorrelations(transactions: Transaction[]) {
-    // Group categories by daily spend
-    const dailySpend: Record<string, Record<string, number>> = {};
-    const categoriesSet = new Set<string>();
-    
-    transactions.slice(0, 500).forEach(t => {
-      const date = t.date;
-      if (!dailySpend[date]) dailySpend[date] = {};
-      
-      t.lines?.forEach(l => {
-        const cat = l.accountName || l.accountId;
-        dailySpend[date][cat] = (dailySpend[date][cat] || 0) + Math.abs(l.amountCents);
-        categoriesSet.add(cat);
-      });
-    });
-
-    const dates = Object.keys(dailySpend).sort(byCodeUnit);
-    const categories = Array.from(categoriesSet);
-    const results: { a: string; b: string; score: number; lag: number }[] = [];
-
-    // Check correlations between each pair
-    for (let i = 0; i < categories.length; i++) {
-      for (let j = 0; j < categories.length; j++) {
-        if (i === j) continue;
-        const catA = categories[i];
-        const catB = categories[j];
-        
-        // Check lags from 0 to 14 days
-        for (let lag = 0; lag <= 14; lag += 7) {
-          const score = this.calculateLaggedPearson(dailySpend, dates, catA, catB, lag);
-          if (score > 0.6) {
-             results.push({ a: catA, b: catB, score, lag });
-          }
-        }
-      }
-    }
-
-    return results.sort((a, b) => b.score - a.score).slice(0, 5);
-  }
-
-  private static calculateLaggedPearson(daily: Record<string, Record<string, number>>, dates: string[], catA: string, catB: string, lag: number) {
-    const seriesA: number[] = [];
-    const seriesB: number[] = [];
-
-    for (let i = 0; i < dates.length - lag; i++) {
-       seriesA.push(daily[dates[i]][catA] || 0);
-       seriesB.push(daily[dates[i+lag]][catB] || 0);
-    }
-
-    if (seriesA.length < 10) return 0;
-
-    const n = seriesA.length;
-    let sumA = 0, sumB = 0, sumA2 = 0, sumB2 = 0, sumAB = 0;
-    for (let i = 0; i < n; i++) {
-       sumA += seriesA[i];
-       sumB += seriesB[i];
-       sumA2 += seriesA[i] * seriesA[i];
-       sumB2 += seriesB[i] * seriesB[i];
-       sumAB += seriesA[i] * seriesB[i];
-    }
-
-    const denom = Math.sqrt((n * sumA2 - sumA * sumA) * (n * sumB2 - sumB * sumB));
-    return denom === 0 ? 0 : (n * sumAB - sumA * sumB) / denom;
-  }
-
   static getForecast(transactions: Transaction[], accounts: ChartAccount[], startingCashCents?: number, currency?: string) {
     const monthlyInflow: Record<string, number> = {};
     const monthlyOutflow: Record<string, number> = {};
@@ -474,7 +54,7 @@ export class StrategicEngine {
       currentBalance += (inflow - outflow);
       
       projections.push({
-        month: format(futureMonth, 'MMM yyyy'),
+        month: futureMonth.toLocaleDateString(screenLocale(), { month: 'short', year: 'numeric' }),
         inflow: inflow,
         outflow: outflow,
         balance: currentBalance
@@ -486,17 +66,17 @@ export class StrategicEngine {
     return {
       projections,
       insights: [
-        "Forecast generated via Holt-Winters Triple Exponential Smoothing.",
-        trend > 0 ? "Momentum indicates positive capital growth." : "Caution: Net deficit projected in future cycles."
+        shellWords.t('strategicEngine.forecastGeneratedViaHoltWinters'),
+        trend > 0 ? shellWords.t('strategicEngine.momentumIndicatesPositiveCapitalGrowth') : shellWords.t('strategicEngine.cautionNetDeficitProjectedFuture')
       ],
       riskLevel: trend > 0 ? "low" : "medium",
       recommendations: [
-        trend < 0 ? "Review variable costs to offset projected deficit." : "Allocate surplus to long-term capital initiatives."
+        trend < 0 ? shellWords.t('strategicEngine.reviewVariableCostsOffsetProjected') : shellWords.t('strategicEngine.allocateSurplusLongTermCapital')
       ]
     };
   }
 
-  static analyzeUnitEconomics(items: import("../types").InventoryItem[], transactions: Transaction[], accounts: ChartAccount[]) {
+  static analyzeUnitEconomics(items: import("../types").InventoryItem[], transactions: Transaction[], accounts: ChartAccount[], currency: string | undefined) {
     if (!items.length) return [];
 
     const now = new Date().getTime();
@@ -507,7 +87,7 @@ export class StrategicEngine {
     // 1. UNIT ECONOMICS LEARNING POOL
     const postableTxs = transactions.filter(isPostable);
     const expenses = postableTxs.filter(t => isOutflow(t, accountMap));
-    const absOverhead = Math.abs(expenses.reduce((sum, t) => sum + calculateTransactionImpact(t, accountMap), 0));
+    const absOverhead = Math.abs(expenses.reduce((sum, t) => sum + calculateTransactionImpact(t, accountMap, currency), 0));
 
     // 2. TEMPORAL VENDOR SOURCING GRAPH (Self-learning from history)
     const sourcingGraph: Record<string, Record<string, { price: number, weight: number, date: number }>> = {};
@@ -515,7 +95,7 @@ export class StrategicEngine {
     postableTxs.forEach(t => {
       const desc = (t.description || '').toLowerCase();
       const vendor = (t.payee || "Market Source").toUpperCase();
-      const impact = Math.abs(calculateTransactionImpact(t, accountMap));
+      const impact = Math.abs(calculateTransactionImpact(t, accountMap, currency));
       if (impact === 0) return;
       const tDate = parseLocalDate(t.date).getTime();
       
@@ -566,7 +146,7 @@ export class StrategicEngine {
         return desc.includes(itemNameLower) || (skuLower && desc.includes(skuLower));
       });
       
-      const directCostTotal = Math.abs(directExpenses.reduce((sum, t) => sum + calculateTransactionImpact(t, accountMap), 0));
+      const directCostTotal = Math.abs(directExpenses.reduce((sum, t) => sum + calculateTransactionImpact(t, accountMap, currency), 0));
       const directAllocation = item.quantityAtHand > 0 ? directCostTotal / item.quantityAtHand : 0;
 
       // VELOCITY-AWARE OVERHEAD (New)
@@ -598,7 +178,7 @@ export class StrategicEngine {
         : 0;
 
       // ANOMALY ENGINE & CONVERGENCE
-      const purchasePrices = itemTransactions.filter(t => isOutflow(t, accountMap)).map(t => Math.abs(calculateTransactionImpact(t, accountMap)));
+      const purchasePrices = itemTransactions.filter(t => isOutflow(t, accountMap)).map(t => Math.abs(calculateTransactionImpact(t, accountMap, currency)));
       let volatility = 0;
       let convergence = 0; // 1 = perfectly stable prices across sources
       
@@ -653,7 +233,7 @@ export class StrategicEngine {
           indirect: Math.round(indirectAllocation)
         },
         arbitrage: {
-          bestVendor: bestOption?.name || "Market Average",
+          bestVendor: bestOption?.name || shellWords.t('strategicEngine.marketAverage'),
           bestPrice: bestOption?.price || 0,
           worstPrice: worstOption?.price || 0,
           saving: Math.round(potentialSaving)

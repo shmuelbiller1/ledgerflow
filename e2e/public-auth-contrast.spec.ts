@@ -1,3 +1,4 @@
+import { words } from './helpers/words';
 import { test, expect, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { initGuest, setThemeAndLanguage } from './helpers/phase9Matrix';
 import { onboardingText } from '../src/lib/i18n/onboardingTranslations';
@@ -180,6 +181,8 @@ async function audit(page: Page, scope = 'body'): Promise<ContrastFailure[]> {
 
 async function expectReadable(page: Page, scope: string, label: string): Promise<void> {
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  // A message that is just coming up or going away is see-through for that moment: judge it once it is there, or gone.
+  await expect(page.locator('[data-sonner-toast][data-mounted="false"], [data-sonner-toast][data-removed="true"]')).toHaveCount(0);
   await page.evaluate(async () => {
     // Finish every finite transition/animation at its resting state. Waiting on `finished` can hang
     // on a paused or looping toast animation; finishing is bounded and gives the final colors.
@@ -278,7 +281,7 @@ for (const width of AUTH_WIDTHS) {
         const dialog = page.getByRole('dialog');
         await expect(dialog).toBeVisible({ timeout: 15_000 });
         await expectReadable(page, '[role="dialog"]', `legal modal ${width}px ${theme} ${language}`);
-        await dialog.getByRole('button', { name: 'Close modal' }).click();
+        await dialog.getByRole('button', { name: words(language, 'legal', 'legalModal.closeModal') }).click();
         await expect(dialog).toHaveCount(0);
 
         // Back to sign-in: the reset prompt with an empty email must be visible/readable too.
@@ -328,7 +331,7 @@ for (const width of [390, 1280] as const) {
         await expect(page.locator('html')).toHaveClass(theme === 'dark' ? /dark/ : /light/);
         await expectReadable(page, 'body', `guest dashboard ${width}px ${theme} ${language}`);
 
-        const toggle = page.getByRole('button', { name: /^(Show|Hide) views/ });
+        const toggle = page.getByRole('button', { name: /^(Show|Hide) views|^(הצגת|הסתרת) התצוגות/ });
         if (width <= 390) {
           await expect(toggle).toBeVisible();
           await expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -340,7 +343,7 @@ for (const width of [390, 1280] as const) {
         const firstView = page.locator('[id^="saved-views-chips"] button.option-state').first();
         await expect(firstView).toBeVisible();
         await exerciseHoverAndFocus(page, [[firstView, 'first Saved View']]);
-        const phoneNav = page.getByRole('navigation', { name: 'Phone navigation' }).getByRole('button').first();
+        const phoneNav = page.getByRole('navigation', { name: /^(Phone navigation|ניווט בטלפון)$/ }).getByRole('button').first();
         if (width <= 390 && await phoneNav.isVisible()) {
           await exerciseHoverAndFocus(page, [[phoneNav, 'phone navigation item']]);
         } else if (width >= 1280) {

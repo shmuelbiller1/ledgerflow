@@ -6,6 +6,7 @@
  * and written by the server only (src/server/services/taskService.ts).
  */
 import type { RecordRef, RecordType } from './recordLinks';
+import { recordShared } from '../locales/areas/record-shared';
 
 export const TASK_KIND = 'task';
 export const MAX_TASK_TITLE = 200;
@@ -34,11 +35,11 @@ export interface Task {
 
 /** Records a task can be about (all that open in a screen, src/lib/recordLinks.ts). */
 export const TASK_RECORD_TYPES: Array<{ value: RecordType; label: string }> = [
-  { value: 'invoice', label: 'Invoice' },
-  { value: 'bill', label: 'Bill' },
-  { value: 'transaction', label: 'Entry' },
-  { value: 'account', label: 'Account' },
-  { value: 'item', label: 'Item' },
+  { value: 'invoice', get label() { return recordShared.t('tasks.invoice'); } },
+  { value: 'bill', get label() { return recordShared.t('tasks.bill'); } },
+  { value: 'transaction', get label() { return recordShared.t('labelRoles.entry'); } },
+  { value: 'account', get label() { return recordShared.t('tasks.account'); } },
+  { value: 'item', get label() { return recordShared.t('tasks.item'); } },
 ];
 
 export interface TaskInput { title?: unknown; note?: unknown; assignee?: unknown; due?: unknown; record?: unknown }
@@ -46,13 +47,13 @@ export interface TaskInput { title?: unknown; note?: unknown; assignee?: unknown
 /** What a new task needs; null when it is fine. Who may be given it is checked by the server. */
 export function taskProblem(input: TaskInput): string | null {
   const title = typeof input.title === 'string' ? input.title.trim() : '';
-  if (title.length < 3 || title.length > MAX_TASK_TITLE) return `Say what is to be done (3 to ${MAX_TASK_TITLE} characters)`;
-  if (input.note !== undefined && (typeof input.note !== 'string' || input.note.length > MAX_TASK_NOTE)) return `Keep the note under ${MAX_TASK_NOTE} characters`;
-  if (typeof input.assignee !== 'string' || !input.assignee) return 'Choose who does it';
-  if (input.due !== undefined && input.due !== '' && (typeof input.due !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(input.due))) return 'Choose a due date, or none';
+  if (title.length < 3 || title.length > MAX_TASK_TITLE) return recordShared.t('tasks.sayWhatBeDone3', { maxTaskTitle: MAX_TASK_TITLE });
+  if (input.note !== undefined && (typeof input.note !== 'string' || input.note.length > MAX_TASK_NOTE)) return recordShared.t('tasks.keepNoteUnderCharacters', { maxTaskNote: MAX_TASK_NOTE });
+  if (typeof input.assignee !== 'string' || !input.assignee) return recordShared.t('tasks.chooseWhoDoes');
+  if (input.due !== undefined && input.due !== '' && (typeof input.due !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(input.due))) return recordShared.t('tasks.chooseDueDateNone');
   if (input.record !== undefined && input.record !== null) {
     const r = input.record as Partial<RecordRef & { label: string }>;
-    if (!TASK_RECORD_TYPES.some(t => t.value === r.type) || typeof r.id !== 'string' || !r.id || r.id.length > 200 || typeof r.label !== 'string' || r.label.length > 200) return 'Choose the record the task is about, or none';
+    if (!TASK_RECORD_TYPES.some(t => t.value === r.type) || typeof r.id !== 'string' || !r.id || r.id.length > 200 || typeof r.label !== 'string' || r.label.length > 200) return recordShared.t('tasks.chooseRecordTaskAboutNone');
   }
   return null;
 }

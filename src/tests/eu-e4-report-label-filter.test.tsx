@@ -38,9 +38,9 @@ beforeEach(() => {
 afterEach(async () => { cleanup(); await getSupabase().auth.dispose(); });
 
 test('EU-E4: scoping keeps only the lines carrying the value (any case); entries without one drop out', () => {
-  const scoped = scopeTransactionsToLabel(ledger, { dimensionId: 'location', value: 'tel aviv' });
+  const scoped = scopeTransactionsToLabel(ledger, { dimensionId: 'location', value: 'tel aviv' }, undefined, 'USD');
   assert.deepEqual(scoped.map(t => t.id), ['t1', 't3']);
-  assert.deepEqual(scopeTransactionsToLabel(ledger, null).map(t => t.id), ['t1', 't2', 't3']);
+  assert.deepEqual(scopeTransactionsToLabel(ledger, null, undefined, 'USD').map(t => t.id), ['t1', 't2', 't3']);
 });
 
 test('EU-E4: General Ledger narrowed to Location = Tel Aviv', async () => {

@@ -3,6 +3,8 @@ import React, { useEffect, useState } from 'react';
 import { X, Download, ExternalLink, Loader2, AlertCircle, FileText } from 'lucide-react';
 import { toast } from 'sonner';
 import { downloadDocumentPdf, fetchDocumentPdfPreview, type PdfDocumentKind, type StatementPdfScope } from '../../services/documentDownloads';
+import { uiWords } from '../../locales/areas/ui';
+import { useArea } from '../../locales/useArea';
 
 export type { PdfDocumentKind };
 
@@ -28,6 +30,7 @@ export default function PdfPreviewModal({
   filename,
   period
 }: PdfPreviewModalProps) {
+  const t = useArea(uiWords);
   const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(onClose, isOpen);
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
   const [previewOnly, setPreviewOnly] = useState(false);
@@ -59,7 +62,7 @@ export default function PdfPreviewModal({
         setIsLoading(false);
       } catch (err: unknown) {
         if (!isMounted) return;
-        setError((err as Error).message || 'Failed to load PDF preview');
+        setError((err as Error).message || uiWords.t('pdfPreviewModal.failedLoadPdfPreview'));
         setIsLoading(false);
       }
     });
@@ -86,7 +89,7 @@ export default function PdfPreviewModal({
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      toast.success('PDF downloaded');
+      toast.success(t('pdfPreviewModal.pdfDownloaded'));
       return;
     }
     void downloadDocumentPdf(documentType, documentId, workspaceId, downloadName, period);
@@ -116,11 +119,11 @@ export default function PdfPreviewModal({
           <div className="flex items-center gap-2">
             {blobUrl && (
               <>
-                <button aria-label="Open in new tab"
+                <button aria-label={t('pdfPreviewModal.openNewTab')}
                   type="button"
                   onClick={handleOpenNewTab}
                   className="p-2 text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg transition-colors"
-                  title="Open in new tab"
+                  title={t('pdfPreviewModal.openNewTab')}
                 >
                   <ExternalLink aria-hidden="true" className="w-4 h-4" />
                 </button>
@@ -130,7 +133,7 @@ export default function PdfPreviewModal({
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] rounded-lg transition-colors shadow-xs"
                 >
                   <Download aria-hidden="true" className="w-4 h-4" />
-                  <span>Download PDF</span>
+                  <span>{t('pdfPreviewModal.downloadPdf')}</span>
                 </button>
               </>
             )}
@@ -138,7 +141,7 @@ export default function PdfPreviewModal({
               type="button"
               onClick={onClose}
               className="p-2 text-[var(--faint)] hover:text-[var(--text)] dark:hover:text-[var(--faint)] hover:bg-[var(--elevated)] rounded-lg transition-colors ml-2"
-              aria-label="Close"
+              aria-label={t('deepSearchBar.close')}
             >
               <X aria-hidden="true" className="w-5 h-5" />
             </button>
@@ -150,12 +153,12 @@ export default function PdfPreviewModal({
           {isLoading ? (
             <div className="flex flex-col items-center gap-3 text-[var(--muted)]">
               <Loader2 aria-hidden="true" className="w-8 h-8 animate-spin text-[var(--brass-text)]" />
-              <p className="text-sm font-medium">Generating PDF document...</p>
+              <p className="text-sm font-medium">{t('pdfPreviewModal.generatingPdfDocument')}</p>
             </div>
           ) : error ? (
             <div className="flex flex-col items-center gap-3 max-w-md text-center p-6 bg-[var(--panel)] rounded-xl border border-[var(--neg)]/30 dark:border-[var(--neg)]/30/50 shadow-sm">
               <AlertCircle aria-hidden="true" className="w-8 h-8 text-[var(--neg)]" />
-              <p className="text-sm font-semibold text-[var(--text)]">Unable to render PDF</p>
+              <p className="text-sm font-semibold text-[var(--text)]">{t('pdfPreviewModal.unableRenderPdf')}</p>
               <p className="text-xs text-[var(--muted)] dark:text-[var(--faint)]">{error}</p>
               <button
                 type="button"
@@ -171,13 +174,13 @@ export default function PdfPreviewModal({
                       setIsLoading(false);
                     })
                     .catch((err) => {
-                      setError((err as Error).message || 'Retry failed');
+                      setError((err as Error).message || t('pdfPreviewModal.retryFailed'));
                       setIsLoading(false);
                     });
                 }}
                 className="mt-2 px-3 py-1.5 text-xs font-semibold bg-[var(--contrast-bg)] dark:bg-[var(--contrast-bg)] text-[var(--contrast-fg)] dark:text-[var(--contrast-fg)] rounded-lg"
               >
-                Retry
+                {t('pdfPreviewModal.retry')}
               </button>
             </div>
           ) : blobUrl ? (

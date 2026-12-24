@@ -2,6 +2,7 @@ import { toast } from 'sonner';
 import { safeConfirm } from './utils';
 
 import { BRAND_NAME } from '../config/brand';
+import { startupWords } from '../locales/areas/startup';
 export type RegisterSWFn = (options?: {
   immediate?: boolean;
   onNeedReload?: () => void;
@@ -213,7 +214,7 @@ export async function requestSafePWAUpdate(options?: {
   const doc = options?.doc === undefined ? (typeof document !== 'undefined' ? document : null) : options.doc;
 
   if (hasUnsavedDocumentWork(doc)) {
-    const proceed = confirmFn(`You have an open editor or unsaved changes in this tab. Reload now to finish updating ${BRAND_NAME}?`);
+    const proceed = confirmFn(startupWords.t('pwaUpdateManager.youHaveOpenEditorUnsaved', { product: BRAND_NAME }));
     if (!proceed) {
       return false;
     }
@@ -245,9 +246,9 @@ export async function requestSafePWAUpdate(options?: {
 }
 
 /**
- * Registers the PWA service worker in safe prompt mode: new versions wait in the background
- * without forcing mid-session reloads, and updates accepted in one tab defer reloading sibling
- * tabs that hold unsaved work.
+ * Registers the PWA service worker in safe prompt mode. A new version never reloads a page someone is using: each tab
+ * keeps the files of its own version (`versionFiles.ts`) and goes on working until the page is loaded again, the person
+ * presses "Update now", or the tab has been out of sight for a long time with nothing unsaved in it.
  */
 export function initPWAUpdateManager(
   registerFn: RegisterSWFn,
@@ -255,6 +256,8 @@ export function initPWAUpdateManager(
     notify?: (onAccept: () => void) => void;
     reload?: () => void;
     doc?: Document | null;
+    /** Is the page already the newest version? Then the waiting service worker takes over without a word. */
+    isNewest?: () => Promise<boolean>;
   }
 ): () => Promise<boolean> {
   const targetDoc = options?.doc === undefined ? (typeof document !== 'undefined' ? document : null) : options.doc;
@@ -268,12 +271,13 @@ export function initPWAUpdateManager(
     });
 
   const notify = options?.notify ?? ((onAccept: () => void) => {
-    toast.info(`A new version of ${BRAND_NAME} is ready.`, {
+    toast.info(startupWords.t('pwaUpdateManager.newVersionReady', { product: BRAND_NAME }), {
       id: 'ledgerflow-pwa-update',
-      duration: Infinity,
-      description: 'Save any open work, then update when convenient.',
+      duration: 20_000,
+      closeButton: true,
+      description: startupWords.t('pwaUpdateManager.saveAnyOpenWorkThen'),
       action: {
-        label: 'Update now',
+        label: startupWords.t('pwaUpdateManager.updateNow'),
         onClick: (event) => {
           event.preventDefault();
           onAccept();
@@ -292,6 +296,12 @@ export function initPWAUpdateManager(
     });
   };
 
+  /** Runs `older` at once when nothing can say whether the page is the newest version. */
+  const whenOlder = (older: () => void, newest?: () => void): Promise<void> | void => {
+    if (!options?.isNewest) return older();
+    return options.isNewest().catch(() => false).then(yes => { if (yes) newest?.(); else older(); });
+  };
+
   const updateSW = registerFn({
     immediate: true,
     onNeedReload() {
@@ -301,19 +311,19 @@ export function initPWAUpdateManager(
         reloadActivePage();
         return;
       }
-      if (hasUnsavedDocumentWork(targetDoc)) {
+      // another tab took the new version; this one was perhaps never asked, so it only hears that there is one
+      void whenOlder(() => {
         deferredControllerReload = true;
         emitState({ updateAvailable: true, updating: false });
         showUpdatePrompt();
-        return;
-      }
-      deferredControllerReload = false;
-      emitState({ updateAvailable: false, updating: false });
-      reloadActivePage();
+      });
     },
     onNeedRefresh() {
-      emitState({ updateAvailable: true });
-      showUpdatePrompt();
+      // the page was loaded after the deploy and is already the new version: nothing to ask, nothing to reload
+      void whenOlder(() => {
+        emitState({ updateAvailable: true });
+        showUpdatePrompt();
+      }, () => { void updateSW(false).catch(() => { /* the next page load tries again */ }); });
     },
     onOfflineReady() {
       emitState({ offlineReady: true });
@@ -324,7 +334,22 @@ export function initPWAUpdateManager(
   });
 
   applyServiceWorkerUpdate = updateSW;
+  updateWhileAway(targetDoc);
   return () => requestSafePWAUpdate({ doc: targetDoc });
+}
+
+/** After this long out of sight, a tab with nothing unsaved loads the new version, so nobody has to wait for it. */
+export const AWAY_MS = 30 * 60_000;
+
+function updateWhileAway(doc: Document | null): void {
+  let away: ReturnType<typeof setTimeout> | undefined;
+  doc?.addEventListener('visibilitychange', () => {
+    clearTimeout(away);
+    if (doc.visibilityState !== 'hidden') return;
+    away = setTimeout(() => {
+      if (doc.visibilityState === 'hidden' && state.updateAvailable && !hasUnsavedDocumentWork(doc)) void requestSafePWAUpdate({ doc });
+    }, AWAY_MS);
+  });
 }
 
 /** How often an open tab asks the server whether a new version was deployed. */

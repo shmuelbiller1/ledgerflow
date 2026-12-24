@@ -1,0 +1,23 @@
+{
+  "systemGlossary.dashboard.welcome.title": "ברוכים הבאים למערכת",
+  "systemGlossary.dashboard.welcome.subtitle": "השלם את השלבים האלה כדי להפעיל את המערכת.",
+  "systemGlossary.dashboard.onboarding.step1.title": "צור סביבת עבודה",
+  "systemGlossary.dashboard.onboarding.step1.desc": "הגדר את פרופיל העסק שלך והעדפותיך.",
+  "systemGlossary.dashboard.onboarding.step2.title": "הוסף חשבונות בנק",
+  "systemGlossary.dashboard.onboarding.step2.desc": "התחבר או צור חשבונות נכסים.",
+  "systemGlossary.dashboard.onboarding.step3.title": "צור חשבונית ראשונה",
+  "systemGlossary.dashboard.onboarding.step3.desc": "קבל תשלום מהלקוחות שלך ורשום מכירות.",
+  "systemGlossary.overview": "סקירה",
+  "systemGlossary.transactions": "תנועות",
+  "systemGlossary.generalLedger": "ספר ראשי",
+  "systemGlossary.trialBalance": "מאזן בוחן",
+  "systemGlossary.profitAndLoss": "רווח והפסד",
+  "systemGlossary.balanceSheet": "מאזן",
+  "systemGlossary.reconciliation": "התאמות",
+  "systemGlossary.settings": "הגדרות",
+  "systemGlossary.budget": "תקציבים",
+  "systemGlossary.secureAuthentication": "אימות מאובטח",
+  "systemGlossary.loginWithGoogle": "התחברות באמצעות Google",
+  "systemGlossary.connectingSecureVault": "טוען את הקבצים",
+  "systemGlossary.professionalFinancialManagement": "ניהול פיננסי מקצועי לעסקים מודרניים. ניהול ביקורת כספיים חכם."
+}

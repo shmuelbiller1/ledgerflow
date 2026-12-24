@@ -1,3 +1,4 @@
+import { workspaceIn } from '../db/oneSaving';
 import { booksCurrency } from '../../lib/bookCurrency';
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import type { DocumentData, Firestore, Transaction } from '../db/firestore';
@@ -149,7 +150,7 @@ export function attachmentListEntry(id: string, data: DocumentData, sha256: (tex
 
 /** Workspace fields a backup may not change: ownership, membership, billing, closing and system state. */
 export const PROTECTED_WORKSPACE_FIELDS = new Set([
-  'lockDate', 'softLockDate', 'lockException',
+  'lockDate', 'softLockDate', 'lockException', 'movedTo', 'movedFrom',
   'id', 'uid', 'createdAt', 'plan', 'billingCycle', 'computeCreditBalance', 'apiQuotaMonthlyLimitCents',
   'apiQuotaTotalCentsUsed', 'maxSeats', 'maxEntities', 'maxStorageMb', 'maxFirmClients', 'extraFirmClients',
   'extraEntities', 'maxMonthlyPaymentVolumeCents', 'seatCount', 'concurrentUserLimit', 'activeUserCount',
@@ -256,7 +257,7 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
       // Legacy transaction backups may carry a non-boolean marker. Restore it as an ordinary entry
       // only when its full ledger data independently passes balance validation; never coerce it to
       // true, which could suppress it from projections. Unbalanced entries remain rejected.
-      checkLedgerEntry(r.data);
+      checkLedgerEntry(r.data, booksCurrency(backupWorkspace as { currency?: unknown }));
     } catch (err) {
       throw new RestoreError(400, `Backup entry transactions/${r.id} is not a valid ledger entry (${err instanceof Error ? err.message : 'invalid'}); nothing was restored`);
     }
@@ -318,7 +319,7 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
     // only if it was made when the books were closed at least as far as they are now, so its closed
     // months are those closed books. (Refusing every restore once a month was closed left no way to
     // restore at all: reopening a month never clears the lock date. Found by the main-path test, DA-07.)
-    const current = (await t.get(db.collection('workspaces').doc(workspaceId))).data() || {};
+    const current = await workspaceIn(db, t, workspaceId) || {};
     const closedNow = latestDate(current.lockDate, current.softLockDate);
     if (closedNow) {
       const closedInBackup = isRecord(backupWorkspace) ? latestDate(backupWorkspace.lockDate, backupWorkspace.softLockDate) : '';

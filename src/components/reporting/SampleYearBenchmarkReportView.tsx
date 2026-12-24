@@ -14,6 +14,8 @@ import { formatCurrency } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 const controlClass = 'min-h-11 rounded border border-[var(--line)] bg-[var(--panel)] px-3 text-sm text-[var(--text)]';
 
@@ -22,6 +24,7 @@ const controlClass = 'min-h-11 rounded border border-[var(--line)] bg-[var(--pan
  * for the five heaviest reports against the 1,000 ms budget.
  */
 export default function SampleYearBenchmarkReportView() {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const [scale, setScale] = useState<number>(1);
   const [runCount, setRunCount] = useState<number>(0);
@@ -46,7 +49,7 @@ export default function SampleYearBenchmarkReportView() {
       <p role={verification.ok && benchmark.allWithinBudget ? 'status' : 'alert'} className="text-sm font-semibold">
         {verification.ok && benchmark.allWithinBudget
           ? fill(reportText('r.all-0-months-verified-1-balanced-entries-2-lines', 'All {0} months verified ({1} balanced entries, {2} lines) · Top 5 heaviest of the {3} report computations under {4} ms (max {5} ms).'), { 0: verification.monthsCovered, 1: verification.balancedTransactions, 2: verification.totalLines, 3: benchmark.reports.length, 4: REPORT_BUDGET_MS, 5: benchmark.topFiveHeaviest[0]?.durationMs.toFixed(2) || '0.00' })
-          : fill(reportText('r.check-failed-0', 'Check failed: {0}.'), { 0: verification.failures.join('; ') || 'one or more reports exceeded the 1,000 ms budget' })}
+          : fill(reportText('r.check-failed-0', 'Check failed: {0}.'), { 0: verification.failures.join('; ') || t('sampleYearBenchmarkReportView.oneMoreReportsExceeded1') })}
       </p>
 
       <div className="flex flex-wrap items-end gap-3" data-print-hide>
@@ -155,8 +158,8 @@ columns={[
 { header: reportText('r.payments', 'Payments'), headClassName: "text-left py-2 px-2", className: "py-2 px-2 tabular-nums", cell: m => (m.payments) },
 { header: reportText('r.stock-moves', 'Stock moves'), headClassName: "text-left py-2 px-2", className: "py-2 px-2 tabular-nums", cell: m => (m.stockMoves) },
 { header: reportText('r.journal-entries', 'Journal entries'), headClassName: "text-left py-2 px-2", className: "py-2 px-2 tabular-nums", cell: m => (m.transactions) },
-{ header: reportText('r.invoiced-2', 'Invoiced'), headClassName: "text-left py-2 px-2", className: "py-2 px-2 tabular-nums whitespace-nowrap", cell: m => (formatCurrency(m.invoicedCents, 'USD')) },
-{ header: reportText('r.billed-2', 'Billed'), headClassName: "text-left py-2 px-2", className: "py-2 px-2 tabular-nums whitespace-nowrap", cell: m => (formatCurrency(m.billedCents, 'USD')) }
+{ header: reportText('r.invoiced-2', 'Invoiced'), headClassName: "text-end py-2 px-2", className: "text-end py-2 px-2 tabular-nums whitespace-nowrap", cell: m => (formatCurrency(m.invoicedCents, 'USD')) },
+{ header: reportText('r.billed-2', 'Billed'), headClassName: "text-end py-2 px-2", className: "text-end py-2 px-2 tabular-nums whitespace-nowrap", cell: m => (formatCurrency(m.billedCents, 'USD')) }
 ]}
 />
         </ReportTableScroll>

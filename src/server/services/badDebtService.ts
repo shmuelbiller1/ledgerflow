@@ -1,15 +1,18 @@
+import { inOneSaving, workspaceIn } from '../db/oneSaving';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
-import { minorUnitRate } from '../../lib/currencyMinorUnits';
 import type { DocumentData, Firestore, Transaction } from '../db/firestore';
 import { ledgerCreate, ledgerMark } from './ledgerDoor';
 import { FieldValue } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
-import { resolveAccountRole } from '../../lib/accountUtils';
+import { inChartOrder, resolveAccountRole, tradeFirst } from '../../lib/accountUtils';
 import { calculateAmountDue } from '../../lib/documentMath';
 import { workspaceRole } from '../../lib/periodLock';
 import { formatTzDate } from '../../lib/calendarDate';
 import type { ChartAccount } from '../../types';
 import { writeServerAuditLog } from './auditLogService';
+import { addedUp, linesOfParts } from './paymentOffsetLines';
+import { documentOpen, takeFrom } from './openAmounts';
+import { baseOf, partsToKeep, withTotal } from '../../lib/openParts';
 import { allocationLedgerReady, liveStoredRowsOf, recordAllocation, reverseAllocation } from './allocationLedger';
 
 /**
@@ -44,7 +47,7 @@ interface Input {
 }
 
 async function prepare(db: Firestore, t: Transaction, input: Input) {
-  const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
+  const workspace = await workspaceIn(db, t, input.workspaceId);
   if (!workspace) throw new BadDebtError(404, 'Workspace not found');
   if (!ADMIN_ROLES.includes(workspaceRole(workspace, input.uid))) throw new BadDebtError(403, 'Only owners and accountants write off bad debt');
   const ref = db.collection('invoices').doc(input.invoiceId);
@@ -52,14 +55,14 @@ async function prepare(db: Firestore, t: Transaction, input: Input) {
   if (!invoice || invoice.workspaceId !== input.workspaceId) throw new BadDebtError(404, 'Invoice not found');
   const date = input.date || formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC');
   if (!DAY.test(date)) throw new BadDebtError(400, 'Date must be YYYY-MM-DD');
-  const accounts = (await t.get(db.collection('chartAccounts').where('workspaceId', '==', input.workspaceId))).docs.map(d => ({ ...d.data(), id: d.id }) as ChartAccount);
+  const accounts = inChartOrder((await t.get(db.collection('chartAccounts').where('workspaceId', '==', input.workspaceId))).docs.map(d => ({ ...d.data(), id: d.id }) as ChartAccount));
   return { workspace, ref, invoice, date, accounts };
 }
 
-function receivablesAccount(invoice: DocumentData, workspace: DocumentData, accounts: ChartAccount[]) {
+function receivablesAccount(invoice: DocumentData, workspace: DocumentData, accounts: ChartAccount[], posted?: ChartAccount) {
   const byId = new Map(accounts.map(a => [a.id, a]));
-  const mapped = byId.get(String(invoice.arAccountId || '')) || byId.get(String(workspace.defaultAccountMappings?.ar || ''));
-  const ar = mapped || accounts.find(a => resolveAccountRole(a) === 'ar' && !a.isArchived);
+  const mapped = byId.get(String(invoice.arAccountId || '')) || posted || byId.get(String(workspace.defaultAccountMappings?.ar || ''));
+  const ar = mapped || tradeFirst(accounts).find(a => resolveAccountRole(a) === 'ar' && !a.isArchived);
   if (!ar) throw new BadDebtError(400, 'Add an Accounts Receivable account first');
   return ar;
 }
@@ -89,17 +92,20 @@ async function post(db: Firestore, t: Transaction, input: Input, workspace: Docu
 
 export async function writeOffInvoice(db: Firestore, input: Input & { badDebtAccountId?: string }, outerTx?: Transaction) {
   const ledgerReady = await allocationLedgerReady(db, outerTx);
-  const run = <R>(work: (t: Transaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
-  return run(async (t) => {
+  return inOneSaving(db, outerTx, async (t) => {
     const { workspace, ref, invoice, date, accounts } = await prepare(db, t, input);
     if (CLOSED.has(String(invoice.status))) throw new BadDebtError(409, `The invoice is ${invoice.status}; only open invoices can be written off`);
     const dueCents = calculateAmountDue(invoice);
     if (dueCents <= 0) throw new BadDebtError(409, 'Nothing is left to write off');
+    // one write-off at a time is on the invoice: a second one (a payment was voided after the first) could not undo the first
+    if (Number(invoice.writtenOffCents) > 0) throw new BadDebtError(409, 'Part of this invoice is already written off. Undo that write-off first, then write off all that is open');
     const rate = typeof invoice.exchangeRate === 'number' && invoice.exchangeRate > 0 ? invoice.exchangeRate : 1;
-    // BM-04: the invoice's minor units → the books'
-    const baseCents = Math.round(dueCents * minorUnitRate(rate, String(invoice.currency || bookCurrency(workspace)), bookCurrency(workspace)));
+    // each branch or job loses exactly what it still had open, on the account it stood on
+    const open = await documentOpen(db, t, { workspaceId: input.workspaceId, type: 'invoice', id: input.invoiceId, document: invoice, books: bookCurrency(workspace), chart: accounts, mappings: workspace.defaultAccountMappings, ledgerReady });
+    const cleared = takeFrom(open, dueCents);
+    const baseCents = baseOf(cleared);
 
-    const ar = receivablesAccount(invoice, workspace, accounts);
+    const ar = receivablesAccount(invoice, workspace, accounts, accounts.find(a => a.id === open.accountId));
     const chosen = input.badDebtAccountId ? accounts.find(a => a.id === input.badDebtAccountId) : undefined;
     if (input.badDebtAccountId && (!chosen || resolveAccountRole(chosen) !== 'expense')) throw new BadDebtError(400, 'Choose an expense account for the bad debt');
     const badDebt = chosen || accounts.find(a => resolveAccountRole(a) === 'expense' && /bad debt|uncollectible|doubtful/i.test(a.name) && !a.isArchived);
@@ -108,14 +114,14 @@ export async function writeOffInvoice(db: Firestore, input: Input & { badDebtAcc
     const reason = String(input.reason || '').trim().slice(0, 300);
     const label = invoice.number || input.invoiceId;
     const description = `Bad debt: invoice ${label}${invoice.customerName ? ` (${invoice.customerName})` : ''}${reason ? `: ${reason}` : ''}`;
-    const ledgerTx = await post(db, t, input, workspace, {
-      date, description, totalAmountCents: baseCents,
+    const ledgerTx = await post(db, t, input, workspace, withTotal({
+      date, description,
       metadata: { type: 'invoice-bad-debt-writeoff', invoiceId: input.invoiceId, customerId: invoice.customerId || null, documentCents: dueCents },
-      lines: [
-        { accountId: badDebt.id, accountName: badDebt.name, amountCents: baseCents, description },
-        { accountId: ar.id, accountName: ar.name, amountCents: -baseCents, description },
-      ],
-    });
+      lines: addedUp([
+        ...linesOfParts(cleared, 1, () => badDebt.id),
+        ...linesOfParts(cleared, -1, part => (part.kept && part.accountId ? part.accountId : ar.id)),
+      ]).map(line => ({ ...line, accountName: accounts.find(a => a.id === line.accountId)?.name, description })),
+    }));
 
     ledgerCreate(t, db.collection('transactions').doc(ledgerTx.id), { ...ledgerTx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
     const now = new Date().toISOString();
@@ -138,7 +144,7 @@ export async function writeOffInvoice(db: Firestore, input: Input & { badDebtAcc
         amountCents: dueCents, currency, documentRate: rate, settlementRate: rate,
         // the entry's own figure: cleared = settled = what left A/R
         baseClearedCents: baseCents, baseSettledCents: baseCents, realizedFxCents: 0,
-        transactionId: ledgerTx.id, fxLineIndex: null, createdBy: input.uid,
+        transactionId: ledgerTx.id, fxLineIndex: null, createdBy: input.uid, clearedLabels: partsToKeep(cleared),
       }, { dueCents });
     }
     await writeServerAuditLog({
@@ -151,8 +157,7 @@ export async function writeOffInvoice(db: Firestore, input: Input & { badDebtAcc
 
 export async function reverseWriteOff(db: Firestore, input: Input, outerTx?: Transaction) {
   const ledgerReady = await allocationLedgerReady(db, outerTx);
-  const run = <R>(work: (t: Transaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
-  return run(async (t) => {
+  return inOneSaving(db, outerTx, async (t) => {
     const { workspace, ref, invoice, date } = await prepare(db, t, input);
     const writtenOff = Number(invoice.writtenOffCents) || 0;
     if (!writtenOff || !invoice.writeOffTransactionId) throw new BadDebtError(409, 'This invoice is not written off');
@@ -170,12 +175,13 @@ export async function reverseWriteOff(db: Firestore, input: Input, outerTx?: Tra
 
     const reason = String(input.reason || '').trim().slice(0, 300);
     const description = `Bad debt recovered: invoice ${invoice.number || input.invoiceId}${reason ? `: ${reason}` : ''}`;
-    const lines = (original.lines as Array<{ accountId: string; accountName?: string; amountCents: number; baseAmountCents?: number }>).map(l => ({
+    const lines = (original.lines as Array<{ accountId: string; accountName?: string; amountCents: number; baseAmountCents?: number; dimensions?: Record<string, string> }>).map(l => ({
       accountId: l.accountId,
       accountName: l.accountName,
       amountCents: -l.amountCents,
       ...(typeof l.baseAmountCents === 'number' && Number.isFinite(l.baseAmountCents) ? { baseAmountCents: -l.baseAmountCents } : {}),
       description,
+      ...(l.dimensions ? { dimensions: l.dimensions } : {}),
     }));
     const ledgerTx = await post(db, t, input, workspace, {
       date, description, totalAmountCents: Number(original.totalAmountCents) || 0,

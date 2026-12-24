@@ -1,9 +1,11 @@
+import { inChartOrder } from '../../lib/accountUtils';
 import { ChartAccount, Transaction, TransactionLine, Workspace, Invoice, Bill, InventoryItem, DimensionNode } from '../../types';
 import type { LineAccountWeight } from '../../kernel/templates/TransactionTemplates';
 import { isLockedDate } from '../../lib/periodLock';
 import { rateUsedFor, rateUsedId, type RateUsed } from '../../lib/rateUsed';
 import { minorUnitRate } from '../../lib/currencyMinorUnits';
 import { isPostable } from '../../lib/txFilters';
+import { linesWithOwnLabels } from '../../lib/dimensionUtils';
 import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { TransactionTemplates } from '../../kernel/templates/TransactionTemplates';
 
@@ -26,6 +28,8 @@ export interface LedgerPostContext {
   accounts?: ChartAccount[];
   /** the invoices a credit note's returned goods are checked against (BF-06) */
   invoices?: Invoice[];
+  /** the bill a vendor credit credits: its lines' labels and where its stock came in */
+  bills?: Bill[];
   lockDate?: string | null;
   /** the workspace's partial unlock: a day inside it is open, as in the browser (CodeRabbit on #447) */
   lockException?: { fromDate?: string; toDate?: string } | null;
@@ -132,7 +136,7 @@ export function reversalEntries(
         reversesTxId: prevTx.id,
         isReversal: true
       },
-      lines: TransactionTemplates.buildReversalLines(prevTx.lines || [], prevTx.description)
+      lines: TransactionTemplates.buildReversalLines(linesWithOwnLabels(prevTx), prevTx.description)
     };
   });
 }
@@ -148,7 +152,7 @@ export function postingUid(context?: LedgerPostContext): string {
 }
 
 export function getAccounts(context?: LedgerPostContext): ChartAccount[] {
-  return context?.accounts || host?.accounts() || [];
+  return inChartOrder(context?.accounts || host?.accounts() || []);
 }
 
 export function getLockDate(context?: LedgerPostContext): string | null {

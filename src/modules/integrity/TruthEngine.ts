@@ -9,12 +9,13 @@ import { evaluateAmountExpression } from '../../lib/amountExpression';
 
 import { lineAmount } from '../../lib/txFilters';
 import { computeBalanceSheet } from '../../server/reports/computeReports';
+import { insightShared } from '../../locales/areas/insight-shared';
 
 export class TruthEngine {
   static resolveEffectiveValue(timeSeries: TemporalValidity[], targetDateStr: string): number {
     const targetTime = parseLocalDate(targetDateStr).getTime();
     if (Number.isNaN(targetTime)) {
-      throw new Error(`Integrity Violation: Invalid target date format -> ${targetDateStr}`);
+      throw new Error(`This is not a date: ${targetDateStr}`);
     }
 
     const sortedSeries = [...timeSeries].sort((a, b) => parseLocalDate(b.validFrom).getTime() - parseLocalDate(a.validFrom).getTime());
@@ -28,18 +29,18 @@ export class TruthEngine {
       }
     }
 
-    throw new Error(`Integrity Violation: No effective temporal value found for date ${targetDateStr}. System refuses to guess rates.`);
+    throw new Error(insightShared.t('truthEngine.integrityViolationNoEffectiveTemporal', { targetDateStr }));
   }
 
   static evaluateHistoricalConversion(amountCents: number, exchangeRatesTimeline: TemporalValidity[], transactionDate: string): number {
     const exchangeRate = this.resolveEffectiveValue(exchangeRatesTimeline, transactionDate);
-    if (exchangeRate <= 0) throw new Error('Integrity Violation: Exchange rate must be strictly positive.');
+    if (exchangeRate <= 0) throw new Error(insightShared.t('truthEngine.integrityViolationExchangeRateMust'));
     return new Decimal(amountCents).mul(exchangeRate).round().toNumber();
   }
 
   static evaluateHistoricalTaxLiability(amountCents: number, taxRatesTimeline: TemporalValidity[], transactionDate: string): number {
     const taxRate = this.resolveEffectiveValue(taxRatesTimeline, transactionDate);
-    if (taxRate < 0) throw new Error('Integrity Violation: Tax rate cannot be negative.');
+    if (taxRate < 0) throw new Error(insightShared.t('truthEngine.integrityViolationTaxRateCannot'));
     return new Decimal(amountCents).mul(taxRate).round().toNumber();
   }
   
@@ -52,7 +53,7 @@ export class TruthEngine {
         return acc && acc.type === 'asset';
       });
       if (assetLines.length > 0) {
-        return assetLines.reduce((sum, l) => sum + lineAmount(l as unknown as import("../../types").TransactionLine), 0);
+        return assetLines.reduce((sum, l) => sum + lineAmount(l as unknown as import("../../types").TransactionLine, undefined, undefined), 0);
       }
       
       const liabilityLines = lines.filter(l => {
@@ -61,24 +62,24 @@ export class TruthEngine {
       });
       if (liabilityLines.length > 0) {
         // Liability increasing (credit/negative) means inflow of cash
-        return -liabilityLines.reduce((sum, l) => sum + lineAmount(l as unknown as import("../../types").TransactionLine), 0);
+        return -liabilityLines.reduce((sum, l) => sum + lineAmount(l as unknown as import("../../types").TransactionLine, undefined, undefined), 0);
       }
     }
     
     // Fallback when accounts context is absent: sum of debit legs
     const debitSum = lines
       .filter(l => (l.amountCents || 0) > 0)
-      .reduce((sum, l) => sum + lineAmount(l as unknown as import("../../types").TransactionLine), 0);
-    return debitSum || Math.abs(lineAmount(lines[0] as unknown as import("../../types").TransactionLine));
+      .reduce((sum, l) => sum + lineAmount(l as unknown as import("../../types").TransactionLine, undefined, undefined), 0);
+    return debitSum || Math.abs(lineAmount(lines[0] as unknown as import("../../types").TransactionLine, undefined, undefined));
   }
 
   /** Minor units of `currency` (BM-04: whole yen, three-decimal dinars); cents when no currency is given. */
   static parseAmountToCents(amountString: string | number | null | undefined, currency?: string | null): number {
     if (amountString === null || amountString === undefined) {
-      throw new Error('Integrity Violation: Amount cannot be empty');
+      throw new Error(insightShared.t('truthEngine.integrityViolationAmountCannotBe'));
     }
     let s = String(amountString).trim();
-    if (!s) throw new Error('Integrity Violation: Amount cannot be empty');
+    if (!s) throw new Error(insightShared.t('truthEngine.integrityViolationAmountCannotBe'));
 
     // AF-010-F4: Arabic-Indic / Persian digits are the digits they are, with the Arabic decimal and
     // thousands separators as '.' and ','
@@ -116,12 +117,12 @@ export class TruthEngine {
       } else {
         val = new Decimal(s).mul(10 ** digits).round().toNumber();
       }
-      if (Number.isNaN(val)) throw new Error('Integrity Violation: Parsed amount is NaN');
+      if (Number.isNaN(val)) throw new Error(insightShared.t('truthEngine.integrityViolationParsedAmountNan'));
       if (isCR) val = -Math.abs(val);
       if (isDR) val = Math.abs(val);
       return val;
     } catch (e) {
-      throw new Error(`Integrity Violation: Invalid amount format: ${amountString}`, { cause: e });
+      throw new Error(insightShared.t('truthEngine.integrityViolationInvalidAmountFormat', { amountString }), { cause: e });
     }
   }
 
@@ -140,7 +141,7 @@ export class TruthEngine {
     let balance = new Decimal(0);
     for (const entry of entries) {
       if (typeof entry.amount !== 'number' || Number.isNaN(entry.amount)) {
-        throw new Error('Integrity Violation: Financial amounts must be precise numbers.');
+        throw new Error(insightShared.t('truthEngine.integrityViolationFinancialAmountsMust'));
       }
       const val = new Decimal(Math.abs(entry.amount));
       balance = entry.type === 'debit' ? balance.plus(val) : balance.minus(val);
@@ -149,30 +150,20 @@ export class TruthEngine {
     return balance.abs().lessThan(0.01);
   }
 
-  static assertImmutabilityId(recordId: string | null | undefined): void {
-    if (!recordId) {
-       throw new Error('Integrity Violation: All integrity records must carry a cryptographic or system identifier.');
-    }
-  }
-
-  static sanitizeFact(input: string): string {
-    return input.trim();
-  }
-
   static calculateStraightLineDepreciation(costCents: number, salvageValueCents: number, usefulLifePeriods: number): number {
-    if (usefulLifePeriods <= 0) throw new Error('Integrity Violation: Useful life must be strictly positive.');
-    if (salvageValueCents > costCents) throw new Error('Integrity Violation: Salvage value cannot exceed initial cost.');
+    if (usefulLifePeriods <= 0) throw new Error(insightShared.t('truthEngine.integrityViolationUsefulLifeMust'));
+    if (salvageValueCents > costCents) throw new Error(insightShared.t('truthEngine.integrityViolationSalvageValueCannot'));
     return new Decimal(costCents).minus(salvageValueCents).div(usefulLifePeriods).round().toNumber();
   }
 
   static calculateDecliningBalanceDepreciation(bookValueCents: number, depreciationRate: number): number {
-    if (depreciationRate <= 0 || depreciationRate > 1) throw new Error('Integrity Violation: Rate must be between 0 and 1.');
+    if (depreciationRate <= 0 || depreciationRate > 1) throw new Error(insightShared.t('truthEngine.integrityViolationRateMustBe'));
     return new Decimal(bookValueCents).mul(depreciationRate).round().toNumber();
   }
 
   static calculateLoanAmortizationPayment(principalCents: number, annualInterestRate: number, totalPeriods: number, paymentsPerYear: number = 12): number {
-    if (totalPeriods <= 0) throw new Error('Integrity Violation: Periods must be strictly positive.');
-    if (paymentsPerYear <= 0) throw new Error('Integrity Violation: Payments per year must be strictly positive.');
+    if (totalPeriods <= 0) throw new Error(insightShared.t('truthEngine.integrityViolationPeriodsMustBe'));
+    if (paymentsPerYear <= 0) throw new Error(insightShared.t('truthEngine.integrityViolationPaymentsPerYear'));
     if (annualInterestRate === 0) return new Decimal(principalCents).div(totalPeriods).round().toNumber();
     
     const ratePerPeriod = new Decimal(annualInterestRate).div(paymentsPerYear);
@@ -190,27 +181,15 @@ export class TruthEngine {
     return totalValueCents.div(totalQuantity).round().toNumber();
   }
 
-  static analyzeBudgetVariance(actualCents: number, budgetedCents: number, isRevenue: boolean = false): { varianceCents: number, variancePercentage: number, isFavorable: boolean } {
-    const a = new Decimal(actualCents);
-    const b = new Decimal(budgetedCents);
-    const varianceCents = isRevenue ? a.minus(b) : b.minus(a);
-    const variancePercentage = b.greaterThan(0) ? varianceCents.abs().div(b).mul(100).toNumber() : 0;
-    return {
-      varianceCents: varianceCents.toNumber(),
-      variancePercentage,
-      isFavorable: varianceCents.greaterThanOrEqualTo(0)
-    };
-  }
-
   static calculateDoubleDecliningBalanceDepreciation(bookValueCents: number, usefulLifePeriods: number, multiplier: number = 2): number {
-    if (usefulLifePeriods <= 0) throw new Error('Integrity Violation: Useful life must be strictly positive.');
+    if (usefulLifePeriods <= 0) throw new Error(insightShared.t('truthEngine.integrityViolationUsefulLifeMust'));
     const depreciationRate = new Decimal(multiplier).div(usefulLifePeriods);
     return new Decimal(bookValueCents).mul(depreciationRate).round().toNumber();
   }
 
   static calculateSumOfTheYearsDigitsDepreciation(costCents: number, salvageValueCents: number, usefulLifePeriods: number, currentPeriod: number): number {
-    if (usefulLifePeriods <= 0) throw new Error('Integrity Violation: Useful life must be strictly positive.');
-    if (currentPeriod <= 0 || currentPeriod > usefulLifePeriods) throw new Error('Integrity Violation: Current period is out of bounds.');
+    if (usefulLifePeriods <= 0) throw new Error(insightShared.t('truthEngine.integrityViolationUsefulLifeMust'));
+    if (currentPeriod <= 0 || currentPeriod > usefulLifePeriods) throw new Error(insightShared.t('truthEngine.integrityViolationCurrentPeriodOut'));
     
     const n = new Decimal(usefulLifePeriods);
     const sumOfDigits = n.mul(n.plus(1)).div(2);
@@ -221,7 +200,7 @@ export class TruthEngine {
   }
 
   static calculateEconomicOrderQuantity(annualDemand: number, costPerOrderCents: number, holdingCostPerUnitCents: number): number {
-    if (holdingCostPerUnitCents <= 0) throw new Error('Integrity Violation: Holding cost must be positive.');
+    if (holdingCostPerUnitCents <= 0) throw new Error(insightShared.t('truthEngine.integrityViolationHoldingCostMust'));
     const d = new Decimal(annualDemand);
     const s = new Decimal(costPerOrderCents);
     const h = new Decimal(holdingCostPerUnitCents);
@@ -259,24 +238,6 @@ export class TruthEngine {
     return equityComponent.plus(debtComponent).toNumber();
   }
 
-  static calculateCAGR(beginningValueCents: number, endingValueCents: number, numYears: number): number {
-    if (beginningValueCents <= 0 || endingValueCents <= 0 || numYears <= 0) return 0;
-    const b = new Decimal(beginningValueCents);
-    const e = new Decimal(endingValueCents);
-    return e.div(b).pow(new Decimal(1).div(numYears)).minus(1).toNumber();
-  }
-
-  static calculateMACRSDepreciation(costCents: number, yearIdx: number, assetClassYears: number): number {
-      const tables: Record<number, number[]> = {
-          3: [0.3333, 0.4445, 0.1481, 0.0741],
-          5: [0.2000, 0.3200, 0.1920, 0.1152, 0.1152, 0.0576],
-          7: [0.1429, 0.2449, 0.1749, 0.1249, 0.0893, 0.0892, 0.0893, 0.0446]
-      };
-      const table = tables[assetClassYears] || [];
-      const rate = table[yearIdx] || 0;
-      return new Decimal(costCents).mul(rate).round().toNumber();
-  }
-
   static calculateNPV(discountRate: number, initialInvestmentCents: number, cashFlowsCents: number[]): number {
     let npv = new Decimal(initialInvestmentCents).neg();
     const r = new Decimal(1).plus(discountRate);
@@ -294,7 +255,7 @@ export class TruthEngine {
 
   static calculateBreakEvenUnits(fixedCostsCents: number, variableCostPerUnitCents: number, pricePerUnitCents: number): number {
     const contributionMargin = new Decimal(pricePerUnitCents).minus(variableCostPerUnitCents);
-    if (contributionMargin.lessThanOrEqualTo(0)) throw new Error('Integrity Violation: Contribution margin must be positive to break even.');
+    if (contributionMargin.lessThanOrEqualTo(0)) throw new Error(insightShared.t('truthEngine.integrityViolationContributionMarginMust'));
     return new Decimal(fixedCostsCents).div(contributionMargin).ceil().toNumber();
   }
 
@@ -313,46 +274,6 @@ export class TruthEngine {
     return new Decimal(totalLiabilitiesCents).div(totalEquityCents).toNumber();
   }
 
-  // Fallback for typed arrays
-  static generateVectorizedDCF(
-    forecastsLen: number,
-    baseFCFsCents: Float64Array,
-    waccOptions: Float64Array, 
-    growthOptions: Float64Array
-  ): Float64Array {
-    const totalScenarios = waccOptions.length * growthOptions.length;
-    const results = new Float64Array(totalScenarios);
-    
-    let scenarioIdx = 0;
-    
-    for (let w = 0; w < waccOptions.length; w++) {
-       const waccNum = waccOptions[w];
-       const wacc = new Decimal(waccNum);
-       for (let g = 0; g < growthOptions.length; g++) {
-          const growthNum = growthOptions[g];
-          const growth = new Decimal(growthNum);
-          
-          if (wacc.lessThanOrEqualTo(growth)) {
-             results[scenarioIdx++] = 0; 
-             continue;
-          }
-          
-          let npv = new Decimal(0);
-          for (let t = 0; t < forecastsLen; t++) {
-             npv = npv.plus(new Decimal(baseFCFsCents[t]).div(wacc.plus(1).pow(t + 1)));
-          }
-          
-          const finalFCF = new Decimal(baseFCFsCents[forecastsLen - 1]);
-          const terminalValue = finalFCF.mul(growth.plus(1)).div(wacc.minus(growth));
-          npv = npv.plus(terminalValue.div(wacc.plus(1).pow(forecastsLen)));
-          
-          results[scenarioIdx++] = npv.round().toNumber();
-       }
-    }
-    
-    return results;
-  }
-
   static evaluateAltmanZScore(
     workingCapital: number, retainedEarnings: number,
     ebit: number, mktValueEquity: number, totalLiabilities: number,
@@ -368,30 +289,21 @@ export class TruthEngine {
     return X1.mul(1.2).plus(X2.mul(1.4)).plus(X3.mul(3.3)).plus(X4.mul(0.6)).plus(X5.mul(0.999)).toNumber();
   }
 
-  static calculateFCFF(ebit: number, taxRate: number, depreciation: number, capitalExpenditure: number, changeInNWC: number): number {
-    return new Decimal(ebit).mul(new Decimal(1).minus(taxRate))
-            .plus(depreciation).minus(capitalExpenditure).minus(changeInNWC).toNumber();
-  }
-
-  static calculateFCFE(netIncome: number, depreciation: number, capitalExpenditure: number, changeInNWC: number, netBorrowing: number): number {
-    return new Decimal(netIncome).plus(depreciation).minus(capitalExpenditure).minus(changeInNWC).plus(netBorrowing).toNumber();
-  }
-
   static calculateDCFValuation(
     forecastedFCFF: number[],
     wacc: number,
     terminalGrowthRate: number
   ): number {
     if (!Array.isArray(forecastedFCFF)) {
-      throw new Error("Integrity Violation: forecastedFCFF must be an array.");
+      throw new Error(insightShared.t('truthEngine.integrityViolationForecastedfcffMustBe'));
     }
     if (forecastedFCFF.length === 0) {
-      throw new Error("Integrity Violation: forecastedFCFF must not be empty.");
+      throw new Error(insightShared.t('truthEngine.integrityViolationForecastedfcffMustNot'));
     }
     if (forecastedFCFF.length > 1000) {
-      throw new Error("Integrity Violation: forecastedFCFF exceeds maximum supported forecast horizon.");
+      throw new Error(insightShared.t('truthEngine.integrityViolationForecastedfcffExceedsMaximum'));
     }
-    if (wacc <= terminalGrowthRate) throw new Error("Integrity Violation: WACC must be strictly greater than Terminal Growth Rate to avoid infinite valuation.");
+    if (wacc <= terminalGrowthRate) throw new Error(insightShared.t('truthEngine.integrityViolationWaccMustBe'));
     let impliedValue = new Decimal(0);
     const w = new Decimal(wacc);
     const tgr = new Decimal(terminalGrowthRate);
@@ -405,85 +317,12 @@ export class TruthEngine {
     return impliedValue.round().toNumber();
   }
 
-  static calculateRuleOf40(growthRatePct: number, ebitdaMarginPct: number): number {
-    return new Decimal(growthRatePct).plus(ebitdaMarginPct).toNumber();
-  }
-
-  static calculateCAC(totalMarketingAndSalesCostCents: number, newCustomersAcquired: number): number {
-    if (newCustomersAcquired <= 0) return Infinity; // infinite CAC if no customers acquired
-    return new Decimal(totalMarketingAndSalesCostCents).div(newCustomersAcquired).round().toNumber();
-  }
-
-  static calculateLTV(arpuCents: number, grossMarginPct: number, churnRatePct: number): number {
-    if (churnRatePct <= 0 || churnRatePct > 100) return Infinity;
-    const a = new Decimal(arpuCents);
-    const g = new Decimal(grossMarginPct).div(100);
-    const c = new Decimal(churnRatePct).div(100);
-    return a.mul(g).div(c).round().toNumber();
-  }
-
-  static calculateLTVtoCAC(ltvCents: number, cacCents: number): number {
-    if (cacCents === 0) return 0;
-    return new Decimal(ltvCents).div(cacCents).toNumber();
-  }
-
-  static calculateMagicNumber(currentQtrARR: number, priorQtrARR: number, priorQtrSMCost: number): number {
-    if (priorQtrSMCost === 0) return 0;
-    return new Decimal(currentQtrARR).minus(priorQtrARR).div(priorQtrSMCost).toNumber();
-  }
-
   static calculateDSO(accountsReceivableCents: number, totalCreditSalesCents: number, daysInPeriod: number): number {
     if (totalCreditSalesCents === 0) return 0;
     return new Decimal(accountsReceivableCents).div(totalCreditSalesCents).mul(daysInPeriod).toNumber();
   }
 
-  static calculateDuPontROE(netIncome: number, sales: number, assets: number, equity: number): { roe: number, profitMargin: number, assetTurnover: number, equityMultiplier: number } {
-    if (sales === 0 || assets === 0 || equity === 0) return { roe: 0, profitMargin: 0, assetTurnover: 0, equityMultiplier: 0 };
-    
-    const profitMargin = new Decimal(netIncome).div(sales);
-    const assetTurnover = new Decimal(sales).div(assets);
-    const equityMultiplier = new Decimal(assets).div(equity);
-    
-    return {
-      profitMargin: profitMargin.toNumber(),
-      assetTurnover: assetTurnover.toNumber(),
-      equityMultiplier: equityMultiplier.toNumber(),
-      roe: profitMargin.mul(assetTurnover).mul(equityMultiplier).toNumber()
-    };
-  }
-
-  static calculateSharpeRatio(portfolioReturnPct: number, riskFreeRatePct: number, standardDeviationPct: number): number {
-    if (standardDeviationPct === 0) return 0;
-    return new Decimal(portfolioReturnPct).minus(riskFreeRatePct).div(standardDeviationPct).toNumber();
-  }
-
-  static calculateCAPM(riskFreeRatePct: number, beta: number, expectedMarketReturnPct: number): number {
-    return new Decimal(riskFreeRatePct).plus(new Decimal(beta).mul(new Decimal(expectedMarketReturnPct).minus(riskFreeRatePct))).toNumber();
-  }
-
-  static calculateEVA(nopat: number, totalCapital: number, wacc: number): number {
-    return new Decimal(nopat).minus(new Decimal(totalCapital).mul(wacc)).round().toNumber();
-  }
-
-  static evaluatePiotroskiFScore(
-    roaS: boolean, cfoS: boolean, roaDeltaS: boolean, qualityOfEarningsS: boolean,
-    leverageDeltaS: boolean, liquidityDeltaS: boolean, equityIssueS: boolean,
-    marginDeltaS: boolean, turnoverDeltaS: boolean
-  ): number {
-    let score = 0;
-    if (roaS) score++;
-    if (cfoS) score++;
-    if (roaDeltaS) score++;
-    if (qualityOfEarningsS) score++;
-    if (leverageDeltaS) score++;
-    if (liquidityDeltaS) score++;
-    if (equityIssueS) score++;
-    if (marginDeltaS) score++;
-    if (turnoverDeltaS) score++;
-    return score;
-  }
-
-  static scanOrphanedAccountReferences(accounts: Array<{ id: string }>, transactions: import("../../types").Transaction[]): {
+  static scanOrphanedAccountReferences(accounts: Array<{ id: string }>, transactions: import("../../types").Transaction[], homeCurrency: string | undefined): {
     orphanedAccountIds: string[];
     orphanedLines: Array<{
       transactionId: string;
@@ -493,7 +332,7 @@ export class TruthEngine {
     }>;
     totalOrphanedAmountCents: number;
   } {
-    const { orphanedLines } = computeBalanceSheet(accounts as unknown as ChartAccount[], transactions);
+    const { orphanedLines } = computeBalanceSheet(accounts as unknown as ChartAccount[], transactions, undefined, undefined, homeCurrency);
     const orphanedAccountIdsSet = new Set<string>();
     const formattedOrphanedLines = orphanedLines.map(l => {
       orphanedAccountIdsSet.add(l.accountId);

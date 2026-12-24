@@ -1,3 +1,4 @@
+import { ClearSearchButton } from '../ui/ClearSearchButton';
 import { RowTable } from '../ui/RowTable';
 import { fill, useReportText } from './useReportText';
 import { useDialog } from '../../hooks/useDialog';
@@ -20,6 +21,8 @@ import { ReportProvenanceNote } from './ReportProvenanceNote';
 import { useReportDates } from './useReportDates';
 import { useReportLabelFilter } from './ReportLabelFilter';
 import { scopeDocumentsToLabel } from '../../lib/reportLabelScope';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 interface PartyAgingReportViewProps {
@@ -28,6 +31,7 @@ interface PartyAgingReportViewProps {
 
 
 export default function PartyAgingReportView({ side }: PartyAgingReportViewProps) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const bucketNames: Record<string, string> = { current: reportText('r.bucket.current', 'Current'), d1_30: reportText('r.bucket.d1_30', '1–30 days'), d31_60: reportText('r.bucket.d31_60', '31–60 days'), d61_90: reportText('r.bucket.d61_90', '61–90 days'), d90plus: reportText('r.bucket.d90plus', 'Over 90 days') };
   const bucketName = (key: string, label: string) => bucketNames[key] ?? label;
@@ -150,7 +154,7 @@ export default function PartyAgingReportView({ side }: PartyAgingReportViewProps
     // RCC-1: the rows are one label's documents while a filter is on, and the file says so
     downloadCsv(`${isCustomer ? 'ar' : 'ap'}_aging_report.csv`, headers,
       [...sortedAndFilteredRows.map(r => [r.partyName, ...AGING_BUCKETS.map(b => decimal(r.buckets[b.key])), decimal(r.total)]), ...labelFilterCsvRows(headers.length, effectiveFilter, labelDimensions)]);
-    toast.success('Aging report exported successfully to CSV');
+    toast.success(t('partyAgingReportView.agingReportExportedSuccessfullyCsv'));
   };
 
   return (
@@ -243,6 +247,7 @@ emptyRow={<tr>
                     {partial
                       ? (isCustomer ? reportText('r.partial-invoices', 'Loaded invoice history is incomplete. Clear the search, then load full invoice history before treating this report as empty; an open document may be outside the loaded records.') : reportText('r.partial-bills', 'Loaded bill history is incomplete. Clear the search, then load full bill history before treating this report as empty; an open document may be outside the loaded records.'))
                       : (isCustomer ? reportText('r.empty-receivables', 'No outstanding receivables found matching criteria. Clear the search to see every party, or record an open customer invoice in Sales; this report reads saved documents.') : reportText('r.empty-payables', 'No outstanding payables found matching criteria. Clear the search to see every party, or record an open vendor bill in Purchases; this report reads saved documents.'))}
+                    {searchTerm.trim() && <ClearSearchButton onClear={() => setSearchTerm('')} />}
                   </td>
                 </tr>}
 footer={sortedAndFilteredRows.length > 0 && <><tr className="bg-[var(--surface)]/30 font-bold text-[var(--text)] border-t border-[var(--line)]">

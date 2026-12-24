@@ -1,7 +1,6 @@
 import type { DocumentData, Firestore } from '../db/firestore';
 import type { ChartAccount } from '../../types';
-import { resolveAccountRole } from '../../lib/accountUtils';
-import { DEFAULT_ACCOUNT_SLOTS, accountInUse } from '../../lib/accountDefaults';
+import { resolveAccountRole, taxPayableInUse } from '../../lib/accountUtils';
 import type { LedgerRow } from '../../lib/importAcceptance';
 
 /**
@@ -67,8 +66,7 @@ export function computeGlMigrationControls(
   defaultAccountMappings?: Record<string, string | undefined>,
 ): MigrationGlControls {
   const ledgerOf = new Map(ledgerRows.map(r => [r.id, (Number(r.debit) || 0) - (Number(r.credit) || 0)]));
-  const taxSlot = DEFAULT_ACCOUNT_SLOTS.find(s => s.key === 'tax payable');
-  const tax = taxSlot ? accountInUse(taxSlot, accounts, defaultAccountMappings).account : undefined;
+  const tax = taxPayableInUse(accounts, defaultAccountMappings);
   const sum = (pick: (a: ChartAccount) => boolean) =>
     accounts.filter(pick).reduce((s, a) => s + (ledgerOf.get(a.id) || 0), 0);
 

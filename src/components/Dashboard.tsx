@@ -3,7 +3,7 @@ import { PageHeader } from './ui/PageHeader';
 import NeedsAttentionCard from './dashboard/NeedsAttentionCard';
 import BooksSafeCard from './dashboard/BooksSafeCard';
 import InviteAccountantCard from './dashboard/InviteAccountantCard';
-import { Plus, CheckCircle2, Layers, UploadCloud, Sparkles, X } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';
 import { useAuthStore } from '../stores/useAuthStore';
@@ -11,14 +11,11 @@ import { TaxReserveWidget } from './finance/TaxReserveWidget';
 import OnboardingView from './onboarding/OnboardingView';
 import FirstHourGuide from './onboarding/FirstHourGuide';
 import SetupWizard from './onboarding/SetupWizard';
-import OpeningBalancesSetup from './onboarding/OpeningBalancesSetup';
-import { useCurrentRole } from '../hooks/useCurrentRole';
 import { useScreenDataHealth } from '../hooks/useScreenDataHealth';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { LoadingState } from './ui/LoadingState';
 import { ScreenDataNotice } from './ui/ScreenDataNotice';
 import SavedViewsBar from './ui/SavedViewsBar';
-import { cn } from '../lib/utils';
 import DashboardWidgets from './dashboard/DashboardWidgets';
 import FirstWeekChecklist from './dashboard/FirstWeekChecklist';
 import ExpandableSection from './ui/ExpandableSection';
@@ -40,11 +37,7 @@ export default function Dashboard() {
     accounts: s.accounts,
   })));
   const setQuickEntryOpen = useUIStore(s => s.setQuickEntryOpen);
-  const setTemplateSelectorOpen = useUIStore(s => s.setTemplateSelectorOpen);
-  const setActiveTab = useUIStore(s => s.setActiveTab);
-  const role = useCurrentRole();
   const dashText = useScreenText(DASHBOARD_TEXT);
-  const [openingFor, setOpeningFor] = useState<string | null>(null);
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const workspaces = useAuthStore(s => s.workspaces);
 
@@ -70,34 +63,6 @@ export default function Dashboard() {
   const [setupClosedFor, setSetupClosedFor] = useState<string | null>(null);
   const setupStarted = Boolean(currentWorkspaceId && setupStartedFor === currentWorkspaceId);
   const setupClosed = Boolean(currentWorkspaceId && setupClosedFor === currentWorkspaceId);
-
-  // Track setup checklist banner dismissal in localStorage
-  const [isChecklistDismissed, setIsChecklistDismissed] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem(`lf_checklist_dismissed_${currentWorkspaceId}`) === 'true';
-    } catch {
-      return false;
-    }
-  });
-
-  const dismissChecklist = () => {
-    setIsChecklistDismissed(true);
-    try {
-      if (currentWorkspaceId) {
-        localStorage.setItem(`lf_checklist_dismissed_${currentWorkspaceId}`, 'true');
-      }
-    } catch {
-      // ignore
-    }
-  };
-
-  // Setup steps status
-  const currentWorkspace = workspaces.find(w => w.id === currentWorkspaceId);
-  const hasSelectedTemplate = Boolean(currentWorkspace?.businessType && currentWorkspace.businessType !== 'custom');
-  const hasAccounts = accounts.length > 0;
-  const hasTransactions = rawTransactions.length > 0;
-  const setupStepCount = [hasSelectedTemplate, hasAccounts, hasTransactions].filter(Boolean).length;
-  const isSetupIncomplete = setupStepCount < 3 && !isChecklistDismissed;
 
   // Never interpret a cleared cache or an old workspace's ready flags as a new set of books.
   // Wait for the actual workspace and both core snapshots before choosing the first-run screen.
@@ -126,9 +91,9 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="w-full p-4 sm:p-6 lg:p-8 space-y-6 max-w-[1360px] mx-auto text-[var(--text)]">
+    <div className="w-full p-3 sm:p-6 lg:p-8 space-y-3 sm:space-y-6 max-w-[1360px] mx-auto text-[var(--text)]">
       {/* D-85: a short heading, then the numbers a shop owner opens the page for. */}
-      <header className="pb-3 sm:pb-4 border-b border-[var(--line)]">
+      <header className="pb-2 sm:pb-4 border-b border-[var(--line)]">
         <PageHeader title={dashText('dashboard.title', 'Dashboard')} description={dashText('dashboard.description', 'Cash, what customers owe you, what you owe, and profit for the selected period.')}>
           <button
             type="button"
@@ -150,115 +115,18 @@ export default function Dashboard() {
 
       {/* Q-4: what changed since the last release, once per person (signed-in only: a guest has no one to remember) */}
       {!isGuest && <WhatsNewPanel />}
-
-      {!isGuest && (role === 'owner' || role === 'accountant') && !currentWorkspace?.openingBalanceDate && (
-        <section className="p-4 rounded-xl border border-[var(--line)] bg-[var(--surface)] space-y-3" aria-labelledby="bring-in-numbers">
-          <h2 id="bring-in-numbers" className="font-semibold">{dashText('dashboard.opening.heading', 'Bring in last year\'s numbers')}</h2>
-          {openingFor === currentWorkspaceId ? <OpeningBalancesSetup key={currentWorkspaceId} onClose={() => setOpeningFor(null)} /> : <>
-            <p className="text-sm text-[var(--muted)]">{dashText('dashboard.opening.help', 'Moving from previous books? Add what you owned and owed on your start date. Skip this if you are starting fresh.')}</p>
-            <button type="button" className="btn-tonal min-h-11" onClick={() => setOpeningFor(currentWorkspaceId)}>{dashText('dashboard.opening.action', 'Add opening balances')}</button>
-          </>}
-        </section>
-      )}
-
-      <ExpandableSection title={dashText('dashboard.guide.title', 'First-hour bookkeeping guide')}>
-        <FirstHourGuide />
-      </ExpandableSection>
-      <DashboardWidgets afterTopBar={<FirstWeekChecklist key={`${currentUserId || 'guest'}:${currentWorkspaceId || 'none'}`} />} viewsBar={<SavedViewsBar />}>
+      {/* EASY-4: one setup list. A guest looks at sample books, so there the guide only shows the way around. */}
+      {isGuest
+        ? <ExpandableSection title={dashText('dashboard.guide.title', 'First-hour bookkeeping guide')}><FirstHourGuide /></ExpandableSection>
+        : <FirstWeekChecklist key={`${currentUserId || 'guest'}:${currentWorkspaceId || 'none'}`} />}
+      <DashboardWidgets viewsBar={<SavedViewsBar />}>
         <SinceLastVisitCard />
         <NeedsAttentionCard />
         <BooksSafeCard />
         <InviteAccountantCard />
-      {/* Setup Checklist Guidance Banner (when setup is incomplete) */}
-      {isSetupIncomplete && (
-        <div className="bg-[var(--panel)] border border-[var(--line)] rounded-2xl p-4 sm:p-5 relative">
-          <div className="flex items-start justify-between gap-4">
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-xs uppercase tracking-wider bg-[var(--brass)] text-[var(--ink)] px-2 py-0.5 rounded-md font-bold">
-                  {dashText('dashboard.setup.step', 'Setup {done} of 3', { done: setupStepCount })}
-                </span>
-                <h2 className="text-sm font-semibold text-[var(--text)]">{dashText('dashboard.setup.heading', 'Finish setting up your books')}</h2>
-              </div>
-              <p className="text-xs text-[var(--muted)]">
-                {dashText('dashboard.setup.help', 'Choose a chart of accounts, import your history and check the balances. This checklist does not verify their accuracy.')}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={dismissChecklist}
-              className="text-[var(--muted)] hover:text-[var(--text)] min-h-11 min-w-11 flex items-center justify-center rounded-lg hover:bg-[var(--surface)] transition-colors"
-              title={dashText('dashboard.setup.dismiss', 'Dismiss checklist')}
-              aria-label={dashText('dashboard.setup.dismiss', 'Dismiss checklist')}>
-              <X size={16} aria-hidden="true" />
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
-            <button
-              type="button"
-              onClick={() => setTemplateSelectorOpen(true)}
-              className="btn-tonal flex items-center gap-3 p-3 text-start min-h-11"
-            >
-              <div className={cn(
-                "w-7 h-7 rounded-lg flex items-center justify-center shrink-0",
-                hasAccounts ? "bg-[var(--pos)]/10 text-[var(--pos)]" : "bg-[var(--brass-soft)] text-[var(--brass-text)]"
-              )}>
-                {hasAccounts ? <CheckCircle2 size={16} aria-hidden="true" /> : <Layers size={16} aria-hidden="true" />}
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-[var(--text)] truncate">{dashText('dashboard.setup.accounts', '1. Chart of accounts')}</p>
-                <p className="text-xs text-[var(--muted)] truncate">
-                  {hasAccounts ? dashText('dashboard.setup.accountsDone', '{count} accounts set up', { count: accounts.length }) : dashText('dashboard.setup.accountsTodo', 'Choose a starting list')}
-                </p>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('banking')}
-              className="btn-tonal flex items-center gap-3 p-3 text-start min-h-11"
-            >
-              <div className={cn(
-                "w-7 h-7 rounded-lg flex items-center justify-center shrink-0",
-                hasTransactions ? "bg-[var(--pos)]/10 text-[var(--pos)]" : "bg-[var(--brass-soft)] text-[var(--brass-text)]"
-              )}>
-                {hasTransactions ? <CheckCircle2 size={16} aria-hidden="true" /> : <UploadCloud size={16} aria-hidden="true" />}
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-[var(--text)] truncate">{dashText('dashboard.setup.history', '2. Import your history')}</p>
-                <p className="text-xs text-[var(--muted)] truncate">
-                  {hasTransactions ? dashText('dashboard.setup.historyDone', '{count} entries recorded', { count: rawTransactions.length }) : dashText('dashboard.setup.historyTodo', 'Connect a bank or import a CSV')}
-                </p>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => hasTransactions ? setActiveTab('reconciliation') : setQuickEntryOpen(true)}
-              className="btn-tonal flex items-center gap-3 p-3 text-start min-h-11"
-            >
-              <div className={cn(
-                "w-7 h-7 rounded-lg flex items-center justify-center shrink-0",
-                hasTransactions ? "bg-[var(--pos)]/10 text-[var(--pos)]" : "bg-[var(--brass-soft)] text-[var(--brass-text)]"
-              )}>
-                {hasTransactions ? <CheckCircle2 size={16} aria-hidden="true" /> : <Sparkles size={16} aria-hidden="true" />}
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-[var(--text)] truncate">{dashText('dashboard.setup.check', '3. Check the balances')}</p>
-                <p className="text-xs text-[var(--muted)] truncate">
-                  {hasTransactions ? dashText('dashboard.setup.checkDone', 'Reconcile and review the rules') : dashText('dashboard.setup.checkTodo', 'Record your first entry')}
-                </p>
-              </div>
-            </button>
-          </div>
-        </div>
-      )}
-
-
       </DashboardWidgets>
       <ExpandableSection title={dashText('dashboard.planner.title', 'Live tax and spending planning')}>
-        <p className="text-sm text-[var(--muted)] mb-3">{dashText('dashboard.planner.help', 'This planner uses current cash and future assumptions independently of the dashboard reporting dates.')}</p>
+        <p className="text-sm text-[var(--muted)] mb-3">{dashText('dashboard.planner.help', 'From today\'s cash, the tax on this year\'s profit and the bills coming up. The dates chosen above do not change it.')}</p>
         <TaxReserveWidget />
       </ExpandableSection>
     </div>

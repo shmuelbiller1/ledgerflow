@@ -1,3 +1,4 @@
+import { useKeptState } from '../../hooks/useKeptState';
 import { workspaceActor } from '../../lib/guestActor';
 import { deleteProjectWithUndo } from '../../lib/projectUndo';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
@@ -23,6 +24,8 @@ import {
 import { ProjectsView } from './ProjectsView';
 import { useUIStore } from '../../stores/useUIStore';
 import ProjectRecordPage from './ProjectRecordPage';
+import { projectsWords } from '../../locales/areas/projects';
+import { useArea } from '../../locales/useArea';
 function withOccurrenceKeys<T>(items: T[], keyForItem: (item: T) => string) {
   const occurrences = new Map<string, number>();
   return items.map(item => {
@@ -46,6 +49,7 @@ const isProjectTx = (t: Transaction, p: Project) => {
   };
 
 function useProjectsModel() {
+  const words = useArea(projectsWords);
   const formId = useId();
   const user = useAuthStore(workspaceActor);
   const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
@@ -65,7 +69,7 @@ function useProjectsModel() {
   const onDelete = async (id: string) => {
     return deleteProjectWithUndo(id);
   };
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useKeptState('projects.search', '');
   const [activeSubTab, setActiveSubTab] = useState<'pipeline' | 'list' | 'profitability'>('pipeline');
   const [isNewProjectModalOpen, setIsNewProjectModalOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
@@ -89,7 +93,7 @@ function useProjectsModel() {
   );
   const closeNewProjectModal = useGuardedClose(
     newProjectDirty,
-    'project',
+    words('projects.project'),
     () => {
       setIsNewProjectModalOpen(false);
       setSelectedTemplateId('');
@@ -117,7 +121,7 @@ function useProjectsModel() {
   );
   const closeEditProjectModal = useGuardedClose(
     editProjectDirty,
-    'project',
+    words('projects.project'),
     () => setEditingProject(null),
     Boolean(editingProject),
   );
@@ -144,7 +148,7 @@ function useProjectsModel() {
   const handleSaveProjectTemplate = async (project: Project) => {
     const nextMetadata = saveProjectAsTemplateMetadata(project, `${project.name} Template`);
     await onUpdate(project.id, { metadata: nextMetadata });
-    toast.success(`Saved "${project.name} Template" for future projects`);
+    toast.success(words('projects.savedTemplateFutureProjects', { name: project.name }));
   };
 
   const handleAddProject = async () => {
@@ -153,7 +157,7 @@ function useProjectsModel() {
     try {
       const createdAt = new Date().toISOString();
       const ref = await onAdd({ ...newProject, uid: user?.uid || '', createdAt });
-      if (!ref) throw new Error('Project was not saved');
+      if (!ref) throw new Error(words('projects.projectWasNotSaved'));
       setIsNewProjectModalOpen(false);
       setNewProject({
         name: '',
@@ -162,9 +166,9 @@ function useProjectsModel() {
         status: 'active',
         budgetCents: 0
       });
-      toast.success('Project initialized successfully');
+      toast.success(words('projects.projectInitializedSuccessfully'));
     } catch {
-      toast.error('Failed to initialize project');
+      toast.error(words('projects.failedInitializeProject'));
     } finally {
       setSaving(false);
     }
@@ -176,9 +180,9 @@ function useProjectsModel() {
     try {
       await onUpdate(editingProject.id, editingProject);
       setEditingProject(null);
-      toast.success('Project updated successfully');
+      toast.success(words('projects.projectUpdatedSuccessfully'));
     } catch {
-      toast.error('Failed to update project');
+      toast.error(words('projects.failedUpdateProject'));
     } finally {
       setSaving(false);
     }
@@ -192,9 +196,9 @@ function useProjectsModel() {
     const referencingTxs = transactions.filter(t => isProjectTx(t, project));
     const referencingBills = (bills || []).filter(b => b.projectId === id || b.metadata?.projectId === id);
 
-    let confirmMsg = 'Are you sure you want to delete this project?';
+    let confirmMsg = words('projects.youSureYouWantDelete');
     if (referencingTxs.length > 0 || referencingBills.length > 0) {
-      confirmMsg = `Warning: ${referencingTxs.length} transaction(s) and ${referencingBills.length} bill(s) reference "${project.name}". Deleting this project will unlink these financial records. Do you still wish to proceed?`;
+      confirmMsg = words('projects.warningTransactionSBillS', { count: referencingTxs.length, count2: referencingBills.length, name: project.name });
     }
 
     if (!safeConfirm(confirmMsg)) return;
@@ -202,7 +206,7 @@ function useProjectsModel() {
       await onDelete(id);
       if (selectedProjectId === id) setSelectedProjectId(null);
     } catch {
-      toast.error('Deletion failed');
+      toast.error(words('projects.deletionFailed'));
     }
   };
 

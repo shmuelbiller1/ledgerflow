@@ -1,31 +1,19 @@
 import { Transaction } from '../../types';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { AlgorithmDefinition } from './types';
+import { shellWords } from '../../locales/areas/shell-words';
 
-// The "Accountant's Folklore" heuristics encoded into O(1) lookups
+// The checks a bookkeeper does by hand on a difference: half of it, the same amount, a ninth of it
 export function findMyError(transactions: readonly Transaction[], discrepancyCents: number, currency?: string) {
     const absDiscrepancy = Math.abs(discrepancyCents);
     const suspects = [];
 
-    // Pre-compute O(1) hash maps
     const exactAmountMap = new Map<number, Transaction[]>();
-    const timesTenMap = new Map<number, Transaction[]>();
-    const divideTenMap = new Map<number, Transaction[]>();
 
     transactions.forEach(t => {
         const amt = Math.abs(t.totalAmountCents);
         if (!exactAmountMap.has(amt)) exactAmountMap.set(amt, []);
         exactAmountMap.get(amt)!.push(t);
-
-        const x10 = amt * 10;
-        if (!timesTenMap.has(x10)) timesTenMap.set(x10, []);
-        timesTenMap.get(x10)!.push(t);
-
-        if (amt % 10 === 0) {
-            const d10 = amt / 10;
-            if (!divideTenMap.has(d10)) divideTenMap.set(d10, []);
-            divideTenMap.get(d10)!.push(t);
-        }
     });
 
     // 1. Transposition Error (Divisible by 9)
@@ -35,8 +23,8 @@ export function findMyError(transactions: readonly Transaction[], discrepancyCen
         // This is complex to reverse perfectly without checking all digits, 
         // but we flag the pattern immediately.
         suspects.push({
-            diagnosis: 'Digit Transposition',
-            description: `The error ${formatCurrency(absDiscrepancy, currency)} is perfectly divisible by 9. This is the mathematical signature of swapped digits (e.g., typing 540 instead of 450).`,
+            diagnosis: shellWords.t('findMyError.digitTransposition'),
+            description: shellWords.t('findMyError.errorPerfectlyDivisible9Mathematical', { amount: formatCurrency(absDiscrepancy, currency) }),
             matches: [] // Would need digit permuter to populate
         });
     }
@@ -48,8 +36,8 @@ export function findMyError(transactions: readonly Transaction[], discrepancyCen
         const halfMatches = exactAmountMap.get(half) || [];
         if (halfMatches.length > 0) {
             suspects.push({
-                diagnosis: 'Sign Flip (Debit/Credit Swapped)',
-                description: `Found ${halfMatches.length} entry(s) for exactly half the error (${formatCurrency(half, currency)}). If one was posted to the wrong side, it doubles the impact.`,
+                diagnosis: shellWords.t('findMyError.signFlipDebitCreditSwapped'),
+                description: shellWords.t('findMyError.foundEntrySExactlyHalf', { count: halfMatches.length, amount: formatCurrency(half, currency) }),
                 matches: halfMatches
             });
         }
@@ -59,8 +47,8 @@ export function findMyError(transactions: readonly Transaction[], discrepancyCen
     const exactMatches = exactAmountMap.get(absDiscrepancy) || [];
     if (exactMatches.length > 0) {
          suspects.push({
-            diagnosis: 'Omitted Entry',
-            description: `Found ${exactMatches.length} entry(s) matching the exact discrepancy amount. A ledger leg may be missing or duplicated.`,
+            diagnosis: shellWords.t('findMyError.omittedEntry'),
+            description: shellWords.t('findMyError.foundEntrySMatchingExact', { count: exactMatches.length }),
             matches: exactMatches
         });
     }
@@ -73,8 +61,8 @@ export function findMyError(transactions: readonly Transaction[], discrepancyCen
          const slippedMatches = exactAmountMap.get(slippedCandidateAmt) || [];
          if (slippedMatches.length > 0) {
               suspects.push({
-                  diagnosis: 'Slipped Decimal',
-                  description: `Found ${slippedMatches.length} entry(s) for ${formatCurrency(slippedCandidateAmt, currency)}. If this was accidentally entered with a missing zero, it produces exactly this error.`,
+                  diagnosis: shellWords.t('findMyError.slippedDecimal'),
+                  description: shellWords.t('findMyError.foundEntrySIfWas', { count: slippedMatches.length, amount: formatCurrency(slippedCandidateAmt, currency) }),
                   matches: slippedMatches
               });
          }
@@ -86,48 +74,40 @@ export function findMyError(transactions: readonly Transaction[], discrepancyCen
 export const FIND_MY_ERROR_ALGO: AlgorithmDefinition = {
   id: 'find_my_error',
   domain: 'forensics',
-  name: 'Trial Balance Forensics (Find My Error)',
-  description: 'Encodes 200-year-old accounting number tricks to mathematically reverse-engineer trial balance discrepancies in microseconds.',
+  get name() { return shellWords.t('findMyError.trialBalanceForensicsFindMy'); },
+  get description() { return shellWords.t('findMyError.encodes200YearOldAccounting'); },
   inputs: [
-    { key: 'discrepancyAmount', label: 'Trial Balance Error (Cents)', min: 100, max: 100000, step: 100, defaultValue: 5400 } // $54.00
+    { key: 'discrepancyAmount', get label() { return shellWords.t('findMyError.trialBalanceErrorCents'); }, min: 100, max: 100000, step: 100, defaultValue: 5400 } // $54.00
   ],
   compute: (ctx, inputs: { "discrepancyAmount": number; [key: string]: unknown }) => {
     const { transactions } = ctx;
     
-    // Inject a synthetic error into a copy of the ledger to ensure we find something
     const errorAmt = typeof inputs?.discrepancyAmount === 'number' ? inputs.discrepancyAmount : 5400;
     
-    const start = performance.now();
     const suspects = findMyError(transactions, errorAmt, ctx.reportingCurrency);
-    const ms = performance.now() - start;
-    
     const totalSuspects = suspects.reduce((sum, s) => sum + s.matches.length, 0);
 
     return {
       metrics: [
-        { label: 'Execution Time', value: `${ms.toFixed(2)} ms` },
-        { label: 'Discrepancy', value: `${formatCurrency(errorAmt, ctx.reportingCurrency)}`, color: 'text-red-400' },
-        { label: 'Diagnoses Found', value: suspects.length },
-        { label: 'Suspect Entries', value: totalSuspects }
+        { label: shellWords.t('findMyError.discrepancy'), value: `${formatCurrency(errorAmt, ctx.reportingCurrency)}`, color: 'text-red-400' },
+        { label: shellWords.t('findMyError.diagnosesFound'), value: suspects.length },
+        { label: shellWords.t('findMyError.suspectEntries'), value: totalSuspects }
       ],
       charts: [
          {
-             data: suspects.map(s => ({
-                 name: s.diagnosis.split(' ')[0], 
-                 count: s.matches.length === 0 && s.diagnosis.includes('Transposition') ? 1 : s.matches.length
-             })),
+             data: suspects.filter(s => s.matches.length > 0).map(s => ({ name: s.diagnosis, count: s.matches.length })),
              config: {
                  xKey: 'name',
                  yKeys: [
-                     { key: 'count', color: '#ef4444', name: 'Matched Suspects', type: 'bar' }
+                     { key: 'count', color: '#ef4444', name: shellWords.t('findMyError.matchedSuspects'), type: 'bar' }
                  ]
              }
          }
       ],
       insights: [
-        `Analyzed discrepancy of ${formatCurrency(errorAmt, ctx.reportingCurrency)} against ${transactions.length} records in O(1) time.`,
-        ...suspects.map(s => `[${s.diagnosis}] ${s.description}`),
-        suspects.length === 0 ? 'No mathematical heuristics triggered. Manual audit required.' : 'Mathematical heuristics successfully identified potential root causes.'
+        shellWords.t('findMyError.lookedAt', { amount: formatCurrency(errorAmt, ctx.reportingCurrency), count: transactions.length }),
+        ...suspects.map(s => `${s.diagnosis}: ${s.description}`),
+        ...(suspects.length === 0 ? [shellWords.t('findMyError.nothingFits')] : [])
       ]
     };
   }

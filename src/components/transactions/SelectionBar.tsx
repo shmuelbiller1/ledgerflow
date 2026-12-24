@@ -6,6 +6,8 @@ import { displayDimensionName } from '../../lib/dimensionUtils';
 import { categoryChoices } from '../../lib/accountChoices';
 import { motion } from 'motion/react';
 import { Clipboard, X } from 'lucide-react';
+import { transactionsWords } from '../../locales/areas/transactions';
+import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 interface SelectionBarProps {
@@ -31,6 +33,7 @@ export default function SelectionBar({
   formatCurrency,
   busy = false,
 }: SelectionBarProps) {
+  const t = useArea(transactionsWords);
   const bookCurrency = useBookCurrency();
   // categories only (no bank accounts), the most used first; applied on Enter or Apply, never while typing
   const choices = useLedgerStore(state => categoryChoices(accounts, state.transactions));
@@ -74,11 +77,11 @@ export default function SelectionBar({
     >
       <div className="flex items-center gap-6 border-r border-[var(--line)] pr-8">
         <div className="flex flex-col">
-          <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">Selection Vector</span>
-          <span className="text-sm font-black">{selectedCount} Transactions</span>
+          <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">{t('selectionBar.selectionVector')}</span>
+          <span className="text-sm font-black">{t('selectionBar.transactions', { count: selectedCount })}</span>
         </div>
         <div className="flex flex-col">
-          <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">Net Value</span>
+          <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">{t('selectionBar.netValue')}</span>
           <span className="text-sm font-black font-mono tabular-nums">
             {formatCurrency(totalAmount, bookCurrency)}
           </span>
@@ -87,9 +90,9 @@ export default function SelectionBar({
       
       <div className="flex items-center gap-3">
         <div className="relative">
-          <input aria-label="Bulk Categorize"
+          <input aria-label={t('selectionBar.bulkCategorize')}
             list="selection-bulk-account"
-            placeholder="Bulk Categorize..."
+            placeholder={t('selectionBar.bulkCategorize2')}
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); apply(); } }}
@@ -103,16 +106,16 @@ export default function SelectionBar({
         </div>
         {/* one filled button per bar: Apply is the one the selection exists for, Set label beside it */}
         <button type="button" onClick={apply} disabled={!match || accountBusy || busy} className="btn-primary h-8 px-3">
-          Apply
+          {t('selectionBar.apply')}
         </button>
         
         {chosenLabel && (
           <div className="flex items-center gap-2 border-l border-[var(--line)] pl-3">
-            <select aria-label="Label to set" value={chosenLabel.id} onChange={e => setLabelId(e.target.value)}
+            <select aria-label={t('selectionBar.labelSet')} value={chosenLabel.id} onChange={e => setLabelId(e.target.value)}
               className="input-field bg-[var(--surface)] text-xs font-medium px-2 py-2.5 rounded-xl text-[var(--faint)]">
               {labelDefs.map(d => <option key={d.id} value={d.id}>{displayDimensionName(d)}</option>)}
             </select>
-            <input aria-label="Set label" list="selection-label-values" placeholder="Set label…" value={valueText}
+            <input aria-label={t('selectionBar.setLabel')} list="selection-label-values" placeholder={t('selectionBar.setLabel2')} value={valueText}
               onChange={e => setValueText(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); applyLabel(); } }}
               className="input-field w-36 bg-[var(--surface)] text-xs font-medium px-3 py-2.5 rounded-xl outline-none text-[var(--faint)] focus:ring-1 focus:ring-[var(--focus)] placeholder:text-[var(--muted)]" />
@@ -120,14 +123,14 @@ export default function SelectionBar({
               {labelValues.map(n => <option key={n.id} value={n.description} />)}
             </datalist>
             <button type="button" onClick={applyLabel} disabled={!typedValue || labelBusy || busy} className="btn-tonal h-8 px-3">
-              Set
+              {t('selectionBar.set')}
             </button>
           </div>
         )}
-        <button type="button" aria-label="Copy Text" onClick={onCopy} className="p-2.5 hover:brightness-95 rounded-full text-[var(--faint)] hover:text-[var(--contrast-fg)] transition-colors" title="Copy Text">
+        <button type="button" aria-label={t('selectionBar.copyText')} onClick={onCopy} className="p-2.5 hover:brightness-95 rounded-full text-[var(--faint)] hover:text-[var(--contrast-fg)] transition-colors" title={t('selectionBar.copyText')}>
           <Clipboard aria-hidden="true" size={16} />
         </button>
-        <button type="button" aria-label="Clear Selection" onClick={onClear} className="p-2.5 hover:brightness-95 rounded-full text-[var(--faint)] hover:text-[var(--contrast-fg)] transition-colors ml-2" title="Clear Selection">
+        <button type="button" aria-label={t('selectionBar.clearSelection')} onClick={onClear} className="p-2.5 hover:brightness-95 rounded-full text-[var(--faint)] hover:text-[var(--contrast-fg)] transition-colors ml-2" title={t('selectionBar.clearSelection')}>
           <X aria-hidden="true" size={16} />
         </button>
       </div>

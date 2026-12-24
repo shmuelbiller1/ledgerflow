@@ -1,4 +1,5 @@
 import { usePartialReportInputs } from '../../hooks/usePartialReportInputs';
+import { useKeptState } from '../../hooks/useKeptState';
 import ReportSchedule from './ReportSchedule';
 import React, { useMemo, useState } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -13,9 +14,10 @@ import {
 } from '../../lib/milestoneBilling';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
-const statusLabels: Record<string, string> = { invoiced: 'Invoiced', due: 'Due', upcoming: 'Upcoming' };
+const statusLabels: Record<string, string> = { get invoiced() { return reportingWords.t('milestoneBillingReportView.invoiced'); }, get due() { return reportingWords.t('milestoneBillingReportView.due'); }, get upcoming() { return reportingWords.t('milestoneBillingReportView.upcoming'); } };
 
 const ORDERS_CSV_HEADERS = ['Order', 'Date', 'Customer', 'Status', 'Order total (minor units)', 'Invoiced (minor units)', 'Left to bill (minor units)', 'Next milestone', 'Next due', 'Unscheduled %'];
 
@@ -33,7 +35,7 @@ export default function MilestoneBillingReportView() {
   const workspaceId = useAuthStore(state => state.currentWorkspaceId);
   const workspace = useAuthStore(state => state.getCurrentWorkspace());
   const { loading } = useLedgerCollections('estimates');
-  const [show, setShow] = useState<'open' | 'all'>('open');
+  const [show, setShow] = useKeptState<'open' | 'all'>('report.milestone-billing.show', 'open');
   const [selectedId, setSelectedId] = useState('');
 
   const home = workspace?.currency || openBooksCurrency();
@@ -139,7 +141,7 @@ export default function MilestoneBillingReportView() {
           columns={[
             { header: reportText('r.milestone', 'Milestone'), className: "text-start font-normal py-1 px-2", headClassName: "text-start py-1 px-2", cell: (row) => <bdi>{row.label}</bdi> },
             { header: reportText('r.percent', 'Percent'), className: "py-1 px-2", headClassName: "text-start py-1 px-2", cell: (row) => (<>{row.percent}%</>) },
-            { header: reportText('r.amount', 'Amount'), className: "py-1 px-2", headClassName: "text-start py-1 px-2", cell: (row) => formatCurrency(row.amountCents, home) },
+            { header: reportText('r.amount', 'Amount'), className: "text-end py-1 px-2", headClassName: "text-end py-1 px-2", cell: (row) => formatCurrency(row.amountCents, home) },
             { header: reportText('r.due-2', 'Due'), className: "py-1 px-2", headClassName: "text-start py-1 px-2", cell: (row) => row.due || '—' },
             { header: reportText('r.status', 'Status'), className: "py-1 px-2", headClassName: "text-start py-1 px-2", cell: (row) => statusLabels[row.status] },
             { header: reportText('r.invoiced-on', 'Invoiced on'), className: "py-1 px-2", headClassName: "text-start py-1 px-2", cell: (row) => row.invoicedAt || '—' },

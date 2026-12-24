@@ -3,13 +3,16 @@ import { useState, useMemo, useCallback } from 'react';
 import { Transaction } from '../../types';
 import { resolveAccountName } from '../../lib/utils';
 import { isPostable, isTransactionInDateRange, lineAmount } from '../../lib/txFilters';
+import { labelTextMatches, levelsAbove } from '../../lib/labelSearch';
 import { getLineDimension, DEFAULT_WORKSPACE_DIMENSIONS } from '../../lib/dimensionUtils';
 import { lineAllocationParts } from '../../lib/labelShares';
-import { bookCurrencyFrom, BOOK_CURRENCY_MISSING } from '../../lib/bookCurrency';
+import { bookCurrencyFrom } from '../../lib/bookCurrency';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { PivotSheetView } from './PivotSheetView';
 import { deleteLayout, layoutScope, readLayouts, saveLayout, type CompareLayout } from '../../lib/compareLayouts';
+import { statementsWords } from '../../locales/areas/statements';
+import { useArea } from '../../locales/useArea';
 interface PivotSheetProps {
   transactions: Transaction[];
   isEmbedded?: boolean;
@@ -20,6 +23,7 @@ type PivotMode = 'flat' | 'matrix';
 export type PeriodFilter = 'all' | 'this_year' | 'last_year' | 'this_quarter' | 'this_month' | 'custom';
 
 function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: PivotSheetProps & { homeCurrency: string }) {
+  const words = useArea(statementsWords);
   const currentWorkspace = useAuthStore(s => s.getCurrentWorkspace());
   const accounts = useLedgerStore(s => s.accounts);
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
@@ -28,15 +32,17 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
     const baseIds = custom.map(d => ({ id: d.id, name: d.name }));
     return [
       ...baseIds,
-      { id: 'month', name: 'Month' },
-      { id: 'payee', name: 'Payee' }
+      { id: 'month', name: words('pivotSheet.month') },
+      { id: 'payee', name: words('pivotSheet.payee') }
     ];
-  }, [currentWorkspace]);
+  }, [currentWorkspace, words]);
 
   const [pivotMode, setPivotMode] = useState<PivotMode>('flat');
   const [rowDim, setRowDim] = useState<GroupBy>('category');
   const [colDim, setColDim] = useState<GroupBy>('month');
   const [groupBy, setGroupBy] = useState<GroupBy>('category');
+  // #1319 LAB-5: a value's figure takes in the values under it (units into the house); the totals count each line once
+  const [withLevels, setWithLevels] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [period, setPeriod] = useState<PeriodFilter>('all');
   const [customStartDate, setCustomStartDate] = useState('');
@@ -116,10 +122,10 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
   // Helper code to map a Transaction/Line to a group key representation
   const getLineDimensionValue = useCallback((t: Transaction, line: TransactionLine, dim: GroupBy): string => {
     if (dim === 'payee') {
-      return t.payee || t.description || 'Direct Entry';
+      return t.payee || t.description || statementsWords.t('pivotSheet.directEntry');
     }
     if (dim === 'month') {
-      if (!t.date) return 'Unknown Date';
+      if (!t.date) return statementsWords.t('pivotSheet.unknownDate');
       return t.date.substring(0, 7); // ISO YYYY-MM
     }
     if (dim === 'account' || dim === 'accountId') {
@@ -130,18 +136,24 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
     return lineVal || 'Unassigned';
   }, [accounts, dimensionNodes]);
 
+  const hasLevels = (pivotMode === 'flat' ? [groupBy] : [rowDim, colDim]).some(dim => (dimensionNodes || []).some(n => n.dimensionId === dim && n.parentId));
+  const addLevels = withLevels && hasLevels;
+  /** the names of the values above the one a line carries, nearest first; none for a month, a payee or a label without levels */
+  const valuesAbove = useMemo(() => (addLevels ? levelsAbove(dimensionNodes || []) : () => []), [addLevels, dimensionNodes]);
+
   const formatDimensionDisplay = (dim: GroupBy, key: string): string => {
     if (dim === 'month' && /^\d{4}-\d{2}$/.test(key)) {
       const [year, month] = key.split('-');
       const d = new Date(Number(year), Number(month) - 1, 1);
       return d.toLocaleString('default', { month: 'short', year: 'numeric' });
     }
-    return key;
+    // the group is found by this word; only its name on the screen is translated
+    return key === 'Unassigned' ? statementsWords.t('pivotSheetView.unassigned') : key;
   };
 
   // 1. FLAT MODE COMPILATION (Line-accurate Aggregation)
   const groupedData = useMemo(() => {
-    const groups: Record<string, { total: number, items: Transaction[], lineCount: number }> = {};
+    const groups: Record<string, { total: number, items: Transaction[], lineCount: number, own: { total: number, lineCount: number } }> = {};
     const seenTxInGroup: Record<string, Set<string>> = {};
     
     scopedTransactions.forEach(t => {
@@ -154,7 +166,7 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
         const key = getLineDimensionValue(t, line, groupBy);
 
         if (searchTerm && 
-            !key.toLowerCase().includes(searchTerm.toLowerCase()) && 
+            ![key, ...valuesAbove(t, line, groupBy)].some(name => labelTextMatches(name, searchTerm)) &&
             !t.description.toLowerCase().includes(searchTerm.toLowerCase()) &&
             !(t.payee || '').toLowerCase().includes(searchTerm.toLowerCase())) {
           return;
@@ -162,22 +174,25 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
 
         const convertedCents = lineAmount(line, t, homeCurrency) || 0; // already in the base currency (L-153)
 
-        if (!groups[key]) {
-          groups[key] = { total: 0, items: [], lineCount: 0 };
-          seenTxInGroup[key] = new Set();
-        }
-        groups[key].total += convertedCents;
-        groups[key].lineCount += 1;
+        for (const group of new Set([key, ...valuesAbove(t, line, groupBy)])) {
+          if (!groups[group]) {
+            groups[group] = { total: 0, items: [], lineCount: 0, own: { total: 0, lineCount: 0 } };
+            seenTxInGroup[group] = new Set();
+          }
+          groups[group].total += convertedCents;
+          groups[group].lineCount += 1;
+          if (group === key) { groups[group].own.total += convertedCents; groups[group].own.lineCount += 1; }
 
-        if (!seenTxInGroup[key].has(t.id)) {
-          seenTxInGroup[key].add(t.id);
-          groups[key].items.push(t);
+          if (!seenTxInGroup[group].has(t.id)) {
+            seenTxInGroup[group].add(t.id);
+            groups[group].items.push(t);
+          }
         }
       });
     });
 
     return Object.entries(groups).sort((a, b) => Math.abs(b[1].total) - Math.abs(a[1].total));
-  }, [scopedTransactions, groupBy, searchTerm, getLineDimensionValue, homeCurrency]);
+  }, [scopedTransactions, groupBy, searchTerm, getLineDimensionValue, valuesAbove, homeCurrency]);
 
   // 2. CROSS-TAB MATRIX MODE COMPILATION
   const matrixData = useMemo(() => {
@@ -211,44 +226,43 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
         const cKey = getLineDimensionValue(t, line, colDim);
 
         if (searchTerm && 
-            !rKey.toLowerCase().includes(searchTerm.toLowerCase()) && 
-            !cKey.toLowerCase().includes(searchTerm.toLowerCase()) &&
+            ![rKey, cKey, ...valuesAbove(t, line, rowDim), ...valuesAbove(t, line, colDim)].some(name => labelTextMatches(name, searchTerm)) &&
             !t.description.toLowerCase().includes(searchTerm.toLowerCase())) {
           return;
         }
 
-        rowKeys.add(rKey);
-        colKeys.add(cKey);
-
+        const rowsOfLine = [...new Set([rKey, ...valuesAbove(t, line, rowDim)])];
+        const colsOfLine = [...new Set([cKey, ...valuesAbove(t, line, colDim)])];
         const convertedCents = lineAmount(line, t, homeCurrency) || 0; // already in the base currency (L-153)
 
-        if (!cells[rKey]) cells[rKey] = {};
-        if (!cells[rKey][cKey]) cells[rKey][cKey] = 0;
-        cells[rKey][cKey] += convertedCents;
-
-        if (!cellItems[rKey]) cellItems[rKey] = {};
-        if (!cellItems[rKey][cKey]) cellItems[rKey][cKey] = [];
-        if (!seenCellTxs[rKey]) seenCellTxs[rKey] = {};
-        if (!seenCellTxs[rKey][cKey]) seenCellTxs[rKey][cKey] = new Set();
-        if (!seenCellTxs[rKey][cKey].has(t.id)) {
-          seenCellTxs[rKey][cKey].add(t.id);
-          cellItems[rKey][cKey].push(t);
+        for (const r of rowsOfLine) {
+          rowKeys.add(r);
+          for (const c of colsOfLine) {
+            colKeys.add(c);
+            if (!cells[r]) cells[r] = {};
+            cells[r][c] = (cells[r][c] || 0) + convertedCents;
+            if (!cellItems[r]) { cellItems[r] = {}; seenCellTxs[r] = {}; }
+            if (!cellItems[r][c]) { cellItems[r][c] = []; seenCellTxs[r][c] = new Set(); }
+            if (!seenCellTxs[r][c].has(t.id)) {
+              seenCellTxs[r][c].add(t.id);
+              cellItems[r][c].push(t);
+            }
+          }
+          // a line is in a row (or column) once, however many levels it has across
+          rowTotals[r] = (rowTotals[r] || 0) + convertedCents;
+          if (!rowItems[r]) { rowItems[r] = []; seenRowTxs[r] = new Set(); }
+          if (!seenRowTxs[r].has(t.id)) {
+            seenRowTxs[r].add(t.id);
+            rowItems[r].push(t);
+          }
         }
-        
-        rowTotals[rKey] = (rowTotals[rKey] || 0) + convertedCents;
-        if (!rowItems[rKey]) rowItems[rKey] = [];
-        if (!seenRowTxs[rKey]) seenRowTxs[rKey] = new Set();
-        if (!seenRowTxs[rKey].has(t.id)) {
-          seenRowTxs[rKey].add(t.id);
-          rowItems[rKey].push(t);
-        }
-
-        colTotals[cKey] = (colTotals[cKey] || 0) + convertedCents;
-        if (!colItems[cKey]) colItems[cKey] = [];
-        if (!seenColTxs[cKey]) seenColTxs[cKey] = new Set();
-        if (!seenColTxs[cKey].has(t.id)) {
-          seenColTxs[cKey].add(t.id);
-          colItems[cKey].push(t);
+        for (const c of colsOfLine) {
+          colTotals[c] = (colTotals[c] || 0) + convertedCents;
+          if (!colItems[c]) { colItems[c] = []; seenColTxs[c] = new Set(); }
+          if (!seenColTxs[c].has(t.id)) {
+            seenColTxs[c].add(t.id);
+            colItems[c].push(t);
+          }
         }
 
         if (!seenAllTxs.has(t.id)) {
@@ -277,9 +291,9 @@ function usePivotSheetModel({ transactions, isEmbedded = false, homeCurrency }: 
       grandTotal
     };
 
-  }, [scopedTransactions, pivotMode, rowDim, colDim, searchTerm, getLineDimensionValue, homeCurrency]);
+  }, [scopedTransactions, pivotMode, rowDim, colDim, searchTerm, getLineDimensionValue, valuesAbove, homeCurrency]);
 
-  return { homeCurrency, layouts, saveCurrentLayout, applyLayout, removeLayout, transactions, isEmbedded, accounts, activeDimensions, pivotMode, setPivotMode, rowDim, setRowDim, colDim, setColDim, groupBy, setGroupBy, searchTerm, setSearchTerm, period, setPeriod, customStartDate, setCustomStartDate, customEndDate, setCustomEndDate, expandedGroups, drillDownTarget, setDrillDownTarget, toggleGroup, scopedTransactions, formatDimensionDisplay, groupedData, matrixData };
+  return { homeCurrency, layouts, saveCurrentLayout, applyLayout, removeLayout, transactions, isEmbedded, accounts, activeDimensions, pivotMode, setPivotMode, rowDim, setRowDim, colDim, setColDim, groupBy, setGroupBy, searchTerm, setSearchTerm, hasLevels, withLevels, setWithLevels, period, setPeriod, customStartDate, setCustomStartDate, customEndDate, setCustomEndDate, expandedGroups, drillDownTarget, setDrillDownTarget, toggleGroup, scopedTransactions, formatDimensionDisplay, groupedData, matrixData };
 }
 
 export type PivotSheetModel = NonNullable<ReturnType<typeof usePivotSheetModel>>;
@@ -291,8 +305,9 @@ function CurrencyPivotSheet(props: Parameters<typeof usePivotSheetModel>[0]) {
 
 
 export default function PivotSheet(props: PivotSheetProps) {
+  const words = useArea(statementsWords);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const homeCurrency = bookCurrencyFrom(workspace);
-  if (!homeCurrency) return <div role="alert">{BOOK_CURRENCY_MISSING}</div>;
+  if (!homeCurrency) return <div role="alert">{words('pivotSheet.setWorkspaceCurrencyFirst')}</div>;
   return <CurrencyPivotSheet {...props} homeCurrency={homeCurrency} />;
 }

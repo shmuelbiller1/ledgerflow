@@ -83,7 +83,7 @@ describe('Book alert rules', () => {
     const bank = makeChartAccount({ id: 'bank', name: 'Bank', type: 'asset' });
     const spend = (id: string, date: string, cents: number) => makeTransaction({ id, date, lines: [{ accountId: 'bank', amountCents: -cents }, { accountId: 'office', amountCents: cents }] });
     const txs = [spend('a', '2026-10-02', 6000), spend('b', '2026-10-05', 5000), spend('c', '2026-09-20', 9000)];
-    const over = budgetsOver([budget({}), budget({ id: 'b2', period: 'quarterly', amountCents: 30000 })], [office, bank], txs, '2026-10-07');
+    const over = budgetsOver([budget({}), budget({ id: 'b2', period: 'quarterly', amountCents: 30000 })], [office, bank], txs, '2026-10-07', 'USD');
     assert.deepEqual(over.map(o => [o.budget.id, o.firstMonth, o.budgetCents, o.actualCents]), [['b1', '2026-10', 10000, 11000]]);
   });
 });
@@ -193,5 +193,32 @@ describe('Book alerts (database)', { skip: !url && 'LF_TEST_DATABASE_URL not set
     await spend('d', '2026-11-02', 30000);
     await check(db, ws, at('2026-11-03'));
     assert.deepEqual(await kinds(), ['budget.exceeded:4', 'cash.low:4', 'close.reminder:2'], 'November over budget; not the 5th yet');
+  });
+
+  test('PR-045: a book of more than 20,000 entries still gets its alerts, from all of them', async () => {
+    // 1,000.00 at the start, 551.00 spent so far: 449.00, and 650.00 with 20,100 sales of one cent
+    await db.collection('chartAccounts').doc(id('sales')).set({ workspaceId: ws, name: 'Sales', type: 'income', balanceCents: 0 });
+    const quietly = async (sql: string) => { // the per-row triggers would take minutes for this many, and this test is not about them
+      const client = await db.pool.connect();
+      try {
+        await client.query('begin');
+        await client.query('set local session_replication_role = replica');
+        await client.query(sql, [ws]);
+        await client.query('commit');
+      } finally { client.release(); }
+    };
+    await quietly(
+      `insert into public.transactions (id, data)
+       select $1 || '_many_' || n, jsonb_build_object('workspaceId', $1::text, 'uid', 'owner-1', 'date', '2026-09-15', 'description', 'Sale', 'status', 'posted', 'currency', 'USD', 'totalAmountCents', 1,
+         'lines', jsonb_build_array(jsonb_build_object('accountId', $1 || '_bank', 'amountCents', 1), jsonb_build_object('accountId', $1 || '_sales', 'amountCents', -1)))
+       from generate_series(1, 20100) n`);
+    await db.collection('budgets').doc(id('b2')).set({ workspaceId: ws, uid: 'owner-1', targetType: 'account', targetId: id('office'), period: 'yearly', amountCents: 50000, createdAt: '2026-01-01T00:00:00Z' });
+    await check(db, ws, at('2026-11-04'));
+    assert.equal((await db.collection('workspaces').doc(ws).get()).data()?.alertsSent.cashLow, true, 'still low, so not told again');
+    assert.deepEqual(await kinds(), ['budget.exceeded:6', 'cash.low:4', 'close.reminder:2'], 'the yearly budget is over');
+    await put('acct-1', { cashLowCents: 60000, closeReminderDay: null, budgetAlerts: true });
+    await check(db, ws, at('2026-11-04'));
+    assert.equal((await db.collection('workspaces').doc(ws).get()).data()?.alertsSent.cashLow, false, 'the cash counts every entry: 650.00 with the sales, 449.00 without');
+    await quietly(`delete from public.transactions where workspace_id = $1 and id like $1 || '\\_many\\_%'`);
   });
 });

@@ -23,7 +23,7 @@ import {
 import { parseIdempotencyKey, requirePartnerWriter, type AgentEvidenceRecord } from './agentPartnerEvidence';
 import { executeAgentRead } from './agentOperations';
 import { partnerReader } from './agentBooks';
-import { notify } from './notificationService';
+import { tellWaiting } from './agentWaiting';
 import { figureScopeOf } from '../../lib/figureScope';
 import { CommandRefusal } from '../utils/commandExecutor';
 import {
@@ -109,6 +109,7 @@ export function partnerCapabilities(context: AgentGrantContext): PartnerCapabili
       purpose: context.purpose, budget: context.budget,
       usage: context.grant.usage ?? { day: new Date().toISOString().slice(0, 10), requests: 0, evidence: 0, proposals: 0 },
       expiresAt: context.grant.expiresAt, plan: context.plan, schedules: context.grant.schedules ?? [],
+      recording: { recordAlone: context.grant.recordAlone ?? null, throughApp: context.grant.throughApp ?? null },
     },
     reports: [...PARTNER_REPORTS],
     operations,
@@ -270,15 +271,12 @@ async function recordProposal(db: Firestore, context: AgentGrantContext, evidenc
 }
 
 /**
- * #1470 B02: the person is told, once per step however often this runs, and only while it waits for them; the
+ * #1470 B02, E17: the person is told, at most once a day however much arrives, and only while it waits for them; the
  * notice opens this draft. The amount and the supplier stay inside the app: a notice may also go out by email.
- * `notify` never fails the proposal.
  */
 async function tellPerson(db: Firestore, context: AgentGrantContext, sandboxId: string, step: StoredStep | undefined): Promise<void> {
-  if (step && isUnresolved(step)) await notify(db, {
-    workspaceId: context.workspaceId, workspace: context.workspace, kind: 'draft.ready', onlyUids: [context.personId],
-    title: `${context.grant.clientName} prepared a bill for you to check`, message: 'Nothing is recorded until you accept it.',
-    eventKey: `draft:${step.id}`, recordId: sandboxId,
+  if (step && isUnresolved(step)) await tellWaiting(db, context.grant, context.workspace, {
+    title: `${context.grant.clientName} prepared a bill for you to check`, message: 'Nothing is recorded until you accept it.', recordId: sandboxId,
   });
 }
 

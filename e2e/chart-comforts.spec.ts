@@ -14,23 +14,24 @@ test('financial charts expose keyboard tables, legends and date brush at phone w
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 
-test('intelligence radar and project matrix offer keyboard tables at phone width', async ({ page }) => {
+test('intelligence overview and project matrix offer keyboard tables at phone width', async ({ page }) => {
  await page.setViewportSize({width:390,height:850});
  await page.addInitScript(()=>{localStorage.setItem('isGuest','true');localStorage.setItem('has_seen_onboarding','true');});
  await installSmallSample(page);
  await page.goto('/#intelligence');
- const radar=page.getByRole('region',{name:'Metric distribution data',exact:true});
- await expect(radar).toBeVisible();
- await radar.getByRole('button',{name:'Table',exact:true}).press('Enter');
- await expect(radar.getByRole('rowheader',{name:'Liquidity',exact:true})).toBeVisible();
- await radar.getByRole('button',{name:'Metrics View',exact:true}).press('Space');
- await expect(radar.getByRole('status')).toBeVisible();
+ const profit=page.getByRole('region',{name:'Profit, last 30 days',exact:true}); await expect(profit).toBeVisible();
+ const yearButton=page.getByRole('button',{name:'365 days',exact:true}); await yearButton.press('Enter');
+ await expect(yearButton).toHaveAttribute('aria-pressed','true'); await expect(page.getByRole('region',{name:'Profit, last 365 days',exact:true})).toBeVisible();
+ const months=page.getByRole('region',{name:'Income and costs by month, last 12 months',exact:true});
+ await months.getByRole('button',{name:'Table',exact:true}).press('Enter');
+ await expect(months.getByRole('columnheader',{name:'Costs'})).toBeVisible();
+ await months.getByRole('button',{name:'Costs',exact:true}).press('Space'); await expect(months.getByRole('columnheader',{name:'Costs'})).toHaveCount(0);
  const volume=page.getByRole('region',{name:'Recent Transaction Volume',exact:true});
  await volume.getByRole('button',{name:'Table',exact:true}).press('Enter');
  await expect(volume.getByRole('table')).toBeVisible();
  await page.getByRole('button',{name:'Toggle Menu',exact:true}).click();
- await page.getByRole('button',{name:/ROI Matrix/}).first().click();
- const projects=page.getByRole('region',{name:'Project Raw Revenue & Profit Matrix',exact:true});
+ await page.getByRole('button',{name:/Return on investment/}).first().click();
+ const projects=page.getByRole('region',{name:'Income and profit per project',exact:true});
  await expect(projects).toBeVisible();
  await projects.getByRole('button',{name:'Table',exact:true}).press('Enter');
  await expect(projects.getByRole('button',{name:'Table',exact:true})).toHaveAttribute('aria-pressed','true');

@@ -64,8 +64,8 @@ export function probeDates(transactions: Transaction[], endDate: string): string
 }
 
 /** How far the balance sheet is off on a date, from the report code's own two totals. */
-export function balanceDifferenceCents(accounts: ChartAccount[], transactions: Transaction[], endDate: string): number {
-  const sheet = computeBalanceSheet(accounts, transactions, endDate);
+export function balanceDifferenceCents(accounts: ChartAccount[], transactions: Transaction[], endDate: string, homeCurrency: string | undefined): number {
+  const sheet = computeBalanceSheet(accounts, transactions, endDate, undefined, homeCurrency);
   return sheet.totalAssets - sheet.totalClaims;
 }
 
@@ -73,7 +73,8 @@ export function balanceDifferenceCents(accounts: ChartAccount[], transactions: T
  * The day the books stopped balancing, and what each entry of that day is off by. `endDate`
  * defaults to today; the search never looks past it.
  */
-export function findBalanceBreak(accounts: ChartAccount[], transactions: Transaction[], endDate = getLocalDateISO()): BalanceBreakResult {
+export function findBalanceBreak(accounts: ChartAccount[], transactions: Transaction[], throughDate: string | undefined, homeCurrency: string | undefined): BalanceBreakResult {
+  const endDate = throughDate ?? getLocalDateISO();
   const empty: BalanceBreakResult = {
     balanced: true, endDate, differenceCents: 0, firstUnbalancedDate: null, lastBalancedDate: null,
     differenceBeforeCents: 0, entries: [], probes: 0,
@@ -84,7 +85,7 @@ export function findBalanceBreak(accounts: ChartAccount[], transactions: Transac
   let probes = 0;
   const balancedOn = (date: string): boolean => {
     probes += 1;
-    const sheet = computeBalanceSheet(accounts, transactions, date);
+    const sheet = computeBalanceSheet(accounts, transactions, date, undefined, homeCurrency);
     return sheet.isBalanced;
   };
 
@@ -102,7 +103,7 @@ export function findBalanceBreak(accounts: ChartAccount[], transactions: Transac
 
   const firstUnbalancedDate = dates[low];
   const lastBalancedDate = low > 0 ? dates[low - 1] : null;
-  const differenceCents = balanceDifferenceCents(accounts, transactions, last);
+  const differenceCents = balanceDifferenceCents(accounts, transactions, last, homeCurrency);
 
   // the entries of the break day, each with its own share of the difference (in the order they
   // come; the shares are per entry, so which one "gets" it does not depend on the others)
@@ -110,18 +111,18 @@ export function findBalanceBreak(accounts: ChartAccount[], transactions: Transac
   const before = postable.filter(tx => transactionDate(tx) < firstUnbalancedDate);
   const thatDay = postable.filter(tx => transactionDate(tx) === firstUnbalancedDate);
   const missing = new Map<string, string[]>();
-  for (const line of computeBalanceSheet(accounts, thatDay, firstUnbalancedDate).orphanedLines) {
+  for (const line of computeBalanceSheet(accounts, thatDay, firstUnbalancedDate, undefined, homeCurrency).orphanedLines) {
     if (!line.transactionId) continue;
     missing.set(line.transactionId, [...(missing.get(line.transactionId) || []), line.accountId]);
   }
 
-  const differenceBeforeCents = balanceDifferenceCents(accounts, before, firstUnbalancedDate);
+  const differenceBeforeCents = balanceDifferenceCents(accounts, before, firstUnbalancedDate, homeCurrency);
   // add the day's entries one at a time: each entry's amount is what it changed the difference by
   const added = [...before];
   const entries: BalanceBreakEntry[] = thatDay.map(tx => {
-    const differenceBeforeIt = balanceDifferenceCents(accounts, added, firstUnbalancedDate);
+    const differenceBeforeIt = balanceDifferenceCents(accounts, added, firstUnbalancedDate, homeCurrency);
     added.push(tx);
-    const after = balanceDifferenceCents(accounts, added, firstUnbalancedDate);
+    const after = balanceDifferenceCents(accounts, added, firstUnbalancedDate, homeCurrency);
     const offCents = after - differenceBeforeIt;
     return {
       transactionId: tx.id,

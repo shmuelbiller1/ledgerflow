@@ -1,12 +1,16 @@
-import React, { lazy, Suspense, useState } from 'react';
+import React, { Suspense, useState } from 'react';
+import { screenLazy as lazy } from '../../lib/screenLazy';
 import { Mail } from 'lucide-react';
 import { translateScreenString } from '../../lib/i18n/screenTranslations';
 import { useUIStore } from '../../stores/useUIStore';
+import { purchases } from '../../locales/areas/purchases';
+import { useArea } from '../../locales/useArea';
 
 // Parse MIME and load staging controls only when requested, not on every bill/list import.
 const ReceiptEmailInboxModal = lazy(() => import('./ReceiptEmailInboxModal'));
 
 export function ReceiptEmailInboxLauncher() {
+  const t = useArea(purchases);
   const language = useUIStore(s => s.language);
   const purchasesText = (key: string, fallback: string) => translateScreenString('purchases', key, language, fallback);
   const [open, setOpen] = useState(false);
@@ -22,7 +26,7 @@ export function ReceiptEmailInboxLauncher() {
         <Mail className="w-4 h-4" aria-hidden="true" />
         {purchasesText('action.receiptInbox', 'Receipt inbox')}
       </button>
-      {open && <Suspense fallback={<p role="status">Loading receipt inbox…</p>}><ReceiptEmailInboxModal isOpen={open} onClose={() => setOpen(false)} /></Suspense>}
+      {open && <Suspense fallback={<p role="status">{t('receiptEmailInboxLauncher.loadingReceiptInbox')}</p>}><ReceiptEmailInboxModal isOpen={open} onClose={() => setOpen(false)} /></Suspense>}
     </>
   );
 }

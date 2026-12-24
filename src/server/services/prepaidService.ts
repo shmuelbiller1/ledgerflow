@@ -1,3 +1,4 @@
+import { inOneSaving, workspaceIn } from '../db/oneSaving';
 import { minorUnitRate } from '../../lib/currencyMinorUnits';
 import type { DocumentData, Firestore, Transaction } from '../db/firestore';
 import { ledgerCreate } from './ledgerDoor';
@@ -67,7 +68,7 @@ const SIDES = {
 interface DocInput { workspaceId: string; uid: string; email?: string; documentId: string }
 
 async function prepare(db: Firestore, t: Transaction, kind: SpreadKind, input: DocInput) {
-  const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
+  const workspace = await workspaceIn(db, t, input.workspaceId);
   if (!workspace) throw new PrepaidError(404, 'Workspace not found');
   if (!WRITERS.includes(workspaceRole(workspace, input.uid))) throw new PrepaidError(403, `Only owners, accountants and bookkeepers spread ${kind === 'bill' ? 'expenses' : 'income'}`);
   const ref = db.collection(SIDES[kind].collection).doc(input.documentId);
@@ -94,8 +95,7 @@ export async function spreadDocument(db: Firestore, kind: SpreadKind, input: Doc
   startMonth?: string;
 }, outerTx?: Transaction) {
   const side = SIDES[kind];
-  const run = <R>(work: (t: Transaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
-  return run(async (t) => {
+  return inOneSaving(db, outerTx, async (t) => {
     const { workspace, ref, docData } = await prepare(db, t, kind, input);
     if (NOT_POSTED.has(String(docData.status))) throw new PrepaidError(409, `The ${kind} is ${docData.status}; only a posted ${kind} can be spread`);
     if (docData[side.field]?.id) throw new PrepaidError(409, `This ${kind} is already spread over months`);
@@ -126,7 +126,7 @@ export async function spreadDocument(db: Firestore, kind: SpreadKind, input: Doc
       throw new PrepaidError(409, `The ledger has no posted journal for this ${kind}, so the amount to spread cannot be checked. Repost the ${kind} first (Month-end close → Repost, or save the ${kind} again), then spread it.`);
     }
     const onAccount = postings.reduce((sum, e) => sum + (e.lines || [])
-      .filter(l => l.accountId === account.id).reduce((s, l) => s + lineAmount(l, e), 0), 0);
+      .filter(l => l.accountId === account.id).reduce((s, l) => s + lineAmount(l, e, bookCurrency(workspace)), 0), 0);
     const eligible = Math.max(0, side.role === 'revenue' ? -onAccount : onAccount);
     if (input.amountCents > eligible) {
       throw new PrepaidError(400, eligible === 0
@@ -194,8 +194,7 @@ export async function spreadDocument(db: Firestore, kind: SpreadKind, input: Doc
 
 export async function undoSpread(db: Firestore, kind: SpreadKind, input: DocInput, outerTx?: Transaction) {
   const side = SIDES[kind];
-  const run = <R>(work: (t: Transaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
-  return run(async (t) => {
+  return inOneSaving(db, outerTx, async (t) => {
     const { workspace, ref, docData } = await prepare(db, t, kind, input);
     const schedule = docData[side.field];
     if (!schedule?.id) throw new PrepaidError(409, `This ${kind} is not spread over months`);

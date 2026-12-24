@@ -1,8 +1,10 @@
 import { RowTable } from '../ui/RowTable';
+import { useKeptState } from '../../hooks/useKeptState';
 import { usePageSyncedState } from '../../hooks/usePageSyncedState';
 import React, { useState, useMemo } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { workspaceYearMonth } from '../../lib/calendarDate';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { computeGeneralLedger } from '../../server/reports/computeReports';
 import { useServerGeneralLedger } from '../../hooks/useServerGeneralLedger';
@@ -13,11 +15,15 @@ import { usePagedRows } from '../../hooks/usePagedRows';
 import { ShowMoreRows } from '../common/ShowMoreRows';
 import { printElementById } from '../../lib/printRoot';
 import { useReportDates } from '../reporting/useReportDates';
+import { labelFilterScreenWords } from '../../lib/labelFilterRows';
 import { useReportLabelFilter } from '../reporting/ReportLabelFilter';
 import { LabelExpressionError, resolveLabelExpression, scopeTransactionsToExpression, singleLabelExpression } from '../../lib/labelExpression';
 import { isTransactionInDateRange } from '../../lib/txFilters';
 import { useReportText } from '../reporting/useReportText';
+import { ledgerWords } from '../../locales/areas/ledger';
+import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { stateWord } from '../../lib/stateWord';
 
 function keyedLedgerEntries(entries: ReturnType<typeof computeGeneralLedger>['accounts'][number]['entries']) {
   const occurrences = new Map<string, number>();
@@ -35,6 +41,7 @@ type LedgerAccount = ReturnType<typeof computeGeneralLedger>['accounts'][number]
 
 /** One account's ledger. #642: a busy account (the bank) draws its first page of lines at once; printing draws them all. */
 function AccountLedgerCard({ acc, resetKey, dateText }: { acc: LedgerAccount; resetKey: string; dateText: (date: string) => string }) {
+  const words = useArea(ledgerWords);
   const bookCurrency = useBookCurrency();
   const reportText = useReportText();
   const keyed = useMemo(() => keyedLedgerEntries(acc.entries), [acc.entries]);
@@ -52,7 +59,7 @@ function AccountLedgerCard({ acc, resetKey, dateText }: { acc: LedgerAccount; re
             {acc.accountName}
           </span>
           <span className="text-xs text-[var(--muted)] ml-2 capitalize">
-            ({acc.type} • {acc.category})
+            ({stateWord(acc.type)} • {acc.category})
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-3 sm:gap-6 text-xs font-mono">
@@ -136,7 +143,7 @@ function AccountLedgerCard({ acc, resetKey, dateText }: { acc: LedgerAccount; re
               },
             ]}
           />
-          <ShowMoreRows shown={paged.visible.length} total={paged.total} noun="lines" onMore={paged.more} onAll={paged.all} />
+          <ShowMoreRows shown={paged.visible.length} total={paged.total} noun={words('generalLedgerView.lines')} onMore={paged.more} onAll={paged.all} />
         </div>
       )}
     </div>
@@ -148,17 +155,17 @@ export default function GeneralLedgerView({ startDate: pageStartDate, endDate: p
   const accounts = useLedgerStore(s => s.accounts);
   const reportDates = useReportDates();
 
-  const [startDate, setStartDate] = usePageSyncedState(JSON.stringify([pageStartDate, pageEndDate]), pageStartDate || undefined, '2026-01-01');
+  const [startDate, setStartDate] = usePageSyncedState(JSON.stringify([pageStartDate, pageEndDate]), pageStartDate || undefined, `${workspaceYearMonth().year}-01-01`);
   const [endDate, setEndDate] = usePageSyncedState(JSON.stringify([pageStartDate, pageEndDate]), pageEndDate || undefined, getLocalDateISO());
   // Follow the Reports page period when it gives one
   const [selectedAccountId, setSelectedAccountId] = useState<string>('all');
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useKeptState('generalLedger.search', '');
 
   // L-123 step 5a: the server's ledger when the loaded entries are capped; one account is picked from it
   const { ledger: wholeLedger, source } = useServerGeneralLedger(startDate, endDate);
   // EU-E4: one label's lines only. Built from the loaded entries, so it is offered only when none are left out
   const capped = useLedgerStore(s => Boolean(s.truncatedCollections?.transactions));
-  const { filter: labelFilter, control: labelControl, dimensions: labelDimensions } = useReportLabelFilter();
+  const { filter: labelFilter, control: labelControl, dimensions: labelDimensions } = useReportLabelFilter({ several: true });
   const allTransactions = useLedgerStore(s => s.transactions);
   const nodes = useLedgerStore(s => s.dimensionNodes);
   // the books' currency: an entry with no stored home amount is converted (and a split line split) in it, as the server does
@@ -206,7 +213,7 @@ export default function GeneralLedgerView({ startDate: pageStartDate, endDate: p
         <div className="hidden print:block">
           <h1 className="text-xl font-bold">{reportText('r.general-ledger', 'General Ledger')}</h1>
           <p className="text-xs">{selectedAccountId === 'all' ? reportText('r.all-accounts', 'All accounts') : accounts.find(a => a.id === selectedAccountId)?.name || reportText('r.account', 'Account')} · {reportDates.periodText(startDate, endDate)}</p>
-          {labelFilter && !capped && <p className="text-xs">{reportText('r.only', 'Only')} {labelFilter.dimensionId} = {labelFilter.value}{reportText('r.opening-balances-not-carried-by-a-label-are-left', '; opening balances not carried by a label are left out.')}</p>}
+          {labelFilter && !capped && <p className="text-xs">{reportText('r.only', 'Only')} {labelFilter.and || labelFilter.beneath ? labelFilterScreenWords(labelFilter, labelDimensions) : `${labelFilter.dimensionId} = ${labelFilter.value}`}{reportText('r.opening-balances-not-carried-by-a-label-are-left', '; opening balances not carried by a label are left out.')}</p>}
         </div>
       <RangeReportSourceNote source={source} testId="general-ledger-source" what={reportText('r.these-balances-and-lines', 'these balances and lines')} />
       {/* Header */}

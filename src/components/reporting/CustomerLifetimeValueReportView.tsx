@@ -12,6 +12,8 @@ import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import ReportSchedule from './ReportSchedule';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
@@ -27,6 +29,7 @@ export default function CustomerLifetimeValueReportView({ startDate = '', asOfDa
 
 /** The report for the window and the as-of date it is given (see the wrapper above). */
 export function CustomerLifetimeValuePanel({ from = '', asOf }: { from?: string; asOf: string }) {
+  const t = useArea(reportingWords);
   const dates = useReportDates();
   const reportText = useReportText();
   const workspace = useAuthStore(state => state.getCurrentWorkspace());
@@ -57,7 +60,7 @@ export function CustomerLifetimeValuePanel({ from = '', asOf }: { from?: string;
       <label className="flex flex-col gap-1 text-sm">{reportText('r.lifespan-years', 'Lifespan (years)')}
         <input aria-label={reportText('r.lifespan-in-years', 'Lifespan in years')} inputMode="numeric" className={['input-field', field].filter(Boolean).join(' ')} value={lifespan}
           onChange={event => setLifespan(event.target.value)}
-          onBlur={() => setLifespanProblem(usableLifespan ? '' : 'The lifespan must be a whole number of years between 1 and 20.')} />
+          onBlur={() => setLifespanProblem(usableLifespan ? '' : t('customerLifetimeValueReportView.lifespanMustBeWholeNumber'))} />
       </label>
       <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!report?.rows.length}
         onClick={() => report && downloadCsv('customer-lifetime-value', CUSTOMER_LIFETIME_VALUE_CSV_HEADERS, customerLifetimeValueCsvRows(report))}>{reportText('r.export-csv', 'Export CSV')}</button>
@@ -67,7 +70,7 @@ export function CustomerLifetimeValuePanel({ from = '', asOf }: { from?: string;
     {waiting && <p role="status" className="text-sm text-[var(--muted)]">{reportText('r.loading-customers-and-invoices', 'Loading customers and invoices…')}</p>}
     {!valid && <p role="alert">{reportText('r.choose-a-valid-report-period-and-date', 'Choose a valid report period and date.')}</p>}
     {partial && <p role="alert" className="text-sm text-[var(--muted)]">{reportText('r.the-loaded-history-is-capped-or-failed-at-the-da', 'The loaded history is capped or failed at the database. These figures are provisional.')}</p>}
-    <RangeReportSourceNote source={source} testId="customer-lifetime-value-source" what={reportText('r.these-figures', 'these figures')} reads="every issued invoice, the cost of goods sold posted for it, every credit note and every customer" />
+    <RangeReportSourceNote source={source} testId="customer-lifetime-value-source" what={reportText('r.these-figures', 'these figures')} reads={t('customerLifetimeValueReportView.everyIssuedInvoiceCostGoods')} />
 
     {report && <ReportSchedule
       columnControls
@@ -89,8 +92,8 @@ export function CustomerLifetimeValuePanel({ from = '', asOf }: { from?: string;
         { header: reportText('r.active', 'Active'), align: 'right', cell: row => row.active ? reportText('r.yes', 'Yes') : reportText('r.no', 'No') },
         { header: reportText('r.average-order', 'Average order'), align: 'right', cell: row => formatCurrency(row.averageOrderCents, currency) },
         { header: reportText('r.orders-year', 'Orders / year'), align: 'right', cell: row => row.ordersPerYear.toFixed(2) },
-        { header: reportText('r.average-annual-profit', 'Average annual profit'), cell: row => <>{formatCurrency(row.averageAnnualProfitCents, currency)}<span className="text-[var(--muted)]"> {reportText('r.over', 'over')} {row.monthsOfHistory} {reportText('r.month-s', 'month(s)')}</span></> },
-        { header: fill(reportText('r.projected-0-year-profit', 'Projected {0}-year profit'), { 0: report.lifespanYears }), cell: row => formatCurrency(row.projectedProfitCents, currency) },
+        { header: reportText('r.average-annual-profit', 'Average annual profit'), align: 'right', cell: row => <>{formatCurrency(row.averageAnnualProfitCents, currency)}<span className="text-[var(--muted)]"> {reportText('r.over', 'over')} {row.monthsOfHistory} {reportText('r.month-s', 'month(s)')}</span></> },
+        { header: fill(reportText('r.projected-0-year-profit', 'Projected {0}-year profit'), { 0: report.lifespanYears }), align: 'right', cell: row => formatCurrency(row.projectedProfitCents, currency) },
       ]} />}
 
     <p className="text-xs text-[var(--muted)]">{reportText('r.credit-notes-reduce-revenue-but-never-the-record', 'Credit notes reduce revenue but never the recorded cost, so a customer who returned everything shows a loss rather than a made-up zero. The average annual profit spreads the whole recorded history, including its first partial year.')}</p>

@@ -28,6 +28,17 @@ PR's server, authorization and notification behavior, and AI #4 the financial ef
 The recorded fingerprints and revision are the author's re-check of the existing assertions, not
 an independent security review or a claim that the entire PR is safe to merge.
 
+## 24 December 2026 — a bank rule may record alone (author re-check, not an independent review)
+
+The records of four source files went stale. What changed in each, read line by line:
+
+- `src/server/services/agentOperations.ts`: one more refused step, `autorule.recordalone`. Flo and a connected app cannot approve a
+  rule; nothing else was added to or taken from what they may draft.
+- `src/server/commands/reconciliations.ts`: a part of a split bank line may carry labels. Roles, scope and risk are the same.
+- `src/server/commands/journalReverse.ts`: reversing an entry made from a bank line, on its own day, puts that line of the same
+  workspace back to waiting. Roles, scope and risk are the same.
+- the command barrel: `autorule.recordalone` is new. Owners only, never by an API key (`peopleOnly`).
+
 ## Outside-assistant C01/C02 re-check (#1470)
 
 At code revision `17829e83055b2df0471b5012f1aa50b6d2c49bdb`, the author re-checked the
@@ -92,3 +103,83 @@ The new command `workspace.correctcurrency` is for the workspace owner, for peop
 an outside assistant. `correct-currency-postgres.test.ts` covers a member who is not the owner, a page left open, two
 corrections at once, a neighbour's books and every kind of books it refuses. This is the author's re-check, not an
 independent security review.
+
+## 23 December 2026 — PR #1592 (author re-check, not an independent review)
+
+284 records went stale because three source files changed. What changed in each, read line by line:
+
+- `src/server/services/agentOperations.ts`: `calculate` is given the workspace's currency, read from the row that was already
+  loaded and authorised. It only decides how many digits the result keeps. No check, scope or allowed tool changed.
+- `src/server/commands/documents.ts`: the example bill shows where a branch goes (`dimensions`). Text for the model only.
+- `src/server/commands/ledger.ts`: the sentence describing `journal.create`. Text for the model only.
+
+Policy and metadata are identical for all 284. The 18 test files these records cite were run at `7aa0a2834` against a local
+PostgreSQL 16: 193 passed, none failed or skipped. An independent reviewer should still confirm.
+
+PR #1592, later that day: main was merged in (#1585, #1590, #1595, then #1586, #1596, #1599, then #1597, #1598) and the same 284 records were re-checked. The three changes listed under
+"PR #1592" above are still the only difference from main in those files, and the 18 cited test files passed again each time.
+
+## 23 December 2026: Flo may read the main reports (author re-check, not an independent review)
+
+272 records went stale because two source files changed. What changed in each:
+
+- `src/server/services/agentOperations.ts`: `LIVE_REPORTS`, the reports the chat may open, grew from one to seven (the owner's decision of
+  that day). The checks around it did not change: each report runs through its own route as the person asking, membership is read
+  again after the read, and a company that keeps Flo to one world still gets none of them.
+- `src/server/routes/operationalReportRoutes.ts`: `/party-aging` can also list the open documents behind its totals (`detail=documents`),
+  under the same `authorize` call and from the rows it already read.
+
+What reaches the model is a field-by-field allowlist (`LIVE_REPORT_SHAPES`). `assistant-live-reports.test.ts` puts secrets in every report and
+covers a viewer, another company's id, a member removed during the turn and the world limit. Policy, roles and scopes are identical for all
+272. The 12 test files these records cite passed at `d8a75f4ec` against a local PostgreSQL 16. An independent reviewer should still confirm.
+
+Re-checked once more at `37c54b99c`, after main was merged in: 272 records, the same two files. Outside assistants (#1595) use their own list of
+reports and their own record view, so opening these reports to the chat gives them nothing new; their tests passed too.
+
+24 December, on main after #1592: `/party-aging` also takes `dueFrom` and `dueTo`, which only leave documents out of the list above, after the same
+`authorize` call. 272 records, the same two files, policies identical; the 12 cited test files passed again (`39fd94888`).
+
+## Cost of goods typed as an expense (HARD-5)
+
+The author re-checked the reviewed association of `metricsAuditRoutes.ts`: `GET /api/v1/metrics` decides which accounts are a
+cost of goods with the shared rule (`src/lib/costOfGoods.ts`). Who may read it and the workspace check did not change. This is
+the author's re-check, not an independent security review.
+
+Chat reports again, 24 December, after #1603, #1604, #1607, #1612 and #1614 were merged in: the records of the same two files were re-checked. Compared with main no
+surface was added or removed and no policy or role differs.
+
+`GET /inventory-details` (`reportRoutes.ts`), 24 December: each item also says what each place holds at the end of the period, counted from the stock
+moves the route had already read for that workspace. `authorizeWorkspace` runs before the read as it did. One record, policy and guards identical; its two
+cited test files passed. This is the author's re-check, not an independent security review.
+
+## Paying from a bank line in another currency (#1319 ANY-21)
+
+The author re-checked the seven reviewed associations of `reconciliations.ts`: `reconciliations.banklinepay` now reads the
+day's exchange rate before its transaction, from a line, an account and a workspace it reads by the command's own workspace;
+a line of another workspace is not used and is refused as before. Roles, scopes and the workspace check did not change. This
+is the author's re-check, not an independent security review.
+## Setup emails only for an owner who asks (#1223)
+
+The author re-checked the reviewed association of `userPreferences.ts`: `user.preferences` also keeps, per set of books, whether
+the person wants the setup emails and in which language. It still writes only the caller's own profile, from a browser session, and
+the server sets the day they asked. Who may use it did not change. This is the author's re-check, not an independent security review.
+
+## The question before a closed company's name moves (#1631)
+
+The author re-checked the four reviewed associations of `dimensions.ts`: only the words of one refusal changed (it asks the person,
+it no longer names a field of the request). Who may change dimensions, the workspace check and what is refused did not change. This
+is the author's re-check, not an independent security review.
+
+## Flo records by itself when an owner allows it (#1470 E18)
+
+The author re-checked the reviewed association of the assistant turn in `sandboxRoutes.ts`: after a turn it may hand the steps it just
+drafted to `recordFloSteps`. Who may ask, the workspace and draft checks and the drafting itself did not change. Recording needs the
+switch of a current owner and stays inside their amount, day total and kinds of work; each step goes through the same accept and the
+same command checks as a person's. `flo-recording-postgres.test.ts` covers it. This is the author's re-check, not an independent
+security review.
+
+## The proposal tools after #1615 and #1644 were merged in
+
+The author re-checked the 271 reviewed associations of `agentOperations.ts`: main added one command to the list the assistant may not draft
+(`autorule.recordalone`), and this change adds report names to the list it may read. What may be drafted, by whom, and the workspace check
+did not change. This is the author's re-check, not an independent security review.

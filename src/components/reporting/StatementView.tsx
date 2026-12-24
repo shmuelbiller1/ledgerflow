@@ -1,4 +1,5 @@
 import { RowTable } from '../ui/RowTable';
+import { useKeptState } from '../../hooks/useKeptState';
 import { usePageSyncedState } from '../../hooks/usePageSyncedState';
 import React, { useState, useMemo } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -19,9 +20,12 @@ import {
   scopeStatementDocuments,
   statementEntityChoices,
   statementEntityDimension,
+  UNLABELLED_ENTITY,
 } from '../../lib/statementByEntity';
 import EmailStatementsButton from '../sales/EmailStatementsButton';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 import { CappedCollectionsNote } from '../common/LoadedEntriesOnlyNote';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
@@ -34,6 +38,7 @@ interface StatementViewProps {
 
 export default function StatementView({ startDate: pageStartDate, endDate: pageEndDate, embedded = false }: StatementViewProps = {}) {
   const reportText = useReportText();
+  const t = useArea(reportingWords);
   const Heading = embedded ? 'h2' : 'h1';
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
@@ -46,7 +51,7 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
   const vendorCredits = useLedgerStore(s => s.vendorCredits);
   useLedgerCollections('bills', 'creditNotes', 'customers', 'invoices', 'payments', 'vendorCredits', 'vendors');
 
-  const [type, setType] = useState<'customer' | 'vendor'>('customer');
+  const [type, setType] = useKeptState<'customer' | 'vendor'>('report.statement.type', 'customer');
   /** A-72: which entity label the statement is for ('' = the whole account). */
   const [entity, setEntity] = useState<string>('');
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
@@ -242,7 +247,7 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
               >
                 <option value="">{reportText('r.all-entities-whole-account', 'All entities (whole account)')}</option>
                 {entityChoices.map(choice => (
-                  <option key={choice} value={choice}>{choice}</option>
+                  <option key={choice} value={choice}>{choice === UNLABELLED_ENTITY ? t('statementView.noEntityLabel') : choice}</option>
                 ))}
               </select>
             </Labelled>

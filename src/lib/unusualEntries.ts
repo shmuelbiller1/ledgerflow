@@ -22,7 +22,7 @@ const median = (values: number[]) => {
   return sorted.length % 2 ? sorted[mid] : Math.round((sorted[mid - 1] + sorted[mid]) / 2);
 };
 
-export function unusualEntries(transactions: Transaction[], accounts: ChartAccount[], today: string): UnusualEntry[] {
+export function unusualEntries(transactions: Transaction[], accounts: ChartAccount[], today: string, homeCurrency: string | undefined): UnusualEntry[] {
   const watched = new Map(accounts.filter(a => !isCashAccount(a)).map(a => [a.id, a]));
   const since = addDaysYMD(today, -UNUSUAL_RECENT_DAYS);
   // each account's amounts, oldest first (by date, then id for a stable order)
@@ -33,7 +33,7 @@ export function unusualEntries(transactions: Transaction[], accounts: ChartAccou
     const date = String(tx.date || '').slice(0, 10);
     const perAccount = new Map<string, number>();
     for (const l of tx.lines || []) {
-      if (l?.accountId && watched.has(l.accountId)) perAccount.set(l.accountId, (perAccount.get(l.accountId) || 0) + Math.abs(lineAmount(l, tx)));
+      if (l?.accountId && watched.has(l.accountId)) perAccount.set(l.accountId, (perAccount.get(l.accountId) || 0) + Math.abs(lineAmount(l, tx, homeCurrency)));
     }
     let worst: UnusualEntry | null = null;
     for (const [accountId, amount] of perAccount) {

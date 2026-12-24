@@ -52,9 +52,10 @@ const other = makeTransaction({
 });
 
 describe('ARCH-2 step 2c: lines read by the name in their map', () => {
-  test('the door stores the node id in both places; the readers show the name', () => {
+  test('the door stores the node id in the map alone; the readers show the name', () => {
     const line = posted.lines[0];
-    assert.deepEqual([line.dimensions?.class, line.class, line.dimensions?.location, line.location], ['C1', 'C1', 'L1', 'L1'], 'what step 1 stores');
+    assert.deepEqual(line.dimensions, { class: 'C1', location: 'L1' });
+    assert.deepEqual(['class' in line, 'location' in line], [false, false], 'no second copy (step 3)');
     assert.equal(lineLabelText(line, 'class', nodes), 'Retail');
     assert.equal(lineLabelText(line, 'location', nodes), 'Haifa');
     assert.equal(lineLabelText(old.lines[0], 'class', nodes), 'Wholesale', 'an old row: its legacy field');
@@ -87,7 +88,7 @@ describe('ARCH-2 step 2c: lines read by the name in their map', () => {
   test('the list: search, class and location filters and "class:" find the stored entry by name', () => {
     const run = (searchTerm: string, filterCriteria: Partial<FilterCriteria> | null = null) => TransactionQueryEngine.query({
       normalized: LedgerEngine.normalize([posted, old, other]), filterCriteria: filterCriteria as FilterCriteria | null, searchTerm, accounts, activeView: null,
-      dimensionNodes: nodes, reverseDimensionIndex: new Map(), thresholds: { avg: 0, totalVolume: 0, percentiles: { top10: 0, top25: 0, bottom10: 0 } },
+      dimensionNodes: nodes, thresholds: { avg: 0, totalVolume: 0, percentiles: { top10: 0, top25: 0, bottom10: 0 } },
     }).map(t => t.id).sort();
     assert.deepEqual(run('retail'), ['p1']);
     assert.deepEqual(run('haifa'), ['p1']);

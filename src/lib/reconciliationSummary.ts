@@ -1,3 +1,4 @@
+import { importWords } from '../locales/areas/import-words';
 /**
  * EU-C5: reconciliation that starts finished. Of a bank account's lines, how many are matched already or have a
  * match the matcher suggests (ready to confirm), and how many need the person — the ones with neither. The matcher
@@ -18,10 +19,10 @@ export function reconciliationSummary(matchedCount: number, unmatchedIds: readon
   const total = matchedCount + unmatchedIds.length;
   const done = matchedCount + ready;
   const text = total === 0
-    ? 'No bank lines yet'
+    ? importWords.t('reconciliationSummary.noBankLinesYet')
     : needYou === 0
-      ? `All ${total} lines matched or ready to confirm`
-      : `${done} of ${total} ${total === 1 ? 'line' : 'lines'} matched or ready to confirm — ${needYou} ${needYou === 1 ? 'needs' : 'need'} you`;
+      ? importWords.t('reconciliationSummary.allLinesMatchedReadyConfirm', { total })
+      : total === 1 ? needYou === 1 ? importWords.t('reconciliationSummary.1LineMatchedReadyConfirm', { done }) : importWords.t('reconciliationSummary.1LineMatchedReadyConfirm2', { done, needYou }) : needYou === 1 ? importWords.t('reconciliationSummary.linesMatchedReadyConfirm1', { done, total }) : importWords.t('reconciliationSummary.linesMatchedReadyConfirmNeed', { done, total, needYou });
   return { total, matched: matchedCount, ready, needYou, text };
 }
 

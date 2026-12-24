@@ -12,6 +12,7 @@ import {
   displayName, encodedPathPart, hasControlCharacters, isIsoDate, isIsoTime, isPlainRecord, isWorkspaceWriter,
   type WorkflowActor,
 } from './warehouseRecordUtils';
+import { stockWords } from '../locales/areas/stock-words';
 
 export const BIN_LOCATIONS_FIELD = 'binLocations';
 export const SHIPMENTS_METADATA_FIELD = 'warehouseShipmentsBySource';
@@ -75,10 +76,10 @@ export function binLocationFieldPath(locationId: string): string {
 export function binLocationProblem(locationId: string, bin: string): string | null {
   const cleanLocation = String(locationId ?? '').trim();
   const cleanBin = String(bin ?? '').trim();
-  if (!cleanLocation) return 'Choose a Location before assigning a bin.';
-  if (cleanLocation.length > 200 || hasControlCharacters(cleanLocation)) return 'That Location value cannot be used for a bin assignment.';
-  if (cleanBin.length > 80) return 'A bin label can be up to 80 characters.';
-  if (hasControlCharacters(cleanBin)) return 'A bin label cannot contain control characters.';
+  if (!cleanLocation) return stockWords.t('warehouseWorkflows.chooseLocationBeforeAssigningBin');
+  if (cleanLocation.length > 200 || hasControlCharacters(cleanLocation)) return stockWords.t('warehouseWorkflows.locationValueCannotBeUsed');
+  if (cleanBin.length > 80) return stockWords.t('warehouseWorkflows.binLabelCanBeUp');
+  if (hasControlCharacters(cleanBin)) return stockWords.t('warehouseWorkflows.binLabelCannotContainControl');
   return null;
 }
 
@@ -243,9 +244,9 @@ export function shipmentFieldPath(sourceType: ShipmentSource['sourceType'], sour
 }
 
 export function shipmentDateProblem(shippedDate: string, today: string): string | null {
-  if (!isIsoDate(shippedDate)) return 'Enter a valid shipment date.';
-  if (!isIsoDate(today)) return 'The current date is not available; reload and try again.';
-  if (shippedDate > today) return 'A shipment date cannot be in the future.';
+  if (!isIsoDate(shippedDate)) return stockWords.t('warehouseWorkflows.enterValidShipmentDate');
+  if (!isIsoDate(today)) return stockWords.t('warehouseWorkflows.currentDateNotAvailableReload');
+  if (shippedDate > today) return stockWords.t('warehouseWorkflows.shipmentDateCannotBeFuture');
   return null;
 }
 
@@ -257,15 +258,15 @@ export function shipmentProblem(input: {
   shippedDate: string;
   today: string;
 }): string | null {
-  if (!input.source) return 'Choose an existing delivery or issued invoice first.';
-  if (!input.source.lines.length) return 'That fulfilment record has no stock item lines.';
-  if (input.existing) return 'This delivery or invoice already has a shipment record.';
+  if (!input.source) return stockWords.t('warehouseWorkflows.chooseExistingDeliveryIssuedInvoice');
+  if (!input.source.lines.length) return stockWords.t('warehouseWorkflows.fulfilmentRecordHasNoStock');
+  if (input.existing) return stockWords.t('warehouseWorkflows.deliveryInvoiceAlreadyHasShipment');
   const carrier = String(input.carrier ?? '').trim();
   const trackingNumber = String(input.trackingNumber ?? '').trim();
-  if (!carrier) return 'Enter the carrier.';
-  if (carrier.length > 80 || hasControlCharacters(carrier)) return 'Carrier must be 80 characters or fewer and contain no control characters.';
-  if (!trackingNumber) return 'Enter the tracking number.';
-  if (trackingNumber.length > 120 || hasControlCharacters(trackingNumber)) return 'Tracking number must be 120 characters or fewer and contain no control characters.';
+  if (!carrier) return stockWords.t('warehouseWorkflows.enterCarrier');
+  if (carrier.length > 80 || hasControlCharacters(carrier)) return stockWords.t('warehouseWorkflows.carrierMustBe80Characters');
+  if (!trackingNumber) return stockWords.t('warehouseWorkflows.enterTrackingNumber');
+  if (trackingNumber.length > 120 || hasControlCharacters(trackingNumber)) return stockWords.t('warehouseWorkflows.trackingNumberMustBe120');
   return shipmentDateProblem(input.shippedDate, input.today);
 }
 
@@ -282,7 +283,7 @@ export function createShipmentRecord(input: {
 }): ShipmentRecord {
   if (!input.id.trim() || input.id.length > 120 || hasControlCharacters(input.id) ||
     !input.workspaceId.trim() || !input.orderId.trim() || !isWorkspaceWriter(input.actor) || !isIsoTime(input.recordedAt)) {
-    throw new Error('A valid shipment record identity, workspace and editor are required.');
+    throw new Error(stockWords.t('warehouseWorkflows.validShipmentRecordIdentityWorkspace'));
   }
   const problem = shipmentProblem({
     source: input.source,

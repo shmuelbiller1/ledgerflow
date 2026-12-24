@@ -1,6 +1,8 @@
 import React from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { collectionList, type LedgerKey, isCollectionCapped } from '../../lib/ledgerCollections';
+import { commonWords } from '../../locales/areas/common';
+import { useArea } from '../../locales/useArea';
 
 /**
  * L-123 step 6: on screens that review only the entries loaded in this browser (suggestions, questions, scans), says
@@ -8,11 +10,12 @@ import { collectionList, type LedgerKey, isCollectionCapped } from '../../lib/le
  * is loaded. `className` lets a dark panel keep the text readable.
  */
 export function LoadedEntriesOnlyNote({ testId, what, className = 'text-xs text-[var(--muted)]' }: { testId: string; what: string; className?: string }) {
+  const t = useArea(commonWords);
   const capped = useLedgerStore(s => Boolean(s.truncatedCollections?.transactions));
   if (!capped) return null;
   return (
     <p role="note" className={className} data-testid={testId}>
-      {`Not every entry is loaded in this browser: ${what} cover only the loaded entries (the most recent ones), not the whole ledger.`}
+      {t('loadedEntriesOnlyNote.notEveryEntryLoadedBrowser', { what })}
     </p>
   );
 }
@@ -33,6 +36,7 @@ export function CappedCollectionsNote({ testId, keys, what, className = 'text-xs
   what: string;
   className?: string;
 }) {
+  const t = useArea(commonWords);
   // the whole record is selected (one stable reference), and filtered here: a selector that built a
   // new array every render would make the store read as changed forever
   const truncated = useLedgerStore(s => s.truncatedCollections);
@@ -40,7 +44,7 @@ export function CappedCollectionsNote({ testId, keys, what, className = 'text-xs
   if (!capped.length) return null;
   return (
     <p role="note" data-testid={testId} className={className}>
-      {`Not everything is loaded in this browser: only the most recent ${collectionList(capped)} are here, so ${what} may be incomplete. Narrow the period, or load the full server report where the screen offers one.`}
+      {t('loadedEntriesOnlyNote.notEverythingLoadedBrowserOnly', { collectionList: collectionList(capped), what })}
     </p>
   );
 }

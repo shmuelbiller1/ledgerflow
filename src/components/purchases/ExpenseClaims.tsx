@@ -2,6 +2,10 @@ import React, { useMemo, useRef, useState } from 'react';
 import { Receipt, Plus, Trash2, X } from 'lucide-react';
 import { useDialog } from '../../hooks/useDialog';
 import { useGuardedClose } from '../../hooks/useUnsavedChangesGuard';
+import { useFormDraft } from '../../hooks/useFormDraft';
+import { useNewRecord } from '../../hooks/useNewRecord';
+import { useAuthStore } from '../../stores/useAuthStore';
+import { keptWith } from '../../lib/formDrafts';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { formatCurrency, formatDecimal, getLocalDateISO, readAmountCents } from '../../lib/utils';
 import { claimOf, claimProblem, decimalNumber, decisionProblem, isClaimDraft, mileageLine, mileagePlaces, perDiemLine, rateInThousandths, workedLineProblem, type ClaimLine, type ClaimLineKind, type DistanceUnit } from '../../lib/expenseClaims';
@@ -9,6 +13,8 @@ import { parseCorporateCardCsv, type CorporateCardImportResult } from '../../lib
 import { mileageRateFor, perDiemRateFor, rateSuggestionText, COUNTRY_NAMES, type PerDiemRow, type RateCountry } from '../../lib/tax/expenseRateTables';
 import { findGsaLocality, gsaLocalitiesToPerDiemRows, gsaLocalityLabel, readGsaPerDiemCsv, type GsaPerDiemImport } from '../../lib/tax/gsaPerDiemImport';
 import type { Bill, ChartAccount, Vendor } from '../../types';
+import { purchases } from '../../locales/areas/purchases';
+import { useArea } from '../../locales/useArea';
 
 export interface NewClaim { payeeName: string; date: string; lines: ClaimLine[]; note: string; /** G-18: set when this answer submits a receipt draft instead of creating a claim */ receiptDocId?: string }
 
@@ -43,7 +49,7 @@ function toClaimLine(l: DraftLine, currency: string): { line: ClaimLine; problem
     return { line: perDiemLine({ purpose: l.description, accountId: l.accountId, currency, ...input }), problem: workedLineProblem('perDiem', input) };
   }
   const amountCents = readAmountCents(l.amount, { currency });
-  return { line: { description: l.description, accountId: l.accountId, amountCents: amountCents ?? 0 }, problem: l.amount.trim() !== '' && amountCents === null ? 'Enter the amount as a number' : null };
+  return { line: { description: l.description, accountId: l.accountId, amountCents: amountCents ?? 0 }, problem: l.amount.trim() !== '' && amountCents === null ? purchases.t('expenseClaims.enterAmountAsNumber') : null };
 }
 
 interface Props {
@@ -53,6 +59,7 @@ interface Props {
   userRole: string;
   uid: string;
   currency: string;
+  /** false when it was not saved: the form then stays open with what was typed */
   onSubmit: (claim: NewClaim) => Promise<unknown> | unknown;
   onDecide: (bill: Bill, approve: boolean, reason?: string) => Promise<unknown> | unknown;
 }
@@ -65,6 +72,7 @@ const field = 'w-full px-3 py-2 text-sm bg-[var(--ink)] border border-[var(--lin
  * write. An approved claim is a bill owed to the person, paid like any bill.
  */
 export default function ExpenseClaims({ bills, vendors, accounts, userRole: role, uid, currency, onSubmit, onDecide }: Props) {
+  const t = useArea(purchases);
   const [creating, setCreating] = useState(false);
   const [rejecting, setRejecting] = useState<string | null>(null);
   const [reason, setReason] = useState('');
@@ -74,6 +82,7 @@ export default function ExpenseClaims({ bills, vendors, accounts, userRole: role
   const drafts = useMemo(() => bills.filter(b => isClaimDraft(b) && b.status === 'draft'), [bills]);
   const [submittingDraft, setSubmittingDraft] = useState<Bill | null>(null);
   const canSubmit = role !== 'viewer';
+  useNewRecord('expenseClaim', canSubmit, () => setCreating(true));
   if (!canSubmit && waiting.length === 0) return null;
 
   return (
@@ -81,16 +90,16 @@ export default function ExpenseClaims({ bills, vendors, accounts, userRole: role
       <div className="flex items-center justify-between gap-2">
         <h2 id="claims-title" className="text-sm font-bold text-[var(--text)] flex items-center gap-2">
           <Receipt className="w-4 h-4 text-[var(--brass-text)]" aria-hidden="true" />
-          Expense claims {waiting.length > 0 && <span className="text-[var(--muted)] font-normal">· {waiting.length} waiting</span>}
+          {t('expenseClaims.expenseClaims')} {waiting.length > 0 && <span className="text-[var(--muted)] font-normal">{t('expenseClaims.waiting', { count: waiting.length })}</span>}
         </h2>
         {canSubmit && (
           <button type="button" onClick={() => setCreating(true)} className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline flex items-center gap-1">
-            <Plus className="w-3.5 h-3.5" aria-hidden="true" /> New expense claim
+            <Plus className="w-3.5 h-3.5" aria-hidden="true" /> {t('expenseClaims.newExpenseClaim')}
           </button>
         )}
       </div>
       {waiting.length === 0 ? (
-        <p className="text-xs text-[var(--muted)]">Paid for the business out of your own pocket? Claim it here; once approved it is paid back like a bill.</p>
+        <p className="text-xs text-[var(--muted)]">{t('expenseClaims.paidBusinessOutYourOwn')}</p>
       ) : (
         <ul className="divide-y divide-[var(--line)]">
           {waiting.map(b => {
@@ -101,24 +110,24 @@ export default function ExpenseClaims({ bills, vendors, accounts, userRole: role
                 <span className="flex-1 min-w-0">
                   <span className="font-semibold text-[var(--text)]">{b.vendorName}</span>
                   <span className="text-[var(--muted)]"> · {String(b.date || '').slice(0, 10)} · {(b.splits || []).map(s => s.description).filter(Boolean).join(', ')}</span>
-                  {claim.submittedByName && <span className="block text-xs text-[var(--muted)]">Submitted by {claim.submittedByName}</span>}
+                  {claim.submittedByName && <span className="block text-xs text-[var(--muted)]">{t('expenseClaims.submitted', { submittedByName: claim.submittedByName })}</span>}
                 </span>
                 <span className="font-mono font-bold">{formatCurrency(b.amountCents || 0, b.currency || currency)}</span>
                 {problem ? (
-                  <span className="text-xs text-[var(--muted)]">{problem === 'Only owners and accountants approve expense claims' ? 'Waiting for approval' : problem}</span>
+                  <span className="text-xs text-[var(--muted)]">{role !== 'owner' && role !== 'accountant' ? t('expenseClaims.waitingApproval') : problem}</span>
                 ) : rejecting === b.id ? (
                   <span className="flex items-center gap-2">
-                    <label htmlFor={`reject-${b.id}`} className="sr-only">Why is it rejected?</label>
-                    <input id={`reject-${b.id}`} value={reason} onChange={e => setReason(e.target.value)} placeholder="Why? (optional)" className="input-field px-2 py-1 text-xs border border-[var(--line)] rounded bg-[var(--panel)]" />
-                    <button type="button" onClick={() => { void onDecide(b, false, reason.trim() || undefined); setRejecting(null); setReason(''); }} className="text-xs font-semibold text-[var(--neg)]">Reject</button>
-                    <button type="button" onClick={() => setRejecting(null)} className="text-xs text-[var(--muted)]">Cancel</button>
+                    <label htmlFor={`reject-${b.id}`} className="sr-only">{t('expenseClaims.whyRejected')}</label>
+                    <input id={`reject-${b.id}`} value={reason} onChange={e => setReason(e.target.value)} placeholder={t('expenseClaims.whyOptional')} className="input-field px-2 py-1 text-xs border border-[var(--line)] rounded bg-[var(--panel)]" />
+                    <button type="button" onClick={() => { void onDecide(b, false, reason.trim() || undefined); setRejecting(null); setReason(''); }} className="text-xs font-semibold text-[var(--neg)]">{t('billApproval.reject')}</button>
+                    <button type="button" onClick={() => setRejecting(null)} className="text-xs text-[var(--muted)]">{t('billApproval.cancel')}</button>
                   </span>
                 ) : (
                   <span className="flex items-center gap-2">
-                    <button type="button" onClick={() => void onDecide(b, true)} aria-label={`Approve the claim of ${b.vendorName}`}
-                      className="px-2 py-1 text-xs font-semibold rounded bg-[var(--pos)] text-[var(--on-pos)] hover:bg-[var(--pos)]">Approve</button>
-                    <button type="button" onClick={() => setRejecting(b.id)} aria-label={`Reject the claim of ${b.vendorName}`}
-                      className="px-2 py-1 text-xs font-semibold rounded border border-[var(--line)] text-[var(--neg)]">Reject</button>
+                    <button type="button" onClick={() => void onDecide(b, true)} aria-label={t('expenseClaims.approveClaim', { vendorName: String(b.vendorName) })}
+                      className="px-2 py-1 text-xs font-semibold rounded bg-[var(--pos)] text-[var(--on-pos)] hover:bg-[var(--pos)]">{t('billApproval.approve')}</button>
+                    <button type="button" onClick={() => setRejecting(b.id)} aria-label={t('expenseClaims.rejectClaim', { vendorName: String(b.vendorName) })}
+                      className="px-2 py-1 text-xs font-semibold rounded border border-[var(--line)] text-[var(--neg)]">{t('billApproval.reject')}</button>
                   </span>
                 )}
               </li>
@@ -128,18 +137,18 @@ export default function ExpenseClaims({ bills, vendors, accounts, userRole: role
       )}
       {drafts.length > 0 && (
         <>
-          <h3 className="text-xs font-bold text-[var(--muted)] pt-1">Receipts waiting for “who paid?”</h3>
+          <h3 className="text-xs font-bold text-[var(--muted)] pt-1">{t('expenseClaims.receiptsWaitingWhoPaid')}</h3>
           <ul className="divide-y divide-[var(--line)]">
             {drafts.map(b => (
               <li key={b.id} className="py-2 text-sm flex flex-wrap items-center gap-3">
                 <span className="flex-1 min-w-0">
-                  <span className="font-semibold text-[var(--text)]">A receipt from {String(b.date || '').slice(0, 10)}</span>
-                  <span className="block text-xs text-[var(--muted)]">Snapped on the phone · nothing is claimed or posted yet</span>
+                  <span className="font-semibold text-[var(--text)]">{t('expenseClaims.receiptFrom', { date: String(b.date || '').slice(0, 10) })}</span>
+                  <span className="block text-xs text-[var(--muted)]">{t('expenseClaims.snappedPhoneNothingClaimedPosted')}</span>
                 </span>
                 <span className="font-mono font-bold">{formatCurrency(b.amountCents || 0, b.currency || currency)}</span>
                 {canSubmit && (
                   <button type="button" onClick={() => setSubmittingDraft(b)}
-                    className="px-2 py-1 text-xs font-semibold rounded border border-[var(--line)] text-[var(--brass-text)] dark:text-[var(--brass-text)]">Say who paid</button>
+                    className="px-2 py-1 text-xs font-semibold rounded border border-[var(--line)] text-[var(--brass-text)] dark:text-[var(--brass-text)]">{t('expenseClaims.sayWhoPaid')}</button>
                 )}
               </li>
             ))}
@@ -149,19 +158,20 @@ export default function ExpenseClaims({ bills, vendors, accounts, userRole: role
       {submittingDraft && (
         <NewClaimDialog bills={bills} vendors={vendors} accounts={accounts} currency={currency} draft={submittingDraft}
           onClose={() => setSubmittingDraft(null)}
-          onSubmit={async claim => { await onSubmit({ ...claim, receiptDocId: String(submittingDraft.metadata?.receiptDocId || '') }); setSubmittingDraft(null); }} />
+          onSubmit={async claim => { const saved = await onSubmit({ ...claim, receiptDocId: String(submittingDraft.metadata?.receiptDocId || '') }) !== false; if (saved) setSubmittingDraft(null); return saved; }} />
       )}
       {creating && (
         <NewClaimDialog bills={bills} vendors={vendors} accounts={accounts} currency={currency} onClose={() => setCreating(false)}
-          onSubmit={async claim => { await onSubmit(claim); setCreating(false); }} />
+          onSubmit={async claim => { const saved = await onSubmit(claim) !== false; if (saved) setCreating(false); return saved; }} />
       )}
     </section>
   );
 }
 
 function NewClaimDialog({ bills, vendors, accounts, currency, draft, onClose, onSubmit }: {
-  bills: Bill[]; vendors: Vendor[]; accounts: ChartAccount[]; currency: string; /** G-18: the snapped receipt this claim answers for */ draft?: Bill; onClose: () => void; onSubmit: (claim: NewClaim) => Promise<void>;
+  bills: Bill[]; vendors: Vendor[]; accounts: ChartAccount[]; currency: string; /** G-18: the snapped receipt this claim answers for */ draft?: Bill; onClose: () => void; onSubmit: (claim: NewClaim) => Promise<boolean>;
 }) {
+  const t = useArea(purchases);
   const expenseAccounts = useMemo(() => accounts.filter(a => !a.isArchived && resolveAccountRole(a) === 'expense'), [accounts]);
   const people = useMemo(() => vendors.filter(v => v.type === 'employee').map(v => v.name), [vendors]);
   const places = useMemo(() => mileagePlaces(bills.flatMap(b => (b.splits || []).map(l => l.description))), [bills]);
@@ -190,7 +200,16 @@ function NewClaimDialog({ bills, vendors, accounts, currency, draft, onClose, on
   ]);
   const [initialClaimSnap] = useState(claimSnap);
   const claimDirty = claimSnap !== initialClaimSnap;
-  const requestClose = useGuardedClose(claimDirty, 'expense claim', onClose);
+  const workspaceId = useAuthStore(s => s.currentWorkspaceId);
+  const kept = { payeeName, date, note, lines, currency };
+  // a snapped receipt is already saved and waits in the list, so only a new claim is kept here
+  const unfinished = useFormDraft({
+    form: 'expense-claim', workspaceId, open: !draft, dirty: claimDirty, value: kept,
+    // the amounts were typed in that currency, so a draft in another one cannot be taken back
+    valid: (v: unknown): v is typeof kept => keptWith(v, ['payeeName', 'date', 'note'], 'lines') && v.currency === currency,
+    restore: v => { setPayeeName(v.payeeName); setDate(v.date); setNote(v.note); setLines(v.lines.map(l => ({ ...blankLine(), ...l }))); },
+  });
+  const requestClose = useGuardedClose(claimDirty, t('expenseClaims.expenseClaim'), () => { unfinished.clear(); onClose(); });
   const { dialogProps, titleId } = useDialog(requestClose, true);
   const worked = lines.map(l => toClaimLine(l, currency));
   const claimLines: ClaimLine[] = worked.map(w => w.line);
@@ -312,7 +331,9 @@ function NewClaimDialog({ bills, vendors, accounts, currency, draft, onClose, on
     if (problem || saving) return;
     setSaving(true);
     try {
-      await onSubmit({ payeeName: payeeName.trim(), date, lines: claimLines.filter(l => l.description.trim() || l.amountCents), note });
+      const saved = await onSubmit({ payeeName: payeeName.trim(), date, lines: claimLines.filter(l => l.description.trim() || l.amountCents), note });
+      if (!saved) return;
+      unfinished.clear();
       saveRates(lines, currency);
     } finally {
       setSaving(false);
@@ -323,138 +344,131 @@ function NewClaimDialog({ bills, vendors, accounts, currency, draft, onClose, on
     <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-xl w-full max-h-[90vh] overflow-y-auto border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
-          <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{draft ? 'Who paid for this receipt?' : 'New expense claim'}</h2>
-          <button type="button" onClick={requestClose} aria-label="Close expense claim" className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]"><X aria-hidden="true" className="w-5 h-5" /></button>
+          <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{draft ? t('expenseClaims.whoPaidReceipt') : t('expenseClaims.newExpenseClaim')}</h2>
+          <button type="button" onClick={requestClose} aria-label={t('expenseClaims.closeExpenseClaim')} className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]"><X aria-hidden="true" className="w-5 h-5" /></button>
         </div>
+        {unfinished.banner}
         <div className="p-5 space-y-4 text-sm">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block">
-              <span className="block text-xs font-semibold text-[var(--muted)] mb-1">Who paid</span>
-              <input list="claim-people" aria-label="Who paid" value={payeeName} onChange={e => setPayeeName(e.target.value)} placeholder="Name" className={['input-field', field].filter(Boolean).join(' ')} />
+              <span className="block text-xs font-semibold text-[var(--muted)] mb-1">{t('expenseClaims.whoPaid')}</span>
+              <input list="claim-people" aria-label={t('expenseClaims.whoPaid')} value={payeeName} onChange={e => setPayeeName(e.target.value)} placeholder={t('expenseClaims.name')} className={['input-field', field].filter(Boolean).join(' ')} />
               <datalist id="claim-places">{places.map(p => <option key={p} value={p} />)}</datalist>
               <datalist id="claim-people">{people.map(p => <option key={p} value={p} />)}</datalist>
             </label>
             <label className="block">
-              <span className="block text-xs font-semibold text-[var(--muted)] mb-1">Paid on</span>
+              <span className="block text-xs font-semibold text-[var(--muted)] mb-1">{t('expenseClaims.paid')}</span>
               <input type="date" value={date} onChange={e => setDateAndPrefill(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} />
             </label>
           </div>
           <fieldset className="space-y-2">
-            <legend className="text-xs font-semibold text-[var(--muted)]">What was paid for</legend>
+            <legend className="text-xs font-semibold text-[var(--muted)]">{t('expenseClaims.whatWasPaid')}</legend>
             {lines.map((l, i) => (
               <div key={l.key} className="space-y-1.5 border-b border-[var(--line)] pb-2 last:border-0">
                 <div className="grid grid-cols-[6.5rem_1fr_1fr_7rem_auto] gap-2 items-center">
-                  <select aria-label={`Kind, line ${i + 1}`} value={l.kind} onChange={e => setKind(l.key, e.target.value as ClaimLineKind)} className={['input-field', field].filter(Boolean).join(' ')}>
-                    <option value="expense">Expense</option>
-                    <option value="mileage">Mileage</option>
-                    <option value="perDiem">Per diem</option>
+                  <select aria-label={t('expenseClaims.kindLine', { i: i + 1 })} value={l.kind} onChange={e => setKind(l.key, e.target.value as ClaimLineKind)} className={['input-field', field].filter(Boolean).join(' ')}>
+                    <option value="expense">{t('expenseClaims.expense')}</option>
+                    <option value="mileage">{t('expenseClaims.mileage')}</option>
+                    <option value="perDiem">{t('expenseClaims.perDiem')}</option>
                   </select>
-                  <input aria-label={`What, line ${i + 1}`} value={l.description} onChange={e => setLine(l.key, { description: e.target.value })}
-                    placeholder={l.kind === 'expense' ? 'Taxi to client' : 'Client visit'} className={['input-field', field].filter(Boolean).join(' ')} />
-                  <select aria-label={`Category, line ${i + 1}`} value={l.accountId} onChange={e => setLine(l.key, { accountId: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')}>
-                    <option value="">Category…</option>
+                  <input aria-label={t('expenseClaims.whatLine', { i: i + 1 })} value={l.description} onChange={e => setLine(l.key, { description: e.target.value })}
+                    placeholder={l.kind === 'expense' ? t('expenseClaims.taxiClient') : t('expenseClaims.clientVisit')} className={['input-field', field].filter(Boolean).join(' ')} />
+                  <select aria-label={t('expenseClaims.categoryLine', { i: i + 1 })} value={l.accountId} onChange={e => setLine(l.key, { accountId: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')}>
+                    <option value="">{t('expenseClaims.category')}</option>
                     {expenseAccounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
                   </select>
                   {l.kind === 'expense' ? (
-                    <input aria-label={`Amount, line ${i + 1}`} inputMode="decimal" value={l.amount} onChange={e => setLine(l.key, { amount: e.target.value })} placeholder="0.00" className={`input-field ${field} text-right font-mono`} />
+                    <input aria-label={t('expenseClaims.amountLine', { i: i + 1 })} inputMode="decimal" value={l.amount} onChange={e => setLine(l.key, { amount: e.target.value })} placeholder="0.00" className={`input-field ${field} text-right font-mono`} />
                   ) : (
-                    <output aria-label={`Amount, line ${i + 1}`} className="text-right font-mono px-1">{formatCurrency(worked[i].line.amountCents, currency)}</output>
+                    <output aria-label={t('expenseClaims.amountLine', { i: i + 1 })} className="text-right font-mono px-1">{formatCurrency(worked[i].line.amountCents, currency)}</output>
                   )}
-                  <button type="button" onClick={() => setLines(prev => (prev.length > 1 ? prev.filter(x => x.key !== l.key) : prev))} aria-label={`Remove line ${i + 1}`} className="p-1 text-[var(--muted)] hover:text-[var(--neg)]">
+                  <button type="button" onClick={() => setLines(prev => (prev.length > 1 ? prev.filter(x => x.key !== l.key) : prev))} aria-label={t('expenseClaims.removeLine', { i: i + 1 })} className="p-1 text-[var(--muted)] hover:text-[var(--neg)]">
                     <Trash2 className="w-4 h-4" aria-hidden="true" />
                   </button>
                 </div>
                 {l.kind === 'mileage' && (
                   <div className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_5rem_4.5rem_6rem] gap-2 items-center pl-[7rem]">
-                    <input aria-label={`From, line ${i + 1}`} list="claim-places" value={l.from} onChange={e => setLine(l.key, { from: e.target.value })} placeholder="From" className={['input-field', field].filter(Boolean).join(' ')} />
-                    <input aria-label={`To, line ${i + 1}`} list="claim-places" value={l.to} onChange={e => setLine(l.key, { to: e.target.value })} placeholder="To" className={['input-field', field].filter(Boolean).join(' ')} />
-                    <input aria-label={`Distance, line ${i + 1}`} inputMode="decimal" value={l.distance} onChange={e => setLine(l.key, { distance: e.target.value })} placeholder="0" className={`input-field ${field} text-right font-mono`} />
-                    <select aria-label={`Unit, line ${i + 1}`} value={l.unit} onChange={e => setLine(l.key, withTableRate(l, { unit: e.target.value as DistanceUnit }))} className={['input-field', field].filter(Boolean).join(' ')}>
+                    <input aria-label={t('expenseClaims.fromLine', { i: i + 1 })} list="claim-places" value={l.from} onChange={e => setLine(l.key, { from: e.target.value })} placeholder={t('expenseClaims.from')} className={['input-field', field].filter(Boolean).join(' ')} />
+                    <input aria-label={t('expenseClaims.line', { i: i + 1 })} list="claim-places" value={l.to} onChange={e => setLine(l.key, { to: e.target.value })} placeholder={t('expenseClaims.to')} className={['input-field', field].filter(Boolean).join(' ')} />
+                    <input aria-label={t('expenseClaims.distanceLine', { i: i + 1 })} inputMode="decimal" value={l.distance} onChange={e => setLine(l.key, { distance: e.target.value })} placeholder="0" className={`input-field ${field} text-right font-mono`} />
+                    <select aria-label={t('expenseClaims.unitLine', { i: i + 1 })} value={l.unit} onChange={e => setLine(l.key, withTableRate(l, { unit: e.target.value as DistanceUnit }))} className={['input-field', field].filter(Boolean).join(' ')}>
                       <option value="km">km</option>
-                      <option value="mi">miles</option>
+                      <option value="mi">{t('expenseClaims.miles')}</option>
                     </select>
-                    <input aria-label={`Rate per ${l.unit === 'mi' ? 'mile' : 'km'}, line ${i + 1}`} inputMode="decimal" value={l.rate} onChange={e => setLine(l.key, { rate: e.target.value })} placeholder={`${currency}/${l.unit}`} className={`input-field ${field} text-right font-mono`} />
+                    <input aria-label={l.unit === 'mi' ? t('expenseClaims.ratePerMileLine', { i: i + 1 }) : t('expenseClaims.ratePerKmLine', { i: i + 1 })} inputMode="decimal" value={l.rate} onChange={e => setLine(l.key, { rate: e.target.value })} placeholder={`${currency}/${l.unit}`} className={`input-field ${field} text-right font-mono`} />
                   </div>
                 )}
                 {l.kind === 'perDiem' && (
                   <div className="grid grid-cols-2 sm:grid-cols-[5rem_7rem] gap-2 items-center pl-[7rem]">
-                    <input aria-label={`Days, line ${i + 1}`} inputMode="decimal" value={l.days} onChange={e => setLine(l.key, { days: e.target.value })} placeholder="Days" className={`input-field ${field} text-right font-mono`} />
-                    <input aria-label={`Daily rate, line ${i + 1}`} inputMode="decimal" value={l.rate} onChange={e => setLine(l.key, { rate: e.target.value })} placeholder={`${currency}/day`} className={`input-field ${field} text-right font-mono`} />
+                    <input aria-label={t('expenseClaims.daysLine', { i: i + 1 })} inputMode="decimal" value={l.days} onChange={e => setLine(l.key, { days: e.target.value })} placeholder={t('expenseClaims.days')} className={`input-field ${field} text-right font-mono`} />
+                    <input aria-label={t('expenseClaims.dailyRateLine', { i: i + 1 })} inputMode="decimal" value={l.rate} onChange={e => setLine(l.key, { rate: e.target.value })} placeholder={t('expenseClaims.day', { currency })} className={`input-field ${field} text-right font-mono`} />
                   </div>
                 )}
                 {(l.kind === 'mileage' || l.kind === 'perDiem') && (
                   <div className="flex flex-wrap items-center gap-2 pl-[7rem]">
-                    <select aria-label={`Country, line ${i + 1}`} value={l.country} onChange={e => setLine(l.key, withTableRate(l, { country: e.target.value }))} className={`input-field ${field} w-auto`}>
-                      <option value="">Country…</option>
+                    <select aria-label={t('expenseClaims.countryLine', { i: i + 1 })} value={l.country} onChange={e => setLine(l.key, withTableRate(l, { country: e.target.value }))} className={`input-field ${field} w-auto`}>
+                      <option value="">{t('expenseClaims.country')}</option>
                       {(Object.keys(COUNTRY_NAMES) as RateCountry[]).map(c => <option key={c} value={c}>{COUNTRY_NAMES[c]}</option>)}
                     </select>
                     {l.kind === 'perDiem' && l.country === 'US' && gsa && (
                       <>
-                        <input aria-label={`GSA locality, line ${i + 1}`} list="claim-gsa-localities" value={l.locality}
+                        <input aria-label={t('expenseClaims.gsaLocalityLine', { i: i + 1 })} list="claim-gsa-localities" value={l.locality}
                           onChange={e => setLine(l.key, withTableRate(l, { locality: e.target.value }))}
-                          placeholder="Locality (GSA)…" className={`input-field ${field} w-auto`} />
+                          placeholder={t('expenseClaims.localityGsa')} className={`input-field ${field} w-auto`} />
                         <datalist id="claim-gsa-localities">{gsa.read.localities.map(loc => <option key={`${loc.state}-${loc.destination}-${loc.county}`} value={gsaLocalityLabel(loc)} />)}</datalist>
                       </>
                     )}
                     <p className="text-xs text-[var(--muted)] flex-1 min-w-[12rem]" role="note">
-                      {l.kind === 'perDiem' && l.country === 'US' && gsa && l.locality.trim() && !findGsaLocality(gsa.read.localities, l.locality)
-                        ? `"${l.locality.trim()}" is not a locality in the imported FY${gsa.read.fiscalYear} file — pick one from the list; until then the standard rate is suggested.`
-                        : suggestionFor(l)
-                          ? rateSuggestionText(suggestionFor(l)!, date)
-                        : l.country
-                          ? `No table row for ${COUNTRY_NAMES[l.country as RateCountry] || l.country} on ${date} — type the rate (the claim records the rate you type).`
-                          : 'Choose a country to suggest the dated rate from the rate table (the claim records the rate you type).'}
+                      {l.kind === 'perDiem' && l.country === 'US' && gsa && l.locality.trim() && !findGsaLocality(gsa.read.localities, l.locality) ? t('expenseClaims.notLocalityImportedFyFile', { locality: l.locality.trim(), fiscalYear: gsa.read.fiscalYear }) : suggestionFor(l) ? rateSuggestionText(suggestionFor(l)!, date) : l.country ? t('expenseClaims.noTableRowTypeRate', { countryNames: COUNTRY_NAMES[l.country as RateCountry] || l.country, date }) : t('expenseClaims.chooseCountrySuggestDatedRate')}
                     </p>
                   </div>
                 )}
               </div>
             ))}
             <button type="button" onClick={() => setLines(prev => [...prev, blankLine(prev[prev.length - 1]?.accountId || '')])}
-              className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">+ Add a line</button>
+              className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">{t('expenseClaims.addLine')}</button>
           </fieldset>
           <div className="space-y-1">
             <label className="block">
-              <span className="block text-xs font-semibold text-[var(--muted)] mb-1">Import corporate card statement (CSV, optional)</span>
-              <input aria-label="Corporate card statement CSV" type="file" accept=".csv,text/csv" className={field}
+              <span className="block text-xs font-semibold text-[var(--muted)] mb-1">{t('expenseClaims.importCorporateCardStatementCsv')}</span>
+              <input aria-label={t('expenseClaims.corporateCardStatementCsv')} type="file" accept=".csv,text/csv" className={field}
                 onChange={e => void onCardStatementFile(e.target.files?.[0])} />
             </label>
             {cardImport ? (
               <p className="text-xs text-[var(--muted)]" role="status">
-                Imported {cardImport.result.charges.length} charge{cardImport.result.charges.length === 1 ? '' : 's'} from {cardImport.fileName}
-                {cardImport.result.skippedCreditsCount > 0 ? ` (${cardImport.result.skippedCreditsCount} card payment/refund row(s) skipped)` : ''}
-                {cardImport.result.duplicateCount > 0 ? ` · ${cardImport.result.duplicateCount} possible duplicate(s) already on a claim: ${cardImport.result.charges.filter(c => c.duplicateOf).map(c => `${c.description} [${c.duplicateOf}]`).join('; ')}` : ''}. Review categories before submitting.
+                {cardImport.result.charges.length === 1 ? cardImport.result.skippedCreditsCount > 0 ? t('expenseClaims.imported1ChargeFromCard', { fileName: cardImport.fileName, skippedCreditsCount: cardImport.result.skippedCreditsCount }) : t('expenseClaims.imported1ChargeFrom', { fileName: cardImport.fileName }) : cardImport.result.skippedCreditsCount > 0 ? t('expenseClaims.importedChargesFromCardPayment', { count: cardImport.result.charges.length, fileName: cardImport.fileName, skippedCreditsCount: cardImport.result.skippedCreditsCount }) : t('expenseClaims.importedChargesFrom', { count: cardImport.result.charges.length, fileName: cardImport.fileName })}{cardImport.result.duplicateCount > 0 ? ` ${t('expenseClaims.possibleDuplicateSAlreadyClaim', { duplicateCount: cardImport.result.duplicateCount, filter: cardImport.result.charges.filter(c => c.duplicateOf).map(c => `${c.description} [${c.duplicateOf}]`).join('; ') })} ` : '. '}{t('expenseClaims.reviewCategoriesBeforeSubmitting')}
               </p>
             ) : (
-              <p className="text-xs text-[var(--muted)]">Load card statement rows (Date, Merchant/Description, Amount in {currency}) into editable lines above; nothing posts until approved.</p>
+              <p className="text-xs text-[var(--muted)]">{t('expenseClaims.loadCardStatementRowsDate', { currency })}</p>
             )}
             {cardProblem && <p role="alert" className="text-xs text-[var(--neg)]">{cardProblem}</p>}
           </div>
           {lines.some(l => l.kind === 'perDiem') && (
             <div className="space-y-1">
               <label className="block">
-                <span className="block text-xs font-semibold text-[var(--muted)] mb-1">US locality rates — GSA per diem file (optional)</span>
-                <input aria-label="GSA per diem rates CSV" type="file" accept=".csv,text/csv" className={field}
+                <span className="block text-xs font-semibold text-[var(--muted)] mb-1">{t('expenseClaims.usLocalityRatesGsaPer')}</span>
+                <input aria-label={t('expenseClaims.gsaPerDiemRatesCsv')} type="file" accept=".csv,text/csv" className={field}
                   onChange={e => void onGsaFile(e.target.files?.[0])} />
               </label>
               {gsa
                 ? <p className="text-xs text-[var(--muted)]" role="status">
-                  {gsa.read.localities.length} FY{gsa.read.fiscalYear} localities read from {gsa.fileName}. Pick the locality on a US per-diem line to suggest its rate; the file is used for this claim only and is not saved.
+                  {gsa.read.localities.length} {t('expenseClaims.fyLocalitiesReadFromPick', { fiscalYear: gsa.read.fiscalYear, fileName: gsa.fileName })}
                 </p>
-                : <p className="text-xs text-[var(--muted)]">For a listed US locality (not the standard rate): save the GSA fiscal-year per diem workbook&apos;s rates sheet as CSV and read it here, or browse it under Reports → US Per Diem Rates (GSA).</p>}
+                : <p className="text-xs text-[var(--muted)]">{t('expenseClaims.listedUsLocalityNotStandard')}</p>}
               {gsaProblem && <p role="alert" className="text-xs text-[var(--neg)]">{gsaProblem}</p>}
             </div>
           )}
           <label className="block">
-            <span className="block text-xs font-semibold text-[var(--muted)] mb-1">Note (optional)</span>
-            <input value={note} onChange={e => setNote(e.target.value)} placeholder="Client visit, receipts in the shared folder" className={['input-field', field].filter(Boolean).join(' ')} />
+            <span className="block text-xs font-semibold text-[var(--muted)] mb-1">{t('expenseClaims.noteOptional')}</span>
+            <input value={note} onChange={e => setNote(e.target.value)} placeholder={t('expenseClaims.clientVisitReceiptsSharedFolder')} className={['input-field', field].filter(Boolean).join(' ')} />
           </label>
           {problem && <p role="alert" className="text-xs text-[var(--neg)]">{problem}</p>}
           <div className="flex items-center justify-between">
-            <span className="font-semibold">Total {formatCurrency(total, currency)}</span>
+            <span className="font-semibold">{t('expenseClaims.total', { amount: formatCurrency(total, currency) })}</span>
             <div className="flex gap-2">
-              <button type="button" onClick={requestClose} className="px-3 py-2 text-[var(--muted)] hover:underline">Cancel</button>
+              <button type="button" onClick={requestClose} className="px-3 py-2 text-[var(--muted)] hover:underline">{t('billApproval.cancel')}</button>
               <button type="button" onClick={() => void submit()} disabled={Boolean(problem) || saving}
-                className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--on-brass)] font-semibold disabled:opacity-50">{saving ? 'Submitting…' : 'Submit for approval'}</button>
+                className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--on-brass)] font-semibold disabled:opacity-50">{saving ? t('expenseClaims.submitting') : t('expenseClaims.submitApproval')}</button>
             </div>
           </div>
         </div>

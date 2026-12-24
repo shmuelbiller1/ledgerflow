@@ -1,19 +1,25 @@
+import { inOneSaving, workspaceIn } from '../db/oneSaving';
 import { FieldValue } from '../db/firestore';
 import { BILL_PAID_BEFORE_APPROVAL, billAwaitsApproval } from './billApprovalGuard';
 import { ledgerCreate } from './ledgerDoor';
 import { bookCurrencyOf } from './balanceSnapshots';
-import type { DocumentData, Firestore, Transaction as DbTransaction } from '../db/firestore';
+import type { DocumentData, DocumentReference, Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { calculateAmountDue, settledStatus } from '../../lib/documentMath';
-import { resolveAccountRole } from '../../lib/accountUtils';
+import { inChartOrder, resolveAccountRole, tradeFirst } from '../../lib/accountUtils';
+import { accountInUse, BETWEEN_LABELS_KEY, DEFAULT_ACCOUNT_SLOTS } from '../../lib/accountDefaults';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import type { ChartAccount, Transaction } from '../../types';
-import { isPostable } from '../../lib/txFilters';
+import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
 import { convertMinorUnits } from '../../lib/currencyMinorUnits';
 import { lockMessage, postingLock, worldValuesOfEntry } from '../../lib/periodLock';
 import { formatTzDate } from '../../lib/calendarDate';
+import { accountToClear, addedUp, linesOfParts, payeeLabels, paymentFxAccount, type ClearedPart } from './paymentOffsetLines';
+import { creditOpen, documentOpen, liveIssuance, remainingOf, takeFrom, type CreditKind, type OpenAmounts } from './openAmounts';
+import { amountMoved, baseOf, mergedParts, partsToKeep, takeParts, withBase, withTotal, type OpenPart } from '../../lib/openParts';
+import { labelKey, shareOverLines } from '../../kernel/templates/TransactionTemplates';
 import { createHash } from 'crypto';
 import { deriveScopedOperationKey } from '../utils/idempotency';
-import { ALLOCATION_OPERATIONS, AllocationError, allocationId, allocationLedgerReady, assertApplicationDate, baseFigures, recordAllocation, type AllocationSide, type NewAllocation } from './allocationLedger';
+import { ALLOCATION_OPERATIONS, AllocationError, allocationId, allocationLedgerReady, assertApplicationDate, realizedFxFor, recordAllocation, type AllocationSide, type NewAllocation } from './allocationLedger';
 
 /**
  * Customer credit notes and vendor credits after they are issued:
@@ -28,6 +34,10 @@ import { ALLOCATION_OPERATIONS, AllocationError, allocationId, allocationLedgerR
  * `credit-application-fx` entry in the same transaction moves it between the control account (A/R or A/P) and the
  * exchange gain/loss account, so the control account clears to the document's booked base; the row's
  * `transactionId` / `fxLineIndex` point at it. Its id derives from the row id, so a retry cannot post it twice.
+ * #1319 ANY-4: a credit linked to an old invoice stands on that invoice's receivable; used on an invoice that stands on
+ * another one, a `credit-application-transfer` entry moves the amount across (with the FX in it), so both end at zero.
+ * ANY-17: when an account is chosen for what labels owe each other (Settings, Default accounts), a credit of one branch used
+ * on a document of another posts that entry too, on one receivable or two. None chosen: nothing is posted for it.
  * An applied credit can't be voided (creditPosting.ts), so there is no undo path to reverse it yet.
  */
 
@@ -38,7 +48,7 @@ export class CreditError extends Error {
   }
 }
 
-export type CreditKind = 'customer' | 'vendor';
+export type { CreditKind } from './openAmounts';
 
 const SIDES = {
   customer: { credits: 'creditNotes', documents: 'invoices', party: 'customerId', control: 'ar', label: 'Credit note', documentLabel: 'invoice', side: 'receivable', sourceType: 'creditNote', documentType: 'invoice' },
@@ -55,6 +65,8 @@ function positiveCents(amountCents: unknown): number {
   return amountCents;
 }
 
+type EntryReads = { get: (q: never) => Promise<{ docs: Array<{ id: string; data: () => DocumentData | undefined }> }> };
+
 /**
  * #646: a credit is used only when its own entry is in the books, live (not reversed) and at least as large as
  * the credit (in the books' currency, a cent of rounding allowed). A credit note or vendor credit written from a
@@ -62,30 +74,19 @@ function positiveCents(amountCents: unknown): number {
  * would settle a document or pay out money the ledger never recorded.
  */
 async function postedCreditProblem(
-  db: Firestore, t: { get: (q: never) => Promise<{ docs: Array<{ id: string; data: () => DocumentData | undefined }> }> },
+  db: Firestore, t: EntryReads,
   kind: CreditKind, workspaceId: string, creditId: string, credit: DocumentData, baseCurrency: string,
 ): Promise<string | null> {
-  const key = kind === 'customer' ? 'creditNoteId' : 'vendorCreditId';
-  const entries = (await t.get(db.collection('transactions').where('workspaceId', '==', workspaceId).where(`metadata.${key}`, '==', creditId) as never)).docs
-    .map(d => ({ ...(d.data() || {}), id: d.id }) as DocumentData);
-  const reversed = new Set(entries.map(e => e.metadata?.reversesTxId || e.metadata?.reversedTransactionId).filter(Boolean).map(String));
-  // only the credit's own issuance counts (a returned-goods stock entry carries the same id), and only if it is in the books
-  const issuance = kind === 'customer' ? 'credit-note-issuance' : 'vendor-credit-issuance';
-  const live = entries.filter(e => e.metadata?.type === issuance && isPostable(e as Transaction)
-    && !e.metadata?.isReversal && !e.metadata?.reversesTxId && !e.reversalEventId && !reversed.has(String(e.id)));
+  const live = await liveIssuance(db, t, kind, workspaceId, creditId);
   const label = SIDES[kind].label;
   if (!live.length) return `${label} ${credit.number || creditId} has no entry in the books, so it can't be used. Issue it first.`;
-  const posted = live.reduce((sum, e) => sum + Math.abs(Number(e.totalAmountCents) || 0), 0);
+  const posted = live.reduce((sum, e) => sum + amountMoved(e as Parameters<typeof amountMoved>[0]), 0);
   // the credit's amount in the books' currency, converted as issuance converts it (ISO minor units: ¥ has none)
   const owed = convertMinorUnits(Number(credit.amountCents) || 0, rateOf(credit, baseCurrency), String(credit.currency || baseCurrency), baseCurrency);
   if (posted + 1 < owed || remainingOf(credit) > (Number(credit.amountCents) || 0)) {
     return `${label} ${credit.number || creditId} is larger than its entry in the books, so it can't be used. Correct it first.`;
   }
   return null;
-}
-
-function remainingOf(credit: DocumentData): number {
-  return typeof credit.remainingCents === 'number' ? credit.remainingCents : credit.amountCents || 0;
 }
 
 const rateOf = (r: DocumentData, baseCurrency: string) =>
@@ -96,24 +97,34 @@ const todayIn = (workspace: DocumentData) => formatTzDate(new Date(), typeof wor
 type CreditRowArgs = {
   workspaceId: string; workspace: DocumentData; creditId: string; credit: DocumentData; documentId: string; document: DocumentData;
   amountCents: number; dueCents: number; date: string; operationId: string; uid: string;
+  /** what this use takes off the credit and what it clears of the document (`takeParts`), and the accounts they stand on */
+  used?: OpenPart[];
+  cleared?: OpenPart[];
+  creditAccountId?: string;
+  documentAccountId?: string;
 };
 
 /** The `credit` row of one application (EG-2), before it is staged. */
 function creditRowOf(kind: CreditKind, a: CreditRowArgs): NewAllocation {
   const side = SIDES[kind];
-  // The books' currency is stated once by the workspace; a credit row must not invent dollars.
-  const baseCurrency = bookCurrencyOf(a.workspace);
-  if (!baseCurrency) throw new CreditError(409, 'The workspace has no currency set, so a credit cannot be applied to its books.');
-  const currency = String(a.document.currency || baseCurrency);
-  const documentRate = rateOf(a.document, baseCurrency);
-  const settlementRate = rateOf(a.credit, baseCurrency);
+  const baseCurrency = booksOf(a.workspace);
+  const cleared = a.cleared || [], used = a.used || [];
+  const baseClearedCents = baseOf(cleared), baseSettledCents = baseOf(used);
   return {
     workspaceId: a.workspaceId, side: side.side as AllocationSide, partyId: (a.document[side.party] as string) || null,
     documentType: side.documentType, documentId: a.documentId, kind: 'credit', sourceType: side.sourceType, sourceId: a.creditId,
-    operationId: a.operationId, date: a.date, amountCents: a.amountCents, currency, documentRate, settlementRate,
-    ...baseFigures(side.side as AllocationSide, a.amountCents, currency, baseCurrency, documentRate, settlementRate),
-    transactionId: null, fxLineIndex: null, createdBy: a.uid,
+    operationId: a.operationId, date: a.date, amountCents: a.amountCents, currency: String(a.document.currency || baseCurrency),
+    documentRate: rateOf(a.document, baseCurrency), settlementRate: rateOf(a.credit, baseCurrency),
+    baseClearedCents, baseSettledCents, realizedFxCents: realizedFxFor(side.side as AllocationSide, baseClearedCents, baseSettledCents),
+    transactionId: null, fxLineIndex: null, createdBy: a.uid, clearedLabels: partsToKeep(cleared), settledLabels: partsToKeep(used),
   };
+}
+
+/** The books' currency is stated once by the workspace; a credit row must not invent dollars. */
+function booksOf(workspace: DocumentData): string {
+  const books = bookCurrencyOf(workspace);
+  if (!books) throw new CreditError(409, 'The workspace has no currency set, so a credit cannot be applied to its books.');
+  return books;
 }
 
 type Accounts = Array<ChartAccount & { id: string }>;
@@ -122,40 +133,111 @@ type Reads = { get: (q: never) => Promise<{ docs: Array<{ id: string; data: () =
 /** The workspace's chart, read inside the transaction (before any write), only when an entry is needed. */
 async function chartOf(db: Firestore, t: Reads, workspaceId: string): Promise<Accounts> {
   const snap = await t.get(db.collection('chartAccounts').where('workspaceId', '==', workspaceId) as never);
-  return snap.docs.map(d => ({ ...(d.data() as ChartAccount), id: d.id }));
+  return inChartOrder(snap.docs.map(d => ({ ...(d.data() as ChartAccount), id: d.id })));
+}
+
+/** The account chosen for what branches (or other labels) owe each other; none when the owner chose none. */
+const betweenLabels = (workspace: DocumentData, accounts: Accounts) =>
+  accountInUse(DEFAULT_ACCOUNT_SLOTS.find(s => s.key === BETWEEN_LABELS_KEY)!, accounts, workspace.defaultAccountMappings).account;
+
+/**
+ * HARD-10: takes each use off its credit and off its document, in turn, so that uses of one credit (or on one document) in
+ * the same request share what is open. A document is cleared under the credit's own labels first. Read before any write.
+ */
+async function takeUses(db: Firestore, t: DbTransaction, kind: CreditKind, rows: CreditRowArgs[], accounts: Accounts): Promise<void> {
+  const credits = new Map<string, OpenAmounts>(), documents = new Map<string, OpenAmounts>();
+  for (const a of rows) {
+    const books = booksOf(a.workspace);
+    const credit = credits.get(a.creditId) ?? await creditOpen(db, t, { workspaceId: a.workspaceId, kind, id: a.creditId, credit: a.credit, books, chart: accounts });
+    const document = documents.get(a.documentId) ?? await documentOpen(db, t, { workspaceId: a.workspaceId, type: SIDES[kind].documentType, id: a.documentId, document: a.document, books, chart: accounts, mappings: a.workspace.defaultAccountMappings, ledgerReady: true });
+    credits.set(a.creditId, credit);
+    documents.set(a.documentId, document);
+    a.used = takeFrom(credit, a.amountCents);
+    a.cleared = takeFrom(document, a.amountCents, a.used);
+    a.creditAccountId = credit.accountId;
+    a.documentAccountId = document.accountId;
+    // the cent between them is an exchange difference; books with no account for that keep the plain figures: a cent is
+    // no reason to refuse a credit
+    if (baseOf(a.used) !== baseOf(a.cleared) && rateOf(a.credit, books) === rateOf(a.document, books) && !paymentFxAccount(accounts, false)) {
+      a.used = withBase(a.used, credit.inBooks(a.amountCents));
+      a.cleared = withBase(a.cleared, document.inBooks(a.amountCents));
+    }
+  }
+}
+
+const byLabel = <T extends { dimensions?: Record<string, string> }>(list: readonly T[], amountOf: (item: T) => number) => {
+  const totals = new Map<string, number>();
+  for (const item of list) totals.set(labelKey(item.dimensions), (totals.get(labelKey(item.dimensions)) || 0) + amountOf(item));
+  return totals;
+};
+
+/** What was cleared, account by account, under the labels of the credit instead of its own. */
+function underLabelsOf(used: OpenPart[], cleared: OpenPart[]): OpenPart[] {
+  const inBase = (p: OpenPart) => ({ ...p, cents: p.base });
+  let left = withBase(used.map(inBase), baseOf(cleared)).map(inBase);
+  return mergedParts(cleared.map(({ dimensions: _own, ...p }) => p)).flatMap(part => {
+    const step = takeParts(left, part.base, part.base);
+    left = step.left;
+    return step.taken.map(p => ({ cents: p.cents, base: p.base, ...(p.dimensions ? { dimensions: p.dimensions } : {}), ...(part.accountId ? { accountId: part.accountId } : {}), ...(part.kept ? { kept: part.kept } : {}) }));
+  });
 }
 
 /**
- * The `credit-application-fx` entry of one row with realized FX, in base currency. Accounts and signs as payment FX
- * (paymentService): the control account is the document's (else the workspace mapping, else the chart's first with
- * that role), the FX account the first exchange gain/loss account. With fx side-normalized (gain > 0): the control
- * line is +fx (debit A/R by a gain; credit A/P by a loss), the FX line −fx (a gain is a credit, a loss a debit).
+ * The entry one use of a credit needs, in the books' currency, or none. The credit leaves its account and the document is
+ * cleared on its own; on the same account under the same labels that is nothing. What is left over is
+ * - the exchange difference (EG-2): another rate, or a cent of rounding, on the exchange gain/loss account;
+ * - ANY-4: a move from one receivable (payable) to another;
+ * - ANY-17: what labels owe each other when a credit of one is used on a document of another, on the account the owner
+ *   chose for that. None chosen: the document is cleared under the credit's labels, and nothing is posted for it.
+ * With fx side-normalized (gain > 0) the exchange line is −fx: a gain is a credit, a loss a debit.
  */
-function creditFxEntry(db: Firestore, kind: CreditKind, row: NewAllocation, a: CreditRowArgs, accounts: Accounts) {
+function creditEntry(db: Firestore, kind: CreditKind, row: NewAllocation, a: CreditRowArgs, accounts: Accounts) {
   const side = SIDES[kind];
-  const fx = row.realizedFxCents;
-  const documentControl = a.document[kind === 'customer' ? 'arAccountId' : 'apAccountId'];
-  const mappedId = a.workspace.defaultAccountMappings?.[side.control];
-  const control = accounts.find(x => x.id === documentControl && !x.isArchived) || accounts.find(x => x.id === mappedId) || accounts.find(x => !x.isArchived && resolveAccountRole(x) === side.control);
-  if (!control) throw new CreditError(400, `Add an ${side.control === 'ar' ? 'Accounts Receivable' : 'Accounts Payable'} account first`);
-  const fxAccount = accounts.find(x => !x.isArchived && (resolveAccountRole(x) === 'fx_rounding' || /exchange|fx/i.test(String(x.name || ''))) && ['income', 'expense', 'revenue'].includes(String(x.type).toLowerCase()));
-  if (!fxAccount) throw new CreditError(400, 'Add an exchange gain/loss account (category "Rounding Differences") before applying a credit at a different rate');
+  const used = a.used!, cleared = a.cleared!, sign = kind === 'customer' ? 1 : -1, fx = row.realizedFxCents;
+  const standsOn = a.documentAccountId || accounts.find(x => x.id === a.document[kind === 'customer' ? 'arAccountId' : 'apAccountId'] && !x.isArchived)?.id
+    || accounts.find(x => x.id === a.workspace.defaultAccountMappings?.[side.control])?.id || tradeFirst(accounts).find(x => !x.isArchived && resolveAccountRole(x) === side.control)?.id || '';
+  // a document no entry speaks for (an imported balance) is taken to stand where the credit does
+  const from = (a.documentAccountId && a.creditAccountId) || standsOn;
+  const fxAccount = paymentFxAccount(accounts, false);
+  if (fx !== 0 && !fxAccount) throw new CreditError(400, 'Add an exchange gain/loss account (category "Rounding Differences") before applying a credit at a different rate');
+
+  const between = betweenLabels(a.workspace, accounts);
+  const takenByLabel = byLabel(used, p => p.cents), clearedByLabel = byLabel(cleared, p => p.cents);
+  const sameLabels = Boolean(fxAccount) && takenByLabel.size === clearedByLabel.size && [...takenByLabel].every(([key, cents]) => clearedByLabel.get(key) === cents);
+  const accountOf = accountToClear(standsOn);
+  // the document's own labels, or (no account between labels) all of it under the credit's
+  const clearing = linesOfParts(sameLabels || between ? cleared : underLabelsOf(used, cleared), sign === 1 ? -1 : 1, accountOf);
+  const moved = addedUp([...linesOfParts(used, sign, () => from), ...clearing]);
+  if (!moved.length) return null;
+  if (!standsOn) throw new CreditError(400, `Add an ${side.control === 'ar' ? 'Accounts Receivable' : 'Accounts Payable'} account first`);
+
+  const labels = new Map([...used, ...cleared].map(p => [labelKey(p.dimensions), p.dimensions]));
+  const lineFor = (accountId: string, key: string, amountCents: number): ClearedPart => ({ accountId, amountCents, ...(labels.get(key) ? { dimensions: labels.get(key) } : {}) });
+  const open = byLabel(moved, l => l.amountCents);
+  const crossed = !sameLabels && Boolean(between);
+  const differences = crossed
+    ? shareOverLines(-fx, cleared.map(p => p.cents)).map((cents, i) => lineFor(String(fxAccount?.id), labelKey(cleared[i].dimensions), cents))
+    : [...open].map(([key, cents]) => lineFor(String(fxAccount?.id), key, -cents));
+  const exchange = addedUp(differences);
+  const already = byLabel(exchange, l => l.amountCents);
+  const owed = crossed ? [...open.keys(), ...already.keys()].filter((key, i, all) => all.indexOf(key) === i).map(key => lineFor(String(between!.id), key, -(open.get(key) || 0) - (already.get(key) || 0))).filter(l => l.amountCents) : [];
+
   const allocation = allocationId(row.kind, row.operationId, row.sourceId, row.documentId);
   const label = `${side.label} ${a.credit.number || a.creditId} applied to ${side.documentLabel} ${a.document.number || a.documentId}`;
-  const gain = fx > 0;
   const lines = [
-    { accountId: control.id, accountName: control.name, amountCents: fx, description: label },
-    { accountId: fxAccount.id, accountName: fxAccount.name, amountCents: -fx, description: `Realized exchange ${gain ? 'gain' : 'loss'}: ${label}` },
+    ...[...moved, ...owed].map(line => ({ ...line, accountName: accounts.find(x => x.id === line.accountId)?.name || '', description: label })),
+    ...exchange.map(line => ({ ...line, accountName: fxAccount!.name, description: `Realized exchange ${line.amountCents < 0 ? 'gain' : 'loss'}: ${label}` })),
   ];
+  const transfer = owed.length > 0 || clearing.some(l => l.accountId !== from);
   const ref = db.collection('transactions').doc(`cafx-${allocation}`);
   return {
-    ref, fxLineIndex: 1,
+    ref, fxLineIndex: exchange.length ? lines.findIndex(l => l.accountId === fxAccount!.id) : null,
     entry: {
-      id: ref.id, uid: a.uid, workspaceId: a.workspaceId, date: a.date, description: `Exchange difference: ${label}`,
-      totalAmountCents: Math.abs(fx), currency: bookCurrencyOf(a.workspace), exchangeRate: 1, status: 'completed', type: 'actual',
+      id: ref.id, uid: a.uid, workspaceId: a.workspaceId, date: a.date, description: transfer ? label : `Exchange difference: ${label}`,
+      totalAmountCents: lines.reduce((sum, l) => sum + Math.max(0, l.amountCents), 0), currency: bookCurrencyOf(a.workspace), exchangeRate: 1, status: 'completed', type: 'actual',
       createdAt: new Date().toISOString(),
       metadata: {
-        type: 'credit-application-fx', allocationId: allocation, creditId: a.creditId, creditKind: kind, documentId: a.documentId,
+        type: transfer ? 'credit-application-transfer' : 'credit-application-fx', allocationId: allocation, creditId: a.creditId, creditKind: kind, documentId: a.documentId,
         documentType: side.documentType, [side.party]: a.document[side.party] || null, realizedFxCents: fx,
         documentCurrency: row.currency, documentAmountCents: row.amountCents, documentExchangeRate: row.documentRate, creditExchangeRate: row.settlementRate,
       },
@@ -164,24 +246,33 @@ function creditFxEntry(db: Firestore, kind: CreditKind, row: NewAllocation, a: C
   };
 }
 
-/** Stages the `credit` row and, when its FX is not zero, its `credit-application-fx` entry (EG-2). */
-function stageCreditRow(db: Firestore, t: Parameters<typeof recordAllocation>[1] & Parameters<typeof ledgerCreate>[0], kind: CreditKind, a: CreditRowArgs, accounts: Accounts | null): string | null {
+/** Stages the `credit` row and the entry it needs, if any (EG-2). */
+function stageCreditRow(db: Firestore, t: Parameters<typeof recordAllocation>[1] & Parameters<typeof ledgerCreate>[0], kind: CreditKind, a: CreditRowArgs, accounts: Accounts): string | null {
   const row = creditRowOf(kind, a);
-  let transactionId: string | null = null;
-  if (row.realizedFxCents !== 0) {
-    if (!accounts) throw new Error('credit-application-fx: the chart was not read');
-    const fx = creditFxEntry(db, kind, row, a, accounts);
-    ledgerCreate(t, fx.ref, fx.entry);
-    transactionId = fx.ref.id;
-    row.transactionId = transactionId;
-    row.fxLineIndex = fx.fxLineIndex;
+  const posted = creditEntry(db, kind, row, a, accounts);
+  // the credit note itself need not say its company, only the entry it was issued with does: what is taken of both sides
+  // says it, also when nothing has to be posted
+  const lock = postingLock(a.date, a.workspace, a.uid, [{ lines: [...(a.used || []), ...(a.cleared || [])] }, posted?.entry].flatMap(said => (said ? worldValuesOfEntry(said as never, a.workspace) : [])));
+  if (lock) throw new CreditError(409, lockMessage(a.date, lock));
+  if (posted) {
+    ledgerCreate(t, posted.ref, posted.entry);
+    row.transactionId = posted.ref.id;
+    row.fxLineIndex = posted.fxLineIndex;
   }
   recordAllocation(db, t, row, { dueCents: a.dueCents });
-  return transactionId;
+  return row.transactionId;
 }
 
 function creditStatus(remaining: number): 'applied' | 'partially_applied' {
   return remaining === 0 ? 'applied' : 'partially_applied';
+}
+
+/** The invoice (bill) a credit was made from: it says the company where the credit itself does not. */
+async function creditedDocument(db: Firestore, t: DbTransaction, kind: CreditKind, credit: DocumentData): Promise<DocumentData> {
+  const id = kind === 'customer' ? credit.invoiceId : credit.billId;
+  if (typeof id !== 'string' || !id) return {};
+  const document = (await t.get(db.collection(SIDES[kind].documents).doc(id))).data();
+  return document && document.workspaceId === credit.workspaceId ? document : {};
 }
 
 export interface ApplyCreditInput {
@@ -208,8 +299,7 @@ export async function applyCredit(db: Firestore, input: ApplyCreditInput, outerT
   const ledgerReady = await allocationLedgerReady(db, outerTx);
   const requestHash = createHash('sha256').update(JSON.stringify({ kind: input.kind, creditId: input.creditId, documentId: input.documentId, amountCents, date: input.date || null })).digest('hex');
 
-  const run = <R>(work: (t: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
-  return run(async (t) => {
+  return inOneSaving(db, outerTx, async (t) => {
     const operationRef = ledgerReady && input.operationId ? db.collection(ALLOCATION_OPERATIONS).doc(deriveScopedOperationKey(input.workspaceId, 'CREDIT_APPLY', `${input.creditId}:${input.operationId}`)) : null;
     const [creditSnap, documentSnap, workspaceSnap, operationSnap] = await t.getAll(creditRef, documentRef, workspaceRef, ...(operationRef ? [operationRef] : []));
     if (operationSnap?.exists) {
@@ -239,13 +329,12 @@ export async function applyCredit(db: Firestore, input: ApplyCreditInput, outerT
     const remaining = remainingOf(credit);
     const due = calculateAmountDue(document);
     if (due === 0) throw new CreditError(409, `The ${side.documentLabel} is already paid`);
-    if (amountCents > remaining) throw new CreditError(400, `Only ${remaining} cents are left on this credit`);
-    if (amountCents > due) throw new CreditError(400, `Only ${due} cents are due on this ${side.documentLabel}`);
+    const [left, stillDue] = [formatCurrency(remaining, creditCurrency), formatCurrency(due, documentCurrency)];
+    if (amountCents > remaining) throw new CreditError(400, `Only ${left} is left on this credit`);
+    if (amountCents > due) throw new CreditError(400, `Only ${stillDue} is still due on this ${side.documentLabel}`);
     const date = input.date || todayIn(workspace);
     // the application is dated: a closed period refuses it as it refuses a posting (soft close: owners/accountants only)
-    const lock = postingLock(date, workspace, input.uid || '', [
-      ...worldValuesOfEntry(credit as never, workspace), ...worldValuesOfEntry(document as never, workspace),
-    ]);
+    const lock = postingLock(date, workspace, input.uid || '', [credit, document, await creditedDocument(db, t, input.kind, credit)].flatMap(said => worldValuesOfEntry(said as never, workspace)));
     if (lock) throw new CreditError(409, lockMessage(date, lock));
     if (ledgerReady) {
       try {
@@ -260,8 +349,9 @@ export async function applyCredit(db: Firestore, input: ApplyCreditInput, outerT
       workspaceId: input.workspaceId, workspace, creditId: input.creditId, credit, documentId: input.documentId, document,
       amountCents, dueCents: due, date, operationId, uid: input.uid || 'system',
     };
-    // the chart is read only when an FX entry is due, and before any write
-    const accounts = ledgerReady && creditRowOf(input.kind, rowArgs).realizedFxCents !== 0 ? await chartOf(db, t, input.workspaceId) : null;
+    // what it takes off the credit and off the document, before any write
+    const accounts = ledgerReady ? await chartOf(db, t, input.workspaceId) : null;
+    if (accounts) await takeUses(db, t, input.kind, [rowArgs], accounts);
 
     const newRemaining = remaining - amountCents;
     const newPaid = (document.amountPaidCents || 0) + amountCents;
@@ -279,7 +369,7 @@ export async function applyCredit(db: Firestore, input: ApplyCreditInput, outerT
       currency: String(creditCurrency).toUpperCase(),
     };
     if (ledgerReady) {
-      const fxTransactionId = stageCreditRow(db, t, input.kind, rowArgs, accounts);
+      const fxTransactionId = stageCreditRow(db, t, input.kind, rowArgs, accounts!);
       if (fxTransactionId) result.fxTransactionId = fxTransactionId;
       if (operationRef) t.set(operationRef, { id: operationRef.id, workspaceId: input.workspaceId, actor: input.uid || null, operationType: 'CREDIT_APPLY', creditId: input.creditId, requestHash, result, createdAt: now });
     }
@@ -336,9 +426,8 @@ export function planCreditApplications(kind: CreditKind, credits: Row[], documen
 export async function autoApplyCredits(db: Firestore, input: { workspaceId: string; kind: CreditKind; partyId?: string; uid?: string }, outerTx?: DbTransaction) {
   const side = SIDES[input.kind];
   const ledgerReady = await allocationLedgerReady(db, outerTx);
-  const run = <R>(work: (t: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
-  return run(async (t) => {
-    const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data() || {};
+  return inOneSaving(db, outerTx, async (t) => {
+    const workspace = await workspaceIn(db, t, input.workspaceId) || {};
     let creditQuery = db.collection(side.credits).where('workspaceId', '==', input.workspaceId);
     if (input.partyId) creditQuery = creditQuery.where(side.party, '==', input.partyId);
     const credits: Row[] = (await t.get(creditQuery)).docs.map(d => ({ ...d.data(), id: d.id }) as Row)
@@ -356,14 +445,18 @@ export async function autoApplyCredits(db: Firestore, input: { workspaceId: stri
     // EG-2: dated today; an application dated before its credit or document is left for later (not refused:
     // the rest of the plan still applies)
     const date = todayIn(workspace);
-    const lock = postingLock(date, workspace, input.uid || '', [...credits, ...documents].flatMap(row => worldValuesOfEntry(row as never, workspace)));
-    if (lock) throw new CreditError(409, lockMessage(date, lock));
     // a bill without `date` is dated by `issueDate`, as on the manual path
     const datable = (r: Row) => { const d = r.date || r.issueDate; return !d || String(d).slice(0, 10) <= date; };
     // G-19 (#893): bills still waiting for approval over the limit are left out
     const settleable = input.kind === 'vendor' ? documents.filter(d => !billAwaitsApproval(d, workspace)) : documents;
     const applications = planCreditApplications(input.kind, ledgerReady ? credits.filter(c => datable(c)) : credits, ledgerReady ? settleable.filter(d => datable(d)) : settleable, bookCurrencyOf(workspace));
-    // EG-2: the rows and their FX entries, worked out before any write (the chart is read only when one is due)
+    // only what takes part: a closed month of one company is no reason to leave another's credits unused
+    const takingPart = new Set(applications.flatMap(a => [a.creditId, a.documentId]));
+    const saying: DocumentData[] = [...credits, ...documents].filter(row => takingPart.has(String(row.id)));
+    for (const credit of credits) if (takingPart.has(String(credit.id))) saying.push(await creditedDocument(db, t, input.kind, credit));
+    const lock = postingLock(date, workspace, input.uid || '', saying.flatMap(row => worldValuesOfEntry(row as never, workspace)));
+    if (lock) throw new CreditError(409, lockMessage(date, lock));
+    // EG-2: the rows and their FX entries, worked out before any write
     const operationId = db.collection(ALLOCATION_OPERATIONS).doc().id;
     const rowArgs: CreditRowArgs[] = [];
     if (ledgerReady) {
@@ -378,7 +471,8 @@ export async function autoApplyCredits(db: Firestore, input: { workspaceId: stri
         dueLeft.set(a.documentId, due - a.amountCents);
       }
     }
-    const accounts = rowArgs.some(r => creditRowOf(input.kind, r).realizedFxCents !== 0) ? await chartOf(db, t, input.workspaceId) : null;
+    const accounts = rowArgs.length ? await chartOf(db, t, input.workspaceId) : null;
+    if (accounts) await takeUses(db, t, input.kind, rowArgs, accounts);
     const now = new Date().toISOString();
     const creditUsed = new Map<string, number>();
     const documentPaid = new Map<string, number>();
@@ -401,7 +495,7 @@ export async function autoApplyCredits(db: Firestore, input: { workspaceId: stri
       });
     }
     // one operation per request; two credits to one invoice are two rows (sourceId differs)
-    const fxTransactionIds = rowArgs.map(r => stageCreditRow(db, t, input.kind, r, accounts)).filter((x): x is string => Boolean(x));
+    const fxTransactionIds = rowArgs.map(r => stageCreditRow(db, t, input.kind, r, accounts!)).filter((x): x is string => Boolean(x));
     const currencyTotals = new Map<string, number>();
     for (const application of applications) {
       const credit = credits.find(row => row.id === application.creditId);
@@ -437,8 +531,7 @@ export async function refundCredit(db: Firestore, input: RefundCreditInput, oute
   const creditRef = db.collection(side.credits).doc(input.creditId);
   const cashRef = db.collection('chartAccounts').doc(input.cashAccountId);
 
-  const run = <R>(work: (t: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
-  return run(async (t) => {
+  return inOneSaving(db, outerTx, async (t) => {
     const [workspaceSnap, creditSnap, cashSnap] = await t.getAll(workspaceRef, creditRef, cashRef);
     const workspace = workspaceSnap.data();
     const credit = creditSnap.data();
@@ -449,7 +542,7 @@ export async function refundCredit(db: Firestore, input: RefundCreditInput, oute
       throw new CreditError(400, 'Choose a cash or bank account of this workspace');
     }
     const refundDate = input.date || todayIn(workspace);
-    const lock = postingLock(refundDate, workspace, input.uid, worldValuesOfEntry(credit as never, workspace));
+    const lock = postingLock(refundDate, workspace, input.uid, [credit, await creditedDocument(db, t, input.kind, credit)].flatMap(said => worldValuesOfEntry(said as never, workspace)));
     if (lock) throw new CreditError(400, lockMessage(refundDate, lock));
     // CR-02 (audit #1002): a refund of a credit cannot come before the credit exists — the same rule the
     // credit-application path enforces (assertApplicationDate)
@@ -461,43 +554,83 @@ export async function refundCredit(db: Firestore, input: RefundCreditInput, oute
     const unposted = await postedCreditProblem(db, t as never, input.kind, input.workspaceId, input.creditId, credit, bookCurrencyOf(workspace) ?? '');
     if (unposted) throw new CreditError(409, unposted);
     const remaining = remainingOf(credit);
-    if (amountCents > remaining) throw new CreditError(400, `Only ${remaining} cents are left on this credit`);
+    const left = formatCurrency(remaining, String(credit.currency || bookCurrencyOf(workspace) || ''));
+    if (amountCents > remaining) throw new CreditError(400, `Only ${left} is left on this credit`);
 
     // Receivables / payables account: the workspace mapping, else the chart's first account with that role
     const accountsSnap = await t.get(db.collection('chartAccounts').where('workspaceId', '==', input.workspaceId));
     const accounts = accountsSnap.docs.map(d => ({ ...(d.data() as ChartAccount), id: d.id }));
     const mappedId = workspace.defaultAccountMappings?.[side.control];
-    const control = accounts.find(a => a.id === mappedId) || accounts.find(a => resolveAccountRole(a) === side.control);
+    // HARD-10: the money goes back with the labels the credit still has open, on the account its own entry put it on; the
+    // part that pays the last of it back takes what the books still hold, so no cent stays open (ANY-18)
+    const books = booksOf(workspace);
+    const open = await creditOpen(db, t, { workspaceId: input.workspaceId, kind: input.kind, id: input.creditId, credit, books, chart: accounts });
+    const control = accounts.find(a => a.id === open.accountId) || accounts.find(a => a.id === mappedId) || tradeFirst(accounts).find(a => resolveAccountRole(a) === side.control);
     if (!control) throw new CreditError(400, `Add an ${side.control === 'ar' ? 'Accounts Receivable' : 'Accounts Payable'} account first`);
 
     const description = `${side.label} ${credit.number || input.creditId} refund${input.memo ? `: ${input.memo}` : ''}`;
     const controlLine = { accountId: control.id, accountName: control.name, description };
     const cashLine = { accountId: cash.id || input.cashAccountId, accountName: cash.name, description };
-    const lines = input.kind === 'customer'
-      ? [{ ...controlLine, amountCents }, { ...cashLine, amountCents: -amountCents }]
-      : [{ ...cashLine, amountCents }, { ...controlLine, amountCents: -amountCents }];
-    const ledgerTx = await TransactionValidator.validateAndPrepare({
+    const creditIn = String(credit.currency || books), foreign = creditIn !== books;
+    // the bank pays the amount at the credit's rate; the cent between them is an exchange difference
+    const cashCents = open.inBooks(amountCents);
+    const taken = takeFrom(open, amountCents);
+    const fxAccount = baseOf(taken) !== cashCents ? paymentFxAccount(accounts, true) : undefined;
+    const parts = fxAccount || baseOf(taken) === cashCents ? taken : withBase(taken, cashCents);
+    const refundCents = baseOf(parts);
+    // a fils of dinar is no yen at all: there is nothing the bank could pay
+    if (!cashCents && !refundCents) throw new CreditError(400, `This amount of ${creditIn} is worth less than the smallest amount of ${books}, so it cannot be paid back. Use the credit on a document instead`);
+    const out = input.kind === 'customer' ? 1 : -1;
+    const settled = linesOfParts(parts, out, () => control.id).filter(l => l.amountCents).map(l => ({ ...controlLine, ...l })), paid = { ...cashLine, amountCents: -out * cashCents };
+    const lines = payeeLabels(parts, 0, [
+      ...(input.kind === 'customer' ? [...settled, paid] : [paid, ...settled]),
+      ...(fxAccount ? [{ accountId: fxAccount.id, accountName: fxAccount.name, amountCents: out * (cashCents - refundCents), description: `Currency rounding difference: ${description}` }] : []),
+    ], settled);
+    const ledgerTx = await TransactionValidator.validateAndPrepare(withTotal({
       id: db.collection('transactions').doc().id,
       workspaceId: input.workspaceId,
       uid: input.uid,
       date: refundDate,
       description,
-      totalAmountCents: amountCents,
-      // The refund is posted in the credit's currency, or in the books' when the credit names none.
-      currency: credit.currency || bookCurrencyOf(workspace),
-      exchangeRate: credit.exchangeRate || 1,
+      currency: books,
+      exchangeRate: 1,
       status: 'completed',
       type: 'actual',
-      metadata: { type: 'credit-refund', refundOfCreditId: input.creditId, creditKind: input.kind, [side.party]: credit[side.party] },
+      metadata: { type: 'credit-refund', refundOfCreditId: input.creditId, creditKind: input.kind, [side.party]: credit[side.party], ...(foreign ? { documentCurrency: creditIn, documentAmountCents: amountCents, documentExchangeRate: rateOf(credit, books) } : {}), ...(partsToKeep(parts) ? { clearedParts: partsToKeep(parts) } : {}) },
       lines,
-    }, { workspaceId: input.workspaceId, user: { uid: input.uid }, wsData: workspace }, undefined, t);
+    }), { workspaceId: input.workspaceId, user: { uid: input.uid }, wsData: workspace }, undefined, t);
 
     const newRemaining = remaining - amountCents;
     ledgerCreate(t, db.collection('transactions').doc(ledgerTx.id), { ...ledgerTx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
     // refundedCents: statements and balance summaries count a credit less what was paid back (L-160)
-    t.update(creditRef, { remainingCents: newRemaining, refundedCents: (credit.refundedCents || 0) + amountCents, status: creditStatus(newRemaining), updatedAt: new Date().toISOString() });
-    return { transactionId: ledgerTx.id, creditRemainingCents: newRemaining, currency: String(ledgerTx.currency).toUpperCase() };
+    t.update(creditRef, { remainingCents: newRemaining, refundedCents: (credit.refundedCents || 0) + amountCents, refundTransactionIds: [...refundIds(credit), ledgerTx.id], status: creditStatus(newRemaining), updatedAt: new Date().toISOString() });
+    return { transactionId: ledgerTx.id, creditRemainingCents: newRemaining, currency: creditIn.toUpperCase() };
   });
+}
+
+const refundIds = (credit: DocumentData): string[] => (Array.isArray(credit.refundTransactionIds) ? credit.refundTransactionIds.map(String) : []);
+
+/**
+ * The credit an entry paid back, and what it holds again once that entry is reversed. Null for any other entry. The
+ * amount is the credit's own: kept on the entry since #1319 ANY-18, else read from the entry, which is then in the
+ * credit's currency unless it says which amount it stands for.
+ */
+export async function refundToUndo(db: Firestore, t: DbTransaction, workspaceId: string, entry: Transaction, books: string | null | undefined): Promise<{ ref: DocumentReference; update: DocumentData } | null> {
+  const metadata = (entry.metadata || {}) as Record<string, unknown>;
+  if (metadata.type !== 'credit-refund') return null;
+  const side = SIDES[metadata.creditKind === 'vendor' ? 'vendor' : 'customer'];
+  const ref = db.collection(side.credits).doc(String(metadata.refundOfCreditId || ''));
+  const credit = (await t.get(ref)).data();
+  if (!credit || credit.workspaceId !== workspaceId) throw new CreditError(409, `The ${side.label.toLowerCase()} this refund paid back was not found, so the refund cannot be reversed`);
+  const cents = Number(metadata.documentAmountCents) || amountMoved(entry);
+  const refunded = Number(credit.refundedCents) || 0;
+  const remaining = remainingOf(credit) + cents;
+  const inCreditsCurrency = Boolean(metadata.documentAmountCents) || String(entry.currency || books) === String(credit.currency || books);
+  // the entry's metadata can be typed by anyone who writes entries; the credit's own list is the server's
+  if (!refundIds(credit).includes(entry.id) || !inCreditsCurrency || cents > refunded || remaining > (Number(credit.amountCents) || 0) || !['applied', ...USABLE_CREDIT].includes(String(credit.status))) {
+    throw new CreditError(409, `${side.label} ${credit.number || ref.id} no longer shows this refund, so the refund cannot be reversed`);
+  }
+  return { ref, update: { remainingCents: remaining, refundedCents: refunded - cents, refundTransactionIds: refundIds(credit).filter(id => id !== entry.id), status: remaining === Number(credit.amountCents) ? 'open' : 'partially_applied', updatedAt: new Date().toISOString() } };
 }
 
 export const applyCreditInTransaction = (

@@ -1,7 +1,7 @@
 import { WRITERS } from './types';
 import { id200, optionalText, optionalDict, z } from '../../lib/validation';
 import { ledgerCreate, ledgerMark } from '../services/ledgerDoor';
-import { bookCurrencyFrom } from '../../lib/bookCurrency';
+import { bookCurrencyFrom, booksCurrency } from '../../lib/bookCurrency';
 
 /**
  * A reversal keeps the currency of the entry it reverses. An entry written before entries carried one
@@ -17,14 +17,16 @@ import { FieldValue, isWorkspaceMemberData, type DocumentData, type DocumentRefe
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { TransactionTemplates } from '../../kernel/templates/TransactionTemplates';
 import type { Transaction } from '../../types';
+import { linesWithOwnLabels } from '../../lib/dimensionUtils';
 import { getAbsoluteTotal, isPostable } from '../../lib/txFilters';
 import { LedgerPostingError, prepareStockMoves } from '../services/cogsStockService';
 import { lockMessage, postingLock, worldValuesOfEntry } from '../../lib/periodLock';
 import { HttpError } from '../auth/requestUser';
 import { formatTzDate } from '../utils/formatTzDate';
 import { refusedLabels, refusedLabelsMessage } from '../../lib/requiredLabels';
+import { refundToUndo } from '../services/creditService';
 import { revaluationEntryLock } from '../services/stockRevaluationService';
-import { CONSOLIDATION_ONLY_METADATA_KEY, DOCUMENT_LINK_KEYS, documentEntryRefusal, hasConsolidationOnlyMarker, isBankDeposit, isPostedConsolidationEntry, SERVER_OWNED_ENTRY_FIELDS } from '../services/ledgerEditGuards';
+import { CONSOLIDATION_ONLY_METADATA_KEY, DOCUMENT_LINK_KEYS, documentEntryRefusal, hasConsolidationOnlyMarker, isBankDeposit, isPostedConsolidationEntry, recordEntryReverseRefusal, SERVER_OWNED_ENTRY_FIELDS } from '../services/ledgerEditGuards';
 import type { CommandDefinition } from './types';
 
 export const journalReverseInput = z.object({
@@ -40,6 +42,19 @@ type ReverseResult = { originalId: string; reversal: Transaction; replacement: T
 async function depositedPayments(db: Firestore, t: DbTransaction, entryId: string, entry: Transaction): Promise<DocumentReference[]> {
   const found = await t.get(db.collection('payments').where('workspaceId', '==', entry.workspaceId).where('depositTransactionId', '==', entryId));
   return found.docs.map(d => d.ref);
+}
+
+/**
+ * The bank line this entry was made from. Taken back on its own day the entry never was, so the line waits again, as it does
+ * for a payment (`paymentVoidService`): otherwise its money would be matched to nothing. Reversed on a later day both days
+ * count and the line stays as it is; a corrected copy keeps the money, so it does too.
+ */
+async function freedBankLine(db: Firestore, t: DbTransaction, entryId: string, entry: Transaction): Promise<DocumentReference | null> {
+  const { type, bankLineId } = (entry.metadata ?? {}) as { type?: string; bankLineId?: string };
+  if (type !== 'bank-line-split' || !bankLineId || entry.status === 'reconciled') return null;
+  const ref = db.collection('bankLines').doc(bankLineId);
+  const line = (await t.get(ref)).data();
+  return line?.workspaceId === entry.workspaceId && line.status === 'matched' && line.matchedTransactionId === entryId ? ref : null;
 }
 
 /** Reverse and optionally correct a journal entry in the runner's own transaction. */
@@ -98,7 +113,7 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
 
     // #652/#662: an invoice's, bill's, payment's or credit's entry is reversed through that document, so
     // the document and the books cannot disagree. The browser already refuses this; the route did not.
-    const documentRefusal = documentEntryRefusal(origData as { metadata?: Record<string, unknown> }, Boolean(user.admin));
+    const documentRefusal = documentEntryRefusal(origData as { metadata?: Record<string, unknown> }, Boolean(user.admin)) || recordEntryReverseRefusal(origData, Boolean(user.admin));
     if (documentRefusal) throw new HttpError(documentRefusal, 409);
 
     // Status lock check on original
@@ -121,6 +136,14 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
       if (replacement) throw new HttpError('A bank deposit is corrected by reversing it and making the deposit again, not by rewriting it', 409);
       if (revDate < String(origData.date).slice(0, 10)) throw new HttpError('A deposit cannot be reversed before the day it was made', 400);
     }
+
+    // Reversing what was paid back of a credit opens the credit again for that amount
+    const refund = await refundToUndo(db, t, targetWsId, { ...origData, id }, bookCurrencyFrom(wsData));
+    if (refund) {
+      if (replacement) throw new HttpError('A refund of a credit is corrected by reversing it and paying the credit back again, not by rewriting it', 409);
+      if (revDate < String(origData.date).slice(0, 10)) throw new HttpError('A refund cannot be reversed before the day it was made', 400);
+    }
+    const freed = !replacement && revDate === String(origData.date).slice(0, 10) ? await freedBankLine(db, t, id, origData) : null;
 
     // Validate replacement date against period lock (must land in an open period)
     if (replacement) {
@@ -157,7 +180,7 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
 
     // 2. IN-MEMORY PREPARATION & VALIDATION
     const reversalId = db.collection('transactions').doc().id;
-    const reversalLines = TransactionTemplates.buildReversalLines(origData.lines || [], origData.description);
+    const reversalLines = TransactionTemplates.buildReversalLines(linesWithOwnLabels(origData), origData.description);
     const allowedMetaKeys = ['confidence', 'vaultDocId', 'tags', 'note', 'category', 'source', 'batchId', 'project', 'department', CONSOLIDATION_ONLY_METADATA_KEY];
     const cleanOrigMeta: Record<string, unknown> = {};
     if (origData.metadata) {
@@ -216,7 +239,7 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
         uid: user.uid,
         date: replacement.date || revDate,
         description: replacement.description || origData.description,
-        totalAmountCents: replacement.totalAmountCents || getAbsoluteTotal(replacement as Transaction),
+        totalAmountCents: replacement.totalAmountCents || getAbsoluteTotal(replacement as Transaction, booksCurrency(wsData)),
         currency: replacement.currency || reversalCurrency(origData.currency, origData.id || id, wsData),
         originalCurrency: replacement.originalCurrency || origData.originalCurrency,
         exchangeRate: replacement.exchangeRate || origData.exchangeRate || 1,
@@ -257,6 +280,9 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
     });
 
     for (const ref of deposited) t.update(ref, { depositTransactionId: FieldValue.delete(), depositedAt: FieldValue.delete(), updatedAt: new Date().toISOString() });
+
+    if (refund) t.update(refund.ref, refund.update);
+    if (freed) t.update(freed, { status: 'pending', matchedTransactionId: null, updatedAt: new Date().toISOString() });
 
     // B: Set reversalEventId on original (narrow exemption on locked period)
     ledgerMark(t, txRef, {

@@ -1,7 +1,7 @@
 import { toast } from 'sonner';
 import { useMemo, useState } from 'react';
 import { AlertCircle, Layers, HandCoins, ShieldCheck, Activity, FileSpreadsheet, ArrowUp, ArrowDown, ExternalLink } from 'lucide-react';
-import { cn } from '../../lib/utils';
+import { cn, formatCurrency as booksMoney } from '../../lib/utils';
 import type { ChartAccount } from '../../types';
 import { accountGroupLayout, groupSubtotals, toggleAccountGroup, visibleGroupRows } from '../../lib/accountGroups';
 import { BalanceSheetAccountRows } from './BalanceSheetAccountRows';
@@ -23,8 +23,12 @@ import StatementChangePanel from '../reporting/StatementChangePanel';
 import BalanceSheetComposition from './BalanceSheetComposition';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { fill as fillText } from '../reporting/useReportText';
+import { statementsWords } from '../../locales/areas/statements';
+import { useArea } from '../../locales/useArea';
+import { fillNodes } from '../../locales/fillNodes';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { percentOf } from '../../lib/percentBar';
+import { stateWord } from '../../lib/stateWord';
 
 /** R-7: the one sentence above the accounts, in the reader's language. */
 function fillChangeSentence(
@@ -38,6 +42,7 @@ function fillChangeSentence(
 }
 
 export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, showPercent, setShowPercent, columnStartDate, columnCompareStartDate, accounts, formatCurrency, formId, transactions, asOfDate, setAsOfDate, isComparative, setIsComparative, priorDate, setPriorDate, sortBy, sortDir, drillDownTarget, setDrillDownTarget, basis, chooseBasis, cashReady, provenance, loadingStates, isServerAuthoritative, loadServerReport, toggleSort, labels, currentData, prevData, exportBalanceSheet }: BalanceSheetModel) {
+  const words = useArea(statementsWords);
   const bookCurrency = useBookCurrency();
 
   // C-95: the totals open the posted entries they are made of (the server explains the same figure).
@@ -46,14 +51,14 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
   const cashBasis = basis === 'cash';
   const workspaceCurrency = useAuthStore(state => state.getCurrentWorkspace()?.currency);
   const drillTotal = (total: StatementTotal) => {
-    if (cashBasis) { toast.info('On cash basis the totals include the server’s cash adjustments, so the entries behind them are not listed yet: switch to accrual to see them'); return; }
+    if (cashBasis) { toast.info(words('balanceSheetReport.cashBasisTotalsIncludeServers')); return; }
     const target = statementTotalDrill(total, transactions);
     if (target) setDrillDownTarget(target);
   };
   const totalIds = (section?: Record<string, number>) => Object.keys(section || {});
   /** the accounts whose balances make the earnings on this date (the same rule as calculateNetIncome) */
   const earningsAccountIds = accounts.filter(isEarningsAccount).map(account => account.id);
-  const cashReason = 'Cash basis totals include the server’s cash adjustments; switch to accrual to open the entries.';
+  const cashReason = words('balanceSheetReport.cashBasisTotalsIncludeServers2');
   const entriesLink = "min-h-11 px-1 text-xs font-bold uppercase tracking-wider text-[var(--muted)] underline decoration-dotted underline-offset-2 hover:text-[var(--brass-text)] focus-visible:text-[var(--focus)] disabled:no-underline disabled:opacity-60 self-end";
   // Account groups (K-14): the same accounts, a group's children indented under their parent with a
   // subtotal under them. A group starts open, and the section totals below are the report's own.
@@ -112,11 +117,11 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
       </div>
       {/* R-4: the note for the date on screen */}
       <ReportNote key={`balance-sheet|${asOfDate}`} report="balance-sheet" startDate={asOfDate} endDate={asOfDate} />
-      {serverAsOf && <p data-testid="bs-balances-source" className="text-xs text-[var(--muted)]">Balances include every entry through {serverAsOf} as summed by the server, plus the loaded entries after it.</p>}
+      {serverAsOf && <p data-testid="bs-balances-source" className="text-xs text-[var(--muted)]">{words('balanceSheetReport.balancesIncludeEveryEntryThrough', { serverAsOf })}</p>}
 
 
       {/* Period navigation/actions and aligned report filters. */}
-      <div data-testid="report-controls" role="region" aria-label="Report filters" className="p-4 sm:p-5 bg-[var(--surface)] border border-[var(--line)]/80 rounded-xl shadow-3xs space-y-4">
+      <div data-testid="report-controls" role="region" aria-label={words('balanceSheetReport.reportFilters')} className="p-4 sm:p-5 bg-[var(--surface)] border border-[var(--line)]/80 rounded-xl shadow-3xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <MonthNavigator
             className="[&_button]:min-h-11 [&_button]:min-w-11 [&_button]:text-[var(--text)]"
@@ -126,34 +131,34 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
           {(basis === 'cash' || (columnMode === 'total' && !showPercent && !isComparative)) && <button data-report-primary-action
             onClick={exportBalanceSheet}
             className="flex min-h-11 items-center justify-center gap-2 px-4 py-2 bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] rounded-lg font-bold uppercase text-xs tracking-wider transition-all shadow-sm active:scale-95 group/btn w-full sm:w-auto cursor-pointer"
-           aria-label="Export to Excel">
+           aria-label={words('balanceSheetReport.exportExcel')}>
             <FileSpreadsheet aria-hidden="true" size={13} className="text-[var(--pos)] group-hover/btn:text-[var(--pos)] transition-colors shrink-0" />
-            <span>Export to Excel</span>
+            <span>{words('balanceSheetReport.exportExcel')}</span>
           </button>}
         </div>
         <div data-testid="report-filter-grid" className={cn("grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[minmax(130px,1fr)_minmax(146px,1.2fr)_minmax(128px,1fr)_minmax(210px,1.3fr)] gap-2 items-start", isComparative && "xl:grid-cols-[minmax(130px,1fr)_minmax(130px,1fr)_minmax(146px,1.2fr)_minmax(128px,1fr)_minmax(210px,1.3fr)]")}>
-          <label data-filter-group className="flex min-w-0 flex-col gap-1 text-xs font-bold text-[var(--text)]" htmlFor={`${formId}-as-of`}>As Of Reporting Date
+          <label data-filter-group className="flex min-w-0 flex-col gap-1 text-xs font-bold text-[var(--text)]" htmlFor={`${formId}-as-of`}>{words('balanceSheetReport.asReportingDate')}
             <input id={`${formId}-as-of`} type="date" value={asOfDate} onChange={(e) => setAsOfDate(e.target.value)} className="input-field bg-[var(--ink)] min-h-11 min-w-0 w-full border border-[var(--line)] text-xs font-semibold px-2 py-1 rounded-md focus-visible:ring-2 focus-visible:ring-[var(--focus)] outline-none text-[var(--text)] normal-case tracking-normal" />
           </label>
-          {isComparative && <label data-filter-group className="flex min-w-0 flex-col gap-1 text-xs font-bold text-[var(--text)]" htmlFor={`${formId}-prior-as-of`}>Prior As Of Reference
+          {isComparative && <label data-filter-group className="flex min-w-0 flex-col gap-1 text-xs font-bold text-[var(--text)]" htmlFor={`${formId}-prior-as-of`}>{words('balanceSheetReport.priorAsReference')}
             <input id={`${formId}-prior-as-of`} type="date" value={priorDate} onChange={(e) => setPriorDate(e.target.value)} className="input-field bg-[var(--ink)] min-h-11 min-w-0 w-full border border-[var(--line)] text-xs font-semibold px-2 py-1 rounded-md focus-visible:ring-2 focus-visible:ring-[var(--focus)] outline-none text-[var(--text)] normal-case tracking-normal" />
           </label>}
-          <label data-filter-group className="flex min-w-0 flex-col gap-1 text-xs font-bold text-[var(--text)]">Basis
-            <select aria-label="Basis" value={basis} onChange={e => chooseBasis(e.target.value === 'cash' ? 'cash' : 'accrual')} className="input-field bg-[var(--ink)] min-h-11 min-w-0 w-full border border-[var(--line)] text-xs font-semibold px-2 py-1 rounded-md focus-visible:ring-2 focus-visible:ring-[var(--focus)] outline-none text-[var(--text)] normal-case tracking-normal">
-              <option value="accrual">Accrual (as posted)</option><option value="cash">Cash (when paid)</option>
+          <label data-filter-group className="flex min-w-0 flex-col gap-1 text-xs font-bold text-[var(--text)]">{words('balanceSheetReport.basis')}
+            <select aria-label={words('balanceSheetReport.basis')} value={basis} onChange={e => chooseBasis(e.target.value === 'cash' ? 'cash' : 'accrual')} className="input-field bg-[var(--ink)] min-h-11 min-w-0 w-full border border-[var(--line)] text-xs font-semibold px-2 py-1 rounded-md focus-visible:ring-2 focus-visible:ring-[var(--focus)] outline-none text-[var(--text)] normal-case tracking-normal">
+              <option value="accrual">{words('balanceSheetReport.accrualAsPosted')}</option><option value="cash">{words('balanceSheetReport.cashWhenPaid')}</option>
             </select>
           </label>
           <div data-filter-group className="flex min-w-0 flex-col gap-1 text-xs font-bold text-[var(--text)]">
-            <span>Comparison</span>
-            <label htmlFor={`${formId}-comparative`} aria-label="Comparative Year-on-Year" className="flex min-h-11 items-center gap-2 cursor-pointer rounded focus-within:outline focus-within:outline-2 focus-within:outline-[var(--focus)]">
+            <span>{words('balanceSheetReport.comparison')}</span>
+            <label htmlFor={`${formId}-comparative`} aria-label={words('balanceSheetReport.comparativeYearYear')} className="flex min-h-11 items-center gap-2 cursor-pointer rounded focus-within:outline focus-within:outline-2 focus-within:outline-[var(--focus)]">
               <input id={`${formId}-comparative`} type="checkbox" className="sr-only" checked={isComparative} disabled={basis === 'cash'} onChange={(e) => setIsComparative(e.target.checked)} />
               <span aria-hidden="true" className={cn("w-8 h-4 shrink-0 rounded-full flex items-center p-0.5", isComparative ? "bg-[var(--brass)]" : "bg-[var(--elevated)]")}>
                 <span className={cn("w-3 h-3 bg-[var(--surface)] rounded-full shadow-sm", isComparative ? "translate-x-4 rtl:-translate-x-4" : "translate-x-0")} />
               </span>
-              <span className="text-xs text-[var(--text)]">Previous year</span>
+              <span className="text-xs text-[var(--text)]">{words('balanceSheetReport.previousYear')}</span>
             </label>
           </div>
-          <div data-filter-group className="flex min-w-0 flex-col gap-1 text-xs font-bold text-[var(--text)]"><span>Sort</span>
+          <div data-filter-group className="flex min-w-0 flex-col gap-1 text-xs font-bold text-[var(--text)]"><span>{words('balanceSheetReport.sort')}</span>
             <div className="flex items-center gap-1 bg-[var(--ink)] rounded-lg">
             {(['code', 'name', 'balance'] as const).map(field => (
               <button
@@ -165,7 +170,7 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
                   sortBy === field ? "shadow-xs" : "text-[var(--text)] hover:text-[var(--text)]"
                 )}
               >
-                <span>{field}</span>
+                <span>{stateWord(field)}</span>
                 {sortBy === field && (
                   sortDir === 'asc' ? <ArrowUp aria-hidden="true" size={9} /> : <ArrowDown aria-hidden="true" size={9} />
                 )}
@@ -177,20 +182,20 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
       </div>
 
       {accounts.length === 0 && (
-        <ReportEmptyState title="No accounts yet" description="Set up the chart of accounts, then add an entry or choose another date." />
+        <ReportEmptyState title={words('balanceSheetReport.noAccountsYet')} description={words('balanceSheetReport.setUpChartAccountsThen')} />
       )}
 
       {/* Balance check Card */}
       <div className="flex flex-col md:flex-row md:items-center justify-between p-5 bg-[var(--contrast-bg)] rounded-xl text-[var(--contrast-fg)] shadow-sm relative overflow-hidden border border-[var(--line)] gap-4">
         <div className="absolute technical-grid inset-0 opacity-[0.03] pointer-events-none" />
         <div className="flex flex-col relative z-10">
-          <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider mb-1">Balance check</span>
+          <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider mb-1">{words('balanceSheetReport.balanceCheck')}</span>
           <div className="flex items-baseline gap-3">
              <span className="text-xl font-black text-[var(--contrast-fg)] tracking-tight">
-               {currentData.isBalanced ? labels.isBalancedSuccess : 'Drift Alert'}
+               {currentData.isBalanced ? labels.isBalancedSuccess : words('balanceSheetReport.driftAlert')}
              </span>
              <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">
-               • {currentData.isBalanced ? 'Stable' : labels.isBalancedDrift}
+               • {currentData.isBalanced ? words('balanceSheetReport.stable') : labels.isBalancedDrift}
              </p>
           </div>
         </div>
@@ -198,9 +203,9 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
         <div className="flex items-center gap-6 relative z-10">
           {isComparative && (
             <div className="text-right">
-              <span className="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest leading-none mb-1">As Of {priorDate}</span>
+              <span className="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest leading-none mb-1">{words('balanceSheetReport.as', { priorDate })}</span>
               <span className="block text-xs font-mono font-medium text-[var(--muted)] tabular-nums whitespace-nowrap">
-                <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(prevData.totalAssets, bookCurrency)}</bdi> Assets / <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(prevData.totalClaims, bookCurrency)}</bdi> Claims
+                <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(prevData.totalAssets, bookCurrency)}</bdi> {fillNodes(words('balanceSheetReport.assetsClaims'), { amount: <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(prevData.totalClaims, bookCurrency)}</bdi> })}
               </span>
             </div>
           )}
@@ -245,15 +250,15 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
           <AlertCircle aria-hidden="true" className="w-5 h-5 text-[var(--warn)] dark:text-[var(--warn)] shrink-0 mt-0.5" />
           <div className="flex-1 text-xs">
             <p className="font-bold uppercase tracking-wider text-[var(--warn)] dark:text-[var(--warn)]">
-              Orphaned Account References Detected ({currentData.orphanedLines.length} line{currentData.orphanedLines.length > 1 ? 's' : ''})
+              {currentData.orphanedLines.length > 1 ? words('balanceSheetReport.orphanedAccountReferencesDetectedLines', { count: currentData.orphanedLines.length }) : words('balanceSheetReport.orphanedAccountReferencesDetectedLine', { count: currentData.orphanedLines.length })}
             </p>
             <p className="mt-1 text-[var(--muted)]">
-              Transactions reference accounts not found in the current Chart of Accounts. This unbalances assets and claims.
+              {words('balanceSheetReport.transactionsReferenceAccountsNotFound')}
             </p>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {Array.from(new Set(currentData.orphanedLines.map(l => l.accountId))).map(accId => (
                 <span key={accId} className="px-2 py-0.5 bg-[var(--warn-soft)] rounded text-xs font-mono font-medium">
-                  Missing ID: {accId}
+                  {words('balanceSheetReport.missingId', { accId })}
                 </span>
               ))}
             </div>
@@ -264,11 +269,11 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
       {basis === 'cash' && (
         <p role="status" className="text-xs text-[var(--muted)]">
           {cashReady
-            ? <>Cash basis: what customers owe and what is owed to vendors is not on it, and the profit to date is the cash-basis profit (invoices and bills count when paid).{currentData.leftOut ? ` ${currentData.leftOut} ${currentData.leftOut === 1 ? 'entry' : 'entries'} on receivables or payables without cash (credit notes, write-offs) ${currentData.leftOut === 1 ? 'is' : 'are'} left out.` : ''}</>
-            : loadingStates.bs ? 'Calculating on cash basis…' : 'Cash basis is calculated by the server, and it could not be reached: try again in a moment.'}
+            ? <>{words('balanceSheetReport.cashBasisWhatCustomersOwe')}{currentData.leftOut ? currentData.leftOut === 1 ? ` ${words('balanceSheetReport.1EntryReceivablesPayablesWithout')}` : ` ${words('balanceSheetReport.entriesReceivablesPayablesWithoutCash', { leftOut: currentData.leftOut })}` : ''}</>
+            : loadingStates.bs ? words('balanceSheetReport.calculatingCashBasis') : words('balanceSheetReport.cashBasisCalculatedServerCould')}
         </p>
       )}
-      {basis === 'accrual' && <StatementColumns kind="bs" title="Balance Sheet" accounts={accounts} transactions={transactions}
+      {basis === 'accrual' && <StatementColumns kind="bs" title={words('balanceSheetReport.balanceSheet')} accounts={accounts} transactions={transactions}
         startDate={columnStartDate} endDate={asOfDate} compare={isComparative}
         compareStartDate={columnCompareStartDate} compareEndDate={priorDate}
         mode={columnMode} onModeChange={setColumnMode} showPercent={showPercent} onPercentChange={setShowPercent}
@@ -299,7 +304,7 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
               <BalanceSheetAccountRows
                 rows={assetGroups.rows} subtotals={assetGroups.subtotals} balances={currentData.assets}
                 priorBalances={prevData.assets} isComparative={isComparative} greenWhen="up"
-                fallbackCategory="Direct Asset" formatCurrency={formatCurrency}
+                fallbackCategory={words('balanceSheetReport.directAsset')} formatCurrency={formatCurrency}
                 collapsedGroups={collapsedGroups}
                 onToggleGroup={(accountId) => setCollapsedGroups(collapsed => toggleAccountGroup(collapsed, accountId))}
                 onDrillDown={setDrillDownTarget} transactions={transactions} asOfDate={asOfDate} />
@@ -307,24 +312,24 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
             <div className="mt-6 pt-4 border-t border-[var(--line)] flex flex-wrap justify-between items-center gap-x-4 gap-y-2">
               <div className="flex items-center gap-1.5">
                  <Activity aria-hidden="true" size={14} className="text-[var(--muted)] shrink-0" />
-                 <span className="text-[var(--text)] font-bold uppercase tracking-wider text-xs">Total {labels.assetsLabel}</span>
+                 <span className="text-[var(--text)] font-bold uppercase tracking-wider text-xs">{words('balanceSheetReport.total', { assetsLabel: labels.assetsLabel })}</span>
               </div>
               <div className="text-end">
                 <span className="text-lg font-mono font-bold text-[var(--text)] tracking-tight block tabular-nums whitespace-nowrap"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(currentData.totalAssets, bookCurrency)}</bdi></span>
                 {isComparative && prevData.totalAssets !== 0 && (
                   <span className={cn("text-xs font-bold block mt-1", currentData.totalAssets >= prevData.totalAssets ? "text-[var(--pos)]" : "text-[var(--neg)]")}>
-                    {(percentOf(currentData.totalAssets - prevData.totalAssets, Math.abs(prevData.totalAssets))).toFixed(1)}% vs Prior
+                    {words('balanceSheetReport.vsPrior', { value: (percentOf(currentData.totalAssets - prevData.totalAssets, Math.abs(prevData.totalAssets))).toFixed(1) })}
                   </span>
                 )}
               </div>
               <button
                 type="button"
-                onClick={() => drillTotal({ name: `Total ${labels.assetsLabel}`, accountIds: totalIds(currentData.assets), expectedCents: currentData.totalAssets, sign: 1, endDate: asOfDate || undefined })}
-                aria-label={`See the entries behind total ${labels.assetsLabel}`}
+                onClick={() => drillTotal({ name: words('balanceSheetReport.total', { assetsLabel: labels.assetsLabel }), accountIds: totalIds(currentData.assets), expectedCents: currentData.totalAssets, sign: 1, endDate: asOfDate || undefined })}
+                aria-label={words('balanceSheetReport.seeEntriesBehindTotal', { assetsLabel: labels.assetsLabel })}
                 disabled={cashBasis}
                 title={cashBasis ? cashReason : undefined}
                 className={entriesLink}
-              >Entries</button>
+              >{words('balanceSheetReport.entries')}</button>
             </div>
           </div>
         </motion.div>
@@ -352,27 +357,27 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
                 <BalanceSheetAccountRows
                   rows={liabilityGroups.rows} subtotals={liabilityGroups.subtotals} balances={currentData.liabilities}
                   priorBalances={prevData.liabilities} isComparative={isComparative} greenWhen="down"
-                  fallbackCategory="Current Liability" formatCurrency={formatCurrency}
+                  fallbackCategory={words('balanceSheetReport.currentLiability')} formatCurrency={formatCurrency}
                   collapsedGroups={collapsedGroups}
                   onToggleGroup={(accountId) => setCollapsedGroups(collapsed => toggleAccountGroup(collapsed, accountId))}
                   onDrillDown={setDrillDownTarget} transactions={transactions} asOfDate={asOfDate} />
                 {Boolean(currentData.notApplied) && (
                   <div className="flex justify-between items-center p-3 text-xs text-[var(--text)]">
-                    <span>Paid, not yet applied to an invoice or bill</span>
+                    <span>{words('balanceSheetReport.paidNotYetAppliedInvoice')}</span>
                     <span className="font-mono tabular-nums whitespace-nowrap"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(currentData.notApplied || 0, bookCurrency)}</bdi></span>
                   </div>
                 )}
                 <div className="flex flex-wrap justify-between items-center pt-2 text-[var(--muted)] text-xs font-bold uppercase tracking-wider">
-                  <span>Sub-Total Liabilities</span>
+                  <span>{words('balanceSheetReport.subTotalLiabilities')}</span>
                   <span className="font-mono font-semibold tabular-nums whitespace-nowrap"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(currentData.totalLiabilities, bookCurrency)}</bdi></span>
                   <button
                     type="button"
-                    onClick={() => drillTotal({ name: `Sub-total ${labels.liabilitiesLabel}`, accountIds: totalIds(currentData.liabilities), expectedCents: currentData.totalLiabilities, sign: -1, endDate: asOfDate || undefined })}
-                    aria-label={`See the entries behind sub-total ${labels.liabilitiesLabel}`}
+                    onClick={() => drillTotal({ name: words('balanceSheetReport.subTotal', { liabilitiesLabel: labels.liabilitiesLabel }), accountIds: totalIds(currentData.liabilities), expectedCents: currentData.totalLiabilities, sign: -1, endDate: asOfDate || undefined })}
+                    aria-label={words('balanceSheetReport.seeEntriesBehindSubTotal', { liabilitiesLabel: labels.liabilitiesLabel })}
                     disabled={cashBasis}
                     title={cashBasis ? cashReason : undefined}
                     className={entriesLink}
-                  >Entries</button>
+                  >{words('balanceSheetReport.entries')}</button>
                 </div>
               </div>
 
@@ -382,7 +387,7 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
                 <BalanceSheetAccountRows
                   rows={equityGroups.rows} subtotals={equityGroups.subtotals} balances={currentData.equity}
                   priorBalances={prevData.equity} isComparative={isComparative} greenWhen="down"
-                  fallbackCategory="Owner Equity" formatCurrency={formatCurrency}
+                  fallbackCategory={words('balanceSheetReport.ownerEquity')} formatCurrency={formatCurrency}
                   collapsedGroups={collapsedGroups}
                   onToggleGroup={(accountId) => setCollapsedGroups(collapsed => toggleAccountGroup(collapsed, accountId))}
                   onDrillDown={setDrillDownTarget} transactions={transactions} asOfDate={asOfDate} />
@@ -394,14 +399,14 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
                       const account = accounts.find(a => a.id === l.accountId);
                       return account && (account.type === 'income' || account.type === 'revenue' || account.type === 'expense' || account.type === 'cost_of_goods');
                     }));
-                    setDrillDownTarget({ accountName: 'Retained Earnings (Income & Expenses)', transactions: matchedTxs });
+                    setDrillDownTarget({ accountName: words('balanceSheetReport.retainedEarningsIncomeExpenses'), transactions: matchedTxs });
                   }}
-                  title="Click to drill down into Retained Earnings transaction activity"
+                  title={words('balanceSheetReport.clickDrillDownIntoRetained')}
                   className="w-full text-start flex justify-between items-center bg-[var(--brass-soft)] hover:bg-[var(--surface)] text-[var(--text)] p-2 rounded-lg transition-all border border-[var(--brass-line)] hover:border-[var(--brass)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] min-h-11 min-w-0 cursor-pointer group/row"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div className="w-8 h-8 bg-[var(--panel)] text-[var(--text)] rounded-md flex items-center justify-center text-xs font-bold font-mono border border-[var(--line)] shrink-0">
-                      INC
+                      {words('balanceSheetReport.inc')}
                     </div>
                     <div className="min-w-0">
                       <p className="text-xs font-bold text-[var(--text)] uppercase tracking-tight min-w-0 flex items-center gap-1.5">
@@ -417,7 +422,7 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
                     </span>
                     {isComparative && (
                       <div className="flex items-center gap-1.5 mt-0.5">
-                        <span className="font-mono text-xs text-[var(--text)] tabular-nums whitespace-nowrap">prev: <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(prevData.netIncome, bookCurrency)}</bdi></span>
+                        <span className="font-mono text-xs text-[var(--text)] tabular-nums whitespace-nowrap">{fillNodes(words('balanceSheetAccountRows.prev'), { amount: <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(prevData.netIncome, bookCurrency)}</bdi> })}</span>
                         {prevData.netIncome !== 0 && (
                           <span className="text-xs font-bold text-[var(--text)]">
                             {(percentOf(currentData.netIncome - prevData.netIncome, Math.abs(prevData.netIncome))).toFixed(1)}%
@@ -429,23 +434,23 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
                 </button>
 
                 <div className="flex flex-wrap justify-between items-center pt-2 text-[var(--muted)] text-xs font-bold uppercase tracking-wider">
-                  <span>Sub-Total Equity</span>
+                  <span>{words('balanceSheetReport.subTotalEquity')}</span>
                   <span className="font-mono font-semibold tabular-nums whitespace-nowrap"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(currentData.totalEquity + currentData.netIncome, bookCurrency)}</bdi></span>
                   <button
                     type="button"
                     onClick={() => drillTotal({
-                      name: `Sub-total ${labels.equityLabel}`,
+                      name: words('balanceSheetReport.subTotal2', { equityLabel: labels.equityLabel }),
                       // the subtotal printed beside this button is the equity accounts plus the earnings
                       accountIds: [...totalIds(currentData.equity), ...earningsAccountIds],
                       expectedCents: currentData.totalEquity + currentData.netIncome,
                       sign: -1,
                       endDate: asOfDate || undefined,
                     })}
-                    aria-label={`See the entries behind sub-total ${labels.equityLabel}`}
+                    aria-label={words('balanceSheetReport.seeEntriesBehindSubTotal2', { equityLabel: labels.equityLabel })}
                     disabled={cashBasis}
                     title={cashBasis ? cashReason : undefined}
                     className={entriesLink}
-                  >Entries</button>
+                  >{words('balanceSheetReport.entries')}</button>
                 </div>
               </div>
             </div>
@@ -460,7 +465,7 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
                     transition={{ duration: 1.5, repeat: Infinity }}
                     className="text-xs text-[var(--neg)] font-bold uppercase tracking-wider flex items-center gap-1 truncate"
                   >
-                    <AlertCircle aria-hidden="true" size={10} className="shrink-0" /> Balance Drift Detected
+                    <AlertCircle aria-hidden="true" size={10} className="shrink-0" /> {words('balanceSheetReport.balanceDriftDetected')}
                   </motion.span>
                 )}
               </div>
@@ -470,7 +475,7 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
                 </span>
                 {isComparative && prevData.totalClaims !== 0 && (
                   <span className={cn("text-xs font-bold block mt-1", currentData.totalClaims >= prevData.totalClaims ? "text-[var(--pos)]" : "text-[var(--neg)]")}>
-                    {(((currentData.totalClaims - prevData.totalClaims) / Math.abs(prevData.totalClaims)) * 100).toFixed(1)}% vs Prior
+                    {words('balanceSheetReport.vsPrior', { value: (((currentData.totalClaims - prevData.totalClaims) / Math.abs(prevData.totalClaims)) * 100).toFixed(1) })}
                   </span>
                 )}
               </div>
@@ -502,9 +507,9 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
           isOpen={!!drillDownTarget}
           onClose={() => setDrillDownTarget(null)}
           accountName={drillDownTarget.accountName}
-          from="Balance Sheet"
+          from={words('balanceSheetReport.balanceSheet')}
           transactions={drillDownTarget.transactions}
-          formatCurrency={formatCurrency}
+          formatCurrency={booksMoney}
           explain={drillDownTarget.explain}
         />
       )}

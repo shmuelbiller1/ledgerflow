@@ -3,6 +3,8 @@ import { Home, Inbox, BarChart3, Menu } from "lucide-react";
 import QuickCreateMenu from "./QuickCreateMenu";
 import { cn } from "../../lib/utils";
 import { useUIStore } from "../../stores/useUIStore";
+import { layoutWords } from '../../locales/areas/layout';
+import { useArea } from '../../locales/useArea';
 
 interface BottomNavProps {
   activeTab: string;
@@ -11,32 +13,33 @@ interface BottomNavProps {
 
 /** Stable daily actions: these must not depend on the sidebar's changing group names. */
 export default function BottomNav({ activeTab, onTabChange }: BottomNavProps) {
+  const t = useArea(layoutWords);
   const setSidebarOpen = useUIStore((s) => s.setSidebarOpen);
   const actions = [
     {
-      label: "Home",
+      label: t('bottomNav.home'),
       icon: Home,
       tab: "dashboard",
       run: () => onTabChange("dashboard"),
     },
     {
-      label: "To review",
+      label: t('bottomNav.review'),
       icon: Inbox,
       tab: "inbox",
       run: () => onTabChange("inbox"),
     },
     {
-      label: "Reports",
+      label: t('bottomNav.reports'),
       icon: BarChart3,
       tab: "reports",
       run: () => onTabChange("reports"),
     },
-    { label: "More", icon: Menu, run: () => setSidebarOpen(true) },
+    { label: t('bottomNav.more'), icon: Menu, run: () => setSidebarOpen(true) },
   ];
 
   return (
     <nav
-      aria-label="Phone navigation"
+      aria-label={t('bottomNav.phoneNavigation')}
       className="lg:hidden fixed bottom-0 inset-x-0 h-[calc(64px+env(safe-area-inset-bottom))] bg-[var(--surface)] border-t border-[var(--line)] flex items-center justify-around z-[45] px-2 pb-[env(safe-area-inset-bottom)]"
     >
       {actions.map(({ label, icon: Icon, tab, run }, index) => (

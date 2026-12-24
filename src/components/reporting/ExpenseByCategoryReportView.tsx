@@ -5,7 +5,7 @@ import { ReportInputBoundary, ReportInputFailure } from './ReportInputBoundary';
 import { useReportText } from './useReportText';
 import React, { useMemo } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
-import { formatCurrency } from '../../lib/utils';
+import { useReportMoney } from '../../hooks/useReportMoney';
 import { PieChart } from 'lucide-react';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import { EmptyState } from '../ui/EmptyState';
@@ -19,6 +19,8 @@ import { useServerExpenseByCategory } from '../../hooks/useServerExpenseByCatego
 import { AccountReportResult } from './AccountReportResult';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { percentWidthStyle } from '../../lib/percentBar';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 interface Props {
   selectedYear?: number;
@@ -32,10 +34,12 @@ const LoadedReport: React.FC<Props> = ({
   startDate,
   endDate
 }) => {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const bookCurrency = useBookCurrency();
   const start = startDate || (selectedYear ? `${selectedYear}-01-01` : undefined);
   const end = endDate || (selectedYear ? `${selectedYear}-12-31` : undefined);
+  const formatCurrency = useReportMoney({ asOf: end });
 
   // L-123 step 4d: with the loaded list capped, the breakdown comes from the server (every entry of the range)
   const { categories: breakdowns, ...read } = useServerExpenseByCategory(start, end);
@@ -98,10 +102,10 @@ const LoadedReport: React.FC<Props> = ({
           rowHeaderColumn="category"
           pageSize={25}
           searchPlaceholder={reportText('r.search-categories', 'Search categories...')}
-          searchLabel="Search categories"
+          searchLabel={t('expenseByCategoryReportView.searchCategories')}
           columnScope="report-expense-by-category"
-          columnLabel="Expenses by category columns"
-          columnNames={['Category', 'Transactions', 'Share', 'Total Outflow']}
+          columnLabel={t('expenseByCategoryReportView.expensesCategoryColumns')}
+          columnNames={[t('expenseByCategoryReportView.category'), t('expenseByCategoryReportView.transactions'), t('expenseByCategoryReportView.share'), t('expenseByCategoryReportView.totalOutflow')]}
           exportConfig={read.source === 'loaded-incomplete' ? undefined : {
             filename: 'expenses-by-category.csv',
             label: reportText('r.export-csv', 'Export CSV'),

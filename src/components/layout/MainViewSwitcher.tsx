@@ -1,19 +1,24 @@
 import React, { Suspense } from 'react';
-import ScreenHelpHeader from '../support/ScreenHelpHeader';
 import { motion } from 'motion/react';
 import { Loader2 } from 'lucide-react';
 import { VIEW_COMPONENTS } from '../../config/registry';
+import { useBrowserTitle } from '../../hooks/useBrowserTitle';
 import { useCommandDispatcher } from '../../hooks/useSystemContext';
 import { ViewErrorBoundary } from '../common/ViewErrorBoundary';
 import { useAuthStore } from '../../stores/useAuthStore';
-import TaxCapabilityNotice from '../reporting/TaxCapabilityNotice';
 import { TAX_CAPABILITY_TABLE } from '../../lib/tax/capability';
+import { layoutWords } from '../../locales/areas/layout';
+import { useArea } from '../../locales/useArea';
+import { createRetryableLazy } from '../../lib/lazyWithRetry';
+
+const TaxCapabilityNotice = createRetryableLazy(() => import('../reporting/TaxCapabilityNotice'));
 
 interface MainViewSwitcherProps {
   activeTab: string;
 }
 
 const MainViewSwitcher = React.memo(({ activeTab }: MainViewSwitcherProps) => {
+  const t = useArea(layoutWords);
   const Component = VIEW_COMPONENTS[activeTab];
   // #99: each screen starts fresh when the user switches books, so no list, draft or timer from the
   // previous workspace survives into the next (the key change remounts the screen)
@@ -21,16 +26,16 @@ const MainViewSwitcher = React.memo(({ activeTab }: MainViewSwitcherProps) => {
   // C-55/C-60: capability badge on tax screens, with the tax-profile facts banner when profiles exist.
   const taxProfiles = useAuthStore(s => s.getCurrentWorkspace()?.taxProfiles);
   useCommandDispatcher();
+  useBrowserTitle();
   
   return (
     <div className="relative flex-1 flex flex-col w-full min-h-full">
-      <ScreenHelpHeader activeTab={activeTab} />
       <ViewErrorBoundary key={`${activeTab}:${workspaceKey}`} viewName={activeTab}>
         <Suspense fallback={
           <div className="min-h-full flex flex-col items-center justify-center space-y-6 flex-1">
             <Loader2 className="animate-spin text-[var(--faint)]" size={32} />
             <div className="text-center space-y-2">
-              <span className="text-sm font-medium text-[var(--muted)]">Loading…</span>
+              <span className="text-sm font-medium text-[var(--muted)]">{t('mainViewSwitcher.loading')}</span>
             </div>
           </div>
         }>
@@ -53,8 +58,8 @@ const MainViewSwitcher = React.memo(({ activeTab }: MainViewSwitcherProps) => {
               <div className="flex-1 flex items-center justify-center">
                 <div className="text-center">
                   <div className="text-4xl mb-4">🚧</div>
-                  <h2 className="text-xl font-medium text-[var(--text)]">Module under construction</h2>
-                  <p className="text-[var(--muted)] mt-2 text-sm">The {activeTab} view is currently being updated.</p>
+                  <h2 className="text-xl font-medium text-[var(--text)]">{t('mainViewSwitcher.moduleUnderConstruction')}</h2>
+                  <p className="text-[var(--muted)] mt-2 text-sm">{t('mainViewSwitcher.viewCurrentlyBeingUpdated', { activeTab })}</p>
                 </div>
               </div>
             )}

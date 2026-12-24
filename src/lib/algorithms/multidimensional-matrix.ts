@@ -3,6 +3,8 @@ import { storedLineDimension } from '../dimensionUtils';
 import { lineAmount } from '../txFilters';
 import { minorToMajor } from '../currencyMinorUnits';
 import type { Transaction, TransactionLine } from '../../types';
+import { insightWords } from '../../locales/areas/insight-words';
+import { shellWords } from '../../locales/areas/shell-words';
 
 /** The label kinds a line carries itself or takes from its entry: whatever this business named them. */
 function labelsOnLine(line: TransactionLine, tx: Transaction): string[] {
@@ -28,10 +30,10 @@ export function mostUsedLabel(transactions: readonly Transaction[]): string | nu
 export const MULTIDIMENSIONAL_MATRIX: AlgorithmDefinition = {
   id: 'dimensional_ledger',
   domain: 'finance',
-  name: 'Dimensional Ledger (OLAP Cube Engine)',
-  description: 'Groups the debit side of your entries by the label you use most (project, branch, vehicle, client job or any other) and by account, without a rigid chart of accounts.',
+  get name() { return insightWords.t('multidimensionalMatrix.dimensionalLedgerOlapCubeEngine'); },
+  get description() { return insightWords.t('multidimensionalMatrix.groupsDebitSideYourEntries'); },
   inputs: [
-    { key: 'minVolume', label: 'Minimum volume to show', min: 0, max: 10000, step: 100, defaultValue: 500 }
+    { key: 'minVolume', get label() { return insightWords.t('multidimensionalMatrix.minimumVolumeShow'); }, min: 0, max: 10000, step: 100, defaultValue: 500 }
   ],
   compute: (ctx, inputs: { "minVolume": number; [key: string]: unknown }) => {
     const { transactions, reportingCurrency } = ctx;
@@ -54,10 +56,10 @@ export const MULTIDIMENSIONAL_MATRIX: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Execution Time', value: `${ms.toFixed(2)} ms` },
-        { label: 'Label analysed', value: label ?? 'None' },
-        { label: 'Values with activity', value: byValue.size },
-        { label: 'Accounts involved', value: accounts.size }
+        { label: shellWords.t('autoSetup.executionTime'), value: `${ms.toFixed(2)} ms` },
+        { label: insightWords.t('multidimensionalMatrix.labelAnalysed'), value: label ?? 'None' },
+        { label: insightWords.t('multidimensionalMatrix.valuesActivity'), value: byValue.size },
+        { label: insightWords.t('multidimensionalMatrix.accountsInvolved'), value: accounts.size }
       ],
       charts: [
          {
@@ -65,17 +67,17 @@ export const MULTIDIMENSIONAL_MATRIX: AlgorithmDefinition = {
              config: {
                  xKey: 'name',
                  yKeys: [
-                     { key: 'volume', color: '#10b981', name: `Total volume (${reportingCurrency})`, type: 'bar' }
+                     { key: 'volume', color: '#10b981', name: insightWords.t('multidimensionalMatrix.totalVolume', { reportingCurrency }), type: 'bar' }
                  ]
              }
          }
       ],
       insights: label
         ? [
-            `Grouped ${transactions.length} transactions by '${label}', the label used on the most lines.`,
-            'Any label works the same way: add one in Settings, put it on your lines, and it can be analysed here.'
+            insightWords.t('multidimensionalMatrix.groupedTransactionsLabelUsedMost', { count: transactions.length, label }),
+            insightWords.t('multidimensionalMatrix.anyLabelWorksSameWay')
           ]
-        : ['No line carries a label yet. Add a label in Settings (a project, branch, vehicle or client job, for example) and put it on your lines.']
+        : [insightWords.t('multidimensionalMatrix.noLineCarriesLabelYet')]
     };
   }
 };

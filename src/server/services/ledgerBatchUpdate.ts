@@ -11,29 +11,26 @@
  * command (`journal.batchupdate`) can run it with the runner's checks in front of it: a service may
  * not import from `routes/`, and a route-file transaction cannot be handed to another transaction.
  */
+import { inOneSaving, workspaceIn } from '../db/oneSaving';
 import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { FieldValue, isWorkspaceMemberData } from '../db/firestore';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import type { DimensionDefinition, Transaction } from '../../types';
 import { assertPostingOpen, worldValuesOfEntry } from '../../lib/periodLock';
-import { isPostable, settleHomeCurrency } from '../../lib/txFilters';
+import { entryCurrencyTotal, isPostable, lineAmount, settleHomeCurrency } from '../../lib/txFilters';
+import { booksCurrency } from '../../lib/bookCurrency';
 import { strictPostingRefusal } from '../../kernel/validation/TransactionValidator';
 import { isUpdatedAtMismatch } from '../../lib/recordVersion';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { checkLedgerEntry } from './ledgerDoor';
 import { revaluationEntryLock } from './stockRevaluationService';
 import { writeServerAuditLog } from './auditLogService';
-import { auditSnapshot, depositEditRefusal, isPostedEntry, postedStatusRefusal } from './ledgerEditGuards';
+import { auditSnapshot, recordEntryEditRefusal, isPostedEntry, postedStatusRefusal } from './ledgerEditGuards';
 import { settlesUnpostedRefusal } from './reconciliationAudit';
 
 /** The entry's home-currency debits, read the way the reports read them (a line's own base amount or rate first). */
-function homeDebits(tx: Transaction): number {
-  return (tx.lines || []).reduce((sum, line) => {
-    const l = line as unknown as Record<string, unknown>;
-    const home = Number.isInteger(l.baseAmountCents) ? Number(l.baseAmountCents)
-      : Math.round(Number(l.amountCents) * Number(l.exchangeRate ?? tx.exchangeRate ?? 1));
-    return home > 0 ? sum + home : sum;
-  }, 0);
+function homeDebits(tx: Transaction, homeCurrency: string): number {
+  return (tx.lines || []).reduce((sum, line) => sum + Math.max(0, lineAmount(line, tx, homeCurrency)), 0);
 }
 
 
@@ -152,10 +149,9 @@ export async function batchWrites(db: Firestore, actor: BatchActor, updates: rea
   if (problem) throw Object.assign(new Error(problem), { status: 400 });
   const { workspaceId, uid } = actor;
   const ids = updates.map(update => String(update.id));
-  const run = <R>(work: (t: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
-  return run(async t => {
+  return inOneSaving(db, outerTx, async t => {
     // AUD-08: the workspace (closing date, role) as it is at commit, not as it was read before
-    const workspace = (await t.get(db.collection('workspaces').doc(workspaceId))).data();
+    const workspace = await workspaceIn(db, t, workspaceId);
     // the route answered 403 only for the membership refusal it made before opening the transaction;
     // a role that changed in between was, and remains, one of the handler's 400s
     if (!actor.admin && (!workspace || !isWorkspaceMemberData(workspace, { uid }, workspaceId) || !LEDGER_WRITER_ROLES.includes(roleInWorkspace(workspace, uid)))) {
@@ -233,19 +229,21 @@ export async function batchWrites(db: Firestore, actor: BatchActor, updates: rea
             throw Object.assign(new Error(`Entry ${id}: a posted entry's exchange rate is not changed in a batch. Post a reversing entry and a corrected one instead.`), { status: 400 });
           }
         }
+        const home = booksCurrency(workspace);
         const settled = { ...entry, ...updateData, lines: lines.map(line => ({ ...line })) } as Transaction;
         settleHomeCurrency(settled, (workspace as { currency?: string } | undefined)?.currency);
         updateData.lines = settled.lines;
-        checkLedgerEntry(settled as unknown as Record<string, unknown>);
+        checkLedgerEntry(settled as unknown as Record<string, unknown>, (workspace as { currency?: string } | undefined)?.currency);
         if (!actor.admin && isPostedEntry(entry as Partial<Transaction>) && Array.isArray(entry?.lines)
           // settling a reallocation at the same rate may move a rounding cent per line, never more
-          && Math.abs(homeDebits(entry as Transaction) - homeDebits(settled)) > lines.length) {
+          && Math.abs(homeDebits(entry as Transaction, home) - homeDebits(settled, home)) > lines.length) {
           throw Object.assign(new Error(`Entry ${id}: a batch may not change what a posted entry is worth in the home currency; edit or reverse the entry instead`), { status: 400 });
         }
         const unknown = lines.filter(line => !line.accountId || !ownAccounts.has(String(line.accountId)));
         if (unknown.length) throw Object.assign(new Error(`Entry ${id} uses an account that is not in this workspace`), { status: 400 });
         const total = lines.reduce((sum, line) => sum + Math.max(0, Math.round(Number(line.amountCents) || 0)), 0);
-        const before = Math.abs(Math.round(Number(entry?.totalAmountCents) || 0));
+        // a foreign entry's stored total is in the books' currency, its lines are not: compare like with like
+        const before = Math.abs(Math.round(Number(entryCurrencyTotal(entry as Transaction, home)) || 0));
         if (before && total !== before) {
           throw Object.assign(new Error(`Entry ${id}: a batch may move amounts between accounts but not change the total (${before} → ${total} cents); edit the entry instead`), { status: 400 });
         }
@@ -256,8 +254,8 @@ export async function batchWrites(db: Firestore, actor: BatchActor, updates: rea
       // #843: the same rule as the entry editor — a posted entry is reversed, never un-posted in place
       const unpost = postedStatusRefusal(entry as Partial<Transaction>, updateData.status, Boolean(actor.admin));
       if (unpost) throw Object.assign(new Error(`Entry ${id}: ${unpost}`), { status: 400 });
-      // review stamps and new labels on its lines leave the deposit as it is
-      const rewrite = depositEditRefusal(entry as Partial<Transaction> as Transaction, Boolean(actor.admin), Object.keys(updateData).filter(k => !(k in METADATA_STAMPS) && !(k === 'lines' && labelsOnly)));
+      // review stamps and new labels on its lines leave the record as it is
+      const rewrite = recordEntryEditRefusal(entry as Partial<Transaction> as Transaction, Boolean(actor.admin), Object.keys(updateData).filter(k => !(k in METADATA_STAMPS) && !(k === 'lines' && labelsOnly)));
       if (rewrite) throw Object.assign(new Error(`Entry ${id}: ${rewrite}`), { status: 409 });
       const merged = { ...entry, ...updateData, ...(Object.keys(stamps).length ? { metadata: { ...metadata, ...stamps } } : {}) } as unknown as Transaction;
       // #1493 review: a batch edit must not reach into a closed world, from either its stored or proposed world values.

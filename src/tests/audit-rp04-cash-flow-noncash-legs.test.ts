@@ -30,7 +30,7 @@ test('RP-04: a partly financed acquisition shows only its cash leg in the cash s
       { accountId: 'loan', amountCents: -800_000 },
     ],
   } as Transaction;
-  const result = computeCashFlow(accounts, [tx], '2026-05-01', '2026-05-31');
+  const result = computeCashFlow(accounts, [tx], '2026-05-01', '2026-05-31', 'USD');
   assert.equal(result.investing.total, -200_000, 'investing carries the $2,000 cash paid, not the $10,000 gross');
   assert.equal(result.financing.total, 0, 'the $8,000 supplier loan is noncash: no fictional financing inflow');
   assert.equal(result.netChange, -200_000, 'net cash change is the actual cash movement');
@@ -45,7 +45,7 @@ test('RP-04: an all-cash acquisition still classifies its cash leg as investing'
       { accountId: 'cash', amountCents: -1_000_000 },
     ],
   } as Transaction;
-  const result = computeCashFlow(accounts, [tx], '2026-05-01', '2026-05-31');
+  const result = computeCashFlow(accounts, [tx], '2026-05-01', '2026-05-31', 'USD');
   assert.equal(result.investing.total, -1_000_000);
   assert.equal(result.financing.total, 0);
   assert.equal(result.netChange, -1_000_000);
@@ -62,7 +62,7 @@ test('RP-04: a loan drawn in cash is a real financing inflow, and a cash sale is
     status: 'completed', type: 'actual', currency: 'USD', exchangeRate: 1,
     lines: [{ accountId: 'ar', amountCents: 700_000 }, { accountId: 'rev', amountCents: -700_000 }],
   } as Transaction;
-  const result = computeCashFlow(accounts, [drawn, sold], '2026-05-01', '2026-05-31');
+  const result = computeCashFlow(accounts, [drawn, sold], '2026-05-01', '2026-05-31', 'USD');
   assert.equal(result.financing.total, 500_000, 'a loan actually received in cash is financing');
   assert.equal(result.operating.total, 0, 'a credit sale moves no cash');
   assert.equal(result.netChange, 500_000);

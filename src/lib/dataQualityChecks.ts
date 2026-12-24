@@ -16,6 +16,8 @@ import { threshold1099Row } from './tax/us1099Thresholds';
 import { baseAbsoluteTotal, isPostable } from './txFilters';
 import { maskRecordedTaxId } from './vendorTaxRecords';
 import { convertMinorUnits } from './currencyMinorUnits';
+import { booksWords } from '../locales/areas/books-words';
+import { booksShared } from '../locales/areas/books-shared';
 
 export interface MissingLabelEntryRow {
   transactionId: string;
@@ -177,13 +179,13 @@ export function missingRequiredLabelEntries(input: {
     rows.push({
       transactionId: tx.id,
       date: tx.date || '',
-      description: tx.description || 'Entry',
+      description: tx.description || booksWords.t('closePackage.entry'),
       // '' when neither names a currency, so nothing downstream reads it as dollars
       currency: home || tx.currency || '',
-      totalAmountCents: home ? baseAbsoluteTotal(tx, home) : tx.totalAmountCents ?? baseAbsoluteTotal(tx),
+      totalAmountCents: home ? baseAbsoluteTotal(tx, home) : tx.totalAmountCents ?? baseAbsoluteTotal(tx, undefined),
       severity: misses.some(m => refusingDimIds.has(m.dimensionId)) ? 'medium' : 'low',
       missing: misses,
-      summary: misses.map(m => `no ${m.dimensionName} on ${m.accountName}`).join('; '),
+      summary: misses.map(m => booksShared.t('dataChecks.no', { dimensionName: m.dimensionName, accountName: m.accountName })).join('; '),
       record: { type: 'transaction', id: tx.id },
     });
   }
@@ -199,7 +201,7 @@ export function filingDetailsSkippedChecks(taxYear: number, homeCurrency: string
   if (!homeCurrency) {
     reasons.push('The workspace names no currency, and the 1099 threshold is a US dollar amount, so the threshold-based check could not run.');
   }
-  return reasons.length ? [{ check: '1099 filing details', reason: reasons.join(' ') }] : [];
+  return reasons.length ? [{ check: booksShared.t('dataQualityChecks.1099FilingDetails'), reason: reasons.join(' ') }] : [];
 }
 
 /** A-196: customers and vendors missing tax IDs or addresses required by active tax/information filings. */
@@ -328,7 +330,7 @@ export function contactsMissingFilingDetails(input: {
       contactId: vendor.id,
       name: vendor.name || vendor.id,
       country,
-      maskedTaxId: maskedTaxId || 'Not recorded',
+      maskedTaxId: maskedTaxId || booksShared.t('dataQualityChecks.notRecorded'),
       hasTaxId,
       hasAddress,
       missingFields,
@@ -372,7 +374,7 @@ export function contactsMissingFilingDetails(input: {
       contactId: customer.id,
       name: customer.name || customer.id,
       country,
-      maskedTaxId: maskedTaxId || 'Not recorded',
+      maskedTaxId: maskedTaxId || booksShared.t('dataQualityChecks.notRecorded'),
       hasTaxId,
       hasAddress,
       missingFields,
@@ -413,10 +415,10 @@ export function itemsMissingPricing(
     if (!missingFields.length) continue;
 
     const reason = missingFields.length === 2
-      ? 'Unit cost and selling price are both missing or zero — sales default to zero and book zero COGS.'
+      ? booksShared.t('dataQualityChecks.unitCostSellingPriceBoth')
       : missingFields[0] === 'cost'
-        ? 'Unit cost is missing or zero — selling this stock item books zero cost of goods sold.'
-        : 'Selling price is missing or zero — picking this item on an invoice or quote fills a zero rate.';
+        ? booksShared.t('dataQualityChecks.unitCostMissingZeroSelling')
+        : booksShared.t('dataQualityChecks.sellingPriceMissingZeroPicking');
 
     rows.push({
       itemId: item.id,

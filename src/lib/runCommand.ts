@@ -11,6 +11,9 @@
  * What it deliberately does *not* do: it never decides how money is calculated or posted. It carries
  * the screen's request to the route that already does that work.
  */
+import { startupWords } from '../locales/areas/startup';
+import { remediesRows, remediesWords } from '../locales/both/remedies';
+import { serverAnswer, serverAnswersReady, serverWords } from '../locales/serverAnswer';
 import { getIdToken } from '../firebase';
 
 /** A refusal or a failure, with the status and the server's own words where it gave any. */
@@ -102,6 +105,7 @@ async function fetchCommandResponse(request: Omit<CommandRequest<unknown>, 'pars
     // a refusal's body is sometimes not JSON at all (an HTML error page from a proxy); the status
     // is the part that matters, so read the body best-effort
     const refusal = await res.json().catch(() => ({}));
+    await serverAnswersReady();
     throw new ServerCommandError(res.status, refusalMessage(refusal, res.status), refusal, false, res.headers?.get?.('Retry-After'), requestIdOf(res, refusal));
   }
   return res;
@@ -157,7 +161,7 @@ async function withCommandDeadline<R>(
 export async function runCommand<T = unknown>(request: CommandRequest<T>): Promise<T> {
   const res = await withCommandDeadline(request, DEFAULT_COMMAND_TIMEOUT_MS, fetchCommandResponse);
   const { parse } = request;
-  const cutOff = 'The answer from the server was cut off. Try again.';
+  const cutOff = startupWords.t('runCommand.answerFromServerWasCut');
   let raw: unknown;
   // An empty body is not a cut connection. Many routes answer a write with 200 and no content, and
   // the hand-typed calls these replaced read those with `res.json().catch(() => ({}))` — so treating
@@ -249,10 +253,10 @@ function refusalMessage(raw: unknown, status: number): string {
     const body = raw as Record<string, unknown>;
     for (const key of ['message', 'error']) {
       const value = body[key];
-      if (typeof value === 'string' && value.trim()) return value;
+      if (typeof value === 'string' && value.trim()) return serverAnswer(value);
     }
   }
-  return `The server answered ${status}`;
+  return startupWords.t('runCommand.serverAnswered', { status });
 }
 
 /** What went wrong, in words a person can act on. Never empty, never "undefined". */
@@ -271,18 +275,9 @@ const SERVER_403_IS_MORE_SPECIFIC = /verify|two.?step|two_step|recovery/i;
 // Only translate these fixed 403s. A more specific server instruction, including any
 // dynamic detail, must not be replaced by a guessed translation.
 const AUTH_REFUSALS = new Map<string, { en: string; he: string }>([
-  ['Access Denied: Please verify your email protocol.', {
-    en: 'Verify your email address, then try again.',
-    he: 'לאחר אימות כתובת הדוא״ל אפשר לנסות שוב.',
-  }],
-  ['Verify your email address first, then open the invitation again.', {
-    en: 'Verify your email address first, then open the invitation again.',
-    he: 'יש לאמת את כתובת הדוא״ל ואז לפתוח שוב את ההזמנה.',
-  }],
-  ['A workspace you belong to requires two-step login: set up an authenticator app to continue', {
-    en: 'A workspace you belong to requires two-step login. Set up an authenticator app to continue.',
-    he: 'אחת מסביבות העבודה שלך דורשת אימות דו־שלבי. כדי להמשיך, יש להגדיר אפליקציית אימות.',
-  }],
+  ['Access Denied: Please verify your email address.', remediesRows['runCommand.verifyYourEmailAddressThen']],
+  ['Verify your email address first, then open the invitation again.', remediesRows['runCommand.verifyYourEmailAddressFirst']],
+  ['A workspace you belong to requires two-step login: set up an authenticator app to continue', remediesRows['runCommand.workspaceYouBelongRequiresTwo']],
 ]);
 
 /**
@@ -293,20 +288,20 @@ const AUTH_REFUSALS = new Map<string, { en: string; he: string }>([
  */
 const COMMAND_WORDS = {
   en: {
-    sessionEnded: 'Your session has ended. Sign in again and retry.',
-    role: 'Your role cannot do that. Ask an owner or admin.',
-    didNotWork: 'That did not work',
-    timeoutRetry: 'The server took too long to answer. Check your connection and try again.',
-    timeoutCheckFirst: 'The server took too long to answer. Reload and check whether your change was saved before trying again.',
-    reference: (id: string) => `Reference ${id}`,
+    sessionEnded: remediesRows['runCommand.sessionEnded'].en,
+    role: remediesRows['runCommand.role'].en,
+    didNotWork: remediesRows['runCommand.didNotWork'].en,
+    timeoutRetry: remediesRows['runCommand.timeoutRetry'].en,
+    timeoutCheckFirst: remediesRows['runCommand.timeoutCheckFirst'].en,
+    reference: (id: string) => remediesWords.t('runCommand.reference', { id }, 'en'),
   },
   he: {
-    sessionEnded: 'פג תוקף החיבור. יש להתחבר שוב ולנסות שוב.',
-    role: 'התפקיד שלכם לא מאפשר את הפעולה הזו. אפשר לבקש מבעל העסק או ממנהל.',
-    didNotWork: 'הפעולה לא הצליחה',
-    timeoutRetry: 'השרת לא ענה בזמן. בדקו את החיבור ונסו שוב.',
-    timeoutCheckFirst: 'השרת לא ענה בזמן. רעננו ובדקו אם השינוי נשמר לפני שתנסו שוב.',
-    reference: (id: string) => `מזהה פנייה ${id}`,
+    sessionEnded: remediesRows['runCommand.sessionEnded'].he,
+    role: remediesRows['runCommand.role'].he,
+    didNotWork: remediesRows['runCommand.didNotWork'].he,
+    timeoutRetry: remediesRows['runCommand.timeoutRetry'].he,
+    timeoutCheckFirst: remediesRows['runCommand.timeoutCheckFirst'].he,
+    reference: (id: string) => remediesWords.t('runCommand.reference', { id }, 'he'),
   },
 } as const;
 
@@ -324,9 +319,9 @@ export function commandErrorMessage(error: unknown, language: 'en' | 'he' = 'en'
       const keyCode = refusalCodeOf(error);
       const keyRefusal = keyCode === 'PERSON_ONLY' || keyCode === 'WORKSPACE_SCOPE' ? describeRefusalCode(keyCode, error.message, language) : null;
       if (keyRefusal) return `${keyRefusal.title}. ${keyRefusal.remedy}`;
-      const known = AUTH_REFUSALS.get(error.message);
+      const known = AUTH_REFUSALS.get(serverWords(error.message));
       if (known) return known[language];
-      return SERVER_403_IS_MORE_SPECIFIC.test(error.message) ? error.message : words.role;
+      return SERVER_403_IS_MORE_SPECIFIC.test(serverWords(error.message)) ? error.message : words.role;
     }
     // N-3: a coded refusal says what happened and what to do
     const coded = describeRefusalCode(refusalCodeOf(error), error.message, language, refusalScopeOf(error));

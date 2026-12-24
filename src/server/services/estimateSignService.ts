@@ -1,3 +1,4 @@
+import { workspaceIn } from '../db/oneSaving';
 import crypto from 'crypto';
 import type { DocumentData, Firestore, Transaction } from '../db/firestore';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
@@ -56,7 +57,7 @@ export async function createSignLink(
   outerTx?: Transaction,
 ): Promise<{ token: string }> {
   const work = async (t: Transaction): Promise<{ token: string }> => {
-    const ws = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
+    const ws = await workspaceIn(db, t, input.workspaceId);
     if (!ws) throw new SignError(404, 'Workspace not found');
     if (!WRITERS.includes(workspaceRole(ws as never, input.uid))) throw new SignError(403, 'Only owners, accountants and bookkeepers ask customers to sign');
     const ref = db.collection('estimates').doc(input.estimateId);

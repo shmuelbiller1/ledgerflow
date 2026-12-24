@@ -5,10 +5,10 @@ import { percentWidthStyle } from '../../lib/percentBar';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 import ExpandableSection from '../ui/ExpandableSection';
+import { useAssistantText, type AssistantString } from '../intelligence/assistantText';
 import ScheduledWorkSetting from '../platform/ScheduledWorkSetting';
 import { formatDate } from '../../lib/utils';
 import type { CloudDocument } from '../../types';
-import { useAssistantText } from '../intelligence/assistantText';
 import {
   changeEvidenceIntakeRun,
   materializeStagedEvidenceRun,
@@ -17,6 +17,9 @@ import {
   startEvidenceIntakeRun,
   type PublicAgentRun,
 } from '../../services/agentRuns';
+import { forensicsWords } from '../../locales/areas/forensics';
+import { useArea } from '../../locales/useArea';
+import { stateWord } from '../../lib/stateWord';
 
 const SHOWN = 10;
 /** The last runs a person can look back at, so what a daily run did while they were away is not lost. */
@@ -33,13 +36,43 @@ function newRequestKey(): string {
 }
 
 const STATUS_TEXT: Record<PublicAgentRun['status'], string> = {
-  queued: 'Waiting to start', running: 'Working', waiting_retry: 'Trying again soon', succeeded: 'Finished', failed: 'Failed', cancelled: 'Stopped',
+  get queued() { return forensicsWords.t('evidenceIntakePanel.waitingStart'); }, get running() { return forensicsWords.t('evidenceIntakePanel.working'); }, get waiting_retry() { return forensicsWords.t('evidenceIntakePanel.tryingAgainSoon'); }, get succeeded() { return forensicsWords.t('evidenceIntakePanel.finished'); }, get failed() { return forensicsWords.t('evidenceIntakePanel.failed'); }, get cancelled() { return forensicsWords.t('evidenceIntakePanel.stopped'); },
 };
+
+const RECORD_STAGE_TEXT: Record<string, AssistantString> = {
+  none: 'No bill', draft: 'Draft bill', posted: 'Posted bill', partly_paid: 'Partly paid bill',
+  paid: 'Paid bill', void: 'Void bill', deleted: 'Bill deleted', unavailable: 'Bill unavailable', other: 'Bill recorded',
+};
+const PAYMENT_STAGE_TEXT: Record<string, AssistantString> = { none: 'No payment', unpaid: 'Unpaid', partly_paid: 'Partly paid', paid: 'Paid', unknown: 'Payment unknown' };
+const DELIVERY_STAGE_TEXT: Record<string, AssistantString> = { none: 'Not delivered', pending: 'Delivery pending', failed: 'Delivery failed', delivered: 'Delivered' };
+const EVIDENCE_STAGE_TEXT: Record<string, AssistantString> = { none: 'No evidence', proposed: 'Evidence proposed', linked: 'Evidence linked', needs_reading: 'Needs reading' };
+const PROPOSAL_STAGE_TEXT: Record<string, AssistantString> = { none: 'No proposal', proposed: 'Draft proposal', draft_created: 'Proposal turned into a draft' };
+
+type StageTexts = (key: AssistantString) => string;
+
+function stageText(stages: NonNullable<NonNullable<PublicAgentRun['steps'][number]['stages']>>, t: StageTexts): string {
+  const parts: string[] = [];
+  const record = stages.record.state;
+  if (record === 'none') {
+    if (['proposed', 'linked', 'needs_reading'].includes(stages.evidence.state)) parts.push(t(EVIDENCE_STAGE_TEXT[stages.evidence.state]));
+    if (stages.proposal.state === 'proposed') parts.push(t(PROPOSAL_STAGE_TEXT.proposed));
+  } else {
+    parts.push(t(RECORD_STAGE_TEXT[record]));
+    const payment = stages.payment.state;
+    if (payment === 'paid' || payment === 'partly_paid' || payment === 'unknown'
+      || (payment === 'unpaid' && ['posted', 'partly_paid', 'other'].includes(record))) {
+      parts.push(t(PAYMENT_STAGE_TEXT[payment]));
+    }
+  }
+  if (stages.delivery.events > 0) parts.push(`${t(DELIVERY_STAGE_TEXT[stages.delivery.state])} (${stages.delivery.events})`);
+  return parts.join(' · ');
+}
 
 /** One person-triggered action: prepare draft bills from selected Vault files and show run state. */
 export default function EvidenceIntakePanel({ documents }: { documents: CloudDocument[] }) {
+  const t = useArea(forensicsWords);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
-  const t = useAssistantText();
+  const say = useAssistantText();
   // a supplier's file is accepted or rejected in its own list
   const usable = useMemo(() => documents.filter(doc => doc.source !== 'vendor_portal' && !doc.deleteAfter), [documents]);
   const files = useMemo(() => usable.filter(wasScanned).sort((a, b) => Number(isLinked(a)) - Number(isLinked(b))), [usable]);
@@ -95,9 +128,9 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
       setPast(prev => [started, ...prev.filter(other => other.id !== started.id)]);
       requestKey.current = '';
       setSelected([]);
-      toast.success('Preparing draft bills from the selected files.');
+      toast.success(t('evidenceIntakePanel.preparingDraftBillsFromSelected'));
     } catch (err) {
-      toast.error(err instanceof Error && err.message ? err.message : 'The bills could not be prepared.');
+      toast.error(err instanceof Error && err.message ? err.message : t('evidenceIntakePanel.billsCouldNotBePrepared'));
     } finally {
       setStarting(false);
     }
@@ -109,7 +142,7 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
     try {
       setRun(await changeEvidenceIntakeRun(workspaceId, run.id, action));
     } catch (err) {
-      toast.error(err instanceof Error && err.message ? err.message : 'That did not work. Try again.');
+      toast.error(err instanceof Error && err.message ? err.message : t('evidenceIntakePanel.didNotWorkTryAgain'));
       // it may have finished meanwhile: show what it is now
       void readEvidenceIntakeRun(workspaceId, run.id).then(setRun).catch(() => undefined);
     } finally {
@@ -127,26 +160,26 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
       setRun(next);
     } catch (err) {
       if (useAuthStore.getState().currentWorkspaceId !== requestWorkspace) return;
-      toast.error(err instanceof Error && err.message ? err.message : t('The staged bills could not be moved to review.'));
+      toast.error(err instanceof Error && err.message ? err.message : say('The staged bills could not be moved to review.'));
     } finally {
       if (useAuthStore.getState().currentWorkspaceId === requestWorkspace) setMaterializing(false);
     }
   };
 
   const active = run ? isActive(run) : false;
-  const earlier = active ? [] : past.filter(other => other.id !== run?.id);
+  const earlier = active ? [] : past.filter(other => other && other.id !== run?.id);
 
   return (
-    <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3" aria-label="Prepare bills from files">
+    <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3" aria-label={t('evidenceIntakePanel.prepareBillsFromFiles')}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-sm font-black text-[var(--text)]">Prepare bills from files</h2>
-          <p className="text-xs text-[var(--muted)]">Choose scanned files from the Vault or your email. Each becomes a draft bill for you to check; nothing is posted.</p>
+          <h2 className="text-sm font-black text-[var(--text)]">{t('evidenceIntakePanel.prepareBillsFromFiles')}</h2>
+          <p className="text-xs text-[var(--muted)]">{t('evidenceIntakePanel.chooseScannedFilesFromVault')}</p>
         </div>
         {files.length > 0 && (
           <button type="button" onClick={() => void start()} disabled={starting || active || chosen.length === 0}
             className="h-10 px-4 rounded-lg bg-[var(--brass)] text-[var(--on-brass)] font-bold text-xs disabled:opacity-50">
-            {starting ? 'Starting…' : `Prepare bills (${chosen.length})`}
+            {starting ? t('evidenceIntakePanel.starting') : t('evidenceIntakePanel.prepareBills', { count: chosen.length })}
           </button>
         )}
       </div>
@@ -159,7 +192,7 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
                 <input type="checkbox" checked={chosen.includes(doc.id)} onChange={() => toggle(doc.id)} disabled={active} />
                 <FileText size={14} aria-hidden="true" className="shrink-0" />
                 <span className="truncate">{doc.name || doc.id}</span>
-                {isLinked(doc) && <span className="ms-auto shrink-0 text-xs text-[var(--muted)]">Linked already</span>}
+                {isLinked(doc) && <span className="ms-auto shrink-0 text-xs text-[var(--muted)]">{t('evidenceIntakePanel.linkedAlready')}</span>}
               </label>
             </li>
           ))}
@@ -167,19 +200,19 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
       )}
       {files.length > SHOWN && (
         <button type="button" onClick={() => setShowAll(value => !value)} aria-expanded={showAll} className="h-10 px-1 text-xs font-bold underline">
-          {showAll ? 'Show fewer files' : `Show all ${files.length} files`}
+          {showAll ? t('evidenceIntakePanel.showFewerFiles') : t('evidenceIntakePanel.showAllFiles', { count: files.length })}
         </button>
       )}
       {files.length > 0 && (
         <label className="flex items-center gap-2 text-xs text-[var(--muted)] cursor-pointer">
           <input type="checkbox" checked={holdForReview} onChange={event => setHoldForReview(event.target.checked)} disabled={active} />
-          {t('Hold prepared bills for review in a sandbox; no live draft bill is created until you accept')}
+          {say('Hold prepared bills for review in a sandbox; no live draft bill is created until you accept')}
         </label>
       )}
 
       {unread > 0 && (
         <p className="text-xs text-[var(--muted)]">
-          {unread === 1 ? '1 file has' : `${unread} files have`} not been scanned yet. Open a file below and press Deep OCR Scan to use it here.
+          {unread === 1 ? t('evidenceIntakePanel.1FileHasNotBeen') : t('evidenceIntakePanel.filesHaveNotBeenScanned', { unread })}
         </p>
       )}
 
@@ -190,15 +223,15 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-bold">
               {run.status === 'succeeded' ? <CheckCircle2 size={16} aria-hidden="true" /> : run.status === 'failed' || run.status === 'cancelled' ? <XCircle size={16} aria-hidden="true" /> : run.pausedAt ? <PauseCircle size={16} aria-hidden="true" /> : <Clock size={16} aria-hidden="true" />}
-              <span>{run.pausedAt ? 'Paused' : STATUS_TEXT[run.status]}</span>
+              <span>{run.pausedAt ? t('evidenceIntakePanel.paused') : STATUS_TEXT[run.status]}</span>
               {run.completedAt && <span className="text-xs font-normal text-[var(--muted)]">{formatDate(run.completedAt)}</span>}
             </div>
             {active && (
               <div className="flex gap-1">
                 <button type="button" disabled={changing} onClick={() => void change(run.pausedAt ? 'resume' : 'pause')}
-                  className="h-10 px-3 rounded-lg text-xs font-bold underline disabled:opacity-50">{run.pausedAt ? 'Continue' : 'Pause'}</button>
+                  className="h-10 px-3 rounded-lg text-xs font-bold underline disabled:opacity-50">{run.pausedAt ? t('evidenceIntakePanel.continue') : t('evidenceIntakePanel.pause')}</button>
                 <button type="button" disabled={changing} onClick={() => void change('cancel')}
-                  className="h-10 px-3 rounded-lg text-xs font-bold underline disabled:opacity-50">Stop</button>
+                  className="h-10 px-3 rounded-lg text-xs font-bold underline disabled:opacity-50">{t('evidenceIntakePanel.stop')}</button>
               </div>
             )}
           </div>
@@ -206,9 +239,7 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
             <div className="h-full bg-[var(--brass)] transition-all" style={percentWidthStyle(run.progress.percent)} />
           </div>
           <p className="text-xs text-[var(--muted)]">
-            {run.progress.phase}: {run.progress.processed} of {run.progress.total} files · {run.progress.prepared} draft bill{run.progress.prepared === 1 ? '' : 's'} prepared
-            {run.progress.skippedDuplicates > 0 ? ` · ${run.progress.skippedDuplicates} duplicate skipped` : ''}
-            {run.progress.failed > 0 ? ` · ${run.progress.failed} failed` : ''}
+            {t('evidenceIntakePanel.files', { phase: run.progress.phase, processed: run.progress.processed, total: run.progress.total })}{run.progress.prepared === 1 ? ` ${t('evidenceIntakePanel.1DraftBillPrepared')}` : ` ${t('evidenceIntakePanel.draftBillsPrepared', { prepared: run.progress.prepared })}`}{run.progress.skippedDuplicates > 0 ? ` ${t('evidenceIntakePanel.duplicateSkipped', { skippedDuplicates: run.progress.skippedDuplicates })}` : ''}{run.progress.failed > 0 ? ` ${t('evidenceIntakePanel.failed2', { failed: run.progress.failed })}` : ''}
           </p>
           {run.error && <p className="text-xs text-[var(--warn)]">{run.error}</p>}
           {run.steps.length > 0 && (
@@ -217,12 +248,13 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
                 <li key={step.documentId} className="flex flex-wrap items-center justify-between gap-x-2">
                   <span className="truncate">{step.name}</span>
                   {step.billId
-                    ? <button type="button" onClick={() => useUIStore.getState().openRecord({ type: 'bill', id: step.billId! })} aria-label={`Open the draft bill for ${step.name}`} className="h-10 px-1 font-bold underline">Open draft</button>
+                    ? <button type="button" onClick={() => useUIStore.getState().openRecord({ type: 'bill', id: step.billId! })} aria-label={t('evidenceIntakePanel.openDraftBill', { name: step.name })} className="h-10 px-1 font-bold underline">{t('evidenceIntakePanel.openDraft')}</button>
                     : step.staged
                       ? step.sandboxUrl
-                        ? <a href={step.sandboxUrl} className="h-10 px-1 font-bold underline">{t('Review draft')}</a>
-                        : <button type="button" disabled={materializing} onClick={() => void materialize()} className="h-10 px-1 font-bold underline disabled:opacity-50">{t('Move to review')}</button>
-                      : <span className="text-[var(--muted)]">{step.status.replace('_', ' ')}</span>}
+                        ? <a href={step.sandboxUrl} className="h-10 px-1 font-bold underline">{say('Review draft')}</a>
+                        : <button type="button" disabled={materializing} onClick={() => void materialize()} className="h-10 px-1 font-bold underline disabled:opacity-50">{say('Move to review')}</button>
+                      : <span className="text-[var(--muted)]">{stateWord(step.status)}</span>}
+                  {step.stages && <span className="w-full text-[var(--muted)]">{stageText(step.stages, say)}</span>}
                   {(step.error || step.note) && <span className={`w-full ${step.error ? 'text-[var(--warn)]' : 'text-[var(--muted)]'}`}>{step.error || step.note}</span>}
                 </li>
               ))}
@@ -232,11 +264,11 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
       )}
 
       {earlier.length > 0 && (
-        <ExpandableSection title={`Earlier runs (${earlier.length})`} className="text-xs">
+        <ExpandableSection title={t('evidenceIntakePanel.earlierRuns', { count: earlier.length })} className="text-xs">
           <div className="flex flex-col items-start">
             {earlier.map(other => (
               <button key={other.id} type="button" onClick={() => setRun(other)} className="min-h-10 px-1 text-start underline">
-                {formatDate(other.completedAt || other.createdAt)}: {STATUS_TEXT[other.status]}, {other.progress.prepared} of {other.progress.total} prepared
+                {t('evidenceIntakePanel.prepared', { date: formatDate(other.completedAt || other.createdAt), statusText: STATUS_TEXT[other.status], prepared: other.progress.prepared, total: other.progress.total })}
               </button>
             ))}
           </div>

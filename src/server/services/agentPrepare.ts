@@ -21,11 +21,15 @@ import { isUnresolved } from '../commands/sandboxReviewPlan';
 import { listOpenSandboxes, stepsOf, type StoredStep } from '../db/pg/sandboxReviewStore';
 import { stepRisk } from '../commands/sandboxStepCommands';
 import { CommandRefusal } from '../utils/commandExecutor';
+import { bookCurrencyFrom } from '../../lib/bookCurrency';
+import { draftEffectHash, partnerRecordingGroups, partnerRecordingLimit, recordedTodayCents, recordingDay, type PartnerRecordingMode } from './partnerRecording';
+import { recordInsideLimits, stepsInsideLimits, type RecordingAllowance, type RecordingHolder } from './recordingAlone';
+import { CORRECTION_OWN_WORK_WAIT } from '../../lib/recordingRules';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { draftableCommands, findAssistantCommands } from './agentOperations';
 import { canonicalJson, chooseProposalSandbox, parseIdempotencyKey, requirePartnerWriter, sha256 } from './agentPartner';
 import { cutLongNumbers } from './partnerRecordView';
-import { notify } from './notificationService';
+import { tellWaiting } from './agentWaiting';
 import { isSensitiveKey } from './sandboxTools';
 import type { PartnerDraftStep, PartnerDraftView, PartnerStatusView, PartnerWorkKind } from '../../lib/agentPartnerContract';
 
@@ -139,7 +143,7 @@ export function partnerFindAction(context: AgentGrantContext, raw: unknown): { a
 const DRAFTS_KEPT = 100;
 const stepView = (step: StoredStep): PartnerDraftStep => ({
   stepId: step.id, action: step.command, title: cutLongNumbers(step.preview.title), lines: (step.preview.lines ?? []).map(cutLongNumbers),
-  status: isUnresolved(step) ? (step.state === 'pending' ? 'awaiting_person_review' : step.state === 'needs-recheck' ? 'needs_recheck' : 'failed') : step.state,
+  status: isUnresolved(step) ? (step.state === 'pending' ? 'awaiting_person_review' : step.state === 'needs-recheck' ? 'needs_recheck' : step.preview.closedMonth ? 'closed_month' : 'failed') : step.state,
   ...(step.failureReason ? { reason: cutLongNumbers(step.failureReason) } : {}),
 });
 
@@ -153,7 +157,63 @@ const stepsOfDraft = async (db: Firestore, draft: Pick<AgentPreparedDraft, 'id' 
   (await stepsOf(db.pool, draft.sandboxId)).filter(step => step.preview.submittedDraft === draft.id);
 
 function draftView(context: AgentGrantContext, draft: AgentPreparedDraft, steps: StoredStep[], created: boolean): PartnerDraftView {
-  return { draftId: draft.id, sandboxId: draft.sandboxId, reviewUrl: reviewLink(context.workspaceId, draft), created, recorded: false, steps: steps.map(stepView) };
+  const recordedCount = steps.filter(step => step.state === 'accepted').length;
+  return {
+    draftId: draft.id, sandboxId: draft.sandboxId, reviewUrl: reviewLink(context.workspaceId, draft), created,
+    recorded: steps.length > 0 && recordedCount === steps.length, recordedCount,
+    revision: draft.effectHash ?? draftEffectHash(draft.id, steps), steps: steps.map(stepView),
+  };
+}
+
+/** Keeps the exact effect the app showed the person, so a change in between is noticed at record time. */
+async function rememberEffect(db: Firestore, context: AgentGrantContext, draft: AgentPreparedDraft, effectHash: string): Promise<AgentPreparedDraft> {
+  const ref = db.collection(AGENT_GRANTS_COLLECTION).doc(context.grant.id);
+  let kept: AgentPreparedDraft = { ...draft, effectHash };
+  await db.runTransaction(async tx => {
+    const grant = (await tx.get(ref)).data() as AgentGrantRecord | undefined;
+    if (!grant || grant.workspaceId !== context.workspaceId) return;
+    const rows = grant.drafts ?? [];
+    const found = rows.find(row => row.id === draft.id);
+    if (!found) return;
+    kept = { ...found, effectHash };
+    tx.set(ref, { ...grant, drafts: rows.map(row => (row.id === draft.id ? kept : row)) }, { merge: false });
+  });
+  return kept;
+}
+
+const personRequest = (context: AgentGrantContext, live: AgentGrantRecord) =>
+  ({ user: { uid: context.personId, ...(live.personEmail ? { email: live.personEmail } : {}), admin: false }, headers: {} }) as unknown as express.Request;
+
+/** What this connection may record in one mode, or null when that is off. The grant row holds the switch, the kinds and the day's total. */
+function grantRecordingHolder(db: Firestore, context: AgentGrantContext, live: AgentGrantRecord, sandboxId: string, mode: PartnerRecordingMode, now: number): RecordingHolder | null {
+  const home = bookCurrencyFrom(context.workspace) ?? '';
+  const allowance = (grant: AgentGrantRecord): RecordingAllowance | null => {
+    const limit = partnerRecordingLimit(grant, mode, context.workspace);
+    if (!limit || !home || !grant.operations.includes('drafts.prepare') || !grant.operations.includes('drafts.record')) return null;
+    return { limit, groups: partnerRecordingGroups(grant), spentToday: recordedTodayCents(grant, now) };
+  };
+  const allowed = allowance(live);
+  if (!allowed) return null;
+  let locked = live;
+  return {
+    ...allowed, workspaceId: context.workspaceId, workspace: context.workspace, sandboxId, home, request: personRequest(context, live),
+    marks: { via: 'app_record', app: live.clientName, appId: live.id, through: live.clientName, switchedOnBy: allowed.limit.byUid,
+      ...(mode === 'record_alone' ? { recordedAlone: true } : {}) },
+    async readAgain(runner) {
+      const { rows } = await runner.query<{ data: AgentGrantRecord }>(`select data from ${db.tableSource('agentGrants')} where id = $1 for update`, [live.id]);
+      const fresh = rows[0]?.data;
+      if (!fresh || fresh.workspaceId !== context.workspaceId || fresh.revokedAt || fresh.status !== 'active'
+        || Date.parse(fresh.expiresAt) <= now || fresh.tokenVersion !== live.tokenVersion) {
+        throw new AgentGrantRefused('This grant is no longer active', 401, 'AGENT_GRANT_REVOKED');
+      }
+      locked = fresh;
+      return allowance(fresh);
+    },
+    async addToDay(runner, cents) {
+      const next: AgentGrantRecord = { ...locked, recordingDaily: { day: recordingDay(now), acceptedCents: recordedTodayCents(locked, now) + cents } };
+      await runner.query(`update ${db.tableSource('agentGrants')} set data = $2::jsonb where id = $1`, [locked.id, JSON.stringify(next)]);
+    },
+  };
 }
 
 /**
@@ -216,13 +276,89 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
     if (error instanceof CommandRefusal) throw new AgentGrantRefused(cutLongNumbers(error.message), error.status, error.code || 'INVALID_INPUT', error.details);
     throw error;
   }
-  // One notice a day for each draft, however many times the assistant adds to it.
-  await notify(db, {
-    workspaceId: context.workspaceId, workspace: context.workspace, kind: 'draft.ready', onlyUids: [context.personId],
-    title: `${context.grant.clientName} prepared work for you to check`, message: 'Nothing is recorded until you accept it.',
-    eventKey: `drafts:${sandboxId}:${at.slice(0, 10)}`, recordId: sandboxId,
-  });
-  return draftView(context, draft, steps, true);
+  const preparedEffect = draftEffectHash(id, steps);
+  let keptDraft = await rememberEffect(db, context, draft, preparedEffect);
+  // E14: record alone inside the owner's limits. Anything outside them, or any doubt, waits as a draft.
+  const holder = grantRecordingHolder(db, context, live, sandboxId, 'record_alone', now);
+  if (holder && steps.some(isUnresolved)) {
+    try {
+      const fresh = await reviewSandbox(holder.request, { workspaceId: context.workspaceId, sandboxId }, { kind: 'review' }, db);
+      const freshSteps = fresh.steps.filter(step => step.preview.submittedDraft === id);
+      if (draftEffectHash(id, freshSteps) !== preparedEffect) {
+        throw new AgentGrantRefused('The prepared work changed since it was shown. Show it again before recording.', 409, 'DRAFT_CHANGED');
+      }
+      const inside = await stepsInsideLimits(db, holder, fresh, freshSteps, { now });
+      if ((await recordInsideLimits(db, holder, fresh, inside)).length) {
+        steps = await stepsOfDraft(db, keptDraft);
+        keptDraft = await rememberEffect(db, context, keptDraft, draftEffectHash(id, steps));
+      }
+    } catch (error) {
+      // Switched off, limit lowered or work changed meanwhile: it simply waits as a draft.
+      if (!(error instanceof AgentGrantRefused) && !(error instanceof CommandRefusal)) throw error;
+      steps = await stepsOfDraft(db, keptDraft);
+      keptDraft = await rememberEffect(db, context, keptDraft, draftEffectHash(id, steps));
+    }
+  }
+  if (steps.some(isUnresolved)) await tellWaiting(db, live, context.workspace, {
+    title: `${live.clientName} prepared work for you to check`,
+    message: steps.some(step => step.preview.closedMonth) ? 'Nothing is recorded until you accept it. A closed month is part of it: only you can open that month.' : 'Nothing is recorded until you accept it.',
+    recordId: sandboxId,
+  }, now);
+  return draftView(context, keptDraft, steps, true);
+}
+
+export const partnerRecordInput = z.object({ revision: z.string().trim().min(1).max(200) }).strict();
+
+/**
+ * E16 (docs/PLAN.md §22): record what the person approved on the outside app's screen, in two steps. The app sends the
+ * draft id and the exact effect it showed; if anything changed in between, it is refused with the current effect to show
+ * again. Work outside the owner's limits waits as a draft and the app gets the link. The entries are marked through the
+ * connection, never as a person's approval.
+ */
+export async function partnerRecordDraft(db: Firestore, context: AgentGrantContext, draftIdRaw: unknown, raw: unknown, now = Date.now()): Promise<PartnerDraftView> {
+  requireAgentOperation(context, 'drafts.record');
+  requirePartnerWriter(context, 'This person’s role cannot record work');
+  const parsedId = z.string().trim().min(1).max(100).safeParse(draftIdRaw);
+  if (!parsedId.success) throw new AgentGrantRefused('Expected a draft id', 400, 'INVALID_INPUT', parsedId.error.issues);
+  const parsed = partnerRecordInput.safeParse(raw ?? {});
+  if (!parsed.success) throw new AgentGrantRefused('Invalid record input', 400, 'INVALID_INPUT', parsed.error.issues);
+  const live = await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
+  const draft = (live.drafts ?? []).find(row => row.id === parsedId.data);
+  if (!draft) throw new AgentGrantRefused('Draft not found', 404, 'NOT_FOUND');
+  let steps = await stepsOfDraft(db, draft);
+  if (!steps.length) throw new AgentGrantRefused('Nothing was prepared under this draft id', 404, 'NOT_FOUND');
+  if (steps.every(step => step.state === 'accepted')) return draftView(context, draft, steps, false);
+  const currentHash = draftEffectHash(draft.id, steps);
+  if (parsed.data.revision !== currentHash) {
+    throw new AgentGrantRefused('The prepared work changed since it was shown. Show it again before recording.', 409, 'DRAFT_CHANGED',
+      { draft: draftView(context, { ...draft, effectHash: currentHash }, steps, false) });
+  }
+  const holder = grantRecordingHolder(db, context, live, draft.sandboxId, 'through_app', now);
+  if (!holder) throw new AgentGrantRefused('The owner has not turned on recording what you approve in this app', 409, 'RECORDING_NOT_ENABLED');
+  const fresh = await reviewSandbox(holder.request, { workspaceId: context.workspaceId, sandboxId: draft.sandboxId }, { kind: 'review' }, db);
+  const mine = fresh.steps.filter(step => step.preview.submittedDraft === draft.id);
+  const reviewedHash = draftEffectHash(draft.id, mine);
+  if (reviewedHash !== currentHash) {
+    throw new AgentGrantRefused('The prepared work changed since it was shown. Show it again before recording.', 409, 'DRAFT_CHANGED',
+      { draft: draftView(context, { ...draft, effectHash: reviewedHash }, mine, false) });
+  }
+  // The shared record-alone code checks corrections, for connected apps and for Flo alike.
+  const inside = await stepsInsideLimits(db, holder, fresh, mine, { now, alsoRecheck: true });
+  if (!inside.ids.length) {
+    const ownWorkRefusal = inside.waiting.find(row => row.reason === CORRECTION_OWN_WORK_WAIT)?.reason;
+    if (mine.every(step => !isUnresolved(step))) return draftView(context, draft, mine, false);
+    throw new AgentGrantRefused(ownWorkRefusal ?? 'This work is outside the owner’s limits. It waits as a draft for a person.', 409, 'OUTSIDE_LIMITS',
+      { draft: draftView(context, { ...draft, effectHash: currentHash }, mine, false) });
+  }
+  try {
+    await recordInsideLimits(db, holder, fresh, inside);
+  } catch (error) {
+    if (error instanceof CommandRefusal) throw new AgentGrantRefused(cutLongNumbers(error.message), error.status, error.code || 'INVALID_INPUT', error.details);
+    throw error;
+  }
+  steps = await stepsOfDraft(db, draft);
+  const kept = await rememberEffect(db, context, draft, draftEffectHash(draft.id, steps));
+  return draftView(context, kept, steps, false);
 }
 
 /** How a draft stands: every step's own answer, and one word for all of them. */

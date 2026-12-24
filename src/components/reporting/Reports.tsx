@@ -1,5 +1,6 @@
 import { useServerEntryYears } from '../../hooks/useServerEntryYears';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { screenLazy as lazy } from '../../lib/screenLazy';
 import ReportSkeleton from './ReportSkeleton';
 import { usePerformanceTrace } from '../../hooks/usePerformanceTrace';
 import { Transaction } from '../../types';
@@ -10,9 +11,9 @@ import {
 } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import { cn, formatCurrency, workspaceYearMonth } from '../../lib/utils';
-const ReportPackDialog = React.lazy(() => import('./reportPack/ReportPackDialog'));
-const RegisteredReportExplorer = React.lazy(() => import('./RegisteredReportExplorer'));
-const DrillDownModal = React.lazy(() => import('../layout/DrillDownModal'));
+const ReportPackDialog = lazy(() => import('./reportPack/ReportPackDialog'));
+const RegisteredReportExplorer = lazy(() => import('./RegisteredReportExplorer'));
+const DrillDownModal = lazy(() => import('../layout/DrillDownModal'));
 type ExplainRequest = import('../layout/DrillDownModal').ExplainRequest;
 
 import { REPORT_TABS_REGISTRY, REPORT_COMPONENTS } from '../../config/registry';
@@ -23,6 +24,9 @@ import ReportTotalExplainer from './ReportTotalExplainer';
 import ReportPicker from './ReportPicker';
 import PrintLayoutControl from './PrintLayoutControl';
 import ReportPeriodHeading from './ReportPeriodHeading';
+import { ReadingCurrencyNote, ReadingCurrencyPicker } from './ReadingCurrencyBar';
+import { useReadingCurrency } from '../../hooks/useReadingCurrency';
+import { ReportMoneyContext } from '../../hooks/useReportMoney';
 import { countPrintedColumns } from '../../lib/printLayout';
 
 
@@ -45,6 +49,8 @@ import ReportNote from './ReportNote';
 import { useReportText } from './useReportText';
 import TaxCapabilityNotice from './TaxCapabilityNotice';
 import { TAX_CAPABILITY_TABLE } from '../../lib/tax/capability';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 /** R-4: these reports move their own dates, so each shows its note for the dates on screen. */
 const OWN_PERIOD_REPORTS = new Set(['pnl', 'balance-sheet']);
@@ -66,10 +72,11 @@ function linkedReportParams(): URLSearchParams {
   return new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search);
 }
 
-const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const monthNames = () => [reportingWords.t('reports.january'), reportingWords.t('reports.february'), reportingWords.t('reports.march'), reportingWords.t('reports.april'), reportingWords.t('reports.may'), reportingWords.t('reports.june'), reportingWords.t('reports.july'), reportingWords.t('reports.august'), reportingWords.t('reports.september'), reportingWords.t('reports.october'), reportingWords.t('reports.november'), reportingWords.t('reports.december')];
 const quarterNames = ["Q1", "Q2", "Q3", "Q4"];
 
 const Reports = React.memo(() => {
+  const words = useArea(reportingWords);
   const reportText = useReportText();
   const transactions = useLedgerStore(s => s.transactions);
   const accounts = useLedgerStore(s => s.accounts);
@@ -274,6 +281,8 @@ const Reports = React.memo(() => {
     }
   }, [transactions, selectedYear, selectedMonth, linked.month]);
 
+  const reading = useReadingCurrency(activeTab, period.endDate);
+
   const filteredReportTransactions = useMemo(() => {
     if (!transactions) return [];
     const cacheKey = `report_tx_${period.startDate}_${period.endDate}_${transactions.length}`;
@@ -287,12 +296,12 @@ const Reports = React.memo(() => {
   const periodLabel = useMemo(() => {
     // A-220: the dates themselves come from ReportPeriodHeading below, in the reader's own date
     // style, so this line does not repeat them in the storage format.
-    if (customPeriod) return 'Custom range';
+    if (customPeriod) return words('reports.customRange');
     const fy = fiscalYearStartMonth === 1 ? String(selectedYear) : `FY${selectedYear}`;
-    if (timeframe === 'month') return `${monthNames[selectedMonth]} ${period.startDate.slice(0, 4)}`;
+    if (timeframe === 'month') return `${monthNames()[selectedMonth]} ${period.startDate.slice(0, 4)}`;
     if (timeframe === 'quarter') return `${quarterNames[selectedQuarter]} ${fy}`;
     return fiscalYearStartMonth === 1 ? `FY ${selectedYear}` : fy;
-  }, [customPeriod, timeframe, selectedMonth, selectedYear, selectedQuarter, fiscalYearStartMonth, period.startDate]);
+  }, [customPeriod, timeframe, selectedMonth, selectedYear, selectedQuarter, fiscalYearStartMonth, period.startDate, words]);
 
   /**
    * The fallback list when the server cannot explain a figure. A statement total is made of several
@@ -320,7 +329,7 @@ const Reports = React.memo(() => {
     <div className="sentence-case-controls w-full max-w-[1400px] mx-auto px-4 sm:px-6 py-6 space-y-6" data-print-root>
       {/* Printed / PDF heading: the report and its period */}
       <div className="hidden print:block">
-        <h1 className="text-xl font-bold">{(REPORT_TABS_REGISTRY.find(t => t.id === activeTab)?.label as Record<string, string> | undefined)?.en || reportText('r.report', 'Report')}</h1>
+        <h1 className="text-xl font-bold">{(REPORT_TABS_REGISTRY.find(t => t.id === activeTab)?.label as Record<string, string> | undefined)?.[useUIStore.getState().language] || reportText('r.report', 'Report')}</h1>
         <p className="text-sm">{customPeriod ? reportText('r.custom-range', 'Custom range') : periodLabel}</p>
         {/* A-220: the printed period in the reader's own date format, with the comparison when there is one */}
         <ReportPeriodHeading
@@ -359,13 +368,13 @@ const Reports = React.memo(() => {
           </button>
           <button type="button" onClick={() => {
             const writeText = (text: string) => {
-              if (!navigator.clipboard?.writeText) return Promise.reject(new Error('Clipboard unavailable'));
+              if (!navigator.clipboard?.writeText) return Promise.reject(new Error(words('reports.clipboardUnavailable')));
               return navigator.clipboard.writeText(text);
             };
             void copyReportLink(reportState, window.location.href, writeText).then(result => {
               setLinkNotice(result.ok
-                ? 'Report link copied. Paste it to open this report with the same period and comparison.'
-                : 'Could not copy automatically. The address bar already contains this report link; copy it from there.');
+                ? words('reports.reportLinkCopiedPasteOpen')
+                : words('reports.couldNotCopyAutomaticallyAddress'));
             });
           }} className="min-h-11 px-3 flex items-center gap-2 text-sm text-[var(--text)] bg-[var(--surface)] border border-[var(--line)] rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]">
             <Link2 size={16} aria-hidden="true" /> {reportText('r.copy-link', 'Copy link')}
@@ -395,7 +404,7 @@ const Reports = React.memo(() => {
                       : "text-[var(--muted)] hover:text-[var(--text)]"
                   )}
                 >
-                  {t[0].toUpperCase() + t.slice(1)}
+                  {t === 'month' ? reportText('r.month', 'Month') : t === 'quarter' ? reportText('r.quarter', 'Quarter') : reportText('r.year', 'Year')}
                 </button>
               ))}
             </div>
@@ -423,7 +432,7 @@ const Reports = React.memo(() => {
                 aria-label={reportText('r.select-month', 'Select Month')}
                 className="input-field px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-xs font-bold text-[var(--text)] hover:border-[var(--brass-line)] focus:outline-none focus:ring-1 focus:ring-[var(--focus)] cursor-pointer animate-fade-in"
               >
-                {monthNames.map((name, idx) => (
+                {monthNames().map((name, idx) => (
                   <option key={name} value={idx}>{name}</option>
                 ))}
               </select>
@@ -452,6 +461,7 @@ const Reports = React.memo(() => {
               <option value="previous">{reportText('r.vs-previous-period', 'vs previous period')}</option>
               <option value="lastYear">{reportText('r.vs-same-period-last-year', 'vs same period last year')}</option>
             </select>
+            <ReadingCurrencyPicker reading={reading} />
 
             <div className="h-4 w-px bg-[var(--line)]" />
             
@@ -493,7 +503,9 @@ const Reports = React.memo(() => {
       </nav>
 
       {/* Content */}
+      <ReadingCurrencyNote reading={reading} />
       <div className="min-h-[600px]">
+        <ReportMoneyContext.Provider value={reading.money}>
         <React.Suspense fallback={<ReportSkeleton rows={9} columns={4} label={reportText('r.loading-report', 'Loading report…')} className="p-2 min-h-[600px]" />}>
           <AnimatePresence mode="wait">
             {REPORT_TABS_REGISTRY.map(tab => {
@@ -517,7 +529,7 @@ const Reports = React.memo(() => {
                 asOfDate: period.endDate,
                 compareStartDate: comparePeriod?.startDate,
                 compareEndDate: comparePeriod?.endDate,
-                formatCurrency,
+                formatCurrency: reading.money.format,
                 accountTypeMap,
                 onDrillDown: (nameOrId: string, figure?: { asOfDate?: string; expectedCents?: number; sign?: 1 | -1; accountIds?: string[]; label?: string }) => {
                   // the trial balance sends the account id and its figure; other reports send the account name
@@ -550,6 +562,7 @@ const Reports = React.memo(() => {
             })}
           </AnimatePresence>
         </React.Suspense>
+        </ReportMoneyContext.Provider>
       </div>
 
       {/* A-202: what the report's main totals mean, in the reader's language */}
@@ -572,7 +585,7 @@ const Reports = React.memo(() => {
           onClose={() => { setDrillDownAccount(null); setDrillDownExplain(undefined); }}
           accountName={drillDownAccount || ''}
           explain={drillDownExplain}
-          from="Reports"
+          from={words('reports.reports')}
           transactions={drillDownTransactions}
           formatCurrency={formatCurrency}
         />

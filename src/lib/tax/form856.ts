@@ -1,3 +1,4 @@
+import { taxWords } from '../../locales/areas/tax-words';
 /**
  * A-23 (PLAN IL-5): the yearly report of tax withheld at source from vendor payments — Israel's
  * Form 856 (טופס 856). The report lists, per vendor for one tax year: what was paid, what was
@@ -120,10 +121,10 @@ export function form856Summary(rows: Form856Row[]): Form856Summary {
 export function form856Notes(rows: Form856Row[]): string[] {
   const notes: string[] = [];
   const missing = rows.reduce((s, r) => s + r.missingCertificates, 0);
-  if (missing) notes.push(`${missing} payment${missing === 1 ? '' : 's'} in the year have no certificate number recorded; ask the vendor for it.`);
+  if (missing) notes.push(missing === 1 ? taxWords.t('form856.1PaymentYearHaveNo') : taxWords.t('form856.paymentsYearHaveNoCertificate', { missing }));
   const noTaxId = rows.filter(r => !r.taxId);
-  if (noTaxId.length) notes.push(`${noTaxId.length} vendor${noTaxId.length === 1 ? ' has' : 's have'} no tax id on the record: ${noTaxId.map(r => r.name).join(', ')}.`);
-  if (!notes.length && rows.length) notes.push('Every reported payment has a certificate number and every vendor has a tax id.');
+  if (noTaxId.length) notes.push(noTaxId.length === 1 ? taxWords.t('form856.1VendorHasNoTax', { noTaxId: noTaxId.map(r => r.name).join(', ') }) : taxWords.t('form856.vendorsHaveNoTaxId', { count: noTaxId.length, noTaxId: noTaxId.map(r => r.name).join(', ') }));
+  if (!notes.length && rows.length) notes.push(taxWords.t('form856.everyReportedPaymentHasCertificate'));
   return notes;
 }
 

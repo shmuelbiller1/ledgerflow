@@ -6,6 +6,7 @@ import { Firestore } from '../server/db/firestore';
 import { cancelAgentRun } from '../server/services/agentRunControl';
 import { drainBackgroundJobs, listAgentRuns, startEvidenceIntakeRun } from '../server/services/agentRuns';
 import { startScheduledBillPreparation } from '../server/services/scheduledBillPreparation';
+import { holdBackgroundJobs, type BackgroundJobLock } from './helpers/backgroundJobLock';
 
 const url = process.env.LF_TEST_DATABASE_URL;
 /** Other tests run the daily job for every workspace in this database. Three years ahead, none of them reaches these runs. */
@@ -18,8 +19,10 @@ describe('daily bill preparation (PostgreSQL)', { skip: !url && 'needs LF_TEST_D
   const day = (n: number) => new Date(START + n * 86_400_000).toISOString();
   const at = day(-2);
   let db: Firestore;
+  let jobs: BackgroundJobLock;
 
   before(async () => {
+    jobs = await holdBackgroundJobs();
     db = new Firestore({ connectionString: url, max: 4 });
     for (const [ws, prepareBills] of [[on, { enabled: true, byUid: owner, at }], [off, { enabled: false, byUid: owner, at }], [left, { enabled: true, byUid: former, at }]] as const) {
       await db.doc(`workspaces/${ws}`).create({ uid: owner, name: ws, members: [owner], currency: 'USD', timezone: 'UTC', scheduledWorkflows: { prepareBills } });
@@ -29,6 +32,7 @@ describe('daily bill preparation (PostgreSQL)', { skip: !url && 'needs LF_TEST_D
     }
   });
   after(async () => {
+    await jobs?.release();
     for (const table of ['documents', 'bills', 'agentRuns', 'backgroundJobs', 'chartAccounts']) await db.pool.query(`delete from public."${table}" where workspace_id = any($1)`, [[on, off, left]]);
     await db.pool.query('delete from public.workspaces where id = any($1)', [[on, off, left]]);
     await db.terminate();

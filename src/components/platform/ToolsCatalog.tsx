@@ -23,19 +23,24 @@ import { FINANCIAL_ALGORITHMS } from '../../lib/financial-algorithms';
 import { businessKinds } from '../../lib/businessKinds';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { AlgorithmDefinition } from '../../lib/algorithms/types';
+import { toolsWords } from '../../locales/areas/tools';
+import { useArea } from '../../locales/useArea';
 
-const CATEGORIES = [
-  'All', 
-  'Speed Dial', 
-  "Something's wrong", 
-  "It's month-end", 
-  "Where's the money going", 
-  "Can I afford it", 
-  "Tax time", 
-  "Set me up"
-];
+type ToolGroup = 'all' | 'speed-dial' | 'wrong' | 'month-end' | 'money' | 'afford' | 'tax' | 'setup';
 
-const getMomentGroup = (algo: AlgorithmDefinition): string => {
+const GROUP_LABELS: Record<ToolGroup, string> = {
+  get all() { return toolsWords.t('toolsCatalog.all'); },
+  get 'speed-dial'() { return toolsWords.t('toolsCatalog.speedDial'); },
+  get wrong() { return toolsWords.t('toolsCatalog.somethingsWrong'); },
+  get 'month-end'() { return toolsWords.t('toolsCatalog.itsMonthEnd'); },
+  get money() { return toolsWords.t('toolsCatalog.wheresMoneyGoing'); },
+  get afford() { return toolsWords.t('toolsCatalog.canIAfford'); },
+  get tax() { return toolsWords.t('toolsCatalog.taxTime'); },
+  get setup() { return toolsWords.t('toolsCatalog.setMeUp'); },
+};
+const CATEGORIES = Object.keys(GROUP_LABELS) as ToolGroup[];
+
+const getMomentGroup = (algo: AlgorithmDefinition): Exclude<ToolGroup, 'all' | 'speed-dial'> => {
   const id = algo.id;
   const tags = (algo.tags || []).map(t => t.toLowerCase());
   const domain = (algo.domain || '').toLowerCase();
@@ -47,7 +52,7 @@ const getMomentGroup = (algo: AlgorithmDefinition): string => {
     tags.some(t => t.includes('tax') || t.includes('1099')) ||
     name.includes('1099') || name.includes('sales tax')
   ) {
-    return "Tax time";
+    return 'tax';
   }
 
   // 2. Something's wrong (Forensics, Audit, Anomalies, Duplicates, Policy Violations)
@@ -56,7 +61,7 @@ const getMomentGroup = (algo: AlgorithmDefinition): string => {
     domain === 'forensics' ||
     tags.some(t => t.includes('fraud') || t.includes('outlier') || t.includes('anomaly'))
   ) {
-    return "Something's wrong";
+    return 'wrong';
   }
   
   // 3. It's month-end (Reconciliation, General Ledger, Payroll, Close, Working Capital / Aging)
@@ -64,7 +69,7 @@ const getMomentGroup = (algo: AlgorithmDefinition): string => {
     ['gl-detail', 'payroll-summary', 'working_capital_aging', 'working-capital-aging', 'ops_2', 'ops_6', 'subset_sum_recon', 'recon_1', 'silent_micro_close', 'bank-rec-summary', 'continuous-close', 'continuous_close', 'moat_2'].includes(id) ||
     name.includes('general ledger') || name.includes('payroll') || name.includes('close') || name.includes('reconciliation')
   ) {
-    return "It's month-end";
+    return 'month-end';
   }
 
   // 4. Can I afford it (Runway, Burn, Budget vs Actual, Monte Carlo, Solvency, Liquidity, CCC, Capital Budgeting)
@@ -72,30 +77,30 @@ const getMomentGroup = (algo: AlgorithmDefinition): string => {
     ['budget-vs-actual', 'runway_burn', 'cash-runway', 'planning_runway', 'planning_3', 'monte_carlo', 'monte-carlo', 'planning_4', 'wacc_capital', 'capital-budgeting', 'valuation_1', 'liquidity_stress', 'liquidity-stress', 'planning_5', 'altman-z-score', 'valuation_2', 'cash-conversion-cycle', 'ops_1', 'interest-rate-sensitivity', 'treasury_2', 'currency-exposure', 'treasury_1', 'valuation_3', 'niche_1'].includes(id) ||
     name.includes('budget') || name.includes('runway') || name.includes('solvency') || name.includes('liquidity') || name.includes('wacc')
   ) {
-    return "Can I afford it";
+    return 'afford';
   }
 
   // 5. Set me up (Auto setup, Rule induction, NL entry grammar, Inference, Token weighting, Setup)
   if (
-    ['zero_setup_books', 'auto_setup', 'ease_1', 'rule_induction', 'ops_3', 'rule-induction', 'cross_dimension_autofill', 'cross-dimension-inference', 'moat_3', 'nl_entry_grammar', 'nl_parser', 'nl-parser', 'ease_2', 'shared-transaction-identity', 'shared_transaction_identity', 'moat_4', 'receipt_capture', 'ease_4', 'tf_idf', 'tf_idf_matching', 'system_1', 'fenwick_time_travel', '1', 'dimensional_ledger', '2'].includes(id) ||
+    ['zero_setup_books', 'auto_setup', 'ease_1', 'rule_induction', 'ops_3', 'rule-induction', 'cross_dimension_autofill', 'cross-dimension-inference', 'moat_3', 'nl_entry_grammar', 'nl_parser', 'nl-parser', 'ease_2', 'receipt_capture', 'ease_4', 'tf_idf', 'tf_idf_matching', 'system_1', 'fenwick_time_travel', '1', 'dimensional_ledger', '2'].includes(id) ||
     domain === 'system' ||
     name.includes('setup') || name.includes('induction')
   ) {
-    return "Set me up";
+    return 'setup';
   }
 
   // 6. Where's the money going (Concentration, Profitability, Expense velocity, Churn, Subscriptions)
-  return "Where's the money going"; // Default fallback
+  return 'money'; // Default fallback
 };
 
 const getIconForGroup = (group: string) => {
   switch (group) {
-    case "Something's wrong": return AlertTriangle;
-    case "It's month-end": return CalendarCheck;
-    case "Where's the money going": return TrendingDown;
-    case "Can I afford it": return PiggyBank;
-    case "Tax time": return Landmark;
-    case "Set me up": return Wrench;
+    case 'wrong': return AlertTriangle;
+    case 'month-end': return CalendarCheck;
+    case 'money': return TrendingDown;
+    case 'afford': return PiggyBank;
+    case 'tax': return Landmark;
+    case 'setup': return Wrench;
     default: return Activity;
   }
 };
@@ -116,7 +121,8 @@ const TOOLS = Object.values(FINANCIAL_ALGORITHMS).map((algo) => {
 const DEFAULT_SPEED_DIAL = ['duplicate-detection', 'anomaly-detection', 'benfords-law', 'working-capital-aging'];
 
 export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = {}) {
-  const [activeCat, setActiveCat] = useState('All');
+  const words = useArea(toolsWords);
+  const [activeCat, setActiveCat] = useState<ToolGroup>('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [activeSandbox, setActiveSandbox] = useState<{ id: string, name: string } | null>(null);
 
@@ -162,9 +168,9 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
   };
 
   const filteredTools = TOOLS.filter(t => {
-    const matchesCat = activeCat === 'All' 
+    const matchesCat = activeCat === 'all' 
       ? true 
-      : activeCat === 'Speed Dial' 
+      : activeCat === 'speed-dial' 
         ? speedDialIds.includes(t.id) 
         : t.cat === activeCat;
     
@@ -189,11 +195,11 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
                 </div>
                 <div>
                   {isEmbedded ? (
-                    <h2 className="text-3xl md:text-5xl font-black tracking-tighter uppercase leading-none text-[var(--text)]">Tool Catalog</h2>
+                    <h2 className="text-3xl md:text-5xl font-black tracking-tighter uppercase leading-none text-[var(--text)]">{words('toolsCatalog.toolCatalog')}</h2>
                   ) : (
-                    <h1 className="text-3xl md:text-5xl font-black tracking-tighter uppercase leading-none text-[var(--text)]">Tool Catalog</h1>
+                    <h1 className="text-3xl md:text-5xl font-black tracking-tighter uppercase leading-none text-[var(--text)]">{words('toolsCatalog.toolCatalog')}</h1>
                   )}
-                  <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate mt-3">Enterprise Financial Capabilities Suite</p>
+                  <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate mt-3">{words('toolsCatalog.enterpriseFinancialCapabilitiesSuite')}</p>
                 </div>
              </div>
           </div>
@@ -201,10 +207,10 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
           <div className="flex items-center gap-6">
              <div className="relative group">
                 <Search aria-hidden="true" size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--muted)] group-focus-within:text-[var(--text)] transition-colors" />
-                <input aria-label="Search tools and capabilities"
+                <input aria-label={words('toolsCatalog.searchToolsCapabilities')}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Query capabilities..." 
+                  placeholder={words('toolsCatalog.queryCapabilities')} 
                   className="input-field w-full sm:w-80 h-11 pl-12 pr-6 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs font-bold text-[var(--text)] outline-none focus:border-[var(--focus)] transition-all shadow-sm"
                 />
              </div>
@@ -216,16 +222,16 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
                <Flame aria-hidden="true" size={16} className="text-[var(--warn)] border-[var(--warn-line)]" />
-               <h2 className="text-xs font-black uppercase tracking-wider text-[var(--text)]">Speed Dial Shortcuts</h2>
+               <h2 className="text-xs font-black uppercase tracking-wider text-[var(--text)]">{words('toolsCatalog.speedDialShortcuts')}</h2>
                <span className="text-xs font-mono font-bold text-[var(--muted)] px-2 py-0.5 bg-[var(--ink)] border border-[var(--line)] rounded-full">
-                 {speedDialTools.length} pinned
+                 {words('toolsCatalog.pinned', { count: speedDialTools.length })}
                </span>
             </div>
-            <span className="text-xs font-semibold text-[var(--muted)]">Click ★ on any tool to pin/unpin</span>
+            <span className="text-xs font-semibold text-[var(--muted)]">{words('toolsCatalog.clickAnyToolPinUnpin')}</span>
           </div>
 
           {speedDialTools.length === 0 ? (
-            <p className="text-xs text-[var(--muted)] italic py-2">No tools pinned to Speed Dial. Star your frequently used algorithms below for 1-click execution!</p>
+            <p className="text-xs text-[var(--muted)] italic py-2">{words('toolsCatalog.noToolsPinnedSpeedDial')}</p>
           ) : (
             <div className="flex gap-3 overflow-x-auto pb-1 custom-scrollbar">
                {speedDialTools.map(tool => (
@@ -253,8 +259,8 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
                 activeCat === cat ? "bg-[var(--brass)] text-[var(--ink)] shadow-md font-bold" : "bg-[var(--surface)] border border-[var(--line)] text-[var(--muted)] hover:border-[var(--brass-line)] hover:text-[var(--text)]"
               )}
             >
-              {cat === 'Speed Dial' && <Star aria-hidden="true" size={12} className={activeCat === cat ? "fill-[var(--text)]" : "border-[var(--warn-line)] text-[var(--warn)]"} />}
-              {cat}
+              {cat === 'speed-dial' && <Star aria-hidden="true" size={12} className={activeCat === cat ? "fill-[var(--text)]" : "border-[var(--warn-line)] text-[var(--warn)]"} />}
+              {GROUP_LABELS[cat]}
             </button>
           ))}
        </div>
@@ -280,9 +286,9 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
                   )}
                 >
                    <div className="absolute top-6 right-6 flex items-center gap-2">
-                      <button aria-label={isPinned ? "Unpin from Speed Dial" : "Pin to Speed Dial"}
+                      <button aria-label={isPinned ? words('toolsCatalog.unpinFromSpeedDial') : words('toolsCatalog.pinSpeedDial')}
                         onClick={(e) => toggleSpeedDial(e, tool.id)}
-                        title={isPinned ? "Unpin from Speed Dial" : "Pin to Speed Dial"}
+                        title={isPinned ? words('toolsCatalog.unpinFromSpeedDial') : words('toolsCatalog.pinSpeedDial')}
                         className="p-1.5 rounded-lg hover:bg-[var(--ink)] text-[var(--muted)] hover:text-[var(--warn)] transition-all cursor-pointer"
                       >
                          <Star aria-hidden="true" size={16} className={cn(isPinned ? "text-[var(--warn)] border-[var(--warn-line)]" : "text-[var(--muted)]")} />
@@ -290,7 +296,7 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
                       {tool.implemented ? (
                         <CheckCircle2 aria-hidden="true" size={16} className="text-[var(--pos)]" />
                       ) : (
-                        <span className="px-2 py-1 bg-[var(--warn-soft)] text-[var(--warn)] border border-[var(--warn-line)] rounded text-xs font-medium uppercase tracking-wider">Backlog</span>
+                        <span className="px-2 py-1 bg-[var(--warn-soft)] text-[var(--warn)] border border-[var(--warn-line)] rounded text-xs font-medium uppercase tracking-wider">{words('toolsCatalog.backlog')}</span>
                       )}
                    </div>
 
@@ -301,12 +307,12 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
                       <div>
                          <h3 className="text-lg font-black text-[var(--text)] tracking-tight uppercase mb-2 leading-tight pr-12">{tool.name}</h3>
                          <div className="flex flex-wrap items-center gap-1.5 mb-3">
-                            <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">{tool.cat}</span>
+                            <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">{GROUP_LABELS[tool.cat]}</span>
                             {tool.requires && tool.requires.length > 0 && (
                               <>
                                 <span className="text-[var(--muted)] opacity-40 text-xs">•</span>
                                 <span className="text-xs font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border border-[var(--neg)]/30/30 bg-[var(--neg)]/10 text-[var(--neg)]">
-                                  Needs {tool.requires.join(', ')}
+                                  {words('toolsCatalog.needs', { requires: tool.requires.join(', ') })}
                                 </span>
                               </>
                             )}
@@ -319,8 +325,8 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
                       <button className={cn(
                         "flex items-center gap-2 text-xs font-bold uppercase tracking-wider transition-all",
                         tool.implemented ? "text-[var(--text)] group-hover:text-[var(--brass-text)]" : "text-[var(--muted)] cursor-not-allowed"
-                      )} aria-label={tool.implemented ? `Open ${tool.name}` : `${tool.name} in development`}>
-                         {tool.implemented ? 'Open Mathematical Sandbox' : 'In Development'}
+                      )} aria-label={tool.implemented ? words('toolsCatalog.open', { name: tool.name }) : words('toolsCatalog.development', { name: tool.name })}>
+                         {tool.implemented ? words('toolsCatalog.openMathematicalSandbox') : words('toolsCatalog.development2')}
                          {tool.implemented && <Zap aria-hidden="true" size={14} className="text-[var(--brass-text)]" />}
                       </button>
                    </div>
@@ -330,7 +336,7 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
           </div>
 
           <div className="mt-20 py-12 text-center border-t border-[var(--line)]/50">
-             <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.5em] italic">Listing {filteredTools.length} Active Financial Modules</p>
+             <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.5em] italic">{words('toolsCatalog.listingActiveFinancialModules', { count: filteredTools.length })}</p>
           </div>
        </div>
 

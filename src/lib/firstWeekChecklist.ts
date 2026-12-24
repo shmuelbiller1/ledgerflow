@@ -1,7 +1,7 @@
 import { resolveAccountRole } from './accountUtils';
 import type { BankStatementLine, ChartAccount, Customer, Invoice, Payment } from '../types';
 
-export type FirstWeekStepId = 'bank' | 'bank-line' | 'customer' | 'invoice' | 'payment' | 'profit-and-loss';
+export type FirstWeekStepId = 'accounts' | 'opening' | 'bank' | 'bank-line' | 'customer' | 'invoice' | 'payment' | 'profit-and-loss';
 
 export interface FirstWeekSignals {
   workspaceId: string;
@@ -12,15 +12,17 @@ export interface FirstWeekSignals {
   /** EU-A3 (§A-3): a bank line imported from a statement is its own tick, not the account's. */
   bankLines: readonly BankStatementLine[];
   profitAndLossVisited: boolean;
+  /** Only for who may set up the books (owner, accountant): the list of accounts and the opening balances. */
+  setup?: { openingRecorded: boolean; startsFresh: boolean };
 }
 
 export interface FirstWeekStep {
   id: FirstWeekStepId;
-  title: string;
-  description: string;
-  action: string;
-  page: { tab: string; sub?: string };
+  /** the page the step opens; the two steps of the owner open their own window instead */
+  page?: { tab: string; sub?: string };
   done: boolean;
+  /** the person said this business does not need it */
+  skipped?: boolean;
 }
 
 /**
@@ -53,51 +55,37 @@ export function evaluateFirstWeekChecklist(input: FirstWeekSignals): FirstWeekSt
   const bankLineImported = inWorkspace(input.bankLines).length > 0;
 
   return [
+    ...(input.setup ? [
+      { id: 'accounts' as const, done: inWorkspace(input.accounts).length > 0 },
+      { id: 'opening' as const, done: input.setup.openingRecorded || input.setup.startsFresh, skipped: input.setup.startsFresh && !input.setup.openingRecorded },
+    ] : []),
     {
       id: 'bank',
-      title: 'Add a bank account',
-      description: 'Set up a bank account in your chart of accounts. This does not connect a live bank feed.',
-      action: 'Open Banking',
       page: { tab: 'banking' },
       done: bankAdded,
     },
     {
       id: 'bank-line',
-      title: 'Import a bank statement',
-      description: 'A line imported from a statement counts; matching it is a later step.',
-      action: 'Open bank import',
       page: { tab: 'banking' },
       done: bankLineImported,
     },
     {
       id: 'customer',
-      title: 'Add a customer',
-      description: 'Save a customer record in this workspace.',
-      action: 'Open Customers',
       page: { tab: 'sales' },
       done: customerAdded,
     },
     {
       id: 'invoice',
-      title: 'Send your first invoice',
-      description: 'A sent or posted invoice counts; a draft does not.',
-      action: 'Open Sales',
       page: { tab: 'sales' },
       done: invoiceIssued,
     },
     {
       id: 'payment',
-      title: 'Record a customer payment',
-      description: 'A posted payment received from a customer counts; a draft does not.',
-      action: 'Open Payments',
       page: { tab: 'payments' },
       done: paymentRecorded,
     },
     {
       id: 'profit-and-loss',
-      title: 'See the profit and loss report',
-      description: 'Open the report to review the activity in your books.',
-      action: 'Open profit and loss',
       page: { tab: 'reports', sub: 'pnl' },
       done: input.profitAndLossVisited,
     },
@@ -122,6 +110,25 @@ export function saveFirstWeekDismissed(userId: string | null | undefined, worksp
   } catch {
     // The checklist remains dismissible for this render even if browser storage is unavailable.
   }
+}
+
+export function clearFirstWeekDismissed(userId: string | null | undefined, workspaceId: string | null | undefined): void {
+  try {
+    localStorage.removeItem(firstWeekStorageKey(userId, workspaceId));
+  } catch {
+    // The reopened checklist still works for this render if storage is unavailable.
+  }
+}
+
+/** "Not needed": this business starts fresh, there are no numbers of an earlier year. */
+const startsFreshKey = (userId: string | null | undefined, workspaceId: string | null | undefined) => `${firstWeekStorageKey(userId, workspaceId)}:fresh`;
+
+export function loadStartsFresh(userId: string | null | undefined, workspaceId: string | null | undefined): boolean {
+  try { return localStorage.getItem(startsFreshKey(userId, workspaceId)) === 'yes'; } catch { return false; }
+}
+
+export function saveStartsFresh(userId: string | null | undefined, workspaceId: string | null | undefined): void {
+  try { localStorage.setItem(startsFreshKey(userId, workspaceId), 'yes'); } catch { /* it counts for this visit */ }
 }
 
 export function loadProfitAndLossVisited(userId: string | null | undefined, workspaceId: string | null | undefined): boolean {

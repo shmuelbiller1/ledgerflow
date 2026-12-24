@@ -18,6 +18,7 @@ import type { ChartAccount, Transaction, TransactionLine } from '../types';
 import { resolveAccountRole } from './accountUtils';
 import { isPostable, lineAmount } from './txFilters';
 import type { LoanInstallment } from './loanSchedule';
+import { booksWords } from '../locales/areas/books-words';
 
 export interface LoanPaymentRecord {
   /** which installment of the schedule this payment settled */
@@ -97,24 +98,24 @@ export function loanBankChoices(accounts: ChartAccount[]): ChartAccount[] {
  * making one up.
  */
 export function loanProblem(draft: LoanDraft, accounts: ChartAccount[]): string | null {
-  if (!draft.lender || !draft.lender.trim()) return 'Name the lender.';
-  if (!Number.isFinite(draft.principalCents) || draft.principalCents <= 0) return 'The principal must be a positive amount.';
-  if (!Number.isFinite(draft.annualRate) || draft.annualRate < 0) return 'The rate cannot be negative.';
-  if (draft.annualRate > 1) return 'The rate must be 100% a year or less.';
-  if (!Number.isFinite(draft.termMonths) || draft.termMonths < 1 || draft.termMonths > 600) return 'The term must be between 1 and 600 monthly payments.';
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.startDate)) return 'Give the date the money arrived.';
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.firstPaymentDate)) return 'Give the date of the first payment.';
-  if (draft.firstPaymentDate <= draft.startDate) return 'The first payment must be after the money arrived.';
+  if (!draft.lender || !draft.lender.trim()) return booksWords.t('loans.nameLender');
+  if (!Number.isFinite(draft.principalCents) || draft.principalCents <= 0) return booksWords.t('loans.principalMustBePositiveAmount');
+  if (!Number.isFinite(draft.annualRate) || draft.annualRate < 0) return booksWords.t('loans.rateCannotBeNegative');
+  if (draft.annualRate > 1) return booksWords.t('loans.rateMustBe100Year');
+  if (!Number.isFinite(draft.termMonths) || draft.termMonths < 1 || draft.termMonths > 600) return booksWords.t('loanSchedule.termMustBeBetween1');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.startDate)) return booksWords.t('loans.giveDateMoneyArrived');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.firstPaymentDate)) return booksWords.t('loans.giveDateFirstPayment');
+  if (draft.firstPaymentDate <= draft.startDate) return booksWords.t('loanSchedule.firstPaymentMustBeAfter');
 
   const liability = accounts.find(a => a.id === draft.liabilityAccountId);
-  if (!liability) return 'Choose the liability account the loan sits in.';
-  if (liability.type !== 'liability') return `${accountName(liability)} is not a liability account.`;
+  if (!liability) return booksWords.t('loans.chooseLiabilityAccountLoanSits');
+  if (liability.type !== 'liability') return booksWords.t('loans.notLiabilityAccount', { accountName: accountName(liability) });
   const interest = accounts.find(a => a.id === draft.interestAccountId);
-  if (!interest) return 'Choose the expense account the interest goes to.';
-  if (interest.type !== 'expense') return `${accountName(interest)} is not an expense account.`;
+  if (!interest) return booksWords.t('loans.chooseExpenseAccountInterestGoes');
+  if (interest.type !== 'expense') return booksWords.t('loans.notExpenseAccount', { accountName: accountName(interest) });
   const bank = accounts.find(a => a.id === draft.bankAccountId);
-  if (!bank) return 'Choose the bank account the money arrives in and is paid from.';
-  if (resolveAccountRole(bank) !== 'cash') return `${accountName(bank)} is not a bank or cash account.`;
+  if (!bank) return booksWords.t('loans.chooseBankAccountMoneyArrives');
+  if (resolveAccountRole(bank) !== 'cash') return booksWords.t('loans.notBankCashAccount', { accountName: accountName(bank) });
   return null;
 }
 
@@ -131,7 +132,7 @@ export function newLoanReference(id: string): string {
 export function formatLoanRate(annualRate: number): string {
   const percent = annualRate * 100;
   const text = Number.isInteger(percent) ? String(percent) : percent.toFixed(4).replace(/(?<!0)0+$/, '').replace(/\.$/, '');
-  return `${text}% a year`;
+  return booksWords.t('loans.year', { text });
 }
 
 function line(account: ChartAccount, amountCents: number, description?: string): TransactionLine {
@@ -247,12 +248,12 @@ export function entryBelongsToLoan(loan: Pick<Loan, 'id' | 'reference'>, tx: { m
  * Entries made by hand without the loan's reference are visible in the account, not here — which
  * is exactly why the screen shows both numbers side by side.
  */
-export function loanLedgerCents(loan: Pick<Loan, 'id' | 'reference' | 'liabilityAccountId'>, transactions: Transaction[]): number {
+export function loanLedgerCents(loan: Pick<Loan, 'id' | 'reference' | 'liabilityAccountId'>, transactions: Transaction[], homeCurrency: string | undefined): number {
   let sum = 0;
   for (const tx of transactions || []) {
     if (!entryBelongsToLoan(loan, tx)) continue;
     for (const transactionLine of tx.lines || []) {
-      if (transactionLine.accountId === loan.liabilityAccountId) sum += lineAmount(transactionLine, tx);
+      if (transactionLine.accountId === loan.liabilityAccountId) sum += lineAmount(transactionLine, tx, homeCurrency);
     }
   }
   // a settled loan owes exactly nothing, not "minus zero"
@@ -261,6 +262,6 @@ export function loanLedgerCents(loan: Pick<Loan, 'id' | 'reference' | 'liability
 
 /** The sentence under a loan: its size, its rate and what is left, in the workspace's money. */
 export function loanSentence(loan: Loan, outstandingCents: number, money: (cents: number) => string): string {
-  const term = `${loan.termMonths} monthly payment${loan.termMonths === 1 ? '' : 's'}`;
-  return `${money(loan.principalCents)} from ${loan.lender} at ${formatLoanRate(loan.annualRate)}, ${term}. ${money(outstandingCents)} still owed.`;
+  const term = loan.termMonths === 1 ? booksWords.t('loans.1MonthlyPayment') : booksWords.t('loans.monthlyPayments', { termMonths: loan.termMonths });
+  return booksWords.t('loans.fromStillOwed', { amount: money(loan.principalCents), lender: loan.lender, loanRate: formatLoanRate(loan.annualRate), term, amount2: money(outstandingCents) });
 }

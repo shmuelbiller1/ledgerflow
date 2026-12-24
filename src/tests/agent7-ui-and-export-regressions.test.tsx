@@ -231,7 +231,7 @@ test('TransactionEditModal respects workspace baseCurrency, shows balanced journ
     />,
   );
   await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Record synchronized changes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
   });
   assert.equal(closed, false, 'modal stays open when onUpdate returns false');
   assert.equal(savedUpdates?.exchangeRate, 3.75);
@@ -249,7 +249,7 @@ test('TransactionEditModal respects workspace baseCurrency, shows balanced journ
     />,
   );
   assert.ok(screen.getByText('This entry belongs to a document'));
-  assert.equal((screen.getByRole('button', { name: 'Record synchronized changes' }) as HTMLButtonElement).disabled, true);
+  assert.equal((screen.getByRole('button', { name: 'Save changes' }) as HTMLButtonElement).disabled, true);
 });
 
 
@@ -279,7 +279,7 @@ test('TransactionEditModal preserves per-line FX rates and precomputed home amou
   );
   fireEvent.change(screen.getByLabelText('Description'), { target: { value: 'Corrected memo only' } });
   await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Record synchronized changes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
   });
   assert.equal(saved?.description, 'Corrected memo only');
   assert.deepEqual(saved?.lines?.map(l => l.exchangeRate), [3.75, 3.75, 1, 1]);
@@ -291,7 +291,7 @@ test('TransactionEditModal preserves per-line FX rates and precomputed home amou
   fireEvent.change(screen.getByLabelText('Amount for line 1'), { target: { value: '110.00' } });
   fireEvent.change(screen.getByLabelText('Amount for line 2'), { target: { value: '-110.00' } });
   await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Record synchronized changes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
   });
   assert.ok(saved?.lines?.every(l => l.baseAmountCents === undefined));
   assert.deepEqual(saved?.lines?.map(l => l.exchangeRate), [3.75, 3.75, 1, 1]);
@@ -300,7 +300,7 @@ test('TransactionEditModal preserves per-line FX rates and precomputed home amou
   // but not to rate-1 exchange-difference lines.
   fireEvent.change(screen.getByLabelText(/Historical Exchange Rate Offset/i), { target: { value: '4.00' } });
   await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Record synchronized changes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
   });
   assert.equal(saved?.exchangeRate, 4);
   assert.deepEqual(saved?.lines?.map(l => l.exchangeRate), [4, 4, 1, 1]);
@@ -321,8 +321,8 @@ test('transaction schema retains explicitly balanced home amounts through server
   });
   assert.deepEqual(parsed.lines.map(line => line.baseAmountCents), [10000, -10000],
     'validation must not erase historical home-currency amounts');
-  settleHomeCurrency(parsed as Transaction);
-  assert.deepEqual(parsed.lines.map(line => lineAmount(line as Transaction["lines"][number], parsed as Transaction)), [10000, -10000],
+  settleHomeCurrency(parsed as Transaction, 'USD');
+  assert.deepEqual(parsed.lines.map(line => lineAmount(line as Transaction["lines"][number], parsed as Transaction, 'USD')), [10000, -10000],
     'settlement must use saved home amounts, not multiply by the header rate again');
 });
 
@@ -355,7 +355,7 @@ test('TransactionEditModal never double-converts home-native FX journal amounts'
   fireEvent.change(screen.getByLabelText('Amount for line 1'), { target: { value: '170.00' } });
   fireEvent.change(screen.getByLabelText('Amount for line 2'), { target: { value: '-170.00' } });
   await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Record synchronized changes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
   });
   assert.equal(writes, 1);
   assert.equal(saved?.currency, 'ILS', 'home-native journal must remain denominated in books currency');
@@ -367,7 +367,7 @@ test('TransactionEditModal never double-converts home-native FX journal amounts'
 
   fireEvent.change(screen.getByLabelText(/Historical Exchange Rate Offset/i), { target: { value: '1.75' } });
   await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Record synchronized changes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
   });
   assert.equal(writes, 1, 'changing foreign FX basis without original foreign amounts must be refused');
 });

@@ -18,6 +18,7 @@ import { isCollectionCapped } from './ledgerCollections';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { saveDimensionNodes } from './recordWrites';
 import { saveWorkspaceAxes } from './workspaceSettingsSave';
+import { importWords } from '../locales/areas/import-words';
 
 const MAX_VALUES = 10_000;
 
@@ -43,7 +44,7 @@ export async function readSavedLabels(workspaceId: string): Promise<{ axes: Dime
   ]);
   if (snap.docs.length > MAX_VALUES) return null;
   if (labelsStillInOldPlace(remote, snap.docs.length)) {
-    throw new Error('These books still keep their label values in the old place, and they are being moved, so nothing was done. Open Labels again in a minute and retry.');
+    throw new Error(importWords.t('labelImportApply.theseBooksStillKeepTheir'));
   }
   const axes = remote?.dimensions?.length ? remote.dimensions : local?.length ? local : DEFAULT_WORKSPACE_DIMENSIONS;
   return { axes, nodes: snap.docs.map(d => d.data() as DimensionNode) };
@@ -122,7 +123,7 @@ export class LabelImportError extends Error {
 export async function applyLabelImport(
   workspaceId: string, plan: LabelImportPlan, currentAxes: readonly DimensionDefinition[], writes: LabelWrites = defaultWrites,
 ): Promise<LabelImportUndo> {
-  if (plan.problems.length) throw new Error(`Nothing was imported: ${plan.problems.length} row(s) need fixing first.`);
+  if (plan.problems.length) throw new Error(importWords.t('labelImportApply.nothingWasImportedRowS', { count: plan.problems.length }));
   const values = [...plan.create, ...plan.reactivate];
   const undo: LabelImportUndo = {
     workspaceId,
@@ -133,7 +134,7 @@ export async function applyLabelImport(
     if (plan.addAxes.length) await writes.saveAxes(workspaceId, [...currentAxes, ...plan.addAxes]);
     if (values.length) await writes.saveNodes(workspaceId, values);
   } catch (error) {
-    throw new LabelImportError(`The import stopped part-way: ${error instanceof Error ? error.message : String(error)}`, undo);
+    throw new LabelImportError((importWords.t('labelImportApply.importStoppedPartWay', { reason: error instanceof Error ? error.message : String(error) })), undo);
   }
   return undo;
 }

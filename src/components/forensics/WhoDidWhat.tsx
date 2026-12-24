@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Settings } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { hasRoleAtLeast, useCurrentRole } from '../../hooks/useCurrentRole';
 import { useArea } from '../../locales/useArea';
+import { recordingAloneWords } from '../../locales/areas/recording-alone';
 import { whoDidWhatWords } from '../../locales/areas/who-did-what';
 import { commandErrorMessage, runCommand } from '../../lib/runCommand';
 import { runNamedCommand } from '../../lib/commandByName';
@@ -14,6 +16,7 @@ import { WHAT_KINDS, WHO_ROLES, type Who, type WhoDidWhat as Answer, type WhoRow
 import { EmptyState } from '../ui/EmptyState';
 import { PageHeader } from '../ui/PageHeader';
 import AuditTrail from './AuditTrail';
+import { screenLocale } from '../../lib/monthTitle';
 
 interface Filters { who: string; what: string; q: string }
 const NONE: Filters = { who: '', what: '', q: '' };
@@ -54,9 +57,16 @@ export default function WhoDidWhat() {
   );
 }
 
+/** The settings page with the switches of Flo (`rule`) or of a connected app. */
+const switchesOf = (who: Who): string | null => (who.kind === 'flo' ? 'rule' : who.kind === 'app' ? 'developer' : null);
+const openSettings = (page: string) => { const ui = useUIStore.getState(); ui.setActiveSettingsTab(page as never); ui.setActiveTab('settings'); };
+
 function History({ workspaceId }: { workspaceId: string }) {
   const t = useArea(whoDidWhatWords);
-  const canUndo = hasRoleAtLeast(useCurrentRole(), 'bookkeeper');
+  const mayDo = useArea(recordingAloneWords);
+  const role = useCurrentRole();
+  const canUndo = hasRoleAtLeast(role, 'bookkeeper');
+  const isOwner = role === 'owner';
   const [filters, setFilters] = useState<Filters>(NONE);
   const [typed, setTyped] = useState('');
   const [answer, setAnswer] = useState<Answer | null>(null);
@@ -139,7 +149,7 @@ function History({ workspaceId }: { workspaceId: string }) {
           <h2 id="who-agents" className="text-sm font-semibold text-[var(--text)]">{t('agents')}</h2>
           <ul className="flex flex-wrap gap-2">
             {agents.map(who => (
-              <li key={who.key}>
+              <li key={who.key} className="flex items-stretch gap-1">
                 <button type="button" aria-pressed={filters.who === who.key} aria-label={t('only', { name: nameOf(who) })} style={tint(who.colour)}
                   onClick={() => setFilters(now => ({ ...now, who: now.who === who.key ? '' : who.key }))}
                   className={cn('option-state min-h-11 rounded-lg border px-3 py-2 text-start text-sm text-[var(--text)]', filters.who === who.key && 'ring-2 ring-[var(--focus)]')}>
@@ -149,6 +159,9 @@ function History({ workspaceId }: { workspaceId: string }) {
                       who.refused ? t('refused', { count: who.refused }) : '', who.stopped ? t('stopped') : ''].filter(Boolean).join(' · ')}
                   </span>
                 </button>
+                {isOwner && switchesOf(who) && <button type="button" aria-label={mayDo('switches', { name: nameOf(who) })} title={mayDo('switches', { name: nameOf(who) })}
+                  onClick={() => openSettings(switchesOf(who)!)}
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]"><Settings aria-hidden="true" size={16} /></button>}
               </li>
             ))}
           </ul>
@@ -216,7 +229,7 @@ function Row({ row, who, name, canUndo, busy, onUndo, onUndoDraft }: {
         <p className="text-xs text-[var(--muted)]">
           <bdi className="font-semibold text-[var(--text)]">{name}</bdi>
           {row.yes && <> · {t(who?.kind === 'self' ? 'turnedOn' : 'yes', { name: row.yes })}</>}
-          {!Number.isNaN(time.getTime()) && <> · <time dateTime={row.at} className="inline-block" dir="auto">{formatDate(time)} {time.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</time></>}
+          {!Number.isNaN(time.getTime()) && <> · <time dateTime={row.at} className="inline-block" dir="auto">{formatDate(time)} {time.toLocaleTimeString(screenLocale(), { hour: '2-digit', minute: '2-digit' })}</time></>}
           {row.undone && <> · <strong>{t('undone')}</strong></>}
         </p>
       </div>
