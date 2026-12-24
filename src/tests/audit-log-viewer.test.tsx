@@ -80,3 +80,44 @@ test('audit results are cleared when the signed-in user changes', async t => {
   next(Response.json({ logs: [] }));
   await waitFor(() => assert.ok(view.getByText('No audit records match your current criteria.')));
 });
+
+test('#1335 E14: the export needs a reason, sends the filters, and a refusal does not hide the list', async t => {
+  setComponentWorkspace();
+  const sent: Record<string, unknown>[] = [];
+  let reply = () => Response.json({ message: 'Sign in again with two-step verification' }, { status: 403 });
+  t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL, options?: RequestInit) => {
+    if (!String(input).endsWith('/export')) return Response.json({ logs: [{ id: 'a', action: 'MEMBER_ADDED', details: 'Added a member', timestamp: '2026-03-01T12:00:00Z' }] });
+    sent.push(JSON.parse(String(options?.body)));
+    return reply();
+  });
+  let reason: string | null = null;
+  const prompt = window.prompt;
+  const saved: string[] = [];
+  const [create, revoke] = [URL.createObjectURL, URL.revokeObjectURL];
+  window.prompt = () => reason;
+  URL.createObjectURL = () => { saved.push('file'); return 'blob:x'; };
+  URL.revokeObjectURL = () => {};
+  t.after(() => { window.prompt = prompt; URL.createObjectURL = create; URL.revokeObjectURL = revoke; });
+  const view = render(<AuditLogViewer />);
+  await waitFor(() => assert.ok(view.getByText('Added a member')));
+  const button = () => view.getByRole('button', { name: 'Export who, what and when' }) as HTMLButtonElement;
+  const press = async () => { await act(async () => { fireEvent.click(button()); }); await waitFor(() => assert.equal(button().disabled, false)); };
+
+  await press();
+  assert.equal(view.queryByRole('alert'), null, 'closing the question is not a mistake');
+  reason = 'short';
+  await press();
+  assert.match(view.getByRole('alert').textContent || '', /at least 8 characters/);
+  assert.equal(sent.length, 0);
+  reason = 'Yearly access review';
+  await press();
+  assert.match(view.getByRole('alert').textContent || '', /two-step/);
+  assert.ok(view.getByText('Added a member'), 'the list stays');
+  assert.equal(saved.length, 0);
+  reply = () => new Response('timestamp\r\n', { headers: { 'X-Truncated': 'false' } });
+  await press();
+  assert.equal(view.queryByRole('alert'), null);
+  assert.equal(saved.length, 1);
+  assert.equal(sent[1].reason, 'Yearly access review');
+  assert.ok(!('limit' in sent[1]));
+});

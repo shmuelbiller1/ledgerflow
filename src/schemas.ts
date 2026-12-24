@@ -455,6 +455,7 @@ export const AdminWorkspaceDefaultsSchema = /* @__PURE__ */ (() => z.object({
 /** B5: preview the edited defaults before any workspace is changed. */
 export const AdminWorkspaceDefaultsPreviewSchema = /* @__PURE__ */ (() => z.object({
   defaults: AdminWorkspaceDefaultsSchema,
+  startAfter: z.string().max(200).optional(),
 }).strict())();
 
 /** B5: apply the defaults to a chosen set of workspaces (the safe-preview targets). */

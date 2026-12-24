@@ -108,3 +108,27 @@ test('D4: compares current stored policy against the proposed canonical entitlem
   assert.equal(report.summary.comparisonDiffers, 4);
   assert.ok(report.summary.comparisonNeedsOwnerReview >= 3);
 });
+
+test('the proposed outcome is what enforcement answers: ended bypass dates and preserved access over a stale plan', () => {
+  const report = analyzeGrantMigration({
+    workspaces: [
+      { id: 'ws_until', uid: 'u1', plan: 'pro', bypassBilling: true, bypassBillingUntil: '2026-01-01T00:00:00.000Z' },
+      { id: 'ws_kept', uid: 'u2', plan: 'enterprise', bypassBilling: false, legacyBypassBilling: true, planBeforeGrant: 'free' },
+    ],
+    platformGrants: [], auditLogs: [],
+  }, now);
+  const row = (id) => report.comparison.find((item) => item.workspaceId === id).proposed;
+  assert.equal(row('ws_until').billingBypassed, false, 'a bypass whose date has passed gives nothing');
+  assert.equal(row('ws_kept').billingBypassed, true);
+  assert.equal(row('ws_kept').effectivePlan, 'free', 'the ended grant’s Enterprise plan is not kept');
+});
+
+test('a tester grant and its own audit row are not a discrepancy; one audit-only workspace is flagged once', () => {
+  const audit = (id, entityId) => ({ id, action: 'ADMIN_ACCESS_GIVEN', entityId, details: { description: 'Gave tester access' } });
+  const report = analyzeGrantMigration({
+    workspaces: [{ id: 'ws1', uid: 'u1', plan: 'free' }, { id: 'ws2', uid: 'u2', plan: 'free' }],
+    platformGrants: [{ id: 'g1', uid: 'u1', kind: 'tester', scope: 'all_owned_workspaces', status: 'revoked', expiresAt: null }],
+    auditLogs: [audit('a1', 'ws1'), audit('a2', 'ws2'), audit('a3', 'ws2')],
+  }, now);
+  assert.deepEqual(report.items.filter((i) => i.category === 'tester_audit_only').map((i) => i.workspaceId), ['ws2']);
+});
