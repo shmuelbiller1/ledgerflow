@@ -1,4 +1,5 @@
 import type { AccountingPeriod, Transaction, TransactionLine, ChartAccount } from '../types';
+import { isCostOfGoods } from './costOfGoods';
 import { convertMinorUnits, currencyDigits, minorUnitRate } from './currencyMinorUnits';
 
 /**
@@ -419,7 +420,7 @@ export function calculateNetIncome(
 
       const amt = lineAmount(l, t, homeCurrency);
 
-      const isCogs = acc.type === 'cost_of_goods' || acc.category === 'COGS' || acc.category === 'Direct Costs' || acc.role === 'cogs';
+      const isCogs = isCostOfGoods(acc);
 
       if (acc.type === 'income' || acc.type === 'revenue') {
         income += -amt;

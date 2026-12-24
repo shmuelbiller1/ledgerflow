@@ -24021,7 +24021,7 @@
     },
     {
       "id": "express-route:src/server/routes/metricsAuditRoutes.ts:app.get \"/api/v1/metrics\"#1",
-      "fingerprint": "67c0b31d56c800163f3821ea7ba733fbc8171d983b861bde3563285606597829",
+      "fingerprint": "84ee62a3e2fe5288c2310862c2af71f790e757804e83fcea1994cb29a9f240f1",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",

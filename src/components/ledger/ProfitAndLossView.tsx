@@ -9,7 +9,7 @@ import { useReportMoney } from '../../hooks/useReportMoney';
 import { toast } from 'sonner';
 import { exportPlToExcel } from '../../lib/plExport';
 import { isPostable, lineAmount, calculateNetIncome, isTransactionInDateRange } from '../../lib/txFilters';
-import { resolveAccountRole } from '../../lib/accountUtils';
+import { isCostOfGoods } from '../../lib/costOfGoods';
 import { budgetPL } from '../../lib/budgetStatement';
 import ReportNote from '../reporting/ReportNote';
 import type { SavedBudget } from '../../lib/budgetActual';
@@ -275,7 +275,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
             continue;
           }
 
-          const isCogs = acc.type === 'cost_of_goods' || acc.category === 'COGS' || acc.category === 'Direct Costs' || resolveAccountRole(acc) === 'cogs';
+          const isCogs = isCostOfGoods(acc);
 
           if (acc.type === 'income' || acc.type === 'revenue') {
             const amount = -amt;
