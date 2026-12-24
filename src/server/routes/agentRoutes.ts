@@ -23,12 +23,13 @@ import {
   exchangeAgentGrantCode, listAgentGrants, recordAgentGrantError, refreshAgentGrantToken, revokeAgentGrant,
   type AgentRequest,
 } from '../auth/agentGrant';
+import { agentRecordingSchema, setAgentRecording } from '../services/partnerRecording';
 import {
   partnerCapabilities, parsePartnerReportQuery,
   partnerReadReport, partnerReportDefinition, partnerReportParamsFor, proposePartnerBill, runPartnerOperation, submitPartnerEvidence,
 } from '../services/agentPartner';
 import { partnerReadBooks } from '../services/agentBooks';
-import { partnerFindAction, partnerPrepareDrafts } from '../services/agentPrepare';
+import { partnerFindAction, partnerPrepareDrafts, partnerRecordDraft } from '../services/agentPrepare';
 import { answerQuestions, partnerAskQuestions, waitingQuestions } from '../services/agentQuestions';
 import {
   partnerGetStatus, partnerListStatus, partnerListWorkRequests, createPartnerWorkRequest, workRequestBudget, setPartnerScheduleEnabled, removePartnerSchedule,
@@ -300,6 +301,13 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
     res.status(result.created ? 201 : 200).json({ status: 'success', ...result, correlationId: correlationFor(req) });
   });
 
+  // E16: record that same prepared work by its number; refused and shown again if anything changed in between.
+  surface.post('/drafts/:draftId/record', async (req, res) => {
+    const context = agentGrantContext(req);
+    const result = await runPartnerOperation(db, context, 'drafts.record', async () => partnerRecordDraft(db, context, req.params.draftId, req.body), { budgetKind: 'proposal' });
+    res.json({ status: 'success', ...result, correlationId: correlationFor(req) });
+  });
+
   surface.post('/questions', async (req, res) => {
     const context = agentGrantContext(req);
     const result = await runPartnerOperation(db, context, 'drafts.prepare', async () => partnerAskQuestions(db, context, req.body));
@@ -402,6 +410,18 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
       const normalized = normalizeAgentError(error);
       res.status(normalized.status).json({ status: 'error', code: normalized.code, message: normalized.message });
     }
+  });
+
+  app.patch('/api/v1/workspaces/:workspaceId/connected-apps/:grantId/recording', authenticate, requireWorkspaceRole(['owner']), async (req, res) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    try {
+      const parsed = agentRecordingSchema.safeParse(req.body);
+      if (!parsed.success) return sendSettingsError(res, new AgentGrantRefused('Invalid recording setting', 400, 'INVALID_INPUT', parsed.error.issues));
+      const user = requestUser(req);
+      const grant = await setAgentRecording(db, String(req.params.workspaceId), String(req.params.grantId),
+        { uid: user.uid, ...(user.email ? { email: user.email } : {}) }, parsed.data);
+      res.json({ status: 'success', grant });
+    } catch (error) { sendSettingsError(res, error); }
   });
 
   app.patch('/api/v1/workspaces/:workspaceId/connected-apps/:grantId/schedules/:scheduleId', authenticate, requireWorkspaceRole(['owner']), async (req, res) => {

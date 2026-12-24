@@ -33,7 +33,8 @@ export const PARTNER_OPERATIONS = [
   { name: 'books.read', version: 1, method: 'POST', path: '/books/{read}', write: false, description: 'Read entries, invoices, bills, customers, vendors, bank lines, other records and reports with detail. Tax numbers and full bank numbers stay hidden.' },
   { name: 'evidence.submit', version: 1, method: 'POST', path: '/evidence', write: true, description: 'Submit one structured piece of evidence under the grant’s allowed source.' },
   { name: 'bills.propose', version: 1, method: 'POST', path: '/proposals/bill', write: true, description: 'Draft one draft bill proposal in the person’s review sandbox. Never accepts or posts it.' },
-  { name: 'drafts.prepare', version: 1, method: 'POST', path: '/drafts', write: true, description: 'Find an action and prepare up to 50 of them as drafts for the person to accept, change or drop. Never records them.' },
+  { name: 'drafts.prepare', version: 1, method: 'POST', path: '/drafts', write: true, description: 'Find an action and prepare up to 50 of them. A person accepts, changes or drops each one; when the owner turned on recording alone for this connection, work inside the owner’s limits is recorded at once and the rest waits as a draft.' },
+  { name: 'drafts.record', version: 1, method: 'POST', path: '/drafts/{draftId}/record', write: true, description: 'Record work this grant prepared, in two steps: prepare, then record that same work by its number. Only when the owner turned on recording what you approve in this app, inside the owner’s limits, and marked through the connection. If anything changed in between it is refused and shown again.' },
   { name: 'work.request', version: 1, method: 'POST', path: '/work-requests', write: true, description: 'Ask the consenting person to review evidence or prepare a draft bill; never decides it.' },
   { name: 'status.read', version: 1, method: 'GET', path: '/status', write: false, description: 'Read the status of the grant’s own evidence, work requests and proposal links.' },
 ] as const;
@@ -50,7 +51,7 @@ export function withNeededOperations(operations: readonly PartnerOperation[]): P
   if (all.has('bills.propose')) all.add('evidence.submit');
   return PARTNER_OPERATION_NAMES.filter(name => all.has(name));
 }
-export const PARTNER_EXPLICIT_OPERATIONS: readonly PartnerOperation[] = ['books.read', 'evidence.submit', 'bills.propose', 'drafts.prepare', 'work.request'];
+export const PARTNER_EXPLICIT_OPERATIONS: readonly PartnerOperation[] = ['books.read', 'evidence.submit', 'bills.propose', 'drafts.prepare', 'drafts.record', 'work.request'];
 
 /** `drafts.prepare` can be kept to some kinds of work. A connection without a choice may prepare all of them. */
 export const PARTNER_WORK_KINDS = ['sales', 'purchases', 'payments', 'bank', 'entries', 'stock', 'projects', 'details'] as const;
@@ -60,7 +61,7 @@ export const PARTNER_MCP_TOOL_NAMES = [
   'ledgerflow_capabilities', 'ledgerflow_report_profit_and_loss', 'ledgerflow_report_balance_sheet',
   'ledgerflow_report_trial_balance', 'ledgerflow_report_cash_flow',
   'ledgerflow_list_records', 'ledgerflow_get_record', 'ledgerflow_search_records', 'ledgerflow_read_report',
-  'ledgerflow_submit_evidence', 'ledgerflow_propose_bill', 'ledgerflow_find_action', 'ledgerflow_prepare', 'ledgerflow_ask', 'ledgerflow_request_work', 'ledgerflow_list_status', 'ledgerflow_get_status',
+  'ledgerflow_submit_evidence', 'ledgerflow_propose_bill', 'ledgerflow_find_action', 'ledgerflow_prepare', 'ledgerflow_record', 'ledgerflow_ask', 'ledgerflow_request_work', 'ledgerflow_list_status', 'ledgerflow_get_status',
 ] as const;
 
 export const PARTNER_PROHIBITED_OPERATIONS = [
@@ -151,7 +152,7 @@ export const PARTNER_ERROR_CODES = [
   'RATE_LIMITED', 'ROLE_REQUIRED', 'TWO_STEP_REQUIRED', 'ACCOUNT_NOT_FOUND', 'EVIDENCE_NOT_FOUND',
   'EVIDENCE_INCOMPLETE', 'EVIDENCE_ALREADY_PROPOSED', 'PROPOSAL_IN_PROGRESS', 'WORK_REQUEST_LIMIT', 'HANDOFF_ACTIVE',
   'HANDOFF_NOT_FOUND', 'HANDOFF_EXPIRED', 'HANDOFF_CLAIM_REQUIRED', 'HANDOFF_ALREADY_DECIDED',
-  'PERSON_ONLY', 'ASSISTANT_WORLD_SCOPE', 'FORBIDDEN', 'NOT_FOUND',
+  'PERSON_ONLY', 'ASSISTANT_WORLD_SCOPE', 'FORBIDDEN', 'NOT_FOUND', 'DRAFT_CHANGED', 'RECORDING_NOT_ENABLED', 'OUTSIDE_LIMITS', 'CURRENCY_REQUIRED',
   'INTERNAL_ERROR', 'METHOD_NOT_ALLOWED', 'MCP_UNSUPPORTED_VERSION', 'MCP_METHOD_NOT_FOUND',
 ] as const;
 
@@ -218,6 +219,8 @@ export interface PartnerGrantPublic {
   usage: { day: string; requests: number; evidence: number; proposals: number };
   schedules: PartnerSchedule[];
   workRequests: PartnerWorkRequestView[];
+  /** E14/E16: off unless the owner turned them on with an amount; missing on old rows */
+  recording?: PartnerRecordingView;
   tokenVersion: number;
 }
 
@@ -256,13 +259,35 @@ export interface PartnerDraftStep {
   reason?: string;
 }
 
-/** The answer to `drafts.prepare`: what was prepared and where the person looks at it. `recorded` is always false. */
+/** The owner's switch for recording alone or through the app, with the amount above which LedgerFlow always asks and an optional day total. */
+export interface PartnerRecordingSwitch {
+  enabled?: boolean;
+  byUid?: string;
+  at?: string;
+  askAboveCents?: number;
+  /** optional second limit: everything this connection records in one day, in the books' currency */
+  askAbovePerDayCents?: number;
+  currency?: string;
+}
+export interface PartnerRecordingView {
+  recordAlone: PartnerRecordingSwitch | null;
+  throughApp: PartnerRecordingSwitch | null;
+  /** groups of work the connection may record; missing means the default everyday groups */
+  groups?: string[];
+}
+
+/**
+ * The answer to `drafts.prepare` and `drafts.record`: what was prepared and where the person looks at it.
+ * `recorded` is true only when the whole draft was recorded; `revision` is the exact effect the app shows the person.
+ */
 export interface PartnerDraftView {
   draftId: string;
   sandboxId: string;
   reviewUrl: string;
   created: boolean;
-  recorded: false;
+  recorded: boolean;
+  recordedCount: number;
+  revision: string;
   steps: PartnerDraftStep[];
 }
 
@@ -316,7 +341,7 @@ export interface PartnerCapabilities {
   grant: {
     id: string; operations: PartnerOperation[]; work?: PartnerWorkKind[]; fields: PartnerReportField[]; sources: string[];
     purpose: string; budget: PartnerBudget; usage: PartnerGrantPublic['usage']; expiresAt: string;
-    plan: string; schedules: PartnerSchedule[];
+    plan: string; schedules: PartnerSchedule[]; recording: PartnerRecordingView;
   };
   reports: Array<typeof PARTNER_REPORTS[number]>;
   operations: Array<typeof PARTNER_OPERATIONS[number]>;

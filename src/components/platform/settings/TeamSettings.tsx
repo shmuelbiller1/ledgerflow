@@ -372,7 +372,7 @@ function ScopedTeamSettings() {
           </button>
         </div>
 
-        {loading && !listShown ? (
+        {loading && !listShown && members.length === 0 ? (
           <div className="py-8 text-center text-xs text-[var(--muted)] font-mono">{t('teamSettings.loadingTeamMembersRoles')}</div>
         ) : (
           <div className="space-y-2">

@@ -556,5 +556,19 @@
   "connectedAppsPanel.scheduleNotDeleted": "Schedule could not be deleted",
   "billingSettings.signChoosePlan": "Sign in to choose a plan.",
   "billingSettings.planCouldNotLoadedSo": "The plan could not be loaded, so it cannot be changed here right now.",
-  "billingSettings.loadPlanAgain": "Load the plan again"
+  "billingSettings.loadPlanAgain": "Load the plan again",
+  "connectedAppsPanel.recordingTitle": "Recording in the books",
+  "connectedAppsPanel.recordAloneTitle": "Record alone",
+  "connectedAppsPanel.recordAloneNote": "It records the work it prepared without asking you, up to this amount. Anything above, unsure or capped by the rules waits as a draft.",
+  "connectedAppsPanel.throughAppTitle": "Record what I approve in this app",
+  "connectedAppsPanel.throughAppNote": "“What I approve in this app goes into my books.” The app prepares, then records that same work; entries say “through (name of the connection)”, never that you approved them.",
+  "connectedAppsPanel.recordingCouldNotBeUpdated": "Recording could not be updated",
+  "connectedAppsPanel.recordingOn": "On, always asks above {amount}",
+  "connectedAppsPanel.recordingOff": "Off",
+  "connectedAppsPanel.recordingSavedOn": "{title}: on",
+  "connectedAppsPanel.recordingSavedOff": "{title}: off",
+  "connectedAppsPanel.alwaysAskAboveHome": "Always ask me above ({home})",
+  "connectedAppsPanel.saveAmount": "Save amount",
+  "connectedAppsPanel.turnOn": "Turn on",
+  "connectedAppsPanel.turnOff": "Turn off"
 }

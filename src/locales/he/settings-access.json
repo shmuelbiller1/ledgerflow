@@ -556,5 +556,19 @@
   "connectedAppsPanel.scheduleNotDeleted": "לא ניתן היה למחוק את התזמון",
   "billingSettings.signChoosePlan": "יש להתחבר כדי לבחור תוכנית.",
   "billingSettings.planCouldNotLoadedSo": "לא ניתן היה לטעון את התוכנית, ולכן אי אפשר לשנות אותה כאן כרגע.",
-  "billingSettings.loadPlanAgain": "טעינת התוכנית מחדש"
+  "billingSettings.loadPlanAgain": "טעינת התוכנית מחדש",
+  "connectedAppsPanel.recordingTitle": "רישום בספרים",
+  "connectedAppsPanel.recordAloneTitle": "רישום לבד",
+  "connectedAppsPanel.recordAloneNote": "זה רושם את העבודה שהוכינה בלי לשאול אותך, עד לסכום הזה. כל מה שמעל, לא בטוח או שמוגבל על ידי הכללים ממתין כטיוטה.",
+  "connectedAppsPanel.throughAppTitle": "רישום מה שאני מאשר באפליקציה הזו",
+  "connectedAppsPanel.throughAppNote": "״מה שאני מאשר באפליקציה הזו נכנס לספרים שלי.״ האפליקציה מכינה, ואז רושמת את אותה עבודה; הרישומים אומרים ״דרך (שם החיבור)״, לעולם לא שאתה אישרת אותם.",
+  "connectedAppsPanel.recordingCouldNotBeUpdated": "לא ניתן היה לעדכן את הרישום",
+  "connectedAppsPanel.recordingOn": "פעיל, תמיד שואל מעל {amount}",
+  "connectedAppsPanel.recordingOff": "כבוי",
+  "connectedAppsPanel.recordingSavedOn": "{title}: פעיל",
+  "connectedAppsPanel.recordingSavedOff": "{title}: כבוי",
+  "connectedAppsPanel.alwaysAskAboveHome": "תמיד שאל אותי מעל ({home})",
+  "connectedAppsPanel.saveAmount": "שמירת הסכום",
+  "connectedAppsPanel.turnOn": "הפעלה",
+  "connectedAppsPanel.turnOff": "כיבוי"
 }

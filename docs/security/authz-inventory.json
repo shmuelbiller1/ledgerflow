@@ -543,6 +543,10 @@
     },
     {
       "method": "POST",
+      "path": "/api/v1/agent/v1/drafts/:draftId/record"
+    },
+    {
+      "method": "POST",
       "path": "/api/v1/agent/v1/evidence"
     },
     {
@@ -1604,6 +1608,10 @@
     {
       "method": "DELETE",
       "path": "/api/v1/workspaces/:workspaceId/connected-apps/:grantId"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/workspaces/:workspaceId/connected-apps/:grantId/recording"
     },
     {
       "method": "DELETE",
@@ -21931,6 +21939,28 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/server/routes/agentRoutes.ts:app.patch '/api/v1/workspaces/:workspaceId/connected-apps/:grantId/recording'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/agentRoutes.ts",
+      "operation": "app.patch '/api/v1/workspaces/:workspaceId/connected-apps/:grantId/recording'",
+      "fingerprint": "777667d8e91793f71b27c27994cad8beb34a35d0bdf0ad4b48036a108295ff69",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "PATCH",
+        "pathExpression": "'/api/v1/workspaces/:workspaceId/connected-apps/:grantId/recording'",
+        "middleware": [
+          "authenticate",
+          "requireWorkspaceRole(['owner'])"
+        ],
+        "guardCallCandidates": [
+          "requireWorkspaceRole"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/server/routes/agentRoutes.ts:app.patch '/api/v1/workspaces/:workspaceId/connected-apps/:grantId/schedules/:scheduleId'#1",
       "kind": "express-route",
       "source": "src/server/routes/agentRoutes.ts",
@@ -22251,6 +22281,23 @@
       "details": {
         "method": "POST",
         "pathExpression": "'/drafts'",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/agentRoutes.ts:surface.post '/drafts/:draftId/record'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/agentRoutes.ts",
+      "operation": "surface.post '/drafts/:draftId/record'",
+      "fingerprint": "3338cbb67ea66206452fd90f0187372314770824a37b0ee83a7797e012ac2718",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/drafts/:draftId/record'",
         "middleware": [],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
