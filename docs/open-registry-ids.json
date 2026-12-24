@@ -3633,5 +3633,8 @@
   "docs/FOR_YOU.md:Which model reads real people's setup? DeepSeek V4.1 Flash with thinking off (`deepseek-v4p1-flash-1214`, `none`) did as well and is a little faster. But you decided that real customers' data goes to OpenAI, not Arena, a": "OPEN-3632",
   "docs/FOR_YOU.md:Which model reads receipts? DeepSeek V4.1 Flash read 19 of 20 test receipts fully right, Luna 11 to 13, for about 0.1¢ against 0.04¢ each. The same question about whose servers applies. *AI #1 passed on your answer (24 D": "OPEN-3633",
   "docs/FOR_YOU.md:May Terra go? You asked to drop it. It is only the backup when Luna fails. Astra in its place costs 8 times as much per word. You then named Luna or DeepSeek as the backup. On 97 hard questions Luna got 93 or 94 right an": "OPEN-3634",
-  "docs/FOR_YOU.md:How many failed plans a day? A plan that fails costs the person nothing, but it costs you a little. *Default: after 5 failed plans in 24 hours that person waits a day.*": "OPEN-3635"
+  "docs/FOR_YOU.md:How many failed plans a day? A plan that fails costs the person nothing, but it costs you a little. *Default: after 5 failed plans in 24 hours that person waits a day.*": "OPEN-3635",
+  "tracker:docs/TRACKER.md:HARD-14": "OPEN-3636",
+  "github:1620:SF-10": "OPEN-3637",
+  "docs/FOR_YOU.md:24 Dec — US use tax: is stock bought to resell? (#1672)": "OPEN-3638"
 }
