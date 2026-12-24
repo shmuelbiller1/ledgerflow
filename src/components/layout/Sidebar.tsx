@@ -11,6 +11,7 @@ import { APP_TABS, isTabVisible } from '../../config/registry';
 import { DAILY_TOOL_IDS, DAILY_TOOL_LABELS } from '../../config/businessNavigation';
 import AllToolsMenu from './AllToolsMenu';
 import { loadDrafts, UNFINISHED_EVENT } from '../../lib/unfinishedWork';
+import { listFormDrafts } from '../../lib/formDrafts';
 import BookmarksGroup from './BookmarksGroup';
 import DraftsToReview from './DraftsToReview';
 import { createRetryableLazy } from '../../lib/lazyWithRetry';
@@ -96,14 +97,14 @@ const Sidebar = React.memo(({
   const recommendedIds = recommendations.map(tab => tab.id);
   const dailyReorder = useDragReorder({ ids: dailyIds, labelFor: dailyLabel, onMove: dailyOrder.move, onStep: (id, delta) => dailyOrder.step(id, delta, dailyIds) });
   const recommendedReorder = useDragReorder({ ids: recommendedIds, labelFor: toolLabel, onMove: recommendedOrder.move, onStep: (id, delta) => recommendedOrder.step(id, delta, recommendedIds) });
-  const [hasUnfinished, setHasUnfinished] = React.useState(() => loadDrafts(uid, currentWorkspaceId || 'none').length > 0);
+  const [hasUnfinished, setHasUnfinished] = React.useState(false);
   React.useEffect(() => {
-    const reload = () => setHasUnfinished(loadDrafts(uid, currentWorkspaceId || 'none').length > 0);
+    const reload = () => setHasUnfinished(loadDrafts(uid, currentWorkspaceId || 'none').length > 0 || listFormDrafts(user?.uid, currentWorkspaceId).length > 0);
     reload();
     window.addEventListener(UNFINISHED_EVENT, reload);
     window.addEventListener('storage', reload);
     return () => { window.removeEventListener(UNFINISHED_EVENT, reload); window.removeEventListener('storage', reload); };
-  }, [uid, currentWorkspaceId]);
+  }, [uid, user?.uid, currentWorkspaceId]);
 
   // D-92: the old "Worlds" box mixed two different things. It now says what it shows —
   // your projects when there are any, otherwise the balance of each account type — and it
