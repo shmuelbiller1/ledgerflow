@@ -75,7 +75,7 @@ Details and how to repeat each one: `docs/eval/hard-test-2026-12-23.md`.
 - [x] HARD-3 (Medium) · Luna sometimes read cents as dollars (2 of 86 answers), and the calculator lost the third digit of currencies that have one. fixed in #1592 (16dab0637).
 - [x] HARD-4 (Medium) · Searching the commands for a transfer between two bank accounts did not offer `journal.create`. fixed in #1592 (16dab0637).
 - [ ] HARD-5 (Medium) · The profit and loss shows a cost of goods total of 0 when that account is typed `expense`, so gross profit is too high (`src/server/reports/computeReports.ts`).
-- [ ] HARD-6 (Medium) · The budget report sets one month's figures against the whole year's budget, and counts only credit notes as income (`src/server/reports/budgetActual.ts`).
+- [x] HARD-6 (Medium) · The budget report sets one month's figures against the whole year's budget, and counts only credit notes as income (`src/server/reports/budgetActual.ts`). **Fixed in #1603 (7fd1cfacc).**
 - [ ] HARD-7 (Medium) · A question to the chat sends about 55,000 input tokens, and the provider's limit a minute is shared by all customers. Sending less is what lets more people ask at once.
 
 # COMMANDS AND THE ASSISTANT — the plan (owner, 15 Nov 2026)
