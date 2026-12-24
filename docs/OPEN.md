@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-24 · Rows scanned: 2866 · Open: 418 (source-stated P0–P2: 67, unrated: 332, backlog P3: 19) · Decided: 1 · Done: 936 · Duplicates merged: 418
+Generated: 2026-12-24 · Rows scanned: 2866 · Open: 414 (source-stated P0–P2: 63, unrated: 332, backlog P3: 19) · Decided: 1 · Done: 940 · Duplicates merged: 418
 
 ## How to read this
 
@@ -35,16 +35,16 @@ Generated: 2026-12-24 · Rows scanned: 2866 · Open: 418 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 195 | listed and unticked in the source file |
-| In progress | 111 | started, not finished ([~]) |
+| Still open in its source | 192 | listed and unticked in the source file |
+| In progress | 110 | started, not finished ([~]) |
 | Waiting for an owner | 37 | questions/decisions that need the owner first |
 | Needs re-verification | 6 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 69 | parked on purpose ([P]) |
-| **Total open** | **418** | sum of the rows above |
+| **Total open** | **414** | sum of the rows above |
 
-Severity coverage of those 418: **332 carry no severity** (no source states a grade — the check pass assigns it), 67 are source-graded P0–P2, 19 are P3 backlog.
+Severity coverage of those 414: **332 carry no severity** (no source states a grade — the check pass assigns it), 63 are source-graded P0–P2, 19 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 1 of 1 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 1 unclear; 0 cited rows not yet read. The other 417 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 1 of 1 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 1 unclear; 0 cited rows not yet read. The other 413 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 How bad the 0 code-verified-still-open rows are, judged from the code: .
 
@@ -53,15 +53,15 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 | Severity | Open |
 |---|---|
 | P0 | 18 |
-| P1 | 36 |
-| P2 | 13 |
+| P1 | 34 |
+| P2 | 11 |
 | P3 | 19 |
 | unrated | 332 |
 
 | Owner | Open |
 |---|---|
-| AI #1 | 149 |
-| unassigned | 124 |
+| AI #1 | 147 |
+| unassigned | 122 |
 | AI #3 | 65 |
 | Owner | 37 |
 | AI #7 | 16 |
@@ -72,10 +72,10 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 
 | Status | Open |
 |---|---|
-| in-progress | 111 |
+| in-progress | 110 |
 | needs-owner | 37 |
 | needs-verification | 6 |
-| open | 195 |
+| open | 192 |
 | parked | 69 |
 
 ## Code check — 1 open rows read against the code (0 still open · 0 fixed · 1 unclear)
@@ -86,7 +86,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 |---|---|---|---|---|---|
 | OPEN-199 | unclear | none | P2 | src/services/strategicEngine.ts:634 | strategicEngine:634 EOQ calc catch /* Safe fallback */ — diagnostic metric, eoq stays 0. — VERDICT STALE: src/services/strategicEngine.ts:634 beyond EOF (258 lines) — file shrank, verify |
 
-## Open — source-stated P0–P2 (67) — work these first
+## Open — source-stated P0–P2 (63) — work these first
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -109,9 +109,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3598 | P0 | unassigned | open | BUG-17 — Receipt ingestion overwrites `taxIsCost` category dimension, drops `world` on extra lines, and breaks JPY tolerance (`src/lib/receiptIngestion.ts`) | GitHub #1671 (BUG-17) | no code cited | GitHub #1671:0 · source ID BUG-17 |
 | OPEN-3599 | P0 | unassigned | open | BUG-18 — `taxSummaryReport` counts US non-claimable purchase tax under `Input Tax (Purchases)` (`src/server/services/registeredComplianceReports.ts`) | GitHub #1671 (BUG-18) | no code cited | GitHub #1671:0 · source ID BUG-18 |
 | OPEN-037 | P1 | unassigned | in-progress | P1.2 (OPEN-037) Define approved primary, secondary, destructive, icon, link/quiet, toggle, tab/segmented, dropdown/menu, inline edit and upload variants; consistent size, spacing, label, affordance, disabled/loading/focu | GitHub #1333 (P1.2) | no code cited | GitHub #1333:0 · source ID P1.2 · #1457, #1465 |
-| OPEN-038 | P1 | unassigned | in-progress | P1.3 (OPEN-038) Keep visual cues in resting state: clickable text visibly interactive, menu trigger identifiable, icon-only controls recognizable and accessibly labeled, editable vs read-only distinguishable. Do not turn | GitHub #1333 (P1.3) | no code cited | GitHub #1333:0 · source ID P1.3 · #1457, #1465 |
 | OPEN-040 | P1 | unassigned | in-progress | P1.5 (OPEN-040) Standardize visible focus, keyboard operation, touch targets and loading feedback; keep reduced motion, RTL and screen-reader semantics. Use minimum AA normal text 4.5:1, large text 3:1 and applicable non | GitHub #1333 (P1.5) | no code cited | GitHub #1333:0 · source ID P1.5 · #1333 |
-| OPEN-041 | P1 | unassigned | in-progress | P1.6 (OPEN-041) Audit native file inputs, clickable labels, links, summaries, div/span/row onClick, role=button, dropdown triggers, custom inputs, table sort/action buttons, text edits and icon actions, not just JSX butt | GitHub #1333 (P1.6) | no code cited | GitHub #1333:0 · source ID P1.6 · #1457, #1465 |
 | OPEN-043 | P1 | unassigned | in-progress | P1.8 (OPEN-043) Record starting counts by area and control type: total controls, shared vs custom, native file inputs, unclassified clickable elements, selected controls, approved exceptions, and confirmed visual defects | GitHub #1333 (P1.8) | no code cited | GitHub #1333:0 · source ID P1.8 · #1457, #1465 |
 | OPEN-044 | P1 | unassigned | in-progress | P1.9 (OPEN-044) Migrate mechanically safe repeated controls by area in batches: Sales/Purchases, Banking/Reconciliation, Journal/Accounts, Reports/Settings, Inbox/Documents/Support, Payroll/Inventory/Assets/Projects, oth | GitHub #1333 (P1.9) | no code cited | GitHub #1333:0 · source ID P1.9 · #1457, #1465 |
 | OPEN-046 | P1 | unassigned | open | P1.11 (OPEN-046) Verify shared primitives do not introduce unnecessary bundle growth, duplicate libraries, repeated queries or slower screens. Reuse existing lazy loading and performance budgets; no arbitrary budget incr | GitHub #1333 (P1.11) | no code cited | GitHub #1333:0 · source ID P1.11 |
@@ -151,9 +149,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3580 | P2 | AI #7 | open | (medium) A long run. A command that plays for as many minutes as asked, and a short play (under one minute) in the normal tests. | GitHub #1659 | no code cited | GitHub #1659:0 |
 | OPEN-199 | P2 | AI #4 | needs-verification | silent-catch src/services/strategicEngine.ts:634 — (anonymous) | docs/BUG_PATTERNS.md | unclear — needs a human | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. safe fallback for an advisory figure, strategicEngine.ts:634 · src/services/strategicEngine.ts:634 beyond EOF (258 lines) — file shrank, verify |
 | OPEN-3555 | P2 | AI #1 | open | HARD-11 (Medium) · The screens and services that change most have no room left under the 800 lines a file may have (`Sales.tsx` 799, `estimates.ts` 799, `ReconciliationView.tsx` 787, `Purchases.tsx` 788, `BillModal.tsx`  | docs/TRACKER.md (HARD-11) | no code cited | docs/TRACKER.md:91 · source ID HARD-11 |
-| OPEN-3627 | P2 | AI #1 | open | OR-2 (Medium) · No help page says how to connect an outside assistant, what it may do and how to stop it. The screen is Settings, Developer, Connected apps (`ConnectedAppsPanel.tsx`), which an ordinary owner does not fin | docs/TRACKER.md (OR-2) | no code cited | docs/TRACKER.md:101 · source ID OR-2 |
-| OPEN-3628 | P2 | AI #1 | open | OR-3 (Medium) · An owner's own fields can be filled in on invoices, bills and entries, but afterwards they are seen only by opening that one record: no list, search, export or report shows them (`customFieldColumns` is u | docs/TRACKER.md (OR-3) | no code cited | docs/TRACKER.md:102 · source ID OR-3 |
-| OPEN-3629 | P2 | AI #1 | open | OR-4 (Medium) · "Undo all" on "Who did what" works for one draft of an agent. What the program recorded by itself in one night (clear bank matches, approved rules) can be undone only line by line, while `docs/PLAN.md` pr | docs/TRACKER.md (OR-4) | no code cited | docs/TRACKER.md:103 · source ID OR-4 |
+| OPEN-3628 | P2 | AI #1 | in-progress | OR-3 (Medium) · partly in #1676 (01d5adde9): lists, search and files show them. Left: a column in the journal grid, and reports · An owner's own fields can be filled in on invoices, bills and entries, but afterwards they | docs/TRACKER.md (OR-3) | no code cited | docs/TRACKER.md:102 · source ID OR-3 · #1676 |
 | OPEN-3572 | P2 | AI #1 | open | TAX-2027-CHECK (Medium) Early in January 2027, check the tax tables that end on 31 Dec 2026 again: the US mileage rate for 2027 (not published yet on 21 Dec; `standard-mileage-rates` on irs.gov), the VAT return tables of | docs/TRACKER.md (TAX-2027) | no code cited | docs/TRACKER.md:681 · source ID TAX-2027 · #1639 |
 | OPEN-320 | P2 | AI #6 | open | #1327-b [P2] `src/server/db/pg/sandboxHousekeeping.ts:22` and `assistantTurnExecution.ts:101`: execution | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:108 · #1327 |
 | OPEN-321 | P2 | AI #6 | open | #1327-c [P2] `src/server/services/assistantTurnHandler.ts:175`: confirm the JSONB size margin before keeping the | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:111 · #1327 |
@@ -1292,7 +1288,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 …and 239 more groups (see `--json`).
 
-## Done (936) — kept for audit, not counted as open
+## Done (940) — kept for audit, not counted as open
 
 | ID | Sev | Owner | Title | Source | Evidence |
 |---|---|---|---|---|---|
@@ -1329,7 +1325,9 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-034 | P1 | unassigned | MA11 · The lender package files every FX gain or loss as an asset. The default 8999 account drops out of the income statement and inflates total assets, and the certificate still says VERIFIED · #640 7ca902de7 · fixed in | GitHub #1329 (MA11) | GitHub #1329:0 · source ID MA11 · #640, #1388 · GitHub #1329 closed |
 | OPEN-035 | P1 | unassigned | PT1 · Settings → Payment terms can never be saved by a signed-in user: the screen sends a list, but the server schema only accepts one number · screen #489 cca1a77bc (2 Nov), schema #767 173c8c111 (17 Nov) · fixed in #13 | GitHub #1332 (PT1) | GitHub #1332:0 · source ID PT1 · #489, #767, #1387 · GitHub #1332 closed |
 | OPEN-036 | P1 | unassigned | P1.1 (OPEN-036) Inventory existing shared primitives, CSS, theme tokens and related UI tests before designing changes. Decide the single canonical approach (reuse AsyncButton/ConfirmButton, option-state, InlineEdit, etc. | GitHub #1333 (P1.1) | GitHub #1333:0 · source ID P1.1 · #1457, #1465 |
+| OPEN-038 | P1 | unassigned | P1.3 (OPEN-038) Keep visual cues in resting state: clickable text visibly interactive, menu trigger identifiable, icon-only controls recognizable and accessibly labeled, editable vs read-only distinguishable. Do not turn | GitHub #1333 (P1.3) | GitHub #1333:0 · source ID P1.3 · #1457, #1465, #1676 |
 | OPEN-039 | P1 | unassigned | P1.4 (OPEN-039) Fix selected-state system for tabs, filters, sidebar, segmented controls, report and settings selection, radio/checkbox and menus; selected must stay readable and distinguishable without relying on color  | GitHub #1333 (P1.4) | GitHub #1333:0 · source ID P1.4 · #1457, #1465 |
+| OPEN-041 | P1 | unassigned | P1.6 (OPEN-041) Audit native file inputs, clickable labels, links, summaries, div/span/row onClick, role=button, dropdown triggers, custom inputs, table sort/action buttons, text edits and icon actions, not just JSX butt | GitHub #1333 (P1.6) | GitHub #1333:0 · source ID P1.6 · #1457, #1465, #1676 |
 | OPEN-042 | P1 | unassigned | P1.7 (OPEN-042) Add a TypeScript AST-based frontend inventory tool (reuse Code Atlas infrastructure where practical), output JSON + readable report of file/line, control type, shared primitive/variant, hardcoded colors,  | GitHub #1333 (P1.7) | GitHub #1333:0 · source ID P1.7 · #1457, #1465 |
 | OPEN-045 | P1 | unassigned | P1.10 (OPEN-045) Add architectural CI guard/ratchet for newly introduced unapproved custom control styling, missing accessible names/state semantics, theme bypasses and unsafe variants; documented narrow exceptions with  | GitHub #1333 (P1.10) | GitHub #1333:0 · source ID P1.10 · #1457, #1465 |
 | OPEN-3407 | P1 | unassigned | LB-01 [P1] If the bank transfer fails after the payment is saved, the bill shows paid and the supplier got nothing. Where: `paymentRoutes.ts:344`. How it moved: found 10 Dec (#1325) → checked 22 Dec, still open. — fixed  | GitHub #1513 (LB-01) | GitHub #1513:0 · source ID LB-01 · #1325, #1522 · GitHub #1513 closed |
@@ -1494,9 +1492,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-197 | P2 | AI #4 | silent-catch src/hooks/useTransactionColumnLayout.ts:18 — persistLayout | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage only, useTransactionColumnLayout.ts:18 |
 | OPEN-198 | P2 | AI #4 | silent-catch src/hooks/useTransactionColumnLayout.ts:35 — toggleColumnVisibility | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage only, useTransactionColumnLayout.ts:35 |
 | OPEN-200 | P2 | AI #4 | silent-catch src/stores/useRecentRecordsStore.ts:29 — remember | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage only, useRecentRecordsStore.ts:29 |
-| OPEN-201 | P2 | AI #4 | silent-catch src/stores/useSavedViewsStore.ts:166 — loadViewsFromStorage | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage read falls back to defaults, useSavedViewsStore.ts:166 |
-| OPEN-202 | P2 | AI #4 | silent-catch src/stores/useSavedViewsStore.ts:213 — (anonymous) | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage only, useSavedViewsStore.ts:213 |
-| … | | | 736 more done rows (see `--json`) | | |
+| … | | | 740 more done rows (see `--json`) | | |
 
 ## Frozen audit history (1093 rows across 85 files) — pinned to old code, not live truth
 
@@ -2604,12 +2600,12 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 
 | Source file | Open rows |
 |---|---|
-| docs/TRACKER.md | 148 |
+| docs/TRACKER.md | 146 |
 | docs/coordination/AI-3.md | 45 |
 | GitHub #1671 | 40 |
 | docs/FOR_YOU.md | 34 |
 | docs/TODO_2.md | 20 |
-| GitHub #1333 | 19 |
+| GitHub #1333 | 17 |
 | GitHub #1470 | 15 |
 | GitHub #1067 | 12 |
 | docs/coordination/AI-4.md | 10 |
@@ -2638,4 +2634,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-9.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-24T22:08:16.687Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-24T23:06:55.498Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
