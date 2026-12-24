@@ -206,12 +206,13 @@ export const DATA_CHECKS: DataCheck[] = [
     get label() { return booksShared.t('dataChecks.invoicesBillsPaidMoreThan'); },
     get remedy() { return booksShared.t('dataChecks.checkPaymentsRefundKeepExtra'); },
     run: ({ invoices, bills }) => [
-      ...invoices.map(d => ({ d, type: 'invoice' as const })),
-      ...bills.map(d => ({ d, type: 'bill' as const })),
-    ].filter(({ d }) => (d.amountPaidCents || 0) > (d.amountCents || 0)).map(({ d, type }) => ({
+      ...invoices.filter(d => INVOICE_IS_ISSUED.has(d.status)).map(d => ({ d, type: 'invoice' as const })),
+      ...bills.filter(d => BILL_IS_ISSUED.has(d.status)).map(d => ({ d, type: 'bill' as const })),
+    // BUG-28: a deposit received in advance is money paid too
+    ].map(x => ({ ...x, paid: (x.d.amountPaidCents || 0) + depositAppliedCents(x.d) })).filter(({ d, paid }) => paid > (d.amountCents || 0)).map(({ d, type, paid }) => ({
       id: `overpaid-${type}-${d.id}`, checkId: 'overpaid', severity: 'medium' as const,
       title: type === 'invoice' ? booksShared.t('dataChecks.invoiceOverpaid', { label: label(d) }) : booksShared.t('dataChecks.billOverpaid', { label: label(d) }),
-      description: booksShared.t('dataChecks.paidTotal', { amount: formatCurrency(d.amountPaidCents, d.currency), amount2: formatCurrency(d.amountCents, d.currency) }),
+      description: booksShared.t('dataChecks.paidTotal', { amount: formatCurrency(paid, d.currency), amount2: formatCurrency(d.amountCents, d.currency) }),
       record: { type, id: d.id },
     })),
   },
