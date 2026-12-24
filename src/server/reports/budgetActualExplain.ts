@@ -4,10 +4,11 @@
  * currency or variance. It adds the exact source lines, stored dimension allocations, explicit
  * unassigned costs and accounts that have actual activity but no saved budget.
  */
-import { lineLabelShares, UNLABELLED } from '../../lib/labelShares';
+import { stableLabelValue } from '../../lib/dimensionUtils';
+import { entriesByValueCode, lineLabelShares, UNLABELLED } from '../../lib/labelShares';
 import { isPostable, isTransactionInDateRange, lineAmount } from '../../lib/txFilters';
 import { monthBoundsISO } from '../../lib/calendarDate';
-import type { Transaction } from '../../types';
+import type { DimensionNode, Transaction } from '../../types';
 import { isIncomeAccount } from '../../lib/accountUtils';
 import { computeBudgetActual, ownDirection, type BudgetActualInput, type BudgetActualResult, type BudgetActualSourceLine } from './budgetActual';
 
@@ -90,7 +91,13 @@ function byDimension(
   };
 }
 
-export function explainBudgetActual(input: BudgetActualInput): BudgetActualExplanation {
+/** `values` are the workspace's label values: a line that names one by its name or another name counts with its code. */
+export function explainBudgetActual(asked: BudgetActualInput, values: readonly DimensionNode[] = []): BudgetActualExplanation {
+  const by = asked.dimension;
+  const input = !by ? asked : {
+    ...asked, transactions: entriesByValueCode(asked.transactions, by.dimensionId, values),
+    dimension: { ...by, ...(by.value ? { value: stableLabelValue(by.value, by.dimensionId, values) } : {}) },
+  };
   const report = computeBudgetActual({ ...input, dimension: undefined });
   const byId = new Map(input.transactions.map(tx => [tx.id, tx]));
   const dimension = input.dimension;

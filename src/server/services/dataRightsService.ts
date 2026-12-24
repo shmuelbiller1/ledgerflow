@@ -7,7 +7,7 @@
  * refuses when another owner/member blocks it. Nothing here runs on production data by itself.
  */
 import crypto from 'node:crypto';
-import type { Firestore } from '../db/firestore';
+import type { DocumentData, Firestore, Query } from '../db/firestore';
 import { authAdmin } from '../auth/supabaseAuth';
 import { collectPersonalData } from './personalDataService';
 import { AccountDeletionBlocked, deleteAccount } from './accountDeletionService';
@@ -60,12 +60,11 @@ export async function listDataRightsRequests(
   if (filters.status && !(STATUSES as readonly string[]).includes(filters.status)) throw httpError(400, 'Invalid request status');
   if (filters.subjectUid && !ID_SHAPE.test(filters.subjectUid)) throw httpError(400, 'Invalid subject user id');
   const limit = Math.min(200, Math.max(1, Math.trunc(Number(filters.limit) || 100)));
-  const col = db.collection('dataRightsRequests');
-  const snap = filters.status && filters.subjectUid
-    ? await col.where('status', '==', filters.status).where('subjectUid', '==', filters.subjectUid).limit(limit).get()
-    : filters.status ? await col.where('status', '==', filters.status).limit(limit).get()
-      : filters.subjectUid ? await col.where('subjectUid', '==', filters.subjectUid).limit(limit).get()
-        : await col.limit(limit).get();
+  // newest first in the database: a limit on an unordered list could leave out the request that came in today
+  let query: Query<DocumentData> = db.collection('dataRightsRequests').orderBy('createdAt', 'desc');
+  if (filters.status) query = query.where('status', '==', filters.status);
+  if (filters.subjectUid) query = query.where('subjectUid', '==', filters.subjectUid);
+  const snap = await query.limit(limit).get();
   return snap.docs.map(d => d.data() as DataRightsRequest)
     .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, limit);
 }

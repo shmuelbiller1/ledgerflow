@@ -59,5 +59,7 @@ export function labelOpeningOf(opening: BalancesAsOf, dimensionId: string, value
   };
   // asked for "Unassigned" itself: those lines are the value's (getLineDimension answers "Unassigned"), none are left over
   if (value === UNASSIGNED) return { value: unlabelled.cents as OpeningCents, notLabelled: {}, notLabelledLines: 0 };
-  return { value: (values && Object.hasOwn(values, value) ? values[value] : {}) as OpeningCents, notLabelled: unlabelled.cents, notLabelledLines: unlabelled.lines };
+  const same = (other: string) => other.normalize('NFC').toLowerCase() === value.normalize('NFC').toLowerCase();
+  const mine = values && Object.keys(values).find(same);
+  return { value: (mine !== undefined ? values![mine] : {}) as OpeningCents, notLabelled: unlabelled.cents, notLabelledLines: unlabelled.lines };
 }

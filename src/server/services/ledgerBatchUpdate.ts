@@ -11,6 +11,7 @@
  * command (`journal.batchupdate`) can run it with the runner's checks in front of it: a service may
  * not import from `routes/`, and a route-file transaction cannot be handed to another transaction.
  */
+import { inOneSaving, workspaceIn } from '../db/oneSaving';
 import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { FieldValue, isWorkspaceMemberData } from '../db/firestore';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
@@ -148,10 +149,9 @@ export async function batchWrites(db: Firestore, actor: BatchActor, updates: rea
   if (problem) throw Object.assign(new Error(problem), { status: 400 });
   const { workspaceId, uid } = actor;
   const ids = updates.map(update => String(update.id));
-  const run = <R>(work: (t: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
-  return run(async t => {
+  return inOneSaving(db, outerTx, async t => {
     // AUD-08: the workspace (closing date, role) as it is at commit, not as it was read before
-    const workspace = (await t.get(db.collection('workspaces').doc(workspaceId))).data();
+    const workspace = await workspaceIn(db, t, workspaceId);
     // the route answered 403 only for the membership refusal it made before opening the transaction;
     // a role that changed in between was, and remains, one of the handler's 400s
     if (!actor.admin && (!workspace || !isWorkspaceMemberData(workspace, { uid }, workspaceId) || !LEDGER_WRITER_ROLES.includes(roleInWorkspace(workspace, uid)))) {

@@ -37,6 +37,8 @@ type UsersQuery = { role: string; status: string; grant: string; plan: string; s
 const EMPTY_USERS_QUERY: UsersQuery = { role: '', status: '', grant: '', plan: '', search: '' };
 
 /** Provides tenant telemetry, global billing controls, and tab-scoped polling for SystemCommandCenter. */
+type WorkspacesQuery = { search: string; startAfter: string };
+
 function useSystemCommandCenterModel() {
   const t = useArea(adminWords);
   const formId = useId();
@@ -89,6 +91,10 @@ function useSystemCommandCenterModel() {
   // slow older response may neither overwrite the list/cursor nor append stale rows.
   const usersFetchSeq = useRef(0);
   const telemetrySeq = useRef(0);
+  // E14: the registry's own search and page, and the workspace whose detail is open below it
+  const [workspacesQuery, setWorkspacesQuery] = useState<WorkspacesQuery>({ search: '', startAfter: '' });
+  const workspacesQueryNow = useRef(workspacesQuery);
+  const [openWorkspaceId, setOpenWorkspaceId] = useState<string | null>(null);
   /** The filter as it is now: a save that ends after the filter was changed re-reads the new one, not the one it began with. */
   const usersQueryNow = useRef(usersQuery);
   const [activeMainTab, setActiveMainTab] = useState<'workspaces' | 'users' | 'global' | 'lexicon' | 'audit' | 'flo'>('workspaces');
@@ -125,13 +131,13 @@ function useSystemCommandCenterModel() {
       plan: tenant.plan || 'sandbox',
       concurrentUserLimit: Number(tenant.concurrentUserLimit) || 50,
       maxSeats: Number(tenant.maxSeats) || 3,
-      computeCreditBalance: tenant.computeCreditBalance !== undefined ? Number(tenant.computeCreditBalance) : 100000,
+      computeCreditBalance: typeof tenant.computeCreditBalance === 'number' ? Number(tenant.computeCreditBalance) : 100000,
       apiQuotaMonthlyLimitCents: Number(tenant.apiQuotaMonthlyLimitCents) || 0,
-      creditCostMultiplier: tenant.creditCostMultiplier !== undefined ? Number(tenant.creditCostMultiplier) : 1.0,
-      quotaCentsMultiplier: tenant.quotaCentsMultiplier !== undefined ? Number(tenant.quotaCentsMultiplier) : 1.0,
+      creditCostMultiplier: typeof tenant.creditCostMultiplier === 'number' ? Number(tenant.creditCostMultiplier) : 1.0,
+      quotaCentsMultiplier: typeof tenant.quotaCentsMultiplier === 'number' ? Number(tenant.quotaCentsMultiplier) : 1.0,
       bypassBilling: tenant.bypassBilling === true,
-      customKeyCreditCharge: tenant.customKeyCreditCharge !== undefined ? Number(tenant.customKeyCreditCharge) : 10,
-      customKeyCentsCharge: tenant.customKeyCentsCharge !== undefined ? Number(tenant.customKeyCentsCharge) : 0
+      customKeyCreditCharge: typeof tenant.customKeyCreditCharge === 'number' ? Number(tenant.customKeyCreditCharge) : 10,
+      customKeyCentsCharge: typeof tenant.customKeyCentsCharge === 'number' ? Number(tenant.customKeyCentsCharge) : 0
     });
   };
 
@@ -186,7 +192,7 @@ function useSystemCommandCenterModel() {
           plan: tenant.plan || 'sandbox',
           concurrentUserLimit: Number(tenant.concurrentUserLimit) || 50,
           maxSeats: Number(tenant.maxSeats) || 3,
-          computeCreditBalance: tenant.computeCreditBalance !== undefined ? Number(tenant.computeCreditBalance) : 100000,
+          computeCreditBalance: typeof tenant.computeCreditBalance === 'number' ? Number(tenant.computeCreditBalance) : 100000,
           apiQuotaMonthlyLimitCents: Number(tenant.apiQuotaMonthlyLimitCents) || 0,
           creditCostMultiplier: Number(globalConfig.creditCostMultiplier),
           quotaCentsMultiplier: Number(globalConfig.quotaCentsMultiplier),
@@ -405,11 +411,15 @@ function useSystemCommandCenterModel() {
     }
   };
 
-    const fetchTelemetry = async () => {
+    // The page being looked at: a refresh reads the same page again instead of jumping back to the first.
+    const fetchTelemetry = async (query: WorkspacesQuery = workspacesQueryNow.current) => {
       // only the newest read may show: a slow older answer (or its failure) must not replace it
       const request = ++telemetrySeq.current;
       try {
-        const res = await fetchWithAuth('/api/v1/admin/telemetry');
+        const params = new URLSearchParams();
+        if (query.search) params.set('search', query.search);
+        if (query.startAfter) params.set('startAfter', query.startAfter);
+        const res = await fetchWithAuth(`/api/v1/admin/telemetry${params.size ? `?${params}` : ''}`);
         if (!res.ok) throw new Error(adminWords.t('systemCommandCenter.adminTelemetryReturnedHttp', { status: res.status }));
         const data: unknown = await res.json();
         if (!data || typeof data !== 'object' || !('status' in data) || data.status !== 'success' ||
@@ -426,6 +436,12 @@ function useSystemCommandCenterModel() {
       } finally {
         setLoading(false);
       }
+    };
+
+    const showWorkspaces = (query: WorkspacesQuery) => {
+      workspacesQueryNow.current = query;
+      setWorkspacesQuery(query);
+      void fetchTelemetry(query);
     };
 
     const fetchUsersData = async (query: UsersQuery = EMPTY_USERS_QUERY, opts: { startAfter?: string; append?: boolean } = {}) => {
@@ -544,7 +560,7 @@ function useSystemCommandCenterModel() {
     };
   }, []);
 
-  useVisibilityPolling(fetchTelemetry, 15_000, {
+  useVisibilityPolling(() => fetchTelemetry(), 15_000, {
     enabled: activeMainTab === 'workspaces' || activeMainTab === 'audit',
   });
   useVisibilityPolling(() => {
@@ -564,7 +580,7 @@ function useSystemCommandCenterModel() {
 
   useAuthStore(s => s.isAdmin);
 
-  return { overlay1DialogProps, overlay1TitleId, overlay2DialogProps, overlay2TitleId, formatPlatformUsdQuota, formId, telemetry, loading, telemetryError, usersError, workspacePolicyWritesAvailable: WORKSPACE_POLICY_WRITES_AVAILABLE, lexiconOverrides, setLexiconOverride, editingWorkspace, setEditingWorkspace, savingWorkspace, activeFormTab, setActiveFormTab, simulatedQueries, setSimulatedQueries, customKeyRatio, setCustomKeyRatio, simulatedLogs, setSimulatedLogs, bulkSyncing, bulkSyncProgress, bulkSyncTotal, bulkSyncStatusText, showBulkSuccess, setShowBulkSuccess, usersList, activeMainTab, setActiveMainTab, editingUser, setEditingUser, savingUser, userFormState, setUserFormState, formState, setFormState, startEditing, handleSaveWorkspaceLimits, handleBulkApplyBaseline, handleTriggerStressEvent, globalConfig, setGlobalConfig, globalConfigLoaded, updatingGlobal, startEditingUser, handleSaveUser, handleSaveGlobalConfig, totalErrors, liveErrors, suspendingUid, handleSuspendUser, handleReactivateUser, usersQuery, setUsersFilter, usersNextStartAfter, usersCounts, loadMoreUsers, loadingUsers, userDetail, userDetailError, loadingUserDetail, openUserDetail, closeUserDetail };
+  return { workspacesQuery, showWorkspaces, openWorkspaceId, setOpenWorkspaceId, overlay1DialogProps, overlay1TitleId, overlay2DialogProps, overlay2TitleId, formatPlatformUsdQuota, formId, telemetry, loading, telemetryError, usersError, workspacePolicyWritesAvailable: WORKSPACE_POLICY_WRITES_AVAILABLE, lexiconOverrides, setLexiconOverride, editingWorkspace, setEditingWorkspace, savingWorkspace, activeFormTab, setActiveFormTab, simulatedQueries, setSimulatedQueries, customKeyRatio, setCustomKeyRatio, simulatedLogs, setSimulatedLogs, bulkSyncing, bulkSyncProgress, bulkSyncTotal, bulkSyncStatusText, showBulkSuccess, setShowBulkSuccess, usersList, activeMainTab, setActiveMainTab, editingUser, setEditingUser, savingUser, userFormState, setUserFormState, formState, setFormState, startEditing, handleSaveWorkspaceLimits, handleBulkApplyBaseline, handleTriggerStressEvent, globalConfig, setGlobalConfig, globalConfigLoaded, updatingGlobal, startEditingUser, handleSaveUser, handleSaveGlobalConfig, totalErrors, liveErrors, suspendingUid, handleSuspendUser, handleReactivateUser, usersQuery, setUsersFilter, usersNextStartAfter, usersCounts, loadMoreUsers, loadingUsers, userDetail, userDetailError, loadingUserDetail, openUserDetail, closeUserDetail };
 }
 
 export type SystemCommandCenterModel = ReturnType<typeof useSystemCommandCenterModel>;

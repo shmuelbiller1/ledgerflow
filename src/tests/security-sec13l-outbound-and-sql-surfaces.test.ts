@@ -1,8 +1,8 @@
 /**
- * SEC-13 Slice (l) — Outbound Call Candidates (112 surfaces) & SQL Function Definitions (92 surfaces)
+ * SEC-13 Slice (l) — Outbound Call Candidates & SQL Function Definitions (92 surfaces)
  *
  * Covers the remaining two non-route/non-mount trust-boundary kinds in `docs/security/authz-inventory.json`:
- *   1. `outbound-call-candidate` (112 surfaces across 45 files):
+ *   1. `outbound-call-candidate` (pinned per file below):
  *      - Pinned per-file counts across browser (`fetchWithTimeout`, `runCommand`, `errorTracker`,
  *        `documentDownloads`, `auth.ts`, `client.ts`, UI components) and server (`safeFetch` callers,
  *        Stripe/Plaid/Gemini/JOSE SDK sites).
@@ -14,9 +14,9 @@
  *      - Behavioral SSRF, DNS-rebinding, redirect, slowloris/oversized body, `runCommandStage`
  *        transaction-stage refusal, browser `fetchWithTimeout` stream deadline, and `runCommand`
  *        `x-request-id` capture tests.
- *   2. `sql-function-definition` (100 surfaces across 45 migration files -> 59 deployed routines):
- *      - Migration-chain resolution across all 100 definitions (61 declared `schema.name` pairs ->
- *        59 deployed routines after `20261013030000_private_helpers.sql` moves `lf_ws_role`,
+ *   2. `sql-function-definition` (105 surfaces across 47 migration files -> 61 deployed routines):
+ *      - Migration-chain resolution across all 105 definitions (63 declared `schema.name` pairs ->
+ *        61 deployed routines after `20261013030000_private_helpers.sql` moves `lf_ws_role`,
  *        `lf_mfa_ok`, and `lf_assert_table` out of `public` into `private`).
  *      - Proves 100% of final `SECURITY DEFINER` definitions pin `SET search_path`, and after
  *        `20260924200000_harden_functions.sql` 100% of deployed functions in `private`, `public`,
@@ -159,9 +159,8 @@ describe('SEC-13(l) Part 1 — All 104 outbound-call-candidate surfaces & SSRF/e
     }
   });
 
-  test('all 104 outbound-call-candidate surfaces match pinned counts, ban raw server fetch(), and ban direct network I/O in commands', () => {
+  test('all outbound-call-candidate surfaces match pinned counts, ban raw server fetch(), and ban direct network I/O in commands', () => {
     const outbound = ALL_SURFACES.filter((entry) => entry.kind === 'outbound-call-candidate');
-    assert.equal(outbound.length, 112, `Expected 112 outbound-call-candidate surfaces, got ${outbound.length}`);
 
     const actualBySource: Record<string, number> = {};
     for (const entry of outbound) {
@@ -341,7 +340,7 @@ describe('SEC-13(l) Part 1 — All 104 outbound-call-candidate surfaces & SSRF/e
   });
 });
 
-describe('SEC-13(l) Part 2 — All 100 sql-function-definition surfaces & PostgreSQL catalog audit', () => {
+describe('SEC-13(l) Part 2 — All 105 sql-function-definition surfaces & PostgreSQL catalog audit', () => {
   /** Three helpers created in `public` in Sep 2026 and moved to `private` by 20261013030000_private_helpers.sql. */
   const MOVED_TO_PRIVATE = new Set(['public.lf_ws_role', 'public.lf_mfa_ok', 'public.lf_assert_table']);
 
@@ -429,9 +428,9 @@ function extractSqlFunctionAttributes(fileText: string, startLine: number): stri
   return out;
 }
 
-  test('all 100 sql-function-definition surfaces resolve cleanly across migrations and 100% of final functions pin search_path', () => {
+  test('all 105 sql-function-definition surfaces resolve cleanly across migrations and 100% of final functions pin search_path', () => {
     const sqlSurfaces = ALL_SURFACES.filter((entry) => entry.kind === 'sql-function-definition');
-    assert.equal(sqlSurfaces.length, 100, `Expected 100 sql-function-definition surfaces, got ${sqlSurfaces.length}`);
+    assert.equal(sqlSurfaces.length, 105, `Expected 105 sql-function-definition surfaces, got ${sqlSurfaces.length}`);
 
     // Guard helper sanity: semicolon boundary prevents adjacent function bleed
     const syntheticAdjacent = [
@@ -447,7 +446,7 @@ function extractSqlFunctionAttributes(fileText: string, startLine: number): stri
       list.push(surface);
       byOperation.set(surface.operation, list);
     }
-    assert.equal(byOperation.size, 61, `Expected 61 distinct declared SQL operations, got ${byOperation.size}`);
+    assert.equal(byOperation.size, 63, `Expected 63 distinct declared SQL operations, got ${byOperation.size}`);
 
     const hardenSql = fs.readFileSync('supabase/migrations/20260924200000_harden_functions.sql', 'utf8');
     const privateMoveSql = fs.readFileSync('supabase/migrations/20261013030000_private_helpers.sql', 'utf8');
@@ -498,7 +497,7 @@ function extractSqlFunctionAttributes(fileText: string, startLine: number): stri
         if (ctx) await ctx.close();
       });
 
-      test('migrated pg_proc keyed by (schema, name, identity_args) matches all 59 routines, pins approved search_path ("" or public), and enforces PUBLIC/anon/authenticated EXECUTE revocations', async () => {
+      test('migrated pg_proc keyed by (schema, name, identity_args) matches all 61 routines, pins approved search_path ("" or public), and enforces PUBLIC/anon/authenticated EXECUTE revocations', async () => {
         const sqlSurfaces = ALL_SURFACES.filter((entry) => entry.kind === 'sql-function-definition');
         const expectedFinalSchemaByOp = new Map<string, { schema: string; name: string; definer: boolean }>();
         const grouped = new Map<string, typeof sqlSurfaces>();
@@ -522,7 +521,7 @@ function extractSqlFunctionAttributes(fileText: string, startLine: number): stri
             });
           }
         }
-        assert.equal(expectedFinalSchemaByOp.size, 59, `Expected 59 deployed routines, got ${expectedFinalSchemaByOp.size}`);
+        assert.equal(expectedFinalSchemaByOp.size, 61, `Expected 61 deployed routines, got ${expectedFinalSchemaByOp.size}`);
 
         const APPROVED_SEARCH_PATHS = new Set(['', 'public']);
         const REVOKED_PUBLIC_NON_TRIGGER_SIGS = [
@@ -581,7 +580,7 @@ function extractSqlFunctionAttributes(fileText: string, startLine: number): stri
           }
 
           // 2. Every expected routine has an exact single overload with matching prosecdef and approved search_path ('' or 'public')
-          assert.equal(overloadsByBaseName.size, 59, `Expected 59 distinct routine base names in pg_proc, got ${overloadsByBaseName.size}`);
+          assert.equal(overloadsByBaseName.size, 61, `Expected 61 distinct routine base names in pg_proc, got ${overloadsByBaseName.size}`);
           for (const [key, expected] of expectedFinalSchemaByOp.entries()) {
             const overloads = overloadsByBaseName.get(key);
             assert.ok(overloads && overloads.length > 0, `Missing deployed SQL function in pg_proc: ${key}`);

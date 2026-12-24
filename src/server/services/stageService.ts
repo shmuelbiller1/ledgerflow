@@ -1,3 +1,4 @@
+import { workspaceIn } from '../db/oneSaving';
 import type { Firestore, Transaction as FirestoreTransaction } from '../db/firestore';
 import { workspaceRole } from '../../lib/periodLock';
 import { STAGE_KINDS, stagesProblem, type StageKind, type StageSets } from '../../lib/stages';
@@ -65,7 +66,7 @@ export async function moveToStage(db: Firestore, input: Actor & { kind: unknown;
 }
 
 async function roleInTransaction(db: Firestore, tx: FirestoreTransaction, input: Actor): Promise<string> {
-  const workspace = (await tx.get(db.collection('workspaces').doc(input.workspaceId))).data();
+  const workspace = await workspaceIn(db, tx, input.workspaceId);
   if (!workspace) throw new StageError(404, 'Workspace not found');
   return workspaceRole(workspace as never, input.uid);
 }

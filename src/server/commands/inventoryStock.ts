@@ -1,6 +1,8 @@
+import { exactUnitCostCents } from '../../lib/averageCost';
+import { revaluationValueCents } from '../../lib/inventoryAccounts';
 import { minorToMajor, currencyDigits } from '../../lib/currencyMinorUnits';
 import { ACCOUNTANTS } from './types';
-import { optionalNonempty, nonempty, integer, trimmedText, isoDayShape, optionalTrimmedText200, optionalText200, nonnegativeInteger, z } from '../../lib/validation';
+import { legacyWorkspace, nonempty, integer, trimmedText, isoDayShape, optionalTrimmedText200, optionalText200, nonnegativeInteger, z } from '../../lib/validation';
 
 import { HttpError } from '../auth/requestUser';
 import { formatTzDate } from '../../lib/calendarDate';
@@ -26,8 +28,7 @@ export const todayIn = (workspace: Record<string, unknown>) =>
 // --------------------------------------------------------------------------- inventory.cogs
 
 export const inventoryCogsInput = z.object({
-  /** The legacy body's workspace: the runner refuses one that is not the workspace it runs in. */
-  workspaceId: optionalNonempty,
+  ...legacyWorkspace,
   itemId: nonempty,
   quantitySold: integer.positive('quantitySold must be a positive integer.'),
   inventoryAccountId: nonempty,
@@ -95,8 +96,7 @@ export const inventoryCogsCommand: CommandDefinition<typeof inventoryCogsInput, 
 // --------------------------------------------------------------------------- inventory.adjust / inventory.count
 
 export const inventoryAdjustInput = z.object({
-  /** The legacy body's workspace: the runner refuses one that is not the workspace it runs in. */
-  workspaceId: optionalNonempty,
+  ...legacyWorkspace,
   itemId: nonempty,
   quantityChange: z.number().finite().refine(n => n !== 0, 'Enter a quantity to add or remove'),
   unitCostCents: nonnegativeInteger.optional(),
@@ -110,8 +110,7 @@ export const inventoryAdjustInput = z.object({
 type InventoryAdjustInput = z.output<typeof inventoryAdjustInput>;
 
 export const inventoryCountInput = z.object({
-  /** The legacy body's workspace: the runner refuses one that is not the workspace it runs in. */
-  workspaceId: optionalNonempty,
+  ...legacyWorkspace,
   inventoryAccountId: nonempty,
   offsetAccountId: nonempty,
   reason: optionalText200,
@@ -239,8 +238,7 @@ export const inventoryCountCommand = stockCommand(
 // --------------------------------------------------------------------------- inventory.revalue
 
 export const inventoryRevalueInput = z.object({
-  /** The legacy body's workspace: the runner refuses one that is not the workspace it runs in. */
-  workspaceId: optionalNonempty,
+  ...legacyWorkspace,
   itemId: nonempty,
   newUnitCostCents: nonnegativeInteger,
   inventoryAccountId: nonempty,
@@ -290,7 +288,7 @@ export const inventoryRevalueCommand: CommandDefinition<typeof inventoryRevalueI
       title: `Revalue ${String(item.name || input.itemId)}`,
       lines: [
         `Unit cost: ${money(oldCost, ctx.workspace.currency)} → ${money(input.newUnitCostCents, ctx.workspace.currency)}`,
-        `${quantity} unit(s) on hand: the value moves by ${money(Math.round((input.newUnitCostCents - oldCost) * quantity), ctx.workspace.currency)}`,
+        `${quantity} unit(s) on hand: the value moves by ${money(revaluationValueCents(quantity, exactUnitCostCents(item), input.newUnitCostCents), ctx.workspace.currency)}`,
         'No units move; the difference goes to the chosen gain or loss account',
       ],
     };

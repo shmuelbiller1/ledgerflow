@@ -17,6 +17,7 @@ import { FieldValue, isWorkspaceMemberData, type DocumentData, type DocumentRefe
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { TransactionTemplates } from '../../kernel/templates/TransactionTemplates';
 import type { Transaction } from '../../types';
+import { linesWithOwnLabels } from '../../lib/dimensionUtils';
 import { getAbsoluteTotal, isPostable } from '../../lib/txFilters';
 import { depreciationToUndo } from '../services/depreciationUndo';
 import { LedgerPostingError, prepareStockMoves } from '../services/cogsStockService';
@@ -179,7 +180,7 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
 
     // 2. IN-MEMORY PREPARATION & VALIDATION
     const reversalId = db.collection('transactions').doc().id;
-    const reversalLines = TransactionTemplates.buildReversalLines(origData.lines || [], origData.description);
+    const reversalLines = TransactionTemplates.buildReversalLines(linesWithOwnLabels(origData), origData.description);
     const allowedMetaKeys = ['confidence', 'vaultDocId', 'tags', 'note', 'category', 'source', 'batchId', 'project', 'department', CONSOLIDATION_ONLY_METADATA_KEY];
     const cleanOrigMeta: Record<string, unknown> = {};
     if (origData.metadata) {

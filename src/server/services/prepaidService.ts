@@ -1,3 +1,4 @@
+import { inOneSaving, workspaceIn } from '../db/oneSaving';
 import { minorUnitRate } from '../../lib/currencyMinorUnits';
 import type { DocumentData, Firestore, Transaction } from '../db/firestore';
 import { ledgerCreate } from './ledgerDoor';
@@ -69,7 +70,7 @@ const SIDES = {
 interface DocInput { workspaceId: string; uid: string; email?: string; documentId: string }
 
 async function prepare(db: Firestore, t: Transaction, kind: SpreadKind, input: DocInput) {
-  const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
+  const workspace = await workspaceIn(db, t, input.workspaceId);
   if (!workspace) throw new PrepaidError(404, 'Workspace not found');
   if (!WRITERS.includes(workspaceRole(workspace, input.uid))) throw new PrepaidError(403, `Only owners, accountants and bookkeepers spread ${kind === 'bill' ? 'expenses' : 'income'}`);
   const ref = db.collection(SIDES[kind].collection).doc(input.documentId);
@@ -96,8 +97,7 @@ export async function spreadDocument(db: Firestore, kind: SpreadKind, input: Doc
   startMonth?: string;
 }, outerTx?: Transaction) {
   const side = SIDES[kind];
-  const run = <R>(work: (t: Transaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
-  return run(async (t) => {
+  return inOneSaving(db, outerTx, async (t) => {
     const { workspace, ref, docData } = await prepare(db, t, kind, input);
     if (NOT_POSTED.has(String(docData.status))) throw new PrepaidError(409, `The ${kind} is ${docData.status}; only a posted ${kind} can be spread`);
     if (docData[side.field]?.id) throw new PrepaidError(409, `This ${kind} is already spread over months`);
@@ -197,8 +197,7 @@ export async function spreadDocument(db: Firestore, kind: SpreadKind, input: Doc
 
 export async function undoSpread(db: Firestore, kind: SpreadKind, input: DocInput, outerTx?: Transaction) {
   const side = SIDES[kind];
-  const run = <R>(work: (t: Transaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
-  return run(async (t) => {
+  return inOneSaving(db, outerTx, async (t) => {
     const { workspace, ref, docData } = await prepare(db, t, kind, input);
     const schedule = docData[side.field];
     if (!schedule?.id) throw new PrepaidError(409, `This ${kind} is not spread over months`);

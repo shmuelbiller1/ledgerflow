@@ -1,3 +1,4 @@
+import { inOneSaving } from '../db/oneSaving';
 import { FieldValue } from '../db/firestore';
 import { ledgerCreate } from './ledgerDoor';
 import type { DocumentData, Firestore, Transaction as DbTransaction } from '../db/firestore';
@@ -69,8 +70,7 @@ export async function createDeposit(db: Firestore, input: CreateDepositInput, ou
   if (paymentIds.length === 0) throw new DepositError(400, 'Choose the payments to deposit');
   if (input.date !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(input.date)) throw new DepositError(400, 'Date must be YYYY-MM-DD');
 
-  const run = <R>(work: (t: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
-  return run(async (t) => {
+  return inOneSaving(db, outerTx, async (t) => {
     const [workspaceSnap, bankSnap, ...paymentSnaps] = await t.getAll(
       db.collection('workspaces').doc(input.workspaceId),
       db.collection('chartAccounts').doc(input.bankAccountId),

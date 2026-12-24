@@ -60,7 +60,9 @@ describe('Saves of different companies side by side (PostgreSQL)', { skip: !url 
   async function statements(t: TestContext, work: (seen: string[]) => Promise<unknown>): Promise<string[]> {
     const seen: string[] = [];
     const connect = db.pool.connect.bind(db.pool) as () => Promise<PoolClient>;
-    const spy = t.mock.method(db.pool, 'connect', (async () => {
+    const spy = t.mock.method(db.pool, 'connect', (async (done?: unknown) => {
+      // a single query of the pool asks with a callback; it is no part of a transaction
+      if (done) return (connect as unknown as (cb: unknown) => unknown)(done);
       const client = await connect();
       return new Proxy(client, { get(target, key) {
         const value = Reflect.get(target, key, target) as unknown;
@@ -161,6 +163,34 @@ describe('Saves of different companies side by side (PostgreSQL)', { skip: !url 
       assert.equal(tries, 8);
       assert.equal(seen.some(isTurn), false);
     } finally { await other.terminate(); }
+  });
+
+  test("a person's command takes its turn too when it writes no history line, as the accounts of a new company do", { timeout: 60_000 }, async t => {
+    let ws = '';
+    const others = new Firestore({ connectionString: url, max: 1 });
+    const template = commandRegistry.get('workspace.applytemplate')!;
+    let tries = 0;
+    // another save changes one of the accounts this one replaces, in every try beside the others
+    const overtaken = { ...template, async handler(ctx: never, tx: never, input: never) {
+      tries += 1;
+      await (tx as { get(ref: unknown): Promise<unknown> }).get(db.doc(`chartAccounts/${ws}-bank`));
+      if (tries <= 6) await others.pool.query(`update public."chartAccounts" set data = data || jsonb_build_object('name', $2::text) where id = $1`, [`${ws}-bank`, `Name ${tries}`]);
+      return (template.handler as (...args: unknown[]) => Promise<unknown>)(ctx, tx, input);
+    } } as unknown as typeof template;
+    const path = '/api/v1/commands/workspace.applytemplate';
+    const send = (key?: string) => runRegisteredCommand({ method: 'POST', url: path, originalUrl: path, headers: key ? { 'idempotency-key': key } : {}, params: {}, query: {},
+      body: { workspaceId: ws, input: { templateId: 'service' } }, user: { uid: `${ws}-owner`, email: 'owner@example.test', aal: 'aal1' } } as unknown as Request,
+    { definition: overtaken, workspaceId: ws, input: { templateId: 'service' } }, { getDb: () => db });
+    try {
+      for (const key of [undefined, randomUUID()]) {
+        tries = 0;
+        ({ ws } = await books());
+        const seen = await statements(t, async () => { const result = await send(key); assert.equal(result.ok, true, JSON.stringify(result)); });
+        // on a busy database the wait for the first turn can run out; a save has two
+        const turns = seen.filter(isTurn).length;
+        assert.ok((tries === 7 || tries === 8) && (turns === 1 || turns === 2), `six tries beside the others, then its own turn (${tries} tries, ${turns} turns)`);
+      }
+    } finally { await others.terminate(); }
   });
 
   test('a turn that does not come in time is given up, and the save goes on beside the others', { timeout: 30_000 }, async () => {
