@@ -575,7 +575,7 @@ export const CreditNoteSchema = /* @__PURE__ */ (() => z.object({
   date: isoDay,
   reason: optionalReason,
   status: z.enum(['draft', 'open', 'applied', 'partially_applied', 'void']).default('open'),
-  currency: z.string().optional().default('USD'),
+  currency: optionalText, // none is the books' own, as on an invoice
   exchangeRate: optionalPositiveNumber,
   tags: optionalTags,
   metadata: optionalMetadata,
@@ -601,7 +601,7 @@ export const VendorCreditSchema = /* @__PURE__ */ (() => z.object({
   date: isoDay,
   reason: optionalReason,
   status: z.enum(['draft', 'open', 'applied', 'partially_applied', 'void']).default('open'),
-  currency: z.string().optional().default('USD'),
+  currency: optionalText, // none is the books' own, as on an invoice
   exchangeRate: optionalPositiveNumber,
   tags: optionalTags,
   metadata: optionalMetadata,

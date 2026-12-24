@@ -3150,7 +3150,6 @@
                 ]
               },
               "currency": {
-                "default": "USD",
                 "type": "string"
               },
               "exchangeRate": {
@@ -11737,7 +11736,6 @@
                 ]
               },
               "currency": {
-                "default": "USD",
                 "type": "string"
               },
               "exchangeRate": {

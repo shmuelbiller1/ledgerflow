@@ -283,6 +283,7 @@
   "journalView.showMore": "Show {min} more of {count}",
   "journalView.undoDepositItsPaymentsWait": "Undo the deposit: its payments wait to be deposited again",
   "journalView.undoMirrorEntry": "Undo it with a mirror entry",
+  "journalView.undoRefundCreditOpen": "Undo the refund: the credit is open again",
   "journalView.why": "Why",
   "ledger.account": "account",
   "ledger.accountCode": "Account Code",

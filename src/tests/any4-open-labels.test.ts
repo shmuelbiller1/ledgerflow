@@ -5,7 +5,7 @@
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { openLabelWeights } from '../server/services/paymentOffsetLines';
+import { documentOpen, takeFrom } from '../server/services/openAmounts';
 import { MemoryDb } from './helpers/commandTestUtils';
 
 const ws = 'w-open', N = { location: 'North' }, S = { location: 'South' };
@@ -22,6 +22,7 @@ test('a credit takes from the labels it has on what suppliers are owed, not from
     lines: [line('ap', 100_00, N), line('ap', 100_00, S), line('stock', -150_00, N), line('stock', -50_00, S), line('price', 50_00, N), line('price', -50_00, S)],
   });
   await db.collection('paymentAllocations').doc('row').set({ workspaceId: ws, documentId: 'b', documentType: 'bill', kind: 'credit', sourceId: 'vc', date: '2026-11-05', amountCents: 200_00, transactionId: null });
-  const open = await db.runTransaction(tx => openLabelWeights(db as never, tx as never, ws, bill, { documentId: 'b', documentType: 'bill', amountCents: 200_00 }, true));
-  assert.deepEqual(open, [{ cents: 100_00, dimensions: N }, { cents: 100_00, dimensions: S }]);
+  const chart = (await db.collection('chartAccounts').where('workspaceId', '==', ws).get()).docs.map(d => ({ ...d.data(), id: d.id }));
+  const open = await db.runTransaction(tx => documentOpen(db as never, tx, { workspaceId: ws, type: 'bill', id: 'b', document: bill, books: 'EUR', chart: chart as never, ledgerReady: true }));
+  assert.deepEqual(takeFrom(open, 200_00), [{ cents: 100_00, base: 100_00, dimensions: N }, { cents: 100_00, base: 100_00, dimensions: S }]);
 });
