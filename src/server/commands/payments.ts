@@ -298,7 +298,8 @@ export const paymentCreditRefundCommand: CommandDefinition<typeof creditRefundIn
     };
   },
   audit() { return null; },
-  inverse() { return null; },
+  // reversing its entry opens the credit again
+  inverse(_input, result) { return { command: 'journal.reverse', input: { id: String(result.transactionId), reason: 'Refund undone' } }; },
   risk: 'normal',
   describe: {
     sentence: "Refund a credit note or vendor credit as money, out of a bank or cash account; do not use it to settle an invoice — that is payment.creditapply.",

@@ -2,7 +2,7 @@ import { FieldValue } from '../db/firestore';
 import { BILL_PAID_BEFORE_APPROVAL, billAwaitsApproval } from './billApprovalGuard';
 import { ledgerCreate } from './ledgerDoor';
 import { bookCurrencyOf } from './balanceSnapshots';
-import type { DocumentData, Firestore, Transaction as DbTransaction } from '../db/firestore';
+import type { DocumentData, DocumentReference, Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { calculateAmountDue, settledStatus } from '../../lib/documentMath';
 import { inChartOrder, resolveAccountRole, tradeFirst } from '../../lib/accountUtils';
 import { accountInUse, BETWEEN_LABELS_KEY, DEFAULT_ACCOUNT_SLOTS } from '../../lib/accountDefaults';
@@ -267,7 +267,7 @@ async function finishExactly(db: Firestore, t: DbTransaction, kind: CreditKind, 
       const paidHere = ofDocument.reduce((sum, r) => sum + r.amountCents, 0);
       const document = paidHere ? { ...a.document, amountPaidCents: (Number(a.document.amountPaidCents) || 0) + paidHere, settledByRecordsCents: (Number(a.document.settledByRecordsCents) || 0) + paidHere } : a.document;
       const cleared = await documentClearing(db, t as never, a.workspaceId, document, { documentId: a.documentId, documentType: side.documentType, amountCents: a.amountCents }, plain.currency, books, plain.documentRate, true, ofDocument);
-      const settled = await creditRemainder(db, t, kind, a, plain, ofCredit, accounts, books);
+      const settled = await creditRemainder(db, t, kind, { ...a, plainCents: plain.baseSettledCents }, accounts, books, ofCredit);
       const exact = { cleared, settled };
       const changed = cleared !== plain.baseClearedCents || settled !== plain.baseSettledCents;
       if (changed && (cleared === settled || paymentFxAccount(accounts, false))) a.exact = exact;
@@ -278,24 +278,31 @@ async function finishExactly(db: Firestore, t: DbTransaction, kind: CreditKind, 
   }
 }
 
-/** What the credit's own entry still holds in the books' currency when this use finishes the credit; else the plain figure. */
-async function creditRemainder(db: Firestore, t: DbTransaction, kind: CreditKind, a: CreditRowArgs, plain: NewAllocation, earlier: NewAllocation[], accounts: Accounts, books: string): Promise<number> {
-  if (earlier.reduce((sum, r) => sum + r.amountCents, a.amountCents) !== remainingOf(a.credit)) return plain.baseSettledCents;
+/**
+ * What the credit's own entry still holds in the books' currency when this use (or paying the rest back) finishes the
+ * credit; else `plainCents`, the amount at the credit's rate.
+ */
+async function creditRemainder(
+  db: Firestore, t: DbTransaction, kind: CreditKind,
+  a: { workspaceId: string; creditId: string; credit: DocumentData; amountCents: number; plainCents: number },
+  accounts: Accounts, books: string, earlier: ReadonlyArray<{ amountCents: number; baseSettledCents: number }> = [],
+): Promise<number> {
+  if (earlier.reduce((sum, r) => sum + r.amountCents, a.amountCents) !== remainingOf(a.credit)) return a.plainCents;
   const issuance = await liveIssuance(db, t as never, kind, a.workspaceId, a.creditId) as Transaction[];
   const account = postedControl(issuance, accounts);
-  if (!account) return plain.baseSettledCents;
+  if (!account) return a.plainCents;
   const on = (entries: Transaction[]) => Math.abs(entries.flatMap(e => (e.lines || []).filter(l => l.accountId === account.id).map(l => lineAmount(l, e, books))).reduce((sum, cents) => sum + cents, 0));
   const refunds = await refundsOf(db, t, a.workspaceId, a.creditId);
   const rows = [...(await liveStoredRowsOfSource(db, t as never, a.workspaceId, SIDES[kind].sourceType, a.creditId)).map(r => ({ amountCents: Number(r.data.amountCents), baseSettledCents: Number(r.data.baseSettledCents) })), ...earlier];
   const recorded = rows.reduce((sum, r) => sum + r.amountCents, a.amountCents) + (Number(a.credit.refundedCents) || 0);
   const remainder = on(issuance) - on(refunds) - rows.reduce((sum, r) => sum + r.baseSettledCents, 0);
   // uses from before the ledger of settlements, or an entry that says something else, prove nothing about a cent
-  if (recorded !== Number(a.credit.amountCents) || !Number.isSafeInteger(remainder) || Math.abs(remainder - plain.baseSettledCents) > rows.length + refunds.length + 2) return plain.baseSettledCents;
+  if (recorded !== Number(a.credit.amountCents) || !Number.isSafeInteger(remainder) || Math.abs(remainder - a.plainCents) > rows.length + refunds.length + 2) return a.plainCents;
   return remainder;
 }
 
 const entriesWhere = async (db: Firestore, t: DbTransaction, workspaceId: string, field: string, creditId: string) =>
-  liveDocumentPostings((await t.get(db.collection('transactions').where('workspaceId', '==', workspaceId).where(field, '==', creditId))).docs.map(d => ({ ...d.data(), id: d.id }) as Transaction), () => true);
+  liveDocumentPostings((await t.get(db.collection('transactions').where('workspaceId', '==', workspaceId).where(field, '==', creditId))).docs.map(d => ({ ...d.data(), id: d.id }) as Transaction), e => !e.reversalEventId);
 
 /** The entries in force that paid the credit back. */
 const refundsOf = (db: Firestore, t: DbTransaction, workspaceId: string, creditId: string) => entriesWhere(db, t, workspaceId, 'metadata.refundOfCreditId', creditId);
@@ -698,21 +705,31 @@ export async function refundCredit(db: Firestore, input: RefundCreditInput, oute
     // shared, because parts converted one by one can add up to a cent more or less
     const books = bookCurrencyOf(workspace);
     const creditIn = String(credit.currency || books);
-    const converted = Boolean(books) && creditIn !== books && issuance.some(e => (e.lines || []).some(l => l.accountId === control.id && labelKey(l.dimensions)));
+    // ANY-18: the part that pays the rest of it back takes what the credit's own entry still holds, so no cent stays open;
+    // the bank pays the amount at the credit's rate and the cent between them is an exchange difference
+    const foreign = Boolean(books) && creditIn !== books;
+    const plainCents = foreign ? convertMinorUnits(amountCents, rateOf(credit, books!), creditIn, books!) : amountCents;
+    const lastCents = foreign ? await creditRemainder(db, t, input.kind, { ...input, credit, amountCents, plainCents }, accounts, books!) : plainCents;
+    const fxAccount = lastCents !== plainCents ? paymentFxAccount(accounts, true) : undefined;
+    const converted = foreign && (Boolean(fxAccount) || issuance.some(e => (e.lines || []).some(l => l.accountId === control.id && labelKey(l.dimensions))));
     const inBooks = (cents: number) => converted ? convertMinorUnits(cents, rateOf(credit, books!), creditIn, books!) : cents;
     const paidBack = refunds.map(e => converted ? { ...e, lines: (e.lines || []).map(l => ({ ...l, amountCents: lineAmount(l, e, books!) })) } : e);
-    const refundCents = inBooks(amountCents);
+    const cashCents = inBooks(amountCents);
+    const refundCents = fxAccount ? lastCents : cashCents;
+    const out = input.kind === 'customer' ? 1 : -1;
     const shares = refundShares(issuance, [...paidBack, ...moved], control.id, { amountCents: inBooks(Number(credit.amountCents) || 0), appliedCents: inBooks((Number(credit.amountCents) || 0) - remaining - (Number(credit.refundedCents) || 0)) - movedCents(moved, control.id), used: await usedInPlace(db, t, input.kind, input.workspaceId, input.creditId) }, refundCents);
-    const lines = payeeLabels(shares, 0, input.kind === 'customer'
-      ? [{ ...controlLine, amountCents: refundCents }, { ...cashLine, amountCents: -refundCents }]
-      : [{ ...cashLine, amountCents: refundCents }, { ...controlLine, amountCents: -refundCents }]);
+    const lines = payeeLabels(shares, 0, [
+      { ...controlLine, amountCents: out * refundCents },
+      { ...cashLine, amountCents: -out * cashCents },
+      ...(fxAccount ? [{ accountId: fxAccount.id, accountName: fxAccount.name, amountCents: out * (cashCents - refundCents), description: `Currency rounding difference: ${description}` }] : []),
+    ]);
     const ledgerTx = await TransactionValidator.validateAndPrepare({
       id: db.collection('transactions').doc().id,
       workspaceId: input.workspaceId,
       uid: input.uid,
       date: refundDate,
       description,
-      totalAmountCents: refundCents,
+      totalAmountCents: Math.max(refundCents, cashCents),
       // The refund is posted in the credit's currency, or in the books' when the credit names none.
       currency: converted ? books : credit.currency || books,
       exchangeRate: converted ? 1 : credit.exchangeRate || 1,
@@ -728,6 +745,28 @@ export async function refundCredit(db: Firestore, input: RefundCreditInput, oute
     t.update(creditRef, { remainingCents: newRemaining, refundedCents: (credit.refundedCents || 0) + amountCents, status: creditStatus(newRemaining), updatedAt: new Date().toISOString() });
     return { transactionId: ledgerTx.id, creditRemainingCents: newRemaining, currency: String(converted ? creditIn : ledgerTx.currency).toUpperCase() };
   });
+}
+
+/**
+ * The credit an entry paid back, and what it holds again once that entry is reversed. Null for any other entry. The
+ * amount is the credit's own: kept on the entry since #1319 ANY-18, else read from the entry, which is then in the
+ * credit's currency unless it says which amount it stands for.
+ */
+export async function refundToUndo(db: Firestore, t: DbTransaction, workspaceId: string, entry: Transaction, books: string | null | undefined): Promise<{ ref: DocumentReference; update: DocumentData } | null> {
+  const metadata = (entry.metadata || {}) as Record<string, unknown>;
+  if (metadata.type !== 'credit-refund') return null;
+  const side = SIDES[metadata.creditKind === 'vendor' ? 'vendor' : 'customer'];
+  const ref = db.collection(side.credits).doc(String(metadata.refundOfCreditId || ''));
+  const credit = (await t.get(ref)).data();
+  if (!credit || credit.workspaceId !== workspaceId) throw new CreditError(409, `The ${side.label.toLowerCase()} this refund paid back was not found, so the refund cannot be reversed`);
+  const cents = Number(metadata.documentAmountCents) || (entry.lines || []).reduce((sum, l) => sum + Math.max(0, l.amountCents), 0);
+  const refunded = Number(credit.refundedCents) || 0;
+  const remaining = remainingOf(credit) + cents;
+  const inCreditsCurrency = Boolean(metadata.documentAmountCents) || String(entry.currency || books) === String(credit.currency || books);
+  if (!inCreditsCurrency || cents > refunded || remaining > (Number(credit.amountCents) || 0) || !['applied', ...USABLE_CREDIT].includes(String(credit.status))) {
+    throw new CreditError(409, `${side.label} ${credit.number || ref.id} no longer shows this refund, so the refund cannot be reversed`);
+  }
+  return { ref, update: { remainingCents: remaining, refundedCents: refunded - cents, status: remaining === Number(credit.amountCents) ? 'open' : 'partially_applied', updatedAt: new Date().toISOString() } };
 }
 
 export const applyCreditInTransaction = (

@@ -23,8 +23,9 @@ import { lockMessage, postingLock, worldValuesOfEntry } from '../../lib/periodLo
 import { HttpError } from '../auth/requestUser';
 import { formatTzDate } from '../utils/formatTzDate';
 import { refusedLabels, refusedLabelsMessage } from '../../lib/requiredLabels';
+import { refundToUndo } from '../services/creditService';
 import { revaluationEntryLock } from '../services/stockRevaluationService';
-import { CONSOLIDATION_ONLY_METADATA_KEY, DOCUMENT_LINK_KEYS, documentEntryRefusal, hasConsolidationOnlyMarker, isBankDeposit, isPostedConsolidationEntry, SERVER_OWNED_ENTRY_FIELDS } from '../services/ledgerEditGuards';
+import { CONSOLIDATION_ONLY_METADATA_KEY, DOCUMENT_LINK_KEYS, documentEntryRefusal, hasConsolidationOnlyMarker, isBankDeposit, isPostedConsolidationEntry, recordEntryReverseRefusal, SERVER_OWNED_ENTRY_FIELDS } from '../services/ledgerEditGuards';
 import type { CommandDefinition } from './types';
 
 export const journalReverseInput = z.object({
@@ -98,7 +99,7 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
 
     // #652/#662: an invoice's, bill's, payment's or credit's entry is reversed through that document, so
     // the document and the books cannot disagree. The browser already refuses this; the route did not.
-    const documentRefusal = documentEntryRefusal(origData as { metadata?: Record<string, unknown> }, Boolean(user.admin));
+    const documentRefusal = documentEntryRefusal(origData as { metadata?: Record<string, unknown> }, Boolean(user.admin)) || recordEntryReverseRefusal(origData, Boolean(user.admin));
     if (documentRefusal) throw new HttpError(documentRefusal, 409);
 
     // Status lock check on original
@@ -120,6 +121,13 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
       // a corrected copy would move the money again while the payments are released to be deposited a second time
       if (replacement) throw new HttpError('A bank deposit is corrected by reversing it and making the deposit again, not by rewriting it', 409);
       if (revDate < String(origData.date).slice(0, 10)) throw new HttpError('A deposit cannot be reversed before the day it was made', 400);
+    }
+
+    // Reversing what was paid back of a credit opens the credit again for that amount
+    const refund = await refundToUndo(db, t, targetWsId, origData, bookCurrencyFrom(wsData));
+    if (refund) {
+      if (replacement) throw new HttpError('A refund of a credit is corrected by reversing it and paying the credit back again, not by rewriting it', 409);
+      if (revDate < String(origData.date).slice(0, 10)) throw new HttpError('A refund cannot be reversed before the day it was made', 400);
     }
 
     // Validate replacement date against period lock (must land in an open period)
@@ -257,6 +265,8 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
     });
 
     for (const ref of deposited) t.update(ref, { depositTransactionId: FieldValue.delete(), depositedAt: FieldValue.delete(), updatedAt: new Date().toISOString() });
+
+    if (refund) t.update(refund.ref, refund.update);
 
     // B: Set reversalEventId on original (narrow exemption on locked period)
     ledgerMark(t, txRef, {
