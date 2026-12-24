@@ -335,6 +335,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
       // One timestamp binds the preview to its UTC credit month so a boundary crossing needs a new preview.
       // An unchanged retry of a committed operation id replays that grant without a new preview: its
       // effects have already been applied, and createPlatformGrant still checks actor and payload.
+      let confirmedWorkspaceIds: string[] | undefined;
       if (!(await hasCommittedGrantOperation(db, operationId))) {
         const previewNow = new Date();
         const preview = await previewPlatformGrant(db, previewInput, previewNow);
@@ -344,6 +345,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
         if (!grantPreviewTokenMatches(previewInput, true, body.previewId, previewNow.toISOString().slice(0, 7), preview)) {
           return sendError(res, 'The grant preview does not match this request. Preview the grant effect again before creating it.', 409);
         }
+        confirmedWorkspaceIds = preview.workspaces.map(w => w.id);
       }
 
       const result = await createPlatformGrant(db,
@@ -363,6 +365,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
           // idempotency fingerprint hashes this, never the retry-dependent `expiresAt`.
           durationDays: body.durationDays ?? null,
           ...(operationId ? { operationId } : {}),
+          ...(confirmedWorkspaceIds ? { confirmedWorkspaceIds } : {}),
         });
       res.json({ status: 'success', data: result });
     } catch (err) {
@@ -421,7 +424,10 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
   });
 }
 
-/** Directory identity for a user id: profile first, auth row as the fallback (E1: never invented). */
+/**
+ * Directory identity for a user id: profile first, auth row as the fallback (E1: never invented).
+ * An id nobody uses is refused: access, a plan or a suspension must never be recorded for no one.
+ */
 async function resolveTarget(userId: string): Promise<{ uid: string; email: string }> {
   const db = getDb();
   const profile = await db.collection('users').doc(userId).get();
@@ -429,8 +435,12 @@ async function resolveTarget(userId: string): Promise<{ uid: string; email: stri
   try {
     const authUser = await authAdmin.getUser(userId);
     return { uid: userId, email: profileEmail || authUser.email || '' };
-  } catch {
-    return { uid: userId, email: profileEmail };
+  } catch (err) {
+    if (profile.exists) return { uid: userId, email: profileEmail };
+    if ((err as { code?: string })?.code === 'auth/user-not-found') {
+      throw Object.assign(new Error('No account uses this user id'), { status: 404 });
+    }
+    throw err;
   }
 }
 

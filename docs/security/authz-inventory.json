@@ -278,6 +278,10 @@
       "path": "/api/v1/admin/audit-logs"
     },
     {
+      "method": "POST",
+      "path": "/api/v1/admin/audit-logs/export"
+    },
+    {
       "method": "GET",
       "path": "/api/v1/admin/error-logs"
     },
@@ -20816,7 +20820,7 @@
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
       "operation": "app.post '/api/v1/admin/platform-grants'",
-      "fingerprint": "37c52854fd68117c14c54ce8ffc519d2f568f415d300d28f820fdbaee8b3ddc1",
+      "fingerprint": "6e84d686ca298fd631c39524ed2593fd88c2e7d1ad88b6b7de8bcddccbd6e1a2",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -21448,7 +21452,7 @@
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
       "operation": "app.get \"/api/v1/admin/audit-logs\"",
-      "fingerprint": "dbe739696b70ae6d855c0c122dd6d24646bad432ac3efb5c760a56fb59c7fe4c",
+      "fingerprint": "14422821b4cbb96e4b443d54582f3a730d98985309ec53f333910e27f4f35677",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -21468,7 +21472,7 @@
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
       "operation": "app.get \"/api/v1/admin/error-logs\"",
-      "fingerprint": "fcac549a371477fb0ad03c026a3560d53e422e9d875c27f33519709321c62894",
+      "fingerprint": "76ae13351762535c8b37e9d5e164e7dc2b2843fedba3097f2b97d73e1e29c60f",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -21508,7 +21512,7 @@
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
       "operation": "app.get \"/api/v1/admin/telemetry\"",
-      "fingerprint": "7eb36b80e16b48d59128e2fc79d06c05e22532c8abce0669baf5650f5db33a8f",
+      "fingerprint": "987a9f072e26b5d7be478c6d75104879736f8d4f1aadb4e98d399506426c9cbc",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -21528,7 +21532,7 @@
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
       "operation": "app.get \"/api/v1/admin/workspace-defaults\"",
-      "fingerprint": "52b0b337c4b83167c02c147295aa0e2a28eaf217f7a2f2e0c91fc86870b3b3a5",
+      "fingerprint": "934e4ac78cafecf24f8dba0331f00cfe07eec2060a3faa62ffc31c9dad8048ea",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -21548,7 +21552,7 @@
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
       "operation": "app.get \"/api/v1/admin/workspaces/:workspaceId\"",
-      "fingerprint": "0b28f119c77ec43a2bee8142735d57adeb9152bd283b3a38449d8271e05dd456",
+      "fingerprint": "28e338757e03f8236426e5f974008316cebaf3f841b01ec423df3ac11e583077",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -21558,9 +21562,29 @@
           "requireAdmin"
         ],
         "guardCallCandidates": [
-          "ownerUids.includes",
-          "workspaceOwnerUids"
+          "ownerGrants.filter"
         ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/adminRoutes.ts:app.post \"/api/v1/admin/audit-logs/export\"#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminRoutes.ts",
+      "operation": "app.post \"/api/v1/admin/audit-logs/export\"",
+      "fingerprint": "3c7b106ded8925d56747a537bacf0f462c073337bc0081f62882b883cabaacf4",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "\"/api/v1/admin/audit-logs/export\"",
+        "middleware": [
+          "authenticate",
+          "requireAdmin",
+          "requireAdminStepUp"
+        ],
+        "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
@@ -21592,7 +21616,7 @@
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
       "operation": "app.post \"/api/v1/admin/workspace-defaults/preview\"",
-      "fingerprint": "95bcc4df895daed3eb10fea8e27a6f27aa69d91e873aaf1a4715568e7a409955",
+      "fingerprint": "bfe5e1789249d8f293272a3f35ee54534a32701092fcf171bdb0c1515f61a585",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -21696,7 +21720,7 @@
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
       "operation": "app.put \"/api/v1/admin/workspaces/:workspaceId\"",
-      "fingerprint": "8c14fe75533869d807ec4a8408dc0bc89bc7a8f2f6c259a1401b5e136a3e4e61",
+      "fingerprint": "f4967e39ea123b770c3620e007fab0ed6c6ee6b2655e26e1a06045daa6271d33",
       "policy": "route-unreviewed",
       "details": {
         "method": "PUT",
