@@ -588,7 +588,7 @@ with the right answers. Any wrong match among the clear ones is a bug to fix fir
 once, a line the bank withdrew, a closed month, a removed person, yen and dinar books, and two sets of books.
 
 **Order of work:** (1) "how it was entered" on every entry, with the filter (done, #1573); (2) matches proposed every day (done, #1577); (3) the switch
-and recording alone (done for bank lines that match one invoice or bill, #1591; lines covered by an approved rule are left); (4) the weekly page (the page "Who did what" in §21). Checklist: #1470 D07 and H08.
+and recording alone (done: bank lines that match one invoice or bill, #1591; lines covered by an approved rule, and payments in another currency, #1615); (4) the weekly page (the page "Who did what" in §21). Checklist: #1470 D07 and H08.
 
 ## 21. An outside agent can keep the whole set of books (owner, 23 Dec)
 

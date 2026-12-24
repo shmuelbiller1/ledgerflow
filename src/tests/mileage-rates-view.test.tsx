@@ -24,10 +24,11 @@ describe('Mileage rates report', () => {
 
 describe('Mileage rates report units (MU-01 follow-up)', () => {
   afterEach(() => cleanup());
-  test('the rate column reads 72.5¢ for 2026, not 725.0¢, and 2027 has no row', () => {
+  test('the rate column reads 72.5¢ and 76¢ for the two halves of 2026, not 725.0¢, and 2027 has no row', () => {
     render(<MileageRatesReportView />);
     const text = document.body.textContent || '';
     assert.match(text, /72\.5¢ per mile/);
+    assert.match(text, /76\.0¢ per mile/);
     assert.doesNotMatch(text, /(?<![\d-])\d{3,}\.\d¢ per mile/, 'no rate is shown ten times too large');
     fireEvent.change(screen.getByLabelText('Check date'), { target: { value: '2027-03-01' } });
     assert.match(document.body.textContent || '', /No row covers that date/);

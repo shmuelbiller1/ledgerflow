@@ -95,7 +95,7 @@ test('the shared table reader behaves the same for every table', () => {
   assert.equal(tableText(table, 'known', 'he') === 'Known', false, 'Hebrew really comes from the Hebrew column');
   assert.equal(tableText(table, 'blank.he', 'he'), 'English only', 'a blank translation shows English, not nothing');
   assert.equal(tableText(table, 'missing.key', 'he'), 'key', 'an unknown key shows its own last segment');
-  assert.equal(tableText(mapOf(OVERVIEW_TRANSLATIONS), 'firstWeek.heading', 'he'), 'השבוע הראשון שלכם');
+  assert.equal(tableText(mapOf(OVERVIEW_TRANSLATIONS), 'firstWeek.heading', 'he'), 'הקמת הספרים, שלב אחר שלב');
 });
 
 function mapOf(entries: readonly { key: string; en: string; he: string }[]): Map<string, { key: string; en: string; he: string }> {

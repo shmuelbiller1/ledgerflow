@@ -9,3 +9,8 @@ export function isStartHereDismissed(uid: string | null | undefined, workspaceId
 export function dismissStartHere(uid: string | null | undefined, workspaceId: string | null | undefined): void {
   try { localStorage.setItem(startHereDismissedKey(uid, workspaceId), 'true'); } catch { /* keep closed for this visit */ }
 }
+
+/** The setup list is opened again: its first question comes back with it. */
+export function reopenStartHere(uid: string | null | undefined, workspaceId: string | null | undefined): void {
+  try { localStorage.removeItem(startHereDismissedKey(uid, workspaceId)); } catch { /* the list itself still opens */ }
+}

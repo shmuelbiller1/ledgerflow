@@ -18,6 +18,8 @@ import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { FloMemorySettings } from './FloMemorySettings';
 import { FloDataSettings } from './FloDataSettings';
 import { FloDraftSteps } from './FloDraftSteps';
+import FloRecordingSetting from '../platform/settings/FloRecordingSetting';
+import { safeFloRecording } from '../../lib/floRecording';
 import VoiceInputButton from './VoiceInputButton';
 import { aiService } from '../../services/aiService';
 import { RECEIPT_READ_MAX_BYTES, receiptRequest } from '../../lib/floReceipt';
@@ -188,14 +190,15 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
       }
       if (!session.active) return;
       // survives a dropped connection (sleeping laptop, locked phone): the reply is fetched when the person is back
-      const result = await sendFloTurn<{ status: string; answer?: string; path?: string; links?: unknown; figures?: unknown; executionId?: string }>(
+      const result = await sendFloTurn<{ status: string; answer?: string; path?: string; links?: unknown; figures?: unknown; executionId?: string; recording?: unknown }>(
         canOpenDraft ? `${base}/${encodeURIComponent(draft)}/assistant/turn` : `${base}/assistant/turn`, requestText,
         { recent, onReconnecting: () => setError(t('The connection dropped. Flo is still answering; the answer will appear here when you are back online.')) });
       setError('');
       if (result.status !== 'success' || !result.answer?.trim()) throw new Error(t('The assistant could not finish this answer.'));
       const links = safeAnswerLinks(result.links);
       const figures = safeFigureScopes(result.figures);
-      const reply: Message = { id: session.nextId(), role: 'assistant', text: result.answer, source: answerSource(result), ...(links.length ? { links } : {}), ...(figures.length ? { figures } : {}), ...(result.executionId ? { executionId: result.executionId } : {}) };
+      const recording = safeFloRecording(result.recording);
+      const reply: Message = { id: session.nextId(), role: 'assistant', text: result.answer, ...(recording ? { recording } : {}), source: answerSource(result), ...(links.length ? { links } : {}), ...(figures.length ? { figures } : {}), ...(result.executionId ? { executionId: result.executionId } : {}) };
       setMessages(previous => [...previous, reply]);
       setQuestion('');
     } catch (err) {
@@ -229,6 +232,8 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
     if (sandboxId) requestDraft(workspaceId, uid, sandboxId);
     navigate('sandbox-review');
   };
+  // why the changes Flo drafted in this chat were not recorded by itself
+  const waiting = messages.flatMap(message => message.recording?.waiting ?? []);
   return <section data-assistant-exclude className={preservePage ? 'mx-auto w-full max-w-4xl space-y-3 p-3' : 'mx-auto w-full max-w-4xl space-y-5 p-4 md:p-8'} aria-labelledby={`${id}-title`}>
     <div className="flex flex-wrap items-start justify-between gap-4">
       <div><h1 id={`${id}-title`} className={preservePage ? 'sr-only' : 'flex items-center gap-2 text-2xl font-bold text-[var(--text)]'}><Sparkles aria-hidden="true" /> {t('Flo · your AI assistant')}</h1>
@@ -241,6 +246,7 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
     </div>
     <p className="text-sm text-[var(--muted)]">{t('Flo follows this chat. To remember it in later chats too, turn on memory in Flo settings. Check AI answers before acting.')}</p>
     {settingsOpen && <div id={`${id}-settings`} role="region" aria-label={t('Flo settings')} className="space-y-3 rounded-lg border border-[var(--line)] p-3">
+      <FloRecordingSetting />
       <FloMemorySettings base={base} workspaceId={workspaceId} />
       <FloDataSettings workspaceId={workspaceId} />
       {!preservePage && <button type="button" onClick={openAiSettings} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">{t('More AI settings')}</button>}
@@ -274,6 +280,7 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
       {busy && <AssistantThinking />}
     </div>
     {canOpenDraft && sandboxId && <FloDraftSteps base={base} sandboxId={sandboxId} tick={draftTick} currency={currency}
+      waiting={waiting} onOpenRecording={() => { setSettingsOpen(true); document.getElementById(`${id}-title`)?.scrollIntoView?.({ block: 'start' }); }}
       locked={busy || draftBusy} onBeforeChange={() => session.beginDraft()} onAfterChange={() => session.set('draftBusy', false)}
       onChanged={() => { setDraftTick(t => t + 1); setListTick(t => t + 1); }} />}
     <form onSubmit={event => void ask(event)} className="space-y-2">

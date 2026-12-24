@@ -1,5 +1,5 @@
 /**
- * L-123 step 6: screens that review only the entries loaded in this browser (Accountant Ask, Time Machine, the
+ * L-123 step 6: screens that review only the entries loaded in this browser (Ask Ledger, Time Machine, the
  * forensic audit, the forensic auditor and the category Why? popover) say so when the loaded entries are capped, and say nothing when every
  * entry is loaded. The auditor's downloaded log says the same next to its scan count.
  */
@@ -30,7 +30,7 @@ describe('L-123 step 6: loaded-entries-only notes', () => {
     assert.match(screen.getByTestId('n').textContent ?? '', /these findings cover only the loaded entries/);
   });
 
-  test('Accountant Ask says its questions cover only the loaded entries when capped', () => {
+  test('Ask Ledger says its questions cover only the loaded entries when capped', () => {
     setCapped(true);
     render(<AskLoop />);
     assert.ok(screen.getByTestId('askloop-loaded-only'));

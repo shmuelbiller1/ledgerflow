@@ -23,7 +23,9 @@ describe('what settles a document goes where its own entry put it', { skip: !pro
     await receivable('');
     return id;
   };
-  const owed = async () => { const tb = await c.trialBalance('2026-12-31'); return [tb['1210'] || 0, tb['1225'] || 0]; };
+  // an automatic step is dated today, whichever year that is
+  const LAST_DAY = '2099-12-31';
+  const owed = async () => { const tb = await c.trialBalance(LAST_DAY); return [tb['1210'] || 0, tb['1225'] || 0]; };
   const pay = (amountCents: number, allocations: Array<[string, number]>) => c.run('payment.receive', {
     customerId, amountCents, paymentDate: '2026-09-10', paymentMethod: 'bank_transfer', cashAccountId: c.account('1010'), allocations: allocations.map(([documentId, cents]) => ({ documentId, documentType: 'invoice', amountCents: cents })),
   });
@@ -66,7 +68,7 @@ describe('what settles a document goes where its own entry put it', { skip: !pro
     assert.deepEqual(await owed(), [70_00, -70_00]);
     if (auto) await c.run('payment.creditsautoapply', { kind: 'customer' });
     else await c.run('payment.creditapply', { kind: 'customer', creditId, documentId: now, amountCents: 70_00, date: '2026-09-12' });
-    const tb = await c.trialBalance('2026-12-31');
+    const tb = await c.trialBalance(LAST_DAY);
     assert.deepEqual([tb['1210'] || 0, tb['1225'] || 0], [0, 0]);
   });
 
@@ -93,9 +95,9 @@ describe('what settles a document goes where its own entry put it', { skip: !pro
     const before = await owed();
     const creditId = `${c.id}_CN-10`;
     await c.run('document.post', { action: 'create', collection: 'creditNotes', docId: creditId, data: { number: 'CN-10', customerId, customerName: 'Acme', invoiceId: id, date: '2026-09-11', status: 'open', ...dollars, amountCents: 100_02, remainingCents: 100_02 } });
-    const cash = (await c.trialBalance('2026-12-31'))['1010'];
+    const cash = (await c.trialBalance(LAST_DAY))['1010'];
     await c.run('payment.creditrefund', { kind: 'customer', creditId, amountCents: 100_02, cashAccountId: c.account('1010'), date: '2026-09-12' });
-    assert.deepEqual([await owed(), (await c.trialBalance('2026-12-31'))['1010'] - cash], [before, -130_03]);
+    assert.deepEqual([await owed(), (await c.trialBalance(LAST_DAY))['1010'] - cash], [before, -130_03]);
   });
 
   test('one payment for two branches on two accounts, part of it kept as a deposit: each branch ends at zero', { timeout: 60_000 }, async () => {

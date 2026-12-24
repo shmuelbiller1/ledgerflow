@@ -29,6 +29,7 @@ import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
+import { stateWord } from '../../lib/stateWord';
 
 /** Code names, form numbers, paths and identifiers shown as-is: they are not words to translate (EU-G1). */
 const CODE_NAMES = { c0: 'Bench B · retail packaging' } as const;
@@ -217,7 +218,7 @@ export default function WorkOrdersView() {
                         <option value="cancelled">{reportText('r.cancelled', 'Cancelled')}</option>
                       </select>
                     ) : (
-                      <span className="text-xs font-semibold">{wo.status}</span>
+                      <span className="text-xs font-semibold">{stateWord(wo.status)}</span>
                     ) },
             ]}
           />

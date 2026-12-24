@@ -59,7 +59,7 @@
   "registry.switch-tab-reports.label": "Go to Financial Reports",
   "registry.health-check.label": "Ledger Health Check",
   "registry.fiscal-periods.label2": "Manage Fiscal Periods",
-  "registry.run-audit.label": "Ledger Integrity Auditor",
+  "registry.run-audit.label": "Check the books",
   "registry.system-center.label": "Admin Panel",
   "registry.settings-currency.label": "Change Currency (Settings)",
   "registry.settings-taxes.label": "Tax Settings",

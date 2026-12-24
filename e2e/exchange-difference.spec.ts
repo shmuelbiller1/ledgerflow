@@ -59,7 +59,7 @@ for (const width of [1280, 390]) {
       expect((await account.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       const geometry = await page.evaluate(() => ({ viewport: innerWidth, width: document.documentElement.scrollWidth }));
       expect(geometry.width).toBeLessThanOrEqual(geometry.viewport);
-      await page.getByRole('button', { name: 'Record synchronized changes' }).click();
+      await page.getByRole('button', { name: 'Save changes' }).click();
       await expect(page.getByRole('dialog')).toHaveCount(0);
       const saved = await page.evaluate(() => (window as unknown as { fxReviewFixture: { saved: Array<{ currency: string; lines: Array<{ amountCents: number; baseAmountCents: number }> }> } }).fxReviewFixture.saved);
       expect(saved).toHaveLength(1); expect(saved[0].currency).toBe(currency);

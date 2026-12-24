@@ -317,18 +317,18 @@ describe('F-9 batch 4: unsaved-changes guards on inline & standalone modals', ()
 
   test('BudgetManager guards unsaved budget objective drafts on Escape and Abort', () => {
     render(<BudgetManagerScreen />);
-    fireEvent.click(screen.getAllByRole('button', { name: /define target/i })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: /new budget/i })[0]);
 
-    const accountInput = screen.getByPlaceholderText(/select protocol node/i);
+    const accountInput = screen.getByPlaceholderText(/choose an account/i);
     fireEvent.change(accountInput, { target: { value: 'Office Supplies' } });
 
     confirmResult = false;
     fireEvent.keyDown(document, { key: 'Escape' });
-    assert.ok(screen.getByPlaceholderText(/select protocol node/i));
+    assert.ok(screen.getByPlaceholderText(/choose an account/i));
     assert.match(confirmCalls.at(-1) ?? '', /Discard your changes to this budget\?/);
 
     confirmResult = true;
-    fireEvent.click(screen.getByRole('button', { name: /abort/i }));
+    fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
     assert.equal(confirmCalls.length >= 2, true);
   });
 });

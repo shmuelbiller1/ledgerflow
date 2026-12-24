@@ -20,6 +20,7 @@ import { LocalTaxNotCalculatedNote } from './LocalTaxNotCalculatedNote';
 import { hrWords } from '../../locales/areas/hr';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { stateWord } from '../../lib/stateWord';
 
 const RUN_STATUS: Partial<Record<PayRun['status'], string>> = {
   get processed() { return hrWords.t('payRunHistory.postedLedger'); }, get undone() { return hrWords.t('payRunHistory.undone'); }, get awaiting_approval() { return hrWords.t('payRunHistory.waitingApproval'); }, get rejected() { return hrWords.t('payRunHistory.sentBack'); }, get withdrawn() { return hrWords.t('payRunHistory.withdrawn'); },
@@ -138,7 +139,7 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
                     className={`inline-flex items-center gap-1 px-2 py-0.5 border rounded-full text-xs font-semibold ${run.status === 'processed' ? 'bg-[var(--pos)]/10 text-[var(--pos)] border-[var(--pos)]/30' : run.status === 'awaiting_approval' ? 'bg-[var(--warn-soft)] text-[var(--warn)] border-[var(--warn-line)]' : 'bg-[var(--panel)] text-[var(--text)] border-[var(--line)]'}`}
                   >
                     {run.status === 'processed' && <CheckCircle2 aria-hidden="true" className="w-3 h-3 text-[var(--pos)]" />}
-                    {RUN_STATUS[run.status] || run.status}
+                    {RUN_STATUS[run.status] || stateWord(run.status)}
                   </span>
                   {run.status === 'rejected' && run.rejectionNote && <p className="mt-1 text-xs text-[var(--muted)]">{run.rejectionNote}</p>}
                 </>

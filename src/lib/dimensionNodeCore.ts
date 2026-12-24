@@ -4,7 +4,7 @@ import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { doc, getDoc } from './db/firestore';
 import { localSet, localUpdate } from './db/localStore';
-import { runNamedCommand } from './commandByName';
+import { runLabelCommand, runNamedCommand } from './commandByName';
 import { ServerCommandError } from './runCommand';
 import { db } from '../firebase';
 import { DEFAULT_WORKSPACE_DIMENSIONS } from './dimensionUtils';
@@ -128,7 +128,7 @@ export const defaultDimensionNodeAdapter: DimensionNodeActionAdapter = {
       await localSet('dimensionNodes', nodeDocId(workspaceId, node.dimensionId, node.id), { ...node, workspaceId });
       return;
     }
-    await runNamedCommand('workspace.dimensionnode', { node }, { workspaceId });
+    await runLabelCommand('workspace.dimensionnode', { node }, { workspaceId });
   },
   createOnlyNode: async (workspaceId, node) => {
     if (!db) return 'created';
@@ -140,7 +140,7 @@ export const defaultDimensionNodeAdapter: DimensionNodeActionAdapter = {
       return 'created';
     }
     try {
-      await runNamedCommand('workspace.dimensionnode', { node, createOnly: true }, { workspaceId });
+      await runLabelCommand('workspace.dimensionnode', { node, createOnly: true }, { workspaceId });
       return 'created';
     } catch (error) {
       if (error instanceof ServerCommandError && error.status === 409 && (error.body as { code?: string } | undefined)?.code === 'DUPLICATE_RECORD') return 'conflict';
@@ -158,7 +158,7 @@ export const defaultDimensionNodeAdapter: DimensionNodeActionAdapter = {
       return;
     }
     const { updatedAt: _sentAt, ...named } = fields;
-    await runNamedCommand('workspace.dimensionnode', { dimensionId, nodeId, fields: named }, { workspaceId });
+    await runLabelCommand('workspace.dimensionnode', { dimensionId, nodeId, fields: named }, { workspaceId });
   },
   readWorkspace: async workspaceId => {
     if (!db) return undefined;

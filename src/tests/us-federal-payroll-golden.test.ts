@@ -117,7 +117,7 @@ describe('US Federal Payroll & Pub 15-T Golden Tests (D-15, D-18)', () => {
       };
       // PY-02: both schedules are transcribed separately from the IRS; the IRS rounds Step 2 thresholds to the
       // whole dollar and base amounts to the cent, so the halves agree to within 50 cents / 1 cent
-      for (const date of ['2025-06-01', '2026-06-01']) for (const status of statuses) {
+      for (const date of ['2025-06-01', '2026-06-01', '2027-06-01']) for (const status of statuses) {
         const standard = getFederalWithholdingTable(status, false, date);
         const step2 = getFederalWithholdingTable(status, true, date);
         assert.ok(standard && step2);
@@ -142,6 +142,18 @@ describe('US Federal Payroll & Pub 15-T Golden Tests (D-15, D-18)', () => {
         '2025-06-15',
       );
       assert.ok(withholding2025 > 0, 'Must calculate positive withholding for 2025 date');
+    });
+
+    it('2027: worked by hand from the IRS Pub 15-T (2027) table, and the 2027 wage base', () => {
+      // Single, $120,000 a year, paid monthly: 120,000 - 8,600 = 111,400; 5,987.00 + 22% x (111,400 - 60,025) = 17,289.50; / 12 = 1,440.79
+      assert.equal(calculateFederalIncomeTaxWithholding(1000000, 'single', false, 'monthly', '2027-01-31'), 144079);
+      // Married, $260,000 a year: 260,000 - 12,900 = 247,100; 37,098 + 24% x (247,100 - 238,550) = 39,150
+      assert.equal(calculateFederalIncomeTaxWithholding(26000000, 'married_filing_jointly', false, 'annually', '2027-06-01'), 3915000);
+      // Head of household, Step 2 ticked, $50,000: 3,996.50 + 22% x (50,000 - 47,288) = 4,593.14
+      assert.equal(calculateFederalIncomeTaxWithholding(5000000, 'head_of_household', true, 'annually', '2027-06-01'), 459314);
+      // $192,300 is taxed and not a dollar more: $11,922.60 for the employee
+      assert.equal(calculateFicaTax(25000000, 0, 'single', '2027-12-31').socialSecurityEmployeeCents, 1192260);
+      assert.equal(calculateFicaTax(100000, 19230000, 'single', '2027-12-31').socialSecurityEmployeeCents, 0);
     });
 
     it('Example 6: throws explicit error when payroll date is outside supported range', () => {

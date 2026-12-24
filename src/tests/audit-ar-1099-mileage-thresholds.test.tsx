@@ -27,7 +27,7 @@ const setBook = (currency: string) => {
 };
 beforeEach(() => setBook('USD'));
 
-test('AR-01: 2026 business mileage is 72.5¢ (Notice 2026-10) and 2027 is not guessed', () => {
+test('AR-01: 2026 business mileage is 72.5¢ until June (Notice 2026-10) and 2027 is not guessed', () => {
   assert.equal(mileageRateOn('2026-03-01')?.rateCentsPerMile, 7250);
   assert.equal(mileageRateOn('2026-03-01')?.rateThousandths, 725);
   assert.equal(mileageRateOn('2027-01-02'), undefined);

@@ -25,7 +25,7 @@ const screens = [
   { tab: 'purchase-orders', heading: 'Purchase orders' },
   { tab: 'recurring', heading: 'Recurring Transactions' },
   { tab: 'audit-trail', heading: 'Audit Trail' },
-  { tab: 'budgets', heading: 'Budget Protocol' },
+  { tab: 'budgets', heading: 'Budgets' },
   { tab: 'assets', heading: 'Fixed Asset Register' },
   { tab: 'loans', heading: 'Loans' },
   { tab: 'time', heading: 'Time' },

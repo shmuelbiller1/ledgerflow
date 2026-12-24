@@ -5,6 +5,7 @@ import { workspaceActor } from '../../lib/guestActor';
 import type { Project } from '../../types';
 import { projectsWords } from '../../locales/areas/projects';
 import { useArea } from '../../locales/useArea';
+import { stateWord } from '../../lib/stateWord';
 
 /**
  * A link is a live, exact read, never a lookup in the capped project list. The full project screen
@@ -27,7 +28,7 @@ export default function ProjectRecordPage({ id }: { id: string }) {
     {project && <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5" aria-current="true">
       <p className="text-xs font-semibold text-[var(--muted)]">{t('projectRecordPage.linkedProject')}</p>
       <h1 className="mt-1 text-2xl font-bold"><bdi>{project.name}</bdi></h1>
-      <p className="mt-2 text-sm">{project.type} · {project.status}</p>
+      <p className="mt-2 text-sm">{stateWord(project.type)} · {stateWord(project.status)}</p>
       {project.description && <p className="mt-3 whitespace-pre-wrap break-words">{project.description}</p>}
       <p className="mt-4 text-sm text-[var(--muted)]">{t('projectRecordPage.readOnlyRecordViewFigures')}</p>
     </div>}

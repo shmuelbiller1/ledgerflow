@@ -248,7 +248,9 @@ test('D-36 us-b: the IRS mileage rate in force, its display, and the table\'s ow
   assert.equal(mileageRateOn('2022-07-01')?.rateCentsPerMile, 6_250);
   assert.equal(mileageRateOn('2020-01-01')?.rateCentsPerMile, 5_750);
   assert.equal(mileageRateOn('2019-12-31'), undefined);
-  assert.equal(mileageRateOn('2026-12-31')?.rateCentsPerMile, 7_250);
+  assert.equal(mileageRateOn('2026-06-30')?.rateCentsPerMile, 7_250);
+  assert.equal(mileageRateOn('2026-07-01')?.rateCentsPerMile, 7_600);
+  assert.equal(mileageRateOn('2026-12-31')?.rateCentsPerMile, 7_600);
   assert.equal(mileageRateOn('2027-01-01'), undefined);
   assert.equal(mileageRateForYear(2022)?.rateCentsPerMile, 6_250);
   assert.equal(mileageRateForYear(2027), undefined);
