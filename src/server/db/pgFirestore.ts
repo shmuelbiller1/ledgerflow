@@ -41,6 +41,8 @@ import {
 } from './pg/sql';
 import type { Cursor, DocRow, QuerySpec, Runner } from './pg/sql';
 import { buildCreate, buildDelete, buildSet, buildUpdate, liveWriteSql, sandboxWriteSql, type WriteOp } from './pg/writes';
+import { auditChainHeadSql } from './pg/auditChain';
+import { waitForOwnTurn } from './pg/ownTurn';
 import { enterSandbox, indexReads, tableSource, validateSandboxId } from './pg/sandbox';
 import { assertOutsideCommandStage, commandStageId, commandStageReader, recordCommandReads, stageWrites, transactionRunner } from './pg/commandStage';
 import { createSandboxBatch, sandboxBatch, type SandboxBatch, type SandboxBatchOptions } from './pg/sandboxBatch';
@@ -302,13 +304,7 @@ export class Transaction {
       const reg = await this.runner.query<{ ok: boolean }>(`select to_regclass('public."auditLogs"') is not null as ok`, []);
       if (!reg.rows[0]?.ok) return { seq: 1, prevHash: genesisHash };
       const res = await this.runner.query<{ seq?: string; hash?: string }>(
-        `select data->>'seq' as seq, data->>'entryHash' as hash
-           from public."auditLogs"
-          where workspace_id = $1
-            and (data->>'seq') ~ '^[0-9]+$'
-            and jsonb_typeof(data->'entryHash') = 'string'
-          order by (data->>'seq')::int desc
-          limit 1`,
+        auditChainHeadSql('public."auditLogs"'),
         [workspaceId],
       );
       const top = res.rows[0];
@@ -324,9 +320,21 @@ export class Transaction {
 }
 
 export interface TransactionOptions { maxAttempts?: number; readOnly?: boolean }
-interface AttemptOptions extends TransactionOptions { /** REPEATABLE READ, for a sandbox batch that only drafts. */ snapshot?: boolean }
+interface AttemptOptions extends TransactionOptions {
+  /** REPEATABLE READ, for a sandbox batch that only drafts. */
+  snapshot?: boolean;
+  /** Whether the save writes the history: only such a save may take its own turn. */
+  writesHistory?: () => boolean;
+}
 // A sandbox review re-runs every draft step in one serializable transaction; 8 attempts ran out under load.
 const SANDBOX_BATCH_RETRIES: TransactionOptions = { maxAttempts: 16 };
+
+/**
+ * PostgreSQL notes what a serializable save read by index page, and in a small table one page holds many companies, so
+ * unrelated saves can stop each other (40001). A save that was stopped this often, or has two tries left, waits for its
+ * own turn (`waitForOwnTurn`), so that it is certain to finish (ANY-19).
+ */
+const TRIES_BESIDE_OTHERS = 6;
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -479,28 +487,32 @@ export class Firestore {
       await indexReads(runner);
       return work(createSandboxBatch(this, runner, (db, state) => new Transaction(db, runner, state),
         (db, active) => { if (active) db.scopedRunners.add(runner); else db.scopedRunners.delete(runner); }, draftOnly));
-    }, { ...SANDBOX_BATCH_RETRIES, snapshot: draftOnly });
+      // accepting a draft writes the live books, and with them the history
+    }, { ...SANDBOX_BATCH_RETRIES, snapshot: draftOnly, writesHistory: () => !draftOnly });
   }
 
   async runTransaction<R>(fn: (t: Transaction) => Promise<R>, options: TransactionOptions = {}): Promise<R> {
     assertOutsideCommandStage();
+    let writesHistory = false;
     return this.serializable(async (client) => {
       const state: TxState = { failure: undefined };
       const t = new Transaction(this, client, state);
       const result = await fn(t);
+      writesHistory = t[stageWrites]().some(ref => ref.collectionId === 'auditLogs');
       // COMMIT would silently roll back if the callback caught a failed statement.
       if (state.failure !== undefined) throw state.failure;
       await t.flush();
       return result;
-    }, options);
+    }, { ...options, writesHistory: () => writesHistory && !this.sandbox });
   }
 
   private async serializable<R>(work: (runner: Runner) => Promise<R>, options: AttemptOptions = {}): Promise<R> {
     const maxAttempts = Math.max(1, options.maxAttempts ?? 8);
     const begin = options.snapshot ? 'begin isolation level repeatable read' : options.readOnly ? 'begin isolation level serializable read only' : 'begin isolation level serializable';
+    const besideOthers = Math.max(1, Math.min(TRIES_BESIDE_OTHERS, maxAttempts - 2));
     for (let attempt = 1; ; attempt++) {
       try {
-        return await this.inTransaction(begin, work);
+        return await this.inTransaction(begin, work, attempt > besideOthers && options.writesHistory?.() === true);
       } catch (err) {
         if (!isRetryable(err) || attempt >= maxAttempts) throw translateError(err, 'Transaction');
         await sleep(Math.min(1000, 10 * 2 ** attempt) * (0.5 + Math.random())); // NOSONAR: S2245 — Math.random used only for retry backoff jitter
@@ -508,11 +520,12 @@ export class Firestore {
     }
   }
 
-  private async inTransaction<R>(begin: string, work: (runner: Runner) => Promise<R>): Promise<R> {
+  private async inTransaction<R>(begin: string, work: (runner: Runner) => Promise<R>, ownTurn = false): Promise<R> {
     const client = await this.connect();
     let broken: Error | undefined;
     try {
       await client.query(begin);
+      if (ownTurn) await waitForOwnTurn(client);
       if (this.sandbox) {
         await enterSandbox(client, this.sandbox.id);
         this.scopedRunners.add(client);
