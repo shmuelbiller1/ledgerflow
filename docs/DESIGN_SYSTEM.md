@@ -307,6 +307,9 @@ Source-level consolidation and focused unit verification in this batch:
   `--paper`/`--paper-ink`. Hardcoded-color candidates fell from 460 → 0, and
   `scripts/hardcoded-color-candidates.mjs` now detects foreground black/white with opacity so the
   inventory scanner cannot miss those cases again.
+- **Custom clickable elements (24 Dec, #1676)**: all 116 candidates of the scan were read one by one. Rows and cards that
+  open something also hold a real button or link for the same thing; backdrops and wrappers that only stop a click are not
+  controls. The pivot table and the project cards could not be used with the keyboard and now can.
 - **Fields**: 1,216 remaining text-like inputs, selects and textareas across 360 files now
   carry `.input-field`, preserving their existing utility classes. Shared `InlineEdit` merges the
   class without overriding its field styling.

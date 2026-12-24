@@ -470,7 +470,7 @@ describe('ACC-7: platform grant lifecycle under races', { skip: !hasDb && 'needs
     // Assistant limits follow the same enforced plan: Free = 50 turns, not Enterprise's 25,000.
     const usage = await assistantUsage(db, wsId);
     assert.ok(usage?.limits, 'a non-bypassed workspace reports its limits');
-    assert.equal(usage!.limits!.modelTurns, 50, 'the Free allowance applies until the sweep releases the mirror');
+    assert.equal(usage!.limits!.costCents, 25, 'the Free allowance applies until the sweep releases the mirror');
   });
 
   it('A5 tester access does not remove assistant spend and turn ceilings', async () => {

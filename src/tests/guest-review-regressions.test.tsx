@@ -254,7 +254,7 @@ test('project creation without a workspace keeps its draft and refuses success',
     render(<Projects />);
     fireEvent.click(screen.getByRole('button', { name: 'New project' }));
     fireEvent.change(screen.getByLabelText('Project name'), { target: { value: 'Retained project draft' } });
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'CREATE PROJECT' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Create project' })); });
     assert.equal((screen.getByLabelText('Project name') as HTMLInputElement).value, 'Retained project draft');
     assert.equal(screen.getAllByRole('dialog').length, 1);
     assert.deepEqual(errors, ['The project was not created']);

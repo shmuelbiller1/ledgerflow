@@ -22,6 +22,14 @@ const ANSWER: Answer = {
   ],
   rows: [entry(2), entry(1), { id: 'log0', at: '2026-03-20T10:00:00.000Z', who: 'person:u1', action: 'CUSTOMER_UPDATED', text: 'Phone number changed', record: { type: 'customer', id: 'c1' } }],
 };
+// recorded alone by the daily work: three on one local day, one the day before
+const local = (day: number, hour: number) => new Date(2026, 2, day, hour).toISOString();
+const alone = (n: number, day: number, hour: number): WhoRow => ({ id: `alone${n}`, at: local(day, hour), who: 'self', yes: 'dana@example.test', alone: true, action: 'BANK_LINE_SPLIT', text: `Rule ${n}`, undo: { command: 'journal.reverse', input: { id: `al${n}`, reversalDate: '2026-03-10' } } });
+const NIGHT: Answer = {
+  who: [{ key: 'self', kind: 'self', name: '', count: 4 }],
+  rows: [alone(4, 11, 5), alone(3, 11, 4), alone(2, 11, 3), alone(1, 10, 3)],
+};
+let answer: Answer = ANSWER;
 let asked: string[] = []; let commands: Array<{ url: string; body: { input: { id: string } } }> = []; let refuse = '';
 
 function open(role = 'owner') {
@@ -33,11 +41,16 @@ const rowOf = async (text: string) => (await screen.findByText(text)).closest('l
 
 describe('who did what', () => {
   beforeEach(() => {
-    asked = []; commands = []; refuse = '';
+    asked = []; commands = []; refuse = ''; answer = ANSWER;
     window.confirm = () => true;
     globalThis.fetch = (async (input: unknown, init?: RequestInit) => {
       const url = String(input);
-      if (url.includes('/who-did-what')) { asked.push(url); return Response.json({ status: 'success', data: ANSWER }); }
+      if (url.includes('/who-did-what')) {
+        asked.push(url);
+        const alone = new URL(url, 'http://books.test').searchParams;
+        const rows = alone.get('alone') ? answer.rows.filter(row => row.alone && row.at >= alone.get('from')! && row.at < alone.get('until')!) : answer.rows;
+        return Response.json({ status: 'success', data: { ...answer, rows } });
+      }
       if (url.includes('journal')) {
         const body = JSON.parse(String(init?.body));
         commands.push({ url, body });
@@ -102,6 +115,24 @@ describe('who did what', () => {
     assert.ok(asked.some(url => url.includes('draft=d1')), 'it asks for the whole draft, not only what is on screen');
     await waitFor(() => assert.ok(asked.length >= 3));
     assert.deepEqual(commands.map(command => command.body.input.id), ['tx2']);
+  });
+
+  test('what was recorded alone on one day is undone together: once agreed, only that day, and a refusal stops nothing else', async () => {
+    answer = NIGHT; refuse = 'al3';
+    const said: string[] = [];
+    window.confirm = question => { said.push(String(question)); return said.length > 1; };
+    open();
+    const buttons = await screen.findAllByRole('button', { name: /^Undo all recorded alone on/ });
+    assert.equal(buttons.length, 1, 'one button for the day with three; a day with one thing has its own Undo');
+    assert.ok((await rowOf('Rule 4')).contains(buttons[0]), 'on the newest one');
+    fireEvent.click(buttons[0]);
+    await waitFor(() => assert.equal(said.length, 1));
+    await waitFor(() => assert.equal((buttons[0] as HTMLButtonElement).disabled, false));
+    assert.equal(commands.length, 0, 'no was no');
+    assert.match(said[0], /Undo 3 things that “By itself \(daily work\)” recorded alone/);
+    fireEvent.click(screen.getByRole('button', { name: /^Undo all recorded alone on/ }));
+    await waitFor(() => assert.deepEqual(commands.map(command => command.body.input.id), ['al4', 'al3', 'al2']));
+    assert.ok(asked.some(url => url.includes('who=self') && url.includes('alone=1') && url.includes('from=') && url.includes('until=')));
   });
 
   test('a person who may only look sees the history without undo', async () => {

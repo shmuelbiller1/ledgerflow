@@ -243,9 +243,11 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
                        className="group cursor-pointer hover:bg-[var(--ink)]/80 border-b border-[var(--line)] transition-colors bg-[var(--surface)] z-10 text-left"
                      >
                         <td className="px-6 py-3.5 text-center">
-                           <div className="flex justify-center text-[var(--muted)] group-hover:text-[var(--text)]">
-                             {expandedGroups.has(groupName) ? <ChevronDown aria-hidden="true" size={14} /> : <ChevronRight aria-hidden="true" size={14} />}
-                           </div>
+                           <button type="button" aria-expanded={expandedGroups.has(groupName)} aria-label={groupLabel(groupName)}
+                             onClick={event => { event.stopPropagation(); toggleGroup(groupName); }}
+                             className="inline-flex min-h-8 min-w-8 items-center justify-center rounded-md text-[var(--muted)] group-hover:text-[var(--text)]">
+                             {expandedGroups.has(groupName) ? <ChevronDown aria-hidden="true" size={14} /> : <ChevronRight aria-hidden="true" size={14} className="rtl:rotate-180" />}
+                           </button>
                         </td>
                         <td className="px-4 py-3.5">
                            <div className="flex items-center gap-3">
@@ -349,56 +351,16 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
                         const cellVal = matrixData.cells[rKey]?.[cKey] || 0;
                         const cellItems = matrixData.cellItems[rKey]?.[cKey] || [];
                         return (
-                          <td 
-                            key={cKey} 
-                            onClick={() => {
-                              if (cellItems.length > 0) {
-                                setDrillDownTarget({
-                                  title: `${formatDimensionDisplay(rowDim, rKey)} × ${formatDimensionDisplay(colDim, cKey)}`,
-                                  transactions: cellItems
-                                });
-                              }
-                            }}
-                            title={cellItems.length > 0 ? words('pivotSheetView.clickInspectTransactions', { count: cellItems.length }) : undefined}
-                            className={cn(
-                              "px-4 py-3 text-right font-mono text-xs border-r border-[var(--line)] font-medium transition-colors",
-                              cellItems.length > 0 ? "cursor-pointer hover:bg-[var(--brass-soft)] dark:hover:bg-[var(--brass)]/40 group/cell" : "cursor-default"
-                            )}
-                          >
-                            {cellVal !== 0 ? (
-                              <span className={cn(
-                                "flex items-center justify-end gap-1",
-                                cellVal >= 0 ? "text-[var(--pos)]" : "text-[var(--neg)]"
-                              , "tabular-nums")}>
-                                 {formatCurrency(cellVal, bookCurrency)}
-                                 <ExternalLink aria-hidden="true" size={10} className="opacity-0 group-hover/cell:opacity-100 text-[var(--brass-text)] transition-opacity" />
-                              </span>
-                            ) : (
-                              <span className="text-[var(--faint)]">-</span>
-                            )}
-                          </td>
+                          <PivotAmount key={cKey} cents={cellVal} currency={bookCurrency} entries={cellItems}
+                            label={words('pivotSheetView.clickInspectTransactions', { count: cellItems.length })} className="px-4 py-1.5 font-medium border-r border-[var(--line)]"
+                            onOpen={() => setDrillDownTarget({ title: `${formatDimensionDisplay(rowDim, rKey)} × ${formatDimensionDisplay(colDim, cKey)}`, transactions: cellItems })} />
                         );
                       })}
 
                       {/* Row Total Accumulator */}
-                      <td 
-                        onClick={() => {
-                          const items = matrixData.rowItems[rKey] || [];
-                          if (items.length > 0) {
-                            setDrillDownTarget({
-                              title: words('pivotSheetView.total', { dimensionDisplay: formatDimensionDisplay(rowDim, rKey) }),
-                              transactions: items
-                            });
-                          }
-                        }}
-                        title={words('pivotSheetView.clickInspectAllTransactions', { count: matrixData.rowItems[rKey]?.length || 0, dimensionDisplay: formatDimensionDisplay(rowDim, rKey) })}
-                        className="px-6 py-3 text-right font-mono text-xs font-bold bg-[var(--ink)]/30 hover:bg-[var(--brass-soft)] dark:hover:bg-[var(--brass)]/40 cursor-pointer transition-colors group/rowtot"
-                      >
-                        <span className={cn("flex items-center justify-end gap-1.5", rowTotalVal >= 0 ? "text-[var(--pos)]" : "text-[var(--neg)]", "tabular-nums")}>
-                           {formatCurrency(rowTotalVal, bookCurrency)}
-                           <ExternalLink aria-hidden="true" size={11} className="opacity-0 group-hover/rowtot:opacity-100 text-[var(--brass-text)] transition-opacity" />
-                        </span>
-                      </td>
+                      <PivotAmount cents={rowTotalVal} currency={bookCurrency} entries={matrixData.rowItems[rKey] || []}
+                        label={words('pivotSheetView.clickInspectAllTransactions', { count: matrixData.rowItems[rKey]?.length || 0, dimensionDisplay: formatDimensionDisplay(rowDim, rKey) })} className="px-6 py-1.5 font-bold bg-[var(--ink)]/30"
+                        onOpen={() => setDrillDownTarget({ title: words('pivotSheetView.total', { dimensionDisplay: formatDimensionDisplay(rowDim, rKey) }), transactions: matrixData.rowItems[rKey] || [] })} />
                     </tr>
                   );
                 })}
@@ -412,45 +374,16 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
                     const colTotalVal = matrixData.colTotals[cKey] || 0;
                     const items = matrixData.colItems[cKey] || [];
                     return (
-                      <td 
-                        key={cKey} 
-                        onClick={() => {
-                          if (items.length > 0) {
-                            setDrillDownTarget({
-                              title: words('pivotSheetView.columnTotal', { dimensionDisplay: formatDimensionDisplay(colDim, cKey) }),
-                              transactions: items
-                            });
-                          }
-                        }}
-                        title={words('pivotSheetView.clickInspectAllTransactions2', { count: items.length, cKey })}
-                        className="px-4 py-4 text-right font-mono text-xs font-bold border-r border-[var(--line)] hover:bg-[var(--brass-soft)] dark:hover:bg-[var(--brass)]/40 cursor-pointer transition-colors group/coltot"
-                      >
-                        <span className={cn("flex items-center justify-end gap-1", colTotalVal >= 0 ? "text-[var(--pos)]" : "text-[var(--neg)]", "tabular-nums")}>
-                           {formatCurrency(colTotalVal, bookCurrency)}
-                           <ExternalLink aria-hidden="true" size={10} className="opacity-0 group-hover/coltot:opacity-100 text-[var(--brass-text)] transition-opacity" />
-                        </span>
-                      </td>
+                      <PivotAmount key={cKey} cents={colTotalVal} currency={bookCurrency} entries={items}
+                        label={words('pivotSheetView.clickInspectAllTransactions2', { count: items.length, cKey: formatDimensionDisplay(colDim, cKey) })} className="px-4 py-2 font-bold border-r border-[var(--line)]"
+                        onOpen={() => setDrillDownTarget({ title: words('pivotSheetView.columnTotal', { dimensionDisplay: formatDimensionDisplay(colDim, cKey) }), transactions: items })} />
                     );
                   })}
                   
                   {/* Grand total intersection Cell */}
-                  <td 
-                    onClick={() => {
-                      if (matrixData.allItems.length > 0) {
-                        setDrillDownTarget({
-                          title: words('pivotSheetView.matrixGrandTotalTransactions', { count: matrixData.allItems.length }),
-                          transactions: matrixData.allItems
-                        });
-                      }
-                    }}
-                    title={words('pivotSheetView.clickInspectAllTransactions3', { count: matrixData.allItems.length })}
-                    className="px-6 py-4 text-right font-mono text-xs font-black bg-[var(--elevated)]/40 hover:bg-[var(--brass-soft)] dark:hover:bg-[var(--brass)]/40 cursor-pointer transition-colors group/gtot"
-                  >
-                    <span className={cn("flex items-center justify-end gap-1.5", matrixData.grandTotal >= 0 ? "text-[var(--pos)]" : "text-[var(--neg)]", "tabular-nums")}>
-                       {formatCurrency(matrixData.grandTotal, bookCurrency)}
-                       <ExternalLink aria-hidden="true" size={11} className="opacity-0 group-hover/gtot:opacity-100 text-[var(--brass-text)] transition-opacity" />
-                    </span>
-                  </td>
+                  <PivotAmount cents={matrixData.grandTotal} currency={bookCurrency} entries={matrixData.allItems}
+                    label={words('pivotSheetView.clickInspectAllTransactions3', { count: matrixData.allItems.length })} className="px-6 py-2 font-black bg-[var(--elevated)]/40"
+                    onOpen={() => setDrillDownTarget({ title: words('pivotSheetView.matrixGrandTotalTransactions', { count: matrixData.allItems.length }), transactions: matrixData.allItems })} />
                 </tr>
               </tbody>
             </table>
@@ -467,18 +400,10 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
       </div>
 
       {/* Spreadsheet Status Footer */}
-      <div className="h-11 bg-[var(--surface)] border-t border-[var(--line)] px-6 sm:px-8 flex items-center justify-between text-[var(--faint)] font-mono text-xs shrink-0">
+      <div className="h-11 bg-[var(--surface)] border-t border-[var(--line)] px-6 sm:px-8 flex items-center justify-between text-[var(--muted)] text-xs shrink-0">
          <div className="flex items-center gap-6">
-            <div className="flex items-center gap-2">
-               <span className="w-1.5 h-1.5 bg-[var(--pos)] rounded-full animate-pulse" />
-               <span className="text-[var(--faint)] font-bold uppercase tracking-wider">{words('pivotSheetView.computationalMatrixEngineLive')}</span>
-            </div>
-            <span className="hidden sm:inline">{words('pivotSheetView.rowsItems', { count: transactions.length })}</span>
-            <span className="hidden sm:inline">{words('pivotSheetView.groupsModes', { count: pivotMode === 'flat' ? groupedData.length : matrixData.rows.length })}</span>
-         </div>
-         <div className="flex items-center gap-4 text-[var(--muted)]">
-            <span>{words('pivotSheetView.zoom100')}</span>
-            <span>{words('pivotSheetView.domGridV3')}</span>
+            <span>{words('pivotSheetView.rowsItems', { count: transactions.length })}</span>
+            <span>{words('pivotSheetView.groupsModes', { count: pivotMode === 'flat' ? groupedData.length : matrixData.rows.length })}</span>
          </div>
       </div>
 
@@ -494,6 +419,21 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
         />
       )}
     </div>
+  );
+}
+
+/** One amount of the table. It opens the entries behind it, also with the keyboard; without entries it is only a number. */
+function PivotAmount({ cents, currency, entries, label, className, onOpen }: { cents: number; currency: string; entries: readonly unknown[]; label: string; className: string; onOpen: () => void }) {
+  const shown = formatCurrency(cents, currency);
+  return (
+    <td className={cn('text-end font-mono text-xs tabular-nums', className)}>
+      {entries.length === 0 ? <span className="text-[var(--muted)]">{cents === 0 ? '–' : shown}</span> : (
+        <button type="button" title={label} aria-label={`${shown}. ${label}`} onClick={onOpen}
+          className={cn('-me-2 inline-flex min-h-8 items-center rounded-md px-2 hover:bg-[var(--brass-soft)] hover:underline', cents >= 0 ? 'text-[var(--pos)]' : 'text-[var(--neg)]')}>
+          {shown}
+        </button>
+      )}
+    </td>
   );
 }
 

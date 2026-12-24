@@ -22,8 +22,7 @@ export function monthTitle(month: string): string {
 /** "Sep", in the language the screens are showing. */
 export const shortMonth = (day: Date): string => day.toLocaleDateString(screenLocale(), { month: 'short' });
 
-/** "Sep 05" on a chart, or "Sep 05, 14:03:22" beside a log line, in the language the screens are showing. */
-export const shortDay = (day: Date): string => day.toLocaleDateString(screenLocale(), { month: 'short', day: '2-digit' });
+/** "Sep 05, 14:03:22" beside a log line, in the language the screens are showing. */
 export const shortMoment = (moment: Date, seconds = false): string => moment.toLocaleString(screenLocale(), {
   month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', ...(seconds ? { second: '2-digit' as const } : {}),
 });

@@ -627,6 +627,32 @@ export const HOW_TO_ARTICLES: readonly HowToArticle[] = [
       helpArticlesRows['helpCenterArticles.howto-22-approving-bills.stepsEn.3'].he,
     ],
   },
+  {
+    id: 'howto-23-connect-assistant',
+    screenId: 'copilot',
+    target: { tab: 'settings', sub: 'developer' },
+    category: 'Assistant',
+    titleEn: helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.titleEn'].en,
+    titleHe: helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.titleEn'].he,
+    summaryEn: helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.summaryEn'].en,
+    summaryHe: helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.summaryEn'].he,
+    stepsEn: [
+      helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.stepsEn.1'].en,
+      helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.stepsEn.2'].en,
+      helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.stepsEn.3'].en,
+      helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.stepsEn.4'].en,
+      helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.stepsEn.5'].en,
+    ],
+    stepsHe: [
+      helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.stepsEn.1'].he,
+      helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.stepsEn.2'].he,
+      helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.stepsEn.3'].he,
+      helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.stepsEn.4'].he,
+      helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.stepsEn.5'].he,
+    ],
+    limitNoteEn: helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.limitNoteEn'].en,
+    limitNoteHe: helpArticlesRows['helpCenterArticles.howto-23-connect-assistant.limitNoteEn'].he,
+  },
 ];
 
 export function normalizeHelpQuery(query: string): string {

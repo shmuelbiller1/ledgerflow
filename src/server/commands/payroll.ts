@@ -16,6 +16,7 @@ import { approvePayRun, payRunApprovalBudgetPreview, payRunBudgetPreview, postPa
 import { preparePayrollImport, preparePayrollJournals, type PayrollImportResult, type PreparedPayrollImport } from '../services/payrollImportService';
 import { FieldValue } from '../db/firestore';
 import { ledgerWrite } from '../services/ledgerDoor';
+import { PAY_FREQUENCIES } from '../../lib/payFrequency';
 import { formatMoney } from '../../lib/moneyFormat';
 import { PAYROLL_COLUMN_SETS, type PayrollTotals } from '../../lib/payrollProviderImport';
 import type { AnyCommandDefinition, CommandAuditSummary, CommandContext, CommandDefinition } from './types';
@@ -55,7 +56,7 @@ export const payRunPostInput = z.object({
   /* U-07: whom this run pays — one pay schedule, or everyone */
   // the same set as `Employee['payFrequency']`, plus 'all' (everyone); a case-sensitive enum, so a
   // misspelled schedule is refused here rather than silently paying nobody
-  schedule: z.enum(['all', 'Weekly', 'Bi-Weekly', 'Monthly']).optional(),
+  schedule: z.enum(['all', ...PAY_FREQUENCIES]).optional(),
 }).strict();
 
 type PayRunPostInput = z.output<typeof payRunPostInput>;

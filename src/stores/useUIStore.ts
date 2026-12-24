@@ -84,11 +84,9 @@ interface UIState {
   isAIBlueprintOpen: boolean;
   isCommandCenterOpen: boolean;
   isConverterOpen: boolean;
-  isIntegrityOpen: boolean;
   isEntanglementOpen: boolean;
   isDiagnosticConsoleOpen: boolean;
   isGuideOpen: boolean;
-  isArchitectureOpen: boolean;
   isFocusMode: boolean;
   isPrivacyMode: boolean;
   isShortcutOverlayOpen: boolean;
@@ -154,11 +152,9 @@ interface UIState {
   setAIBlueprintOpen: (val: boolean) => void;
   setCommandCenterOpen: (val: boolean) => void;
   setConverterOpen: (val: boolean) => void;
-  setIntegrityOpen: (val: boolean) => void;
   setEntanglementOpen: (val: boolean) => void;
   setDiagnosticConsoleOpen: (val: boolean) => void;
   setGuideOpen: (val: boolean) => void;
-  setArchitectureOpen: (val: boolean) => void;
   togglePrivacyMode: () => void;
   setShortcutOverlayOpen: (val: boolean) => void;
   setFilterCriteria: (val: FilterCriteria | null) => void;
@@ -231,11 +227,9 @@ export const useUIStore = create<UIState>((set, get) => ({
   isAIBlueprintOpen: false,
   isCommandCenterOpen: false,
   isConverterOpen: false,
-  isIntegrityOpen: false,
   isEntanglementOpen: false,
   isDiagnosticConsoleOpen: false,
   isGuideOpen: false,
-  isArchitectureOpen: false,
   isFocusMode: false,
   isPrivacyMode: false,
   isShortcutOverlayOpen: false,
@@ -272,7 +266,7 @@ export const useUIStore = create<UIState>((set, get) => ({
         'planning_5', 'valuation_3', 'ops_1', 'planning_6', 'intelligence_5', 'treasury_2',
         'intelligence_6', 'ops_6', 'ops_4', 'ops_5', 'intelligence_3',
         'ease_1', 'ease_2', 'ease_3', 'ease_4', 'ease_5',
-        'moat_1', 'moat_2', 'moat_3', 'moat_4',
+        'moat_1', 'moat_2', 'moat_3',
         'niche_1', 'niche_2', 'niche_3', 'niche_4', 'niche_5', 'niche_6',
         'gl-detail', 'budget-vs-actual', '1099_totals', 'payroll-summary', 'sales-tax-liability',
       ]);
@@ -494,11 +488,9 @@ export const useUIStore = create<UIState>((set, get) => ({
   setAIBlueprintOpen: (isAIBlueprintOpen) => set({ isAIBlueprintOpen }),
   setCommandCenterOpen: (isCommandCenterOpen) => set({ isCommandCenterOpen }),
   setConverterOpen: (isConverterOpen) => set({ isConverterOpen }),
-  setIntegrityOpen: (isIntegrityOpen) => set({ isIntegrityOpen }),
   setEntanglementOpen: (isEntanglementOpen) => set({ isEntanglementOpen }),
   setDiagnosticConsoleOpen: (isDiagnosticConsoleOpen) => set({ isDiagnosticConsoleOpen }),
   setGuideOpen: (isGuideOpen) => set({ isGuideOpen }),
-  setArchitectureOpen: (isArchitectureOpen) => set({ isArchitectureOpen }),
   togglePrivacyMode: () => set((state) => ({ isPrivacyMode: !state.isPrivacyMode })),
   setShortcutOverlayOpen: (isShortcutOverlayOpen) => set({ isShortcutOverlayOpen }),
   setFilterCriteria: (filterCriteria) => set({ filterCriteria }),

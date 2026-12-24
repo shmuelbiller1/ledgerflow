@@ -7,7 +7,7 @@
  * everyone else. The run keeps which time it paid; undoing or sending it back frees that time.
  */
 import type { Employee } from '../types';
-import { getPeriodsPerYear } from './payroll-engine';
+import { paidOn, periodsPerYear, type PayFrequency } from './payFrequency';
 import { peopleWords } from '../locales/areas/people-words';
 import { peopleShared } from '../locales/areas/people-shared';
 
@@ -18,7 +18,7 @@ export const hourlyGrossCents = (e: Pick<Employee, 'hourlyRateCents'>, minutes: 
 
 /** The employee as the payroll engine sees them for this period: the period's pay as a yearly salary. */
 export function asPaidFor(e: Employee, minutes: number): Employee {
-  return { ...e, salaryCents: hourlyGrossCents(e, minutes) * getPeriodsPerYear(e.payFrequency) };
+  return { ...e, salaryCents: hourlyGrossCents(e, minutes) * periodsPerYear(e.payFrequency) };
 }
 
 export interface PayableTime { id: string; person: string; date: string; minutes: number; status: string; paidRunId?: string }
@@ -45,8 +45,8 @@ export function hoursToPay(employees: Employee[], entries: PayableTime[], payDat
  * pay — each group would be paid the same hours twice. Employees left out of the run (ended, another schedule) do
  * not count; a shared link with no time to pay harms nothing.
  */
-export function sharedTime(employees: Employee[], entries: PayableTime[], payDate: string, schedule = 'all'): Array<{ person: string; employees: Employee[] }> {
-  const inRun = employees.filter(e => isHourly(e) && e.timeUid && e.status !== 'Terminated' && (schedule === 'all' || e.payFrequency === schedule));
+export function sharedTime(employees: Employee[], entries: PayableTime[], payDate: string, schedule: PayFrequency | 'all' = 'all'): Array<{ person: string; employees: Employee[] }> {
+  const inRun = employees.filter(e => isHourly(e) && e.timeUid && e.status !== 'Terminated' && paidOn(e, schedule));
   const byPerson = new Map<string, Employee[]>();
   for (const e of inRun) byPerson.set(e.timeUid!, [...(byPerson.get(e.timeUid!) || []), e]);
   return [...byPerson.entries()]

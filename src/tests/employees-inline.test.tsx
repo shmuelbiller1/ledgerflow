@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { EmployeeInlineDetails } from '../components/hr/EmployeeInlineDetails';
+import { EmployeeLabelsCell } from '../components/hr/EmployeeLabelsCell';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { getSupabase } from '../lib/db/client';
@@ -39,4 +40,20 @@ test('employees expose name/email/role suggestions but viewers see text', () => 
   for (const field of ['Name', 'Email', 'Role']) assert.ok(screen.getByRole('button', { name: inlineEditName(`Edit ${field} of שרה`) }));
   fireEvent.click(screen.getByRole('button', { name: inlineEditName('Edit Role of שרה') })); assert.ok(screen.getByLabelText('Role of שרה').getAttribute('list'));
   cleanup(); setComponentWorkspace('viewer'); render(<EmployeeInlineDetails employee={employee} />); assert.equal(screen.queryByRole('button', { name: /^Edit/ }), null);
+});
+
+test('labels saved after other books were opened stay out of those books', async () => {
+  let answer: (() => void) | undefined;
+  globalThis.fetch = (async () => {
+    await new Promise<void>(done => { answer = done; });
+    return new Response(JSON.stringify({ ok: true, data: { collection: 'employees', id: employee.id, fields: ['dimensions'], updatedAt: '2026-01-02T00:00:00Z' } }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  }) as typeof fetch;
+  render(<EmployeeLabelsCell employee={employee} canWrite />);
+  fireEvent.click(screen.getByRole('button', { name: /שרה/ }));
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save' })); });
+  assert.ok(answer, 'the save is on its way');
+  const elsewhere = { ...employee, id: 'other', workspaceId: 'other-books', name: 'Dana' };
+  act(() => useLedgerStore.setState({ employees: [elsewhere] }));
+  await act(async () => { answer?.(); await new Promise(done => setTimeout(done, 20)); });
+  assert.deepEqual(useLedgerStore.getState().employees.map(e => e.name), ['Dana']);
 });

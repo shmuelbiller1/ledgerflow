@@ -639,3 +639,7 @@ html [data-sonner-toast][data-rich-colors='true'][data-type] [data-close-button]
 @media print {
   [data-reorder-item]::before, [data-reorder-item]::after { display: none !important; }
 }
+
+/* A drawn chart keeps left-to-right text anchors: on a Hebrew page the axis amounts were drawn over the bars. Its
+   legend, tooltip and table are ordinary HTML and still follow the page. */
+.recharts-surface { direction: ltr; }

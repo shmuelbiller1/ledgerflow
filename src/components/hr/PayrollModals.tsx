@@ -152,6 +152,7 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
               >
                 <option value="Weekly">{t('payrollModals.weekly52Yr')}</option>
                 <option value="Bi-Weekly">{t('payrollModals.biWeekly26Yr')}</option>
+                <option value="Semi-Monthly">{t('payrollModals.semiMonthly24Yr')}</option>
                 <option value="Monthly">{t('payrollModals.monthly12Yr')}</option>
               </select>
             </Labelled>
@@ -319,6 +320,7 @@ export const ExecutePayRunModal: React.FC<ExecutePayRunModalProps> = ({
               <select value={runSchedule} onChange={e => setRunSchedule(e.target.value as typeof runSchedule)} className="input-field w-full p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg">
                 <option value="all">{t('payrollModals.everyoneEachOnePeriodTheir')}</option>
                 <option value="Monthly">{t('payrollModals.monthlyPaidPeople')}</option>
+                <option value="Semi-Monthly">{t('payrollModals.peoplePaidTwiceMonth')}</option>
                 <option value="Bi-Weekly">{t('payrollModals.peoplePaidEveryTwoWeeks')}</option>
                 <option value="Weekly">{t('payrollModals.weeklyPaidPeople')}</option>
               </select>

@@ -17,7 +17,7 @@ import type { FloVersions } from './types';
  */
 export const FLO_TOOL_SCHEMA_VERSION = 'flo-tools-26';
 /** SHA-256 of the sorted declarations (name + parameter schema) in assistant/tools.json. */
-export const FLO_TOOL_SCHEMA_HASH = 'ceb5abf34c84181aaf606681ba6e473d9fa4b62f124aaf0335577c44f1137877';
+export const FLO_TOOL_SCHEMA_HASH = 'a00ab8577cd2728deef26cb3f07119f1f8162ee2b11bf720e463423893326e97';
 
 /** Bump when `routeQuestion` changes which path a question takes. */
 export const FLO_ROUTING_VERSION = 'flo-routing-3';

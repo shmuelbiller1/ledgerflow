@@ -57,7 +57,7 @@
   "toolSandbox.startDate": "{label} start date",
   "toolSandbox.toolResults": "Tool results",
   "toolSandbox.transactions": "Transactions:",
-  "toolSandbox.tuneComputationalVectors": "Tune computational vectors",
+  "toolSandbox.tuneComputationalVectors": "Change the numbers",
   "toolSandbox.unknownAlgorithm": "Unknown algorithm: {toolId}",
   "toolSandbox.viewLedgerGrid": "View in Ledger Grid",
   "toolsCatalog.all": "All",

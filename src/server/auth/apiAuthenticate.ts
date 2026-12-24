@@ -247,7 +247,7 @@ export const apiAuthenticate = async (req: express.Request, res: express.Respons
       const decodedToken = await verifyIdToken(idToken, { firstStepOnly, setupCheck }) as AuthUser;
       const isAnonymous = decodedToken.firebase?.sign_in_provider === 'anonymous';
       if (!decodedToken.email_verified && !isAnonymous) {
-        return res.status(403).json({ status: "error", message: "Access Denied: Please verify your email protocol." });
+        return res.status(403).json({ status: "error", message: "Access Denied: Please verify your email address." });
       }
       if (decodedToken.admin === true || decodedToken.role === 'admin') {
         decodedToken.admin = true;

@@ -409,7 +409,9 @@ export async function prepareStockMoves(
   // ... and the same units at another value (a bill's price corrected, a correction of the cost undone): the average moves
   const worth = new Map<string, number>();
   for (const [itemId, cents] of [...pending.map(p => [p.itemId, p.valueCents] as const), ...repostUndo.map(u => [String(u.original.metadata?.itemId || ''), -stockValueOf(u.original)] as const)]) worth.set(itemId, (worth.get(itemId) || 0) + cents);
-  const itemIds = Array.from(deltas.keys()).filter(id => deltas.get(id) !== 0 || elsewhere.has(id) || worth.get(id));
+  const itemIds = Array.from(deltas.keys()).filter(id => deltas.get(id) !== 0 || elsewhere.has(id) || worth.get(id)
+    // a sale (or goods back) posted anew: a later cost run finds the move by its entry
+    || pending.some(p => p.itemId === id && (p.kind === 'sale' || p.kind === 'return')));
   const warnings: string[] = [];
   const writes: { id: string; quantityAtHand: number; unitCostCents?: number; unitCostMicroCents?: number }[] = [];
   const moves: NewStockMove[] = [];
