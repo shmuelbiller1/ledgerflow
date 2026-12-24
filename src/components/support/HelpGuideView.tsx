@@ -24,6 +24,7 @@ import AllScreensHelp from "./AllScreensHelp";
 import MainPathGuide from "./MainPathGuide";
 import GuestCountrySamplePicker from "./GuestCountrySamplePicker";
 import FirstMonthOnboardingHub from "./FirstMonthOnboardingHub";
+import FirstHourGuide from "../onboarding/FirstHourGuide";
 import AccessibilityAndLanguagePanel from "./AccessibilityAndLanguagePanel";
 import { HOW_TO_ARTICLES, SCREEN_HELP_DOCS, findScreenHelpDoc, howToCategoryLabel, searchHowToArticles } from "../../lib/helpCenterArticles";
 
@@ -279,6 +280,7 @@ export default function HelpGuideView() {
           <div className="w-full p-6 space-y-6">
             <GuestCountrySamplePicker />
             <FirstMonthOnboardingHub />
+            <FirstHourGuide />
           </div>
         ) : mode === 'accessibility' ? (
           <div className="w-full p-6">

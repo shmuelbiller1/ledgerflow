@@ -253,3 +253,13 @@ describe('theme background/foreground pairs (A-260)', () => {
     }
   });
 });
+
+describe('the dark bar and button are dark in both themes', () => {
+  test('what is written on them uses the dark colours, also when the page is light', () => {
+    assert.match(css, /:root, \.dark, \[class~="bg-\[var\(--contrast-bg\)\]"\] \{/);
+    const dark = parseTheme(css, '.dark');
+    for (const token of ['text', 'muted', 'faint', 'pos', 'neg', 'warn', 'brass-text']) {
+      assert.ok(contrastRatio(dark[token], '#0E2229') >= 4.5, `--${token} on the dark bar`);
+    }
+  });
+});
