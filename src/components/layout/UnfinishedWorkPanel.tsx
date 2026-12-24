@@ -65,8 +65,8 @@ export default function UnfinishedWorkPanel() {
           {rows.map(row => <li key={row.id} className="space-y-1">
             <p className="break-words text-xs font-medium text-[var(--text)]">{row.label}</p>
             <div className="flex flex-wrap gap-1">
-              <button type="button" className="btn-tonal min-h-11" onClick={row.open}>{t('unfinished.open', { name: row.label })}</button>
-              <button type="button" className="btn-quiet min-h-11" onClick={row.discard}>{t('unfinished.discard', { name: row.label })}</button>
+              <button type="button" className="btn-tonal min-h-11" aria-label={t('unfinished.open', { name: row.label })} onClick={row.open}>{t('draft.continue')}</button>
+              <button type="button" className="btn-quiet min-h-11" aria-label={t('unfinished.discard', { name: row.label })} onClick={row.discard}>{t('draft.discard')}</button>
             </div>
           </li>)}
         </ul>}
