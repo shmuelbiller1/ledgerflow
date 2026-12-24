@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-24 · Rows scanned: 2866 · Open: 414 (source-stated P0–P2: 63, unrated: 332, backlog P3: 19) · Decided: 1 · Done: 940 · Duplicates merged: 418
+Generated: 2026-12-24 · Rows scanned: 2866 · Open: 412 (source-stated P0–P2: 62, unrated: 331, backlog P3: 19) · Decided: 1 · Done: 942 · Duplicates merged: 418
 
 ## How to read this
 
@@ -35,16 +35,16 @@ Generated: 2026-12-24 · Rows scanned: 2866 · Open: 414 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 192 | listed and unticked in the source file |
+| Still open in its source | 190 | listed and unticked in the source file |
 | In progress | 110 | started, not finished ([~]) |
 | Waiting for an owner | 37 | questions/decisions that need the owner first |
 | Needs re-verification | 6 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 69 | parked on purpose ([P]) |
-| **Total open** | **414** | sum of the rows above |
+| **Total open** | **412** | sum of the rows above |
 
-Severity coverage of those 414: **332 carry no severity** (no source states a grade — the check pass assigns it), 63 are source-graded P0–P2, 19 are P3 backlog.
+Severity coverage of those 412: **331 carry no severity** (no source states a grade — the check pass assigns it), 62 are source-graded P0–P2, 19 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 1 of 1 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 1 unclear; 0 cited rows not yet read. The other 413 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 1 of 1 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 1 unclear; 0 cited rows not yet read. The other 411 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 How bad the 0 code-verified-still-open rows are, judged from the code: .
 
@@ -53,15 +53,15 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 | Severity | Open |
 |---|---|
 | P0 | 18 |
-| P1 | 34 |
+| P1 | 33 |
 | P2 | 11 |
 | P3 | 19 |
-| unrated | 332 |
+| unrated | 331 |
 
 | Owner | Open |
 |---|---|
 | AI #1 | 147 |
-| unassigned | 122 |
+| unassigned | 120 |
 | AI #3 | 65 |
 | Owner | 37 |
 | AI #7 | 16 |
@@ -75,7 +75,7 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 | in-progress | 110 |
 | needs-owner | 37 |
 | needs-verification | 6 |
-| open | 192 |
+| open | 190 |
 | parked | 69 |
 
 ## Code check — 1 open rows read against the code (0 still open · 0 fixed · 1 unclear)
@@ -86,7 +86,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 |---|---|---|---|---|---|
 | OPEN-199 | unclear | none | P2 | src/services/strategicEngine.ts:634 | strategicEngine:634 EOQ calc catch /* Safe fallback */ — diagnostic metric, eoq stays 0. — VERDICT STALE: src/services/strategicEngine.ts:634 beyond EOF (258 lines) — file shrank, verify |
 
-## Open — source-stated P0–P2 (63) — work these first
+## Open — source-stated P0–P2 (62) — work these first
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -127,7 +127,6 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3606 | P1 | unassigned | open | BUG-25 — Mixed-case dimension keys break label lookup, shares, search & canonical dimensions (`src/lib/canonicalLineDimensions.ts`, `src/lib/labelSearch.ts`, `src/lib/labelShares.ts`, `src/lib/openAmounts.ts`) | GitHub #1671 (BUG-25) | no code cited | GitHub #1671:0 · source ID BUG-25 |
 | OPEN-3607 | P1 | unassigned | open | BUG-26 — `computeBudgetActual` returns `0` for `YYYY-Q[1-4]` quarterly budgets & flips COGS variance sign (`src/lib/budgetActual.ts`) | GitHub #1671 (BUG-26) | no code cited | GitHub #1671:0 · source ID BUG-26 |
 | OPEN-3608 | P1 | unassigned | open | BUG-27 — `MULTIDIMENSIONAL_MATRIX` counts `draft` and `void` transactions (`src/lib/multidimensional-matrix.ts`) | GitHub #1671 (BUG-27) | no code cited | GitHub #1671:0 · source ID BUG-27 |
-| OPEN-3609 | P1 | unassigned | open | BUG-28 — `dataChecks` `overpaid` ignores `depositAppliedCents` & non-posted docs; `payment-ledger` misses `reversalEventId`-only reversals (`src/lib/dataChecks.ts`) | GitHub #1671 (BUG-28) | no code cited | GitHub #1671:0 · source ID BUG-28 |
 | OPEN-3610 | P1 | unassigned | open | BUG-29 — `openAmountInBase` omits `1e-9` rounding epsilon (`src/lib/openAmounts.ts`) | GitHub #1671 (BUG-29) | no code cited | GitHub #1671:0 · source ID BUG-29 |
 | OPEN-3611 | P1 | unassigned | open | BUG-30 — `DOCUMENT_KEYS` omits server-owned settlement & document linkage fields (`src/server/services/ledgerBulkCommit.ts`, `src/server/commands/workspaceRows.ts`) | GitHub #1671 (BUG-30) | no code cited | GitHub #1671:0 · source ID BUG-30 |
 | OPEN-3612 | P1 | unassigned | open | BUG-31 — `creditapply`, `creditsautoapply`, and `deposit` commands lack `implicitIdempotency: true` (`src/server/commands/payments.ts`) | GitHub #1671 (BUG-31) | no code cited | GitHub #1671:0 · source ID BUG-31 |
@@ -154,7 +153,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-320 | P2 | AI #6 | open | #1327-b [P2] `src/server/db/pg/sandboxHousekeeping.ts:22` and `assistantTurnExecution.ts:101`: execution | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:108 · #1327 |
 | OPEN-321 | P2 | AI #6 | open | #1327-c [P2] `src/server/services/assistantTurnHandler.ts:175`: confirm the JSONB size margin before keeping the | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:111 · #1327 |
 
-## Open — unrated (332): the source states no severity — assign it in the check pass
+## Open — unrated (331): the source states no severity — assign it in the check pass
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -217,7 +216,6 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-613 | unrated | unassigned | open | Complete the remaining full subsystem/function audit and regression ledger. | GitHub #150 | no code cited | GitHub #150:0 |
 | OPEN-614 | unrated | unassigned | open | Publish `docs/FIRST_TESTERS_GATE.md` gate evidence for Stage A synthetic tester invitations, then Stage B real-bookkeeping pilot. | GitHub #150 | no code cited | GitHub #150:0 |
 | OPEN-3459 | unrated | unassigned | open | Goal, launch steps and topics: start here | GitHub #1514 | no code cited | GitHub #1514:0 |
-| OPEN-3637 | unrated | unassigned | open | SF-10 [P2] "You can spend" leaves out an open bill without a due date, so the amount is too high by that bill; the aging report counts it as due on its own date. Where: `src/lib/moneyToSpend.ts`. From: #1672 (there befor | GitHub #1620 (SF-10) | no code cited | GitHub #1620:0 · source ID SF-10 · #1672 |
 | OPEN-852 | unrated | AI #1 | in-progress | G-2 Guided first month (AI #6, this branch: truthful manually marked checklist, isolated by user/workspace; local-browser-only persistence) — a checklist for a new workspace's first month (bank, opening balances, first i | docs/COORDINATION.md (G-2) | no code cited | docs/COORDINATION.md:1028 · source ID G-2 |
 | OPEN-3638 | unrated | Owner | needs-owner | 24 Dec — US use tax: is stock bought to resell? (#1672) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:18 · #1672 |
 | OPEN-3631 | unrated | Owner | needs-owner | 24 Dec — Flo sets up a new business: two settings and four answers | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:26 |
@@ -236,23 +234,23 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3470 | unrated | Owner | needs-owner | 17 Dec — Budgets (#1392): should "block" stop everything? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:184 · #1392 |
 | OPEN-3460 | unrated | Owner | needs-owner | #1423: two pricing questions left | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:191 · #1423 |
 | OPEN-3461 | unrated | Owner | needs-owner | 22 Dec — Background bill preparation (#1470 D14): does it use the AI allowance? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:197 · #1470 |
-| OPEN-3398 | unrated | Owner | needs-owner | 21 Dec — Payment-volume limit (#1473): warn or block? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:203 · #1473 |
-| OPEN-3399 | unrated | Owner | needs-owner | 19 Dec — One GitHub secret (needs you) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:207 |
-| OPEN-3493 | unrated | Owner | needs-owner | Launch day: what to add, in order (waiting for your name and company, 23 Dec) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:213 |
-| OPEN-3630 | unrated | Owner | needs-owner | Name and domain. Other bookkeeping products already use the name LedgerFlow (checked 24 Dec), so choose a new one, and have | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:225 |
-| OPEN-3495 | unrated | Owner | needs-owner | Email. `RESEND_API_KEY` and `EMAIL_FROM` in Vercel, and the same sender in Supabase for sign-up emails. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:228 |
-| OPEN-3496 | unrated | Owner | needs-owner | Plans people pay for. `STRIPE_SECRET_KEY` (the live key) in Vercel. In Stripe, add a webhook to | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:230 |
-| OPEN-3497 | unrated | Owner | needs-owner | Customers paying invoices online (can come later). Turn on Stripe Connect. Add a second webhook, for events on | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:237 |
-| OPEN-3498 | unrated | Owner | needs-owner | Hosting. Supabase Pro, and a paid Vercel plan (Vercel's free plan is not for business use). | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:244 |
-| OPEN-3558 | unrated | Owner | needs-owner | Move Flo to OpenAI, before the first real person's data (your decision, 24 Dec). Flo now goes through Arena, which is fine while there | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:245 |
-| OPEN-3499 | unrated | Owner | needs-owner | Redeploy, then check. `/status` must show Email and Card payments as "Working". Buy the cheapest plan once with a real | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:256 |
-| OPEN-3500 | unrated | Owner | needs-owner | Take the "Test environment" banner off: `VITE_TEST_ENVIRONMENT` = `off` in Vercel, then redeploy. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:258 |
-| OPEN-3401 | unrated | Owner | needs-owner | Before inviting testers — a few minutes on the live site (needs you) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:263 |
-| OPEN-3402 | unrated | Owner | needs-owner | Old sign-in path (PQ-3): may Claude remove it? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:267 |
-| OPEN-3625 | unrated | Owner | needs-owner | Free and tester access: six short questions (#1335 A4, A6, A7, C6) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:271 · #1335 |
-| OPEN-3404 | unrated | Owner | needs-owner | After you buy the domain (waiting, your decision of 16 Dec) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:282 |
-| OPEN-3405 | unrated | Owner | needs-owner | Before real customers (needs you and a professional) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:288 |
-| OPEN-3406 | unrated | Owner | needs-owner | Only when you want the feature (waiting) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:296 |
+| OPEN-3398 | unrated | Owner | needs-owner | 21 Dec — Payment-volume limit (#1473): warn or block? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:207 · #1473 |
+| OPEN-3399 | unrated | Owner | needs-owner | 19 Dec — One GitHub secret (needs you) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:211 |
+| OPEN-3493 | unrated | Owner | needs-owner | Launch day: what to add, in order (waiting for your name and company, 23 Dec) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:217 |
+| OPEN-3630 | unrated | Owner | needs-owner | Name and domain. Other bookkeeping products already use the name LedgerFlow (checked 24 Dec), so choose a new one, and have | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:229 |
+| OPEN-3495 | unrated | Owner | needs-owner | Email. `RESEND_API_KEY` and `EMAIL_FROM` in Vercel, and the same sender in Supabase for sign-up emails. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:232 |
+| OPEN-3496 | unrated | Owner | needs-owner | Plans people pay for. `STRIPE_SECRET_KEY` (the live key) in Vercel. In Stripe, add a webhook to | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:234 |
+| OPEN-3497 | unrated | Owner | needs-owner | Customers paying invoices online (can come later). Turn on Stripe Connect. Add a second webhook, for events on | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:241 |
+| OPEN-3498 | unrated | Owner | needs-owner | Hosting. Supabase Pro, and a paid Vercel plan (Vercel's free plan is not for business use). | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:248 |
+| OPEN-3558 | unrated | Owner | needs-owner | Move Flo to OpenAI, before the first real person's data (your decision, 24 Dec). Flo now goes through Arena, which is fine while there | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:249 |
+| OPEN-3499 | unrated | Owner | needs-owner | Redeploy, then check. `/status` must show Email and Card payments as "Working". Buy the cheapest plan once with a real | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:260 |
+| OPEN-3500 | unrated | Owner | needs-owner | Take the "Test environment" banner off: `VITE_TEST_ENVIRONMENT` = `off` in Vercel, then redeploy. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:262 |
+| OPEN-3401 | unrated | Owner | needs-owner | Before inviting testers — a few minutes on the live site (needs you) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:267 |
+| OPEN-3402 | unrated | Owner | needs-owner | Old sign-in path (PQ-3): may Claude remove it? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:271 |
+| OPEN-3625 | unrated | Owner | needs-owner | Free and tester access: six short questions (#1335 A4, A6, A7, C6) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:275 · #1335 |
+| OPEN-3404 | unrated | Owner | needs-owner | After you buy the domain (waiting, your decision of 16 Dec) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:286 |
+| OPEN-3405 | unrated | Owner | needs-owner | Before real customers (needs you and a professional) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:292 |
+| OPEN-3406 | unrated | Owner | needs-owner | Only when you want the feature (waiting) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:300 |
 | OPEN-1071 | unrated | AI #3 | open | P2-5 Payroll journey: employee → pay run → payslips → posting → tax forms, with "not for filing" until the accountant check. | docs/TODO_2.md (P2-5) | no code cited | docs/TODO_2.md:21 · source ID P2-5 |
 | OPEN-1072 | unrated | AI #3 | open | P2-6 Migration journey: QuickBooks/Xero/CSV import → the source-vs-LedgerFlow totals proof (AU-4) → "you are ready". | docs/TODO_2.md (P2-6) | no code cited | docs/TODO_2.md:22 · source ID P2-6 |
 | OPEN-1073 | unrated | AI #3 | open | P2-7 Accountant journey: invite an accountant → they see a queue of what needs them (questions, approvals, adjustments) → they sign off a period. | docs/TODO_2.md (P2-7) | no code cited | docs/TODO_2.md:23 · source ID P2-7 |
@@ -1288,7 +1286,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 …and 239 more groups (see `--json`).
 
-## Done (940) — kept for audit, not counted as open
+## Done (942) — kept for audit, not counted as open
 
 | ID | Sev | Owner | Title | Source | Evidence |
 |---|---|---|---|---|---|
@@ -1335,6 +1333,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-3409 | P1 | unassigned | LB-04 [P1] Stripe notices about payouts and disconnects: the shared secret works, but older per-connection addresses stop working once it is set, and `payout.paid` still needs its setting. Where: `inboundWebhookGateway.t | GitHub #1513 (LB-04) | GitHub #1513:0 · source ID LB-04 · #1358, #1321, #1548 · GitHub #1513 closed |
 | OPEN-3410 | P1 | unassigned | LB-19 [P1] The payroll file import reads US-dollar files as the books' own currency. Where: `payrollProviderImport.ts:115`. How it moved: found 10 Dec (#1324 PY1) → checked 22 Dec, still open. Fixed in #1516. | GitHub #1513 (LB-19) | GitHub #1513:0 · source ID LB-19 · #1324, #1516 · GitHub #1513 closed |
 | OPEN-3577 | P1 | AI #7 | (high) Several people at once. Two people pay the same bill, edit the same invoice, close the month while a third posts, and press the button twice. Nothing is counted twice or lost, and the one who is late gets a clear  | GitHub #1659 | GitHub #1659:0 · #1668 |
+| OPEN-3609 | P1 | unassigned | BUG-28 — `dataChecks` `overpaid` ignores `depositAppliedCents` & non-posted docs; `payment-ledger` misses `reversalEventId`-only reversals (`src/lib/dataChecks.ts`) Fixed in #1679 (6e2648d05). | GitHub #1671 (BUG-28) | GitHub #1671:0 · source ID BUG-28 · #1679 |
 | OPEN-047 | P1 | AI #4 | server-partial-batch-commit src/server/services/maintenanceService.ts:25 — batch.commit | docs/BUG_PATTERNS.md | docs/BUG_PATTERNS.md:190 · src/server/services/maintenanceService.ts:25 · code check FAILED: src/server/services/maintenanceService.ts:25 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-048 | P1 | AI #4 | server-partial-batch-commit src/server/services/notificationService.ts:164 — batch.commit | docs/BUG_PATTERNS.md | docs/BUG_PATTERNS.md:192 · src/server/services/notificationService.ts:164 · code check FAILED: src/server/services/notificationService.ts:164 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-049 | P1 | AI #4 | server-partial-batch-commit src/server/services/retentionService.ts:94 — batch.commit | docs/BUG_PATTERNS.md | docs/BUG_PATTERNS.md:194 · src/server/services/retentionService.ts:94 · code check FAILED: src/server/services/retentionService.ts:94 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
@@ -1491,8 +1490,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-196 | P2 | AI #4 | silent-catch src/hooks/useLedgerData.ts:426 — (anonymous) | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. error shown in the data status bar with "Try again", useLedgerData.ts:426 · code check FAILED: src/hooks/useLedgerData.ts:426 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-197 | P2 | AI #4 | silent-catch src/hooks/useTransactionColumnLayout.ts:18 — persistLayout | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage only, useTransactionColumnLayout.ts:18 |
 | OPEN-198 | P2 | AI #4 | silent-catch src/hooks/useTransactionColumnLayout.ts:35 — toggleColumnVisibility | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage only, useTransactionColumnLayout.ts:35 |
-| OPEN-200 | P2 | AI #4 | silent-catch src/stores/useRecentRecordsStore.ts:29 — remember | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage only, useRecentRecordsStore.ts:29 |
-| … | | | 740 more done rows (see `--json`) | | |
+| … | | | 742 more done rows (see `--json`) | | |
 
 ## Frozen audit history (1093 rows across 85 files) — pinned to old code, not live truth
 
@@ -2442,7 +2440,7 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | OPEN-2476 | needs-verification | A8-007 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:44 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:44 · source ID A8-007 · src/server/services/documentPostService.ts:102-112 · code check FAILED: src/server/services/documentPostService.ts:102 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) · audit recorded no structured status — verbatim: “**A8-007** Period Lock / Tax Compliance `src/server/services/documentPostService.ts:102-112`, `src/services/ledgerPost/{invoice,bill,credit}Posting.ts` Updating a posted document c” |
 | OPEN-2477 | needs-verification | A8-008 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:45 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:45 · source ID A8-008 · src/services/ledgerPost/deletePostings.ts:1-57 · audit recorded no structured status — verbatim: “**A8-008** AR/AP Ledger Integrity `src/services/ledgerPost/deletePostings.ts:1-57`, `src/server/services/documentPostService.ts:121` `invoice/bill/creditnote/vendorcredit.delete` n” |
 | OPEN-2478 | needs-verification | A8-009 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:46 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:46 · source ID A8-009 · audit recorded no structured status — verbatim: “**A8-009** Postgres RLS Escalation Live Postgres `pg_policies` + `public.lf_rules` on `public.documents` `own_insert`/`own_update` policies + `lf_rules.allowed_keys` on `public.doc” |
-| OPEN-2479 | needs-verification | A8-012 (+ A7N-06) | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:47 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:47 · source ID A8-012 · src/server/services/assetDisposalService.ts:171-173 · audit recorded no structured status — verbatim: “**A8-012** (+ **A7N-06**) Cross-Tenant Arbitrary Ledger Void `src/server/services/assetDisposalService.ts:171-173,184-188`, `assetTransferService.ts:124-126`, `placeInServiceServic” |
+| OPEN-2479 | needs-verification | A8-012 (+ A7N-06) | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:47 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:47 · source ID A8-012 · src/server/services/assetDisposalService.ts:171-173 · code check FAILED: src/server/services/assetDisposalService.ts:171 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) · audit recorded no structured status — verbatim: “**A8-012** (+ **A7N-06**) Cross-Tenant Arbitrary Ledger Void `src/server/services/assetDisposalService.ts:171-173,184-188`, `assetTransferService.ts:124-126`, `placeInServiceServic” |
 | OPEN-2480 | needs-verification | A8-019 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:48 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:48 · source ID A8-019 · #654 · src/server/services/paymentVoidService.ts:129 · code check FAILED: src/server/services/paymentVoidService.ts:129 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) · audit recorded no structured status — verbatim: “**A8-019** Multi-Currency GL Corruption `src/server/services/paymentVoidService.ts:129` Missed sibling of `#654`: `voidPayment` constructs reversal lines via `{ ...l, amountCents: ” |
 | OPEN-2481 | needs-verification | A8-024 (+ A7N-04) | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:49 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:49 · source ID A8-024 · src/lib/taxCodes.ts:265-267 · code check FAILED: src/lib/taxCodes.ts:265 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) · audit recorded no structured status — verbatim: “**A8-024** (+ **A7N-04**) Tax Filing / Multi-Currency `src/lib/taxCodes.ts:265-267`, `src/lib/taxReturnDocs.ts:22-48,103`, `src/server/services/taxReturnService.ts`, `src/lib/taxRe” |
 | OPEN-2482 | needs-verification | A8-016 (+ A8-020) | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:50 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:50 · source ID A8-016 · src/server/services/depositService.ts:32-94 · code check FAILED: src/server/services/depositService.ts:32 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) · audit recorded no structured status — verbatim: “**A8-016** (+ **A8-020**) Multi-Currency Cash / Missing Undo `src/server/services/depositService.ts:32-94`, `paymentVoidService.ts:74` `createDeposit` (1) has no in-transaction rol” |
@@ -2454,7 +2452,7 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | OPEN-2488 | needs-verification | A8-001 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:61 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:61 · source ID A8-001 · src/server/services/fxRevaluationService.ts:242 · code check FAILED: src/server/services/fxRevaluationService.ts:242 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) · audit recorded no structured status — verbatim: “**A8-001** FX Revaluation Deadlock `src/server/services/fxRevaluationService.ts:242,315,347` Duplicate-date check counts reversed/void entries, while `undoRevaluation` creates a re” |
 | OPEN-2489 | needs-verification | A8-002 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:62 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:62 · source ID A8-002 · src/server/commands/periods.ts:103-108 · code check FAILED: src/server/commands/periods.ts:103 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) · audit recorded no structured status — verbatim: “**A8-002** Multi-Currency Display `src/server/commands/periods.ts:103-108,116` `period.yearclose` hardcodes `/ 100` when formatting net income for JPY (0-decimal) and KWD (3-decima” |
 | OPEN-2490 | needs-verification | A8-006 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:63 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:63 · source ID A8-006 · src/server/services/ledgerBulkCommit.ts:383 · code check FAILED: src/server/services/ledgerBulkCommit.ts:383 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) · audit recorded no structured status — verbatim: “**A8-006** Approval TOCTOU `src/server/services/ledgerBulkCommit.ts:383` Uses stale pre-transaction `wsData` when evaluating `serverApproval` instead of in-transaction `wsNow`. **F” |
-| OPEN-2491 | needs-verification | A8-011b | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:64 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:64 · source ID A8-011b · src/server/services/assetTransferService.ts:115-128 · audit recorded no structured status — verbatim: “**A8-011b** Asset Transfer Undo `src/server/services/assetTransferService.ts:115-128`, `depreciationService.ts:66` `undoTransfer` allows undoing an account transfer after post-tran” |
+| OPEN-2491 | needs-verification | A8-011b | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:64 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:64 · source ID A8-011b · src/server/services/assetTransferService.ts:115-128 · code check FAILED: src/server/services/assetTransferService.ts:115 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) · audit recorded no structured status — verbatim: “**A8-011b** Asset Transfer Undo `src/server/services/assetTransferService.ts:115-128`, `depreciationService.ts:66` `undoTransfer` allows undoing an account transfer after post-tran” |
 | OPEN-2492 | needs-verification | A8-014 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:65 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:65 · source ID A8-014 · src/server/services/payRunService.ts:163-173 · code check FAILED: src/server/services/payRunService.ts:163 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) · audit recorded no structured status — verbatim: “**A8-014** Payroll Approval Period Lock `src/server/services/payRunService.ts:163-173` `postPayRun` skips `postingLock` check when `payrollApproval` or `twoPersonOn` saves a run as” |
 | OPEN-2493 | needs-verification | A8-021 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:66 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:66 · source ID A8-021 · src/server/services/stockClosingService.ts:71-73 · code check FAILED: src/server/services/stockClosingService.ts:71 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) · audit recorded no structured status — verbatim: “**A8-021** Serializable Isolation `src/server/services/stockClosingService.ts:71-73` `writeStockClosing` reads `transactions`, `chartAccounts`, `inventory` via `db` outside its ser” |
 | OPEN-2494 | needs-verification | A8-022 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:67 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:67 · source ID A8-022 · src/server/routes/revenueRoutes.ts:53 · src/server/routes/revenueRoutes.ts:53 beyond EOF (36 lines) — file shrank, verify · audit recorded no structured status — verbatim: “**A8-022** Currency & Lock TOCTOU `src/server/routes/revenueRoutes.ts:53,62`, `leaseRoutes.ts:54,63` Hardcode `currency: 'USD'` instead of workspace currency; check `assertPeriodOp” |
@@ -2602,7 +2600,7 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 |---|---|
 | docs/TRACKER.md | 146 |
 | docs/coordination/AI-3.md | 45 |
-| GitHub #1671 | 40 |
+| GitHub #1671 | 39 |
 | docs/FOR_YOU.md | 34 |
 | docs/TODO_2.md | 20 |
 | GitHub #1333 | 17 |
@@ -2626,7 +2624,6 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | GitHub #1029 | 1 |
 | GitHub #1373 | 1 |
 | GitHub #1514 | 1 |
-| GitHub #1620 | 1 |
 | docs/COORDINATION.md | 1 |
 | docs/coordination/AI-14.md | 1 |
 | docs/coordination/AI-18.md | 1 |
@@ -2634,4 +2631,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-9.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-24T23:06:55.498Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-24T23:20:49.567Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).

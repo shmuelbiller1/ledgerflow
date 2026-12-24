@@ -1,5 +1,6 @@
 /** E-3: read-only fixed-asset register by an as-of date, reusing the posted-run ledger. */
 import type { ChartAccount, FixedAsset, Transaction } from '../types';
+import { assetOn } from './assetHistory';
 import { depreciationLedger } from './depreciationLedger';
 import { validCustomReportPeriod } from './reportCustomPeriod';
 import { stockShared } from '../locales/areas/stock-shared';
@@ -14,6 +15,8 @@ export interface AssetRegisterReportRow {
   costCents: number;
   depreciationCents: number;
   bookValueCents: number;
+  /** the labels (branch, project…) it was under on the day */
+  dimensions?: Record<string, string>;
 }
 export interface AssetRegisterCategoryRow {
   category: string;
@@ -26,10 +29,11 @@ export interface AssetRegisterReport {
   rows: AssetRegisterReportRow[];
   categories: AssetRegisterCategoryRow[];
   totals: { count: number; costCents: number; depreciationCents: number; bookValueCents: number };
+  /** assets partly sold after the day whose record does not say what they cost before: they show today's cost */
   historicalChanges: number;
 }
 
-/** Cost/account attribution is current asset metadata; monthly depreciation is from posted, non-reversed runs. */
+/** Cost, account and labels as they were on the day (assetHistory.ts); depreciation from the entries that stood then. */
 export function assetRegisterReport(
   assets: readonly FixedAsset[], accounts: readonly ChartAccount[], transactions: readonly Transaction[], asOfDate: string,
 ): AssetRegisterReport {
@@ -41,11 +45,13 @@ export function assetRegisterReport(
     const data = depreciated.get(asset.id);
     const costCents = data?.costCents ?? asset.purchasePriceCents;
     const depreciationCents = data?.closingCents ?? 0;
+    const then = assetOn(asset, asOfDate);
     return {
       id: asset.id, tag: asset.assetTag || '', name: asset.name, purchaseDate: asset.purchaseDate,
-      category: accountNames.get(asset.assetAccountId || '') || 'Unassigned asset account',
+      category: accountNames.get(then.assetAccountId || '') || 'Unassigned asset account',
       status: asset.status === 'in_progress' && (!asset.placedInService || asset.placedInService.date > asOfDate) ? 'In progress' : 'Active',
       costCents, depreciationCents, bookValueCents: costCents - depreciationCents,
+      ...(then.dimensions ? { dimensions: then.dimensions } : {}),
     };
   }).sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
   const byCategory = new Map<string, AssetRegisterCategoryRow>();
@@ -61,6 +67,6 @@ export function assetRegisterReport(
   return {
     rows, categories,
     totals: categories.reduce((t, g) => ({ count: t.count + g.count, costCents: t.costCents + g.costCents, depreciationCents: t.depreciationCents + g.depreciationCents, bookValueCents: t.bookValueCents + g.bookValueCents }), { count: 0, costCents: 0, depreciationCents: 0, bookValueCents: 0 }),
-    historicalChanges: included.filter(a => (a.partialDisposals || []).some(d => d.date > asOfDate) || (a.costAdditions || []).some(c => c.date > asOfDate)).length,
+    historicalChanges: included.filter(a => !assetOn(a, asOfDate).known).length,
   };
 }

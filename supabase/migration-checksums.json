@@ -133,6 +133,7 @@
     "20261224040000_transaction_lines_one_label_truth.sql",
     "20261224050000_world_lock_names.sql",
     "20261224080000_deleted_items.sql",
+    "20261224100000_asset_and_employee_labels.sql",
     "20261224110000_restored_label_values.sql"
   ],
   "migrations": {
@@ -268,6 +269,7 @@
     "20261224040000_transaction_lines_one_label_truth.sql": "5482078c12e0df3322d72a30891a8768f469347da2fd26ae88994c698a038c37",
     "20261224050000_world_lock_names.sql": "db8e3e9cda8467f6b06bbb9220701ebc2400860725a48fdc08b14506074025e1",
     "20261224080000_deleted_items.sql": "d883949dcf91c59af1a218c8032a7d6541098009f85326d39cc9aafc9e782ecc",
+    "20261224100000_asset_and_employee_labels.sql": "c5e968b01ae4cf826d3e78bcd8d0141e3713115ef44b4b6259cd67c18bcc28ae",
     "20261224110000_restored_label_values.sql": "6eeb8b960bb324c6bc2bf8782c2101cda736f7aa2d5b063c1a29c548e99ec553"
   }
 }

@@ -60,7 +60,8 @@ export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; 
       const fields = { bankRouting: editing.bank.bankRouting, bankAccount: editing.bank.bankAccount, bankAccountType: editing.bank.bankAccountType };
       await saveEmployee(workspace.id, editing.id, fields);
       const stamped = { ...fields, updatedAt: new Date().toISOString() };
-      setEmployees(employees.map(e => (e.id === editing.id ? { ...e, ...stamped } as Employee : e)));
+      // the list as it is now: other books may have been opened while this was saved
+      setEmployees(useLedgerStore.getState().employees.map(e => (e.id === editing.id ? { ...e, ...stamped } as Employee : e)));
       setEditing(null);
     } catch (err) { toast.error(err instanceof Error ? err.message : String(err)); } finally { setBusy(false); }
   };

@@ -198,6 +198,10 @@ Still yours: who pays Stripe's card fee on invoices (CR-D1; online card payments
 
 Flo will be able to prepare draft bills from files while you are away. The first version reads the files without calling an AI model. Should that still count against the monthly AI allowance? **Default: no, it counts only when a model is called.** Built that way in #1504.
 
+**Also answered by the owner (24 Dec):** everything goes by money. AI credits are the only monthly AI limit; plans no longer also count how many times AI is used. A use costs what the AI company says it billed us; when it names no amount, the tokens (in, out and cached) times its price list. The 20% markup stays and covers failed calls. Default used by AI #1: in the rare case that a good answer comes back with no amount and no token count, it keeps the up to 15 credits (about 1.5 cents) held for it, so AI use is never free; before, that hold ended after ten minutes.
+
+- [ ] **Your choice (24 Dec): a limit on failed AI questions?** A failed question is free for the customer, but the AI company may still bill you for it. Plans used to count every use, so that also stopped someone whose questions failed again and again; now only the per-minute limits do. Suggested: at most 50 failed questions a day for one business. Default until you answer: no daily limit.
+
 **Answered by the owner (24 Dec):** the AI allowance charges only real AI cost. The price comes from the API cost, plus your markup. Failed calls are free to the customer, and a successful call in the same turn is charged its own cost; the markup covers them. Failed turns cost nothing; the 20% markup covers them. A failed call inside a turn that answers is free; the successful calls in that turn are charged at their own cost. A background bill preparation that makes no model call counts nothing. Built in the D11/D15 change: failed calls cost no credits and our provider cost stays in the trace, a no-model run uses no allowance, a model-budget run expires with a clear message when the allowance is used up, and the allowance recovers after the monthly reset.
 
 ## 21 Dec — Payment-volume limit (#1473): warn or block?

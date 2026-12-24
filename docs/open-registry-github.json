@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T23:06:55.498Z",
+  "generatedAt": "2026-12-24T23:20:49.567Z",
   "issues": [
     {
       "number": 150,
@@ -3642,8 +3642,8 @@
         },
         {
           "id": "SF-10",
-          "checked": false,
-          "text": "SF-10 [P2] \"You can spend\" leaves out an open bill without a due date, so the amount is too high by that bill; the aging report counts it as due on its own date. Where: `src/lib/moneyToSpend.ts`. From: #1672 (there before it)."
+          "checked": true,
+          "text": "SF-10 [P2] \"You can spend\" leaves out an open bill without a due date, so the amount is too high by that bill; the aging report counts it as due on its own date. Where: `src/lib/moneyToSpend.ts`. From: #1672 (there before it). Fixed in #1679 (6e2648d05)."
         }
       ]
     },
@@ -3865,8 +3865,8 @@
         },
         {
           "id": "BUG-28",
-          "checked": false,
-          "text": "BUG-28 — `dataChecks` `overpaid` ignores `depositAppliedCents` & non-posted docs; `payment-ledger` misses `reversalEventId`-only reversals (`src/lib/dataChecks.ts`)",
+          "checked": true,
+          "text": "BUG-28 — `dataChecks` `overpaid` ignores `depositAppliedCents` & non-posted docs; `payment-ledger` misses `reversalEventId`-only reversals (`src/lib/dataChecks.ts`) Fixed in #1679 (6e2648d05).",
           "grade": "P1"
         },
         {

@@ -17,6 +17,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "all",
         "Weekly",
         "Bi-Weekly",
+        "Semi-Monthly",
         "Monthly"
       ]
     }

@@ -32,10 +32,10 @@ interface PlatformGrantRow {
   grantedBy: { uid: string; email: string };
   grantedAt: string;
   expiresAt?: string | null;
-  status: 'active' | 'revoked' | 'expired';
+  status: 'active' | 'revoked' | 'expired' | 'waiting';
   revokedAt?: string | null;
   revokedBy?: { uid: string; email: string } | null;
-  revokeReason?: string | null;
+  revokeReason?: string | null; durationDays?: number;
 }
 
 interface PlatformAdminRow {
@@ -48,7 +48,7 @@ interface GrantPreviewResult {
   ok: boolean;
   previewId: string;
   blockingReason: string | null;
-  coversFutureWorkspaces: boolean;
+  coversFutureWorkspaces: boolean; noAccountYet?: boolean;
   rejectedWorkspaceIds: string[];
   stillBilled: string[];
   expiresAt: string | null;
@@ -345,7 +345,7 @@ export function GrantManagementPanel() {
       if (names.length) {
         toast.success(t('grantManagementPanel.grantCreated', { names: names.join(', ') }));
       } else if (result.coversFutureWorkspaces) {
-        toast.success(t('grantManagementPanel.grantCreatedOwnsNoWorkspace', { grantEmail }));
+        toast.success(t(result.noAccountYet ? 'grantManagementPanel.accessWaits' : 'grantManagementPanel.grantCreatedOwnsNoWorkspace', { grantEmail }));
       } else {
         toast.success(t('grantManagementPanel.grantCreated2'));
       }
@@ -610,7 +610,7 @@ export function GrantManagementPanel() {
               {!activePreview.ok && <p role="alert" className="text-[var(--neg)]">{activePreview.blockingReason || t('grantManagementPanel.grantWouldChangeNothing')}</p>}
               {activePreview.coversFutureWorkspaces && <p className="text-[var(--muted)]">{t('grantManagementPanel.coversAllWorkspacesPersonOwns')}</p>}
               {activePreview.rejectedWorkspaceIds.length > 0 && <p className="text-[var(--warn)]">{t('grantManagementPanel.notOwnedNotCovered', { rejectedWorkspaceIds: activePreview.rejectedWorkspaceIds.join(', ') })}</p>}
-              {activePreview.workspaces.length === 0 && activePreview.ok && <p className="text-[var(--muted)]">{t('grantManagementPanel.theyOwnNoWorkspaceYet')}</p>}
+              {activePreview.workspaces.length === 0 && activePreview.ok && <p className="text-[var(--muted)]">{t(activePreview.noAccountYet ? 'grantManagementPanel.noAccountYet' : 'grantManagementPanel.theyOwnNoWorkspaceYet')}</p>}
               {activePreview.workspaces.length > 0 && (
                 <ul className="space-y-1">
                   {activePreview.workspaces.map(w => (
@@ -629,7 +629,7 @@ export function GrantManagementPanel() {
                 <p className="text-[var(--muted)]"><bdi>{activePreview.aiCredits.grant.toLocaleString(screenLocale())}</bdi> {t('grantManagementPanel.aiCreditsEachCoveredWorkspace', { month: activePreview.aiCredits.month, appliesTo: activePreview.aiCredits.appliesTo })}</p>
               )}
               {activePreview.stillBilled.length > 0 && <p className="text-[var(--warn)]">{t('grantManagementPanel.stripeSubscriptionsStayActiveStill', { stillBilled: activePreview.stillBilled.join(', ') })}</p>}
-              {activePreview.expiresAt && <p className="text-[var(--muted)]">{t('grantManagementPanel.ends', { when: formatWhen(activePreview.expiresAt) })}</p>}
+              {activePreview.expiresAt && !activePreview.noAccountYet && <p className="text-[var(--muted)]">{t('grantManagementPanel.ends', { when: formatWhen(activePreview.expiresAt) })}</p>}
             </div>
           )}
           {grantScope === 'selected_workspaces' && (
@@ -702,7 +702,7 @@ export function GrantManagementPanel() {
             {grants.map(g => {
               const label = g.email || g.uid;
               const isBusy = busyGrantId === g.id;
-              const ended = g.status !== 'active';
+              const ended = g.status !== 'active' && g.status !== 'waiting';
               return (
                 <li key={g.id} className="px-3 py-2 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -711,12 +711,12 @@ export function GrantManagementPanel() {
                       <span className={`ml-2 text-xs font-black uppercase tracking-widest px-1.5 py-0.5 rounded-full border ${ended ? 'bg-[var(--surface)] text-[var(--muted)] border-[var(--line)]' : 'bg-[var(--pos)]/10 text-[var(--pos)] border-[var(--pos)]/30'}`}>{stateWord(g.status)}</span>
                       <span className="ml-2 text-[var(--muted)]">{g.scope === 'all_owned_workspaces' ? t('grantManagementPanel.allOwned', { kind: g.kind, value: g.level ? ` · ${g.level}` : '' }) : t('grantManagementPanel.selected', { kind: g.kind, value: g.level ? ` · ${g.level}` : '', count: g.workspaceIds?.length ?? 0 })}</span>
                     </span>
-                    <span className="text-[var(--muted)]">{t('grantManagementPanel.expires', { when: formatWhen(g.expiresAt) })}</span>
+                    <span className="text-[var(--muted)]">{g.status === 'waiting' && g.durationDays ? t('grantManagementPanel.daysFromAccount', { days: g.durationDays }) : t('grantManagementPanel.expires', { when: formatWhen(g.expiresAt) })}</span>
                   </div>
                   <p className="text-[var(--muted)]">{g.reason}{g.purpose ? ` — ${g.purpose}` : ''}</p>
                   {!ended && (
                     <div className="flex gap-2">
-                      <button type="button" disabled={isBusy} onClick={() => openExtend(g)} className="px-2.5 py-1 rounded-md border border-[var(--line)] text-[var(--text)] hover:bg-[var(--ink)] disabled:opacity-50">{t('grantManagementPanel.extend')}</button>
+                      <button type="button" hidden={g.status === 'waiting'} disabled={isBusy} onClick={() => openExtend(g)} className="px-2.5 py-1 rounded-md border border-[var(--line)] text-[var(--text)] hover:bg-[var(--ink)] disabled:opacity-50">{t('grantManagementPanel.extend')}</button>
                       <button type="button" disabled={isBusy} onClick={() => void revokeGrant(g)} className="px-2.5 py-1 rounded-md border border-[var(--neg)]/30 text-[var(--neg)] hover:bg-[var(--neg)]/10 disabled:opacity-50">{t('adminOperationsPanel.revoke')}</button>
                     </div>
                   )}

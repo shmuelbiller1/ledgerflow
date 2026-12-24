@@ -4,6 +4,7 @@
  */
 import type { ChartAccount, FixedAsset, Transaction } from '../../types';
 import type { Firestore } from '../db/firestore';
+import { DEPRECIATION_ENTRIES } from '../../lib/assetHistory';
 import { assetRegisterReport, type AssetRegisterReport } from '../../lib/assetRegisterReport';
 import { depreciationLedger, type DepreciationLedgerRow } from '../../lib/depreciationLedger';
 
@@ -13,14 +14,15 @@ const chunks = <T>(list: T[], size = 100) => { const out: T[][] = []; for (let i
 /** Runs are found by metadata.type; their reversals by either reversal link the browser's ledger honours. */
 /**
  * Every asset, chart account, posted depreciation run and each run's reversal (by either link) of the workspace: what
- * the register and the depreciation ledger read. Runs are found by metadata.type, so only they are read, not every entry.
+ * the register and the depreciation ledger read. Runs, and the sales that post what was still due, are found by
+ * metadata.type, so only they are read, not every entry.
  */
 async function readDepreciationInputs(db: Firestore, workspaceId: string): Promise<{ assets: FixedAsset[]; accounts: ChartAccount[]; transactions: Transaction[]; runsRead: number }> {
   const tx = () => db.collection('transactions').where('workspaceId', '==', workspaceId);
   const [assetsSnap, accountsSnap, runsSnap] = await Promise.all([
     db.collection('assets').where('workspaceId', '==', workspaceId).get(),
     db.collection('chartAccounts').where('workspaceId', '==', workspaceId).get(),
-    tx().where('metadata.type', '==', 'depreciation-run').get(),
+    tx().where('metadata.type', 'in', [...DEPRECIATION_ENTRIES]).get(),
   ]);
   const of = <T>(d: { id: string; data: () => unknown }) => ({ ...(d.data() as object), id: d.id }) as T;
   const runs = runsSnap.docs.map(d => of<Transaction>(d));

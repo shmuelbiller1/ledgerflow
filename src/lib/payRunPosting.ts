@@ -9,9 +9,11 @@
  * Deductions are all of the employee's (U-05, U-06): pre-tax, garnishments and after-tax ones.
  * Before, deductions were left out of the entry and it did not balance when an employee had any.
  */
+import { labelKey } from '../kernel/templates/TransactionTemplates';
 import { threshold1099CentsFor } from './tax/us1099Thresholds';
 import type { Employee } from '../types';
 import { asPaidFor, isHourly } from './hourlyPay';
+import { paidOn } from './payFrequency';
 import { computePeriodPayroll } from './payroll-engine';
 import type { DeductionKind } from './payrollDeductions';
 
@@ -37,6 +39,8 @@ export interface PayRunEmployeeLine {
   ficaWagesCents?: number;
   /** review #1062: local taxes not in the figures because the employee's records cannot place them */
   localTaxNotCalculated?: string[];
+  /** the labels (branch, project…) this person's pay is posted under, as they were when the run was made */
+  dimensions?: Record<string, string>;
 }
 
 export interface PayRunTotals {
@@ -72,7 +76,7 @@ export function ytdFicaWages(runs: Array<{ date?: string; status?: string; emplo
 export function payRunTotals(employees: Employee[], payDate: string | number, schedule: PaySchedule = 'all', hours?: Map<string, { minutes: number; entryIds: string[] }>, ytd?: Map<string, number>): PayRunTotals {
   // U-07: a run pays one schedule (weekly, every two weeks, monthly) or everyone
   // U-11: hourly employees are paid for their approved time, and only when they have some
-  const lines = employees.filter(e => e.status !== 'Terminated' && (schedule === 'all' || e.payFrequency === schedule) && (!isHourly(e) || (hours?.get(e.id)?.minutes || 0) > 0)).map(e => {
+  const lines = employees.filter(e => e.status !== 'Terminated' && paidOn(e, schedule) && (!isHourly(e) || (hours?.get(e.id)?.minutes || 0) > 0)).map(e => {
     const worked = isHourly(e) ? hours?.get(e.id) : undefined;
     const calc = computePeriodPayroll(worked ? asPaidFor(e, worked.minutes) : e, payDate, ytd?.get(e.id) || 0);
     return {
@@ -83,6 +87,7 @@ export function payRunTotals(employees: Employee[], payDate: string | number, sc
       withheldCents: calc.totalWithholdingCents, employerTaxCents: calc.totalEmployerTaxCents, netCents: calc.netPayCents,
       ...(e.workerType === 'contractor' ? {} : { ficaWagesCents: calc.ficaWagesCents }),
       ...(calc.localTaxNotCalculated.length ? { localTaxNotCalculated: calc.localTaxNotCalculated } : {}),
+      ...(labelKey(e.dimensions) ? { dimensions: { ...e.dimensions } } : {}),
       taxes: {
         federalCents: calc.employeeFederalTaxCents, stateCents: calc.employeeStateTaxCents,
         localCents: calc.employeeCityTaxCents + calc.employeeCountyTaxCents,
@@ -111,21 +116,31 @@ export interface PayRunAccounts {
   liabilities: { id: string; name: string };
 }
 
-export interface PayRunLine { accountId: string; accountName: string; amountCents: number; description: string }
+export interface PayRunLine { accountId: string; accountName: string; amountCents: number; description: string; dimensions?: Record<string, string> }
 
-/** The entry's lines (debits positive); lines on the same account are added together. */
+/**
+ * The entry's lines (debits positive); lines on the same account and labels are added together. People with labels
+ * (branch, project…) each have their whole pay under them, so what one branch's people cost balances by itself.
+ */
 export function payRunLines(t: PayRunTotals, a: PayRunAccounts): PayRunLine[] {
   const rows = new Map<string, PayRunLine>();
-  const add = (acc: { id: string; name: string }, cents: number, description: string) => {
+  const groups = new Map<string, PayRunEmployeeLine[]>();
+  for (const e of t.employees) groups.set(labelKey(e.dimensions), [...(groups.get(labelKey(e.dimensions)) || []), e]);
+  const add = (acc: { id: string; name: string }, cents: number, description: string, labels: string, dimensions: PayRunLine['dimensions']) => {
     if (!cents) return;
-    const row = rows.get(acc.id) || { accountId: acc.id, accountName: acc.name, amountCents: 0, description };
+    const key = `${acc.id}|${labels}`;
+    const row = rows.get(key) || { accountId: acc.id, accountName: acc.name, amountCents: 0, description, ...(labels ? { dimensions: { ...dimensions } } : {}) };
     row.amountCents += cents;
-    rows.set(acc.id, row);
+    rows.set(key, row);
   };
-  add(a.wages, t.grossCents, `Gross wages (${t.employees.length} employee${t.employees.length === 1 ? '' : 's'})`);
-  add(a.taxExpense, t.employerTaxCents, "Employer's payroll taxes");
-  add(a.bank, -t.netCents, 'Net pay to employees');
-  add(a.liabilities, -(t.withheldCents + t.employerTaxCents + t.deductionsCents), 'Taxes withheld, employer taxes and deductions to pay over');
+  for (const [labels, people] of groups) {
+    const g = groups.size === 1 ? t : totalsOfLines(people);
+    const { dimensions } = people[0];
+    add(a.wages, g.grossCents, `Gross wages (${people.length} employee${people.length === 1 ? '' : 's'})`, labels, dimensions);
+    add(a.taxExpense, g.employerTaxCents, "Employer's payroll taxes", labels, dimensions);
+    add(a.bank, -g.netCents, 'Net pay to employees', labels, dimensions);
+    add(a.liabilities, -(g.withheldCents + g.employerTaxCents + g.deductionsCents), 'Taxes withheld, employer taxes and deductions to pay over', labels, dimensions);
+  }
   return [...rows.values()].filter(r => r.amountCents !== 0);
 }
 

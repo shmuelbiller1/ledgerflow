@@ -9,7 +9,7 @@ export const COMMAND_INPUT_SCHEMA = {
     "email": COMMAND_SCHEMA_PARTS.part258,
     "role": COMMAND_SCHEMA_PARTS.part63,
     "salaryCents": COMMAND_SCHEMA_PARTS.part144,
-    "payFrequency": COMMAND_SCHEMA_PARTS.part161,
+    "payFrequency": COMMAND_SCHEMA_PARTS.part_416ca02cf972f86a73ddd14403ed7e4cd6871ada42aaeda8f137b00127e1a042,
     "filingStatus": COMMAND_SCHEMA_PARTS.part57,
     "workerType": COMMAND_SCHEMA_PARTS.part124,
     "state": COMMAND_SCHEMA_PARTS.part57,
@@ -27,6 +27,7 @@ export const COMMAND_INPUT_SCHEMA = {
     },
     "hourlyRateCents": COMMAND_SCHEMA_PARTS.part144,
     "timeUid": COMMAND_SCHEMA_PARTS.part63,
+    "dimensions": COMMAND_SCHEMA_PARTS.part_d0e1143ccb0184227e70e9503e1250e7414b8f2c8be59843112962a0e509f3f8,
     "deductions": {
       "maxItems": 40,
       "type": "array",
