@@ -127,7 +127,7 @@ export const FixedAssetsView: React.FC = () => {
   const pickBillLine = (key: string) => {
     const c = fromBills.find(x => `${x.billId}#${x.line}` === key);
     if (!c) { setForm(f => ({ ...f, source: '' })); return; }
-    setForm(f => ({ ...f, source: key, name: c.name, cost: formatDecimal(c.costCents, workspace?.currency || openBooksCurrency()), purchaseDate: c.date || f.purchaseDate, assetAccountId: c.accountId, labels: c.dimensions || f.labels }));
+    setForm(f => ({ ...f, source: key, name: c.name, cost: formatDecimal(c.costCents, workspace?.currency || openBooksCurrency()), purchaseDate: c.date || f.purchaseDate, assetAccountId: c.accountId, labels: c.dimensions || {} }));
   };
 
   const totals = useMemo(() => {

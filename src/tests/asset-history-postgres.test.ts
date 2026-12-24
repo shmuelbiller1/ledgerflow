@@ -94,3 +94,33 @@ test('depreciation reversed, half of it sold and that undone: the asset, the reg
   await c.run('journal.reverse', { id: may, reversalDate: '2026-06-30' });
   await on('2026-06-30', 3_920_00, 200_00);
 });
+
+test('two runs of one month with a sale between them are undone the last first', { skip, timeout: 120_000 }, async () => {
+  // a press of 1,200.00 bought on 10 May over 12 months from June: 100.00 a month. June is run, half is sold for 550.00 on
+  // 30 June (600.00 less 50.00: nothing gained), and 120.00 of work the same day lasts 12 months: June is run again for 10.00.
+  const c = await app.company({ name: 'Tarnbrook Prints', kinds: ['hospitality'], currency: 'USD', timezone: 'UTC', labels: {} });
+  await c.importRows('accounts', [['1610', 'Machines', 'asset'], ['1690', 'Accumulated Depreciation', 'asset'], ['6820', 'Depreciation Expense', 'expense'], ['6830', 'Gain or loss on assets sold', 'expense']].map(([code, name, type]) => ({ code, name, type })));
+  await c.readChart();
+  const id = `${c.id}_press`;
+  await c.entry('2026-05-10', 'Press', [['1610', 1_200_00], ['1010', -1_200_00]]);
+  await c.run('record.save', { collection: 'assets', create: true, id, data: {
+    name: 'Press', purchaseDate: '2026-05-10', purchasePriceCents: 1_200_00, salvageValueCents: 0, usefulLifeYears: 1, depreciationMethod: 'straight-line', accumulatedDepreciationCents: 0,
+    status: 'active', assetAccountId: c.account('1610'), accumulatedAccountId: c.account('1690'), expenseAccountId: c.account('6820'),
+  } });
+  const first = (await c.run('period.depreciation', { month: '2026-06' })).transactionId as string;
+  const sale = await c.run('asset.dispose', { assetId: id, date: '2026-06-30', proceedsCents: 550_00, proceedsAccountId: c.account('1010'), gainLossAccountId: c.account('6830'), portionPercent: 50 });
+  assert.equal(sale.gainLossCents, 0);
+  await c.entry('2026-06-30', 'New rollers', [['1610', 120_00], ['1010', -120_00]]);
+  await c.run('asset.costaddition', { assetId: id, date: '2026-06-30', amountCents: 120_00 });
+  const second = (await c.run('period.depreciation', { month: '2026-06' })).transactionId as string;
+  assert.equal((await c.rows('assets'))[0].accumulatedDepreciationCents, 60_00);
+
+  assert.equal((await c.refused('journal.reverse', { id: first, reversalDate: '2026-06-30' })).status, 409, 'half of it was sold on the first run');
+  assert.equal((await c.refused('asset.undispose', { assetId: id })).status, 409, 'the second run came after the sale');
+  await c.run('journal.reverse', { id: second, reversalDate: '2026-06-30' });
+  await c.run('asset.undispose', { assetId: id });
+  await c.run('journal.reverse', { id: first, reversalDate: '2026-06-30' });
+  const [press] = await c.rows('assets');
+  assert.deepEqual([press.purchasePriceCents, press.accumulatedDepreciationCents, press.depreciatedThrough], [1_320_00, 0, null]);
+  assert.deepEqual([(await heldByBranch(c, '1610', '2026-06-30')).none, (await heldByBranch(c, '1690', '2026-06-30')).none ?? 0], [1_320_00, 0]);
+});

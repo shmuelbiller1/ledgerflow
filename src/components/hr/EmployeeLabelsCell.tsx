@@ -16,7 +16,6 @@ export function EmployeeLabelsCell({ employee, canWrite }: { employee: Employee;
   const t = useArea(hrWords);
   useLedgerCollections('employees');
   const nodes = useLedgerStore(s => s.dimensionNodes);
-  const employees = useLedgerStore(s => s.employees);
   const setEmployees = useLedgerStore(s => s.setEmployees);
   const [open, setOpen] = useState(false);
   const [labels, setLabels] = useState<Record<string, string>>(employee.dimensions || {});
@@ -31,7 +30,8 @@ export function EmployeeLabelsCell({ employee, canWrite }: { employee: Employee;
     try {
       const dimensions = (await ensureDimensionNodesInMap(labels)) || {};
       await saveEmployee(employee.workspaceId, employee.id, { dimensions });
-      setEmployees(employees.map(e => (e.id === employee.id ? { ...e, dimensions, updatedAt: new Date().toISOString() } : e)));
+      // the list as it is now: other books may have been opened while this was saved
+      setEmployees(useLedgerStore.getState().employees.map(e => (e.id === employee.id ? { ...e, dimensions, updatedAt: new Date().toISOString() } : e)));
       setOpen(false);
     } catch (err) { setError(err instanceof Error ? err.message : String(err)); } finally { setBusy(false); }
   };
