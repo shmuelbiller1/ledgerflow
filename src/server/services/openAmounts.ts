@@ -41,8 +41,12 @@ export function takeFrom(open: OpenAmounts, cents: number, prefer?: readonly Lab
   return taken;
 }
 
-const converter = (currency: string, books: string, rate: number) =>
-  currency === books ? (cents: number) => cents : (cents: number) => Math.round(cents * minorUnitRate(rate, currency, books));
+/** As the posting converts it (`documentMinorRate`): by the document's own rate, also where it names no currency. */
+function converter(doc: DocumentData, books: string): { inBooks: (cents: number) => number; same: boolean } {
+  const currency = String(doc.currency || books), rate = typeof doc.exchangeRate === 'number' && doc.exchangeRate > 0 ? doc.exchangeRate : 1;
+  const same = currency === books && rate === 1;
+  return { same, inBooks: cents => (same ? cents : Math.round(cents * minorUnitRate(rate, currency, books))) };
+}
 
 /** The labels of an invoice's items (a bill's splits), as weights that add up to `cents`; unlabelled lines keep an unlabelled share. */
 export function documentLabelWeights(doc: Record<string, unknown>, type: string, cents: number): LabelShare[] {
@@ -111,8 +115,7 @@ const OWN_ENTRIES = { invoice: ['invoice-accrual', 'invoice-deposit', 'invoice-p
 /** What an invoice (bill) still has open. Read inside the caller's transaction, before any write. */
 export async function documentOpen(db: Firestore, t: unknown, d: DocumentToSettle): Promise<OpenAmounts> {
   const doc = d.document;
-  const currency = String(doc.currency || d.books);
-  const inBooks = converter(currency, d.books, typeof doc.exchangeRate === 'number' && doc.exchangeRate > 0 ? doc.exchangeRate : 1);
+  const { inBooks, same } = converter(doc, d.books);
   const query = db.collection('transactions').where('workspaceId', '==', d.workspaceId).where(`metadata.${d.type}Id`, '==', d.id);
   const live = liveDocumentPostings((await (t as Reads).get(query as never)).docs.map(e => ({ ...(e.data() || {}), id: e.id }) as LedgerEntry), e => !isManualJournal(e));
   const own = live.filter(e => OWN_ENTRIES[d.type].includes(String(e.metadata?.type)));
@@ -145,7 +148,7 @@ export async function documentOpen(db: Firestore, t: unknown, d: DocumentToSettl
     parts = taken ? takeRecorded(parts, taken)
       : takeParts(parts, Math.min(Number(row.data.amountCents) || 0, centsOf(parts)), Number(row.data.baseClearedCents) || 0, await labelsBefore(db, t, d, row)).left;
   }
-  return { parts: provenOr(parts, calculateAmountDue(doc), inBooks, currency === d.books, rows.length, estimate), ...(control ? { accountId: control.id } : {}), inBooks };
+  return { parts: provenOr(parts, calculateAmountDue(doc), inBooks, same, rows.length, estimate), ...(control ? { accountId: control.id } : {}), inBooks };
 }
 
 /** The labels a row from before 24 Dec 2026 took: the ones it names, a credit's own, else the document's lines. */
@@ -175,7 +178,7 @@ export const remainingOf = (credit: DocumentData): number =>
 /** What a credit note (vendor credit) still has open: what it was issued with, less its uses and what was paid back. */
 export async function creditOpen(db: Firestore, t: unknown, c: { workspaceId: string; kind: CreditKind; id: string; credit: DocumentData; books: string; chart: ChartAccount[] }): Promise<OpenAmounts> {
   const currency = String(c.credit.currency || c.books);
-  const inBooks = converter(currency, c.books, typeof c.credit.exchangeRate === 'number' && c.credit.exchangeRate > 0 ? c.credit.exchangeRate : 1);
+  const { inBooks, same } = converter(c.credit, c.books);
   const issued = await liveIssuance(db, t as Reads, c.kind, c.workspaceId, c.id);
   const control = postedControl(issued, c.chart);
   const sign = c.kind === 'customer' ? -1 : 1;
@@ -201,5 +204,5 @@ export async function creditOpen(db: Firestore, t: unknown, c: { workspaceId: st
     const held = heldByLabel(issued, control?.id, sign, c.books).filter(p => p.base > 0);
     return held.length ? held.map(p => ({ ...p, cents: p.base })) : [{ cents: 1 }];
   };
-  return { parts: provenOr(parts, remainingOf(c.credit), inBooks, currency === c.books, rows.length + refunds.length, estimate), ...(control ? { accountId: control.id } : {}), inBooks };
+  return { parts: provenOr(parts, remainingOf(c.credit), inBooks, same, rows.length + refunds.length, estimate), ...(control ? { accountId: control.id } : {}), inBooks };
 }
