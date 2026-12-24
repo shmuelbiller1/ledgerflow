@@ -680,8 +680,7 @@ export async function runRegisteredCommand(
       result = await db.runTransaction(handlerInTransaction, { maxAttempts: command.maxAttempts, mayTakeTurn: true });
     }
     if (didRunHandler) {
-      if (!db.sandboxId) forgetCachedReports(workspaceId); // not every save has a domain event (a restore, for one)
-      const fields = await runCommandAfterCommit(afterCommitCallbacks);
+      const fields = await runCommandAfterCommit(db.sandboxId ? afterCommitCallbacks : [() => forgetCachedReports(workspaceId), ...afterCommitCallbacks]);
       if (Object.keys(fields).length > 0 && isRecord(result)) result = { ...result, ...fields };
     }
     return { ok: true, status: 200, command: command.name, data: result, replayed: Boolean(operationId && !didRunHandler) };
