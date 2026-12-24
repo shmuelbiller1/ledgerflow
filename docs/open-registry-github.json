@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T15:42:37.106Z",
+  "generatedAt": "2026-12-24T16:10:59.369Z",
   "issues": [
     {
       "number": 150,
@@ -3639,6 +3639,54 @@
           "id": "SF-08",
           "checked": true,
           "text": "SF-08 [P2] When opening balances are marked \"Not needed\" and the other setup steps are done, the setup list is gone and \"Reopen setup\" does not bring it back, so there is no way on the screens to enter opening balances later. Where: `src/lib/firstWeekChecklist.ts`, `FirstWeekChecklist.tsx`. From: #1637. Fixed in #1637 (cce917078)."
+        }
+      ]
+    },
+    {
+      "number": 1659,
+      "title": "Hard test: a year of a group of companies, played in random order by several people at once",
+      "state": "open",
+      "owner": "unassigned",
+      "checkboxes": [
+        {
+          "id": null,
+          "checked": false,
+          "text": "(high) Bank. Statements imported twice, overlapping and out of order; one line for several invoices; part payments; fees; transfers between currencies; matches undone. After every step the bank balance, what is still unmatched and the reconciliation agree with the second calculation."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "(high) Closing. Months and the year closed, opened again, corrected and closed again, for the whole group and for one company, while others go on working. A closed month never changes, and the year-end entry is right after every order of steps."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "(high) The group. Each company's reports plus what is taken out between them give the group's report, with the 70% share, for every month, in each currency."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "(high) Currencies. Rates that move, payments at another day's rate, month-end revaluation done twice and undone. Yen and dinar are exact, and every difference is in the exchange account."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "(high) Several people at once. Two people pay the same bill, edit the same invoice, close the month while a third posts, and press the button twice. Nothing is counted twice or lost, and the one who is late gets a clear answer."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "(high) Backup. In the middle of a play the books are backed up and restored into new books. Every report is the same, and the play goes on in the restored books."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "(medium) Reports agree with each other. Balance sheet, profit and loss, cash flow, trial balance, open invoices and bills, the overview and the downloads show the same figure for the same thing, for any dates and filters."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "(medium) A long run. A command that plays for as many minutes as asked, and a short play (under one minute) in the normal tests."
         }
       ]
     }
