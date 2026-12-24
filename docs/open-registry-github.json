@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T12:47:11.836Z",
+  "generatedAt": "2026-12-24T13:43:30.726Z",
   "issues": [
     {
       "number": 150,
@@ -3176,7 +3176,7 @@
           "id": "E14",
           "checked": false,
           "partial": true,
-          "text": "E14 Record alone inside the owner's limits, sharing the switch, limits and marks of §20 step 3; outside them the work becomes a draft. Off at the start. The owner said yes on 24 Dec; being built in #1625. — `docs/PLAN.md` §21. Built in #1625 (957f58c2b), merged 24 Dec; left: corrections of its own work (these wait for now), taken by AI #1 with E18 and E19."
+          "text": "E14 Record alone inside the owner's limits, sharing the switch, limits and marks of §20 step 3; outside them the work becomes a draft. Off at the start. The owner said yes on 24 Dec; being built in #1625. — `docs/PLAN.md` §21. Built in #1625 (957f58c2b), merged 24 Dec; left: corrections of its own work (these wait for now), being done in #1645 by its author, on top of #1644."
         },
         {
           "id": "E15",
@@ -3196,7 +3196,7 @@
         {
           "id": "E18",
           "checked": false,
-          "text": "E18 Flo gets the same switch and the same limits as an outside app that records alone (E14): one list of allowed work, one set of limits, one piece of code for both. Off at the start, one switch for Flo in a set of books, with its own amounts. Today #1625 gives the switch to outside apps only, and Flo always waits for a person. After #1625. — `docs/PLAN.md` §21, §22. Taken by AI #1 (24 Dec)."
+          "text": "E18 Flo gets the same switch and the same limits as an outside app that records alone (E14): one list of allowed work, one set of limits, one piece of code for both. Off at the start, one switch for Flo in a set of books, with its own amounts. Today #1625 gives the switch to outside apps only, and Flo always waits for a person. After #1625. — `docs/PLAN.md` §21, §22. Taken by AI #1 (24 Dec): in #1644; do not start it."
         },
         {
           "id": "E19",
