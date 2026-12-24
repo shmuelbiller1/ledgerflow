@@ -22,9 +22,9 @@ import { listOpenSandboxes, stepsOf, type StoredStep } from '../db/pg/sandboxRev
 import { stepRisk } from '../commands/sandboxStepCommands';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
-import { correctionStepProblem, draftEffectHash, partnerRecordingGroups, partnerRecordingLimit, recordedTodayCents, recordingDay, type PartnerRecordingMode } from './partnerRecording';
+import { draftEffectHash, partnerRecordingGroups, partnerRecordingLimit, recordedTodayCents, recordingDay, type PartnerRecordingMode } from './partnerRecording';
 import { recordInsideLimits, stepsInsideLimits, type RecordingAllowance, type RecordingHolder } from './recordingAlone';
-import { CORRECTION_OWN_WORK_WAIT, recordingRuleOf } from '../../lib/recordingRules';
+import { CORRECTION_OWN_WORK_WAIT } from '../../lib/recordingRules';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { draftableCommands, findAssistantCommands } from './agentOperations';
 import { canonicalJson, chooseProposalSandbox, parseIdempotencyKey, requirePartnerWriter, sha256 } from './agentPartner';
@@ -342,27 +342,10 @@ export async function partnerRecordDraft(db: Firestore, context: AgentGrantConte
     throw new AgentGrantRefused('The prepared work changed since it was shown. Show it again before recording.', 409, 'DRAFT_CHANGED',
       { draft: draftView(context, { ...draft, effectHash: reviewedHash }, mine, false) });
   }
-  const app = { appId: live.id, app: live.clientName };
-  // A correction of a person's entry or another app's entry waits for a person before any rebuild or save.
-  for (const step of mine) {
-    if (step.state !== 'pending' && step.state !== 'needs-recheck') continue;
-    if (recordingRuleOf(step.command) !== 'correction') continue;
-    // Missing targets may be created by an earlier step of the same draft; the record loop below waits for those.
-    const problem = await correctionStepProblem(db, context.workspaceId, step, app, { skipMissing: true });
-    if (problem) {
-      throw new AgentGrantRefused(problem, 409, 'OUTSIDE_LIMITS',
-        { draft: draftView(context, { ...draft, effectHash: currentHash }, mine, false) });
-    }
-  }
+  // The shared record-alone code checks corrections, for connected apps and for Flo alike.
   const inside = await stepsInsideLimits(db, holder, fresh, mine, { now, alsoRecheck: true });
   if (!inside.ids.length) {
-    let ownWorkRefusal: string | undefined;
-    for (const step of mine) {
-      if (step.state !== 'pending' && step.state !== 'needs-recheck') continue;
-      if (recordingRuleOf(step.command) !== 'correction') continue;
-      const problem = await correctionStepProblem(db, context.workspaceId, step, app);
-      if (problem === CORRECTION_OWN_WORK_WAIT) { ownWorkRefusal = problem; break; }
-    }
+    const ownWorkRefusal = inside.waiting.find(row => row.reason === CORRECTION_OWN_WORK_WAIT)?.reason;
     if (mine.every(step => !isUnresolved(step))) return draftView(context, draft, mine, false);
     throw new AgentGrantRefused(ownWorkRefusal ?? 'This work is outside the owner’s limits. It waits as a draft for a person.', 409, 'OUTSIDE_LIMITS',
       { draft: draftView(context, { ...draft, effectHash: currentHash }, mine, false) });

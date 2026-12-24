@@ -141,47 +141,62 @@ function amountFromLines(lines: unknown): number | undefined {
   return signed > 0 ? signed : undefined;
 }
 
-/** Amount, currency, exchange rate and date of a correction, from the change it makes or from the entry it touches. */
-function correctionMoneyFacts(step: StoredStep, rows: readonly CorrectionRow[], home: string): StepMoneyFacts {
+/** Amount, currency, exchange rate and date of one stored target entry: lines in its own currency, or the stored
+ * totalAmountCents, which is already in the books' currency. */
+function storedCorrectionFacts(row: CorrectionRow, home: string): StepMoneyFacts | undefined {
+  const data = asObject(row.data) ?? {};
+  const date = isoDate(data.date);
+  const lineAmount = amountFromLines(data.lines);
+  if (lineAmount !== undefined) {
+    const currency = text(data.currency);
+    const rate = validExchangeRate(data.exchangeRate);
+    return { amountCents: lineAmount, currency, ...(rate === undefined ? {} : { rate }), ...(date ? { date } : {}) };
+  }
+  const total = positiveCents(data.totalAmountCents);
+  if (total === undefined) return undefined;
+  return { amountCents: total, currency: home, ...(date ? { date } : {}) };
+}
+
+/** Amount, currency, exchange rate and date of the change a correction makes, or undefined when it changes no amount. */
+function correctionChangeFacts(step: StoredStep, first: Record<string, unknown>, home: string): StepMoneyFacts | undefined {
   const wrapper = asObject(step.input) ?? {};
   const transaction = asObject(wrapper.transaction);
   const replacement = asObject(wrapper.replacement);
   const data = asObject(wrapper.data);
-  const first = rows[0]?.data ?? {};
+  let amount = amountFromLines(transaction?.lines);
+  if (amount === undefined) amount = amountFromLines(replacement?.lines);
+  if (amount === undefined && data) amount = positiveCents(data.amountCents);
+  if (amount === undefined) return undefined;
   const currency = text(transaction?.currency) || text(replacement?.currency) || text(data?.currency) || text(first.currency) || home;
   const rate = validExchangeRate(transaction?.exchangeRate ?? replacement?.exchangeRate ?? data?.exchangeRate ?? first.exchangeRate);
   const date = isoDate(transaction?.date) || isoDate(replacement?.date) || isoDate(data?.date) || isoDate(first.date)
     || isoDate(step.preview.effectiveDate);
-  let amount = amountFromLines(transaction?.lines);
-  if (amount === undefined) amount = amountFromLines(replacement?.lines);
-  if (amount === undefined && data) amount = positiveCents(data.amountCents);
-  // A stored row's totalAmountCents is already in the books' currency; the lines are in the entry's currency.
-  // Use the lines when every target has them, so the original currency and rate still convert correctly.
-  let storedHomeTotal = false;
-  const combine = (values: number[]) => step.command === 'inventory.undodelivery' || step.command === 'journal.recategorize'
-    ? values.reduce((sum, value) => sum + value, 0)
-    : Math.max(...values);
-  if (amount === undefined) {
-    const lineTotals = rows.map(row => amountFromLines(row.data.lines));
-    if (lineTotals.length > 0 && lineTotals.every((value): value is number => value !== undefined)) {
-      amount = combine(lineTotals);
-    } else {
-      const totals = rows
-        .map(row => positiveCents(row.data.totalAmountCents) ?? amountFromLines(row.data.lines))
-        .filter((value): value is number => value !== undefined);
-      if (totals.length > 0) {
-        amount = combine(totals);
-        storedHomeTotal = rows.some(row => positiveCents(row.data.totalAmountCents) !== undefined);
-      }
-    }
-  }
-  return { ...(amount === undefined ? {} : { amountCents: amount }), currency: storedHomeTotal ? home : currency,
-    ...(storedHomeTotal || rate === undefined ? {} : { rate }), ...(date ? { date } : {}) };
+  return { amountCents: amount, currency, ...(rate === undefined ? {} : { rate }), ...(date ? { date } : {}) };
 }
 
-async function stepMoneyFacts(db: Firestore, workspaceId: string, step: StoredStep, home: string, accounts: readonly PlanAccount[],
-  correctionRows?: readonly CorrectionRow[]): Promise<StepMoneyFacts> {
-  if (correctionRows) return correctionMoneyFacts(step, correctionRows, home);
+type ConvertedFacts = { cents: number } | { reason: string; code?: RecordingWaitCode };
+
+/** Converts one amount to the books' currency, checking the exchange rate against that day's rate. */
+async function convertFactsToHome(facts: StepMoneyFacts, home: string, options: RecordRuleOptions): Promise<ConvertedFacts> {
+  if (facts.problem) return { code: 'unsure', reason: facts.problem };
+  if (!facts.amountCents) return { code: 'unsure', reason: 'No amount was found for this work, so it waits for a person' };
+  if (!facts.currency || facts.currency === home) return { cents: facts.amountCents };
+  if (!facts.rate) return { code: 'unsure', reason: 'Work in another currency without an exchange rate waits for a person' };
+  const date = facts.date || recordingDay(options.now ?? Date.now());
+  const lookup = options.dayRate ?? dayRateOf;
+  let dayRate: number | undefined;
+  try { dayRate = await lookup(facts.currency, home, date); } catch { dayRate = undefined; }
+  if (!dayRate || !Number.isFinite(dayRate) || dayRate <= 0) {
+    return { code: 'unsure', reason: 'No exchange rate to compare with was found for that day, so it waits for a person' };
+  }
+  const rates = [facts.rate, ...(facts.paymentRate === undefined ? [] : [facts.paymentRate])];
+  if (rates.some(rate => Math.abs(rate - dayRate!) / dayRate! > 0.05)) {
+    return { code: 'unsure', reason: 'The exchange rate is more than 5 percent from that day’s rate, so it waits for a person' };
+  }
+  return { cents: convertMinorUnits(facts.amountCents, Math.max(...rates, dayRate), facts.currency, home) };
+}
+
+async function stepMoneyFacts(db: Firestore, workspaceId: string, step: StoredStep, home: string, accounts: readonly PlanAccount[]): Promise<StepMoneyFacts> {
   const wrapper = asObject(step.input) ?? {};
   const docKey = step.command === 'bill.create' ? 'bill'
     : step.command === 'invoice.create' || step.command === 'estimate.convert' ? 'invoice'
@@ -289,14 +304,35 @@ export async function stepMayRecordAlone(db: Firestore, workspaceId: string, hom
   if (!rule) return { ok: false, reason: 'This kind of work always waits for a person' };
   const problem = recordingCommandProblem(step.command, step.input);
   if (!problem.ok) return { ok: false, reason: problem.reason };
-  let correctionRows: readonly CorrectionRow[] | undefined;
   if (rule === 'correction') {
     if (!options.app?.appId) return { ok: false, reason: CORRECTION_OWN_WORK_WAIT };
     const read = await readCorrectionEntriesForStep(db, workspaceId, step);
     const ownWork = correctionOwnWorkProblem(read, options.app);
     if (ownWork) return { ok: false, reason: ownWork };
-    correctionRows = read?.entries ?? [];
     if (step.command === 'time.update') return { ok: true, convertedCents: 0 };
+    // Count both the stored entry and the change, each converted to the books' currency on its own, and use
+    // the larger one. Several target entries add up, as for journal.recategorize.
+    const rows = read?.entries ?? [];
+    const first = rows[0]?.data ?? {};
+    const before = rows.map(row => storedCorrectionFacts(row, home)).filter((value): value is StepMoneyFacts => value !== undefined);
+    const after = correctionChangeFacts(step, first, home);
+    let beforeCents = 0;
+    for (const facts of before) {
+      const converted = await convertFactsToHome(facts, home, options);
+      if ('reason' in converted) return { ok: false, code: converted.code ?? 'unsure', reason: converted.reason };
+      beforeCents += converted.cents;
+    }
+    let afterCents: number | undefined;
+    if (after) {
+      const converted = await convertFactsToHome(after, home, options);
+      if ('reason' in converted) return { ok: false, code: converted.code ?? 'unsure', reason: converted.reason };
+      afterCents = converted.cents;
+    }
+    const convertedCents = Math.max(beforeCents, afterCents ?? 0);
+    if (convertedCents <= 0) return { ok: false, code: 'unsure', reason: 'No amount was found for this work, so it waits for a person' };
+    if (convertedCents > limit.askAboveCents) return { ok: false, code: 'amount', reason: 'Above the owner’s limit' };
+    if (await partyIsNew(db, workspaceId, step, options.newParties)) return { ok: false, code: 'unsure', reason: 'A new customer or vendor always waits for a person' };
+    return { ok: true, convertedCents };
   }
   // its own kind is switched on, so the new customer or vendor itself is what the owner allowed
   if (group === 'parties') return { ok: true, convertedCents: 0 };
@@ -304,25 +340,10 @@ export async function stepMayRecordAlone(db: Firestore, workspaceId: string, hom
     if (await partyIsNew(db, workspaceId, step, options.newParties)) return { ok: false, code: 'unsure', reason: 'A new customer or vendor always waits for a person' };
     return { ok: true, convertedCents: 0 };
   }
-  const facts = await stepMoneyFacts(db, workspaceId, step, home, accounts, correctionRows);
-  if (facts.problem) return { ok: false, code: 'unsure', reason: facts.problem };
-  if (!facts.amountCents) return { ok: false, code: 'unsure', reason: 'No amount was found for this work, so it waits for a person' };
-  let convertedCents = facts.amountCents;
-  if (facts.currency && facts.currency !== home) {
-    if (!facts.rate) return { ok: false, code: 'unsure', reason: 'Work in another currency without an exchange rate waits for a person' };
-    const date = facts.date || recordingDay(options.now ?? Date.now());
-    const lookup = options.dayRate ?? dayRateOf;
-    let dayRate: number | undefined;
-    try { dayRate = await lookup(facts.currency, home, date); } catch { dayRate = undefined; }
-    if (!dayRate || !Number.isFinite(dayRate) || dayRate <= 0) {
-      return { ok: false, code: 'unsure', reason: 'No exchange rate to compare with was found for that day, so it waits for a person' };
-    }
-    const rates = [facts.rate, ...(facts.paymentRate === undefined ? [] : [facts.paymentRate])];
-    if (rates.some(rate => Math.abs(rate - dayRate) / dayRate > 0.05)) {
-      return { ok: false, code: 'unsure', reason: 'The exchange rate is more than 5 percent from that day’s rate, so it waits for a person' };
-    }
-    convertedCents = convertMinorUnits(facts.amountCents, Math.max(...rates, dayRate), facts.currency, home);
-  }
+  const facts = await stepMoneyFacts(db, workspaceId, step, home, accounts);
+  const converted = await convertFactsToHome(facts, home, options);
+  if ('reason' in converted) return { ok: false, code: converted.code ?? 'unsure', reason: converted.reason };
+  const convertedCents = converted.cents;
   if (convertedCents > limit.askAboveCents) return { ok: false, code: 'amount', reason: 'Above the owner’s limit' };
   if (await partyIsNew(db, workspaceId, step, options.newParties)) return { ok: false, code: 'unsure', reason: 'A new customer or vendor always waits for a person' };
   return { ok: true, convertedCents };

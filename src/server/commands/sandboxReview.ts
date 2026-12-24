@@ -312,7 +312,7 @@ async function applySelection(batch: SandboxBatch, db: Firestore, actor: ReviewA
   const selected = planned.selected;
   // A correction recorded by an app may touch only that app's own work. The target is read in this transaction
   // before any rebuild or save, so a change after the draft was shown is refused with the own-work sentence.
-  if (recording?.appId) {
+  if (recording) {
     for (const step of selected) {
       if (recordingRuleOf(step.command) !== 'correction') continue;
       const read = await correctionReadWithRunner(db, batch.runner, actor.workspaceId, step);
@@ -348,7 +348,8 @@ async function applySelection(batch: SandboxBatch, db: Firestore, actor: ReviewA
           }
         }
         // Check again inside this step's saving transaction, after any earlier step in the same batch has run.
-        if (recording?.appId && recordingRuleOf(step.command) === 'correction') {
+        // It runs for every recorder: Flo has no connection id and marks its work `flo_record`, so its corrections wait.
+        if (recording && recordingRuleOf(step.command) === 'correction') {
           const read = await correctionReadWithRunner(db, batch.runner, actor.workspaceId, step);
           const problem = correctionOwnWorkProblem(read, { appId: recording.appId, app: recording.app });
           if (problem) throw new CommandRefusal(problem, 409, 'OUTSIDE_LIMITS', { stepId: step.id });

@@ -13,6 +13,7 @@ import { consentAgentGrant, exchangeAgentGrantCode } from '../server/auth/agentG
 import { reviewSandbox } from '../server/commands/sandboxReview';
 import { CORRECTION_OWN_WORK_WAIT } from '../lib/recordingRules';
 import { PARTNER_OPERATION_NAMES } from '../lib/agentPartnerContract';
+import { dayRateSource } from '../server/services/dayRateService';
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
 
@@ -28,7 +29,9 @@ describe('Corrections touch only the connection’s own work (PostgreSQL)', { sk
   const books = {
     own: `ws_corr_own_${tag}`, person: `ws_corr_person_${tag}`, other: `ws_corr_other_${tag}`, tx: `ws_corr_tx_${tag}`,
     edited: `ws_corr_edited_${tag}`, time: `ws_corr_time_${tag}`,
+    maxUsd: `ws_corr_max_usd_${tag}`, maxJpy: `ws_corr_max_jpy_${tag}`, maxKwd: `ws_corr_max_kwd_${tag}`, change: `ws_corr_change_${tag}`,
   };
+  const readRate = dayRateSource.read;
   const owner = crypto.randomUUID();
   const mail = (name: string) => `${name}_${tag}@corrections.test`;
   let db: Db; let server: Server | undefined; let base = ''; let ownerToken = '';
@@ -56,14 +59,18 @@ describe('Corrections touch only the connection’s own work (PostgreSQL)', { sk
   const asPerson = { user: { uid: owner, email: mail('owner'), admin: false }, headers: {} } as never;
   const entryOf = async (workspaceId: string, id: string) =>
     (await db.collection('transactions').doc(id).get()).data() as Record<string, unknown> | undefined;
-  const seedEntry = async (workspaceId: string, id: string, entryOrigin: Record<string, unknown>, description: string) => {
+  const seedEntry = async (workspaceId: string, id: string, entryOrigin: Record<string, unknown>, description: string,
+    money: { currency?: string; totalAmountCents?: number; exchangeRate?: number } = {}) => {
     const now = new Date().toISOString();
+    const currency = money.currency ?? 'USD';
+    const total = money.totalAmountCents ?? 2500;
+    const exchangeRate = money.exchangeRate ?? 1;
     await db.collection('transactions').doc(id).set({
       id, workspaceId, uid: owner, date: '2026-03-20', description, status: 'completed', type: 'actual',
-      currency: 'USD', exchangeRate: 1, totalAmountCents: 2500, amountCents: 2500,
+      currency, exchangeRate, totalAmountCents: total, amountCents: total,
       lines: [
-        { accountId: `${workspaceId}_exp`, accountName: 'Office Supplies', amountCents: 2500, debitCents: 2500, creditCents: 0, description },
-        { accountId: `${workspaceId}_cash`, accountName: 'Cash', amountCents: -2500, debitCents: 0, creditCents: 2500, description },
+        { accountId: `${workspaceId}_exp`, accountName: 'Office Supplies', amountCents: total, debitCents: total, creditCents: 0, description },
+        { accountId: `${workspaceId}_cash`, accountName: 'Cash', amountCents: -total, debitCents: 0, creditCents: total, description },
       ],
       entryOrigin, createdAt: now, updatedAt: now,
     });
@@ -77,13 +84,16 @@ describe('Corrections touch only the connection’s own work (PostgreSQL)', { sk
     setTestEnv('corrections');
     process.env.SESSION_SECRET = 'test-corrections-session-secret-0000000000000000001';
     process.env.LF_AGENT_RATE_LIMIT_PER_MIN = '1000';
+    dayRateSource.read = async (currency, home) =>
+      currency === 'USD' && home === 'JPY' ? 150 : currency === 'USD' && home === 'KWD' ? 0.306 : currency === 'JPY' && home === 'USD' ? 0.0067 : undefined;
     const { getDb } = await import('../server/db/firestore');
     const { createApp } = await import('../../server') as { createApp: CreateApp };
     db = getDb();
     await insertUser(db, owner, mail('owner'));
     ownerToken = await mintJwt(owner, mail('owner'));
     for (const id of Object.values(books)) {
-      await makeWorkspace(db, id, `Books ${id}`, owner, { [owner]: 'owner' }, { currency: 'USD', baseCurrency: 'USD' });
+      const currency = id === books.maxJpy ? 'JPY' : id === books.maxKwd ? 'KWD' : 'USD';
+      await makeWorkspace(db, id, `Books ${id}`, owner, { [owner]: 'owner' }, { currency, baseCurrency: currency });
       await makeAccount(db, `${id}_exp`, id, '6000', 'Office Supplies', 'expense', 'Expense');
       await makeAccount(db, `${id}_cash`, id, '1000', 'Cash', 'asset', 'Cash');
     }
@@ -93,6 +103,7 @@ describe('Corrections touch only the connection’s own work (PostgreSQL)', { sk
   });
 
   after(async () => {
+    dayRateSource.read = readRate;
     if (server) await new Promise<void>(resolve => server!.close(() => resolve()));
     restoreEnv(savedEnv);
     if (!db) return;
@@ -102,7 +113,7 @@ describe('Corrections touch only the connection’s own work (PostgreSQL)', { sk
   test('a correction of the app’s own entry records and keeps the connection’s origin', async () => {
     const ws = books.own;
     const app = await connect('own-work', ws);
-    assert.equal((await setRecording(ws, app.id, { mode: 'record_alone', enabled: true, askAboveCents: 100_000, groups: ['bankEntries'] })).status, 200);
+    assert.equal((await setRecording(ws, app.id, { mode: 'record_alone', enabled: true, askAboveCents: 100_000, groups: ['bankEntries', 'corrections'] })).status, 200);
     const entryId = `${ws}_entry`;
     const made = await prepare(app.token, ws, [{
       action: 'journal.create', input: { transaction: { id: entryId, date: '2026-03-20', description: 'Recorded by the app', currency: 'USD',
@@ -125,7 +136,7 @@ describe('Corrections touch only the connection’s own work (PostgreSQL)', { sk
   test('a correction of a person’s entry waits for a person with the own-work sentence', async () => {
     const ws = books.person;
     const app = await connect('person-entry', ws);
-    assert.equal((await setRecording(ws, app.id, { mode: 'through_app', enabled: true, askAboveCents: 100_000, groups: ['bankEntries'] })).status, 200);
+    assert.equal((await setRecording(ws, app.id, { mode: 'through_app', enabled: true, askAboveCents: 100_000, groups: ['bankEntries', 'corrections'] })).status, 200);
     const entryId = `${ws}_person_entry`;
     await seedEntry(ws, entryId, { via: 'person' }, 'Recorded by a person');
     const made = await prepare(app.token, ws, [correction(entryId, 'Changed by the app')], 'person-edit');
@@ -143,7 +154,7 @@ describe('Corrections touch only the connection’s own work (PostgreSQL)', { sk
     const ws = books.other;
     const app = await connect('this-app', ws);
     const other = await connect('other-app', ws);
-    assert.equal((await setRecording(ws, app.id, { mode: 'through_app', enabled: true, askAboveCents: 100_000, groups: ['bankEntries'] })).status, 200);
+    assert.equal((await setRecording(ws, app.id, { mode: 'through_app', enabled: true, askAboveCents: 100_000, groups: ['bankEntries', 'corrections'] })).status, 200);
     const entryId = `${ws}_other_entry`;
     await seedEntry(ws, entryId, {
       via: 'app_record', app: 'App other-app', appId: other.id, through: 'App other-app', switchedOnBy: owner, command: 'journal.create',
@@ -161,9 +172,9 @@ describe('Corrections touch only the connection’s own work (PostgreSQL)', { sk
   test('a correction waits after a person changes the app’s entry through the real command route', async () => {
     const ws = books.edited;
     const app = await connect('person-edit', ws);
-    assert.equal((await setRecording(ws, app.id, { mode: 'record_alone', enabled: true, askAboveCents: 100_000, groups: ['bankEntries'] })).status, 200);
+    assert.equal((await setRecording(ws, app.id, { mode: 'record_alone', enabled: true, askAboveCents: 100_000, groups: ['bankEntries', 'corrections'] })).status, 200);
     // also allow recording an approved draft through the app, so /record reaches the own-work check
-    assert.equal((await setRecording(ws, app.id, { mode: 'through_app', enabled: true, askAboveCents: 100_000, groups: ['bankEntries'] })).status, 200);
+    assert.equal((await setRecording(ws, app.id, { mode: 'through_app', enabled: true, askAboveCents: 100_000, groups: ['bankEntries', 'corrections'] })).status, 200);
     const entryId = `${ws}_entry`;
     const made = await prepare(app.token, ws, [{
       action: 'journal.create', input: { transaction: { id: entryId, date: '2026-03-20', description: 'Recorded by the app', currency: 'USD',
@@ -189,7 +200,7 @@ describe('Corrections touch only the connection’s own work (PostgreSQL)', { sk
   test('a correction waits after a person approves the app’s time', async () => {
     const ws = books.time;
     const app = await connect('time-approval', ws);
-    assert.equal((await setRecording(ws, app.id, { mode: 'through_app', enabled: true, askAboveCents: 100_000, groups: ['projects'] })).status, 200);
+    assert.equal((await setRecording(ws, app.id, { mode: 'through_app', enabled: true, askAboveCents: 100_000, groups: ['projects', 'corrections'] })).status, 200);
     const entryId = `${ws}_time`;
     await db.collection('documents').doc(entryId).set({
       id: entryId, kind: 'timeEntry', workspaceId: ws, person: owner, date: '2026-03-20', minutes: 30,
@@ -213,10 +224,90 @@ describe('Corrections touch only the connection’s own work (PostgreSQL)', { sk
     assert.equal((await db.collection('documents').doc(entryId).get()).data()?.description, 'Planning work');
   });
 
+  test('a correction edit counts the larger of the stored entry and the change in USD, JPY and KWD books', async () => {
+    const cases = [
+      { ws: books.maxUsd, currency: 'USD' },
+      { ws: books.maxJpy, currency: 'JPY' },
+      { ws: books.maxKwd, currency: 'KWD' },
+    ];
+    for (const row of cases) {
+      const app = await connect(`max-${row.currency}`, row.ws);
+      for (const mode of ['record_alone', 'through_app'] as const) {
+        assert.equal((await setRecording(row.ws, app.id, { mode, enabled: true, askAboveCents: 10000, groups: ['corrections'] })).status, 200);
+      }
+      const own = { via: 'app_record', app: `App max-${row.currency}`, appId: app.id, through: `App max-${row.currency}`, switchedOnBy: owner };
+      const edit = (id: string, cents: number, currency = row.currency, exchangeRate = 1) => ({
+        action: 'journal.edit', input: { id, transaction: {
+          workspaceId: row.ws, id, date: '2026-03-20', description: 'Changed by the app', currency, exchangeRate,
+          lines: [{ accountId: `${row.ws}_exp`, amountCents: cents }, { accountId: `${row.ws}_cash`, amountCents: -cents }],
+        } },
+      });
+      // 5,000.00 to 10.00 waits: the stored entry is still above the 100.00 limit
+      const bigId = `${row.ws}_big`;
+      await seedEntry(row.ws, bigId, own, 'Big entry', { currency: row.currency, totalAmountCents: 500000 });
+      const down = await prepare(app.token, row.ws, [edit(bigId, 1000)], `max-down-${row.currency}`);
+      assert.equal(down.status, 201, down.text);
+      assert.equal(down.json.recorded, false, `${row.currency}: 5,000 to 10 waits: ${down.text}`);
+      const downRecord = await record(app.token, down.json.draftId, { revision: down.json.revision });
+      assert.equal(downRecord.status, 409, downRecord.text);
+      assert.equal(downRecord.json.code, 'OUTSIDE_LIMITS');
+      // 10.00 to 5,000.00 waits: the change is above the limit
+      const smallId = `${row.ws}_small`;
+      await seedEntry(row.ws, smallId, own, 'Small entry', { currency: row.currency, totalAmountCents: 1000 });
+      const up = await prepare(app.token, row.ws, [edit(smallId, 500000)], `max-up-${row.currency}`);
+      assert.equal(up.status, 201, up.text);
+      assert.equal(up.json.recorded, false, `${row.currency}: 10 to 5,000 waits: ${up.text}`);
+      const upRecord = await record(app.token, up.json.draftId, { revision: up.json.revision });
+      assert.equal(upRecord.status, 409, upRecord.text);
+      assert.equal(upRecord.json.code, 'OUTSIDE_LIMITS');
+      // 10.00 to 12.00 records
+      const okId = `${row.ws}_ok`;
+      await seedEntry(row.ws, okId, own, 'Small entry two', { currency: row.currency, totalAmountCents: 1000 });
+      const ok = await prepare(app.token, row.ws, [edit(okId, 1200)], `max-ok-${row.currency}`);
+      assert.equal(ok.status, 201, ok.text);
+      assert.equal(ok.json.recorded, true, `${row.currency}: 10 to 12 records: ${ok.text}`);
+      assert.equal((await entryOf(row.ws, okId))?.description, 'Changed by the app');
+    }
+  });
+
+  test('a correction that changes the currency converts the stored entry and the change each in its own currency', async () => {
+    const ws = books.change;
+    const app = await connect('currency-change', ws);
+    for (const mode of ['record_alone', 'through_app'] as const) {
+      assert.equal((await setRecording(ws, app.id, { mode, enabled: true, askAboveCents: 5000, groups: ['corrections'] })).status, 200);
+    }
+    const own = { via: 'app_record', app: 'App currency-change', appId: app.id, through: 'App currency-change', switchedOnBy: owner };
+    const editToJpy = (id: string, yen: number) => ({
+      action: 'journal.edit', input: { id, transaction: {
+        workspaceId: ws, id, date: '2026-03-20', description: 'Changed by the app', currency: 'JPY', exchangeRate: 0.0067,
+        lines: [{ accountId: `${ws}_exp`, amountCents: yen }, { accountId: `${ws}_cash`, amountCents: -yen }],
+      } },
+    });
+    // USD 100 stored -> JPY 1,500 (USD 10.05): the stored USD 100 is the larger side and is above the USD 50 limit
+    const bigId = `${ws}_big`;
+    await seedEntry(ws, bigId, own, 'Hundred dollars', { currency: 'USD', totalAmountCents: 10000 });
+    const changedDown = await prepare(app.token, ws, [editToJpy(bigId, 1500)], 'change-down');
+    assert.equal(changedDown.status, 201, changedDown.text);
+    assert.equal(changedDown.json.recorded, false, changedDown.text);
+    const changedDownRecord = await record(app.token, changedDown.json.draftId, { revision: changedDown.json.revision });
+    assert.equal(changedDownRecord.status, 409, changedDownRecord.text);
+    assert.equal(changedDownRecord.json.code, 'OUTSIDE_LIMITS');
+    assert.equal((await entryOf(ws, bigId))?.currency, 'USD');
+    // USD 5 stored -> JPY 15,000 (USD 100.50): the new JPY amount converts once and is above the limit
+    const smallId = `${ws}_small`;
+    await seedEntry(ws, smallId, own, 'Five dollars', { currency: 'USD', totalAmountCents: 500 });
+    const changedUp = await prepare(app.token, ws, [editToJpy(smallId, 15000)], 'change-up');
+    assert.equal(changedUp.status, 201, changedUp.text);
+    assert.equal(changedUp.json.recorded, false, changedUp.text);
+    const changedUpRecord = await record(app.token, changedUp.json.draftId, { revision: changedUp.json.revision });
+    assert.equal(changedUpRecord.status, 409, changedUpRecord.text);
+    assert.equal((await entryOf(ws, smallId))?.currency, 'USD');
+  });
+
   test('the own-work check runs inside the saving transaction, so a change between reading and saving is caught', async () => {
     const ws = books.tx;
     const app = await connect('transaction-check', ws);
-    assert.equal((await setRecording(ws, app.id, { mode: 'through_app', enabled: true, askAboveCents: 100_000, groups: ['bankEntries'] })).status, 200);
+    assert.equal((await setRecording(ws, app.id, { mode: 'through_app', enabled: true, askAboveCents: 100_000, groups: ['bankEntries', 'corrections'] })).status, 200);
     const entryId = `${ws}_own_entry`;
     await seedEntry(ws, entryId, {
       via: 'app_record', app: 'App transaction-check', appId: app.id, through: 'App transaction-check', switchedOnBy: owner, command: 'journal.create',

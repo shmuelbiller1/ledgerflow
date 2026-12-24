@@ -6,7 +6,7 @@
  */
 import { entryOriginOf } from './entryOrigin';
 /** Everyday work: on as soon as the owner turns recording alone on. */
-export const EVERYDAY_RECORDING_GROUPS = ['sales', 'bills', 'payments', 'bankEntries', 'stock', 'projects', 'details'] as const;
+export const EVERYDAY_RECORDING_GROUPS = ['sales', 'bills', 'payments', 'bankEntries', 'stock', 'projects', 'details', 'corrections'] as const;
 /** Off until the owner turns each one on (E19): new customers and vendors, new accounts in the chart, and rules. */
 export const EXTRA_RECORDING_GROUPS = ['parties', 'accounts', 'rules'] as const;
 export const RECORDING_GROUPS = [...EVERYDAY_RECORDING_GROUPS, ...EXTRA_RECORDING_GROUPS] as const;
@@ -141,9 +141,9 @@ export const RECORDING_GROUP_OF_COMMAND: Readonly<Record<string, RecordingGroup>
   'time.log': 'projects', 'tasks.create': 'projects', 'tasks.status': 'projects', 'project.create': 'projects',
   'entrylink.create': 'details', 'document.save': 'details', 'query.ask': 'details', 'query.reply': 'details',
   'customer.create': 'parties', 'vendor.create': 'parties', 'chartaccount.create': 'accounts', 'autorule.create': 'rules',
-  'bill.update': 'bills', 'invoice.update': 'sales', 'creditnote.update': 'sales', 'vendorcredit.update': 'bills',
-  'journal.edit': 'bankEntries', 'journal.recategorize': 'bankEntries', 'journal.reverse': 'bankEntries',
-  'inventory.undodelivery': 'stock', 'time.update': 'projects',
+  'bill.update': 'corrections', 'invoice.update': 'corrections', 'creditnote.update': 'corrections', 'vendorcredit.update': 'corrections',
+  'journal.edit': 'corrections', 'journal.recategorize': 'corrections', 'journal.reverse': 'corrections',
+  'inventory.undodelivery': 'corrections', 'time.update': 'corrections',
 };
 
 const AMOUNT = new Set<string>(RECORDING_ALLOWED_WITH_AMOUNT);

@@ -17,8 +17,8 @@ import type { StoredStep } from '../db/pg/sandboxReviewStore';
 import { CommandRefusal } from '../utils/commandExecutor';
 import type { RecordingLimit } from '../../lib/scheduledWork';
 import { postingLock, worldValuesOfPayload } from '../../lib/periodLock';
-import { recordingGroupOf, type CorrectionApp, type RecordingGroup, type RecordingWaitCode } from '../../lib/recordingRules';
-import { partnerChartAccounts, stepMayRecordAlone } from './partnerRecording';
+import { recordingGroupOf, recordingRuleOf, type CorrectionApp, type RecordingGroup, type RecordingWaitCode } from '../../lib/recordingRules';
+import { correctionStepProblem, partnerChartAccounts, stepMayRecordAlone } from './partnerRecording';
 
 /** What the owner allowed, as it stands now. */
 export interface RecordingAllowance { limit: RecordingLimit; groups: readonly RecordingGroup[]; spentToday: number }
@@ -42,8 +42,13 @@ function closedForAnyone(workspace: Record<string, unknown>, step: StoredStep): 
   return Boolean(date) && postingLock(String(date), workspace, '', worldValuesOfPayload(step.input, workspace)) !== null;
 }
 
-export interface WaitingStep { stepId: string; code: RecordingWaitCode; group: RecordingGroup | null }
+export interface WaitingStep { stepId: string; code: RecordingWaitCode; group: RecordingGroup | null; reason?: string }
 export interface StepsInsideLimits { ids: string[]; converted: Map<string, number>; waiting: WaitingStep[] }
+
+/** The connection a correction must belong to; Flo has none, so its corrections always wait for a person. */
+function recorderApp(holder: RecordingHolder): CorrectionApp | undefined {
+  return holder.marks.appId ? { appId: holder.marks.appId, ...(holder.marks.app ? { app: holder.marks.app } : {}) } : undefined;
+}
 
 /** Only steps the review says are ready, and never a step whose earlier required step is not recorded with it. */
 function recordableIds(review: SandboxReview, allowed: ReadonlySet<string>): string[] {
@@ -70,20 +75,26 @@ export async function stepsInsideLimits(db: Firestore, holder: RecordingHolder, 
   const allowed = new Set<string>();
   const converted = new Map<string, number>();
   const waits = new Map<string, WaitingStep>();
-  const wait = (step: StoredStep, code: RecordingWaitCode) => waits.set(step.id, { stepId: step.id, code, group: recordingGroupOf(step.command) });
+  const wait = (step: StoredStep, code: RecordingWaitCode, reason?: string) =>
+    waits.set(step.id, { stepId: step.id, code, group: recordingGroupOf(step.command), ...(reason ? { reason } : {}) });
   const accounts = await partnerChartAccounts(db, holder.workspaceId);
   const newParties = new Set<string>();
-  const app: CorrectionApp | undefined = holder.marks.appId
-    ? { appId: holder.marks.appId, ...(holder.marks.app ? { app: holder.marks.app } : {}) } : undefined;
+  const app = recorderApp(holder);
   for (const step of steps) {
     if (step.state !== 'pending' && !(options.alsoRecheck && step.state === 'needs-recheck')) {
       if (isUnresolved(step)) wait(step, 'unsure');
       continue;
     }
     if (closedForAnyone(holder.workspace, step)) { wait(step, 'rule'); continue; }
+    // The shared corrections check runs here for every recorder, Flo included. Flo has no connection id
+    // and marks its work `flo_record`, so its corrections still wait for a person.
+    if (recordingRuleOf(step.command) === 'correction') {
+      const problem = await correctionStepProblem(db, holder.workspaceId, step, app, { skipMissing: true });
+      if (problem) { wait(step, 'rule', problem); continue; }
+    }
     const answer = await stepMayRecordAlone(db, holder.workspaceId, holder.home, step, holder.limit, accounts,
       { now: options.now, groups: holder.groups, newParties, ...(app ? { app } : {}) });
-    if (!answer.ok) { wait(step, answer.code ?? 'rule'); continue; }
+    if (!answer.ok) { wait(step, answer.code ?? 'rule', answer.reason); continue; }
     allowed.add(step.id);
     converted.set(step.id, answer.convertedCents ?? 0);
     // a bill may name the vendor made just before it: both are recorded together, or the bill waits (`parentsOf`)
@@ -124,9 +135,15 @@ export async function recordInsideLimits(db: Firestore, holder: RecordingHolder,
         || now.limit.currency !== holder.limit.currency || now.limit.askAbovePerDayCents !== holder.limit.askAbovePerDayCents) {
         throw new CommandRefusal('The owner turned recording off or changed its limit', 409, 'RECORDING_NOT_ENABLED');
       }
+      const app = recorderApp(holder);
       for (const id of chunk) {
-        const group = recordingGroupOf(stepOf(id)?.command ?? '');
+        const step = stepOf(id);
+        const group = recordingGroupOf(step?.command ?? '');
         if (!group || !now.groups.includes(group)) throw new CommandRefusal('This group of work waits for a person', 409, 'OUTSIDE_LIMITS');
+        if (step) {
+          const problem = await correctionStepProblem(db, holder.workspaceId, step, app);
+          if (problem) throw new CommandRefusal(problem, 409, 'OUTSIDE_LIMITS');
+        }
       }
       if (now.limit.askAbovePerDayCents && now.spentToday + centsOf(chunk) > now.limit.askAbovePerDayCents) {
         throw new CommandRefusal('This work is above the owner’s daily limit. It waits as a draft for a person.', 409, 'OUTSIDE_LIMITS');
