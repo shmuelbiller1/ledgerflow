@@ -33,6 +33,8 @@ export const PERSON_PARTY_POLICIES = {
     // pay, direct deposit and withholding identity
     salaryCents: 'hide', hourlyRateCents: 'hide', preTaxDeductionsCents: 'hide', deductions: 'hide',
     bankRouting: 'hide', bankAccount: 'hide', filingStatus: 'hide', allowances: 'hide', localTaxCode: 'hide',
+    // the labels of the pay: an open map of the workspace's own label kinds
+    dimensions: 'hide',
   },
   vendors: {
     id: 'read', uid: 'read', workspaceId: 'read', name: 'read', category: 'read', email: 'read', phone: 'read',
