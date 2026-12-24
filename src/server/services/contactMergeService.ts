@@ -1,3 +1,4 @@
+import { workspaceIn } from '../db/oneSaving';
 import type { DocumentData, Firestore } from '../db/firestore';
 import { RATES_KIND } from '../../lib/timeEntries';
 import { workspaceRole } from '../../lib/periodLock';
@@ -107,7 +108,7 @@ export async function mergeContacts(db: Firestore, input: MergeInput): Promise<{
   const hasExternalEntityLinks = (await db.tables()).has('externalEntityLinks');
 
   return db.runTransaction(async t => {
-    const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
+    const workspace = await workspaceIn(db, t, input.workspaceId);
     if (!workspace) throw new ContactMergeError(404, 'Workspace not found');
     if (!ADMIN_ROLES.includes(workspaceRole(workspace, input.uid))) throw new ContactMergeError(403, 'Only owners and accountants merge contacts');
     const keepRef = db.collection(side.party).doc(input.keepId);
@@ -261,7 +262,7 @@ export function describeUsage(used: Record<string, number>): string {
 export async function deleteContact(db: Firestore, input: DeleteInput): Promise<void> {
   const side = SIDES[input.side];
   await db.runTransaction(async t => {
-    const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
+    const workspace = await workspaceIn(db, t, input.workspaceId);
     if (!workspace) throw new ContactMergeError(404, 'Workspace not found');
     if (!WRITER_ROLES.includes(workspaceRole(workspace, input.uid))) throw new ContactMergeError(403, 'Viewers cannot delete contacts');
     const ref = db.collection(side.party).doc(input.id);

@@ -146,6 +146,8 @@ export async function executeIdempotent<T>(
     replacementKey?(currentKey: string, result: T): string;
     /** How often the transaction is tried again after a clash with another write; the database's own number without it. */
     maxAttempts?: number;
+    /** See `TransactionOptions.mayTakeTurn`. */
+    mayTakeTurn?: boolean;
   },
   transactionHandler: (t: FirestoreTransaction) => Promise<T>,
   onTransactionAttempt?: () => void,
@@ -211,7 +213,7 @@ export async function executeIdempotent<T>(
     t.set(keyRef, record, { merge: true });
 
     return result;
-  }, { maxAttempts: metadata.maxAttempts });
+  }, { maxAttempts: metadata.maxAttempts, mayTakeTurn: metadata.mayTakeTurn });
 }
 
 export async function runOptionalIdempotent<T>(

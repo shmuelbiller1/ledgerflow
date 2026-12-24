@@ -176,7 +176,7 @@ export function SystemCommandCenterView(model: SystemCommandCenterModel) {
 
         {/* #1335 B5: workspace detail and global defaults in the same navigation */}
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
-          <WorkspaceDetailPanel tenants={telemetry?.tenants ?? []} />
+          <WorkspaceDetailPanel tenants={telemetry?.tenants ?? []} selectedId={model.openWorkspaceId} onSelect={model.setOpenWorkspaceId} />
           <GlobalDefaultsPanel />
         </div>
         </>

@@ -1,3 +1,4 @@
+import { workspaceIn } from '../db/oneSaving';
 import { isWorkspaceMemberData, type Firestore, type Transaction as FirestoreTransaction } from '../db/firestore';
 import { workspaceRole } from '../../lib/periodLock';
 import { RATES_KIND, ratesProblem, TIME_KIND, timeProblem, type TimeEntry, type TimeInput, type TimeRates, type TimeStatus } from '../../lib/timeEntries';
@@ -198,7 +199,7 @@ export interface TimeMoveWriteResult {
 }
 
 async function roleOfInTransaction(db: Firestore, tx: FirestoreTransaction, input: Actor) {
-  const workspace = (await tx.get(db.collection('workspaces').doc(input.workspaceId))).data();
+  const workspace = await workspaceIn(db, tx, input.workspaceId);
   if (!workspace) throw new TimeError(404, 'Workspace not found');
   if (!isWorkspaceMemberData(workspace, { uid: input.uid }, input.workspaceId)) {
     throw new TimeError(403, 'Only people in this workspace log time here');

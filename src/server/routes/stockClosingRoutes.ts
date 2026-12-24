@@ -1,3 +1,4 @@
+import { commandRunner } from '../utils/commandRunner';
 import express from 'express';
 import { id200, z } from '../../lib/validation';
 import { errorMessage } from '../auth/requestUser';
@@ -20,7 +21,7 @@ export function registerStockClosingRoutes(router: express.Router): void {
     const parsed = z.object({ workspaceId: id200, asOf: day.optional() }).strict().safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: 'Say the workspace and, if not the lock date, the period end (YYYY-MM-DD)' });
     // Import lazily to avoid the executor's existing workspaceRoutes role-helper cycle during router setup.
-    const { executeCommand, withLegacyInputIdempotencyHash } = await import('../utils/commandExecutor');
+    const { executeCommand, withLegacyInputIdempotencyHash } = await commandRunner();
     await executeCommand(req, res, {
       definition: withLegacyInputIdempotencyHash(inventoryStockClosingCommand),
       workspaceId: parsed.data.workspaceId,

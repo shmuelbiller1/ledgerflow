@@ -20,7 +20,7 @@ import { identityScope } from '../../lib/serverAction';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import CloseReportLink from './CloseReportLink';
-import { monthCloseState, monthEnd, type PeriodLockSettings } from '../../lib/periodLock';
+import { monthCloseState, monthEnd, worldLockOf, type PeriodLockSettings } from '../../lib/periodLock';
 import { worldValues } from '../../lib/groupClose';
 import type { AppTab, PeriodStatus, Workspace } from '../../types';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -121,6 +121,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
   const [reopenReason, setReopenReason] = useState('');
   const [unlock, setUnlock] = useState({ fromDate: '', toDate: '', reason: '' });
   const [closeWorld, setCloseWorld] = useState('');
+  const [beneath, setBeneath] = useState(false);
 
   const chooseMonth = (nextMonth: string) => {
     if (busy || !nextMonth || nextMonth === month) return;
@@ -128,6 +129,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
     setBlockedDrafts([]);
     setReopenReason('');
     setCloseWorld('');
+    setBeneath(false);
     setMonth(nextMonth);
   };
 
@@ -168,15 +170,16 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
   );
   // Path B: close/reopen/unlock one world value alone; empty value means the whole workspace.
   const activeWorld = closeWorld && worldOptions.includes(closeWorld) ? closeWorld : '';
+  const scope = activeWorld ? { world: activeWorld, ...(beneath ? { beneath } : {}) } : {};
   const state = monthCloseState(month, workspace, activeWorld || undefined);
   const end = monthEnd(month);
   const isFutureMonth = end > getLocalDateISO();
   const fiscalEndMonth = ((workspace?.fiscalYearStartMonth || 1) + 10) % 12 + 1;
   const isFiscalYearEnd = Number(month.slice(5, 7)) === fiscalEndMonth;
-  const worldLocks = (workspace as unknown as { worldPeriodLocks?: Record<string, { lockDate?: string; softLockDate?: string; lockException?: Workspace['lockException'] }> } | undefined)?.worldPeriodLocks;
-  const lockException = activeWorld ? worldLocks?.[activeWorld]?.lockException : workspace?.lockException;
+  const worldLock = activeWorld ? worldLockOf((workspace as PeriodLockSettings | undefined)?.worldPeriodLocks, activeWorld)?.[1] : undefined;
+  const lockException = activeWorld ? worldLock?.lockException : workspace?.lockException;
   const hasLockScope = activeWorld
-    ? Boolean(worldLocks?.[activeWorld]?.lockDate || worldLocks?.[activeWorld]?.softLockDate)
+    ? Boolean(worldLock?.lockDate || worldLock?.softLockDate)
     : Boolean(workspace?.lockDate || workspace?.softLockDate);
 
   const patchWorkspace = (fields: Partial<Workspace>) => {
@@ -209,7 +212,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
   };
 
   const close = (mode: 'soft' | 'hard') => run(
-    () => post<{ lockDate: string | null; softLockDate: string; worldPeriodLocks?: Record<string, unknown> }>(`${base}/${month}/close`, { mode, ...(activeWorld ? { world: activeWorld } : {}) }),
+    () => post<{ lockDate: string | null; softLockDate: string; worldPeriodLocks?: Record<string, unknown> }>(`${base}/${month}/close`, { mode, ...scope }),
     mode === 'hard' ? (activeWorld ? t('monthEndCloseView.closed', { month, activeWorld }) : t('monthEndCloseView.closed2', { month })) : activeWorld ? t('monthEndCloseView.softClosed', { month, activeWorld }) : t('monthEndCloseView.softClosed2', { month }),
     r => {
       if (activeWorld) {
@@ -222,7 +225,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
   );
 
   const reopen = () => run(
-    () => post<{ lockDate: string | null; softLockDate: string | null; worldPeriodLocks?: Record<string, unknown> }>(`${base}/${month}/reopen`, { reason: reopenReason, ...(activeWorld ? { world: activeWorld } : {}) }),
+    () => post<{ lockDate: string | null; softLockDate: string | null; worldPeriodLocks?: Record<string, unknown> }>(`${base}/${month}/reopen`, { reason: reopenReason, ...scope }),
     activeWorld ? t('monthEndCloseView.openAgain', { month, activeWorld }) : t('monthEndCloseView.openAgain2', { month }),
     r => {
       if (activeWorld) patchWorkspace({ worldPeriodLocks: r.worldPeriodLocks } as Partial<Workspace>);
@@ -485,13 +488,19 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
               <div className="flex items-end gap-2 flex-wrap">
                 <div>
                   <label htmlFor="close-world" className="block text-xs font-semibold text-[var(--muted)] mb-1">{t('monthEndCloseView.close', { name: worldAxis?.name || t('groupCloseStatus.worldEntity') })}</label>
-                  <select id="close-world" value={closeWorld} onChange={e => setCloseWorld(e.target.value)}
+                  <select id="close-world" value={closeWorld} onChange={e => { setCloseWorld(e.target.value); setBeneath(false); }}
                     className="input-field px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]">
                     <option value="">{t('monthEndCloseView.wholeWorkspaceAllWorlds')}</option>
                     {worldOptions.map(value => <option key={value} value={value}>{t('monthEndCloseView.only', { value })}</option>)}
                   </select>
                 </div>
                 <p className="text-xs text-[var(--muted)] max-w-md">{t('monthEndCloseView.chooseOneWorldCloseReopen')}</p>
+                {activeWorld && (
+                  <label className="flex items-center gap-2 text-sm text-[var(--text)] w-full">
+                    <input type="checkbox" className="accent-[var(--brass)]" checked={beneath} onChange={e => setBeneath(e.target.checked)} />
+                    {t('monthEndCloseView.alsoEverythingUnder', { activeWorld })}
+                  </label>
+                )}
               </div>
             )}
             {!canClose ? (

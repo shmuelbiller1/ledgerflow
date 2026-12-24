@@ -1,3 +1,4 @@
+import { planSourceText } from '../../../lib/planSourceText';
 import { planFor } from '../../../lib/plans';
 import React, { useEffect, useState } from 'react';
 import { useAuthStore } from '../../../stores/useAuthStore';
@@ -131,7 +132,7 @@ export default function UsagePanel() {
   if (current?.error) return <section aria-label={t('usagePanel.usage')}><p role="alert">{fillNodes(t('usagePanel.couldNotLoadUsage'), { error: current.error, link: <button type="button" onClick={() => setVersion(v => v + 1)} className="min-h-11 underline">{t('usagePanel.retryLoadingUsage')}</button> })}</p></section>;
   if (!current?.usage) return <section aria-label={t('usagePanel.usage')}><p role="status">{t('usagePanel.loadingUsage')}</p></section>;
   const usage = current.usage;
-  const planSourceLabel = usage.planSource?.replaceAll('_', ' ');
+  const planSourceLabel = usage.planSource && planSourceText(usage.planSource);
 
   const rows: UsageMeterRow[] = [];
 

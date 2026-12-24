@@ -102,6 +102,7 @@
   "groupCloseStatus.worldEntity": "World / Entity",
   "groupCloseStatus.worldsClosedThrough": "{count} of {worldCount} worlds closed through {end}.",
   "groupCloseStatus.yourGroupsBooksCouldNot": "Your groups of books could not be read, so other companies are not shown: {error}",
+  "monthEndCloseView.alsoEverythingUnder": "Also everything under {activeWorld}, such as its branches (your choice each time you close or reopen)",
   "monthEndCloseView.buildingClosePackage": "Building the close package…",
   "monthEndCloseView.checked": "{doneCount} of {count} checked",
   "monthEndCloseView.checkedLoadedDataOnly": "{doneCount} of {count} checked in loaded data only",

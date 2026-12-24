@@ -24,6 +24,10 @@ export interface WorldPeriodLockSettings {
   lockException?: LockException | null;
   updatedAt?: string;
   closedBy?: string;
+  /** What else this value is or was called: an entry may name a company by any of them (lockedCompanyNames.ts keeps the list). */
+  names?: string[];
+  /** How far the values beneath this one were closed with it, when whoever closed it chose that. A value that comes under it later is closed as far. */
+  beneath?: { lockDate?: string | null; softLockDate?: string | null } | null;
 }
 
 export interface PeriodLockSettings {
@@ -90,26 +94,32 @@ export function worldAxisIdOf(ws: Pick<PeriodLockSettings, 'dimensions'> | null 
   return String((worlds.find(d => String(d.id || '') === 'world') || worlds[0]).id || '') || null;
 }
 
-/** The world value ids an entry carries on its header, lines, items or splits (empty when untagged or no world axis). */
-export function worldValuesOfEntry(entry: {
-  dimensions?: Record<string, unknown>;
-  lines?: Array<{ dimensions?: Record<string, unknown> }>;
-  items?: Array<{ dimensions?: Record<string, unknown> }>;
-  splits?: Array<{ dimensions?: Record<string, unknown> }>;
-} | null | undefined, ws: Pick<PeriodLockSettings, 'dimensions'> | null | undefined): string[] {
+const OLDER_FIELDS = ['class', 'location', 'project', 'department'];
+
+/**
+ * What one record says for the world axis, read as a report reads a label (storedLineDimension): its map, else its older
+ * field, else a "label:value" tag. A shared line also says what each share says.
+ */
+function worldsSaid(record: unknown, axis: string): string[] {
+  if (!record || typeof record !== 'object') return [];
+  const row = record as Record<string, unknown>;
+  const dims = row.dimensions as Record<string, unknown> | null | undefined;
+  const label = axis.normalize('NFC').toLowerCase().trim();
+  const tag = (Array.isArray(row.tags) ? row.tags : []).find(t => typeof t === 'string' && t.includes(':') && t.split(':')[0].normalize('NFC').toLowerCase().trim() === label) as string | undefined;
+  const own = [dims?.[axis], dims?.[label], ...(OLDER_FIELDS.includes(label) ? [row[label], row[`${label}Id`]] : []), tag?.slice(tag.indexOf(':') + 1)]
+    .find((v): v is string => typeof v === 'string' && v.trim() !== '' && v.trim() !== 'Unassigned');
+  const shares = Array.isArray(row.splitAllocations) ? row.splitAllocations : [];
+  return [...(own ? [own.trim()] : []), ...shares.flatMap(share => worldsSaid(share, axis))];
+}
+
+const inOrder = (values: Iterable<string>) => [...new Set(values)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+
+/** The world values an entry names on its header, lines, items or splits, as written (empty when untagged or no world axis). */
+export function worldValuesOfEntry(entry: { dimensions?: unknown; lines?: unknown; items?: unknown; splits?: unknown } | null | undefined, ws: Pick<PeriodLockSettings, 'dimensions'> | null | undefined): string[] {
   // (line dimensions are the source of truth; the header map is included for header-only drafts)
   const axis = worldAxisIdOf(ws);
   if (!entry || !axis) return [];
-  const values = new Set<string>();
-  const add = (dims: Record<string, unknown> | undefined) => {
-    const raw = dims?.[axis];
-    if (typeof raw === 'string' && raw.trim() && raw.trim() !== 'Unassigned') values.add(raw.trim());
-  };
-  add(entry.dimensions as Record<string, unknown> | undefined);
-  for (const list of [entry.lines, entry.items, entry.splits]) {
-    for (const line of list || []) add(line?.dimensions as Record<string, unknown> | undefined);
-  }
-  return [...values].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  return inOrder([entry, ...[entry.lines, entry.items, entry.splits].flatMap(list => (Array.isArray(list) ? list : []))].flatMap(row => worldsSaid(row, axis)));
 }
 
 /**
@@ -122,11 +132,6 @@ export function worldValuesOfPayload(value: unknown, ws: Pick<PeriodLockSettings
   if (!axis) return [];
   const values = new Set<string>();
   let sawEntry = false;
-  const add = (dims: unknown) => {
-    if (!dims || typeof dims !== 'object') return;
-    const raw = (dims as Record<string, unknown>)[axis];
-    if (typeof raw === 'string' && raw.trim() && raw.trim() !== 'Unassigned') values.add(raw.trim());
-  };
   const visit = (node: unknown, depth: number) => {
     if (!node || typeof node !== 'object' || depth > 6) return;
     if (Array.isArray(node)) {
@@ -134,10 +139,8 @@ export function worldValuesOfPayload(value: unknown, ws: Pick<PeriodLockSettings
       return;
     }
     const obj = node as Record<string, unknown>;
-    if ('dimensions' in obj) {
-      sawEntry = true;
-      add(obj.dimensions);
-    }
+    if ('dimensions' in obj) sawEntry = true;
+    for (const world of worldsSaid(obj, axis)) values.add(world);
     for (const key of ['lines', 'items', 'splits'] as const) {
       if (Array.isArray(obj[key])) {
         sawEntry = true;
@@ -149,7 +152,19 @@ export function worldValuesOfPayload(value: unknown, ws: Pick<PeriodLockSettings
     }
   };
   visit(value, 0);
-  return sawEntry ? [...values].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)) : WORLDS_UNKNOWN;
+  return sawEntry ? inOrder(values) : WORLDS_UNKNOWN;
+}
+
+const spelled = (value: string) => value.normalize('NFC').toLowerCase().trim();
+
+/** Whether a value as written is the one this lock is for: its code or any of its names, in any case. */
+export const isLockOf = (code: string, own: WorldPeriodLockSettings | null | undefined, written: string): boolean =>
+  [code, ...(own?.names || [])].some(name => spelled(name) === spelled(written));
+
+/** The lock of one world value, found by its code or any of its names: [code, settings]. */
+export function worldLockOf(locks: WorldLockMap, written: string): [string, WorldPeriodLockSettings] | undefined {
+  const all = Object.entries(locks || {}).filter(([, own]) => own && typeof own === 'object');
+  return all.find(([code]) => code === written) || all.find(([code, own]) => isLockOf(code, own, written));
 }
 
 function lockForSettings(date: string | null | undefined, settings: PeriodLockSettings, uid: string): PostingLock | null {
@@ -176,9 +191,10 @@ export function postingLock(date: string | null | undefined, ws: PeriodLockSetti
   if (worlds === WORLDS_UNKNOWN) return hasWorldLocks ? { kind: 'world-unknown', through: '' } : null;
   const list = Array.isArray(worlds) ? worlds : worlds ? [worlds] : [];
   if (!list.length || !hasWorldLocks) return null;
-  for (const world of [...new Set(list)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))) {
+  // every lock the entry touches, by the value's code or any of its names; two values may share a name, and then both hold
+  for (const world of inOrder(Object.keys(locks!))) {
     const own = locks![world];
-    if (!own || typeof own !== 'object') continue;
+    if (!own || typeof own !== 'object' || !list.some(written => isLockOf(world, own, written))) continue;
     // Carries the workspace's owner/roles: a per-world soft close blocks bookkeepers/viewers, not owners/accountants.
     const lock = lockForSettings(date, { ...own, uid: ws.uid, roles: ws.roles }, uid);
     if (lock) return { ...lock, world };
@@ -222,6 +238,9 @@ export function dayBefore(date: string): string {
   return `${y - 1}-12-31`;
 }
 
+/** The later of two dates, either of which may be missing. */
+export const later = (a?: string | null, b?: string | null) => ((a || '') > (b || '') ? a || '' : b || '');
+
 export type MonthCloseState = 'open' | 'soft' | 'hard' | 'partly-open';
 
 function stateOf(month: string, settings: PeriodLockSettings): MonthCloseState {
@@ -237,8 +256,8 @@ export function monthCloseState(month: string, ws: PeriodLockSettings | null | u
   if (!ws) return 'open';
   const book = stateOf(month, ws);
   if (!world) return book;
-  const own = ws.worldPeriodLocks?.[world];
-  if (!own || typeof own !== 'object') return book;
+  const own = worldLockOf(ws.worldPeriodLocks, world)?.[1];
+  if (!own) return book;
   const local = stateOf(month, own as PeriodLockSettings);
   if (book === 'hard' || local === 'hard') return 'hard';
   if (book === 'partly-open' || local === 'partly-open') return 'partly-open';

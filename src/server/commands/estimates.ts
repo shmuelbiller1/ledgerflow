@@ -504,6 +504,22 @@ function wholeAlreadyBilled(est: EstimateRow, progress: { invoicedCents: number;
   409, 'CONFLICT');
 }
 
+/** What the invoice's event and its line in the history say it was made from. */
+const whatItMade = (input: ConvertInput, result: EstimateConvertResult) => {
+  const part = input.partCents !== undefined;
+  return {
+    description: part
+      ? `Billed ${input.partCents} cents of order ${result.estimateId} as invoice ${result.invoiceNumber}`
+      : `Converted quote ${result.estimateId} to draft invoice ${result.invoiceNumber}`,
+    details: {
+      estimateId: result.estimateId,
+      postingDay: input.postingDay ?? null,
+      ...(part ? { partCents: input.partCents } : {}),
+      ...(typeof result.body?.count === 'number' ? { postingCount: result.body.count } : {}),
+    },
+  };
+};
+
 export const estimateConvertCommand: CommandDefinition<typeof estimateConvertInput, EstimateConvertResult, ConvertPrepared> = {
   name: 'estimate.convert', apiKeyScope: 'write:transactions',
   input: estimateConvertInput,
@@ -648,42 +664,24 @@ export const estimateConvertCommand: CommandDefinition<typeof estimateConvertInp
   },
   emits(input: ConvertInput, result: EstimateConvertResult) {
     if (!result.created) return null;
-    const part = input.partCents !== undefined;
     return {
       type: 'invoice.created',
       entityType: 'invoices',
       entityId: result.invoiceId,
       payload: {
         action: 'INVOICE_CREATED',
-        description: part
-          ? `Billed ${input.partCents} cents of order ${result.estimateId} as invoice ${result.invoiceNumber}`
-          : `Converted quote ${result.estimateId} to draft invoice ${result.invoiceNumber}`,
-        details: {
-          estimateId: result.estimateId,
-          postingDay: input.postingDay ?? null,
-          ...(part ? { partCents: input.partCents } : {}),
-          ...(typeof result.body?.count === 'number' ? { postingCount: result.body.count } : {}),
-        },
+        ...whatItMade(input, result),
       },
     };
   },
   audit(input: ConvertInput, result: EstimateConvertResult) {
     // A replay or a second click wrote nothing, so it leaves no line of its own.
     if (!result.created) return null;
-    const part = input.partCents !== undefined;
     return {
       action: result.converted ? 'ESTIMATE_CONVERTED' : 'INVOICE_CREATED',
       entityType: 'invoices',
       entityId: result.invoiceId,
-      description: part
-        ? `Billed ${input.partCents} cents of order ${result.estimateId} as invoice ${result.invoiceNumber}`
-        : `Converted quote ${result.estimateId} to draft invoice ${result.invoiceNumber}`,
-      details: {
-        estimateId: result.estimateId,
-        postingDay: input.postingDay ?? null,
-        ...(part ? { partCents: input.partCents } : {}),
-        ...(typeof result.body?.count === 'number' ? { postingCount: result.body.count } : {}),
-      },
+      ...whatItMade(input, result),
     };
   },
   inverse() { return null; },
