@@ -17,6 +17,7 @@ import { liveDocumentPostings } from '../../services/ledgerPost/postingCore';
 import { calculateAmountDue, depositAppliedCents } from '../../lib/documentMath';
 import { minorUnitRate } from '../../lib/currencyMinorUnits';
 import { findRetainageReceivable } from '../../lib/retainageAccount';
+import { isManualJournal } from '../../lib/manualJournalMarker';
 import { postedControl } from '../../lib/postedControl';
 import { baseOf, centsOf, mergedParts, takeParts, takeRecorded, withBase, type LabelShare, type OpenPart } from '../../lib/openParts';
 import { liveStoredRowsOf, liveStoredRowsOfSource, type StoredAllocation } from './allocationLedger';
@@ -72,9 +73,10 @@ function heldByLabel(entries: LedgerEntry[], accountId: string | undefined, sign
   }))));
 }
 
+const isAmount = (value: unknown) => Number.isSafeInteger(value) && (value as number) >= 0;
 /** What a settlement's row says it took: from before rows kept it part by part, worked out from its totals. */
 const recordedParts = (value: unknown): OpenPart[] | undefined =>
-  Array.isArray(value) && value.every(p => typeof (p as OpenPart).base === 'number') ? value as OpenPart[] : undefined;
+  Array.isArray(value) && value.every((p: Partial<OpenPart> | null) => isAmount(p?.base) && isAmount(p?.cents) && Object.values(p?.dimensions ?? {}).every(label => typeof label === 'string')) ? value as OpenPart[] : undefined;
 
 /**
  * The parts are used as they are when they explain what is due: the document's cents exactly, the books' amount to the
@@ -112,7 +114,7 @@ export async function documentOpen(db: Firestore, t: unknown, d: DocumentToSettl
   const currency = String(doc.currency || d.books);
   const inBooks = converter(currency, d.books, typeof doc.exchangeRate === 'number' && doc.exchangeRate > 0 ? doc.exchangeRate : 1);
   const query = db.collection('transactions').where('workspaceId', '==', d.workspaceId).where(`metadata.${d.type}Id`, '==', d.id);
-  const live = liveDocumentPostings((await (t as Reads).get(query as never)).docs.map(e => ({ ...(e.data() || {}), id: e.id }) as LedgerEntry), () => true);
+  const live = liveDocumentPostings((await (t as Reads).get(query as never)).docs.map(e => ({ ...(e.data() || {}), id: e.id }) as LedgerEntry), e => !isManualJournal(e));
   const own = live.filter(e => OWN_ENTRIES[d.type].includes(String(e.metadata?.type)));
   const control = postedControl(live, d.chart, doc);
 
@@ -180,9 +182,10 @@ export async function creditOpen(db: Firestore, t: unknown, c: { workspaceId: st
   const amount = Number(c.credit.amountCents) || 0;
   let parts = inDocumentCents(heldByLabel(issued, control?.id, sign, c.books), amount);
   const refunds = liveDocumentPostings((await (t as Reads).get(db.collection('transactions').where('workspaceId', '==', c.workspaceId).where('metadata.refundOfCreditId', '==', c.id) as never)).docs
-    .map(e => ({ ...(e.data() || {}), id: e.id }) as LedgerEntry), e => !e.reversalEventId);
+    .map(e => ({ ...(e.data() || {}), id: e.id }) as LedgerEntry), e => !e.reversalEventId && !isManualJournal(e));
   for (const entry of refunds) {
-    const taken = recordedParts(entry.metadata?.clearedParts);
+    // only a refund the credit knows of says part by part what it took
+    const taken = Array.isArray(c.credit.refundTransactionIds) && c.credit.refundTransactionIds.includes(entry.id) ? recordedParts(entry.metadata?.clearedParts) : undefined;
     const lines = heldByLabel([entry], control?.id, sign === 1 ? -1 : 1, c.books).filter(p => p.base > 0);
     const cents = Number(entry.metadata?.documentAmountCents) || (String(entry.currency || c.books) === currency ? Math.abs((entry.lines || []).filter(l => l.accountId === control?.id).reduce((sum, l) => sum + l.amountCents, 0)) : 0);
     parts = takeRecorded(parts, taken ?? inDocumentCents(lines, cents));

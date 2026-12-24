@@ -10,6 +10,7 @@ import { FieldValue, isWorkspaceMemberData } from '../db/firestore';
 import { ledgerRewrite, ledgerUpdateFields } from '../services/ledgerDoor';
 import { revaluationEntryLock } from '../services/stockRevaluationService';
 import { auditSnapshot, certifyRefusal, recordEntryEditRefusal, documentEntryRefusal, isPostedEntry, postedDeletionRefusal, postedStatusRefusal, keepServerOwnedEntryFields, keepServerOwnedPartialUpdate, stripServerOwnedEntryFields, SERVER_OWNED_ENTRY_FIELDS } from '../services/ledgerEditGuards';
+import { documentLinkEditRefusal } from '../services/serverPostedDocuments';
 import { settlesUnpostedRefusal } from '../services/reconciliationAudit';
 import { keepManualJournalMarker } from '../journalEntryClass';
 import { isPostable } from '../../lib/txFilters';
@@ -69,7 +70,8 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
       const lockedField = Object.keys(partial).some(k => ['status', 'type', 'reversalEventId', 'isDeleted', 'deletedAt'].includes(k) || k === 'metadata' || k.startsWith('metadata.'));
       const revaluation = lockedField ? revaluationEntryLock(current) : null;
       if (revaluation) fail(revaluation);
-      const documentProblem = documentEntryRefusal(current, Boolean(ctx.user.admin), Object.keys(partial)) || recordEntryEditRefusal(current, Boolean(ctx.user.admin), Object.keys(partial));
+      const documentProblem = documentEntryRefusal(current, Boolean(ctx.user.admin), Object.keys(partial)) || recordEntryEditRefusal(current, Boolean(ctx.user.admin), Object.keys(partial))
+        || documentLinkEditRefusal(current, partial);
       if (documentProblem) fail(documentProblem, 409);
       const unpost = certifyRefusal(current.status, partial.status, Boolean(ctx.user.admin)) || postedStatusRefusal(current as Partial<Entry>, partial.status, Boolean(ctx.user.admin)) || postedDeletionRefusal(current as Partial<Entry>, partial as Partial<Entry>, Boolean(ctx.user.admin));
       if (unpost) fail(unpost, 409);
@@ -107,7 +109,7 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
     const validated = await TransactionValidator.validateAndPrepare({ ...prepared.transaction } as Partial<Entry>, { db: ctx.db, workspaceId: ctx.workspaceId, user: { uid: ctx.actor, admin: ctx.user.admin }, wsData: ws }, current as Entry, tx);
     const missing = refusedLabels(validated, ws?.dimensions as DimensionDefinition[] | undefined);
     if (missing.length) throw Object.assign(new HttpError(refusedLabelsMessage(missing), 400), { missingLabels: missing });
-    const documentProblem = documentEntryRefusal(current, Boolean(ctx.user.admin)) || recordEntryEditRefusal(current, Boolean(ctx.user.admin));
+    const documentProblem = documentEntryRefusal(current, Boolean(ctx.user.admin)) || recordEntryEditRefusal(current, Boolean(ctx.user.admin)) || documentLinkEditRefusal(current, { metadata: validated.metadata });
     if (documentProblem) fail(documentProblem, 409);
     const revaluation = revaluationEntryLock(current);
     if (revaluation) fail(revaluation);
