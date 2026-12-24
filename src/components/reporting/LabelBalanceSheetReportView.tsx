@@ -1,4 +1,5 @@
 import { displayDimensionName } from '../../lib/dimensionUtils';
+import { useKeptState } from '../../hooks/useKeptState';
 import { useEffect, useState } from 'react';
 import { GroupedRowTable } from '../ui/RowTable';
 import type { BandCell, BandRow } from '../../lib/tableBands';
@@ -34,7 +35,7 @@ export default function LabelBalanceSheetReportView() {
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const nodes = useLedgerStore(s => s.dimensionNodes || []);
   const dimensions = workspace?.dimensions || [];
-  const [pickedDimension, setPickedDimension] = useState('');
+  const [pickedDimension, setPickedDimension] = useKeptState('report.label-balance-sheet.pickedDimension', '');
   const dimensionId = pickedDimension || dimensions[0]?.id || '';
   const values = nodes.filter(n => n.dimensionId === dimensionId);
   const [picked, setPicked] = useState<{ dimensionId: string; value: string } | null>(null);

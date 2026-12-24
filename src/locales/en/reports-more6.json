@@ -325,7 +325,7 @@
   "r.workspace-exports": "Workspace exports",
   "r.sales-by-territory": "Sales by territory",
   "r.issued-invoice-item-amounts-are-grouped-by-the-i": "Issued invoice item amounts are grouped by the invoice line's",
-  "r.dimension-the-report-follows-sales-by-item-draft": "dimension. The report follows Sales by Item: drafts, voided, cancelled, rejected and opening-balance invoices are excluded, and each line uses its invoice's stored exchange rate to the workspace base currency. These are line amounts (not invoice-level totals or a separately allocated document-wide tax amount); an unlabelled line stays in Unassigned.",
+  "r.dimension-the-report-follows-sales-by-item-draft": "dimension. The report follows Sales by Item: drafts, voided, cancelled, rejected and opening-balance invoices are excluded, and each line uses its invoice's stored exchange rate to the workspace base currency. These are line amounts (not invoice-level totals or a separately allocated document-wide tax amount); an unlabeled line stays in Unassigned.",
   "r.find-a": "Find a",
   "r.find-a-territory": "Find a territory",
   "r.search-locations": "Search locations",

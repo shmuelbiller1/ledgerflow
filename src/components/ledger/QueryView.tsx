@@ -116,8 +116,9 @@ export default function QueryView() {
     {
       id: 'total',
       header: reportText('r.amount', 'Amount'),
+      accessorFn: entry => getAbsoluteTotal(entry, bookCurrency),
       cell: (info) => {
-        return <span className="font-mono font-bold text-[var(--text)]">{formatCurrency(getAbsoluteTotal(info.row.original, bookCurrency), bookCurrency)}</span>;
+        return <div className="text-end font-mono font-bold tabular-nums text-[var(--text)]">{formatCurrency(getAbsoluteTotal(info.row.original, bookCurrency), bookCurrency)}</div>;
       }
     }
   ], [reportText, bookCurrency, t]);

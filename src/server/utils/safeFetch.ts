@@ -227,7 +227,7 @@ export async function resolveSafeTarget(
           throw new Error(`SSRF Prevention: Host ${hostname} resolves to forbidden IPv6 ${record.address}.`);
         }
       } else {
-        throw new Error(`SSRF Prevention: Host ${hostname} resolves to an unrecognised address ${record.address}.`);
+        throw new Error(`SSRF Prevention: Host ${hostname} resolves to an unrecognized address ${record.address}.`);
       }
       pinned ??= { url, address: record.address, family: record.family === 6 ? 6 : 4 };
     }

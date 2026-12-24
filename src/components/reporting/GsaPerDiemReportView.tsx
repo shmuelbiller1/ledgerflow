@@ -107,7 +107,7 @@ export default function GsaPerDiemReportView() {
         tableClassName="w-full text-sm"
         headRowClassName=""
         bodyClassName=""
-        emptyRow={<tr><td colSpan={5} className="py-2 px-2">{reportText('r.no-locality-matches-a-place-with-no-locality-of', 'No locality matches — a place with no locality of its own takes the standard rate, it is not given a neighbour\'s.')}</td></tr>}
+        emptyRow={<tr><td colSpan={5} className="py-2 px-2">{reportText('r.no-locality-matches-a-place-with-no-locality-of', 'No locality matches — a place with no locality of its own takes the standard rate, it is not given a neighbor\'s.')}</td></tr>}
         columns={[
           { header: reportText('r.locality', 'Locality'), className: "text-left font-normal py-1 px-2", headClassName: "text-left py-1 px-2", cell: (l) => gsaLocalityLabel(l) },
           { header: reportText('r.county-location-defined', 'County / location defined'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (l) => l.county },

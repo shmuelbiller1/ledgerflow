@@ -1,5 +1,6 @@
 import { ReportInputBoundary } from './ReportInputBoundary';
-import React, { useState } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
+import React from 'react';
 import { formatDate } from '../../lib/utils';
 import { useReportMoney } from '../../hooks/useReportMoney';
 import { useServerTopLines } from '../../hooks/useServerTopLines';
@@ -28,7 +29,7 @@ const LoadedReport: React.FC<Props> = ({
   const t = useArea(reportingWords);
   const reportText = useReportText();
   const bookCurrency = useBookCurrency();
-  const [activeTab, setActiveTab] = useState<'expenses' | 'income'>('expenses');
+  const [activeTab, setActiveTab] = useKeptState<'expenses' | 'income'>('report.top-expenses-income.activeTab', 'expenses');
 
   const start = startDate || (selectedYear ? `${selectedYear}-01-01` : undefined);
   const end = endDate || (selectedYear ? `${selectedYear}-12-31` : undefined);

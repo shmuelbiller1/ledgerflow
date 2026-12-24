@@ -1,4 +1,5 @@
 import { RowTable } from '../ui/RowTable';
+import { useKeptState } from '../../hooks/useKeptState';
 import React, { useMemo, useState } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -27,7 +28,7 @@ export default function CustomerCohortsReportView({ endDate = '' }: { endDate?: 
   const { loading } = useLedgerCollections('invoices');
   const [windowMonths, setWindowMonths] = useState(12);
   const [ageMonths, setAgeMonths] = useState(12);
-  const [mode, setMode] = useState<'amount' | 'customers' | 'percent'>('amount');
+  const [mode, setMode] = useKeptState<'amount' | 'customers' | 'percent'>('report.customer-cohorts.mode', 'amount');
   const valid = validCustomReportPeriod({ startDate: endDate, endDate });
   const partial = Boolean(truncated.invoices || failed.invoices);
   const report = useMemo(() => valid && !loading

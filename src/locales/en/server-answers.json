@@ -2295,7 +2295,7 @@
   "safeFetch.unableResolveHost": "Unable to resolve host: {hostname}",
   "safeFetch.ssrfPreventionHostResolvesForbiddenIp": "SSRF Prevention: Host {hostname} resolves to forbidden IP {address}",
   "safeFetch.ssrfPreventionHostResolvesForbiddenIpv6": "SSRF Prevention: Host {hostname} resolves to forbidden IPv6 {address}",
-  "safeFetch.ssrfPreventionHostResolvesUnrecognisedAddress": "SSRF Prevention: Host {hostname} resolves to an unrecognised address {address}",
+  "safeFetch.ssrfPreventionHostResolvesUnrecognisedAddress": "SSRF Prevention: Host {hostname} resolves to an unrecognized address {address}",
   "safeFetch.dnsResolutionFailedHost": "DNS resolution failed for host {hostname}: {err}",
   "safeFetch.ssrfPreventionUnexpectedLookup": "SSRF Prevention: unexpected lookup for {hostname}",
   "correctCurrency.twoCurrenciesDifferentNumberDecimals": "the two currencies have a different number of decimals",
