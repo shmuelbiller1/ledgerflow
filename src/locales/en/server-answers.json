@@ -2902,6 +2902,7 @@
   "floTurn.notDraftedBill": "Nothing was drafted: {billPaidBeforeApproval}",
   "floTurn.notDraftedWhen": "Nothing was drafted: {when}",
   "floTurn.moreThanOneAccount": "Nothing was drafted yet: the books have more than one bank or cash account, and the person does not seem to have named \"{name}\"",
+  "floTurn.sameBillInBooks": "Nothing was drafted yet: the books already have bill {like} of {date} from this supplier for the same amount",
   "floTurn.invalidBatch": "Nothing was drafted: invalid batch. Give 1 to 50 steps with a command and its input",
   "floTurn.batchCommandUnavailable": "Nothing was drafted: a command in this batch is not available to the assistant",
   "floTurn.commandUnavailable": "Nothing was drafted: this command is not available to the assistant",

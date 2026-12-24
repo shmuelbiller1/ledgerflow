@@ -52,6 +52,7 @@ import {
 import { bookRecordsFromToolResults } from './floQualityInspection';
 import { proposalInputFingerprint } from '../../lib/floQuality/fingerprint';
 import { floVersions } from '../../lib/floQuality/versions';
+import { billsLikeNew, type ReviewBill } from '../../lib/duplicateBills';
 import { asksClarification, claimsUnsupportedAction } from '../../lib/floQuality/signals';
 import { roleInWorkspace } from '../middleware/requireLedgerWriter';
 import {
@@ -423,6 +424,26 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       return { askThePerson: true, error: `Nothing was drafted yet: the books have more than one bank or cash account, and the person does not seem to have named "${guessed.name}".`,
         next: 'If they did name it, in any language or spelling, propose exactly the same again. If not, ask them which account it was and draft nothing.' };
     };
+    let askedSameBill = false;
+    /** Once a turn: a bill the books seem to have already stops, so a supplier is not owed twice because nobody noticed. */
+    const sameBillQuestion = async (inputs: readonly unknown[]): Promise<Record<string, unknown> | null> => {
+      const fresh = inputs.flatMap(input => { const bill = (input as { bill?: unknown } | null)?.bill; return bill && typeof bill === 'object' ? [bill as Omit<ReviewBill, 'id'>] : []; });
+      if (askedSameBill || worldScope || !fresh.length) return null;
+      try { await stillAllowed(); } catch (err) {
+        if (err instanceof CommandRefusal) return { error: err.message };
+        throw err;
+      }
+      for (const bill of fresh) {
+        if (typeof bill.vendorId !== 'string') continue;
+        const saved = (await live.collection('bills').where('workspaceId', '==', workspaceId).where('vendorId', '==', bill.vendorId).get()).docs.map(d => ({ ...d.data(), id: d.id }) as ReviewBill);
+        const [like] = billsLikeNew(saved, bill, typeof workspace.currency === 'string' ? workspace.currency : undefined);
+        if (!like) continue;
+        askedSameBill = true;
+        return { askThePerson: true, error: `Nothing was drafted yet: the books already have bill ${like.number || like.id} of ${String(like.date ?? '').slice(0, 10)} from this supplier for the same amount.`,
+          next: 'If the person already said that this is a separate bill, propose exactly the same again. If not, tell them about the one in the books, ask whether this is another one, and draft nothing.' };
+      }
+      return null;
+    };
     const callTool = async (name: string, args: Record<string, unknown>): Promise<unknown> => {
       // One service check for every turn: world scope, read-only pruning and live collection/report rules.
       const readCaller = { user, workspaceId, workspace, policy: 'live-assistant' as const };
@@ -443,7 +464,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
           return { error: 'Nothing was drafted: a command in this batch is not available to the assistant.' };
         }
         const proposed = parsed.data.steps.map(step => ({ ...step, input: withWorkspaceId(commands.find(c => c.name === step.command)?.describe.example, step.input, workspaceId) }));
-        const which = await cashQuestion(proposed.map(step => step.input));
+        const inputs = proposed.map(step => step.input), which = await cashQuestion(inputs) ?? await sameBillQuestion(inputs);
         if (which) return which;
         try {
           const review = await helpers.draftBatch(req, { workspaceId, sandboxId: sandbox.sandboxId }, proposed, execution);
@@ -472,7 +493,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       const proposal = PROPOSE.exec(name);
       if (proposal) {
         const command = commands.find(c => c.name === `${proposal[1]}.${proposal[2]}`);
-        const which = command ? await cashQuestion([args]) : null;
+        const which = command ? await cashQuestion([args]) ?? await sameBillQuestion([args]) : null;
         if (which) return which;
         if (!command) return { error: 'Nothing was drafted: this command is not available to the assistant.' };
         // the same drafting intent the assistant token has: the step lands in the sandbox, never the books

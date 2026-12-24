@@ -356,6 +356,19 @@ describe('Reports through the real chat', { skip: !process.env.LF_TEST_DATABASE_
     await workspace(one).update({ uid: one.owner, members: [one.owner, one.teammate], roles: { [one.teammate]: 'bookkeeper' } });
   });
 
+  test('a bill the books already have is not drafted again without a question; another bill is', async () => {
+    const saved = (id: string, more: object) => one.live.doc(`bills/${one.workspaceId}-${id}`).create({ id: `${one.workspaceId}-${id}`, workspaceId: one.workspaceId, vendorId: 'v-twice', vendorName: 'Twice Ltd', number: `BILL-${id}`, date: '2026-11-06', dueDate: '2026-12-06', status: 'pending', currency: 'USD', amountCents: 187_500, notes: 'Supplier reference KF-1', ...more });
+    await saved('t1', { status: 'void' }); await saved('t2', {});
+    const enter = async (more: object) => {
+      got = ''; propose = { name: 'propose_bill_create', args: { bill: { vendorId: 'v-twice', vendorName: 'Twice Ltd', date: '2026-11-08', dueDate: '2026-12-08', status: 'draft', currency: 'USD', amountCents: 187_500, ...more } } };
+      assert.equal((await one.turn('Enter the Twice bill')).status, 200); return got;
+    };
+    assert.match(await enter({}), /Nothing was drafted yet: the books already have bill BILL-t2 of 2026-11-06/);
+    for (const other of [{ amountCents: 187_600 }, { date: '2026-11-20' }, { vendorId: 'v-other' }, { currency: 'EUR' }]) assert.doesNotMatch(await enter(other), /already have bill/, JSON.stringify(other));
+    const unseen = await searchRecords(one.live, one.workspaceId, { collections: ['bills'], text: 'KF-1' }, 'live-assistant');
+    assert.equal(unseen.matches.length, 0); assert.match(String((unseen as { notSearched?: string }).notSearched), /Notes are not searched/);
+  });
+
   test('a company that keeps Flo to one part of the business keeps these reports closed', async () => {
     await workspace(one).update({ assistantWorldScope: 'world-a' });
     for (const report of LIVE_REPORTS) {
