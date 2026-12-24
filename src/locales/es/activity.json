@@ -1,0 +1,21 @@
+{
+  "customerActivityTimeline.heading": "",
+  "customerActivityTimeline.all": "",
+  "customerActivityTimeline.invoice": "",
+  "customerActivityTimeline.payment": "",
+  "customerActivityTimeline.email": "",
+  "customerActivityTimeline.note": "",
+  "customerActivityTimeline.empty": "",
+  "customerActivityTimeline.invoicePrefix": "",
+  "customerActivityTimeline.open": "",
+  "customerActivityTimeline.paymentReceived": "",
+  "customerActivityTimeline.emailInvoice": "",
+  "customerActivityTimeline.emailReminder": "",
+  "customerActivityTimeline.emailDunning": "",
+  "customerActivityTimeline.emailStatement": "",
+  "customerActivityTimeline.emailReceipt": "",
+  "customerActivityTimeline.emailGeneric": "",
+  "customerActivityTimeline.step": "",
+  "customerActivityTimeline.to": "",
+  "customerActivityTimeline.by": ""
+}

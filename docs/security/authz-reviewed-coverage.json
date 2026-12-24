@@ -13906,7 +13906,7 @@
     },
     {
       "id": "command:src/server/commands/numbering.ts:numbering.update#1",
-      "fingerprint": "ad3acd4574ac7a8d23e3317a707a0b9a123c11e0531cc842781b6113c4c6b84b",
+      "fingerprint": "5a5393b5336f0d7ede0433064e38d19818f91745b9f87f078d58103811eae201",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16222,7 +16222,7 @@
     },
     {
       "id": "command:src/server/commands/userPreferences.ts:user.preferences#1",
-      "fingerprint": "97df8b398fc1fd87ff57fbc58269a9bcf9c8a577b81c76f8c96ece796d6e6115",
+      "fingerprint": "e5f89461f31893ff417245f10cf591c06df3c75538778430e596273702b8d071",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -17566,7 +17566,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceSettings.ts:workspace.modules#1",
-      "fingerprint": "d3fc395dace568eae1f4a7ba139838ac8b129a31bd75cd90e8c8f38d2310c881",
+      "fingerprint": "05a4f37ef254f0357fd1a55d03644f674924900889f28bd8d6ff474ccf05394d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17596,7 +17596,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceSettings.ts:workspace.nextnumber#1",
-      "fingerprint": "d3fc395dace568eae1f4a7ba139838ac8b129a31bd75cd90e8c8f38d2310c881",
+      "fingerprint": "05a4f37ef254f0357fd1a55d03644f674924900889f28bd8d6ff474ccf05394d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17627,7 +17627,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceSettings.ts:workspace.openingbalances#1",
-      "fingerprint": "d3fc395dace568eae1f4a7ba139838ac8b129a31bd75cd90e8c8f38d2310c881",
+      "fingerprint": "05a4f37ef254f0357fd1a55d03644f674924900889f28bd8d6ff474ccf05394d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17657,7 +17657,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceSettings.ts:workspace.retention#1",
-      "fingerprint": "d3fc395dace568eae1f4a7ba139838ac8b129a31bd75cd90e8c8f38d2310c881",
+      "fingerprint": "05a4f37ef254f0357fd1a55d03644f674924900889f28bd8d6ff474ccf05394d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17686,7 +17686,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceSettings.ts:workspace.setupcomplete#1",
-      "fingerprint": "d3fc395dace568eae1f4a7ba139838ac8b129a31bd75cd90e8c8f38d2310c881",
+      "fingerprint": "05a4f37ef254f0357fd1a55d03644f674924900889f28bd8d6ff474ccf05394d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -17716,7 +17716,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceSettings.ts:workspace.standardcosting#1",
-      "fingerprint": "d3fc395dace568eae1f4a7ba139838ac8b129a31bd75cd90e8c8f38d2310c881",
+      "fingerprint": "05a4f37ef254f0357fd1a55d03644f674924900889f28bd8d6ff474ccf05394d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25206,7 +25206,7 @@
     },
     {
       "id": "express-route:src/server/routes/registeredReportRoutes.ts:router.get '/registry/:reportId'#1",
-      "fingerprint": "ecfd1b70293c36966e54e9e6b31242368cd1acc9982f3121b3c585da71d87eb8",
+      "fingerprint": "f55b6baf8aaba87a712c4f5fecd551cefcf307290e945b22684eaad5f6fc6fdc",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",

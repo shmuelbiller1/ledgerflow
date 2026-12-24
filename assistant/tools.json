@@ -8192,7 +8192,8 @@
             "type": "string",
             "enum": [
               "en",
-              "he"
+              "he",
+              "es"
             ]
           },
           "type": {
@@ -11277,7 +11278,8 @@
                 "type": "string",
                 "enum": [
                   "en",
-                  "he"
+                  "he",
+                  "es"
                 ]
               }
             },
@@ -13498,7 +13500,8 @@
             "type": "string",
             "enum": [
               "en",
-              "he"
+              "he",
+              "es"
             ]
           }
         },

@@ -1,7 +1,7 @@
 import { sendMail } from './mailer';
 
 import { emailsWords } from '../../locales/both/emails';
-import type { Language } from '../../locales/config';
+import { BASE_LANGUAGE, isRtl, type Language } from '../../locales/config';
 import { BRAND, BRAND_NAME } from '../../config/brand';
 export interface EmailAttachment {
   filename: string;
@@ -51,16 +51,16 @@ export interface SupportNotificationParams {
  */
 export async function sendSupportNotification(params: SupportNotificationParams): Promise<EmailDeliveryResult> {
   const fromEmail = process.env.EMAIL_FROM || BRAND.supportEmail;
-  const language = params.language ?? 'en';
+  const language = params.language ?? BASE_LANGUAGE;
   const t: typeof emailsWords.t = (id, values) => emailsWords.t(id, values, language);
   const safeTicketSubject = escapeHtml(params.ticketSubject);
   const safeMessageBody = escapeHtml(params.messageBody).replace(/\n/g, '<br/>');
 
   const htmlContent = `
-    <div${language === 'he' ? ' dir="rtl" lang="he"' : ''} style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #1e293b; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 8px; padding: 24px;">
+    <div${isRtl(language) ? ` dir="rtl" lang="${language}"` : ''} style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #1e293b; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 8px; padding: 24px;">
       <h2 style="color: #0f172a; margin-top: 0;">${t('supportReply.subject', { subject: safeTicketSubject })}</h2>
       <p>${t('supportReply.replied')}</p>
-      <div style="background-color: #f8fafc; border-${language === 'he' ? 'right' : 'left'}: 4px solid #2563eb; padding: 16px; margin: 20px 0; font-style: italic;">
+      <div style="background-color: #f8fafc; border-${isRtl(language) ? 'right' : 'left'}: 4px solid #2563eb; padding: 16px; margin: 20px 0; font-style: italic;">
         ${safeMessageBody}
       </div>
       <p>${t('supportReply.logIn')}</p>

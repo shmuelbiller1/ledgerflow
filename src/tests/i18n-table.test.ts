@@ -134,13 +134,13 @@ describe('i18n:export and i18n:import', () => {
 
   test('the spreadsheet has a row per text, a column per language, and where each row is used', () => {
     const rows = parseCsv(toCsv(readTable(root), whereUsed(root)));
-    assert.deepEqual(rows[0], ['id', 'area', 'en', 'he', 'usedIn']);
+    assert.deepEqual(rows[0], ['id', 'area', 'en', 'he', 'es', 'usedIn']);
     const heading = rows.find(row => row[0] === 'billApproval.heading');
     assert.ok(heading);
     assert.equal(heading[1], 'purchases');
     assert.equal(heading[2], 'Decide this bill');
     assert.equal(heading[3], 'החלטה על החשבונית');
-    assert.match(heading[4], /src\/components\/purchases\/BillApprovalDecision\.tsx/);
+    assert.match(heading[5], /src\/components\/purchases\/BillApprovalDecision\.tsx/);
   });
 
   test('export lists every configured language, even before its folder exists', () => {
@@ -150,10 +150,11 @@ describe('i18n:export and i18n:import', () => {
       },
       dir => {
         const table = readTable(dir);
-        assert.deepEqual(table.languages, ['en', 'he'], 'columns come from LANGUAGES, not only existing folders');
+        assert.deepEqual(table.languages, ['en', 'he', 'es'], 'columns come from LANGUAGES, not only existing folders');
         const rows = parseCsv(toCsv(table));
-        assert.deepEqual(rows[0], ['id', 'area', 'en', 'he', 'usedIn']);
+        assert.deepEqual(rows[0], ['id', 'area', 'en', 'he', 'es', 'usedIn']);
         assert.equal(rows[1][3], '', 'a language without a folder exports as blank cells');
+        assert.equal(rows[1][4], '', 'every configured language has a column');
         const filled = '\ufeffid,area,en,he,usedIn\nbox.save,box,Save,שמור,\n';
         const result = checkImport(dir, filled, 'he');
         assert.deepEqual(result.problems, []);
@@ -246,11 +247,11 @@ describe('i18n:export and i18n:import', () => {
   });
 
   test('a language the app cannot show is refused, with the line that fixes it', () => {
-    const result = checkImport(root, '\ufeffid,area,en,es\nbillApproval.approve,purchases,Approve,Aprobar\n', 'es');
+    const result = checkImport(root, '\ufeffid,area,en,de\nbillApproval.approve,purchases,Approve,Genehmigen\n', 'de');
     assert.equal(result.problems.length, 1, 'one problem — the language itself — not one per row');
     assert.match(result.problems[0], /not a language this app can show.*src\/locales\/config\.ts/);
     assert.deepEqual(applyImport(root, result), [], 'a refused import writes nothing');
-    assert.equal(fs.existsSync(path.join(root, 'src/locales/es')), false);
+    assert.equal(fs.existsSync(path.join(root, 'src/locales/de')), false);
   });
 
   test('lines with commas, quotes and newlines survive a round trip', () => {

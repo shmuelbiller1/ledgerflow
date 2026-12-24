@@ -3579,5 +3579,9 @@
   "GitHub #1659:(high) Backup. In the middle of a play the books are backed up and restored into new books. Every report is the same, and the play goes on in the restored books.": "OPEN-3578",
   "GitHub #1659:(medium) Reports agree with each other. Balance sheet, profit and loss, cash flow, trial balance, open invoices and bills, the overview and the downloads show the same figure for the same thing, for any dates and filters": "OPEN-3579",
   "GitHub #1659:(medium) A long run. A command that plays for as many minutes as asked, and a short play (under one minute) in the normal tests.": "OPEN-3580",
-  "github:1620:SF-09": "OPEN-3581"
+  "github:1620:SF-09": "OPEN-3581",
+  "tracker:docs/TRACKER.md:HARD-8#2": "OPEN-3582",
+  "tracker:docs/TRACKER.md:HARD-9#2": "OPEN-3583",
+  "tracker:docs/TRACKER.md:HARD-10#2": "OPEN-3584",
+  "docs/FOR_YOU.md:Free and tester access: six short questions (#1335 A4, A6, A7, C6)": "OPEN-3585"
 }

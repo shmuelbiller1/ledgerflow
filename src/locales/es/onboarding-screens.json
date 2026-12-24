@@ -1,0 +1,22 @@
+{
+  "onboardingView.chooseYourAccountsThenWork": "",
+  "onboardingView.startYourBooks": "",
+  "openingBalancesSetup.account": "",
+  "openingBalancesSetup.addOpeningBalanceEquityAccount": "",
+  "openingBalancesSetup.balance": "",
+  "openingBalancesSetup.cancel": "",
+  "openingBalancesSetup.debitsCredits": "",
+  "openingBalancesSetup.done": "",
+  "openingBalancesSetup.goesOwesMoreThanHas": "",
+  "openingBalancesSetup.goesWhatBusinessWorth": "",
+  "openingBalancesSetup.openingBalancePerAccount": "",
+  "openingBalancesSetup.openingBalances": "",
+  "openingBalancesSetup.openingBalancesAlreadyBeingRecorded": "",
+  "openingBalancesSetup.openingBalancesRecorded": "",
+  "openingBalancesSetup.openingBalancesRecordedDebitsCredits": "",
+  "openingBalancesSetup.recording": "",
+  "openingBalancesSetup.recordOpeningBalances": "",
+  "openingBalancesSetup.startDate": "",
+  "openingBalancesSetup.whatBusinessHadOwedDay": "",
+  "openingBalancesSetup.workspaceSignedAccountChanged": ""
+}

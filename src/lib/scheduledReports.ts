@@ -9,6 +9,7 @@ import { isEmailShape } from './textShape';
 
 import { reportShared } from '../locales/areas/report-shared';
 import { chosenLanguage } from '../locales/table';
+import { BASE_LANGUAGE } from '../locales/config';
 export const SCHEDULED_REPORTS = {
   get 'profit-and-loss'() { return reportShared.t('reportPack.profitLoss'); },
   get 'balance-sheet'() { return reportShared.t('reportPack.balanceSheet'); },
@@ -93,7 +94,7 @@ export const weekdayNames = (): string[] => [
 ];
 /** 1 → `1st` in English; other languages write the number alone. */
 function dayOfMonth(day: number): string {
-  if (chosenLanguage() !== 'en') return String(day);
+  if (chosenLanguage() !== BASE_LANGUAGE) return String(day);
   if (day % 10 === 1 && day !== 11) return `${day}st`;
   if (day % 10 === 2 && day !== 12) return `${day}nd`;
   return day % 10 === 3 && day !== 13 ? `${day}rd` : `${day}th`;

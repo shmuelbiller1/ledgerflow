@@ -1,0 +1,23 @@
+{
+  "contract.unknownCustomFieldExtension": "",
+  "loader.commandExtensionAlreadyOwned": "",
+  "loader.duplicateExtensionId": "",
+  "loader.extensionCannotDependItself": "",
+  "manifest.annualInterest": "",
+  "manifest.estimatesNextInstallmentPrincipalVs": "",
+  "manifest.installment": "",
+  "manifest.interest": "",
+  "manifest.loanInstallmentPrincipalInterestSplit": "",
+  "manifest.principal": "",
+  "manifest.remainingMonths": "",
+  "manifest.remainingPrincipal": "",
+  "runtime.extensionCannotMutateOutsideCommand": "",
+  "runtime.extensionCannotPostLedgerEntries": "",
+  "runtime.extensionDoesNotOwnCollection": "",
+  "runtime.extensionMayNotReadCollection": "",
+  "runtime.extensionpostingportHasNotBeenInitialized": "",
+  "runtime.extensionRecordValueMustBe": "",
+  "runtime.invalidExtensionStorage": "",
+  "runtime.invalidKeyExtensionStorage": "",
+  "manifest.closingPrincipalAfterPayment": ""
+}

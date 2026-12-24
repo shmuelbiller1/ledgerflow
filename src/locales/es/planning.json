@@ -1,0 +1,13 @@
+{
+  "budgetEditors.label": "",
+  "budgetEditors.owners": "",
+  "budgetEditors.bookkeepers": "",
+  "budgetEditors.saved": "",
+  "budgetEditors.ownersChange": "",
+  "budgetControlSetting.budgetControlSaved": "",
+  "budgetControlSetting.doNotCheck": "",
+  "budgetControlSetting.refusePosting": "",
+  "budgetControlSetting.warnPostDefault": "",
+  "budgetControlSetting.whenPostingGoesOverBudget": "",
+  "budgetManager.budget": ""
+}

@@ -14,6 +14,7 @@ import { applyRobotsDirective } from './lib/privacyRobots';
 import { installKeyboardSuggest } from './lib/keyboardSuggest';
 import { wordsReady } from './locales/load';
 import { setChosenLanguage } from './locales/table';
+import { BASE_LANGUAGE } from './locales/config';
 import { useUIStore } from './stores/useUIStore';
 
 // AF6-20261120-02: a token in the path (/i/, /c/, /e/, /invite/) is a credential — those pages are
@@ -43,4 +44,4 @@ const draw = () => ReactDOM.createRoot(document.getElementById('root')!).render(
   </React.StrictMode>
 );
 // a Hebrew reader's first screen waits for its words, so nothing on it is remembered in English
-if (useUIStore.getState().language === 'en') draw(); else void wordsReady().then(draw);
+if (useUIStore.getState().language === BASE_LANGUAGE) draw(); else void wordsReady().then(draw);

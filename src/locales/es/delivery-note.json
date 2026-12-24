@@ -1,0 +1,18 @@
+{
+  "deliveryNoteDocument.title": "",
+  "deliveryNoteDocument.number": "",
+  "deliveryNoteDocument.date": "",
+  "deliveryNoteDocument.customer": "",
+  "deliveryNoteDocument.order": "",
+  "deliveryNoteDocument.customerReference": "",
+  "deliveryNoteDocument.item": "",
+  "deliveryNoteDocument.quantity": "",
+  "deliveryNoteDocument.unitPrice": "",
+  "deliveryNoteDocument.amount": "",
+  "deliveryNoteDocument.total": "",
+  "deliveryNoteDocument.receivedBy": "",
+  "deliveryNoteDocument.receivedDate": "",
+  "deliveryNoteDocument.noPrices": "",
+  "deliveryNoteDocument.serials": "",
+  "deliveryNoteDocument.lot": ""
+}

@@ -21,6 +21,7 @@ import { areaText, chosenLanguage, definedAreas, onAreaDefined, putAreaText, tex
 type Column = TextTable & { default?: TextTable };
 const COLUMNS: Record<Exclude<Language, typeof BASE_LANGUAGE>, (area: string) => Promise<Column>> = {
   he: area => import(`./he/${area}.json`) as Promise<Column>,
+  es: area => import(`./es/${area}.json`) as Promise<Column>,
 };
 
 const pending = new Map<string, Promise<void>>();

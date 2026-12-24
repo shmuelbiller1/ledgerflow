@@ -37,7 +37,7 @@ export default function Settings() {
 
   const activeTabDef = SETTINGS_TABS_REGISTRY.find(t => t.id === activeSubTab);
   const ActiveComponent = activeTabDef ? SETTINGS_COMPONENTS[activeTabDef.componentName] : null;
-  const activeTabLabel = activeTabDef ? (activeTabDef.label[language] || activeTabDef.label.en) : settingsText('settings.title', 'Settings');
+  const activeTabLabel = activeTabDef ? (((activeTabDef.label as Record<string, string>)[language]) || activeTabDef.label.en) : settingsText('settings.title', 'Settings');
 
   // A section chosen from the shortcut grid is scrolled to and focused, so the buttons are not a
   // no-op when the panel is below the fold (#274). Opening Settings, restoring a saved section or
@@ -61,7 +61,7 @@ export default function Settings() {
   }, [revealRequest]);
 
   const term = search.trim().toLocaleLowerCase();
-  const groups = SETTINGS_GROUPS.map(group => ({ ...group, title: groupTitles[group.name] ?? group.name, tabs: SETTINGS_TABS_REGISTRY.filter(tab => group.ids.includes(tab.id) && (!term || `${group.name} ${groupTitles[group.name] ?? ''} ${tab.label.en} ${tab.label[language]} ${tab.id}`.toLocaleLowerCase().includes(term))) }));
+  const groups = SETTINGS_GROUPS.map(group => ({ ...group, title: groupTitles[group.name] ?? group.name, tabs: SETTINGS_TABS_REGISTRY.filter(tab => group.ids.includes(tab.id) && (!term || `${group.name} ${groupTitles[group.name] ?? ''} ${tab.label.en} ${(tab.label as Record<string, string>)[language]} ${tab.id}`.toLocaleLowerCase().includes(term))) }));
   const matchCount = groups.reduce((count, group) => count + group.tabs.length, 0);
 
   return (
@@ -85,7 +85,7 @@ export default function Settings() {
             <div className="flex flex-wrap gap-1">
               {group.tabs.map(tab => <button type="button" key={tab.id} aria-current={activeSubTab === tab.id ? 'page' : undefined} onClick={() => chooseSection(tab.id)} className={cn('option-state min-h-11 max-w-full inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-start border', activeSubTab === tab.id ? '' : 'border-transparent text-[var(--muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]')}>
                 <tab.icon size={16} aria-hidden="true" className="shrink-0" />
-                <span className="min-w-0 break-words">{tab.label[language] || tab.label.en}</span>
+                <span className="min-w-0 break-words">{(tab.label as Record<string, string>)[language] || tab.label.en}</span>
               </button>)}
             </div>
           </section>)}

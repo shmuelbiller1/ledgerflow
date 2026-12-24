@@ -1,11 +1,14 @@
+import { BASE_LANGUAGE, localeOf } from '../locales/config';
 import { chosenLanguage } from '../locales/table';
 
 /**
- * The place whose dates and numbers match the language on the screen: Hebrew ones in Hebrew, and in English the
- * browser's own English (a UK browser keeps day/month) or US English when the browser speaks another language.
+ * The place whose dates and numbers match the language on the screen: Hebrew ones in Hebrew, Spanish
+ * ones in Spanish, and in English the browser's own English (a UK browser keeps day/month) or US
+ * English when the browser speaks another language.
  */
 export function screenLocale(): string {
-  if (chosenLanguage() === 'he') return 'he-IL';
+  const language = chosenLanguage();
+  if (language !== BASE_LANGUAGE) return localeOf(language);
   const own = typeof navigator === 'undefined' ? '' : navigator.language || '';
   return /^en(-|$)/i.test(own) ? own : 'en-US';
 }

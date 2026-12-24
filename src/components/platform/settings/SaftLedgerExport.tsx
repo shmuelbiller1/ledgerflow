@@ -153,7 +153,7 @@ function SaftLedgerExportBody() {
             className="input-field min-h-9 w-24 rounded border border-[var(--line)] bg-[var(--panel)] px-2 py-1 uppercase text-[var(--text)]"
           />
           <datalist id={countryListId}>
-            {ISO_COUNTRIES.map(c => <option key={c.alpha2} value={c.alpha2} label={isoCountryOptionLabel(c, language === 'he' ? 'he' : 'en')} data-suggested={c.alpha2 === booksCountry ? 'true' : undefined} />)}
+            {ISO_COUNTRIES.map(c => <option key={c.alpha2} value={c.alpha2} label={isoCountryOptionLabel(c, language)} data-suggested={c.alpha2 === booksCountry ? 'true' : undefined} />)}
           </datalist>
         </label>
       </div>

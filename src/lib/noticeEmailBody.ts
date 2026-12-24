@@ -1,5 +1,7 @@
 import { BRAND_NAME } from '../config/brand';
 import { emailsWords } from '../locales/both/emails';
+import { BASE_LANGUAGE, type Language } from '../locales/config';
+import { directionOf } from './i18n/uiLanguage';
 
 /** The emails of S-18 (notificationEmail.ts): every piece of text escaped; the server decides who gets what, in which language, and sends. */
 export interface NoticeForEmail { workspaceName: string; title: string; message: string; createdAt?: string }
@@ -8,13 +10,15 @@ export interface BuiltEmail { subject: string; html: string; text: string }
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
 /** Text on one line: control characters (line breaks, tabs…) become spaces. */
 const clip = (s: unknown, max: number) => [...String(s ?? '')].map(ch => { const code = ch.charCodeAt(0); return code < 32 || code === 127 ? ' ' : ch; }).join('').replace(/ {2,}/g, ' ').trim().slice(0, max);
-type EmailLanguage = 'en' | 'he';
+type EmailLanguage = Language;
 const wordsIn = (language: EmailLanguage): typeof emailsWords.t => (id, values) => emailsWords.t(id, values, language);
 const footer = (appUrl: string, language: EmailLanguage) => wordsIn(language)('notificationEmail.footer', { product: BRAND_NAME, appUrl });
-/** The whole email reads from the right in Hebrew; in English it is as it was. */
-const page = (html: string, language: EmailLanguage) => language === 'he' ? `<div dir="rtl" lang="he">${html}</div>` : html;
+/** A right-to-left email is wrapped with its language and direction; an English email is as it was. */
+const page = (html: string, language: EmailLanguage) => language !== BASE_LANGUAGE && directionOf(language) === 'rtl'
+  ? `<div dir="rtl" lang="${language}">${html}</div>`
+  : html;
 
-export function noticeEmail(notice: NoticeForEmail, appUrl: string, language: EmailLanguage = 'en'): BuiltEmail {
+export function noticeEmail(notice: NoticeForEmail, appUrl: string, language: EmailLanguage = BASE_LANGUAGE): BuiltEmail {
   const open = wordsIn(language)('notificationEmail.open', { product: BRAND_NAME });
   const title = clip(notice.title, 140);
   const message = clip(notice.message, 400);
@@ -26,7 +30,7 @@ export function noticeEmail(notice: NoticeForEmail, appUrl: string, language: Em
   };
 }
 
-export function digestEmail(notices: NoticeForEmail[], appUrl: string, language: EmailLanguage = 'en'): BuiltEmail | null {
+export function digestEmail(notices: NoticeForEmail[], appUrl: string, language: EmailLanguage = BASE_LANGUAGE): BuiltEmail | null {
   if (notices.length === 0) return null;
   const t = wordsIn(language);
   const open = t('notificationEmail.open', { product: BRAND_NAME });

@@ -193,7 +193,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
       throw new EmailSendError(409, 'No new dunning step is due for this invoice; each step is sent only once');
     }
     dunningStep = dueStep;
-    letterLang = input.language || (docLang === 'he' ? 'he' : 'en');
+    letterLang = input.language || docLang;
     const letter = dunningLetter({
       invoiceNumber: String(invoice.number || input.invoiceId),
       customerName: String(invoice.customerName || customer?.name || ''),
