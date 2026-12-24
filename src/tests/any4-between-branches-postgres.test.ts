@@ -6,6 +6,7 @@
  *   credit North 100.00 on an invoice of 60.00 / 40.00, in two parts of 50.00:  first 50.00 / 0, then 10.00 / 40.00; between -40.00 / 40.00
  *   credit North 70.00 on another of 60.00 / 40.00, then 30.00 paid:            60.00 / 10.00, between -10.00 / 10.00; the money 0 / 30.00
  *   automatically: credits North 50.00 and South 50.00 on South's 100.00:       between -50.00 / 50.00
+ *   automatically: one credit of 1.00 / 1.00 on 0.51 / 0.50 and 0.49 / 0.50:   both invoices are cleared, nothing between
  *   a supplier's credit North 20.00 on South's bill of 20.00:                   payable no change; between 20.00 / -20.00
  *   100 dollars at 1.30, credit North, on South's 100 dollars at 1.20:          between -130.00 / 130.00, gain 10.00 under South
  */
@@ -92,6 +93,17 @@ describe('a credit of one branch used on a document of another', { skip: !proces
       await c.invoice('I-5', 'Acme', '2026-11-05', '2026-11-30', [['4000', 100_00, S]]);
       await c.run('payment.creditsautoapply', { kind: 'customer' });
     }), [[0, 0], [-50_00, 50_00]]);
+  });
+
+  test('used automatically, one credit on two invoices with the same branches: nothing is owed between them', ENOUGH, async () => {
+    assert.deepEqual(await changed([receivable, '1390'], async () => {
+      const from = await c.invoice('CN-8-I', 'Acme', '2026-11-02', '2026-11-30', [['4000', 1_00, N], ['4000', 1_00, S]]);
+      await c.run('payment.receive', { customerId, amountCents: 2_00, paymentDate: '2026-11-03', paymentMethod: 'bank_transfer', cashAccountId: c.account('1010'), allocations: [{ documentId: from, documentType: 'invoice', amountCents: 2_00 }] });
+      await c.run('document.post', { action: 'create', collection: 'creditNotes', docId: `${c.id}_CN-8`, data: { number: 'CN-8', customerId, customerName: 'Acme', invoiceId: from, date: '2026-11-04', status: 'open', currency: 'GBP', amountCents: 2_00, remainingCents: 2_00 } });
+      await c.invoice('I-8', 'Acme', '2026-11-05', '2026-11-28', [['4000', 51, N], ['4000', 50, S]]);
+      await c.invoice('I-9', 'Acme', '2026-11-06', '2026-11-30', [['4000', 49, N], ['4000', 50, S]]);
+      await c.run('payment.creditsautoapply', { kind: 'customer' });
+    }), [[0, 0], [0, 0]]);
   });
 
   test('a supplier\'s credit on another branch\'s bill', ENOUGH, async () => {

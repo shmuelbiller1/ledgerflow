@@ -14,3 +14,7 @@
 - **ANY-18, a foreign credit used in parts:** the last use takes what the credit's entry still holds (`finishExactly` in
   `creditService.ts`), and the last credit on a document clears what is open on it (`documentClearing`, as payments do).
   The cent goes to the exchange account; books without one keep it open, as before.
+- **What a payment cleared per label** is kept on its settlement row (`clearedLabels` in `paymentAllocations`, set with
+  `clearedLabelsOf`). A new way of settling a document sets it too: `openLabelWeights` takes it off as it was posted.
+- **A stock transfer's entry** is not edited or reversed alone (`documentEntryRefusal`): the stock is moved back instead.
+- **`TruthEngine`**: 18 calculations that nothing used are gone, to keep the server under its size limit.

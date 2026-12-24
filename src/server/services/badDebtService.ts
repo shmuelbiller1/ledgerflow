@@ -10,7 +10,7 @@ import { workspaceRole } from '../../lib/periodLock';
 import { formatTzDate } from '../../lib/calendarDate';
 import type { ChartAccount } from '../../types';
 import { writeServerAuditLog } from './auditLogService';
-import { openLabelWeights, payeeLabels } from './paymentOffsetLines';
+import { clearedLabelsOf, openLabelWeights, payeeLabels } from './paymentOffsetLines';
 import { documentControl } from './postedControlService';
 import { allocationLedgerReady, liveStoredRowsOf, recordAllocation, reverseAllocation } from './allocationLedger';
 
@@ -107,14 +107,15 @@ export async function writeOffInvoice(db: Firestore, input: Input & { badDebtAcc
     const badDebt = chosen || accounts.find(a => resolveAccountRole(a) === 'expense' && /bad debt|uncollectible|doubtful/i.test(a.name) && !a.isArchived);
     if (!badDebt) throw new BadDebtError(400, 'Choose the bad debt expense account (or add a "Bad Debt Expense" account)');
 
+    // each branch or job loses what it still had open
+    const weights = await openLabelWeights(db, t, input.workspaceId, invoice, { documentId: input.invoiceId, documentType: 'invoice', amountCents: dueCents }, ledgerReady);
     const reason = String(input.reason || '').trim().slice(0, 300);
     const label = invoice.number || input.invoiceId;
     const description = `Bad debt: invoice ${label}${invoice.customerName ? ` (${invoice.customerName})` : ''}${reason ? `: ${reason}` : ''}`;
     const ledgerTx = await post(db, t, input, workspace, {
       date, description, totalAmountCents: baseCents,
       metadata: { type: 'invoice-bad-debt-writeoff', invoiceId: input.invoiceId, customerId: invoice.customerId || null, documentCents: dueCents },
-      // each branch or job loses what it still had open
-      lines: payeeLabels(await openLabelWeights(db, t, input.workspaceId, invoice, { documentId: input.invoiceId, documentType: 'invoice', amountCents: dueCents }, ledgerReady), dueCents, [
+      lines: payeeLabels(weights, dueCents, [
         { accountId: badDebt.id, accountName: badDebt.name, amountCents: baseCents, description },
         { accountId: ar.id, accountName: ar.name, amountCents: -baseCents, description },
       ]),
@@ -141,7 +142,7 @@ export async function writeOffInvoice(db: Firestore, input: Input & { badDebtAcc
         amountCents: dueCents, currency, documentRate: rate, settlementRate: rate,
         // the entry's own figure: cleared = settled = what left A/R
         baseClearedCents: baseCents, baseSettledCents: baseCents, realizedFxCents: 0,
-        transactionId: ledgerTx.id, fxLineIndex: null, createdBy: input.uid,
+        transactionId: ledgerTx.id, fxLineIndex: null, createdBy: input.uid, ...clearedLabelsOf(weights),
       }, { dueCents });
     }
     await writeServerAuditLog({

@@ -27,7 +27,7 @@ function bookCurrency(workspace: { currency?: unknown } | undefined): string {
 }
 
 import { documentControl } from './postedControlService';
-import { documentClearing, addedUp, openLabelWeights, payeeLabels, paymentFxAccount, PaymentApplyError, underLabels, type LabelShare } from './paymentOffsetLines';
+import { clearedLabelsOf, documentClearing, addedUp, openLabelWeights, payeeLabels, paymentFxAccount, PaymentApplyError, underLabels, type LabelShare } from './paymentOffsetLines';
 
 export { PaymentApplyError } from './paymentOffsetLines';
 
@@ -234,7 +234,7 @@ export async function applyUnappliedPayment(db: Firestore, input: {
         workspaceId, side, partyId: partyId || allocDocs[i].partyId, documentType: alloc.documentType, documentId: alloc.documentId,
         kind: 'advance_application', sourceType: 'payment', sourceId: paymentId, operationId, date,
         amountCents: alloc.amountCents, currency: paymentCurrency, documentRate: rate, settlementRate: rate, ...split[i],
-        transactionId: result.transactionId, fxLineIndex: fxLineIndex >= 0 ? fxLineIndex : null, createdBy: uid,
+        transactionId: result.transactionId, fxLineIndex: fxLineIndex >= 0 ? fxLineIndex : null, createdBy: uid, ...clearedLabelsOf(labelWeights[i]),
       }, { dueCents: allocDocs[i].dueCents }));
       if (operationRef) tx.set(operationRef, { id: operationRef.id, workspaceId, actor: uid, operationType: 'PAYMENT_APPLY', paymentId, requestHash, result, createdAt: new Date().toISOString() });
     }

@@ -7,6 +7,7 @@ import { findRetainageReceivable } from '../../lib/retainageAccount';
 import { minorUnitRate } from '../../lib/currencyMinorUnits';
 import { calculateAmountDue, depositAppliedCents } from '../../lib/documentMath';
 import { inChartOrder, resolveAccountRole } from '../../lib/accountUtils';
+import { postedControl } from '../../lib/postedControl';
 import type { DocumentData, Firestore, Transaction } from '../db/firestore';
 import { liveStoredRowsOf } from './allocationLedger';
 import { allocateCents, labelKey, spreadLabels, type LineAccountWeight } from '../../kernel/templates/TransactionTemplates';
@@ -21,6 +22,9 @@ export const splitsByAccount = (splits: RetainageSplit[], controls: Array<string
   splits.some(r => r.retainagePartDoc > 0) || controls.some(id => id !== undefined && id !== offsetAccountId);
 
 interface ClearedPart { accountId: string; amountCents: number; dimensions?: Record<string, string> }
+
+/** For a settlement's row: what it clears under each label, or nothing when the document has none. */
+export const clearedLabelsOf = (weights: LabelShare[]) => (weights.some(w => w.dimensions) ? { clearedLabels: weights } : {});
 
 export const hasLabels = (weightsByAlloc: LabelShare[][]) => weightsByAlloc.some(weights => weights.some(w => w.dimensions));
 
@@ -173,8 +177,9 @@ export function clearedByCredit(open: LabelShare[], cents: number, credit: Label
 /**
  * #1319 ANY-11: what settles a document is shared by what each label still has open, not by its original lines: after
  * North's goods came back on a credit, the rest of the invoice is South's. The settlements before this one are taken off
- * in the order they were made; a credit takes from the labels it was issued with. A document that no credit has touched
- * is shared as before.
+ * as they were posted, whatever their dates: a payment what its row says it cleared under each label (one from before rows
+ * said so was shared over the document's lines), then a credit from the labels it was issued with. A document that no
+ * credit has touched is shared as before.
  */
 export async function openLabelWeights(
   db: Firestore, tx: Transaction, workspaceId: string, doc: Record<string, unknown>,
@@ -183,27 +188,36 @@ export async function openLabelWeights(
   const plain = documentLabelWeights(doc, alloc.documentType, alloc.amountCents);
   if (!ledgerReady || !(Number(doc.amountPaidCents) > 0) || !plain.some(w => w.dimensions)) return plain;
   const rows = (await liveStoredRowsOf(db, tx, workspaceId, alloc.documentId)).filter(r => r.data.documentType === alloc.documentType)
-    .sort((a, b) => String(a.data.date).localeCompare(String(b.data.date)) || String(a.data.createdAt || '').localeCompare(String(b.data.createdAt || '')) || a.id.localeCompare(b.id));
-  if (!rows.some(r => r.data.kind === 'credit')) return plain;
+    .sort((a, b) => String(a.data.createdAt || '').localeCompare(String(b.data.createdAt || '')) || a.id.localeCompare(b.id));
+  const credits = rows.filter(r => r.data.kind === 'credit');
+  if (!credits.length) return plain;
   let open = documentLabelWeights(doc, alloc.documentType, Number(doc.amountCents) || 0);
   // settled before the payment ledger kept rows: shared over the lines, as it was then
   const recorded = rows.reduce((sum, r) => sum + Number(r.data.amountCents), 0);
   open = takeOff(open, Math.max(0, Number(doc.amountPaidCents) - recorded));
+  for (const { data } of rows.filter(r => r.data.kind !== 'credit')) {
+    const cents = Number(data.amountCents) || 0;
+    open = takeOff(open, cents, (data.clearedLabels as LabelShare[] | undefined) ?? documentLabelWeights(doc, alloc.documentType, cents));
+  }
   const [key, type] = alloc.documentType === 'invoice' ? ['creditNoteId', 'credit-note-issuance'] : ['vendorCreditId', 'vendor-credit-issuance'];
-  for (const row of rows) {
-    let credit: LabelShare[] = [];
-    const used = row.data.kind === 'credit' && row.data.transactionId ? (await tx.get(db.collection('transactions').doc(String(row.data.transactionId)))).data() as LedgerEntry | undefined : undefined;
+  let chart: ChartAccount[] | undefined;
+  for (const row of credits) {
+    let credit: LabelShare[];
+    const used = row.data.transactionId ? (await tx.get(db.collection('transactions').doc(String(row.data.transactionId)))).data() as LedgerEntry | undefined : undefined;
     const cleared = used?.metadata?.clearedLabels as LabelShare[] | undefined;
     if (cleared) {
       // #1319 ANY-17: the entry cleared the document under its own labels
       credit = cleared;
-    } else if (row.data.kind === 'credit') {
+    } else {
       const entries = (await tx.get(db.collection('transactions').where('workspaceId', '==', workspaceId).where(`metadata.${key}`, '==', String(row.data.sourceId)))).docs.map(d => ({ ...d.data(), id: d.id }) as LedgerEntry);
-      // the line on the receivable (payable) is the one a credit note credits and a vendor credit debits, per label
+      const issued = liveDocumentPostings(entries, () => true).filter(t => t.metadata?.type === type);
+      // only its lines on the receivable (payable) say whose it is: goods sent back at a standard cost add lines on other accounts
+      chart ??= inChartOrder((await tx.get(db.collection('chartAccounts').where('workspaceId', '==', workspaceId))).docs.map(d => ({ ...d.data(), id: d.id }) as ChartAccount));
+      const controlId = postedControl(issued, chart)?.id;
       const sign = alloc.documentType === 'invoice' ? -1 : 1;
       const byLabel = new Map<string, LabelShare>();
-      for (const line of liveDocumentPostings(entries, () => true).filter(t => t.metadata?.type === type).flatMap(t => t.lines || [])) {
-        if (line.amountCents * sign <= 0) continue;
+      for (const line of issued.flatMap(t => t.lines || [])) {
+        if (controlId ? line.accountId !== controlId : line.amountCents * sign <= 0) continue;
         const at = byLabel.get(labelKey(line.dimensions)) || { cents: 0, ...(line.dimensions ? { dimensions: line.dimensions } : {}) };
         byLabel.set(labelKey(line.dimensions), { ...at, cents: at.cents + line.amountCents * sign });
       }

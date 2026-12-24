@@ -28,6 +28,7 @@ import {
   buildRetainageAccounts,
   computeRetainageSplit,
   assertPaymentAllocation,
+  clearedLabelsOf,
   openLabelWeights,
   hasLabels,
   payeeLabels,
@@ -546,7 +547,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
         workspaceId, side, partyId: customerId || vendorId || allocDocs[i].partyId, documentType: alloc.documentType, documentId: alloc.documentId,
         kind: 'payment', sourceType: 'payment', sourceId: paymentId, operationId: paymentId, date: paymentDate,
         amountCents: alloc.amountCents, currency, documentRate: paymentRate, settlementRate, ...split[i],
-        transactionId: ledgerTxRef.id, fxLineIndex: fxLineIndex >= 0 ? fxLineIndex : null, createdBy: uid,
+        transactionId: ledgerTxRef.id, fxLineIndex: fxLineIndex >= 0 ? fxLineIndex : null, createdBy: uid, ...clearedLabelsOf(labelWeights[i]),
       }, { dueCents: allocDocs[i].dueCents }));
     }
 

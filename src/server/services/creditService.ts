@@ -119,6 +119,8 @@ type CreditRowArgs = {
   controlId?: string;
   /** the account the credit's own entry put it on, when that is another one: applying the credit moves it across */
   creditControl?: { id: string; name: string; shares: LabelShare[] };
+  /** what the credit still has open per label, held once for all its uses in one request */
+  creditOpen?: LabelShare[];
   /** ANY-17, only when the owner chose an account for what labels owe each other: that account, the credit's account with what it
    * still has open per label, and what the document has open per label (in its own currency) */
   between?: { account: ChartAccount; credit: { id: string; name: string; shares: LabelShare[] }; open: LabelShare[] };
@@ -322,15 +324,13 @@ function stageCreditRow(db: Firestore, t: Parameters<typeof recordAllocation>[1]
     if (!accounts) throw new Error('credit-application-fx: the chart was not read');
     const fx = creditFxEntry(db, kind, row, a, accounts);
     ledgerCreate(t, fx.ref, fx.entry);
-    // the same credit used on the next document of this request starts from what is left under each label
-    const from = a.creditControl ?? a.between?.credit;
-    if (from && fx.entry.metadata.type === 'credit-application-transfer') for (const share of from.shares) {
-      share.cents = Math.max(0, share.cents - fx.entry.lines.filter(l => l.accountId === from.id && leaves(kind, l.amountCents) && labelKey((l as { dimensions?: Record<string, string> }).dimensions) === labelKey(share.dimensions)).reduce((sum, l) => sum + Math.abs(l.amountCents), 0));
-    }
     transactionId = fx.ref.id;
     row.transactionId = transactionId;
     row.fxLineIndex = fx.fxLineIndex;
   }
+  // the same credit used on the next document of this request starts from what is left under each label, entry or not
+  const shares = a.creditOpen ?? a.creditControl?.shares ?? a.between?.credit.shares;
+  if (shares) allocateCents(row.baseSettledCents, shares.map(s => s.cents)).forEach((cents, i) => { shares[i].cents = Math.max(0, shares[i].cents - cents); });
   if (a.between) {
     // the next credit used on the same document in this request finds what this one left open
     const { open } = a.between;
@@ -552,6 +552,7 @@ export async function autoApplyCredits(db: Firestore, input: { workspaceId: stri
       if (r.creditControl) r.creditControl = rowArgs.find(x => x.creditId === r.creditId && x.creditControl)!.creditControl;
       const same = r.between && rowArgs.find(x => x.creditId === r.creditId && x.between)?.between;
       if (r.between && same) r.between = { ...r.between, credit: rowArgs.find(x => x.creditId === r.creditId && x.creditControl)?.creditControl ?? same.credit, open: rowArgs.find(x => x.documentId === r.documentId && x.between)!.between!.open };
+      r.creditOpen = rowArgs.find(x => x.creditId === r.creditId && x.creditControl)?.creditControl?.shares ?? r.between?.credit.shares;
     }
     if (accounts) await finishExactly(db, t, input.kind, rowArgs, accounts);
     const now = new Date().toISOString();
