@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T22:08:16.687Z",
+  "generatedAt": "2026-12-24T23:06:55.498Z",
   "issues": [
     {
       "number": 150,
@@ -1988,9 +1988,8 @@
         },
         {
           "id": "P1.3",
-          "checked": false,
-          "partial": true,
-          "text": "P1.3 (OPEN-038) Keep visual cues in resting state: clickable text visibly interactive, menu trigger identifiable, icon-only controls recognizable and accessibly labeled, editable vs read-only distinguishable. Do not turn every text link into a heavy filled button. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: a person has not reviewed the 113 custom clickable candidates",
+          "checked": true,
+          "text": "P1.3 (OPEN-038) Keep visual cues in resting state: clickable text visibly interactive, menu trigger identifiable, icon-only controls recognizable and accessibly labeled, editable vs read-only distinguishable. Do not turn every text link into a heavy filled button. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). The rest fixed in #1676 (01d5adde9): all custom clickable elements read one by one, pivot table and project cards work with the keyboard.",
           "grade": "P1"
         },
         {
@@ -2008,9 +2007,8 @@
         },
         {
           "id": "P1.6",
-          "checked": false,
-          "partial": true,
-          "text": "P1.6 (OPEN-041) Audit native file inputs, clickable labels, links, summaries, div/span/row onClick, role=button, dropdown triggers, custom inputs, table sort/action buttons, text edits and icon actions, not just JSX button tags. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: the scan lists them all, but the 113 custom clickable candidates have no recorded review",
+          "checked": true,
+          "text": "P1.6 (OPEN-041) Audit native file inputs, clickable labels, links, summaries, div/span/row onClick, role=button, dropdown triggers, custom inputs, table sort/action buttons, text edits and icon actions, not just JSX button tags. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). The rest fixed in #1676 (01d5adde9): all custom clickable elements read one by one, pivot table and project cards work with the keyboard.",
           "grade": "P1"
         },
         {
