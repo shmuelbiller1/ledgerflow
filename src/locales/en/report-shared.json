@@ -59,5 +59,7 @@
   "scheduledReports.sunday": "Sunday",
   "scheduledReports.monthDay": "the {day}",
   "scheduledReports.everyWeekday": "every {weekday}",
-  "scheduledReports.everyMonthOn": "on the {day} of each month"
+  "scheduledReports.everyMonthOn": "on the {day} of each month",
+  "reportProvenance.complete": "Complete",
+  "reportProvenance.partial": "Partial"
 }

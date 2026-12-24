@@ -1,4 +1,5 @@
 import React from 'react';
+import { wordsReady } from '../locales/load';
 
 /**
  * Loads an overlay component dynamically on mount, caching the resolved component
@@ -23,7 +24,8 @@ export function createRetryableLazy<P extends object>(
       if (resolved) return;
       let active = true;
       pending ??= factory()
-        .then((mod) => {
+        .then(async (mod) => {
+          await wordsReady();
           resolved = mod.default;
           pending = null;
           return mod.default;

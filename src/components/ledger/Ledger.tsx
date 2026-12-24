@@ -4,6 +4,7 @@ import { useNewRecord } from '../../hooks/useNewRecord';
 import { useRecordFocus } from '../../hooks/useRecordFocus';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import React, { useId, useState, useMemo } from 'react';
+import { screenLazy as lazy } from '../../lib/screenLazy';
 import { usePerformanceTrace } from '../../hooks/usePerformanceTrace';
 import { motion, AnimatePresence } from 'motion/react';
 import { BookOpen, Plus, Search, ArrowRightLeft, Scale, ShieldCheck, AlertCircle, Activity, Cpu, Layers, Zap } from 'lucide-react';
@@ -23,17 +24,17 @@ import JournalEntryModal from './JournalEntryModal';
 import { LexiconText } from '../../hooks/useLexicon';
 
 // Sub-views (Dynamically loaded to optimize bundle footprint and ensure near-instant initial tab rendering)
-const ChartOfAccountsView = React.lazy(() => import('./ChartOfAccountsView'));
-const JournalView = React.lazy(() => import('./JournalView'));
+const ChartOfAccountsView = lazy(() => import('./ChartOfAccountsView'));
+const JournalView = lazy(() => import('./JournalView'));
 import type { JournalListEntry } from './JournalView';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { isIncomeAccount } from '../../lib/accountUtils';
-const TrialBalanceView = React.lazy(() => import('./TrialBalanceView'));
+const TrialBalanceView = lazy(() => import('./TrialBalanceView'));
 // Keep legacy views reachable for the structural component guard.
-const _AuditTrailView = React.lazy(() => import('./AuditTrailView'));
+const _AuditTrailView = lazy(() => import('./AuditTrailView'));
 
-const ReconciliationWizard = React.lazy(() => import('./ReconciliationWizard'));
-const BankFeedImport = React.lazy(() => import('./BankFeedImport'));
+const ReconciliationWizard = lazy(() => import('./ReconciliationWizard'));
+const BankFeedImport = lazy(() => import('./BankFeedImport'));
 
 type SubTab = 'coa' | 'journal' | 'trial';
 type ModalType = 'account' | 'journal' | 'recon' | 'period' | 'bank_import' | null;

@@ -4,6 +4,7 @@ import { PartyDetailButton } from '../common/PartyDetailButton';
 import { PageHeader } from '../ui/PageHeader';
 import { useDetailReturnFocus } from '../../hooks/useDetailReturnFocus';
 import React, { useCallback, useMemo, useState } from 'react';
+import { screenLazy as lazy } from '../../lib/screenLazy';
 import { toast } from 'sonner';
 import type { Customer, Invoice } from '../../types';
 import { Plus, AlertCircle, Activity, ShieldCheck, TrendingUp } from 'lucide-react';
@@ -69,7 +70,7 @@ import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 // #1333 P0.1: Keep the existing EstimatesView in Sales; lazy-load it to preserve the Sales chunk.
-const EstimatesTab = React.lazy(() => import('./EstimatesView'));
+const EstimatesTab = lazy(() => import('./EstimatesView'));
 
 /** EU-I3: the maker's "Bill to" becomes an existing customer of that name, or a new one the form creates on save. */
 function withCustomer(draft: Partial<Invoice>, customers: Customer[]): Partial<Invoice> {

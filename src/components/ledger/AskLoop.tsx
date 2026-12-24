@@ -10,6 +10,7 @@ import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { baseAbsoluteTotal } from '../../lib/txFilters';
+import { stateWord } from '../../lib/stateWord';
 
 export default function AskLoop() {
   const words = useArea(ledgerWords);
@@ -179,7 +180,7 @@ export default function AskLoop() {
                           <option value="">{words('askLoop.selectCustomChartAccount')}</option>
                           {accounts.map(a => (
                             <option key={a.id} value={a.id}>
-                              {a.code ? `${a.code} - ${a.name}` : a.name} ({a.type})
+                              {a.code ? `${a.code} - ${a.name}` : a.name} ({stateWord(a.type)})
                             </option>
                           ))}
                         </select>

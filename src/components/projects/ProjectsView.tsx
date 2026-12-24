@@ -1,4 +1,5 @@
-import { lazy, Suspense } from 'react';
+import { Suspense } from 'react';
+import { screenLazy as lazy } from '../../lib/screenLazy';
 import { useReportText } from '../reporting/useReportText';
 import { usePartialReportInputs } from '../../hooks/usePartialReportInputs';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
@@ -24,6 +25,7 @@ import { percentWidthStyle, percentOf } from '../../lib/percentBar';
 import { projectsWords } from '../../locales/areas/projects';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { stateWord } from '../../lib/stateWord';
 
 const ProjectProfitability = lazy(() => import('../ledger/ProjectProfitabilityView'));
 function ProfitabilityTab({ transactions }: Pick<ProjectsModel, 'transactions'>) {
@@ -161,10 +163,10 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                         <h2 className="font-bold text-sm tracking-tight"><RecordInlineField collection="projects" record={project} field="name" label={words('projectPipeline.name', { name: project.name })} /></h2>
                         <div className="flex items-center gap-1.5 mt-1">
                           <span className={cn("px-1.5 py-0.5 rounded text-xs font-bold uppercase tracking-wider", selectedProjectId === project.id ? "bg-[var(--surface)]/10 text-[var(--contrast-fg)]" : "bg-[var(--elevated)] text-[var(--text)]")}>
-                            {project.type}
+                            {stateWord(project.type)}
                           </span>
                           <span className={cn("px-1.5 py-0.5 rounded text-xs font-bold uppercase tracking-wider border", selectedProjectId === project.id ? "border-white/10 text-[var(--contrast-fg)]/80" : "border-[var(--line)] text-[var(--muted)]")}>
-                            {project.status}
+                            {stateWord(project.status)}
                           </span>
                         </div>
                       </div>
@@ -271,7 +273,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                           </div>
                           <div>
                             <p className="text-xs font-bold text-[var(--text)]">{vendor.name}</p>
-                            <p className="text-xs text-[var(--muted)] uppercase tracking-wider font-bold">{vendor.type}</p>
+                            <p className="text-xs text-[var(--muted)] uppercase tracking-wider font-bold">{stateWord(vendor.type)}</p>
                           </div>
                         </div>
                         <div className="text-right">

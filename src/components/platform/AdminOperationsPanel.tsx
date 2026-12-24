@@ -12,6 +12,7 @@ import ExpandableSection from '../ui/ExpandableSection';
 import { adminWords } from '../../locales/areas/admin';
 import { useArea } from '../../locales/useArea';
 import { serverAnswer } from '../../locales/serverAnswer';
+import { stateWord } from '../../lib/stateWord';
 
 const BASE = '/api/v1/admin/operations';
 const RESET_CONFIRMATION = 'RESET TEST ENVIRONMENT';
@@ -338,7 +339,7 @@ export function AdminOperationsPanel() {
           <ul className="space-y-2 text-sm">
             {invitations.map(inv => (
               <li key={inv.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--line)] p-2">
-                <span className="break-all">{inv.email}</span><span className="text-xs">{inv.role}</span><span className="text-xs text-[var(--muted)]">{inv.status}</span>
+                <span className="break-all">{inv.email}</span><span className="text-xs">{stateWord(inv.role)}</span><span className="text-xs text-[var(--muted)]">{stateWord(inv.status)}</span>
                 {inv.status === 'pending' && <button type="button" className={btnCls} disabled={busy !== ''} onClick={() => revokeInvitation(inv.id)}>{words('adminOperationsPanel.revoke')}</button>}
               </li>
             ))}
@@ -421,7 +422,7 @@ export function AdminOperationsPanel() {
           <ul className="space-y-2 text-sm">
             {dataRequests.map(r => (
               <li key={r.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--line)] p-2">
-                <span className="break-all">{r.subjectUid}</span><span className="text-xs">{r.type}</span><span className="text-xs text-[var(--muted)]">{r.status}</span>
+                <span className="break-all">{r.subjectUid}</span><span className="text-xs">{stateWord(r.type)}</span><span className="text-xs text-[var(--muted)]">{stateWord(r.status)}</span>
                 {r.identityVerification && <span className="text-xs text-[var(--muted)]">{words('adminOperationsPanel.identity', { method: r.identityVerification.method })}</span>}
                 {(r.type === 'export' || r.type === 'access') && r.status !== 'completed' && <button type="button" className={btnCls} disabled={busy !== ''} onClick={() => runExport(r.id)}>{words('adminOperationsPanel.runExport')}</button>}
                 {r.type === 'deletion' && r.status !== 'completed' && me?.platformAdmin && <button type="button" className={btnCls} disabled={busy !== ''} onClick={() => runDeletion(r.id)}>{words('adminOperationsPanel.deleteAccount')}</button>}

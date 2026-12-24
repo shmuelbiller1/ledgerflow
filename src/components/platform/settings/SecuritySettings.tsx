@@ -1,6 +1,7 @@
 import { readUnsavedCodesFlag, writeUnsavedCodesFlag } from '../../../lib/recoveryCodesReminder';
 import { runCommand, ServerCommandError } from '../../../lib/runCommand';
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { screenLazy as lazy } from '../../../lib/screenLazy';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { Lock, ShieldCheck, AlertCircle, RefreshCw } from 'lucide-react';
 import { cn, safeConfirm } from '../../../lib/utils';
@@ -33,9 +34,10 @@ import { settingsAccessWords } from '../../../locales/areas/settings-access';
 import { useArea } from '../../../locales/useArea';
 import { fillNodes } from '../../../locales/fillNodes';
 import { screenLocale } from '../../../lib/monthTitle';
+import { stateWord } from '../../../lib/stateWord';
 type AuthenticatorFactor = Awaited<ReturnType<ReturnType<typeof multiFactor>['getFactors']>>[number];
 
-const ActiveSessionsSection = React.lazy(() => import('./ActiveSessionsSection'));
+const ActiveSessionsSection = lazy(() => import('./ActiveSessionsSection'));
 
 interface LoginAuditEntry {
   id: string;
@@ -404,7 +406,7 @@ export default function SecuritySettings() {
                     "px-2.5 py-0.5 rounded-md text-xs font-bold uppercase tracking-wider border",
                     item.active ? "bg-[var(--pos)]/10 text-[var(--pos)] border-[var(--pos)]/20" : "bg-[var(--surface)] text-[var(--muted)] border-[var(--line)]"
                   )}>
-                    {item.status}
+                    {stateWord(item.status)}
                   </span>
                 </div>
                 <p className="text-xs font-semibold text-[var(--text)] leading-relaxed">{item.desc}</p>

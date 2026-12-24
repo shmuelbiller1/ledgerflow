@@ -11,6 +11,7 @@ import InlineEdit from '../ui/InlineEdit';
 import { apiHubWords } from '../../locales/areas/api-hub';
 import { useArea } from '../../locales/useArea';
 import { fillNodes } from '../../locales/fillNodes';
+import { stateWord } from '../../lib/stateWord';
 
 async function invokeWebhookCommand<T>(
   command: string,
@@ -719,7 +720,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
                           : 'bg-[var(--warn)]/15 text-[var(--warn)]',
                     )}
                   >
-                    {d.status}
+                    {stateWord(d.status)}
                   </span>
                   <span className="font-mono font-bold text-[var(--text)]">{d.eventType}</span>
                   <span className="font-mono text-[var(--muted)]">{d.httpStatus !== null ? t('apiHubWebhooks.http', { httpStatus: d.httpStatus }) : '—'}</span>

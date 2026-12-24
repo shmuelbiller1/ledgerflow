@@ -6,6 +6,7 @@ import { adminWords } from '../../locales/areas/admin';
 import { useArea } from '../../locales/useArea';
 import { screenLocale } from '../../lib/monthTitle';
 import { serverAnswer } from '../../locales/serverAnswer';
+import { stateWord } from '../../lib/stateWord';
 
 const PLATFORM_GRANTS_ENDPOINT = '/api/v1/admin/platform-grants';
 const ADMIN_USERS_ENDPOINT = '/api/v1/admin/users';
@@ -18,7 +19,6 @@ const SCOPES = [
   { id: 'all_owned_workspaces', get label() { return adminWords.t('grantManagementPanel.allWorkspacesTheyOwnNow'); } },
   { id: 'selected_workspaces', get label() { return adminWords.t('grantManagementPanel.onlySpecificWorkspacesChooseBelow'); } },
 ] as const;
-
 interface PlatformGrantRow {
   id: string;
   uid: string;
@@ -708,7 +708,7 @@ export function GrantManagementPanel() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[var(--text)] font-medium">
                       <bdi>{label}</bdi>
-                      <span className={`ml-2 text-xs font-black uppercase tracking-widest px-1.5 py-0.5 rounded-full border ${ended ? 'bg-[var(--surface)] text-[var(--muted)] border-[var(--line)]' : 'bg-[var(--pos)]/10 text-[var(--pos)] border-[var(--pos)]/30'}`}>{g.status}</span>
+                      <span className={`ml-2 text-xs font-black uppercase tracking-widest px-1.5 py-0.5 rounded-full border ${ended ? 'bg-[var(--surface)] text-[var(--muted)] border-[var(--line)]' : 'bg-[var(--pos)]/10 text-[var(--pos)] border-[var(--pos)]/30'}`}>{stateWord(g.status)}</span>
                       <span className="ml-2 text-[var(--muted)]">{g.scope === 'all_owned_workspaces' ? t('grantManagementPanel.allOwned', { kind: g.kind, value: g.level ? ` · ${g.level}` : '' }) : t('grantManagementPanel.selected', { kind: g.kind, value: g.level ? ` · ${g.level}` : '', count: g.workspaceIds?.length ?? 0 })}</span>
                     </span>
                     <span className="text-[var(--muted)]">{t('grantManagementPanel.expires', { when: formatWhen(g.expiresAt) })}</span>

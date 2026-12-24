@@ -11209,6 +11209,32 @@
               "steps"
             ],
             "additionalProperties": false
+          },
+          "setupEmails": {
+            "type": "object",
+            "properties": {
+              "workspaceId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "on": {
+                "type": "boolean"
+              },
+              "language": {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "he"
+                ]
+              }
+            },
+            "required": [
+              "workspaceId",
+              "on",
+              "language"
+            ],
+            "additionalProperties": false
           }
         },
         "additionalProperties": false

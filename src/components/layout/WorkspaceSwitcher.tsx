@@ -8,6 +8,7 @@ import { shouldShowChoice } from '../../lib/singleChoice';
 import { BRAND_NAME } from '../../config/brand';
 import { layoutWords } from '../../locales/areas/layout';
 import { useArea } from '../../locales/useArea';
+import { stateWord } from '../../lib/stateWord';
 /**
  * The workspace switcher (K-34) in the sidebar: a button with the open workspace's name; it opens a
  * list to type in (filters by name, Hebrew too), the most recently opened first, each with your
@@ -92,7 +93,7 @@ export default function WorkspaceSwitcher({ onSelect, onNewWorkspace }: { onSele
                 onMouseDown={e => { e.preventDefault(); choose(w.id); }} onMouseEnter={() => setActive(i)}
                 className={cn('option-state min-h-11 flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg border border-transparent text-[0.8125rem] cursor-pointer')}>
                 <bdi className="truncate">{w.name}</bdi>
-                <span className="shrink-0 text-xs text-[var(--muted)]">{w.current && <span className="me-1 font-semibold text-[var(--brass-text)]">{t('workspaceSwitcher.current')}</span>}{w.role}{w.currency ? ` · ${w.currency}` : ''}</span>
+                <span className="shrink-0 text-xs text-[var(--muted)]">{w.current && <span className="me-1 font-semibold text-[var(--brass-text)]">{t('workspaceSwitcher.current')}</span>}{stateWord(w.role)}{w.currency ? ` · ${w.currency}` : ''}</span>
               </li>
             ))}
             {rows.length === 0 && <li className="px-2 py-1.5 text-xs text-[var(--muted)]">{t('workspaceSwitcher.noWorkspaceHasName')}</li>}
