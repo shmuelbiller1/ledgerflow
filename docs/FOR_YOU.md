@@ -24,6 +24,8 @@ on the agent's page, marked, with an undo button.
 
 - [ ] Default until you answer: it is built with the switch off. If you say yes, each owner of a set of books can turn it on, with an
   "always ask me above this" amount they pick. It never pays, sends, files, deletes, or changes a closed month.
+  Added 24 Dec (#1625 builds it): the amount is for one entry, so many small entries can add up to a lot. AI #1 suggests a second
+  amount for a whole day, and starting with unpaid bills, unpaid invoices and payments from customers only. Until you answer nobody can turn it on.
 
 ## 23 Dec — Who may connect the Stripe account? (#1575)
 
