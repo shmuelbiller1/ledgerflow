@@ -38,15 +38,12 @@ You said on 23 Dec: AI #1 checks each merged database update and runs it without
 
 - [x] `supabase/migrations/20261223040000_workspace_scheduled_work.sql` (from #1567) applied to the live database on 23 Dec.
 - [x] `supabase/migrations/20261223050000_dimension_nodes_default_currency.sql` (from #1570) applied to the live database on 23 Dec.
-- [ ] `supabase/migrations/20261224020000_audit_chain_head_index.sql` (from #1611, merged 24 Dec) is not on the live database yet. AI #1 in the
-  session with the database connection applies it. It adds one index, so that saves of different companies stop getting in each other's way.
-  It changes no data and can run twice. Until then saving works as before, only slower when many companies save at once.
-- [ ] `supabase/migrations/20261224030000_workspace_stock_moves_account.sql` (from #1606, merged 24 Dec) is not on the live database yet.
-  AI #1 in the session with the Supabase connector runs it. Until then the choice “moving stock moves its value too” cannot be saved; nothing else needs it.
 - [x] `supabase/migrations/20261224010000_workspace_moved_currency.sql` (from #1612) applied to the live database on 24 Dec. All 127 updates on
   `main` are now live (both lists compared). This one lets the database know the field that says books moved to another currency, and keeps browsers from changing it. It changes no data.
 - [x] `supabase/migrations/20261224020000_audit_chain_head_index.sql` (from #1611) applied to the live database on 24 Dec.
   An index only; no saved row changed.
+- [x] `supabase/migrations/20261224030000_workspace_stock_moves_account.sql` (from #1606) applied to the live database on 24 Dec.
+  It lets the database know the setting "moved stock moves its value" and keeps browsers from changing it. No data changed.
 - [x] `supabase/migrations/20261223120000_workspace_business_types.sql` (from #1589) applied to the live database on 23 Dec.
   session with the database connection. It lets the database know the new "kinds of business" field and keeps browsers from
   changing it. It changes no data and can run twice. Until then setup works, because it saves through the server; only a
