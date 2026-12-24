@@ -4,12 +4,13 @@
  */
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { after, before, describe, test } from 'node:test';
+import { after, before, describe, test, type TestContext } from 'node:test';
 import type { Request } from 'express';
+import type { PoolClient } from 'pg';
 import { commandRegistry } from '../server/commands/defaultRegistry';
 import { Firestore } from '../server/db/firestore';
 import { auditChainHeadSql } from '../server/db/pg/auditChain';
-import { waitForOwnTurn } from '../server/db/pg/ownTurn';
+import { joinHistoryWriters, waitForOwnTurn } from '../server/db/pg/ownTurn';
 import { runRegisteredCommand } from '../server/utils/commandExecutor';
 
 const url = process.env.LF_TEST_DATABASE_URL;
@@ -55,43 +56,10 @@ describe('Saves of different companies side by side (PostgreSQL)', { skip: !url 
     }
   });
 
-  test('a save that others keep overtaking takes its turn, and then nobody can overtake it', { timeout: 60_000 }, async () => {
-    const { ws } = await books();
-    const row = db.doc(`chartAccounts/${ws}-bank`);
-    let tries = 0;
-    let overtaken = 0;
-    // another save that changes what this one read, and writes the history as every save does
-    const overtake = async () => {
-      const other = await db.pool.connect();
-      try {
-        await other.query('begin');
-        await other.query("set local lock_timeout = '200ms'");
-        await other.query(`insert into public."auditLogs" (id, data) values ($1, $2)`, [randomUUID(), { workspaceId: ws, action: 'NOTE' }]);
-        await other.query(`update public."chartAccounts" set data = data || jsonb_build_object('name', $2::text) where id = $1`, [`${ws}-bank`, `Checking ${tries}`]);
-        await other.query('commit');
-        overtaken += 1;
-      } catch (err) {
-        await other.query('rollback');
-        assert.equal((err as { code?: string }).code, '55P03', 'only the wait for the turn may stop it');
-      } finally { other.release(); }
-    };
-    await db.runTransaction(async tx => {
-      tries += 1;
-      const now = await tx.get(row);
-      await overtake();
-      tx.update(row, { name: `${now.data()?.name} (saved)` });
-      tx.set(db.doc(`auditLogs/${randomUUID()}`), { workspaceId: ws, action: 'NOTE' });
-    });
-    assert.equal(tries, 7, 'six tries beside the others, then its own turn');
-    assert.equal(overtaken, 6);
-    assert.equal((await row.get()).data()?.name, 'Checking 6 (saved)', 'nothing the others saved is lost');
-  });
-
-  test('a save without a history line never holds up the others', { timeout: 60_000 }, async t => {
-    const { ws } = await books();
-    const row = db.doc(`chartAccounts/${ws}-bank`);
+  /** Every statement a transaction of `db` sends while `work` runs. */
+  async function statements(t: TestContext, work: (seen: string[]) => Promise<unknown>): Promise<string[]> {
     const seen: string[] = [];
-    const connect = db.pool.connect.bind(db.pool) as () => Promise<import('pg').PoolClient>;
+    const connect = db.pool.connect.bind(db.pool) as () => Promise<PoolClient>;
     const spy = t.mock.method(db.pool, 'connect', (async () => {
       const client = await connect();
       return new Proxy(client, { get(target, key) {
@@ -100,43 +68,128 @@ describe('Saves of different companies side by side (PostgreSQL)', { skip: !url 
         return (...args: unknown[]) => { if (key === 'query') seen.push(String(args[0])); return (value as (...rest: unknown[]) => unknown).apply(target, args); };
       } });
     }) as never);
-    const other = new Firestore({ connectionString: url, max: 1 });
+    try { await work(seen); } finally { spy.mock.restore(); }
+    return seen;
+  }
+  const isTurn = (sql: string) => sql.startsWith('lock table') && sql.includes('share row exclusive');
+
+  test('a save that others keep overtaking takes its turn, and then nobody can overtake it', { timeout: 60_000 }, async t => {
+    const { ws } = await books();
+    const row = db.doc(`chartAccounts/${ws}-bank`);
+    const others = new Firestore({ connectionString: url, max: 1 });
+    let tries = 0;
+    let last = '';
+    // another save that changes what this one read, and writes the history as every save does
+    const overtake = async (inTurn: boolean) => {
+      const other = await others.pool.connect();
+      try {
+        await other.query('begin');
+        if (inTurn) await other.query("set local lock_timeout = '200ms'");
+        await other.query(`insert into public."auditLogs" (id, data) values ($1, $2)`, [randomUUID(), { workspaceId: ws, action: 'NOTE' }]);
+        await other.query(`update public."chartAccounts" set data = data || jsonb_build_object('name', $2::text) where id = $1`, [`${ws}-bank`, `Checking ${tries}`]);
+        await other.query('commit');
+        assert.equal(inTurn, false, 'nobody saves during a turn');
+        last = `Checking ${tries}`;
+      } catch (err) {
+        await other.query('rollback');
+        if (!inTurn || (err as { code?: string }).code !== '55P03') throw err;
+      } finally { other.release(); }
+    };
     try {
-      let tries = 0;
-      await assert.rejects(db.runTransaction(async tx => {
+      await statements(t, async seen => {
+        await db.runTransaction(async tx => {
+          tries += 1;
+          const inTurn = isTurn(seen.findLast(sql => sql.startsWith('begin') || isTurn(sql)) || '');
+          const now = await tx.get(row);
+          await overtake(inTurn);
+          tx.update(row, { name: `${now.data()?.name} (saved)` });
+          tx.set(db.doc(`auditLogs/${randomUUID()}`), { workspaceId: ws, action: 'NOTE' });
+        });
+      });
+    } finally { await others.terminate(); }
+    assert.ok(tries === 7 || tries === 8, `six tries beside the others, then its own turn (${tries})`);
+    assert.equal((await row.get()).data()?.name, `${last} (saved)`, 'nothing the others saved is lost');
+  });
+
+  test('a turn does not get stuck on another save of the same company', { timeout: 30_000 }, async () => {
+    const { ws } = await books();
+    let reached: () => void = () => {};
+    const midway = new Promise<void>(resolve => { reached = resolve; });
+    // the other save holds the company's place in the history and has not written its line yet
+    const other = db.runTransaction(async tx => {
+      const head = await tx.nextAuditChainHead(ws, '0');
+      reached();
+      await new Promise(resolve => setTimeout(resolve, 300));
+      tx.set(db.doc(`auditLogs/${randomUUID()}`), { workspaceId: ws, action: 'NOTE', ...head, entryHash: 'a' });
+    });
+    await midway;
+    const client = await db.pool.connect();
+    try {
+      await client.query('begin isolation level serializable');
+      await waitForOwnTurn(client, 10_000);
+      await client.query('select pg_advisory_xact_lock(hashtext($1))', [`lf_audit_chain:${ws}`]);
+      const { rows } = await client.query<{ hash: string }>(auditChainHeadSql('public."auditLogs"'), [ws]);
+      assert.equal(rows[0]?.hash, 'a', 'the turn began after the other save, and sees it');
+    } finally { await client.query('rollback'); client.release(); }
+    await other;
+  });
+
+  test('a save without a history line never holds up the others', { timeout: 60_000 }, async t => {
+    const { ws } = await books();
+    const row = db.doc(`chartAccounts/${ws}-bank`);
+    const other = new Firestore({ connectionString: url, max: 1 });
+    let tries = 0;
+    try {
+      const seen = await statements(t, () => assert.rejects(db.runTransaction(async tx => {
         tries += 1;
         await tx.get(row);
         await other.pool.query(`update public."chartAccounts" set data = data || jsonb_build_object('name', $2::text) where id = $1`, [`${ws}-bank`, `Checking ${tries}`]);
         tx.update(row, { name: 'mine' });
-      }), /conflicted with another write/);
+      }), /conflicted with another write/));
       assert.equal(tries, 8);
-      assert.equal(seen.some(sql => sql.startsWith('lock table')), false);
-    } finally { spy.mock.restore(); await other.terminate(); }
+      assert.equal(seen.some(isTurn), false);
+    } finally { await other.terminate(); }
   });
 
   test('a turn that does not come in time is given up, and the save goes on beside the others', { timeout: 30_000 }, async () => {
     const [busy, waiting] = [await db.pool.connect(), await db.pool.connect()];
     try {
       await busy.query('begin');
-      await busy.query('lock table public."auditLogs" in row exclusive mode');
+      await joinHistoryWriters(busy);
       await waiting.query('begin isolation level serializable');
-      await waitForOwnTurn(waiting);
+      await waitForOwnTurn(waiting, 100);
       assert.equal((await waiting.query<{ ok: number }>('select 1 as ok')).rows[0].ok, 1, 'the transaction can still be used');
     } finally {
       for (const client of [waiting, busy]) { await client.query('rollback'); client.release(); }
     }
   });
 
-  test('the last history line is found by index, without reading or sorting the rest', async () => {
+  test('a session the database ends in the middle of a save fails that save, not the server', { timeout: 30_000 }, async () => {
+    const stopped = new Firestore({ connectionString: url, max: 1 });
+    try {
+      await assert.rejects(stopped.runTransaction(async tx => {
+        await tx.readRows("select set_config('idle_in_transaction_session_timeout', '50', true)", []);
+        await new Promise(resolve => setTimeout(resolve, 400));
+        await tx.readRows('select 1', []);
+      }));
+      assert.equal((await stopped.pool.query<{ ok: number }>('select 1 as ok')).rows[0].ok, 1, 'the next save gets a new session');
+    } finally { await stopped.terminate(); }
+  });
+
+  test('the last history line is found by index for companies of every size', { timeout: 60_000 }, async () => {
     const client = await db.pool.connect();
     try {
-      await client.query('begin');
-      await client.query('set local enable_seqscan = off');
-      await client.query('set local enable_sort = off');
-      const { rows } = await client.query<{ 'QUERY PLAN': string }>(`explain ${auditChainHeadSql('public."auditLogs"')}`, ['any-company']);
-      const plan = rows.map(row => row['QUERY PLAN']).join('\n');
-      assert.match(plan, /auditLogs_ws_seq_idx/);
-      assert.doesNotMatch(plan, /Sort/);
-    } finally { await client.query('rollback'); client.release(); }
+      // a copy with its indexes, so other tests' rows and saves are left alone
+      await client.query('create temp table history (like public."auditLogs" including all)');
+      await client.query(`insert into history (id, data) select w || '-' || n, jsonb_build_object('workspaceId', 'company-' || w, 'seq', n, 'entryHash', md5(n::text), 'note', repeat('x', 600))
+        from generate_series(1, 300) w, generate_series(1, case when w = 1 then 5000 else 200 end) n`);
+      await client.query('analyze history');
+      for (const company of ['company-1', 'company-7', 'company-unknown']) {
+        const { rows } = await client.query<{ 'QUERY PLAN': string }>(`explain ${auditChainHeadSql('history')}`, [company]);
+        const plan = rows.map(row => row['QUERY PLAN']).join('\n');
+        assert.match(plan, /Index Scan/, company);
+        assert.doesNotMatch(plan, /Sort|Bitmap|Seq Scan/, `${company}: the rest of the history is not read\n${plan}`);
+      }
+    } finally { await client.query('drop table if exists history'); client.release(); }
   });
 });
