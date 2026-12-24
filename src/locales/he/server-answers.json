@@ -2874,7 +2874,7 @@
   "aCheck.invalidUrl": "הכתובת אינה תקינה",
   "aCheck.invalidUuid": "המזהה אינו תקין",
   "aCheck.invalidNumberMultiple": "המספר חייב להיות כפולה של {step}",
-  "dimensions.formerNameClosedMonthWarning": "אזהרה: השמירה נותנת לחברה אחרת את השם הקודם {formerNames} של חברה עם חודש סגור. רשומות מושפעות: {entries}; חודשים: {months}. יש לשלוח confirmFormerName: true כדי לשמור את השינוי",
+  "dimensions.formerNameClosedMonthWarning": "אזהרה: השמירה נותנת לחברה אחרת את השם הקודם {formerNames} של חברה עם חודש סגור. רשומות מושפעות: {entries}; חודשים: {months}. לשמור בכל זאת?",
   "bankLineService.hasNoExchangeRateAdd": "המסמך הזה ({documentType}) ב-{money} ואין לו שער חליפין; יש להוסיף קודם את השער שלו",
   "bankLineService.exchangeRateNotAvailableRecord": "שער החליפין של {money} ביום {paidOn} אינו זמין כרגע; יש לרשום את התשלום במסמך עצמו ({documentType}) לפי השער הידוע לכם, ואז להתאים אליו את שורת הבנק הזו",
   "ruleRecording.ruleMustNameWords": "הכלל חייב לנקוב במילים משורת הבנק (לפחות שלוש אותיות או ספרות). סכום לבדו יכול לתפוס כל דבר",

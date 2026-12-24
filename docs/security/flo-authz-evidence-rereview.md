@@ -136,3 +136,9 @@ is the author's re-check, not an independent security review.
 The author re-checked the reviewed association of `userPreferences.ts`: `user.preferences` also keeps, per set of books, whether
 the person wants the setup emails and in which language. It still writes only the caller's own profile, from a browser session, and
 the server sets the day they asked. Who may use it did not change. This is the author's re-check, not an independent security review.
+
+## The question before a closed company's name moves (#1631)
+
+The author re-checked the four reviewed associations of `dimensions.ts`: only the words of one refusal changed (it asks the person,
+it no longer names a field of the request). Who may change dimensions, the workspace check and what is refused did not change. This
+is the author's re-check, not an independent security review.

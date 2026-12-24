@@ -1,4 +1,5 @@
 import { RowTable } from '../ui/RowTable';
+import { useKeptState } from '../../hooks/useKeptState';
 import { usePageSyncedState } from '../../hooks/usePageSyncedState';
 import React, { useState, useMemo } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -158,7 +159,7 @@ export default function GeneralLedgerView({ startDate: pageStartDate, endDate: p
   const [endDate, setEndDate] = usePageSyncedState(JSON.stringify([pageStartDate, pageEndDate]), pageEndDate || undefined, getLocalDateISO());
   // Follow the Reports page period when it gives one
   const [selectedAccountId, setSelectedAccountId] = useState<string>('all');
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useKeptState('generalLedger.search', '');
 
   // L-123 step 5a: the server's ledger when the loaded entries are capped; one account is picked from it
   const { ledger: wholeLedger, source } = useServerGeneralLedger(startDate, endDate);

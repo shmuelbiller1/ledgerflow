@@ -1,6 +1,7 @@
 import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
 import React, { useMemo, useState } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
 import { usePagedRows } from '../../hooks/usePagedRows';
 import { ShowMoreRows } from '../common/ShowMoreRows';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -59,7 +60,7 @@ function PaymentsView() {
   const [filesPayment, setFilesPayment] = useState<import("../../types").Payment | null>(null);
   const filesDialog = useDialog(() => setFilesPayment(null), Boolean(filesPayment));
   
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useKeptState('payments.search', '');
 
   const filteredPayments = useMemo(() => {
     const term = searchTerm.toLowerCase();

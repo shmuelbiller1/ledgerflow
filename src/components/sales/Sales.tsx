@@ -1,3 +1,4 @@
+import { useKeptState } from '../../hooks/useKeptState';
 import { useNewRecord } from '../../hooks/useNewRecord';
 import { continuing } from '../../lib/formDrafts';
 import { PartyDetailButton } from '../common/PartyDetailButton';
@@ -171,9 +172,8 @@ export default function Sales() {
   const [selectedInvoiceForWriteOff, setSelectedInvoiceForWriteOff] = useState<Invoice | null>(null);
   const [previewPdfInvoice, setPreviewPdfInvoice] = useState<Invoice | null>(null);
   const [emailInvoice, setEmailInvoice] = useState<Invoice | null>(null);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [customerSearchTerm, setCustomerSearchTerm] = useState('');
-
+  const [searchTerm, setSearchTerm] = useKeptState('sales.search', '');
+  const [customerSearchTerm, setCustomerSearchTerm] = useKeptState('customers.search', '');
   const customerBalances = useMemo(() => {
     const map: Record<string, number> = {};
     for (const row of computeCustomerBalanceSummary(customers || [], invoices || [], payments || [], creditNotes || [], homeCurrency)) {

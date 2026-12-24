@@ -2874,7 +2874,7 @@
   "aCheck.invalidUrl": "Invalid URL",
   "aCheck.invalidUuid": "Invalid UUID",
   "aCheck.invalidNumberMultiple": "Invalid number: must be a multiple of {step}",
-  "dimensions.formerNameClosedMonthWarning": "Warning: saving gives another company the former name {formerNames} of a closed company. Entries affected: {entries}; months: {months}. Send confirmFormerName: true to save this change",
+  "dimensions.formerNameClosedMonthWarning": "Warning: saving gives another company the former name {formerNames} of a closed company. Entries affected: {entries}; months: {months}. Save anyway?",
   "bankLineService.hasNoExchangeRateAdd": "This {documentType} is in {money} and has no exchange rate; add its rate first",
   "bankLineService.exchangeRateNotAvailableRecord": "The exchange rate of {money} on {paidOn} is not available right now; record the payment on the {documentType} itself with the rate you know, then match this bank line to it",
   "ruleRecording.ruleMustNameWords": "The rule must name words of the bank line (at least three letters or digits). An amount alone could catch anything",

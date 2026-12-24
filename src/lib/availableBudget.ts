@@ -4,6 +4,7 @@
  * whether this amount would go over. Spent is what the books already show on the account in that
  * period (src/lib/budgetActual.ts); the budget is the same amount the Budget vs Actual report uses.
  */
+import { monthTitle, shortMonth } from './monthTitle';
 import type { ChartAccount, Transaction } from '../types';
 import { budgetMonthAmount, computeBudgetActual, type SavedBudget } from './budgetActual';
 import { budgetPeriodMonths } from './bookAlerts';
@@ -21,16 +22,15 @@ export interface AvailableBudget {
   wouldExceed: boolean;
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const short = (month: string) => shortMonth(new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1, 1));
 
 function label(months: string[]): string {
   const [y1, m1] = [months[0].slice(0, 4), Number(months[0].slice(5, 7))];
   const last = months[months.length - 1];
-  const [y2, m2] = [last.slice(0, 4), Number(last.slice(5, 7))];
-  if (months.length === 1) return `${FULL[m1 - 1]} ${y1}`;
+  const y2 = last.slice(0, 4);
+  if (months.length === 1) return monthTitle(months[0]);
   if (months.length === 12 && m1 === 1) return y1;
-  return y1 === y2 ? `${MONTHS[m1 - 1]}–${MONTHS[m2 - 1]} ${y1}` : `${MONTHS[m1 - 1]} ${y1}–${MONTHS[m2 - 1]} ${y2}`;
+  return y1 === y2 ? `${short(months[0])}–${short(last)} ${y1}` : `${short(months[0])} ${y1}–${short(last)} ${y2}`;
 }
 
 const lastDay = (month: string) => {

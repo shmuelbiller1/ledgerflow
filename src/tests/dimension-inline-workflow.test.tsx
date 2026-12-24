@@ -529,6 +529,18 @@ describe('Inline label creation, renaming, and new dimensions across transaction
     assert.equal(screen.queryByRole('button', { name: /Rename Property label/ }), null);
   });
 
+  test('EASY-5: an entry in books without labels asks for none, and one button brings the fields', () => {
+    useLedgerStore.setState({ dimensionNodes: [], projects: [], transactions: [] });
+    const tx = makeTransaction({ id: 'tx-plain', workspaceId: 'component-workspace', date: '2026-06-15', totalAmountCents: 8000,
+      lines: [{ accountId: 'util', accountName: 'Utilities', amountCents: 8000 }, { accountId: 'bank', accountName: 'Checking', amountCents: -8000 }] });
+    render(<TransactionEditModal isOpen transaction={tx} accounts={accounts} onClose={() => {}} onUpdate={() => {}} />);
+    assert.equal(screen.queryByLabelText('Property for line 1'), null);
+    fireEvent.click(screen.getByRole('button', { name: 'Add a label (company, project …)' }));
+    assert.ok(screen.getByLabelText('Property for line 1'));
+    assert.ok(screen.getByLabelText('Property for line 2'));
+    assert.equal(screen.queryByRole('button', { name: 'Add a label (company, project …)' }), null);
+  });
+
   test('TransactionEditModal only inherits the header project for lines without project labels', async () => {
     useLedgerStore.setState({ projects: [{ id: 'proj_alpha', name: 'Alpha' }] as ReturnType<typeof useLedgerStore.getState>['projects'] });
     const tx = makeTransaction({

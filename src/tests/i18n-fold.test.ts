@@ -58,14 +58,14 @@ const COUNTS: Record<string, number> = {
   'reports-more8': 22,
   'reports-more9': 50,
   'reports-main': 472, // the label picker's six rows moved to `common`: a list screen reads them too (D-62)
-  overview: 63,
+  overview: 72,
   onboarding: 71,
   setup: 56,
   'screen-forensics-audit': 32,
   'screen-forensics-audit-trail': 22,
   'screen-forensics-data-health': 17,
   'screen-help-view': 20,
-  'screen-overview-dashboard': 28,
+  'screen-overview-dashboard': 10,
   'screen-planning-budgets': 51,
   'screen-planning-forecast': 31,
   'screen-settings': 17,
@@ -138,11 +138,11 @@ describe('I18N-2: the folded tables', () => {
     assert.equal(REPORT_STRINGS_7.length, 93);
     assert.equal(REPORT_STRINGS_8.length, 22);
     assert.equal(REPORT_STRINGS_9.length, 50);
-    assert.equal(OVERVIEW_TRANSLATIONS.length, 63);
+    assert.equal(OVERVIEW_TRANSLATIONS.length, 72);
     assert.equal(ONBOARDING_STRINGS.length, 71);
     assert.equal(SETUP_TRANSLATIONS.length, 56);
     assert.equal(SCREEN_TEXT_PARTS.length, 14, 'the screens’ text parts');
-    assert.equal(SCREEN_TEXT_PARTS.reduce((total, part) => total + part.strings.length, 0), 455, 'their rows');
+    assert.equal(SCREEN_TEXT_PARTS.reduce((total, part) => total + part.strings.length, 0), 437, 'their rows');
     // the shared table is first in the bundle, as it was: a key listed twice kept the first copy
     assert.equal(REPORTS_TRANSLATION_BUNDLE.strings[0].key, SHARED_REPORT_STRINGS[0].key);
     assert.equal(REPORTS_TRANSLATION_BUNDLE.strings.at(-1)?.key, MORE_REPORT_STRINGS.at(-1)?.key);

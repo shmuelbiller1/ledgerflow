@@ -126,7 +126,7 @@ describe('Start here and unfinished work (EASY-3, EASY-4, EASY-6)', () => {
 
   test('setup checklist can be reopened from another page and its dismissal flags are cleared before mounting', () => {
     const uid = useAuthStore.getState().user!.uid;
-    localStorage.setItem('lf_checklist_dismissed_component-workspace', 'true');
+    localStorage.setItem(startHereDismissedKey(uid, 'component-workspace'), 'true');
     localStorage.setItem(firstWeekStorageKey(uid, 'component-workspace'), 'dismissed');
     useUIStore.setState({ activeTab: 'sales' as never });
     render(<UnfinishedWorkPanel />);
@@ -137,7 +137,7 @@ describe('Start here and unfinished work (EASY-3, EASY-4, EASY-6)', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Open setup checklist' }));
       assert.equal(reopened, 1);
       assert.equal(useUIStore.getState().activeTab, 'dashboard');
-      assert.equal(localStorage.getItem('lf_checklist_dismissed_component-workspace'), null);
+      assert.equal(localStorage.getItem(startHereDismissedKey(uid, 'component-workspace')), null);
       assert.equal(localStorage.getItem(firstWeekStorageKey(uid, 'component-workspace')), null);
     } finally { window.removeEventListener('ledgerflow:setup-reopen', listener); }
   });
