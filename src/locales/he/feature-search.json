@@ -143,5 +143,10 @@
   "draft.estimate": "הצעת מחיר",
   "draft.purchase-order": "הזמנת רכש",
   "draft.new": "{form} – מסמך חדש",
-  "draft.change": "שינויים: {form}"
+  "draft.change": "שינויים: {form}",
+  "record.invoice": "חשבונית",
+  "record.bill": "חשבון ספק",
+  "record.customer": "לקוח",
+  "record.vendor": "ספק",
+  "bookmark.record": "סימנייה: {name}"
 }

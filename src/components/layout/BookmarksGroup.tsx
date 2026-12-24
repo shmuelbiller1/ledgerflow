@@ -3,8 +3,11 @@ import { Star } from 'lucide-react';
 import { APP_TABS, isTabVisible } from '../../config/registry';
 import { pageLabel } from '../../config/pageLabels';
 import { currentPage } from '../../lib/pinnedPages';
-import { bookmarkKey, bookmarkStorageKey, MAX_BOOKMARKS, reorderBookmark, validBookmark } from '../../lib/bookmarks';
-import type { Bookmark } from '../../lib/bookmarks';
+import { BOOKMARK_RECORDS, bookmarkKey, bookmarkStorageKey, MAX_BOOKMARKS, recordBookmark, reorderBookmark, validBookmark } from '../../lib/bookmarks';
+import type { Bookmark, BookmarkRecord } from '../../lib/bookmarks';
+import { featureSearch } from '../../locales/areas/featureSearch';
+import { useArea } from '../../locales/useArea';
+import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { useBookmarks, BOOKMARK_REGISTRY } from '../../hooks/useBookmarks';
@@ -28,10 +31,21 @@ function ScopedBookmarks({ uid, workspaceId, expanded }: { uid: string; workspac
   const language = useUIStore(s => s.language);
   const isAdmin = useAuthStore(s => s.isAdmin), developerMode = useUIStore(s => s.developerMode);
   const modules = useAuthStore(s => s.getCurrentWorkspace()?.modules);
-  const page = validBookmark(currentPage({ activeTab, activeReportTab, activeSettingsTab }), registry);
+  const t = useArea(featureSearch);
+  const shownRecord = useUIStore(s => s.shownRecord);
+  const invoices = useLedgerStore(s => s.invoices), bills = useLedgerStore(s => s.bills), customers = useLedgerStore(s => s.customers), vendors = useLedgerStore(s => s.vendors);
+  // the name comes from the open books, never from what the browser kept; until the list is read it says only what it is
+  const recordName = ({ type, id }: BookmarkRecord) => {
+    const name = type === 'invoice' ? invoices?.find(i => i.id === id)?.number : type === 'bill' ? bills?.find(b => b.id === id)?.number
+      : (type === 'customer' ? customers : vendors)?.find(p => p.id === id)?.name;
+    return [t(`record.${type}`), name].filter(Boolean).join(' ');
+  };
+  const recordPage = shownRecord && (BOOKMARK_RECORDS as readonly string[]).includes(shownRecord.type) ? validBookmark(recordBookmark(shownRecord as BookmarkRecord), registry) : null;
+  const page = recordPage || validBookmark(currentPage({ activeTab, activeReportTab, activeSettingsTab }), registry);
   const starred = page && pages.some(p => bookmarkKey(p) === bookmarkKey(page));
   const catalog = featureCatalog({ language, modules, isOwner: isAdmin, developerMode });
   const labelFor = (target: Bookmark) => {
+    if (target.record) return recordName(target.record);
     if (target.action) {
       const entry = catalog.find(item => item.actionId === target.action);
       return entry?.labels[language] || entry?.labels.en || target.action;
@@ -52,6 +66,11 @@ function ScopedBookmarks({ uid, workspaceId, expanded }: { uid: string; workspac
     if (!current() || !canOpen(target)) return;
     if (target.action) {
       resolveBookmarkTarget({ actionId: target.action as FeatureActionId });
+      if (window.innerWidth < 1024 && useUIStore.getState().isSidebarOpen) useUIStore.getState().toggleSidebar();
+      return;
+    }
+    if (target.record) {
+      useUIStore.getState().openRecord(target.record);
       if (window.innerWidth < 1024 && useUIStore.getState().isSidebarOpen) useUIStore.getState().toggleSidebar();
       return;
     }
@@ -97,11 +116,11 @@ function ScopedBookmarks({ uid, workspaceId, expanded }: { uid: string; workspac
     ids: visibleIds, labelFor: labelOf, onMove: moveTo,
     onStep: (id, delta) => { const next = reorderBookmark(pages, id, delta); if (next === pages) return false; save(next); return true; },
   });
-  const label = page ? pageLabel(page, language) : '';
+  const label = page ? labelFor(page) : '';
   const actionLabel = (target: Bookmark) => labelFor(target);
   return <section aria-label="Bookmarks" className="min-w-0 space-y-1">
     {expanded && <h2 className="text-xs font-bold">Bookmarks</h2>}
-    <button type="button" disabled={!page} aria-label={expanded ? `${starred ? 'Bookmarked' : 'Bookmark this page'}: ${label}` : `${starred ? 'Remove bookmark for' : 'Bookmark'} ${label}`} aria-pressed={Boolean(starred)} onClick={toggle} className="option-state min-h-11 w-full flex items-center gap-2 rounded-lg border border-[var(--line)] px-1 text-[var(--text)]" title={label}><Star size={16} aria-hidden="true" fill={starred ? 'currentColor' : 'none'} />{expanded && <span className="text-xs truncate">{starred ? 'Bookmarked' : 'Bookmark this page'}</span>}</button>
+    <button type="button" disabled={!page} aria-label={expanded ? `${starred ? 'Bookmarked' : 'Bookmark this page'}: ${label}` : `${starred ? 'Remove bookmark for' : 'Bookmark'} ${label}`} aria-pressed={Boolean(starred)} onClick={toggle} className="option-state min-h-11 w-full flex items-center gap-2 rounded-lg border border-[var(--line)] px-1 text-[var(--text)]" title={label}><Star size={16} aria-hidden="true" fill={starred ? 'currentColor' : 'none'} />{expanded && <span className="text-xs truncate">{starred ? 'Bookmarked' : page?.record ? t('bookmark.record', { name: label }) : 'Bookmark this page'}</span>}</button>
     {expanded && pages.length === 0 && <p className="text-xs text-[var(--muted)]">Star a page to return here.</p>}
     {expanded && <ol className="space-y-1">{visible.map(target => { const key = bookmarkKey(target), name = actionLabel(target), index = pages.findIndex(p => bookmarkKey(p) === key); return <li key={key} className="min-w-0">
       <button type="button" {...reorder.itemProps(key)} onClick={() => open(target)} className="min-h-11 w-full text-start text-xs break-words link-affordance rounded-lg px-1" aria-label={`Open bookmark ${name}`}>{name}</button>
