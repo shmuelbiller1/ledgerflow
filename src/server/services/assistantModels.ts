@@ -61,6 +61,14 @@ export function assistantModels(env: Record<string, string | undefined> = proces
   };
 }
 
+/** The model that proposes a new business's setup, and its thinking level. No model named: setup by AI is not offered. */
+export function setupModel(env: Record<string, string | undefined> = process.env, day = new Date().toISOString().slice(0, 10)): { model: string; thinking?: string } | null {
+  const model = env.ASSISTANT_MODEL_SETUP?.trim().toLowerCase();
+  if (!model || !isApprovedModel(model, env, day)) return null;
+  const thinking = env.ASSISTANT_MODEL_SETUP_THINKING?.trim().toLowerCase();
+  return { model, ...(thinking && /^[a-z]{2,10}$/.test(thinking) ? { thinking } : {}) };
+}
+
 const HIGH_RISK = /\b(delete|deleting|remove|void|voiding|write ?offs?|writing off|written off|reverse|reversing|reversal|merge|merging|refund|dispose|disposal|revalue|close (the |a )?(period|month|year|books)|all|every|bulk)\b/i;
 const ACTIONS = /\b(create|record|make|add|set ?up|move|write ?off|fix|delete|remove|send|pay|post|change|update|edit|cancel|void|refund|approve|reconcile|draft|apply|transfer|issue|merge|reverse|split)\b/gi;
 const CHAIN = /\b(then|after that|afterwards|and also|for each|followed by)\b/i;
@@ -121,4 +129,10 @@ export function routedModelClient(gemini: ModelClient | null, env: Record<string
 export function routedOcrModelClient(gemini: ModelClient | null, env: Record<string, string | undefined> = process.env): ModelClient | null {
   const { ocr } = assistantModels(env);
   return clientForModels(gemini, env, [ocr], [ocr]);
+}
+
+/** A client restricted to the setup model. */
+export function routedSetupModelClient(gemini: ModelClient | null, env: Record<string, string | undefined> = process.env): ModelClient | null {
+  const model = setupModel(env)?.model ?? '';
+  return clientForModels(gemini, env, [model], [model]);
 }

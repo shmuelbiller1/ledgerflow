@@ -21,7 +21,8 @@ import { fxRouter } from "./src/server/routes/fxRoutes";
 import { aiRouter } from "./src/server/routes/aiRoutes";
 import { reportRouter, balanceRouter } from "./src/server/routes/reportRoutes";
 import { accountRouter } from "./src/server/routes/accountRoutes";
-import { workspaceRouter } from "./src/server/routes/workspaceRoutes"; import { registerSandboxRoutes } from "./src/server/routes/sandboxRoutes"; import { registerNamedApprovalRoutes } from "./src/server/routes/namedApprovalRoutes"; import { registerFloQualityRoutes } from "./src/server/routes/floQualityRoutes";
+import { workspaceRouter } from "./src/server/routes/workspaceRoutes"; import { registerSandboxRoutes } from "./src/server/routes/sandboxRoutes";
+import { registerSetupPlanRoutes } from "./src/server/routes/setupPlanRoutes"; import { registerNamedApprovalRoutes } from "./src/server/routes/namedApprovalRoutes"; import { registerFloQualityRoutes } from "./src/server/routes/floQualityRoutes";
 import { invitePublicRouter } from "./src/server/routes/invitePublicRoutes";
 import { emailWebhookRouter } from "./src/server/routes/emailRoutes";
 import { publicInvoiceRouter } from "./src/server/routes/publicInvoiceRoutes"; import { publicFreeInvoiceRouter } from "./src/server/routes/publicFreeInvoiceRoutes"; import { registerSellerRoutes } from "./src/server/routes/sellerRoutes"; import { registerGroupDashboardRoutes } from "./src/server/routes/groupDashboardRoutes"; import { registerAdminOperationsRoutes } from "./src/server/routes/adminOperationsRoutes";
@@ -133,7 +134,7 @@ async function buildApp(): Promise<{ app: ExpressApp; port: number }> {
   registerAuthRoutes(app, routeContext);
   // Mount kernel routes
   app.use("/api/v1/reports", apiAuthenticate, reportRouter);
-  registerSandboxRoutes(app, apiAuthenticate); registerNamedApprovalRoutes(app, apiAuthenticate); registerFloQualityRoutes(app, apiAuthenticate); // SBX-1 sandbox addresses, F09 named-workspace approval and FLO-Q feedback/quality views: before /api/v1/workspaces, which would otherwise answer 404 for them
+  registerSandboxRoutes(app, apiAuthenticate); registerSetupPlanRoutes(app, apiAuthenticate); registerNamedApprovalRoutes(app, apiAuthenticate); registerFloQualityRoutes(app, apiAuthenticate); // SBX-1 sandbox addresses, F09 named-workspace approval and FLO-Q feedback/quality views: before /api/v1/workspaces, which would otherwise answer 404 for them
   app.use("/api/v1/workspaces", apiAuthenticate, workspaceRouter);
   app.use("/api/v1/account", apiAuthenticate, accountRouter);
   app.use("/api/v1/commands", apiAuthenticate, commandRouter).use("/api/v1/transactions", apiAuthenticate, transactionRouter);

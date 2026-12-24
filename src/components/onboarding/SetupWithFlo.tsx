@@ -1,0 +1,142 @@
+import React, { useEffect, useId, useState } from 'react';
+import { toast } from 'sonner';
+import { Sparkles, X } from 'lucide-react';
+import { SETUP_AI_CREDITS } from '../../lib/aiCredits';
+import { describeError } from '../../lib/errorRemedies';
+import { guestSession } from '../../lib/db/guestDatabase';
+import { setupText, setupTextWith } from '../../lib/i18n/setupTranslations';
+import type { UiLanguage } from '../../lib/i18n/uiLanguage';
+import { runCommand } from '../../lib/runCommand';
+import type { SetupFile } from '../../lib/setupFiles';
+import type { SetupPlan } from '../../lib/setupPlan';
+import ExpandableSection from '../ui/ExpandableSection';
+import FileField from '../ui/FileField';
+import SetupPlanView from './SetupPlanView';
+
+const MAX_FILES = 6, MAX_FILE_CHARS = 120_000, MAX_STORY = 8_000;
+/** Longer than the server works on one plan, so its own answer always arrives first. */
+const WAIT_MS = 65_000;
+
+interface Props {
+  workspaceId: string;
+  currency: string;
+  hasAccounts: boolean;
+  language: UiLanguage;
+  /** Saving began: the wizard stays open until it is finished. */
+  onStarted: () => void;
+  onSaved: () => Promise<void>;
+}
+
+/** AI-assisted setup: the person tells about the business, reviews Flo's plan, answers its questions and only then saves it. */
+export default function SetupWithFlo({ workspaceId, currency, hasAccounts, language, onStarted, onSaved }: Props) {
+  const t = (key: Parameters<typeof setupText>[0]) => setupText(key, language);
+  const id = useId();
+  const path = `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/setup-plan`;
+  const [credits, setCredits] = useState<number | null>(null);
+  const [story, setStory] = useState('');
+  const [files, setFiles] = useState<SetupFile[]>([]);
+  const [plan, setPlan] = useState<SetupPlan | null>(null);
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  /** answers already sent, so a later plan does not forget them */
+  const [answered, setAnswered] = useState<Array<{ ask: string; answer: string }>>([]);
+  const [busy, setBusy] = useState<'plan' | 'save' | null>(null);
+
+  useEffect(() => {
+    if (guestSession()) return;
+    let here = true;
+    // not offered, or no answer: the wizard is complete without this part
+    runCommand<{ offered: boolean; creditsLeft: number }>({ path, method: 'GET' }).then(r => { if (here && r?.offered) setCredits(r.creditsLeft); }).catch(() => undefined);
+    return () => { here = false; };
+  }, [path]);
+
+  if (credits === null || (credits < 1 && !plan)) return null;
+
+  const attempt = async (what: 'plan' | 'save', action: () => Promise<void>) => {
+    setBusy(what);
+    try { await action(); } catch (err) {
+      const described = describeError(err, what === 'save' ? 'update' : 'load', language);
+      toast.error(described.title, { description: described.remedy });
+    } finally { setBusy(null); }
+  };
+
+  const addFiles = async (picked: File[]) => {
+    const { readSetupFile } = await import('../../lib/setupFileUpload');
+    const read: SetupFile[] = [];
+    for (const file of picked) {
+      const got = await readSetupFile(file).catch(() => null);
+      if (!got) toast.error(setupTextWith('setup.ai.fileUnreadable', language, { name: file.name }));
+      else if (got.text.length > MAX_FILE_CHARS) toast.error(setupTextWith('setup.ai.fileTooLong', language, { name: file.name }));
+      else read.push(got);
+    }
+    if (files.length + read.length > MAX_FILES) toast.error(t('setup.ai.tooManyFiles'));
+    setFiles(all => [...all.filter(f => !read.some(r => r.name === f.name)), ...read].slice(0, MAX_FILES));
+  };
+
+  const ask = () => attempt('plan', async () => {
+    const fresh = Object.entries(answers).flatMap(([question, answer]) => (answer.trim() ? [{ ask: question, answer: answer.trim() }] : []));
+    const all = [...answered, ...fresh].slice(-12);
+    const result = await runCommand<{ plan: SetupPlan; creditsLeft: number }>({ path, method: 'POST', timeoutMs: WAIT_MS, body: { story: story.trim(), files, answers: all, ...(plan ? { previous: plan } : {}) } });
+    setPlan(result.plan); setCredits(result.creditsLeft); setAnswered(all); setAnswers({});
+  });
+
+  const save = () => attempt('save', async () => {
+    if (!plan) return;
+    onStarted();
+    const { applySetupPlan } = await import('../../lib/setupPlanApply');
+    const done = await applySetupPlan(workspaceId, plan, currency);
+    toast.success(setupTextWith('setup.ai.saved', language, { accounts: done.accounts, labels: done.labels, values: done.values, rules: done.rules }));
+    if (done.notSaved) toast.warning(setupTextWith('setup.ai.notSaved', language, { count: done.notSaved }));
+    await onSaved();
+  });
+
+  const startOver = () => { setPlan(null); setAnswers({}); setAnswered([]); };
+  const creditLine = <p className="text-xs text-[var(--muted)]">{setupTextWith('setup.ai.credit', language, { left: credits, total: SETUP_AI_CREDITS })}</p>;
+
+  return (
+    <ExpandableSection defaultOpen dataTestId="setup-with-flo" title={<span className="flex items-center gap-2 font-semibold"><Sparkles size={18} aria-hidden="true" /> {t('setup.ai.heading')}</span>}>
+      <div className="space-y-4" aria-busy={busy !== null}>
+        {!plan ? (
+          <>
+            <p className="text-sm text-[var(--muted)]">{t('setup.ai.intro')}</p>
+            <div className="space-y-1">
+              <label htmlFor={`${id}-story`} className="micro-label">{t('setup.ai.story')}</label>
+              <textarea id={`${id}-story`} dir="auto" rows={6} maxLength={MAX_STORY} className="input-field w-full px-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-sm"
+                placeholder={t('setup.ai.storyExample')} value={story} onChange={e => setStory(e.target.value)} />
+            </div>
+            <div className="space-y-1">
+              <label htmlFor={`${id}-files`} className="micro-label">{t('setup.ai.files')}</label>
+              <FileField id={`${id}-files`} multiple accept=".csv,.tsv,.txt,.xlsx" aria-describedby={`${id}-files-hint`}
+                onChange={e => { const picked = [...(e.target.files ?? [])]; e.target.value = ''; void addFiles(picked); }} />
+              <p id={`${id}-files-hint`} className="text-xs text-[var(--muted)]">{t('setup.ai.filesHint')}</p>
+              {files.length > 0 && (
+                <ul className="flex flex-wrap gap-2">
+                  {files.map(f => (
+                    <li key={f.name} className="flex items-center gap-1 ps-3 rounded-lg border border-[var(--line)] text-sm">
+                      <span dir="auto">{f.name}</span>
+                      <button type="button" className="min-h-11 min-w-11 flex items-center justify-center" aria-label={setupTextWith('setup.ai.removeFile', language, { name: f.name })}
+                        onClick={() => setFiles(all => all.filter(x => x !== f))}><X size={16} aria-hidden="true" /></button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            {creditLine}
+            <button type="button" className="btn-primary min-h-11 bg-[var(--text)] text-[var(--surface)]" onClick={ask} disabled={busy !== null || !story.trim()}>{t('setup.ai.ask')}</button>
+          </>
+        ) : (
+          <>
+            <SetupPlanView plan={plan} language={language} answers={answers} onAnswer={(question, answer) => setAnswers(all => ({ ...all, [question]: answer }))} />
+            {hasAccounts && <p className="text-sm">{t('setup.ai.replaces')}</p>}
+            {creditLine}
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className="btn-primary min-h-11 bg-[var(--text)] text-[var(--surface)]" onClick={save} disabled={busy !== null}>{busy === 'save' ? t('setup.saving') : t('setup.ai.use')}</button>
+              {credits >= 1 && <button type="button" className="btn-tonal min-h-11" onClick={ask} disabled={busy !== null || !Object.values(answers).some(a => a.trim())}>{t('setup.ai.again')}</button>}
+              <button type="button" className="btn-tonal min-h-11" onClick={startOver} disabled={busy !== null}>{t('setup.ai.startOver')}</button>
+            </div>
+          </>
+        )}
+        <p role="status" className="text-sm">{busy === 'plan' ? t('setup.ai.working') : ''}</p>
+      </div>
+    </ExpandableSection>
+  );
+}

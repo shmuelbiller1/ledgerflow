@@ -18,6 +18,7 @@ import { businessKinds } from '../../lib/businessKinds';
 import { withLabelRole } from '../../lib/labelRoles';
 import type { DimensionDefinition } from '../../types';
 import { BusinessKindsField, ChartTemplatesField, LabelChoicesField } from './SetupChoices';
+import SetupWithFlo from './SetupWithFlo';
 import { labelChoices, namesOf, type ChosenLabel } from './setupLabels';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
@@ -199,6 +200,8 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
         {step === 0 && (
           <section className="space-y-4" aria-labelledby="setup-business">
             <h2 id="setup-business" className="text-lg font-semibold">{t('setup.business.heading')}</h2>
+            <SetupWithFlo workspaceId={workspace.id} currency={currency} hasAccounts={accounts.length > 0} language={language} onStarted={onStarted}
+              onSaved={async () => { await call('setup-complete'); setStep(2); }} />
             <BusinessKindsField kinds={kinds} onToggle={toggleKind} language={language} />
             {/* EU-A4: people moving from another package start with their own books, not a blank set */}
             <div className="rounded-lg border border-[var(--line)] bg-[var(--ink)] p-3 text-sm flex flex-wrap items-center gap-3" data-testid="setup-coming-from">
