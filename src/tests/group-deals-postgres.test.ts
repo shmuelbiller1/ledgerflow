@@ -72,4 +72,27 @@ describe('deals inside and outside a group', { skip: !process.env.LF_TEST_DATABA
     // the cost of the goods was not undone: 60.00 of cost stays in May's and the year's own books, June has none
     assert.deepEqual([june.income, june.cogs, june.eliminated.unrealizedProfit ?? 0], [0, 60_00, 0]);
   });
+
+  test('of goods from two sales, the one that was sent back leaves no profit in stock; a fee takes no cost of goods', async () => {
+    const code = String((await holding.rows('chartAccounts')).find(a => a.role === 'inventory' || /inventory/i.test(a.name))!.code);
+    const sell = async (date: string, price: number, cost: number) => {
+      const sale = await deal(works, holding, price, date, ['4000', code]);
+      await works.entry(date, 'Cost of the goods', [['5000', cost], [code, -cost]]);
+      return sale;
+    };
+    const profitInStock = async (from: string, to: string) => (await total(from, to)).eliminated.unrealizedProfit ?? 0;
+    // 100.00 of goods that cost 60.00 and 200.00 that cost 120.00: 40.00 and 80.00 of profit. Maple undoes the first.
+    const first = await sell('2026-07-05', 100_00, 60_00);
+    await sell('2026-07-06', 200_00, 120_00);
+    assert.equal(await profitInStock('2026-07-01', '2026-07-10'), 120_00);
+    await holding.run('journal.reverse', { id: first.targetTxId, reversalDate: '2026-07-20' });
+    assert.equal(await profitInStock('2026-07-01', '2026-07-31'), 80_00);
+    // on one day fees, undone and not, and goods for 200.00 that cost 120.00: 80.00 more
+    for (const undone of [true, true, true, false, false]) {
+      const fee = await deal(works, holding, 100_00, '2026-08-10', ['4000', '5000']);
+      if (undone) for (const [c, id] of [[works, fee.sourceTxId], [holding, fee.targetTxId]] as const) await c.run('journal.reverse', { id, reversalDate: '2026-08-12' });
+    }
+    await sell('2026-08-10', 200_00, 120_00);
+    assert.equal(await profitInStock('2026-08-01', '2026-08-31'), 160_00);
+  });
 });

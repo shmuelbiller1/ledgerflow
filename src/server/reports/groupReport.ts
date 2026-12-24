@@ -146,7 +146,9 @@ type ReadMember = Omit<GroupMember, 'share'> & { equityWhenBought: number | null
   chart: LineAccount[]; sections: Record<LineSection, Record<string, number>>;
   icSales: IntercompanyGoodsSale[]; icPurchases: IntercompanyGoodsPurchase[]; inventoryOnHand: number; inventoryOpening: number };
 
-interface IntercompanyGoodsSale { id: string; pairId: string; buyer: string; date: string; undoneOn?: string; incomeCents: number; cogsCents: number }
+interface IntercompanyGoodsSale { id: string; pairId: string; buyer: string; date: string; undoneOn?: string; incomeCents: number;
+  /** what the goods cost the seller; looked for when it is asked, so that only a sale of goods takes a cost entry of its day */
+  costCents: () => number }
 interface IntercompanyGoodsPurchase { id: string; pairId: string; seller: string; date: string; undoneOn?: string; inventoryCents: number }
 
 const DOCUMENT_LINKS = ['invoiceId', 'cogsForInvoiceId', 'deliveryId', 'creditNoteId', 'billId', 'orderId'];
@@ -208,12 +210,13 @@ async function memberFigures(db: Firestore, workspaceId: string, startDate: stri
     chosen.forEach(tx => used.add(tx.id));
     return chosen.reduce((sum, tx) => sum + sumWhere(tx, isCogsAccount), 0);
   };
+  const costOf = (sale: Transaction) => { let found: number | undefined; return () => (found ??= linkedCost(sale)); };
   const isIncomeAccount = (acc: ChartAccount) => ['income', 'revenue', 'other_income'].includes(String(acc.type));
   const goodsDeals = groupDealings.filter(tx => !tx.metadata?.isReversal);
   const icSales: IntercompanyGoodsSale[] = goodsDeals
     .map(tx => ({ tx, income: -sumWhere(tx, isIncomeAccount) }))
     .filter(x => x.income > 0)
-    .map(({ tx, income }) => ({ id: tx.id, pairId: pairOf(tx), buyer: otherCompany(tx), date: dayOf(tx), ...undoneOn(tx), incomeCents: income, cogsCents: linkedCost(tx) }));
+    .map(({ tx, income }) => ({ id: tx.id, pairId: pairOf(tx), buyer: otherCompany(tx), date: dayOf(tx), ...undoneOn(tx), incomeCents: income, costCents: costOf(tx) }));
   const icPurchases: IntercompanyGoodsPurchase[] = goodsDeals
     .map(tx => ({ id: tx.id, pairId: pairOf(tx), seller: otherCompany(tx), date: dayOf(tx), ...undoneOn(tx), inventoryCents: sumWhere(tx, isInventoryAccount) }))
     .filter(x => x.inventoryCents !== 0);
@@ -348,19 +351,20 @@ export async function groupSummary(db: Firestore, input: { uid: string; groupId:
       if (bought <= 0) continue;
       const onHand = toReport(buyer, through === 'closing' ? buyer.inventoryOnHand : buyer.inventoryOpening, 'closing');
       const held = Math.min(1, Math.max(0, onHand) / bought);
-      const inventoryOf = new Map(buyer.icPurchases.map(p => [p.id, p.inventoryCents]));
+      const inventoryOf = new Map(buyer.icPurchases.filter(counts).map(p => [p.id, p.inventoryCents]));
       const profit = added.reduce((sum, seller) => sum + seller.icSales
         .filter(x => x.buyer === buyer.workspaceId && counts(x) && (inventoryOf.get(x.pairId) || 0) > 0)
         .reduce((ss, x) => {
           const inventoryReport = toReport(buyer, inventoryOf.get(x.pairId) || 0, 'average');
           const incomeReport = toReport(seller, x.incomeCents, 'average');
           const goodsPart = incomeReport > 0 ? Math.min(1, inventoryReport / incomeReport) : 0;
-          return ss + toReport(seller, Math.round((x.incomeCents - x.cogsCents) * goodsPart), 'average');
+          return ss + toReport(seller, Math.round((x.incomeCents - x.costCents()) * goodsPart), 'average');
         }, 0), 0);
       total += Math.round(profit * held);
     }
     return total;
   };
+  // the end first: the sales that stand then take their cost entries before those undone in the period
   const unrealizedProfit = unrealizedAt('closing');
   const unrealizedChange = unrealizedProfit - unrealizedAt('opening');
   const goodsBought = added.reduce((sum, buyer) => sum + buyer.icPurchases
