@@ -47,6 +47,8 @@ interface EntityInput {
   categoryName?: string;
   status?: string;
   forceSend?: boolean;
+  /** the invoice or bill as its form showed it when opened; sent with the save, never saved (see changedSinceOpened) */
+  openedAs?: object;
   lines?: { accountId?: string; accountName?: string }[];
 }
 
@@ -110,6 +112,13 @@ function documentDataAndOverride(data: Record<string, unknown>): { document: Rec
       ? { override: { reason: creditLimitOverride.reason } }
       : {}),
   };
+}
+
+/** The opened document's own values of the fields this save sends, and when it was last changed. */
+function asOpened(openedAs: object | undefined, data: Record<string, unknown>): { opened?: Record<string, unknown> } {
+  const from = (openedAs || {}) as Record<string, unknown>;
+  if (!from.updatedAt) return {};
+  return { opened: Object.fromEntries([...Object.keys(data).filter(key => key !== 'updatedAt'), 'updatedAt'].map(key => [key, from[key] ?? null])) };
 }
 
 export function useEntityOperations() {
@@ -503,7 +512,7 @@ export function useEntityOperations() {
     const sampleSession = guestSession();
     const { attempt, seq } = beginAttempt(id, identity);
     try {
-      const { forceSend, ...changes } = updates || {};
+      const { forceSend, openedAs, ...changes } = updates || {};
       const snapshot = path === 'invoices' ? attempt.invoiceUpdateSnapshot : undefined;
       const finalData: Record<string, unknown> = snapshot
         ? snapshot.finalData
@@ -542,6 +551,7 @@ export function useEntityOperations() {
             id,
             data: document,
             postingDay: attempt.postingDay,
+            ...asOpened(openedAs, document),
             ...(override ? { creditLimitOverride: override } : {}),
           },
           { sampleSession, localRecord: finalData, operationId: attempt.operationId },
@@ -560,7 +570,7 @@ export function useEntityOperations() {
         await runDocumentCommand(
           'bill.update',
           currentWorkspaceId,
-          { id, data: finalData, postingDay: attempt.postingDay },
+          { id, data: finalData, postingDay: attempt.postingDay, ...asOpened(openedAs, finalData) },
           { sampleSession, localRecord: finalData, operationId: attempt.operationId },
         );
         for (const vendId of new Set(
