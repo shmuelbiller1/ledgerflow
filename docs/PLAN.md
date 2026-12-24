@@ -682,6 +682,17 @@ for Flo. The groups below are AI #1's default:
 - **No switch, it always asks:** paying anyone, payroll, refunds, sending, filing, deleting, bank and tax details, access, a closed month. The
   screen shows these with a lock and one line that says why.
 
+**Where the switches are: where they are needed (owner, 24 Dec).** It is one setting, shown in more than one place; a change in one shows in all.
+
+- **Settings:** the full list, for Flo and for each connected app.
+- **Inside Flo:** the same list for Flo, one press away in the chat.
+- **Where the question comes up:** when the owner accepts work that waited only because its kind is off, one line under it offers "Let Flo do this
+  by itself next time". When it waited because of the amount, the line offers to change the amount. Offered once for each kind, never as a pop-up.
+- **On "Who did what":** from an app's or Flo's work, one press to its switches, to turn a kind off.
+
+Only the owner of the books can change them. Others see what is on. Flo can open the switches and explain them, but never changes them itself,
+and neither can an app: otherwise a text it reads could talk it into more rights.
+
 The server checks the switch when the work is recorded, not only on the screen. Work that is switched off waits as a draft. A new kind of work
 added to LedgerFlow later starts off for everyone who already made a choice.
 
