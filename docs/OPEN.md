@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-24 · Rows scanned: 2810 · Open: 374 (source-stated P0–P2: 25, unrated: 329, backlog P3: 20) · Decided: 1 · Done: 927 · Duplicates merged: 415
+Generated: 2026-12-24 · Rows scanned: 2811 · Open: 375 (source-stated P0–P2: 25, unrated: 330, backlog P3: 20) · Decided: 1 · Done: 927 · Duplicates merged: 415
 
 ## How to read this
 
@@ -35,16 +35,16 @@ Generated: 2026-12-24 · Rows scanned: 2810 · Open: 374 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 157 | listed and unticked in the source file |
+| Still open in its source | 158 | listed and unticked in the source file |
 | In progress | 113 | started, not finished ([~]) |
 | Waiting for an owner | 31 | questions/decisions that need the owner first |
 | Needs re-verification | 4 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 69 | parked on purpose ([P]) |
-| **Total open** | **374** | sum of the rows above |
+| **Total open** | **375** | sum of the rows above |
 
-Severity coverage of those 374: **329 carry no severity** (no source states a grade — the check pass assigns it), 25 are source-graded P0–P2, 20 are P3 backlog.
+Severity coverage of those 375: **330 carry no severity** (no source states a grade — the check pass assigns it), 25 are source-graded P0–P2, 20 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 0 of 0 open rows that cite code have been read (so far): 0 still open in the code, 0 fixed in code (close candidates), 0 unclear; 0 cited rows not yet read. The other 374 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 0 of 0 open rows that cite code have been read (so far): 0 still open in the code, 0 fixed in code (close candidates), 0 unclear; 0 cited rows not yet read. The other 375 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the files that share these IDs, so they stay separate instead of merging by guess. Add the files to mergeIds in docs/open-registry-overrides.json once the identity is confirmed.
 
@@ -54,12 +54,12 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | P1 | 16 |
 | P2 | 9 |
 | P3 | 20 |
-| unrated | 329 |
+| unrated | 330 |
 
 | Owner | Open |
 |---|---|
 | AI #1 | 149 |
-| unassigned | 88 |
+| unassigned | 89 |
 | AI #3 | 71 |
 | Owner | 31 |
 | AI #4 | 11 |
@@ -73,7 +73,7 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | in-progress | 113 |
 | needs-owner | 31 |
 | needs-verification | 4 |
-| open | 157 |
+| open | 158 |
 | parked | 69 |
 
 ## Open — source-stated P0–P2 (25) — work these first
@@ -106,7 +106,7 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | OPEN-320 | P2 | AI #6 | open | #1327-b [P2] `src/server/db/pg/sandboxHousekeeping.ts:22` and `assistantTurnExecution.ts:101`: execution | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:108 · #1327 |
 | OPEN-321 | P2 | AI #6 | open | #1327-c [P2] `src/server/services/assistantTurnHandler.ts:175`: confirm the JSONB size margin before keeping the | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:111 · #1327 |
 
-## Open — unrated (329): the source states no severity — assign it in the check pass
+## Open — unrated (330): the source states no severity — assign it in the check pass
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -166,6 +166,7 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | OPEN-613 | unrated | unassigned | open | Complete the remaining full subsystem/function audit and regression ledger. | GitHub #150 | no code cited | GitHub #150:0 |
 | OPEN-614 | unrated | unassigned | open | Publish `docs/FIRST_TESTERS_GATE.md` gate evidence for Stage A synthetic tester invitations, then Stage B real-bookkeeping pilot. | GitHub #150 | no code cited | GitHub #150:0 |
 | OPEN-3459 | unrated | unassigned | open | Goal, launch steps and topics: start here | GitHub #1514 | no code cited | GitHub #1514:0 |
+| OPEN-3581 | unrated | unassigned | open | SF-09 [P3] While a search is open in the admin workspace list, the list is read again every 15 seconds and each read writes its own "viewed" row in the audit trail (240 an hour). One row for each new search is enough. Wh | GitHub #1620 (SF-09) | no code cited | GitHub #1620:0 · source ID SF-09 · #1626 |
 | OPEN-852 | unrated | AI #1 | in-progress | G-2 Guided first month (AI #6, this branch: truthful manually marked checklist, isolated by user/workspace; local-browser-only persistence) — a checklist for a new workspace's first month (bank, opening balances, first i | docs/COORDINATION.md (G-2) | no code cited | docs/COORDINATION.md:1028 · source ID G-2 |
 | OPEN-3519 | unrated | Owner | needs-owner | 23 Dec — May an outside agent record in the books without asking you each time? (PLAN §21) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:18 |
 | OPEN-3501 | unrated | Owner | needs-owner | 23 Dec — Who may connect the Stripe account? (#1575) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:38 · #1575 |
@@ -2572,6 +2573,7 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | GitHub #1029 | 1 |
 | GitHub #1373 | 1 |
 | GitHub #1514 | 1 |
+| GitHub #1620 | 1 |
 | docs/COORDINATION.md | 1 |
 | docs/coordination/AI-14.md | 1 |
 | docs/coordination/AI-18.md | 1 |
@@ -2579,4 +2581,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-9.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-24T16:10:59.369Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-24T16:32:09.264Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).

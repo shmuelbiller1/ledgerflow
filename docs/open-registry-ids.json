@@ -3578,5 +3578,6 @@
   "GitHub #1659:(high) Several people at once. Two people pay the same bill, edit the same invoice, close the month while a third posts, and press the button twice. Nothing is counted twice or lost, and the one who is late gets a clear ": "OPEN-3577",
   "GitHub #1659:(high) Backup. In the middle of a play the books are backed up and restored into new books. Every report is the same, and the play goes on in the restored books.": "OPEN-3578",
   "GitHub #1659:(medium) Reports agree with each other. Balance sheet, profit and loss, cash flow, trial balance, open invoices and bills, the overview and the downloads show the same figure for the same thing, for any dates and filters": "OPEN-3579",
-  "GitHub #1659:(medium) A long run. A command that plays for as many minutes as asked, and a short play (under one minute) in the normal tests.": "OPEN-3580"
+  "GitHub #1659:(medium) A long run. A command that plays for as many minutes as asked, and a short play (under one minute) in the normal tests.": "OPEN-3580",
+  "github:1620:SF-09": "OPEN-3581"
 }
