@@ -6,6 +6,7 @@ import { mountScreen, seedAndRender, type FixtureUser, type MountOptions } from 
 const USER: FixtureUser = { uid: 'recording-owner', email: 'owner@example.test', displayName: 'Owner' };
 const ON = { enabled: true, byUid: USER.uid, at: '2026-12-22T10:00:00.000Z', askAboveCents: 50_000, currency: 'USD' };
 const BILLS = 'Bills and credits from vendors';
+const APP_BILLS = 'Bills and vendor credits';
 const PARTIES = 'New customers and vendors (name and contact only)';
 let groups: string[];
 let sent: Array<Record<string, unknown>>;
@@ -32,6 +33,7 @@ const appScreen = (): Screen => ({
   ...base, fixture: 'app-recording-fixture', title: 'App recording', heading: 'Connected external assistants', screen: '/src/components/platform/settings/ConnectedAppsPanel.tsx',
   workspace: { id: 'recording-books', name: 'Orchid Print Shop', currency: 'USD' },
   api: ({ url, method, body }) => {
+    if (url.includes('/grant-1/recording-groups') && method === 'GET') return { status: 'success', groups };
     if (url.includes('/grant-1/recording') && method === 'PATCH') save(body);
     return url.includes('/connected-apps') ? { status: 'success', grants: [grant()], grant: grant() } : {};
   },
@@ -40,10 +42,10 @@ const box = (page: Page, group: string, name: string) => page.getByRole('group',
 
 test.beforeEach(() => { groups = ['sales', 'bills']; sent = []; });
 
-for (const [who, screen, group] of [['Flo', floScreen, 'What it may record'], ['a connected app', appScreen, 'What it may record alone']] as const) {
+for (const [who, screen, group, bills] of [['Flo', floScreen, 'What it may record', BILLS], ['a connected app', appScreen, 'What it may record alone', APP_BILLS]] as const) {
   test(`${who}: the saved kinds show, and a change stays after a reload`, async ({ page }) => {
     const errors = await mountScreen(page, screen());
-    await expect(box(page, group, BILLS)).toBeChecked();
+    await expect(box(page, group, bills)).toBeChecked();
     await expect(box(page, group, PARTIES)).not.toBeChecked();
     await box(page, group, PARTIES).click();
     await expect.poll(() => sent.at(-1)?.groups).toEqual(['sales', 'bills', 'parties']);
