@@ -33,15 +33,15 @@ describe('L-123 step 5b: transactions by reference (no database)', () => {
   afterEach(() => { cleanup(); useLedgerStore.setState({ truncatedCollections: {} }); });
 
   test('every entry gives the hand-worked list; the loaded four do not', () => {
-    assert.deepEqual(brief(computeTransactionsByReference(all, {}, from, to)), TRUTH);
-    assert.deepEqual(brief(computeTransactionsByReference(loaded, {}, from, to)), ['CHK-2 E4 700', 'CHK-10 E6 200', '2 refs, 2 without']);
+    assert.deepEqual(brief(computeTransactionsByReference(all, {}, from, to, 'USD')), TRUTH);
+    assert.deepEqual(brief(computeTransactionsByReference(loaded, {}, from, to, 'USD')), ['CHK-2 E4 700', 'CHK-10 E6 200', '2 refs, 2 without']);
   });
 
   test('screen: capped entries give the server\'s list with a note; the server cannot be asked: the loaded list, may be incomplete', async () => {
     setComponentWorkspace('owner');
     useLedgerStore.setState({ accounts: chart(ws), transactions: loaded, invoices: [], bills: [], truncatedCollections: { transactions: true } } as never);
     const asked: string[] = [];
-    globalThis.fetch = (async (u: RequestInfo | URL) => { asked.push(String(u)); return Response.json({ status: 'success', references: computeTransactionsByReference(all, {}, from, to) }); }) as typeof fetch;
+    globalThis.fetch = (async (u: RequestInfo | URL) => { asked.push(String(u)); return Response.json({ status: 'success', references: computeTransactionsByReference(all, {}, from, to, 'USD') }); }) as typeof fetch;
     const view = render(<TransactionsByReferenceView startDate={from} endDate={to} />);
     await waitFor(() => assert.match(screen.getByTestId('transactions-by-reference-source').textContent || '', /read from every entry and every invoice and bill number on the server/), { timeout: 5000 });
     assert.ok(document.body.textContent!.includes('CHK-1'), 'CHK-1 is only on the server');
@@ -59,7 +59,7 @@ describe('L-123 step 5b: transactions by reference (no database)', () => {
     useLedgerStore.setState({ accounts: chart(ws), transactions: [], invoices: [], bills: [], truncatedCollections: {} } as never);
     useDataNeedsStore.setState(s => ({ failed: { ...s.failed, transactions: true } }) as never);
     let asked = 0;
-    globalThis.fetch = (async () => { asked++; return Response.json({ status: 'success', references: computeTransactionsByReference(all, {}, from, to) }); }) as typeof fetch;
+    globalThis.fetch = (async () => { asked++; return Response.json({ status: 'success', references: computeTransactionsByReference(all, {}, from, to, 'USD') }); }) as typeof fetch;
     try {
       render(<TransactionsByReferenceView startDate={from} endDate={to} />);
       await waitFor(() => assert.ok(document.body.textContent!.includes('CHK-1')), { timeout: 5000 });

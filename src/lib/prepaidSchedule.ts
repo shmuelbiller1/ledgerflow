@@ -78,7 +78,7 @@ interface BillLines {
  * the home currency (what is usually spread), or undefined. `fallbackAccountId` takes lines without
  * an account of their own (they post to the default one).
  */
-export function documentLine(doc: BillLines, accounts: ChartAccount[], role: 'expense' | 'revenue', fallbackAccountId?: string, homeCurrency?: string): { accountId: string; baseCents: number } | undefined {
+export function documentLine(doc: BillLines, accounts: ChartAccount[], role: 'expense' | 'revenue', fallbackAccountId: string | undefined, homeCurrency: string | undefined): { accountId: string; baseCents: number } | undefined {
   const rate = typeof doc.exchangeRate === 'number' && doc.exchangeRate > 0 ? doc.exchangeRate : 1;
   const fits = new Set(accounts.filter(a => resolveAccountRole(a) === role).map(a => a.id));
   const byAccount = new Map<string, number>();
@@ -93,7 +93,7 @@ export function documentLine(doc: BillLines, accounts: ChartAccount[], role: 'ex
 }
 
 /** The bill's biggest expense line (K-17). */
-export const billExpenseLine = (bill: BillLines, accounts: ChartAccount[]) => documentLine(bill, accounts, 'expense');
+export const billExpenseLine = (bill: BillLines, accounts: ChartAccount[], homeCurrency: string | undefined) => documentLine(bill, accounts, 'expense', undefined, homeCurrency);
 
 /** The Deferred Revenue liability (Settings → Defaults, else a liability named "deferred/unearned revenue"), or undefined. */
 export function deferredRevenueAccount(accounts: ChartAccount[], mappings?: Record<string, string | undefined>): ChartAccount | undefined {

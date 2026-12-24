@@ -160,7 +160,7 @@ describe('Books made through the server agree on every screen', { skip: !url && 
     const report = async (path: string) => (await send('GET', `/api/v1/reports${path}${path.includes('?') ? '&' : '?'}workspaceId=${ws}`)).body;
     const accounts = Object.values(acct);
     const transactions = await rows('transactions') as never as CheckContext['transactions'];
-    const figures = dashboardFigures(accounts, transactions, { startDate: '2026-05-01', endDate: END });
+    const figures = dashboardFigures(accounts, transactions, { startDate: '2026-05-01', endDate: END }, 'USD');
     const balanceOf = (code: string) => transactions.flatMap(t => (t as never as { status?: string; lines: Array<{ accountId: string; amountCents: number }> }).status === 'void' ? [] : (t as never as { lines: Array<{ accountId: string; amountCents: number }> }).lines)
       .filter(l => l.accountId === acct[code].id).reduce((sum, l) => sum + l.amountCents, 0);
 

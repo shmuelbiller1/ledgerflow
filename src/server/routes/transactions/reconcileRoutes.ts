@@ -1,3 +1,4 @@
+import { booksCurrency } from '../../../lib/bookCurrency';
 import { getCurrencyDivisor } from '../../../lib/moneyFormat';
 import express from 'express';
 import { getDb, isWorkspaceMemberData } from '../../db/firestore';
@@ -236,7 +237,7 @@ export function registerReconcileRoutes(transactionRouter: express.Router): void
         .filter(tx => !tx.isCleared && isPostable(tx));
 
       const suggestions = externalBankLines.map((bankLine: ExternalBankLine) => {
-        const lineAmt = Math.abs(bankLine.amountCents || Math.round((bankLine.amount || 0) * getCurrencyDivisor(String(wsDoc.data()?.currency || ''))));
+        const lineAmt = Math.abs(bankLine.amountCents || Math.round((bankLine.amount || 0) * getCurrencyDivisor(booksCurrency(wsDoc.data()))));
         const lineDesc = bankLine.description || bankLine.merchant || '';
         let lineTime: number | null = null;
         if (bankLine.date) {
@@ -251,7 +252,7 @@ export function registerReconcileRoutes(transactionRouter: express.Router): void
         let highestConfidence = 0;
 
         for (const tx of unclearedTxs) {
-          const txAmt = Math.abs(getAbsoluteTotal(tx));
+          const txAmt = Math.abs(getAbsoluteTotal(tx, booksCurrency(wsDoc.data())));
           const amtMatch = txAmt === lineAmt;
           const amtClose = Math.abs(txAmt - lineAmt) <= 100;
 

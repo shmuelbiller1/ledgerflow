@@ -261,7 +261,7 @@ describe('W3 and W4 with worked figures', { skip: !url && 'LF_TEST_DATABASE_URL 
     const checking = acct['1000'].id;
     // the reconciliation screen's figures: beginning balance + what cleared in May = the statement's ending balance
     const statementEnding = 546_500;
-    const clearance = bankClearance(checking, transactions, bankLines, '2026-05-01', '2026-05-31');
+    const clearance = bankClearance(checking, transactions, bankLines, '2026-05-01', '2026-05-31', 'USD');
     // May's entries (the opening is April's, already reconciled), each cleared by its matched bank line
     const clearedInMay = clearance.rows.filter(r => r.clearedOn !== null).reduce((s, r) => s + r.amountCents, 0);
     assert.equal(clearedInMay, 46_500, '250,000 − 200,000 − 3,500');
@@ -274,12 +274,12 @@ describe('W3 and W4 with worked figures', { skip: !url && 'LF_TEST_DATABASE_URL 
     await db.collection('reconciliations').doc(`${ws}_may`).set({ workspaceId: ws, accountId: checking, accountName: 'Checking', statementDate: '2026-05-31', statementBalanceCents: statementEnding, status: 'completed' });
     const records = await all<{ id: string; accountId: string; statementDate: string; statementBalanceCents: number }>('reconciliations');
     const accounts = Object.values(acct);
-    const first = reconciliationDrift(accounts, transactions, records);
+    const first = reconciliationDrift(accounts, transactions, records, {}, 'USD');
     assert.deepEqual(first.baselines, { [`${ws}_may`]: -30_000 });
-    assert.deepEqual(reconciliationDrift(accounts, transactions, records, first.baselines).drifted, [], 'nothing moved');
+    assert.deepEqual(reconciliationDrift(accounts, transactions, records, first.baselines, 'USD').drifted, [], 'nothing moved');
     // a 10.00 entry backdated into the reconciled month moves the books on 2026-05-31 to 515,500
     assert.equal((await journal(`${ws}_late`, '2026-05-15', 'Backdated supplies', '6000', '1000', 1_000)).status, 200);
-    const later = reconciliationDrift(accounts, await all<Transaction>('transactions'), records, first.baselines);
+    const later = reconciliationDrift(accounts, await all<Transaction>('transactions'), records, first.baselines, 'USD');
     assert.deepEqual(later.drifted.map(d => [d.statementDate, d.thenCents, d.nowCents]), [['2026-05-31', -30_000, -31_000]]);
   });
 });

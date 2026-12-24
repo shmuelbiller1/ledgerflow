@@ -20,6 +20,9 @@
   "r.project": "פרויקט",
   "r.department": "מחלקה",
   "r.label-value": "ערך התווית",
+  "r.remove-label-n": "הסרת תווית {n}",
+  "r.label-with-beneath": "כולל כל מה שתחתיו",
+  "r.add-another-label": "הוספת תווית נוספת",
   "r.e-g-tel-aviv": "למשל תל אביב",
   "r.basis": "בסיס",
   "r.accrual-as-posted": "מצטבר (כפי שנרשם)",
@@ -472,5 +475,6 @@
   "r.reading-no-rate": "אין שער ל-{currency} ביום {day}, ולכן הדוח עדיין ב-{home}. הקלידו את השער הרצוי.",
   "r.reading-shown": "מוצג ב-{currency} לפי 1 {home} = {rate} {currency}, השער של {day}. זוהי הערכה: הספרים, הקבצים שמורידים והתנועות שמאחורי כל סכום נשארים ב-{home}.",
   "r.reading-typed": "מוצג ב-{currency} לפי 1 {home} = {rate} {currency}, השער שהקלדתם. זוהי הערכה: הספרים, הקבצים שמורידים והתנועות שמאחורי כל סכום נשארים ב-{home}.",
-  "r.reading-rate": "1 {home} ב-{currency}"
+  "r.reading-rate": "1 {home} ב-{currency}",
+  "r.pl-link-labels-unread": "הקישור ביקש תוויות שהדף הזה לא יכול להציג, ולכן המספרים הם של כל החברה. אפשר לבחור תווית למעלה כדי לצמצם."
 }

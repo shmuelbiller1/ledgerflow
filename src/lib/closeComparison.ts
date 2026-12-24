@@ -132,8 +132,9 @@ function profitAndLossValues(
   accounts: ChartAccount[],
   transactions: Transaction[],
   bounds: { startDate: string; endDate: string },
+  homeCurrency: string | undefined,
 ): StatementValues {
-  const data = computeProfitAndLoss(accounts, transactions, bounds.startDate, bounds.endDate);
+  const data = computeProfitAndLoss(accounts, transactions, bounds.startDate, bounds.endDate, homeCurrency);
   const values: StatementValues = { accounts: {}, totals: {} };
   for (const section of ['income', 'cogs', 'expense'] as const) {
     for (const [id, account] of Object.entries(data[section].accounts)) {
@@ -151,8 +152,9 @@ function balanceSheetValues(
   accounts: ChartAccount[],
   transactions: Transaction[],
   endDate: string,
+  homeCurrency: string | undefined,
 ): StatementValues {
-  const data = computeBalanceSheet(accounts, transactions, endDate);
+  const data = computeBalanceSheet(accounts, transactions, endDate, undefined, homeCurrency);
   const values: StatementValues = { accounts: {}, totals: {} };
   for (const [id, amount] of Object.entries(data.assets)) values.accounts[`asset:${id}`] = amount;
   for (const [id, amount] of Object.entries(data.liabilities)) values.accounts[`liability:${id}`] = amount;
@@ -239,6 +241,8 @@ export function buildCloseComparison(input: {
   workspaceId?: string;
   /** The browser's list of entries is capped (truncatedCollections.transactions): a column the server does not cover is incomplete. */
   capped?: boolean;
+  /** the books' currency */
+  homeCurrency: string | undefined;
 }): CloseComparisonResult {
   const month = (input.month || '').slice(0, 7);
   const thresholdCents = input.thresholdCents ?? CLOSE_COMPARISON_THRESHOLD_CENTS;
@@ -259,14 +263,14 @@ export function buildCloseComparison(input: {
   const bsEntries = (date: string) => balanceEntries(transactions, opening, date, input.workspaceId);
 
   const plPeriods = [
-    profitAndLossValues(accounts, plEntries(periods.current), periods.current),
-    profitAndLossValues(accounts, plEntries(periods.previousMonth), periods.previousMonth),
-    profitAndLossValues(accounts, plEntries(periods.previousYear), periods.previousYear),
+    profitAndLossValues(accounts, plEntries(periods.current), periods.current, input.homeCurrency),
+    profitAndLossValues(accounts, plEntries(periods.previousMonth), periods.previousMonth, input.homeCurrency),
+    profitAndLossValues(accounts, plEntries(periods.previousYear), periods.previousYear, input.homeCurrency),
   ] as [StatementValues, StatementValues, StatementValues];
   const bsPeriods = [
-    balanceSheetValues(accounts, bsEntries(periods.current.endDate), periods.current.endDate),
-    balanceSheetValues(accounts, bsEntries(periods.previousMonth.endDate), periods.previousMonth.endDate),
-    balanceSheetValues(accounts, bsEntries(periods.previousYear.endDate), periods.previousYear.endDate),
+    balanceSheetValues(accounts, bsEntries(periods.current.endDate), periods.current.endDate, input.homeCurrency),
+    balanceSheetValues(accounts, bsEntries(periods.previousMonth.endDate), periods.previousMonth.endDate, input.homeCurrency),
+    balanceSheetValues(accounts, bsEntries(periods.previousYear.endDate), periods.previousYear.endDate, input.homeCurrency),
   ] as [StatementValues, StatementValues, StatementValues];
 
   const plRows: CloseComparisonRow[] = [];

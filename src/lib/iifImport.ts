@@ -29,7 +29,7 @@ export interface IifClass {
   row: number;
   /** the CLASS row's NAME cell (never empty — a row with no NAME is skipped). */
   name: string;
-  /** the CLASS row's PARENT cell ('' when the file carries no such column or the cell is empty). */
+  /** the class it sits under: the PARENT cell, else the start of its own name when the file has that class; '' for neither. */
   parent: string;
   /** the CLASS row's DESCRIPTION cell ('' when the file carries no such column or the cell is empty). */
   description: string;
@@ -182,6 +182,10 @@ export function readIif(content: string, currency: string): IifReadResult {
         skipped.push({ line: lineNumber, type, reason: `a CLASS row with no NAME was skipped; nothing could be identified to import.` });
         continue;
       }
+      if (value('HIDDEN').toUpperCase() === 'Y') {
+        skipped.push({ line: lineNumber, type, reason: `the class "${className}" is hidden in QuickBooks, so it is not added.` });
+        continue;
+      }
       classes.push({ row: lineNumber, name: className, parent: value('PARENT'), description: value('DESC') || value('DESCRIPTION') });
       continue;
     }
@@ -254,5 +258,13 @@ export function readIif(content: string, currency: string): IifReadResult {
     vendors: tables.vendors.length - 1,
     items: tables.items.length - 1,
   };
+  // QuickBooks names a class with its path ("North:Shop"): it sits under the class its path starts with. The whole name is
+  // kept, because two classes may each have a "Shop", and other QuickBooks files name it the same way.
+  const named = new Set(classes.map(c => c.name));
+  for (const c of classes) {
+    const above = c.name.slice(0, Math.max(0, c.name.lastIndexOf(':')));
+    if (!c.parent && named.has(above)) c.parent = above;
+  }
+
   return { tables, counts, classes, transactions, transactionsRefused, skipped, unknownSections };
 }

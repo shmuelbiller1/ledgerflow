@@ -456,6 +456,8 @@ export function buildConnectedAlgorithmSignals(params: {
   bankDepositTargetCents?: number;
   trialBalanceDiscrepancyCents?: number;
   asOfDateIso?: string;
+  /** the books' currency */
+  homeCurrency: string;
 }): ConnectedAlgorithmSignals {
   const {
     transactions,
@@ -463,6 +465,7 @@ export function buildConnectedAlgorithmSignals(params: {
     bankDepositTargetCents,
     trialBalanceDiscrepancyCents = 0,
     asOfDateIso = new Date().toISOString().slice(0, 10),
+    homeCurrency,
   } = params;
 
   const verifiedCorpus = transactions.map(t =>
@@ -473,7 +476,7 @@ export function buildConnectedAlgorithmSignals(params: {
 
   const inducedRules = induceRules(verifiedCorpus, 3, 0.85);
   const crossDimensionRules = learnCrossDimensionRules(transactions);
-  const recurringPatterns = detectRecurrences(transactions, 2);
+  const recurringPatterns = detectRecurrences(transactions, homeCurrency, 2);
 
   const openInvoiceCandidates = invoices
     .filter(inv => inv.status !== 'paid' && inv.status !== 'void' && inv.status !== 'draft')
@@ -493,6 +496,7 @@ export function buildConnectedAlgorithmSignals(params: {
       transactions: transactions as Transaction[],
       accounts: [],
       projects: [],
+      reportingCurrency: homeCurrency,
       accounting: {
         isCash: () => false,
         isReceivable: () => false,
@@ -529,7 +533,7 @@ export function buildConnectedAlgorithmSignals(params: {
     errorSuspects,
     duplicateInsights: dupResult.insights || [],
     industryFingerprint: fingerprintBusiness(transactions),
-    continuousClose: runContinuousCloseCheck(transactions),
+    continuousClose: runContinuousCloseCheck(transactions, homeCurrency),
     overdueLateFees,
   };
 }

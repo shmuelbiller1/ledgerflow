@@ -9,6 +9,7 @@ import type { Server } from 'node:http';
 import { after, before, describe, it } from 'node:test';
 import { insertUser, makeAccount, makeWorkspace, mintJwt, readDoc, request, restoreEnv, saveEnv, setTestEnv, startServer, type Db } from './helpers/secHarness';
 import type { ScheduledWorkflows } from '../lib/scheduledWork';
+import { holdBackgroundJobs, type BackgroundJobLock } from './helpers/backgroundJobLock';
 
 const MIGRATION = 'supabase/migrations/20261223040000_workspace_scheduled_work.sql';
 /** Other tests run the daily job for every workspace in this database. Three years ahead, none of them reaches these runs. */
@@ -21,6 +22,7 @@ describe('daily work switches on PostgreSQL', { skip: !process.env.LF_TEST_DATAB
   const [owner, bookkeeper] = [crypto.randomUUID(), crypto.randomUUID()];
   const savedEnv = saveEnv();
   let db: Db;
+  let jobs: BackgroundJobLock;
   let server: Server | undefined;
   let base = '';
   const tokens = new Map<string, string>();
@@ -32,6 +34,7 @@ describe('daily work switches on PostgreSQL', { skip: !process.env.LF_TEST_DATAB
   const stored = async (id = ws) => (await readDoc(db)('workspaces', id))?.scheduledWorkflows as ScheduledWorkflows | undefined;
 
   before(async () => {
+    jobs = await holdBackgroundJobs();
     setTestEnv('scheduled-work');
     const { getDb } = await import('../server/db/firestore');
     const { createApp } = await import('../../server');
@@ -47,6 +50,7 @@ describe('daily work switches on PostgreSQL', { skip: !process.env.LF_TEST_DATAB
     ({ server, base } = await startServer(createApp));
   });
   after(async () => {
+    await jobs?.release();
     if (server) await new Promise<void>(resolve => server!.close(() => resolve()));
     if (db) for (const table of ['documents', 'bills', 'agentRuns', 'backgroundJobs']) await db.pool.query(`delete from public."${table}" where workspace_id = $1`, [ws]);
     if (db) await db.pool.query('delete from public.workspaces where id = any($1)', [[ws, guardedWs]]);

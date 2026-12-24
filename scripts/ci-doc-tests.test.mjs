@@ -21,7 +21,6 @@ test('the selection is the unit tests that name a document, not the ones that me
     'src/tests/ai8-onboarding-help.test.tsx',
     'src/tests/assistant-model-eval.test.ts',
     'src/tests/authz-inventory.test.ts',
-    'src/tests/authz-untested-ratchet.test.ts',
     'src/tests/capabilities-guard.test.ts',
     'src/tests/d31-model-eval.test.ts',
     'src/tests/evidence-assertions.test.ts',

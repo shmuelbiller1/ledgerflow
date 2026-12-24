@@ -158,7 +158,7 @@ describe('Financial Report Math & Business Rules', () => {
       makePayment({ id: 'pay-1', contactId: 'cust-1', amountCents: 5000, direction: 'received', status: 'posted', date: '2026-02-15' })
     ];
 
-    const stmt = computeStatement(contact, invoices, [], payments, '2026-02-01', '2026-02-28', 'customer');
+    const stmt = computeStatement(contact, invoices, [], payments, '2026-02-01', '2026-02-28', 'customer', undefined, 'USD');
     assert.equal(stmt.openingBalanceCents, 10000);
     assert.equal(stmt.entries.length, 2);
     assert.equal(stmt.endingBalanceCents, 20000);

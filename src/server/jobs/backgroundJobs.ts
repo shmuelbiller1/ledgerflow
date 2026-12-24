@@ -204,7 +204,7 @@ export async function enqueueBackgroundJob(
   });
 }
 
-/** Mark expired leases at their attempt cap as dead letters before a claim pass. */
+/** Mark expired leases at their attempt cap as dead letters before a claim pass; a pass for one company leaves the others alone. */
 export async function recoverExpiredBackgroundJobs(db: Firestore, now = new Date(), workspaceId?: string): Promise<number> {
   const nowIso = now.toISOString();
   if (isLivePg(db)) {

@@ -13,6 +13,7 @@ import {
   taxCodeToFillFromItem,
 } from '../../lib/invoiceLines';
 import { cn, formatCurrency } from '../../lib/utils';
+import { convertMinorUnits } from '../../lib/currencyMinorUnits';
 import { cataloguePricer } from '../../lib/cataloguePrice';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -530,7 +531,7 @@ return (<MoneyInput
                   <BudgetLeft
                     accountId={line.accountId}
                     date={date}
-                    addingCents={Math.round(lines.filter(other => other.accountId === line.accountId).reduce((sum, other) => sum + other.amountCents, 0) * (currency === workspaceCurrency ? 1 : exchangeRate || 1))}
+                    addingCents={convertMinorUnits(lines.filter(other => other.accountId === line.accountId).reduce((sum, other) => sum + other.amountCents, 0), currency === workspaceCurrency ? 1 : exchangeRate || 1, currency, workspaceCurrency)}
                     excludeDocumentId={documentId}
                     currency={workspaceCurrency}
                   />

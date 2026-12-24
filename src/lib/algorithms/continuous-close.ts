@@ -3,7 +3,7 @@ import { Transaction } from '../../types';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { computeLedgerCloseAnchor } from '../auditHashChain';
 
-export function runContinuousCloseCheck(transactions: readonly Transaction[], homeCurrency?: string) {
+export function runContinuousCloseCheck(transactions: readonly Transaction[], homeCurrency: string | undefined) {
   const totalCount = transactions.length;
   const postedCount = transactions.filter(isPostable).length;
   const pendingCount = totalCount - postedCount;
@@ -24,7 +24,7 @@ export function runContinuousCloseCheck(transactions: readonly Transaction[], ho
   const balanced = totalDebitsCents === totalCreditsCents;
   const healthPercent = totalCount > 0 ? Math.round((postedCount / totalCount) * 100) : 100;
 
-  const anchor = computeLedgerCloseAnchor(transactions);
+  const anchor = computeLedgerCloseAnchor(transactions, undefined, homeCurrency);
   const hashAnchor = anchor.shortAnchor;
 
   return {

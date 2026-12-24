@@ -89,13 +89,13 @@ export function historyStarts(moves: StockMove[]): Map<string, number> {
 }
 
 /** The entries through `asOf` that touch an Inventory account, as a checksum of their Inventory lines. */
-export function inventoryEntriesChecksum(entries: Transaction[], accounts: ChartAccount[], asOf: string): string {
+export function inventoryEntriesChecksum(entries: Transaction[], accounts: ChartAccount[], asOf: string, homeCurrency: string | undefined): string {
   const inventory = new Set(accounts.filter(a => resolveAccountRole(a) === 'inventory').map(a => a.id));
   const keys: string[] = [];
   for (const tx of entries) {
     const d = transactionDate(tx);
     if (!isPostable(tx) || d === '' || d > asOf) continue;
-    const lines = (tx.lines || []).filter(l => l && inventory.has(l.accountId)).map(l => `${l.accountId}:${lineAmount(l, tx)}`);
+    const lines = (tx.lines || []).filter(l => l && inventory.has(l.accountId)).map(l => `${l.accountId}:${lineAmount(l, tx, homeCurrency)}`);
     if (lines.length) keys.push(`${tx.id}|${d}|${lines.sort(byCodeUnit).join(',')}`);
   }
   const opening = accounts.filter(a => inventory.has(a.id)).map(a => `${a.id}:${Number(a.openingBalanceCents) || 0}`).sort(byCodeUnit);
@@ -206,7 +206,7 @@ export function checkStockAgainstBooks(input: { asOf: string; moves: StockMove[]
   for (const tx of input.entries) {
     const d = transactionDate(tx);
     if (!isPostable(tx) || d === '' || d > input.asOf) continue;
-    const posted = (tx.lines || []).filter(l => l && inventory.has(l.accountId)).reduce((s, l) => s + lineAmount(l, tx), 0);
+    const posted = (tx.lines || []).filter(l => l && inventory.has(l.accountId)).reduce((s, l) => s + lineAmount(l, tx, input.currency), 0);
     booksFromEntries += posted;
     const moves = movesByEntry.get(tx.id) || [];
     seen.add(tx.id);
@@ -329,8 +329,8 @@ export const STOCK_INVARIANT_CHECKS: DataCheck[] = [
     id: 'stock-closing-stale',
     label: 'Stock closings whose stock moves or Inventory entries changed (EG-7)',
     remedy: 'An owner takes the stock closing again (Inventory Valuation), after checking why a closed period\'s stock changed.',
-    run: ({ stockMoves, stockClosings, transactions, accounts, truncated }) => (truncated || []).some(t => t === 'stockMoves' || t === 'transactions') ? [] : (stockClosings || []).flatMap(c => {
-      const f = closingFreshness(c, stockMoves || [], inventoryEntriesChecksum(transactions, accounts, c.asOf));
+    run: ({ stockMoves, stockClosings, transactions, accounts, baseCurrency, truncated }) => (truncated || []).some(t => t === 'stockMoves' || t === 'transactions') ? [] : (stockClosings || []).flatMap(c => {
+      const f = closingFreshness(c, stockMoves || [], inventoryEntriesChecksum(transactions, accounts, c.asOf, baseCurrency));
       return f.fresh ? [] : [{ id: `stock-closing-stale-${c.asOf}-${c.checksum}`, checkId: 'stock-closing-stale', severity: 'high' as const, title: `The stock closing of ${c.asOf} is stale`, description: f.message }];
     }),
   },

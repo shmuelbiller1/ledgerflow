@@ -33,13 +33,13 @@ const CACHED_AT = "2026-05-20T11:02:00.000Z";
 
 type Kind = "pl" | "bs" | "tb" | "cf";
 const SCREENS: Record<Kind, { title: string; path: string; body: () => object; render: () => React.ReactElement }> = {
-  pl: { title: "Profit and loss", path: "profit-and-loss", body: () => computeProfitAndLoss(chart, ledger, "2026-05-01", "2026-05-31"),
+  pl: { title: "Profit and loss", path: "profit-and-loss", body: () => computeProfitAndLoss(chart, ledger, "2026-05-01", "2026-05-31", 'USD'),
     render: () => <ProfitAndLossView startDate="2026-05-01" endDate="2026-05-31" /> },
-  bs: { title: "Balance sheet", path: "balance-sheet", body: () => computeBalanceSheet(chart, ledger, "2026-05-31"),
+  bs: { title: "Balance sheet", path: "balance-sheet", body: () => computeBalanceSheet(chart, ledger, "2026-05-31", undefined, 'USD'),
     render: () => <BalanceSheetView accounts={chart} formatCurrency={formatCurrency} asOfDate="2026-05-31" /> },
-  tb: { title: "Trial balance", path: "trial-balance", body: () => computeTrialBalance(chart, ledger),
+  tb: { title: "Trial balance", path: "trial-balance", body: () => computeTrialBalance(chart, ledger, undefined, undefined, 'USD'),
     render: () => <TrialBalanceView accounts={chart} formatCurrency={formatCurrency} onDrillDown={() => {}} /> },
-  cf: { title: "Cash flow", path: "cash-flow", body: () => computeCashFlow(chart, ledger, "2026-05-01", "2026-05-31"),
+  cf: { title: "Cash flow", path: "cash-flow", body: () => computeCashFlow(chart, ledger, "2026-05-01", "2026-05-31", 'USD'),
     render: () => <CashFlowView startDate="2026-05-01" endDate="2026-05-31" /> },
 };
 
@@ -140,7 +140,7 @@ describe("AUD-10: period columns say where their figures come from", () => {
     const [mode, setMode] = React.useState<"total" | "months" | "quarters">("total");
     return <StatementColumns kind="pl" title="Statement" accounts={chart} transactions={ledger} startDate="2026-04-01" endDate="2026-05-31"
       compareStartDate="2025-04-01" compareEndDate="2025-05-31" compare={false} mode={mode} onModeChange={setMode} showPercent={false}
-      onPercentChange={() => {}} totalData={computeProfitAndLoss(chart, ledger, "2026-04-01", "2026-05-31")} previousTotalData={computeProfitAndLoss(chart, [], "2025-04-01", "2025-05-31")} totalAuthoritative={false}
+      onPercentChange={() => {}} totalData={computeProfitAndLoss(chart, ledger, "2026-04-01", "2026-05-31", 'USD')} previousTotalData={computeProfitAndLoss(chart, [], "2025-04-01", "2025-05-31", 'USD')} totalAuthoritative={false}
       formatMoney={(v) => (v / 100).toFixed(2)} onSort={() => {}} onDrillDown={() => {}} />;
   }
 
@@ -160,14 +160,14 @@ describe("AUD-10: period columns say where their figures come from", () => {
 
   test("every month from the server, one cached: the oldest cache time is shown", async () => {
     const text = await columns((url) => Response.json({
-      ...computeProfitAndLoss(chart, ledger, url.searchParams.get("startDate")!, url.searchParams.get("endDate")!),
+      ...computeProfitAndLoss(chart, ledger, url.searchParams.get("startDate")!, url.searchParams.get("endDate")!, 'USD'),
       provenance: url.searchParams.get("startDate") === "2026-04-01" ? { source: "server", completeness: "complete", cachedAt: CACHED_AT } : { source: "server", completeness: "complete" },
     }));
     assert.match(text, new RegExp(`^Cached at ${clockTime(CACHED_AT)} — `));
   });
 
   test("every month fresh from the server: Complete", async () => {
-    assert.equal(await columns((url) => Response.json(computeProfitAndLoss(chart, ledger, url.searchParams.get("startDate")!, url.searchParams.get("endDate")!))),
+    assert.equal(await columns((url) => Response.json(computeProfitAndLoss(chart, ledger, url.searchParams.get("startDate")!, url.searchParams.get("endDate")!, 'USD'))),
       "Complete — Worked out by the server from every entry.");
   });
 

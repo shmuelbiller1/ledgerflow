@@ -1,4 +1,6 @@
-import { Transaction } from '../../types';
+import { minorToMajor } from '../currencyMinorUnits';
+import { isCashAccount, lineAmount } from '../txFilters';
+import { ChartAccount, Transaction } from '../../types';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { AlgorithmDefinition } from './types';
 import { byCodeUnit } from '../codeUnitOrder';
@@ -34,7 +36,9 @@ export class FenwickTree {
     }
 }
 
-export function buildTimeTravelLedger(transactions: readonly Transaction[], targetAccountId?: string) {
+/** How the money in the cash and bank accounts changed, day by day, over the entries given. */
+export function buildTimeTravelLedger(transactions: readonly Transaction[], accounts: readonly ChartAccount[], homeCurrency: string) {
+    const cash = new Set(accounts.filter(a => a.type === 'asset' && isCashAccount(a)).map(a => a.id));
     // 0. Chronologically sort transactions to prevent out-of-order corruption
     const sortedTxs = [...transactions].sort((a, b) => {
         if (a.date > b.date) return 1;
@@ -59,19 +63,8 @@ export function buildTimeTravelLedger(transactions: readonly Transaction[], targ
     // 2. Populate tree
     sortedTxs.forEach(t => {
         const idx = dateToIndex.get(t.date)!;
-        let delta = 0;
-        
-        if (targetAccountId) {
-            // Filter to specific account
-            t.lines?.forEach(l => {
-                if (l.accountId === targetAccountId || l.accountName === targetAccountId) {
-                    delta += l.amountCents;
-                }
-            });
-        } else {
-            // Net cashflow for the day
-            delta += t.totalAmountCents;
-        }
+        // an entry's total has no sign: adding totals up counted every expense as more money
+        const delta = (t.lines || []).reduce((sum, l) => (cash.has(l.accountId) ? sum + lineAmount(l, t, homeCurrency) : sum), 0);
 
         if (delta !== 0) {
             tree.add(idx, delta);
@@ -90,11 +83,11 @@ export const FENWICK_TIME_TRAVEL_ALGO: AlgorithmDefinition = {
     { key: 'targetDayIndex', label: 'Timeline Scrub (Days from Start)', min: 1, max: 365, step: 1, defaultValue: 90 }
   ],
   compute: (ctx, inputs: { "targetDayIndex": number; [key: string]: unknown }) => {
-    const { transactions } = ctx;
+    const { transactions, accounts, reportingCurrency } = ctx;
     const start = performance.now();
     
     // Build tree
-    const { tree, sortedDates } = buildTimeTravelLedger(transactions);
+    const { tree, sortedDates } = buildTimeTravelLedger(transactions, accounts, reportingCurrency);
     
     // Query
     const maxIdx = sortedDates.length;
@@ -111,7 +104,7 @@ export const FENWICK_TIME_TRAVEL_ALGO: AlgorithmDefinition = {
         chartData.push({
             day: i,
             date: sortedDates[i-1],
-            balance: tree.query(i) / 100
+            balance: minorToMajor(tree.query(i), reportingCurrency)
         });
     }
 
@@ -119,7 +112,7 @@ export const FENWICK_TIME_TRAVEL_ALGO: AlgorithmDefinition = {
       metrics: [
         { label: 'Execution Time', value: `${ms.toFixed(2)} ms` },
         { label: 'Timeline Span', value: `${sortedDates.length} days` },
-        { label: `Balance on Day ${queryIdx}`, value: `${formatCurrency(balanceAsOf, ctx.reportingCurrency)}`, color: 'text-indigo-400' }
+        { label: `Change in cash by day ${queryIdx}`, value: `${formatCurrency(balanceAsOf, ctx.reportingCurrency)}`, color: 'text-indigo-400' }
       ],
       charts: [
          {
@@ -127,7 +120,7 @@ export const FENWICK_TIME_TRAVEL_ALGO: AlgorithmDefinition = {
              config: {
                  xKey: 'date',
                  yKeys: [
-                     { key: 'balance', color: '#8b5cf6', name: 'Cumulative Balance', type: 'line' }
+                     { key: 'balance', color: '#8b5cf6', name: 'Change in cash', type: 'line' }
                  ]
              }
          }

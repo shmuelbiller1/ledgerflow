@@ -48,7 +48,7 @@ const ledger = [
 ];
 
 test('each kind of entry lands in the right section, in the base currency', () => {
-  const cf = computeCashFlow(accounts, ledger, '2026-01-01', '2026-12-31');
+  const cf = computeCashFlow(accounts, ledger, '2026-01-01', '2026-12-31', 'USD');
   assert.deepEqual({ total: cf.operating.total, inflow: cf.operating.inflow, outflow: cf.operating.outflow }, { total: 4000, inflow: 11000, outflow: 7000 });
   assert.deepEqual({ total: cf.investing.total, inflow: cf.investing.inflow, outflow: cf.investing.outflow }, { total: -20000, inflow: 0, outflow: 20000 });
   assert.deepEqual({ total: cf.financing.total, inflow: cf.financing.inflow, outflow: cf.financing.outflow }, { total: 45000, inflow: 50000, outflow: 5000 });
@@ -63,7 +63,7 @@ test('net change equals the change in the bank, savings and undeposited accounts
   const inPeriod = ledger.filter(t => t.status !== 'draft' && t.date >= '2026-01-01');
   const cashChange = inPeriod.reduce((sum, t) => sum + t.lines.filter(l => cash.has(l.accountId))
     .reduce((s, l) => s + Math.round(l.amountCents * (t.exchangeRate ?? 1)), 0), 0);
-  assert.equal(computeCashFlow(accounts, ledger, '2026-01-01', '2026-12-31').netChange, cashChange);
+  assert.equal(computeCashFlow(accounts, ledger, '2026-01-01', '2026-12-31', 'USD').netChange, cashChange);
 });
 
 test('sections by account: equity and debt finance, fixed assets invest, the rest operates', () => {
@@ -79,12 +79,12 @@ test('sections by account: equity and debt finance, fixed assets invest, the res
 });
 
 test('no dates means every posted entry', () => {
-  assert.equal(computeCashFlow(accounts, ledger).netChange, 29000 + 77700);
+  assert.equal(computeCashFlow(accounts, ledger, undefined, undefined, 'USD').netChange, 29000 + 77700);
 });
 
 test('General Ledger: opening balance from earlier entries, running balance by the account\'s side, posted only', async () => {
   const { computeGeneralLedger } = await import('../server/reports/computeReports');
-  const gl = computeGeneralLedger(accounts, ledger, '2026-05-01', '2026-05-31', 'bank');
+  const gl = computeGeneralLedger(accounts, ledger, '2026-05-01', '2026-05-31', 'bank', undefined, 'USD');
   const bank = gl.accounts[0];
   assert.equal(gl.accounts.length, 1);
   assert.equal(bank.openingBalanceCents, 77700); // the 2025 entry
@@ -92,7 +92,7 @@ test('General Ledger: opening balance from earlier entries, running balance by t
   assert.equal(bank.periodCreditsCents, 1000 + 3000 + 3000 + 20000 + 5000 + 4000);
   assert.equal(bank.endingBalanceCents, 77700 + 25000);
   assert.equal(bank.entries.length, 8); // the draft is left out
-  const sales = computeGeneralLedger(accounts, ledger, '2026-01-01', '2026-12-31', 'sales').accounts[0];
+  const sales = computeGeneralLedger(accounts, ledger, '2026-01-01', '2026-12-31', 'sales', undefined, 'USD').accounts[0];
   assert.equal(sales.openingBalanceCents, 77700); // income grows with credits
   assert.equal(sales.endingBalanceCents, 77700 + 10000);
 });

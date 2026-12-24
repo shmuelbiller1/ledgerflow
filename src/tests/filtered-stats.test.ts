@@ -116,7 +116,7 @@ describe('Filtered Totals & Inflow/Outflow Calculation Suite', () => {
       }
     ];
 
-    const result = calculateFilteredTotals(transactions, mockAccounts);
+    const result = calculateFilteredTotals(transactions, mockAccounts, 'USD');
 
     // Assert: Inflow should ONLY include the posted USD income (50,000 cents = $500.00)
     assert.equal(result.inflowCents, 50000, 'inflowCents must match the posted USD income and exclude voided income');
@@ -145,10 +145,10 @@ describe('Filtered Totals & Inflow/Outflow Calculation Suite', () => {
     };
 
     const lineWithoutRate = { accountId: 'acc_1', accountName: 'Test Account', amountCents: 10000 };
-    assert.equal(lineAmount(lineWithoutRate, tx), 13000);
+    assert.equal(lineAmount(lineWithoutRate, tx, 'USD'), 13000);
 
     const lineWithCustomRate = { accountId: 'acc_1', accountName: 'Test Account', amountCents: 10000, exchangeRate: 1.25 };
-    assert.equal(lineAmount(lineWithCustomRate, tx), 12500);
+    assert.equal(lineAmount(lineWithCustomRate, tx, 'USD'), 12500);
   });
 
   test('isPostable correctly rejects draft, void, failed, and soft-deleted records', () => {

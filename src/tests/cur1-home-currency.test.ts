@@ -50,7 +50,7 @@ test('CUR-1: algorithm helpers receive the reporting currency for foreign legacy
 
 test('the helpers stay pure: the open books in the browser never change their answer (Codex #1083)', () => {
   win.window = { __ledgerBaseCurrency: 'JPY' };
-  assert.equal(lineAmount(line, tx), 160000, 'no currency passed: the documented USD default, not the browser');
+  assert.equal(lineAmount(line, tx, 'USD'), 160000, 'no currency passed: the documented USD default, not the browser');
 });
 
 test('CUR-1: the Journal Sheet converts with the books\' currency', async () => {

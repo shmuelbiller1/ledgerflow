@@ -10,6 +10,7 @@ import type { ChartAccount, Transaction } from '../../types';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { convertMinorUnits, minorUnitRate } from '../../lib/currencyMinorUnits';
 import { resolveAccountRole } from '../../lib/accountUtils';
+import { isCostOfGoods } from '../../lib/costOfGoods';
 
 export class GroupReportError extends Error {
   constructor(readonly status: number, message: string) {
@@ -176,8 +177,7 @@ async function memberFigures(db: Firestore, workspaceId: string, startDate: stri
   };
   const groupDealings = intercompany.filter(tx => inForce(tx) && group.has(otherCompany(tx)) && inGroupOn(tx));
   const within = computeProfitAndLoss(accounts, groupDealings, plStart, endDate, home);
-  const isCogsAccount = (acc: ChartAccount) =>
-    acc.type === 'cost_of_goods' || acc.category === 'COGS' || acc.category === 'Direct Costs' || resolveAccountRole(acc) === 'cogs';
+  const isCogsAccount = isCostOfGoods;
   const isInventoryAccount = (acc: ChartAccount) => resolveAccountRole(acc) === 'inventory';
   const accountOf = new Map(accounts.map(a => [a.id, a]));
   const sumWhere = (tx: Transaction, pick: (acc: ChartAccount) => boolean) =>
@@ -526,7 +526,7 @@ export async function groupExplanation(db: Firestore, input: {
       const acc = byId.get(accountId);
       if (!acc) return null;
       if (['income', 'revenue', 'other_income'].includes(String(acc.type))) return 'income';
-      if (acc.type === 'cost_of_goods' || acc.category === 'COGS' || acc.category === 'Direct Costs') return 'cogs';
+      if (isCostOfGoods(acc)) return 'cogs';
       if (acc.type === 'expense') return 'expense';
       return null;
     };

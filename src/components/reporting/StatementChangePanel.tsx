@@ -9,6 +9,7 @@ import type { ExplainRequest } from '../../lib/reportExplain';
 import type { StatementChangeRow, StatementChangeSet } from '../../lib/statementChange';
 import { changePercent } from '../../lib/statementChange';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import type { ReportLabelFilterValue } from '../../lib/reportLabelScope';
 
 /** Where the entries behind a change come from. */
 export type ChangeEntrySource =
@@ -29,7 +30,7 @@ interface StatementChangePanelProps {
   sign: 1 | -1;
   onClose: () => void;
   /** CB-25: only lines carrying this label, on a report that is filtered by one */
-  labelFilter?: { dimensionId: string; value: string };
+  labelFilter?: ReportLabelFilterValue;
 }
 
 /**
@@ -279,7 +280,7 @@ function ChangeEntries({ row, source, sign, formatCurrency, labelFilter }: {
   source: ChangeEntrySource;
   sign: 1 | -1;
   formatCurrency: (cents: number, currency: string) => string;
-  labelFilter?: { dimensionId: string; value: string };
+  labelFilter?: ReportLabelFilterValue;
 }) {
   const reportText = useReportText();
   // each account's entries read the way its own section prints (Gitar on #927): income, liabilities and
