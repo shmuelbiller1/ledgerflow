@@ -61,7 +61,6 @@
   "commandPortal.qboMigrationWizard": "QBO migration wizard",
   "commandPortal.quickEntry": "Quick entry",
   "commandPortal.statementImporter": "Statement importer",
-  "commandPortal.systemArchitecture": "System architecture",
   "commandPortal.systemHealthCheck": "System health check",
   "commandPortal.templateSelector": "Template selector",
   "dataStatusBar.entriesUpClosedYearsOpening": "Entries up to {closedThrough} are in the closed years' opening balances: balances and reports include them from the server; open an account's history or the general ledger to see them.",

@@ -20,7 +20,6 @@ const AICustomBlueprint = createRetryableLazy(() => import('../intelligence/AICu
 const AICommandCenter = createRetryableLazy(() => import('../intelligence/AICommandCenter'));
 const CurrencyConverter = createRetryableLazy(() => import('../finance/CurrencyConverter'));
 const DocumentEntanglement = createRetryableLazy(() => import('../forensics/DocumentEntanglement'));
-const SystemArchitecture = createRetryableLazy(() => import('../platform/SystemArchitecture'));
 const HealthCheckModal = createRetryableLazy(() => import('../system/HealthCheckModal'));
 
 interface CommandPortalProps {
@@ -33,10 +32,8 @@ interface CommandPortalProps {
     aiBlueprint: boolean;
     commandCenter: boolean;
     converter: boolean;
-    integrity: boolean;
     healthCheck: boolean;
     entanglement: boolean;
-    architecture: boolean;
   };
   handlers: {
     closeCommandPalette: () => void;
@@ -47,15 +44,12 @@ interface CommandPortalProps {
     closeAIBlueprint: () => void;
     closeCommandCenter: () => void;
     closeConverter: () => void;
-    closeIntegrity: () => void;
     closeHealthCheck: () => void;
     closeEntanglement: () => void;
-    closeArchitecture: () => void;
     handleAIQuery: (q: string) => Promise<unknown>;
     handleFilter: (f: import("../../types").FilterCriteria) => void;
     handleQuickAdd: (d: Partial<import("../../types").Transaction>) => void;
     handleImportTransactions: (t: Parameters<React.ComponentProps<typeof StatementImporter>['onImport']>[0]) => void | boolean | Promise<void | boolean>;
-    handleIntegrityAction: (a: string) => void;
     handleSelectTemplate: (id: string) => void;
     handleOpenAIBlueprint: () => void;
     handleSaveCurrentTemplate: () => void;
@@ -218,19 +212,6 @@ export default function CommandPortal({ modals, handlers }: CommandPortalProps) 
               toast.success(words('commandPortal.documentStructureVerifiedEntangledLedger'));
               handlers.closeEntanglement();
             }}
-          />
-        </LazyOverlayBoundary>
-      )}
-      {modals.architecture && (
-        <LazyOverlayBoundary
-          label={words('commandPortal.systemArchitecture')}
-          onDismiss={handlers.closeArchitecture}
-          onRetry={() => useUIStore.getState().setArchitectureOpen(true)}
-        >
-          <SystemArchitecture
-            isOpen={modals.architecture}
-            onClose={handlers.closeArchitecture}
-            accounts={accounts}
           />
         </LazyOverlayBoundary>
       )}

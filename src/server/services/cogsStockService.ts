@@ -10,6 +10,7 @@ import { BILL_ACCRUAL_TYPE } from '../../lib/billStock';
 import { CONSIGNMENT_COGS_TYPE, consignorItemHoldings } from '../../lib/consignmentStock';
 import type { DimensionNode, Transaction } from '../../types';
 import type { StockMove } from '../../lib/stockMoves';
+import { putItemCardBack, removedItemCard, type RemovedCard } from './itemCards';
 import { stockMovesReady, writeStockMoves, type NewStockMove } from './stockMoveService';
 import { REPOST_COGS_TYPE } from './repostMarker';
 
@@ -412,6 +413,7 @@ export async function prepareStockMoves(
   const warnings: string[] = [];
   const writes: { id: string; quantityAtHand: number; unitCostCents?: number; unitCostMicroCents?: number }[] = [];
   const moves: NewStockMove[] = [];
+  const cardsBack = new Map<string, RemovedCard>();
   const sellingInvoices = new Set(entries
     .filter(e => e.metadata?.type === INVOICE_COGS_TYPE && !reshipped.has(String(e.metadata?.invoiceId)))
     .map(e => String(e.metadata?.invoiceId)));
@@ -440,10 +442,17 @@ export async function prepareStockMoves(
   if (itemIds.length > 0) {
     const items = await t.getAll(...itemIds.map(id => db.collection('inventory').doc(id)));
     for (const snap of items) {
-      const item: DocumentData | undefined = snap.data();
-      if (!snap.exists || !item) {
-        warnings.push(`Inventory item ${snap.id} no longer exists; its stock was not changed.`);
-        continue;
+      let item: DocumentData | undefined = snap.exists ? snap.data() : undefined;
+      if (!item) {
+        // a card that was removed comes back with its stock, or the books would hold goods no card shows
+        const removed = await removedItemCard(db, t, workspaceId, snap.id);
+        if (!removed) {
+          warnings.push(`Inventory item ${snap.id} no longer exists; its stock was not changed.`);
+          continue;
+        }
+        item = removed.item;
+        cardsBack.set(snap.id, removed);
+        warnings.push(`The item ${item.name || snap.id} had been removed. Its stock changed, so it is on the Inventory list again.`);
       }
       if (item.workspaceId !== workspaceId) throw new LedgerPostingError(403, 'Forbidden: inventory item belongs to another workspace.');
       const current = typeof item.quantityAtHand === 'number' ? item.quantityAtHand : 0;
@@ -573,12 +582,13 @@ export async function prepareStockMoves(
   for (const u of repostUndo) {
     const itemId = String(u.original.metadata?.itemId || '');
     const snap = await t.get(db.collection('inventory').doc(itemId));
-    if (!snap.exists || snap.data()?.workspaceId !== workspaceId) continue;
-    const onHand = writes.find(w => w.id === itemId)?.quantityAtHand ?? (Number(snap.data()?.quantityAtHand) || 0);
+    const item = snap.exists ? snap.data() : cardsBack.get(itemId)?.item;
+    if (item?.workspaceId !== workspaceId) continue;
+    const onHand = writes.find(w => w.id === itemId)?.quantityAtHand ?? (Number(item.quantityAtHand) || 0);
     const valueCents = -stockValueOf(u.original);
     if (valueCents === 0) continue;
     moves.push({
-      workspaceId, itemId, itemName: String(snap.data()?.name || ''), date: String(u.entry.date || '').slice(0, 10), kind: 'cost-repost',
+      workspaceId, itemId, itemName: String(item.name || ''), date: String(u.entry.date || '').slice(0, 10), kind: 'cost-repost',
       quantity: 0, quantityBefore: onHand, quantityAfter: onHand, unitCostCents: 0, valueCents, transactionId: u.entry.id,
       correctsTxId: String(u.original.metadata?.correctsTxId || ''), ...(placeOfEntry(u.original) ? { locationId: placeOfEntry(u.original) } : {}), uid: String(u.entry.uid || ''),
     });
@@ -587,6 +597,7 @@ export async function prepareStockMoves(
   return {
     warnings,
     apply: () => {
+      for (const [id, card] of cardsBack) putItemCardBack(db, t, workspaceId, id, card);
       for (const w of writes) {
         t.update(db.collection('inventory').doc(w.id), { quantityAtHand: w.quantityAtHand, ...(w.unitCostCents !== undefined ? { unitCostCents: w.unitCostCents, ...(w.unitCostMicroCents !== undefined ? { unitCostMicroCents: w.unitCostMicroCents } : {}) } : {}), updatedAt: FieldValue.serverTimestamp() });
       }

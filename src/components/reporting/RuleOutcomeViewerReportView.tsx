@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
 import { ExternalLink, Scale } from 'lucide-react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -82,7 +83,7 @@ export default function RuleOutcomeViewerReportView({
     () => `${workspaceYearMonth().year}-01-01`,
   );
   const [endDate, setEndDate] = usePageSyncedState(pageEndDate || '', pageEndDate, workspaceToday);
-  const [kindFilter, setKindFilter] = useState<'all' | 'entity' | 'invoice' | 'bill'>('all');
+  const [kindFilter, setKindFilter] = useKeptState<'all' | 'entity' | 'invoice' | 'bill'>('report.rule-outcome-viewer.kindFilter', 'all');
 
   const dimensionOrder = useMemo(() => {
     const dims = workspace?.dimensions || [];
@@ -132,7 +133,7 @@ export default function RuleOutcomeViewerReportView({
       window.removeEventListener('ledgerflow:report-link', follow);
       window.removeEventListener('popstate', follow);
     };
-  }, []);
+  }, [setKindFilter]);
   const choose = useCallback((id: string) => {
     setSelectedId(id);
     // the address names the entry on screen, so a copied link reopens this one and not the one first linked

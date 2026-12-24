@@ -35,8 +35,8 @@ describe('A-32 / M-13: lineUnitSummary pure conversions', () => {
   test('shows package singles, same-kind weight/volume/length/time conversions, and stays silent for plain each', () => {
     assert.equal(lineUnitSummary(2, 'pack', 12), '2 packs (24 each)');
     assert.equal(lineUnitSummary(5, 'kg'), '5 kg · 11.023 lb');
-    assert.equal(lineUnitSummary(10, 'l'), '10 litres · 2.642 gallons');
-    assert.equal(lineUnitSummary(3, 'm'), '3 metres · 9.843 feet');
+    assert.equal(lineUnitSummary(10, 'l'), '10 liters · 2.642 gallons');
+    assert.equal(lineUnitSummary(3, 'm'), '3 meters · 9.843 feet');
     assert.equal(lineUnitSummary(2.5, 'day'), '2.5 days · 60 hours');
     assert.equal(lineUnitSummary(4, 'hour'), '4 hours');
     assert.equal(lineUnitSummary(2, 'קופסה Box', 24), '2 קופסה Box (48 each)');

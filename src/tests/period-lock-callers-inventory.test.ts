@@ -51,6 +51,7 @@ const INVENTORY: Record<string, string[]> = {
     'src/server/services/consignmentMoveService.ts',
     'src/server/services/creditService.ts',
     'src/server/services/deliveryService.ts',
+    'src/server/services/depositService.ts',
     'src/server/services/documentPostService.ts',
     'src/server/services/journalDocumentService.ts',
     'src/server/services/landedCostService.ts',
@@ -66,6 +67,7 @@ const INVENTORY: Record<string, string[]> = {
     'src/server/services/recordingAlone.ts',
     'src/server/services/recurringService.ts',
     'src/server/services/repostService.ts',
+    'src/server/services/restoreRules.ts',
     'src/server/services/stockAdjustmentService.ts',
     'src/server/services/stockRevaluationService.ts',
     'src/server/services/stockTransferService.ts',
@@ -180,7 +182,16 @@ test('every posting lock call passes entry world values (or WORLDS_UNKNOWN) and 
     assert.ok(checked.some(entry => entry.startsWith(expected + ':')), `${expected} must be checked`);
   }
   const sandbox = fs.readFileSync(path.join(ROOT, 'src/server/commands/sandboxStepCommands.ts'), 'utf8');
-  assert.match(sandbox, /assertCommandCommitAccess\(command, workspace, user, workspaceId, date, worldValuesOfPayload\(input, workspace\)\)/, 'sandbox apply must pass payload worlds to the commit lock');
+  assert.match(sandbox, /assertCommandCommitAccess\(command, workspace, user, workspaceId, date, commandWorlds\(command, input, workspace\)\)/, 'sandbox apply must pass the command\'s worlds to the commit lock');
+});
+
+test('a command that leaves the company to its service is one whose service checks the entry', () => {
+  // each of these is refused and allowed, company by company, in closed-company-payments-postgres.test.ts. Add one only
+  // with its lines there: without the check in its service, a closed month of one company would be open to it
+  const commands = path.join(ROOT, 'src/server/commands');
+  const found = fs.readdirSync(commands, { recursive: true, encoding: 'utf8' }).filter(f => f.endsWith('.ts')).flatMap(f =>
+    fs.readFileSync(path.join(commands, f), 'utf8').split(/\n {2}name: '/).slice(1).filter(part => /checksOwnWorlds: true/.test(part)).map(part => part.slice(0, part.indexOf("'"))));
+  assert.deepEqual(found.sort(), ['payment.apply', 'payment.creditapply', 'payment.creditrefund', 'payment.deposit', 'payment.receive', 'payment.void']);
 });
 
 test('database trigger and its real-Postgres test cover the per-world lock', () => {

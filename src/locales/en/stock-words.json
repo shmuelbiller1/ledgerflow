@@ -92,7 +92,7 @@
   "warehouseWorkflows.enterCarrier": "Enter the carrier.",
   "warehouseWorkflows.enterTrackingNumber": "Enter the tracking number.",
   "warehouseWorkflows.enterValidShipmentDate": "Enter a valid shipment date.",
-  "warehouseWorkflows.fulfilmentRecordHasNoStock": "That fulfilment record has no stock item lines.",
+  "warehouseWorkflows.fulfilmentRecordHasNoStock": "That fulfillment record has no stock item lines.",
   "warehouseWorkflows.locationValueCannotBeUsed": "That Location value cannot be used for a bin assignment.",
   "warehouseWorkflows.shipmentDateCannotBeFuture": "A shipment date cannot be in the future.",
   "warehouseWorkflows.trackingNumberMustBe120": "Tracking number must be 120 characters or fewer and contain no control characters.",

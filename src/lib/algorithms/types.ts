@@ -1,4 +1,4 @@
-import { Transaction, ChartAccount, Invoice, Bill, Vendor, Employee, Budget, Customer, Payment } from '../../types';
+import { Transaction, ChartAccount, Invoice, Bill, Vendor, Employee, Budget, Customer, Payment, Project, DimensionNode } from '../../types';
 import { isPostable, isTransactionInDateRange } from '../txFilters';
 import { resolveAccountRole } from '../accountUtils';
 
@@ -61,6 +61,8 @@ export interface AlgorithmContext {
     employees?: Employee[];
     budgets?: Budget[];
     customers?: AlgorithmCustomer[];
+    projects?: Pick<Project, 'id' | 'name'>[];
+    dimensionNodes?: DimensionNode[];
   };
   readonly accounting: {
     isCash: (accountId: string) => boolean;

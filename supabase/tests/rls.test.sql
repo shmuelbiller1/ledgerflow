@@ -1312,7 +1312,7 @@ begin
   execute 'set local role lf_sandbox';
   perform set_config('lf.sandbox_id', draft::text, true);
   foreach t in array array[
-    'admins', 'apiKeys', 'banks', 'billingLedgerTraces', 'customTemplates', 'deepAuditJobs', 'deletedProjects',
+    'admins', 'apiKeys', 'banks', 'billingLedgerTraces', 'customTemplates', 'deepAuditJobs', 'deletedItems', 'deletedProjects',
     'emailEvents', 'errorLogs', 'estimateSignLinks', 'publicLinkCodes', 'external_api_cache', 'idempotencyKeys', 'invites', 'jobRuns', 'learnedDeltas',
     'loginAudits', 'members', 'notifications', 'platformGrants', 'presence', 'rateLimitEntries', 'recoveryCodes', 'sbx_future_private',
     'adminInvitations', 'platformStaffRoles', 'adminNotes', 'testerFeedback', 'testerEnvironmentResets', 'dataRightsRequests',

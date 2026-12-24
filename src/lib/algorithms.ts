@@ -8,4 +8,3 @@ export { AnomalyDetector, levenshteinDistance, SpellChecker, InvariantReconcilia
 export type { MerchantIdentity } from './algorithmInternals/merchantIdentity';
 export { normalizeMerchantIdentity, generateImportIdentity } from './algorithmInternals/merchantIdentity';
 export * from './MatchingEngine';
-export * from './StrategicExpertSystem';

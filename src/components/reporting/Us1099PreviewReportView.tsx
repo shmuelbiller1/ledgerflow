@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
 import ExpandableSection from '../ui/ExpandableSection';
 import { build1099Preview, threshold1099Cents, us1099ReviewCsvRows } from '../../lib/tax/us1099Preview';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -40,7 +41,7 @@ export default function Us1099PreviewReportView() {
 
   const [taxYear, setTaxYear] = useState<number>(new Date().getFullYear());
   const [form, setForm] = useState<'1099-NEC' | '1099-MISC'>('1099-NEC');
-  const [box, setBox] = useState<'1a' | '1' | '2' | '3' | '10'>('1a');
+  const [box, setBox] = useKeptState<'1a' | '1' | '2' | '3' | '10'>('report.us1099-preview.box', '1a');
   const [usePosted, setUsePosted] = useState(true);
 
   // Build totals from payments: group by vendor, sum posted made payments for the year that are in home currency
@@ -171,8 +172,8 @@ export default function Us1099PreviewReportView() {
           columns={[
             { header: reportText('r.vendor', 'Vendor'), className: "text-left font-normal py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => (<><bdi>{row.vendorName}</bdi><div className="text-xs text-[var(--muted)]"><code>{row.vendorId}</code></div></>) },
             { header: reportText('r.form-box', 'Form/Box'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => (<>{row.form} · {row.box}</>) },
-            { header: reportText('r.amount', 'Amount'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (row) => formatCurrency(row.amountCents, workspace?.currency || openBooksCurrency()) },
-            { header: reportText('r.threshold', 'Threshold'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (row) => formatCurrency(row.thresholdCents, workspace?.currency || openBooksCurrency()) },
+            { header: reportText('r.amount', 'Amount'), className: "text-end py-1 px-2 tabular-nums", headClassName: "text-end py-1 px-2", cell: (row) => formatCurrency(row.amountCents, workspace?.currency || openBooksCurrency()) },
+            { header: reportText('r.threshold', 'Threshold'), className: "text-end py-1 px-2 tabular-nums", headClassName: "text-end py-1 px-2", cell: (row) => formatCurrency(row.thresholdCents, workspace?.currency || openBooksCurrency()) },
             { header: reportText('r.tin-last-4', 'TIN (last 4)'), className: "py-1 px-2 font-mono", headClassName: "text-left py-1 px-2", cell: (row) => row.tinLastFour ? `****${row.tinLastFour}` : 'MISSING' },
             { header: reportText('r.needs-details', 'Needs details'), className: "py-1 px-2 text-xs", headClassName: "text-left py-1 px-2", cell: (row) => row.needsTaxDetails ? words('us1099PreviewReportView.yesNeedsPayerRecipientDetails') : words('us1099PreviewReportView.no') },
           ]}

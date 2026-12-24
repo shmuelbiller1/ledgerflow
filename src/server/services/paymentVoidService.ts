@@ -7,7 +7,7 @@ import { formatTzDate } from '../../lib/calendarDate';
 import { linesWithOwnLabels } from '../../lib/dimensionUtils';
 import { settledStatus } from '../../lib/documentMath';
 import { assertPostingOpen, postingLock, workspaceRole, worldValuesOfEntry } from '../../lib/periodLock';
-import type { DocumentReference, Firestore, Transaction as DbTransaction } from '../db/firestore';
+import type { DocumentData, DocumentReference, Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { ledgerCreate, ledgerMark } from './ledgerDoor';
 import { writeServerAuditLog } from './auditLogService';
 import { allocationLedgerReady, liveStoredRowsOfSource, reverseAllocation } from './allocationLedger';
@@ -88,16 +88,6 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
 
     const paymentDate = String(payment.date || payment.paymentDate || '').slice(0, 10);
     const today = formatTzDate(new Date(), typeof wsData.timezone === 'string' ? wsData.timezone : 'UTC');
-    const paymentWorlds = worldValuesOfEntry(payment as never, wsData as never);
-    const date = input.date || (paymentDate && !postingLock(paymentDate, wsData as never, uid, paymentWorlds) ? paymentDate : today);
-    if (!DAY.test(date)) throw new PaymentApplyError(400, 'Date must be YYYY-MM-DD');
-    if (paymentDate && date < paymentDate) throw new PaymentApplyError(409, `The void date ${date} is before the payment's date ${paymentDate}`);
-    try {
-      assertPostingOpen(date, wsData as never, uid, paymentWorlds);
-    } catch (err) {
-      throw new PaymentApplyError(409, err instanceof Error ? err.message : String(err));
-    }
-
     // reads, all before any write: the payment's entries, its rows, its documents
     const entries = (await tx.get(db.collection('transactions').where('workspaceId', '==', workspaceId).where('metadata.paymentId', '==', paymentId))).docs
       .map(d => ({ ...d.data(), id: d.id }) as StoredEntry);
@@ -109,24 +99,19 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
       .sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.id).localeCompare(String(b.id)));
     const rows = ledgerReady ? await liveStoredRowsOfSource(db, tx, workspaceId, 'payment', paymentId) : [];
 
-    // Undone on its own day, the payment never was: the bank line that made it waits again, or its money would be
-    // matched to nothing. Voided on a later day (a returned cheque) it did happen, and the bank has a second line for that.
-    const freedLines = date === paymentDate && !toReverse.some(e => e.status === 'reconciled')
-      ? (await tx.get(db.collection('bankLines').where('workspaceId', '==', workspaceId).where('matchedPaymentId', '==', paymentId))).docs
-        .filter(d => d.data().status === 'matched' && toReverse.some(e => e.id === d.data().matchedTransactionId))
-      : [];
-
     const received = payment.direction === 'received';
     const perDoc = new Map<string, { documentType: 'invoice' | 'bill'; cents: number }>();
     for (const a of (payment.allocations || []) as Array<{ documentId: string; documentType: 'invoice' | 'bill'; amountCents: number }>) {
       const prev = perDoc.get(a.documentId);
       perDoc.set(a.documentId, { documentType: a.documentType, cents: (prev?.cents || 0) + (Number(a.amountCents) || 0) });
     }
+    const paidDocuments: DocumentData[] = [];
     const docUpdates: Array<{ ref: DocumentReference; updates: Record<string, unknown>; documentId: string; amountPaidCents: number; status: string }> = [];
     for (const [documentId, { documentType, cents }] of perDoc) {
       const ref = db.collection(documentType === 'invoice' ? 'invoices' : 'bills').doc(documentId);
       const doc = (await tx.get(ref)).data();
       if (!doc || doc.workspaceId !== workspaceId) continue; // a deleted document: nothing to restore
+      paidDocuments.push(doc);
       const paid = Math.max(0, (Number(doc.amountPaidCents) || 0) - cents);
       const overdue = doc.dueDate && String(doc.dueDate).slice(0, 10) < today;
       // a document that is not issued (void, draft, cancelled, rejected…) keeps its status: only the settled amounts go
@@ -140,6 +125,26 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
         updatedAt: new Date().toISOString(),
       } });
     }
+
+    // the payment itself does not say which company it was for: its entries and the documents it paid do
+    const paymentWorlds = [payment, ...toReverse, ...paidDocuments].flatMap(source => worldValuesOfEntry(source as never, wsData as never));
+    // every entry and settlement is undone on that day, or on its own when that is later: all of those days have to be open
+    const daysOf = (day: string) => [...new Set([day, ...[...toReverse.map(e => e.date), ...rows.map(row => row.data.date)].map(own => laterOf(day, String(own || day).slice(0, 10)))])];
+    const date = input.date || (paymentDate && !daysOf(paymentDate).some(day => postingLock(day, wsData as never, uid, paymentWorlds)) ? paymentDate : today);
+    if (!DAY.test(date)) throw new PaymentApplyError(400, 'Date must be YYYY-MM-DD');
+    if (paymentDate && date < paymentDate) throw new PaymentApplyError(409, `The void date ${date} is before the payment's date ${paymentDate}`);
+    try {
+      for (const day of daysOf(date)) assertPostingOpen(day, wsData as never, uid, paymentWorlds);
+    } catch (err) {
+      throw new PaymentApplyError(409, err instanceof Error ? err.message : String(err));
+    }
+
+    // Undone on its own day, the payment never was: the bank line that made it waits again, or its money would be
+    // matched to nothing. Voided on a later day (a returned cheque) it did happen, and the bank has a second line for that.
+    const freedLines = date === paymentDate && !toReverse.some(e => e.status === 'reconciled')
+      ? (await tx.get(db.collection('bankLines').where('workspaceId', '==', workspaceId).where('matchedPaymentId', '==', paymentId))).docs
+        .filter(d => d.data().status === 'matched' && toReverse.some(e => e.id === d.data().matchedTransactionId))
+      : [];
 
     const reason = String(input.reason || '').trim().slice(0, 300);
     const { TransactionValidator } = await import('../../kernel/validation/TransactionValidator');

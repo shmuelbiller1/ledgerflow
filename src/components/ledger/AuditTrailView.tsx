@@ -53,10 +53,10 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
         <div className="text-right hidden md:block shrink-0">
           <div className="px-2.5 py-1 bg-[var(--surface)] rounded border border-[var(--line)] mb-0.5">
             <p className="text-xs font-mono font-bold text-[var(--brass-text)]">
-              0x{(log.id || 'xxxxxxxxx').substring(0, 10).toUpperCase()}
+              <bdi>{(log.id || '—').substring(0, 10)}</bdi>
             </p>
           </div>
-          <p className="text-xs text-[var(--muted)] uppercase tracking-[0.2em] font-bold">{t('auditTrailView.integrityHash')}</p>
+          <p className="text-xs text-[var(--muted)] uppercase tracking-[0.2em] font-bold">{t('auditTrailView.recordId')}</p>
         </div>
       </div>
     </div>
@@ -136,10 +136,6 @@ const AuditTrailView = React.memo(({ auditLogs = [] }: AuditTrailViewProps) => {
           >
             <Download aria-hidden="true" size={14} /> {t('accountantQueueView.exportCsv')}
           </button>
-          <div className="flex items-center gap-2 px-3 py-1.5 bg-[var(--brass-soft)] text-[var(--brass-text)] rounded-xl border border-[var(--brass-line)] shadow-sm">
-            <ShieldCheck aria-hidden="true" size={16} />
-            <span className="text-xs font-bold uppercase tracking-wider">{t('auditTrailView.authenticityVerified')}</span>
-          </div>
         </div>
       </div>
 

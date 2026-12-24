@@ -31,7 +31,7 @@ const unavailable: Array<[string,React.ReactElement]> = [
   ['Fiscal Export',<TaxManager/>],
   ['Expand chart',<ProjectProfitabilityView transactions={analysisTransactions} formatCurrency={String}/>],
   ['Export project rows',<ProjectProfitabilityView transactions={analysisTransactions} formatCurrency={String}/>],
-  ['Provision New Endpoint',<DeveloperSettings/>],
+  ['Add address',<DeveloperSettings/>],
   ['Generate Brief',<ProjectsView {...projectProps}/>],
 ];
 for(const [name,view] of unavailable) test(`${name} is natively disabled and has a visible explanation`,()=>{

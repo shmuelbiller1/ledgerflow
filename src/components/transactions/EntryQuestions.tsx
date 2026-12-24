@@ -8,6 +8,7 @@ import { askAboutEntry, useClientQueries } from '../../services/clientQueryActio
 import ClientQueryThread from '../ledger/ClientQueryThread';
 import { transactionsWords } from '../../locales/areas/transactions';
 import { useArea } from '../../locales/useArea';
+import { sendOnEnter } from '../../lib/sendOnEnter';
 
 /**
  * "Ask about this entry" (BD-07) in the entry's edit window: the questions already asked about it,
@@ -60,7 +61,7 @@ export default function EntryQuestions({ transactionId }: { transactionId: strin
       {asking && (
         <div className="space-y-2 rounded-2xl border border-[var(--line)] bg-[var(--ink)] p-3">
           <label htmlFor={boxId} className="text-xs font-semibold text-[var(--muted)]">{t('entryQuestions.yourQuestionOwnerExampleWhat')}</label>
-          <textarea id={boxId} value={question} onChange={e => setQuestion(e.target.value)} maxLength={MAX_QUESTION} rows={3} placeholder={t('entryQuestions.writeNameTheirEmailBefore')}
+          <textarea id={boxId} value={question} onChange={e => setQuestion(e.target.value)} onKeyDown={sendOnEnter(() => { if (!busy && question.trim().length >= 3) void ask(); })} enterKeyHint="send" maxLength={MAX_QUESTION} rows={3} placeholder={t('entryQuestions.writeNameTheirEmailBefore')}
             className="input-field w-full rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text)]" />
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => { setAsking(false); setQuestion(''); }} className="px-3 py-1.5 text-xs font-semibold text-[var(--muted)]">{t('entryLinks.cancel')}</button>

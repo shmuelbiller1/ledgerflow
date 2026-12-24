@@ -1,4 +1,5 @@
 import { useReportDates } from './useReportDates';
+import { useKeptState } from '../../hooks/useKeptState';
 import { RowTable } from '../ui/RowTable';
 import React, { useMemo, useState } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -47,7 +48,7 @@ export default function DataQualityReportView() {
 
   const defaultYear = workspaceYearMonth().year;
   const [taxYear, setTaxYear] = useState<number>(defaultYear);
-  const [scope, setScope] = useState<FilterScope>('all');
+  const [scope, setScope] = useKeptState<FilterScope>('report.data-quality.scope', 'all');
   const [search, setSearch] = useState('');
 
   // the book's own currency; '' when it names none, so the checks that need a currency say they could not run

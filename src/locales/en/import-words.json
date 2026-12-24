@@ -222,7 +222,7 @@
   "iifExport.archivedAccountsNotExportedRestore": "archived accounts are not exported; restore it if the accountant needs it.",
   "iifExport.noName": "(no name)",
   "iifExport.recordWithoutNameCannotSit": "a record without a name cannot sit in a list QuickBooks keys by name.",
-  "iifImport.accountHasQuickbooksTypeWhich": "account \"{name}\" has QuickBooks type \"{rawType}\", which is not a recognised account type; it was not imported with a guessed type.",
+  "iifImport.accountHasQuickbooksTypeWhich": "account \"{name}\" has QuickBooks type \"{rawType}\", which is not a recognized account type; it was not imported with a guessed type.",
   "iifImport.doesNotLookLikeQuickbooks": "This does not look like a QuickBooks IIF file: no !HDR and no list sections were found.",
   "iifImport.fileEmpty": "The file is empty.",
   "iifImport.rowComesBeforeItsColumn": "this {type} row comes before its !{type} column header, so its fields cannot be read.",

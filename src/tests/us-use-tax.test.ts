@@ -131,6 +131,18 @@ test('a no-sales-tax state or an unknown state gets a plain-word refusal, not a 
   assert.match(badPeriod.problem || '', /two dates/);
 });
 
+test('TAX-RESALE: stock bought to resell owes no use tax: shown on its own, never estimated', () => {
+  const bills = [bill({ id: 'shop', amountCents: 90_000, splits: [
+    { amountCents: 60_000, itemId: 'i-office' }, { amountCents: 10_000, itemId: 'i-fitting' }, { amountCents: 20_000 },
+  ] })];
+  const withFitting = [...items, { id: 'i-fitting', productTaxCategory: 'general', itemType: 'service' as const }];
+  const shop = review(bills, 'TX', { items: withFitting, stockForResale: true });
+  assert.deepEqual([shop.resaleCents, shop.totals], [60_000, { taxableCents: 10_000, unclearCents: 20_000, estimatedUseTaxCents: 625 }]);
+  assert.equal(reviewUseTaxCsvRows(shop)[0][USE_TAX_CSV_HEADERS.indexOf('Stock bought to resell')], '600.00');
+  const ownUse = review(bills, 'TX', { items: withFitting });
+  assert.deepEqual([ownUse.resaleCents, ownUse.totals.estimatedUseTaxCents], [0, 4_375], 'bought to use: 6.25% of 700.00');
+});
+
 test('the CSV keeps the review honest: unclear bases in their own column', () => {
   const result = review([
     bill({ id: 'b1', amountCents: 100_000, splits: [{ amountCents: 100_000, itemId: 'i-office' }] }),

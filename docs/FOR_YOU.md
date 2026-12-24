@@ -15,6 +15,30 @@ removed from this list.
 Last updated: 2026-12-24 (free and tester access rewritten as six short questions).
 
 
+## 24 Dec — US use tax: is stock bought to resell? (#1672)
+
+A shop that buys goods to sell them again normally owes no use tax on them, if the supplier has its resale certificate. The app cannot
+know whether a business has one. The use-tax report now has a tick box, "Stock items are bought to resell", which leaves stock out.
+
+- [ ] May the app leave stock out by itself, on the report and in the quarter steps? *Default: no. Stock is counted until the person ticks
+  the box, so the estimate is never too low without anyone knowing. The quarter steps always count it. Best to ask an accountant first.*
+
+## 24 Dec — Flo sets up a new business: two settings and four answers
+
+**What it is.** In the first-run setup a person tells how the business works and can add files. Flo proposes the labels, the accounts, what goes where and rules for bank lines. They answer its questions and accept. Each person gets 250 AI points (25 cents) for this once, apart from the monthly points. Test results: `docs/eval/setup-2026-12-24.md`.
+
+**To turn it on** (it stays hidden until then), in Vercel → Settings → Environment Variables, then redeploy:
+
+| Name | Value |
+|---|---|
+| `ASSISTANT_MODEL_SETUP` | `gpt-6-luna` |
+| `ASSISTANT_MODEL_SETUP_THINKING` | `low` |
+
+1. **Which model reads real people's setup?** DeepSeek V4.1 Flash with thinking off (`deepseek-v4p1-flash-1214`, `none`) did as well and is a little faster. But you decided that real customers' data goes to OpenAI, not Arena, and OpenAI does not have DeepSeek. *Default: Luna on low.*
+2. **Which model reads receipts?** DeepSeek V4.1 Flash read 19 of 20 test receipts fully right, Luna 11 to 13, for about 0.1¢ against 0.04¢ each. The same question about whose servers applies. *AI #1 passed on your answer (24 Dec): DeepSeek through Arena for receipts, everything else at OpenAI. Until the Vercel settings are filled in, Luna reads them. Before real customers: the privacy text must name Arena, and Arena's terms let it train its own AI on what it is sent (item 6 below), so please confirm that you want that for real receipts.*
+3. **May Terra go?** You asked to drop it. It is only the backup when Luna fails. Astra in its place costs 8 times as much per word. You then named Luna or DeepSeek as the backup. On 97 hard questions Luna got 93 or 94 right and DeepSeek 89. *Suggested: `ASSISTANT_MODEL_STRONG` = `gpt-6-luna`. Default: Terra stays until you change it.*
+4. **How many failed plans a day?** A plan that fails costs the person nothing, but it costs you a little. *Default: after 5 failed plans in 24 hours that person waits a day.*
+
 ## 23 Dec — May an outside agent record in the books without asking you each time? (PLAN §21)
 
 You said your goal is an agent that does the whole bookkeeping, marked so you can check and change it. The plan has three levels
@@ -138,6 +162,9 @@ You said the plan must not be limited to one example. The plan now says any trad
 **Default: small groups of any trade,** meaning one owner or bookkeeper with several companies, branches, projects or
 funds. The other choices are single small businesses first, or accounting firms first.
 
+An outside review (24 Dec) says bookkeepers and small accounting firms are the best first customers: they pay for each client,
+and the screens for several clients, month-end closing and sign-off are there. The default stays until you choose.
+
 ## 21 Dec — Field-encryption key: temporary key set (replace it later)
 
 `FIELD_ENCRYPTION_KEY` was missing on Vercel, so field encryption (bank tokens, app logins, webhook
@@ -193,7 +220,8 @@ people import a bank file and upload their receipts.
 
 **On the day:**
 
-1. **Name and domain.** Tell Claude the name and domain. The name is in one file, and `docs/RENAMING.md` has the steps.
+1. **Name and domain.** Other bookkeeping products already use the name LedgerFlow (checked 24 Dec), so choose a new one, and have
+   the trade mark searched before you buy the domain. Tell Claude the name and domain. The name is in one file, and `docs/RENAMING.md` has the steps.
    Then add the domain in Vercel and Supabase, and set `APP_URL` in Vercel to `https://<your domain>`.
 2. **Email.** `RESEND_API_KEY` and `EMAIL_FROM` in Vercel, and the same sender in Supabase for sign-up emails.
    Create the support mailbox that `src/config/brand.ts` names, because people are told to write to it.

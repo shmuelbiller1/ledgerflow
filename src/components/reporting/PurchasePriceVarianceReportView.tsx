@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
@@ -55,7 +56,7 @@ export function PurchasePriceVariancePanel({ rows, from = '', to = '', loading =
 }) {
   const t = useArea(reportingWords);
   const reportText = useReportText();
-  const [vendorId, setVendorId] = useState('');
+  const [vendorId, setVendorId] = useKeptState('report.purchase-price-variance.vendorId', '');
   const [itemSearch, setItemSearch] = useState('');
   const vendors = [...new Map(rows.map(row => [row.vendorId, row.vendorName])).entries()];
   const query = normalizeSearchText(itemSearch.trim());
@@ -106,7 +107,7 @@ export function PurchasePriceVariancePanel({ rows, from = '', to = '', loading =
           { header: reportText('r.currency-2', 'Currency'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.currency },
           { header: reportText('r.purchases', 'Purchases'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.purchases },
           { header: reportText('r.units', 'Units'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.units },
-          { header: reportText('r.vendor-average', 'Vendor average'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => formatCurrency(row.averageUnitCents, row.currency) },
+          { header: reportText('r.vendor-average', 'Vendor average'), className: "text-end py-1 px-2", headClassName: "text-end py-1 px-2", cell: (row) => formatCurrency(row.averageUnitCents, row.currency) },
           { header: reportText('r.peer-median', 'Peer median'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.peerMedianUnitCents === undefined ? t('purchasePriceVarianceReportView.noPeerBaseline') : formatCurrency(row.peerMedianUnitCents, row.currency) },
           { header: reportText('r.variance', 'Variance'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.varianceUnitCents === undefined ? '—' : `${formatCurrency(row.varianceUnitCents, row.currency)} ${row.varianceUnitCents > 0 ? '(higher)' : row.varianceUnitCents < 0 ? '(lower)' : '(same)'}` },
           { header: reportText('r.variance-3', 'Variance %'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.variancePercent === undefined ? '—' : `${row.variancePercent > 0 ? '+' : ''}${row.variancePercent.toFixed(2)}%` },

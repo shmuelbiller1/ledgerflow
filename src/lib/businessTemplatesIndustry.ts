@@ -121,7 +121,7 @@ n3|transform|Air & Ocean Freight|300|150|Operations|sum|#ef4444|0
 n4|sink|Net Trade Yield|500|100||sum|#6366f1|0`, `l1|n1|n4|1
 l2|n2|n4|-1
 l3|n3|n4|-1`),
-  "multi_brand_ecommerce": mkTpl("multi_brand_ecommerce", "Multi-brand E-commerce", "Online brands tracking sales channels, fulfilment locations and inventory.", `1010|Operating Checking|asset|Cash
+  "multi_brand_ecommerce": mkTpl("multi_brand_ecommerce", "Multi-brand E-commerce", "Online brands tracking sales channels, fulfillment locations and inventory.", `1010|Operating Checking|asset|Cash
 1200|Accounts Receivable|asset|Receivables
 1300|Inventory|asset|Inventory
 2100|Sales Tax Payable|liability|Tax

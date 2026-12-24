@@ -2,7 +2,8 @@ import type { ColumnLayout } from '../../lib/columnLayout';
 import { orderedGridTracks } from '../../lib/transactionColumns';
 import { TruthEngine } from '../../modules/integrity/TruthEngine';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { Transaction, AnalyticalMetrics } from '../../types';
+import { Transaction } from '../../types';
+import type { FarFromUsual } from '../../lib/farFromUsual';
 
 import { toast } from 'sonner';
 import { amountChange, isDocumentEntry, isHandEntered } from '../../lib/transactionEdits';
@@ -113,7 +114,7 @@ export interface VirtualRowProps extends ListChildComponentProps {
     selectedIds: Set<string>;
     focusedCell: { id: string, field: string, index: number } | null;
     editingCell: { id: string, field: string } | null;
-    anomalyMap: Map<string, AnalyticalMetrics['anomalies'][number]>;
+    anomalyMap: Map<string, FarFromUsual>;
     deterministicConflicts: ReturnType<typeof useLedgerComputation>['conflicts'];
     onToggleSelection: (id: string) => void;
     onVoid: (id: string) => void;

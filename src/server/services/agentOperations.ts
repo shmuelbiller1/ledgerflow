@@ -382,7 +382,14 @@ export const LIVE_READ_TOOLS: ReadonlySet<string> = new Set(['list_records', 'ge
 export const WORLD_SCOPED_READ_TOOLS: ReadonlySet<string> = new Set(['list_records', 'get_record', 'search_records', 'calculate']);
 export const LIVE_COLLECTIONS: ReadonlySet<string> = new Set(['bills', 'budgets', 'chartAccounts', 'creditNotes', 'customers', 'dimensionNodes', 'documents', 'estimates', 'fixedAssets', 'inventory', 'invoices', 'journalEntries', 'loans', 'paymentAllocations', 'payments', 'periods', 'projects', 'purchaseOrders', 'reconciliations', 'recurring', 'stockMoves', 'taxRates', 'transactions', 'vendorCredits', 'vendors']);
 export const DEFAULT_LIVE_SEARCH = ['customers', 'vendors', 'invoices', 'bills', 'payments', 'transactions', 'chartAccounts', 'inventory', 'projects', 'documents'];
-export const LIVE_REPORTS: ReadonlySet<string> = new Set(['aging']);
+/**
+ * The reports the chat may open (owner, 23 and 24 Dec 2026: the money and stock reports; the one that joins
+ * several companies stays out). Each runs through its own route as the person asking, so somebody who may not open it on
+ * screen is refused here too, and only the fields in `LIVE_REPORT_SHAPES` (assistantFieldPolicy.ts) reach the model.
+ * `budget-vs-actual` stays out: it sets one month against a whole year's or quarter's budget (HARD-6).
+ */
+export const LIVE_REPORTS: ReadonlySet<string> = new Set(['aging', 'profit-and-loss', 'balance-sheet', 'by-label', 'budget-actual-periods', 'inventory-details', 'party-aging',
+  'registry/sales-by-customer', 'registry/expenses-by-vendor', 'registry/tax-summary', 'cash-flow', 'trial-balance', 'general-ledger', 'balance-sheet-by-label', 'stock-aging', 'payment-methods']);
 export const LIVE_BALANCES: ReadonlySet<string> = new Set<string>();
 /** C02 plan policy for in-app assistant reads. No plan gate is added here: every current plan allows the same reads. */
 export const ASSISTANT_PLAN_READ_TOOLS: Readonly<Record<PlanId, readonly string[]>> = {

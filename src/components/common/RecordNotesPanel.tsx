@@ -31,6 +31,7 @@ import { RECORD_NOTES_TEXT } from '../../lib/i18n/screens/recordNotesText';
 import { commonWords } from '../../locales/areas/common';
 import { useArea } from '../../locales/useArea';
 import { screenLocale } from '../../lib/monthTitle';
+import { sendOnEnter } from '../../lib/sendOnEnter';
 
 const COMMENT_THREAD_METADATA_KEY = 'commentThread';
 
@@ -336,6 +337,7 @@ export default function RecordNotesPanel({ entityType, entityId, entityName, met
                           rows={2}
                           value={threadEditDraft}
                           onChange={e => setThreadEditDraft(e.target.value)}
+                          onKeyDown={sendOnEnter(() => { if (!busy) void editThreadReply(comment); })}
                           className="input-field w-full border rounded px-2 py-1 bg-[var(--panel)] text-[var(--text)] text-sm"
                           dir="auto"
                         />
@@ -380,6 +382,8 @@ export default function RecordNotesPanel({ entityType, entityId, entityName, met
                   aria-label={notesText('notes.newComment', 'New comment on {name}', { name: entityName })}
                   value={threadDraft}
                   onChange={e => { setThreadDraft(e.target.value); if (threadProblem) setThreadProblem(''); }}
+                  onKeyDown={sendOnEnter(() => { if (!busy) void addThreadReply(); })}
+                  enterKeyHint="send"
                   placeholder={notesText('notes.replyPlaceholder', 'Write a comment or @mention a teammate')}
                   className="input-field min-h-9 border rounded px-2 bg-[var(--panel)] text-[var(--text)] text-sm"
                   dir="auto"

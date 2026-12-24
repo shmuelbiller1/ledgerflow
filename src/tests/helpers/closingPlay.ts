@@ -207,8 +207,7 @@ export async function playClosing(app: Companies, seed: number, play: { steps: n
     },
     collect: async () => {
       const s = pick(sold.filter(x => x.left > 0));
-      // while one company has a month closed of its own, no payment is taken at all: a known fault, mended in #1629
-      if (!s || FIRMS.some(firm => locks[firm].all || locks[firm].books)) return;
+      if (!s) return;
       const who = someone(), date = someDay(s.date.slice(0, 7)), cents = next() < 0.4 ? s.left : upTo(s.left);
       if (date < s.date) return;
       if (!await press(who, `is paid ${cents} of ${s.left} on ${s.number} on ${say({ date, firm: s.firm })}`, 'payment.receive', {

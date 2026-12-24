@@ -490,3 +490,23 @@ test('a live-read TURN_UNCERTAIN failure is scope-aware (no draft to review)', {
   assert.match(String(body.message), /new question|fresh answer/i, 'the live-read recovery points at a new question');
   assert.equal(calls, 1, 'the provider ran once and a failed completion never reruns it');
 });
+
+test('a journal entry in a group of drafts gets the books\' own id, which the model is told to leave out', { skip: !url && 'LF_TEST_DATABASE_URL not set', timeout: 60_000 }, async t => {
+  const f = await sandboxFixture(db, t, { prefix: 'flobatchid', workspace: { bypassBilling: true }, tables: ['billingLedgerTraces'] });
+  const entry = { transaction: { date: '2026-06-30', description: 'June rent', lines: [{ accountId: f.id('rent'), amountCents: 10000 }, { accountId: f.id('bank'), amountCents: -10000 }] } };
+  let calls = 0;
+  const seen: string[] = [];
+  const app = express(); app.use(express.json());
+  app.use('/api/v1/workspaces/:workspaceId/sandboxes', (req, _res, next) => { Object.assign(req, { user: { ...f.owner, aal: 'aal2' } }); next(); },
+    createSandboxPersonRouter(db, { turnRateLimit: (_req, _res, next) => next(), modelClient: () => ({ models: { generateContent: async request => {
+      seen.push(JSON.stringify((request as unknown as { contents: unknown }).contents));
+      return ++calls === 1 ? { functionCalls: [{ name: 'propose_batch', args: { steps: [{ command: 'journal.create', input: entry }] } }] } : { text: 'The entry is ready for review.' };
+    } } }) }));
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise<void>(resolve => server.once('listening', resolve));
+  t.after(() => new Promise<void>(resolve => server.close(() => resolve())));
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/v1/workspaces/${f.workspaceId}/sandboxes/${f.sandboxId}`;
+  await fetch(`${base}/assistant/turn`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question: 'Create all the journal entries for this.', turnId: randomUUID() }) });
+  const review = await (await fetch(base)).json() as { steps: Array<{ command: string; input: { transaction: { workspaceId?: string } } }> };
+  assert.deepEqual(review.steps.map(step => [step.command, step.input.transaction.workspaceId]), [['journal.create', f.workspaceId]], seen.at(-1));
+});
