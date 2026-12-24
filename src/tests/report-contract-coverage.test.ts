@@ -75,6 +75,18 @@ test('the coverage document and Flo\'s run_report description come from the cont
   for (const path of ['profit-and-loss', 'trial-balance', 'balance-sheet', 'cash-flow', 'general-ledger', 'explain', 'registry/profit-and-loss']) assert.match(runReportParamsDescription(), new RegExp(`\\b${path}\\b`));
 });
 
+test('HARD-2: every report and parameter named to the model exists', async () => {
+  const { routeContract, runReportNamesDescription } = await import('../server/reports/reportContracts');
+  const said = runReportNamesDescription();
+  for (const [report, params] of [['profit-and-loss', ['startDate', 'endDate']], ['by-label', ['dimensionId', 'startDate', 'endDate']], ['inventory-details', ['startDate', 'endDate']],
+    ['party-balances', ['asOfDate']], ['aging', ['type']]] as const) {
+    const contract = routeContract('reports', 'GET', `/${report}`);
+    assert.ok(contract && said.includes(report), report);
+    for (const p of params) assert.ok(contract.params.includes(p) && said.includes(p), `${report}: ${p}`);
+  }
+  assert.equal([...said.matchAll(/\b[a-z]+(?:-[a-z]+)+\b/g)].length, 4, 'no other address is named');
+});
+
 test('contractProblem: unknown, repeated and label-like parameters are refused with a reason', async () => {
   const { contractProblem, routeContract } = await import('../server/reports/reportContracts');
   const pl = routeContract('reports', 'GET', '/profit-and-loss')!;

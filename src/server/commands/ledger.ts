@@ -118,7 +118,7 @@ export const journalCreateCommand: CommandDefinition<typeof journalCreateInput, 
   inverse() { return null; },
   risk: 'normal',
   describe: {
-    sentence: 'Create a balanced journal entry when recording a bookkeeping adjustment, and do not use it to issue invoices, receive payments, or bypass a source document.',
+    sentence: 'Create a balanced journal entry: transfer or move money between two of the business\'s own accounts (bank, cash, savings, card), record money the owner puts in or takes out, or make a bookkeeping adjustment or correction. Do not use it to issue invoices, receive payments, or bypass a source document.',
     example: { transaction: { workspaceId: 'ws_123', date: '2026-06-30', description: 'Record depreciation', lines: [{ accountId: 'acc_expense', amountCents: 10000 }, { accountId: 'acc_asset', amountCents: -10000 }] } },
     refusals: [
       { code: 'INVALID_INPUT', when: 'The entry is missing required fields, has invalid cents, or does not balance.', next: 'Correct the entry and make sure its lines add to zero.' },

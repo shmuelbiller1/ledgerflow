@@ -279,7 +279,7 @@ function commandDescription(collection: PostedDocumentType, action: DocumentActi
     ? { [field]: collection === 'invoices'
       ? { customerId: 'customer_123', customerName: 'Acme', number: 'INV-1001', date: '2026-11-15', dueDate: '2026-12-15', status: 'sent', amountCents: 11000, taxAmountCents: 1000, currency: 'USD', items: [{ description: 'Consulting', quantity: 1, rateCents: 10000, amountCents: 10000 }] }
       : collection === 'bills'
-        ? { vendorId: 'vendor_123', vendorName: 'Paper Co', number: 'BILL-1001', date: '2026-11-15', dueDate: '2026-12-15', status: 'pending', amountCents: 11800, taxAmountCents: 1800, currency: 'USD', splits: [{ description: 'Paper', amountCents: 10000, accountId: 'account_supplies' }] }
+        ? { vendorId: 'vendor_123', vendorName: 'Paper Co', number: 'BILL-1001', date: '2026-11-15', dueDate: '2026-12-15', status: 'pending', amountCents: 11800, taxAmountCents: 1800, currency: 'USD', splits: [{ description: 'Paper', amountCents: 10000, accountId: 'account_supplies', dimensions: { location: 'NORTH' } }] }
         : collection === 'creditNotes'
           ? { customerId: 'customer_123', customerName: 'Acme', number: 'CN-1001', invoiceId: 'invoice_123', date: '2026-11-15', status: 'open', amountCents: 11000, remainingCents: 11000, currency: 'USD' }
           : { vendorId: 'vendor_123', vendorName: 'Paper Co', number: 'VC-1001', billId: 'bill_123', date: '2026-11-15', status: 'open', amountCents: 11800, remainingCents: 11800, currency: 'USD' } }
