@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { getDb } from '../db/firestore';
-import type { Firestore, Transaction, Query } from '../db/firestore';
+import type { Firestore, Transaction } from '../db/firestore';
 import { writeAuditLogStrict } from '../http/serverKit';
 import { deriveScopedOperationKey, executeIdempotent, requestPayloadHash } from '../utils/idempotency';
 import {
@@ -15,6 +15,7 @@ import {
 } from '../../lib/entitlements';
 import { sortLongestFirst, mirrorForOutcome } from './platformGrantMirror';
 import { aiCreditsMirrorUpdate, validateGrantAiCredits } from './platformGrantCredits';
+import { grantFromDoc, readQuery } from './platformGrantRecords';
 export { mirrorForOutcome } from './platformGrantMirror';
 
 /**
@@ -36,37 +37,6 @@ const GRANT_ID_PREFIX = 'grant_';
 
 function httpError(status: number, message: string): Error {
   return Object.assign(new Error(message), { status });
-}
-
-function grantFromDoc(id: string, data: Record<string, unknown>): PlatformGrantRecord {
-  return {
-    id,
-    uid: String(data.uid || ''),
-    ...(typeof data.email === 'string' ? { email: data.email } : {}),
-    kind: (data.kind === 'tester' ? 'tester' : 'complimentary') as PlatformGrantKind,
-    ...(data.level === 'full' || data.level === 'growth' || data.level === 'pro'
-      ? { level: data.level as PlatformGrantLevel }
-      : {}),
-    scope: (data.scope === 'selected_workspaces' ? 'selected_workspaces' : 'all_owned_workspaces') as PlatformGrantScope,
-    ...(Array.isArray(data.workspaceIds) ? { workspaceIds: data.workspaceIds.map(String) } : {}),
-    reason: String(data.reason || ''),
-    ...(typeof data.purpose === 'string' ? { purpose: data.purpose } : {}),
-    ...(typeof data.aiCredits === 'number' && Number.isSafeInteger(data.aiCredits) && data.aiCredits > 0 ? { aiCredits: data.aiCredits } : {}),
-    grantedBy: (data.grantedBy as PlatformGrantActor) || { uid: '', email: '' },
-    grantedAt: String(data.grantedAt || ''),
-    expiresAt: typeof data.expiresAt === 'string' ? data.expiresAt : null,
-    status: (data.status === 'revoked' ? 'revoked' : data.status === 'expired' ? 'expired' : 'active'),
-    revokedAt: typeof data.revokedAt === 'string' ? data.revokedAt : null,
-    revokedBy: (data.revokedBy as PlatformGrantActor | undefined) || null,
-    revokeReason: typeof data.revokeReason === 'string' ? data.revokeReason : null,
-  };
-}
-
-type Snap = { docs: Array<{ id: string; data: () => Record<string, unknown> }> };
-
-/** Run a query either on the plain database or inside a transaction (reads must use `t`). */
-async function readQuery(db: Firestore, q: Query<unknown>, t?: Transaction): Promise<Snap> {
-  return (t ? t.get(q as never) : q.get()) as Promise<Snap>;
 }
 
 /** Every grant record of one person, newest first. */
@@ -257,6 +227,11 @@ export interface CreateGrantInput {
    * creating a duplicate. Absent: no deduplication, every call is a new operation.
    */
   operationId?: string;
+  /**
+   * The workspaces the administrator was shown and confirmed (A4). The commit re-reads what the person
+   * owns; when that is no longer the same set, nothing is written and the effect is previewed again.
+   */
+  confirmedWorkspaceIds?: string[];
 }
 
 export interface CreateGrantResult {
@@ -393,6 +368,12 @@ export async function stagePlatformGrant(
     }
     if (scope === 'selected_workspaces' && coveredNow.length === 0) {
       throw httpError(409, 'This person owns none of the selected workspaces; nothing was changed');
+    }
+    if (input.confirmedWorkspaceIds) {
+      const confirmed = new Set(input.confirmedWorkspaceIds);
+      if (confirmed.size !== coveredNow.length || coveredNow.some(w => !confirmed.has(w.id))) {
+        throw httpError(409, 'The workspaces this person owns changed after the preview. Preview the grant effect again before creating it.');
+      }
     }
     result.rejectedWorkspaceIds = rejectedNow;
     result.coversFutureWorkspaces = scope === 'all_owned_workspaces' && coveredNow.length === 0;

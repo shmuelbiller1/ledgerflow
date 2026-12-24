@@ -1,13 +1,13 @@
 import { booksCurrency } from '../../lib/bookCurrency';
 import { writeServerAuditLog } from "../services/auditLogService";
-import type { Transaction as LedgerTransaction } from "../../types";
 import { globalAdminConfig, sendError, handleApiError, authenticate, requireAdmin, writeAuditLogStrict, getReportContext } from "../http/serverKit";
 import type { AuthenticatedRequest, ServerContext } from "../http/serverKit";
 import express from "express";
 import type { DocumentData } from "../db/firestore";
 import { AdminUserUpdateSchema, AdminWorkspaceUpdateSchema, AdminGlobalConfigSchema, AdminWorkspaceDefaultsApplySchema, AdminWorkspaceDefaultsPreviewSchema } from "../../schemas";
-import { listPlatformGrants, workspaceOwnerUids } from "../services/platformGrantService";
-import { platformGrantActive } from "../../lib/entitlements";
+import { platformGrantCoversWorkspace } from "../../lib/entitlements";
+import { buildWorkspaceTelemetry, workspaceAdminDetail, workspacePage } from "../services/adminTelemetryService";
+import { AuditExportSchema, AuditFilterSchema, auditMetadataCsv, auditQuery, pageLimit, WorkspacePageQuerySchema } from "../services/adminAuditRead";
 import { TruthEngine } from "../../modules/integrity/TruthEngine";
 import { getDb } from "../db/firestore";
 import type { Transaction } from "../db/firestore";
@@ -44,111 +44,16 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
   const { apiLogs } = ctx;
   registerGiveAccessRoutes(app); // ACC-1
   registerAdminDirectoryRoutes(app); // #1335 B1/B2/E1: the one user directory
+  // #1335 E14: counts come from the database, every workspace is reachable, unknown stays unknown
   app.get("/api/v1/admin/telemetry", authenticate, requireAdmin, async (req: express.Request, res: express.Response) => {
     try {
       const db = getDb();
-      
-      const workspacesSnap = await db.collection("workspaces").limit(100).get();
-      const wsIds = workspacesSnap.docs.map(d => d.id).slice(0, 30);
-      let transactionsSnap: { docs: Array<{ id: string; data: () => DocumentData }> } = { docs: [] };
-      if (wsIds.length > 0) {
-          transactionsSnap = await db.collection("transactions").where("workspaceId", "in", wsIds).get();
-      }
-
-      // Fetch all shards for these workspaces
-      const shardsSnap = wsIds.length > 0 
-        ? await db.collection("workspaceShards").where("workspaceId", "in", wsIds).get()
-        : { docs: [] };
-
-      const shardSums: Record<string, { totalQueriesThisMonth: number; computeCreditBalance: number }> = {};
-      wsIds.forEach(id => {
-        shardSums[id] = { totalQueriesThisMonth: 0, computeCreditBalance: 0 };
-      });
-      shardsSnap.docs.forEach((doc) => {
-        const sData = doc.data() || {};
-        const wsId = sData.workspaceId;
-        const metric = sData.metric;
-        const val = sData.value || 0;
-        if (wsId && shardSums[wsId]) {
-          if (metric === 'totalQueriesThisMonth') {
-            shardSums[wsId].totalQueriesThisMonth += val;
-          } else if (metric === 'computeCreditBalance') {
-            shardSums[wsId].computeCreditBalance += val;
-          }
-        }
-      });
-      
-      const transactions = transactionsSnap.docs.map(doc => ({ ...doc.data(), id: doc.id }) as LedgerTransaction);
-      
-      const tenants: Record<string, { 
-        id: string, 
-        name: string,
-        plan: string,
-        concurrentUserLimit: number,
-        activeUserCount: number,
-        seatCount: number,
-        maxSeats: number,
-        computeCreditBalance: number,
-        apiQuotaTotalCentsUsed: number,
-        apiQuotaMonthlyLimitCents: number,
-        creditCostMultiplier: number,
-        quotaCentsMultiplier: number,
-        bypassBilling: boolean,
-        customKeyCreditCharge: number,
-        customKeyCentsCharge: number,
-        txCount: number, 
-        requestCount: number, 
-        errorCount: number 
-      }> = {};
-      
-      workspacesSnap.docs.forEach(doc => {
-         const data = doc.data() || {};
-         const baseCredit = data.computeCreditBalance !== undefined ? data.computeCreditBalance : 100000;
-         tenants[doc.id] = { 
-            id: doc.id, 
-            name: data.name || "Default Workspace",
-            plan: data.plan || "sandbox",
-            concurrentUserLimit: data.concurrentUserLimit || 50,
-            activeUserCount: data.activeUserCount || 1,
-            seatCount: data.seatCount || 1,
-            maxSeats: data.maxSeats || 3,
-            computeCreditBalance: baseCredit + (shardSums[doc.id]?.computeCreditBalance || 0),
-            apiQuotaTotalCentsUsed: data.apiQuotaTotalCentsUsed || 0,
-            apiQuotaMonthlyLimitCents: data.apiQuotaMonthlyLimitCents || 0,
-            creditCostMultiplier: data.creditCostMultiplier !== undefined ? Number(data.creditCostMultiplier) : 1.0,
-            quotaCentsMultiplier: data.quotaCentsMultiplier !== undefined ? Number(data.quotaCentsMultiplier) : 1.0,
-            bypassBilling: data.bypassBilling !== undefined ? data.bypassBilling === true : false,
-            customKeyCreditCharge: data.customKeyCreditCharge !== undefined ? Number(data.customKeyCreditCharge) : 10,
-            customKeyCentsCharge: data.customKeyCentsCharge !== undefined ? Number(data.customKeyCentsCharge) : 0,
-            txCount: 0, 
-            requestCount: 0, 
-            errorCount: 0 
-         };
-      });
-      
-      transactions.forEach(tx => {
-         if (tenants[tx.workspaceId]) {
-            tenants[tx.workspaceId].txCount++;
-         }
-      });
-      
-      apiLogs.forEach(log => {
-         // rough attribution by path or apiKey
-         const assignedWs = Object.keys(tenants).find(ws => log.path.includes(ws) || log.apiKeyUsed.includes(ws.substring(0, 5)));
-         if (assignedWs) {
-             tenants[assignedWs].requestCount++;
-             if (log.statusCode >= 500) tenants[assignedWs].errorCount++;
-         }
-      });
-
-      res.json({
-        status: "success",
-        tenants: Object.values(tenants),
-        liveLogs: apiLogs
-      });
+      const { search, startAfter, limit } = WorkspacePageQuerySchema.parse(req.query);
+      const page = await buildWorkspaceTelemetry(db, apiLogs, { search, startAfter, limit });
+      if (search) await logAdminView(db, req, `workspace list${asked(req)}`);
+      res.json({ status: "success", ...page, liveLogs: apiLogs });
     } catch (err) {
-      console.error("[Admin Telemetry] Failed to fetch telemetry data:", err);
-      sendError(res, "Failed to retrieve telemetry data", 500);
+      handleApiError(res, err);
     }
   });
 
@@ -156,6 +61,11 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
     try {
       const { workspaceId } = req.params as Record<string, string>;
       const validated = AdminWorkspaceUpdateSchema.parse(req.body);
+      // C1/A5: free access is always a grant, with a reason, a person who gave it and an end. Switching a bare flag on
+      // here would be access nobody can explain or revoke. Switching it off stays possible.
+      if (validated.bypassBilling === true) {
+        return sendError(res, 'Give free access with an access grant (Admin, Access grants): it records the reason, the scope and when it ends.', 400);
+      }
       const authReq = req as AuthenticatedRequest;
       const db = getDb();
       const rawOpId = extractCanonicalOperationId(req);
@@ -327,17 +237,8 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
   app.get("/api/v1/admin/audit-logs", authenticate, requireAdmin, async (req: express.Request, res: express.Response) => {
     try {
       const db = getDb();
-      const { userId, workspaceId, action, startDate, endDate, limit = 50 } = req.query;
-      
-      let query = db.collection("auditLogs").orderBy("timestamp", "desc");
-      
-      if (userId) query = query.where("userId", "==", userId);
-      if (workspaceId) query = query.where("workspaceId", "==", workspaceId);
-      if (action) query = query.where("action", "==", action);
-      if (startDate) query = query.where("timestamp", ">=", startDate);
-      if (endDate) query = query.where("timestamp", "<=", endDate);
-      
-      const snap = await query.limit(Number(limit)).get();
+      const filters = AuditFilterSchema.parse(req.query);
+      const snap = await auditQuery(db, filters).limit(filters.limit).get();
       // AUP-19: every row carries its document id (an id stored in the row itself still wins), so an older row
       // written without one is shown instead of making the whole viewer reject the response
       const logs = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
@@ -349,16 +250,37 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
     }
   });
 
+  // E14: the metadata of the same rows as a file. What was written about a customer's books (names, amounts,
+  // before and after values) is left out, and the file is not made unless the audit trail recorded who took it.
+  app.post("/api/v1/admin/audit-logs/export", authenticate, requireAdmin, requireAdminStepUp, async (req: express.Request, res: express.Response) => {
+    try {
+      const db = getDb();
+      const authReq = req as AuthenticatedRequest;
+      const { reason, ...filters } = AuditExportSchema.parse(req.body);
+      const { csv, rows, truncated } = await auditMetadataCsv(db, filters);
+      await writeServerAuditLog({ workspaceId: 'system', uid: authReq.user.uid, email: authReq.user.email || '', action: 'ADMIN_AUDIT_EXPORTED',
+        entityType: 'system', entityId: 'auditLogs',
+        details: { description: `Exported the metadata of ${rows} audit records: ${reason}`, filters, rows, truncated } }, { db });
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', 'attachment; filename="audit-metadata.csv"');
+      res.setHeader('X-Truncated', String(truncated));
+      res.send(csv);
+    } catch (err) {
+      handleApiError(res, err);
+    }
+  });
+
   app.get("/api/v1/admin/error-logs", authenticate, requireAdmin, async (req: express.Request, res: express.Response) => {
     try {
       const db = getDb();
-      const { workspaceId, severity, limit = 50 } = req.query;
+      const { workspaceId, severity } = req.query;
+      const limit = pageLimit.parse(req.query.limit);
       
       let query = db.collection("errorLogs").orderBy("createdAt", "desc");
       if (workspaceId) query = query.where("workspaceId", "==", workspaceId);
       if (severity) query = query.where("severity", "==", severity);
       
-      const snap = await query.limit(Number(limit)).get();
+      const snap = await query.limit(limit).get();
       const logs = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       await logAdminView(db, req, `error log${asked(req)}`);
       res.json({ status: "success", logs });
@@ -480,38 +402,31 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
   });
   type WorkspaceDefaultValues = Partial<Record<(typeof DEFAULT_FIELDS)[number], number>>;
 
-  const previewWorkspaceDefaults = async (db: ReturnType<typeof getDb>, defaults: WorkspaceDefaultValues) => {
-    // Same 100-workspace snapshot as telemetry. Missing values are differences too: apply would set them.
-    const snap = await db.collection("workspaces").limit(100).get();
-    return snap.docs.map(d => {
-      const data = d.data() || {};
+  const previewWorkspaceDefaults = async (db: ReturnType<typeof getDb>, defaults: WorkspaceDefaultValues, startAfter?: string) => {
+    // A page is as many workspaces as one apply accepts. Missing values are differences too: apply would set them.
+    const { rows, total, nextStartAfter } = await workspacePage(db, { startAfter, limit: 100 });
+    const workspaces = rows.map(({ id, data }) => {
       const diffs = DEFAULT_FIELDS
         .filter(f => defaults[f] !== undefined && data[f] !== defaults[f])
         .map(f => ({ field: f, current: data[f] === undefined ? null : data[f], default: defaults[f] }));
-      return { id: d.id, name: data.name || "Default Workspace", diffs };
+      return { id, name: data.name || "Unnamed workspace", diffs };
     });
+    return { workspaces, total, nextStartAfter };
   };
 
   app.get("/api/v1/admin/workspaces/:workspaceId", authenticate, requireAdmin, async (req: express.Request, res: express.Response) => {
     try {
       const { workspaceId } = req.params as Record<string, string>;
       const db = getDb();
-      const wsSnap = await db.collection("workspaces").doc(workspaceId).get();
-      if (!wsSnap.exists) {
-        return res.status(404).json({ status: "error", message: "Workspace not found" });
-      }
-      const workspaceData = wsSnap.data() || {};
-      const workspace = { id: workspaceId, ...workspaceData };
+      const detail = await workspaceAdminDetail(db, workspaceId);
+      if (!detail) return res.status(404).json({ status: "error", message: "Workspace not found" });
+      const { ownerGrants, ...shown } = detail;
       // A platform-wide grant covers only its owner's workspaces, not every workspace on the platform.
       // Include creator and co-owner grants, exclude ended grants, and honor explicit selections.
-      const ownerUids = workspaceOwnerUids(workspaceData);
       const now = new Date();
-      const grants = (await listPlatformGrants(db)).filter(g =>
-        ownerUids.includes(g.uid) && platformGrantActive(g, now) &&
-        (g.scope === "all_owned_workspaces" || (g.workspaceIds ?? []).includes(workspaceId))
-      );
+      const grants = ownerGrants.filter(g => platformGrantCoversWorkspace(g, { uid: g.uid, id: workspaceId }, now));
       await logAdminView(db, req, `workspace ${workspaceId}`);
-      res.json({ status: "success", workspace, grants });
+      res.json({ status: "success", ...shown, grants });
     } catch (err) {
       handleApiError(res, err);
     }
@@ -522,8 +437,7 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
       const db = getDb();
       const defaultsDoc = await db.collection("admins").doc(WORKSPACE_DEFAULTS_DOC).get();
       const defaults = { ...fallbackWorkspaceDefaults(), ...(defaultsDoc.exists ? defaultsDoc.data() : {}) } as WorkspaceDefaultValues;
-      const workspaces = await previewWorkspaceDefaults(db, defaults);
-      res.json({ status: "success", defaults, workspaces });
+      res.json({ status: "success", defaults, ...await previewWorkspaceDefaults(db, defaults) });
     } catch (err) {
       handleApiError(res, err);
     }
@@ -532,8 +446,8 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
   app.post("/api/v1/admin/workspace-defaults/preview", authenticate, requireAdmin, async (req: express.Request, res: express.Response) => {
     try {
       const validated = AdminWorkspaceDefaultsPreviewSchema.parse(req.body);
-      const workspaces = await previewWorkspaceDefaults(getDb(), validated.defaults);
-      res.json({ status: "success", defaults: validated.defaults, workspaces });
+      const page = await previewWorkspaceDefaults(getDb(), validated.defaults, validated.startAfter);
+      res.json({ status: "success", defaults: validated.defaults, ...page });
     } catch (err) {
       handleApiError(res, err);
     }
