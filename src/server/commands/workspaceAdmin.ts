@@ -456,7 +456,7 @@ export const workspaceSaveTemplateCommand: CommandDefinition<typeof workspaceSav
   async handler(ctx: CommandContext, tx, input: SaveTemplateInput) {
     const workspaceSnapshot = await tx.get(ctx.db.collection('workspaces').doc(ctx.workspaceId));
     const workspace = (workspaceSnapshot.data() || {}) as Record<string, unknown>;
-    const chart = await ctx.db.collection('chartAccounts').where('workspaceId', '==', ctx.workspaceId).get();
+    const chart = await tx.get(ctx.db.collection('chartAccounts').where('workspaceId', '==', ctx.workspaceId));
     const accounts = chart.docs
       .map((doc: { data: () => unknown }) => doc.data() as Record<string, unknown>)
       .filter((account: Record<string, unknown>) => !account.archived && account.isActive !== false)

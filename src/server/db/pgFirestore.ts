@@ -524,7 +524,7 @@ export class Firestore {
       try {
         return await this.inTransaction(begin, work, ownTurn);
       } catch (err) {
-        tookMs = performance.now() - started;
+        tookMs = Math.max(tookMs, performance.now() - started);
         if (!isRetryable(err) || attempt >= maxAttempts) throw translateError(err, 'Transaction');
         await sleep(Math.min(1000, 10 * 2 ** attempt) * (0.5 + Math.random())); // NOSONAR: S2245 — Math.random used only for retry backoff jitter
       }

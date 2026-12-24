@@ -8,13 +8,16 @@ import type { Runner } from './sql';
  * Every save therefore holds a light lock on one table (`auditLogs`, which every database has) from its first statement;
  * a turn takes the lock that excludes it. The light lock never makes two ordinary saves wait. LOCK TABLE is used because
  * it does not fix the transaction's view of the data: after a wait, the save sees what the others saved.
+ *
+ * A callback must read through its transaction, not through `db`: during a turn the saves that wait hold the pool's
+ * connections. A database update that changes `auditLogs` itself now makes every save wait, so keep it short.
  */
 const TABLE = 'public."auditLogs"';
 const BEGIN = 'begin isolation level serializable';
 const codeOf = (err: unknown) => (err as { code?: string }).code;
 const NO_SUCH_TABLE = '42P01';
 const WAITED_TOO_LONG = '55P03';
-/** A role that may only add lines to the history cannot take the lock of a turn. */
+/** A role that may only read the history, or only add lines to it, may not be allowed these locks. */
 const NOT_ALLOWED = '42501';
 
 export async function beginBesideOthers(runner: Runner): Promise<void> {
@@ -22,7 +25,7 @@ export async function beginBesideOthers(runner: Runner): Promise<void> {
     // one message to the database, as a plain "begin" is
     await runner.query(`${BEGIN}; lock table ${TABLE} in row share mode`);
   } catch (err) {
-    if (codeOf(err) !== NO_SUCH_TABLE) throw err;
+    if (![NO_SUCH_TABLE, NOT_ALLOWED].includes(codeOf(err) || '')) throw err;
     await runner.query('rollback');
     await runner.query(BEGIN);
   }
