@@ -6,6 +6,8 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { describeChanges, mergeProblem } from '../../lib/accountMerge';
 import type { ChartAccount } from '../../types';
 import { runCommand } from '../../lib/runCommand';
+import { ledgerWords } from '../../locales/areas/ledger';
+import { useArea } from '../../locales/useArea';
 
 /**
  * Merge this account into another (CA-33): pick the account to keep (same kind), see what moves
@@ -26,12 +28,13 @@ async function call(workspaceId: string, path: string, body: unknown) {
 }
 
 export default function MergeAccountDialog({ account, accounts, onClose }: Props) {
+  const t = useArea(ledgerWords);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId) || '';
   const [intoId, setIntoId] = useState('');
   // the server's answer, for the account it was asked about (a newer choice hides an older answer)
   const [answer, setAnswer] = useState<{ intoId: string; preview?: Preview; problem?: string } | null>(null);
   const [saving, setSaving] = useState(false);
-  const requestClose = useGuardedClose(intoId !== '', 'account merge', onClose, true);
+  const requestClose = useGuardedClose(intoId !== '', t('mergeAccountDialog.accountMerge'), onClose, true);
   const { dialogProps, titleId } = useDialog(requestClose, true);
 
   const options = useMemo(() => accounts
@@ -59,7 +62,7 @@ export default function MergeAccountDialog({ account, accounts, onClose }: Props
     try {
       const done = await call(workspaceId, '/merge', { fromId: account.id, intoId: into.id }) as { warning?: string } | undefined;
       if (done?.warning) toast.warning(done.warning);
-      else toast.success(`"${account.name}" merged into "${into.name}"`);
+      else toast.success(t('mergeAccountDialog.mergedInto', { name: account.name, name2: into.name }));
       onClose();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
@@ -74,32 +77,30 @@ export default function MergeAccountDialog({ account, accounts, onClose }: Props
     <div {...dialogProps} className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4">
       <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-md w-full border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
-          <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">Merge {label(account)} into another account</h2>
-          <button type="button" onClick={requestClose} aria-label="Close merge" className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{t('mergeAccountDialog.mergeIntoAnotherAccount', { label: label(account) })}</h2>
+          <button type="button" onClick={requestClose} aria-label={t('mergeAccountDialog.closeMerge')} className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
         <div className="p-5 space-y-4">
           <div>
-            <label htmlFor="merge-account-into" className="block text-xs font-semibold text-[var(--muted)] mb-1">Account to keep</label>
+            <label htmlFor="merge-account-into" className="block text-xs font-semibold text-[var(--muted)] mb-1">{t('mergeAccountDialog.accountKeep')}</label>
             <select id="merge-account-into" value={intoId} onChange={e => setIntoId(e.target.value)} className="input-field w-full px-3 py-2 text-sm bg-[var(--ink)] border border-[var(--line)] rounded-lg text-[var(--text)]">
-              <option value="">Choose an account…</option>
+              <option value="">{t('mergeAccountDialog.chooseAccount')}</option>
               {options.map(a => <option key={a.id} value={a.id}>{label(a)}</option>)}
             </select>
-            {options.length === 0 && <p className="text-xs text-[var(--muted)] mt-1">No other {account.type} account to merge into.</p>}
+            {options.length === 0 && <p className="text-xs text-[var(--muted)] mt-1">{t('mergeAccountDialog.noOtherAccountMergeInto', { type: account.type })}</p>}
           </div>
           {(localProblem || problem) && <p role="alert" className="text-xs text-[var(--neg)]">{localProblem || problem}</p>}
           {into && preview && (
             <p role="status" className="text-xs text-[var(--text)] bg-[var(--ink)] border border-[var(--line)] rounded-lg p-3">
-              {preview.total ? `${describeChanges(preview.changes)} will use "${into.name}" instead.` : `Nothing uses "${account.name}" yet.`}{' '}
-              Amounts do not change; the opening balance of &quot;{account.name}&quot; is added to &quot;{into.name}&quot;, and
-              &quot;{account.name}&quot; is then removed. This cannot be undone.
+              {preview.total ? t('mergeAccountDialog.willUseInsteadAmountsDo', { describeChanges: describeChanges(preview.changes), name: into.name, name2: account.name }) : t('mergeAccountDialog.nothingUsesYetAmountsDo', { name: account.name, name2: into.name })}
             </p>
           )}
           <div className="flex justify-end gap-3">
-            <button type="button" onClick={requestClose} className="px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">Cancel</button>
+            <button type="button" onClick={requestClose} className="px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">{t('journalEntryModal.cancel')}</button>
             <button type="button" disabled={!preview || saving} onClick={submit} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--neg)] text-[var(--on-neg)] disabled:opacity-50">
-              {saving ? 'Merging…' : 'Merge'}
+              {saving ? t('mergeAccountDialog.merging') : t('mergeAccountDialog.merge')}
             </button>
           </div>
         </div>

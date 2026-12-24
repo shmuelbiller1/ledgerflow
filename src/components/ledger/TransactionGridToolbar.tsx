@@ -10,6 +10,9 @@ import { toast } from 'sonner';
 
 import { TransactionColumnLayoutControls } from './TransactionColumnLayoutControls';
 import { OPTIONAL_COLUMNS } from '../../lib/transactionColumns';
+import { columnLabel } from '../../lib/columnLayout';
+import { ledgerWords } from '../../locales/areas/ledger';
+import { useArea } from '../../locales/useArea';
 
 import { cn, resolveAccountName, formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { csvMoneyIn, downloadCsv } from '../../lib/csvExport';
@@ -22,10 +25,12 @@ import { BRAND } from '../../config/brand';
 import { useScreenText } from '../../lib/i18n/screenText';
 import { JOURNAL_TOOLBAR_TEXT } from '../../lib/i18n/screens/journalToolbarText';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { screenLocale } from '../../lib/monthTitle';
 
 /** a key name, the same in both languages */
 const COMMAND_CENTER_KEYS = 'Ctrl K';
 export function TransactionGridToolbar({ model }: { model: TransactionGridModel }) {
+ useArea(ledgerWords); // the column names: drawn again when their language arrives
  const { columnLayout, setColumnWidth, moveColumn, resetColumnLayout, formId, onAction, onNewEntry, isProMode, isCompactMode, setProMode, setCompactMode, searchTerm, setSearchTerm, viewMode, setViewMode, selectedIds, setSelectedIds, toggleSelectAll, accounts, activeView, transactionsWithBalance, stats, totalBalancedSum, activeFilterColumn, setActiveFilterColumn, hiddenColumns, toggleColumnVisibility, signedCents, handleExportCSV, handleBulkUpdate, handleBulkSweep, bulkBusy } = model;
 
  const [moreOpen, setMoreOpen] = useState(false);
@@ -59,7 +64,7 @@ export function TransactionGridToolbar({ model }: { model: TransactionGridModel 
         <div data-testid="filtered-totals-bar" className="hidden md:flex items-center gap-3 px-2 text-xs text-[var(--muted)] shrink-0">
           <span data-testid="filtered-inflow" className="whitespace-nowrap" title={journalText('journal.moneyIn', 'Money in')}>{journalText('journal.in', 'In:')} <span className="font-semibold text-[var(--pos)] tabular-nums">+{formatCurrency(stats.inflowCents, bookCurrency)}</span></span>
           <span data-testid="filtered-outflow" className="whitespace-nowrap" title={journalText('journal.moneyOut', 'Money out')}>{journalText('journal.out', 'Out:')} <span className="font-semibold text-[var(--neg)] tabular-nums">-{formatCurrency(stats.outflowCents, bookCurrency)}</span></span>
-          <span data-testid="matching-records" className="whitespace-nowrap hidden xl:inline">{journalText('journal.entries', 'Entries:')} <span className={cn("font-semibold tabular-nums", stats.discrepancies > 0 ? "text-[var(--neg)]" : "text-[var(--text)]")}>{stats.count.toLocaleString()}</span></span>
+          <span data-testid="matching-records" className="whitespace-nowrap hidden xl:inline">{journalText('journal.entries', 'Entries:')} <span className={cn("font-semibold tabular-nums", stats.discrepancies > 0 ? "text-[var(--neg)]" : "text-[var(--text)]")}>{stats.count.toLocaleString(screenLocale())}</span></span>
           {totalBalancedSum === 0 && transactionsWithBalance.length > 0 && <span data-testid="books-balanced" className="whitespace-nowrap font-semibold text-[var(--pos)]">{journalText('journal.balanced', 'Balanced')}</span>}
         </div>
         <div className="relative shrink-0">
@@ -70,10 +75,10 @@ export function TransactionGridToolbar({ model }: { model: TransactionGridModel 
             <div className="fixed inset-x-4 top-24 md:absolute md:inset-x-auto md:top-full md:mt-1 md:right-0 z-[150] md:w-[26rem] max-h-[70vh] overflow-y-auto bg-[var(--surface)] border border-[var(--line)] rounded-xl shadow-lg p-3">
               <p className="text-xs font-semibold text-[var(--muted)] mb-2">{journalText('journal.visibleColumns', 'Visible columns')}</p>
               <div className="space-y-1">
-                {OPTIONAL_COLUMNS.map(([col, label]) => (
+                {OPTIONAL_COLUMNS.map(col => (
                   <label htmlFor={`${formId}-column-${col}`} key={col} className="flex items-center gap-2 p-1.5 hover:bg-[var(--ink)] rounded-lg cursor-pointer">
                     <input id={`${formId}-column-${col}`} type="checkbox" checked={!hiddenColumns.has(col)} onChange={() => toggleColumnVisibility(col)} className="w-3.5 h-3.5" />
-                    <span className="text-xs text-[var(--text)]">{label}</span>
+                    <span className="text-xs text-[var(--text)]">{columnLabel(col)}</span>
                   </label>
                 ))}
               </div>

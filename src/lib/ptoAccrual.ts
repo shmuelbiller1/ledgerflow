@@ -7,6 +7,7 @@
  * Pure: the Payroll screen shows it and saves the allowance and the time taken on the employee.
  */
 import type { Employee } from '../types';
+import { peopleWords } from '../locales/areas/people-words';
 
 export const PERIODS_PER_YEAR: Record<Employee['payFrequency'], number> = { Weekly: 52, 'Bi-Weekly': 26, Monthly: 12 };
 export const WORK_HOURS_PER_YEAR = 2080;
@@ -49,19 +50,19 @@ export function ptoBalance(employee: Employee, runs: RunLike[], asOf = '9999-12-
 }
 
 /** Why a yearly allowance or opening balance cannot be saved, or null. */
-export function allowanceProblem(value: number, what = 'The yearly allowance'): string | null {
-  if (!Number.isFinite(value) || value < 0) return `${what} must be zero or more hours`;
-  if (value > MAX_HOURS_PER_YEAR) return `${what} is at most ${MAX_HOURS_PER_YEAR} hours`;
-  if (hours(value) !== value) return `${what} has at most two decimals`;
+export function allowanceProblem(value: number, what = peopleWords.t('ptoAccrual.yearlyAllowance')): string | null {
+  if (!Number.isFinite(value) || value < 0) return peopleWords.t('ptoAccrual.zeroOrMore', { what });
+  if (value > MAX_HOURS_PER_YEAR) return peopleWords.t('ptoAccrual.atMost', { what, count: MAX_HOURS_PER_YEAR });
+  if (hours(value) !== value) return peopleWords.t('ptoAccrual.twoDecimals', { what });
   return null;
 }
 
 /** Why time off cannot be recorded, or null: a real date, 0.25–24 hours a day, not more than is available. */
 export function timeOffProblem(entry: TimeOff, balanceHours: number): string | null {
-  if (!isValidYMD(entry.date)) return 'Choose the day taken';
-  if (!Number.isFinite(entry.hours) || entry.hours <= 0) return 'Enter the hours taken';
-  if (entry.hours > 24 * 31) return 'Record at most a month at a time';
-  if (hours(entry.hours) !== entry.hours) return 'Hours have at most two decimals';
-  if (entry.hours > balanceHours) return `Only ${balanceHours} hour${balanceHours === 1 ? '' : 's'} of time off are available`;
+  if (!isValidYMD(entry.date)) return peopleWords.t('ptoAccrual.chooseDayTaken');
+  if (!Number.isFinite(entry.hours) || entry.hours <= 0) return peopleWords.t('ptoAccrual.enterHoursTaken');
+  if (entry.hours > 24 * 31) return peopleWords.t('ptoAccrual.recordMostMonthTime');
+  if (hours(entry.hours) !== entry.hours) return peopleWords.t('ptoAccrual.hoursHaveMostTwoDecimals');
+  if (entry.hours > balanceHours) return balanceHours === 1 ? peopleWords.t('ptoAccrual.only1HourTimeOff') : peopleWords.t('ptoAccrual.onlyHoursTimeOffAvailable', { balanceHours });
   return null;
 }

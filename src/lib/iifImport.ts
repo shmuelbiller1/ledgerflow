@@ -17,6 +17,7 @@
  */
 import type { ImportKind } from './recordImport';
 import { parseIifTransactions, type IifTransactionGroup } from './iifTransactions';
+import { importWords } from '../locales/areas/import-words';
 
 export type IifKind = ImportKind;
 
@@ -122,7 +123,7 @@ export function decodeIifBytes(bytes: ArrayBuffer | Uint8Array): string {
  * Throws only when the file is not IIF at all; everything else is reported in `skipped`.
  */
 export function readIif(content: string, currency: string): IifReadResult {
-  if (!content.trim()) throw new Error('The file is empty.');
+  if (!content.trim()) throw new Error(importWords.t('iifImport.fileEmpty'));
   const lines = content.split(/\r?\n/);
   const tables: Record<IifKind, string[][]> = {
     accounts: [IIF_HEADERS.accounts],
@@ -170,7 +171,7 @@ export function readIif(content: string, currency: string): IifReadResult {
     if (type === 'CLASS') {
       const classHeader = headers.get('CLASS');
       if (!classHeader) {
-        skipped.push({ line: lineNumber, type, reason: `this CLASS row comes before its !CLASS column header, so its fields cannot be read.` });
+        skipped.push({ line: lineNumber, type, reason: importWords.t('iifImport.rowComesBeforeItsColumn', { type }) });
         continue;
       }
       const value = (name: string): string => {
@@ -179,11 +180,11 @@ export function readIif(content: string, currency: string): IifReadResult {
       };
       const className = value('NAME');
       if (!className) {
-        skipped.push({ line: lineNumber, type, reason: `a CLASS row with no NAME was skipped; nothing could be identified to import.` });
+        skipped.push({ line: lineNumber, type, reason: importWords.t('iifImport.rowNoNameWasSkipped', { type }) });
         continue;
       }
       if (value('HIDDEN').toUpperCase() === 'Y') {
-        skipped.push({ line: lineNumber, type, reason: `the class "${className}" is hidden in QuickBooks, so it is not added.` });
+        skipped.push({ line: lineNumber, type, reason: importWords.t('iifImport.classHiddenQuickbooksSoNot', { className }) });
         continue;
       }
       classes.push({ row: lineNumber, name: className, parent: value('PARENT'), description: value('DESC') || value('DESCRIPTION') });
@@ -198,7 +199,7 @@ export function readIif(content: string, currency: string): IifReadResult {
     }
     const header = headers.get(type);
     if (!header) {
-      skipped.push({ line: lineNumber, type, reason: `this ${type} row comes before its !${type} column header, so its fields cannot be read.` });
+      skipped.push({ line: lineNumber, type, reason: importWords.t('iifImport.rowComesBeforeItsColumn', { type }) });
       continue;
     }
 
@@ -208,7 +209,7 @@ export function readIif(content: string, currency: string): IifReadResult {
     };
     const name = value('NAME');
     if (!name) {
-      skipped.push({ line: lineNumber, type, reason: `a ${type} row with no NAME was skipped; nothing could be identified to import.` });
+      skipped.push({ line: lineNumber, type, reason: importWords.t('iifImport.rowNoNameWasSkipped', { type }) });
       continue;
     }
 
@@ -216,7 +217,7 @@ export function readIif(content: string, currency: string): IifReadResult {
       const rawType = value('ACCNTTYPE').toUpperCase();
       const accountType = ACCOUNT_TYPES[rawType];
       if (!accountType) {
-        skipped.push({ line: lineNumber, type, reason: `account "${name}" has QuickBooks type "${rawType || '(empty)'}", which is not a recognised account type; it was not imported with a guessed type.` });
+        skipped.push({ line: lineNumber, type, reason: importWords.t('iifImport.accountHasQuickbooksTypeWhich', { name, rawType: rawType || '(empty)' }) });
         continue;
       }
       tables.accounts.push([name, value('ACCNUM'), accountType, '', '', value('DESC'), '']);
@@ -249,7 +250,7 @@ export function readIif(content: string, currency: string): IifReadResult {
   }
 
   if (!sawHeader && !sawTransactionSection && transactions.length === 0 && ![...headers.keys()].length) {
-    throw new Error('This does not look like a QuickBooks IIF file: no !HDR and no list sections were found.');
+    throw new Error(importWords.t('iifImport.doesNotLookLikeQuickbooks'));
   }
 
   const counts: Record<IifKind, number> = {

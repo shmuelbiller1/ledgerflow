@@ -9,6 +9,8 @@ import { formatCurrency } from '../../lib/utils';
 import ReportTableScroll from './ReportTableScroll';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 const ils = (cents: number) => formatCurrency(cents, 'ILS');
 const usd = (cents: number) => formatCurrency(cents, 'USD');
@@ -24,6 +26,7 @@ export default function GoldenYearFixturesSection() {
 }
 
 export function GoldenYearFixturesPanel({ result }: { result: { ilPeriods: number; txQuarters: number; failures: GoldenYearCheck[] } }) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const failedIds = new Set(result.failures.map(f => f.id));
   const ilTotals = goldenIlYearTotals();
@@ -203,7 +206,7 @@ export function GoldenYearFixturesPanel({ result }: { result: { ilPeriods: numbe
           { header: reportText('r.form-and-box', 'Form and box'), className: "text-left font-normal py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.form },
           { header: reportText('r.threshold', 'Threshold'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (row) => usd(row.thresholdCents) },
           { header: reportText('r.payments-from', 'Payments from'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (row) => row.validFrom },
-          { header: reportText('r.payments-through', 'Payments through'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (row) => row.validTo || 'in force' },
+          { header: reportText('r.payments-through', 'Payments through'), className: "py-1 px-2 tabular-nums", headClassName: "text-left py-1 px-2", cell: (row) => row.validTo || t('goldenYearFixturesSection.force') },
           { header: reportText('r.note', 'Note'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (row) => row.note || '' },
         ]}
       />

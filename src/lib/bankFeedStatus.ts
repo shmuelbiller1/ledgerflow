@@ -1,3 +1,4 @@
+import { importWords } from '../locales/areas/import-words';
 /**
  * A bank connection's state as the server reports it (`GET /api/v1/plaid/banks`), its sync history
  * (Z-29: the last attempts, newest first, each with what came of it) and its health in words (Z-28).
@@ -40,27 +41,27 @@ export function readSyncLog(value: unknown): SyncLogEntry[] {
 
 /** Z-28: how the connection is doing, in words, and whether someone has to act. */
 export function bankHealth(bank: Pick<BankStatus, 'status' | 'lastSyncedAt' | 'syncLog'>, nowMs: number): { level: 'ok' | 'behind' | 'action'; words: string } {
-  if (bank.status === 'login_required') return { level: 'action', words: 'Login expired: reconnect it' };
+  if (bank.status === 'login_required') return { level: 'action', words: importWords.t('bankFeedStatus.loginExpiredReconnect') };
   if (bank.status === 'error') {
     const code = bank.syncLog?.find(e => e.result === 'error')?.error;
-    return { level: 'action', words: `The last sync failed${code ? ` (${code})` : ''}: try again, or reconnect it` };
+    return { level: 'action', words: importWords.t('bankFeedStatus.lastSyncFailedTryAgain', { value: code ? ` (${code})` : '' }) };
   }
-  if (!bank.lastSyncedAt) return { level: 'behind', words: 'Not synced yet' };
+  if (!bank.lastSyncedAt) return { level: 'behind', words: importWords.t('bankFeedStatus.notSyncedYet') };
   const days = Math.floor((nowMs - Date.parse(bank.lastSyncedAt)) / 86_400_000);
-  if (days > STALE_DAYS) return { level: 'behind', words: `No sync for ${days} days` };
+  if (days > STALE_DAYS) return { level: 'behind', words: importWords.t('bankFeedStatus.noSyncDays', { days }) };
   return { level: 'ok', words: 'Connected' };
 }
 
 export function readBankStatuses(value: unknown): BankStatus[] {
-  if (!value || typeof value !== 'object' || !('banks' in value) || !Array.isArray(value.banks)) throw new Error('The server did not return bank connection status.');
+  if (!value || typeof value !== 'object' || !('banks' in value) || !Array.isArray(value.banks)) throw new Error(importWords.t('bankFeedStatus.serverDidNotReturnBank'));
   return value.banks.map((bank: unknown) => {
-    if (!bank || typeof bank !== 'object' || !('id' in bank) || typeof bank.id !== 'string' || bank.id.length > 500) throw new Error('Invalid bank connection status.');
+    if (!bank || typeof bank !== 'object' || !('id' in bank) || typeof bank.id !== 'string' || bank.id.length > 500) throw new Error(importWords.t('bankFeedStatus.invalidBankConnectionStatus'));
     let sync: Pick<BankStatus, 'lastSyncedAt'> = {};
     if ('lastSyncedAt' in bank) {
       const value = bank.lastSyncedAt;
       if (value === null) sync = { lastSyncedAt: null };
       else if (isIso(value)) sync = { lastSyncedAt: value };
-      else throw new Error('Invalid bank last successful sync timestamp.');
+      else throw new Error(importWords.t('bankFeedStatus.invalidBankLastSuccessfulSync'));
     }
     const log = 'syncLog' in bank ? { syncLog: readSyncLog(bank.syncLog) } : {};
     return { ...sync, ...log, id: bank.id, institutionName: 'institutionName' in bank && typeof bank.institutionName === 'string' ? bank.institutionName : 'Bank', status: 'status' in bank && typeof bank.status === 'string' ? bank.status : 'unknown' };

@@ -11,6 +11,8 @@ import {
   type AccessReviewRow,
   type MemberSecurityOverride,
 } from '../lib/accessReview';
+import { actionsWords } from '../locales/areas/actions';
+import { useArea } from '../locales/useArea';
 
 /**
  * Everything the access review (C-35) and the audit evidence pack (C-36) read: the workspace's
@@ -38,6 +40,7 @@ interface TeamState {
 }
 
 export function useAccessReview(workspaceId: string): AccessReviewData {
+  const t = useArea(actionsWords);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const user = useAuthStore(s => s.user);
   const { request } = useTeamRequests(workspaceId);
@@ -79,7 +82,7 @@ export function useAccessReview(workspaceId: string): AccessReviewData {
       });
     } catch (err) {
       if (teamGenRef.current !== gen) return;
-      setTeam(current => ({ ...current, status: 'error', error: err instanceof Error ? err.message : 'The workspace members could not be loaded.' }));
+      setTeam(current => ({ ...current, status: 'error', error: err instanceof Error ? err.message : actionsWords.t('useAccessReview.workspaceMembersCouldNotBe') }));
     }
   }, [request, workspaceId, workspace?.uid]);
 
@@ -135,7 +138,7 @@ export function useAccessReview(workspaceId: string): AccessReviewData {
 
   const failure = team.status === 'error'
     ? team.error
-    : auditFailed ? `The audit trail could not be loaded: ${auditFailed}` : '';
+    : auditFailed ? t('useAccessReview.auditTrailCouldNotBe', { auditFailed }) : '';
   const status: AccessReviewData['status'] = failure ? 'error' : team.status === 'loading' || (auditLoading && !auditFailed) ? 'loading' : 'ready';
 
   return {

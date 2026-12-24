@@ -5,6 +5,8 @@ import { useCollection } from '../../hooks/useCollection';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { formatCurrency } from '../../lib/utils';
 import type { RecordRef, RecordType } from '../../lib/recordLinks';
+import { layoutWords } from '../../locales/areas/layout';
+import { useArea } from '../../locales/useArea';
 
 /** A record people call by its number: an invoice, a bill, an order, a payment, a credit. */
 export interface NumberedRecord { type: RecordType; id: string; number: string; kind: string; who?: string; amountCents?: number; currency?: string }
@@ -20,6 +22,7 @@ const asRecords = (rows: readonly Numbered[] | undefined, type: RecordType, kind
 });
 
 export function useNumberedRecords(): NumberedRecord[] {
+  const t = useArea(layoutWords);
   // orders are not one of the shared collections: read once, not watched
   const { data: purchaseOrders } = useCollection<Numbered>('purchaseOrders', { live: false, limit: 500, orderByField: 'createdAt', orderDirection: 'desc' });
   // the palette is mounted only while it is open, so these are read the first time someone searches
@@ -31,14 +34,14 @@ export function useNumberedRecords(): NumberedRecord[] {
   const creditNotes = useLedgerStore(s => s.creditNotes);
   const vendorCredits = useLedgerStore(s => s.vendorCredits);
   return useMemo(() => [
-    ...asRecords(invoices as Numbered[], 'invoice', 'Invoice'),
-    ...asRecords(bills as Numbered[], 'bill', 'Bill'),
-    ...asRecords(purchaseOrders, 'purchaseOrder', 'Purchase order'),
-    ...asRecords(estimates as Numbered[], 'estimate', 'Estimate'),
-    ...asRecords(payments as Numbered[], 'payment', 'Payment'),
-    ...asRecords(creditNotes as Numbered[], 'creditNote', 'Credit note'),
-    ...asRecords(vendorCredits as Numbered[], 'vendorCredit', 'Vendor credit'),
-  ], [invoices, bills, purchaseOrders, estimates, payments, creditNotes, vendorCredits]);
+    ...asRecords(invoices as Numbered[], 'invoice', t('quickCreateMenu.invoice')),
+    ...asRecords(bills as Numbered[], 'bill', t('quickCreateMenu.bill')),
+    ...asRecords(purchaseOrders, 'purchaseOrder', t('recentRecordName.purchaseOrder')),
+    ...asRecords(estimates as Numbered[], 'estimate', t('recentRecordName.estimate')),
+    ...asRecords(payments as Numbered[], 'payment', t('recentRecordName.payment')),
+    ...asRecords(creditNotes as Numbered[], 'creditNote', t('recentRecordName.creditNote')),
+    ...asRecords(vendorCredits as Numbered[], 'vendorCredit', t('recentRecordName.vendorCredit')),
+  ], [invoices, bills, purchaseOrders, estimates, payments, creditNotes, vendorCredits, t]);
 }
 
 const plain = (text: string) => text.trim().replace(/^#\s*/, '').toLowerCase();
@@ -56,7 +59,7 @@ export function numberedResult(record: NumberedRecord, booksCurrency: string) {
     id: `exact-${record.type}-${record.id}`,
     type: 'data',
     label: `${record.kind} ${record.number}${record.amountCents === undefined ? '' : ` - ${formatCurrency(record.amountCents, record.currency || booksCurrency)}`}`,
-    category: `Exact match • ${record.who || record.kind}`,
+    category: layoutWords.t('paletteDocuments.exactMatch', { who: record.who || record.kind }),
     record: ref,
     icon: <FileText aria-hidden="true" size={16} className="text-[var(--brass-text)] shrink-0" />,
   };

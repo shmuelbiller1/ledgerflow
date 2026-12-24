@@ -33,7 +33,7 @@ export function usUseTaxPack(): TaxRulePack {
     .filter(row => row.rate > 0)
     .map(row => rateRule<UseTaxEffect>({
       id: `us-use-tax-${slug(row.state)}-${slug(row.validFrom)}`,
-      name: `${row.stateName}: use tax where the seller charged no ${row.state} sales tax`,
+      name: taxWords.t('usUseTax.useTaxWhereSellerCharged', { stateName: row.stateName, state: row.state }),
       scope: 'line',
       when: [where('country', ['US']), where('state', [row.state]), where('taxCollectedBySeller', ['no'])],
       effect: {
@@ -41,13 +41,13 @@ export function usUseTaxPack(): TaxRulePack {
         state: row.state,
         stateName: row.stateName,
         rate: row.rate,
-        note: 'state-level rate only; local additions follow the state’s own use-tax rules, and category exemptions are the state’s own answers (A-31)',
+        note: taxWords.t('usUseTax.stateLevelRateOnlyLocal'),
       },
       validFrom: row.validFrom,
       ...(row.validTo ? { validTo: row.validTo } : {}),
-      source: { authority: `${row.stateName} revenue department`, url: row.source, retrieved: row.checked },
+      source: { authority: taxWords.t('usUseTax.revenueDepartment', { stateName: row.stateName }), url: row.source, retrieved: row.checked },
     }));
-  return { id: 'us-use-tax', name: 'US state use tax on uncollected purchases', rules, unmapped: [] };
+  return { id: 'us-use-tax', name: taxWords.t('usUseTax.usStateUseTaxUncollected'), rules, unmapped: [] };
 }
 
 /* ------------------------------------------------------------- the review list */
@@ -126,14 +126,14 @@ export function reviewUseTax(input: {
   const home = input.homeCurrency.toUpperCase();
   const skipped = { taxCharged: 0, otherCurrency: 0, undated: 0, notRecorded: 0 };
   const base: UseTaxReview = { state, from: input.from, to: input.to, rows: [], totals: { taxableCents: 0, unclearCents: 0, estimatedUseTaxCents: 0 }, skipped };
-  if (!state) return { ...base, problem: 'Choose the state the purchases are used in.' };
+  if (!state) return { ...base, problem: taxWords.t('usUseTax.chooseStatePurchasesUsed') };
   if (!USE_TAX_STATES.includes(state)) {
     return NO_STATE_SALES_TAX.includes(state)
-      ? { ...base, problem: `${state} has no state sales tax, so this table has no state use tax for it; local rules are not concluded here.` }
-      : { ...base, problem: `${state} is not in the state sales-tax table (A-22), so no rate is known here.` };
+      ? { ...base, problem: taxWords.t('usUseTax.hasNoStateSalesTax', { state }) }
+      : { ...base, problem: taxWords.t('usUseTax.notStateSalesTaxTable', { state }) };
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.from) || !/^\d{4}-\d{2}-\d{2}$/.test(input.to) || input.from > input.to) {
-    return { ...base, problem: 'The period needs two dates, from first.' };
+    return { ...base, problem: taxWords.t('ilImportServices.periodNeedsTwoDatesFrom') };
   }
   const itemsById = new Map(input.items.map(item => [item.id, item]));
   const scoped = input.bills.filter(bill => !input.workspaceId || !bill.workspaceId || bill.workspaceId === input.workspaceId);
@@ -185,8 +185,8 @@ export function reviewUseTax(input: {
       }
     }
     row.estimatedUseTaxCents = estimated;
-    row.note = rate === undefined ? 'no state rate is known for this date; review on the state’s own return'
-      : row.unclearCents > 0 ? 'some lines have no item category or one the state leaves open: review them, they are not estimated'
+    row.note = rate === undefined ? taxWords.t('usUseTax.noStateRateKnownDate')
+      : row.unclearCents > 0 ? taxWords.t('usUseTax.someLinesHaveNoItem')
       : '';
     rows.push(row);
   }
@@ -201,6 +201,7 @@ export function reviewUseTax(input: {
 }
 
 import { csvMoneyIn } from '../csvExport';
+import { taxWords } from '../../locales/areas/tax-words';
 
 export const USE_TAX_CSV_HEADERS = ['Bill date', 'Vendor', 'Bill number', 'Taxable base', 'Reduced-rate base', 'Exempt base', 'Unclear base (review)', 'State rate %', 'Estimated use tax', 'Currency', 'Note'];
 

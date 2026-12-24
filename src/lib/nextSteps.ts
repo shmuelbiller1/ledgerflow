@@ -10,6 +10,7 @@
  * same way the record page does. `record-next-step.test.ts` holds every label here to the manifest.
  */
 import { offeredSteps } from '../hooks/useCommand';
+import { appHelpWords } from '../locales/areas/app-help';
 
 /** What pressing a step does. The screen maps these to its own handlers; nothing here runs a command blindly. */
 export type SavedStepAction = 'send' | 'payment' | 'new';
@@ -28,9 +29,9 @@ export function invoiceSavedSteps(invoice: { status?: string; amountCents?: numb
   const issued = Boolean(invoice.status && invoice.status !== 'draft');
   return [
     // a draft is the one you send; a document already with the customer is not re-sent by a toast
-    ...(invoice.status === 'draft' ? [{ label: 'Send it', action: 'send' as const }] : []),
+    ...(invoice.status === 'draft' ? [{ label: appHelpWords.t('nextSteps.send'), action: 'send' as const }] : []),
     // the manifest's own step, and only while something is still owed
     ...(!settled && payment ? [{ label: payment.label, action: 'payment' as const }] : []),
-    ...(issued ? [] : [{ label: 'New invoice', action: 'new' as const }]),
+    ...(issued ? [] : [{ label: appHelpWords.t('nextSteps.newInvoice'), action: 'new' as const }]),
   ];
 }

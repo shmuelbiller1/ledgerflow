@@ -21,14 +21,15 @@
 import { US_STATE_SALES_TAX, stateSalesTaxKnownFrom } from './usStateSalesTax';
 import { TAX_CATEGORIES, TAX_CATEGORY_IDS, type TaxCategoryId } from './taxCategories';
 import { DIGITAL_GOODS_TAXABLE_STATES, digitalTreatment } from './usDigitalTaxability';
+import { taxWords } from '../../locales/areas/tax-words';
 
 export type TaxTreatment = 'taxable' | 'exempt' | 'reduced' | 'unclear';
 
 export const TAX_TREATMENT_LABELS: Record<TaxTreatment, string> = {
-  taxable: 'Taxable',
-  exempt: 'Exempt',
-  reduced: 'Reduced rate',
-  unclear: 'Not established here — confirm with the state',
+  get taxable() { return taxWords.t('usProductTaxability.taxable'); },
+  get exempt() { return taxWords.t('usProductTaxability.exempt'); },
+  get reduced() { return taxWords.t('usProductTaxability.reducedRate'); },
+  get unclear() { return taxWords.t('usProductTaxability.notEstablishedHereConfirmState'); },
 };
 
 export interface UsProductTaxabilityRow {
@@ -53,7 +54,7 @@ const VALID_FROM = '2026-01-01';
 const CLOTHING_EXEMPT = ['MN', 'NJ', 'PA', 'RI'];
 /** Clothing exempt only below a price cap: the answer depends on the item price, so it is not a yes/no. */
 const CLOTHING_CAPPED: Partial<Record<string, string>> = {
-  CT: 'exempt up to $50 an item', MA: 'exempt up to $175 an item', NY: 'exempt up to $110 an item',
+  get CT() { return taxWords.t('usProductTaxability.exemptUp50Item'); }, get MA() { return taxWords.t('usProductTaxability.exemptUp175Item'); }, get NY() { return taxWords.t('usProductTaxability.exemptUp110Item'); },
 };
 /** Groceries not taxed at all. */
 // #258 review: Illinois (state 1% repealed 1 Jan 2026, Public Act 103-0781) and Arkansas (state 0.125% repealed 1 Jan
@@ -67,11 +68,11 @@ const GROCERY_REDUCED: Partial<Record<string, number>> = {
 };
 /** #258 review: the local grocery taxes that remain where the state part is exempt or reduced. */
 const GROCERY_NOTE: Partial<Record<string, string>> = {
-  IL: 'the state 1% ended 1 Jan 2026; a municipality or county may levy its own 1% grocery tax by ordinance, and the RTA and Metro-East rates remain',
-  AR: 'the state 0.125% ended 1 Jan 2026; city and county grocery taxes remain',
-  VA: 'the state part ended 1 Jan 2023; the 1% local tax applies in every locality',
-  UT: 'with the 1% local and 0.25% county options the rate is 3% everywhere',
-  AL: 'local food rates are set by each city and county',
+  get IL() { return taxWords.t('usProductTaxability.state1Ended1Jan'); },
+  get AR() { return taxWords.t('usProductTaxability.state0125Ended1'); },
+  get VA() { return taxWords.t('usProductTaxability.statePartEnded1Jan'); },
+  get UT() { return taxWords.t('usProductTaxability.1Local025County'); },
+  get AL() { return taxWords.t('usProductTaxability.localFoodRatesSetEach'); },
 };
 /** Groceries taxed at the full state rate (the states that do, and are not in either list above). */
 const GROCERY_TAXABLE = ['HI', 'ID', 'OK'];
@@ -81,11 +82,11 @@ const RX_REDUCED: Partial<Record<string, number>> = { IL: 0.01 };
 
 /** A short, honest note for the categories where the state's answer depends on the product. */
 const UNCLEAR_NOTE: Partial<Record<TaxCategoryId, string>> = {
-  saas: 'whether cloud software is a sale of software or a service differs by state and has changed often; confirm with the state',
-  services: 'services are taxed only where the state names the service; the state’s list decides',
-  'digital-goods': 'the state’s answer here is not established in this table; confirm with the state',
-  clothing: 'price caps and item rules apply; confirm the state’s cap',
-  books: 'books and printed matter have their own lists in several states; confirm with the state',
+  get saas() { return taxWords.t('usProductTaxability.whetherCloudSoftwareSaleSoftware'); },
+  get services() { return taxWords.t('usProductTaxability.servicesTaxedOnlyWhereState'); },
+  get 'digital-goods'() { return taxWords.t('usProductTaxability.statesAnswerHereNotEstablished'); },
+  get clothing() { return taxWords.t('usProductTaxability.priceCapsItemRulesApply'); },
+  get books() { return taxWords.t('usProductTaxability.booksPrintedMatterHaveTheir'); },
 };
 
 const sourceFor = (state: string) => US_STATE_SALES_TAX.find(r => r.state === state)?.source || '';
@@ -131,20 +132,23 @@ function expand(): UsProductTaxabilityRow[] {
     const noStateTax = state.rate === 0;
     for (const category of TAX_CATEGORY_IDS) {
       const { treatment, rate, note: own } = treatmentFor(state.state, category, noStateTax);
-      const note = [
+      const note = () => [
         treatment === 'unclear' ? UNCLEAR_NOTE[category] : undefined,
         own,
         category === 'clothing' && state.state in CLOTHING_CAPPED ? CLOTHING_CAPPED[state.state] : undefined,
-        treatment === 'reduced' ? 'the state or local part may still apply' : undefined,
-        noStateTax && category !== 'general' ? 'no state sales tax; a local jurisdiction may still tax this' : undefined,
+        treatment === 'reduced' ? taxWords.t('usProductTaxability.stateLocalPartMayStill') : undefined,
+        noStateTax && category !== 'general' ? taxWords.t('usProductTaxability.noStateSalesTaxLocal') : undefined,
       ].filter(Boolean).join('; ');
       // UT-01 (audit #1002): the category answers were examined as of 2026 and are dated from then. The
       // 'general' category is the state's general rate itself, so it holds as far back as that rate is known.
       const validFrom = category === 'general' ? (stateSalesTaxKnownFrom(state.state) ?? VALID_FROM) : VALID_FROM;
-      rows.push({
+      const row: UsProductTaxabilityRow = {
         state: state.state, category, treatment, ...(rate !== undefined ? { rate } : {}),
-        source, validFrom, checked: CHECKED, ...(note ? { note } : {}),
-      });
+        source, validFrom, checked: CHECKED,
+      };
+      // read each time it is shown, so it follows the language of the screen
+      if (note()) Object.defineProperty(row, 'note', { enumerable: true, get: note });
+      rows.push(row);
     }
   }
   return rows;
@@ -164,7 +168,7 @@ export const US_PRODUCT_TAXABILITY_HISTORY: UsProductTaxabilityRow[] = [
     state: 'IL', category: 'groceries', treatment: 'reduced', rate: 0.01,
     source: 'https://tax.illinois.gov/content/dam/soi/en/web/tax/research/publications/bulletins/documents/2026/fy-2026-03.pdf',
     validFrom: '2023-07-01', validTo: '2025-12-31', checked: '2026-11-22',
-    note: 'qualifying food at the 1% state rate until 31 Dec 2025; local and RTA/MED grocery taxes are separate',
+    get note() { return taxWords.t('usProductTaxability.qualifyingFood1StateRate'); },
   },
 ];
 

@@ -12,6 +12,8 @@
  */
 import type { Estimate, Invoice } from '../types';
 import { convertEstimateToInvoice } from './estimateConverter';
+import { tradeWords } from '../locales/areas/trade-words';
+import { tradeShared } from '../locales/areas/trade-shared';
 
 export type OrderPart =
   | { mode: 'rest' }
@@ -44,9 +46,6 @@ export interface OrderLineProgress {
   leftQuantity: number;
   leftCents: number;
 }
-
-export const ITEM_ORDER_BY_QUANTITY =
-  'This order has stock items: invoice it by quantity, so stock and cost move with what is invoiced. To take money before delivery, use Deposit.';
 
 export type OrderStage = 'quote' | 'declined' | 'expired' | 'order' | 'partly invoiced' | 'invoiced';
 
@@ -93,24 +92,24 @@ export function partCents(part: OrderPart, progress: OrderProgress, est?: Estima
 
 /** Why this part can't be invoiced, or null (`est` is needed for an order with stock items). */
 export function partProblem(part: OrderPart, progress: OrderProgress, est?: Estimate): string | null {
-  if (progress.leftCents <= 0) return 'Nothing is left to invoice on this order';
-  if (est && hasItemLines(est) && (part.mode === 'percent' || part.mode === 'amount')) return ITEM_ORDER_BY_QUANTITY;
+  if (progress.leftCents <= 0) return tradeWords.t('salesOrders.nothingLeftInvoiceOrder');
+  if (est && hasItemLines(est) && (part.mode === 'percent' || part.mode === 'amount')) return tradeWords.t('salesOrders.stockItemsByQuantity');
   if (part.mode === 'quantities') {
-    if (!est) return 'Choose the order';
+    if (!est) return tradeWords.t('salesOrders.chooseOrder');
     const lines = orderLineProgress(est, progress);
     for (const line of lines) {
       const q = part.quantities[line.position] ?? 0;
-      const name = line.description || `line ${line.position + 1}`;
-      if (!Number.isFinite(q) || q < 0 || hundredths(q) !== q) return `Enter how many of ${name}, with two decimals at most`;
-      if (q > line.leftQuantity) return `Only ${line.leftQuantity} of ${name} ${line.leftQuantity === 1 ? 'is' : 'are'} left to invoice`;
+      const name = line.description || tradeWords.t('salesOrders.line', { position: line.position + 1 });
+      if (!Number.isFinite(q) || q < 0 || hundredths(q) !== q) return tradeWords.t('salesOrders.enterHowManyTwoDecimals', { name });
+      if (q > line.leftQuantity) return line.leftQuantity === 1 ? tradeWords.t('salesOrders.only1LeftInvoice', { name }) : tradeWords.t('salesOrders.onlyLeftInvoice', { leftQuantity: line.leftQuantity, name });
     }
-    if (!lines.some(l => (part.quantities[l.position] ?? 0) > 0)) return 'Enter how many to invoice';
+    if (!lines.some(l => (part.quantities[l.position] ?? 0) > 0)) return tradeWords.t('salesOrders.enterHowManyInvoice');
   }
-  if (part.mode === 'percent' && !(Number.isFinite(part.percent) && part.percent > 0 && part.percent <= 100)) return 'Enter a percentage between 0 and 100';
-  if (part.mode === 'amount' && !(Number.isFinite(part.cents) && part.cents > 0)) return 'Enter an amount above zero';
+  if (part.mode === 'percent' && !(Number.isFinite(part.percent) && part.percent > 0 && part.percent <= 100)) return tradeWords.t('salesOrders.enterPercentageBetween0100');
+  if (part.mode === 'amount' && !(Number.isFinite(part.cents) && part.cents > 0)) return tradeWords.t('salesOrders.enterAmountAboveZero');
   const cents = partCents(part, progress, est);
-  if (cents <= 0) return 'Enter an amount above zero';
-  if (cents > progress.leftCents) return 'That is more than is left to invoice';
+  if (cents <= 0) return tradeWords.t('salesOrders.enterAmountAboveZero');
+  if (cents > progress.leftCents) return tradeWords.t('salesOrders.moreThanLeftInvoice');
   return null;
 }
 
@@ -162,22 +161,22 @@ export function remainingOrderQuantityProblem(est: Estimate, items: unknown[] | 
   const lines = orderLineProgress(est, progress);
   const requested = new Map<number, number>();
   for (const raw of items || []) {
-    if (!raw || typeof raw !== 'object') return { message: 'A quantity part must name an order line.', code: 'INVALID_INPUT' };
+    if (!raw || typeof raw !== 'object') return { message: tradeShared.t('salesOrders.quantityPartMustNameOrder'), code: 'INVALID_INPUT' };
     const item = raw as Record<string, unknown>;
     const metadata = item.metadata && typeof item.metadata === 'object' ? item.metadata as Record<string, unknown> : {};
     const position = metadata.orderLine;
     const quantity = Number(item.quantity);
     if (typeof position !== 'number' || !Number.isInteger(position) || !lines[position]
         || !Number.isFinite(quantity) || quantity <= 0 || Math.round(quantity * 100) / 100 !== quantity) {
-      return { message: 'A quantity part must name an order line and a positive quantity to two decimals.', code: 'INVALID_INPUT' };
+      return { message: tradeShared.t('salesOrders.quantityPartMustNameOrder2'), code: 'INVALID_INPUT' };
     }
     requested.set(position, (requested.get(position) || 0) + quantity);
   }
-  if (requested.size === 0) return { message: 'A quantity part must include at least one order line.', code: 'INVALID_INPUT' };
+  if (requested.size === 0) return { message: tradeShared.t('salesOrders.quantityPartMustIncludeLeast'), code: 'INVALID_INPUT' };
   for (const [position, quantity] of requested) {
     const line = lines[position];
     if (quantity > line.leftQuantity) {
-      return { message: `That part exceeds the remaining quantity for ${line.description || `line ${position + 1}`} (${line.leftQuantity} left).`, code: 'CONFLICT' };
+      return { message: tradeShared.t('salesOrders.partExceedsRemainingQuantityLeft', { description: line.description || `line ${position + 1}`, leftQuantity: line.leftQuantity }), code: 'CONFLICT' };
     }
   }
   const part: OrderPart = { mode: 'quantities', quantities: lines.map(line => requested.get(line.position) || 0) };
@@ -192,7 +191,7 @@ export function remainingOrderQuantityProblem(est: Estimate, items: unknown[] | 
   };
   const actual = items || [];
   if (expected.length !== actual.length || expected.some((item, index) => normalize(clean(item)) !== normalize(clean(actual[index])))) {
-    return { message: 'A quantity part must match the order lines, stock items, prices and remaining values.', code: 'CONFLICT' };
+    return { message: tradeShared.t('salesOrders.quantityPartMustMatchOrder'), code: 'CONFLICT' };
   }
   return null;
 }

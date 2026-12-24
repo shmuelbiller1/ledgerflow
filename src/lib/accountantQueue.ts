@@ -13,6 +13,7 @@ import { approvalStatus } from './invoiceApproval';
 import { awaitingApproval } from './purchaseOrders';
 import { claimOf } from './expenseClaims';
 import { formatCurrency } from './utils';
+import { appHelpWords } from '../locales/areas/app-help';
 
 export type AccountantQueueKind = 'question' | 'approval' | 'adjustment' | 'locked-period';
 
@@ -46,8 +47,8 @@ export function buildAccountantQueue(input: {
     items.push({
       id: `q:${q.id}`,
       kind: 'question',
-      title: `Entry question · ${q.entry?.description || q.transactionId}`,
-      subtitle: latest?.text ? `${q.status === 'open' ? 'Waiting for answer' : 'Answered — review to close'}: ${latest.text}` : 'Open question thread',
+      title: appHelpWords.t('accountantQueue.entryQuestion', { description: q.entry?.description || q.transactionId }),
+      subtitle: latest?.text ? q.status === 'open' ? appHelpWords.t('accountantQueue.waitingAnswer', { text: latest.text }) : appHelpWords.t('accountantQueue.answeredReviewClose', { text: latest.text }) : appHelpWords.t('accountantQueue.openQuestionThread'),
       date: String(q.updatedAt || q.askedAt || '').slice(0, 10),
       targetTab: 'client-queries',
       recordRef: { type: 'transaction', id: q.transactionId },
@@ -60,8 +61,8 @@ export function buildAccountantQueue(input: {
     items.push({
       id: `inv-app:${inv.id}`,
       kind: 'approval',
-      title: `Invoice approval · ${inv.number || inv.id} (${inv.customerName || 'Customer'})`,
-      subtitle: 'Above workspace invoice approval threshold — held from emailing until approved',
+      title: appHelpWords.t('accountantQueue.invoiceApproval', { number: inv.number || inv.id, customerName: inv.customerName || 'Customer' }),
+      subtitle: appHelpWords.t('accountantQueue.aboveWorkspaceInvoiceApprovalThreshold'),
       date: String(inv.date || '').slice(0, 10),
       amountFormatted: formatCurrency(inv.amountCents || 0, inv.currency || home),
       targetTab: 'sales',
@@ -75,8 +76,8 @@ export function buildAccountantQueue(input: {
     items.push({
       id: `po-app:${po.id}`,
       kind: 'approval',
-      title: `Purchase order approval · ${po.poNumber} (${po.vendorName})`,
-      subtitle: 'Awaiting owner or accountant approval before goods receipt or billing',
+      title: appHelpWords.t('accountantQueue.purchaseOrderApproval', { poNumber: po.poNumber, vendorName: po.vendorName }),
+      subtitle: appHelpWords.t('accountantQueue.awaitingOwnerAccountantApprovalBefore'),
       date: String(po.issueDate || '').slice(0, 10),
       amountFormatted: formatCurrency(po.totalAmountCents || 0, po.currency || home),
       targetTab: 'purchase-orders',
@@ -90,8 +91,8 @@ export function buildAccountantQueue(input: {
     items.push({
       id: `claim:${bill.id}`,
       kind: 'approval',
-      title: `Expense claim · ${bill.vendorName || 'Employee'}`,
-      subtitle: `${(bill.splits || []).map(s => s.description).filter(Boolean).join(', ') || 'Submitted claim'} — waiting for approval`,
+      title: appHelpWords.t('accountantQueue.expenseClaim', { vendorName: bill.vendorName || 'Employee' }),
+      subtitle: appHelpWords.t('accountantQueue.waitingApproval', { filter: (bill.splits || []).map(s => s.description).filter(Boolean).join(', ') || appHelpWords.t('accountantQueue.submittedClaim') }),
       date: String(bill.date || bill.issueDate || '').slice(0, 10),
       amountFormatted: formatCurrency(bill.amountCents || 0, bill.currency || home),
       targetTab: 'purchases',
@@ -106,8 +107,8 @@ export function buildAccountantQueue(input: {
     items.push({
       id: `adj:${tx.id}`,
       kind: 'adjustment',
-      title: `Draft adjustment · ${tx.description || tx.id}`,
-      subtitle: rawStatus === 'pending_approval' ? 'Two-person rule: waiting for second signature' : 'Draft journal entry not yet posted to ledger',
+      title: appHelpWords.t('accountantQueue.draftAdjustment', { description: tx.description || tx.id }),
+      subtitle: rawStatus === 'pending_approval' ? appHelpWords.t('accountantQueue.twoPersonRuleWaitingSecond') : appHelpWords.t('accountantQueue.draftJournalEntryNotYet'),
       date: String(tx.date || '').slice(0, 10),
       amountFormatted: formatCurrency(baseAbsoluteTotal(tx, home), home),
       targetTab: 'ledger',
@@ -121,8 +122,8 @@ export function buildAccountantQueue(input: {
     items.push({
       id: 'lock:active-exception',
       kind: 'locked-period',
-      title: 'Open period-lock exception window',
-      subtitle: `${lockEx.reason ? `Reason: ${lockEx.reason}` : 'Temporary lock exception active'}${lockEx.until ? ` · expires ${lockEx.until}` : ''}`,
+      title: appHelpWords.t('accountantQueue.openPeriodLockExceptionWindow'),
+      subtitle: [lockEx.reason ? appHelpWords.t('accountantQueue.reason', { reason: lockEx.reason }) : appHelpWords.t('accountantQueue.temporaryLockExceptionActive'), lockEx.until ? appHelpWords.t('accountantQueue.expires', { until: lockEx.until }) : ''].filter(Boolean).join(' · '),
       date: String(lockEx.until || workspace?.lockDate || '').slice(0, 10),
       targetTab: 'month-end-close',
     });

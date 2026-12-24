@@ -3,5 +3,11 @@
   "budgetEditors.owners": "Only owners (default)",
   "budgetEditors.bookkeepers": "Owners, accountants and bookkeepers",
   "budgetEditors.saved": "Saved who can edit budgets",
-  "budgetEditors.ownersChange": "Only owners change this."
+  "budgetEditors.ownersChange": "Only owners change this.",
+  "budgetControlSetting.budgetControlSaved": "Budget control saved",
+  "budgetControlSetting.doNotCheck": "Do not check",
+  "budgetControlSetting.refusePosting": "Refuse the posting",
+  "budgetControlSetting.warnPostDefault": "Warn, and post (default)",
+  "budgetControlSetting.whenPostingGoesOverBudget": "When a posting goes over a budget",
+  "budgetManager.budget": "budget"
 }

@@ -4,17 +4,18 @@ import { currencyDigits } from '../../lib/currencyMinorUnits';
 import { AlgorithmDefinition } from './types';
 import { standardDeviation, mean } from './math';
 import { isPostable, isCashAccount, lineAmount } from '../txFilters';
+import { insightWords } from '../../locales/areas/insight-words';
 
 export const MONTE_CARLO_ALGO: AlgorithmDefinition = {
   id: 'planning_4',
-  name: 'Monte Carlo Cash Flow Simulation',
+  get name() { return insightWords.t('monteCarlo.monteCarloCashFlowSimulation'); },
   domain: 'planning',
   tags: ['Forecasting', 'Stochastic', 'Probability', 'Risk'],
-  description: 'Simulates 10,000 potential financial futures using geometric Brownian motion based on historical transaction variance to predict the probability of cash exhaustion.',
+  get description() { return insightWords.t('monteCarlo.simulates10000PotentialFinancial'); },
   inputs: [
     {
       key: 'simulationDays',
-      label: 'Simulation Horizon (Days)',
+      get label() { return insightWords.t('monteCarlo.simulationHorizonDays'); },
       min: 30,
       max: 365,
       step: 15,
@@ -22,7 +23,7 @@ export const MONTE_CARLO_ALGO: AlgorithmDefinition = {
     },
     {
       key: 'iterations',
-      label: 'Simulations (x100)',
+      get label() { return insightWords.t('monteCarlo.simulationsX100'); },
       min: 10,
       max: 100,
       step: 10,
@@ -72,11 +73,11 @@ export const MONTE_CARLO_ALGO: AlgorithmDefinition = {
     if (historicalDailyFlows.length < 5) {
       return {
         metrics: [
-          { label: 'Status', value: 'Insufficient Data', color: 'red' }
+          { label: insightWords.t('assetAmortizer.status'), value: insightWords.t('assetAmortizer.insufficientData'), color: 'red' }
         ],
         charts: [],
         insights: [
-          'The Monte Carlo engine requires at least 5 days of transaction history to establish drift and volatility.'
+          insightWords.t('monteCarlo.monteCarloEngineRequiresLeast')
         ]
       };
     }
@@ -136,27 +137,27 @@ export const MONTE_CARLO_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Risk of Exhaustion (Ruin %)', value: `${probabilityOfRuin.toFixed(2)}%`, trend: probabilityOfRuin < 10 ? 'positive' : 'negative', color: probabilityOfRuin < 10 ? 'green' : 'red' },
-        { label: 'Median Ending Cash', value: `${formatCurrency(medianEndCents, ctx.reportingCurrency)}` },
-        { label: '10th Percentile (Worst Case)', value: `${formatCurrency(p10EndCents, ctx.reportingCurrency)}` }
+        { label: insightWords.t('monteCarlo.riskExhaustionRuin'), value: `${probabilityOfRuin.toFixed(2)}%`, trend: probabilityOfRuin < 10 ? 'positive' : 'negative', color: probabilityOfRuin < 10 ? 'green' : 'red' },
+        { label: insightWords.t('monteCarlo.medianEndingCash'), value: `${formatCurrency(medianEndCents, ctx.reportingCurrency)}` },
+        { label: insightWords.t('monteCarlo.10thPercentileWorstCase'), value: `${formatCurrency(p10EndCents, ctx.reportingCurrency)}` }
       ],
       charts: [
         {
           config: {
             xKey: 'day',
             yKeys: [
-              { key: 'p90', color: '#10b981', name: 'Optimistic (90th)' },
-              { key: 'p50', color: '#6366f1', name: 'Expected (50th)' },
-              { key: 'p10', color: '#ef4444', name: 'Pessimistic (10th)' }
+              { key: 'p90', color: '#10b981', name: insightWords.t('monteCarlo.optimistic90th') },
+              { key: 'p50', color: '#6366f1', name: insightWords.t('monteCarlo.expected50th') },
+              { key: 'p10', color: '#ef4444', name: insightWords.t('monteCarlo.pessimistic10th') }
             ]
           },
           data: chartPercentiles
         }
       ],
       insights: [
-        `Running ${runs.toLocaleString()} probabilistic futures, there is a ${probabilityOfRuin.toFixed(1)}% chance of cash exhaustion within ${horizon} days.`,
-        `Historical daily drift is ${muCents > 0 ? 'positive' : 'negative'} at ${formatCurrency(Math.abs(muCents), ctx.reportingCurrency)}/day with a volatility (1σ) of ${formatCurrency(sigmaCents, ctx.reportingCurrency)}.`,
-        probabilityOfRuin > 20 ? 'URGENT: Structural cash flow deficit detected. High risk of insolvency without intervention.' : 'Cash reserves appear resilient against standard historical volatility shocks.'
+        insightWords.t('monteCarlo.runningProbabilisticFuturesThereChance', { runs: runs.toLocaleString(), probabilityOfRuin: probabilityOfRuin.toFixed(1), horizon }),
+        muCents > 0 ? insightWords.t('monteCarlo.historicalDailyDriftPositiveDay', { amount: formatCurrency(Math.abs(muCents), ctx.reportingCurrency), amount2: formatCurrency(sigmaCents, ctx.reportingCurrency) }) : insightWords.t('monteCarlo.historicalDailyDriftNegativeDay', { amount: formatCurrency(Math.abs(muCents), ctx.reportingCurrency), amount2: formatCurrency(sigmaCents, ctx.reportingCurrency) }),
+        probabilityOfRuin > 20 ? insightWords.t('monteCarlo.urgentStructuralCashFlowDeficit') : insightWords.t('monteCarlo.cashReservesAppearResilientAgainst')
       ]
     };
   }

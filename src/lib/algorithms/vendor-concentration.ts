@@ -1,15 +1,16 @@
 import { AlgorithmDefinition, AlgoResult } from './types';
-import { baseAbsoluteTotal, isPostable, isOutflow, lineAmount } from '../../lib/txFilters';
+import { isPostable, isOutflow, lineAmount, baseAbsoluteTotal } from '../../lib/txFilters';
 import { currencyDigits } from '../../lib/currencyMinorUnits';
+import { insightWords } from '../../locales/areas/insight-words';
 
 export const VENDOR_CONCENTRATION_ALGO: AlgorithmDefinition = {
   id: 'intelligence_4',
-  name: 'Vendor Concentration Risk',
+  get name() { return insightWords.t('vendorConcentration.vendorConcentrationRisk'); },
   domain: 'operations',
   tags: ['Risk', 'Supply Chain', 'Vendor', 'Concentration'],
-  description: 'Calculates the Herfindahl-Hirschman Index (HHI) and top-vendor reliance to identify dangerous supply chain or operational dependencies.',
+  get description() { return insightWords.t('vendorConcentration.calculatesHerfindahlHirschmanIndexHhi'); },
   inputs: [
-    { key: 'topN', label: 'Top N Vendors to Analyze', min: 3, max: 20, step: 1, defaultValue: 5 }
+    { key: 'topN', get label() { return insightWords.t('vendorConcentration.topNVendorsAnalyze'); }, min: 3, max: 20, step: 1, defaultValue: 5 }
   ],
   compute: (ctx, inputs: { "topN": number; [key: string]: unknown }): AlgoResult => {
     const { transactions, accounts } = ctx;
@@ -49,9 +50,9 @@ export const VENDOR_CONCENTRATION_ALGO: AlgorithmDefinition = {
 
     if (totalSpend === 0) {
       return {
-        metrics: [{ label: 'Status', value: 'Insufficient Expense Data' }],
+        metrics: [{ label: insightWords.t('assetAmortizer.status'), value: insightWords.t('vendorConcentration.insufficientExpenseData') }],
         charts: [],
-        insights: ['Not enough outgoing transactions to calculate vendor concentration.']
+        insights: [insightWords.t('vendorConcentration.notEnoughOutgoingTransactionsCalculate')]
       };
     }
 
@@ -83,7 +84,7 @@ export const VENDOR_CONCENTRATION_ALGO: AlgorithmDefinition = {
     // Remainder
     if (sortedVendors.length > topN) {
       chartData.push({
-        Vendor: 'All Others',
+        Vendor: insightWords.t('vendorConcentration.allOthers'),
         // currency-fixed: ratio (share of spend, a percent)
         'Share %': Number.parseFloat(((totalSpend - topNSpend) / totalSpend * 100).toFixed(1)),
         Spend: majorOf(totalSpend - topNSpend)
@@ -93,35 +94,35 @@ export const VENDOR_CONCENTRATION_ALGO: AlgorithmDefinition = {
     // currency-fixed: ratio (share of spend, a percent)
     const topVendorReliance = topVendors.length > 0 ? (topVendors[0][1] / totalSpend) * 100 : 0;
     
-    let hhiStatus = 'Low Risk';
+    let hhiStatus = insightWords.t('vendorConcentration.lowRisk');
     let hhiColor = 'green';
     if (hhi > 2500) {
-      hhiStatus = 'High Concentration Risk';
+      hhiStatus = insightWords.t('vendorConcentration.highConcentrationRisk');
       hhiColor = 'red';
     } else if (hhi > 1500) {
-      hhiStatus = 'Moderate Concentration';
+      hhiStatus = insightWords.t('vendorConcentration.moderateConcentration');
       hhiColor = 'orange';
     }
 
     return {
       metrics: [
-        { label: 'HHI Score (Out of 10,000)', value: Math.round(hhi).toString(), color: hhiColor },
-        { label: 'Risk Level', value: hhiStatus, color: hhiColor },
-        { label: 'Top Vendor Reliance', value: `${topVendorReliance.toFixed(1)}%`, color: topVendorReliance > 30 ? 'red' : 'green' }
+        { label: insightWords.t('vendorConcentration.hhiScoreOut10000'), value: Math.round(hhi).toString(), color: hhiColor },
+        { label: insightWords.t('vendorConcentration.riskLevel'), value: hhiStatus, color: hhiColor },
+        { label: insightWords.t('vendorConcentration.topVendorReliance'), value: `${topVendorReliance.toFixed(1)}%`, color: topVendorReliance > 30 ? 'red' : 'green' }
       ],
       charts: [
         {
           config: {
             xKey: 'Vendor',
-            yKeys: [{ key: 'Share %', name: 'Wallet Share %', color: '#8b5cf6', type: 'bar' }]
+            yKeys: [{ key: 'Share %', name: insightWords.t('vendorConcentration.walletShare'), color: '#8b5cf6', type: 'bar' }]
           },
           data: chartData
         }
       ],
       insights: [
-        `The Herfindahl-Hirschman Index (HHI) for operating expenses is ${Math.round(hhi)}.`,
-        hhi > 2500 ? 'CRITICAL: The index exceeds 2,500, indicating a highly concentrated and risky supply chain.' : 'The supply chain shows a healthy distribution of vendor dependencies.',
-        `The largest single vendor (${topVendors[0]?.[0] || 'N/A'}) accounts for ${topVendorReliance.toFixed(1)}% of all operating expenditures.`
+        insightWords.t('vendorConcentration.herfindahlHirschmanIndexHhiOperating', { hhi: Math.round(hhi) }),
+        hhi > 2500 ? insightWords.t('vendorConcentration.criticalIndexExceeds2500') : insightWords.t('vendorConcentration.supplyChainShowsHealthyDistribution'),
+        insightWords.t('vendorConcentration.largestSingleVendorAccountsAll', { topVendors: topVendors[0]?.[0] || 'N/A', topVendorReliance: topVendorReliance.toFixed(1) })
       ]
     };
   }

@@ -2,24 +2,25 @@ import { useScopedRecord } from '../../hooks/useScopedRecord';
 import { workspaceActor } from '../../lib/guestActor';
 import type { RecordRef, RecordType } from '../../lib/recordLinks';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { layoutWords } from '../../locales/areas/layout';
 
 // Read only individual records when the palette is visible, never start six full collections to
 // name a handful of recents. Values are checked by the same scope/session boundary as record pages.
 const names: Partial<Record<RecordType, { collection: string; fields: readonly string[]; prefix?: string }>> = {
-  estimate: { collection: 'estimates', fields: ['number'], prefix: 'Estimate' },
-  purchaseOrder: { collection: 'purchaseOrders', fields: ['poNumber'], prefix: 'Purchase order' },
-  payment: { collection: 'payments', fields: ['number'], prefix: 'Payment' },
-  creditNote: { collection: 'creditNotes', fields: ['number'], prefix: 'Credit note' },
-  vendorCredit: { collection: 'vendorCredits', fields: ['number'], prefix: 'Vendor credit' },
+  estimate: { collection: 'estimates', fields: ['number'], get prefix() { return layoutWords.t('recentRecordName.estimate'); } },
+  purchaseOrder: { collection: 'purchaseOrders', fields: ['poNumber'], get prefix() { return layoutWords.t('recentRecordName.purchaseOrder'); } },
+  payment: { collection: 'payments', fields: ['number'], get prefix() { return layoutWords.t('recentRecordName.payment'); } },
+  creditNote: { collection: 'creditNotes', fields: ['number'], get prefix() { return layoutWords.t('recentRecordName.creditNote'); } },
+  vendorCredit: { collection: 'vendorCredits', fields: ['number'], get prefix() { return layoutWords.t('recentRecordName.vendorCredit'); } },
   asset: { collection: 'fixedAssets', fields: ['name', 'assetTag'] },
   loan: { collection: 'loans', fields: ['lender', 'reference'] },
   journalEntry: { collection: 'journalEntries', fields: ['description'] },
-  taxRate: { collection: 'taxRates', fields: ['name'], prefix: 'Tax code' },
-  period: { collection: 'periods', fields: ['periodId'], prefix: 'Period' },
+  taxRate: { collection: 'taxRates', fields: ['name'], get prefix() { return layoutWords.t('recentRecordName.taxCode'); } },
+  period: { collection: 'periods', fields: ['periodId'], get prefix() { return layoutWords.t('recentRecordName.period'); } },
   document: { collection: 'documents', fields: ['name'] },
-  reconciliation: { collection: 'reconciliations', fields: ['statementDate'], prefix: 'Reconciliation' },
-  stockMove: { collection: 'stockMoves', fields: ['itemName'], prefix: 'Stock move' },
-  budget: { collection: 'budgets', fields: ['period'], prefix: 'Budget' },
+  reconciliation: { collection: 'reconciliations', fields: ['statementDate'], get prefix() { return layoutWords.t('recentRecordName.reconciliation'); } },
+  stockMove: { collection: 'stockMoves', fields: ['itemName'], get prefix() { return layoutWords.t('recentRecordName.stockMove'); } },
+  budget: { collection: 'budgets', fields: ['period'], get prefix() { return layoutWords.t('recentRecordName.budget'); } },
 };
 export function RecentRecordName({ record, fallback }: { record: RecordRef; fallback: string }) {
   const spec = names[record.type];

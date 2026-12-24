@@ -9,6 +9,8 @@
  * Document nomenclature: Israel Tax Authority uniform file / software-house
  * document types, https://www.gov.il/BlobFolder/generalpage/hor-software-other/he/IncomeTax_software-houses-100923.pdf
  */
+import { taxWordsRows } from '../../locales/both/tax-words';
+import { taxWords } from '../../locales/areas/tax-words';
 
 export type IsraeliDocumentType = 'tax-invoice' | 'receipt' | 'tax-invoice-receipt' | 'credit';
 export type IsraeliDocumentLifecycle = 'draft' | 'issued' | 'void';
@@ -23,16 +25,16 @@ export interface IsraeliDocumentLabel {
 
 const LABELS: Readonly<Record<IsraeliDocumentType, Readonly<IsraeliDocumentLabel>>> = {
   'tax-invoice': {
-    kind: 'tax-invoice', titleHe: 'חשבונית מס', titleEn: 'Tax invoice',
+    kind: 'tax-invoice', titleHe: taxWordsRows['israeliDocumentTypes.tax-invoice.tax-invoice.titleEn'].he, titleEn: taxWordsRows['israeliDocumentTypes.tax-invoice.tax-invoice.titleEn'].en,
   },
   receipt: {
-    kind: 'receipt', titleHe: 'קבלה', titleEn: 'Receipt',
+    kind: 'receipt', titleHe: taxWordsRows['israeliDocumentTypes.receipt.receipt.titleEn'].he, titleEn: taxWordsRows['israeliDocumentTypes.receipt.receipt.titleEn'].en,
   },
   'tax-invoice-receipt': {
-    kind: 'tax-invoice-receipt', titleHe: 'חשבונית מס / קבלה', titleEn: 'Tax invoice / receipt',
+    kind: 'tax-invoice-receipt', titleHe: taxWordsRows['israeliDocumentTypes.tax-invoice-receipt.tax-invoice-receipt.titleEn'].he, titleEn: taxWordsRows['israeliDocumentTypes.tax-invoice-receipt.tax-invoice-receipt.titleEn'].en,
   },
   credit: {
-    kind: 'credit', titleHe: 'חשבונית זיכוי', titleEn: 'Credit note',
+    kind: 'credit', titleHe: taxWordsRows['israeliDocumentTypes.credit.credit.titleEn'].he, titleEn: taxWordsRows['israeliDocumentTypes.credit.credit.titleEn'].en,
   },
 };
 
@@ -78,30 +80,30 @@ function labelled(kind: IsraeliDocumentType): IsraeliDocumentClassification {
 
 /** Pure classification from verified issuance facts; never modifies the record. */
 export function classifyIsraeliDocument(evidence: IsraeliDocumentEvidence): IsraeliDocumentClassification {
-  if (evidence.lifecycle === 'draft') return unknown('Draft: no issued document has been established.', 'not-issued');
+  if (evidence.lifecycle === 'draft') return unknown(taxWords.t('israeliDocumentTypes.draftNoIssuedDocumentHas'), 'not-issued');
   if (evidence.lifecycle === 'void') {
-    return unknown('Voided document: inspect the original issuance and cancellation record.');
+    return unknown(taxWords.t('israeliDocumentTypes.voidedDocumentInspectOriginalIssuance'));
   }
-  if (evidence.lifecycle !== 'issued') return unknown('Unknown issuance state.');
+  if (evidence.lifecycle !== 'issued') return unknown(taxWords.t('israeliDocumentTypes.unknownIssuanceState'));
 
   if (evidence.source === 'payment') {
-    if (evidence.direction !== 'received') return unknown('Outgoing payments are not customer receipts.');
-    if (!evidence.receiptIssued) return unknown('Payment recorded, but no receipt issuance was confirmed.');
+    if (evidence.direction !== 'received') return unknown(taxWords.t('israeliDocumentTypes.outgoingPaymentsNotCustomerReceipts'));
+    if (!evidence.receiptIssued) return unknown(taxWords.t('israeliDocumentTypes.paymentRecordedButNoReceipt'));
     return labelled('receipt');
   }
 
   if (evidence.source === 'credit-note') {
-    if (evidence.credits === 'unknown') return unknown('Credit document does not identify its original type.');
+    if (evidence.credits === 'unknown') return unknown(taxWords.t('israeliDocumentTypes.creditDocumentDoesNotIdentify'));
     if (evidence.credits === 'tax-invoice') {
       if (evidence.vatStatus !== 'registered') {
-        return unknown('Tax-invoice credit requires a verified VAT-authorized issuer.');
+        return unknown(taxWords.t('israeliDocumentTypes.taxInvoiceCreditRequiresVerified'));
       }
       if (!evidence.originalInvoiceReference?.trim()) {
-        return unknown('Tax-invoice credit needs a reference to its original invoice.');
+        return unknown(taxWords.t('israeliDocumentTypes.taxInvoiceCreditNeedsReference'));
       }
       return {
         status: 'classified', kind: 'credit',
-        titleHe: 'חשבונית מס זיכוי', titleEn: 'Tax credit note',
+        titleHe: taxWordsRows['israeliDocumentTypes.credit.titleEn'].he, titleEn: taxWordsRows['israeliDocumentTypes.credit.titleEn'].en,
       };
     }
     return labelled('credit');
@@ -109,24 +111,24 @@ export function classifyIsraeliDocument(evidence: IsraeliDocumentEvidence): Isra
 
   if (evidence.source === 'invoice') {
     if (evidence.issuedAs === 'transaction-invoice') {
-      return unknown('Transaction invoice is distinct from a tax invoice and outside the four supported types.');
+      return unknown(taxWords.t('israeliDocumentTypes.transactionInvoiceDistinctFromTax'));
     }
-    if (evidence.issuedAs === 'unknown') return unknown('Issued document type is not recorded.');
+    if (evidence.issuedAs === 'unknown') return unknown(taxWords.t('israeliDocumentTypes.issuedDocumentTypeNotRecorded'));
     if (evidence.vatStatus !== 'registered') {
-      return unknown('Tax invoices require a verified VAT-authorized issuer.');
+      return unknown(taxWords.t('israeliDocumentTypes.taxInvoicesRequireVerifiedVat'));
     }
     if (evidence.issuedAs === 'tax-invoice-receipt') {
       if (evidence.receiptOnSameDocument !== true) {
-        return unknown('Combined document requires evidence that a receipt was issued on the same document.');
+        return unknown(taxWords.t('israeliDocumentTypes.combinedDocumentRequiresEvidenceReceipt'));
       }
       return labelled('tax-invoice-receipt');
     }
     if (evidence.receiptOnSameDocument === true) {
-      return unknown('Conflicting invoice type and same-document receipt evidence.');
+      return unknown(taxWords.t('israeliDocumentTypes.conflictingInvoiceTypeSameDocument'));
     }
     return labelled('tax-invoice');
   }
-  return unknown('Unsupported document source.');
+  return unknown(taxWords.t('israeliDocumentTypes.unsupportedDocumentSource'));
 }
 
 /** Titles only — no new numbering scheme and no authority-approved file type codes. */

@@ -9,9 +9,8 @@ import assert from 'node:assert/strict';
 import crypto from 'crypto';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
-import {
-  agingTable, lastFinishedPeriod, parseRecipients, profitAndLossTable, reportCsv, reportEmailHtml, scheduleProblem,
-} from '../lib/scheduledReports';
+import { agingTable, profitAndLossTable, reportCsv, reportEmailHtml } from '../lib/scheduledReportEmail';
+import { lastFinishedPeriod, parseRecipients, scheduleProblem } from '../lib/scheduledReports';
 import type { Firestore } from '../server/db/pgFirestore';
 import { seedSandbox } from './helpers/sandbox';
 

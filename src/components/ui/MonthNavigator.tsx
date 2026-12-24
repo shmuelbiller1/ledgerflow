@@ -1,6 +1,9 @@
 import React, { useMemo } from 'react';
 import { ChevronLeft, ChevronRight, Calendar, RotateCcw } from 'lucide-react';
 import { calendarDateISO, getLocalDateISO, monthBoundsISO, parseLocalDate } from '../../lib/utils';
+import { uiWords } from '../../locales/areas/ui';
+import { monthTitle } from '../../lib/monthTitle';
+import { useArea } from '../../locales/useArea';
 
 export interface MonthNavigatorProps {
   currentDate?: Date | string;
@@ -13,6 +16,7 @@ export const MonthNavigator: React.FC<MonthNavigatorProps> = ({
   onMonthChange,
   className = '',
 }) => {
+  const t = useArea(uiWords);
   // the month as written in the date: read through a moment in the workspace's time zone, a device behind that zone
   // showed the month before, "next" stayed where it was and "previous" skipped one (#1319 ANY-4)
   const [year, month] = useMemo(() => {
@@ -20,10 +24,7 @@ export const MonthNavigator: React.FC<MonthNavigatorProps> = ({
     return iso.split('-').map(Number);
   }, [currentDate]);
 
-  const monthLabel = useMemo(
-    () => new Date(year, month - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
-    [year, month],
-  );
+  const monthLabel = monthTitle(`${year}-${month}`);
 
   const stepMonth = (offset: number) => {
     const nextDate = new Date(year, month - 1 + offset, 1);
@@ -46,7 +47,7 @@ export const MonthNavigator: React.FC<MonthNavigatorProps> = ({
       <button
         onClick={() => stepMonth(-1)}
         id="btn-month-nav-prev"
-        aria-label="Previous month"
+        aria-label={t('monthNavigator.previousMonth')}
         className="min-h-11 min-w-11 p-1 hover:bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)] rounded transition"
       >
         <ChevronLeft className="w-4 h-4" />
@@ -60,7 +61,7 @@ export const MonthNavigator: React.FC<MonthNavigatorProps> = ({
       <button
         onClick={() => stepMonth(1)}
         id="btn-month-nav-next"
-        aria-label="Next month"
+        aria-label={t('monthNavigator.nextMonth')}
         className="min-h-11 min-w-11 p-1 hover:bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)] rounded transition"
       >
         <ChevronRight className="w-4 h-4" />
@@ -69,8 +70,8 @@ export const MonthNavigator: React.FC<MonthNavigatorProps> = ({
       <button
         onClick={resetToCurrentMonth}
         id="btn-month-nav-reset"
-        title="Reset to current month"
-        aria-label="Current month"
+        title={t('monthNavigator.resetCurrentMonth')}
+        aria-label={t('monthNavigator.currentMonth')}
         className="min-h-11 min-w-11 p-1 hover:bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)] rounded transition ml-0.5"
       >
         <RotateCcw className="w-3.5 h-3.5" />

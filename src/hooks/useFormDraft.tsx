@@ -9,7 +9,7 @@ import { clearFormDraft, draftKey, readFormDraft, takeContinue, writeFormDraft, 
 import { featureSearch } from '../locales/areas/featureSearch';
 import { useArea } from '../locales/useArea';
 import { useAuthStore } from '../stores/useAuthStore';
-import { useUIStore } from '../stores/useUIStore';
+import { screenLocale } from '../lib/monthTitle';
 
 /**
  * `value` is what to keep (only while `dirty`); `restore` puts a kept value back into the form.
@@ -20,7 +20,6 @@ export function useFormDraft<T>(opts: { form: DraftForm; workspaceId?: string | 
   valid: (value: unknown) => value is T }) {
   const { form, workspaceId, documentId, open, dirty, value, restore, valid } = opts;
   const t = useArea(featureSearch);
-  const language = useUIStore(state => state.language);
   const uid = useAuthStore(state => state.user?.uid);
   const key = workspaceId ? draftKey(form, workspaceId, documentId, uid) : '';
   // what is typed belongs to the books and the person the form was opened for: a form still open after changing
@@ -53,7 +52,7 @@ export function useFormDraft<T>(opts: { form: DraftForm; workspaceId?: string | 
 
   const banner = offer ? (
     <div role="status" className="mx-4 mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-[var(--warn-line)] bg-[var(--warn-soft)] px-3 py-2 text-sm text-[var(--warn)]">
-      <span className="flex-1">{t('draft.offer', { form: t(`draft.${form}`), time: new Date(offer.savedAt).toLocaleString(language) })}</span>
+      <span className="flex-1">{t('draft.offer', { form: t(`draft.${form}`), time: new Date(offer.savedAt).toLocaleString(screenLocale()) })}</span>
       <button type="button" onClick={accept} className="min-h-11 min-w-11 rounded border border-[var(--warn-line)] bg-[var(--panel)] px-2.5 py-1 font-semibold">{t('draft.continue')}</button>
       <button type="button" onClick={decline} className="min-h-11 min-w-11 rounded px-2.5 py-1 font-semibold underline">{t('draft.discard')}</button>
     </div>

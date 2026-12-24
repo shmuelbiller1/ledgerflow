@@ -1,5 +1,7 @@
 import React from "react";
 import { CHART_KINDS, type ChartKind } from "../../hooks/useChartKind";
+import { chartsWords } from '../../locales/areas/charts';
+import { useArea } from '../../locales/useArea';
 
 export default function ChartKindPicker({
   title,
@@ -10,10 +12,11 @@ export default function ChartKindPicker({
   kind: ChartKind;
   onChange: (kind: ChartKind) => void;
 }) {
+  const t = useArea(chartsWords);
   return (
     <div
       role="group"
-      aria-label={`${title} chart style`}
+      aria-label={t('chartKindPicker.chartStyle', { title })}
       className="flex flex-wrap gap-2"
     >
       {CHART_KINDS.map((value) => (
@@ -24,7 +27,7 @@ export default function ChartKindPicker({
           onClick={() => onChange(value)}
           className="option-state min-h-11 min-w-11 px-3 border border-[var(--line)] rounded-lg text-[var(--text)] bg-[var(--panel)]"
         >
-          {value === "bar" ? "Bar" : value === "line" ? "Line" : "Area"}
+          {value === "bar" ? t('chartKindPicker.bar') : value === "line" ? t('chartKindPicker.line') : t('chartKindPicker.area')}
         </button>
       ))}
     </div>

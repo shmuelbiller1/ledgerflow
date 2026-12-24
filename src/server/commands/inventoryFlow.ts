@@ -16,7 +16,7 @@ import {
   landInTransaction, prepareLandedCost, undoLandedCostInTransaction, type LandedCostInput, type LandedCostUndoInput,
 } from '../services/landedCostService';
 import { prepareStockClosing, writeStockClosingInTransaction } from '../services/stockClosingService';
-import { setNegativeStockPolicyInTransaction } from '../services/stockPolicyService';
+import { setNegativeStockPolicyInTransaction, setStockMovesAccountInTransaction } from '../services/stockPolicyService';
 import { prepareTransferStock, transferStockInTransaction } from '../services/stockTransferService';
 import { consignmentMoveInTransaction, prepareConsignmentMove } from '../services/consignmentMoveService';
 import type { CommandContext, CommandDefinition } from './types';
@@ -49,13 +49,15 @@ export const inventoryStockPolicyInput = z.object({
   workspaceId: optionalNonempty,
   refuseNegativeStock: optionalBool,
   goodsLeaveWith: z.enum(['invoice', 'delivery']).optional(),
+  /** the account the value of moved stock passes through; null: units only */
+  stockMovesAccountId: nonempty.nullable().optional(),
 }).strict().refine(
-  input => (input.refuseNegativeStock === undefined) !== (input.goodsLeaveWith === undefined),
-  'Send either refuseNegativeStock (true or false) or goodsLeaveWith (invoice or delivery)',
+  input => [input.refuseNegativeStock, input.goodsLeaveWith, input.stockMovesAccountId].filter(v => v !== undefined).length === 1,
+  'Send one of refuseNegativeStock (true or false), goodsLeaveWith (invoice or delivery) or stockMovesAccountId (an account, or null)',
 );
 type InventoryStockPolicyInput = z.output<typeof inventoryStockPolicyInput>;
 
-type StockPolicyResult = { refuseNegativeStock: boolean } | { goodsLeaveWith: 'invoice' | 'delivery' };
+type StockPolicyResult = { refuseNegativeStock: boolean } | { goodsLeaveWith: 'invoice' | 'delivery' } | { stockMovesAccountId: string | null };
 
 export const inventoryStockPolicyCommand: CommandDefinition<typeof inventoryStockPolicyInput, StockPolicyResult> = {
   name: 'inventory.stockpolicy', apiKeyScope: 'write:transactions',
@@ -67,6 +69,7 @@ export const inventoryStockPolicyCommand: CommandDefinition<typeof inventoryStoc
         workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, value: input.goodsLeaveWith,
       });
     }
+    if (input.stockMovesAccountId !== undefined) return setStockMovesAccountInTransaction(ctx.db, tx, { workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, accountId: input.stockMovesAccountId });
     return setNegativeStockPolicyInTransaction(ctx.db, tx, {
       workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email, refuse: input.refuseNegativeStock as boolean,
     });
@@ -82,6 +85,16 @@ export const inventoryStockPolicyCommand: CommandDefinition<typeof inventoryStoc
         ],
       };
     }
+    if (input.stockMovesAccountId !== undefined) {
+      return {
+        title: 'Choose whether moving stock moves its value',
+        lines: [
+          `Today: ${ctx.workspace.stockMovesAccountId ? 'the value moves too' : 'only the units move'}`,
+          `After: ${input.stockMovesAccountId ? 'the value moves too, through the account chosen' : 'only the units move'}`,
+          'Moves made before are not changed',
+        ],
+      };
+    }
     return {
       title: 'Choose whether sales may take stock below zero',
       lines: [
@@ -94,10 +107,10 @@ export const inventoryStockPolicyCommand: CommandDefinition<typeof inventoryStoc
   ...serviceAudited,
   risk: 'normal',
   describe: {
-    sentence: 'An owner chooses whether a sale may take stock below zero, or whether stock leaves with the invoice or with the delivery; do not use it to change stock quantities.',
+    sentence: 'An owner chooses whether a sale may take stock below zero, whether stock leaves with the invoice or with the delivery, or whether moving stock between locations moves its value in the books too; do not use it to change stock quantities.',
     example: { refuseNegativeStock: true },
     refusals: [
-      { code: 'INVALID_INPUT', when: 'Neither setting, or both, are sent.', next: 'Send { refuseNegativeStock: true|false } or { goodsLeaveWith: "invoice"|"delivery" }.' },
+      { code: 'INVALID_INPUT', when: 'No setting, or more than one, is sent, or the account cannot hold the value of moved stock.', next: 'Send one of { refuseNegativeStock: true|false }, { goodsLeaveWith: "invoice"|"delivery" } or { stockMovesAccountId: an asset, liability or equity account, or null }.' },
       { code: 'CONFLICT', when: 'An order is part-way, so invoices shipping the goods again would ship twice.', next: 'Finish or undo the delivery first.' },
       { code: 'FORBIDDEN', when: 'The caller is not an owner.', next: 'Ask an owner to change this.' },
     ],
@@ -286,7 +299,7 @@ export const inventoryTransferCommand: CommandDefinition<typeof inventoryTransfe
       lines: [
         `${input.quantity} unit(s) of ${input.itemId}`,
         `From ${groupIdLike(input.from) || 'no location'} to ${groupIdLike(input.to) || 'no location'}`,
-        'Nothing is posted: the same Inventory account holds both',
+        ctx.workspace.stockMovesAccountId ? 'Its value moves too: out of Inventory at one location and into it at the other' : 'Nothing is posted: the same Inventory account holds both',
       ],
     };
   },
@@ -294,7 +307,7 @@ export const inventoryTransferCommand: CommandDefinition<typeof inventoryTransfe
   ...serviceAudited,
   risk: 'normal',
   describe: {
-    sentence: 'Move units of an item between two locations; the total on hand and the books do not change. Do not use it to add or remove stock — that is inventory.adjust.',
+    sentence: 'Move units of an item between two locations; the total on hand does not change, and the books change by location only when the owner chose that. Do not use it to add or remove stock — that is inventory.adjust.',
     example: { itemId: 'item_123', from: 'Warehouse', to: 'Shop', quantity: 3, date: '2026-11-01' },
     refusals: [
       { code: 'INVALID_INPUT', when: 'The quantity is not positive, or the two locations are the same.', next: 'Send a positive quantity and two different locations.' },

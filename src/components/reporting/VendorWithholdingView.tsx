@@ -15,6 +15,8 @@ import type {Payment} from '../../types';
 import { useReportText } from './useReportText';
 import TaxChart from './TaxChart';
 import { withholdingByMonth } from '../../lib/taxCharts';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 interface Snapshot {payments:Payment[];cache:Payment[];retrieved:string}
@@ -23,6 +25,7 @@ export default function VendorWithholdingView(){
   return <ScopedReport key={JSON.stringify([uid,workspace])}/>;
 }
 function ScopedReport(){
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const uid=useAuthStore(state=>state.user?.uid),workspaceId=useAuthStore(state=>state.currentWorkspaceId),guest=useAuthStore(state=>state.isGuest);
   const currency=useAuthStore(state=>state.workspaces.find(workspace=>workspace.id===state.currentWorkspaceId)?.currency||openBooksCurrency());
@@ -38,7 +41,7 @@ function ScopedReport(){
     if(!uid||!workspaceId||guest||pending.current||!current())return;
     const cacheAtStart=useLedgerStore.getState().payments;pending.current=true;setBusy(true);setError('');
     try{const docs=await getDocs(query(collection(db,'payments'),where('workspaceId','==',workspaceId)));if(current())setSnapshot({payments:docs.docs.map(doc=>({...doc.data(),id:doc.id} as Payment)),cache:cacheAtStart,retrieved:new Date().toISOString()});}
-    catch{if(current())setError('Could not read complete payment history. The preview is retained; retry before exporting.');}
+    catch{if(current())setError(t('vendorWithholdingView.couldNotReadCompletePayment'));}
     finally{pending.current=false;if(current())setBusy(false);}
   }
   const exportable=Boolean(confirmed&&!busy&&!error&&valid&&!report.problems.length);

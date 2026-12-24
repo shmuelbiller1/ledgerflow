@@ -1,0 +1,12 @@
+{
+  "capability.calculation.badgeEn": "חישוב בלבד",
+  "capability.calculation.summaryEn": "חישוב בלבד — יש לבדוק את הסכומים מול רואה חשבון לפני הגשה לרשות המס.",
+  "capability.reviewed.badgeEn": "נבדק בידי רואה חשבון",
+  "capability.reviewed.summaryEn": "נבדק בידי רואה חשבון — ודאו שלא בוצעו שינויים מאז הבדיקה לפני ההגשה.",
+  "capability.filing-ready.badgeEn": "מוכן להגשה",
+  "capability.filing-ready.summaryEn": "מוכן להגשה — אומת מול מבנה הדיווח של רשות המס לתקופה זו.",
+  "entityProfiles.vat": "מספר מע\"מ",
+  "entityProfiles.company": "מספר רישום חברה",
+  "entityProfiles.tax": "מספר מס",
+  "entityProfiles.other": "אחר"
+}

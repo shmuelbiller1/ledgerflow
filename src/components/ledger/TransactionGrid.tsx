@@ -38,7 +38,10 @@ import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { isCollectionCapped } from '../../lib/ledgerCollections';
 import { VirtualRowProps } from './TransactionGridShared';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
+import { ledgerWords } from '../../locales/areas/ledger';
+import { useArea } from '../../locales/useArea';
 function useTransactionGridModel() {
+  const words = useArea(ledgerWords);
   const formId = useId();
   useLedgerCollections('transactions');
   const transactionHealth = useScreenDataHealth(['transactions']);
@@ -76,7 +79,7 @@ function useTransactionGridModel() {
     const accountId = tx.lines?.[0]?.accountId;
     const accountName = tx.lines?.[0]?.accountName || 'Unassigned';
     if (!accountId) {
-      toast.error('Pick an account for this transaction first; the rule sends matching ones there.');
+      toast.error(ledgerWords.t('transactionGrid.pickAccountTransactionFirstRule'));
       return;
     }
     const pattern = tx.description.trim();
@@ -93,7 +96,7 @@ function useTransactionGridModel() {
       condition: { descriptionContains: pattern },
       action: { targetNodeId: accountId },
     });
-    if (saved) toast.success(`Rule saved: "${pattern.slice(0, 25)}" → ${accountName}`);
+    if (saved) toast.success(ledgerWords.t('transactionGrid.ruleSaved', { pattern: pattern.slice(0, 25), accountName }));
   }, [saveRule]);
   const dateFormat = 'MMM dd, yyyy';
   // Defensive array checks
@@ -274,8 +277,8 @@ function useTransactionGridModel() {
     if (lowerSearch.match(/starts\s+with\s+|ends\s+with\s+|contains\s+/)) interpretation.push('Text Pattern');
     if (lowerSearch.match(/\b(error|mismatch|conflict|audit|review|unbalanced)\b/)) interpretation.push('Integrity Mapping');
 
-    return interpretation.length > 0 ? interpretation.join(' • ') : 'Keyword Search';
-  }, [searchTerm]);
+    return interpretation.length > 0 ? interpretation.join(' • ') : words('transactionGrid.keywordSearch');
+  }, [searchTerm, words]);
 
   const [isMobileGrid, setIsMobileGrid] = useState(false);
   const [isTabletGrid, setIsTabletGrid] = useState(false);
@@ -325,8 +328,8 @@ function useTransactionGridModel() {
     // The column is named the way the screen names it (a screen reader must not say "amountCents"),
     // and it comes first: the row's facts are the same whichever cell is highlighted.
     const column = gridFieldLabel(focusedCell.field);
-    return `Row ${index + 1} of ${transactionsWithBalance.length}, ${column} column: ${formatDate(tx.date)}, ${tx.description}, ${formatCurrency(baseAbsoluteTotal(tx, baseCurrency), baseCurrency)}`;
-  }, [focusedCell, transactionsWithBalance, baseCurrency]);
+    return words('transactionGrid.rowColumn', { index: index + 1, count: transactionsWithBalance.length, column, date: formatDate(tx.date), description: tx.description, amount: formatCurrency(baseAbsoluteTotal(tx, baseCurrency), baseCurrency) });
+  }, [focusedCell, transactionsWithBalance, baseCurrency, words]);
 
   const toggleSelection = useCallback((id: string) => {
     setSelectedIds(prev => {
@@ -364,7 +367,7 @@ function useTransactionGridModel() {
     downloadCsv(`ledger_export_${getLocalDateISO()}.csv`,
       ['Date', 'Description', 'Category', 'Project', 'Amount', 'Currency', 'Status', enteredLabel, ...labelCols.headers],
       transactionsWithBalance.map(t => [t.date, t.description, resolveAccountName(accounts, t.lines?.[0]?.accountId, t.lines?.[0]?.accountName), t.project || 'General', csvMoneyIn(baseCurrency)(signedCents(t)), baseCurrency || '', t.status, originText(t), ...labelCols.cells(t)]));
-    toast.success('Transactions exported');
+    toast.success(words('transactionGrid.transactionsExported'));
   };
 
   // PREV-1 (ISS-A rule): one bulk action at a time; its buttons are disabled while it saves
@@ -378,14 +381,14 @@ function useTransactionGridModel() {
     } else {
       const results = await Promise.all(ids.map(id => Promise.resolve(onUpdate?.(id, updates)).then(r => r !== false, () => false)));
       const saved = results.filter(Boolean).length;
-      if (saved === ids.length) toast.success(`Updated ${saved} ${saved === 1 ? 'entry' : 'entries'}`);
-      else toast.error(`${saved} of ${ids.length} entries were updated; ${ids.length - saved} were not saved.`);
+      if (saved === ids.length) toast.success(saved === 1 ? words('transactionGrid.updated1Entry') : words('transactionGrid.updatedEntries', { saved }));
+      else toast.error(words('transactionGrid.entriesWereUpdatedWereNot', { saved, count: ids.length, count2: ids.length - saved }));
     }
     setSelectedIds(new Set());
-  }), [selectedIds, txActions, onUpdate, oneBulkAtATime]);
+  }), [selectedIds, txActions, onUpdate, oneBulkAtATime, words]);
 
   const handleBulkSweep = useCallback(() => oneBulkAtATime(async () => {
-    const loaderId = toast.loading('Initializing rule telemetry bulk resolution...');
+    const loaderId = toast.loading(ledgerWords.t('transactionGrid.initializingRuleTelemetryBulkResolution'));
 
     // Defer the heavy engine boot sequence to a task so UI repaints the toast first
     await new Promise(r => setTimeout(r, 50));
@@ -427,11 +430,11 @@ function useTransactionGridModel() {
     const count = results.filter(Boolean).length;
     const failed = planned.length - count;
     if (failed > 0) {
-      toast.error(`${count} of ${planned.length} entries were categorized; ${failed} were not saved (see the messages above).`, { id: loaderId });
+      toast.error(ledgerWords.t('transactionGrid.entriesWereCategorizedWereNot', { count, count2: planned.length, failed }), { id: loaderId });
     } else if (count > 0) {
-      toast.success(`Categorized ${count} ${count === 1 ? 'entry' : 'entries'}.`, { id: loaderId });
+      toast.success(count === 1 ? ledgerWords.t('transactionGrid.categorized1Entry') : ledgerWords.t('transactionGrid.categorizedEntries', { count }), { id: loaderId });
     } else {
-      toast.info('No auto-resolvable patterns found. Try adjusting Rule Matching thresholds.', { id: loaderId });
+      toast.info(ledgerWords.t('transactionGrid.noAutoResolvablePatternsFound'), { id: loaderId });
     }
   }), [transactionsWithBalance, onUpdate, oneBulkAtATime]);
 
@@ -453,7 +456,7 @@ function useTransactionGridModel() {
       files.forEach(file => {
         handleParseReceipt(file);
       });
-      toast.info(`Processing ${files.length} receipts...`);
+      toast.info(words('transactionGrid.processingReceipts', { count: files.length }));
     }
   };
 

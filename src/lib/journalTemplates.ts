@@ -5,6 +5,8 @@
  * left out are typed each time. Nothing is posted from a template: it only fills the journal form.
  */
 import type { JournalLine } from '../types';
+import { booksWords } from '../locales/areas/books-words';
+import { booksShared } from '../locales/areas/books-shared';
 
 export const JOURNAL_TEMPLATE_KIND = 'journalTemplate';
 
@@ -28,20 +30,20 @@ const wholeCents = (n: unknown) => typeof n === 'number' && Number.isSafeInteger
 /** What is wrong with a template, or null. `accountIds`: the workspace's accounts. */
 export function templateProblem(input: JournalTemplateInput, accountIds: Set<string>): string | null {
   const name = (input.name || '').trim();
-  if (!name) return 'Give the template a name';
-  if (name.length > 60) return 'Template names are at most 60 characters';
-  if ((input.description || '').length > 200) return 'The description is at most 200 characters';
+  if (!name) return booksShared.t('journalTemplates.giveTemplateName');
+  if (name.length > 60) return booksShared.t('journalTemplates.templateNamesMost60Characters');
+  if ((input.description || '').length > 200) return booksShared.t('journalTemplates.descriptionMost200Characters');
   const lines = input.lines || [];
-  if (lines.length < 2) return 'A template needs at least two lines with an account';
-  if (lines.length > MAX_TEMPLATE_LINES) return `A template has at most ${MAX_TEMPLATE_LINES} lines`;
+  if (lines.length < 2) return booksShared.t('journalTemplates.templateNeedsLeastTwoLines');
+  if (lines.length > MAX_TEMPLATE_LINES) return booksShared.t('journalTemplates.templateHasMostLines', { maxTemplateLines: MAX_TEMPLATE_LINES });
   for (const [i, l] of lines.entries()) {
-    if (!l.accountId || !accountIds.has(l.accountId)) return `Line ${i + 1}: choose an account of this workspace`;
-    if (!wholeCents(l.debitCents) || !wholeCents(l.creditCents)) return `Line ${i + 1}: amounts must be zero or more`;
-    if (l.debitCents > 0 && l.creditCents > 0) return `Line ${i + 1}: a line is a debit or a credit, not both`;
+    if (!l.accountId || !accountIds.has(l.accountId)) return booksShared.t('journalTemplates.lineChooseAccountWorkspace', { i: i + 1 });
+    if (!wholeCents(l.debitCents) || !wholeCents(l.creditCents)) return booksShared.t('journalTemplates.lineAmountsMustBeZero', { i: i + 1 });
+    if (l.debitCents > 0 && l.creditCents > 0) return booksShared.t('journalTemplates.lineLineDebitCreditNot', { i: i + 1 });
   }
   const debit = lines.reduce((s, l) => s + l.debitCents, 0);
   const credit = lines.reduce((s, l) => s + l.creditCents, 0);
-  if (debit !== credit) return 'The amounts do not balance: leave them all empty, or make debits equal credits';
+  if (debit !== credit) return booksShared.t('journalTemplates.amountsDoNotBalanceLeave');
   return null;
 }
 
@@ -77,5 +79,5 @@ export function formLines(template: Pick<JournalTemplate, 'lines'>, accounts: Ar
 /** "3 lines · 1,200.00" or "3 lines · amounts typed each time". */
 export function templateSummary(template: Pick<JournalTemplate, 'lines'>, format: (cents: number) => string): string {
   const total = template.lines.reduce((s, l) => s + l.debitCents, 0);
-  return `${template.lines.length} lines · ${total > 0 ? format(total) : 'amounts typed each time'}`;
+  return total > 0 ? booksWords.t('journalTemplates.lines', { count: template.lines.length, date: format(total) }) : booksWords.t('journalTemplates.linesAmountsTypedEachTime', { count: template.lines.length });
 }

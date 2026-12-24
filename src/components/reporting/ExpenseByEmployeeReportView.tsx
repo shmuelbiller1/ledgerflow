@@ -13,13 +13,15 @@ import {
 import type { ReceiptChecklistRow } from '../../lib/receiptChecklist';
 import ReportTableScroll from './ReportTableScroll';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
-const stateText: Record<string, string> = { submitted: 'Waiting', approved: 'Approved', rejected: 'Rejected' };
+const stateText: Record<string, string> = { get submitted() { return reportingWords.t('expenseByEmployeeReportView.waiting'); }, get approved() { return reportingWords.t('expenseByEmployeeReportView.approved'); }, get rejected() { return reportingWords.t('expenseByEmployeeReportView.rejected'); } };
 const evidenceText = (row: ReceiptChecklistRow) =>
   row.evidenceStatus === 'recorded'
-    ? row.attachmentCount ? `${row.attachmentCount} linked file(s); content not checked` : 'Receipt URL recorded; link not verified'
-    : row.evidenceStatus === 'missing' ? 'No receipt URL or linked file — review' : 'Not checked';
+    ? row.attachmentCount ? reportingWords.t('expenseReceiptChecklistReportView.linkedFileSContentNot', { attachmentCount: row.attachmentCount }) : reportingWords.t('expenseReceiptChecklistReportView.receiptUrlRecordedLinkNot')
+    : row.evidenceStatus === 'missing' ? reportingWords.t('expenseByEmployeeReportView.noReceiptUrlLinkedFile') : reportingWords.t('expenseByEmployeeReportView.notChecked');
 
 /**
  * A-191: expense by employee with receipt status. The receipt checklist's claims (A-133) grouped by
@@ -27,6 +29,7 @@ const evidenceText = (row: ReceiptChecklistRow) =>
  * evidence is recorded. Amounts stay in each bill's own currency. Read-only.
  */
 export default function ExpenseByEmployeeReportView({ startDate = '', endDate = '' }: { startDate?: string; endDate?: string }) {
+  const words = useArea(reportingWords);
   const reportText = useReportText();
   const bills = useLedgerStore(state => state.bills);
   const truncated = useLedgerStore(state => state.truncatedCollections);
@@ -85,7 +88,7 @@ export default function ExpenseByEmployeeReportView({ startDate = '', endDate = 
           <>
             {reportText('r.expense-claims-by-employee', 'Expense claims by employee')}
             {startDate || endDate
-              ? fill(reportText('r.0-to-1', ', {0} to {1}'), { 0: startDate || 'any date', 1: endDate || 'any date' })
+              ? fill(reportText('r.0-to-1', ', {0} to {1}'), { 0: startDate || words('expenseByEmployeeReportView.anyDate'), 1: endDate || words('expenseByEmployeeReportView.anyDate') })
               : ` ${reportText('r.in-the-loaded-history', 'in the loaded history')}`}
           </>
         }

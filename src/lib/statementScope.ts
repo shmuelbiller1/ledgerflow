@@ -1,3 +1,4 @@
+import { importShared } from '../locales/areas/import-shared';
 /**
  * AUD-01: one scope for a customer's or vendor's statement, used by the screen (StatementView), the server JSON
  * (/reports/statement) and the PDF and emailed statements (statementService). Same period, same documents, same
@@ -25,11 +26,11 @@ export const MAX_STATEMENT_ENTITY_LENGTH = 200;
  */
 export function resolveStatementEntity(value: unknown): { entity?: string } | { error: string } {
   if (value === undefined || value === null || value === '') return {};
-  if (typeof value !== 'string') return { error: 'The statement entity is one label' };
+  if (typeof value !== 'string') return { error: importShared.t('statementScope.statementEntityOneLabel') };
   const entity = value.trim();
   if (!entity) return {};
   const control = [...entity].some(ch => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127);
-  if (entity.length > MAX_STATEMENT_ENTITY_LENGTH || control) return { error: 'The statement entity is one label' };
+  if (entity.length > MAX_STATEMENT_ENTITY_LENGTH || control) return { error: importShared.t('statementScope.statementEntityOneLabel') };
   return { entity };
 }
 
@@ -44,8 +45,8 @@ export function resolveStatementScope(input: { startDate?: unknown; endDate?: un
   };
   const startDate = pick(input.startDate, `${today.slice(0, 4)}-01-01`);
   const endDate = pick(input.endDate, today);
-  if (!startDate || !endDate) return { error: 'Statement dates are YYYY-MM-DD' };
-  if (startDate > endDate) return { error: 'The statement period starts after it ends' };
+  if (!startDate || !endDate) return { error: importShared.t('statementScope.statementDatesYyyyMmDd') };
+  if (startDate > endDate) return { error: importShared.t('statementScope.statementPeriodStartsAfterEnds') };
   return { scope: { startDate, endDate } };
 }
 

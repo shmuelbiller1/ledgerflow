@@ -33,6 +33,7 @@ import {
   type SetOptions,
 } from './firestore';
 import { assertGuestSession, guestSession, readGuestTable, SAMPLE_WORKSPACE_ID, writeGuestBatch } from './guestDatabase';
+import { startupWords } from '../../locales/areas/startup';
 
 /**
  * Every entry point starts here: no guest session, no write. The message is the one the demo already
@@ -55,20 +56,20 @@ export async function localAdd(table: string, data: DocumentData): Promise<strin
  */
 export function localCreateOrReplay(table: string, id: string, fields: DocumentData): void {
   const session = guestSession();
-  if (!session) throw new Error('The sample company has closed.');
+  if (!session) throw new Error(startupWords.t('localStore.sampleCompanyHasClosed'));
   // Apply the same boundaries on a replay as on a new write; never let an existing row
   // short-circuit invalid table/id or tenant checks.
   if (['__proto__', 'prototype', 'constructor'].includes(table) || ['__proto__', 'prototype', 'constructor'].includes(id)) {
-    throw new Error('Invalid sample record.');
+    throw new Error(startupWords.t('guestDatabase.invalidSampleRecord'));
   }
   if ((fields.workspaceId !== undefined && fields.workspaceId !== SAMPLE_WORKSPACE_ID)
       || (table === 'workspaces' && id !== SAMPLE_WORKSPACE_ID)) {
-    throw new Error('Only the sample company can be changed in the demo.');
+    throw new Error(startupWords.t('guestSettings.onlySampleCompanyCanBe'));
   }
   const existing = readGuestTable(table, session).find(row => row.id === id)?.data;
   if (existing) {
     if (Object.entries(fields).some(([key, value]) => JSON.stringify(existing[key]) !== JSON.stringify(value))) {
-      throw new Error('This save identity already belongs to a different record.');
+      throw new Error(startupWords.t('localStore.saveIdentityAlreadyBelongsDifferent'));
     }
     return;
   }

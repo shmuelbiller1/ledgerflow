@@ -29,9 +29,9 @@ export interface BillStockLine {
 export function billItemProblem(line: { itemId?: string; quantity?: number; amountCents?: number }): string | null {
   if (!line.itemId) return null;
   const q = Number(line.quantity);
-  if (!Number.isFinite(q) || q <= 0) return 'Enter how many units came in';
-  if (Math.round(q * 1e6) / 1e6 !== q) return 'Six decimals at most for the units';
-  if (!(Number(line.amountCents) > 0)) return 'Enter what the units cost';
+  if (!Number.isFinite(q) || q <= 0) return stockShared.t('billStock.enterHowManyUnitsCame');
+  if (Math.round(q * 1e6) / 1e6 !== q) return stockShared.t('billStock.sixDecimalsMostUnits');
+  if (!(Number(line.amountCents) > 0)) return stockShared.t('billStock.enterWhatUnitsCost');
   return null;
 }
 
@@ -57,6 +57,7 @@ export function billStockLines(splits: Array<{ itemId?: string; quantity?: numbe
  */
 import { validStandardCost } from './standardCostSettings';
 import type { InventoryItem } from '../model/operations';
+import { stockShared } from '../locales/areas/stock-shared';
 
 export interface StandardReceiptPlan {
   /** the stock-in lines with their standard values (actual where no standard applies) */

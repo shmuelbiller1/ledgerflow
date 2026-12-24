@@ -7,6 +7,9 @@ import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { safeConfirm } from '../../lib/utils';
 import type { Customer } from '../../types';
 import { runCommand } from '../../lib/runCommand';
+import { salesWords } from '../../locales/areas/sales';
+import { useArea } from '../../locales/useArea';
+import { fillNodes } from '../../locales/fillNodes';
 
 const linkPath = (workspaceId: string, customerId: string) =>
   `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/customers/${encodeURIComponent(customerId)}/portal-link`;
@@ -16,6 +19,7 @@ const linkPath = (workspaceId: string, customerId: string) =>
  * them, no sign-in), copy it, make a new one (the old one stops working) or turn it off.
  */
 export default function CustomerPortalLink({ customer }: { customer: Customer }) {
+  const t = useArea(salesWords);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId) || '';
   const uid = useAuthStore(s => s.user?.uid || '');
   const role = useCurrentRole();
@@ -68,7 +72,7 @@ export default function CustomerPortalLink({ customer }: { customer: Customer })
       }) ?? {};
       if (!stillCurrent()) return;
       if (method === 'POST' && (typeof data.token !== 'string' || !data.token.trim())) {
-        throw new Error('The server accepted the request but returned no link. Refresh the customer before trying again.');
+        throw new Error(t('customerPortalLink.serverAcceptedRequestButReturned'));
       }
       const next = method === 'POST' ? data.token! : null;
       setRead({ scope, token: next || '', worldId: data.worldId });
@@ -81,11 +85,11 @@ export default function CustomerPortalLink({ customer }: { customer: Customer })
         if (!stillCurrent()) return;
         toast.success(
           token
-            ? (copied ? 'New link made and copied; the old one no longer works' : 'New link made (copy it below); the old one no longer works')
-            : (copied ? 'Portal link made and copied' : 'Portal link made (copy it below)')
+            ? (copied ? t('customerPortalLink.newLinkMadeCopiedOld') : t('customerPortalLink.newLinkMadeCopyBelow'))
+            : (copied ? t('customerPortalLink.portalLinkMadeCopied') : t('customerPortalLink.portalLinkMadeCopyBelow'))
         );
       } else {
-        toast.success('Portal link turned off');
+        toast.success(t('customerPortalLink.portalLinkTurnedOff'));
       }
     } catch (err) {
       if (stillCurrent()) {
@@ -102,33 +106,33 @@ export default function CustomerPortalLink({ customer }: { customer: Customer })
   if (!canShare) return null;
   return (
     <section aria-labelledby={`portal-${customer.id}`} className="p-4 rounded-xl border border-[var(--line)] bg-[var(--surface)] space-y-2 text-sm">
-      <h3 id={`portal-${customer.id}`} className="font-semibold text-[var(--text)] flex items-center gap-2"><Link2 className="w-4 h-4" aria-hidden="true" /> Customer portal</h3>
-      <p className="text-xs text-[var(--muted)]">A private link where <bdi>{customer.name}</bdi> sees their invoices and pays them, without signing in.</p>
-      {worldNodes.length > 0 && !needsRefresh && <label className="block text-xs">World scope (optional): <select value={worldId} disabled={busy} onChange={event => setWorldSelection({ customerId: customer.id, value: event.target.value })} className="input-field ms-2 rounded border border-[var(--line)] bg-[var(--panel)] px-2 py-1"><option value="">All worlds</option>{worldNodes.map(node => <option key={node.id} value={node.id}>{node.description}</option>)}</select><span className="ms-2 text-[var(--muted)]">A scoped link shows only invoices tagged to that world.</span></label>}
+      <h3 id={`portal-${customer.id}`} className="font-semibold text-[var(--text)] flex items-center gap-2"><Link2 className="w-4 h-4" aria-hidden="true" /> {t('customerPortalLink.customerPortal')}</h3>
+      <p className="text-xs text-[var(--muted)]">{fillNodes(t('customerPortalLink.privateLinkWhereSeesTheir'), { name: <bdi>{customer.name}</bdi> })}</p>
+      {worldNodes.length > 0 && !needsRefresh && <label className="block text-xs">{t('customerPortalLink.worldScopeOptional')} <select value={worldId} disabled={busy} onChange={event => setWorldSelection({ customerId: customer.id, value: event.target.value })} className="input-field ms-2 rounded border border-[var(--line)] bg-[var(--panel)] px-2 py-1"><option value="">{t('customerPortalLink.allWorlds')}</option>{worldNodes.map(node => <option key={node.id} value={node.id}>{node.description}</option>)}</select><span className="ms-2 text-[var(--muted)]">{t('customerPortalLink.scopedLinkShowsOnlyInvoices')}</span></label>}
       {needsRefresh ? (
-        <p role="alert" className="text-xs text-[var(--neg)]">Could not confirm the link's current state: {uncertain.message} Reload the customer from the server before sharing or changing its link.</p>
+        <p role="alert" className="text-xs text-[var(--neg)]">{t('customerPortalLink.couldNotConfirmLinksCurrent', { message: uncertain.message })}</p>
       ) : link ? (
         <div className="flex flex-wrap items-center gap-2">
-          <input readOnly value={link} aria-label="Portal link" dir="ltr" onFocus={e => e.currentTarget.select()}
+          <input readOnly value={link} aria-label={t('customerPortalLink.portalLink')} dir="ltr" onFocus={e => e.currentTarget.select()}
             className="input-field flex-1 min-w-[16rem] px-2 py-1.5 text-xs border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" />
           <button type="button" onClick={() => {
-            if (!navigator.clipboard?.writeText) { toast.error('Clipboard is unavailable; select the link to copy it.'); return; }
-            void navigator.clipboard.writeText(link).then(() => toast.success('Link copied')).catch(() => { toast.error('Could not copy link to clipboard'); });
+            if (!navigator.clipboard?.writeText) { toast.error(t('customerPortalLink.clipboardUnavailableSelectLinkCopy')); return; }
+            void navigator.clipboard.writeText(link).then(() => toast.success(t('customerPortalLink.linkCopied'))).catch(() => { toast.error(t('customerPortalLink.couldNotCopyLinkClipboard')); });
           }}
-            className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">Copy</button>
+            className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">{t('customerPortalLink.copy')}</button>
             <>
-              <button type="button" disabled={busy} onClick={() => { if (safeConfirm('Make a new link? The old one stops working.')) void call('POST'); }}
-                className="text-xs text-[var(--muted)] hover:underline disabled:opacity-50">New link</button>
-              <button type="button" disabled={busy} onClick={() => void call('DELETE')} className="text-xs text-[var(--muted)] hover:text-[var(--neg)] disabled:opacity-50">Turn off</button>
+              <button type="button" disabled={busy} onClick={() => { if (safeConfirm(t('customerPortalLink.makeNewLinkOldOne'))) void call('POST'); }}
+                className="text-xs text-[var(--muted)] hover:underline disabled:opacity-50">{t('customerPortalLink.newLink')}</button>
+              <button type="button" disabled={busy} onClick={() => void call('DELETE')} className="text-xs text-[var(--muted)] hover:text-[var(--neg)] disabled:opacity-50">{t('customerPortalLink.turnOff')}</button>
             </>
         </div>
       ) : readError ? (
-        <p role="alert" className="text-xs text-[var(--neg)]">The link could not be read: {readError}</p>
+        <p role="alert" className="text-xs text-[var(--neg)]">{t('customerPortalLink.linkCouldNotBeRead', { readError })}</p>
       ) : !current && uid ? (
-        <p role="status" className="text-xs text-[var(--muted)]">Loading the link…</p>
+        <p role="status" className="text-xs text-[var(--muted)]">{t('customerPortalLink.loadingLink')}</p>
       ) : (
         <button type="button" disabled={busy} onClick={() => void call('POST')}
-          className="px-3 py-1.5 rounded bg-[var(--brass)] text-[var(--on-brass)] text-xs font-semibold disabled:opacity-50">{busy ? 'Making…' : 'Make a portal link'}</button>
+          className="px-3 py-1.5 rounded bg-[var(--brass)] text-[var(--on-brass)] text-xs font-semibold disabled:opacity-50">{busy ? t('customerPortalLink.making') : t('customerPortalLink.makePortalLink')}</button>
       )}
     </section>
   );

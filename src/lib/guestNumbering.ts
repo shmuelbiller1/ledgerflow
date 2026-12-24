@@ -1,6 +1,7 @@
 import { assertGuestSession, guestRows, guestSession, SAMPLE_WORKSPACE_ID, writeGuestBatch } from './db/guestDatabase';
 import { previewNumber } from './documentNumbers';
 import type { NumberedDocument, NumberingScopeOption } from '../services/documentNumbers';
+import { appHelpWords } from '../locales/areas/app-help';
 
 const tables: Record<NumberedDocument, string> = {
   invoice: 'invoices',
@@ -34,7 +35,7 @@ export interface GuestSeries {
 function scope(workspaceId: string) {
   const session = guestSession();
   assertGuestSession(session);
-  if (workspaceId !== SAMPLE_WORKSPACE_ID) throw new Error('Only the sample company can allocate demo numbers.');
+  if (workspaceId !== SAMPLE_WORKSPACE_ID) throw new Error(appHelpWords.t('guestNumbering.onlySampleCompanyCanAllocate'));
   return session!;
 }
 
@@ -104,16 +105,16 @@ export function saveGuestNumbering(
   opt?: NumberingScopeOption,
 ) {
   const session = scope(workspaceId);
-  if (!Object.hasOwn(tables, type)) throw new Error('Choose a document type');
+  if (!Object.hasOwn(tables, type)) throw new Error(appHelpWords.t('guestNumbering.chooseDocumentType'));
   if (typeof input.prefix !== 'string' || input.prefix.length > 20 || Array.from(input.prefix).some(character => character.charCodeAt(0) < 32)) {
-    throw new Error('Enter a prefix up to 20 characters');
+    throw new Error(appHelpWords.t('guestNumbering.enterPrefixUp20Characters'));
   }
   if (!Number.isSafeInteger(input.nextNumber) || input.nextNumber < 1 || input.nextNumber >= Number.MAX_SAFE_INTEGER || !Number.isInteger(input.padding) || input.padding < 1 || input.padding > 10) {
-    throw new Error('Enter a positive next number and 1–10 digits');
+    throw new Error(appHelpWords.t('guestNumbering.enterPositiveNextNumber1'));
   }
   const clean = cleanScope(opt ?? { entityId: input.entityId, language: input.language });
   const used = highest(type, input.prefix);
-  if (input.nextNumber <= used) throw new Error(`That number is already used: start at ${used + 1} or higher`);
+  if (input.nextNumber <= used) throw new Error(appHelpWords.t('guestNumbering.numberAlreadyUsedStartHigher', { used: used + 1 }));
   writeGuestBatch([{
     op: 'set',
     table: 'sampleCounters',
@@ -136,7 +137,7 @@ export function allocateGuestNumber(workspaceId: string, type: NumberedDocument,
   const series = readGuestSeries(workspaceId, type, clean);
   const next = Math.max(series.nextNumber, series.highestUsed + 1);
   if (!Number.isSafeInteger(next) || next < 1 || !Number.isSafeInteger(next + 1)) {
-    throw new Error('The sample numbering series is exhausted. Choose a new prefix and starting number.');
+    throw new Error(appHelpWords.t('guestNumbering.sampleNumberingSeriesExhaustedChoose'));
   }
   writeGuestBatch([{
     op: 'set',

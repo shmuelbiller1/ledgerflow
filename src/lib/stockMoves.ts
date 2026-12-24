@@ -1,3 +1,5 @@
+import { shellWords } from '../locales/areas/shell-words';
+import { stockShared } from '../locales/areas/stock-shared';
 /**
  * The stock-moves ledger (W-02): one record for every change to an item's quantity on hand, kept by
  * the server with the change itself (src/server/services/stockMoveService.ts). It says what moved,
@@ -6,6 +8,9 @@
  * the history explains the item's quantity on hand; `stockHistoryProblem` says when it does not.
  * Pure: the Stock history window and the nightly check read it.
  */
+
+import type { ChartAccount } from '../types';
+import { resolveAccountRole } from './accountUtils';
 
 export type StockMoveKind = 'sale' | 'sale-reversal' | 'return' | 'return-reversal' | 'purchase' | 'purchase-reversal' | 'purchase-return' | 'purchase-return-reversal' | 'opening' | 'adjustment' | 'count' | 'manual-cogs' | 'transfer-out' | 'transfer-in' | 'revaluation' | 'cost-repost' | 'landed-cost' | 'consignment-in' | 'consignment-return';
 
@@ -58,29 +63,29 @@ export interface StockMove {
 }
 
 export const STOCK_MOVE_LABEL: Record<StockMoveKind, string> = {
-  sale: 'Sold',
-  'sale-reversal': 'Sale undone',
-  return: 'Returned by the customer',
-  'return-reversal': 'Return undone',
-  purchase: 'Bought',
-  'purchase-reversal': 'Purchase undone',
-  'purchase-return': 'Sent back to the vendor',
-  'purchase-return-reversal': 'Sending back undone',
-  opening: 'Opening stock',
-  adjustment: 'Adjusted',
-  count: 'Counted',
-  'manual-cogs': 'Cost of goods sold recorded',
-  'transfer-out': 'Moved out',
-  'transfer-in': 'Moved in',
+  get sale() { return shellWords.t('stockMoves.sold'); },
+  get 'sale-reversal'() { return shellWords.t('stockMoves.saleUndone'); },
+  get return() { return shellWords.t('stockMoves.returnedCustomer'); },
+  get 'return-reversal'() { return shellWords.t('stockMoves.returnUndone'); },
+  get purchase() { return shellWords.t('stockMoves.bought'); },
+  get 'purchase-reversal'() { return shellWords.t('stockMoves.purchaseUndone'); },
+  get 'purchase-return'() { return shellWords.t('stockMoves.sentBackVendor'); },
+  get 'purchase-return-reversal'() { return shellWords.t('stockMoves.sendingBackUndone'); },
+  get opening() { return shellWords.t('inventoryAccounts.openingStock'); },
+  get adjustment() { return shellWords.t('stockMoves.adjusted'); },
+  get count() { return shellWords.t('stockMoves.counted'); },
+  get 'manual-cogs'() { return shellWords.t('stockMoves.costGoodsSoldRecorded'); },
+  get 'transfer-out'() { return shellWords.t('stockMoves.movedOut'); },
+  get 'transfer-in'() { return shellWords.t('stockMoves.moved'); },
   // ISS-130: the cost of stock on hand changed, with its entry; no units move (quantity 0, the value change)
-  revaluation: 'Revalued',
+  get revaluation() { return shellWords.t('stockMoves.revalued'); },
   // EG-1: a sale's cost corrected after a backdated purchase; no units move (quantity 0, the value change)
-  'cost-repost': 'Cost corrected (repost)',
+  get 'cost-repost'() { return shellWords.t('stockMoves.costCorrectedRepost'); },
   // EG-6: freight, duty… landed on received goods (or its undo); no units move (quantity 0, the value change)
-  'landed-cost': 'Landed cost added',
+  get 'landed-cost'() { return shellWords.t('stockMoves.landedCostAdded'); },
   // BF-05 phase 2: supplier-owned consignment received or returned (never part of owned Inventory)
-  'consignment-in': 'Consignment received',
-  'consignment-return': 'Consignment returned',
+  get 'consignment-in'() { return shellWords.t('stockMoves.consignmentReceived'); },
+  get 'consignment-return'() { return shellWords.t('stockMoves.consignmentReturned'); },
 };
 
 /** BF-05 phase 2: true when a stock move belongs to a consignor supplier rather than owned Inventory. */
@@ -139,13 +144,13 @@ export function stockHistoryProblem(item: { name?: string; quantityAtHand?: numb
   if (ordered.length === 0) return null;
   for (let i = 1; i < ordered.length; i += 1) {
     if (round6(ordered[i].quantityBefore) !== round6(ordered[i - 1].quantityAfter)) {
-      return `${item.name || 'This item'}: a change on ${ordered[i].date} starts at ${ordered[i].quantityBefore}, but the one before it ended at ${ordered[i - 1].quantityAfter}`;
+      return stockShared.t('stockMoves.changeStartsButOneBefore', { name: item.name || 'This item', date: ordered[i].date, quantityBefore: ordered[i].quantityBefore, quantityAfter: ordered[i - 1].quantityAfter });
     }
   }
   const last = ordered[ordered.length - 1];
   const onHand = Number(item.quantityAtHand) || 0;
   if (round6(last.quantityAfter) !== round6(onHand)) {
-    return `${item.name || 'This item'}: ${onHand} on hand, but its history ends at ${last.quantityAfter}`;
+    return stockShared.t('stockMoves.handButItsHistoryEnds', { name: item.name || 'This item', onHand, quantityAfter: last.quantityAfter });
   }
   return null;
 }
@@ -167,12 +172,15 @@ export function stockByLocation(moves: StockMove[]): Map<string, number> {
   return at;
 }
 
+/** An account the value of moved stock may pass through: it ends at zero for the company, and holds what the locations owe each other. */
+export const isStockMovesAccount = (a: ChartAccount): boolean => !a.isArchived && ['asset', 'liability', 'equity'].includes(a.type) && ['asset', 'liability', 'unknown', 'equity'].includes(resolveAccountRole(a));
+
 /** Why units can't be moved between locations, or null. */
 export function transferProblem(input: { quantity: number; from: string; to: string }, at: Map<string, number>): string | null {
-  if (input.from === input.to) return 'Choose two different locations';
-  if (!Number.isFinite(input.quantity) || input.quantity <= 0 || round6(input.quantity) !== input.quantity) return 'Enter how many to move (more than zero)';
+  if (input.from === input.to) return stockShared.t('stockMoves.chooseTwoDifferentLocations');
+  if (!Number.isFinite(input.quantity) || input.quantity <= 0 || round6(input.quantity) !== input.quantity) return stockShared.t('stockMoves.enterHowManyMoveMore');
   const there = at.get(input.from) || 0;
-  if (input.quantity > there) return `Only ${there} ${input.from ? `at ${input.from}` : 'without a location'}`;
+  if (input.quantity > there) return input.from ? stockShared.t('stockMoves.only', { there, from: input.from }) : stockShared.t('stockMoves.onlyWithoutLocation', { there });
   return null;
 }
 
@@ -243,11 +251,11 @@ export function purchasesByItem(items: ItemDetails[]): Array<{ itemId: string; i
 
 /** W-09: the age buckets of stock on hand, in days since the units came in */
 export const AGE_BUCKETS = [
-  { key: 'd30', label: '0–30 days', upTo: 30 },
-  { key: 'd90', label: '31–90 days', upTo: 90 },
-  { key: 'd180', label: '91–180 days', upTo: 180 },
-  { key: 'd365', label: '181–365 days', upTo: 365 },
-  { key: 'older', label: 'Over a year', upTo: Infinity },
+  { key: 'd30', get label() { return stockShared.t('agedInventoryByLot.030Days'); }, upTo: 30 },
+  { key: 'd90', get label() { return stockShared.t('slowMovingStock.3190Days'); }, upTo: 90 },
+  { key: 'd180', get label() { return stockShared.t('agedInventoryByLot.91180Days'); }, upTo: 180 },
+  { key: 'd365', get label() { return stockShared.t('stockMoves.181365Days'); }, upTo: 365 },
+  { key: 'older', get label() { return stockShared.t('stockMoves.overYear'); }, upTo: Infinity },
 ] as const;
 export type AgeBucket = typeof AGE_BUCKETS[number]['key'];
 

@@ -5,6 +5,7 @@
  * cost is booked on its bill.
  */
 import type { AssetMaintenance } from '../types';
+import { stockWords } from '../locales/areas/stock-words';
 
 export const MAX_MAINTENANCE = 500;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -18,19 +19,19 @@ export function isMaintenanceDay(value: string): boolean {
 
 /** Why this entry can't be added, or null. */
 export function maintenanceProblem(entry: { date?: string; description?: string; costCents?: number; nextDue?: string; by?: string }): string | null {
-  if (!entry.date || !isMaintenanceDay(entry.date)) return 'Give the day it was done';
+  if (!entry.date || !isMaintenanceDay(entry.date)) return stockWords.t('assetMaintenance.giveDayWasDone');
   const what = (entry.description || '').trim();
-  if (what.length < 2 || what.length > 300) return 'Say what was done (2 to 300 characters)';
-  if (entry.costCents !== undefined && (!Number.isSafeInteger(entry.costCents) || entry.costCents < 0)) return 'The cost is an amount of 0 or more';
-  if (entry.nextDue && (!isMaintenanceDay(entry.nextDue))) return 'The next service is a day (YYYY-MM-DD)';
-  if (entry.by && entry.by.trim().length > 120) return 'Who did it must be 120 characters or fewer';
-  if (entry.nextDue && entry.nextDue <= entry.date) return 'The next service comes after this one';
+  if (what.length < 2 || what.length > 300) return stockWords.t('assetMaintenance.sayWhatWasDone2');
+  if (entry.costCents !== undefined && (!Number.isSafeInteger(entry.costCents) || entry.costCents < 0)) return stockWords.t('assetMaintenance.costAmount0More');
+  if (entry.nextDue && (!isMaintenanceDay(entry.nextDue))) return stockWords.t('assetMaintenance.nextServiceDayYyyyMm');
+  if (entry.by && entry.by.trim().length > 120) return stockWords.t('assetMaintenance.whoDidMustBe120');
+  if (entry.nextDue && entry.nextDue <= entry.date) return stockWords.t('assetMaintenance.nextServiceComesAfterOne');
   return null;
 }
 
 /** The log with this entry in it, newest first. */
 export function withEntry(log: AssetMaintenance[] | undefined, entry: AssetMaintenance): AssetMaintenance[] {
-  if ((log || []).length >= MAX_MAINTENANCE) throw new Error(`This log already has ${MAX_MAINTENANCE} entries. Remove an entry before adding another.`);
+  if ((log || []).length >= MAX_MAINTENANCE) throw new Error(stockWords.t('assetMaintenance.logAlreadyHasEntriesRemove', { maxMaintenance: MAX_MAINTENANCE }));
   return [entry, ...(log || [])]
     .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
 }

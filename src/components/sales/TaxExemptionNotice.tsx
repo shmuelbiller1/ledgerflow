@@ -3,6 +3,8 @@ import { exemptionOn } from '../../lib/taxExemption';
 import type { TaxJurisdictionPart } from '../../lib/tax/resolveLineTax';
 import TaxPlaceSuggestion from './TaxPlaceSuggestion';
 import AllocationNumberField from './AllocationNumberField';
+import { salesWords } from '../../locales/areas/sales';
+import { useArea } from '../../locales/useArea';
 
 /**
  * On an invoice (T-05): the customer is tax-exempt, with the certificate's number, and a button to
@@ -26,6 +28,7 @@ export default function TaxExemptionNotice({ customer, date, charging, onNoTax, 
   /** IL-6: the invoice's figures and its allocation number */
   allocation?: { netCents: number; taxCents: number; currency: string; exchangeRate?: number; value: string; onChange: (value: string) => void };
 }) {
+  const t = useArea(salesWords);
   const found = exemptionOn(customer, date);
   const suggestion = <>
     {onUseRate && <TaxPlaceSuggestion customer={customer} date={date} lineLabels={lineLabels} lineCategories={lineCategories} currentRate={currentRate} currentTreatment={currentTreatment} salesTreatments={salesTreatments} exempt={found?.state === 'exempt'} onUseRate={onUseRate} />}
@@ -34,12 +37,12 @@ export default function TaxExemptionNotice({ customer, date, charging, onNoTax, 
   if (!found) return suggestion;
   const { state, certificate } = found;
   if (state === 'expired') {
-    return <><p role="status" className="text-xs text-[var(--warn)]">Their tax exemption certificate {certificate.number} ran out on {certificate.expires}: tax is charged until a new one comes in.</p>{suggestion}</>;
+    return <><p role="status" className="text-xs text-[var(--warn)]">{t('taxExemptionNotice.theirTaxExemptionCertificateRan', { number: certificate.number, expires: certificate.expires ?? '' })}</p>{suggestion}</>;
   }
   return (
     <><p role="status" className="text-xs text-[var(--muted)]">
-      Tax-exempt: certificate {certificate.number}{certificate.expires ? `, good until ${certificate.expires}` : ''}.
-      {charging && <> <button type="button" onClick={onNoTax} className="underline font-semibold text-[var(--text)]">Charge no tax</button></>}
+      {certificate.expires ? t('taxExemptionNotice.taxExemptCertificateGoodUntil', { number: certificate.number, expires: certificate.expires }) : t('taxExemptionNotice.taxExemptCertificate', { number: certificate.number })}
+      {charging && <> <button type="button" onClick={onNoTax} className="underline font-semibold text-[var(--text)]">{t('taxExemptionNotice.chargeNoTax')}</button></>}
     </p>{suggestion}</>
   );
 }

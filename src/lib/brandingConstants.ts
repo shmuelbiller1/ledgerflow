@@ -1,3 +1,4 @@
+import { tradeWords } from '../locales/areas/trade-words';
 /**
  * Pure document branding constants, types, and colour helper without Zod runtime overhead,
  * keeping client settings surfaces lightweight while server routes validate via BrandingSchema.
@@ -6,7 +7,7 @@ export const BRANDED_DOCUMENTS = ['invoice', 'estimate', 'creditNote', 'statemen
 export type BrandedDocument = typeof BRANDED_DOCUMENTS[number];
 
 export const BRANDED_DOCUMENT_LABELS: Record<BrandedDocument, string> = {
-  invoice: 'Invoices', estimate: 'Estimates', creditNote: 'Credit notes', statement: 'Statements', payment: 'Payment receipts', purchaseOrder: 'Purchase orders',
+  get invoice() { return tradeWords.t('brandingConstants.invoices'); }, get estimate() { return tradeWords.t('brandingConstants.estimates'); }, get creditNote() { return tradeWords.t('brandingConstants.creditNotes'); }, get statement() { return tradeWords.t('brandingConstants.statements'); }, get payment() { return tradeWords.t('brandingConstants.paymentReceipts'); }, get purchaseOrder() { return tradeWords.t('brandingConstants.purchaseOrders'); },
 };
 
 /** Largest logo kept (as a data URL): logos are small, and the workspace row is read often. */
@@ -14,9 +15,9 @@ export const MAX_LOGO_BYTES = 200_000;
 export const LOGO_DATA_URL = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+=*$/;
 
 export const DOCUMENT_STYLES = [
-  { value: 'classic', label: 'Classic' },
-  { value: 'bold', label: 'Bold header band' },
-  { value: 'minimal', label: 'Minimal (no coloured fills)' },
+  { value: 'classic', get label() { return tradeWords.t('brandingConstants.classic'); } },
+  { value: 'bold', get label() { return tradeWords.t('brandingConstants.boldHeaderBand'); } },
+  { value: 'minimal', get label() { return tradeWords.t('brandingConstants.minimalNoColouredFills'); } },
 ] as const;
 
 export interface WorkspaceBranding {

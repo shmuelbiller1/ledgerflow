@@ -1,18 +1,11 @@
-import type { ColumnLayout } from './columnLayout';
+import type { ColumnId, ColumnLayout } from './columnLayout';
 /**
  * Columns of the transaction list (TransactionGrid header + TransactionRow cells). The grid needs
  * exactly one width per cell the rows draw; the default desktop layout was one width short, so
  * the last column (actions) wrapped onto a second line. Optional columns can be switched off in
  * the Columns menu; the choice is kept per person on this device (I-13).
  */
-export const OPTIONAL_COLUMNS: ReadonlyArray<readonly [string, string]> = [
-  ['category', 'Account'],
-  ['project', 'Project'],
-  ['class', 'Class'],
-  ['location', 'Location'],
-  ['balance', 'Running balance'],
-  ['status', 'Status'],
-];
+export const OPTIONAL_COLUMNS = ['category', 'project', 'class', 'location', 'balance', 'status'] as const satisfies readonly ColumnId[];
 
 export type Track = readonly [id: string, width: string];
 
@@ -64,7 +57,7 @@ export function emptyLabelColumns(transactions: ReadonlyArray<{ lines?: Readonly
 export function readHiddenColumns(key: string): ReadonlySet<string> {
   try {
     const raw = JSON.parse(localStorage.getItem(key) || '[]');
-    const known = new Set(OPTIONAL_COLUMNS.map(([id]) => id));
+    const known = new Set<string>(OPTIONAL_COLUMNS);
     return new Set(Array.isArray(raw) ? raw.filter((c): c is string => typeof c === 'string' && known.has(c)) : []);
   } catch {
     return new Set();

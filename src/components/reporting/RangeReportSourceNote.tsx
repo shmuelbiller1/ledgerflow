@@ -1,6 +1,7 @@
 import React from 'react';
 import type { RangeReportSource } from '../../hooks/useServerRangeReport';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
 
 /**
  * L-123 step 4: says where a range report's figures come from when the loaded lists are short — every entry on the
@@ -8,7 +9,7 @@ import { useReportText, fill } from './useReportText';
  * (invoices, bills) or a list they use (accounts, customers), so the incomplete case names none in particular.
  * Nothing when the loaded lists are whole.
  */
-export function RangeReportSourceNote({ source, testId, what = 'these totals', reads = 'every entry' }: { source: RangeReportSource; testId: string; what?: string; reads?: string }) {
+export function RangeReportSourceNote({ source, testId, what = reportingWords.t('rangeReportSourceNote.theseTotals'), reads = reportingWords.t('rangeReportSourceNote.everyEntry') }: { source: RangeReportSource; testId: string; what?: string; reads?: string }) {
   const reportText = useReportText();
   if (source === 'loaded') return null;
   return (

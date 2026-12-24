@@ -13,6 +13,7 @@ import { signatureProblem, signState, type SignState } from './estimateSignature
 import type { Estimate } from '../types';
 import type { Proposal } from './proposals';
 import { customerVersionLabel, quoteVersionsFromMetadata } from './quoteVersions';
+import { tradeWords } from '../locales/areas/trade-words';
 
 export interface CustomerQuoteItem {
   estimateId: string;
@@ -38,9 +39,9 @@ export interface CustomerQuoteItem {
 }
 
 const STATE_REASON: Record<Exclude<SignState, 'open'>, string> = {
-  signed: 'You have already accepted this quote.',
-  expired: 'This quote has expired. Ask us for an updated one.',
-  closed: 'This quote is no longer open for acceptance.',
+  get signed() { return tradeWords.t('customerQuotes.youHaveAlreadyAcceptedQuote'); },
+  get expired() { return tradeWords.t('customerQuotes.quoteHasExpiredAskUs'); },
+  get closed() { return tradeWords.t('customerQuotes.quoteNoLongerOpenAcceptance'); },
 };
 
 /** The live quotes of one customer, open ones first, then by date (newest first). */
@@ -79,6 +80,6 @@ export function customerOpenQuotes(
 
 /** Why the customer cannot accept this quote now (the form's message), or null when they can. */
 export function acceptQuoteProblem(item: Pick<CustomerQuoteItem, 'canAccept' | 'reason'>, input: { name?: unknown; agree?: unknown }): string | null {
-  if (!item.canAccept) return item.reason || 'This quote cannot be accepted.';
+  if (!item.canAccept) return item.reason || tradeWords.t('customerQuotes.quoteCannotBeAccepted');
   return signatureProblem(input);
 }

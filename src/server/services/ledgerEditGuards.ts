@@ -181,8 +181,11 @@ export function documentEntryRefusal(
   admin = false,
   changedKeys?: string[],
 ): string | null {
-  if (!tx || admin || !isDocumentPosting(tx)) return null;
+  const movedStock = (tx?.metadata as { type?: unknown } | undefined)?.type === 'stock-transfer';
+  if (!tx || admin || !(movedStock || isDocumentPosting(tx))) return null;
   if (changedKeys && !touchesFinancialField(changedKeys)) return null;
+  // its value would go back while the units stayed where they were moved to
+  if (movedStock) return 'This entry moved stock between locations. Move the stock back in Inventory instead of editing or reversing the entry.';
   return 'This entry belongs to a source document. Change it through that document instead of editing or reversing the ledger entry.';
 }
 

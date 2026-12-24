@@ -16,6 +16,9 @@ import { requestDraft } from '../../lib/draftToReview';
 import { recordFromNotice } from '../../lib/watches';
 import { groupNotificationsByType } from '../../lib/feedbackTriage';
 import type { AppNotification } from '../../types';
+import { layoutWords } from '../../locales/areas/layout';
+import { useArea } from '../../locales/useArea';
+import { serverAnswer } from '../../locales/serverAnswer';
 
 /**
  * The bell's panel: the signed-in person's notifications (live, from the server), mark read,
@@ -39,6 +42,7 @@ function Preferences({ onDone }: { onDone: () => void }) {
 }
 
 function PreferencesForUser({ uid, isGuest, onDone }: { uid: string; isGuest: boolean; onDone: () => void }) {
+  const t = useArea(layoutWords);
   const preferencesId = useId();
   const role = useCurrentRole();
   const [prefs, setPrefs] = useState<NotificationPrefs | null>(null);
@@ -58,13 +62,13 @@ function PreferencesForUser({ uid, isGuest, onDone }: { uid: string; isGuest: bo
     if (!uid) return;
     loadNotificationPrefs(uid)
       .then(p => { if (!cancelled) setPrefs(p); })
-      .catch(() => { if (!cancelled) setError('In-app notification choices could not be loaded.'); });
+      .catch(() => { if (!cancelled) setError(layoutWords.t('notificationDrawer.appNotificationChoicesCouldNot')); });
     if (!isGuest) void runCommand<{ mode?: string }>({ path: '/api/v1/account/notification-email' })
       .then(data => {
-        if (!EMAIL_MODES.includes(data?.mode as NotificationEmailMode)) throw new Error('Invalid email choice');
+        if (!EMAIL_MODES.includes(data?.mode as NotificationEmailMode)) throw new Error(layoutWords.t('notificationDrawer.invalidEmailChoice'));
         if (!cancelled) { setMail(data.mode as NotificationEmailMode); setMailLoaded(data.mode as NotificationEmailMode); }
       })
-      .catch(() => { if (!cancelled) setError('Email notification choices could not be loaded.'); });
+      .catch(() => { if (!cancelled) setError(layoutWords.t('notificationDrawer.emailNotificationChoicesCouldNot')); });
     return () => { cancelled = true; };
   }, [uid, isGuest, attempt]);
 
@@ -84,11 +88,11 @@ function PreferencesForUser({ uid, isGuest, onDone }: { uid: string; isGuest: bo
         if (!stillCurrent()) return;
         setMailLoaded(mail);
       }
-      toast.success('Notification choices saved.');
+      toast.success(t('notificationDrawer.notificationChoicesSaved'));
       onDone();
     } catch {
       if (stillCurrent()) {
-        setSaveError(savedInApp ? 'In-app choices were saved, but the email choice could not be confirmed. Your selections remain here; retry or reload to check.' : 'Could not confirm that your choices were saved. Your selections remain here; retry or reload to check.');
+        setSaveError(savedInApp ? t('notificationDrawer.appChoicesWereSavedBut') : t('notificationDrawer.couldNotConfirmYourChoices'));
       }
     } finally {
       pending.current = false;
@@ -99,10 +103,10 @@ function PreferencesForUser({ uid, isGuest, onDone }: { uid: string; isGuest: bo
   const types = typesForRole(role);
   return (
     <div className="p-5 space-y-3">
-      <p className="text-xs text-[var(--muted)]">Choose what you're told about in this app. This applies to all your workspaces.</p>
-      {error && <p role="alert" className="text-xs text-[var(--neg)]">{error} <button type="button" className="min-h-11 underline" onClick={() => { setError(''); setPrefs(null); setMail(null); setMailLoaded(null); setAttempt(a => a + 1); }}>Retry loading choices</button></p>}
+      <p className="text-xs text-[var(--muted)]">{t('notificationDrawer.chooseWhatYoureToldAbout')}</p>
+      {error && <p role="alert" className="text-xs text-[var(--neg)]">{error} <button type="button" className="min-h-11 underline" onClick={() => { setError(''); setPrefs(null); setMail(null); setMailLoaded(null); setAttempt(a => a + 1); }}>{t('notificationDrawer.retryLoadingChoices')}</button></p>}
       {saveError && <p role="alert" className="text-xs text-[var(--neg)]">{saveError}</p>}
-      {prefs === null ? <p className="text-xs text-[var(--muted)]">{error ? 'In-app choices unavailable.' : 'Loading…'}</p> : (
+      {prefs === null ? <p className="text-xs text-[var(--muted)]">{error ? t('notificationDrawer.appChoicesUnavailable') : t('mainViewSwitcher.loading')}</p> : (
         <ul className="space-y-2">
           {types.map(type => (
             <li key={type}>
@@ -113,13 +117,13 @@ function PreferencesForUser({ uid, isGuest, onDone }: { uid: string; isGuest: bo
               </label>
             </li>
           ))}
-          {types.length === 0 && <li className="text-xs text-[var(--muted)]">Your role doesn't receive notifications.</li>}
+          {types.length === 0 && <li className="text-xs text-[var(--muted)]">{t('notificationDrawer.yourRoleDoesntReceiveNotifications')}</li>}
         </ul>
       )}
-      {isGuest && <p className="text-xs text-[var(--muted)]">Email notification choices are unavailable in guest mode.</p>}
+      {isGuest && <p className="text-xs text-[var(--muted)]">{t('notificationDrawer.emailNotificationChoicesUnavailableGuest')}</p>}
       {mail !== null && (
         <label htmlFor={`${preferencesId}-mail`} className="block text-sm text-[var(--text)]">
-          <span className="block text-xs font-semibold text-[var(--muted)] mb-1">By email too</span>
+          <span className="block text-xs font-semibold text-[var(--muted)] mb-1">{t('notificationDrawer.emailToo')}</span>
           <select id={`${preferencesId}-mail`} value={mail} onChange={e => setMail(e.target.value as NotificationEmailMode)}
             className="input-field w-full p-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]">
             {EMAIL_MODES.map(m => <option key={m} value={m}>{EMAIL_MODE_LABEL[m]}</option>)}
@@ -128,14 +132,15 @@ function PreferencesForUser({ uid, isGuest, onDone }: { uid: string; isGuest: bo
       )}
       <div className="flex gap-2">
         <button type="button" disabled={saving || !!error || prefs === null || (!isGuest && (mail === null || mailLoaded === null))} onClick={save}
-          className="btn-primary">Save</button>
-        <button type="button" onClick={onDone} className="btn-quiet border border-[var(--line)] text-[var(--text)]">Back</button>
+          className="btn-primary">{t('notificationDrawer.save')}</button>
+        <button type="button" onClick={onDone} className="btn-quiet border border-[var(--line)] text-[var(--text)]">{t('notificationDrawer.back')}</button>
       </div>
     </div>
   );
 }
 
 export default function NotificationDrawer() {
+  const t = useArea(layoutWords);
   const notifications = useNotificationStore(s => s.notifications);
   const isDrawerOpen = useNotificationStore(s => s.isDrawerOpen);
   const setDrawerOpen = useNotificationStore(s => s.setDrawerOpen);
@@ -153,7 +158,7 @@ export default function NotificationDrawer() {
   const groups = groupNotificationsByType(shown);
 
   const markRead = (ids: string[]) => {
-    markNotificationsRead(ids).catch(() => toast.error('Could not mark as read.'));
+    markNotificationsRead(ids).catch(() => toast.error(t('notificationDrawer.couldNotMarkAsRead')));
   };
 
   const open = (n: AppNotification) => {
@@ -174,7 +179,7 @@ export default function NotificationDrawer() {
 
   return (
     <div {...dialogProps} className="fixed inset-0 z-50 overflow-hidden">
-      <button type="button" aria-label="Close notifications" onClick={() => setDrawerOpen(false)} className="absolute inset-0 bg-[var(--contrast-bg)]/40 cursor-default" />
+      <button type="button" aria-label={t('notificationDrawer.closeNotifications')} onClick={() => setDrawerOpen(false)} className="absolute inset-0 bg-[var(--contrast-bg)]/40 cursor-default" />
       <div className="fixed inset-y-0 end-0 max-w-full flex ps-10">
         <div
           className="w-screen max-w-md bg-[var(--surface)] border-s border-[var(--line)] shadow-2xl flex flex-col text-[var(--text)]">
@@ -182,23 +187,23 @@ export default function NotificationDrawer() {
             <div className="flex items-center gap-2.5">
               <Bell size={18} className="text-[var(--brass-text)]" aria-hidden="true" />
               <div>
-                <h2 id={titleId} className="text-base font-bold">{choosing ? 'Choose notifications' : 'Notifications'}</h2>
-                {!choosing && <p className="text-xs text-[var(--muted)]">{unread} unread</p>}
+                <h2 id={titleId} className="text-base font-bold">{choosing ? t('notificationDrawer.chooseNotifications') : t('header.notifications')}</h2>
+                {!choosing && <p className="text-xs text-[var(--muted)]">{t('notificationDrawer.unread', { unread })}</p>}
               </div>
             </div>
             <div className="flex items-center gap-1">
               {!choosing && unread > 0 && (
                 <button type="button" onClick={() => markRead(notifications.filter(n => !n.read).map(n => n.id))}
                   className="btn-quiet px-2 text-xs font-semibold">
-                  <CheckCheck size={15} aria-hidden="true" /> Mark all read
+                  <CheckCheck size={15} aria-hidden="true" /> {t('notificationDrawer.markAllRead')}
                 </button>
               )}
               {!choosing && (
-                <button type="button" onClick={() => setChoosing(true)} className="btn-quiet btn-icon" aria-label="Choose notifications">
+                <button type="button" onClick={() => setChoosing(true)} className="btn-quiet btn-icon" aria-label={t('notificationDrawer.chooseNotifications')}>
                   <Settings2 size={16} aria-hidden="true" />
                 </button>
               )}
-              <button type="button" onClick={() => setDrawerOpen(false)} className="btn-quiet btn-icon" aria-label="Close">
+              <button type="button" onClick={() => setDrawerOpen(false)} className="btn-quiet btn-icon" aria-label={t('notificationDrawer.close')}>
                 <X size={18} aria-hidden="true" />
               </button>
             </div>
@@ -206,12 +211,12 @@ export default function NotificationDrawer() {
 
           {choosing ? <Preferences onDone={() => setChoosing(false)} /> : (
             <>
-              <div className="px-5 py-2.5 border-b border-[var(--line)] flex flex-wrap items-center justify-between gap-2" role="group" aria-label="Show">
+              <div className="px-5 py-2.5 border-b border-[var(--line)] flex flex-wrap items-center justify-between gap-2" role="group" aria-label={t('notificationDrawer.show')}>
                 <div className="flex items-center gap-2">
                   {(['all', 'unread'] as const).map(f => (
                     <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}
                       className={`option-state px-3 py-1 min-h-11 text-xs font-medium rounded-lg border border-transparent ${filter === f ? '' : 'text-[var(--muted)]'}`}>
-                      {f === 'all' ? `All (${notifications.length})` : `Unread (${unread})`}
+                      {f === 'all' ? t('notificationDrawer.all', { count: notifications.length }) : t('notificationDrawer.unread2', { unread })}
                     </button>
                   ))}
                 </div>
@@ -220,14 +225,14 @@ export default function NotificationDrawer() {
                   aria-pressed={groupedView}
                   onClick={() => setGroupedView(prev => !prev)}
                                     className={`option-state px-3 py-1 min-h-11 text-xs font-medium rounded-lg border border-transparent ${groupedView ? '' : 'text-[var(--muted)]'}`}>
-                  Group by type
+                  {t('notificationDrawer.groupType')}
                 </button>
               </div>
               <ul className="flex-1 overflow-y-auto p-4 space-y-2.5">
                 {shown.length === 0 ? (
                   <li className="p-12 text-center text-[var(--muted)]">
                     <Bell size={32} className="mx-auto mb-2" aria-hidden="true" />
-                    <p className="text-xs font-semibold">{filter === 'unread' ? 'Nothing unread.' : 'No notifications yet. Payments, overdue invoices and bank problems show up here.'}</p>
+                    <p className="text-xs font-semibold">{filter === 'unread' ? t('notificationDrawer.nothingUnread') : t('notificationDrawer.noNotificationsYetPaymentsOverdue')}</p>
                   </li>
                 ) : groupedView ? groups.map(group => (
                   <li key={group.key} className="space-y-2">
@@ -243,10 +248,10 @@ export default function NotificationDrawer() {
                             <span className="p-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] shrink-0"><KindIcon kind={n.kind} /></span>
                             <span className="flex-1 min-w-0">
                               <span className="flex items-center justify-between gap-2">
-                                <span className="text-xs font-bold truncate">{n.title}</span>
-                                {!n.read && <span className="w-2 h-2 rounded-full bg-[var(--brass)] shrink-0" aria-label="unread" />}
+                                <span className="text-xs font-bold truncate">{serverAnswer(n.title)}</span>
+                                {!n.read && <span className="w-2 h-2 rounded-full bg-[var(--brass)] shrink-0" aria-label={t('notificationDrawer.unread3')} />}
                               </span>
-                              <span className="block text-xs text-[var(--muted)] mt-1 leading-relaxed">{n.message}</span>
+                              <span className="block text-xs text-[var(--muted)] mt-1 leading-relaxed">{serverAnswer(n.message)}</span>
                             </span>
                           </div>
                         </button>
@@ -261,13 +266,13 @@ export default function NotificationDrawer() {
                         <span className="p-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] shrink-0"><KindIcon kind={n.kind} /></span>
                         <span className="flex-1 min-w-0">
                           <span className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-bold truncate">{n.title}</span>
-                            {!n.read && <span className="w-2 h-2 rounded-full bg-[var(--brass)] shrink-0" aria-label="unread" />}
+                            <span className="text-xs font-bold truncate">{serverAnswer(n.title)}</span>
+                            {!n.read && <span className="w-2 h-2 rounded-full bg-[var(--brass)] shrink-0" aria-label={t('notificationDrawer.unread3')} />}
                           </span>
-                          <span className="block text-xs text-[var(--muted)] mt-1 leading-relaxed">{n.message}</span>
+                          <span className="block text-xs text-[var(--muted)] mt-1 leading-relaxed">{serverAnswer(n.message)}</span>
                           <span className="mt-2 flex items-center justify-between text-xs text-[var(--muted)]">
                             <span>{formatDistanceToNow(new Date(n.createdAt), { addSuffix: true })}</span>
-                            {n.linkTab && <span className="font-bold flex items-center gap-0.5">View <ArrowRight size={10} aria-hidden="true" className="rtl:rotate-180" /></span>}
+                            {n.linkTab && <span className="font-bold flex items-center gap-0.5">{t('notificationDrawer.view')} <ArrowRight size={10} aria-hidden="true" className="rtl:rotate-180" /></span>}
                           </span>
                         </span>
                       </div>

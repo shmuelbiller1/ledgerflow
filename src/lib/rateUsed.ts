@@ -1,3 +1,4 @@
+import { shellWords } from '../locales/areas/shell-words';
 /**
  * BM-06: which exchange rate each converted line used — its date and where it came from — kept with the entry so the
  * entry detail says it, and two lines of one entry at two rates (a payment: the invoice's rate on A/R, the day's on
@@ -17,11 +18,11 @@ export interface RateUsed {
 }
 
 const SOURCE_TEXT: Record<RateSource, string> = {
-  typed: 'typed by hand',
-  'last-used': 'the last rate used',
-  live: "that day's market rate",
-  'books-on-date': 'the rate the books used on that day',
-  document: "the document's rate",
+  get typed() { return shellWords.t('rateUsed.typedHand'); },
+  get 'last-used'() { return shellWords.t('rateUsed.lastRateUsed'); },
+  get live() { return shellWords.t('rateUsed.daysMarketRate'); },
+  get 'books-on-date'() { return shellWords.t('rateUsed.rateBooksUsedDay'); },
+  get document() { return shellWords.t('rateUsed.documentsRate'); },
 };
 
 /** One id per rate, the same wherever it is used: "EUR>USD@2026-10-01:live:1.1". */

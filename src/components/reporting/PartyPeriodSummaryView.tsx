@@ -13,9 +13,12 @@ import { normalizeSearchText } from '../../lib/textNormalization';
 import { formatCurrency } from '../../lib/utils';
 import { csvMoneyForBook, downloadCsv } from '../../lib/csvExport';
 import { useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 interface Props { startDate?: string; endDate?: string; compareStartDate?: string; compareEndDate?: string }
 const columnsFor = (reportText: ReturnType<typeof useReportText>): {key: keyof Omit<PartyPeriodRow,'id'|'name'>; label:string}[] => [{key:'openingCents',label:reportText('r.opening-2', 'Opening')},{key:'invoicedCents',label:reportText('r.invoiced-billed', 'Invoiced / billed')},{key:'paidCents',label:reportText('r.paid', 'Paid')},{key:'creditedCents',label:reportText('r.credited-net-refunds', 'Credited (net refunds)')},{key:'closingCents',label:reportText('r.closing', 'Closing')}];
 function PartyPeriodSummaryView({kind,startDate='',endDate='',compareStartDate='',compareEndDate=''}: Props & {kind:'customer'|'vendor'}) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const columns = columnsFor(reportText);
   const workspace = useAuthStore(state => state.currentWorkspaceId);
@@ -39,7 +42,7 @@ function PartyPeriodSummaryView({kind,startDate='',endDate='',compareStartDate='
   const visible=rows.filter(row=>normalizeSearchText(row.name).includes(normalizeSearchText(search)));
   const keys=kind==='customer'?(['customers','invoices','payments','creditNotes'] as const):(['vendors','bills','payments','vendorCredits'] as const);
   const partial=keys.some(key=>isCollectionCapped(truncated,key)||failed[key]);
-  const title=kind==='customer'?'Customer period ledger summary':'Supplier period ledger summary';
+  const title=kind==='customer'?t('partyPeriodSummaryView.customerPeriodLedgerSummary'):t('partyPeriodSummaryView.supplierPeriodLedgerSummary');
   const exportRows=()=>{if(partial||loading||!valid)return;downloadCsv(`${kind}_period_${startDate}_${endDate}.csv`,['Party',...columns.map(column=>column.label)],visible.map(row=>[row.name,...columns.map(column=>moneyCell(row[column.key]))]));};
   return <section className="space-y-4 p-4 min-w-0" aria-label={title}>
     <h2 className="text-lg font-semibold">{title}</h2>

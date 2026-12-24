@@ -1,12 +1,11 @@
 import React from 'react';
-import { LogOut, Command, LayoutGrid, ShieldCheck, Compass, ArrowUpRight, MessageSquare } from 'lucide-react';
+import { LogOut, Command, LayoutGrid, ShieldCheck, Compass, ArrowUpRight, MessageSquare, Download } from 'lucide-react';
 import { cn, formatCurrency } from '../../lib/utils';
 import { AppTab } from '../../types';
 import { useUIStore } from '../../stores/useUIStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { usePWAInstall } from '../../hooks/usePWAInstall';
-import { Download } from 'lucide-react';
 import { APP_TABS, isTabVisible } from '../../config/registry';
 import { DAILY_TOOL_IDS, DAILY_TOOL_LABELS } from '../../config/businessNavigation';
 import AllToolsMenu from './AllToolsMenu';
@@ -27,6 +26,8 @@ import { useDragReorder } from '../../hooks/useDragReorder';
 import { BRAND_NAME } from '../../config/brand';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { businessKinds } from '../../lib/businessKinds';
+import { layoutWords } from '../../locales/areas/layout';
+import { useArea } from '../../locales/useArea';
 interface SidebarProps {
   activeTab: AppTab;
   setActiveTab: (tab: AppTab) => void;
@@ -67,6 +68,7 @@ const Sidebar = React.memo(({
   onNewWorkspace,
   onAction 
 }: SidebarProps) => {
+  const words = useArea(layoutWords);
   const bookCurrency = useBookCurrency();
   const uiStore = useUIStore();
   const { isInstallable, promptInstall } = usePWAInstall();
@@ -113,8 +115,8 @@ const Sidebar = React.memo(({
     if (realProjects && realProjects.length > 0) {
       return {
         kind: 'projects' as const,
-        title: 'Projects',
-        hint: 'The budget you set for each project.',
+        title: words('sidebar.projects'),
+        hint: words('sidebar.budgetYouSetEachProject'),
         items: realProjects.slice(0, 4).map((project, index) => ({
           id: project.id,
           name: project.name,
@@ -133,8 +135,8 @@ const Sidebar = React.memo(({
     if (Object.keys(typeTotals).length > 0) {
       return {
         kind: 'accountTypes' as const,
-        title: 'Balances by account type',
-        hint: 'The total of every account in each type, as recorded in your books. The balance sheet shows the detail.',
+        title: words('sidebar.balancesAccountType'),
+        hint: words('sidebar.totalEveryAccountEachType'),
         items: Object.entries(typeTotals).slice(0, 4).map(([type, total], index) => ({
           id: type,
           name: accountTypeName(type),
@@ -146,11 +148,11 @@ const Sidebar = React.memo(({
 
     return {
       kind: 'accountTypes' as const,
-      title: 'Balances by account type',
-      hint: 'The total of every account in each type, as recorded in your books. The balance sheet shows the detail.',
-      items: [{ id: 'main', name: 'Main ledger', color: SERIES_COLORS[0], amount: formatCurrency(0, bookCurrency) }],
+      title: words('sidebar.balancesAccountType'),
+      hint: words('sidebar.totalEveryAccountEachType'),
+      items: [{ id: 'main', name: words('sidebar.mainLedger'), color: SERIES_COLORS[0], amount: formatCurrency(0, bookCurrency) }],
     };
-  }, [realProjects, accounts, bookCurrency]);
+  }, [realProjects, accounts, bookCurrency, words]);
 
   React.useEffect(() => {
     if (!uiStore.isSidebarOpen) return;
@@ -170,7 +172,7 @@ const Sidebar = React.memo(({
   return (
     <div 
       role="navigation"
-      aria-label="Main navigation"
+      aria-label={words('sidebar.mainNavigation')}
       data-mobile-sheet={uiStore.isSidebarOpen ? "open" : "closed"}
       className={cn(
         "bg-[var(--surface)] text-[var(--text)] flex flex-col z-[100] shrink-0 transition-all duration-300",
@@ -204,7 +206,7 @@ const Sidebar = React.memo(({
       <div className="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-4 mt-1">
          <BookmarksGroup expanded={uiStore.isSidebarOpen} />
          <MostUsedGroup expanded={uiStore.isSidebarOpen} />
-         <nav aria-label="Daily tools" className="space-y-1">
+         <nav aria-label={words('sidebar.dailyTools')} className="space-y-1">
            {dailyTabs.map(tab => {
              const Icon = tab.icon;
              const label = dailyLabel(tab.id);
@@ -220,11 +222,11 @@ const Sidebar = React.memo(({
          </nav>
          {currentWorkspaceId && user && !isGuest && !user.isAnonymous && !viewOnly && <DraftsToReview key={`${user.uid}:${currentWorkspaceId}`} workspaceId={currentWorkspaceId} uid={user.uid}
            label={toolLabel('sandbox-review')} expanded={uiStore.isSidebarOpen} active={activeTab === 'sandbox-review'} onOpen={() => setActiveTab('sandbox-review')} />}
-         <ButtonOrderNote listName="daily tools" isCustom={dailyOrder.isCustom} onReset={dailyOrder.reset} status={dailyReorder.status} storageError={dailyOrder.storageError} compact={!uiStore.isSidebarOpen} />
+         <ButtonOrderNote listName={words('sidebar.dailyTools2')} isCustom={dailyOrder.isCustom} onReset={dailyOrder.reset} status={dailyReorder.status} storageError={dailyOrder.storageError} compact={!uiStore.isSidebarOpen} />
          {uiStore.isSidebarOpen && <>
-           <label className="flex items-center gap-2 min-h-11 px-2 text-xs"><input type="checkbox" checked={uiStore.isProMode} onChange={event => uiStore.setProMode(event.target.checked)} />Pro mode</label>
-           {recommendations.length > 0 && <nav aria-label="Recommended tools" className="space-y-1">
-             <p className="text-xs text-[var(--muted)] px-2">More tools for this business</p>
+           <label className="flex items-center gap-2 min-h-11 px-2 text-xs"><input type="checkbox" checked={uiStore.isProMode} onChange={event => uiStore.setProMode(event.target.checked)} />{words('sidebar.proMode')}</label>
+           {recommendations.length > 0 && <nav aria-label={words('sidebar.recommendedTools')} className="space-y-1">
+             <p className="text-xs text-[var(--muted)] px-2">{words('sidebar.moreToolsBusiness')}</p>
              {recommendations.map(tab => {
                const isActive = activeTab === tab.id;
                return <button key={tab.id} type="button" {...recommendedReorder.itemProps(tab.id)}
@@ -232,11 +234,11 @@ const Sidebar = React.memo(({
                  onClick={() => setActiveTab(tab.id)} aria-current={isActive ? 'page' : undefined}>{toolLabel(tab.id)}</button>;
              })}
            </nav>}
-           {recommendations.length > 0 && <ButtonOrderNote listName="recommended tools" isCustom={recommendedOrder.isCustom} onReset={recommendedOrder.reset} status={recommendedReorder.status} storageError={recommendedOrder.storageError} />}
+           {recommendations.length > 0 && <ButtonOrderNote listName={words('sidebar.recommendedTools2')} isCustom={recommendedOrder.isCustom} onReset={recommendedOrder.reset} status={recommendedReorder.status} storageError={recommendedOrder.storageError} />}
            <AllToolsMenu key={`all:${uid}:${currentWorkspaceId}`} onSelect={setActiveTab} activeTab={activeTab} />
            {hasUnfinished && <UnfinishedWorkPanel key={`unfinished:${uid}:${currentWorkspaceId}`} />}
          </>}
-         {!uiStore.isSidebarOpen && <button type="button" aria-label="Show all tools" title="Show all tools" className="min-h-11 w-full rounded-lg" onClick={() => uiStore.setSidebarOpen(true)}><LayoutGrid aria-hidden="true" size={16} /></button>}
+         {!uiStore.isSidebarOpen && <button type="button" aria-label={words('allToolsMenu.showAllTools')} title={words('allToolsMenu.showAllTools')} className="min-h-11 w-full rounded-lg" onClick={() => uiStore.setSidebarOpen(true)}><LayoutGrid aria-hidden="true" size={16} /></button>}
 
          {/* D-92: projects or account-type balances, named and explained (the old "Worlds" box) */}
          {uiStore.isSidebarOpen && (
@@ -271,7 +273,7 @@ const Sidebar = React.memo(({
                 }}
                 className="mt-1.5 w-full min-h-11 flex items-center justify-between gap-2 px-3 rounded-md text-xs font-medium text-[var(--muted)] hover:bg-[var(--elevated)] hover:text-[var(--text)] transition-colors"
               >
-                <span>{summary.kind === 'projects' ? 'Open projects' : 'Open balance sheet'}</span>
+                <span>{summary.kind === 'projects' ? words('sidebar.openProjects') : words('sidebar.openBalanceSheet')}</span>
                 <ArrowUpRight size={13} aria-hidden="true" className="shrink-0 text-[var(--faint)]" />
               </button>
            </div>
@@ -286,13 +288,13 @@ const Sidebar = React.memo(({
              "w-full min-h-11 min-w-11 flex items-center px-3 py-2 rounded-lg text-xs font-medium text-[var(--muted)] hover:bg-[var(--elevated)] hover:text-[var(--text)] transition-all group",
              uiStore.isSidebarOpen ? "justify-between" : "justify-center"
            )}
-           title="Search pages (Ctrl/⌘+K)"
-           aria-label={uiStore.isSidebarOpen ? undefined : "Search pages"}
+           title={words('sidebar.searchPagesCtrlK')}
+           aria-label={uiStore.isSidebarOpen ? undefined : words('sidebar.searchPages')}
            aria-keyshortcuts="Control+K Meta+K"
          >
            <span className="flex items-center gap-2.5">
              <Command aria-hidden="true" size={16} className="shrink-0 text-[var(--faint)] group-hover:text-[var(--text)] transition-colors" />
-             {uiStore.isSidebarOpen && <span>Search pages</span>}
+             {uiStore.isSidebarOpen && <span>{words('sidebar.searchPages')}</span>}
            </span>
            {uiStore.isSidebarOpen && <kbd aria-hidden="true" className="text-xs font-mono text-[var(--faint)] border border-[var(--line)] rounded px-1">⌘K</kbd>}
          </button>
@@ -303,11 +305,11 @@ const Sidebar = React.memo(({
              "w-full min-h-11 min-w-11 flex items-center px-3 py-2 rounded-lg text-xs font-medium text-[var(--muted)] border border-[var(--line)] bg-[var(--surface)] hover:bg-[var(--elevated)] hover:text-[var(--text)] transition-all group",
              uiStore.isSidebarOpen ? "gap-2.5" : "justify-center"
            )}
-           title="Send feedback"
-           aria-label={uiStore.isSidebarOpen ? undefined : "Send feedback"}
+           title={words('sidebar.sendFeedback')}
+           aria-label={uiStore.isSidebarOpen ? undefined : words('sidebar.sendFeedback')}
          >
            <MessageSquare aria-hidden="true" size={16} className="shrink-0 text-[var(--faint)] group-hover:text-[var(--text)] transition-colors" />
-           {uiStore.isSidebarOpen && <span>Send feedback</span>}
+           {uiStore.isSidebarOpen && <span>{words('sidebar.sendFeedback')}</span>}
          </button>
          
          {isAdmin && (
@@ -318,15 +320,15 @@ const Sidebar = React.memo(({
                uiStore.isSidebarOpen ? "justify-between" : "justify-center",
                activeTab === 'system-command-center' && "bg-[var(--warn)]/25 border-[var(--warn-line)] text-[var(--warn)]"
              )}
-             title={uiStore.isSidebarOpen ? undefined : "Admin Control Panel"}
+             title={uiStore.isSidebarOpen ? undefined : words('sidebar.adminControlPanel')}
            >
              <div className="flex items-center gap-2.5">
                <ShieldCheck aria-hidden="true" size={16} className="shrink-0 text-[var(--warn)] group-hover:scale-110 transition-transform" />
-               {uiStore.isSidebarOpen && <span>Admin Panel</span>}
+               {uiStore.isSidebarOpen && <span>{words('sidebar.adminPanel')}</span>}
              </div>
              {uiStore.isSidebarOpen && (
                <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-[var(--warn)]/20 text-[var(--warn)] font-bold uppercase tracking-wider">
-                 Admin
+                 {words('sidebar.admin')}
                </span>
              )}
            </button>
@@ -339,15 +341,15 @@ const Sidebar = React.memo(({
                "flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-[var(--pos)] bg-[var(--pos)]/10 hover:bg-[var(--pos)]/20 border border-[var(--pos)]/30/25 rounded-lg transition-all w-full group mb-1 shadow-sm",
                uiStore.isSidebarOpen ? "justify-between" : "justify-center"
              )}
-             title={uiStore.isSidebarOpen ? undefined : "Install App"}
-            aria-label="Install App">
+             title={uiStore.isSidebarOpen ? undefined : words('sidebar.installApp')}
+            aria-label={words('sidebar.installApp')}>
              <div className="flex items-center gap-2.5">
                <Download aria-hidden="true" size={16} className="shrink-0 text-[var(--pos)] group-hover:scale-110 transition-transform" />
-               {uiStore.isSidebarOpen && <span>Install App</span>}
+               {uiStore.isSidebarOpen && <span>{words('sidebar.installApp')}</span>}
              </div>
              {uiStore.isSidebarOpen && (
                <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-[var(--pos)]/20 text-[var(--pos)] font-medium">
-                 App
+                 {words('sidebar.app')}
                </span>
              )}
            </button>
@@ -358,10 +360,10 @@ const Sidebar = React.memo(({
              "flex min-h-11 items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--muted)] hover:text-[var(--neg)] rounded-lg hover:bg-[var(--neg)]/10 transition-all w-full group",
              !uiStore.isSidebarOpen && "justify-center"
            )}
-           title={uiStore.isSidebarOpen ? undefined : (user ? "Log Out" : "Exit Guest / Sign In")}
-          aria-label={user ? "Log Out" : "Exit Guest / Sign In"}>
+           title={uiStore.isSidebarOpen ? undefined : (user ? words('sidebar.logOut') : words('sidebar.exitGuestSign'))}
+          aria-label={user ? words('sidebar.logOut') : words('sidebar.exitGuestSign')}>
            <LogOut aria-hidden="true" size={16} className="shrink-0 text-[var(--faint)] group-hover:text-[var(--neg)] transition-colors" />
-           {uiStore.isSidebarOpen && <span>{user ? "Log Out" : "Exit Guest / Sign In"}</span>}
+           {uiStore.isSidebarOpen && <span>{user ? words('sidebar.logOut') : words('sidebar.exitGuestSign')}</span>}
          </button>
       </div>
     </div>

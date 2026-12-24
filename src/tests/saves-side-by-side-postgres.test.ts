@@ -110,26 +110,40 @@ describe('Saves of different companies side by side (PostgreSQL)', { skip: !url 
     assert.equal((await row.get()).data()?.name, `${last} (saved)`, 'nothing the others saved is lost');
   });
 
-  test('a turn does not get stuck on another save of the same company', { timeout: 30_000 }, async () => {
-    const { ws } = await books();
-    let reached: () => void = () => {};
-    const midway = new Promise<void>(resolve => { reached = resolve; });
-    // the other save holds the company's place in the history and has not written its line yet
-    const other = db.runTransaction(async tx => {
-      const head = await tx.nextAuditChainHead(ws, '0');
-      reached();
-      await new Promise(resolve => setTimeout(resolve, 300));
-      tx.set(db.doc(`auditLogs/${randomUUID()}`), { workspaceId: ws, action: 'NOTE', ...head, entryHash: 'a' });
-    });
-    await midway;
-    const client = await db.pool.connect();
-    try {
-      await beginOwnTurn(client, 10_000);
-      await client.query('select pg_advisory_xact_lock(hashtext($1))', [`lf_audit_chain:${ws}`]);
-      const { rows } = await client.query<{ hash: string }>(auditChainHeadSql('public."auditLogs"'), [ws]);
-      assert.equal(rows[0]?.hash, 'a', 'the turn began after the other save, and sees it');
-    } finally { await client.query('rollback'); client.release(); }
-    await other;
+  test('a turn does not get stuck on another save of the same company', { timeout: 60_000 }, async () => {
+    // On a busy database the other save can itself be stopped and tried again (40001), so the turn comes before it.
+    // Only a run in which the other save was not stopped says anything about the turn.
+    let clean = false;
+    for (let run = 1; run <= 20 && !clean; run++) {
+      const { ws } = await books();
+      let reached: () => void = () => {};
+      const midway = new Promise<void>(resolve => { reached = resolve; });
+      let otherTries = 0;
+      let otherFailed: unknown = null;
+      // the other save holds the company's place in the history and has not written its line yet
+      const other = db.runTransaction(async tx => {
+        otherTries += 1;
+        const head = await tx.nextAuditChainHead(ws, '0');
+        reached();
+        await new Promise(resolve => setTimeout(resolve, 300));
+        tx.set(db.doc(`auditLogs/${randomUUID()}`), { workspaceId: ws, action: 'NOTE', ...head, entryHash: 'a' });
+      }).catch(err => { otherFailed = err; reached(); });
+      await midway;
+      const client = await db.pool.connect();
+      let hash: string | undefined;
+      try {
+        await beginOwnTurn(client, 10_000);
+        await client.query('select pg_advisory_xact_lock(hashtext($1))', [`lf_audit_chain:${ws}`]);
+        const { rows } = await client.query<{ hash: string }>(auditChainHeadSql('public."auditLogs"'), [ws]);
+        hash = rows[0]?.hash;
+      } finally { await client.query('rollback'); client.release(); }
+      await other;
+      if (otherTries === 1 && otherFailed === null) {
+        assert.equal(hash, 'a', 'the turn began after the other save, and sees it');
+        clean = true;
+      }
+    }
+    assert.ok(clean, 'the other save was not stopped in at least one run');
   });
 
   test('a save without a history line never holds up the others', { timeout: 60_000 }, async t => {

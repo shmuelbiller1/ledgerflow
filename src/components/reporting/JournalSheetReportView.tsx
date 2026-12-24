@@ -10,6 +10,8 @@ import { useReportText, fill } from './useReportText';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import ReportEmptyState from './ReportEmptyState';
 import { CappedCollectionsNote } from '../common/LoadedEntriesOnlyNote';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 interface Props {
   selectedYear?: number;
@@ -18,6 +20,7 @@ interface Props {
 }
 
 export const JournalSheetReportView: React.FC<Props> = ({ selectedYear, startDate, endDate }) => {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   // R-11 / #926: the sheet says "in your base currency"; the amounts follow the book's currency
   const bookCurrency = useBookCurrency();
@@ -125,7 +128,7 @@ export const JournalSheetReportView: React.FC<Props> = ({ selectedYear, startDat
               </div>
             </div>
           ))}
-          <ShowMoreRows shown={visible.length} total={paged.total} noun="entries" onMore={paged.more} onAll={paged.all} />
+          <ShowMoreRows shown={visible.length} total={paged.total} noun={t('journalSheetReportView.entries')} onMore={paged.more} onAll={paged.all} />
         </div>
       )}
     </div>

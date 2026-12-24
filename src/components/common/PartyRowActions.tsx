@@ -10,6 +10,8 @@ import { deleteWithUndo } from '../../lib/undoableDelete';
 import { changeWithUndo } from '../../lib/undoableChange';
 import type { Customer, Vendor } from '../../types';
 import type { PartySide } from './PartyModal';
+import { contactsWords } from '../../locales/areas/contacts';
+import { useArea } from '../../locales/useArea';
 
 /**
  * Archive, restore or delete a customer or vendor right in the list (I-22). Delete asks the server
@@ -18,6 +20,7 @@ import type { PartySide } from './PartyModal';
  * list with an Undo for a few seconds before it is really deleted (BO-08).
  */
 export default function PartyRowActions({ side, party }: { side: PartySide; party: Customer | Vendor }) {
+  const t = useArea(contactsWords);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const { updateEntity } = useEntityOperations();
   const [busy, setBusy] = useState(false);
@@ -31,8 +34,8 @@ export default function PartyRowActions({ side, party }: { side: PartySide; part
     setChanging(true);
     try {
       return await changeWithUndo({
-        done: on ? `"${party.name}" archived` : `"${party.name}" restored`,
-        undone: `"${party.name}" is back as it was`,
+        done: t(on ? 'partyRowActions.archivedNamed' : 'partyRowActions.restoredNamed', { name: party.name }),
+        undone: t('partyRowActions.backAsWas', { name: party.name }),
         before: party.status ?? 'active', after: on ? 'inactive' : 'active',
         save: status => updateEntity(path, party.id, { status }),
       });
@@ -54,7 +57,7 @@ export default function PartyRowActions({ side, party }: { side: PartySide; part
       const at = keep.findIndex(p => p.id === party.id);
       deleteWithUndo({
         key: `${path}/${party.id}`,
-        label: `${side === 'customer' ? 'Customer' : 'Vendor'} "${party.name}"`,
+        label: t(side === 'customer' ? 'partyRowActions.customerNamed' : 'partyRowActions.vendorNamed', { name: party.name }),
         hide: () => useLedgerStore.setState(s => ({ [list]: (s[list] as Array<Customer | Vendor>).filter(p => p.id !== party.id) })),
         restore: () => useLedgerStore.setState(s => {
           const rows = (s[list] as Array<Customer | Vendor>).filter(p => p.id !== party.id);
@@ -65,7 +68,7 @@ export default function PartyRowActions({ side, party }: { side: PartySide; part
       });
     } catch (err) {
       const status = (err as { status?: number }).status;
-      if (status === 409) toast.error((err as Error).message, archived ? undefined : { action: { label: 'Archive', onClick: () => { void setArchived(true); } } });
+      if (status === 409) toast.error((err as Error).message, archived ? undefined : { action: { label: t('partyRowActions.archive'), onClick: () => { void setArchived(true); } } });
       else toast.error((err as Error).message);
     } finally {
       setBusy(false);
@@ -77,11 +80,11 @@ export default function PartyRowActions({ side, party }: { side: PartySide; part
   return (
     <span className="inline-flex items-center gap-1" onClick={e => e.stopPropagation()} role="presentation">
       <button type="button" className={button} disabled={changing} onClick={() => { void setArchived(!archived); }}
-        aria-label={`${archived ? 'Restore' : 'Archive'} ${party.name}`} title={archived ? 'Restore (show in lists again)' : 'Archive (hide from lists; records keep it)'}>
+        aria-label={t(archived ? 'partyRowActions.restoreNamed' : 'partyRowActions.archiveNamed', { name: party.name })} title={archived ? t('partyRowActions.restoreShowListsAgain') : t('partyRowActions.archiveHideFromListsRecords')}>
         {archived ? <ArchiveRestore aria-hidden="true" className="w-4 h-4" /> : <Archive aria-hidden="true" className="w-4 h-4" />}
       </button>
       <button type="button" className={`${button} hover:text-[var(--neg)]`} disabled={busy} onClick={remove}
-        aria-label={`Delete ${party.name}`} title="Delete (only when nothing refers to it)">
+        aria-label={t('partyRowActions.delete', { name: party.name })} title={t('partyRowActions.deleteOnlyWhenNothingRefers')}>
         <Trash2 aria-hidden="true" className="w-4 h-4" />
       </button>
     </span>
@@ -89,19 +92,21 @@ export default function PartyRowActions({ side, party }: { side: PartySide; part
 }
 
 /** "Show archived (3)" above a contact list; nothing when none are archived. */
-export function ShowArchivedToggle({ count, on, onChange, noun }: { count: number; on: boolean; onChange: (on: boolean) => void; noun: string }) {
+export function ShowArchivedToggle({ count, on, onChange, noun: side }: { count: number; on: boolean; onChange: (on: boolean) => void; noun: 'customer' | 'vendor' }) {
+  const t = useArea(contactsWords);
   if (count === 0) return null;
   return (
     <button type="button" aria-pressed={on} onClick={() => onChange(!on)}
       className="option-state mx-4 mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[var(--line)] text-xs font-semibold text-[var(--muted)] hover:text-[var(--text)]">
-      <Archive aria-hidden="true" className="w-3.5 h-3.5" /> {on ? `Hide archived ${noun}s` : `Show archived ${noun}s (${count})`}
+      <Archive aria-hidden="true" className="w-3.5 h-3.5" /> {on ? side === 'customer' ? t('partyRowActions.hideArchivedCustomers') : t('partyRowActions.hideArchivedVendors') : side === 'customer' ? t('partyRowActions.showArchivedCustomers', { count }) : t('partyRowActions.showArchivedVendors', { count })}
     </button>
   );
 }
 
 /** The small "Archived" mark next to an archived contact's name. */
 export function ArchivedBadge({ party }: { party: { status?: string } }) {
+  const t = useArea(contactsWords);
   return isArchivedParty(party)
-    ? <span className="ml-2 px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-[var(--ink)] text-[var(--muted)] border border-[var(--line)]">Archived</span>
+    ? <span className="ml-2 px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-[var(--ink)] text-[var(--muted)] border border-[var(--line)]">{t('partyRowActions.archived')}</span>
     : null;
 }

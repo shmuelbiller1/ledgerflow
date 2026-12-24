@@ -1,4 +1,4 @@
-import { useListText } from '../../lib/i18n/useListText';
+import { listsWords } from '../../locales/both/lists';
 import type { ColumnDef } from '@tanstack/react-table';
 /**
  * The pay runs on Payroll (U-02): each run's date, people, cost and status (posted, undone, waiting
@@ -17,10 +17,12 @@ import { formatCurrency, formatDate } from '../../lib/utils';
 import type { PayRun } from '../../types';
 import { DirectDepositDialog } from './DirectDepositDialog';
 import { LocalTaxNotCalculatedNote } from './LocalTaxNotCalculatedNote';
+import { hrWords } from '../../locales/areas/hr';
+import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 const RUN_STATUS: Partial<Record<PayRun['status'], string>> = {
-  processed: 'Posted to the ledger', undone: 'Undone', awaiting_approval: 'Waiting for approval', rejected: 'Sent back', withdrawn: 'Withdrawn',
+  get processed() { return hrWords.t('payRunHistory.postedLedger'); }, get undone() { return hrWords.t('payRunHistory.undone'); }, get awaiting_approval() { return hrWords.t('payRunHistory.waitingApproval'); }, get rejected() { return hrWords.t('payRunHistory.sentBack'); }, get withdrawn() { return hrWords.t('payRunHistory.withdrawn'); },
 };
 
 export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
@@ -29,12 +31,13 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
   onDone: (message: string) => void;
   onError: (message: string) => void;
 }) {
+  const t = useArea(hrWords);
   const bookCurrency = useBookCurrency();
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const setPayRuns = useLedgerStore(s => s.setPayRuns);
   const [undoingRun, setUndoingRun] = useState('');
   // U-01: the run whose payslips are listed
-  const listText = useListText();
+  const listText = useArea(listsWords);
   const [slipsOf, setSlipsOf] = useState('');
   // U-09: the run whose direct deposit file is being made
   const [depositOf, setDepositOf] = useState<PayRun | null>(null);
@@ -45,7 +48,7 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
         headers: { Authorization: `Bearer ${await getIdToken()}` },
       });
       // the payslip is a PDF, not JSON: runCommand parses JSON, so this one stays a plain fetch
-      if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { message?: string }).message || 'The payslip could not be made');
+      if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { message?: string }).message || t('payRunHistory.payslipCouldNotBeMade'));
       const url = URL.createObjectURL(await res.blob());
       const a = document.createElement('a');
       a.href = url;
@@ -60,12 +63,12 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
   };
 
   const undoRun = async (run: PayRun) => {
-    if (!workspace?.id || !window.confirm(`Undo the pay run of ${formatDate(run.date)}? Its ledger entry is voided.`)) return;
+    if (!workspace?.id || !window.confirm(t('payRunHistory.undoPayRunItsLedger', { date: formatDate(run.date) }))) return;
     setUndoingRun(run.id);
     try {
       await runCommand({ path: `/api/v1/workspaces/${encodeURIComponent(workspace.id)}/pay-runs/${encodeURIComponent(run.id)}`, method: 'DELETE' });
       setPayRuns(payRuns.map(r => (r.id === run.id ? { ...r, status: 'undone' } : r)));
-      onDone(`Pay run of ${formatDate(run.date)} undone; its entry is void.`);
+      onDone(t('payRunHistory.payRunUndoneItsEntry', { date: formatDate(run.date) }));
     } catch (err) {
       onError(commandErrorMessage(err, uiLanguageNow()));
     } finally {
@@ -78,9 +81,9 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
       <TanStackDataGrid
         data={payRuns}
         getRowId={(run) => run.id}
-        caption={listText('Pay runs')}
+        caption={listText('list.payRuns')}
         columnScope="pay-run-history"
-        columnLabel={listText('Pay runs')}
+        columnLabel={listText('list.payRuns')}
         rowHeaderColumn="date"
         hidePaginationOnSinglePage
 
@@ -101,7 +104,7 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
                       onClick={() => void downloadPayslip(run, e.employeeId, e.name)}
                       className="px-2.5 py-1 rounded-md border border-[var(--line)] text-xs text-[var(--text)] hover:bg-[var(--surface)]"
                     >
-                      {e.name}: payslip (PDF)
+                      {t('payRunHistory.payslipPdf', { name: e.name })}
                     </button>
                   </li>
                 ))}
@@ -111,23 +114,23 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
         }}
         columns={[
           {
-            id: 'date', header: listText('Pay Run Date'), accessorFn: (run) => run.date,
+            id: 'date', header: listText('list.payRunDate'), accessorFn: (run) => run.date,
             cell: ({ row: { original: run } }) => <div className="font-medium text-[var(--text)] font-mono">{formatDate(run.date)}</div>,
           },
           {
-            id: 'employees', header: listText('Employees'), accessorFn: (run) => run.employeeCount,
+            id: 'employees', header: listText('list.employees'), accessorFn: (run) => run.employeeCount,
             cell: ({ row: { original: run } }) => (
               <div className="text-center text-[var(--muted)]">
-                <>{run.employeeCount} team members</>
+                <>{t('payRunHistory.teamMembers', { employeeCount: run.employeeCount })}</>
               </div>
             ),
           },
           {
-            id: 'total', header: listText('Total Employer Cost'), accessorFn: (run) => run.totalAmountCents,
+            id: 'total', header: listText('list.totalEmployerCost'), accessorFn: (run) => run.totalAmountCents,
             cell: ({ row: { original: run } }) => <div className="text-right font-mono font-bold text-[var(--text)]">{formatCurrency(run.totalAmountCents, bookCurrency)}</div>,
           },
           {
-            id: 'status', header: listText('Status'), accessorFn: (run) => run.status,
+            id: 'status', header: listText('list.status'), accessorFn: (run) => run.status,
             cell: ({ row: { original: run } }) => (
               <div className="text-center">
                 <>
@@ -146,7 +149,7 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
             ? [
                 {
                   id: 'actions',
-                  header: listText('Actions'),
+                  header: listText('list.actions'),
                   cell: ({ row: { original: run } }) => (
                     <div className="text-right">
                       <>
@@ -157,12 +160,12 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
                             onClick={() => setSlipsOf(slipsOf === run.id ? '' : run.id)}
                             className="mr-3 text-xs font-semibold text-[var(--text)] hover:underline"
                           >
-                            Payslips<span className="sr-only"> of the pay run of {formatDate(run.date)}</span>
+                            {t('payRunHistory.payslips')}<span className="sr-only"> {t('payRunHistory.payRun', { date: formatDate(run.date) })}</span>
                           </button>
                         )}
                         {run.status === 'processed' && (run.employees || []).length > 0 && (
                           <button type="button" onClick={() => setDepositOf(run)} className="mr-3 text-xs font-semibold text-[var(--text)] hover:underline">
-                            Direct deposit file<span className="sr-only"> of the pay run of {formatDate(run.date)}</span>
+                            {t('payRunHistory.directDepositFile')}<span className="sr-only"> {t('payRunHistory.payRun', { date: formatDate(run.date) })}</span>
                           </button>
                         )}
                         {run.status === 'processed' && run.transactionId && (
@@ -172,7 +175,7 @@ export function PayRunHistory({ payRuns, canRunPayroll, onDone, onError }: {
                             onClick={() => void undoRun(run)}
                             className="text-xs font-semibold text-[var(--muted)] hover:underline disabled:opacity-50"
                           >
-                            Undo<span className="sr-only"> the pay run of {formatDate(run.date)}</span>
+                            {t('payRunHistory.undo')}<span className="sr-only"> {t('payRunApprovals.payRun', { date: formatDate(run.date) })}</span>
                           </button>
                         )}
                       </>

@@ -3,8 +3,12 @@ import { useUIStore } from '../../../stores/useUIStore';
 import { APP_TABS, SETTINGS_TABS_REGISTRY, REPORT_TABS_REGISTRY, INTELLIGENCE_TABS_REGISTRY, ANALYTICAL_LENSES_REGISTRY } from '../../../config/registry';
 import { Plus, Trash2, Keyboard } from 'lucide-react';
 import { Labelled } from '../../ui/Labelled';
+import { settingsWords } from '../../../locales/areas/settings';
+import { useArea } from '../../../locales/useArea';
+import { fillNodes } from '../../../locales/fillNodes';
 
 export default function ShortcutSettings() {
+  const words = useArea(settingsWords);
   const language = useUIStore(state => state.language);
   const speedDials = useUIStore(state => state.speedDials);
   const setSpeedDial = useUIStore(state => state.setSpeedDial);
@@ -39,36 +43,36 @@ export default function ShortcutSettings() {
       <div>
         <h2 className="text-2xl font-black text-[var(--text)] tracking-tight flex items-center gap-3">
           <Keyboard aria-hidden="true" size={24} className="text-[var(--muted)]" />
-          Speed Dial Shortcuts
+          {words('shortcutSettings.speedDialShortcuts')}
         </h2>
         <p className="text-[var(--muted)] mt-2">
-          Assign <code>Alt + [Key]</code> to quickly navigate to any tool or tab.
+          {fillNodes(words('shortcutSettings.assignQuicklyNavigateAnyTool'), { altKey: <code>{words('shortcutSettings.altKey')}</code> })}
         </p>
       </div>
 
       <div className="bg-[var(--ink)] border border-[var(--line)] rounded-2xl p-6">
-        <h3 className="text-sm font-bold text-[var(--text)] uppercase tracking-wider mb-4">Add New Speed Dial</h3>
+        <h3 className="text-sm font-bold text-[var(--text)] uppercase tracking-wider mb-4">{words('shortcutSettings.addNewSpeedDial')}</h3>
         <div className="flex flex-col sm:flex-row gap-4 items-end">
           <div className="flex-1 space-y-2">
-            <Labelled labelClassName="text-xs font-semibold text-[var(--muted)] uppercase tracking-wider" label="Key (e.g. 1, 2, A)">
+            <Labelled labelClassName="text-xs font-semibold text-[var(--muted)] uppercase tracking-wider" label={words('shortcutSettings.keyEG12')}>
               <input 
                 type="text" 
                 maxLength={1}
                 value={newKey}
                 onChange={(e) => setNewKey(e.target.value)}
                 className="input-field w-full px-4 py-2 border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none bg-[var(--surface)]"
-                placeholder="Key"
+                placeholder={words('shortcutSettings.key')}
               />
             </Labelled>
           </div>
           <div className="flex-1 space-y-2">
-            <Labelled labelClassName="text-xs font-semibold text-[var(--muted)] uppercase tracking-wider" label="Target Tool">
+            <Labelled labelClassName="text-xs font-semibold text-[var(--muted)] uppercase tracking-wider" label={words('shortcutSettings.targetTool')}>
               <select 
                 value={selectedTab}
                 onChange={(e) => setSelectedTab(e.target.value)}
                 className="input-field w-full px-4 py-2 border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none bg-[var(--surface)]"
               >
-                <option value="">Select a tool...</option>
+                <option value="">{words('shortcutSettings.selectTool')}</option>
                 {ALL_TOOLS.map(tab => (
                   <option key={tab.id} value={tab.id}>
                     {((tab as typeof tab & { name?: string }).label?.[language] || (tab as typeof tab & { name?: string }).label?.['en']) || (tab as typeof tab & { name?: string }).name || tab.id}
@@ -81,18 +85,18 @@ export default function ShortcutSettings() {
             onClick={handleAdd}
             disabled={!newKey || !selectedTab}
             className="h-10 px-6 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl font-medium hover:brightness-95 disabled:opacity-50 flex items-center gap-2 cursor-pointer"
-           aria-label="Add">
+           aria-label={words('scheduledReportsSettings.add')}>
             <Plus aria-hidden="true" size={16} />
-            Add
+            {words('scheduledReportsSettings.add')}
           </button>
         </div>
       </div>
 
       <div className="space-y-4">
-        <h3 className="text-sm font-bold text-[var(--text)] uppercase tracking-wider">Active Speed Dials</h3>
+        <h3 className="text-sm font-bold text-[var(--text)] uppercase tracking-wider">{words('shortcutSettings.activeSpeedDials')}</h3>
         {!speedDials || Object.entries(speedDials).length === 0 ? (
           <div className="p-8 border border-dashed border-[var(--line)] rounded-2xl text-center text-[var(--muted)]">
-            No speed dials configured.
+            {words('shortcutSettings.noSpeedDialsConfigured')}
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -108,10 +112,10 @@ export default function ShortcutSettings() {
                       <div className="text-sm font-semibold text-[var(--text)]">
                         {tab ? (((tab as typeof tab & { name?: string }).label?.[language] || (tab as typeof tab & { name?: string }).label?.['en']) || (tab as typeof tab & { name?: string }).name || tab.id) : tabId}
                       </div>
-                      <div className="text-xs text-[var(--muted)]">Alt + {key.toUpperCase()}</div>
+                      <div className="text-xs text-[var(--muted)]">{words('shortcutSettings.alt', { key: key.toUpperCase() })}</div>
                     </div>
                   </div>
-                  <button aria-label="Remove speed dial shortcut"
+                  <button aria-label={words('shortcutSettings.removeSpeedDialShortcut')}
                     onClick={() => removeSpeedDial(key)}
                     className="p-2 text-[var(--muted)] hover:text-[var(--neg)] hover:bg-[var(--neg)]/10 rounded-lg transition-colors cursor-pointer"
                   >
