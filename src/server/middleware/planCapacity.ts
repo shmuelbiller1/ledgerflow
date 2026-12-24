@@ -233,15 +233,14 @@ export async function assistantUsage(db: Firestore, workspaceId: string, ws?: Re
             coalesce(sum((data->'assistantTurn'->>'outputTokens')::bigint), 0)::text as output,
             coalesce(sum((data->'assistantTurn'->>'costCents')::numeric), 0)::text as cents,
             count(*) filter (where (data->'assistantTurn'->>'modelCalls')::int > 0 and data->'assistantTurn'->'costCents' = 'null'::jsonb)::int as unpriced,
-            -- AI credits: what each successful turn was charged when settled; older rows (before credits)
-            -- are priced at today's markup. A failed turn is never charged.
+            -- AI credits: what each settled turn was charged for its real API cost, including paid failed
+            -- calls; older rows (before credits) are priced at today's markup. No-model answers cost nothing.
             -- a hold whose turn never settled (the server stopped, or the settling write failed) lapses after 10 minutes
             (coalesce(sum((data->>'aiCredits')::numeric) filter (where data ? 'aiCredits'
               and not (coalesce(data->'assistantTurn'->>'reserved', '') = 'true' and data->>'timestamp' < $3)), 0)
               + coalesce(sum((data->>'creditHold')::numeric) filter (where data->>'settlementState' = 'partial'
                 and data->>'timestamp' >= $3), 0))::text as credits,
-            coalesce(sum((data->'assistantTurn'->>'costCents')::numeric) filter (where not data ? 'aiCredits'
-              and coalesce((data->'assistantTurn'->>'ok')::boolean, true)), 0)::text as legacy_cents
+            coalesce(sum((data->'assistantTurn'->>'costCents')::numeric) filter (where not data ? 'aiCredits'), 0)::text as legacy_cents
        from ${db.tableSource('billingLedgerTraces')}
       where workspace_id = $1 and data->>'algorithmName' = 'ASSISTANT_TURN' and left(data->>'timestamp', 7) = $2`,
     [workspaceId, month, new Date(now.getTime() - HOLD_LAPSES_AFTER_MS).toISOString()]);
@@ -446,17 +445,17 @@ export async function recentAssistantTurns(db: Firestore, workspaceId: string, l
  * wait inside PostgreSQL, up to `lock_timeout`) cannot starve it. The turn count is exact; the cents
  * limit can be passed by the cost of the turns that were already running when it was reached.
  */
-export async function reserveAssistantModelTurn(db: Firestore, workspaceId: string, uid: string, ws: Record<string, unknown>):
+export async function reserveAssistantModelTurn(db: Firestore, workspaceId: string, uid: string, ws: Record<string, unknown>, now = new Date()):
   Promise<{ id: string; usage: AssistantUsage | null } | { refusal: NonNullable<ReturnType<typeof assistantLimitRefusal>> }> {
   requireLiveDb(db, 'Assistant allowance');
   // resolved before the dedicated connection is taken, so the holder never needs a second pool slot (#1335 A3)
-  const grantState = await workspaceGrantState(db, ws, workspaceId);
+  const grantState = await workspaceGrantState(db, ws, workspaceId, now);
   const client = await db.pool.connect();
   try {
     await client.query('begin');
     await client.query(`set local lock_timeout = '5s'`);
     await client.query(`select pg_advisory_xact_lock(hashtextextended($1, 0))`, [`assistant-allowance:${workspaceId}`]);
-    const usage = await assistantUsage(db, workspaceId, ws, new Date(), client, grantState.bypassed, grantState.tester, grantState.covering);
+    const usage = await assistantUsage(db, workspaceId, ws, now, client, grantState.bypassed, grantState.tester, grantState.covering);
     const refusal = usage ? assistantLimitRefusal(usage) : null;
     if (refusal) {
       await client.query('rollback');
@@ -467,7 +466,7 @@ export async function reserveAssistantModelTurn(db: Firestore, workspaceId: stri
     const c = usage?.credits;
     const hold = c && !c.unlimited ? Math.min(RESERVED_TURN_CREDITS, Math.max(0, c.included + c.granted - c.used)) : RESERVED_TURN_CREDITS;
     const row = {
-      id, workspaceId, uid, algorithmName: 'ASSISTANT_TURN', timestamp: new Date().toISOString(), calls: [],
+      id, workspaceId, uid, algorithmName: 'ASSISTANT_TURN', timestamp: now.toISOString(), calls: [],
       // counts as one model turn until the turn's own metric replaces it
       assistantTurn: { reserved: true, path: 'model', modelCalls: 1, inputTokens: 0, outputTokens: 0, costCents: 0, ok: false },
       // credits held until settlement, so a turn asked at the same moment sees them as spent

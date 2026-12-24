@@ -83,16 +83,16 @@ describe('S-43: the stored metrics and AI traces hold no question, answer, amoun
     assert.ok(usage.unpricedTurns >= 1);
     assert.equal(rows[0].data.settlementState, 'partial');
     assert.equal(rows[0].data.creditHold, 15);
-    assert.equal(responseCredits, usage.credits?.used, 'response displays the retained hold');
+    assert.ok(Math.abs((usage.credits?.used ?? 0) - ((responseCredits ?? 0) + 3)) < 1e-9, 'the display shows the retained hold plus the paid failed attempts');
   });
 
-  it('a failed model turn preserves reported provider spend without charging the workspace', async () => {
+  it('a failed model turn preserves reported provider spend and charges its real API cost', async () => {
     const { rows } = await f.live.pool.query(
       `select data from public."billingLedgerTraces" where workspace_id = $1 and data->>'algorithmName' = 'ASSISTANT_TURN'
          and data->'assistantTurn'->>'path' = 'model' and data->'assistantTurn'->>'ok' = 'false'`, [f.workspaceId]);
     assert.equal(rows.length, 1);
     const row = rows[0].data;
-    assert.equal(row.aiCredits, 0);
+    assert.equal(row.aiCredits, 3, 'two failed attempts at 0.125¢ reported API cost + 20% markup = 3 credits');
     assert.equal(row.assistantTurn.costCents, null, 'failed attempts with unknown usage remain visible as incomplete cost');
     assert.ok(row.assistantTurn.providerCostCalls >= 1);
     assert.equal(row.assistantTurn.providerCostCents, row.assistantTurn.providerCostCalls * 0.125);

@@ -63,7 +63,7 @@ export interface AssistantTurnMetric {
   totalMs: number;
   /** US cents; null when any call lacks a complete rate-table estimate, including failed attempts. */
   costCents: number | null;
-  /** Known successful-call rate-table subtotal on an unpriced turn; not the complete cost. */
+  /** Known priced-call rate-table subtotal on an unpriced turn, including paid failed calls; not the complete cost. */
   knownCostCents?: number;
   /** Sum of reported costs, and number of calls reporting it. This may be a partial total. */
   providerCostCents?: number;
@@ -121,7 +121,7 @@ export function turnMetric(input: {
     answerMs: Math.round(input.answerMs),
     totalMs: Math.round(input.totalMs),
     costCents: unpriced ? null : cost,
-    ...(unpriced ? { knownCostCents: traces.reduce((sum, t) => sum + (t.ok ? (t.costCents ?? 0) : 0), 0) } : {}),
+    ...(unpriced ? { knownCostCents: traces.reduce((sum, t) => sum + (t.costCents ?? 0), 0) } : {}),
     ...(traces.length ? { providerCostByModel: mergeModelCostCoverage(traces.map(t => ({ model: t.model, calls: 1, reportedCalls: t.providerCostCents === undefined ? 0 : 1, ...(t.providerCostCents === undefined ? {} : { reportedCostCents: t.providerCostCents }) }))) } : {}),
     ...(reported.length ? { providerCostCents: reported.reduce((sum, t) => sum + t.providerCostCents!, 0), providerCostCalls: reported.length } : {}),
     ok: input.ok,
@@ -136,6 +136,13 @@ export function turnMetric(input: {
   };
 }
 
+/** Real API cost to charge: the higher of the known price-table cost and the provider-reported cost; never guessed. */
+function billableCostCents(metric: AssistantTurnMetric): number {
+  const full = Number(metric.costCents), known = Number(metric.knownCostCents), provider = Number(metric.providerCostCents);
+  const priced = Number.isFinite(full) && full > 0 ? full : Number.isFinite(known) && known > 0 ? known : 0;
+  return Math.max(priced, Number.isFinite(provider) && provider > 0 ? provider : 0);
+}
+
 /** Stores one turn's metric with the other AI traces. Only the metric: no question or answer text. */
 export async function recordAssistantTurn(db: Firestore, workspaceId: string, uid: string, metric: AssistantTurnMetric, reservationId?: string, creditMarkup?: number, costRoute?: 'live-read' | 'sandbox', traces?: readonly AiCallTrace[]): Promise<void> {
   try {
@@ -144,7 +151,7 @@ export async function recordAssistantTurn(db: Firestore, workspaceId: string, ui
     const storedMetric = { ...(costRoute ? { ...metric, costRoute } : metric) } as AssistantTurnMetric & { reserved?: unknown };
     // A reservation marker belongs to the in-flight row, never to the settled metric.
     delete storedMetric.reserved;
-    const knownCredits = partial && creditMarkup !== undefined ? creditsForCostCents(metric.knownCostCents ?? 0, creditMarkup) : 0;
+    const knownCredits = partial && creditMarkup !== undefined ? creditsForCostCents(billableCostCents(metric), creditMarkup) : 0;
     const update = { assistantTurn: storedMetric, calls: traces ? [...traces] : [], executionTimeMs: metric.totalMs, degraded: !metric.ok };
 
     if (reservationId) {
@@ -159,10 +166,10 @@ export async function recordAssistantTurn(db: Firestore, workspaceId: string, ui
         const reserved = (row.assistantTurn as { reserved?: unknown } | undefined)?.reserved === true;
         if (!reserved) {
           if (row.settlementState !== 'partial') return; // an already settled replay is a no-op
-          // A partial row is not a free turn. Only a successful, fully priced metric can replace its
-          // unresolved hold; a failed or still-unpriced replay must not erase the known spend.
-          if (partial || !metric.ok || creditMarkup === undefined) return;
-          t.set(ref, { ...row, ...update, aiCredits: creditsForCostCents(metric.costCents ?? 0, creditMarkup),
+          // A partial row is not a free turn. A fully priced replay settles the known spend, even when
+          // the call failed; a still-unpriced replay must not erase the known spend.
+          if (partial || creditMarkup === undefined) return;
+          t.set(ref, { ...row, ...update, aiCredits: creditsForCostCents(billableCostCents(metric), creditMarkup),
             creditHold: 0, settlementState: 'settled' });
           return;
         }
@@ -188,10 +195,10 @@ export async function recordAssistantTurn(db: Firestore, workspaceId: string, ui
         delete next.aiCredits;
         delete next.creditHold;
         delete next.settlementState;
-        // AI credits are fixed when the turn is settled: a later markup change never reprices it, and a
-        // failed turn is never charged (docs/design/AI-CREDITS.md). Without an explicit markup, remove
-        // the old hold and retain the legacy cost-based accounting path.
-        if (creditMarkup !== undefined) next.aiCredits = metric.ok ? creditsForCostCents(metric.costCents ?? 0, creditMarkup) : 0;
+        // AI credits are fixed when the turn is settled: a later markup change never reprices it. A failed
+        // call that cost money is charged for the real cost it incurred; a zero-cost failure and a no-model
+        // answer cost nothing. Without an explicit markup, remove the old hold and keep the legacy path.
+        if (creditMarkup !== undefined) next.aiCredits = creditsForCostCents(billableCostCents(metric), creditMarkup);
         t.set(ref, next);
       });
       return;
@@ -206,7 +213,7 @@ export async function recordAssistantTurn(db: Firestore, workspaceId: string, ui
       Object.assign(row, { settlementState: 'partial' });
       if (creditMarkup !== undefined) row.aiCredits = knownCredits;
     } else if (creditMarkup !== undefined) {
-      row.aiCredits = metric.ok ? creditsForCostCents(metric.costCents ?? 0, creditMarkup) : 0;
+      row.aiCredits = creditsForCostCents(billableCostCents(metric), creditMarkup);
     }
     await db.collection('billingLedgerTraces').doc(id).set(row);
   } catch (err) {

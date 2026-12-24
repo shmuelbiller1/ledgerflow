@@ -169,6 +169,8 @@ Still yours: who pays Stripe's card fee on invoices (CR-D1; online card payments
 
 Flo will be able to prepare draft bills from files while you are away. The first version reads the files without calling an AI model. Should that still count against the monthly AI allowance? **Default: no, it counts only when a model is called.** Built that way in #1504.
 
+**Answered by the owner (24 Dec):** the AI allowance charges only real AI cost. The price comes from the API cost, plus your markup. Failed API calls that cost you money count too. A background bill preparation that makes no model call counts nothing. Built in the D11/D15 change: failed priced calls are charged, a no-model run uses no allowance, a model-budget run expires with a clear message when the allowance is used up, and the allowance recovers after the monthly reset.
+
 ## 21 Dec — Payment-volume limit (#1473): warn or block?
 
 **Answered by the owner (23 Dec): only a warning.** When a business passes its plan's monthly online payment volume, LedgerFlow says so to its owner. No customer payment and no payout is ever refused or held back because of it. Built in #1569 (b27e8f140): Settings, Usage shows the amount, and the owner gets one notice a month. The refusal in #1549 is not used. The other limits (books, clients, storage, emails) are in since #1473 and still refuse.

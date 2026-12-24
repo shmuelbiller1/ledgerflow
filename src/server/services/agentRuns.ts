@@ -20,6 +20,7 @@ import {
 import { progressOf, publicAgentRunView, scrub, toPublicAgentRun } from './agentRunView';
 import { openSandboxStepKeys } from '../db/pg/sandboxReviewStore';
 import { materializeStagedRun } from './agentRunStaging';
+import { AI_BUDGET_EXPIRED, expireAgentRunBudget } from './agentRunAllowance';
 import { buildRunStepStages, buildRunStepStagesForRuns, type AgentRunStepStages } from './agentRunStages';
 import {
   addDays,
@@ -352,6 +353,11 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
     if (settled.usageSettled !== run.usageSettled) await saveRunGuarded(db, settled);
     await completeBackgroundJob(db, { jobId: job.id, leaseToken: job.leaseToken!, progress: stepProgress(settled, 'done'), resultSummary: settled.progress as unknown as Record<string, unknown> });
     return;
+  }
+  const expired = await expireAgentRunBudget(db, run, { now: nowFn() });
+  if (expired) {
+    if (!await saveRunFenced(db, job, expired)) return;
+    throw Object.assign(new Error(expired.lastError || 'The AI allowance is used up.'), { status: 402, code: AI_BUDGET_EXPIRED });
   }
 
   const nowIso = nowFn().toISOString();

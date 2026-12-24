@@ -1,5 +1,7 @@
 # AI credits: one way to price, meter and show AI usage
 
+**Owner decision (24 Dec 2026, #1470 D14):** the AI allowance charges only real AI cost. The price is the API cost plus the markup. A failed API call that cost money counts too. A background bill preparation that makes no model call counts nothing. This replaces the older "failed calls are never charged" rule below for real API-cost failures.
+
 **Status (17 Dec 2026):** This is a historical design, not a description of a completed unified ledger.
 Issue #1423 now records approved Pro/Enterprise credit packs, but checkout, durable purchased balances,
 expiry, cross-workspace sharing and atomic spending are **not implemented**. Do not sell a pack or
