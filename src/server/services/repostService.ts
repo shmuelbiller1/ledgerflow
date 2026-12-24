@@ -43,7 +43,6 @@ import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency'
 export { REPOST_COGS_TYPE };
 
 export const HISTORY_INCOMPLETE = 'history-incomplete';
-const PURCHASE_KINDS = ['purchase', 'purchase-reversal', 'purchase-return', 'purchase-return-reversal'];
 const round6 = (n: number) => Math.round(n * 1e6) / 1e6;
 
 /** The books' currency, or a refusal: these amounts are kept in it, so there is no dollar default. */
