@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import type { Companies, Row } from './companyJourney';
 import { callApi } from './liveApiServer';
+import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { dice } from './dice';
 import { RESTORE_COLLECTIONS } from '../../server/services/workspaceRestoreService';
 
@@ -65,8 +66,8 @@ export async function playClosing(app: Companies, seed: number, play: { steps: n
   let atClose = new Map<string, Record<string, number>>();
   /** Backups made so far: the file, every record as it was, and this calculation as it stood. */
   type Then = { entries: Entry[]; sold: Sold[]; locks: Record<string, Lock>; atClose: Map<string, Record<string, number>>; yearOnFile: number | null; versions: number };
-  const kept: Array<{ file: Row; records: Record<string, Row[]>; then: Then }> = [];
-  const TABLES = [...new Set(RESTORE_COLLECTIONS.map(t => t.coll))].sort();
+  const kept: Array<{ file: Row; records: Record<string, Row[]>; was: Then }> = [];
+  const TABLES = [...new Set(RESTORE_COLLECTIONS.map(t => t.coll))].sort(byCodeUnit);
   const records = async () => Object.fromEntries(await Promise.all(TABLES.map(async table => [table, (await app.db.collection(table).where('workspaceId', '==', c.id).get()).docs.map(d => { const { id = d.id, ...data } = d.data() as Row; return { row: d.id, says: id, ...data } as Row; }).sort((a, b) => (a.row < b.row ? -1 : 1))] as const))) as Record<string, Row[]>;
   let yearOnFile: number | null = null, versions = 0, pressed = 0, numbers = 0;
 
@@ -86,7 +87,7 @@ export async function playClosing(app: Companies, seed: number, play: { steps: n
   const closedFigures = (list: Entry[]) => {
     const sums: Record<string, number> = {};
     for (const e of list) if (!e.draft && shut(e.date, e.firm, owner)) for (const [code, cents] of Object.entries(e.amounts)) { const key = `${e.date.slice(0, 7)} ${code} ${e.firm}`; sums[key] = (sums[key] ?? 0) + cents; }
-    return JSON.stringify(Object.entries(sums).filter(([, cents]) => cents !== 0).sort());
+    return JSON.stringify(Object.entries(sums).filter(([, cents]) => cents !== 0).sort(([a], [b]) => byCodeUnit(a, b)));
   };
   const profitOf = (from: string, to: string, firm?: string) => 0 - PROFIT.reduce((sum, code) => sum + (held(to, firm, from)[code] ?? 0), 0);
 
@@ -218,18 +219,18 @@ export async function playClosing(app: Companies, seed: number, play: { steps: n
     },
     backup: async () => {
       const file = await ask(`/api/v1/workspaces/${c.id}/export`, { format: 'json' });
-      steps.push(`Owner: makes backup ${kept.push({ file, records: await records(), then: structuredClone({ entries, sold, locks, atClose, yearOnFile, versions }) })}`);
+      steps.push(`Owner: makes backup ${kept.push({ file, records: await records(), was: structuredClone({ entries, sold, locks, atClose, yearOnFile, versions }) })}`);
     },
     restore: async () => {
       const from = pick(kept);
       if (!from) return;
-      const { then } = from, now = max(locks[''].all, locks[''].books);
+      const { was } = from, now = max(locks[''].all, locks[''].books);
       const files = next() < 0.12 ? { ...from.file, transactions: [] } : from.file; // now and then somebody changed the file
-      const whole = files === from.file && now <= max(then.locks[''].all, then.locks[''].books) && closedFigures(entries) === closedFigures(then.entries);
+      const whole = files === from.file && now <= max(was.locks[''].all, was.locks[''].books) && closedFigures(entries) === closedFigures(was.entries);
       if (!await press(owner, `restores backup ${kept.indexOf(from) + 1}${files === from.file ? '' : ', which was changed'}`, 'workspace.restorebackup', { backup: files }, whole)) return;
       assert.deepEqual(await records(), from.records, `every record is as it was in the backup\n${story()}`);
       const open = locks;
-      ({ entries, sold, locks, atClose, yearOnFile, versions } = structuredClone(then));
+      ({ entries, sold, locks, atClose, yearOnFile, versions } = structuredClone(was));
       // months close again as far as either had them, and days open for a while are those of the books, not of the backup
       for (const [firm, lock] of Object.entries(open)) locks[firm] = { all: max(lock.all, locks[firm].all), books: max(lock.books, locks[firm].books), open: lock.open };
       for (const e of entries) e.back = true;
@@ -266,7 +267,7 @@ export async function playClosing(app: Companies, seed: number, play: { steps: n
     if (month) {
       const then = atClose.get(month)!, now = held(lastDay(month)), check = await ask(`/api/v1/workspaces/${c.id}/periods/${month}/balance-check`);
       const changed = [...CODES, '1190'].map(code => [code, (now[code] ?? 0) - (then[code] ?? 0)] as const).filter(([, by]) => by !== 0);
-      assert.deepEqual((check.changes as Row[]).map(x => [codeOf[x.accountId], x.differenceCents]).sort(), changed.map(x => [...x]).sort(), `what changed in ${month} since it was closed\n${story()}`);
+      assert.deepEqual((check.changes as Row[]).map(x => [codeOf[x.accountId], x.differenceCents] as const).sort(([a], [b]) => byCodeUnit(a, b)), changed.map(x => [...x] as const).sort(([a], [b]) => byCodeUnit(a, b)), `what changed in ${month} since it was closed\n${story()}`);
     }
     const { closings } = await ask('/api/v1/transactions/period-closings') as { closings: Row[] };
     assert.equal(closings.length, versions, `each closing of the year is kept\n${story()}`);

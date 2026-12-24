@@ -1,4 +1,5 @@
 import { isPostable, lineAmount, transactionDate } from '../../lib/txFilters';
+import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { booksCurrency } from '../../lib/bookCurrency';
 import { later, postingLock, worldValuesOfEntry, type PeriodLockSettings, type WorldPeriodLockSettings } from '../../lib/periodLock';
 import type { ChartAccount, Transaction } from '../../types';
@@ -78,5 +79,5 @@ export function changedClosedMonth(workspace: DocumentData, now: Books, inBackup
   };
   const [a, b] = [figures(now), figures(inBackup)];
   const months = [...new Set([...a.keys(), ...b.keys()])].filter(key => (a.get(key) || 0) !== (b.get(key) || 0)).map(key => (JSON.parse(key) as [string])[0]);
-  return months.length ? months.reduce((first, month) => (month < first ? month : first)) : null;
+  return months.sort(byCodeUnit)[0] ?? null;
 }
