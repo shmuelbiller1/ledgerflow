@@ -138,5 +138,5 @@ export async function formerNameMoveImpact(
     if (/^\d{4}-\d{2}$/.test(month)) months.add(month);
   }
   if (!entries) return null;
-  return { formerNames: moved.map(item => item.name), entries, months: [...months].sort() };
+  return { formerNames: moved.map(item => item.name), entries, months: [...months].sort((a, b) => a.localeCompare(b)) };
 }
