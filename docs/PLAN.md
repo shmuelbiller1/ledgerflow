@@ -501,7 +501,7 @@ moves to a new country. What each of them needs:
 | Companies with separate books in different currencies, added up in one | Works: Group Summary. |
 | A report of one set of books, or of one label value, in another currency | Built (#1607): pick a currency on a report; the rate and its date are named, it is an estimate, and nothing stored changes. |
 | The wrong home currency was picked at the start | Built (#1599): the owner corrects it in Settings and the numbers stay the same. Refused, with the reason, once the old currency was really used (another currency in the books, a bank feed, online payments, a closed month). |
-| The business moves to another home currency | Not built, refused today: ANY-8 (b): new books from a chosen day, the balances carried over, the old years kept and one click away. |
+| The business moves to another home currency | Built (#1612): an owner picks a day and the rate; new books open with the balances carried over, and the old ones stay to read, one click away. Not yet for books with stock on hand, fixed assets, loans or open credits. |
 
 **How we know it stays general: six test companies**, taken through the same steps (set up, import, invoice, bill, bank
 match, month close, reports, ask Flo):
