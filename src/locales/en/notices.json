@@ -350,5 +350,9 @@
   "ledgerHealth.newProblemBooks": "A new problem in the books",
   "ledgerHealth.newProblemsBooks": "{n} new problems in the books",
   "ledgerHealth.openDataHealthSeeFix": "Open Data Health to see and fix it.",
-  "ledgerHealth.openDataHealthSeeFix2": "Open Data Health to see and fix them."
+  "ledgerHealth.openDataHealthSeeFix2": "Open Data Health to see and fix them.",
+  "notice.1BankLineByRule": "1 bank line was recorded by a rule you approved",
+  "notice.bankLinesByRules": "{done} bank lines were recorded by rules you approved",
+  "notice.byRuleFindMore": "{named}; …. Under Entries, \"How it was entered\" finds them",
+  "notice.byRuleFind": "{named}. Under Entries, \"How it was entered\" finds them"
 }

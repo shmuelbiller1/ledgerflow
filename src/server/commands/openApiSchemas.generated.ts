@@ -27,6 +27,7 @@ export const COMMAND_INPUT_SCHEMA_NAMES = {
   "autorule.delete": "CommandInput_autorule_delete",
   "autorule.group": "CommandInput_autorule_group",
   "autorule.learn": "CommandInput_autorule_learn",
+  "autorule.recordalone": "CommandInput_autorule_recordalone",
   "autorule.recordhits": "CommandInput_autorule_recordhits",
   "autorule.reset": "CommandInput_autorule_reset",
   "autorule.update": "CommandInput_autorule_update",
