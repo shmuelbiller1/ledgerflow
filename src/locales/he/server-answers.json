@@ -2898,6 +2898,7 @@
   "partnerRecording.foreignCurrencyWithoutRateWaitsPerson": "עבודה במטבע אחר בלי שער חליפין ממתינה לאדם",
   "partnerRecording.noComparisonRateThatDayWaitsPerson": "לא נמצא שער חליפין להשוואה ליום הזה, ולכן היא ממתינה לאדם",
   "partnerRecording.rateMoreThanFivePercentAwayWaitsPerson": "שער החליפין רחוק ביותר מ-5 אחוזים מהשער של היום הזה, ולכן היא ממתינה לאדם",
+  "partnerRecording.correctionOwnWorkWaitsPerson": "שינוי עבודה שהחיבור הזה לא רשם בעצמו ממתין לאדם",
   "partnerRecording.listEachGroupOnce": "יש לרשום כל קבוצה פעם אחת",
   "agentPrepare.roleCannotRecordWork": "התפקיד של האדם הזה אינו יכול לרשום עבודה",
   "agentPrepare.ownerTurnedRecordingOffOrChangedLimit": "הבעלים כיבה את הרישום או שינה את המגבלה",

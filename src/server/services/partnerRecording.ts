@@ -24,8 +24,10 @@ import { summarizeAmounts, type PlanAccount } from '../commands/sandboxReviewPla
 import { convertMinorUnits } from '../../lib/currencyMinorUnits';
 import { dayRateOf } from './dayRateService';
 import {
-  DEFAULT_RECORDING_GROUPS, RECORDING_GROUPS, recordingCommandProblem, recordingGroupOf, recordingRuleOf, type RecordingGroup,
+  CORRECTION_OWN_WORK_WAIT, DEFAULT_RECORDING_GROUPS, RECORDING_GROUPS, recordingCommandProblem, recordingGroupOf, recordingRuleOf,
+  type CorrectionApp, type RecordingGroup,
 } from '../../lib/recordingRules';
+import { correctionOwnWorkProblem, correctionTargetProblem, readCorrectionEntriesForStep, type CorrectionRow } from './recordingCorrections';
 
 export type PartnerRecordingMode = 'record_alone' | 'through_app';
 
@@ -50,8 +52,19 @@ export function recordedTodayCents(grant: AgentGrantRecord, now: number): number
 
 /** The name is on the allowed list, and its input does not turn it into paying, a paid document or a correction. */
 export function partnerMayRecordCommand(command: string, input?: unknown): boolean {
-  if (input === undefined) return recordingRuleOf(command) === 'amount' || recordingRuleOf(command) === 'no_amount';
+  if (input === undefined) return recordingRuleOf(command) !== null;
   return recordingCommandProblem(command, input).ok;
+}
+
+/** Own-work refusal for one prepared correction, or null when the same connection recorded the target. */
+export async function correctionStepProblem(db: Firestore, workspaceId: string, step: StoredStep, app: CorrectionApp | undefined,
+  options: { skipMissing?: boolean } = {}): Promise<string | null> {
+  if (options.skipMissing) {
+    const read = await readCorrectionEntriesForStep(db, workspaceId, step);
+    if (read?.missing) return null;
+    return correctionOwnWorkProblem(read, app);
+  }
+  return correctionTargetProblem(db, workspaceId, step, app);
 }
 
 /** The exact effect the app shows the person. Any change to a step's wording, posting, amounts or state changes it. */
@@ -103,7 +116,52 @@ export interface RecordableAnswer { ok: boolean; reason?: string; convertedCents
 interface StepMoneyFacts { amountCents?: number; currency: string; rate?: number; paymentRate?: number; date?: string; problem?: string }
 
 /** Amount, currency, exchange rate and date of a prepared step, read from the same input the app sent. */
-async function stepMoneyFacts(db: Firestore, workspaceId: string, step: StoredStep, home: string, accounts: readonly PlanAccount[]): Promise<StepMoneyFacts> {
+const positiveCents = (value: unknown): number | undefined => typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.round(value) : undefined;
+const validExchangeRate = (value: unknown): number | undefined => typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined;
+
+function amountFromLines(lines: unknown): number | undefined {
+  if (!Array.isArray(lines)) return undefined;
+  let total = 0;
+  for (const raw of lines) {
+    const row = asObject(raw);
+    if (!row) continue;
+    if (typeof row.debitCents === 'number' && row.debitCents > 0) total += row.debitCents;
+    else if (typeof row.creditCents === 'number' && row.creditCents > 0) total += row.creditCents;
+    else if (typeof row.amountCents === 'number' && row.amountCents > 0) total += Math.round(row.amountCents);
+  }
+  return total > 0 ? total : undefined;
+}
+
+/** Amount, currency, exchange rate and date of a correction, from the change it makes or from the entry it touches. */
+function correctionMoneyFacts(step: StoredStep, rows: readonly CorrectionRow[], home: string): StepMoneyFacts {
+  const wrapper = asObject(step.input) ?? {};
+  const transaction = asObject(wrapper.transaction);
+  const replacement = asObject(wrapper.replacement);
+  const data = asObject(wrapper.data);
+  const first = rows[0]?.data ?? {};
+  const currency = text(transaction?.currency) || text(replacement?.currency) || text(data?.currency) || text(first.currency) || home;
+  const rate = validExchangeRate(transaction?.exchangeRate ?? replacement?.exchangeRate ?? data?.exchangeRate ?? first.exchangeRate);
+  const date = isoDate(transaction?.date) || isoDate(replacement?.date) || isoDate(data?.date) || isoDate(first.date)
+    || isoDate(step.preview.effectiveDate);
+  let amount = amountFromLines(transaction?.lines);
+  if (amount === undefined) amount = amountFromLines(replacement?.lines);
+  if (amount === undefined && data) amount = positiveCents(data.amountCents);
+  if (amount === undefined) {
+    const totals = rows
+      .map(row => positiveCents(row.data.totalAmountCents) ?? amountFromLines(row.data.lines))
+      .filter((value): value is number => value !== undefined);
+    if (totals.length > 0) {
+      amount = step.command === 'inventory.undodelivery' || step.command === 'journal.recategorize'
+        ? totals.reduce((sum, value) => sum + value, 0)
+        : Math.max(...totals);
+    }
+  }
+  return { ...(amount === undefined ? {} : { amountCents: amount }), currency, ...(rate === undefined ? {} : { rate }), ...(date ? { date } : {}) };
+}
+
+async function stepMoneyFacts(db: Firestore, workspaceId: string, step: StoredStep, home: string, accounts: readonly PlanAccount[],
+  correctionRows?: readonly CorrectionRow[]): Promise<StepMoneyFacts> {
+  if (correctionRows) return correctionMoneyFacts(step, correctionRows, home);
   const wrapper = asObject(step.input) ?? {};
   const docKey = step.command === 'bill.create' ? 'bill'
     : step.command === 'invoice.create' || step.command === 'estimate.convert' ? 'invoice'
@@ -191,7 +249,7 @@ async function stepMoneyFacts(db: Firestore, workspaceId: string, step: StoredSt
 }
 
 export type DayRateLookup = (currency: string, home: string, date: string) => Promise<number | undefined>;
-export interface RecordRuleOptions { now?: number; dayRate?: DayRateLookup; groups?: readonly RecordingGroup[] | null }
+export interface RecordRuleOptions { now?: number; dayRate?: DayRateLookup; groups?: readonly RecordingGroup[] | null; app?: CorrectionApp }
 
 /**
  * Inside the owner's limits: an allowed name, an amount that is known (or a name in the no-amount list), a checked
@@ -209,11 +267,20 @@ export async function stepMayRecordAlone(db: Firestore, workspaceId: string, hom
   if (!rule) return { ok: false, reason: 'This kind of work always waits for a person' };
   const problem = recordingCommandProblem(step.command, step.input);
   if (!problem.ok) return { ok: false, reason: problem.reason };
+  let correctionRows: readonly CorrectionRow[] | undefined;
+  if (rule === 'correction') {
+    if (!options.app?.appId) return { ok: false, reason: CORRECTION_OWN_WORK_WAIT };
+    const read = await readCorrectionEntriesForStep(db, workspaceId, step);
+    const ownWork = correctionOwnWorkProblem(read, options.app);
+    if (ownWork) return { ok: false, reason: ownWork };
+    correctionRows = read?.entries ?? [];
+    if (step.command === 'time.update') return { ok: true, convertedCents: 0 };
+  }
   if (rule === 'no_amount') {
     if (await partyIsNew(db, workspaceId, step)) return { ok: false, reason: 'A new customer or vendor always waits for a person' };
     return { ok: true, convertedCents: 0 };
   }
-  const facts = await stepMoneyFacts(db, workspaceId, step, home, accounts);
+  const facts = await stepMoneyFacts(db, workspaceId, step, home, accounts, correctionRows);
   if (facts.problem) return { ok: false, reason: facts.problem };
   if (!facts.amountCents) return { ok: false, reason: 'No amount was found for this work, so it waits for a person' };
   let convertedCents = facts.amountCents;

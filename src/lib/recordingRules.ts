@@ -4,6 +4,7 @@
  *
  * A new kind of work is never on these lists by itself. Everything not named here waits for a person.
  */
+import { entryOriginOf } from './entryOrigin';
 export const RECORDING_GROUPS = ['sales', 'bills', 'payments', 'bankEntries', 'stock', 'projects', 'details'] as const;
 export type RecordingGroup = typeof RECORDING_GROUPS[number];
 
@@ -26,15 +27,84 @@ export const RECORDING_ALLOWED_WITHOUT_AMOUNT = [
 ] as const;
 
 /**
- * Corrections may record only on what the same connection recorded and no person changed since.
- * The own-work check inside the saving transaction is left for the next PR, so these names wait today.
+ * Corrections may record only on what the same connection recorded itself. The target record is read and checked
+ * inside the saving transaction, so a person's entry or another app's entry waits for a person.
  */
 export const RECORDING_CORRECTION_COMMANDS = [
   'bill.update', 'invoice.update', 'creditnote.update', 'vendorcredit.update',
   'journal.edit', 'journal.recategorize', 'journal.reverse', 'inventory.undodelivery', 'time.update',
 ] as const;
 
+/** The sentence a person reads when a correction targets work this connection did not record. */
+export const CORRECTION_OWN_WORK_WAIT = 'Changing work this connection did not record itself waits for a person';
+
 export type RecordingRule = 'amount' | 'no_amount' | 'correction';
+
+export interface CorrectionApp {
+  /** the connection's id (`agentGrants` id), so two connections with one name stay apart */
+  appId?: string;
+  /** the name the connection showed when it recorded the work, used only when an older origin has no id */
+  app?: string;
+}
+
+export interface CorrectionTargets {
+  /** ledger entries named by their own id */
+  entryIds?: string[];
+  /** a posted document whose live ledger postings are corrected */
+  document?: { collection: 'invoices' | 'bills' | 'creditNotes' | 'vendorCredits'; id: string; metadataKey: string };
+  /** the delivery entries of one order and delivery */
+  delivery?: { orderId: string; deliveryId: string };
+  /** a time entry stored as a document */
+  timeEntryId?: string;
+}
+
+/** The record(s) a correction touches, from the command name and its input. Null when the command is not a correction. */
+export function correctionTargetOf(command: string, input: unknown): CorrectionTargets | null {
+  if (!CORRECTION.has(command)) return null;
+  const wrapper = objectOf(input) ?? {};
+  if (command === 'journal.edit' || command === 'journal.reverse') {
+    const id = text(wrapper.id);
+    return id ? { entryIds: [id] } : null;
+  }
+  if (command === 'journal.recategorize') {
+    const changes = Array.isArray(wrapper.changes) ? wrapper.changes : [];
+    const ids = changes.map(row => text(objectOf(row)?.id)).filter(Boolean);
+    return ids.length ? { entryIds: [...new Set(ids)] } : null;
+  }
+  const documents: Record<string, { collection: 'invoices' | 'bills' | 'creditNotes' | 'vendorCredits'; metadataKey: string }> = {
+    'invoice.update': { collection: 'invoices', metadataKey: 'invoiceId' },
+    'bill.update': { collection: 'bills', metadataKey: 'billId' },
+    'creditnote.update': { collection: 'creditNotes', metadataKey: 'creditNoteId' },
+    'vendorcredit.update': { collection: 'vendorCredits', metadataKey: 'vendorCreditId' },
+  };
+  const doc = documents[command];
+  if (doc) {
+    const id = text(wrapper.id);
+    return id ? { document: { ...doc, id } } : null;
+  }
+  if (command === 'inventory.undodelivery') {
+    const orderId = text(wrapper.orderId); const deliveryId = text(wrapper.deliveryId);
+    return orderId && deliveryId ? { delivery: { orderId, deliveryId } } : null;
+  }
+  if (command === 'time.update') {
+    const entryId = text(wrapper.entryId);
+    return entryId ? { timeEntryId: entryId } : null;
+  }
+  return null;
+}
+
+/**
+ * Why an entry cannot be corrected by this connection, or null when this connection recorded it itself.
+ * A person's entry, an unrecorded entry and another app's entry all wait.
+ */
+export function correctionOriginProblem(entry: { entryOrigin?: unknown } | null | undefined, app: CorrectionApp | undefined): string | null {
+  const origin = entryOriginOf(entry);
+  if (!origin || origin.via !== 'app_record') return CORRECTION_OWN_WORK_WAIT;
+  const sameConnection = origin.appId
+    ? Boolean(app?.appId && origin.appId === app.appId)
+    : Boolean(app?.app && origin.app === app.app);
+  return sameConnection ? null : CORRECTION_OWN_WORK_WAIT;
+}
 
 export const RECORDING_GROUP_OF_COMMAND: Readonly<Record<string, RecordingGroup>> = {
   'invoice.create': 'sales', 'creditnote.create': 'sales', 'estimate.save': 'sales', 'estimate.convert': 'sales',
@@ -78,7 +148,6 @@ export interface RecordingCommandProblem { ok: boolean; reason?: string }
 export function recordingCommandProblem(command: string, input: unknown): RecordingCommandProblem {
   const rule = recordingRuleOf(command);
   if (!rule) return { ok: false, reason: 'This kind of work always waits for a person' };
-  if (rule === 'correction') return { ok: false, reason: 'Changing work this connection recorded earlier waits for a person until the own-work check is built' };
   const wrapper = objectOf(input) ?? {};
   if (command === 'bill.create' || command === 'invoice.create') {
     const doc = objectOf(wrapper[command === 'bill.create' ? 'bill' : 'invoice']) ?? {};

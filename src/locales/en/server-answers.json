@@ -2898,6 +2898,7 @@
   "partnerRecording.foreignCurrencyWithoutRateWaitsPerson": "Work in another currency without an exchange rate waits for a person",
   "partnerRecording.noComparisonRateThatDayWaitsPerson": "No exchange rate to compare with was found for that day, so it waits for a person",
   "partnerRecording.rateMoreThanFivePercentAwayWaitsPerson": "The exchange rate is more than 5 percent from that day’s rate, so it waits for a person",
+  "partnerRecording.correctionOwnWorkWaitsPerson": "Changing work this connection did not record itself waits for a person",
   "partnerRecording.listEachGroupOnce": "List each group once",
   "agentPrepare.roleCannotRecordWork": "This person’s role cannot record work",
   "agentPrepare.ownerTurnedRecordingOffOrChangedLimit": "The owner turned recording off or changed its limit",

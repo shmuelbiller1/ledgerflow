@@ -1,6 +1,7 @@
 import { isWorkspaceMemberData, type Firestore, type Transaction as FirestoreTransaction } from '../db/firestore';
 import { workspaceRole } from '../../lib/periodLock';
 import { RATES_KIND, ratesProblem, TIME_KIND, timeProblem, type TimeEntry, type TimeInput, type TimeRates, type TimeStatus } from '../../lib/timeEntries';
+import { currentEntryOrigin } from '../utils/entryOriginContext';
 import { writeServerAuditLog } from './auditLogService';
 import { notify } from './notificationService';
 
@@ -57,7 +58,7 @@ export async function logTime(db: Firestore, input: Actor & { entry: TimeInput &
   if (person !== input.uid && !APPROVERS.includes(role)) throw new TimeError(403, 'Only owners and accountants log time for someone else');
   if (!people.includes(person)) throw new TimeError(400, 'That person is not in this workspace');
   const ref = db.collection('documents').doc();
-  const entry: Omit<TimeEntry, 'id'> = { kind: TIME_KIND, workspaceId: input.workspaceId, person, ...fieldsOf(input.entry), status: 'open', createdAt: new Date().toISOString() };
+  const entry: Omit<TimeEntry, 'id'> = { kind: TIME_KIND, workspaceId: input.workspaceId, person, ...fieldsOf(input.entry), status: 'open', createdAt: new Date().toISOString(), entryOrigin: currentEntryOrigin() };
   await ref.set(entry);
   return { ...entry, id: ref.id };
 }
@@ -227,6 +228,7 @@ export async function logTimeInTransaction(
     ...fieldsOf(input.entry),
     status: 'open',
     createdAt: new Date().toISOString(),
+    entryOrigin: currentEntryOrigin(),
   };
   tx.create(ref, entry);
   return { ...entry, id: ref.id };

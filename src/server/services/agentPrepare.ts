@@ -24,14 +24,16 @@ import type { Runner } from '../db/pg/sql';
 import { stepRisk } from '../commands/sandboxStepCommands';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { bookCurrencyFrom } from '../../lib/bookCurrency';
-import { draftEffectHash, partnerChartAccounts, partnerRecordingGroups, partnerRecordingLimit, recordedTodayCents, recordingDay, stepMayRecordAlone, type PartnerRecordingMode } from './partnerRecording';
+import { correctionStepProblem, draftEffectHash, partnerChartAccounts, partnerRecordingGroups, partnerRecordingLimit, recordedTodayCents, recordingDay, stepMayRecordAlone, type PartnerRecordingMode } from './partnerRecording';
+import { correctionTargetProblemWithRunner } from './recordingCorrections';
+import { CORRECTION_OWN_WORK_WAIT } from '../../lib/recordingRules';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { draftableCommands, findAssistantCommands } from './agentOperations';
 import { canonicalJson, chooseProposalSandbox, parseIdempotencyKey, requirePartnerWriter, sha256 } from './agentPartner';
 import { cutLongNumbers } from './partnerRecordView';
 import { tellWaiting } from './agentWaiting';
 import { isSensitiveKey } from './sandboxTools';
-import { recordingGroupOf } from '../../lib/recordingRules';
+import { recordingGroupOf, recordingRuleOf } from '../../lib/recordingRules';
 import type { PartnerDraftStep, PartnerDraftView, PartnerStatusView, PartnerWorkKind } from '../../lib/agentPartnerContract';
 
 /** Every area an outside assistant may prepare, and the kind of work it is. An area that is not here is not for it. */
@@ -248,9 +250,16 @@ async function recordPreparedSteps(db: Firestore, context: AgentGrantContext, li
       }
       const freshGroups = partnerRecordingGroups(fresh);
       for (const id of chunk) {
-        const group = recordingGroupOf(review.steps.find(step => step.id === id)?.command ?? '');
+        const step = review.steps.find(row => row.id === id);
+        const group = recordingGroupOf(step?.command ?? '');
         if (!group || !freshGroups.includes(group)) {
           throw new AgentGrantRefused('This group of work waits for a person', 409, 'OUTSIDE_LIMITS');
+        }
+        // A correction touches only the connection's own work; the target is read again in this transaction.
+        if (step && recordingRuleOf(step.command) === 'correction') {
+          const problem = await correctionTargetProblemWithRunner(db, runner, context.workspaceId, step,
+            { appId: live.id, app: live.clientName });
+          if (problem) throw new AgentGrantRefused(problem, 409, 'OUTSIDE_LIMITS');
         }
       }
       const day = recordingDay(now);
@@ -358,9 +367,10 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
       const converted = new Map<string, number>();
       const accounts = await partnerChartAccounts(db, context.workspaceId);
       const groups = partnerRecordingGroups(live);
+      const app = { appId: live.id, app: live.clientName };
       for (const step of freshSteps) {
         if (step.state !== 'pending') continue;
-        const answer = await stepMayRecordAlone(db, context.workspaceId, home, step, limit, accounts, { now, groups });
+        const answer = await stepMayRecordAlone(db, context.workspaceId, home, step, limit, accounts, { now, groups, app });
         if (answer.ok) { allowed.add(step.id); converted.set(step.id, answer.convertedCents ?? 0); }
       }
       const ids = dailyAllowedIds(recordableIds(fresh, allowed), limit, live, converted, now);
@@ -422,19 +432,32 @@ export async function partnerRecordDraft(db: Firestore, context: AgentGrantConte
     throw new AgentGrantRefused('The prepared work changed since it was shown. Show it again before recording.', 409, 'DRAFT_CHANGED',
       { draft: draftView(context, { ...draft, effectHash: reviewedHash }, mine, false) });
   }
+  const app = { appId: live.id, app: live.clientName };
+  // A correction of a person's entry or another app's entry waits for a person before any rebuild or save.
+  for (const step of mine) {
+    if (step.state !== 'pending' && step.state !== 'needs-recheck') continue;
+    // Missing targets may be created by an earlier step of the same draft; the record loop below waits for those.
+    const problem = await correctionStepProblem(db, context.workspaceId, step, app, { skipMissing: true });
+    if (problem) {
+      throw new AgentGrantRefused(problem, 409, 'OUTSIDE_LIMITS',
+        { draft: draftView(context, { ...draft, effectHash: currentHash }, mine, false) });
+    }
+  }
   const allowed = new Set<string>();
   const converted = new Map<string, number>();
   const accounts = await partnerChartAccounts(db, context.workspaceId);
   const groups = partnerRecordingGroups(live);
+  let ownWorkRefusal: string | undefined;
   for (const step of mine) {
     if (step.state !== 'pending' && step.state !== 'needs-recheck') continue;
-    const answer = await stepMayRecordAlone(db, context.workspaceId, home, step, limit, accounts, { now, groups });
+    const answer = await stepMayRecordAlone(db, context.workspaceId, home, step, limit, accounts, { now, groups, app });
     if (answer.ok) { allowed.add(step.id); converted.set(step.id, answer.convertedCents ?? 0); }
+    else if (answer.reason === CORRECTION_OWN_WORK_WAIT) ownWorkRefusal = answer.reason;
   }
   const ids = dailyAllowedIds(recordableIds(fresh, allowed), limit, live, converted, now);
   if (!ids.length) {
     if (mine.every(step => !isUnresolved(step))) return draftView(context, draft, mine, false);
-    throw new AgentGrantRefused('This work is outside the owner’s limits. It waits as a draft for a person.', 409, 'OUTSIDE_LIMITS',
+    throw new AgentGrantRefused(ownWorkRefusal ?? 'This work is outside the owner’s limits. It waits as a draft for a person.', 409, 'OUTSIDE_LIMITS',
       { draft: draftView(context, { ...draft, effectHash: currentHash }, mine, false) });
   }
   try {

@@ -10,7 +10,7 @@ import type { RecordingLimit } from '../lib/scheduledWork';
 import { recordingLimitOn } from '../lib/scheduledWork';
 import { convertMinorUnits } from '../lib/currencyMinorUnits';
 import {
-  RECORDING_ALLOWED_WITHOUT_AMOUNT, RECORDING_ALLOWED_WITH_AMOUNT, RECORDING_CORRECTION_COMMANDS,
+  CORRECTION_OWN_WORK_WAIT, RECORDING_ALLOWED_WITHOUT_AMOUNT, RECORDING_ALLOWED_WITH_AMOUNT, RECORDING_CORRECTION_COMMANDS,
   recordingGroupOf, recordingRuleOf,
 } from '../lib/recordingRules';
 import { partnerMayRecordCommand, stepMayRecordAlone, agentRecordingSchema, nextAgentRecordingSwitch } from '../server/services/partnerRecording';
@@ -33,6 +33,12 @@ const records = new Map<string, Record<string, unknown>>([
   ['bills/bill_usd150', { workspaceId: 'ws_1', currency: 'USD', exchangeRate: 150 }],
   ['invoices/inv_usd0306', { workspaceId: 'ws_1', currency: 'USD', exchangeRate: 0.306 }],
   ['bills/bill_usd0306', { workspaceId: 'ws_1', currency: 'USD', exchangeRate: 0.306 }],
+  ['transactions/tx_own', { workspaceId: 'ws_1', currency: HOME, totalAmountCents: 3000, date: '2026-03-20',
+    entryOrigin: { via: 'app_record', appId: 'grant_1', app: 'App', through: 'App', switchedOnBy: 'owner' } }],
+  ['transactions/tx_person', { workspaceId: 'ws_1', currency: HOME, totalAmountCents: 3000, date: '2026-03-20',
+    entryOrigin: { via: 'person' } }],
+  ['transactions/tx_other', { workspaceId: 'ws_1', currency: HOME, totalAmountCents: 3000, date: '2026-03-20',
+    entryOrigin: { via: 'app_record', appId: 'grant_2', app: 'App', through: 'App', switchedOnBy: 'owner' } }],
 ]);
 const db = {
   collection: (name: string) => ({
@@ -119,10 +125,30 @@ describe('recording rules (docs/PLAN.md §21)', () => {
       assert.equal(recordingRuleOf(name), null, name);
       assert.equal(partnerMayRecordCommand(name), false, name);
     }
-    // one correction (undo) name per group waits until the own-work check is built
+    // a correction name is allowed in its group now; the own-work check runs when a connection records it
     for (const name of ['invoice.update', 'bill.update', 'journal.reverse', 'inventory.undodelivery', 'time.update']) {
-      assert.equal(partnerMayRecordCommand(name), false, name);
+      assert.equal(partnerMayRecordCommand(name), true, name);
     }
+  });
+
+  test('a correction records only the same connection’s own entry; a person’s or another app’s entry waits', async () => {
+    const app = { appId: 'grant_1', app: 'App' };
+    const edit = (id: string) => step('journal.edit', { id, partialUpdate: { notes: 'checked' } });
+    assert.equal(partnerMayRecordCommand('journal.edit', edit('tx_own').input), true);
+    const own = await stepMayRecordAlone(db, 'ws_1', HOME, edit('tx_own'), limit(), [], { dayRate: dayRate(1), app });
+    assert.equal(own.ok, true, own.reason);
+    assert.equal(own.convertedCents, 3000);
+    const person = await stepMayRecordAlone(db, 'ws_1', HOME, edit('tx_person'), limit(), [], { dayRate: dayRate(1), app });
+    assert.equal(person.ok, false);
+    assert.equal(person.reason, CORRECTION_OWN_WORK_WAIT);
+    const other = await stepMayRecordAlone(db, 'ws_1', HOME, edit('tx_other'), limit(), [], { dayRate: dayRate(1), app });
+    assert.equal(other.ok, false);
+    assert.equal(other.reason, CORRECTION_OWN_WORK_WAIT, 'the same name on another connection is still another app');
+    const noApp = await stepMayRecordAlone(db, 'ws_1', HOME, edit('tx_own'), limit(), [], { dayRate: dayRate(1) });
+    assert.equal(noApp.ok, false);
+    assert.equal(noApp.reason, CORRECTION_OWN_WORK_WAIT);
+    const offGroup = await stepMayRecordAlone(db, 'ws_1', HOME, edit('tx_own'), limit(), [], { dayRate: dayRate(1), app, groups: ['sales'] });
+    assert.equal(offGroup.ok, false, 'the correction still needs its own group turned on');
   });
 
   test('each allowed amount name records inside the limit and waits above it', async () => {
