@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { labelsDiffer } from '../../lib/assetTransfer';
 import { ensureDimensionNodesInMap } from '../../lib/dimensionNodeActions';
@@ -13,6 +14,7 @@ import { LineLabels } from '../common/LineLabels';
 /** The labels (branch, project…) a person's pay is posted under by each pay run. Optional: with none, pay carries no label. */
 export function EmployeeLabelsCell({ employee, canWrite }: { employee: Employee; canWrite: boolean }) {
   const t = useArea(hrWords);
+  useLedgerCollections('employees');
   const nodes = useLedgerStore(s => s.dimensionNodes);
   const employees = useLedgerStore(s => s.employees);
   const setEmployees = useLedgerStore(s => s.setEmployees);
