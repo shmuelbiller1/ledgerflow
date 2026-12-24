@@ -174,4 +174,41 @@ describe('#1470 D11/D14/D15: AI allowance, budget expiry and exhausted-quota rec
       await db.collection('workspaces').doc(staleWs).delete().catch(() => undefined);
     }
   });
+
+  it('a lapsed own reservation does not count against the model-turn limit of its own run', async () => {
+    const now = new Date();
+    const turnWs = `${ws}_turn`;
+    const turnOwner = `owner_${tag}_turn`;
+    try {
+      await db.collection('workspaces').doc(turnWs).set({
+        id: turnWs, uid: turnOwner, name: 'Lapsed turn books', plan: 'free', currency: 'USD', timezone: 'UTC', maxAssistantModelTurns: 1,
+      });
+      const staleTraceId = `trace-d1115-turn-${tag}`;
+      await db.collection('billingLedgerTraces').doc(staleTraceId).set({
+        id: staleTraceId, workspaceId: turnWs, uid: turnOwner, algorithmName: 'ASSISTANT_TURN',
+        timestamp: new Date(now.getTime() - 11 * 60 * 1000).toISOString(), calls: [],
+        assistantTurn: { reserved: true, path: 'model', modelCalls: 1, inputTokens: 0, outputTokens: 0, costCents: 0, ok: false },
+        aiCredits: 15,
+      });
+      const documentId = `d1115_turn_${tag}`;
+      await addNoTextFile(turnWs, documentId);
+      const started = await startEvidenceIntakeRun(db, {
+        workspaceId: turnWs, actorUser: { uid: turnOwner, email: `${turnOwner}@example.test` } as never,
+        documentIds: [documentId], idempotencyKey: `d1115-turn-${tag}`, now,
+      });
+      const runRef = db.collection('agentRuns').doc(started.run.id);
+      await runRef.update({ reservationId: staleTraceId, usageSettled: false });
+      await drainBackgroundJobs(db, { workspaceId: turnWs, workerId: `worker-d1115-turn-${tag}`, now: () => new Date(now.getTime() + 150_000) });
+      const raw = (await runRef.get()).data() as Record<string, unknown>;
+      assert.notEqual(raw.status, 'failed', 'the lapsed own reservation does not use up the model-turn limit');
+      assert.notEqual(raw.lastErrorCode, AI_BUDGET_EXPIRED);
+      assert.equal(raw.status, 'succeeded');
+    } finally {
+      await db.pool.query(`delete from ${db.tableSource('billingLedgerTraces')} where workspace_id = $1`, [turnWs]).catch(() => undefined);
+      await db.pool.query(`delete from ${db.tableSource('backgroundJobs')} where workspace_id = $1`, [turnWs]).catch(() => undefined);
+      await db.pool.query(`delete from ${db.tableSource('agentRuns')} where workspace_id = $1`, [turnWs]).catch(() => undefined);
+      await db.pool.query(`delete from ${db.tableSource('documents')} where workspace_id = $1`, [turnWs]).catch(() => undefined);
+      await db.collection('workspaces').doc(turnWs).delete().catch(() => undefined);
+    }
+  });
 });

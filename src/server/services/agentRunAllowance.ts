@@ -25,16 +25,17 @@ export async function expireAgentRunBudget(
   if (!usage) return null;
   const own = (await db.collection('billingLedgerTraces').doc(run.reservationId).get()).data() as
     { aiCredits?: unknown; timestamp?: unknown; assistantTurn?: { reserved?: unknown } } | undefined;
-  // Match assistantUsage's month and hold-expiry predicates: a previous-month or lapsed reservation is
-  // already excluded from usage, so subtracting it again would erase other people's use.
+  // assistantUsage counts a row's model turn for the whole month, including a lapsed reservation,
+  // but counts the reservation's credit hold only while it has not lapsed. Subtract the own model turn
+  // whenever it is in this month; subtract the own credit hold only while it is still counted there.
   const ownTimestamp = typeof own?.timestamp === 'string' ? own.timestamp : '';
-  const ownCounted = own?.assistantTurn?.reserved === true &&
-    ownTimestamp.slice(0, 7) === usage.month &&
+  const ownInMonth = own?.assistantTurn?.reserved === true && ownTimestamp.slice(0, 7) === usage.month;
+  const ownHoldCounted = ownInMonth &&
     ownTimestamp >= new Date(now.getTime() - ASSISTANT_HOLD_LAPSES_AFTER_MS).toISOString();
-  const ownHold = ownCounted && Number.isFinite(Number(own?.aiCredits)) ? Math.max(0, Number(own?.aiCredits)) : 0;
+  const ownHold = ownHoldCounted && Number.isFinite(Number(own?.aiCredits)) ? Math.max(0, Number(own?.aiCredits)) : 0;
   const withoutOwn = {
     ...usage,
-    modelTurns: Math.max(0, usage.modelTurns - (ownCounted ? 1 : 0)),
+    modelTurns: Math.max(0, usage.modelTurns - (ownInMonth ? 1 : 0)),
     credits: usage.credits ? { ...usage.credits, used: Math.max(0, usage.credits.used - ownHold) } : undefined,
   };
   const refusal = assistantLimitRefusal(withoutOwn);
