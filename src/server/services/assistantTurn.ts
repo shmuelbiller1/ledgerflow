@@ -149,15 +149,15 @@ function callBillableCostCents(trace: AiCallTrace): number {
   return Math.max(table, provider);
 }
 
-/** Billable API cost in US cents: per-call resolved in turnMetric; fallback resolves each known successful call
- * separately for older/manual metrics. Failed turns or calls cost nothing. */
+/** Billable API cost in US cents: per-call resolved in turnMetric; fallback uses only the rate-table estimate of
+ * a successful metric (providerCostCents may include failed calls, so it is not used here). Failed turns or calls
+ * cost nothing. */
 function billableCostCents(metric: AssistantTurnMetric, traces?: readonly AiCallTrace[]): number {
   if (typeof metric.billableCostCents === 'number' && Number.isFinite(metric.billableCostCents) && metric.billableCostCents >= 0) return metric.billableCostCents;
   if (traces?.length) return traces.reduce((sum, t) => sum + callBillableCostCents(t), 0);
   if (!metric.ok) return 0;
-  const full = Number(metric.costCents), known = Number(metric.knownCostCents), provider = Number(metric.providerCostCents);
-  const priced = Number.isFinite(full) && full > 0 ? full : Number.isFinite(known) && known > 0 ? known : 0;
-  return Math.max(priced, Number.isFinite(provider) && provider > 0 ? provider : 0);
+  const full = Number(metric.costCents), known = Number(metric.knownCostCents);
+  return Number.isFinite(full) && full > 0 ? full : Number.isFinite(known) && known > 0 ? known : 0;
 }
 
 /** Stores one turn's metric with the other AI traces. Only the metric: no question or answer text. */
@@ -185,8 +185,9 @@ export async function recordAssistantTurn(db: Firestore, workspaceId: string, ui
         if (!reserved) {
           if (row.settlementState !== 'partial') return; // an already settled replay is a no-op
           // A partial row is not a free turn. Pricing completeness is checked separately from success:
-          // only a fully priced replay may replace the known spend; an unpriced (for example failed)
-          // replay must keep it until a real priced answer arrives.
+          // a failed or unpriced replay must keep the known spend and any open hold until a genuinely
+          // priced successful answer arrives.
+          if (!metric.ok) return;
           if (!priced || creditMarkup === undefined) return;
           t.set(ref, { ...row, ...update, aiCredits: creditsForCostCents(billableCostCents(metric, traces), creditMarkup),
             creditHold: 0, settlementState: 'settled' });

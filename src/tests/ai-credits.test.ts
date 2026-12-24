@@ -2,6 +2,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { aiCreditBalance, creditsForCostCents, markupFor, settleCredits, DEFAULT_AI_MARKUP, PLAN_AI_CREDITS, RESERVED_TURN_CREDITS, AI_CREDIT_PACKS, allocatePurchasedAiCredits, matchingPaidAiPack } from '../lib/aiCredits';
 import { assistantLimitRefusal, type AssistantUsage } from '../server/middleware/planCapacity';
+import type { ModelClient } from '../server/services/assistantTurn';
 
 describe('AI credits', () => {
   test('price is cost plus 20% markup, 1 credit = $0.001, exact for tiny calls, nothing for free answers', () => {
@@ -344,6 +345,78 @@ describe('AI credits against the database', { skip: !dbUrl && 'LF_TEST_DATABASE_
       const usage = await assistantUsage(db, workspaceId);
       assert.equal(usage?.unpricedTurns, 1);
       assert.equal(usage?.credits?.used, 0);
+    } finally {
+      await cleanup();
+    }
+  });
+
+  test('a strong-model retry charges both successful calls when one is table-priced and one is provider-only', async () => {
+    const { db, workspaceId, ws, assistantUsage, reserveAssistantModelTurn, recordAssistantTurn, cleanup } = await setupWorkspace('ws-fallback-both');
+    const { answerTurn } = await import('../server/services/assistantRouter');
+    try {
+      // The simple answer states an amount no tool result explains, so the strong model retries.
+      // The first call is priced by the table at 5c; the retry succeeds with provider cost 4c only.
+      const client: ModelClient = { models: { generateContent: async req => req.model === 'gemini-2.5-flash'
+        ? { text: 'The total is $999.', usageMetadata: { promptTokenCount: 0, candidatesTokenCount: 20_000 } }
+        : { text: 'No amount is available.', providerCostCents: 4 } } };
+      const turn = await answerTurn({ client, model: 'gemini-2.5-flash', systemPrompt: 's', question: 'Explain my totals',
+        currency: 'USD', tools: [], callTool: async () => ({}),
+        modelRule: { choose: () => ({ tier: 'simple', model: 'gemini-2.5-flash', reason: 'simple' }), strong: 'provider-only' } });
+      assert.equal(turn.metric.modelCalls, 2);
+      assert.equal(turn.metric.modelReason, 'figure-check-failed');
+      assert.equal(turn.metric.billableCostCents, 9, '5c table-priced first call + 4c provider-only successful retry');
+      const held = await reserveAssistantModelTurn(db, workspaceId, 'u1', ws);
+      assert.ok('id' in held);
+      await recordAssistantTurn(db, workspaceId, 'u1', turn.metric, held.id, 0.2, 'sandbox', turn.traces);
+      const row = (await db.collection('billingLedgerTraces').doc(held.id).get()).data()!;
+      assert.ok(Math.abs(row.aiCredits - 108) < 1e-9, `9c at 20% markup is 108 credits, got ${row.aiCredits}`);
+      assert.ok(Math.abs((await assistantUsage(db, workspaceId))!.credits!.used - 108) < 1e-6);
+    } finally {
+      await cleanup();
+    }
+  });
+
+  test('a failed zero-price replay cannot erase a partial settlement', async () => {
+    const { db, workspaceId, ws, assistantUsage, reserveAssistantModelTurn, recordAssistantTurn, turnMetric, cleanup } = await setupWorkspace('ws-partial-zero-replay');
+    try {
+      const held = await reserveAssistantModelTurn(db, workspaceId, 'u1', ws);
+      assert.ok('id' in held);
+      const partial = turnMetric({ path: 'model', traces: [
+        { model: 'priced', inputTokens: 10, outputTokens: 10, ms: 1, ok: true, costCents: 3 },
+        { model: 'unpriced', inputTokens: 10, outputTokens: 0, ms: 1, ok: true, tokenUsageIncomplete: true },
+      ], toolsOffered: 0, toolsCalled: [], answerMs: 2, totalMs: 2, ok: true });
+      await recordAssistantTurn(db, workspaceId, 'u1', partial, held.id, 0.2, 'sandbox');
+      let row = (await db.collection('billingLedgerTraces').doc(held.id).get()).data()!;
+      assert.equal(row.settlementState, 'partial');
+      assert.ok(Math.abs(row.aiCredits - 36) < 1e-9, '3c successful call at 20% markup is 36 credits');
+      const failedZero = turnMetric({ path: 'model', traces: [
+        { model: 'failed', inputTokens: 10, outputTokens: 0, ms: 1, ok: false, costCents: 0 },
+      ], toolsOffered: 0, toolsCalled: [], answerMs: 1, totalMs: 1, ok: false });
+      assert.equal(failedZero.costCents, 0);
+      assert.equal(failedZero.billableCostCents, 0);
+      await recordAssistantTurn(db, workspaceId, 'u1', failedZero, held.id, 0.2, 'sandbox');
+      row = (await db.collection('billingLedgerTraces').doc(held.id).get()).data()!;
+      assert.equal(row.settlementState, 'partial', 'the partial row is kept');
+      assert.ok(Math.abs(row.aiCredits - 36) < 1e-9, 'the known spend is preserved');
+      assert.equal(row.assistantTurn.reserved, undefined);
+      assert.ok(Math.abs((await assistantUsage(db, workspaceId))!.credits!.used - 36) < 1e-6);
+    } finally {
+      await cleanup();
+    }
+  });
+
+  test('a manual successful metric without traces charges only its successful-call cost, not provider cost that may include failed calls', async () => {
+    const { db, workspaceId, ws, reserveAssistantModelTurn, recordAssistantTurn, cleanup } = await setupWorkspace('ws-success-only-cost');
+    try {
+      const held = await reserveAssistantModelTurn(db, workspaceId, 'u1', ws);
+      assert.ok('id' in held);
+      await recordAssistantTurn(db, workspaceId, 'u1', {
+        path: 'model', modelCalls: 1, inputTokens: 10, outputTokens: 0, cachedInputTokens: 0,
+        toolsOffered: 0, toolsCalled: [], toolCacheHits: 0, answerMs: 1, totalMs: 1,
+        costCents: 5, providerCostCents: 9, ok: true,
+      }, held.id, 0.2, 'sandbox');
+      const row = (await db.collection('billingLedgerTraces').doc(held.id).get()).data()!;
+      assert.ok(Math.abs(row.aiCredits - 60) < 1e-9, `5c at 20% markup is 60 credits, got ${row.aiCredits}`);
     } finally {
       await cleanup();
     }
