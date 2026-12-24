@@ -2903,7 +2903,6 @@
   "floTurn.inputNotAccepted": "No se preparó nada: la entrada no se aceptó. {error}",
   "floTurn.notDraftedBill": "No se preparó nada: {billPaidBeforeApproval}",
   "floTurn.notDraftedWhen": "No se preparó nada: {when}",
-  "floTurn.liveReports": "Los informes: profit-and-loss {labels}; balance-sheet {endDate} (sus cuentas son IDs: lee sus nombres en chartAccounts); by-label {endDate2}, la cuenta de pérdidas y ganancias en paralelo para cada valor de una etiqueta, como cada sucursal; budget-actual-periods {budgetId}, un presupuesto cada vez: enumera cada budgetId, así que pregunta otra vez con el correcto; inventory-details {endDate3}, cantidad y valor de cada artículo en existencias (startDate 1900-01-01 también da la cantidad en cada ubicación); party-aging {dueTo}, quién debe cuánto, cuántas facturas o facturas de proveedor están abiertas o vencidas, y para cada una sus días de vencimiento y lo que sigue abierto en la moneda de los libros (para lo que vence entre dos días da dueFrom y dueTo: openTotal y openDocumentCount son entonces la respuesta, incluidas las pagadas en parte); aging {or}, solo los totales por antigüedad, a fecha de hoy",
   "floTurn.moreThanOneAccount": "No se preparó nada aún: los libros tienen más de una cuenta bancaria o de caja, y la persona no parece haber nombrado «{name}»",
   "floTurn.invalidBatch": "No se preparó nada: lote no válido. Da de 1 a 50 pasos con un comando y su entrada",
   "floTurn.batchCommandUnavailable": "No se preparó nada: un comando de este lote no está disponible para el asistente",

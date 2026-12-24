@@ -61,7 +61,6 @@
   "commandPortal.qboMigrationWizard": "Asistente de migración de QBO",
   "commandPortal.quickEntry": "Entrada rápida",
   "commandPortal.statementImporter": "Importador de extractos",
-  "commandPortal.systemArchitecture": "Arquitectura del sistema",
   "commandPortal.systemHealthCheck": "Comprobación del estado del sistema",
   "commandPortal.templateSelector": "Selector de plantillas",
   "dataStatusBar.entriesUpClosedYearsOpening": "Los asientos hasta {closedThrough} están en los saldos iniciales de los ejercicios cerrados: los saldos y los informes los incluyen desde el servidor; abre el historial de una cuenta o el libro mayor para verlos.",

@@ -2,7 +2,6 @@
   "audit.check.unbalanced": "Asientos contables descuadrados",
   "audit.check.noProject": "Faltan etiquetas de proyecto",
   "audit.check.duplicates": "Posibles asientos duplicados",
-  "audit.check.security": "Protocolos de seguridad activos",
   "audit.divergence.nominal": "La divergencia del patrón es actualmente nominal (confianza: {confidence} %).",
   "audit.divergence.concerning": "La divergencia del patrón es actualmente preocupante (confianza: {confidence} %).",
   "audit.whatLoaded": "el análisis de Benford y las comprobaciones de cumplimiento de transacciones",

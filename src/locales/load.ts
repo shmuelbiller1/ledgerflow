@@ -37,8 +37,13 @@ const COLUMNS: Record<Exclude<Language, typeof BASE_LANGUAGE>, (area: string) =>
     const found = ES_FILES[`./es/${area}.json`];
     if (found) return found();
     if (typeof process === 'undefined') return Promise.reject(new Error(`No es/${area}.json yet`));
-    const specifier = ['./es/', `${area}.json`].join('');
-    return import(/* @vite-ignore */ specifier) as Promise<Column>;
+    // A Node bundle has no Vite glob: read the shipped columns embedded in the build.
+    return import(/* @vite-ignore */ './es/embedded').then(({ ES_EMBEDDED_COLUMNS }) => {
+      const embedded = ES_EMBEDDED_COLUMNS[area];
+      if (embedded) return embedded;
+      const specifier = ['./es/', `${area}.json`].join('');
+      return import(/* @vite-ignore */ specifier) as Promise<Column>;
+    });
   },
 };
 

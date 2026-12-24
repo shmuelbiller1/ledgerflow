@@ -143,7 +143,9 @@ work/
 # storage). Remove this block in the PR that puts Spanish in MENU_LANGUAGES.
 /src/locales/es/*.json
 !/src/locales/es/activity.json
+!/src/locales/es/app-shared.json
 !/src/locales/es/app-words.json
+!/src/locales/es/books-shared.json
 !/src/locales/es/certificate-letter.json
 !/src/locales/es/delivery-note.json
 !/src/locales/es/documents.json
@@ -156,10 +158,14 @@ work/
 !/src/locales/es/help-articles.json
 !/src/locales/es/help-header.json
 !/src/locales/es/helpers.json
+!/src/locales/es/import-shared.json
+!/src/locales/es/insight-shared.json
 !/src/locales/es/lenses.json
 !/src/locales/es/lists.json
 !/src/locales/es/menu.json
 !/src/locales/es/notices.json
+!/src/locales/es/people-shared.json
+!/src/locales/es/record-shared.json
 !/src/locales/es/refusals.json
 !/src/locales/es/registered-report-screens.json
 !/src/locales/es/registered-reports.json
@@ -168,8 +174,12 @@ work/
 !/src/locales/es/saved-filters.json
 !/src/locales/es/setup-choices.json
 !/src/locales/es/setup-files.json
+!/src/locales/es/startup.json
+!/src/locales/es/stock-shared.json
 !/src/locales/es/support-copy.json
 !/src/locales/es/system-glossary.json
 !/src/locales/es/tax-both.json
+!/src/locales/es/tax-shared.json
 !/src/locales/es/tax-words.json
+!/src/locales/es/trade-shared.json
 !/src/locales/es/server-answers.json

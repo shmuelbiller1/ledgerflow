@@ -1,9 +1,16 @@
 import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import esbuild from 'esbuild';
 import { emailsRows, emailsWords } from '../locales/both/emails';
 import { readText, registerAreaText, setChosenLanguage } from '../locales/table';
 import { serverAnswer, serverAnswersReady, serverWords } from '../locales/serverAnswer';
 import { noticeIn } from '../server/services/noticeWords';
+import { serverAnswerIn } from '../server/services/serverAnswers';
+import { localizeApiJson, requestedApiLanguage } from '../server/http/localizeApiResponses';
 import { describeRefusalCode, loadRefusalWords } from '../lib/refusalCodes';
 import { describePaymentRefusal } from '../lib/paymentRefusals';
 import { describeError } from '../lib/errorRemedies';
@@ -20,6 +27,47 @@ afterEach(() => {
 });
 
 describe('Spanish on the server, in refusals and in emails', () => {
+  test('the bundled loader reads Spanish columns without Vite glob or files beside the bundle', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ledgerflow-es-bundle-'));
+    try {
+      const result = esbuild.buildSync({
+        stdin: {
+          contents: `import { loadAreaText, isAreaLoaded } from './src/locales/load.ts';
+import { readText, setChosenLanguage } from './src/locales/table.ts';
+void (async () => {
+  await loadAreaText('es', 'server-answers');
+  setChosenLanguage('es');
+  console.log(JSON.stringify({ loaded: isAreaLoaded('es', 'server-answers'), text: readText('server-answers', 'server.apiRouteFound', { originalUrl: '/x' }, 'es') }));
+})();`,
+          resolveDir: process.cwd(),
+          loader: 'ts',
+          sourcefile: 'bundle-proof.ts',
+        },
+        bundle: true,
+        platform: 'node',
+        format: 'cjs',
+        write: false,
+        logLevel: 'silent',
+      });
+      const file = path.join(dir, 'proof.cjs');
+      fs.writeFileSync(file, result.outputFiles[0].text);
+      const out = JSON.parse(execFileSync(process.execPath, [file], { encoding: 'utf8' }));
+      assert.deepEqual(out, { loaded: true, text: 'Ruta de API no encontrada: /x' });
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('the server translates its answer and refusal text only when Spanish is requested', () => {
+    assert.equal(serverAnswerIn('API route not found: /x', 'es'), 'Ruta de API no encontrada: /x');
+    assert.equal(serverAnswerIn('format must be json, csv, or xlsx', 'es'), 'format debe ser json, csv o xlsx');
+    assert.equal(serverAnswerIn('API route not found: /x', 'en'), 'API route not found: /x');
+    assert.deepEqual(localizeApiJson({ status: 'error', code: 'NOT_FOUND', message: 'Workspace not found' }, 'es'),
+      { status: 'error', code: 'NOT_FOUND', message: 'Espacio de trabajo no encontrado' });
+    assert.equal(requestedApiLanguage({ query: { locale: 'es' }, get: () => undefined, headers: {} } as never), 'es');
+    assert.equal(requestedApiLanguage({ query: {}, get: () => undefined, headers: {} } as never), null);
+  });
+
   test('a Spanish reader gets a Spanish server answer, and an unknown sentence stays English', async () => {
     setChosenLanguage('es');
     await serverAnswersReady();
