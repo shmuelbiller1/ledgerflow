@@ -19,3 +19,7 @@ AI #7: ARCH-2 step 3, a ledger line's labels have one home.
   the company by its code, its name or a former name. Code that saves values of a label calls `keepLockNames` first. The rule
   in the database (`lf_row_world_values`, `lf_world_period_open`) changes together with `periodLock.ts`;
   `closed-company-any-name-postgres.test.ts` compares the two. Migration `20261224050000_world_lock_names.sql`, after merge.
+- **Closing one company with what is under it** is the user's choice (`beneath` on `period.close` / `period.reopen`, off by
+  default). Each value beneath gets its own lock; nothing reads the tree when an entry is posted.
+- **Saves at the same moment (ANY-19):** a command run through `runRegisteredCommand` may take its own turn also when it
+  writes no history line. A new background job that saves should not ask for that (`mayTakeTurn`).

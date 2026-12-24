@@ -148,4 +148,66 @@ describe('a closed month of one company', { skip: !url && 'needs LF_TEST_DATABAS
     // by hand: only the ¥4,000 between ALPHA and BETA; the ¥9,000 is ALPHA's own income and cost
     assert.deepEqual([done.totalEliminatedCents, done.worlds, done.posted.length], [4_000, ['ALPHA', 'BETA'], 1]);
   });
+
+  test('what stands under the company closes with it only when the person asks for that', async () => {
+    const firm = await app.company({ name: 'Two firms with branches', currency: 'JPY', timezone: 'Asia/Tokyo', labels: {}, kinds: ['holding_company'] } as never);
+    const node = (id: string, parentId?: string) => ({ id, dimensionId: 'world', description: `${id} shop`, ...(parentId ? { parentId } : {}) });
+    const values = [node('ALPHA'), node('NORTH', 'ALPHA'), node('DESK', 'NORTH'), node('SOUTH', 'ALPHA'), node('BETA'), node('WEST', 'BETA')];
+    await firm.run('workspace.dimensionnodes', { nodes: values });
+    const accounts = new Map((await firm.rows('chartAccounts')).map(a => [String(a.code), a.id as string]));
+    const dated = (world: string, date: string, more: Row = {}) => ({ transaction: { workspaceId: firm.id, date, description: `${world} ${date} ${++n}`, currency: 'JPY', status: 'completed', type: 'actual', ...more,
+      lines: [{ accountId: accounts.get('1010'), amountCents: 700, ...on(world) }, { accountId: accounts.get('4000'), amountCents: -700, ...on(world) }] } });
+    // the database is asked as the owner, who may still post in a soft-closed month
+    const owner = (await client.query('select data from public.workspaces where id = $1', [firm.id])).rows[0].data.uid as string;
+    await client.query("select set_config('request.jwt.claims', $1, false)", [JSON.stringify({ sub: owner, role: 'authenticated' })]);
+    /** which of the values refuse an entry on this date: the program and the database's own rule must agree, and the server on the last one */
+    const closedOn = async (date: string, among = ['ALPHA', 'BETA', 'WEST', 'NORTH', 'DESK', 'SOUTH']) => {
+      const out: string[] = [];
+      const now = (await client.query('select data from public.workspaces where id = $1', [firm.id])).rows[0].data as PeriodLockSettings;
+      for (const world of among) {
+        const input = dated(`${world} shop`, date); // by its name
+        const open = (await client.query('select private.lf_period_open_row($1, $2, $3::jsonb) as open', [firm.id, date, JSON.stringify(input.transaction)])).rows[0].open as boolean;
+        assert.equal(postingLock(date, now, owner, worldValuesOfEntry(input.transaction, now)) === null, open, `${world} on ${date}: the program and the database disagree`);
+        if (world === among.at(-1)) assert.equal((await firm.refused('journal.create', input)).status < 300, open, `${world} on ${date}: the server and the database disagree`);
+        if (!open) out.push(world);
+      }
+      return out;
+    };
+
+    await firm.run('period.close', { month: '2026-01', mode: 'hard', world: 'ALPHA' });
+    assert.deepEqual(await closedOn('2026-01-15'), ['ALPHA'], 'as before: only the company itself');
+
+    // South was closed further by itself; a draft of a branch stops the close, one of another company does not
+    await firm.run('period.close', { month: '2026-03', mode: 'soft', world: 'SOUTH' });
+    const stuck = await firm.run('journal.create', dated('DESK', '2026-02-10', { status: 'draft' }));
+    await firm.run('journal.create', dated('WEST', '2026-02-10', { status: 'draft' }));
+    const refusal = await firm.refused('period.close', { month: '2026-02', mode: 'hard', world: 'alpha shop', beneath: true });
+    assert.deepEqual([refusal.status, /1 draft is dated/.test(String(refusal.body.message))], [409, true], JSON.stringify(refusal.body));
+    assert.deepEqual(await closedOn('2026-02-15'), [], 'refused as a whole: nothing was closed');
+    await firm.run('journal.delete', { id: idOf(stuck) });
+    const closed = await firm.run('period.close', { month: '2026-02', mode: 'hard', world: 'alpha shop', beneath: true });
+    assert.deepEqual([closed.world, [...closed.worlds].sort()], ['ALPHA', ['ALPHA', 'DESK', 'NORTH', 'SOUTH']]);
+    assert.deepEqual(await closedOn('2026-02-15'), ['ALPHA', 'NORTH', 'DESK', 'SOUTH']);
+    assert.deepEqual(await closedOn('2026-03-15'), [], 'the owner may post in a soft-closed month, and the others are open');
+    const locks = async () => ((await client.query('select data from public.workspaces where id = $1', [firm.id])).rows[0].data as PeriodLockSettings).worldPeriodLocks!;
+    assert.equal((await locks()).SOUTH.softLockDate, '2026-03-31', 'a value closed further stays closed further');
+    assert.equal((await firm.refused('period.close', { month: '2026-02', mode: 'hard', world: 'ALPHA', beneath: true })).status, 409, 'all of it is closed already');
+
+    // a branch that comes under the company later is no way into its closed months; one of another company is
+    await firm.run('workspace.dimensionnodes', { nodes: [node('NEW', 'NORTH'), node('EAST', 'BETA')] });
+    assert.deepEqual(await closedOn('2026-02-15', ['EAST', 'NEW']), ['NEW']);
+    assert.deepEqual(await closedOn('2026-04-15', ['NEW', 'EAST']), []);
+
+    // each can be opened alone, and all together when the person asks
+    await firm.run('period.reopen', { month: '2026-02', reason: 'a late bill of North', world: 'NORTH' });
+    assert.deepEqual(await closedOn('2026-02-15', ['ALPHA', 'NORTH', 'DESK', 'SOUTH', 'NEW']), ['ALPHA', 'DESK', 'SOUTH', 'NEW']);
+    await firm.run('period.reopen', { month: '2026-02', reason: 'only the company', world: 'ALPHA' });
+    assert.deepEqual(await closedOn('2026-02-15', ['ALPHA', 'DESK', 'SOUTH', 'NEW']), ['DESK', 'SOUTH', 'NEW']);
+    const opened = await firm.run('period.reopen', { month: '2026-02', reason: 'everything under it', world: 'ALPHA', beneath: true });
+    assert.deepEqual([...opened.worlds].sort(), ['DESK', 'NEW', 'SOUTH']);
+    assert.deepEqual(await closedOn('2026-02-15'), []);
+    assert.deepEqual(await closedOn('2026-01-15'), ['ALPHA', 'NORTH', 'DESK', 'SOUTH'], 'the months before stay closed');
+    await firm.run('workspace.dimensionnodes', { nodes: [node('LAST', 'ALPHA')] });
+    assert.deepEqual([await closedOn('2026-01-15', ['LAST']), await closedOn('2026-02-15', ['LAST'])], [['LAST'], []]);
+  });
 });

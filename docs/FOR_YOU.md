@@ -35,6 +35,9 @@ You said on 23 Dec: AI #1 checks each merged database update and runs it without
 
 - [x] `supabase/migrations/20261223040000_workspace_scheduled_work.sql` (from #1567) applied to the live database on 23 Dec.
 - [x] `supabase/migrations/20261223050000_dimension_nodes_default_currency.sql` (from #1570) applied to the live database on 23 Dec.
+- [ ] `supabase/migrations/20261224030000_workspace_stock_moves_account.sql` (from #1606, merged 24 Dec) is not on the live database yet. AI #1
+  applies it. It lets the database know the new optional setting "account for moved stock"; until then that one setting cannot be saved.
+  It changes no figures and can run twice.
 - [ ] `supabase/migrations/20261224020000_audit_chain_head_index.sql` (from #1611, merged 24 Dec) is not on the live database yet. AI #1 in the
   session with the database connection applies it. It adds one index, so that saves of different companies stop getting in each other's way.
   It changes no data and can run twice. Until then saving works as before, only slower when many companies save at once.

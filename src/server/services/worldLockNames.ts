@@ -1,5 +1,6 @@
-import { worldAxisIdOf, worldLockOf, type PeriodLockSettings, type WorldLockMap } from '../../lib/periodLock';
+import { later, worldAxisIdOf, worldLockOf, type PeriodLockSettings, type WorldLockMap } from '../../lib/periodLock';
 import { labelValueNodes, stableLabelValue, valuesSharingName } from '../../lib/dimensionUtils';
+import { descendants } from '../../lib/labelTree';
 import type { DimensionNode } from '../../types';
 import type { DocumentData, Firestore, Transaction } from '../db/firestore';
 import { workspaceIn } from '../db/oneSaving';
@@ -30,15 +31,39 @@ export const worldNodes = async (db: Firestore, t: Transaction, workspaceId: str
 export const worldCode = (written: string, axis: string, nodes: readonly DimensionNode[], locks: WorldLockMap): string | null =>
   valuesSharingName(written, axis, nodes).length ? null : worldLockOf(locks, written)?.[0] ?? stableLabelValue(written, axis, nodes);
 
-/** Before values of the world label are saved (each as it will stand): the locks learn the new names. Reads first, so call it ahead of the writes. */
+export interface LockScope { world: string; names: string[] }
+
+/** Every value beneath this one, at any depth, each with the code its lock stands under and its names. */
+export function valuesBeneath(code: string, axis: string, nodes: readonly DimensionNode[], locks: WorldLockMap): LockScope[] {
+  return descendants(nodes, axis, stableLabelValue(code, axis, nodes)).map(node => {
+    const world = worldLockOf(locks, node.id)?.[0] ?? node.id;
+    return { world, names: namesOfLock(world, axis, nodes, locks?.[world]?.names) };
+  });
+}
+
+/**
+ * Before values of the world label are saved (each as it will stand): the locks learn the new names, and a value that comes
+ * beneath one closed together with what is under it is closed as far. Reads first, so call it ahead of the writes.
+ */
 export async function keepLockNames(db: Firestore, t: Transaction, workspaceId: string, saved: readonly DimensionNode[]): Promise<void> {
   const ws = await workspaceIn(db, t, workspaceId) as (DocumentData & PeriodLockSettings) | undefined;
   const axis = worldAxisIdOf(ws);
   const locks = Object.entries(ws?.worldPeriodLocks || {});
   const changed = saved.filter(node => node.dimensionId === axis);
   if (!axis || !locks.length || !changed.length) return;
-  const nodes = new Map((await worldNodes(db, t, workspaceId, axis)).map(node => [node.id, node]));
+  const before = await worldNodes(db, t, workspaceId, axis);
+  const nodes = new Map(before.map(node => [node.id, node]));
   for (const node of changed) nodes.set(node.id, node);
-  const next = Object.fromEntries(locks.map(([code, own]) => [code, { ...own, names: namesOfLock(code, axis, [...nodes.values()], own.names) }]));
+  const after = [...nodes.values()];
+  const next: NonNullable<WorldLockMap> = Object.fromEntries(locks.map(([code, own]) => [code, { ...own, names: namesOfLock(code, axis, after, own.names) }]));
+  for (const [code, { beneath }] of locks) {
+    if (!beneath) continue;
+    const had = new Set(valuesBeneath(code, axis, before, ws!.worldPeriodLocks).map(scope => scope.world));
+    for (const { world, names } of valuesBeneath(code, axis, after, next)) {
+      if (had.has(world)) continue;
+      const [lockDate, softLockDate] = [later(next[world]?.lockDate, beneath.lockDate), later(next[world]?.softLockDate, beneath.softLockDate)];
+      next[world] = { ...next[world], names, ...(lockDate ? { lockDate } : {}), ...(softLockDate ? { softLockDate } : {}) };
+    }
+  }
   if (JSON.stringify(next) !== JSON.stringify(ws!.worldPeriodLocks)) t.update(db.collection('workspaces').doc(workspaceId), { worldPeriodLocks: next });
 }

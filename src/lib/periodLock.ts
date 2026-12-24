@@ -26,6 +26,8 @@ export interface WorldPeriodLockSettings {
   closedBy?: string;
   /** What else this value is or was called: an entry may name a company by any of them (worldLockNames.ts keeps the list). */
   names?: string[];
+  /** How far the values beneath this one were closed with it, when whoever closed it chose that. A value that comes under it later is closed as far. */
+  beneath?: { lockDate?: string | null; softLockDate?: string | null } | null;
 }
 
 export interface PeriodLockSettings {
@@ -235,6 +237,9 @@ export function dayBefore(date: string): string {
   if (m > 1) return monthEnd(`${y}-${String(m - 1).padStart(2, '0')}`);
   return `${y - 1}-12-31`;
 }
+
+/** The later of two dates, either of which may be missing. */
+export const later = (a?: string | null, b?: string | null) => ((a || '') > (b || '') ? a || '' : b || '');
 
 export type MonthCloseState = 'open' | 'soft' | 'hard' | 'partly-open';
 

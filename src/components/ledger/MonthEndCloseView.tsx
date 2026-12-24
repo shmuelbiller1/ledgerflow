@@ -117,6 +117,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
   const [reopenReason, setReopenReason] = useState('');
   const [unlock, setUnlock] = useState({ fromDate: '', toDate: '', reason: '' });
   const [closeWorld, setCloseWorld] = useState('');
+  const [beneath, setBeneath] = useState(false);
 
   const chooseMonth = (nextMonth: string) => {
     if (busy || !nextMonth || nextMonth === month) return;
@@ -124,6 +125,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
     setBlockedDrafts([]);
     setReopenReason('');
     setCloseWorld('');
+    setBeneath(false);
     setMonth(nextMonth);
   };
 
@@ -164,6 +166,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
   );
   // Path B: close/reopen/unlock one world value alone; empty value means the whole workspace.
   const activeWorld = closeWorld && worldOptions.includes(closeWorld) ? closeWorld : '';
+  const scope = activeWorld ? { world: activeWorld, ...(beneath ? { beneath } : {}) } : {};
   const state = monthCloseState(month, workspace, activeWorld || undefined);
   const end = monthEnd(month);
   const isFutureMonth = end > getLocalDateISO();
@@ -205,7 +208,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
   };
 
   const close = (mode: 'soft' | 'hard') => run(
-    () => post<{ lockDate: string | null; softLockDate: string; worldPeriodLocks?: Record<string, unknown> }>(`${base}/${month}/close`, { mode, ...(activeWorld ? { world: activeWorld } : {}) }),
+    () => post<{ lockDate: string | null; softLockDate: string; worldPeriodLocks?: Record<string, unknown> }>(`${base}/${month}/close`, { mode, ...scope }),
     mode === 'hard' ? `${month}${activeWorld ? ` for ${activeWorld}` : ''} is closed.` : `${month}${activeWorld ? ` for ${activeWorld}` : ''} is soft-closed.`,
     r => {
       if (activeWorld) {
@@ -218,7 +221,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
   );
 
   const reopen = () => run(
-    () => post<{ lockDate: string | null; softLockDate: string | null; worldPeriodLocks?: Record<string, unknown> }>(`${base}/${month}/reopen`, { reason: reopenReason, ...(activeWorld ? { world: activeWorld } : {}) }),
+    () => post<{ lockDate: string | null; softLockDate: string | null; worldPeriodLocks?: Record<string, unknown> }>(`${base}/${month}/reopen`, { reason: reopenReason, ...scope }),
     `${month}${activeWorld ? ` for ${activeWorld}` : ''} is open again.`,
     r => {
       if (activeWorld) patchWorkspace({ worldPeriodLocks: r.worldPeriodLocks } as Partial<Workspace>);
@@ -484,13 +487,19 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
               <div className="flex items-end gap-2 flex-wrap">
                 <div>
                   <label htmlFor="close-world" className="block text-xs font-semibold text-[var(--muted)] mb-1">{worldAxis?.name || 'World / Entity'} to close</label>
-                  <select id="close-world" value={closeWorld} onChange={e => setCloseWorld(e.target.value)}
+                  <select id="close-world" value={closeWorld} onChange={e => { setCloseWorld(e.target.value); setBeneath(false); }}
                     className="input-field px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]">
                     <option value="">Whole workspace (all worlds)</option>
                     {worldOptions.map(value => <option key={value} value={value}>{value} only</option>)}
                   </select>
                 </div>
                 <p className="text-xs text-[var(--muted)] max-w-md">Choose one world to close, reopen or unlock it without locking the other worlds. “Whole workspace” closes every world at once.</p>
+                {activeWorld && (
+                  <label className="flex items-center gap-2 text-sm text-[var(--text)] w-full">
+                    <input type="checkbox" className="accent-[var(--brass)]" checked={beneath} onChange={e => setBeneath(e.target.checked)} />
+                    Also everything under {activeWorld}, such as its branches (your choice each time you close or reopen)
+                  </label>
+                )}
               </div>
             )}
             {!canClose ? (
