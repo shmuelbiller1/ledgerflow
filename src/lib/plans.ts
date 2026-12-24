@@ -1,5 +1,6 @@
 import { BRAND_NAME } from '../config/brand';
 import { appShared } from '../locales/areas/app-shared';
+import { PLAN_AI_CREDITS } from './aiCredits';
 /**
  * The one plan table. The public pricing page, Settings → Billing & Plan, the admin policy dialog,
  * the server's plan capacity meters and Stripe checkout all read from here, so a price or meter is
@@ -30,11 +31,9 @@ export interface PlanLimits {
   seats: number;
   storageMb: number;
   /**
-   * SBX-2 Part 7: the in-app assistant per calendar month (UTC). Turns that call a model count; answers
-   * the books give exactly without a model (code and cache) do not. The spend cap is in US cents of model
-   * cost (src/lib/ai/modelPricing.ts). Defaults until the owner sets them (docs/FOR_YOU.md).
+   * SBX-2 Part 7: the in-app assistant per calendar month (UTC), in US cents of model cost. The plan's AI credits
+   * (src/lib/aiCredits.ts) are what is held against it; there is no limit on how many times AI is used (owner, 24 Dec).
    */
-  assistantModelTurnsPerMonth: number;
   assistantCentsPerMonth: number;
 }
 
@@ -61,6 +60,9 @@ export interface Plan {
   recommended?: boolean;
 }
 
+/** The AI a plan includes each month, from the table the server holds it to. */
+const aiEachMonth = (id: PlanId) => appShared.t('plans.aiEachMonth', { credits: PLAN_AI_CREDITS[id].toLocaleString('en-US') });
+
 /** Sets of books, people, storage and AI credits are the owner's final table (22 Dec 2026, #1423). */
 export const PLANS: Plan[] = [
   {
@@ -76,7 +78,6 @@ export const PLANS: Plan[] = [
       ownerAdvisorIncluded: false,
       seats: 1,
       storageMb: 500,
-      assistantModelTurnsPerMonth: 50,
       assistantCentsPerMonth: 25,
     },
     get features() { return [
@@ -84,6 +85,7 @@ export const PLANS: Plan[] = [
       appShared.t('plans.feature.free2'),
       appShared.t('plans.feature.free3'),
       appShared.t('plans.feature.free4'),
+      aiEachMonth('free'),
     ]; },
   },
   {
@@ -99,7 +101,6 @@ export const PLANS: Plan[] = [
       ownerAdvisorIncluded: false,
       seats: 5,
       storageMb: 5000,
-      assistantModelTurnsPerMonth: 1_000,
       assistantCentsPerMonth: 500,
     },
     get features() { return [
@@ -107,6 +108,7 @@ export const PLANS: Plan[] = [
       appShared.t('plans.feature.growth2'),
       appShared.t('plans.feature.growth3'),
       appShared.t('plans.feature.growth4'),
+      aiEachMonth('growth'),
     ]; },
   },
   {
@@ -122,7 +124,6 @@ export const PLANS: Plan[] = [
       ownerAdvisorIncluded: true,
       seats: 25,
       storageMb: 25000,
-      assistantModelTurnsPerMonth: 5_000,
       assistantCentsPerMonth: 2_500,
     },
     get features() { return [
@@ -130,6 +131,7 @@ export const PLANS: Plan[] = [
       appShared.t('plans.feature.pro2'),
       appShared.t('plans.feature.pro3'),
       appShared.t('plans.feature.pro4'),
+      aiEachMonth('pro'),
     ]; },
   },
   {
@@ -145,7 +147,6 @@ export const PLANS: Plan[] = [
       ownerAdvisorIncluded: true,
       seats: 100,
       storageMb: 100000,
-      assistantModelTurnsPerMonth: 25_000,
       assistantCentsPerMonth: 7_500,
     },
     get features() { return [
@@ -153,6 +154,7 @@ export const PLANS: Plan[] = [
       appShared.t('plans.feature.enterprise2'),
       appShared.t('plans.feature.enterprise3'),
       appShared.t('plans.feature.enterprise4'),
+      aiEachMonth('enterprise'),
     ]; },
   },
 ];

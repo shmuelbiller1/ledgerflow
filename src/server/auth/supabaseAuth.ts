@@ -15,7 +15,7 @@ import { SIGNIN_TOKEN_ALGORITHMS } from './signingPolicy';
 import { createRemoteJWKSet, decodeProtectedHeader, jwtVerify } from 'jose';
 import type { JWTPayload, JWTVerifyGetKey } from 'jose';
 import { SUPABASE_PROJECT as supabaseConfig } from '../../config/supabaseProject';
-import { getDb } from '../db/firestore';
+import { getDb, type Transaction } from '../db/firestore';
 import { trimEndChar } from '../../lib/textShape';
 
 // Same as firebase-admin's DecodedIdToken: routes read extra claims directly.
@@ -397,12 +397,13 @@ function notFound(what: string): AuthError {
   return new AuthError('auth/user-not-found', `There is no user record corresponding to ${what}`);
 }
 
-async function getUser(uid: string): Promise<UserRecord> {
+/** Inside a transaction pass it: the read then uses its connection instead of waiting for a second one. */
+async function getUser(uid: string, t?: Pick<Transaction, 'readRows'>): Promise<UserRecord> {
   if (!UUID.test(uid)) throw notFound(`uid ${uid}`);
-  const result = await getDb().pool.query<AuthUserRow>(
-    `select ${USER_COLUMNS} from auth.users where id = $1::uuid and deleted_at is null`, [uid]);
-  if (!result.rows[0]) throw notFound(`uid ${uid}`);
-  return toUserRecord(result.rows[0]);
+  const sql = `select ${USER_COLUMNS} from auth.users where id = $1::uuid and deleted_at is null`;
+  const [row] = t ? await t.readRows<AuthUserRow>(sql, [uid]) : (await getDb().pool.query<AuthUserRow>(sql, [uid])).rows;
+  if (!row) throw notFound(`uid ${uid}`);
+  return toUserRecord(row);
 }
 
 async function getUserByEmail(email: string): Promise<UserRecord> {

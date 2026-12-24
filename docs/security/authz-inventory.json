@@ -11563,7 +11563,7 @@
       "kind": "command",
       "operation": "user.provision",
       "source": "src/server/commands/bootstrap.ts",
-      "fingerprint": "241390e871363e018fdc6383ddbb0e79928bc7b71c51695360568d739d6acbca",
+      "fingerprint": "02dba5067e6047a213c2a2328e2a40ee69cda23ffe7ac792beb60d838c14b5b7",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -11588,7 +11588,7 @@
       "kind": "command",
       "operation": "workspace.create",
       "source": "src/server/commands/bootstrap.ts",
-      "fingerprint": "241390e871363e018fdc6383ddbb0e79928bc7b71c51695360568d739d6acbca",
+      "fingerprint": "02dba5067e6047a213c2a2328e2a40ee69cda23ffe7ac792beb60d838c14b5b7",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -20751,7 +20751,7 @@
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
       "operation": "app.get '/api/v1/admin/platform-grants'",
-      "fingerprint": "9233beea54e3ccfb7311694b7199704653851c6eab3ba25f6ef8dbadb4c7613c",
+      "fingerprint": "e637b27746763d49e247a1e60d870b134fc47339f5b3468c780288fbf1a934a7",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -20852,7 +20852,7 @@
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
       "operation": "app.post '/api/v1/admin/platform-grants'",
-      "fingerprint": "6e84d686ca298fd631c39524ed2593fd88c2e7d1ad88b6b7de8bcddccbd6e1a2",
+      "fingerprint": "eb8675f05d09ba038222479433ac6703b8a274cf09b3f5be6c329de13c91e935",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -20896,7 +20896,7 @@
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
       "operation": "app.post '/api/v1/admin/platform-grants/:grantId/revoke'",
-      "fingerprint": "3cb74dd39ab097454f33124f925609697e2b704e6a8eb3c7637f7b34ee906771",
+      "fingerprint": "1ad24e78d4d4cb895f505d317d2545eeae13ad09104368c643c331b74790f01a",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -20917,7 +20917,7 @@
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
       "operation": "app.post '/api/v1/admin/platform-grants/preview'",
-      "fingerprint": "1d2926d53ace49a6a423673966c8884f12105800345fb817ab04e22e29689e37",
+      "fingerprint": "a9ad02d5fee9a9cd885afc206ef03eed0b0acf0dd2a6393ddacc79feb63752b6",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
