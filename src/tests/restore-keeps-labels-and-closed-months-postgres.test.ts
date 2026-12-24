@@ -57,6 +57,16 @@ describe('restoring a backup', { skip: !process.env.LF_TEST_DATABASE_URL && 'nee
     assert.equal((await c.rows('transactions')).length, 2);
   });
 
+  test('the reports right after a restore are of the restored books', async () => {
+    await post(1500, '2025-10-04');
+    const early = await backup();
+    await post(2500, '2025-10-06');
+    const profit = async () => [(await c.report('balance-sheet', { endDate: '2025-10-31' })).netIncome, (await c.report('profit-and-loss', { startDate: '2025-10-01', endDate: '2025-10-31' })).netIncome];
+    assert.deepEqual(await profit(), [4000, 4000]);
+    assert.equal(await restore(early), 'done');
+    assert.deepEqual(await profit(), [1500, 1500]);
+  });
+
   test('a backup never opens a company’s closed month', async () => {
     await post(1500, '2025-10-04', 'NORTH');
     const before = await backup();

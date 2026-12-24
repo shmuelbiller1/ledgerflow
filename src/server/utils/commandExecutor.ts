@@ -11,7 +11,7 @@ import { PENDING_DELETION_ALLOWED, worksInMovedBooks } from './movedBooks';
 import { commandWorlds, lockMessage, MOVED_BOOKS, postingLock, WORLDS_UNKNOWN, type PostingWorlds } from '../../lib/periodLock';
 import { writeServerAuditLog } from '../services/auditLogService';
 import { deriveCommandDomainEvents } from '../events/domainEvents';
-import { recordDomainEventEffectIntents } from '../events/internalSubscribers';
+import { forgetCachedReports, recordDomainEventEffectIntents } from '../events/internalSubscribers';
 import { publishCommandOutbox } from '../events/outboxDispatcher';
 import { extensionRegistry } from '../../extensions/loader';
 import { ensureExtensionPostingBridge } from '../extensions/postingBridge';
@@ -680,6 +680,8 @@ export async function runRegisteredCommand(
       result = await db.runTransaction(handlerInTransaction, { maxAttempts: command.maxAttempts, mayTakeTurn: true });
     }
     if (didRunHandler) {
+      // a command without a domain event (a restore, for one) changes the books as well: no report from before it is shown again
+      if (!db.sandboxId) forgetCachedReports(workspaceId);
       const fields = await runCommandAfterCommit(afterCommitCallbacks);
       if (Object.keys(fields).length > 0 && isRecord(result)) result = { ...result, ...fields };
     }

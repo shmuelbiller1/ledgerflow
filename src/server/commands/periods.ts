@@ -77,7 +77,7 @@ function assertYearCloseable(closingDate: string, workspace: Record<string, unkn
  * closed, and in the days that were opened again before the current lock. The same drafts the month close counts.
  */
 async function trappedDrafts(db: Firestore, tx: DbTransaction, workspaceId: string, workspace: PeriodLockSettings, closingDate: string): Promise<number> {
-  return (await draftsStuckBy(db, tx, workspaceId, workspace, [{ after: (workspace.lockDate || '').slice(0, 10), through: closingDate, open: openUntilNow(workspace.lockException, closingDate) }])).length;
+  return (await draftsStuckBy(db, tx, workspaceId, workspace, [{ after: (workspace.lockDate || '').slice(0, 10), through: closingDate, open: openUntilNow(workspace, closingDate) }])).length;
 }
 
 export const periodYearCloseInput = z.object({ closingDate: fiscalYearCloseDate, lockPeriod: optionalBool }).strict();
@@ -125,7 +125,7 @@ export const periodYearCloseCommand: CommandDefinition<typeof periodYearCloseInp
       tx.update(ctx.db.collection('workspaces').doc(ctx.workspaceId), {
         lockDate: input.closingDate, updatedAt: now,
         // days opened again stay open until they are closed again, and this closes them (as a month close does)
-        ...(openUntilNow((ctx.workspace as PeriodLockSettings).lockException, input.closingDate) ? { lockException: null } : {}),
+        ...(openUntilNow(ctx.workspace as PeriodLockSettings, input.closingDate) ? { lockException: null } : {}),
       });
       const snapshot = snapshotFromEntries(ctx.workspaceId, input.closingDate, accounts, transactions, ctx.actor, currency);
       if (withSnapshot) writeSnapshot(ctx.db, tx, snapshot);

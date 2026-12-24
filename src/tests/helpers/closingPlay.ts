@@ -77,7 +77,8 @@ export async function playClosing(app: Companies, seed: number, play: { steps: n
   const shut = (day: string, firm: string, who: Who) => shutBy(locks[''], day, who) || (firm !== '' && shutBy(locks[firm], day, who));
   /** A draft without a company could be any company's, so it keeps every company from closing (periodCloseService). */
   const drafts = (firm: string, within: (day: string) => boolean) => entries.some(e => e.draft && (!firm || !e.firm || e.firm === firm) && within(e.date) && !(firm && shutBy(locks[''], e.date, owner)));
-  const openAgain = (lock: Lock, day: string) => Boolean(lock.open && day >= lock.open[0] && day <= lock.open[1]);
+  /** A day that is open for a while and closes when that ends, the books being closed `through` then. */
+  const openAgain = (lock: Lock, day: string, through = '') => Boolean(lock.open && day >= lock.open[0] && day <= lock.open[1] && day <= max(lock.all, lock.books, through));
   const held = (upToDay: string, firm?: string, from = '') => {
     const sums: Record<string, number> = {};
     for (const e of entries) if (!e.draft && e.date <= upToDay && e.date >= from && (firm === undefined || e.firm === firm)) for (const [code, cents] of Object.entries(e.amounts)) sums[code] = (sums[code] ?? 0) + cents;
@@ -155,7 +156,7 @@ export async function playClosing(app: Companies, seed: number, play: { steps: n
       const through = (lock: Lock) => (all ? max(book.all, lock.all) : max(book.all, book.books, lock.all, lock.books));
       // what is closed that far already stays as it is
       const closing = (beneath ? [firm, BRANCH[firm]] : [firm]).filter(one => through(locks[one]) < end);
-      const waiting = closing.some(one => drafts(one, day => (day <= end && day > through(locks[one])) || Boolean(locks[one].open && locks[one].open![0] <= end && openAgain(locks[one], day))));
+      const waiting = closing.some(one => drafts(one, day => (day <= end && day > through(locks[one])) || Boolean(locks[one].open && locks[one].open![0] <= end && openAgain(locks[one], day, end))));
       const ok = await press(who, `closes ${month}${all ? '' : ' for the bookkeeper'}${firm ? ` of ${firm}` : ''}${beneath ? ' and its branch' : ''}`, 'period.close', { month, mode: all ? 'hard' : 'soft', ...(firm ? { world: firm } : {}), ...(beneath ? { beneath } : {}) }, mayClose(who) && closing.length > 0 && !waiting);
       if (!ok) return;
       for (const one of closing) { const lock = locks[one]; locks[one] = { all: all ? end : lock.all, books: max(lock.books, end), open: lock.open && lock.open[0] <= end ? undefined : lock.open }; }
@@ -187,7 +188,7 @@ export async function playClosing(app: Companies, seed: number, play: { steps: n
     },
     closeYear: async () => {
       const who = pick([owner, owner, owner, accountant])!, lock = locks[''];
-      const waiting = drafts('', day => (day <= YEAR_END && day > lock.all) || (lock.open !== undefined && lock.open[0] <= YEAR_END && openAgain(lock, day)));
+      const waiting = drafts('', day => (day <= YEAR_END && day > lock.all) || (lock.open !== undefined && lock.open[0] <= YEAR_END && openAgain(lock, day, YEAR_END)));
       const told = await press(who, 'closes the year 2025', 'period.yearclose', { closingDate: YEAR_END, lockPeriod: true }, who === owner && lock.all < YEAR_END && !waiting);
       if (!told) return;
       assert.equal(told.year.netIncome, profitOf('2025-01-01', YEAR_END), `the profit of the year\n${story()}`);
