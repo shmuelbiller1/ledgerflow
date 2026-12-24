@@ -15,22 +15,6 @@ removed from this list.
 Last updated: 2026-12-23 (Launch day added; every section was compared with the code on 22 Dec).
 
 
-## 23 Dec — Flo may read your profit and loss, balance sheet, budgets and stock counts (you said yes)
-
-- [x] Built as you asked: read only, each person sees only what they can already open, and bank numbers, tax numbers and one person's pay stay
-  hidden. Paying, sending, saving and closing a month did not change. Two things were added so Flo can answer normal questions: who owes
-  what, invoice by invoice, and the exchange rate on an invoice. On the hard test Flo went from 28 right of 63 to 61 and 60. If you do not say which bank account a payment went into, it now asks instead of choosing.
-  Good to know: an account named after a person ("Salary – Dana") is shown by its name, as on the screen.
-
-## 23 Dec — Look up the AI provider's limit before many people use Flo
-
-All your customers share one limit at the AI provider: how much text it reads a minute. One question sends about 55,000 "input tokens".
-Example: a limit of 1,000,000 a minute is about 18 questions a minute for everyone together. Over that, Flo now waits a few
-seconds and asks again instead of failing.
-
-- [ ] Look at your limit at https://platform.arena.ai/dashboard?view=usage (the "input tokens per minute" one), and ask them for a higher
-  one before a launch. Keep money on the account: with an empty balance Flo stops for everyone.
-
 ## 23 Dec — May an outside agent record in the books without asking you each time? (PLAN §21)
 
 You said your goal is an agent that does the whole bookkeeping, marked so you can check and change it. The plan has three levels
@@ -51,8 +35,8 @@ You said on 23 Dec: AI #1 checks each merged database update and runs it without
 
 - [x] `supabase/migrations/20261223040000_workspace_scheduled_work.sql` (from #1567) applied to the live database on 23 Dec.
 - [x] `supabase/migrations/20261223050000_dimension_nodes_default_currency.sql` (from #1570) applied to the live database on 23 Dec.
-- [ ] `supabase/migrations/20261224010000_workspace_moved_currency.sql` (from #1612): to be applied by the AI #1 session with the
-  database connection. It lets the database know the field that says books moved to another currency, and keeps browsers from changing it. It changes no data.
+- [x] `supabase/migrations/20261224010000_workspace_moved_currency.sql` (from #1612) applied to the live database on 24 Dec. All 127 updates on
+  `main` are now live (both lists compared). This one lets the database know the field that says books moved to another currency, and keeps browsers from changing it. It changes no data.
 - [x] `supabase/migrations/20261223120000_workspace_business_types.sql` (from #1589) applied to the live database on 23 Dec.
   session with the database connection. It lets the database know the new "kinds of business" field and keeps browsers from
   changing it. It changes no data and can run twice. Until then setup works, because it saves through the server; only a
@@ -208,9 +192,20 @@ people import a bank file and upload their receipts.
    to businesses in the US, Canada, the UK, Switzerland and the European Economic Area only. You also still decide who
    pays the card fee (#1423 CR-D1).
 5. **Hosting.** Supabase Pro, and a paid Vercel plan (Vercel's free plan is not for business use).
-6. **Redeploy, then check.** `/status` must show Email and Card payments as "Working". Buy the cheapest plan once with a real
+6. **Move Flo to OpenAI, before the first real person's data (your decision, 24 Dec).** Flo now goes through Arena, which is fine while there
+   are only made-up books. The terms of Arena's API allow it to train its own AI on what is sent (16 Dec 2026, section 5.3), and it limits how
+   much all your customers together can ask in a minute. OpenAI says it does not train on what is sent through its API.
+   - Make an OpenAI account for the business, add money and a monthly limit, and turn on two-step login.
+   - In Vercel: `ASSISTANT_MODEL_API_KEY` (the OpenAI key, marked Secret) and `ASSISTANT_MODEL_BASE_URL` = `https://api.openai.com/v1`.
+   - Look up your limit at OpenAI ("input tokens per minute") and ask for more if needed. One question sends about 55,000, so 1,000,000 a
+     minute is about 18 questions a minute for everyone together.
+   - Tell Claude: it checks that the model names and prices are the same there, runs Flo's test questions once, and updates
+     `docs/privacy/SUBPROCESSORS.md`.
+   - Ask Arena in writing to delete what it has, and close that account.
+   - A customer who needs a certain region can contact you: OpenAI offers regions to customers it has approved.
+7. **Redeploy, then check.** `/status` must show Email and Card payments as "Working". Buy the cheapest plan once with a real
    card, see the plan change, then cancel and refund it.
-7. **Take the "Test environment" banner off:** `VITE_TEST_ENVIRONMENT` = `off` in Vercel, then redeploy.
+8. **Take the "Test environment" banner off:** `VITE_TEST_ENVIRONMENT` = `off` in Vercel, then redeploy.
 
 A practice run with Stripe's free sandbox keys, which move no real money, can be done any day before this. The same goes for
 Plaid's free sandbox, which has made-up banks.
@@ -257,6 +252,7 @@ What the code does now is written in `docs/QUOTA_LIMIT_INVENTORY.md`: ordinary p
 These are built with the default shown. Say so if you want one changed. The full text is in the archive.
 
 **Books and reports**
+- Flo may read all the reports for a person who may already open them on screen (you, 24 Dec). Pay, bank details and tax numbers stay hidden.
 - Closing a year locks it and records its profit; no closing entry is posted.
 - A backup from before a month was closed cannot replace the closed books.
 - Opening balances are typed as they read: a loan of 10,000 is 10,000.
