@@ -36,21 +36,21 @@ const appScreen = (): Screen => ({
     return url.includes('/connected-apps') ? { status: 'success', grants: [grant()], grant: grant() } : {};
   },
 });
-const box = (page: Page, name: string) => page.getByRole('checkbox', { name });
+const box = (page: Page, group: string, name: string) => page.getByRole('group', { name: group, exact: true }).getByRole('checkbox', { name, exact: true });
 
 test.beforeEach(() => { groups = ['sales', 'bills']; sent = []; });
 
-for (const [who, screen] of [['Flo', floScreen], ['a connected app', appScreen]] as const) {
+for (const [who, screen, group] of [['Flo', floScreen, 'What it may record'], ['a connected app', appScreen, 'What it may record alone']] as const) {
   test(`${who}: the saved kinds show, and a change stays after a reload`, async ({ page }) => {
     const errors = await mountScreen(page, screen());
-    await expect(box(page, BILLS)).toBeChecked();
-    await expect(box(page, PARTIES)).not.toBeChecked();
-    await box(page, PARTIES).click();
+    await expect(box(page, group, BILLS)).toBeChecked();
+    await expect(box(page, group, PARTIES)).not.toBeChecked();
+    await box(page, group, PARTIES).click();
     await expect.poll(() => sent.at(-1)?.groups).toEqual(['sales', 'bills', 'parties']);
-    await expect(box(page, PARTIES)).toBeChecked();
+    await expect(box(page, group, PARTIES)).toBeChecked();
     await page.reload();
     await seedAndRender(page, screen(), USER);
-    await expect(box(page, PARTIES)).toBeChecked();
+    await expect(box(page, group, PARTIES)).toBeChecked();
     expect(errors).toEqual([]);
   });
 }
@@ -66,6 +66,6 @@ test('Flo: readable on a phone, and somebody who is not an owner sees it without
       scheduledWorkflows: { floRecording: { ...workspace.scheduledWorkflows!.floRecording, byUid: 'another-owner' } } })) }));
   });
   await expect(page.getByText('Only an owner can change this.')).toBeVisible();
-  await expect(box(page, BILLS)).toBeDisabled();
+  await expect(box(page, 'What it may record', BILLS)).toBeDisabled();
   await expect(page.getByRole('button')).toHaveCount(0);
 });
