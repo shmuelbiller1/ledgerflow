@@ -20,6 +20,7 @@ import { formatCurrency } from './moneyFormat';
 import { openingDebitCents, resolveAccountRole } from './accountUtils';
 import type { RecordType } from './recordLinks';
 import { ledgerKeyOfCollection } from './ledgerCollections';
+import { amountMoved } from './openParts';
 import { booksShared } from '../locales/areas/books-shared';
 
 export { RECORD_TABS } from './recordLinks';
@@ -205,12 +206,13 @@ export const DATA_CHECKS: DataCheck[] = [
     get label() { return booksShared.t('dataChecks.invoicesBillsPaidMoreThan'); },
     get remedy() { return booksShared.t('dataChecks.checkPaymentsRefundKeepExtra'); },
     run: ({ invoices, bills }) => [
-      ...invoices.map(d => ({ d, type: 'invoice' as const })),
-      ...bills.map(d => ({ d, type: 'bill' as const })),
-    ].filter(({ d }) => (d.amountPaidCents || 0) > (d.amountCents || 0)).map(({ d, type }) => ({
+      ...invoices.filter(d => INVOICE_IS_ISSUED.has(d.status)).map(d => ({ d, type: 'invoice' as const })),
+      ...bills.filter(d => BILL_IS_ISSUED.has(d.status)).map(d => ({ d, type: 'bill' as const })),
+    // BUG-28: a deposit received in advance is money paid too
+    ].map(x => ({ ...x, paid: (x.d.amountPaidCents || 0) + depositAppliedCents(x.d) })).filter(({ d, paid }) => paid > (d.amountCents || 0)).map(({ d, type, paid }) => ({
       id: `overpaid-${type}-${d.id}`, checkId: 'overpaid', severity: 'medium' as const,
       title: type === 'invoice' ? booksShared.t('dataChecks.invoiceOverpaid', { label: label(d) }) : booksShared.t('dataChecks.billOverpaid', { label: label(d) }),
-      description: booksShared.t('dataChecks.paidTotal', { amount: formatCurrency(d.amountPaidCents, d.currency), amount2: formatCurrency(d.amountCents, d.currency) }),
+      description: booksShared.t('dataChecks.paidTotal', { amount: formatCurrency(paid, d.currency), amount2: formatCurrency(d.amountCents, d.currency) }),
       record: { type, id: d.id },
     })),
   },
@@ -402,7 +404,7 @@ export const DATA_CHECKS: DataCheck[] = [
         // a payment at another day's rate books the difference as exchange gain or loss: not compared
         if (p.paymentExchangeRate) return [];
         const expected = convertMinorUnits(p.amountCents || 0, p.exchangeRate && p.exchangeRate > 0 ? p.exchangeRate : 1, p.currency || baseCurrency, baseCurrency);
-        const booked = Math.round(Number(entry.totalAmountCents) || 0);
+        const booked = Math.round(amountMoved(entry));
         if (booked === expected) return [];
         return [{ id: `payment-ledger-${p.id}`, checkId: 'payment-ledger', severity: 'high' as const,
           title: booksShared.t('dataChecks.paymentItsEntry', { name, value: who ? ` (${who})` : '', amount: formatCurrency(expected, baseCurrency), amount2: formatCurrency(booked, baseCurrency) }),

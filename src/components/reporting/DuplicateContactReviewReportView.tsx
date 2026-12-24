@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
@@ -63,7 +64,7 @@ export function DuplicateContactReviewPanel({ report, loading = false, partial =
 }) {
   const t = useArea(reportingWords);
   const reportText = useReportText();
-  const [filter, setFilter] = useState<'all' | 'identifier-match' | 'name-only'>('all');
+  const [filter, setFilter] = useKeptState<'all' | 'identifier-match' | 'name-only'>('report.duplicate-contact-review.filter', 'all');
   const [search, setSearch] = useState('');
   const query = normalizeSearchText(search.trim());
   const visible = report.pairs.filter(pair => {

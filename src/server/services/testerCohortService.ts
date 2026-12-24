@@ -7,6 +7,7 @@
  * true), the tester must own it, and it must have no Stripe subscription. Audit rows, the
  * workspace row and all billing fields are preserved.
  */
+import { isWaitingGrantId } from './waitingGrants';
 import crypto from 'node:crypto';
 import type { Firestore } from '../db/firestore';
 import { platformGrantActive } from '../../lib/entitlements';
@@ -67,7 +68,7 @@ export interface TesterCohortRow {
 
 /** One row per tester grant (newest first), with stored workspaces and feedback. Bounded. */
 export async function listTesterCohort(db: Firestore, now = new Date()): Promise<TesterCohortRow[]> {
-  const grants = (await listPlatformGrants(db)).filter(g => g.kind === 'tester').slice(0, 100);
+  const grants = (await listPlatformGrants(db)).filter(g => g.kind === 'tester' && !isWaitingGrantId(g.id)).slice(0, 100);
   const rows: TesterCohortRow[] = [];
   for (const g of grants) {
     const active = platformGrantActive(g, now);
@@ -90,7 +91,7 @@ export async function listTesterCohort(db: Firestore, now = new Date()): Promise
     });
     let feedback: TesterCohortRow['feedback'];
     try {
-      const snap = await db.collection('testerFeedback').where('uid', '==', g.uid).limit(20).get();
+      const snap = await db.collection('testerFeedback').where('uid', '==', g.uid).orderBy('createdAt', 'desc').limit(20).get();
       feedback = snap.docs.map(d => d.data() as Record<string, unknown>).map(d => ({
         id: String(d.id), outcome: String(d.outcome || ''), message: String(d.message || ''),
         followUpOptIn: d.followUpOptIn === true, createdAt: String(d.createdAt || ''),
@@ -128,8 +129,8 @@ export async function addTesterFeedback(
   const message = maskCardNumbers(String(input.message || '').trim());
   if (!message) throw httpError(400, 'Write the feedback first');
   if (message.length > 2000) throw httpError(400, 'Feedback can be at most 2000 characters');
-  const grants = await db.collection('platformGrants').where('uid', '==', input.uid).limit(20).get();
-  if (!grants.docs.some(d => (d.data() as { kind?: string }).kind === 'tester')) {
+  const grants = await db.collection('platformGrants').where('uid', '==', input.uid).where('kind', '==', 'tester').limit(1).get();
+  if (grants.empty) {
     throw httpError(404, 'This person is not in the tester cohort');
   }
   let workspaceId: string | null = null;

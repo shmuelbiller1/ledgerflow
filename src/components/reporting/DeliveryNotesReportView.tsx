@@ -4,6 +4,7 @@
  * show prices (default: goods only, no prices).
  */
 import { RowTable } from '../ui/RowTable';
+import { useKeptState } from '../../hooks/useKeptState';
 import React, { useMemo, useState } from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -192,7 +193,7 @@ function DeliveryNotesContent({ embedded }: { embedded: boolean }) {
   const [customDate, setCustomDate] = useState<string>('');
 
   const [search, setSearch] = useState('');
-  const [sourceType, setSourceType] = useState('all');
+  const [sourceType, setSourceType] = useKeptState('report.delivery-notes.sourceType', 'all');
   const filteredSources = useMemo(() => sources.filter(source =>
     (sourceType === 'all' || (sourceType === 'invoice' ? source.key.startsWith('invoice:') : source.key.startsWith('order'))) &&
     source.label.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())), [sources, sourceType, search]);

@@ -68,7 +68,14 @@ export const LIQUIDITY_STRESS_ALGO: AlgorithmDefinition = {
     const hqla = cash + (receivables * (1 - haircut)); // High Quality Liquid Assets
     const stressedOutflows = currentLiabilities + (averageMonthlyOutflow * shock);
     
-    const lcr = stressedOutflows > 0 ? (hqla / stressedOutflows) * 100 : 0;
+    if (stressedOutflows <= 0) { // nothing owed and nothing spent: there is no ratio, and no shortfall to warn about
+      return {
+        metrics: [{ label: insightWords.t('assetAmortizer.status'), value: insightWords.t('cashRunway.noData') }],
+        charts: [],
+        insights: [insightWords.t('liquidityStress.nothingOwedYet')],
+      };
+    }
+    const lcr = (hqla / stressedOutflows) * 100;
     const currentRatio = currentLiabilities > 0 ? ((cash + receivables) / currentLiabilities) : 0;
 
     const chartData = [

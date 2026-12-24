@@ -160,12 +160,11 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
 
                   <div className="flex items-start justify-between mb-4 relative z-10">
                     <div className="flex items-center gap-4">
-                      <div className={cn(
-                        "w-10 h-10 rounded-lg flex items-center justify-center transition-all",
-                        selectedProjectId === project.id ? "bg-[var(--surface)]/10" : "bg-[var(--surface)] border border-[var(--line)]/40"
-                      )}>
-                        <FolderKanban aria-hidden="true" size={18} className={selectedProjectId === project.id ? "text-[var(--warn)]" : "text-[var(--muted)]"} />
-                      </div>
+                      <button type="button" aria-pressed={selectedProjectId === project.id} aria-label={words('projectsView.showProject', { name: project.name })}
+                        onClick={(e) => { e.stopPropagation(); setSelectedProjectId(project.id); }}
+                        className="option-state w-11 h-11 shrink-0 rounded-lg flex items-center justify-center border border-[var(--line)] transition-all">
+                        <FolderKanban aria-hidden="true" size={18} />
+                      </button>
                       <div dir="auto">
                         <ProjectInlineDetails project={project} />
                         <h2 className="font-bold text-sm tracking-tight"><RecordInlineField collection="projects" record={project} field="name" label={words('projectPipeline.name', { name: project.name })} /></h2>
@@ -196,7 +195,8 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                         </button>
                         <AsyncButton
                           aria-label={words('projectsView.deleteProject', { name: project.name })}
-                          onClick={async () => {
+                          onClick={async (e) => {
+                            e?.stopPropagation();
                             inBackground(handleDeleteProject(project.id));
                           }}
                           className={cn(
@@ -232,7 +232,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                 </div>
 
                 {/* Progress Bar */}
-                <div className={cn("h-1 w-full rounded-full overflow-hidden relative z-10", selectedProjectId === project.id ? "bg-[var(--surface)]/10" : "bg-[var(--surface)]")}>
+                <div className={cn("h-1.5 w-full rounded-full overflow-hidden relative z-10", selectedProjectId === project.id ? "bg-[var(--surface)]/20" : "bg-[var(--line)]")}>
                   <motion.div
                     initial={{ width: 0 }}
                     animate={percentWidthStyle(progress)}
@@ -240,7 +240,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                       "h-full rounded-full",
                       selectedProjectId === project.id
                         ? "bg-[var(--surface)]"
-                        : (progress > 90 ? "bg-[var(--neg)]" : progress > 70 ? "bg-[var(--warn)]" : "bg-[var(--surface)]")
+                        : (progress > 90 ? "bg-[var(--neg)]" : progress > 70 ? "bg-[var(--warn)]" : "bg-[var(--brass)]")
                     )}
                   />
                 </div>

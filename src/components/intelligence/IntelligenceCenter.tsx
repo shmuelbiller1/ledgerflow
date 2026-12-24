@@ -1,21 +1,17 @@
 import { minorToMajor } from '../../lib/currencyMinorUnits';
 import { projectResults } from '../../lib/projectResults';
-import ChartFrame, { ChartTooltip } from '../charts/ChartFrame';
-import { D3LedgerVisualizer } from './D3LedgerVisualizer';
 import { CHANNELS } from './intelligenceChannels';
 import IntelligenceChannelGroup from './IntelligenceChannelGroup';
 import { ProjectProfitMatrix } from './ProjectProfitMatrix';
 
 import React, { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ResponsiveContainer, Radar, RadarChart, PolarGrid, PolarAngleAxis, Tooltip } from 'recharts';
-import { ShieldCheck, Target, Download, Maximize2, Minimize2, BrainCircuit, Info, ChevronRight, Sparkles, Menu, X, Search, Calendar, Flame, Loader2 } from 'lucide-react';
-import { cn, formatCurrency } from '../../lib/utils';
+import { Target, Download, Maximize2, Minimize2, Menu, X, Search, Loader2 } from 'lucide-react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
-import { useAuditTelemetry } from '../../hooks/useAuditTelemetry';
 
 import { useUIStore } from '../../stores/useUIStore';
 import { useCommandDispatcher } from '../../hooks/useSystemContext';
+import BooksOverviewPanel from './BooksOverviewPanel';
 import ForensicAuditor from '../reporting/ForensicAuditor';
 import PivotSheet from '../ledger/PivotSheet';
 import BudgetManager from '../planning/BudgetManager';
@@ -26,13 +22,11 @@ import FinancialCalculatorView from './FinancialCalculatorView';
 import { FINANCIAL_ALGORITHMS } from '../../lib/financial-algorithms';
 import { ANALYTICAL_LENSES_REGISTRY, LENS_COMPONENTS } from '../../config/registry';
 import { ViewErrorBoundary } from '../common/ViewErrorBoundary';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
-import { percentWidthStyle, percentOf } from '../../lib/percentBar';
-import { chartColor, chartColors } from '../../lib/chartPalette';
+import { percentOf } from '../../lib/percentBar';
 import { intelligenceWords } from '../../locales/areas/intelligence';
 import { useArea } from '../../locales/useArea';
-import { useBookCurrency } from '../../hooks/useBookCurrency';
-import { stateWord } from '../../lib/stateWord';
 
 // -------------------------------------------------------------
 // Interactive D3 Ledger Volumetric Flow & Activity Visualizer
@@ -43,7 +37,6 @@ import { stateWord } from '../../lib/stateWord';
 // -------------------------------------------------------------
 export default function AnalyticalCenter() {
   const t = useArea(intelligenceWords);
-  const bookCurrency = useBookCurrency();
   const transactions = useLedgerStore(s => s.transactions);
   const rawAccounts = useLedgerStore(s => s.accounts);
   const computedAccounts = useLedgerStore(s => s.computedAccounts);
@@ -56,7 +49,6 @@ export default function AnalyticalCenter() {
   useLedgerCollections('bills', 'invoices');
   useUIStore(s => s.filterCriteria);
   const { handleAction: onAction } = useCommandDispatcher();
-  const passedMetrics = useAuditTelemetry(transactions, accounts);
   
   const activeChannel = useUIStore(state => state.activeIntelChannel);
   const setActiveChannel = useUIStore(state => state.setActiveIntelChannel);
@@ -64,16 +56,13 @@ export default function AnalyticalCenter() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
 
+  const bookCurrency = useBookCurrency();
   const language = useUIStore(state => state.language);
   const isFocusMode = useUIStore(state => state.isFocusMode);
   const dimensionNodes = useLedgerStore(state => state.dimensionNodes);
-  const integrityStatus = useLedgerStore(state => state.integrityStatus);
   const budgets = useLedgerStore(state => state.budgets);
   useLedgerCollections('budgets');
   
-  // High efficiency metrics calculations
-  const metrics = useAuditTelemetry(transactions, accounts, timeRange, (timeRange === 30) ? passedMetrics : undefined);
-
   // Active channel attributes lookup
   const activeChannelDef = useMemo(() => {
     for (const group of CHANNELS) {
@@ -92,16 +81,6 @@ export default function AnalyticalCenter() {
       return { id: p.id, name: p.name, profit: minorToMajor(actualCents, bookCurrency), margin, expense: minorToMajor(expenseCents, bookCurrency) };
     }).sort((a, b) => b.profit - a.profit);
   }, [projects, transactions, accounts, dimensionNodes, bookCurrency]);
-
-  // Recharts Radar metric calculation elements
-  const radarData = useMemo(() => [
-    { subject: t('intelligenceCenter.liquidity'), A: Math.min(100, (metrics?.kpis?.currentRatio || 0) * 45), fullMark: 100 },
-    { subject: t('intelligenceCenter.efficiency'), A: metrics?.kpis?.yieldEfficiency || 0, fullMark: 100 },
-    { subject: t('intelligenceCenter.margin'), A: metrics?.kpis?.grossMargin || 0, fullMark: 100 },
-    { subject: t('intelligenceCenter.velocity'), A: Math.min(100, (metrics?.kpis?.cashVelocity || 0) * 55), fullMark: 100 },
-    { subject: t('intelligenceCenter.integrity'), A: metrics?.kpis?.complianceScore || 0, fullMark: 100 },
-    { subject: t('intelligenceCenter.stability'), A: metrics?.kpis?.healthScore || 0, fullMark: 100 },
-  ], [metrics, t]);
 
   const filteredChannels = useMemo(() => {
     return CHANNELS.map(g => ({
@@ -223,7 +202,7 @@ export default function AnalyticalCenter() {
       <div className="flex-1 flex flex-col min-w-0 min-h-full bg-[var(--surface)]">
         
         {/* Dynamic header toolbar */}
-        <header className="px-5 py-3 border-b border-[var(--line)] flex items-center justify-between shrink-0 bg-[var(--ink)]/50">
+        <header className="px-5 py-3 border-b border-[var(--line)] flex flex-wrap items-center justify-between gap-3 shrink-0 bg-[var(--ink)]/50">
           <div className="flex items-center gap-3">
             {/* Mobile menu trigger */}
             <button aria-label={t('intelligenceCenter.toggleMenu')}
@@ -238,8 +217,6 @@ export default function AnalyticalCenter() {
             <div className="space-y-0.5">
               <div className="flex items-center gap-1">
                 <span className="text-xs font-bold text-[var(--brass-text)] uppercase tracking-widest">{(activeChannelDef).badge || t('intelligenceCenter.pro')}</span>
-                <ChevronRight aria-hidden="true" size={10} className="text-[var(--faint)]" />
-                <span className="text-xs font-semibold text-[var(--faint)] uppercase tracking-wider">{t('intelligenceCenter.lens', { id: activeChannelDef.id })}</span>
               </div>
               <h1 className="text-sm font-bold tracking-tight text-[var(--text)] flex items-center gap-1.5 leading-none">
                 <activeChannelDef.icon size={14} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] shrink-0" />
@@ -248,22 +225,20 @@ export default function AnalyticalCenter() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {/* Time interval selection pills */}
-            <div className="flex bg-[var(--surface)] dark:bg-[var(--elevated)] p-0.5 rounded-lg border border-[var(--line)]/80 shrink-0">
+            {activeChannel === 'radar' && <div className="flex bg-[var(--surface)] dark:bg-[var(--elevated)] p-0.5 rounded-lg border border-[var(--line)]/80 shrink-0">
               {[30, 90, 365].map(days => (
                 <button
                   key={days}
+                  aria-pressed={timeRange === days}
                   onClick={() => setTimeRange(days)}
-                  className={cn(
-                    "px-2.5 py-0.5 rounded-md text-xs font-bold uppercase tracking-wider cursor-pointer whitespace-nowrap",
-                    timeRange === days ? "bg-[var(--surface)] text-[var(--text)] border border-[var(--line)] shadow-3xs" : "text-[var(--muted)] hover:text-[var(--text)]"
-                  )}
+                  className="option-state px-2.5 py-0.5 rounded-md border border-transparent text-xs font-bold uppercase tracking-wider cursor-pointer whitespace-nowrap"
                 >
-                  {days}D
+                  {t('booksOverview.lastDays', { days })}
                 </button>
               ))}
-            </div>
+            </div>}
 
             {/* Minimal focus controller */}
             <button aria-label={isFocusMode ? t('intelligenceCenter.standardWorkspaceView') : t('intelligenceCenter.maximizeIntelligenceLens')}
@@ -310,196 +285,8 @@ export default function AnalyticalCenter() {
 
           <AnimatePresence mode="wait">
             
-            {/* ----------------- HEALTH RADAR OVERVIEW ----------------- */}
-            {activeChannel === 'radar' && (
-              <motion.div
-                key="radar"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                className="space-y-5"
-              >
-                {/* Re-engineered Bento Grid metrics readout (Highly visual, clean) */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                  
-                  {/* Card 1: Integrity */}
-                  <div className="p-4 bg-[var(--surface)] border border-[var(--line)]/80 rounded-xl shadow-3xs flex flex-col justify-between hover:border-[var(--line)] transition-colors">
-                    <div className="flex items-center justify-between text-[var(--muted)] mb-2">
-                      <span className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">{t('intelligenceCenter.dataIntegrity')}</span>
-                      <ShieldCheck aria-hidden="true" size={14} className="text-[var(--pos)]" />
-                    </div>
-                    <div className="space-y-0.5">
-                      <p className="text-lg font-black text-[var(--text)] leading-none">
-                        {integrityStatus.isConsistent ? t('intelligenceCenter.verified') : t('intelligenceCenter.variance')}
-                      </p>
-                      <p className="text-xs text-[var(--muted)] font-mono tracking-tight leading-normal">
-                        {t('intelligenceCenter.secureTraceLogs', { count: transactions.length })}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Card 2: Enterprise Viability Score */}
-                  <div className="p-4 bg-[var(--surface)] border border-[var(--line)]/80 rounded-xl shadow-3xs flex flex-col justify-between hover:border-[var(--line)] transition-colors">
-                    <div className="flex items-center justify-between text-[var(--muted)] mb-2">
-                      <span className="text-xs font-bold uppercase tracking-wider">{t('intelligenceCenter.healthScore')}</span>
-                      <Sparkles aria-hidden="true" size={14} className="text-[var(--brass-text)]" />
-                    </div>
-                    <div className="space-y-1.5">
-                      <p className="text-lg font-black text-[var(--text)] leading-none">
-                        {metrics?.kpis?.healthScore || 0}%
-                      </p>
-                      {/* Metric visual micro-progress bar */}
-                      <div className="w-full h-1 bg-[var(--surface)] dark:bg-[var(--elevated)] rounded-full overflow-hidden">
-                        <div 
-                          className="h-full bg-[var(--brass)] rounded-full transition-all duration-300"
-                          style={percentWidthStyle(metrics?.kpis?.healthScore || 0)}
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Card 3: Cash Solvent Runway */}
-                  <div className="p-4 bg-[var(--surface)] border border-[var(--line)]/80 rounded-xl shadow-3xs flex flex-col justify-between hover:border-[var(--line)] transition-colors">
-                    <div className="flex items-center justify-between text-[var(--muted)] mb-2">
-                      <span className="text-xs font-bold uppercase tracking-wider">{t('intelligenceCenter.estimatedRunway')}</span>
-                      <Calendar aria-hidden="true" size={14} className="text-[var(--warn)]" />
-                    </div>
-                    <div className="space-y-0.5">
-                      <p className="text-lg font-black text-[var(--text)] leading-none whitespace-nowrap">
-                        {t('intelligenceCenter.months', { months: metrics.kpis.runwayMonths.toFixed(1) })}
-                      </p>
-                      <p className="text-xs text-[var(--muted)] font-mono tracking-tight leading-normal whitespace-nowrap truncate">
-                        {t('intelligenceCenter.moBurn', { amount: formatCurrency(Math.round(metrics.kpis.burnRate * 30), bookCurrency) })}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Card 4: Index Volatility */}
-                  <div className="p-4 bg-[var(--surface)] border border-[var(--line)]/80 rounded-xl shadow-3xs flex flex-col justify-between hover:border-[var(--line)] transition-colors">
-                    <div className="flex items-center justify-between text-[var(--muted)] mb-2">
-                      <span className="text-xs font-bold uppercase tracking-wider">{t('intelligenceCenter.trendVolatility')}</span>
-                      <Flame aria-hidden="true" size={14} className="text-[var(--neg)]" />
-                    </div>
-                    <div className="space-y-0.5">
-                      <p className="text-lg font-black text-[var(--text)] leading-none">
-                        {metrics.kpis.volatility.toFixed(1)}%
-                      </p>
-                      <p className="text-xs text-[var(--muted)] font-mono tracking-tight leading-normal">
-                        {t('intelligenceCenter.cashflowTrendDeviation')}
-                      </p>
-                    </div>
-                  </div>
-
-                </div>
-
-                {/* Primary Radar grid + Insights (Side-by-Side Bento) */}
-                <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-                  
-                  {/* Radar Performance Web Grid */}
-                  <div className="xl:col-span-7 bg-[var(--surface)] border border-[var(--line)]/80 rounded-xl p-5 flex flex-col justify-between shadow-3xs min-h-[420px]">
-                     <div className="pb-3 border-b border-[var(--line)] flex items-center justify-between">
-                        <div>
-                           <h2 className="text-xs font-bold text-[var(--text)] uppercase tracking-wider">{t('intelligenceCenter.metricDistributionWeb')}</h2>
-                           <p className="text-xs text-[var(--muted)]">{t('intelligenceCenter.comparativeMetricsAcrossBaselineDimensions')}</p>
-                        </div>
-                     </div>
-                     
-                     <ChartFrame title={t('intelligenceCenter.metricDistributionData')} rows={radarData.map(row => ({id:row.subject,label:row.subject,A:row.A}))} series={[{key:'A',name:t('intelligenceCenter.metricsView'),unit:'number'}]}>
-                       {({rows,hidden}) =>
-                        <ResponsiveContainer width="100%" height={230}>
-                          <RadarChart cx="50%" cy="50%" outerRadius="75%" data={rows}>
-                            <Tooltip content={<ChartTooltip series={[{key:'A',name:t('intelligenceCenter.metricsView'),unit:'number'}]} />} />
-                            <PolarGrid stroke={chartColors.grid} />
-                            <PolarAngleAxis dataKey="label" tick={{ fontSize: 9, fontWeight: 700, fontFamily: 'Inter', fill: chartColors.axis }} />
-                            <Radar
-                              hide={hidden.has('A')} name="Metrics View"
-                              dataKey="A"
-                              stroke={chartColor(0)}
-                              fill={chartColor(0)}
-                              fillOpacity={0.06}
-                            />
-                          </RadarChart>
-                        </ResponsiveContainer>
-                       }
-                     </ChartFrame>
-
-                     <div className="pt-3 border-t border-[var(--line)] grid grid-cols-3 gap-2 text-center bg-[var(--ink)]/50 -mx-5 -mb-5 rounded-b-2xl p-3">
-                        <div>
-                           <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">{t('intelligenceCenter.quickLiquidity')}</p>
-                           <p className="text-xs font-bold text-[var(--brass-text)] dark:text-[var(--brass-text)] mt-0.5">{(metrics?.kpis?.currentRatio || 0).toFixed(2)}x</p>
-                        </div>
-                        <div>
-                           <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">{t('intelligenceCenter.compliance')}</p>
-                           <p className="text-xs font-bold text-[var(--pos)] mt-0.5">{metrics?.kpis?.complianceScore || 0}%</p>
-                        </div>
-                        <div>
-                           <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">{t('intelligenceCenter.yieldFactor')}</p>
-                           <p className="text-xs font-bold text-[var(--text)] mt-0.5">{metrics?.kpis?.yieldEfficiency || 0}%</p>
-                        </div>
-                     </div>
-                  </div>
-
-                  {/* Refined clean actionable summary list (Clean typography) */}
-                  <div className="xl:col-span-5 bg-[var(--surface)] border border-[var(--line)]/80 rounded-xl p-5 shadow-3xs h-[420px] flex flex-col justify-between">
-                     <div className="space-y-4">
-                        <div className="flex items-center gap-2 pb-2.5 border-b border-[var(--line)]">
-                          <BrainCircuit aria-hidden="true" size={15} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] shrink-0" />
-                          <h2 className="text-xs font-extrabold text-[var(--text)] uppercase tracking-wider">{t('intelligenceCenter.keyMetricsSummary')}</h2>
-                        </div>
-                        
-                        <div className="space-y-3.5">
-                           {[
-                             { 
-                               title: t('intelligenceCenter.runwayEstimate'), 
-                               text: t('intelligenceCenter.estimatedReservesSupportMonthsActivity', { runwayMonths: metrics.kpis.runwayMonths.toFixed(1) }), 
-                               status: metrics.kpis.runwayMonths < 6 ? 'WARNING' : 'STABLE',
-                               color: metrics.kpis.runwayMonths < 6 ? 'border-[var(--warn-line)]' : 'border-[var(--pos)]/30'
-                             },
-                             { 
-                               title: t('intelligenceCenter.averageBurnRate'), 
-                               text: t('intelligenceCenter.averageOperationalBurnSitsMo', { amount: formatCurrency((metrics.kpis.burnRate * 30), bookCurrency) }), 
-                               status: 'AUDITED',
-                               color: 'border-[var(--brass)]'
-                             },
-                             { 
-                               title: t('intelligenceCenter.anomalyWarnings'), 
-                               text: metrics.anomalies.length > 0 
-                                 ? t('intelligenceCenter.identifiedPotentialBalanceDeviationsForensic', { count: metrics.anomalies.length })
-                                 : t('intelligenceCenter.zeroRecordIntegrityDeviationsFound'), 
-                               status: metrics.anomalies.length > 0 ? 'ALERT' : 'PASS',
-                               color: metrics.anomalies.length > 0 ? 'border-[var(--neg)]/30' : 'border-[var(--pos)]/30'
-                             }
-                           ].map((item) => (
-                             <div key={item.title} className={cn("p-2.5 border-l-2 bg-[var(--ink)]/50 rounded-r-lg space-y-1.5 transition-all hover:bg-[var(--ink)]", item.color)}>
-                               <div className="flex items-center justify-between">
-                                 <span className="text-xs font-bold text-[var(--text)]">{item.title}</span>
-                                 <span className="text-xs font-mono font-black tracking-wider uppercase bg-[var(--surface)] border px-1.5 py-0.5 rounded-sm text-[var(--muted)]">
-                                   {stateWord(item.status)}
-                                 </span>
-                               </div>
-                               <p className="text-xs font-medium leading-relaxed text-[var(--muted)]">
-                                 {item.text}
-                               </p>
-                             </div>
-                           ))}
-                        </div>
-                     </div>
-
-                     <div className="p-3 bg-[var(--brass-soft)] border border-[var(--brass-line)]/65 rounded-xl flex items-start gap-2.5">
-                        <Info aria-hidden="true" size={13} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] shrink-0 mt-0.5" />
-                        <p className="text-xs text-[var(--brass-text)] font-medium leading-relaxed">
-                          {t('intelligenceCenter.analysisComputedLocallyBasedTransactions')}
-                        </p>
-                     </div>
-                  </div>
-
-                </div>
-
-                {/* Volumetric Interactive Live Graph */}
-                <D3LedgerVisualizer data={transactions} />
-
-              </motion.div>
-            )}
+            {/* ----------------- OVERVIEW ----------------- */}
+            {activeChannel === 'radar' && <BooksOverviewPanel key="radar" accounts={accounts} days={timeRange} />}
 
             {/* ----------------- ROI PROFITABILITY MATRIX ----------------- */}
             {activeChannel === 'roi' && (

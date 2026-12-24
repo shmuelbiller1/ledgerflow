@@ -1,3 +1,4 @@
+import { inOneSaving } from '../db/oneSaving';
 import { FieldValue } from '../db/firestore';
 import { ledgerCreate } from './ledgerDoor';
 import type { DocumentData, Firestore, Transaction as DbTransaction } from '../db/firestore';
@@ -6,10 +7,12 @@ import { TransactionValidator } from '../../kernel/validation/TransactionValidat
 import { isUndepositedFundsAccount, resolveAccountRole } from '../../lib/accountUtils';
 import { getDateInTimezoneISO } from '../../lib/calendarDate';
 import { convertMinorUnits } from '../../lib/currencyMinorUnits';
-import { workspaceRole } from '../../lib/periodLock';
+import { lockMessage, postingLock, workspaceRole, worldValuesOfEntry } from '../../lib/periodLock';
 import { writeServerAuditLog } from './auditLogService';
+import type { LabelShare } from '../../services/ledgerPost/creditLabels';
+import { addedUp, heldByLabels, linesOf } from '../../services/ledgerPost/ownLabels';
 import type { ChartAccount, Transaction } from '../../types';
-import { isPostable, lineAmount } from '../../lib/txFilters';
+import { isPostable } from '../../lib/txFilters';
 
 const DEPOSIT_WRITER_ROLES = ['owner', 'accountant', 'bookkeeper'];
 
@@ -67,8 +70,7 @@ export async function createDeposit(db: Firestore, input: CreateDepositInput, ou
   if (paymentIds.length === 0) throw new DepositError(400, 'Choose the payments to deposit');
   if (input.date !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(input.date)) throw new DepositError(400, 'Date must be YYYY-MM-DD');
 
-  const run = <R>(work: (t: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
-  return run(async (t) => {
+  return inOneSaving(db, outerTx, async (t) => {
     const [workspaceSnap, bankSnap, ...paymentSnaps] = await t.getAll(
       db.collection('workspaces').doc(input.workspaceId),
       db.collection('chartAccounts').doc(input.bankAccountId),
@@ -112,17 +114,25 @@ export async function createDeposit(db: Firestore, input: CreateDepositInput, ou
         entriesOf.set(paymentId, [...(entriesOf.get(paymentId) || []), entry]);
       }
     }
-    let totalCents = 0;
+    const waiting: LabelShare[] = [];
     for (const p of payments) {
       const entries = entriesOf.get(p.id);
       // no entry to read at all (an imported payment): convert it from its own currency (A8-016)
-      if (!entries) { totalCents += paymentInBookCurrency(p, baseCurrency); continue; }
+      if (!entries) { waiting.push({ cents: paymentInBookCurrency(p, baseCurrency) }); continue; }
       // only live entries hold money; a payment whose every entry was voided or reversed holds none
-      const held = notReversed(entries.filter(isPostable)).reduce((sum, entry) => sum + (entry.lines || []).filter(l => l.accountId === holdingId).reduce((s, l) => s + lineAmount(l, entry, baseCurrency), 0), 0);
-      if (held <= 0) throw new DepositError(409, `Payment ${p.number || p.id} has nothing waiting in this account: its entry was reversed`);
-      totalCents += held;
+      const held = heldByLabels(notReversed(entries.filter(isPostable)), holdingId, baseCurrency);
+      if (held.reduce((sum, h) => sum + h.cents, 0) <= 0) throw new DepositError(409, `Payment ${p.number || p.id} has nothing waiting in this account: its entry was reversed`);
+      waiting.push(...held);
     }
+    // the money goes to the bank under the labels (branch, project…) it was waiting under
+    const deposited = addedUp(waiting);
+    const totalCents = deposited.reduce((sum, h) => sum + h.cents, 0);
     if (!Number.isSafeInteger(totalCents) || totalCents <= 0) throw new DepositError(400, 'Nothing to deposit');
+    // the deposit does not say whose money it is; the entries of its payments and what they paid do
+    const paid = new Map(payments.flatMap(p => (Array.isArray(p.allocations) ? p.allocations : []) as Array<{ documentId?: string; documentType?: string }>).filter(a => a.documentId).map(a => [a.documentId!, a.documentType]));
+    const paidDocuments = paid.size ? (await t.getAll(...[...paid].map(([id, type]) => db.collection(type === 'bill' ? 'bills' : 'invoices').doc(id)))).map(d => d.data()).filter(d => d?.workspaceId === input.workspaceId) : [];
+    const lock = postingLock(depositDate, workspace, input.uid, [...payments, ...[...entriesOf.values()].flat(), ...paidDocuments].flatMap(source => worldValuesOfEntry(source as never, workspace)));
+    if (lock) throw new DepositError(409, lockMessage(depositDate, lock));
     const description = `Deposit of ${payments.length} payment${payments.length === 1 ? '' : 's'}${input.memo ? `: ${input.memo}` : ''}`;
     const ledgerTx = await TransactionValidator.validateAndPrepare({
       id: db.collection('transactions').doc().id,
@@ -137,8 +147,8 @@ export async function createDeposit(db: Firestore, input: CreateDepositInput, ou
       type: 'actual',
       metadata: { type: 'bank-deposit', paymentIds },
       lines: [
-        { accountId: input.bankAccountId, accountName: bank.name, amountCents: totalCents, description },
-        { accountId: holdingId, accountName: holding.name, amountCents: -totalCents, description },
+        ...linesOf({ accountId: input.bankAccountId, accountName: bank.name, description }, deposited),
+        ...linesOf({ accountId: holdingId, accountName: holding.name, description }, deposited, -1),
       ],
     }, { workspaceId: input.workspaceId, user: { uid: input.uid }, wsData: workspace }, undefined, t);
 

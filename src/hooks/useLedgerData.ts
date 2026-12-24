@@ -12,7 +12,7 @@ import {
 import { db } from '../firebase';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useAuthStore } from '../stores/useAuthStore';
-import type { Transaction, ChartAccount, RecurringTransaction, Workspace, CustomTemplate, UserProfile, DimensionNode } from '../types';
+import type { Transaction, ChartAccount, RecurringTransaction, Workspace, UserProfile, DimensionNode } from '../types';
 import { Scenario, useScenarioStore } from '../lib/scenarioStore';
 import { startGuestDatabase, SAMPLE_WORKSPACE_ID } from '../lib/db/guestDatabase';
 import { notifyGuestSetupError } from '../lib/guestSessionLifecycle';
@@ -29,6 +29,7 @@ import { effectiveLockDate } from '../lib/periodLock';
 import { LedgerEngine } from '../kernel/ledger/LedgerEngine';
 import { runCommand, type CommandBody } from '../lib/runCommand';
 import { runNamedCommand } from '../lib/commandByName';
+import { loadCustomTemplates } from '../lib/customTemplates';
 import { isViewOnlyMember } from '../lib/guestActor';
 import { startupWords } from '../locales/areas/startup';
 import { UNNAMED_BOOKS_CURRENCY } from '../lib/currencyMinorUnits';
@@ -125,10 +126,16 @@ export function useLedgerData() {
   // 2. User Profile
   useEffect(() => {
     if (!userUid) return;
+    let signedIn = false;
     return onSnapshot(doc(db, 'users', userUid), async (snap) => {
+      const first = !signedIn;
+      signedIn = true;
       if (snap.exists()) {
         const data = snap.data() as UserProfile;
         setUserProfile(data);
+        // Once per visit: access that waited for this address becomes this person's, also when the profile was
+        // there before (the address changed, or the first try did not finish). Not reaching it loses nothing.
+        if (first) await runNamedCommand('user.provision', {}).catch((err: unknown) => console.warn('Sign-in check not finished', err));
       } else {
         // The command returns the row it kept: an existing profile is never overwritten, and the screen shows
         // the stored one rather than the one this tab guessed.
@@ -208,10 +215,8 @@ export function useLedgerData() {
     let nodesSettled = false;
     const loadReferenceData = async () => {
       try {
-        const snapTemplates = await getDocs(query(collection(db, 'customTemplates'), where('uid', '==', userUid), limit(500)));
+        await loadCustomTemplates(userUid, stillHere);
         if (!stillHere()) return;
-        useLedgerStore.getState().setCollectionTruncated('customTemplates', snapTemplates.docs.length >= 500);
-        useLedgerStore.getState().setCustomTemplates(snapTemplates.docs.map(d => ({ id: d.id, ...d.data() } as CustomTemplate)));
 
         const snapPartners = await getDocs(query(collection(db, 'partners'), ...filter, limit(500)));
         if (!stillHere()) return;

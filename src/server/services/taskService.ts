@@ -1,3 +1,4 @@
+import { workspaceIn } from '../db/oneSaving';
 import type { Firestore, Transaction as FirestoreTransaction } from '../db/firestore';
 import { workspaceRole } from '../../lib/periodLock';
 import { MAX_OPEN_TASKS, TASK_KIND, taskProblem, type Task, type TaskInput } from '../../lib/tasks';
@@ -128,7 +129,7 @@ export async function removeTask(db: Firestore, input: Actor & { taskId: string 
 export async function createTaskInTransaction(db: Firestore, tx: FirestoreTransaction, input: Actor & { task: TaskInput }): Promise<Task> {
   const problem = taskProblem(input.task);
   if (problem) throw new TaskError(400, problem);
-  const ws = (await tx.get(db.collection('workspaces').doc(input.workspaceId))).data();
+  const ws = await workspaceIn(db, tx, input.workspaceId);
   if (!ws) throw new TaskError(404, 'Workspace not found');
   if (!GIVERS.includes(workspaceRole(ws as never, input.uid))) throw new TaskError(403, 'Only owners, accountants and bookkeepers give tasks');
   const assignee = String(input.task.assignee);
@@ -156,7 +157,7 @@ export async function createTaskInTransaction(db: Firestore, tx: FirestoreTransa
 }
 
 async function taskForInTransaction(db: Firestore, tx: FirestoreTransaction, input: Actor & { taskId: string }) {
-  const workspace = (await tx.get(db.collection('workspaces').doc(input.workspaceId))).data();
+  const workspace = await workspaceIn(db, tx, input.workspaceId);
   if (!workspace) throw new TaskError(404, 'Workspace not found');
   const ref = db.collection('documents').doc(input.taskId);
   const snapshot = await tx.get(ref);

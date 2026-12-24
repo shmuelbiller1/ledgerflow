@@ -12,8 +12,32 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-23 (Launch day added; every section was compared with the code on 22 Dec).
+Last updated: 2026-12-24 (free and tester access rewritten as six short questions).
 
+
+## 24 Dec — US use tax: is stock bought to resell? (#1672)
+
+A shop that buys goods to sell them again normally owes no use tax on them, if the supplier has its resale certificate. The app cannot
+know whether a business has one. The use-tax report now has a tick box, "Stock items are bought to resell", which leaves stock out.
+
+- [ ] May the app leave stock out by itself, on the report and in the quarter steps? *Default: no. Stock is counted until the person ticks
+  the box, so the estimate is never too low without anyone knowing. The quarter steps always count it. Best to ask an accountant first.*
+
+## 24 Dec — Flo sets up a new business: two settings and four answers
+
+**What it is.** In the first-run setup a person tells how the business works and can add files. Flo proposes the labels, the accounts, what goes where and rules for bank lines. They answer its questions and accept. Each person gets 250 AI points (25 cents) for this once, apart from the monthly points. Test results: `docs/eval/setup-2026-12-24.md`.
+
+**Turned on for the live site on 24 Dec** (your list; AI #1 filled it in and redeployed, you added the receipt key). Also set: the backup model is Luna instead of Terra, and DeepSeek at Arena reads the receipts with a key of its own. Use only made-up receipts until the privacy text names Arena. The two settings that turn the setup on:
+
+| Name | Value |
+|---|---|
+| `ASSISTANT_MODEL_SETUP` | `gpt-6-luna` |
+| `ASSISTANT_MODEL_SETUP_THINKING` | `low` |
+
+1. **Which model reads real people's setup?** DeepSeek V4.1 Flash with thinking off (`deepseek-v4p1-flash-1214`, `none`) did as well and is a little faster. But you decided that real customers' data goes to OpenAI, not Arena, and OpenAI does not have DeepSeek. *Default: Luna on low.*
+2. **Which model reads receipts?** DeepSeek V4.1 Flash read 19 of 20 test receipts fully right, Luna 11 to 13, for about 0.1¢ against 0.04¢ each. The same question about whose servers applies. *AI #1 passed on your answer (24 Dec): DeepSeek through Arena for receipts, everything else at OpenAI. Until the Vercel settings are filled in, Luna reads them. Before real customers: the privacy text must name Arena, and Arena's terms let it train its own AI on what it is sent (item 6 below), so please confirm that you want that for real receipts.*
+3. **May Terra go?** You asked to drop it. It is only the backup when Luna fails. Astra in its place costs 8 times as much per word. You then named Luna or DeepSeek as the backup. On 97 hard questions Luna got 93 or 94 right and DeepSeek 89. *Suggested: `ASSISTANT_MODEL_STRONG` = `gpt-6-luna`. Default: Terra stays until you change it.*
+4. **How many failed plans a day?** A plan that fails costs the person nothing, but it costs you a little. *Default: after 5 failed plans in 24 hours that person waits a day.*
 
 ## 23 Dec — May an outside agent record in the books without asking you each time? (PLAN §21)
 
@@ -51,6 +75,12 @@ You said on 23 Dec: AI #1 checks each merged database update and runs it without
   An index only; no saved row changed.
 - [x] `supabase/migrations/20261224030000_workspace_stock_moves_account.sql` (from #1606) applied to the live database on 24 Dec.
   It lets the database know the setting "moved stock moves its value" and keeps browsers from changing it. No data changed.
+- [x] `supabase/migrations/20261224040000_transaction_lines_one_label_truth.sql` (from #1624) applied to the live database on 24 Dec.
+  Reports, filters and search read a line's branch, job and other labels the same way. It rebuilds a copy of the lines; no entry changed.
+- [x] `supabase/migrations/20261224050000_world_lock_names.sql` (from #1624) applied to the live database on 24 Dec.
+  A closed month of one company now holds under every name the company has. No entry changed.
+- [x] `supabase/migrations/20261224080000_deleted_items.sql` (from #1658) applied to the live database on 24 Dec.
+  A new table that keeps the card of a removed stock item, so it can come back. Only the server can read it. No data changed.
 - [x] `supabase/migrations/20261223120000_workspace_business_types.sql` (from #1589) applied to the live database on 23 Dec.
   session with the database connection. It lets the database know the new "kinds of business" field and keeps browsers from
   changing it. It changes no data and can run twice. Until then setup works, because it saves through the server; only a
@@ -134,6 +164,9 @@ You said the plan must not be limited to one example. The plan now says any trad
 **Default: small groups of any trade,** meaning one owner or bookkeeper with several companies, branches, projects or
 funds. The other choices are single small businesses first, or accounting firms first.
 
+An outside review (24 Dec) says bookkeepers and small accounting firms are the best first customers: they pay for each client,
+and the screens for several clients, month-end closing and sign-off are there. The default stays until you choose.
+
 ## 21 Dec — Field-encryption key: temporary key set (replace it later)
 
 `FIELD_ENCRYPTION_KEY` was missing on Vercel, so field encryption (bank tokens, app logins, webhook
@@ -165,6 +198,10 @@ Still yours: who pays Stripe's card fee on invoices (CR-D1; online card payments
 
 Flo will be able to prepare draft bills from files while you are away. The first version reads the files without calling an AI model. Should that still count against the monthly AI allowance? **Default: no, it counts only when a model is called.** Built that way in #1504.
 
+**Also answered by the owner (24 Dec):** everything goes by money. AI credits are the only monthly AI limit; plans no longer also count how many times AI is used. A use costs what the AI company says it billed us; when it names no amount, the tokens (in, out and cached) times its price list. The 20% markup stays and covers failed calls. Default used by AI #1: in the rare case that a good answer comes back with no amount and no token count, it keeps the up to 15 credits (about 1.5 cents) held for it, so AI use is never free; before, that hold ended after ten minutes.
+
+- [ ] **Your choice (24 Dec): a limit on failed AI questions?** A failed question is free for the customer, but the AI company may still bill you for it. Plans used to count every use, so that also stopped someone whose questions failed again and again; now only the per-minute limits do. Suggested: at most 50 failed questions a day for one business. Default until you answer: no daily limit.
+
 **Answered by the owner (24 Dec):** the AI allowance charges only real AI cost. The price comes from the API cost, plus your markup. Failed calls are free to the customer, and a successful call in the same turn is charged its own cost; the markup covers them. Failed turns cost nothing; the 20% markup covers them. A failed call inside a turn that answers is free; the successful calls in that turn are charged at their own cost. A background bill preparation that makes no model call counts nothing. Built in the D11/D15 change: failed calls cost no credits and our provider cost stays in the trace, a no-model run uses no allowance, a model-budget run expires with a clear message when the allowance is used up, and the allowance recovers after the monthly reset.
 
 ## 21 Dec — Payment-volume limit (#1473): warn or block?
@@ -189,7 +226,8 @@ people import a bank file and upload their receipts.
 
 **On the day:**
 
-1. **Name and domain.** Tell Claude the name and domain. The name is in one file, and `docs/RENAMING.md` has the steps.
+1. **Name and domain.** Other bookkeeping products already use the name LedgerFlow (checked 24 Dec), so choose a new one, and have
+   the trade mark searched before you buy the domain. Tell Claude the name and domain. The name is in one file, and `docs/RENAMING.md` has the steps.
    Then add the domain in Vercel and Supabase, and set `APP_URL` in Vercel to `https://<your domain>`.
 2. **Email.** `RESEND_API_KEY` and `EMAIL_FROM` in Vercel, and the same sender in Supabase for sign-up emails.
    Create the support mailbox that `src/config/brand.ts` names, because people are told to write to it.
@@ -234,9 +272,16 @@ Plaid's free sandbox, which has made-up banks.
 
 The old HS256 sign-in should be unused, but Vercel keeps logs for only 1 hour, so a full day cannot be checked. **Default: it stays.** Say "remove HS256" and Claude opens the PR.
 
-## Free and tester access: which limits should it lift?
+## Free and tester access: six short questions (#1335 A4, A6, A7, C6)
 
-What the code does now is written in `docs/QUOTA_LIMIT_INVENTORY.md`: ordinary plan limits are lifted, and AI spending and request limits are not lifted for testers. A grant also covers books the person creates later. The questions still open are in `docs/ADMIN_ACCESS_MODEL.md`, "Open owner decisions" (#1335 A6, A7). **Default: as the code does now.**
+Everything works today with the defaults below. Answer with the number and a word, e.g. "1 yes, 4 only me".
+
+- [ ] **1. New books.** Someone has free access for all their books and later opens a new set. Is that one free too? **Default: yes.**
+- [ ] **2. Limits.** Free access lifts the normal plan limits, but not the AI spending and request limits (`docs/QUOTA_LIMIT_INVENTORY.md`). Keep it so? **Default: yes.**
+- [ ] **3. Free access and a paid subscription together.** The Billing screen shows the free plan first and says under it that Stripe still charges. Good? A tester who pays sees the same, with the word "tester". **Default: yes.**
+- [ ] **4. Changing someone's plan by hand.** Who may do it? **Default: every platform admin, after a fresh two-step sign-in, and it is written in the audit trail.**
+- [ ] **5. Old free access from before grants.** Some books may have had their plan overwritten, and the old plan was not kept. **Default: nothing is changed; the report lists them and you decide each one.**
+- [ ] **6. Moving old free access to the new grants on the live site.** Needs your yes. First step: run `scripts/grant-migration-export.sql` (it only reads) and give the result to Claude for the report. **Default: not done; everyone keeps what they have.**
 
 ## After you buy the domain (waiting, your decision of 16 Dec)
 

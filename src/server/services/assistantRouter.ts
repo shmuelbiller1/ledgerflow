@@ -323,7 +323,7 @@ async function modelTurnRaw(turnInput: AssistantTurnInput & { currency?: string 
   const drafted = first.metric.toolsCalled.some(name => name.startsWith('propose_'));
   const untraced = first.metric.ok && checkFigures(tidyFigures(first.answer, input.currency), first.toolResults, input.question, input.currency).untraced.length > 0;
   if ((first.metric.ok && !untraced) || choice.tier === 'strong' || drafted || first.busy) return { ...first, metric: { ...first.metric, modelTier: choice.tier, modelReason: choice.reason } };
-  const retry = await runAssistantTurn({ ...input, model: rule.strong, retryReasons: [untraced ? 'figure-check-failed' : 'simple-model-failed'] });
+  const retry = await runAssistantTurn({ ...input, model: rule.strong, stepsWithinMs: Math.max(5_000, 35_000 - first.metric.totalMs), retryReasons: [untraced ? 'figure-check-failed' : 'simple-model-failed'] });
   const a = first.metric;
   const b = retry.metric;
   // the strong model failed outright: the simple model's answer, with its warning, beats no answer, unless
@@ -341,6 +341,8 @@ async function modelTurnRaw(turnInput: AssistantTurnInput & { currency?: string 
     toolCacheHits: a.toolCacheHits + b.toolCacheHits, answerMs: a.totalMs + b.answerMs, totalMs: a.totalMs + b.totalMs,
     costCents: a.costCents === null || b.costCents === null ? null : a.costCents + b.costCents,
     billableCostCents: a.billableCostCents! + b.billableCostCents!,
+    // a failed part charges nothing, so only a part that answered must know its cost
+    billableComplete: [a, b].every(m => !m.ok || m.costCents !== null || m.billableComplete === true),
     ...((a.costCents === null || b.costCents === null) ? { knownCostCents: (a.ok ? (a.costCents ?? a.knownCostCents ?? 0) : 0) + (b.ok ? (b.costCents ?? b.knownCostCents ?? 0) : 0) } : {}),
     ...((a.providerCostByModel || b.providerCostByModel) ? { providerCostByModel: mergeModelCostCoverage([...(a.providerCostByModel ?? []), ...(b.providerCostByModel ?? [])]) } : {}),
     ...((a.providerCostCalls || b.providerCostCalls) ? { providerCostCents: (a.providerCostCents ?? 0) + (b.providerCostCents ?? 0), providerCostCalls: (a.providerCostCalls ?? 0) + (b.providerCostCalls ?? 0) } : {}) } };

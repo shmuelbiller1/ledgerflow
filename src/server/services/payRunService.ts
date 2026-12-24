@@ -1,3 +1,4 @@
+import { workspaceIn } from '../db/oneSaving';
 import type { DocumentData, DocumentReference, Firestore, Transaction as Tx } from '../db/firestore';
 import { ledgerCreate, ledgerMark } from './ledgerDoor';
 import { FieldValue } from '../db/firestore';
@@ -123,7 +124,7 @@ async function postRun(t: Tx, db: Firestore, workspace: DocumentData, input: {
       workspaceId: input.workspaceId, uid: input.uid, date: input.date, description,
       totalAmountCents: totals.costCents, currency, exchangeRate: 1, status: 'completed', type: 'journal',
       metadata: { type: 'pay-run', payRunId: input.runRef.id },
-      lines: lines.map(l => ({ accountId: l.accountId, accountName: l.accountName, amountCents: l.amountCents, description: l.description })),
+      lines: lines.map(l => ({ accountId: l.accountId, accountName: l.accountName, amountCents: l.amountCents, description: l.description, ...(l.dimensions ? { dimensions: l.dimensions } : {}) })),
     }, { workspaceId: input.workspaceId, user: { uid: input.uid }, wsData: workspace }, undefined, t);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
@@ -254,7 +255,7 @@ function readOnlyTx(): Tx {
 export async function payRunBudgetPreview(db: Firestore, input: PostPayRunInput, transaction?: Tx): Promise<LedgerEntry | null> {
   {
     const t = transaction || readOnlyTx();
-    const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
+    const workspace = await workspaceIn(db, t, input.workspaceId);
     if (!workspace) return null;
     const role = workspaceRole(workspace, input.uid);
     if (!ROLES.includes(role)) return null;
@@ -273,14 +274,14 @@ export async function payRunBudgetPreview(db: Firestore, input: PostPayRunInput,
     const lines = payRunLines(totals, chosen);
     return { id: `payrun-budget-${input.workspaceId}-${input.date}`, workspaceId: input.workspaceId, uid: input.uid, date: input.date,
       description: 'Payroll budget preflight', totalAmountCents: totals.costCents, currency: PAY_RUN_CURRENCY, status: 'completed', type: 'journal',
-      lines: lines.map(line => ({ accountId: line.accountId, amountCents: line.amountCents })) } as unknown as LedgerEntry;
+      lines: lines.map(line => ({ accountId: line.accountId, amountCents: line.amountCents, ...(line.dimensions ? { dimensions: line.dimensions } : {}) })) } as unknown as LedgerEntry;
   }
 }
 
 export async function postPayRun(db: Firestore, input: PostPayRunInput, options?: PayRunTxOptions) {
   if (!DAY.test(input.date)) throw new PayRunError(400, 'Choose the pay date');
   const result = await runPayRunTx(db, options?.tx, async t => {
-    const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
+    const workspace = await workspaceIn(db, t, input.workspaceId);
     if (!workspace) throw new PayRunError(404, 'Workspace not found');
     const role = workspaceRole(workspace, input.uid);
     if (!ROLES.includes(role)) throw new PayRunError(403, 'Only owners and accountants run payroll');
@@ -366,7 +367,7 @@ export async function payRunApprovalBudgetPreview(db: Firestore, input: Actor & 
   const lines = payRunLines(totals, chosen);
   return { id: `payrun-approval-budget-${input.payRunId}`, workspaceId: input.workspaceId, uid: input.uid, date: run.date,
     description: 'Payroll approval budget preflight', totalAmountCents: totals.costCents, currency: PAY_RUN_CURRENCY, status: 'completed', type: 'journal',
-    lines: lines.map(line => ({ accountId: line.accountId, amountCents: line.amountCents })) } as unknown as LedgerEntry;
+    lines: lines.map(line => ({ accountId: line.accountId, amountCents: line.amountCents, ...(line.dimensions ? { dimensions: line.dimensions } : {}) })) } as unknown as LedgerEntry;
 }
 
 /** U-10: an owner approves a waiting run; the amounts that were sent for approval are posted. */
@@ -478,7 +479,7 @@ async function notifyPayRun(db: Firestore, input: {
 /** Undo a pay run: its entry is voided and the run marked undone, while the date is open. */
 export async function undoPayRun(db: Firestore, input: Actor & { payRunId: string }, options?: PayRunTxOptions) {
   return runPayRunTx(db, options?.tx, async t => {
-    const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
+    const workspace = await workspaceIn(db, t, input.workspaceId);
     if (!workspace) throw new PayRunError(404, 'Workspace not found');
     if (!ROLES.includes(workspaceRole(workspace, input.uid))) throw new PayRunError(403, 'Only owners and accountants run payroll');
     const runRef = db.collection('payRuns').doc(input.payRunId);

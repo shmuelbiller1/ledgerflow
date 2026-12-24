@@ -1,14 +1,15 @@
 import type { TransactionLine } from '../../types';
 import React, { useState, useMemo } from 'react';
 import { Layers, Download, BarChart3, TrendingUp, Globe, ShieldCheck, AlertTriangle } from 'lucide-react';
-import { cn, formatCurrency } from '../../lib/utils';
+import { cn, formatCurrency, formatDate } from '../../lib/utils';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { IntercompanyEliminationEngine } from '../../lib/intercompanyElimination';
+import { entriesByValueCode } from '../../lib/labelShares';
 import { isIncomeAccount } from '../../lib/accountUtils';
 import { buildSelfProvingEliminations } from '../../lib/selfBalancingDimensions';
 import { labelRoleFindings } from '../../lib/labelRoles';
-import { computeSharedTransactionIdentity } from '../../lib/algorithms/shared-transaction-identity';
+import { intercompanyPairRows } from '../../lib/intercompanyPairs';
 import { financeWords } from '../../locales/areas/finance';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
@@ -16,7 +17,10 @@ import { useBookCurrency } from '../../hooks/useBookCurrency';
 export default function Consolidation() {
   const t = useArea(financeWords);
   const bookCurrency = useBookCurrency();
-  const transactions = useLedgerStore(s => s.transactions);
+  const written = useLedgerStore(s => s.transactions);
+  const values = useLedgerStore(s => s.dimensionNodes);
+  // a company named by its code and by its name is one company, or its own entries look like trade between two
+  const transactions = useMemo(() => entriesByValueCode(written, 'world', values || []), [written, values]);
   const accounts = useLedgerStore(s => s.accounts);
   const currentWorkspace = useAuthStore(s => s.getCurrentWorkspace());
   const workspaceId = currentWorkspace?.id || 'default';
@@ -42,10 +46,7 @@ export default function Consolidation() {
     return p.status === 'unmatched_counterparty' && Boolean(other) && other !== workspaceId;
   }).length;
   const discrepancies = selfProvingReport.discrepancyCount - elsewhere;
-  const sharedIdentity = useMemo(
-    () => computeSharedTransactionIdentity(transactions),
-    [transactions],
-  );
+  const paired = useMemo(() => intercompanyPairRows(transactions), [transactions]);
   const dimensionFindings = useMemo(
     () => labelRoleFindings(transactions, currentWorkspace?.dimensions, accounts),
     [transactions, currentWorkspace?.dimensions, accounts],
@@ -163,7 +164,7 @@ export default function Consolidation() {
                   {t('consolidation.bilateralIdentityHashes')}
                 </div>
                 <p className="text-2xl font-black mt-2 text-[var(--text)]">
-                  {sharedIdentity.totalSharedCount}
+                  {paired.length}
                 </p>
                 <p className="text-xs text-[var(--muted)] mt-1">
                   {t('consolidation.sha256DualPerspectiveIntercompany')}
@@ -187,14 +188,14 @@ export default function Consolidation() {
               </div>
             </div>
 
-            {sharedIdentity.pairs.length > 0 && (
+            {paired.length > 0 && (
               <div className="bg-[var(--surface)] border border-[var(--line)] rounded-2xl p-5">
                 <h2 className="text-sm font-bold text-[var(--text)] mb-3">{t('consolidation.sharedIdentityIntercompanyLedger')}</h2>
                 <div className="space-y-2 text-xs font-mono">
-                  {sharedIdentity.pairs.slice(0, 8).map(pair => (
+                  {paired.slice(0, 8).map(pair => (
                     <div key={pair.txId} className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-[var(--ink)] border border-[var(--line)]">
-                      <span className="font-sans font-semibold text-[var(--text)]">{pair.sourceEntity} → {pair.targetEntity}</span>
-                      <span className="text-[var(--muted)]">{pair.hashSignature}</span>
+                      <span className="font-sans font-semibold text-[var(--text)]">{formatDate(pair.date)} · {pair.description}</span>
+                      <span className="text-[var(--muted)]">{pair.reference}</span>
                       <span className="font-bold text-[var(--pos)]">{formatCurrency(pair.amountCents, bookCurrency)}</span>
                     </div>
                   ))}

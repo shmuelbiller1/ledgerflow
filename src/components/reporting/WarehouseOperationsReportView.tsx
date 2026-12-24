@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
 import { useAuthStore } from '../../stores/useAuthStore';
 import WarehouseBinLocationsPanel from './WarehouseBinLocationsPanel';
 import PickPackShipPanel from './PickPackShipPanel';
@@ -21,7 +22,7 @@ export default function WarehouseOperationsReportView({ embedded = false }: { em
   const tabs = tabsFor(reportText);
   const workspaceId = useAuthStore(state => state.currentWorkspaceId);
   const userId = useAuthStore(state => state.user?.uid || 'anonymous');
-  const [activeTab, setActiveTab] = useState<WarehouseTab>('bins');
+  const [activeTab, setActiveTab] = useKeptState<WarehouseTab>('report.warehouse-operations.activeTab', 'bins');
   const contextKey = `${workspaceId || 'no-workspace'}:${userId}`;
 
   return <section aria-label={reportText('r.warehouse-operations', 'Warehouse operations')} className="p-4 space-y-4 min-w-0">

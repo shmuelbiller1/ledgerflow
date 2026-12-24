@@ -92,8 +92,8 @@ export function CustomerLifetimeValuePanel({ from = '', asOf }: { from?: string;
         { header: reportText('r.active', 'Active'), align: 'right', cell: row => row.active ? reportText('r.yes', 'Yes') : reportText('r.no', 'No') },
         { header: reportText('r.average-order', 'Average order'), align: 'right', cell: row => formatCurrency(row.averageOrderCents, currency) },
         { header: reportText('r.orders-year', 'Orders / year'), align: 'right', cell: row => row.ordersPerYear.toFixed(2) },
-        { header: reportText('r.average-annual-profit', 'Average annual profit'), cell: row => <>{formatCurrency(row.averageAnnualProfitCents, currency)}<span className="text-[var(--muted)]"> {reportText('r.over', 'over')} {row.monthsOfHistory} {reportText('r.month-s', 'month(s)')}</span></> },
-        { header: fill(reportText('r.projected-0-year-profit', 'Projected {0}-year profit'), { 0: report.lifespanYears }), cell: row => formatCurrency(row.projectedProfitCents, currency) },
+        { header: reportText('r.average-annual-profit', 'Average annual profit'), align: 'right', cell: row => <>{formatCurrency(row.averageAnnualProfitCents, currency)}<span className="text-[var(--muted)]"> {reportText('r.over', 'over')} {row.monthsOfHistory} {reportText('r.month-s', 'month(s)')}</span></> },
+        { header: fill(reportText('r.projected-0-year-profit', 'Projected {0}-year profit'), { 0: report.lifespanYears }), align: 'right', cell: row => formatCurrency(row.projectedProfitCents, currency) },
       ]} />}
 
     <p className="text-xs text-[var(--muted)]">{reportText('r.credit-notes-reduce-revenue-but-never-the-record', 'Credit notes reduce revenue but never the recorded cost, so a customer who returned everything shows a loss rather than a made-up zero. The average annual profit spreads the whole recorded history, including its first partial year.')}</p>

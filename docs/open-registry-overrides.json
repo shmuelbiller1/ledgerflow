@@ -5,14 +5,6 @@
       "owner": "AI #1 (reviewed #1358)",
       "evidence": "Fixed in #1358 (merged 10c6fe6): reconciliationWriteService.ts refuses any updateTransaction field outside the reconcile allowlist (409) and only allows pending/matched→completed, completed→reconciled, and undo with a released line; reconcile-endpoint tests fail on the old code. Source box ticked on #1322."
     },
-    "GitHub #1333:P0.5": {
-      "status": "in-progress",
-      "evidence": "Checked 15 Dec on main 576aae2c4: #1338 merged and covers part of this; the GitHub box is [~]. Still open: rendered checks of hover/focus/pressed/loading/disabled/selected states in both themes."
-    },
-    "GitHub #1333:P0.7": {
-      "status": "in-progress",
-      "evidence": "Checked 15 Dec on main 576aae2c4: #1338 merged and covers part of this; the GitHub box is [~]. Still open: a browser test of the visible picker activation (not only setInputFiles) and the progress display."
-    },
     "GitHub #1324:TY1": {
       "evidence": "Merged #1357 (784b3af0), final CI 49408451849 green; main us1099Thresholds.ts has dated 2027 ordinary rows; dataChecks.ts handles absent thresholds and isolates failed checks; real-PG and USD/JPY/KWD evidence in docs/verification/ai4-ty1-data-check-rollover.md. GitHub #1324 TY1 OPEN-026.",
       "owner": "AI #4"

@@ -72,7 +72,7 @@ export function SalesByTerritoryPanel({ report, from = '', to = '', locationLabe
   return <section aria-label={reportText('r.sales-by-territory', 'Sales by territory')} className="p-4 space-y-4 min-w-0">
     <h2>{reportText('r.sales-by-territory', 'Sales by territory')}</h2>
     <p className="text-sm text-[var(--muted)]">
-      {reportText('r.issued-invoice-item-amounts-are-grouped-by-the-i', 'Issued invoice item amounts are grouped by the invoice line\'s')} {locationLabel} {reportText('r.dimension-the-report-follows-sales-by-item-draft', 'dimension. The report follows Sales by Item: drafts, voided, cancelled, rejected and opening-balance invoices are excluded, and each line uses its invoice\'s stored exchange rate to the workspace base currency. These are line amounts (not invoice-level totals or a separately allocated document-wide tax amount); an unlabelled line stays in Unassigned.')}
+      {reportText('r.issued-invoice-item-amounts-are-grouped-by-the-i', 'Issued invoice item amounts are grouped by the invoice line\'s')} {locationLabel} {reportText('r.dimension-the-report-follows-sales-by-item-draft', 'dimension. The report follows Sales by Item: drafts, voided, cancelled, rejected and opening-balance invoices are excluded, and each line uses its invoice\'s stored exchange rate to the workspace base currency. These are line amounts (not invoice-level totals or a separately allocated document-wide tax amount); an unlabeled line stays in Unassigned.')}
     </p>
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>

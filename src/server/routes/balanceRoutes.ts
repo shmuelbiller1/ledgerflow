@@ -7,6 +7,8 @@ import { errorMessage, requestUser } from '../auth/requestUser';
 import { getDb, type Firestore } from '../db/firestore';
 import { isWorkspaceNotFoundError, reportReadScope } from '../reports/readScope';
 import { activityOver, balancesAsOf, freshSnapshot, customerGrossProfitOver, itemGroupMarginOver, purchaseTrendsOver, registrationThresholdOver, spreadWaterfallOver, chartExplorationOver, customerLifetimeValueOver, ALL_HISTORY_FROM, generalLedgerOver, entryQueryOver, entryYearsOf, referencesOver, salesTrendsOver, expenseByCategoryOver, incomeBySourceOver, monthlyAveragesOver, profitabilityOver, tagReportOver, salesByItemOver, topLinesOver } from '../services/balanceService';
+import { olderEntriesOf } from '../services/olderEntries';
+import { OLDER_ENTRY_KINDS, olderEntriesNeedId, type OlderEntriesAsk } from '../../lib/olderEntries';
 import { ENTRY_QUERY_TEXT_MAX } from '../../lib/entryQuery';
 import { assetRegisterAsOf, depreciationLedgerOver } from '../services/assetRegisterService';
 import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
@@ -439,6 +441,23 @@ export function createBalanceRouter(live = getDb(), db = live): express.Router {
     if (!range) return;
     if (!(await allowMember(range.workspaceId, req, res))) return;
     await answerRange(res, 'the matching entries', async () => ({ ...range, ...await entryQueryOver(db, range.workspaceId, range.from, range.to, { searchTerm: text('q') || undefined, minAmountCents: min, maxAmountCents: max, accountIds }) }));
+  });
+
+  /**
+   * GET /api/v1/balances/older-entries?workspaceId=…&through=YYYY-MM-DD&kind=loans|intercompany|consignment|invoice|order|uncleared[&id=…] —
+   * any member. The posted entries a screen looks for that are too old to be loaded in the browser (olderEntriesOf); `id` is
+   * the invoice, the sales order, or the bank account.
+   */
+  balanceRouter.get('/older-entries', async (req, res) => {
+    const text = (k: string) => (typeof req.query[k] === 'string' ? req.query[k] as string : '');
+    const workspaceId = text('workspaceId'), through = text('through'), id = text('id');
+    const kind = OLDER_ENTRY_KINDS.find(k => k === text('kind'));
+    if (!workspaceId || !DATE.test(through) || !kind || olderEntriesNeedId(kind) !== Boolean(id) || id.length > 200) {
+      res.status(400).json({ status: 'error', message: 'workspaceId, through (YYYY-MM-DD) and kind (loans, intercompany, consignment, invoice, order or uncleared) are required; invoice, order and uncleared also need the id of the invoice, sales order or bank account' });
+      return;
+    }
+    if (!(await allowMember(workspaceId, req, res))) return;
+    await answerRange(res, 'the older entries', async () => ({ ...await olderEntriesOf(db, workspaceId, through, { kind, ...(id ? { id } : {}) } as OlderEntriesAsk) }));
   });
 
   /** L-123 step 5c: GET /api/v1/balances/entry-years?workspaceId=… — every year with an entry (entryYearsOf), for the Reports year list. */

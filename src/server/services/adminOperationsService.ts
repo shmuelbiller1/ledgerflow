@@ -125,6 +125,23 @@ export interface SupportTimelineResult {
 const ISO_DATE = (v: unknown): string => (typeof v === 'string' && Number.isFinite(Date.parse(v)) ? new Date(v).toISOString() : '');
 const clip = (v: unknown, max = 300): string => maskCardNumbers(String(v ?? '')).slice(0, max);
 
+/**
+ * What a support person may read in full: account, access, plan, sign-in, team and support events. Every other
+ * audit row is about a customer's own books, and its text holds their customers' names, amounts and file names
+ * (C4: support does not get accounting access). Those rows show the kind of event, who did it and when, no more.
+ * A new action is therefore hidden until someone adds it here.
+ */
+const SUPPORT_ACTIONS = new Set([
+  'USER_PROVISIONED', 'USER_LOGIN', 'USER_PREFERENCES_CHANGED', 'WORKSPACE_CREATED', 'WORKSPACE_SETUP_COMPLETED',
+  'WORKSPACE_PLAN_UPGRADED', 'WORKSPACE_DELETION_SCHEDULED', 'WORKSPACE_PURGED', 'WORKSPACE_RESTORED', 'WORKSPACE_DATA_RESET',
+  'MEMBER_ADDED', 'MEMBER_REMOVED', 'MEMBER_LEFT', 'ROLE_CHANGE', 'INVITE_SENT', 'INVITE_REVOKED', 'INVITE_ACCEPTED',
+  'TWO_STEP_REQUIREMENT_SET', 'TWO_STEP_REMOVED', 'TWO_PERSON_RULE_SET', 'TESTER_ENVIRONMENT_RESET', 'TESTER_FEEDBACK_RECORDED',
+  'SECOND_SUBSCRIPTION_REFUNDED', 'SECOND_SUBSCRIPTION_REFUND_FAILED', 'API_KEY_PROVISIONED', 'API_KEY_REVOKED', 'API_KEY_RENAMED',
+  'ACCOUNT_RECOVERY_CODE_USED', 'ACCOUNT_RECOVERY_CODES_CREATED', 'ACCOUNT_NOTIFICATION_EMAIL_SET',
+]);
+const SUPPORT_ACTION_GROUPS = /^(ADMIN|PLATFORM_GRANT|PLATFORM_ADMIN|STAFF|AUTH|DATA_RIGHTS|SUPPORT)_/;
+const inTheBooks = (action: string): boolean => !SUPPORT_ACTIONS.has(action) && !SUPPORT_ACTION_GROUPS.test(action);
+
 /** E9: bounded chronological merge of stored support records. No private document content. */
 export async function buildSupportTimeline(
   db: Firestore,
@@ -147,26 +164,37 @@ export async function buildSupportTimeline(
   const pushAudit = (docs: Array<{ id: string; data: () => Record<string, unknown> }>) => {
     for (const d of docs) {
       const row = d.data() || {};
+      const hidden = inTheBooks(String(row.action || ''));
       entries.push({
         id: `audit:${d.id}`,
         at: ISO_DATE(row.timestamp),
         kind: 'audit',
         title: clip(row.action, 80) || 'Audit event',
-        detail: clip(row.details && typeof row.details === 'object' ? (row.details as Record<string, unknown>).description : ''),
+        detail: hidden ? 'A change in the customer’s own books; its details are not shown to support.'
+          : clip(row.details && typeof row.details === 'object' ? (row.details as Record<string, unknown>).description : ''),
         actor: typeof row.email === 'string' ? clip(row.email, 120) : null,
-        ref: typeof row.entityId === 'string' ? clip(row.entityId, 120) : null,
+        ref: typeof row.entityId === 'string' && !hidden ? clip(row.entityId, 120) : null,
       });
     }
   };
 
+  // The newest rows before the cursor, asked for in that order: a busy workspace has thousands, and an unordered
+  // limit returned an arbitrary few hundred of them, so today's events could be missing without a word.
+  const newest = (collection: string, stamp: string, field: string, value: string, extra: [string, string] | null = null) => {
+    let query = db.collection(collection).where(field, '==', value);
+    if (extra) query = query.where(extra[0], '==', extra[1]);
+    if (before) query = query.where(stamp, '<', before);
+    return query.orderBy(stamp, 'desc').limit(limit).get();
+  };
+
   if (workspaceId) {
     await run('auditLogs', async () => {
-      const snap = await db.collection('auditLogs').where('workspaceId', '==', workspaceId).limit(300).get();
+      const snap = await newest('auditLogs', 'timestamp', 'workspaceId', workspaceId);
       pushAudit(snap.docs);
       return [];
     });
     await run('adminNotes', async () => {
-      const snap = await db.collection('adminNotes').where('targetType', '==', 'workspace').where('targetId', '==', workspaceId).limit(100).get();
+      const snap = await newest('adminNotes', 'createdAt', 'targetId', workspaceId, ['targetType', 'workspace']);
       for (const d of snap.docs) {
         const row = d.data() || {};
         entries.push({ id: `note:${d.id}`, at: ISO_DATE(row.createdAt), kind: 'note', title: 'Admin note', detail: clip(row.reason, 200), actor: clip(row.authorEmail, 120) || null, ref: d.id });
@@ -174,7 +202,7 @@ export async function buildSupportTimeline(
       return [];
     });
     await run('testerEnvironmentResets', async () => {
-      const snap = await db.collection('testerEnvironmentResets').where('workspaceId', '==', workspaceId).limit(100).get();
+      const snap = await newest('testerEnvironmentResets', 'createdAt', 'workspaceId', workspaceId);
       for (const d of snap.docs) {
         const row = d.data() || {};
         entries.push({ id: `reset:${d.id}`, at: ISO_DATE(row.createdAt), kind: 'reset', title: 'Tester environment reset', detail: runDetail(row), actor: clip((row.resetBy as { email?: string } | undefined)?.email, 120) || null, ref: d.id });
@@ -185,8 +213,8 @@ export async function buildSupportTimeline(
 
   if (userId) {
     await run('auditLogs', async () => {
-      const byUid = await db.collection('auditLogs').where('uid', '==', userId).limit(200).get();
-      const byEntity = await db.collection('auditLogs').where('entityId', '==', userId).limit(200).get();
+      const byUid = await newest('auditLogs', 'timestamp', 'uid', userId);
+      const byEntity = await newest('auditLogs', 'timestamp', 'entityId', userId);
       const seen = new Set<string>();
       const docs = [...byUid.docs, ...byEntity.docs].filter(d => (seen.has(d.id) ? false : (seen.add(d.id), true)));
       pushAudit(docs as Array<{ id: string; data: () => Record<string, unknown> }>);
@@ -200,7 +228,7 @@ export async function buildSupportTimeline(
       return [];
     });
     await run('adminNotes', async () => {
-      const snap = await db.collection('adminNotes').where('targetType', '==', 'user').where('targetId', '==', userId).limit(100).get();
+      const snap = await newest('adminNotes', 'createdAt', 'targetId', userId, ['targetType', 'user']);
       for (const d of snap.docs) {
         const row = d.data() || {};
         entries.push({ id: `note:${d.id}`, at: ISO_DATE(row.createdAt), kind: 'note', title: 'Admin note', detail: clip(row.reason, 200), actor: clip(row.authorEmail, 120) || null, ref: d.id });
@@ -208,7 +236,7 @@ export async function buildSupportTimeline(
       return [];
     });
     await run('testerFeedback', async () => {
-      const snap = await db.collection('testerFeedback').where('uid', '==', userId).limit(100).get();
+      const snap = await newest('testerFeedback', 'createdAt', 'uid', userId);
       for (const d of snap.docs) {
         const row = d.data() || {};
         entries.push({ id: `feedback:${d.id}`, at: ISO_DATE(row.createdAt), kind: 'feedback', title: `Tester feedback: ${clip(row.outcome, 40)}`, detail: clip(row.message), actor: clip((row.createdBy as { email?: string } | undefined)?.email, 120) || null, ref: d.id });
@@ -216,7 +244,7 @@ export async function buildSupportTimeline(
       return [];
     });
     await run('dataRightsRequests', async () => {
-      const snap = await db.collection('dataRightsRequests').where('subjectUid', '==', userId).limit(100).get();
+      const snap = await newest('dataRightsRequests', 'createdAt', 'subjectUid', userId);
       for (const d of snap.docs) {
         const row = d.data() || {};
         entries.push({ id: `data_rights:${d.id}`, at: ISO_DATE(row.createdAt), kind: 'data_rights', title: `Data rights request: ${clip(row.type, 40)}`, detail: clip(row.status, 40), actor: clip((row.createdBy as { email?: string } | undefined)?.email, 120) || null, ref: d.id });
@@ -227,7 +255,7 @@ export async function buildSupportTimeline(
       const profile = await db.collection('users').doc(userId).get();
       const email = profile.exists ? String(profile.data()?.email || '').toLowerCase() : '';
       if (!email) return [];
-      const snap = await db.collection('adminInvitations').where('email', '==', email).limit(50).get();
+      const snap = await newest('adminInvitations', 'createdAt', 'email', email);
       for (const d of snap.docs) {
         const row = d.data() || {};
         entries.push({ id: `invitation:${d.id}`, at: ISO_DATE(row.createdAt), kind: 'invitation', title: `Staff invitation: ${clip(row.role, 40)}`, detail: clip(row.status, 40), actor: clip((row.invitedBy as { email?: string } | undefined)?.email, 120) || null, ref: d.id });
@@ -288,6 +316,13 @@ export async function buildOperationalOverview(db: Firestore, now = new Date()):
     }
   };
 
+  const monthAgo = new Date(now.getTime() - 30 * 86_400_000).toISOString();
+  await metric('registeredAccounts', `select count(*)::int as n from auth.users where deleted_at is null`);
+  await metric('verifiedAccounts', `select count(*)::int as n from auth.users where deleted_at is null and email_confirmed_at is not null`);
+  await metric('signupsLast30Days', `select count(*)::int as n from auth.users where deleted_at is null and created_at >= $1::timestamptz`, [monthAgo]);
+  await metric('accountsSignedInLast30Days', `select count(*)::int as n from auth.users where deleted_at is null and last_sign_in_at >= $1::timestamptz`, [monthAgo]);
+  await metric('workspaces', `select count(*)::int as n from ${db.tableSource('workspaces')} where data->>'deletedAt' is null`);
+  await metric('workspacesWithStripeSubscription', `select count(*)::int as n from ${db.tableSource('workspaces')} where data->>'deletedAt' is null and coalesce(data->>'stripeSubscriptionId', '') <> ''`);
   await metric('suspendedAccounts', `select count(*)::int as n from ${db.tableSource('users')} where data->>'accountStatus' = 'suspended'`);
   await metric('orphanedIdentities', `select count(*)::int as n from auth.users a where a.deleted_at is null and not exists (select 1 from ${db.tableSource('users')} u where u.id = a.id::text)`);
   await metric('activeGrants', `select count(*)::int as n from ${db.tableSource('platformGrants')} where data->>'status' = 'active'`);
@@ -316,10 +351,10 @@ export async function buildOperationalOverview(db: Firestore, now = new Date()):
   await metric('agentEvidenceNeedsReview', `select count(*)::int as n from ${db.tableSource('agentEvidence')} where data->>'status' = 'needs_review'`);
   await metric('reviewStepsNeedsRecheck', `select count(*)::int as n from sandbox."sandboxSteps" where state = 'needs-recheck'`);
   await metric('reviewStepsFailed', `select count(*)::int as n from sandbox."sandboxSteps" where state = 'failed'`);
-  await metric('assistantTurnsLastDay', `select count(*)::int as n from ${db.tableSource('billingLedgerTraces')} where data->>'algorithmName' = 'ASSISTANT_TURN' and data->>'timestamp' >= $1`, [dayAgo]);
-  await metric('assistantModelTurnsLastDay', `select count(*)::int as n from ${db.tableSource('billingLedgerTraces')} where data->>'algorithmName' = 'ASSISTANT_TURN' and data->>'timestamp' >= $1 and coalesce((data->'assistantTurn'->>'modelCalls')::int, 0) > 0`, [dayAgo]);
-  await metric('assistantCostCentsLastDay', `select coalesce(sum(case when jsonb_typeof(data->'assistantTurn'->'costCents') = 'number' then (data->'assistantTurn'->>'costCents')::numeric else 0 end), 0)::bigint as n from ${db.tableSource('billingLedgerTraces')} where data->>'algorithmName' = 'ASSISTANT_TURN' and data->>'timestamp' >= $1`, [dayAgo]);
-  await metric('assistantUnpricedTurnsLastDay', `select count(*)::int as n from ${db.tableSource('billingLedgerTraces')} where data->>'algorithmName' = 'ASSISTANT_TURN' and data->>'timestamp' >= $1 and data->'assistantTurn'->'costCents' = 'null'::jsonb`, [dayAgo]);
+  await metric('assistantTurnsLastDay', `select count(*)::int as n from ${db.tableSource('billingLedgerTraces')} where data->>'algorithmName' in ('ASSISTANT_TURN', 'BUSINESS_SETUP') and data->>'timestamp' >= $1`, [dayAgo]);
+  await metric('assistantModelTurnsLastDay', `select count(*)::int as n from ${db.tableSource('billingLedgerTraces')} where data->>'algorithmName' in ('ASSISTANT_TURN', 'BUSINESS_SETUP') and data->>'timestamp' >= $1 and coalesce((data->'assistantTurn'->>'modelCalls')::int, 0) > 0`, [dayAgo]);
+  await metric('assistantCostCentsLastDay', `select coalesce(sum(case when jsonb_typeof(data->'assistantTurn'->'costCents') = 'number' then (data->'assistantTurn'->>'costCents')::numeric else 0 end), 0)::bigint as n from ${db.tableSource('billingLedgerTraces')} where data->>'algorithmName' in ('ASSISTANT_TURN', 'BUSINESS_SETUP') and data->>'timestamp' >= $1`, [dayAgo]);
+  await metric('assistantUnpricedTurnsLastDay', `select count(*)::int as n from ${db.tableSource('billingLedgerTraces')} where data->>'algorithmName' in ('ASSISTANT_TURN', 'BUSINESS_SETUP') and data->>'timestamp' >= $1 and data->'assistantTurn'->'costCents' = 'null'::jsonb`, [dayAgo]);
 
   let lastDailyRun: OperationalOverview['lastDailyRun'] = null;
   try {

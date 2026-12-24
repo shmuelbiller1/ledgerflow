@@ -9,6 +9,7 @@ import { calculateDocumentNet } from '../../lib/documentMath';
 import { splitMinorUnits } from '../../lib/tax/euTradeReports';
 import { shareOverLines } from '../../kernel/templates/TransactionTemplates';
 import { SALES_RETURN_TYPE } from '../../lib/salesReturns';
+import { REPOST_COGS_TYPE, stockWorthCents } from '../../lib/averageCost';
 
 /** Invoice lines that have no inventory item are grouped under this key. */
 export const NO_ITEM_KEY = '__no_item__';
@@ -51,8 +52,6 @@ export interface SalesByItemInput {
 }
 
 const CREDIT_NOTE_IS_ISSUED = new Set<string>(['open', 'applied', 'partially_applied']);
-// Kept local to avoid importing server db types from repostMarker.ts into the browser bundle.
-const REPOST_COGS_TYPE = 'repost-cogs-adjust';
 
 function marginPct(salesCents: number, marginCents: number): number | null {
   return salesCents > 0 ? (marginCents / salesCents) * 100 : null;
@@ -390,7 +389,7 @@ export interface InventoryValuation {
  * For historical stock-movement reconstruction as of an earlier date, see `src/lib/inventoryAsOf.ts`.
  */
 export function computeInventoryValuation(
-  items: Pick<InventoryItem, 'id' | 'name' | 'sku' | 'unitCostCents' | 'quantityAtHand' | 'reorderPoint' | 'category' | 'standardCostCents'>[],
+  items: Pick<InventoryItem, 'id' | 'name' | 'sku' | 'unitCostCents' | 'unitCostMicroCents' | 'quantityAtHand' | 'reorderPoint' | 'category' | 'standardCostCents'>[],
   accounts: ChartAccount[],
   transactions: Transaction[],
   asOfDate: string | undefined,
@@ -412,7 +411,7 @@ export function computeInventoryValuation(
       category: item.category || '',
       quantity,
       unitCostCents,
-      valueCents: quantity > 0 ? Math.round(quantity * unitCostCents) : 0,
+      valueCents: standard === null ? stockWorthCents(item) : quantity > 0 ? Math.round(quantity * unitCostCents) : 0,
       sharePct: 0,
       belowReorder: quantity <= (Number(item.reorderPoint) || 0) && Number(item.reorderPoint) > 0,
     };

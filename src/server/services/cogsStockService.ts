@@ -1,4 +1,6 @@
+import { workspaceIn } from '../db/oneSaving';
 import { FieldValue } from '../db/firestore';
+import { averageAfter, costFields, unitCostMicroCentsOf } from '../../lib/averageCost';
 import type { DocumentData, Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { INVOICE_COGS_TYPE } from '../../services/invoiceCogs';
 import { SALES_RETURN_TYPE } from '../../lib/salesReturns';
@@ -8,6 +10,7 @@ import { BILL_ACCRUAL_TYPE } from '../../lib/billStock';
 import { CONSIGNMENT_COGS_TYPE, consignorItemHoldings } from '../../lib/consignmentStock';
 import type { DimensionNode, Transaction } from '../../types';
 import type { StockMove } from '../../lib/stockMoves';
+import { putItemCardBack, removedItemCard, type RemovedCard } from './itemCards';
 import { stockMovesReady, writeStockMoves, type NewStockMove } from './stockMoveService';
 import { REPOST_COGS_TYPE } from './repostMarker';
 
@@ -60,36 +63,11 @@ interface PendingMove {
   source?: LedgerEntry;
 }
 
+/** What a correction of a cost (repost) put into the stock's value. */
+const stockValueOf = (correction: LedgerEntry) => Number(correction.metadata?.stockValueCents) || 0;
+/** The warehouse on an entry's lines. */
+const placeOfEntry = (entry: LedgerEntry) => (entry as { lines?: Array<{ dimensions?: Record<string, string> }> }).lines?.find(l => l.dimensions?.location)?.dimensions?.location;
 const round6 = (n: number) => Math.round(n * 1e6) / 1e6;
-
-/**
- * INV-02: the moving average is carried at full precision, not rounded to whole cents on the item, so
- * that a sale of a fractionally-priced lot takes the whole lot's value out of inventory. The stored
- * unit cost is still rounded to cents for display; the exact figure lives in `unitCostMicroCents`
- * (unit cost in millionths of a cent), falling back to the rounded value when it is absent.
- */
-export function unitCostMicroCentsOf(item: { unitCostCents?: unknown; unitCostMicroCents?: unknown } | null | undefined): number {
-  const exact = item?.unitCostMicroCents;
-  const cents = Math.round(Number(item?.unitCostCents) || 0);
-  if (typeof exact === 'number' && Number.isFinite(exact)) {
-    // INV-02 P1: a revaluation that updated unitCostCents without syncing unitCostMicroCents
-    // leaves the stored micro-cent figure stale. Detect the inconsistency and prefer the
-    // rounded cent value the revaluation wrote, rather than the stale micro-cent figure.
-    if (Math.round(exact / 1_000_000) !== cents) return cents * 1_000_000;
-    return exact;
-  }
-  return cents * 1_000_000;
-}
-
-/**
- * The moving-average cost after units come in (or go back) at a value: what was on hand (never below zero) at the old
- * cost plus the value, over what is on hand after. Shared by the posting (below) and the EG-1 repost replay
- * (repostService.ts), so a replay with nothing backdated finds the very same figures.
- * INV-02: the stored figure is kept at micro-cent precision rather than rounded to whole cents.
- */
-export function movingAverageCents(before: number, costCents: number, valueCents: number, after: number): number {
-  return Math.round((Math.max(0, before) * costCents + valueCents) / after);
-}
 
 function cogsMove(tx: { metadata?: Record<string, unknown> }): { itemId: string; quantity: number } | null {
   const meta = tx.metadata;
@@ -225,6 +203,48 @@ function stockEffect(tx: LedgerEntry): { itemId: string; quantity: number; kind:
   return { itemId: meta.inventoryItemId, quantity, kind: 'return' };
 }
 
+/** The entries of a document that are in force once this request is saved: stored ones and its own, less what is reversed. */
+async function inForce(db: Firestore, t: DbTransaction, workspaceId: string, entries: LedgerEntry[], field: string, id: string): Promise<Transaction[]> {
+  const read = async (key: string, op: '==' | 'in', value: unknown) => (await t.get(db.collection('transactions').where('workspaceId', '==', workspaceId).where(`metadata.${key}`, op, value))).docs.map(d => ({ ...d.data(), id: d.id }) as Transaction);
+  const stored = await read(field, '==', id);
+  // the reversals of those entries need not name the document (a voided credit note's names only the note)
+  const reversals: Transaction[] = [];
+  for (let i = 0; i < stored.length; i += 200) reversals.push(...await read('reversesTxId', 'in', stored.slice(i, i + 200).map(e => e.id)));
+  const own = entries as unknown as Transaction[];
+  const all = [...stored, ...own.filter(e => (e.metadata as Record<string, unknown> | undefined)?.[field] === id)];
+  const reversed = new Set([...all, ...reversals, ...own].map(e => e.metadata?.reversesTxId).filter(Boolean));
+  return all.filter(e => isPostable(e) && !e.metadata?.isReversal && !e.reversalEventId && !reversed.has(e.id));
+}
+
+/**
+ * BF-06, BF-07: a line can't take back more than was sold on it, or send back more than came in on it, whichever of the two
+ * is saved last: the credit, or the invoice or bill corrected after it. Counted from the entries in force after this request.
+ */
+async function checkReturns(db: Firestore, t: DbTransaction, workspaceId: string, entries: LedgerEntry[], corrected: { invoices: Set<string>; bills: Set<string> }): Promise<void> {
+  const add = (to: Map<unknown, number>, line: unknown, quantity: unknown) => to.set(line, round6((to.get(line) || 0) + (Number(quantity) || 0)));
+  for (const invoiceId of new Set([...corrected.invoices, ...entries.map(e => returnMove(e)?.invoiceId || '')])) {
+    if (!invoiceId) continue;
+    const sold = new Map<unknown, number>(), back = new Map<unknown, number>();
+    for (const e of await inForce(db, t, workspaceId, entries, 'invoiceId', invoiceId)) {
+      if (e.metadata?.type === INVOICE_COGS_TYPE) add(sold, e.metadata.cogsForLineId, e.metadata.quantity);
+      if (e.metadata?.type === SALES_RETURN_TYPE) add(back, e.metadata.returnForLineId, e.metadata.quantity);
+    }
+    for (const [line, quantity] of back) {
+      if (quantity > (sold.get(line) || 0)) throw new LedgerPostingError(409, `Only ${sold.get(line) || 0} of that item were sold on this invoice line, and ${quantity} would have come back. Return at most what was sold.`);
+    }
+  }
+  for (const billId of new Set([...corrected.bills, ...entries.map(e => String(e.metadata?.returnsFromBillId || ''))])) {
+    if (!billId) continue;
+    const sent = new Map<unknown, number>(), received = new Map<unknown, number>();
+    for (const e of await inForce(db, t, workspaceId, entries, 'returnsFromBillId', billId)) for (const l of vendorReturnOut(e as unknown as LedgerEntry)) if (l.line !== undefined) add(sent, l.line, l.quantity);
+    if (!sent.size) continue;
+    for (const e of await inForce(db, t, workspaceId, entries, 'billId', billId)) for (const l of billStockIn(e as unknown as LedgerEntry)) add(received, l.line, l.quantity);
+    for (const [line, quantity] of sent) {
+      if (quantity > (received.get(line) || 0)) throw new LedgerPostingError(409, `Only ${received.get(line) || 0} of that item came in on this bill line, and ${quantity} would have gone back to the vendor. Send back at most what came in.`);
+    }
+  }
+}
+
 export interface PreparedStockMoves {
   /** Queue the stock writes on the transaction (call after all reads). */
   apply: () => void;
@@ -236,37 +256,6 @@ export interface PreparedStockMoves {
  * Reads what the entries need and checks the reversal rules. Call inside the posting's
  * database transaction, before any write.
  */
-/**
- * BF-06: a line of an invoice can't take back more than was sold on it. Counts the returns in force
- * after this request (stored ones, this request's new ones, less those this request reverses) against
- * the line's sale in force.
- */
-async function checkReturns(db: Firestore, t: DbTransaction, workspaceId: string, entries: LedgerEntry[]): Promise<void> {
-  const invoices = new Set(entries.map(e => returnMove(e)?.invoiceId).filter((x): x is string => Boolean(x)));
-  for (const invoiceId of invoices) {
-    const stored = (await t.get(db.collection('transactions').where('workspaceId', '==', workspaceId).where('metadata.invoiceId', '==', invoiceId))).docs
-      .map(d => ({ ...d.data(), id: d.id }) as Transaction);
-    // the reversals of those entries need not name the invoice (a voided credit note's names only the note)
-    const storedIds = stored.map(e => e.id);
-    const reversals: Transaction[] = [];
-    for (let i = 0; i < storedIds.length; i += 200) {
-      const snap = await t.get(db.collection('transactions').where('workspaceId', '==', workspaceId).where('metadata.reversesTxId', 'in', storedIds.slice(i, i + 200)));
-      reversals.push(...snap.docs.map(d => ({ ...d.data(), id: d.id }) as Transaction));
-    }
-    const all = [...stored, ...entries.filter(e => e.metadata?.invoiceId === invoiceId) as unknown as Transaction[]];
-    const reversed = new Set([...all, ...reversals, ...entries as unknown as Transaction[]].map(e => e.metadata?.reversesTxId).filter(Boolean));
-    const live = all.filter(e => isPostable(e) && !e.metadata?.isReversal && !e.reversalEventId && !reversed.has(e.id));
-    const lines = new Set(live.map(e => (e.metadata?.type === SALES_RETURN_TYPE ? String(e.metadata.returnForLineId) : '')).filter(Boolean));
-    for (const lineId of lines) {
-      const sold = live.filter(e => e.metadata?.type === INVOICE_COGS_TYPE && e.metadata?.cogsForLineId === lineId).reduce((s, e) => s + (Number(e.metadata?.quantity) || 0), 0);
-      const back = live.filter(e => e.metadata?.type === SALES_RETURN_TYPE && e.metadata?.returnForLineId === lineId).reduce((s, e) => s + (Number(e.metadata?.quantity) || 0), 0);
-      if (round6(back) > round6(sold)) {
-        throw new LedgerPostingError(409, `Only ${sold} of that item were sold on this invoice line, and ${back} would have come back. Return at most what was sold.`);
-      }
-    }
-  }
-}
-
 export async function prepareStockMoves(
   db: Firestore,
   t: DbTransaction,
@@ -283,6 +272,8 @@ export async function prepareStockMoves(
   const reversalOf = new Map(entries.filter(e => typeof e.metadata?.reversesTxId === 'string').map(e => [String(e.metadata!.reversesTxId), e]));
   // invoices whose earlier cost entry this request reverses (an edit keeps how that invoice ships)
   const reshipped = new Set<string>();
+  // bills whose earlier entry this request reverses
+  const rebilled = new Set<string>();
   // EG-1 review: repost corrections undone with the entry they correct (a document edited or voided)
   const repostUndo: Array<{ entry: LedgerEntry; original: LedgerEntry }> = [];
   // BF-05 phase 2: supplier-owned consignment sales & their reversals (never touch owned InventoryItem.quantityAtHand)
@@ -332,6 +323,7 @@ export async function prepareStockMoves(
     }
     if (original.metadata?.type === INVOICE_COGS_TYPE) reshipped.add(String(original.metadata.invoiceId));
     // J-08: a bill's item lines go back out with it
+    if (original.metadata?.type === BILL_ACCRUAL_TYPE) rebilled.add(String(original.metadata.billId || ''));
     for (const line of billStockIn(original)) {
       add(line.itemId, -line.quantity);
       pending.push({ itemId: line.itemId, quantity: -line.quantity, kind: 'purchase-reversal', entry: reversalOf.get(target) || original, valueCents: -line.valueCents, ...actualValueField(line.actualValueCents, true), location: line.locationId ?? (original.metadata?.locationId as string | undefined), line: line.line, source: original });
@@ -366,8 +358,6 @@ export async function prepareStockMoves(
     add(effect.itemId, effect.quantity);
     pending.push({ itemId: effect.itemId, quantity: effect.quantity, kind: effect.kind, entry: tx, valueCents: Math.sign(effect.quantity) * Math.abs(Number(tx.totalAmountCents) || 0), location: tx.metadata?.locationId as string | undefined, source: tx });
   }
-  await checkReturns(db, t, workspaceId, entries);
-
   // Reversals: each target once, in this workspace, not reversed before.
   const targets: string[] = [];
   for (const tx of entries) {
@@ -400,6 +390,8 @@ export async function prepareStockMoves(
     }
   }
 
+  await checkReturns(db, t, workspaceId, entries, { invoices: reshipped, bills: rebilled });
+
   // a repost correction is undone only together with the entry it corrects, and its stock value goes with it
   for (const u of repostUndo) {
     if (!targets.includes(String(u.original.metadata?.correctsTxId || ''))) {
@@ -414,16 +406,22 @@ export async function prepareStockMoves(
     placeOf.set(key, round6((placeOf.get(key) || 0) + p.quantity));
   }
   const elsewhere = new Set([...placeOf].filter(([, quantity]) => quantity !== 0).map(([key]) => key.split('\u0000')[0]));
-  const itemIds = Array.from(deltas.keys()).filter(id => deltas.get(id) !== 0 || elsewhere.has(id));
+  // ... and the same units at another value (a bill's price corrected, a correction of the cost undone): the average moves
+  const worth = new Map<string, number>();
+  for (const [itemId, cents] of [...pending.map(p => [p.itemId, p.valueCents] as const), ...repostUndo.map(u => [String(u.original.metadata?.itemId || ''), -stockValueOf(u.original)] as const)]) worth.set(itemId, (worth.get(itemId) || 0) + cents);
+  const itemIds = Array.from(deltas.keys()).filter(id => deltas.get(id) !== 0 || elsewhere.has(id) || worth.get(id)
+    // a sale (or goods back) posted anew: a later cost run finds the move by its entry
+    || pending.some(p => p.itemId === id && (p.kind === 'sale' || p.kind === 'return')));
   const warnings: string[] = [];
   const writes: { id: string; quantityAtHand: number; unitCostCents?: number; unitCostMicroCents?: number }[] = [];
   const moves: NewStockMove[] = [];
+  const cardsBack = new Map<string, RemovedCard>();
   const sellingInvoices = new Set(entries
     .filter(e => e.metadata?.type === INVOICE_COGS_TYPE && !reshipped.has(String(e.metadata?.invoiceId)))
     .map(e => String(e.metadata?.invoiceId)));
   const invoiceSale = sellingInvoices.size > 0;
   const workspace = invoiceSale || itemIds.some(id => (deltas.get(id) || 0) < 0)
-    ? (await t.get(db.collection('workspaces').doc(workspaceId))).data()
+    ? await workspaceIn(db, t, workspaceId)
     : undefined;
   // BF-08 step 2: where deliveries ship the goods, a new invoice made from an order moves no stock
   // (an invoice that already shipped its goods, before the switch, keeps doing so when it is edited).
@@ -446,10 +444,17 @@ export async function prepareStockMoves(
   if (itemIds.length > 0) {
     const items = await t.getAll(...itemIds.map(id => db.collection('inventory').doc(id)));
     for (const snap of items) {
-      const item: DocumentData | undefined = snap.data();
-      if (!snap.exists || !item) {
-        warnings.push(`Inventory item ${snap.id} no longer exists; its stock was not changed.`);
-        continue;
+      let item: DocumentData | undefined = snap.exists ? snap.data() : undefined;
+      if (!item) {
+        // a card that was removed comes back with its stock, or the books would hold goods no card shows
+        const removed = await removedItemCard(db, t, workspaceId, snap.id);
+        if (!removed) {
+          warnings.push(`Inventory item ${snap.id} no longer exists; its stock was not changed.`);
+          continue;
+        }
+        item = removed.item;
+        cardsBack.set(snap.id, removed);
+        warnings.push(`The item ${item.name || snap.id} had been removed. Its stock changed, so it is on the Inventory list again.`);
       }
       if (item.workspaceId !== workspaceId) throw new LedgerPostingError(403, 'Forbidden: inventory item belongs to another workspace.');
       const current = typeof item.quantityAtHand === 'number' ? item.quantityAtHand : 0;
@@ -464,16 +469,17 @@ export async function prepareStockMoves(
       // J-08: what is bought (or a purchase undone) moves the weighted average cost of what is on hand
       let cost = unitCostMicroCentsOf(item);
       let costChanged = false;
-      // a bill edited in this request: its old units go out before its new ones come in
+      // a document edited in this request: what it did is undone before it is done again
       const mine = pending.filter(x => x.itemId === snap.id);
-      const undoFirst = (k: string) => k === 'purchase-reversal' || k === 'purchase-return-reversal';
-      for (const p of [...mine.filter(x => undoFirst(x.kind)), ...mine.filter(x => !undoFirst(x.kind))]) {
+      const undone = (p: PendingMove) => p.kind.endsWith('-reversal');
+      for (const p of [...mine.filter(undone), ...mine.filter(x => !undone(x))]) {
         const after = round6(before + p.quantity);
-        // what is bought or sent back (or either undone) moves the average cost by its own value; under
-        // standard-cost posting the receipt carries its actual cost, and the average keeps the actual basis
-        if (['purchase', 'purchase-reversal', 'purchase-return', 'purchase-return-reversal'].includes(p.kind) && after > 0 && delta !== 0) {
-          // INV-02: the average runs in micro-cents, so the value comes in at the same scale
-          cost = movingAverageCents(before, cost, (p.actualValueCents ?? p.valueCents) * 1_000_000, after);
+        // every move takes its own value along; under standard-cost posting a receipt carries its actual cost, and what
+        // was sold at the standard leaves the average (which keeps the actual cost) alone
+        if ((p.source || p.entry).metadata?.standard !== true) {
+          // ... with the corrections of its cost, which are undone with it (their own moves are written below)
+          const corrected = undone(p) ? repostUndo.filter(u => u.original.metadata?.correctsTxId === p.source?.id && u.original.metadata?.itemId === snap.id) : [];
+          cost = averageAfter(before, cost, p.quantity, corrected.reduce((s, u) => s - stockValueOf(u.original), p.actualValueCents ?? p.valueCents));
           costChanged = true;
         }
         const invoiceId = typeof p.entry.metadata?.invoiceId === 'string' ? p.entry.metadata.invoiceId : undefined;
@@ -499,7 +505,7 @@ export async function prepareStockMoves(
         });
         before = after;
       }
-      writes.push({ id: snap.id, quantityAtHand, ...(costChanged ? { unitCostCents: Math.round(cost / 1_000_000), unitCostMicroCents: cost } : {}) });
+      writes.push({ id: snap.id, quantityAtHand, ...(costChanged ? costFields(cost) : {}) });
     }
   }
 
@@ -578,20 +584,22 @@ export async function prepareStockMoves(
   for (const u of repostUndo) {
     const itemId = String(u.original.metadata?.itemId || '');
     const snap = await t.get(db.collection('inventory').doc(itemId));
-    if (!snap.exists || snap.data()?.workspaceId !== workspaceId) continue;
-    const onHand = writes.find(w => w.id === itemId)?.quantityAtHand ?? (Number(snap.data()?.quantityAtHand) || 0);
-    const valueCents = -(Number(u.original.metadata?.stockValueCents) || 0);
+    const item = snap.exists ? snap.data() : cardsBack.get(itemId)?.item;
+    if (item?.workspaceId !== workspaceId) continue;
+    const onHand = writes.find(w => w.id === itemId)?.quantityAtHand ?? (Number(item.quantityAtHand) || 0);
+    const valueCents = -stockValueOf(u.original);
     if (valueCents === 0) continue;
     moves.push({
-      workspaceId, itemId, itemName: String(snap.data()?.name || ''), date: String(u.entry.date || '').slice(0, 10), kind: 'cost-repost',
+      workspaceId, itemId, itemName: String(item.name || ''), date: String(u.entry.date || '').slice(0, 10), kind: 'cost-repost',
       quantity: 0, quantityBefore: onHand, quantityAfter: onHand, unitCostCents: 0, valueCents, transactionId: u.entry.id,
-      correctsTxId: String(u.original.metadata?.correctsTxId || ''), uid: String(u.entry.uid || ''),
+      correctsTxId: String(u.original.metadata?.correctsTxId || ''), ...(placeOfEntry(u.original) ? { locationId: placeOfEntry(u.original) } : {}), uid: String(u.entry.uid || ''),
     });
   }
 
   return {
     warnings,
     apply: () => {
+      for (const [id, card] of cardsBack) putItemCardBack(db, t, workspaceId, id, card);
       for (const w of writes) {
         t.update(db.collection('inventory').doc(w.id), { quantityAtHand: w.quantityAtHand, ...(w.unitCostCents !== undefined ? { unitCostCents: w.unitCostCents, ...(w.unitCostMicroCents !== undefined ? { unitCostMicroCents: w.unitCostMicroCents } : {}) } : {}), updatedAt: FieldValue.serverTimestamp() });
       }

@@ -10,13 +10,18 @@ need an explicit decision. It does not infer access, charges or plan tiers.
 `scripts/grant-migration-report.mjs` reads one exported JSON snapshot and prints findings. It
 opens no database connection, performs zero writes and never creates a grant.
 
-Snapshot shape (exported by an operator from a synthetic or redacted copy):
+The proposed outcome comes from the product's own `resolveEffectiveEntitlement`, not from a copy of its rules.
+
+To make the snapshot, run `scripts/grant-migration-export.sql` in the SQL editor and save the one value it returns as
+`snapshot.json`. It is a single `select`: it changes nothing, and it leaves out names, emails, amounts and Stripe ids.
+
+Snapshot shape:
 
 ```json
 {
   "workspaces": [{ "id": "ws_1", "uid": "user_1", "plan": "sandbox", "bypassBilling": true }],
   "platformGrants": [{ "id": "grant_1", "uid": "user_1", "kind": "tester", "scope": "all_owned_workspaces", "status": "active" }],
-  "auditLogs": [{ "id": "a1", "action": "ADMIN_ACCESS_GIVEN", "entityId": "user_2", "details": { "description": "..." } }]
+  "auditLogs": [{ "id": "a1", "action": "ADMIN_ACCESS_GIVEN", "entityId": "ws_1", "details": { "description": "..." } }]
 }
 ```
 

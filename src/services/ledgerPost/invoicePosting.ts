@@ -5,7 +5,7 @@ import { roundCents } from '../../lib/cents';
 import { Invoice } from '../../types';
 import { calculateDocumentTax, cashPostedWithDocumentCents, depositAppliedCents } from '../../lib/documentMath';
 import { spreadLabels, TransactionTemplates } from '../../kernel/templates/TransactionTemplates';
-import { INVOICE_COGS_TYPE, planInvoiceCogs } from '../invoiceCogs';
+import { INVOICE_COGS_TYPE, costsAsPosted, planInvoiceCogs, salesComingBack, sameCostEntry } from '../invoiceCogs';
 import {
   CONSIGNMENT_COGS_TYPE,
   ensureConsignmentAccruedAccount,
@@ -84,9 +84,10 @@ export async function postInvoiceLedger(
   // 1. Reversing entries for the standing postings: never one already reversed, and never a
   // separate-lifecycle bad-debt write-off/recovery entry managed exclusively by badDebtService (A8-013)
   const today = postingToday(context);
+  // goods that came back name the invoice too, but they are the credit note's own: undone with it, never with the invoice
   const existingTxs = liveDocumentPostings(
     getTransactions(context),
-    t => t.metadata?.invoiceId === invoiceId,
+    t => t.metadata?.invoiceId === invoiceId && !t.metadata?.creditNoteId,
     { excludeTypes: new Set(['invoice-bad-debt-writeoff', 'invoice-bad-debt-recovery']) },
   );
   const txsToPost = reversalEntries(existingTxs, {
@@ -247,12 +248,23 @@ export async function postInvoiceLedger(
     inventoryAccount: findAccount(accounts, mappings, ['inventory', 'stock', 'inventory asset'], a => resolveAccountRole(a) === 'inventory'),
     cogsAccount,
     items: loadedInventory,
+    comingBack: salesComingBack(existingTxs),
+    originalCosts: costsAsPosted(existingTxs),
     dimensionNodes,
     // M-21 step 2: a workspace posting at standard relieves the stock at the item's standard
     postAtStandard: Boolean(currentWs?.standardCosting?.enabled),
     originalStandards,
   });
-  txsToPost.push(...cogs.entries);
+  // when every cost entry would come out the same, the invoice keeps the ones it has: their stock moves and a later cost run
+  // (EG-1) know the sale by them. One that changed, or whose cost was corrected since, and all are posted anew together
+  const posted = existingTxs.filter(t => t.metadata?.type === INVOICE_COGS_TYPE);
+  const free = new Set(posted.filter(t => !existingTxs.some(x => x.metadata?.correctsTxId === t.id)));
+  const same = posted.length === cogs.entries.length && cogs.entries.every(entry => {
+    const found = [...free].find(t => sameCostEntry(t, entry));
+    return found !== undefined && free.delete(found);
+  });
+  const standing = new Set(same ? posted.map(t => t.id) : []);
+  txsToPost.splice(0, txsToPost.length, ...txsToPost.filter(t => !standing.has(t.metadata?.reversesTxId as string)), ...(same ? [] : cogs.entries));
   if (shipsGoods && dimensionNodes.length > 0) {
     const { account: accruedAccount, created: accruedCreated } = ensureConsignmentAccruedAccount(accounts, workspaceId, uid);
     const consignmentAccruals = planInvoiceConsignmentAccruals({

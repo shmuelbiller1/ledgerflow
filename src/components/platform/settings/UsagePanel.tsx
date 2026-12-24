@@ -1,3 +1,4 @@
+import { planSourceText } from '../../../lib/planSourceText';
 import { planFor } from '../../../lib/plans';
 import React, { useEffect, useState } from 'react';
 import { useAuthStore } from '../../../stores/useAuthStore';
@@ -43,7 +44,7 @@ interface Usage {
   seats: Meter;
   storageMb: Meter;
   /** SBX-2 Part 7: this month's assistant answers that used an AI model, and their cost. */
-  assistant?: { month: string; turns: number; modelTurns: number; costCents: number; unpricedTurns?: number; limits: { modelTurns: number; costCents: number } | null;
+  assistant?: { month: string; turns: number; modelTurns: number; costCents: number; unpricedTurns?: number; limits: { modelTurns: number | null; costCents: number } | null;
     credits?: { included: number; granted: number; used: number; left: number; resetsOn: string; unlimited: boolean } };
 }
 
@@ -97,7 +98,7 @@ function isUsage(value: unknown): value is Usage {
     if (!u.assistant || typeof u.assistant !== 'object') return false;
     const a = u.assistant as { modelTurns?: unknown; costCents?: unknown; unpricedTurns?: unknown; limits?: { modelTurns?: unknown; costCents?: unknown } | null };
     if (a.unpricedTurns !== undefined && !(Number.isSafeInteger(a.unpricedTurns) && (a.unpricedTurns as number) >= 0)) return false;
-    if (!number(a.modelTurns) || !number(a.costCents) || !(a.limits === null || (!!a.limits && number(a.limits.modelTurns) && number(a.limits.costCents)))) return false;
+    if (!number(a.modelTurns) || !number(a.costCents) || !(a.limits === null || (!!a.limits && (a.limits.modelTurns === null || number(a.limits.modelTurns)) && number(a.limits.costCents)))) return false;
   }
   return true;
 }
@@ -131,7 +132,7 @@ export default function UsagePanel() {
   if (current?.error) return <section aria-label={t('usagePanel.usage')}><p role="alert">{fillNodes(t('usagePanel.couldNotLoadUsage'), { error: current.error, link: <button type="button" onClick={() => setVersion(v => v + 1)} className="min-h-11 underline">{t('usagePanel.retryLoadingUsage')}</button> })}</p></section>;
   if (!current?.usage) return <section aria-label={t('usagePanel.usage')}><p role="status">{t('usagePanel.loadingUsage')}</p></section>;
   const usage = current.usage;
-  const planSourceLabel = usage.planSource?.replaceAll('_', ' ');
+  const planSourceLabel = usage.planSource && planSourceText(usage.planSource);
 
   const rows: UsageMeterRow[] = [];
 
@@ -161,7 +162,7 @@ export default function UsagePanel() {
   if (usage.assistant?.limits) {
     // only answers that needed an AI model count; answers read straight from the books are free
     const refusal = t('usagePanel.assistantsAiLimitMonthReached');
-    rows.push({ label: t('usagePanel.assistantAnswersUsingAiMonth'), used: usage.assistant.modelTurns, limit: usage.assistant.limits.modelTurns, assistant: true, refusal });
+    if (usage.assistant.limits.modelTurns !== null) rows.push({ label: t('usagePanel.assistantAnswersUsingAiMonth'), used: usage.assistant.modelTurns, limit: usage.assistant.limits.modelTurns, assistant: true, refusal });
     const credits = usage.assistant.credits;
     if (credits && !credits.unlimited) rows.push({
       label: t('usagePanel.aiCreditsMonthReset', { resetsOn: credits.resetsOn }),

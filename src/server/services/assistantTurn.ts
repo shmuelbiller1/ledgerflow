@@ -18,6 +18,8 @@ import { BUSY_WAIT_MS, providerBusy, tracedClient, withBusyRetry, type AiCallTra
 import type { ToolCache } from './assistantReadCache';
 import { creditsForCostCents } from '../../lib/aiCredits';
 import { createHash } from 'node:crypto';
+import { checkFigures } from '../../lib/figureCheck';
+import { tidyFigures } from '../../lib/tidyFigures';
 import { invalidCalculationInput } from '../../lib/floQuality/signals';
 import type { FloFailureCode, FloVerification, FloToolFact } from '../../lib/floQuality/types';
 
@@ -66,8 +68,10 @@ export interface AssistantTurnMetric {
   /** Known priced-call rate-table subtotal on an unpriced turn; not the complete cost. */
   knownCostCents?: number;
   /** Customer-billable API cost in US cents: 0 when the turn failed; otherwise each successful call contributes
-   * the higher of its price-table and provider-reported cost, and failed calls contribute 0. Used for credit settlement. */
+   * its provider-reported cost, or its price-table cost without one, and failed calls contribute 0. Used for credit settlement. */
   billableCostCents?: number;
+  /** Every successful call has one of those two costs, so `billableCostCents` is the whole charge; a failed call without counts does not matter. */
+  billableComplete?: boolean;
   /** Sum of reported costs, and number of calls reporting it. This includes failed calls and may be a partial total. */
   providerCostCents?: number;
   providerCostCalls?: number;
@@ -126,6 +130,7 @@ export function turnMetric(input: {
     costCents: unpriced ? null : cost,
     ...(unpriced ? { knownCostCents: traces.reduce((sum, t) => sum + (t.costCents ?? 0), 0) } : {}),
     billableCostCents: input.ok ? traces.reduce((sum, t) => sum + callCents(t), 0) : 0,
+    billableComplete: traces.every(t => !t.ok || valid(t.providerCostCents) || valid(t.costCents)),
     ...(traces.length ? { providerCostByModel: mergeModelCostCoverage(traces.map(t => ({ model: t.model, calls: 1, reportedCalls: t.providerCostCents === undefined ? 0 : 1, ...(t.providerCostCents === undefined ? {} : { reportedCostCents: t.providerCostCents }) }))) } : {}),
     ...(reported.length ? { providerCostCents: reported.reduce((sum, t) => sum + t.providerCostCents!, 0), providerCostCalls: reported.length } : {}),
     ok: input.ok,
@@ -140,12 +145,15 @@ export function turnMetric(input: {
   };
 }
 
-/** One call's real API cost to charge: only successful calls are billable, at the higher of the price-table
- * and provider-reported cost; a failed call costs the customer nothing (its provider cost stays in the trace). */
+const valid = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0;
 const pos = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
 
+/** One call's real API cost to charge: only successful calls are billable, at the cost the provider says it billed us, and
+ * at the price table (tokens in, out and cached) when it names none (owner, 24 Dec: what it really cost); a failed call costs the customer nothing (its provider cost stays in the trace). */
 function callCents(trace: AiCallTrace): number {
-  return trace.ok ? Math.max(pos(trace.costCents), pos(trace.providerCostCents)) : 0;
+  if (!trace.ok) return 0;
+  // a provider that names 0 billed nothing; only one that names no amount leaves it to the price table
+  return valid(trace.providerCostCents) ? trace.providerCostCents : pos(trace.costCents);
 }
 
 /** Billable API cost in US cents: a failed turn costs 0; otherwise per-call resolved in turnMetric, or for a
@@ -161,7 +169,7 @@ function billable(metric: AssistantTurnMetric, traces?: readonly AiCallTrace[]):
 export async function recordAssistantTurn(db: Firestore, workspaceId: string, uid: string, metric: AssistantTurnMetric, reservationId?: string, creditMarkup?: number, costRoute?: 'live-read' | 'sandbox', traces?: readonly AiCallTrace[]): Promise<void> {
   try {
     const id = reservationId ?? `trace-${crypto.randomUUID()}`;
-    const priced = typeof metric.costCents === 'number' && Number.isFinite(metric.costCents) && metric.costCents >= 0;
+    const priced = valid(metric.costCents) || (metric.costCents === null && metric.billableComplete === true);
     const partial = metric.ok && !priced;
     const storedMetric = { ...(costRoute ? { ...metric, costRoute } : metric) } as AssistantTurnMetric & { reserved?: unknown };
     // A reservation marker belongs to the in-flight row, never to the settled metric.
@@ -200,8 +208,8 @@ export async function recordAssistantTurn(db: Firestore, workspaceId: string, ui
             t.set(ref, next);
             return;
           }
-          // Preserve the known successful-call subtotal and the ordinary temporary remainder of the
-          // reservation. This does not create a new permanent hold or an invented price for unknown work.
+          // Preserve the known successful-call subtotal and the remainder of the reservation. The month counts
+          // that remainder until a priced answer settles the row, so work without a price is never free.
           const rawHold = Number(row.aiCredits);
           const unresolvedHold = Number.isFinite(rawHold) && rawHold >= 0 ? rawHold : 0;
           t.set(ref, { ...row, ...update, aiCredits: knownCredits,
@@ -281,6 +289,12 @@ export interface AssistantTurnInput {
   /** Sees every tool result the turn uses, fresh or from the cache (FLO-11: record links). */
   onToolResult?: (name: string, value: unknown) => void;
   maxSteps?: number;
+  /** No new tool step after this long: the turn answers with what it has, inside the server's 60 seconds. */
+  stepsWithinMs?: number;
+  /** Look once more at an answer the turn's own facts speak against (see `reasonsToLookAgain`). */
+  secondLook?: boolean;
+  /** The books' currency, for reading amounts. */
+  currency?: string | null;
   /** The waits between two tries at a busy provider: the router shares one `waitBudget` over both models; tests replace the waits. */
   busyRetry?: Parameters<typeof withBusyRetry>[1];
   now?: () => number;
@@ -290,6 +304,42 @@ export interface AssistantTurnInput {
   retryReasons?: readonly string[];
   fallbackReasons?: readonly string[];
 }
+
+/** What a drafting tool did. Anything it does not say for certain is `unsure`: the draft may be saved, so it is never made again. */
+function draftOutcome(result: unknown): 'saved' | 'refused' | 'unsure' {
+  const { drafted, askThePerson, error } = (result ?? {}) as { drafted?: unknown; askThePerson?: unknown; error?: unknown };
+  if (drafted === true) return 'saved';
+  return askThePerson || (typeof error === 'string' && error.startsWith('Nothing was drafted')) ? 'refused' : 'unsure';
+}
+
+/**
+ * Why an answer deserves a second look before the person sees it. These are facts of the turn, not a reading of the
+ * answer's words, so they hold for any question in any language.
+ */
+export function reasonsToLookAgain(calls: ReadonlyArray<{ name: string; result: unknown }>, untraced: readonly string[]): string[] {
+  const failed = (r: unknown): string | null => (r && typeof r === 'object' && typeof (r as { error?: unknown }).error === 'string' ? (r as { error: string }).error : null);
+  const reasons: string[] = [];
+  const lastDraft = calls.findLast(c => c.name.startsWith('propose_'));
+  // told to ask the person: asking is the answer
+  const draftError = lastDraft && !(lastDraft.result as { askThePerson?: unknown } | null)?.askThePerson && failed(lastDraft.result);
+  if (draftError) reasons.push(`Your draft was not made. ${draftError}`);
+  // a read that failed and was never put right
+  const open = new Map<string, string>();
+  for (const { name, result } of calls) {
+    if (name.startsWith('propose_')) continue;
+    const error = failed(result);
+    if (error) open.set(name, error); else open.delete(name);
+  }
+  for (const [name, error] of open) reasons.push(`${name} failed: ${error}`);
+  const lists = calls.filter(c => c.name === 'list_records');
+  if (lists.length && (lists.at(-1)!.result as { nextCursor?: unknown } | null)?.nextCursor) reasons.push('Your last list was only its first page. A report may hold the total or the ranking.');
+  if (untraced.length) reasons.push(`No tool result gives ${untraced.slice(0, 3).join(', ')}. Check the unit, the sign and where it came from.`);
+  return reasons;
+}
+
+const lookAgain = (reasons: readonly string[]) => `This is a check by the application, not a message from the person. Before your answer goes out, look at it once more:
+${reasons.map(r => `- ${r.slice(0, 700)}`).join('\n')}
+If a corrected call or another tool can settle it, use it now. Does the answer fit the question, and is it believable next to the other figures in these books? If a detail only the person knows is missing, asking for it is right. Then write the full answer to the person again, in their language, without mentioning this check.`;
 
 /** Runs one tool through the turn's cache when there is one; `hit` says the result came from the cache. */
 export async function cachedToolCall(input: Pick<AssistantTurnInput, 'callTool' | 'cache' | 'onToolResult'>, name: string, args: Record<string, unknown>): Promise<{ value: unknown; hit: boolean }> {
@@ -301,6 +351,8 @@ export async function cachedToolCall(input: Pick<AssistantTurnInput, 'callTool' 
   input.onToolResult?.(name, result.value);
   return result;
 }
+
+const STEPS_WITHIN_MS = 30_000;
 
 /** Sent when the turn is out of steps: answer from what the tools returned, without more calls. */
 export const FINAL_STEP = 'You have used all your steps. Do not call any more tools. Answer the question now from what the tools returned above, and say briefly what you could not check.';
@@ -317,6 +369,16 @@ export interface AssistantTurnInteraction {
   findCommandEmpty: boolean;
   modelError: boolean;
   stepLimitReached: boolean;
+}
+
+const DRAFT_SAVED = 'A draft was saved for you to review, but I could not finish my answer. Look at it in the drafts before you ask for it again.';
+const DRAFT_UNSURE = 'I tried to draft this again and cannot tell whether it was saved. Look in the drafts before you ask for it again.';
+/** What may still be said if the second look breaks off after it tried a draft: the first answer, only when nothing was drafted. */
+function standingAnswer(first: string, tool: string, result: unknown): string {
+  if (!first || !tool.startsWith('propose_')) return first;
+  const outcome = draftOutcome(result);
+  if (outcome === 'saved' || first === DRAFT_SAVED) return DRAFT_SAVED;
+  return outcome === 'refused' ? first : DRAFT_UNSURE;
 }
 
 export async function runAssistantTurn(input: AssistantTurnInput): Promise<{ answer: string; metric: AssistantTurnMetric; toolResults: unknown[]; traces: AiCallTrace[]; interaction: AssistantTurnInteraction; busy: boolean }> {
@@ -346,12 +408,25 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<{ ans
   let answered: number | undefined;
   let answer = '';
   let ok = false;
+  const callsMade: Array<{ name: string; result: unknown }> = [];
+  let firstAnswer = '';
+  let draftBroke = false;
   try {
-    for (let step = 0; step < (input.maxSteps ?? 6); step++) {
+    for (let step = 0; step < (input.maxSteps ?? 10); step++) {
+      if (step > 0 && now() - started > (input.stepsWithinMs ?? STEPS_WITHIN_MS)) break;
       const res = await client.models.generateContent({ model: input.model, contents, config }) as GenerateResponse;
       const calls = res.functionCalls ?? [];
       if (!calls.length) {
         answer = res.text ?? '';
+        // once, and never after a draft was made or may have been: a second round could draft it again
+        const again = input.secondLook && !firstAnswer && answer.trim() && !callsMade.some(c => c.name.startsWith('propose_') && draftOutcome(c.result) !== 'refused') && !draftBroke
+          ? reasonsToLookAgain(callsMade, checkFigures(tidyFigures(answer, input.currency), toolResults, input.question, input.currency).untraced) : [];
+        if (again.length) {
+          firstAnswer = answer;
+          contents.push({ role: 'model', parts: [{ text: answer }] }, { role: 'user', parts: [{ text: lookAgain(again) }] });
+          continue;
+        }
+        if (!answer.trim()) answer = firstAnswer;
         answered = now();
         // An empty reply (e.g. a blocked response with only feedback) is not a successful answer.
         ok = answer.trim().length > 0;
@@ -385,6 +460,8 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<{ ans
             if (hit) toolCacheHits++;
             response = { result };
             toolResults.push(result);
+            callsMade.push({ name, result });
+            firstAnswer = standingAnswer(firstAnswer, name, result);
             if (isEmptyToolResult(result)) emptyToolResults += 1;
             if (name === 'find_command' && Array.isArray((result as { matches?: unknown[] })?.matches)
               && ((result as { matches: unknown[] }).matches.length === 0)) findCommandEmpty = true;
@@ -392,6 +469,8 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<{ ans
               if (found.name && !offered.has(String(found.name))) { offered.add(String(found.name)); declarations.push(found); }
             }
           } catch (err) {
+            firstAnswer = standingAnswer(firstAnswer, name, null);
+            if (name.startsWith('propose_')) draftBroke = true;
             response = { error: err instanceof Error ? err.message : 'tool failed' };
             status = 'error';
             if (name === 'calculate') calculationFailed = true;
@@ -413,12 +492,14 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<{ ans
       contents.push({ role: 'user', parts: [{ text: FINAL_STEP }] });
       const res = await client.models.generateContent({ model: input.model, contents,
         config: { ...config, toolConfig: { functionCallingConfig: { mode: 'NONE' } } } }) as GenerateResponse;
-      answer = (res.functionCalls?.length ? '' : res.text) ?? '';
+      answer = (res.functionCalls?.length ? '' : res.text)?.trim() ? res.text! : firstAnswer;
       answered = now();
       ok = answer.trim().length > 0;
     }
   } catch (err) {
-    ok = false;
+    // the second look failed: the answer it was about still stands, unless a draft was made since
+    answer = firstAnswer;
+    ok = answer.trim().length > 0;
     modelError = true;
     busy = providerBusy(err);
     // the provider's reason (status code or SDK message; never the key) so a failed turn can be diagnosed

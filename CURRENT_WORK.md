@@ -42,7 +42,7 @@ the pull request there. Steps: [`docs/COORDINATION.md`](docs/COORDINATION.md) "A
    JPY or KWD. Saved data: a real database. A route: also the wrong role and the wrong company.
 5. **Test what you touched, then push once**, when the batch is done. How: [`AGENTS.md`](AGENTS.md) "Fewer test runs, and
    review comments". GitHub runs the full set. Then mark the pull request ready.
-6. **In the pull request:** what changed in plain words, what you ran and its result, `Closes items: …`, and "Needs independent
+6. **In the pull request:** what changed in plain words, what you ran and its result, `Closes items: …` (never "Fixes", "Closes" or "Resolves" right before the number of a list issue: GitHub then closes the whole list and its open items leave `docs/OPEN.md`), and "Needs independent
    audit" with what to check when it touches money, posting, tax, stock, who may do something, or the database.
 7. **Leave a message** as a new file in `docs/coordination/messages/` (`YYYY-MM-DD-ai<N>-topic.md`).
 8. **Keep going.** Do not stop to ask: use the ordinary choice and say which. While you wait for a review, take the next item.

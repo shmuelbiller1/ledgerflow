@@ -65,6 +65,8 @@ export function detectRecurrences(transactions: readonly Transaction[], homeCurr
         if (isRecurringTime && medianInterval > 0) {
             recurrences.push({
                 vendor,
+                /** As written on the latest payment. */
+                name: txs[txs.length - 1].payee || txs[txs.length - 1].description || '',
                 medianInterval,
                 medianAmount,
                 confidence: isRecurringAmount ? 'High' : 'Medium',

@@ -9,6 +9,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { executeCommand } from '../server/utils/commandExecutor';
 import { employeeCreateCommand, employeeCreateInput, employeeUpdateCommand, employeeUpdateInput } from '../server/commands/employees';
+import { payRunTotals } from '../lib/payRunPosting';
+import type { Employee } from '../types';
 import { captureResponse, fakeRequest, MemoryDb, owner, runnerDependencies, seedWorkspace, workspaceId } from './helpers/commandTestUtils';
 
 const runCreate = (input: unknown, db: MemoryDb, user = owner) =>
@@ -38,6 +40,22 @@ test('a person is added with the workspace from the request, and adding the same
   assert.equal(again.ok, true);
   assert.equal((again as unknown as { data: { created: boolean } }).data.created, false, 'a retry is answered, not repeated');
   assert.equal(db.entries('employees').length, 1);
+});
+
+test('a pay schedule is saved in the roster\'s own word however it is written, and pays its own number of periods', () => {
+  // 62,400.00 a year: 1,200.00 a week, 2,400.00 every two weeks, 2,600.00 twice a month, 5,200.00 a month
+  const pays = { Weekly: 120_000, 'Bi-Weekly': 240_000, 'Semi-Monthly': 260_000, Monthly: 520_000 } as const;
+  for (const [saved, sent] of [['Weekly', 'weekly'], ['Bi-Weekly', 'biweekly'], ['Semi-Monthly', 'semimonthly'], ['Monthly', 'monthly']] as const) {
+    for (const word of [saved, sent]) {
+      assert.equal(employeeCreateInput.parse({ ...person, payFrequency: word }).payFrequency, saved);
+      // a row saved before with the plain word is paid by the same schedule
+      const employee = { ...person, salaryCents: 6_240_000, payFrequency: word, state: 'TX', status: 'Active' } as unknown as Employee;
+      assert.equal(payRunTotals([employee], '2026-03-31', saved).grossCents, pays[saved], word);
+      assert.equal(payRunTotals([employee], '2026-03-31', saved === 'Weekly' ? 'Monthly' : 'Weekly').employees.length, 0, `${word} is not on another schedule`);
+    }
+  }
+  assert.equal(employeeCreateInput.parse({ ...person, filingStatus: 'head of household' }).filingStatus, 'Head of Household');
+  assert.equal(employeeCreateInput.safeParse({ ...person, filingStatus: 'Widowed' }).success, false, 'a status with no tax table would stop the pay run later');
 });
 
 test('a roster id that belongs to another workspace is refused rather than taken over', async () => {

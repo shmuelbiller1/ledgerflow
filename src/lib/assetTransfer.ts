@@ -21,11 +21,20 @@ export function transferLines(costCents: number, accumulatedCents: number, from:
   return lines;
 }
 
+/** Whether two sets of labels (branch, project…) differ; one never given is the same as none. */
+export function labelsDiffer(a: Record<string, string> | undefined, b: Record<string, string> | undefined): boolean {
+  const set = (labels: Record<string, string> | undefined) => JSON.stringify(Object.entries(labels || {}).map(([k, v]) => [k, String(v ?? '').trim()]).filter(([, v]) => v).sort(([x], [y]) => (x < y ? -1 : 1)));
+  return set(a) !== set(b);
+}
+
 /** What the move says, for the screen and the entry. */
-export function describeTransfer(name: string, change: { fromLocation?: string; toLocation?: string; fromAsset?: Acc; toAsset?: Acc; fromAccumulated?: Acc; toAccumulated?: Acc }): string {
+export function describeTransfer(name: string, change: { fromLocation?: string; toLocation?: string; fromAsset?: Acc; toAsset?: Acc; fromAccumulated?: Acc; toAccumulated?: Acc;
+  /** the labels it is kept under from now on, in words ('' for none); left out when they stay */
+  toLabels?: string }): string {
   const parts: string[] = [];
   if ((change.toLocation ?? '') !== (change.fromLocation ?? '')) parts.push(change.toLocation ? `to ${change.toLocation}` : 'out of its location');
   if (change.toAsset && change.toAsset.id !== change.fromAsset?.id) parts.push(change.fromAsset ? `from ${change.fromAsset.name} to ${change.toAsset.name}` : `into ${change.toAsset.name}`);
   if (change.toAccumulated && change.fromAccumulated && change.toAccumulated.id !== change.fromAccumulated.id) parts.push(`depreciation to ${change.toAccumulated.name}`);
+  if (change.toLabels !== undefined) parts.push(change.toLabels ? `under ${change.toLabels}` : 'under no label');
   return parts.length ? `Moved ${name} ${parts.join(', ')}` : '';
 }

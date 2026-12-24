@@ -1,3 +1,4 @@
+import { inOneSaving, workspaceIn } from '../db/oneSaving';
 import { booksCurrency } from '../../lib/bookCurrency';
 import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { ledgerCreate, ledgerMark } from './ledgerDoor';
@@ -7,6 +8,7 @@ import { lockMessage, postingLock, workspaceRole, worldValuesOfEntry } from '../
 import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
 import { formatTzDate } from '../../lib/calendarDate';
 import type { ChartAccount, FixedAsset } from '../../types';
+import { assetLabels, under } from './assetLabels';
 import { writeServerAuditLog } from './auditLogService';
 
 /**
@@ -34,9 +36,8 @@ export interface PlaceInServiceInput extends Actor {
 
 export async function placeInService(db: Firestore, input: PlaceInServiceInput, outerTx?: DbTransaction) {
   if (!DAY.test(input.date)) throw new InServiceError(400, 'Choose the day it was ready to use');
-  const run = <R>(work: (t: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
-  return run(async t => {
-    const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
+  return inOneSaving(db, outerTx, async t => {
+    const workspace = await workspaceIn(db, t, input.workspaceId);
     if (!workspace) throw new InServiceError(404, 'Workspace not found');
     if (!WRITERS.includes(workspaceRole(workspace, input.uid))) throw new InServiceError(403, 'Viewers cannot change assets');
     const today = formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC');
@@ -63,6 +64,7 @@ export async function placeInService(db: Firestore, input: PlaceInServiceInput, 
     if (target.id === cip.id) throw new InServiceError(400, 'Choose an account other than the construction-in-progress account');
 
     const currency = booksCurrency(workspace);
+    const labels = await assetLabels(db, t, asset);
     const description = `${asset.name} placed in service (${formatCurrency(cost, currency)} from ${cip.name} to ${target.name})`;
     let ledgerTx;
     try {
@@ -71,10 +73,10 @@ export async function placeInService(db: Firestore, input: PlaceInServiceInput, 
         workspaceId: input.workspaceId, uid: input.uid, date: input.date, description,
         totalAmountCents: cost, currency, exchangeRate: 1, status: 'completed', type: 'journal',
         metadata: { type: 'asset-in-service', assetId: asset.id },
-        lines: [
+        lines: under([
           { accountId: target.id, accountName: target.name, amountCents: cost, description },
           { accountId: cip.id, accountName: cip.name, amountCents: -cost, description },
-        ],
+        ], labels.cost),
       }, { workspaceId: input.workspaceId, user: { uid: input.uid }, wsData: workspace }, undefined, t);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
@@ -97,9 +99,8 @@ export async function placeInService(db: Firestore, input: PlaceInServiceInput, 
 }
 
 export async function undoPlaceInService(db: Firestore, input: Actor, outerTx?: DbTransaction) {
-  const run = <R>(work: (t: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
-  return run(async t => {
-    const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
+  return inOneSaving(db, outerTx, async t => {
+    const workspace = await workspaceIn(db, t, input.workspaceId);
     if (!workspace) throw new InServiceError(404, 'Workspace not found');
     if (!WRITERS.includes(workspaceRole(workspace, input.uid))) throw new InServiceError(403, 'Viewers cannot change assets');
     const assetRef = db.collection('assets').doc(input.assetId);

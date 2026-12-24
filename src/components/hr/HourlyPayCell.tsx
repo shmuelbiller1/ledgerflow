@@ -50,7 +50,8 @@ export function HourlyPayCell({ employee, canWrite }: { employee: Employee; canW
       const fields = hourly ? { payType: 'hourly' as const, hourlyRateCents: draft.hourlyRateCents, timeUid } : { payType: 'salary' as const };
       await saveEmployee(employee.workspaceId, employee.id, fields);
       const stamped = { ...fields, updatedAt: new Date().toISOString() };
-      setEmployees(employees.map(e => (e.id === employee.id ? { ...e, ...stamped } as Employee : e)));
+      // the list as it is now: other books may have been opened while this was saved
+      setEmployees(useLedgerStore.getState().employees.map(e => (e.id === employee.id ? { ...e, ...stamped } as Employee : e)));
       setOpen(false);
     } catch (err) { setError(err instanceof Error ? err.message : String(err)); } finally { setBusy(false); }
   };

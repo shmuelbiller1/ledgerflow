@@ -45,6 +45,20 @@ export function registerReportCacheInvalidator(invalidator: (workspaceId: string
   };
 }
 
+/** Drops the kept report answers of a workspace: after every domain event, and after a posting that sends none (a cost run). */
+export function evictReportCaches(workspaceId: string): void {
+  for (const invalidate of reportCacheInvalidators) {
+    try {
+      invalidate(workspaceId);
+    } catch (err) {
+      logger.warn('report cache invalidator failed', {
+        workspaceId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+}
+
 /**
  * Bounded LRU-ish in-process read-model / report-cache watermark updated by the internal
  * domain-event subscriber (#1073 EVT-1). Report caches and read models can include
@@ -68,16 +82,7 @@ export function recordWorkspaceEventWatermark(envelope: DomainEventEnvelope): Wo
   }
   workspaceWatermarks.set(envelope.workspaceId, next);
 
-  for (const invalidate of reportCacheInvalidators) {
-    try {
-      invalidate(envelope.workspaceId);
-    } catch (err) {
-      logger.warn('report cache invalidator failed', {
-        workspaceId: envelope.workspaceId,
-        error: err instanceof Error ? err.message : String(err),
-      });
-    }
-  }
+  evictReportCaches(envelope.workspaceId);
   return next;
 }
 

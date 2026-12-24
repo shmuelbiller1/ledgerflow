@@ -115,10 +115,10 @@ test('chart template selector speaks plain language on phone and desktop', async
   });
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('heading', { name: 'Choose a chart of accounts' })).toBeVisible();
-  await expect(dialog.getByText('Ready-to-use templates')).toBeVisible();
   await expect(dialog.getByText('Ready-made templates')).toBeVisible();
   await expect(dialog.getByText('AI-built chart of accounts')).toBeVisible();
-  expect(await dialog.getByRole('button', { name: 'Use template' }).count()).toBeGreaterThan(0);
+  // One card is chosen, and only that one says what pressing the button will do.
+  await expect(dialog.getByRole('button', { pressed: true })).toHaveCount(1);
 
   for (const word of ['Invariant', 'Blueprint', 'Topology', 'Engage', 'Synthesis', 'Cognitive', 'Protocol']) {
     await expect(dialog, `jargon must not return: ${word}`).not.toContainText(word);
@@ -128,19 +128,16 @@ test('chart template selector speaks plain language on phone and desktop', async
   // Phone layout: no horizontal overflow and the template actions are reachable.
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(1);
-  const firstUse = dialog.getByRole('button', { name: 'Use template' }).first();
+  const firstUse = dialog.getByRole('button', { name: /^Use “/ }).filter({ visible: true });
   await firstUse.scrollIntoViewIfNeeded();
   expect((await firstUse.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await page.screenshot({ path: testInfo.outputPath('template-plain-390-light.png'), fullPage: true });
   await page.screenshot({ path: 'docs/verification/images/d97b/template-plain-390-light.png', fullPage: true });
 
-  // The inspector pane (key equation, account list, connection map) is desktop-only.
+  // On a wide screen the accounts of the chosen template stand beside the list.
   await page.setViewportSize({ width: 1280, height: 900 });
-  await expect(dialog.getByText('Key equation')).toBeVisible();
-  await expect(dialog.getByText('Accounts in this template')).toBeVisible();
-  await expect(dialog.getByText('How the accounts connect')).toBeVisible();
-  await expect(dialog.getByText('Balanced books, enforced')).toBeVisible();
-  const useThis = dialog.getByRole('button', { name: 'Use this template' });
+  await expect(dialog.getByRole('region', { name: 'Accounts in this template' }).filter({ visible: true })).toHaveCount(1);
+  const useThis = dialog.getByRole('button', { name: /^Use “/ }).filter({ visible: true });
   await expect(useThis).toBeVisible();
   expect((await useThis.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await page.screenshot({ path: testInfo.outputPath('template-plain-1280-light.png'), fullPage: true });

@@ -58,9 +58,13 @@ describe('The journal list', () => {
   test('a bank deposit can be reversed from the list; other system entries cannot', () => {
     const deposit = { ...entries[0], id: 'dep', kind: 'actual', deposit: true, description: 'Deposit of 2 payments', date: '2026-10-03', reversedBy: undefined, isReversal: false };
     const invoice = { ...deposit, id: 'inv', deposit: false, description: 'Invoice INV-9' };
-    render(<JournalView journalEntries={[deposit, invoice]} formatCurrency={money} canEdit onReverse={() => {}} />);
+    const refund = { ...invoice, id: 'ref', refund: true, description: 'Credit paid back' };
+    const payRun = { ...invoice, id: 'pay', kind: 'journal', undoneElsewhere: true, description: 'Payroll' };
+    render(<JournalView journalEntries={[deposit, invoice, refund, payRun]} formatCurrency={money} canEdit onReverse={() => {}} />);
     // listed in the view the journal opens with, so the person finds it
     assert.ok(screen.getByRole('button', { name: 'Reverse Deposit of 2 payments of 2026-10-03' }));
+    assert.ok(screen.getByRole('button', { name: 'Reverse Credit paid back of 2026-10-03' }));
+    assert.equal(screen.queryByRole('button', { name: 'Reverse Payroll of 2026-10-03' }), null, 'a pay run has its own undo');
     fireEvent.click(screen.getByLabelText('Entries typed in by hand only'));
     assert.equal(screen.queryByRole('button', { name: 'Reverse Invoice INV-9 of 2026-10-03' }), null);
   });

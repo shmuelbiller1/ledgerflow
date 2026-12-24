@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useKeptState } from '../../hooks/useKeptState';
 import { US_FILING_CALENDAR, filingDueDate, type FilingFrequency } from '../../lib/tax/usFilingCalendar';
 import { downloadCsv } from '../../lib/csvExport';
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';
@@ -25,8 +26,8 @@ function lastQuarterEnd(today: string): string {
  */
 export default function UsFilingCalendarReportView() {
   const reportText = useReportText();
-  const [stateFilter, setStateFilter] = useState('');
-  const [freqFilter, setFreqFilter] = useState<'' | FilingFrequency>('');
+  const [stateFilter, setStateFilter] = useKeptState('report.us-filing-calendar.stateFilter', '');
+  const [freqFilter, setFreqFilter] = useKeptState<'' | FilingFrequency>('report.us-filing-calendar.freqFilter', '');
   const [periodEnd, setPeriodEnd] = useState(() => lastQuarterEnd(getLocalDateISO()));
 
   const rows = useMemo(() => {
