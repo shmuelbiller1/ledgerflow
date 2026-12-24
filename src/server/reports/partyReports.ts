@@ -1,6 +1,7 @@
 import type { Invoice, Bill, Payment, CreditNote, VendorCredit, Customer, Vendor } from "../../types";
 import { getDateInTimezoneISO, getLocalDateISO } from "../../lib/calendarDate";
 import { convertMinorUnits } from "../../lib/currencyMinorUnits";
+import { creditsTaken, paymentCounted, paymentsTaken, type PartySettlements } from "../../lib/partySettlements";
 
 /** Invoice statuses treated as issued for customer balance and party statement reporting. */
 export const INVOICE_IS_ISSUED = new Set<Invoice['status']>([
@@ -55,8 +56,10 @@ export function computeCustomerBalanceSummary(
   asOfDateOrStartDate?: string,
   endDate?: string,
   timezone?: string,
+  settled?: PartySettlements,
 ): CustomerBalanceSummaryRow[] {
   const base = requireBaseCurrency(baseCurrency);
+  const inBooks = (cents: number, of: { exchangeRate?: number; currency?: string }) => toBaseCents(cents, of.exchangeRate, of.currency, base);
   const end = endDate || asOfDateOrStartDate || (timezone ? getDateInTimezoneISO(new Date(), timezone) : getLocalDateISO());
 
   return customers.map(cust => {
@@ -81,24 +84,16 @@ export function computeCustomerBalanceSummary(
       return true;
     });
 
-    // a credit counts less what was paid back in cash (L-160)
-    const totalCreditNotesCents = custCreditNotes.reduce((sum, cn) => {
-      return sum + toBaseCents((cn.amountCents || 0) - (cn.refundedCents || 0), cn.exchangeRate, cn.currency, base);
-    }, 0);
+    const totalCreditNotesCents = creditsTaken(custCreditNotes, end, inBooks, settled);
 
     const custPayments = payments.filter(p => {
       const matchesContact = p.contactId === custId || p.allocations?.some((a: { documentId: string }) => custInvoices.some(inv => inv.id === a.documentId));
       if (!matchesContact) return false;
       if (p.direction === 'made') return false;
-      if (p.status === 'void' || p.status === 'draft') return false;
-      const docDate = p.date || '';
-      if (docDate && docDate > end) return false;
-      return true;
+      return paymentCounted(p, end);
     });
 
-    const totalPaidCents = custPayments.reduce((sum, p) => {
-      return sum + toBaseCents(p.amountCents || 0, p.exchangeRate, p.currency, base);
-    }, 0);
+    const totalPaidCents = paymentsTaken(custPayments, end, inBooks, settled);
 
     const openInvoicesCount = custInvoices.filter(inv => inv.status !== 'paid').length;
     // Allow negative balance (credit balances for customers)
@@ -139,8 +134,10 @@ export function computeVendorBalanceSummary(
   asOfDateOrStartDate?: string,
   endDate?: string,
   timezone?: string,
+  settled?: PartySettlements,
 ): VendorBalanceSummaryRow[] {
   const base = requireBaseCurrency(baseCurrency);
+  const inBooks = (cents: number, of: { exchangeRate?: number; currency?: string }) => toBaseCents(cents, of.exchangeRate, of.currency, base);
   const end = endDate || asOfDateOrStartDate || (timezone ? getDateInTimezoneISO(new Date(), timezone) : getLocalDateISO());
 
   return vendors.map(vendor => {
@@ -165,22 +162,15 @@ export function computeVendorBalanceSummary(
       return true;
     });
 
-    const totalVendorCreditsCents = custVendorCredits.reduce((sum, vc) => {
-      return sum + toBaseCents((vc.amountCents || 0) - (vc.refundedCents || 0), vc.exchangeRate, vc.currency, base);
-    }, 0);
+    const totalVendorCreditsCents = creditsTaken(custVendorCredits, end, inBooks, settled);
 
     const vendorPayments = payments.filter(p => {
       if (p.contactId !== vendorId) return false;
       if (p.direction === 'received') return false;
-      if (p.status === 'void' || p.status === 'draft') return false;
-      const docDate = p.date || '';
-      if (docDate && docDate > end) return false;
-      return true;
+      return paymentCounted(p, end);
     });
 
-    const totalPaidCents = vendorPayments.reduce((sum, p) => {
-      return sum + toBaseCents(p.amountCents || 0, p.exchangeRate, p.currency, base);
-    }, 0);
+    const totalPaidCents = paymentsTaken(vendorPayments, end, inBooks, settled);
 
     const openBillsCount = vendorBills.filter(b => b.status !== 'paid').length;
     const balanceCents = totalBilledCents - totalVendorCreditsCents - totalPaidCents;

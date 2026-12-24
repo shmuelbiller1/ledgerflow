@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { callApi, closeServer, liveApiEnv, listenOnRandomPort, restoreEnv } from './liveApiServer';
+import { reportsAgree } from './reportsAgree';
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { setSigningKeysForTests } from '../../server/auth/supabaseAuth';
 import { quoteIdent } from '../../server/db/pg/sql';
@@ -184,6 +185,13 @@ export async function startCompanies(label: string) {
     const matches = () => get('/api/v1/transactions/bank-lines/matches');
 
     const report = (path: string, params: Record<string, string>) => get(`/api/v1/reports/${path}`, params);
+    /** The same, each from an address of its own: one address may ask a hundred times a minute. */
+    let asked = 0;
+    const manyReports = async (path: string, params: Record<string, string>): Promise<Row> => {
+      const { status, json } = await callApi(base, 'GET', `/api/v1/reports/${path}?${new URLSearchParams({ workspaceId: id, ...params })}`, { token, headers: { 'X-Forwarded-For': `198.51.101.${1 + ++asked % 250}` } });
+      assert.equal(status, 200, `${path}: ${JSON.stringify(json)}`);
+      return json as Row;
+    };
     /** Balances by account code, in each account's usual direction, without the zero ones. */
     const byCode = (accounts: Row[], pick: (a: Row) => number): Record<string, number> => Object.fromEntries(accounts.map(a => [a.code, pick(a)] as const).filter(([, amount]) => amount !== 0).sort(([a], [b]) => String(a).localeCompare(String(b))));
     const trialBalance = async (asOfDate: string) => {
@@ -226,6 +234,7 @@ export async function startCompanies(label: string) {
       const flow = await report('cash-flow', { startDate: '1970-01-01', endDate: end });
       const cash = [...chart.values()].filter(a => a.category === 'Cash').reduce((sum, a) => sum + (balances.assets[a.id] || 0), 0);
       assert.equal(flow.netChange, cash, 'the cash flow is the change in cash');
+      await reportsAgree({ report: manyReports, from: start, to: end, dimension: axis, story: () => setup.name });
       return { tb, balances, profit, columns, sheets, flow };
     };
 
