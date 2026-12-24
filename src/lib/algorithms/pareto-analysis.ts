@@ -1,19 +1,20 @@
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { formatCurrency } from '../../lib/moneyFormat';
-import { convertMinorUnits, minorToMajor } from '../currencyMinorUnits';
-import { isPostable, lineAmount } from '../../lib/txFilters';
+import { minorToMajor } from '../currencyMinorUnits';
+import { baseAbsoluteTotal, isPostable, lineAmount } from '../../lib/txFilters';
 import { percentOf } from '../percentBar';
+import { insightWords } from '../../locales/areas/insight-words';
 
 export const PARETO_ANALYSIS_ALGO: AlgorithmDefinition = {
   id: 'intelligence_pareto',
-  name: 'Pareto (80/20) Concentration',
+  get name() { return insightWords.t('paretoAnalysis.pareto8020Concentration'); },
   domain: 'finance',
   tags: ['Concentration', 'Risk', 'Vendors', 'Revenue'],
-  description: 'Applies the Pareto Principle to determine if 80% of cash flow is concentrated within a small subset of vendors or customers, indicating high reliance risk.',
+  get description() { return insightWords.t('paretoAnalysis.appliesParetoPrincipleDetermineIf'); },
   inputs: [
     {
       key: 'analyzeRevenue',
-      label: 'Analyze Revenue (1) or Expenses (0)',
+      get label() { return insightWords.t('paretoAnalysis.analyzeRevenue1Expenses0'); },
       min: 0,
       max: 1,
       step: 1,
@@ -46,8 +47,8 @@ export const PARETO_ANALYSIS_ALGO: AlgorithmDefinition = {
 
       if (!isMatchingTx) return;
 
-      const rate = tx.exchangeRate || 1;
-      const relevantCents = tx.lines.filter(l => {
+      // already in the books' currency
+      const absAmount = tx.lines.filter(l => {
         const acc = accounts.find(a => a.id === l.accountId);
         if (!acc) return false;
         const catLower = (acc.category || '').toLowerCase();
@@ -57,9 +58,8 @@ export const PARETO_ANALYSIS_ALGO: AlgorithmDefinition = {
         } else {
           return typeLower === 'expense' || typeLower === 'cost_of_goods' || catLower === 'cogs' || catLower === 'expense' || catLower === 'direct costs';
         }
-      }).reduce((sum, l) => sum + Math.abs(lineAmount(l, tx, ctx.reportingCurrency)), 0) || Math.abs(convertMinorUnits(tx.totalAmountCents || 0, tx.exchangeRate || 1, tx.currency, ctx.reportingCurrency));
+      }).reduce((sum, l) => sum + Math.abs(lineAmount(l, tx, ctx.reportingCurrency)), 0) || baseAbsoluteTotal(tx, ctx.reportingCurrency);
 
-      const absAmount = Math.round(relevantCents * rate);
       if (absAmount === 0) return;
       
       const name = (tx.payee || tx.description || 'Unknown').trim();
@@ -75,9 +75,9 @@ export const PARETO_ANALYSIS_ALGO: AlgorithmDefinition = {
     
     if (sortedEntities.length === 0 || totalVolume === 0) {
       return {
-        metrics: [{ label: 'Status', value: 'No Data' }],
+        metrics: [{ label: insightWords.t('assetAmortizer.status'), value: insightWords.t('cashRunway.noData') }],
         charts: [],
-        insights: ['No relevant transactions found for the selected analysis mode.']
+        insights: [insightWords.t('paretoAnalysis.noRelevantTransactionsFoundSelected')]
       };
     }
     
@@ -119,27 +119,27 @@ export const PARETO_ANALYSIS_ALGO: AlgorithmDefinition = {
     const concentrationPct = sortedEntities.length > 0 ? (entitiesTo80 / sortedEntities.length) * 100 : 0;
     
     const insights = [];
-    insights.push(`Analyzed ${sortedEntities.length} unique entities generating ${formatCurrency(totalVolume, ctx.reportingCurrency)}.`);
+    insights.push(insightWords.t('paretoAnalysis.analyzedUniqueEntitiesGenerating', { count: sortedEntities.length, amount: formatCurrency(totalVolume, ctx.reportingCurrency) }));
     
     if (concentrationPct <= 20) {
-      insights.push(`⚠️ High Concentration Risk: 80% of volume comes from just ${entitiesTo80} entities (${concentrationPct.toFixed(1)}% of total pool).`);
+      insights.push(insightWords.t('paretoAnalysis.highConcentrationRisk80Volume', { entitiesTo80, concentrationPct: concentrationPct.toFixed(1) }));
     } else {
-      insights.push(`Volume is well-distributed. It takes ${entitiesTo80} entities (${concentrationPct.toFixed(1)}% of total pool) to reach 80% of volume.`);
+      insights.push(insightWords.t('paretoAnalysis.volumeWellDistributedTakesEntities', { entitiesTo80, concentrationPct: concentrationPct.toFixed(1) }));
     }
 
     return {
       metrics: [
-        { label: 'Total Entities', value: sortedEntities.length },
-        { label: 'Entities to 80%', value: entitiesTo80, color: concentrationPct <= 20 ? 'text-rose-500' : 'text-slate-500' },
-        { label: 'Concentration', value: `${concentrationPct.toFixed(1)}%`, color: concentrationPct <= 20 ? 'text-rose-500' : 'text-slate-500' }
+        { label: insightWords.t('paretoAnalysis.totalEntities'), value: sortedEntities.length },
+        { label: insightWords.t('paretoAnalysis.entities80'), value: entitiesTo80, color: concentrationPct <= 20 ? 'text-rose-500' : 'text-slate-500' },
+        { label: insightWords.t('paretoAnalysis.concentration'), value: `${concentrationPct.toFixed(1)}%`, color: concentrationPct <= 20 ? 'text-rose-500' : 'text-slate-500' }
       ],
       charts: [
         {
           config: {
             xKey: 'Entity',
             yKeys: [
-              { key: 'Volume', name: 'Volume', color: '#94a3b8', type: 'bar' },
-              { key: 'Cumulative (%)', name: 'Cumulative (%)', color: '#6366f1', type: 'line' }
+              { key: 'Volume', name: insightWords.t('paretoAnalysis.volume'), color: '#94a3b8', type: 'bar' },
+              { key: 'Cumulative (%)', name: insightWords.t('paretoAnalysis.cumulative'), color: '#6366f1', type: 'line' }
             ]
           },
           data: chartData

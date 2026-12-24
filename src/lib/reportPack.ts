@@ -1,13 +1,15 @@
 import { z } from './validation';
+import { reportWords } from '../locales/areas/report-words';
+import { reportShared } from '../locales/areas/report-shared';
 
 export const PACK_REPORTS = {
-  pl: 'Profit and loss', bs: 'Balance sheet', ar: 'Receivables aging',
-  tb: 'Trial balance', cf: 'Cash flow', ap: 'Payables aging',
-  budget: 'Budget vs actual', stock: 'Stock on hand by age',
+  get pl() { return reportShared.t('reportPack.profitLoss'); }, get bs() { return reportShared.t('reportPack.balanceSheet'); }, get ar() { return reportShared.t('reportPack.receivablesAging'); },
+  get tb() { return reportWords.t('accountantExportPack.trialBalance'); }, get cf() { return reportWords.t('reportPack.cashFlow'); }, get ap() { return reportWords.t('reportPack.payablesAging'); },
+  get budget() { return reportWords.t('reportPack.budgetVsActual'); }, get stock() { return reportWords.t('reportPack.stockHandAge'); },
   // C-50: the period's tax summary (registered report tax-summary), one line per tax jurisdiction/rate.
-  tax: 'Tax summary',
+  get tax() { return reportWords.t('reportPack.taxSummary'); },
   // C-64: the Israel VAT return figures, one block per Israeli registration (computed like the VAT screen).
-  ilvat: 'Israel VAT return',
+  get ilvat() { return reportWords.t('reportPack.israelVatReturn'); },
 } as const;
 export type PackReport = keyof typeof PACK_REPORTS;
 export interface PackRow { id: string; label: string; cents: number; total?: boolean }
@@ -25,7 +27,7 @@ const tbSchema = z.object({ accounts: z.array(z.object({ name: z.string(), code:
 const flowGroup = z.object({ total: amount, inflow: amount, outflow: amount, items: z.array(z.object({ name: z.string(), amount })) });
 const cfSchema = z.object({ operating: flowGroup, investing: flowGroup, financing: flowGroup, netChange: amount });
 /** C-84: the budget screen's own answer (GET /reports/budget-vs-actual), in cents, one month */
-const budgetSchema = z.array(z.object({ accountId: z.string().nullish(), accountCode: z.string().nullish(), accountName: z.string(), budget: amount, actual: amount, variance: amount, percent: z.number() }));
+const budgetSchema = z.array(z.object({ accountId: z.string().nullish(), accountCode: z.string().nullish(), accountName: z.string(), kind: z.enum(['income', 'cost']).optional(), budget: amount, actual: amount, variance: amount, percent: z.number() }));
 /** C-84: the stock screen's own answer (GET /reports/stock-aging); quantity is units, the value is money.
  *  The age buckets are carried through: "stock on hand by age" must keep which units are old. */
 const ageBuckets = z.record(z.string(), z.number()).optional();
@@ -57,8 +59,8 @@ const ilVatReturnSchema = z.object({
   mixedBills: z.number().int().nonnegative().safe().optional(),
 });
 /** the bucket order the stock screen uses (src/lib/stockMoves.ts AGE_BUCKETS), for printing */
-const STOCK_BUCKETS: ReadonlyArray<readonly [string, string]> = [
-  ['d30', '0–30 days'], ['d90', '31–90 days'], ['d180', '91–180 days'], ['d365', '181–365 days'], ['older', 'Over a year'],
+const STOCK_BUCKETS = (): ReadonlyArray<readonly [string, string]> => [
+  ['d30', reportWords.t('reportPack.030Days')], ['d90', reportWords.t('reportPack.3190Days')], ['d180', reportWords.t('reportPack.91180Days')], ['d365', reportWords.t('reportPack.181365Days')], ['older', reportWords.t('reportPack.overYear')],
 ];
 
 /** Presentation only: preserve the single-report server totals, never reconstruct financial history. */
@@ -67,82 +69,90 @@ export function packSection(kind: PackReport, input: unknown, names: Record<stri
   const row = (label: string, cents: number, total = false) => rows.push({ id: `${rows.length}:${label}`, label, cents, total });
   if (kind === 'pl') {
     const data = plSchema.parse(input);
-    for (const [key, title] of [['income', 'Income'], ['cogs', 'Cost of goods'], ['expense', 'Expenses']] as const) {
+    for (const [key, total] of [['income', reportWords.t('reportPack.totalIncome')], ['cogs', reportWords.t('reportPack.totalCostGoods')], ['expense', reportWords.t('reportPack.totalExpenses')]] as const) {
       for (const account of Object.values(data[key].accounts)) row(`${account.code ? `${account.code} · ` : ''}${account.name}`, account.balance);
-      row(`Total ${title.toLowerCase()}`, data[key].total, true);
+      row(total, data[key].total, true);
     }
-    row('Gross profit', data.grossProfit, true); row('Net income', data.netIncome, true);
+    row(reportWords.t('groupSummaryExport.grossProfit'), data.grossProfit, true); row(reportWords.t('groupSummaryExport.netIncome'), data.netIncome, true);
   } else if (kind === 'bs') {
     const data = bsSchema.parse(input);
-    for (const [key, total, label] of [['assets', 'totalAssets', 'Assets'], ['liabilities', 'totalLiabilities', 'Liabilities'], ['equity', 'totalEquity', 'Equity']] as const) {
+    for (const [key, total, label, totalLabel] of [['assets', 'totalAssets', reportWords.t('dashboardOverview.assets'), reportWords.t('groupSummaryExport.totalAssets')], ['liabilities', 'totalLiabilities', reportWords.t('dashboardOverview.liabilities'), reportWords.t('groupSummaryExport.totalLiabilities')], ['equity', 'totalEquity', reportWords.t('reportColumns.equity'), reportWords.t('reportPack.totalEquity')]] as const) {
       for (const [id, cents] of Object.entries(data[key])) row(`${label} · ${names[id] || id}`, cents);
-      row(`Total ${label.toLowerCase()}`, data[total], true);
+      row(totalLabel, data[total], true);
     }
-    row('Current earnings', data.netIncome, true); row('Total liabilities and equity including earnings', data.totalClaims, true);
-    if (!data.isBalanced) warnings.push('The balance sheet is not balanced.');
-    if (data.orphanedLines?.length) warnings.push(`${data.orphanedLines.length} posting lines reference missing accounts.`);
+    row(reportWords.t('reportColumns.currentEarnings'), data.netIncome, true); row(reportWords.t('reportPack.totalLiabilitiesEquityIncludingEarnings'), data.totalClaims, true);
+    if (!data.isBalanced) warnings.push(reportWords.t('reportPack.balanceSheetNotBalanced'));
+    if (data.orphanedLines?.length) warnings.push(reportWords.t('reportPack.postingLinesReferenceMissingAccounts', { count: data.orphanedLines.length }));
   } else if (kind === 'ar' || kind === 'ap') {
     const data = agingSchema.parse(input);
-    for (const key of ['current', '1-30', '31-60', '61-90', '90+'] as const) row(key === 'current' ? 'Not overdue' : `${key} days overdue`, data[key]);
-    row('Total outstanding', data.total, true);
+    for (const key of ['current', '1-30', '31-60', '61-90', '90+'] as const) row(key === 'current' ? reportWords.t('reportPack.notOverdue') : reportWords.t('reportPack.daysOverdue', { key }), data[key]);
+    row(reportWords.t('reportPack.totalOutstanding'), data.total, true);
   } else if (kind === 'tb') {
     const data = tbSchema.parse(input);
     for (const account of data.accounts) {
       const name = `${account.code ? `${account.code} · ` : ''}${account.name}`;
-      row(`${name} · Debit`, account.debit); row(`${name} · Credit`, account.credit);
+      row(reportWords.t('reportPack.debit', { name }), account.debit); row(reportWords.t('reportPack.credit', { name }), account.credit);
     }
-    row('Total debit', data.totalDebit, true); row('Total credit', data.totalCredit, true);
-    if (!data.isBalanced) warnings.push('The trial balance is not balanced.');
+    row(reportWords.t('reportPack.totalDebit'), data.totalDebit, true); row(reportWords.t('reportPack.totalCredit'), data.totalCredit, true);
+    if (!data.isBalanced) warnings.push(reportWords.t('reportPack.trialBalanceNotBalanced'));
   } else if (kind === 'budget') {
     const data = budgetSchema.parse(input);
-    if (!data.length) warnings.push('No budgets are set for the month of this pack, so there is nothing to compare.');
+    if (!data.length) warnings.push(reportWords.t('reportPack.noBudgetsSetMonthPack'));
     // The service answers one row per saved budget and gives each row its account's whole monthly
     // actual, so two budgets on one account would count the same spending twice. The account is the
     // unit: its budgets add up, its actual counts once, and the variance follows from those two.
-    const byAccount = new Map<string, { accountName: string; accountRef: string; budgetCents: number; actualCents: number }>();
+    const byAccount = new Map<string, { accountName: string; accountRef: string; income: boolean; budgetCents: number; actualCents: number }>();
     for (const line of data) {
       // keyed by the resolved account id: two accounts may share a name (older responses carry no id)
       const key = line.accountId || `name:${line.accountName}`;
-      const account = byAccount.get(key) || { accountName: line.accountName, accountRef: line.accountCode || line.accountId || '', budgetCents: 0, actualCents: line.actual };
+      const account = byAccount.get(key) || { accountName: line.accountName, accountRef: line.accountCode || line.accountId || '', income: line.kind === 'income', budgetCents: 0, actualCents: line.actual };
       account.budgetCents += line.budget;
       byAccount.set(key, account);
     }
-    let budgetTotal = 0, actualTotal = 0, over = 0;
+    // income and costs are never added together
+    const cost = { budget: 0, actual: 0 }, income = { budget: 0, actual: 0 };
+    let over = 0, below = 0;
     const nameCount = new Map<string, number>();
     for (const { accountName } of byAccount.values()) nameCount.set(accountName, (nameCount.get(accountName) || 0) + 1);
     for (const { accountName: name, accountRef, ...account } of byAccount.values()) {
       // two accounts that share a name are told apart by their code (or id) so the pack never prints twin rows
       const accountName = (nameCount.get(name) || 0) > 1 && accountRef ? `${name} (${accountRef})` : name;
       const variance = account.budgetCents - account.actualCents;
-      row(`${accountName} · Budget`, account.budgetCents);
-      row(`${accountName} · Actual`, account.actualCents);
-      row(`${accountName} · Variance`, variance);
-      budgetTotal += account.budgetCents; actualTotal += account.actualCents;
-      if (variance < 0) over += 1;
+      row(reportWords.t('reportPack.budget', { accountName }), account.budgetCents);
+      row(reportWords.t('reportPack.actual', { accountName }), account.actualCents);
+      row(reportWords.t('reportPack.variance', { accountName }), variance);
+      const side = account.income ? income : cost;
+      side.budget += account.budgetCents; side.actual += account.actualCents;
+      if (account.income ? variance > 0 : variance < 0) { if (account.income) below += 1; else over += 1; }
     }
-    if (byAccount.size) {
-      row('Total budget', budgetTotal, true); row('Total actual', actualTotal, true); row('Total variance', budgetTotal - actualTotal, true);
-    }
-    if (data.length > byAccount.size) warnings.push(`${data.length} budgets are saved across ${byAccount.size} accounts; each account’s spending is counted once.`);
-    if (over) warnings.push(`${over} ${over === 1 ? 'account is' : 'accounts are'} over budget for the month.`);
+    const incomes = [...byAccount.values()].filter(account => account.income).length;
+    const total = (budget: string, actual: string, variance: string, side: typeof cost) => {
+      row(budget, side.budget, true); row(actual, side.actual, true); row(variance, side.budget - side.actual, true);
+    };
+    if (incomes) total(reportWords.t('reportPack.totalIncomeBudget'), reportWords.t('reportPack.totalIncomeActual'), reportWords.t('reportPack.totalIncomeVariance'), income);
+    if (byAccount.size > incomes && incomes) total(reportWords.t('reportPack.totalCostBudget'), reportWords.t('reportPack.totalCostActual'), reportWords.t('reportPack.totalCostVariance'), cost);
+    else if (byAccount.size > incomes) total(reportWords.t('reportPack.totalBudget'), reportWords.t('reportPack.totalActual'), reportWords.t('reportPack.totalVariance'), cost);
+    if (data.length > byAccount.size) warnings.push(reportWords.t('reportPack.budgetsSavedAcrossAccountsEach', { count: data.length, count2: byAccount.size }));
+    if (over) warnings.push(over === 1 ? reportWords.t('reportPack.1AccountOverBudgetMonth') : reportWords.t('reportPack.accountsOverBudgetMonth', { over }));
+    if (below) warnings.push(below === 1 ? reportWords.t('reportPack.1IncomeAccountBelowBudget') : reportWords.t('reportPack.incomeAccountsBelowBudgetMonth', { below }));
   } else if (kind === 'stock') {
     const data = stockSchema.parse(input);
-    if (!data.items.length) warnings.push(`No item had stock on hand at ${data.asOf}.`);
+    if (!data.items.length) warnings.push(reportWords.t('reportPack.noItemHadStockHand', { asOf: data.asOf }));
     let total = 0, undated = 0;
     for (const item of data.items) {
-      row(`${item.itemName} · ${item.quantity} units`, item.valueCents);
+      row(reportWords.t('reportPack.units', { itemName: item.itemName, quantity: item.quantity }), item.valueCents);
       total += item.valueCents;
       if ((item.unknownAge || 0) > 0) undated += 1;
       // the age of the units on hand is the point of this section: keep it in the pack
-      for (const [key, label] of STOCK_BUCKETS) {
+      for (const [key, label] of STOCK_BUCKETS()) {
         const units = item.buckets?.[key] || 0;
-        if (units) row(`${item.itemName} · ${label} · ${units} units`, 0);
+        if (units) row(reportWords.t('reportPack.units2', { itemName: item.itemName, label, units }), 0);
       }
-      if ((item.unknownAge || 0) > 0) row(`${item.itemName} · age unknown (before the stock history) · ${item.unknownAge} units`, 0);
-      if (item.oldestDays !== null && item.oldestDays !== undefined) row(`${item.itemName} · oldest units ${item.oldestDays} days old`, 0);
+      if ((item.unknownAge || 0) > 0) row(reportWords.t('reportPack.ageUnknownBeforeStockHistory', { itemName: item.itemName, unknownAge: String(item.unknownAge) }), 0);
+      if (item.oldestDays !== null && item.oldestDays !== undefined) row(reportWords.t('reportPack.oldestUnitsDaysOld', { itemName: item.itemName, oldestDays: item.oldestDays }), 0);
     }
-    if (data.items.length) row('Total stock on hand', total, true);
-    if (undated) warnings.push(`${undated} ${undated === 1 ? 'item includes units' : 'items include units'} from before the stock history began, so their age is unknown.`);
+    if (data.items.length) row(reportWords.t('reportPack.totalStockHand'), total, true);
+    if (undated) warnings.push(undated === 1 ? reportWords.t('reportPack.1ItemIncludesUnitsFrom') : reportWords.t('reportPack.itemsIncludeUnitsFromBefore', { undated }));
   } else if (kind === 'tax') {
     // C-50: the service's own buckets — one row per jurisdiction/rate, then the direction totals and
     // the net liability exactly as the registered report's metadata reports them.
@@ -150,7 +160,7 @@ export function packSection(kind: PackReport, input: unknown, names: Record<stri
     let outputTaxCents = 0;
     let inputTaxCents = 0;
     for (const item of data.rows) {
-      row(`${item.cells.direction} · ${item.cells.taxName}`, item.cells.taxCents);
+      row(`${item.cells.direction === 'Output Tax (Sales)' ? reportWords.t('reportPack.outputTaxSales') : reportWords.t('reportPack.inputTaxPurchases')} · ${item.cells.taxName}`, item.cells.taxCents);
       if (item.cells.direction === 'Output Tax (Sales)') outputTaxCents += item.cells.taxCents;
       else inputTaxCents += -item.cells.taxCents;
     }
@@ -158,9 +168,9 @@ export function packSection(kind: PackReport, input: unknown, names: Record<stri
     const outputCents = meta?.outputTaxCents ?? outputTaxCents;
     const inputCents = meta?.inputTaxCents ?? inputTaxCents;
     const netCents = meta?.netTaxLiabilityCents ?? outputCents - inputCents;
-    row('Total output tax', outputCents, true);
-    row('Total input tax', inputCents, true);
-    row('Net tax liability', netCents, true);
+    row(reportWords.t('reportPack.totalOutputTax'), outputCents, true);
+    row(reportWords.t('reportPack.totalInputTax'), inputCents, true);
+    row(reportWords.t('reportPack.netTaxLiability'), netCents, true);
   } else if (kind === 'ilvat') {
     // C-64: one block per Israeli registration; the figures are `israelVatReturn`'s own numbers,
     // passed in by the pack dialog exactly as the VAT screen computes them.
@@ -168,26 +178,30 @@ export function packSection(kind: PackReport, input: unknown, names: Record<stri
     let totalToPay = 0;
     for (const r of returns) {
       const prefix = returns.length > 1 ? `${r.registration} · ` : '';
-      row(`${prefix}Taxable sales`, r.taxableSalesCents);
-      row(`${prefix}Output VAT`, r.outputVatCents);
-      row(`${prefix}Zero-rated sales`, r.zeroRatedSalesCents);
-      row(`${prefix}Exempt sales`, r.exemptSalesCents);
-      row(`${prefix}Input VAT (fixed assets)`, r.fixedAssetInputVatCents);
-      row(`${prefix}Input VAT (other)`, r.otherInputVatCents);
-      row(`${prefix}Total input VAT`, r.fixedAssetInputVatCents + r.otherInputVatCents);
-      row(`${prefix}To pay / (refund)`, r.toPayCents, true);
+      row(reportWords.t('reportPack.taxableSales', { prefix }), r.taxableSalesCents);
+      row(reportWords.t('reportPack.outputVat', { prefix }), r.outputVatCents);
+      row(reportWords.t('reportPack.zeroRatedSales', { prefix }), r.zeroRatedSalesCents);
+      row(reportWords.t('reportPack.exemptSales', { prefix }), r.exemptSalesCents);
+      row(reportWords.t('reportPack.inputVatFixedAssets', { prefix }), r.fixedAssetInputVatCents);
+      row(reportWords.t('reportPack.inputVatOther', { prefix }), r.otherInputVatCents);
+      row(reportWords.t('reportPack.totalInputVat', { prefix }), r.fixedAssetInputVatCents + r.otherInputVatCents);
+      row(reportWords.t('reportPack.payRefund', { prefix }), r.toPayCents, true);
       totalToPay += r.toPayCents;
-      if (r.mixedBills) warnings.push(`${prefix}${r.mixedBills} ${r.mixedBills === 1 ? 'bill mixes' : 'bills mix'} equipment and operating expense accounts; their input VAT is reported under other input VAT rather than split by assumption.`);
+      if (r.mixedBills) warnings.push(r.mixedBills === 1 ? reportWords.t('reportPack.1BillMixesEquipmentOperating', { prefix }) : reportWords.t('reportPack.billsMixEquipmentOperatingExpense', { prefix, mixedBills: r.mixedBills }));
     }
-    if (returns.length > 1) row('Total to pay / (refund) across registrations', totalToPay, true);
+    if (returns.length > 1) row(reportWords.t('reportPack.totalPayRefundAcrossRegistrations'), totalToPay, true);
   } else {
     const data = cfSchema.parse(input);
-    for (const key of ['operating', 'investing', 'financing'] as const) {
-      row(`${key} inflow`, data[key].inflow); row(`${key} outflow`, data[key].outflow);
+    for (const [key, inflow, outflow, total] of [
+      ['operating', reportWords.t('reportPack.operatingInflow'), reportWords.t('reportPack.operatingOutflow'), reportWords.t('reportPack.totalOperating')],
+      ['investing', reportWords.t('reportPack.investingInflow'), reportWords.t('reportPack.investingOutflow'), reportWords.t('reportPack.totalInvesting')],
+      ['financing', reportWords.t('reportPack.financingInflow'), reportWords.t('reportPack.financingOutflow'), reportWords.t('reportPack.totalFinancing')],
+    ] as const) {
+      row(inflow, data[key].inflow); row(outflow, data[key].outflow);
       for (const item of data[key].items) row(item.name, item.amount);
-      row(`Total ${key}`, data[key].total, true);
+      row(total, data[key].total, true);
     }
-    row('Net change in cash', data.netChange, true);
+    row(reportWords.t('reportPack.netChangeCash'), data.netChange, true);
   }
   return { kind, rows, warnings };
 }
@@ -195,7 +209,7 @@ export function packReportUrl(kind: PackReport, workspaceId: string, startDate: 
   const query = new URLSearchParams({ workspaceId });
   // C-64: the Israel VAT return is computed in the browser from the workspace's own documents
   // (there is no server report for it); the dialog builds that section without a URL.
-  if (kind === 'ilvat') throw new Error('The Israel VAT return section has no report URL; the pack dialog computes it.');
+  if (kind === 'ilvat') throw new Error(reportWords.t('reportPack.israelVatReturnSectionHas'));
   const path = { pl: 'profit-and-loss', bs: 'balance-sheet', ar: 'aging', ap: 'aging', tb: 'trial-balance', cf: 'cash-flow', budget: 'budget-vs-actual', stock: 'stock-aging', tax: 'registry/tax-summary' }[kind];
   if (kind === 'ar' || kind === 'ap') query.set('type', kind);
   else if (kind === 'tb') query.set('asOfDate', endDate);

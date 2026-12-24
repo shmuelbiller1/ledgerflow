@@ -12,7 +12,10 @@ import { formatCurrency } from '../../lib/utils';
 
 import { BRAND_NAME } from '../../config/brand';
 import { commandErrorMessage, runCommand, ServerCommandError } from '../../lib/runCommand';
+import { contactsWords } from '../../locales/areas/contacts';
+import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
+import { serverAnswer } from '../../locales/serverAnswer';
 /**
  * Opening invoices or bills (CA-08, on the EG-14 import): paste the unpaid invoices (bills) of the old system from a
  * spreadsheet — contact, number, date, due date, amount still owed — check them, and add them. The dialog makes no
@@ -28,7 +31,7 @@ async function callOpenItems(mode: 'preview' | 'confirm', body: { workspaceId: s
   // the server's own reason, which is what the dialog shows next to the rows it could not read.
   try {
     const json = await runCommand<ServerResult>({ path: `/api/v1/open-items/${mode}`, method: 'POST', body });
-    if (!json || json.status !== 'success') return { status: 'error', message: json?.message || 'The open items could not be read', rows: json?.rows || [] };
+    if (!json || json.status !== 'success') return { status: 'error', message: serverAnswer(json?.message) || contactsWords.t('openingDocumentsDialog.openItemsCouldNotBe'), rows: json?.rows || [] };
     return json;
   } catch (error) {
     // A refusal still carries the **rows**: this one says which line failed and why ("Already in the books for
@@ -52,6 +55,7 @@ export default function OpeningDocumentsDialog(props: { side: 'customer' | 'vend
 }
 
 function ScopedOpeningDocumentsDialog({ side, onClose }: { side: 'customer' | 'vendor'; onClose: () => void }) {
+  const t = useArea(contactsWords);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const signedIn = useAuthStore(s => Boolean(s.user));
   const mounted = useRef(false);
@@ -61,8 +65,7 @@ function ScopedOpeningDocumentsDialog({ side, onClose }: { side: 'customer' | 'v
   const currency = workspace?.currency || openBooksCurrency();
   const startDate = workspace?.openingBalanceDate;
   const [text, setText] = useState('');
-  const word = side === 'customer' ? 'invoice' : 'bill';
-  const requestClose = useGuardedClose(text.trim() !== '', `opening ${word}s`, onClose);
+  const requestClose = useGuardedClose(text.trim() !== '', side === 'customer' ? t('openingDocumentsDialog.openingInvoices') : t('openingDocumentsDialog.openingBills'), onClose);
   const { dialogProps, titleId } = useDialog(requestClose, true);
   const [busy, setBusy] = useState<'preview' | 'confirm' | null>(null);
   // the file the preview was made from: confirm sends exactly this, so it is the file that was checked
@@ -86,7 +89,7 @@ function ScopedOpeningDocumentsDialog({ side, onClose }: { side: 'customer' | 'v
     try {
       const result = await callOpenItems('preview', { workspaceId: workspace.id, side, csv: file.csv });
       if (!isCurrent()) return;
-      if (result.status !== 'success') { setChecked(null); setError(result.message || 'The lines could not be checked'); return; }
+      if (result.status !== 'success') { setChecked(null); setError(result.message || t('openingDocumentsDialog.linesCouldNotBeChecked')); return; }
       setChecked({ csv: file.csv, lines: file.lines, rows: result.rows || [], openTotalCents: result.openTotalCents || 0 });
     } catch (err) {
       if (isCurrent()) setError(err instanceof Error ? err.message : String(err));
@@ -108,12 +111,12 @@ function ScopedOpeningDocumentsDialog({ side, onClose }: { side: 'customer' | 'v
       const result = await callOpenItems('confirm', { workspaceId: workspace.id, side, csv: current.csv });
       if (!isCurrent()) return;
       if (result.status !== 'success') {
-        setError(result.message || 'Nothing was added');
+        setError(result.message || t('openingDocumentsDialog.nothingWasAdded'));
         if (result.rows?.length) setChecked({ ...current, rows: result.rows });
         return;
       }
       const added = result.created?.length || 0;
-      toast.success(`${added} opening ${word}${added === 1 ? '' : 's'} added`);
+      toast.success(side === 'customer' ? added === 1 ? t('openingDocumentsDialog.1OpeningInvoiceAdded') : t('openingDocumentsDialog.openingInvoicesAdded', { added }) : added === 1 ? t('openingDocumentsDialog.1OpeningBillAdded') : t('openingDocumentsDialog.openingBillsAdded', { added }));
       if (added) onClose();
     } catch (err) {
       if (isCurrent()) setError(err instanceof Error ? err.message : String(err));
@@ -127,32 +130,27 @@ function ScopedOpeningDocumentsDialog({ side, onClose }: { side: 'customer' | 'v
     <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
-          <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">Opening {word}s</h2>
-          <button type="button" onClick={requestClose} aria-label="Close" className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]"><X aria-hidden="true" className="w-5 h-5" /></button>
+          <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{side === 'customer' ? t('openingDocumentsDialog.openingInvoices2') : t('openingDocumentsDialog.openingBills2')}</h2>
+          <button type="button" onClick={requestClose} aria-label={t('openingDocumentsDialog.close')} className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]"><X aria-hidden="true" className="w-5 h-5" /></button>
         </div>
         <div className="p-5 space-y-4 text-sm">
           <p className="text-xs text-[var(--muted)]">
-            The {word}s still unpaid when you start with {BRAND_NAME}, copied from a spreadsheet: one per line, columns
-            {' '}{side === 'customer' ? 'customer' : 'vendor'} · number · date · due date (optional) · amount still owed. Dates as YYYY-MM-DD.
-            {startDate ? ` Dated on or before ${startDate}, the day the books start.` : ''} Each contact must already be in your {side === 'customer' ? 'customers' : 'vendors'}. They count towards {side === 'customer' ? 'what customers owe' : 'what you owe'}, not as {side === 'customer' ? 'sales' : 'expenses'}.
+            {side === 'customer' ? t('openingDocumentsDialog.invoicesStillUnpaidWhenYou', { product: BRAND_NAME }) : t('openingDocumentsDialog.billsStillUnpaidWhenYou', { product: BRAND_NAME })}{` ${t('openingDocumentsDialog.number')}`}{` ${t('openingDocumentsDialog.date')}`}{` ${t('openingDocumentsDialog.dueDateOptional')}`}{` ${t('openingDocumentsDialog.amountStillOwed')} `}{t('openingDocumentsDialog.datesAsYyyyMmDd')}{startDate ? ` ${t('openingDocumentsDialog.datedBeforeDayBooksStart', { startDate })}` : ''}{side === 'customer' ? ` ${t('openingDocumentsDialog.eachContactMustAlreadyBe')} ` : ` ${t('openingDocumentsDialog.eachContactMustAlreadyBe2')} `}{side === 'customer' ? t('openingDocumentsDialog.theyCountTowardsWhatCustomers') : t('openingDocumentsDialog.theyCountTowardsWhatYou')}
           </p>
           <label className="block">
-            <span className="block text-xs font-semibold text-[var(--muted)] mb-1">Paste the {word}s</span>
+            <span className="block text-xs font-semibold text-[var(--muted)] mb-1">{side === 'customer' ? t('openingDocumentsDialog.pasteInvoices') : t('openingDocumentsDialog.pasteBills')}</span>
             <textarea value={text} onChange={e => setText(e.target.value)} rows={6} dir="auto"
               placeholder={side === 'customer' ? 'Acme Ltd\tINV-0912\t2026-08-14\t2026-09-13\t1,250.00' : 'Paper Co\tB-77\t2026-08-20\t2026-09-19\t310.00'}
               className="input-field w-full px-3 py-2 font-mono text-xs bg-[var(--ink)] border border-[var(--line)] rounded-lg text-[var(--text)]" />
           </label>
-          {!signedIn && <p className="text-xs text-[var(--muted)]">Sign in to check and import opening documents.</p>}
-          <p className="text-xs text-[var(--muted)]">Saving can stop after some lines are added. If an answer is lost or an import fails, check the books before trying again and remove already saved lines from the file.</p>
+          {!signedIn && <p className="text-xs text-[var(--muted)]">{t('openingDocumentsDialog.signCheckImportOpeningDocuments')}</p>}
+          <p className="text-xs text-[var(--muted)]">{t('openingDocumentsDialog.savingCanStopAfterSome')}</p>
           {error && <p role="alert" className="text-xs text-[var(--neg)]">{error}</p>}
           {current && rows.length > 0 && (
             <ReportSchedule
               caption={
                 <>
-                  Preview: {ok.length} to add · {formatCurrency(current.openTotalCents, currency)}
-                  {problems
-                    ? ` · ${problems} with a problem: fix ${problems === 1 ? 'it' : 'them'} or take ${problems === 1 ? 'it' : 'them'} out, nothing is added until every line is right`
-                    : ''}
+                  {t('openingDocumentsDialog.previewAdd', { count: ok.length })}{` · ${formatCurrency(current.openTotalCents, currency)}`}{problems ? problems === 1 ? ` ${t('openingDocumentsDialog.1ProblemFixTakeOut')}` : ` ${t('openingDocumentsDialog.problemFixThemTakeThem', { problems })}` : ''}
                 </>
               }
               captionClassName="text-left text-xs font-semibold text-[var(--muted)] mb-1"
@@ -164,13 +162,13 @@ function ScopedOpeningDocumentsDialog({ side, onClose }: { side: 'customer' | 'v
               rowKey={(r) => r.line}
               rowHeaderClassName="font-normal text-start"
               columns={[
-                { header: 'Line', headClassName: 'text-left', cell: (r) => pastedLine(r) },
-                { header: side === 'customer' ? 'Customer' : 'Vendor', headClassName: 'text-left', cell: (r) => <bdi>{r.contactName}</bdi> },
-                { header: 'Number', headClassName: 'text-left', cell: (r) => r.number },
-                { header: 'Date', headClassName: 'text-left', cell: (r) => r.date },
-                { header: 'Due', headClassName: 'text-left', cell: (r) => r.dueDate },
+                { header: t('openingDocumentsDialog.line'), headClassName: 'text-left', cell: (r) => pastedLine(r) },
+                { header: side === 'customer' ? t('openingDocumentsDialog.customer') : t('openingDocumentsDialog.vendor'), headClassName: 'text-left', cell: (r) => <bdi>{r.contactName}</bdi> },
+                { header: t('openingDocumentsDialog.number2'), headClassName: 'text-left', cell: (r) => r.number },
+                { header: t('openingDocumentsDialog.date2'), headClassName: 'text-left', cell: (r) => r.date },
+                { header: t('openingDocumentsDialog.due'), headClassName: 'text-left', cell: (r) => r.dueDate },
                 {
-                  header: 'Owed',
+                  header: t('openingDocumentsDialog.owed'),
                   headClassName: 'text-right', className: 'text-right tabular-nums',
                   cell: (r) => (r.problem ? r.problem : formatCurrency(r.openCents, currency)),
                 },
@@ -178,14 +176,14 @@ function ScopedOpeningDocumentsDialog({ side, onClose }: { side: 'customer' | 'v
             />
           )}
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={requestClose} className="px-3 py-2 text-[var(--muted)] hover:underline">Cancel</button>
+            <button type="button" onClick={requestClose} className="px-3 py-2 text-[var(--muted)] hover:underline">{t('mergePartyDialog.cancel')}</button>
             <button type="button" onClick={() => void preview()} disabled={!signedIn || !file.csv || !!busy || !!current}
               className="px-4 py-2 rounded-lg border border-[var(--line)] text-[var(--text)] font-semibold disabled:opacity-50">
-              {busy === 'preview' ? 'Checking…' : 'Check'}
+              {busy === 'preview' ? t('openingDocumentsDialog.checking') : t('openingDocumentsDialog.check')}
             </button>
             <button type="button" onClick={() => void add()} disabled={!signedIn || !current || !ok.length || !!problems || !!busy}
               className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--on-brass)] font-semibold disabled:opacity-50">
-              {busy === 'confirm' ? 'Adding…' : `Add ${ok.length} opening ${word}${ok.length === 1 ? '' : 's'}`}
+              {busy === 'confirm' ? t('openingDocumentsDialog.adding') : side === 'customer' ? ok.length === 1 ? t('openingDocumentsDialog.add1OpeningInvoice') : t('openingDocumentsDialog.addOpeningInvoices', { count: ok.length }) : ok.length === 1 ? t('openingDocumentsDialog.add1OpeningBill') : t('openingDocumentsDialog.addOpeningBills', { count: ok.length })}
             </button>
           </div>
         </div>

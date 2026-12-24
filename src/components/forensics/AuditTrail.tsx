@@ -3,7 +3,6 @@ import { usePerformanceTrace } from '../../hooks/usePerformanceTrace';
 import { History, Search, Download, User, Activity, ChevronRight, Shield } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { auditDescription, auditTime } from '../../lib/auditFormat';
-import { format } from 'date-fns';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { VariableSizeList as List } from 'react-window';
 import AutoSizer from 'react-virtualized-auto-sizer';
@@ -17,6 +16,7 @@ import { AUDIT_TRAIL_TEXT } from '../../lib/i18n/screens/auditTrailText';
 import { entryOriginFilterOf, entryOriginOf, ORIGIN_NOT_RECORDED } from '../../lib/entryOrigin';
 import { useEntryOriginText } from '../../hooks/useEntryOriginText';
 import { EntryOriginSelect } from '../ledger/EntryOriginSelect';
+import { shortMoment } from '../../lib/monthTitle';
 
 /** the event id is shown as hex, the same in both languages */
 const HEX_PREFIX = '0x';
@@ -98,7 +98,7 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-black text-[var(--muted)] uppercase tracking-widest italic opacity-60">
-                <span className="flex items-center gap-1.5"><History aria-hidden="true" size={10} />{auditTime(log) ? format(auditTime(log)!, 'MMM dd, HH:mm:ss') : trailText('trail.na', 'N/A')}</span>
+                <span className="flex items-center gap-1.5"><History aria-hidden="true" size={10} />{auditTime(log) ? shortMoment(auditTime(log)!, true) : trailText('trail.na', 'N/A')}</span>
                 <span className="flex items-center gap-1.5"><User aria-hidden="true" size={10} />{log.userEmail || log.email || log.uid?.substring(0, 8) || trailText('trail.system', 'SYSTEM')}</span>
                 {entryOriginOf(log.details || {}) && <span>{originText(log.details || {})}</span>}
               </div>

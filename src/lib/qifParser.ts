@@ -1,5 +1,6 @@
 import type { ParsedBankLine } from './mt940Parser';
 import { bankStatementDate } from './bankStatementDate';
+import { importWords } from '../locales/areas/import-words';
 
 export type QIFDateOrder = 'mdy' | 'dmy';
 
@@ -10,8 +11,8 @@ export function parseQIFStatement(content: string, dateOrder: QIFDateOrder): Par
 
 /** B-5: the same lines, plus the physical line (1-based, the !Type header counted) on which each record starts. */
 export function parseQIFStatementWithLines(content: string, dateOrder: QIFDateOrder): { lines: ParsedBankLine[]; physicalLines: number[] } {
-  const fail = (line: number, message: string): never => { throw new Error(`QIF line ${line}: ${message}`); };
-  if (dateOrder !== 'mdy' && dateOrder !== 'dmy') fail(1, 'Choose month/day or day/month dates.');
+  const fail = (line: number, message: string): never => { throw new Error(importWords.t('qifParser.qifLine', { line, message })); };
+  if (dateOrder !== 'mdy' && dateOrder !== 'dmy') fail(1, importWords.t('qifParser.chooseMonthDayDayMonth'));
   const lines = content.replace(/^\uFEFF/, '').split(/\r\n|\n|\r/);
   const result: ParsedBankLine[] = [];
   const physicalLines: number[] = [];
@@ -24,37 +25,37 @@ export function parseQIFStatementWithLines(content: string, dateOrder: QIFDateOr
     const text = raw.trim();
     if (!text) continue;
     if (text.startsWith('!')) {
-      if (fields.size) fail(line, 'Missing ^ record terminator.');
-      if (!/^!Type:(Bank|Cash|CCard)$/i.test(text)) fail(line, 'Only Bank, Cash and CCard statements are supported; export one account.');
-      if (header) fail(line, 'Export one account per file.');
+      if (fields.size) fail(line, importWords.t('qifParser.missingRecordTerminator'));
+      if (!/^!Type:(Bank|Cash|CCard)$/i.test(text)) fail(line, importWords.t('qifParser.onlyBankCashCcardStatements'));
+      if (header) fail(line, importWords.t('qifParser.exportOneAccountPerFile'));
       header = true;
       continue;
     }
-    if (!header) fail(line, 'Expected !Type:Bank, !Type:Cash or !Type:CCard.');
+    if (!header) fail(line, importWords.t('qifParser.expectedTypeBankTypeCash'));
     if (text === '^') {
       const date = fields.get('D');
       const amount = fields.get('T') ?? fields.get('U');
-      if (!date || !amount) fail(start, 'Each transaction needs a date (D) and amount (T or U).');
+      if (!date || !amount) fail(start, importWords.t('qifParser.eachTransactionNeedsDateD'));
       const match = date!.value.match(/^(\d{1,2})\s*[/.-]\s*(\d{1,2})\s*(?:[/.-]|')\s*(\d{2}|\d{4})$/);
-      if (!match) fail(date!.line, 'Invalid date; use numeric month/day/year or day/month/year.');
+      if (!match) fail(date!.line, importWords.t('qifParser.invalidDateUseNumericMonth'));
       const yearRaw = Number(match![3]);
       const year = match![3].length === 2 ? (yearRaw < 70 ? 2000 : 1900) + yearRaw : yearRaw;
       const month = Number(match![dateOrder === 'mdy' ? 1 : 2]);
       const day = Number(match![dateOrder === 'mdy' ? 2 : 1]);
       const dateISO = bankStatementDate(year, month, day);
-      if (!dateISO) fail(date!.line, 'Invalid calendar date for the selected date order.');
+      if (!dateISO) fail(date!.line, importWords.t('qifParser.invalidCalendarDateSelectedDate'));
       const parseAmount = (field: { value: string; line: number }) => {
-        if (!/^[+-]?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(field.value)) fail(field.line, 'Amount must be a number with at most two decimal places.');
+        if (!/^[+-]?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(field.value)) fail(field.line, importWords.t('qifParser.amountMustBeNumberMost'));
         const normalized = field.value.replace(/,/g, '');
         const [whole, fraction = ''] = normalized.replace(/^[+-]/, '').split('.');
         // currency-fixed: QIF writes two decimals; the file names no currency
         const cents = Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
-        if (!Number.isSafeInteger(cents)) fail(field.line, 'Amount exceeds the supported whole-cent range.');
+        if (!Number.isSafeInteger(cents)) fail(field.line, importWords.t('qifParser.amountExceedsSupportedWholeCent'));
         return normalized.startsWith('-') ? -cents : cents;
       };
       const amountCents = parseAmount(amount!);
       const alternate = fields.get('U');
-      if (fields.has('T') && alternate && parseAmount(alternate) !== amountCents) fail(alternate.line, 'T and U amounts disagree.');
+      if (fields.has('T') && alternate && parseAmount(alternate) !== amountCents) fail(alternate.line, importWords.t('qifParser.tUAmountsDisagree'));
       const description = [fields.get('P')?.value, fields.get('M')?.value].filter(Boolean).join(' - ') || 'QIF Entry';
       const reference = fields.get('N')?.value;
       result.push({ date: dateISO!, amountCents, description, ...(reference ? { reference } : {}), type: amountCents < 0 ? 'debit' : 'credit' });
@@ -67,14 +68,14 @@ export function parseQIFStatementWithLines(content: string, dateOrder: QIFDateOr
       inRecord = true;
       const key = text[0];
       // Split fields describe categories, not extra bank transactions. Ignore them and use T.
-      if (!'DTUPMNCLSAE$'.includes(key)) fail(line, `Unsupported field ${key}.`);
+      if (!'DTUPMNCLSAE$'.includes(key)) fail(line, importWords.t('qifParser.unsupportedField', { key }));
       if ('DTUPMN'.includes(key)) {
-        if (fields.has(key)) fail(line, `Duplicate ${key} field.`);
+        if (fields.has(key)) fail(line, importWords.t('qifParser.duplicateField', { key }));
         fields.set(key, { value: text.slice(1).trim(), line });
       }
     }
   }
-  if (fields.size) fail(start, 'Missing ^ record terminator.');
-  if (!header || !result.length) fail(1, 'No bank transactions found.');
+  if (fields.size) fail(start, importWords.t('qifParser.missingRecordTerminator'));
+  if (!header || !result.length) fail(1, importWords.t('qifParser.noBankTransactionsFound'));
   return { lines: result, physicalLines };
 }

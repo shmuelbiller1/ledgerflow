@@ -1,4 +1,5 @@
 import { BRAND_NAME } from '../config/brand';
+import { appShared } from '../locales/areas/app-shared';
 /**
  * The one plan table. The public pricing page, Settings → Billing & Plan, the admin policy dialog,
  * the server's plan capacity meters and Stripe checkout all read from here, so a price or meter is
@@ -63,8 +64,8 @@ export interface Plan {
 /** Sets of books, people, storage and AI credits are the owner's final table (22 Dec 2026, #1423). */
 export const PLANS: Plan[] = [
   {
-    id: 'free', name: 'Free', monthlyUsd: 0,
-    description: `For trying ${BRAND_NAME} and solo books with unlimited entries`,
+    id: 'free', get name() { return appShared.t('plans.free'); }, monthlyUsd: 0,
+    get description() { return appShared.t('plans.tryingSoloBooksUnlimitedEntries', { product: BRAND_NAME }); },
     limits: {
       transactions: null,
       entities: 2,
@@ -86,8 +87,8 @@ export const PLANS: Plan[] = [
     ],
   },
   {
-    id: 'growth', name: 'Growth', monthlyUsd: 29,
-    description: 'For active businesses, growing teams and boutique bookkeepers',
+    id: 'growth', get name() { return appShared.t('plans.growth'); }, monthlyUsd: 29,
+    get description() { return appShared.t('plans.activeBusinessesGrowingTeamsBoutique'); },
     limits: {
       transactions: null,
       entities: 10,
@@ -109,8 +110,8 @@ export const PLANS: Plan[] = [
     ],
   },
   {
-    id: 'pro', name: 'Pro', monthlyUsd: 99, recommended: true,
-    description: 'For groups of companies, multi-branch businesses & accounting practices',
+    id: 'pro', get name() { return appShared.t('plans.pro'); }, monthlyUsd: 99, recommended: true,
+    get description() { return appShared.t('plans.groupsCompaniesMultiBranchBusinesses'); },
     limits: {
       transactions: null,
       entities: 50,
@@ -132,8 +133,8 @@ export const PLANS: Plan[] = [
     ],
   },
   {
-    id: 'enterprise', name: 'Enterprise', monthlyUsd: 299,
-    description: 'For consolidated groups, CPA firms & large organisations',
+    id: 'enterprise', get name() { return appShared.t('plans.enterprise'); }, monthlyUsd: 299,
+    get description() { return appShared.t('plans.consolidatedGroupsCpaFirmsLarge'); },
     limits: {
       transactions: null,
       entities: 250,

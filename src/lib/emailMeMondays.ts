@@ -4,6 +4,7 @@
  * (src/lib/scheduledReports.ts), so the daily job sends it and Settings can change or remove it.
  */
 import { MAX_SCHEDULES, scheduleProblem, type ScheduledReport, type ScheduledReportKind } from './scheduledReports';
+import { tradeWords } from '../locales/areas/trade-words';
 
 /** The report tabs that can be emailed, and the scheduled report each one is. */
 export const EMAILABLE_REPORTS: Readonly<Record<string, ScheduledReportKind>> = {
@@ -20,8 +21,8 @@ export function mondayScheduleFor(schedules: readonly ScheduledReport[], kind: S
 
 /** The schedules with a Monday one for this report and address added, or why not. */
 export function addMondayEmail(schedules: readonly ScheduledReport[], kind: ScheduledReportKind, email: string, id: string): { next: ScheduledReport[] } | { problem: string } {
-  if (mondayScheduleFor(schedules, kind, email)) return { problem: 'Already emailed to you every Monday' };
-  if (schedules.length >= MAX_SCHEDULES) return { problem: `At most ${MAX_SCHEDULES} scheduled reports — remove one in Settings → Scheduled reports` };
+  if (mondayScheduleFor(schedules, kind, email)) return { problem: tradeWords.t('emailMeMondays.alreadyEmailedYouEveryMonday') };
+  if (schedules.length >= MAX_SCHEDULES) return { problem: tradeWords.t('emailMeMondays.mostScheduledReportsRemoveOne', { maxSchedules: MAX_SCHEDULES }) };
   const schedule: ScheduledReport = { id, report: kind, frequency: 'weekly', recipients: [email.trim()] };
   const problem = scheduleProblem(schedule);
   return problem ? { problem } : { next: [...schedules, schedule] };

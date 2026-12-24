@@ -13,14 +13,11 @@
   "r.reporting-period-start-date": "Reporting period start date",
   "r.reporting-period-end-date": "Reporting period end date",
   "r.label": "Label",
-  "r.label-kind": "Label kind",
   "r.all": "All",
   "r.location": "Location",
   "r.class": "Class",
   "r.project": "Project",
   "r.department": "Department",
-  "r.label-value": "Label value",
-  "r.e-g-tel-aviv": "e.g. Tel Aviv",
   "r.basis": "Basis",
   "r.accrual-as-posted": "Accrual (as posted)",
   "r.cash-when-paid": "Cash (when paid)",
@@ -472,5 +469,6 @@
   "r.reading-no-rate": "No rate for {currency} on {day}, so the report is still in {home}. Type the rate to use.",
   "r.reading-shown": "Shown in {currency} at 1 {home} = {rate} {currency}, the rate of {day}. An estimate: the books, downloaded files and the entries behind a figure stay in {home}.",
   "r.reading-typed": "Shown in {currency} at 1 {home} = {rate} {currency}, the rate you typed. An estimate: the books, downloaded files and the entries behind a figure stay in {home}.",
-  "r.reading-rate": "1 {home} in {currency}"
+  "r.reading-rate": "1 {home} in {currency}",
+  "r.pl-link-labels-unread": "The link asked for labels this page cannot show, so these figures are for the whole company. Choose a label above to narrow them."
 }

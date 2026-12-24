@@ -82,8 +82,8 @@ describe('Agent #6 (2026-11-12) — Multi-Currency Journal & Auto-Reversal Integ
     });
     await waitFor(() => assert.equal(capturedEntries.length, 1));
     const entry = capturedEntries[0];
-    settleHomeCurrency(entry);
-    assert.doesNotThrow(() => checkLedgerEntry(entry as unknown as Record<string, unknown>));
+    settleHomeCurrency(entry, 'USD');
+    assert.doesNotThrow(() => checkLedgerEntry(entry as unknown as Record<string, unknown>, 'USD'));
     return entry;
   }
 
@@ -98,7 +98,7 @@ describe('Agent #6 (2026-11-12) — Multi-Currency Journal & Auto-Reversal Integ
     // €100 @ 1.65 AUD/EUR = $165.00 AUD (16,500 cents), never $272.25 AUD (27,225 cents = 1.65²)
     assert.deepEqual(entry.lines.map(l => l.amountCents), [16500, -16500]);
     assert.deepEqual(entry.lines.map(l => l.baseAmountCents), [16500, -16500]);
-    assert.deepEqual(entry.lines.map(l => lineAmount(l, entry)), [16500, -16500]);
+    assert.deepEqual(entry.lines.map(l => lineAmount(l, entry, 'USD')), [16500, -16500]);
   });
 
   test('AF6-003b: zero-decimal JPY journal entry in USD books converts whole yen via minorUnitRate (¥10,000 @ 0.0067 = $67.00)', async () => {
@@ -110,7 +110,7 @@ describe('Agent #6 (2026-11-12) — Multi-Currency Journal & Auto-Reversal Integ
       expectedStep: '1',
     });
     assert.equal(entry.totalAmountCents, 6700);
-    assert.deepEqual(entry.lines.map(l => lineAmount(l, entry)), [6700, -6700]);
+    assert.deepEqual(entry.lines.map(l => lineAmount(l, entry, 'USD')), [6700, -6700]);
   });
 
   test('AF6-003c: three-decimal KWD journal entry in USD books preserves thousandths (12.345 KWD @ 3.25 = $40.12)', async () => {
@@ -132,7 +132,7 @@ describe('Agent #6 (2026-11-12) — Multi-Currency Journal & Auto-Reversal Integ
       seedTransactions: [kwdSeed],
     });
     assert.equal(entry.totalAmountCents, 4012);
-    assert.deepEqual(entry.lines.map(l => lineAmount(l, entry)), [4012, -4012]);
+    assert.deepEqual(entry.lines.map(l => lineAmount(l, entry, 'USD')), [4012, -4012]);
   });
 
   test('AF6-019: withReversal negates baseAmountCents alongside amountCents so FX accruals net to zero', () => {
@@ -150,12 +150,12 @@ describe('Agent #6 (2026-11-12) — Multi-Currency Journal & Auto-Reversal Integ
       ],
     };
     const [marked, reversal] = withReversal(accrual, '2026-11-01');
-    assert.doesNotThrow(() => checkLedgerEntry(marked as unknown as Record<string, unknown>));
-    assert.doesNotThrow(() => checkLedgerEntry(reversal as unknown as Record<string, unknown>));
+    assert.doesNotThrow(() => checkLedgerEntry(marked as unknown as Record<string, unknown>, 'USD'));
+    assert.doesNotThrow(() => checkLedgerEntry(reversal as unknown as Record<string, unknown>, 'USD'));
     assert.deepEqual(reversal.lines.map(l => l.amountCents), [-16500, 16500]);
     assert.deepEqual(reversal.lines.map(l => l.baseAmountCents), [-16500, 16500]);
     const netByLine = marked.lines.map((l, idx) =>
-      lineAmount(l, marked as unknown as Transaction) + lineAmount(reversal.lines[idx], reversal as unknown as Transaction),
+      lineAmount(l, marked as unknown as Transaction, 'USD') + lineAmount(reversal.lines[idx], reversal as unknown as Transaction, 'USD'),
     );
     assert.deepEqual(netByLine, [0, 0]);
   });

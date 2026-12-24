@@ -5,8 +5,11 @@ import { ReconciliationView } from './ReconciliationView';
 import { BankMatchesPanel } from './BankMatchesPanel';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
+import { reconcileWords } from '../../locales/areas/reconcile';
+import { useArea } from '../../locales/useArea';
 
 function Reconciliation() {
+  const t = useArea(reconcileWords);
   const model = useReconciliationModel();
   // A-235: matching reads entries, accounts and the bank feed (not saved reconciliations). When one of
   // them did not arrive, say so above the screen instead of showing an empty match list.
@@ -17,7 +20,7 @@ function Reconciliation() {
       {/* only when something failed: a permanently padded block would move the screen down */}
       {dataHealth.failedKeys.length > 0 && (
         <div className="px-4 pt-4 sm:px-6 lg:px-8">
-          <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what="reconciliation" />
+          <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what={t('reconciliation.reconciliation')} />
         </div>
       )}
       <BankMatchesPanel onChoose={line => model.setBankLineAction({ mode: 'pay', line })}

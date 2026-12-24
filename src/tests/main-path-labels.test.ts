@@ -66,7 +66,7 @@ describe('The main path with labels', { skip: !url && 'LF_TEST_DATABASE_URL not 
         if (!account || !(isIncomeAccount(account) || account.type === 'expense')) continue;
         const where = getLineDimension(line, tx, 'location');
         const s = (sums[where] ||= { income: 0, expense: 0 });
-        if (isIncomeAccount(account)) s.income += -lineAmount(line, tx); else s.expense += lineAmount(line, tx);
+        if (isIncomeAccount(account)) s.income += -lineAmount(line, tx, 'USD'); else s.expense += lineAmount(line, tx, 'USD');
       }
     }
     return sums;

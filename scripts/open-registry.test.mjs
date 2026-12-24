@@ -434,15 +434,20 @@ test('an override cannot be re-targeted by inserting a line above its row', () =
   const ovOrig = fs.readFileSync(ovPath);
   const srcOrig = fs.readFileSync(src);
   try {
+    // Two open rows of its own: the real list may have none left.
+    const rows = ['first', 'second'].map(name => '- [ ] `silent-catch` src/fixture-' + name + '.ts:1 — fixture');
+    const listed = srcOrig.toString('utf8').trimEnd() + '\n' + rows.join('\n') + '\n';
+    fs.writeFileSync(src, listed);
     const base = buildRegistry();
-    const target = base.items.find(i => i.file === 'docs/BUG_PATTERNS.md' && !i.sourceId && i.status === 'open');
-    const sibling = base.items.find(i => i.file === 'docs/BUG_PATTERNS.md' && !i.sourceId && i.status === 'open' && i.title !== target.title);
+    const target = base.items.find(i => i.file === 'docs/BUG_PATTERNS.md' && i.title.includes('src/fixture-first.ts'));
+    const sibling = base.items.find(i => i.file === 'docs/BUG_PATTERNS.md' && i.title.includes('src/fixture-second.ts'));
     assert.ok(target && sibling, 'two open unlabelled BUG_PATTERNS rows');
+    for (const row of [target, sibling]) assert.ok(!row.sourceId && row.status !== 'done', 'open and unlabelled');
     const ov = JSON.parse(ovOrig.toString('utf8'));
     ov.overrides = { ...(ov.overrides || {}), [`${target.file}:${target.title}`]: { status: 'done', evidence: 'fixture override' } };
     fs.writeFileSync(ovPath, JSON.stringify(ov, null, 2) + '\n');
     // Codex repro: a new line above the list shifts every document line.
-    fs.writeFileSync(src, '<!-- override-shift-fixture -->\n' + srcOrig);
+    fs.writeFileSync(src, '<!-- override-shift-fixture -->\n' + listed);
     const after = buildRegistry().items;
     const byTitle = new Map(after.map(i => [i.file + '|' + i.title, i]));
     const hit = byTitle.get(`${target.file}|${target.title}`);
@@ -504,10 +509,14 @@ test('code checks retain old fingerprints and invalidate verdicts when a cited f
 test('code checks: a drifted code fingerprint flips open rows to needs-verification', () => {
   const ckPath = path.join(ROOT, 'docs/open-registry-code-checks.json');
   const orig = fs.existsSync(ckPath) ? fs.readFileSync(ckPath) : null;
+  const src = path.join(ROOT, 'docs/BUG_PATTERNS.md');
+  const srcOrig = fs.readFileSync(src);
   try {
+    // An open row of its own, on a real line of code: the real list may have none left.
+    fs.writeFileSync(src, srcOrig.toString('utf8').trimEnd() + '\n- [ ] `silent-catch` src/App.tsx:1 — fixture\n');
+    fs.writeFileSync(ckPath, '{}\n');
     const base = buildRegistry();
-    const target = base.items.find(i =>
-      i.filePath && /:\d+/.test(i.filePath) && i.status === 'open' && !i.sourceId && i.kind === 'bugpatterns');
+    const target = base.items.find(i => i.kind === 'bugpatterns' && i.title.includes('src/App.tsx:1 — fixture') && i.status === 'open');
     assert.ok(target, 'an open BUG_PATTERNS row with a code location');
     const key = `${target.file}:${target.title}`;
     const fp = target.filePath.split(':')[0];
@@ -526,6 +535,7 @@ test('code checks: a drifted code fingerprint flips open rows to needs-verificat
     const ok = buildRegistry().items.find(i => i.openId === target.openId);
     assert.equal(ok.status, 'open', 'matching fingerprint keeps the row open');
   } finally {
+    fs.writeFileSync(src, srcOrig);
     if (orig !== null) fs.writeFileSync(ckPath, orig);
     else if (fs.existsSync(ckPath)) fs.unlinkSync(ckPath);
   }

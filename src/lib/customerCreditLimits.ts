@@ -20,6 +20,7 @@
  */
 import type { Customer, Invoice } from '../types';
 import { formatMoney } from './moneyFormat';
+import { tradeShared } from '../locales/areas/trade-shared';
 
 export const CREDIT_LIMIT_METADATA_KEY = 'creditLimitCents';
 
@@ -149,13 +150,12 @@ export function creditLimitCheck(input: {
 
 /** "Over Acme's credit limit: limit $5,000.00, owed $4,200.00, this invoice $1,000.00 → $5,200.00" */
 export function creditLimitRefusalMessage(name: string, check: CreditLimitCheck, homeCurrency: string): string {
-  return `Over ${name}'s credit limit: limit ${money(check.limitCents, homeCurrency)}, owed ${money(check.owedCents, homeCurrency)}, `
-    + `this invoice ${money(check.thisCents, homeCurrency)} → ${money(check.totalCents, homeCurrency)}`;
+  return tradeShared.t('customerCreditLimits.overSCreditLimitLimit', { name, amount: money(check.limitCents, homeCurrency), amount2: money(check.owedCents, homeCurrency), amount3: money(check.thisCents, homeCurrency), amount4: money(check.totalCents, homeCurrency) });
 }
 
 /** The note for an invoice in another currency: not counted against the limit and not converted. */
 export function creditLimitForeignNote(name: string, check: CreditLimitCheck, homeCurrency: string): string {
-  return `This invoice is in ${check.foreignCurrency}: it is not counted against ${name}'s credit limit (in ${homeCurrency}) and not converted`;
+  return tradeShared.t('customerCreditLimits.invoiceNotCountedAgainstS', { foreignCurrency: String(check.foreignCurrency), name, homeCurrency });
 }
 
 export function customerCreditLimits(input: CustomerCreditLimitsInput): CreditLimitRow[] {

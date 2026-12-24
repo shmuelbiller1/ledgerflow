@@ -1,6 +1,9 @@
 import { currencyDigits } from './currencyMinorUnits';
+import { labelFilterWords } from './labelFilterRows';
+import type { ReportLabelFilterValue } from './reportLabelScope';
 import { formatDecimal } from './moneyFormat';
 import { sanitizeCsvCell } from './csv';
+import { importShared } from '../locales/areas/import-shared';
 
 /**
  * The one way the app writes a CSV file (F-22, shared report shell). Every cell is quoted with
@@ -25,10 +28,10 @@ export function csvMoneyIn(currency: string | undefined): (minor: number) => str
 }
 
 export function csvMoneyForCurrency(currency: string): (minor: number) => string {
-  if (!/^[A-Z]{3}$/.test(currency)) throw new RangeError('Invalid currency for CSV export.');
+  if (!/^[A-Z]{3}$/.test(currency)) throw new RangeError(importShared.t('csvExport.invalidCurrencyCsvExport'));
   const digits = currencyDigits(currency);
   return minor => {
-    if (!Number.isSafeInteger(minor)) throw new RangeError('Unsafe amount cannot be exported.');
+    if (!Number.isSafeInteger(minor)) throw new RangeError(importShared.t('csvExport.unsafeAmountCannotBeExported'));
     const s = String(Math.abs(minor)).padStart(digits + 1, '0');
     const sign = minor < 0 ? '-' : '';
     return digits ? `${sign}${s.slice(0, -digits)}.${s.slice(-digits)}` : sign + s;
@@ -63,10 +66,9 @@ export function toCsv(headers: CsvValue[], rows: CsvValue[][]): string {
  * exports' "Label filter" row (registry/formatters.ts) — so a filtered file is never read as the whole company's.
  * No filter, no row.
  */
-export function labelFilterCsvRows(width: number, filter: { dimensionId: string; value: string } | null | undefined, dimensions: ReadonlyArray<{ id: string; name?: string }> = []): CsvValue[][] {
+export function labelFilterCsvRows(width: number, filter: ReportLabelFilterValue | null | undefined, dimensions: ReadonlyArray<{ id: string; name?: string }> = []): CsvValue[][] {
   if (!filter) return [];
-  const kind = dimensions.find(d => d.id === filter.dimensionId)?.name || filter.dimensionId;
-  return [['Label filter', `${kind} is ${filter.value}`, ...Array.from({ length: Math.max(0, width - 2) }, () => '')]];
+  return [['Label filter', labelFilterWords(filter, dimensions), ...Array.from({ length: Math.max(0, width - 2) }, () => '')]];
 }
 
 /** Builds the file and starts the download in the browser. */

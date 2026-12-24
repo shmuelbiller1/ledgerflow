@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { applyMapping, guessMapping, prepareImport } from '../lib/recordImport';
 import { decodeIifBytes, readIif } from '../lib/iifImport';
+import { planLabelImport } from '../lib/labelImport';
+import { DEFAULT_WORKSPACE_DIMENSIONS } from '../lib/dimensionUtils';
 
 /**
  * E-29 worked figures (fixtures/iif/lists.iif):
@@ -203,4 +205,18 @@ test('decodeIifBytes keeps accented names from Windows-1252 QuickBooks files and
   const utf8 = new TextEncoder().encode('Café 山田');
   assert.equal(decodeIifBytes(cp1252), 'Café');
   assert.equal(decodeIifBytes(utf8), 'Café 山田');
+});
+
+test('#1477 SF-03: a class named by its path sits under its parent, and a hidden class is not added', () => {
+  const read = readIif([
+    '!CLASS\tNAME\tREFNUM\tTIMESTAMP\tHIDDEN',
+    'CLASS\tNorth\t1\t1\tN', 'CLASS\tNorth:Shop\t2\t1\tN', 'CLASS\tSouth\t3\t1\tN', 'CLASS\tSouth:Shop\t4\t1\tN',
+    'CLASS\tEast:Shop\t5\t1\tN', 'CLASS\tOld\t6\t1\tY', '',
+  ].join('\n'), 'USD');
+  assert.deepEqual(read.classes.map(c => [c.name, c.parent]), [['North', ''], ['North:Shop', 'North'], ['South', ''], ['South:Shop', 'South'], ['East:Shop', '']]);
+  assert.match(read.skipped.map(s => s.reason).join(), /"Old" is hidden in QuickBooks/);
+  const plan = planLabelImport(read.classes.map(c => ({ row: c.row, label: 'Class', name: c.name, ...(c.parent ? { parent: c.parent } : {}) })), DEFAULT_WORKSPACE_DIMENSIONS, []);
+  assert.deepEqual(plan.problems, []);
+  assert.deepEqual(plan.create.map(n => [n.description, plan.create.find(p => p.id === n.parentId)?.description]),
+    [['North', undefined], ['North:Shop', 'North'], ['South', undefined], ['South:Shop', 'South'], ['East:Shop', undefined]]);
 });

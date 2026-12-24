@@ -72,7 +72,7 @@ describe('AI #1 on #1349: a budget saved under a shared name is credited to no v
       useAuthStore.setState({ workspaces: [{ ...ws, currency, dimensions: [{ id: 'property', name: 'Property' }] }] });
       const { transactions, budgets } = books(minor);
       useLedgerStore.setState({ dimensionNodes: nodes as never, budgets: budgets as never, accounts: accounts as never });
-      const report = profitByLabel(accounts, transactions, 'property', `${year}-01-01`, getLocalDateISO());
+      const report = profitByLabel(accounts, transactions, 'property', `${year}-01-01`, getLocalDateISO(), 'USD');
       globalThis.fetch = (async () => new Response(JSON.stringify(report), { status: 200, headers: { 'Content-Type': 'application/json' } })) as typeof fetch;
       render(<LabelProfitReportView />);
       const money = (...majors: number[]) => majors.map(m => formatCurrency(m * minor, currency)).join('');

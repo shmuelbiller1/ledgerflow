@@ -13,6 +13,7 @@ import type { LedgerFlowExtension } from './contract';
 import { loansExtension } from './loans';
 import { createExtensionScopedStore } from './runtime';
 import { verticalAccountingExtension } from './verticalAccounting';
+import { modulesWords } from '../locales/areas/modules';
 
 export const BUILT_IN_EXTENSIONS: readonly LedgerFlowExtension[] = [
   loansExtension,
@@ -29,18 +30,18 @@ export class ExtensionRegistry {
 
   register(extension: LedgerFlowExtension): void {
     if (this.byId.has(extension.id)) {
-      throw new Error(`Duplicate extension id: ${extension.id}`);
+      throw new Error(modulesWords.t('loader.duplicateExtensionId', { id: extension.id }));
     }
     for (const depId of extension.meta.dependsOn || []) {
       if (depId === extension.id) {
-        throw new Error(`Extension "${extension.id}" cannot depend on itself`);
+        throw new Error(modulesWords.t('loader.extensionCannotDependItself', { id: extension.id }));
       }
     }
     for (const command of extension.commands || []) {
       const existingOwner = this.commandOwners.get(command.name);
       if (existingOwner) {
         throw new Error(
-          `Command "${command.name}" in extension "${extension.id}" is already owned by "${existingOwner.id}"`,
+          modulesWords.t('loader.commandExtensionAlreadyOwned', { name: command.name, id: extension.id, id2: existingOwner.id }),
         );
       }
     }

@@ -12,6 +12,8 @@ import { isPostable } from './txFilters';
 import { isSupplierOwnedMove, orderedMoves, type StockMove } from './stockMoves';
 import { resolveLocationNode, type ConsignmentItem } from './consignmentStock';
 import type { Bill, ChartAccount, ConsignorLocationMark, DimensionNode, Invoice, Transaction } from '../types';
+import { shellWords } from '../locales/areas/shell-words';
+import { stockShared } from '../locales/areas/stock-shared';
 
 export const CONSIGNMENT_COGS_TYPE = 'consignment-cogs-auto';
 
@@ -334,17 +336,17 @@ export function planInvoiceConsignmentAccruals(input: {
     const locName = (locNode.description || locNode.id).trim();
     const unitCost = locNode.consignment.unitCost;
     if (!line.itemId) {
-      throw new Error(`Choose an inventory item on Invoice ${invNum} when selling from consignor location ${locName}.`);
+      throw new Error(stockShared.t('consignmentSettlement.chooseInventoryItemInvoiceWhen', { invNum, locName }));
     }
     const item = itemById.get(line.itemId);
     if (!item) {
-      throw new Error(`Item ${line.itemId} on Invoice ${invNum} was not found in this workspace.`);
+      throw new Error(stockShared.t('consignmentSettlement.itemInvoiceWasNotFound', { itemId: line.itemId, invNum }));
     }
     if (item.itemType === 'service') {
-      throw new Error(`Service item ${item.name || item.id} cannot be sold from consignor location ${locName}.`);
+      throw new Error(stockShared.t('consignmentSettlement.serviceItemCannotBeSold', { name: item.name || item.id, locName }));
     }
     if (!input.cogsAccount) {
-      throw new Error('Add a Cost of Goods Sold account to the chart of accounts before selling consigned stock.');
+      throw new Error(stockShared.t('consignmentSettlement.addCostGoodsSoldAccount'));
     }
 
     const stockUnits = round6(singles(qty, item.unitsPerPackage));
@@ -354,7 +356,7 @@ export function planInvoiceConsignmentAccruals(input: {
     const prior = (previous?.metadata?.items as ConsignedSaleMoveSpec[] | undefined)?.find(m => m.lineId === lineId && m.itemId === item.id);
     const needsNewTerms = !prior || stockUnits > prior.units;
     if (needsNewTerms && (!unitCost || !Number.isFinite(unitCost.cents) || unitCost.cents < 0)) {
-      throw new Error(`Set the agreed cost on the consignor location first (${locName}).`);
+      throw new Error(stockShared.t('consignmentSettlement.setAgreedCostConsignorLocation', { locName }));
     }
     let termsCurrency = (unitCost?.currency || baseCurrency).toUpperCase();
     let lineTermsCents = Math.round(stockUnits * (unitCost?.cents || 0));
@@ -365,14 +367,14 @@ export function planInvoiceConsignmentAccruals(input: {
     } else if (invCurrency === termsCurrency) {
       const rate = Number(input.invoice.exchangeRate);
       if (!(rate > 0 && Number.isFinite(rate))) {
-        throw new Error(`Set a positive exchange rate on Invoice ${invNum} to convert ${termsCurrency} consigned cost to ${baseCurrency}.`);
+        throw new Error(stockShared.t('consignmentSettlement.setPositiveExchangeRateInvoice', { invNum, termsCurrency, baseCurrency }));
       }
       lineBaseCents = Math.round(lineTermsCents * minorUnitRate(rate, termsCurrency, baseCurrency));
     } else {
       const customRate = Number((input.invoice.metadata as Record<string, unknown> | undefined)?.consignmentExchangeRate);
       if (!(customRate > 0 && Number.isFinite(customRate))) {
         throw new Error(
-          `Consignor location ${locName} cost is in ${termsCurrency} while Invoice ${invNum} is in ${invCurrency}: invoice in ${termsCurrency} with an exchange rate or set metadata.consignmentExchangeRate.`,
+          stockShared.t('consignmentSettlement.consignorLocationCostWhileInvoice', { locName, termsCurrency, invNum, invCurrency }),
         );
       }
       lineBaseCents = Math.round(lineTermsCents * minorUnitRate(customRate, termsCurrency, baseCurrency));
@@ -380,9 +382,9 @@ export function planInvoiceConsignmentAccruals(input: {
 
     const cohorts: NonNullable<ConsignedSaleMoveSpec['cohorts']> = [];
     if (previous && prior) {
-      if (previous.metadata?.vendorId !== locNode.consignment.vendorId) throw new Error('The original consigned sale supplier cannot change on repost.');
+      if (previous.metadata?.vendorId !== locNode.consignment.vendorId) throw new Error(stockShared.t('consignmentSettlement.originalConsignedSaleSupplierCannot'));
       const originalCurrency = String(previous.metadata?.termsCurrency || termsCurrency);
-      if (stockUnits > prior.units && originalCurrency !== termsCurrency) throw new Error('Issue a separate sale for additional units under new currency terms.');
+      if (stockUnits > prior.units && originalCurrency !== termsCurrency) throw new Error(stockShared.t('consignmentSettlement.issueSeparateSaleAdditionalUnits'));
       const oldCohorts = prior.cohorts || [{ units: prior.units, accruedBaseCents: prior.accruedBaseCents,
         termsAmountCents: prior.termsAmountCents ?? Math.round(Number(previous.metadata?.termsAmountCents) * prior.units / Number(previous.metadata?.units)) }];
       let left = stockUnits;
@@ -413,7 +415,7 @@ export function planInvoiceConsignmentAccruals(input: {
       };
       byLoc.set(locNode.id, bucket);
     }
-    if (bucket.termsCurrency !== termsCurrency) throw new Error('Use separate invoices for consigned units with different terms currencies.');
+    if (bucket.termsCurrency !== termsCurrency) throw new Error(stockShared.t('consignmentSettlement.useSeparateInvoicesConsignedUnits'));
     bucket.units = round6(bucket.units + stockUnits);
     bucket.termsAmountCents += lineTermsCents;
     bucket.accruedBaseCents += lineBaseCents;
@@ -495,7 +497,7 @@ export function consignmentSettlementCoordinates(transactions: Transaction[], sa
 }
 
 export function allocateConsignmentSettlementLines<T extends { amountCents: number; dimensions?: Record<string, string>; description?: string }>(lines: T[], coordinates: ReturnType<typeof consignmentSettlementCoordinates>) {
-  if (!coordinates.length) throw new Error('Consignment settlement source coordinates are missing.');
+  if (!coordinates.length) throw new Error(stockShared.t('consignmentSettlement.consignmentSettlementSourceCoordinatesMissing'));
   const weights = coordinates.map(c => c.weight);
   const allocated = lines.map(line => allocateCents(Math.abs(line.amountCents), weights).map(n => Math.sign(line.amountCents) * n));
   // The AP control is last. Balance each complete coordinate, not just the unfiltered entry:
@@ -577,10 +579,10 @@ export function buildConsignmentSettlementDraftBill(input: {
   number?: string;
 }): Omit<Bill, 'id' | 'uid'> {
   if (!isConsignorLocationNode(input.location)) {
-    throw new Error(`Location ${input.location.id} is not a supplier consignment location.`);
+    throw new Error(shellWords.t('consignmentSettlement.locationNotSupplierConsignmentLocation', { id: input.location.id }));
   }
   if (!input.unsettledSales.length) {
-    throw new Error(`No unsettled consigned sales at ${input.location.description || input.location.id}.`);
+    throw new Error(shellWords.t('consignmentSettlement.noUnsettledConsignedSales', { description: input.location.description || input.location.id }));
   }
   const baseCurrency = input.baseCurrency.trim().toUpperCase();
   const vendorId = input.location.consignment.vendorId;
@@ -633,29 +635,29 @@ export function validateConsignmentSettlement(input: {
   currentBillId?: string;
 }): { status: number; message: string } | null {
   if (!input.settlement || typeof input.settlement !== 'object' || Array.isArray(input.settlement)) {
-    return { status: 400, message: 'Invalid consignmentSettlement metadata.' };
+    return { status: 400, message: stockShared.t('consignmentSettlement.invalidConsignmentsettlementMetadata') };
   }
-  if (!isIsoDate(input.postingDate)) return { status: 400, message: 'Choose a valid consignment settlement posting date.' };
+  if (!isIsoDate(input.postingDate)) return { status: 400, message: stockShared.t('consignmentSettlement.chooseValidConsignmentSettlementPosting') };
   const s = input.settlement as Partial<ConsignmentSettlementMeta>;
   if (!s.locationId || typeof s.locationId !== 'string') {
-    return { status: 400, message: 'Consignment settlement bill must name a consignor locationId.' };
+    return { status: 400, message: stockShared.t('consignmentSettlement.consignmentSettlementBillMustName') };
   }
   if (!s.vendorId || s.vendorId !== input.vendorId) {
-    return { status: 400, message: 'Consignment settlement bill vendorId must match the consignor vendor.' };
+    return { status: 400, message: stockShared.t('consignmentSettlement.consignmentSettlementBillVendoridMust') };
   }
   if (!Array.isArray(s.saleTxIds) || s.saleTxIds.length === 0) {
-    return { status: 400, message: 'Consignment settlement bill must list at least one consigned sale transaction.' };
+    return { status: 400, message: stockShared.t('consignmentSettlement.consignmentSettlementBillMustList') };
   }
   const uniqueIds = new Set(s.saleTxIds);
   if (uniqueIds.size !== s.saleTxIds.length) {
-    return { status: 400, message: 'Duplicate saleTxIds in consignment settlement bill.' };
+    return { status: 400, message: stockShared.t('consignmentSettlement.duplicateSaletxidsConsignmentSettlementBill') };
   }
 
   const claimed = claimedConsignmentSaleTxIds(input.bills, input.currentBillId);
   for (const txId of s.saleTxIds) {
     const other = claimed.get(txId);
     if (other) {
-      return { status: 409, message: `Consigned sale ${txId} is already included in settlement bill ${other}.` };
+      return { status: 409, message: stockShared.t('consignmentSettlement.consignedSaleAlreadyIncludedSettlement', { txId, other }) };
     }
   }
 
@@ -670,14 +672,14 @@ export function validateConsignmentSettlement(input: {
   for (const txId of s.saleTxIds) {
     const tx = byId.get(txId);
     if (!tx || !isPostable(tx) || tx.metadata?.isReversal || reversed.has(tx.id) || tx.metadata?.type !== CONSIGNMENT_COGS_TYPE) {
-      return { status: 409, message: `Consigned sale ${txId} is missing or was reversed and cannot be settled.` };
+      return { status: 409, message: stockShared.t('consignmentSettlement.consignedSaleMissingWasReversed', { txId }) };
     }
     if (String(tx.metadata?.consignmentLocationId || '') !== s.locationId || String(tx.metadata?.vendorId || '') !== s.vendorId) {
-      return { status: 400, message: `Consigned sale ${txId} does not belong to consignor location ${s.locationId}.` };
+      return { status: 400, message: stockShared.t('consignmentSettlement.consignedSaleDoesNotBelong', { txId, locationId: s.locationId }) };
     }
     const saleDate = String(tx.date || '').slice(0, 10);
     if (!isIsoDate(saleDate) || input.postingDate < saleDate) {
-      return { status: 409, message: `Consignment settlement cannot precede sale ${txId} (${saleDate}).` };
+      return { status: 409, message: stockShared.t('consignmentSettlement.consignmentSettlementCannotPrecedeSale', { txId, saleDate }) };
     }
     expectedAccrued += Math.round(Number(tx.metadata?.accruedBaseCents ?? tx.totalAmountCents) || 0);
     expectedUnits = round6(expectedUnits + (Number(tx.metadata?.units) || 0));
@@ -686,13 +688,13 @@ export function validateConsignmentSettlement(input: {
   if (Math.round(Number(s.accruedBaseCents) || 0) !== expectedAccrued) {
     return {
       status: 400,
-      message: `Consignment settlement accruedBaseCents (${s.accruedBaseCents}) does not match live sale accruals (${expectedAccrued}).`,
+      message: stockShared.t('consignmentSettlement.consignmentSettlementAccruedbasecentsDoesNot', { accruedBase: String(s.accruedBaseCents), expectedAccrued }),
     };
   }
   if (round6(Number(s.units) || 0) !== expectedUnits) {
     return {
       status: 400,
-      message: `Consignment settlement units (${s.units}) do not match live consigned sales (${expectedUnits}).`,
+      message: stockShared.t('consignmentSettlement.consignmentSettlementUnitsDoNot', { units: String(s.units), expectedUnits }),
     };
   }
   return null;

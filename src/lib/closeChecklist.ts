@@ -12,16 +12,18 @@ import { depreciationThrough } from './depreciationEngine';
 import { calculateAmountDue } from './documentMath';
 import { findPostingMismatches } from './postingCheck';
 import type { PostingMismatch } from './postingCheck';
+import { booksWords } from '../locales/areas/books-words';
+import { booksShared } from '../locales/areas/books-shared';
 
 export const CLOSE_CHECKLIST_ITEMS = [
-  { id: 'drafts', title: 'Drafts dated in the month' },
-  { id: 'categorize', title: 'Every transaction has an account' },
-  { id: 'reconcile', title: 'Bank lines matched' },
-  { id: 'trial-balance', title: 'Trial balance balances' },
-  { id: 'anomalies', title: 'Flagged transactions reviewed' },
-  { id: 'aging', title: 'Old receivables and payables reviewed' },
-  { id: 'depreciation', title: 'Depreciation posted' },
-  { id: 'postings', title: 'Invoices, bills and credits match the ledger' },
+  { id: 'drafts', get title() { return booksShared.t('closeChecklist.draftsDatedMonth'); } },
+  { id: 'categorize', get title() { return booksShared.t('closeChecklist.everyTransactionHasAccount'); } },
+  { id: 'reconcile', get title() { return booksShared.t('closeChecklist.bankLinesMatched'); } },
+  { id: 'trial-balance', get title() { return booksShared.t('closeChecklist.trialBalanceBalances'); } },
+  { id: 'anomalies', get title() { return booksShared.t('closeChecklist.flaggedTransactionsReviewed'); } },
+  { id: 'aging', get title() { return booksShared.t('closeChecklist.oldReceivablesPayablesReviewed'); } },
+  { id: 'depreciation', get title() { return booksShared.t('closeChecklist.depreciationPosted'); } },
+  { id: 'postings', get title() { return booksShared.t('closeChecklist.invoicesBillsCreditsMatchLedger'); } },
 ] as const;
 
 export type CloseItemId = typeof CLOSE_CHECKLIST_ITEMS[number]['id'];
@@ -54,7 +56,6 @@ export interface CloseChecklistInput {
   assets?: FixedAsset[];
 }
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const inMonth = (date: string | undefined, month: string) => !!date && date.slice(0, 7) === month;
 
 /** Ignored duplicates were reviewed and are outside both close reconciliation counts. */
@@ -84,7 +85,7 @@ export function buildCloseChecklist(input: CloseChecklistInput): CloseItem[] {
   let balance = 0;
   for (const t of input.transactions) {
     if (!isPostable(t) || !t.date || t.date.slice(0, 10) > end) continue;
-    for (const l of t.lines || []) balance += lineAmount(l, t);
+    for (const l of t.lines || []) balance += lineAmount(l, t, input.baseCurrency);
   }
 
   const flagged = posted.filter(t => t.status === 'flagged').length;
@@ -101,28 +102,28 @@ export function buildCloseChecklist(input: CloseChecklistInput): CloseItem[] {
   return [
     { id: 'drafts', title: title('drafts'), count: drafts,
       status: drafts ? 'blocker' : 'done',
-      detail: drafts ? `${plural(drafts, 'draft')} dated in this month. Post, re-date or delete them first: once the month closes they can't be changed.` : 'No drafts dated in this month.' },
+      detail: drafts ? (drafts === 1 ? booksWords.t('closeChecklist.1DraftDatedMonthPost') : booksWords.t('closeChecklist.draftsDatedMonthPostRe', { drafts })) : booksWords.t('closeChecklist.noDraftsDatedMonth') },
     { id: 'categorize', title: title('categorize'), count: uncategorized,
       status: uncategorized ? 'attention' : 'done',
-      detail: uncategorized ? `${plural(uncategorized, 'transaction')} without an account.` : 'All transactions have an account.' },
+      detail: uncategorized ? (uncategorized === 1 ? booksWords.t('closeChecklist.1TransactionWithoutAccount') : booksWords.t('closeChecklist.transactionsWithoutAccount', { uncategorized })) : booksWords.t('closeChecklist.allTransactionsHaveAccount') },
     { id: 'reconcile', title: title('reconcile'), count: unmatched,
       status: unmatched ? 'attention' : 'done',
-      detail: countedBankLines === 0 ? (input.bankLines.some(l => inMonth(l.date, month)) ? 'No bank lines left to match in this month.' : 'No bank lines in this month.') : unmatched ? `${plural(unmatched, 'bank line')} not matched yet.` : `All ${plural(countedBankLines, 'bank line')} matched.` },
+      detail: countedBankLines === 0 ? (input.bankLines.some(l => inMonth(l.date, month)) ? booksWords.t('closeChecklist.noBankLinesLeftMatch') : booksWords.t('closeChecklist.noBankLinesMonth')) : unmatched ? (unmatched === 1 ? booksWords.t('closeChecklist.1BankLineNotMatched') : booksWords.t('closeChecklist.bankLinesNotMatchedYet', { unmatched })) : (countedBankLines === 1 ? booksWords.t('closeChecklist.all1BankLineMatched') : booksWords.t('closeChecklist.allBankLinesMatched', { countedBankLines })) },
     { id: 'trial-balance', title: title('trial-balance'), count: balance === 0 ? 0 : 1,
       status: balance === 0 ? 'done' : 'blocker',
-      detail: balance === 0 ? 'Debits equal credits through the end of the month.' : `Out of balance by ${balance} cents through the end of the month. Find the entry before closing.` },
+      detail: balance === 0 ? booksWords.t('closeChecklist.debitsEqualCreditsThroughEnd') : booksWords.t('closeChecklist.outBalanceCentsThroughEnd', { balance }) },
     { id: 'anomalies', title: title('anomalies'), count: flagged,
       status: flagged ? 'attention' : 'done',
-      detail: flagged ? `${plural(flagged, 'flagged transaction')} to review.` : 'No flagged transactions.' },
+      detail: flagged ? (flagged === 1 ? booksWords.t('closeChecklist.1FlaggedTransactionReview') : booksWords.t('closeChecklist.flaggedTransactionsReview', { flagged })) : booksWords.t('closeChecklist.noFlaggedTransactions') },
     { id: 'aging', title: title('aging'), count: old,
       status: old ? 'attention' : 'done',
-      detail: old ? `${plural(old, 'invoice or bill', 'invoices or bills')} more than 60 days overdue using ${end} as the due-date reference and today’s unpaid balances.` : `No currently unpaid document more than 60 days overdue using ${end} as the due-date reference.` },
+      detail: old ? (old === 1 ? booksWords.t('closeChecklist.1InvoiceBillMoreThan', { end }) : booksWords.t('closeChecklist.invoicesBillsMoreThan60', { old, end })) : booksWords.t('closeChecklist.noCurrentlyUnpaidDocumentMore', { end }) },
     { id: 'depreciation', title: title('depreciation'), count: undepreciated,
       status: undepreciated ? 'attention' : 'done',
-      detail: undepreciated ? `${plural(undepreciated, 'fixed asset')} not depreciated through this month yet (Fixed Asset Register → Post depreciation).` : 'Fixed assets are depreciated through this month.' },
+      detail: undepreciated ? (undepreciated === 1 ? booksWords.t('closeChecklist.1FixedAssetNotDepreciated') : booksWords.t('closeChecklist.fixedAssetsNotDepreciatedThrough', { undepreciated })) : booksWords.t('closeChecklist.fixedAssetsDepreciatedThroughMonth') },
     { id: 'postings', title: title('postings'), count: mismatches.length,
       status: mismatches.length ? 'attention' : 'done',
-      detail: mismatches.length ? `${plural(mismatches.length, 'document')} whose ledger entry is missing, doubled or wrong. Repost them below.` : 'Every invoice, bill, credit note and vendor credit is in the ledger once, with the right amount.' },
+      detail: mismatches.length ? (mismatches.length === 1 ? booksWords.t('closeChecklist.1DocumentWhoseLedgerEntry') : booksWords.t('closeChecklist.documentsWhoseLedgerEntryMissing', { count: mismatches.length })) : booksWords.t('closeChecklist.everyInvoiceBillCreditNote') },
   ];
 }
 
@@ -146,6 +147,6 @@ export function readyToClose(items: Array<Pick<CloseItem, 'status' | 'title' | '
   const blocker = items.find(i => i.status === 'blocker');
   if (blocker) return { ready: false, reason: blocker.detail };
   const unsigned = items.filter(i => i.status === 'attention' && !signOffs[i.id]);
-  if (unsigned.length) return { ready: false, reason: `Review and sign off: ${unsigned.map(i => i.title).join(', ')}.` };
+  if (unsigned.length) return { ready: false, reason: booksWords.t('closeChecklist.reviewSignOff', { unsigned: unsigned.map(i => i.title).join(', ') }) };
   return { ready: true };
 }

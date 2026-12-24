@@ -1,0 +1,22 @@
+{
+  "onboardingView.chooseYourAccountsThenWork": "בחרו את החשבונות שלכם, ואז עברו על המסמכים הראשונים ועל דף הבנק. ספרים ריקים עדיין אינם מוכנים לדוחות.",
+  "onboardingView.startYourBooks": "פתיחת הספרים",
+  "openingBalancesSetup.account": "חשבון",
+  "openingBalancesSetup.addOpeningBalanceEquityAccount": "הוסיפו קודם לתרשים החשבונות חשבון \"Opening Balance Equity\", או התחילו מאפס.",
+  "openingBalancesSetup.balance": "יתרה ({currency})",
+  "openingBalancesSetup.cancel": "ביטול",
+  "openingBalancesSetup.debitsCredits": "חובה {amount} = זכות {amount2}.",
+  "openingBalancesSetup.done": "סיום",
+  "openingBalancesSetup.goesOwesMoreThanHas": "{amount} נזקפים ל{name} (הוא חייב יותר ממה שיש לו).",
+  "openingBalancesSetup.goesWhatBusinessWorth": "{amount} נזקפים ל{name} (מה שהעסק שווה).",
+  "openingBalancesSetup.openingBalancePerAccount": "יתרת פתיחה לכל חשבון",
+  "openingBalancesSetup.openingBalances": "יתרות פתיחה",
+  "openingBalancesSetup.openingBalancesAlreadyBeingRecorded": "יתרות הפתיחה כבר נרשמות",
+  "openingBalancesSetup.openingBalancesRecorded": "יתרות הפתיחה נרשמו",
+  "openingBalancesSetup.openingBalancesRecordedDebitsCredits": "יתרות הפתיחה נרשמו ב־{startDate}: החובה והזכות הן {amount} כל אחת.",
+  "openingBalancesSetup.recording": "רושם…",
+  "openingBalancesSetup.recordOpeningBalances": "רישום יתרות הפתיחה",
+  "openingBalancesSetup.startDate": "תאריך התחלה",
+  "openingBalancesSetup.whatBusinessHadOwedDay": "מה היה לעסק ומה הוא היה חייב ביום שבו אתם מתחילים להשתמש ב־{product} (לפי המאזן האחרון או דפי הבנק). סכומים שלקוחות וספקים עוד לא שילמו נוספים כחשבוניות וכחשבונות ספק, כדי שתדעו מי חייב מה.",
+  "openingBalancesSetup.workspaceSignedAccountChanged": "סביבת העבודה או המשתמש המחובר השתנו"
+}

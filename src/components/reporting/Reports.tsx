@@ -48,6 +48,8 @@ import ReportNote from './ReportNote';
 import { useReportText } from './useReportText';
 import TaxCapabilityNotice from './TaxCapabilityNotice';
 import { TAX_CAPABILITY_TABLE } from '../../lib/tax/capability';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 /** R-4: these reports move their own dates, so each shows its note for the dates on screen. */
 const OWN_PERIOD_REPORTS = new Set(['pnl', 'balance-sheet']);
@@ -69,10 +71,11 @@ function linkedReportParams(): URLSearchParams {
   return new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search);
 }
 
-const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const monthNames = () => [reportingWords.t('reports.january'), reportingWords.t('reports.february'), reportingWords.t('reports.march'), reportingWords.t('reports.april'), reportingWords.t('reports.may'), reportingWords.t('reports.june'), reportingWords.t('reports.july'), reportingWords.t('reports.august'), reportingWords.t('reports.september'), reportingWords.t('reports.october'), reportingWords.t('reports.november'), reportingWords.t('reports.december')];
 const quarterNames = ["Q1", "Q2", "Q3", "Q4"];
 
 const Reports = React.memo(() => {
+  const words = useArea(reportingWords);
   const reportText = useReportText();
   const transactions = useLedgerStore(s => s.transactions);
   const accounts = useLedgerStore(s => s.accounts);
@@ -292,12 +295,12 @@ const Reports = React.memo(() => {
   const periodLabel = useMemo(() => {
     // A-220: the dates themselves come from ReportPeriodHeading below, in the reader's own date
     // style, so this line does not repeat them in the storage format.
-    if (customPeriod) return 'Custom range';
+    if (customPeriod) return words('reports.customRange');
     const fy = fiscalYearStartMonth === 1 ? String(selectedYear) : `FY${selectedYear}`;
-    if (timeframe === 'month') return `${monthNames[selectedMonth]} ${period.startDate.slice(0, 4)}`;
+    if (timeframe === 'month') return `${monthNames()[selectedMonth]} ${period.startDate.slice(0, 4)}`;
     if (timeframe === 'quarter') return `${quarterNames[selectedQuarter]} ${fy}`;
     return fiscalYearStartMonth === 1 ? `FY ${selectedYear}` : fy;
-  }, [customPeriod, timeframe, selectedMonth, selectedYear, selectedQuarter, fiscalYearStartMonth, period.startDate]);
+  }, [customPeriod, timeframe, selectedMonth, selectedYear, selectedQuarter, fiscalYearStartMonth, period.startDate, words]);
 
   /**
    * The fallback list when the server cannot explain a figure. A statement total is made of several
@@ -364,13 +367,13 @@ const Reports = React.memo(() => {
           </button>
           <button type="button" onClick={() => {
             const writeText = (text: string) => {
-              if (!navigator.clipboard?.writeText) return Promise.reject(new Error('Clipboard unavailable'));
+              if (!navigator.clipboard?.writeText) return Promise.reject(new Error(words('reports.clipboardUnavailable')));
               return navigator.clipboard.writeText(text);
             };
             void copyReportLink(reportState, window.location.href, writeText).then(result => {
               setLinkNotice(result.ok
-                ? 'Report link copied. Paste it to open this report with the same period and comparison.'
-                : 'Could not copy automatically. The address bar already contains this report link; copy it from there.');
+                ? words('reports.reportLinkCopiedPasteOpen')
+                : words('reports.couldNotCopyAutomaticallyAddress'));
             });
           }} className="min-h-11 px-3 flex items-center gap-2 text-sm text-[var(--text)] bg-[var(--surface)] border border-[var(--line)] rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]">
             <Link2 size={16} aria-hidden="true" /> {reportText('r.copy-link', 'Copy link')}
@@ -428,7 +431,7 @@ const Reports = React.memo(() => {
                 aria-label={reportText('r.select-month', 'Select Month')}
                 className="input-field px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-xs font-bold text-[var(--text)] hover:border-[var(--brass-line)] focus:outline-none focus:ring-1 focus:ring-[var(--focus)] cursor-pointer animate-fade-in"
               >
-                {monthNames.map((name, idx) => (
+                {monthNames().map((name, idx) => (
                   <option key={name} value={idx}>{name}</option>
                 ))}
               </select>
@@ -581,7 +584,7 @@ const Reports = React.memo(() => {
           onClose={() => { setDrillDownAccount(null); setDrillDownExplain(undefined); }}
           accountName={drillDownAccount || ''}
           explain={drillDownExplain}
-          from="Reports"
+          from={words('reports.reports')}
           transactions={drillDownTransactions}
           formatCurrency={formatCurrency}
         />

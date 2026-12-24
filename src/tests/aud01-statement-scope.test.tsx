@@ -37,7 +37,7 @@ test('same-day references sort in one fixed locale (en), whatever the runtime\'s
   const { computeStatement } = await import('../server/reports/computeReports');
   const c = makeCustomer({ id: 'c' });
   const two = [makeInvoice({ id: 'a', number: 'חשבונית-2', customerId: 'c', amountCents: 100, date: '2026-04-05', status: 'sent' }), makeInvoice({ id: 'b', number: 'INV-2', customerId: 'c', amountCents: 200, date: '2026-04-05', status: 'sent' })];
-  const order = (list: typeof two) => computeStatement(c, list, [], [], '2026-04-01', '2026-04-30', 'customer').entries.map(e => e.reference);
+  const order = (list: typeof two) => computeStatement(c, list, [], [], '2026-04-01', '2026-04-30', 'customer', undefined, 'USD').entries.map(e => e.reference);
   const en = ['INV-2', 'חשבונית-2'].sort((x, y) => x.localeCompare(y, 'en', { numeric: true }));
   assert.deepEqual(order(two), en);
   assert.deepEqual(order([...two].reverse()), en);

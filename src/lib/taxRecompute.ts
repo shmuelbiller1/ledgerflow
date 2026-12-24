@@ -13,6 +13,7 @@ import { claimableTaxCents, isBillTaxLine, TAX_ADJUSTMENT_TYPE, type PurchaseTax
 import { minorUnitRate } from './currencyMinorUnits';
 import { isPostable, lineAmount } from './txFilters';
 import { activeAccruals, reversedTransactionIds } from './postingCheck';
+import { taxWords } from '../locales/areas/tax-words';
 
 export { TAX_ADJUSTMENT_TYPE } from './tax/purchaseTax';
 
@@ -52,7 +53,7 @@ function check(
   kind: Kind,
   docs: Array<(Invoice | Bill) & { party: string }>,
   transactions: Transaction[],
-  baseCurrency?: string,
+  baseCurrency: string | undefined,
   taxOf: (doc: Invoice | Bill) => number = calculateDocumentTax,
 ): TaxDifference[] {
   const key = kind === 'invoice' ? 'invoiceId' : 'billId';
@@ -72,11 +73,11 @@ function check(
     // missing or doubled entries are the repost check's job (postingCheck.ts)
     if (entries.length !== 1) continue;
     const [entry] = entries;
-    const lines = (entry.lines || []).map(line => ({ line, amount: lineAmount(line, entry) }));
+    const lines = (entry.lines || []).map(line => ({ line, amount: lineAmount(line, entry, baseCurrency) }));
     const taxLines = lines.filter(x => isTaxLine[kind](x.line.description));
     let posted = taxLines.reduce((s, x) => s + taxSide(kind, x.amount), 0);
     for (const adj of adjustments.get(doc.id) || []) {
-      for (const line of adj.lines || []) if (line.accountId === meta(adj).taxAccountId) posted += taxSide(kind, lineAmount(line, adj));
+      for (const line of adj.lines || []) if (line.accountId === meta(adj).taxAccountId) posted += taxSide(kind, lineAmount(line, adj, baseCurrency));
     }
     const rate = doc.exchangeRate && doc.exchangeRate > 0 ? doc.exchangeRate : 1;
     const booksCurrency = baseCurrency || (typeof entry.currency === 'string' && entry.currency ? entry.currency : undefined);
@@ -95,7 +96,7 @@ function check(
   return out;
 }
 
-export function findTaxDifferences(input: { invoices: Invoice[]; bills: Bill[]; transactions: Transaction[]; baseCurrency?: string; books?: PurchaseTaxBooks }): TaxDifference[] {
+export function findTaxDifferences(input: { invoices: Invoice[]; bills: Bill[]; transactions: Transaction[]; baseCurrency: string | undefined; books?: PurchaseTaxBooks }): TaxDifference[] {
   return [
     ...check('invoice', input.invoices.map(i => ({ ...i, party: i.customerName || '' })), input.transactions, input.baseCurrency),
     ...check('bill', input.bills.map(b => ({ ...b, party: b.vendorName || '' })), input.transactions, input.baseCurrency, doc => claimableTaxCents(input.books, doc)),
@@ -138,9 +139,9 @@ export function taxAdjustmentEntry(
 ): { entry?: TaxAdjustmentEntry; error?: string } {
   const tax = diff.taxAccount || accounts.tax;
   const offset = diff.offsetAccount || accounts.offset;
-  if (!tax) return { error: `No ${diff.kind === 'invoice' ? 'sales tax payable' : 'input tax'} account to adjust` };
-  if (!offset) return { error: `No ${diff.kind === 'invoice' ? 'revenue' : 'expense'} account to adjust` };
-  if (tax.id === offset.id) return { error: 'The tax and the revenue/expense are on the same account' };
+  if (!tax) return { error: diff.kind === 'invoice' ? taxWords.t('taxRecompute.noSalesTaxPayableAccount') : taxWords.t('taxRecompute.noInputTaxAccountAdjust') };
+  if (!offset) return { error: diff.kind === 'invoice' ? taxWords.t('taxRecompute.noRevenueAccountAdjust') : taxWords.t('taxRecompute.noExpenseAccountAdjust') };
+  if (tax.id === offset.id) return { error: taxWords.t('taxRecompute.taxRevenueExpenseSameAccount') };
   const d = diff.differenceCents;
   const taxAmount = diff.kind === 'invoice' ? -d : d;
   const description = `Tax correction for ${diff.kind === 'invoice' ? 'Invoice' : 'Bill'} ${diff.number}: ${diff.postedTaxCents} → ${diff.expectedTaxCents} cents`;

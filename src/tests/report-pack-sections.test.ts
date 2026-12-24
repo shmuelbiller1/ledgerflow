@@ -62,10 +62,24 @@ test('two different accounts with the same name keep their own spending', () => 
   assert.deepEqual(section.warnings, []);
 });
 
+test('income and costs have their own totals, and more income than planned is not over budget', () => {
+  const answer = [
+    { accountName: 'Sales', kind: 'income', budget: 900000, actual: 950000, variance: -50000, percent: 105.6 },
+    { accountName: 'Services', kind: 'income', budget: 100000, actual: 40000, variance: 60000, percent: 40 },
+    { accountName: 'Rent', kind: 'cost', budget: 500000, actual: 450000, variance: 50000, percent: 90 },
+  ];
+  const section = packSection('budget', answer, {});
+  const cents = (label: string) => section.rows.find(row => row.label === label)?.cents;
+  assert.deepEqual([cents('Total income budget'), cents('Total income actual'), cents('Total income variance')], [1000000, 990000, 10000]);
+  assert.deepEqual([cents('Total cost budget'), cents('Total cost actual'), cents('Total cost variance')], [500000, 450000, 50000]);
+  assert.equal(cents('Total budget'), undefined);
+  assert.deepEqual(section.warnings, ['1 income account is below budget for the month.']);
+});
+
 test('a month with no budgets says so instead of printing an empty comparison', () => {
   const section = packSection('budget', [], {});
   assert.deepEqual(section.rows, []);
-  assert.deepEqual(section.warnings, ['No budgets are set for the month of this pack, so there is nothing to compare.']);
+  assert.deepEqual(section.warnings, ['No account budgets apply to the month of this pack, so there is nothing to compare.']);
 });
 
 test('stock on hand sums the items’ own values and keeps undated units honest', () => {

@@ -13,6 +13,8 @@ import type { ReferenceRow } from '../../server/reports/referenceReport';
 import { useServerTransactionsByReference } from '../../hooks/useServerTransactionsByReference';
 import { RangeReportSourceNote } from './RangeReportSourceNote';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 /**
@@ -20,6 +22,7 @@ import { useBookCurrency } from '../../hooks/useBookCurrency';
  * reference, or the invoice or bill number (src/server/reports/referenceReport.ts).
  */
 export const TransactionsByReferenceView: React.FC<{ startDate?: string; endDate?: string }> = ({ startDate: pageStartDate, endDate: pageEndDate }) => {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const openRecord = useUIStore(s => s.openRecord);
   const currency = useBookCurrency();
@@ -51,8 +54,8 @@ export const TransactionsByReferenceView: React.FC<{ startDate?: string; endDate
       ['Reference', 'Date', 'Description', 'From', 'Amount'],
       [...(incomplete ? [['INCOMPLETE: only the entries loaded in this browser; the server could not be asked', '', '', '', '']] : []),
         ...shown.map(r => [r.reference, r.date, r.description, r.source, moneyCell(r.amountCents)])]);
-    if (incomplete) toast.warning('Exported, marked incomplete: only the entries loaded in this browser');
-    else toast.success('Transactions by Reference exported to CSV');
+    if (incomplete) toast.warning(t('transactionsByReferenceView.exportedMarkedIncompleteOnlyEntries'));
+    else toast.success(t('transactionsByReferenceView.transactionsReferenceExportedCsv'));
   };
 
   const columns: ColumnDef<ReferenceRow>[] = [
@@ -98,7 +101,7 @@ export const TransactionsByReferenceView: React.FC<{ startDate?: string; endDate
         cappedWhat={reportText('r.these-references', 'these references')}
         cappedTestId="transactions-by-reference-capped"
       />
-      <RangeReportSourceNote source={source} testId="transactions-by-reference-source" what={reportText('r.these-references', 'these references')} reads="every entry and every invoice and bill number" />
+      <RangeReportSourceNote source={source} testId="transactions-by-reference-source" what={reportText('r.these-references', 'these references')} reads={t('transactionsByReferenceView.everyEntryEveryInvoiceBill')} />
       <p className="text-xs text-[var(--muted)]" role="status">
         {report.referenceCount} {reportText('r.reference-s', 'reference(s).')}{report.withoutReference > 0 ? ` ${fill(report.withoutReference === 1 ? reportText('r.no-ref-one', '{0} posted entry has no reference and is not listed.') : reportText('r.no-ref-many', '{0} posted entries have no reference and are not listed.'), { 0: report.withoutReference })}` : ''}
       </p>

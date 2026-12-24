@@ -15,6 +15,7 @@ import {
 import { reportVariance } from './reportColumns';
 import { addToDateISO, monthBoundsISO, parseAmountToCents } from './utils';
 import { balanceEntries, opensForPeriod, opensFromServer, periodEntries, type ServerOpening } from './serverBalances';
+import { booksWords } from '../locales/areas/books-words';
 
 /** A change is a "big move" when it is at least this percent of the month it is compared with. */
 export const CLOSE_COMPARISON_PERCENT = 20;
@@ -132,8 +133,9 @@ function profitAndLossValues(
   accounts: ChartAccount[],
   transactions: Transaction[],
   bounds: { startDate: string; endDate: string },
+  homeCurrency: string | undefined,
 ): StatementValues {
-  const data = computeProfitAndLoss(accounts, transactions, bounds.startDate, bounds.endDate);
+  const data = computeProfitAndLoss(accounts, transactions, bounds.startDate, bounds.endDate, homeCurrency);
   const values: StatementValues = { accounts: {}, totals: {} };
   for (const section of ['income', 'cogs', 'expense'] as const) {
     for (const [id, account] of Object.entries(data[section].accounts)) {
@@ -151,8 +153,9 @@ function balanceSheetValues(
   accounts: ChartAccount[],
   transactions: Transaction[],
   endDate: string,
+  homeCurrency: string | undefined,
 ): StatementValues {
-  const data = computeBalanceSheet(accounts, transactions, endDate);
+  const data = computeBalanceSheet(accounts, transactions, endDate, undefined, homeCurrency);
   const values: StatementValues = { accounts: {}, totals: {} };
   for (const [id, amount] of Object.entries(data.assets)) values.accounts[`asset:${id}`] = amount;
   for (const [id, amount] of Object.entries(data.liabilities)) values.accounts[`liability:${id}`] = amount;
@@ -239,6 +242,8 @@ export function buildCloseComparison(input: {
   workspaceId?: string;
   /** The browser's list of entries is capped (truncatedCollections.transactions): a column the server does not cover is incomplete. */
   capped?: boolean;
+  /** the books' currency */
+  homeCurrency: string | undefined;
 }): CloseComparisonResult {
   const month = (input.month || '').slice(0, 7);
   const thresholdCents = input.thresholdCents ?? CLOSE_COMPARISON_THRESHOLD_CENTS;
@@ -259,23 +264,23 @@ export function buildCloseComparison(input: {
   const bsEntries = (date: string) => balanceEntries(transactions, opening, date, input.workspaceId);
 
   const plPeriods = [
-    profitAndLossValues(accounts, plEntries(periods.current), periods.current),
-    profitAndLossValues(accounts, plEntries(periods.previousMonth), periods.previousMonth),
-    profitAndLossValues(accounts, plEntries(periods.previousYear), periods.previousYear),
+    profitAndLossValues(accounts, plEntries(periods.current), periods.current, input.homeCurrency),
+    profitAndLossValues(accounts, plEntries(periods.previousMonth), periods.previousMonth, input.homeCurrency),
+    profitAndLossValues(accounts, plEntries(periods.previousYear), periods.previousYear, input.homeCurrency),
   ] as [StatementValues, StatementValues, StatementValues];
   const bsPeriods = [
-    balanceSheetValues(accounts, bsEntries(periods.current.endDate), periods.current.endDate),
-    balanceSheetValues(accounts, bsEntries(periods.previousMonth.endDate), periods.previousMonth.endDate),
-    balanceSheetValues(accounts, bsEntries(periods.previousYear.endDate), periods.previousYear.endDate),
+    balanceSheetValues(accounts, bsEntries(periods.current.endDate), periods.current.endDate, input.homeCurrency),
+    balanceSheetValues(accounts, bsEntries(periods.previousMonth.endDate), periods.previousMonth.endDate, input.homeCurrency),
+    balanceSheetValues(accounts, bsEntries(periods.previousYear.endDate), periods.previousYear.endDate, input.homeCurrency),
   ] as [StatementValues, StatementValues, StatementValues];
 
   const plRows: CloseComparisonRow[] = [];
-  const sections: Array<{ section: 'income' | 'cogs' | 'expense'; title: string }> = [
-    { section: 'income', title: 'Income' },
-    { section: 'cogs', title: 'Cost of goods sold' },
-    { section: 'expense', title: 'Expenses' },
+  const sections: Array<{ section: 'income' | 'cogs' | 'expense'; totalLabel: string }> = [
+    { section: 'income', totalLabel: booksWords.t('closeComparison.totalIncome') },
+    { section: 'cogs', totalLabel: booksWords.t('closeComparison.totalCostGoodsSold') },
+    { section: 'expense', totalLabel: booksWords.t('closeComparison.totalExpenses') },
   ];
-  for (const { section, title } of sections) {
+  for (const { section, totalLabel } of sections) {
     const members = accounts
       .filter(account => `${section}:${account.id}` in plPeriods[0].accounts)
       .sort(accountOrder);
@@ -296,14 +301,14 @@ export function buildCloseComparison(input: {
       percent,
     ));
     plRows.push(...statementRows(
-      [{ id: `total:${section}`, label: `Total ${title.toLowerCase()}`, kind: 'total', read: (values: StatementValues) => values.totals[`total:${section}`] }],
+      [{ id: `total:${section}`, label: totalLabel, kind: 'total', read: (values: StatementValues) => values.totals[`total:${section}`] }],
       plPeriods,
       thresholdCents,
       percent,
     ));
     if (section === 'cogs') {
       plRows.push(...statementRows(
-        [{ id: 'total:grossProfit', label: 'Gross profit', kind: 'total', read: (values: StatementValues) => values.totals['total:grossProfit'] }],
+        [{ id: 'total:grossProfit', label: booksWords.t('closeComparison.grossProfit'), kind: 'total', read: (values: StatementValues) => values.totals['total:grossProfit'] }],
         plPeriods,
         thresholdCents,
         percent,
@@ -311,14 +316,14 @@ export function buildCloseComparison(input: {
     }
   }
   plRows.push(...statementRows(
-    [{ id: 'total:netIncome', label: 'Net income', kind: 'total', read: (values: StatementValues) => values.totals['total:netIncome'] }],
+    [{ id: 'total:netIncome', label: booksWords.t('closeComparison.netIncome'), kind: 'total', read: (values: StatementValues) => values.totals['total:netIncome'] }],
     plPeriods,
     thresholdCents,
     percent,
   ));
 
   const bsRows: CloseComparisonRow[] = [];
-  const bsSection = (type: 'asset' | 'liability', title: string, totalId: string) => {
+  const bsSection = (type: 'asset' | 'liability', totalLabel: string, totalId: string) => {
     const members = accounts.filter(account => account.type === type).sort(accountOrder);
     const active = members.filter(account => {
       const id = `${type}:${account.id}`;
@@ -337,14 +342,14 @@ export function buildCloseComparison(input: {
       percent,
     ));
     bsRows.push(...statementRows(
-      [{ id: totalId, label: `Total ${title.toLowerCase()}`, kind: 'total', read: (values: StatementValues) => values.totals[totalId] }],
+      [{ id: totalId, label: totalLabel, kind: 'total', read: (values: StatementValues) => values.totals[totalId] }],
       bsPeriods,
       thresholdCents,
       percent,
     ));
   };
-  bsSection('asset', 'Assets', 'total:assets');
-  bsSection('liability', 'Liabilities', 'total:liabilities');
+  bsSection('asset', booksWords.t('closeComparison.totalAssets'), 'total:assets');
+  bsSection('liability', booksWords.t('closeComparison.totalLiabilities'), 'total:liabilities');
   const equityAccounts = accounts.filter(account => account.type === 'equity').sort(accountOrder)
     .filter(account => bsPeriods.some(values => (values.accounts[`equity:${account.id}`] || 0) !== 0));
   bsRows.push(...statementRows(
@@ -362,9 +367,9 @@ export function buildCloseComparison(input: {
   // Current earnings are their own row and are counted once in the equity subtotal (see the report).
   bsRows.push(...statementRows(
     [
-      { id: 'total:retainedEarnings', label: 'Current earnings', kind: 'total', read: (values: StatementValues) => values.totals['total:retainedEarnings'] },
-      { id: 'total:equity', label: 'Total equity', kind: 'total', read: (values: StatementValues) => values.totals['total:equity'] },
-      { id: 'total:claims', label: 'Total liabilities and equity', kind: 'total', read: (values: StatementValues) => values.totals['total:claims'] },
+      { id: 'total:retainedEarnings', label: booksWords.t('closeComparison.currentEarnings'), kind: 'total', read: (values: StatementValues) => values.totals['total:retainedEarnings'] },
+      { id: 'total:equity', label: booksWords.t('closeComparison.totalEquity'), kind: 'total', read: (values: StatementValues) => values.totals['total:equity'] },
+      { id: 'total:claims', label: booksWords.t('closeComparison.totalLiabilitiesEquity'), kind: 'total', read: (values: StatementValues) => values.totals['total:claims'] },
     ],
     bsPeriods,
     thresholdCents,
@@ -396,8 +401,8 @@ export function buildCloseComparison(input: {
     periods,
     thresholdCents,
     percent,
-    profitAndLoss: { id: 'pl', title: 'Profit & loss', rows: plRows, incomplete: plIncomplete },
-    balanceSheet: { id: 'bs', title: 'Balance sheet', rows: bsRows, incomplete: bsIncomplete },
+    profitAndLoss: { id: 'pl', title: booksWords.t('closeComparison.profitLoss'), rows: plRows, incomplete: plIncomplete },
+    balanceSheet: { id: 'bs', title: booksWords.t('closeComparison.balanceSheet'), rows: bsRows, incomplete: bsIncomplete },
     bigMoves,
   };
 }

@@ -5,6 +5,9 @@
 import React, { useMemo } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { invoiceConsigneeCustomerWarnings } from '../../lib/consignmentStock';
+import { salesWords } from '../../locales/areas/sales';
+import { useArea } from '../../locales/useArea';
+import { fillNodes } from '../../locales/fillNodes';
 
 export interface ConsigneeInvoiceWarningProps {
   customerId?: string;
@@ -13,6 +16,7 @@ export interface ConsigneeInvoiceWarningProps {
 }
 
 export function ConsigneeInvoiceWarning({ customerId, lines, customers }: ConsigneeInvoiceWarningProps) {
+  const t = useArea(salesWords);
   const nodes = useLedgerStore(s => s.dimensionNodes || []);
   const warnings = useMemo(
     () => invoiceConsigneeCustomerWarnings({ customerId, lines, nodes, customers }),
@@ -24,9 +28,7 @@ export function ConsigneeInvoiceWarning({ customerId, lines, customers }: Consig
     <div role="status" className="mt-2 rounded-xl border border-[var(--warn-line)]/30 bg-[var(--warn)]/10 p-3 text-xs text-[var(--text)] space-y-1">
       {warnings.map(w => (
         <p key={w.locationId}>
-          Line draws from consignee location <strong><bdi>{w.locationName}</bdi></strong> (assigned to{' '}
-          <strong><bdi>{w.consigneeCustomerName}</bdi></strong>), while this invoice is for{' '}
-          <strong><bdi>{w.invoiceCustomerName}</bdi></strong>. You can still save if the consignee sold to their own buyer.
+          {fillNodes(t('consigneeInvoiceWarning.lineDrawsFromConsigneeLocation'), { part: <strong><bdi>{w.locationName}</bdi></strong>, part2: <strong><bdi>{w.consigneeCustomerName}</bdi></strong>, part3: <strong><bdi>{w.invoiceCustomerName}</bdi></strong> })}
         </p>
       ))}
     </div>

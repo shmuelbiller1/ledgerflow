@@ -56,7 +56,7 @@ describe('W13 with worked figures', { skip: !url && 'LF_TEST_DATABASE_URL not se
     .flatMap(t => t.lines || []).filter(l => l.accountId === acct['1300'].id).reduce((s, l) => s + l.amountCents, 0);
   const valuation = async (asOf: string) => {
     const { computeInventoryValuation } = await import('../server/reports/itemReports');
-    return computeInventoryValuation([{ ...(await item()), id: chair }] as never, Object.values(acct), await all<Transaction>('transactions'), asOf);
+    return computeInventoryValuation([{ ...(await item()), id: chair }] as never, Object.values(acct), await all<Transaction>('transactions'), asOf, undefined, 'USD');
   };
   const bill = async (id: string, number: string, vendorId: string, date: string, quantity: number, unitCents: number) => {
     const data = {

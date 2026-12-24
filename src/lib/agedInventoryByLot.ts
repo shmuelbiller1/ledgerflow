@@ -10,13 +10,14 @@
  */
 import type { InventoryItem, Invoice, PurchaseOrder } from '../types';
 import { daysBetween } from './expiringLots';
+import { stockShared } from '../locales/areas/stock-shared';
 
 export const LOT_AGE_BUCKETS = [
-  { key: '0_30', label: '0–30 days', minDays: 0, maxDays: 30 },
-  { key: '31_60', label: '31–60 days', minDays: 31, maxDays: 60 },
-  { key: '61_90', label: '61–90 days', minDays: 61, maxDays: 90 },
-  { key: '91_180', label: '91–180 days', minDays: 91, maxDays: 180 },
-  { key: '181_plus', label: '181+ days', minDays: 181, maxDays: Number.POSITIVE_INFINITY },
+  { key: '0_30', get label() { return stockShared.t('agedInventoryByLot.030Days'); }, minDays: 0, maxDays: 30 },
+  { key: '31_60', get label() { return stockShared.t('agedInventoryByLot.3160Days'); }, minDays: 31, maxDays: 60 },
+  { key: '61_90', get label() { return stockShared.t('agedInventoryByLot.6190Days'); }, minDays: 61, maxDays: 90 },
+  { key: '91_180', get label() { return stockShared.t('agedInventoryByLot.91180Days'); }, minDays: 91, maxDays: 180 },
+  { key: '181_plus', get label() { return stockShared.t('agedInventoryByLot.181Days'); }, minDays: 181, maxDays: Infinity },
 ] as const;
 
 export type LotAgeBucketKey = typeof LOT_AGE_BUCKETS[number]['key'];

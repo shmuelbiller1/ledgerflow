@@ -1,6 +1,8 @@
 import React from 'react';
 import { useReportDates } from './useReportDates';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 /**
  * A-220: the line under a report's title that says which period the figures cover, written the
@@ -32,11 +34,12 @@ export function ReportPeriodHeading({
   as?: 'p' | 'h2' | 'div' | 'span';
   asOf?: boolean;
 }) {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const reportDates = useReportDates();
   const { locale } = reportDates;
   const period = asOf
-    ? `As of ${reportDates.dateText(endDate)}`
+    ? t('reportPeriodHeading.as', { date: reportDates.dateText(endDate) })
     : reportDates.periodText(startDate, endDate);
   const comparison =
     compareStartDate && compareEndDate

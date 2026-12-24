@@ -5,6 +5,8 @@ import { toast } from 'sonner';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { isEmailShape } from '../../lib/textShape';
+import { dashboardWords } from '../../locales/areas/dashboard';
+import { useArea } from '../../locales/useArea';
 
 /**
  * EU-I1: "Invite my accountant" in one step — the owner types an address and the existing invite (Settings → Team)
@@ -12,6 +14,7 @@ import { isEmailShape } from '../../lib/textShape';
  * accountant seat is the owner's decision, not made here). Only the owner sees it, as only the owner may invite.
  */
 export default function InviteAccountantCard() {
+  const t = useArea(dashboardWords);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const isGuest = useAuthStore(s => s.isGuest);
   const role = useCurrentRole();
@@ -22,7 +25,7 @@ export default function InviteAccountantCard() {
 
   const invite = async () => {
     const address = email.trim();
-    if (!isEmailShape(address)) { toast.error('Type your accountant\'s email address'); return; }
+    if (!isEmailShape(address)) { toast.error(t('inviteAccountantCard.typeYourAccountantsEmailAddress')); return; }
     if (busy) return;
     setBusy(true);
     const asked = workspaceId;
@@ -42,27 +45,27 @@ export default function InviteAccountantCard() {
       const token = body.invite?.token;
       setLink(token ? `${window.location.origin}/invite/${token}` : '');
       setEmail('');
-      toast.success(`${address} is invited as your accountant`);
+      toast.success(t('inviteAccountantCard.invitedAsYourAccountant', { address }));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'The invitation was not made');
+      toast.error(err instanceof Error ? err.message : t('inviteAccountantCard.invitationWasNotMade'));
     } finally { setBusy(false); }
   };
 
   return (
     <section aria-labelledby="invite-accountant-title" className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-2">
-      <h2 id="invite-accountant-title" className="font-bold text-[var(--text)]">Invite my accountant</h2>
-      <p className="text-xs text-[var(--muted)]">They get their own sign-in with the Accountant role; change or remove it any time in Settings → Team.</p>
+      <h2 id="invite-accountant-title" className="font-bold text-[var(--text)]">{t('inviteAccountantCard.inviteMyAccountant')}</h2>
+      <p className="text-xs text-[var(--muted)]">{t('inviteAccountantCard.theyGetTheirOwnSign')}</p>
       <div className="flex flex-wrap gap-2">
-        <input type="email" aria-label="Accountant's email" value={email} onChange={e => setEmail(e.target.value)} placeholder="accountant@example.com"
+        <input type="email" aria-label={t('inviteAccountantCard.accountantsEmail')} value={email} onChange={e => setEmail(e.target.value)} placeholder={t('inviteAccountantCard.accountantExampleCom')}
           className="input-field min-h-11 flex-1 min-w-[12rem] px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)] text-sm" />
         <button type="button" disabled={busy} onClick={() => void invite()}
-          className="btn-tonal min-h-11">{busy ? 'Inviting…' : 'Invite'}</button>
+          className="btn-tonal min-h-11">{busy ? t('inviteAccountantCard.inviting') : t('inviteAccountantCard.invite')}</button>
       </div>
       {link && (
         <p className="text-xs flex flex-wrap items-center gap-2" role="status">
-          <span className="break-all">Send them this link: {link}</span>
+          <span className="break-all">{t('inviteAccountantCard.sendThemLink', { link })}</span>
           <button type="button" className="btn-tonal min-h-11"
-            onClick={() => { void navigator.clipboard?.writeText(link).then(() => toast.success('Link copied'), () => toast.error('Copy did not work; select the link instead')); }}>Copy</button>
+            onClick={() => { void navigator.clipboard?.writeText(link).then(() => toast.success(t('inviteAccountantCard.linkCopied')), () => toast.error(t('inviteAccountantCard.copyDidNotWorkSelect'))); }}>{t('inviteAccountantCard.copy')}</button>
         </p>
       )}
     </section>

@@ -2,28 +2,24 @@ import type { AlgorithmDefinition, AlgoResultRow } from "./types";
 import { validCustomReportPeriod } from "../reportCustomPeriod";
 import { isOpeningBalanceDocument } from "../partyOpeningBalance";
 import { guardedPreview, integer, numberInput } from "./previewMath";
+import { insightWords } from '../../locales/areas/insight-words';
 const MONTH_INDEX = (date: string) =>
   Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7)) - 1;
 export const CUSTOMER_COHORTS: AlgorithmDefinition = {
   id: "customer-cohorts-preview",
-  name: "Customer Invoice Cohorts",
+  get name() { return insightWords.t('customerCohorts.customerInvoiceCohorts'); },
   domain: "operations",
   requires: ["invoices"],
   tags: ["Customers", "Retention", "Cohorts"],
-  description:
-    "Group customers by the month of their first observed issued invoice, then measure monthly repeat-invoice activity. Identity comes from customer IDs, preserving Hebrew and mixed-script labels.",
+  get description() { return insightWords.t('customerCohorts.groupCustomersMonthTheirFirst'); },
   help: {
-    scope:
-      "Supplied invoice history through the context as-of date. Draft, void, cancelled, rejected, deleted and opening-balance documents are excluded. No payment or revenue amounts are calculated.",
-    method:
-      "Each customer belongs to the earliest observed invoice month. For each later age month, count distinct cohort members invoiced in that month and divide by the original cohort size. Repeat invoices in one month count once.",
-    example:
-      "Two customers first invoiced in January; one is invoiced again in February: January cohort activity is 100% at month 0 and 50% at month 1.",
-    limits:
-      "First observed is not necessarily first ever if history is incomplete. Current-month observations may be partial, and future months are blank rather than zero. Invoice activity is not payment retention or subscription churn.",
+    get scope() { return insightWords.t('customerCohorts.suppliedInvoiceHistoryThroughContext'); },
+    get method() { return insightWords.t('customerCohorts.eachCustomerBelongsEarliestObserved'); },
+    get example() { return insightWords.t('customerCohorts.twoCustomersFirstInvoicedJanuary'); },
+    get limits() { return insightWords.t('customerCohorts.firstObservedNotNecessarilyFirst'); },
   },
   inputs: [
-    numberInput("months", "Months after first invoice to show", 12, 24, 1),
+    numberInput("months", () => insightWords.t('customerCohorts.monthsAfterFirstInvoiceToShow'), 12, 24, 1),
   ],
   compute: (ctx, inputs) =>
     guardedPreview(() => {
@@ -34,7 +30,7 @@ export const CUSTOMER_COHORTS: AlgorithmDefinition = {
           endDate: ctx.asOfDate,
         })
       )
-        throw new Error("Choose a valid as-of date.");
+        throw new Error(insightWords.t('customerCohorts.chooseValidAsDate'));
       const activity = new Map<
         string,
         { first: string; months: Set<number> }
@@ -90,14 +86,14 @@ export const CUSTOMER_COHORTS: AlgorithmDefinition = {
         });
       return {
         metrics: [
-          { label: "Observed customers", value: activity.size },
-          { label: "First-invoice cohorts", value: cohorts.size },
+          { label: insightWords.t('customerCohorts.observedCustomers'), value: activity.size },
+          { label: insightWords.t('customerCohorts.firstInvoiceCohorts'), value: cohorts.size },
         ],
         charts: [],
         rows,
         insights: [
-          `${ignored} issued invoices lack a usable date or customer ID and were excluded. First observed may differ from first ever when history is incomplete.`,
-          "Blank cells are future months; the current month can be partial. This measures distinct-customer invoice activity, not collections or revenue.",
+          insightWords.t('customerCohorts.issuedInvoicesLackUsableDate', { ignored }),
+          insightWords.t('customerCohorts.blankCellsFutureMonthsCurrent'),
         ],
       };
     }),

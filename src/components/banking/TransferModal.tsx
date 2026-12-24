@@ -16,6 +16,8 @@ import { useTransactionActions } from '../../hooks/useTransactionActions';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { TruthEngine } from '../../modules/integrity/TruthEngine';
 import { Labelled } from '../ui/Labelled';
+import { bankingWords } from '../../locales/areas/banking';
+import { useArea } from '../../locales/useArea';
 
 interface TransferModalProps {
   isOpen: boolean;
@@ -28,6 +30,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
   onClose,
   defaultFromAccountId
 }) => {
+  const t = useArea(bankingWords);
   const amountId = useId();
   const language = useUIStore(st => st.language);
   const bankText = (key: string, fallback: string) => translateScreenString('banking', key, language, fallback);
@@ -59,7 +62,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
     || description.trim() !== ''
     || date !== initialDate
   );
-  const requestClose = useGuardedClose(isDirty, 'transfer', onClose, isOpen);
+  const requestClose = useGuardedClose(isDirty, t('transferModal.transfer'), onClose, isOpen);
   const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(requestClose, isOpen);
 
   // Cash / Bank accounts filter
@@ -70,8 +73,8 @@ export const TransferModal: React.FC<TransferModalProps> = ({
   // Detected candidates
   const candidates = useMemo(() => {
     if (!isOpen) return [];
-    return detectPotentialTransfers(transactions, accounts, 4);
-  }, [isOpen, transactions, accounts]);
+    return detectPotentialTransfers(transactions, accounts, currentWorkspace?.currency, 4);
+  }, [isOpen, transactions, accounts, currentWorkspace?.currency]);
 
   if (!isOpen) return null;
 
@@ -82,7 +85,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
     }
 
     if (fromAccountId === toAccountId) {
-      alert('Source and destination accounts must be different.');
+      alert(t('transferModal.sourceDestinationAccountsMustBe'));
       return;
     }
 
@@ -125,7 +128,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
       setAmount('');
       setDescription('');
       setDate(initialDate);
-      setSuccessMessage(`Transferred ${formatCurrency(amountCents, currentWorkspace?.currency)} from ${fromAcc.name} to ${toAcc.name}`);
+      setSuccessMessage(t('transferModal.transferredFrom', { amount: formatCurrency(amountCents, currentWorkspace?.currency), name: fromAcc.name, name2: toAcc.name }));
       setSafeTimeout(() => {
         setSuccessMessage(null);
         onClose();
@@ -158,7 +161,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
         method: 'POST',
         body: { workspaceId: currentWorkspace?.id, updates },
       });
-      toast.success('Paired as one transfer between your accounts');
+      toast.success(t('transferModal.pairedAsOneTransferBetween'));
       return true;
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
@@ -171,7 +174,7 @@ export const TransferModal: React.FC<TransferModalProps> = ({
     if (existing) return existing;
     const codes = new Set(accounts.map(a => a.code));
     const code = ['1095', '1096', '1097', '1098', '1099'].find(c => !codes.has(c)) || '';
-    const ref = await addEntity('chartAccounts', { name: 'Transfer Clearing', type: 'asset', category: 'Current Assets', code, description: 'Money moving between your own bank accounts; nets to zero' }, 'Account "Transfer Clearing" added');
+    const ref = await addEntity('chartAccounts', { name: 'Transfer Clearing', type: 'asset', category: 'Current Assets', code, description: 'Money moving between your own bank accounts; nets to zero' }, t('transferModal.accountTransferClearingAdded'));
     return ref ? { id: ref.id, name: 'Transfer Clearing' } : null;
   };
 

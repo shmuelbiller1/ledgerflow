@@ -9,6 +9,8 @@ import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
 import ReportEmptyState from './ReportEmptyState';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 const field = 'px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
 
@@ -18,6 +20,7 @@ const field = 'px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)]
  * figures come from the items and issued invoices already loaded (src/lib/slowMovingStock.ts).
  */
 export const SlowMovingStockView: React.FC = () => {
+  const t = useArea(reportingWords);
   // #910 family: unit cost and value are in the book currency, so the file's decimals come from it
   const moneyCell = csvMoneyForBook(useBookCurrency());
   const reportText = useReportText();
@@ -88,7 +91,7 @@ export const SlowMovingStockView: React.FC = () => {
                 { header: reportText('r.on-hand', 'On hand'), align: 'right', className: "font-mono py-1 px-2", headClassName: "font-semibold py-1 px-2", cell: (r) => r.quantity },
                 { header: reportText('r.value', 'Value'), align: 'right', className: "font-mono py-1 px-2", headClassName: "font-semibold py-1 px-2", cell: (r) => money(r.valueCents) },
                 { header: reportText('r.age', 'Age'), className: "py-1 px-2", headClassName: "text-left font-semibold py-1 px-2", cell: (r) => SLOW_MOVING_BUCKETS.find(b => b.key === r.bucket)?.label },
-                { header: reportText('r.last-sold', 'Last sold'), align: 'right', className: "py-1 px-2 text-xs", headClassName: "font-semibold py-1 px-2", cell: (r) => r.lastSold ? `${r.lastSold} (${r.daysSinceSold} days ago)` : 'never' },
+                { header: reportText('r.last-sold', 'Last sold'), align: 'right', className: "py-1 px-2 text-xs", headClassName: "font-semibold py-1 px-2", cell: (r) => r.lastSold ? t('slowMovingStockView.daysAgo', { lastSold: r.lastSold, daysSinceSold: String(r.daysSinceSold) }) : 'never' },
               ]}
             />
           </div>

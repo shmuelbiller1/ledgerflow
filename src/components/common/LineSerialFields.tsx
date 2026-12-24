@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { lineSerials, lotProblem, normalizeLot, parseSerialList, saleLineSerialProblem } from '../../lib/serialNumbers';
+import { commonWords } from '../../locales/areas/common';
+import { useArea } from '../../locales/useArea';
 
 interface LineSerialFieldsProps {
   /** The line's position, 0-based (ids and labels use it). */
@@ -19,6 +21,7 @@ const joined = (serials: string[]) => serials.join(', ');
  * check, never the one the form kept at its last save attempt: raising the quantity clears it.
  */
 export function LineSerialFields({ index, quantity, serialNumbers, lotNumber, onChange }: LineSerialFieldsProps) {
+  const t = useArea(commonWords);
   const serialId = `inv-item-serials-${index}`;
   const lotId = `inv-item-lot-${index}`;
   const current = joined(lineSerials({ serialNumbers }));
@@ -40,14 +43,14 @@ export function LineSerialFields({ index, quantity, serialNumbers, lotNumber, on
   return (
     <div className="col-span-12 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
       <div className="flex flex-col gap-1 min-w-0">
-        <label htmlFor={serialId} className="text-[var(--muted)]">Serial numbers (optional)</label>
+        <label htmlFor={serialId} className="text-[var(--muted)]">{t('lineSerialFields.serialNumbersOptional')}</label>
         <input
           ref={serialRef}
           id={serialId}
           type="text"
           dir="auto"
           value={typed.text}
-          placeholder="Separated by commas"
+          placeholder={t('lineSerialFields.separatedCommas')}
           aria-invalid={Boolean(serialError)}
           aria-describedby={serialError ? `${serialId}-error` : undefined}
           onChange={event => {
@@ -61,14 +64,14 @@ export function LineSerialFields({ index, quantity, serialNumbers, lotNumber, on
         {serialError && <p id={`${serialId}-error`} role="alert" className="text-[var(--neg)]">{serialError}</p>}
       </div>
       <div className="flex flex-col gap-1 min-w-0">
-        <label htmlFor={lotId} className="text-[var(--muted)]">Lot (optional)</label>
+        <label htmlFor={lotId} className="text-[var(--muted)]">{t('lineSerialFields.lotOptional')}</label>
         <input
           ref={lotRef}
           id={lotId}
           type="text"
           dir="auto"
           value={lotText}
-          placeholder="Lot or batch"
+          placeholder={t('lineSerialFields.lotBatch')}
           aria-invalid={Boolean(lotError)}
           aria-describedby={lotError ? `${lotId}-error` : undefined}
           onChange={event => onChange({ lotNumber: event.target.value || undefined })}
@@ -80,7 +83,7 @@ export function LineSerialFields({ index, quantity, serialNumbers, lotNumber, on
         />
         {lotError && <p id={`${lotId}-error`} role="alert" className="text-[var(--neg)]">{lotError}</p>}
       </div>
-      <p className="sm:col-span-2 text-[var(--muted)]">Kept on the line for the serial and lot lookup; they change no stock, cost or posting.</p>
+      <p className="sm:col-span-2 text-[var(--muted)]">{t('lineSerialFields.keptLineSerialLotLookup')}</p>
     </div>
   );
 }

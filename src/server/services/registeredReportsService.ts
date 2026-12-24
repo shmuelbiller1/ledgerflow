@@ -1,6 +1,7 @@
 /**
  * Declarative `ReportRegistry` & built-in canonical report definitions (`#1073 §6 RPT-1`).
  */
+import { registeredReportsRows } from '../../locales/both/registered-reports';
 import { z } from '../../lib/validation';
 import type { ChartAccount } from '../../types';
 import type { RequestUser } from '../auth/requestUser';
@@ -116,8 +117,8 @@ const profitAndLossParams = z
 
 export const profitAndLossReport = defineReport({
   id: 'profit-and-loss',
-  title: 'Profit & Loss',
-  titleHe: 'דוח רווח והפסד',
+  title: registeredReportsRows['registeredReportsService.profit-and-loss.title'].en,
+  titleHe: registeredReportsRows['registeredReportsService.profit-and-loss.title'].he,
   category: 'financial_statement',
   description: 'Income, cost of goods sold, operating expenses, gross profit, and net income over a period.',
   paramsSchema: profitAndLossParams,
@@ -127,10 +128,10 @@ export const profitAndLossReport = defineReport({
     notes: 'On cash basis, invoices and bills count when paid; the label filter applies to the paid share of each line.',
   },
   columns: [
-    reportCol('code', 'Code', 'קוד', 'text'),
-    reportCol('account', 'Account', 'חשבון', 'text'),
-    reportCol('section', 'Section', 'סעיף', 'text'),
-    reportCol('amountCents', 'Amount', 'סכום', 'money_cents'),
+    reportCol('code', registeredReportsRows['registeredReportsService.code'].en, registeredReportsRows['registeredReportsService.code'].he, 'text'),
+    reportCol('account', registeredReportsRows['registeredReportsService.account'].en, registeredReportsRows['registeredReportsService.account'].he, 'text'),
+    reportCol('section', registeredReportsRows['registeredReportsService.section'].en, registeredReportsRows['registeredReportsService.section'].he, 'text'),
+    reportCol('amountCents', registeredReportsRows['registeredReportsService.amount'].en, registeredReportsRows['registeredReportsService.amount'].he, 'money_cents'),
   ],
   emptyMessage: 'No posted income or expense activity in the selected period.',
   async compute(ctx, params) {
@@ -200,8 +201,8 @@ const balanceSheetParams = z.object({ endDate: dayParam.optional(), basis: z.enu
 
 export const balanceSheetReport = defineReport({
   id: 'balance-sheet',
-  title: 'Balance Sheet',
-  titleHe: 'מאזן',
+  title: registeredReportsRows['registeredReportsService.balance-sheet.title'].en,
+  titleHe: registeredReportsRows['registeredReportsService.balance-sheet.title'].he,
   category: 'financial_statement',
   description: 'Assets, liabilities, equity, retained/net income, and accounting equation check as of a date.',
   paramsSchema: balanceSheetParams,
@@ -211,10 +212,10 @@ export const balanceSheetReport = defineReport({
     notes: 'With a label filter: every labelled entry since the beginning, without the accounts\' own opening balances (they carry no label) and without unlabelled lines of the same entries, so it need not balance (isBalanced says). On cash basis a label filter is refused: the cash-basis sheet reworks whole entries.',
   },
   columns: [
-    reportCol('code', 'Code', 'קוד', 'text'),
-    reportCol('account', 'Account', 'חשבון', 'text'),
-    reportCol('section', 'Section', 'סעיף', 'text'),
-    reportCol('balanceCents', 'Balance', 'יתרה', 'money_cents'),
+    reportCol('code', registeredReportsRows['registeredReportsService.code'].en, registeredReportsRows['registeredReportsService.code'].he, 'text'),
+    reportCol('account', registeredReportsRows['registeredReportsService.account'].en, registeredReportsRows['registeredReportsService.account'].he, 'text'),
+    reportCol('section', registeredReportsRows['registeredReportsService.section'].en, registeredReportsRows['registeredReportsService.section'].he, 'text'),
+    reportCol('balanceCents', registeredReportsRows['registeredReportsService.balance'].en, registeredReportsRows['registeredReportsService.balance'].he, 'money_cents'),
   ],
   emptyMessage: 'No non-zero asset, liability, or equity balances as of the selected date.',
   async compute(ctx, params) {
@@ -302,8 +303,8 @@ export const balanceSheetReport = defineReport({
 
 export const trialBalanceReport = defineReport({
   id: 'trial-balance',
-  title: 'Trial Balance',
-  titleHe: 'מאזן בוחן',
+  title: registeredReportsRows['registeredReportsService.trial-balance.title'].en,
+  titleHe: registeredReportsRows['registeredReportsService.trial-balance.title'].he,
   category: 'ledger',
   description: 'Gross debit and credit totals for every chart account with double-entry balance verification.',
   paramsSchema: z.object({ asOfDate: dayParam.optional(), labels: labelsParam.optional() }).strict(),
@@ -313,11 +314,11 @@ export const trialBalanceReport = defineReport({
     notes: 'With a label filter: gross debits and credits of every labelled line since the beginning, without the accounts\' own opening balances; unlabelled counterpart lines are not included, so it need not balance (isBalanced says).',
   },
   columns: [
-    reportCol('code', 'Code', 'קוד', 'text'),
-    reportCol('account', 'Account', 'חשבון', 'text'),
-    reportCol('type', 'Type', 'סוג', 'text'),
-    reportCol('debitCents', 'Debit', 'חובה', 'money_cents'),
-    reportCol('creditCents', 'Credit', 'זכות', 'money_cents'),
+    reportCol('code', registeredReportsRows['registeredReportsService.code'].en, registeredReportsRows['registeredReportsService.code'].he, 'text'),
+    reportCol('account', registeredReportsRows['registeredReportsService.account'].en, registeredReportsRows['registeredReportsService.account'].he, 'text'),
+    reportCol('type', registeredReportsRows['registeredReportsService.type'].en, registeredReportsRows['registeredReportsService.type'].he, 'text'),
+    reportCol('debitCents', registeredReportsRows['registeredReportsService.debit'].en, registeredReportsRows['registeredReportsService.debit'].he, 'money_cents'),
+    reportCol('creditCents', registeredReportsRows['registeredReportsService.credit'].en, registeredReportsRows['registeredReportsService.credit'].he, 'money_cents'),
   ],
   emptyMessage: 'No posted debits or credits up to the selected date.',
   async compute(ctx, { asOfDate, labels: labelText }) {
@@ -351,8 +352,8 @@ export const trialBalanceReport = defineReport({
 
 export const cashFlowStatementReport = defineReport({
   id: 'cash-flow-statement',
-  title: 'Statement of Cash Flows',
-  titleHe: 'דוח תזרים מזומנים',
+  title: registeredReportsRows['registeredReportsService.cash-flow-statement.title'].en,
+  titleHe: registeredReportsRows['registeredReportsService.cash-flow-statement.title'].he,
   category: 'financial_statement',
   description: 'Operating, investing, and financing cash inflows, outflows, and net cash change.',
   paramsSchema: z
@@ -365,10 +366,10 @@ export const cashFlowStatementReport = defineReport({
     notes: 'With a label filter an entry keeps its matching lines plus its unlabelled lines (its bank line) unless another value of the same labels is on it; then only the matching lines.',
   },
   columns: [
-    reportCol('section', 'Section', 'פעילות', 'text'),
-    reportCol('inflowCents', 'Inflows', 'תקבולים', 'money_cents'),
-    reportCol('outflowCents', 'Outflows', 'תשלומים', 'money_cents'),
-    reportCol('netCents', 'Net Cash Flow', 'תזרים נטו', 'money_cents'),
+    reportCol('section', registeredReportsRows['registeredReportsService.section2'].en, registeredReportsRows['registeredReportsService.section2'].he, 'text'),
+    reportCol('inflowCents', registeredReportsRows['registeredReportsService.inflows'].en, registeredReportsRows['registeredReportsService.inflows'].he, 'money_cents'),
+    reportCol('outflowCents', registeredReportsRows['registeredReportsService.outflows'].en, registeredReportsRows['registeredReportsService.outflows'].he, 'money_cents'),
+    reportCol('netCents', registeredReportsRows['registeredReportsService.netCashFlow'].en, registeredReportsRows['registeredReportsService.netCashFlow'].he, 'money_cents'),
   ],
   emptyMessage: 'No cash movements recorded in the selected period.',
   async compute(ctx, { startDate, endDate, labels: labelText }) {

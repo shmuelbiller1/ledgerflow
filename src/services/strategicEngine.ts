@@ -2,7 +2,7 @@ import { Transaction, Project, TransactionLine, AnalyticalMetrics, ChartAccount 
 import { lineLabel } from '../lib/canonicalLineDimensions';
 import { TruthEngine } from '../modules/integrity/TruthEngine';
 
-import { format, addMonths } from "date-fns";
+import { addMonths } from "date-fns";
 
 import { predictHoltWinters } from "../lib/algorithms";
 import { parseLocalDate } from '../lib/utils';
@@ -11,6 +11,8 @@ import { byCodeUnit } from '../lib/codeUnitOrder';
 import { minorToMajor } from '../lib/currencyMinorUnits';
 import { formatMoney } from '../lib/moneyFormat';
 import { percentOf } from '../lib/percentBar';
+import { shellWords } from '../locales/areas/shell-words';
+import { screenLocale } from '../lib/monthTitle';
 
 export interface Insight {
   type: string;
@@ -42,8 +44,8 @@ export class StrategicEngine {
       if (burnIncrease > 15) {
         insights.push({
           type: "risk",
-          title: "Burn Rate Acceleration",
-          description: `Operational burn has increased by ${burnIncrease.toFixed(1)}% compared to the previous period. Investigate variable overhead.`,
+          title: shellWords.t('strategicEngine.burnRateAcceleration'),
+          description: shellWords.t('strategicEngine.operationalBurnHasIncreasedCompared', { burnIncrease: burnIncrease.toFixed(1) }),
           impact: "high",
           confidence: 1.0
         });
@@ -59,8 +61,8 @@ export class StrategicEngine {
         if (runwayMonths < 6) {
           insights.push({
             type: "risk",
-            title: "Capital Runway Exhaustion",
-            description: `Current burn rates indicate a projected runway of ${runwayMonths.toFixed(1)} months based on ${formatMoney(totalCash, currency)} net liquidity.`,
+            title: shellWords.t('strategicEngine.capitalRunwayExhaustion'),
+            description: shellWords.t('strategicEngine.currentBurnRatesIndicateProjected', { runwayMonths: runwayMonths.toFixed(1), amount: formatMoney(totalCash, currency) }),
             impact: "critical",
             confidence: 0.95
           });
@@ -73,7 +75,7 @@ export class StrategicEngine {
 
     transactions.filter(isPostable).forEach(t => {
        const vendor = (t.payee || (t.description || "Vendor").split(' ')[0]).toUpperCase();
-       const impact = Math.abs(calculateTransactionImpact(t, accountMap));
+       const impact = Math.abs(calculateTransactionImpact(t, accountMap, currency));
        if (impact === 0) return;
 
        if (!vendorActivity[vendor]) vendorActivity[vendor] = [];
@@ -117,8 +119,8 @@ export class StrategicEngine {
        if (delta > data.min * 0.25 && data.min > 0) {
           insights.push({
              type: "efficiency",
-             title: `Arbitrage Found: ${item.toUpperCase()}`,
-             description: `Identified 25%+ price variance. Sourcing from ${data.minVendor} instead of ${data.maxVendor} yields approximately ${formatMoney(delta, currency)} per cycle.`,
+             title: shellWords.t('strategicEngine.arbitrageFound', { item: item.toUpperCase() }),
+             description: shellWords.t('strategicEngine.identified25PriceVarianceSourcing', { minVendor: data.minVendor, maxVendor: data.maxVendor, amount: formatMoney(delta, currency) }),
              impact: "high",
              confidence: 0.9
           });
@@ -132,8 +134,8 @@ export class StrategicEngine {
           if (current > avg * 1.8) {
              insights.push({
                 type: "integrity",
-                title: `Spend Anomaly: ${vendor}`,
-                description: `Outflow to ${vendor} is 80% higher than historical baseline (${formatMoney(current, currency)} vs avg ${formatMoney(avg, currency)}).`,
+                title: shellWords.t('strategicEngine.spendAnomaly', { vendor }),
+                description: shellWords.t('strategicEngine.outflow80HigherThanHistorical', { vendor, amount: formatMoney(current, currency), amount2: formatMoney(avg, currency) }),
                 impact: "medium",
                 confidence: 0.88
              });
@@ -147,8 +149,8 @@ export class StrategicEngine {
        if (estTax > 0) {
           insights.push({
              type: "efficiency",
-             title: "Tax Liability Projection",
-             description: `Projected tax liability for current cycle is approximately ${formatMoney(estTax, currency)}. Allocate to reserve.`,
+             title: shellWords.t('strategicEngine.taxLiabilityProjection'),
+             description: shellWords.t('strategicEngine.projectedTaxLiabilityCurrentCycle', { amount: formatMoney(estTax, currency) }),
              impact: "low",
              confidence: 0.7
           });
@@ -177,8 +179,8 @@ export class StrategicEngine {
     if (atRiskProjects.length > 0) {
       insights.push({
         type: "risk",
-        title: "Budget Saturation",
-        description: `${atRiskProjects.length} core projects (including ${atRiskProjects[0].name}) have utilized >90% of allocated capital core.`,
+        title: shellWords.t('strategicEngine.budgetSaturation'),
+        description: shellWords.t('strategicEngine.coreProjectsIncludingHaveUtilized', { count: atRiskProjects.length, name: atRiskProjects[0].name }),
         impact: "critical",
         confidence: 1.0
       });
@@ -187,7 +189,7 @@ export class StrategicEngine {
     // 6. Duplicate Identification
     const seen: Record<string, string[]> = {};
     transactions.forEach(t => {
-      const impact = calculateTransactionImpact(t, accountMap);
+      const impact = calculateTransactionImpact(t, accountMap, currency);
       const key = `${t.date}-${impact}-${t.description.substring(0, 8).toLowerCase()}`;
       if (!seen[key]) seen[key] = [];
       seen[key].push(t.id);
@@ -196,8 +198,8 @@ export class StrategicEngine {
     if (dupCount > 0) {
       insights.push({
         type: "integrity",
-        title: "Potential Duplicates",
-        description: `Detected ${dupCount} sets of transactions with identical signatures (Amt/Date/Target). High audit risk.`,
+        title: shellWords.t('strategicEngine.potentialDuplicates'),
+        description: shellWords.t('strategicEngine.detectedSetsTransactionsIdenticalSignatures', { dupCount }),
         impact: "high",
         confidence: 0.98
       });
@@ -209,8 +211,8 @@ export class StrategicEngine {
     if (dailyOutflow > dailyInflow * 3) {
        insights.push({
           type: "efficiency",
-          title: "High Outbound Density",
-          description: "Transaction frequency is heavily skewed towards outbound vectors. Operational drag is significant.",
+          title: shellWords.t('strategicEngine.highOutboundDensity'),
+          description: shellWords.t('strategicEngine.transactionFrequencyHeavilySkewedTowards'),
           impact: "medium",
           confidence: 0.85
        });
@@ -233,8 +235,8 @@ export class StrategicEngine {
        if (amt > totalExposure * 0.45 && cat !== 'Unknown') {
           insights.push({
              type: "risk",
-             title: "Structural Concentration",
-             description: `Sector '${cat}' represents ${(percentOf(amt, totalExposure)).toFixed(1)}% of total capital flow. Diversification recommended.`,
+             title: shellWords.t('strategicEngine.structuralConcentration'),
+             description: shellWords.t('strategicEngine.sectorRepresentsTotalCapitalFlow', { cat, percentOf: (percentOf(amt, totalExposure)).toFixed(1) }),
              impact: "high",
              confidence: 0.92
           });
@@ -248,8 +250,8 @@ export class StrategicEngine {
       if (simulation.failureProbability > 0.05) {
         insights.push({
           type: "risk",
-          title: "Statistical Runway Risk",
-          description: `Simulation modeling (10k sequences) indicates a ${(simulation.failureProbability * 100).toFixed(1)}% probability of capital exhaustion within the next 90 days.`,
+          title: shellWords.t('strategicEngine.statisticalRunwayRisk'),
+          description: shellWords.t('strategicEngine.simulationModeling10kSequencesIndicates', { failureProbability: (simulation.failureProbability * 100).toFixed(1) }),
           impact: simulation.failureProbability > 0.2 ? "critical" : "high",
           confidence: 0.99
         });
@@ -264,8 +266,8 @@ export class StrategicEngine {
         if (pair.score > 0.7) {
           insights.push({
              type: "efficiency",
-             title: "Causal Revenue Driver",
-             description: `High correlation (${(pair.score * 100).toFixed(0)}%) detected between '${pair.a}' and '${pair.b}' with a ${pair.lag}-day lag. Optimizing ${pair.a} may drive future yield.`,
+             title: shellWords.t('strategicEngine.causalRevenueDriver'),
+             description: shellWords.t('strategicEngine.highCorrelationDetectedBetweenDay', { score: (pair.score * 100).toFixed(0), a: pair.a, b: pair.b, lag: pair.lag }),
              impact: "medium",
              confidence: pair.score
           });
@@ -280,8 +282,8 @@ export class StrategicEngine {
       
       insights.push({
         type: "efficiency",
-        title: "Mathematical Goal Seek",
-        description: `To reach break-even status, a ${(percentOf(gap, data.metrics.kpis.revenue || 1)).toFixed(1)}% increase in revenue OR a ${(percentOf(gap, safeExpenses)).toFixed(1)}% reduction in overhead is required.`,
+        title: shellWords.t('strategicEngine.mathematicalGoalSeek'),
+        description: shellWords.t('strategicEngine.reachBreakEvenStatusIncrease', { percentOf: (percentOf(gap, data.metrics.kpis.revenue || 1)).toFixed(1), percentOf2: (percentOf(gap, safeExpenses)).toFixed(1) }),
         impact: "high",
         confidence: 1.0
       });
@@ -294,8 +296,8 @@ export class StrategicEngine {
     if (liquidityProxy < 1.2) {
        insights.push({
          type: "risk",
-         title: "Liquidity Constraint Detected",
-         description: `Deterministic check: Velocity-weighted Liquidity Proxy is ${liquidityProxy.toFixed(2)}. Business may face friction meeting short-term obligations.`,
+         title: shellWords.t('strategicEngine.liquidityConstraintDetected'),
+         description: shellWords.t('strategicEngine.deterministicCheckVelocityWeightedLiquidity', { liquidityProxy: liquidityProxy.toFixed(2) }),
          impact: "high",
          confidence: 1.0
        });
@@ -311,8 +313,8 @@ export class StrategicEngine {
        if (Math.abs(acceleration) > 0.1) {
           insights.push({
             type: acceleration > 0 ? "growth" : "risk",
-            title: `Revenue ${acceleration > 0 ? 'Acceleration' : 'Deceleration'}`,
-            description: `Velocity check: Top-line yield has shifted by ${(acceleration * 100).toFixed(1)}% relative to the prior window.`,
+            title: acceleration > 0 ? shellWords.t('strategicEngine.revenueAcceleration') : shellWords.t('strategicEngine.revenueDeceleration'),
+            description: shellWords.t('strategicEngine.velocityCheckTopLineYield', { acceleration: (acceleration * 100).toFixed(1) }),
             impact: "medium",
             confidence: 0.95
           });
@@ -474,7 +476,7 @@ export class StrategicEngine {
       currentBalance += (inflow - outflow);
       
       projections.push({
-        month: format(futureMonth, 'MMM yyyy'),
+        month: futureMonth.toLocaleDateString(screenLocale(), { month: 'short', year: 'numeric' }),
         inflow: inflow,
         outflow: outflow,
         balance: currentBalance
@@ -486,17 +488,17 @@ export class StrategicEngine {
     return {
       projections,
       insights: [
-        "Forecast generated via Holt-Winters Triple Exponential Smoothing.",
-        trend > 0 ? "Momentum indicates positive capital growth." : "Caution: Net deficit projected in future cycles."
+        shellWords.t('strategicEngine.forecastGeneratedViaHoltWinters'),
+        trend > 0 ? shellWords.t('strategicEngine.momentumIndicatesPositiveCapitalGrowth') : shellWords.t('strategicEngine.cautionNetDeficitProjectedFuture')
       ],
       riskLevel: trend > 0 ? "low" : "medium",
       recommendations: [
-        trend < 0 ? "Review variable costs to offset projected deficit." : "Allocate surplus to long-term capital initiatives."
+        trend < 0 ? shellWords.t('strategicEngine.reviewVariableCostsOffsetProjected') : shellWords.t('strategicEngine.allocateSurplusLongTermCapital')
       ]
     };
   }
 
-  static analyzeUnitEconomics(items: import("../types").InventoryItem[], transactions: Transaction[], accounts: ChartAccount[]) {
+  static analyzeUnitEconomics(items: import("../types").InventoryItem[], transactions: Transaction[], accounts: ChartAccount[], currency: string | undefined) {
     if (!items.length) return [];
 
     const now = new Date().getTime();
@@ -507,7 +509,7 @@ export class StrategicEngine {
     // 1. UNIT ECONOMICS LEARNING POOL
     const postableTxs = transactions.filter(isPostable);
     const expenses = postableTxs.filter(t => isOutflow(t, accountMap));
-    const absOverhead = Math.abs(expenses.reduce((sum, t) => sum + calculateTransactionImpact(t, accountMap), 0));
+    const absOverhead = Math.abs(expenses.reduce((sum, t) => sum + calculateTransactionImpact(t, accountMap, currency), 0));
 
     // 2. TEMPORAL VENDOR SOURCING GRAPH (Self-learning from history)
     const sourcingGraph: Record<string, Record<string, { price: number, weight: number, date: number }>> = {};
@@ -515,7 +517,7 @@ export class StrategicEngine {
     postableTxs.forEach(t => {
       const desc = (t.description || '').toLowerCase();
       const vendor = (t.payee || "Market Source").toUpperCase();
-      const impact = Math.abs(calculateTransactionImpact(t, accountMap));
+      const impact = Math.abs(calculateTransactionImpact(t, accountMap, currency));
       if (impact === 0) return;
       const tDate = parseLocalDate(t.date).getTime();
       
@@ -566,7 +568,7 @@ export class StrategicEngine {
         return desc.includes(itemNameLower) || (skuLower && desc.includes(skuLower));
       });
       
-      const directCostTotal = Math.abs(directExpenses.reduce((sum, t) => sum + calculateTransactionImpact(t, accountMap), 0));
+      const directCostTotal = Math.abs(directExpenses.reduce((sum, t) => sum + calculateTransactionImpact(t, accountMap, currency), 0));
       const directAllocation = item.quantityAtHand > 0 ? directCostTotal / item.quantityAtHand : 0;
 
       // VELOCITY-AWARE OVERHEAD (New)
@@ -598,7 +600,7 @@ export class StrategicEngine {
         : 0;
 
       // ANOMALY ENGINE & CONVERGENCE
-      const purchasePrices = itemTransactions.filter(t => isOutflow(t, accountMap)).map(t => Math.abs(calculateTransactionImpact(t, accountMap)));
+      const purchasePrices = itemTransactions.filter(t => isOutflow(t, accountMap)).map(t => Math.abs(calculateTransactionImpact(t, accountMap, currency)));
       let volatility = 0;
       let convergence = 0; // 1 = perfectly stable prices across sources
       
@@ -653,7 +655,7 @@ export class StrategicEngine {
           indirect: Math.round(indirectAllocation)
         },
         arbitrage: {
-          bestVendor: bestOption?.name || "Market Average",
+          bestVendor: bestOption?.name || shellWords.t('strategicEngine.marketAverage'),
           bestPrice: bestOption?.price || 0,
           worstPrice: worstOption?.price || 0,
           saving: Math.round(potentialSaving)

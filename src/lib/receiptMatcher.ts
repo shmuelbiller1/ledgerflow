@@ -1,4 +1,5 @@
 import { Transaction } from '../types';
+import { importWords } from '../locales/areas/import-words';
 
 export interface ReceiptMatchTarget {
   id: string;
@@ -34,7 +35,7 @@ export function scoreReceiptMatches(
     // Exact amount match (+50 points)
     if (tx.totalAmountCents === receipt.totalAmountCents) {
       points += 50;
-      reasons.push('Exact amount match');
+      reasons.push(importWords.t('receiptMatcher.exactAmountMatch'));
     }
 
     // Date proximity match (+30 points for same day, +20 for within 3 days)
@@ -43,10 +44,10 @@ export function scoreReceiptMatches(
 
     if (diffDays === 0) {
       points += 30;
-      reasons.push('Same date');
+      reasons.push(importWords.t('receiptMatcher.sameDate'));
     } else if (diffDays <= 3) {
       points += 20;
-      reasons.push(`Date within ${Math.round(diffDays)} day(s)`);
+      reasons.push(importWords.t('receiptMatcher.dateWithinDayS', { diffDays: Math.round(diffDays) }));
     }
 
     // Vendor / Description match (+20 points)
@@ -55,7 +56,7 @@ export function scoreReceiptMatches(
 
     if (vendorLower && descLower && (descLower.includes(vendorLower) || vendorLower.includes(descLower))) {
       points += 20;
-      reasons.push('Vendor/Merchant name match');
+      reasons.push(importWords.t('receiptMatcher.vendorMerchantNameMatch'));
     }
 
     const score = Math.min(1.0, points / 100);

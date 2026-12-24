@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertCircle, RefreshCw } from 'lucide-react';
 import { reportClientError } from '../lib/errorTracker';
+import { startupWords } from '../locales/areas/startup';
 
 interface Props {
   children: React.ReactNode;
@@ -40,15 +41,15 @@ export class FallbackBoundary extends React.Component<Props, State> {
             </div>
             
             <div className="space-y-2">
-              <h1 className="text-2xl font-semibold text-[var(--text)] tracking-tight font-display">System Exception Detected</h1>
+              <h1 className="text-2xl font-semibold text-[var(--text)] tracking-tight font-display">{startupWords.t('fallbackBoundary.systemExceptionDetected')}</h1>
               <p className="text-sm font-medium text-[var(--muted)]">
-                The application encountered an unexpected error. Please reload the interface.
+                {startupWords.t('fallbackBoundary.applicationEncounteredUnexpectedErrorPlease')}
               </p>
             </div>
 
             <div className="p-4 bg-[var(--ink)] rounded-xl border border-[var(--line)] text-left overflow-auto max-h-40">
               <code className="text-xs font-mono text-[var(--neg)] break-words">
-                {this.state.error?.message || "Unknown rendering exception"}
+                {this.state.error?.message || startupWords.t('fallbackBoundary.unknownRenderingException')}
               </code>
             </div>
 
@@ -57,7 +58,7 @@ export class FallbackBoundary extends React.Component<Props, State> {
               className="btn-primary flex items-center justify-center gap-2 w-full active:scale-[0.98]"
             >
               <RefreshCw size={16} />
-              Reload Application
+              {startupWords.t('fallbackBoundary.reloadApplication')}
             </button>
           </div>
         </div>

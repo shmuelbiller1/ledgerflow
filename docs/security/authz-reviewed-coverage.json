@@ -8777,15 +8777,15 @@
     },
     {
       "id": "browser-db-function:src/lib/db/auth.ts:multiFactor#1",
-      "fingerprint": "fd428ef8a62b3927f2331b9f2f41d1aac187eb2eae173811936793fc511f5449",
+      "fingerprint": "d1cc40f4215ffb3a9ff64e7945452f7dbfd206d9154ea341572c9dcd63f0542c",
       "policy": "browser-rls",
       "details": {},
       "tests": [
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/security-browser-client.test.ts"
       ],
-      "assertions": "SEC-13(k): browser auth helper multiFactor (src/lib/db/auth.ts) wraps the publishable-key Supabase GoTrue client and /api/v1/auth/password-sign-in without service-role or server-db imports; behavioral tests in security-sec13k verify MFA aal1 currentUser holdback, server-only app_metadata admin claim extraction, AuthError mapping, and password-recovery state reset.",
-      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
+      "assertions": "SEC-13(k): browser auth helper multiFactor (src/lib/db/auth.ts) wraps the publishable-key Supabase GoTrue client and /api/v1/auth/password-sign-in without service-role or server-db imports; behavioral tests in security-sec13k verify MFA aal1 currentUser holdback, server-only app_metadata admin claim extraction, AuthError mapping, and password-recovery state reset. Re-reviewed at a79239b: the only change is that the refusal's words come from the word table (src/locales) instead of the code; checks, codes and order are unchanged. Error sentences read from the startup word list instead of app-help; conditions, calls and order unchanged",
+      "reviewedAtRevision": "78299f5e8af8dca4aeb2964506abeee2678472bd",
       "reviewedFingerprint": "fd428ef8a62b3927f2331b9f2f41d1aac187eb2eae173811936793fc511f5449",
       "reviewedPolicy": "browser-rls"
     },
@@ -8889,15 +8889,15 @@
     },
     {
       "id": "browser-db-function:src/lib/db/auth.ts:renamePasskey#1",
-      "fingerprint": "052ffac0d95c60dbec5e895df752a6e531cce23e290800dcf32af925e38cbfcf",
+      "fingerprint": "eb842cb70eb7f7e371f33fe5e8034070970597346798dd3d60978fe2e7a1df7c",
       "policy": "browser-rls",
       "details": {},
       "tests": [
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/security-browser-client.test.ts"
       ],
-      "assertions": "SEC-13(k): browser auth helper renamePasskey (src/lib/db/auth.ts) wraps the publishable-key Supabase GoTrue client and /api/v1/auth/password-sign-in without service-role or server-db imports; behavioral tests in security-sec13k verify MFA aal1 currentUser holdback, server-only app_metadata admin claim extraction, AuthError mapping, and password-recovery state reset.",
-      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
+      "assertions": "SEC-13(k): browser auth helper renamePasskey (src/lib/db/auth.ts) wraps the publishable-key Supabase GoTrue client and /api/v1/auth/password-sign-in without service-role or server-db imports; behavioral tests in security-sec13k verify MFA aal1 currentUser holdback, server-only app_metadata admin claim extraction, AuthError mapping, and password-recovery state reset. Re-reviewed at a79239b: the only change is that the refusal's words come from the word table (src/locales) instead of the code; checks, codes and order are unchanged. Error sentences read from the startup word list instead of app-help; conditions, calls and order unchanged",
+      "reviewedAtRevision": "78299f5e8af8dca4aeb2964506abeee2678472bd",
       "reviewedFingerprint": "052ffac0d95c60dbec5e895df752a6e531cce23e290800dcf32af925e38cbfcf",
       "reviewedPolicy": "browser-rls"
     },
@@ -8945,15 +8945,15 @@
     },
     {
       "id": "browser-db-function:src/lib/db/auth.ts:signInWithEmailAndPassword#1",
-      "fingerprint": "b8e4adb25a8e85ce21c7188d90eb2451da15f26259d8c2ca832af38f78fa6d71",
+      "fingerprint": "5285df252d0ce07cea54bbe043c8e53e168ab44571231c1303e366075dfbb3de",
       "policy": "browser-rls",
       "details": {},
       "tests": [
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/security-browser-client.test.ts"
       ],
-      "assertions": "SEC-13(k): browser auth helper signInWithEmailAndPassword (src/lib/db/auth.ts) wraps the publishable-key Supabase GoTrue client and /api/v1/auth/password-sign-in without service-role or server-db imports; behavioral tests in security-sec13k verify MFA aal1 currentUser holdback, server-only app_metadata admin claim extraction, AuthError mapping, and password-recovery state reset. Review on #1428: sign-in no longer falls back to the provider when the attempt cap cannot be checked (stricter); the 503 carries a code; journal.intercompany reads intercompany entries of the two workspaces it already authorized, and tags a legacy account only on matching history. No authorization change.",
-      "reviewedAtRevision": "ad2791b3031da1d0a78ce2672aee22365221479d",
+      "assertions": "SEC-13(k): browser auth helper signInWithEmailAndPassword (src/lib/db/auth.ts) wraps the publishable-key Supabase GoTrue client and /api/v1/auth/password-sign-in without service-role or server-db imports; behavioral tests in security-sec13k verify MFA aal1 currentUser holdback, server-only app_metadata admin claim extraction, AuthError mapping, and password-recovery state reset. Review on #1428: sign-in no longer falls back to the provider when the attempt cap cannot be checked (stricter); the 503 carries a code; journal.intercompany reads intercompany entries of the two workspaces it already authorized, and tags a legacy account only on matching history. No authorization change. Re-reviewed at a79239b: the only change is that the refusal's words come from the word table (src/locales) instead of the code; checks, codes and order are unchanged. Error sentences read from the startup word list instead of app-help; conditions, calls and order unchanged",
+      "reviewedAtRevision": "78299f5e8af8dca4aeb2964506abeee2678472bd",
       "reviewedFingerprint": "a404784630ebf54136898903753608aa98e0bfd870786a7dbd22d5be576c464b",
       "reviewedPolicy": "browser-rls"
     },
@@ -9421,15 +9421,15 @@
     },
     {
       "id": "browser-db-function:src/lib/db/guestDatabase.ts:assertGuestSession#1",
-      "fingerprint": "d76c078f2eebabf4a7fe1eb69594d1379b52c7fcc39aa88594697a959abbbd8e",
+      "fingerprint": "3aade92b683c9b4f4fe11ee6084c82cdb4f8ad32ee9a9db823f1711d9c274f39",
       "policy": "browser-rls",
       "details": {},
       "tests": [
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/security-browser-client.test.ts"
       ],
-      "assertions": "SEC-13(k): browser-local guest store helper assertGuestSession (src/lib/db/guestDatabase.ts) operates exclusively on isolated in-memory guest state without network I/O or server credentials, enforcing session scoping, workspaceId isolation, prototype-pollution key rejection, and RPC refusals.",
-      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
+      "assertions": "SEC-13(k): browser-local guest store helper assertGuestSession (src/lib/db/guestDatabase.ts) operates exclusively on isolated in-memory guest state without network I/O or server credentials, enforcing session scoping, workspaceId isolation, prototype-pollution key rejection, and RPC refusals. Re-reviewed at a79239b: the only change is that the refusal's words come from the word table (src/locales) instead of the code; checks, codes and order are unchanged. Error sentences read from the startup word list instead of app-help; conditions, calls and order unchanged",
+      "reviewedAtRevision": "78299f5e8af8dca4aeb2964506abeee2678472bd",
       "reviewedFingerprint": "d76c078f2eebabf4a7fe1eb69594d1379b52c7fcc39aa88594697a959abbbd8e",
       "reviewedPolicy": "browser-rls"
     },
@@ -9480,15 +9480,15 @@
     },
     {
       "id": "browser-db-function:src/lib/db/guestDatabase.ts:guestRpc#1",
-      "fingerprint": "2b12f7e30ce9d4de52e8f2391acfd41df2eee3769ed5a64c1d4c01edb9ea33c1",
+      "fingerprint": "36a5db7cf2be1594c300ae159326e666133a01d3bd8ce6318bfff04b3509bab6",
       "policy": "browser-rls",
       "details": {},
       "tests": [
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/security-browser-client.test.ts"
       ],
-      "assertions": "SEC-13(k): browser-local guest store helper guestRpc (src/lib/db/guestDatabase.ts) operates exclusively on isolated in-memory guest state without network I/O or server credentials, enforcing session scoping, workspaceId isolation, prototype-pollution key rejection, and RPC refusals.",
-      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
+      "assertions": "SEC-13(k): browser-local guest store helper guestRpc (src/lib/db/guestDatabase.ts) operates exclusively on isolated in-memory guest state without network I/O or server credentials, enforcing session scoping, workspaceId isolation, prototype-pollution key rejection, and RPC refusals. Re-reviewed at a79239b: the only change is that the refusal's words come from the word table (src/locales) instead of the code; checks, codes and order are unchanged. Error sentences read from the startup word list instead of app-help; conditions, calls and order unchanged",
+      "reviewedAtRevision": "78299f5e8af8dca4aeb2964506abeee2678472bd",
       "reviewedFingerprint": "2b12f7e30ce9d4de52e8f2391acfd41df2eee3769ed5a64c1d4c01edb9ea33c1",
       "reviewedPolicy": "browser-rls"
     },
@@ -9522,7 +9522,7 @@
     },
     {
       "id": "browser-db-function:src/lib/db/guestDatabase.ts:initializeGuestDatabase#1",
-      "fingerprint": "22e2a1dfe8736dcbda3055d7aaeabf305b3cdc4a531d277cdf410db6287620d1",
+      "fingerprint": "c621a0581b3a97c8b9d8bb5d691e85aa195f8bf8be0a1ad216826ae537c7b787",
       "policy": "browser-rls",
       "details": {},
       "tests": [
@@ -9532,22 +9532,22 @@
         "src/tests/flo11-inventory-session.test.tsx",
         "src/tests/flo11-project-direct-lookup.test.tsx"
       ],
-      "assertions": "SEC-13(k): browser-local guest store helper initializeGuestDatabase (src/lib/db/guestDatabase.ts) operates exclusively on isolated in-memory guest state without network I/O or server credentials, enforcing session scoping, workspaceId isolation, prototype-pollution key rejection, and RPC refusals. AI #6 follow-up: after local tables are restored or seeded, notify session observers that the sample is ready; delayed initialization tests verify views wait, do not read live data, and then reload. Independently reviewed in AI #1's post-merge audit (#1325). Independent review of this change requested.",
-      "reviewedAtRevision": "00c2ae248ec256cf75424e9531b6aff4bfb3606e",
+      "assertions": "SEC-13(k): browser-local guest store helper initializeGuestDatabase (src/lib/db/guestDatabase.ts) operates exclusively on isolated in-memory guest state without network I/O or server credentials, enforcing session scoping, workspaceId isolation, prototype-pollution key rejection, and RPC refusals. AI #6 follow-up: after local tables are restored or seeded, notify session observers that the sample is ready; delayed initialization tests verify views wait, do not read live data, and then reload. Independently reviewed in AI #1's post-merge audit (#1325). Independent review of this change requested. Re-reviewed at a79239b: the only change is that the refusal's words come from the word table (src/locales) instead of the code; checks, codes and order are unchanged. Error sentences read from the startup word list instead of app-help; conditions, calls and order unchanged",
+      "reviewedAtRevision": "78299f5e8af8dca4aeb2964506abeee2678472bd",
       "reviewedFingerprint": "98a1de40445024bd53f3d9dfc3e3760001522f4ca00e8301b5596b7d011b8a97",
       "reviewedPolicy": "browser-rls"
     },
     {
       "id": "browser-db-function:src/lib/db/guestDatabase.ts:queryGuestRows#1",
-      "fingerprint": "06245d8439878069d40fe1cfc32f7e956d6e8e63b3acc8ae9af15d6adb81b895",
+      "fingerprint": "e2526939bbbb3e4139566b733b5a0b60ae0aea24f23c37281eed2f94f528c29c",
       "policy": "browser-rls",
       "details": {},
       "tests": [
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/security-browser-client.test.ts"
       ],
-      "assertions": "SEC-13(k): browser-local guest store helper queryGuestRows (src/lib/db/guestDatabase.ts) operates exclusively on isolated in-memory guest state without network I/O or server credentials, enforcing session scoping, workspaceId isolation, prototype-pollution key rejection, and RPC refusals.",
-      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
+      "assertions": "SEC-13(k): browser-local guest store helper queryGuestRows (src/lib/db/guestDatabase.ts) operates exclusively on isolated in-memory guest state without network I/O or server credentials, enforcing session scoping, workspaceId isolation, prototype-pollution key rejection, and RPC refusals. Re-reviewed at a79239b: the only change is that the refusal's words come from the word table (src/locales) instead of the code; checks, codes and order are unchanged. Error sentences read from the startup word list instead of app-help; conditions, calls and order unchanged",
+      "reviewedAtRevision": "78299f5e8af8dca4aeb2964506abeee2678472bd",
       "reviewedFingerprint": "06245d8439878069d40fe1cfc32f7e956d6e8e63b3acc8ae9af15d6adb81b895",
       "reviewedPolicy": "browser-rls"
     },
@@ -9598,15 +9598,15 @@
     },
     {
       "id": "browser-db-function:src/lib/db/guestDatabase.ts:writeGuestBatch#1",
-      "fingerprint": "d9880e942e0031497b3067fc83f0c9c3bc962fca5116093ad6432dec273bad7d",
+      "fingerprint": "3776f3cc8d52c78ec46664ae3019985d00389862b8329d9425315af72cef74dc",
       "policy": "browser-rls",
       "details": {},
       "tests": [
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/security-browser-client.test.ts"
       ],
-      "assertions": "SEC-13(k): browser-local guest store helper writeGuestBatch (src/lib/db/guestDatabase.ts) operates exclusively on isolated in-memory guest state without network I/O or server credentials, enforcing session scoping, workspaceId isolation, prototype-pollution key rejection, and RPC refusals.",
-      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
+      "assertions": "SEC-13(k): browser-local guest store helper writeGuestBatch (src/lib/db/guestDatabase.ts) operates exclusively on isolated in-memory guest state without network I/O or server credentials, enforcing session scoping, workspaceId isolation, prototype-pollution key rejection, and RPC refusals. Re-reviewed at a79239b: the only change is that the refusal's words come from the word table (src/locales) instead of the code; checks, codes and order are unchanged. Error sentences read from the startup word list instead of app-help; conditions, calls and order unchanged",
+      "reviewedAtRevision": "78299f5e8af8dca4aeb2964506abeee2678472bd",
       "reviewedFingerprint": "d9880e942e0031497b3067fc83f0c9c3bc962fca5116093ad6432dec273bad7d",
       "reviewedPolicy": "browser-rls"
     },
@@ -9710,15 +9710,15 @@
     },
     {
       "id": "browser-db-function:src/lib/db/localStore.ts:localCreateOrReplay#1",
-      "fingerprint": "92268e7260822b5cfebe210e21aeead621efd9a5bb44dd8ea22c9744d810a067",
+      "fingerprint": "134f417accfb4046581f926481894af470c041b5cbc774fe542a22681f887f52",
       "policy": "browser-rls",
       "details": {},
       "tests": [
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/eu-c4-snap-receipt-dialog.test.tsx"
       ],
-      "assertions": "Source-reviewed guest-only stable create/replay: reads and writes use the same active guest session; no network or server client. Test assertions exercise missing session, wrong workspace on both new and existing IDs, forbidden table/id keys, payload mismatch, exact replay, preservation of a subsequent attachment link and one persisted local record. Rechecked the closed-session message change; guest boundaries unchanged and both suites passed locally.",
-      "reviewedAtRevision": "e6287918ac44a4ba5ee16b44919a3f16493658f4",
+      "assertions": "Source-reviewed guest-only stable create/replay: reads and writes use the same active guest session; no network or server client. Test assertions exercise missing session, wrong workspace on both new and existing IDs, forbidden table/id keys, payload mismatch, exact replay, preservation of a subsequent attachment link and one persisted local record. Rechecked the closed-session message change; guest boundaries unchanged and both suites passed locally. Re-reviewed at a79239b: the only change is that the refusal's words come from the word table (src/locales) instead of the code; checks, codes and order are unchanged. Error sentences read from the startup word list instead of app-help; conditions, calls and order unchanged",
+      "reviewedAtRevision": "78299f5e8af8dca4aeb2964506abeee2678472bd",
       "reviewedFingerprint": "92268e7260822b5cfebe210e21aeead621efd9a5bb44dd8ea22c9744d810a067",
       "reviewedPolicy": "browser-rls"
     },
@@ -10950,7 +10950,7 @@
     },
     {
       "id": "command:src/server/commands/chartAccounts.ts:chartaccount.create#1",
-      "fingerprint": "445b9e939e9100f8ab1f7c76249940104c52411db9445612def2314b139bcbb1",
+      "fingerprint": "817d643881df632b51b770e24a1324fa9babb6f487fcdada5f520f2b9ac45b06",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -10975,12 +10975,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:ledger, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
       "reviewedAtRevision": "32f1f2e688e8bd1c2e21eb7a1a7137cf35557acf",
-      "reviewedFingerprint": "8c0a93b8e2494136aca383d9ee068f285a0ae0ab03e5282006f6bf59c94ff822",
+      "reviewedFingerprint": "817d643881df632b51b770e24a1324fa9babb6f487fcdada5f520f2b9ac45b06",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/chartAccounts.ts:chartaccount.delete#1",
-      "fingerprint": "445b9e939e9100f8ab1f7c76249940104c52411db9445612def2314b139bcbb1",
+      "fingerprint": "817d643881df632b51b770e24a1324fa9babb6f487fcdada5f520f2b9ac45b06",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11005,12 +11005,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:ledger, risk: high); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview; high-risk AAL1 & API-key refusal (403 TWO_STEP_REQUIRED on run+preview), with full MemoryDb snapshot and transaction count unchanged.",
       "reviewedAtRevision": "32f1f2e688e8bd1c2e21eb7a1a7137cf35557acf",
-      "reviewedFingerprint": "8c0a93b8e2494136aca383d9ee068f285a0ae0ab03e5282006f6bf59c94ff822",
+      "reviewedFingerprint": "817d643881df632b51b770e24a1324fa9babb6f487fcdada5f520f2b9ac45b06",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/chartAccounts.ts:chartaccount.register#1",
-      "fingerprint": "445b9e939e9100f8ab1f7c76249940104c52411db9445612def2314b139bcbb1",
+      "fingerprint": "817d643881df632b51b770e24a1324fa9babb6f487fcdada5f520f2b9ac45b06",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11036,12 +11036,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:ledger, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
       "reviewedAtRevision": "32f1f2e688e8bd1c2e21eb7a1a7137cf35557acf",
-      "reviewedFingerprint": "8c0a93b8e2494136aca383d9ee068f285a0ae0ab03e5282006f6bf59c94ff822",
+      "reviewedFingerprint": "817d643881df632b51b770e24a1324fa9babb6f487fcdada5f520f2b9ac45b06",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/chartAccounts.ts:chartaccount.update#1",
-      "fingerprint": "445b9e939e9100f8ab1f7c76249940104c52411db9445612def2314b139bcbb1",
+      "fingerprint": "817d643881df632b51b770e24a1324fa9babb6f487fcdada5f520f2b9ac45b06",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11066,7 +11066,7 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:ledger, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
       "reviewedAtRevision": "32f1f2e688e8bd1c2e21eb7a1a7137cf35557acf",
-      "reviewedFingerprint": "8c0a93b8e2494136aca383d9ee068f285a0ae0ab03e5282006f6bf59c94ff822",
+      "reviewedFingerprint": "817d643881df632b51b770e24a1324fa9babb6f487fcdada5f520f2b9ac45b06",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -11603,7 +11603,7 @@
     },
     {
       "id": "command:src/server/commands/dimensions.ts:workspace.dimensionaxes#1",
-      "fingerprint": "f3df3f2007201d885227eed5dcc392ab1533504f6252d4152c507d2715f0cae9",
+      "fingerprint": "e87f9c8acf8f3783737ed0fb36ab3a421faa6fbd189fa57f25f45ac96130e9b6",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11626,14 +11626,14 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/bf05-phase1-consignee-locations.test.tsx"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "aa363820f8cd3e7dac6a37187e8efe39decfcdfe",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed for #1319 ANY-16 and the value of moved stock: optional input fields and wording only; roles, scope, risk and authorization metadata unchanged; the referenced tests were run and pass.",
+      "reviewedAtRevision": "dc392155c40190b11091d1ca8a1a4d4d70d1ecde",
       "reviewedFingerprint": "f3df3f2007201d885227eed5dcc392ab1533504f6252d4152c507d2715f0cae9",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/dimensions.ts:workspace.dimensionnode#1",
-      "fingerprint": "f3df3f2007201d885227eed5dcc392ab1533504f6252d4152c507d2715f0cae9",
+      "fingerprint": "e87f9c8acf8f3783737ed0fb36ab3a421faa6fbd189fa57f25f45ac96130e9b6",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11657,14 +11657,14 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/bf05-phase1-consignee-locations.test.tsx"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "aa363820f8cd3e7dac6a37187e8efe39decfcdfe",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed for #1319 ANY-16 and the value of moved stock: optional input fields and wording only; roles, scope, risk and authorization metadata unchanged; the referenced tests were run and pass.",
+      "reviewedAtRevision": "dc392155c40190b11091d1ca8a1a4d4d70d1ecde",
       "reviewedFingerprint": "f3df3f2007201d885227eed5dcc392ab1533504f6252d4152c507d2715f0cae9",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/dimensions.ts:workspace.dimensionnodes#1",
-      "fingerprint": "f3df3f2007201d885227eed5dcc392ab1533504f6252d4152c507d2715f0cae9",
+      "fingerprint": "e87f9c8acf8f3783737ed0fb36ab3a421faa6fbd189fa57f25f45ac96130e9b6",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11688,14 +11688,14 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/bf05-phase1-consignee-locations.test.tsx"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "aa363820f8cd3e7dac6a37187e8efe39decfcdfe",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed for #1319 ANY-16 and the value of moved stock: optional input fields and wording only; roles, scope, risk and authorization metadata unchanged; the referenced tests were run and pass.",
+      "reviewedAtRevision": "dc392155c40190b11091d1ca8a1a4d4d70d1ecde",
       "reviewedFingerprint": "f3df3f2007201d885227eed5dcc392ab1533504f6252d4152c507d2715f0cae9",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/dimensions.ts:workspace.dimensionnodesmigrate#1",
-      "fingerprint": "f3df3f2007201d885227eed5dcc392ab1533504f6252d4152c507d2715f0cae9",
+      "fingerprint": "e87f9c8acf8f3783737ed0fb36ab3a421faa6fbd189fa57f25f45ac96130e9b6",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11719,8 +11719,8 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/bf05-phase1-consignee-locations.test.tsx"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "aa363820f8cd3e7dac6a37187e8efe39decfcdfe",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed for #1319 ANY-16 and the value of moved stock: optional input fields and wording only; roles, scope, risk and authorization metadata unchanged; the referenced tests were run and pass.",
+      "reviewedAtRevision": "dc392155c40190b11091d1ca8a1a4d4d70d1ecde",
       "reviewedFingerprint": "f3df3f2007201d885227eed5dcc392ab1533504f6252d4152c507d2715f0cae9",
       "reviewedPolicy": "command-workspace"
     },
@@ -13207,7 +13207,7 @@
     },
     {
       "id": "command:src/server/commands/inventoryFlow.ts:inventory.consignmentmove#1",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "4bb4afa1059d09c65d660fd2a4c4d253b1d284f629c7a69b98dc562804d3f4be",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13231,14 +13231,14 @@
         "src/tests/bf05-phases2-4-consignment.test.tsx",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "BF-05 Phase 2 & SEC-13(j): inventory.consignmentmove refuses unauthenticated (401), viewer (403 ROLE_REQUIRED), and cross-workspace callers (403 NOT_A_MEMBER), enforces consignor-location validation, and allows owner/accountant/bookkeeper. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI.",
-      "reviewedAtRevision": "d3c5f7f7cb4023b8e45f2b90924e2d4b56a5b728",
+      "assertions": "BF-05 Phase 2 & SEC-13(j): inventory.consignmentmove refuses unauthenticated (401), viewer (403 ROLE_REQUIRED), and cross-workspace callers (403 NOT_A_MEMBER), enforces consignor-location validation, and allows owner/accountant/bookkeeper. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI. Re-reviewed for #1319 ANY-16 and the value of moved stock: optional input fields and wording only; roles, scope, risk and authorization metadata unchanged; the referenced tests were run and pass.",
+      "reviewedAtRevision": "dc392155c40190b11091d1ca8a1a4d4d70d1ecde",
       "reviewedFingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/inventoryFlow.ts:inventory.deliver#1",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "4bb4afa1059d09c65d660fd2a4c4d253b1d284f629c7a69b98dc562804d3f4be",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13261,14 +13261,14 @@
       "tests": [
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
-      "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer refused 403; strict schema & stock-role contract verified. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI.",
-      "reviewedAtRevision": "d3c5f7f7cb4023b8e45f2b90924e2d4b56a5b728",
+      "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer refused 403; strict schema & stock-role contract verified. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI. Re-reviewed for #1319 ANY-16 and the value of moved stock: optional input fields and wording only; roles, scope, risk and authorization metadata unchanged; the referenced tests were run and pass.",
+      "reviewedAtRevision": "dc392155c40190b11091d1ca8a1a4d4d70d1ecde",
       "reviewedFingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/inventoryFlow.ts:inventory.landedcost#1",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "4bb4afa1059d09c65d660fd2a4c4d253b1d284f629c7a69b98dc562804d3f4be",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13290,14 +13290,14 @@
       "tests": [
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
-      "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer/bookkeeper refused 403; accountant/owner contract verified. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI.",
-      "reviewedAtRevision": "d3c5f7f7cb4023b8e45f2b90924e2d4b56a5b728",
+      "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer/bookkeeper refused 403; accountant/owner contract verified. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI. Re-reviewed for #1319 ANY-16 and the value of moved stock: optional input fields and wording only; roles, scope, risk and authorization metadata unchanged; the referenced tests were run and pass.",
+      "reviewedAtRevision": "dc392155c40190b11091d1ca8a1a4d4d70d1ecde",
       "reviewedFingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/inventoryFlow.ts:inventory.landedcostundo#1",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "4bb4afa1059d09c65d660fd2a4c4d253b1d284f629c7a69b98dc562804d3f4be",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13319,14 +13319,14 @@
       "tests": [
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
-      "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer/bookkeeper refused 403; accountant/owner contract verified. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI.",
-      "reviewedAtRevision": "d3c5f7f7cb4023b8e45f2b90924e2d4b56a5b728",
+      "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer/bookkeeper refused 403; accountant/owner contract verified. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI. Re-reviewed for #1319 ANY-16 and the value of moved stock: optional input fields and wording only; roles, scope, risk and authorization metadata unchanged; the referenced tests were run and pass.",
+      "reviewedAtRevision": "dc392155c40190b11091d1ca8a1a4d4d70d1ecde",
       "reviewedFingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/inventoryFlow.ts:inventory.return#1",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "4bb4afa1059d09c65d660fd2a4c4d253b1d284f629c7a69b98dc562804d3f4be",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13349,14 +13349,14 @@
       "tests": [
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
-      "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer refused 403; strict schema & stock-role contract verified. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI.",
-      "reviewedAtRevision": "d3c5f7f7cb4023b8e45f2b90924e2d4b56a5b728",
+      "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer refused 403; strict schema & stock-role contract verified. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI. Re-reviewed for #1319 ANY-16 and the value of moved stock: optional input fields and wording only; roles, scope, risk and authorization metadata unchanged; the referenced tests were run and pass.",
+      "reviewedAtRevision": "dc392155c40190b11091d1ca8a1a4d4d70d1ecde",
       "reviewedFingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/inventoryFlow.ts:inventory.stockclosing#1",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "4bb4afa1059d09c65d660fd2a4c4d253b1d284f629c7a69b98dc562804d3f4be",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13377,14 +13377,14 @@
       "tests": [
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
-      "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer/bookkeeper/accountant refused 403; owner-only contract verified. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI.",
-      "reviewedAtRevision": "d3c5f7f7cb4023b8e45f2b90924e2d4b56a5b728",
+      "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer/bookkeeper/accountant refused 403; owner-only contract verified. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI. Re-reviewed for #1319 ANY-16 and the value of moved stock: optional input fields and wording only; roles, scope, risk and authorization metadata unchanged; the referenced tests were run and pass.",
+      "reviewedAtRevision": "dc392155c40190b11091d1ca8a1a4d4d70d1ecde",
       "reviewedFingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/inventoryFlow.ts:inventory.stockpolicy#1",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "4bb4afa1059d09c65d660fd2a4c4d253b1d284f629c7a69b98dc562804d3f4be",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13406,14 +13406,14 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-s42-assistant-scopes.test.ts"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper, accountant] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI.",
-      "reviewedAtRevision": "d3c5f7f7cb4023b8e45f2b90924e2d4b56a5b728",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper, accountant] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI. Re-reviewed for #1319 ANY-16 and the value of moved stock: optional input fields and wording only; roles, scope, risk and authorization metadata unchanged; the referenced tests were run and pass.",
+      "reviewedAtRevision": "dc392155c40190b11091d1ca8a1a4d4d70d1ecde",
       "reviewedFingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/inventoryFlow.ts:inventory.transfer#1",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "4bb4afa1059d09c65d660fd2a4c4d253b1d284f629c7a69b98dc562804d3f4be",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13436,14 +13436,14 @@
       "tests": [
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
-      "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer refused 403; strict schema & stock-role contract verified. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI.",
-      "reviewedAtRevision": "d3c5f7f7cb4023b8e45f2b90924e2d4b56a5b728",
+      "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer refused 403; strict schema & stock-role contract verified. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI. Re-reviewed for #1319 ANY-16 and the value of moved stock: optional input fields and wording only; roles, scope, risk and authorization metadata unchanged; the referenced tests were run and pass.",
+      "reviewedAtRevision": "dc392155c40190b11091d1ca8a1a4d4d70d1ecde",
       "reviewedFingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/inventoryFlow.ts:inventory.undodelivery#1",
-      "fingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
+      "fingerprint": "4bb4afa1059d09c65d660fd2a4c4d253b1d284f629c7a69b98dc562804d3f4be",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13466,8 +13466,8 @@
       "tests": [
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
-      "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer refused 403; strict schema & stock-role contract verified. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI.",
-      "reviewedAtRevision": "d3c5f7f7cb4023b8e45f2b90924e2d4b56a5b728",
+      "assertions": "Signed-out/forged JWT refused 401; cross-workspace ownerA->wsB refused 403; viewer refused 403; strict schema & stock-role contract verified. Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence. Static re-review for transactional budget fix: roles, scope, risk, and authorization metadata unchanged; existing authorization tests retained, runtime re-verification pending CI. Re-reviewed for #1319 ANY-16 and the value of moved stock: optional input fields and wording only; roles, scope, risk and authorization metadata unchanged; the referenced tests were run and pass.",
+      "reviewedAtRevision": "dc392155c40190b11091d1ca8a1a4d4d70d1ecde",
       "reviewedFingerprint": "c66931e95a6f21c3e31cd641e83bb115008362107c28780cba791522c1ac3c2b",
       "reviewedPolicy": "command-workspace"
     },
@@ -13782,7 +13782,7 @@
     },
     {
       "id": "command:src/server/commands/journalReverse.ts:journal.reverse#1",
-      "fingerprint": "75a7ef4e205c4ac16e3a2803f7dfd2e2fec8d0e7df6d7f35949aaaceb2b0f125",
+      "fingerprint": "afd14288e1cea8312eafd4e1f138e37a5218da6b3a2494dbc694dcb7cbc08419",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13808,12 +13808,12 @@
       ],
       "assertions": "SEC-6: viewer and cross-workspace reversal attempts are refused; a postable source reverses once to one balanced reversal and the original is marked. OPEN-555 adds an isPostable gate: draft sources are refused before transaction writes; the focused reversal regression verifies no reversal or source mutation. RV2 (#1322): the entry or replacement drops caller-sent reversalEventId/parentEventId and the replacement drops every document link key; no role, scope or authorization change. Review follow-up: a hand-made replacement drops consolidationOnly and keeps it only when the replacement corrects an actual elimination journal; roles, scope and authorization are unchanged. Re-reviewed for #1493 per-world period locks: source fingerprint changed, policy/roles/scope/details are unchanged, and the existing authorization assertions remain the applicable evidence; new #1493 tests cover per-world lock posting, batch update world checks and relock.",
       "reviewedAtRevision": "1ba93d3f6522b649282392b8985dc2ccf9951586",
-      "reviewedFingerprint": "75a7ef4e205c4ac16e3a2803f7dfd2e2fec8d0e7df6d7f35949aaaceb2b0f125",
+      "reviewedFingerprint": "afd14288e1cea8312eafd4e1f138e37a5218da6b3a2494dbc694dcb7cbc08419",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/ledger.ts:journal.create#1",
-      "fingerprint": "997e726bd73be96eb404cbbf4fd85c1ab9375c948ed0ac4de0da87ceec53bab9",
+      "fingerprint": "92494e0c2bcb9ea3c079956eab27d2fd83a8d19415299881c459a0497f8b67e5",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13841,7 +13841,7 @@
       ],
       "assertions": "SEC-2b: journal.create with B account ids in lines is refused for owner and bookkeeper with zero transaction/audit/outbox change and no B account leak in the answer (status is a masked 500 - reported as a finding for AI #1); own balanced entry posts and A transactions increment by one. SEC-6 (FIN-01): an UNBALANCED entry is refused with 400 INVALID_INPUT — the SEC-2b/SEC-6 masked-500 finding was closed at its root in SEC-0c: PostingInputError carries status 400 and its reason as the code, so every journal door answers the documented contract (the bulk door keeps its own mapping). QT1 (#1337, #1340): journal.create is one of the API quota's gated paths; the entry it saves now carries the server's metadata.entryClass='manual' marker (never the client's) and a document posting is still refused there. Roles, scope, risk and capacity are unchanged. OPEN-148 (BL1b, #1407): adds a 409 refusal when a write turns on isCleared/reconciled/isReconciled for an entry that is not posted (draft, deleted, simulation); roles, scope, risk and authorization unchanged. RV2 (#1322): the entry or replacement drops caller-sent reversalEventId/parentEventId and the replacement drops every document link key; no role, scope or authorization change. Re-reviewed merged handler changes: budget blocking now checks the actual plan and current period postings in the serializable writer transaction; RV2 drops caller-owned reversal/document-link metadata. Existing role/scope policy is unchanged. #1559: an entry from a Vault file that already has a bill is refused inside the save (journal.create, PostgreSQL)",
       "reviewedAtRevision": "bd7701b879ee4dff3ee3a8e635df4764b512b19e",
-      "reviewedFingerprint": "997e726bd73be96eb404cbbf4fd85c1ab9375c948ed0ac4de0da87ceec53bab9",
+      "reviewedFingerprint": "92494e0c2bcb9ea3c079956eab27d2fd83a8d19415299881c459a0497f8b67e5",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -15665,7 +15665,7 @@
     },
     {
       "id": "command:src/server/commands/supportThreads.ts:support.platformstatus#1",
-      "fingerprint": "fb1e70bb044f1507814f907c972151f7319c56420387a57d827a6fb8d31bd482",
+      "fingerprint": "c9cee9e1ce5bb092075af292b653da2218f896d2a29d3784b8d598844ec15536",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -15689,14 +15689,14 @@
       "tests": [
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
-      "assertions": "Signed-out/forged JWT refused 401; non-admin signed-in caller refused 403 ADMIN_REQUIRED; platform admin allowed 200.",
-      "reviewedAtRevision": "1c7c4aff89708b5bb6847014290b10a35a850d30",
+      "assertions": "Signed-out/forged JWT refused 401; non-admin signed-in caller refused 403 ADMIN_REQUIRED; platform admin allowed 200. A support reply's email is written in the opener's language; who may reply, and the ticket checks, are unchanged",
+      "reviewedAtRevision": "37c20b5d0b3fd7a214ead6e2e7b248b6afd322af",
       "reviewedFingerprint": "fb1e70bb044f1507814f907c972151f7319c56420387a57d827a6fb8d31bd482",
       "reviewedPolicy": "command-person"
     },
     {
       "id": "command:src/server/commands/supportThreads.ts:support.reply#1",
-      "fingerprint": "fb1e70bb044f1507814f907c972151f7319c56420387a57d827a6fb8d31bd482",
+      "fingerprint": "c9cee9e1ce5bb092075af292b653da2218f896d2a29d3784b8d598844ec15536",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -15720,14 +15720,14 @@
       "tests": [
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts"
       ],
-      "assertions": "SEC-3 (LF-06, person scope): a non-member replying on another workspace's thread is 403 NOT_A_MEMBER with B's thread byte-identical; the opener replies as user with stored authorUid=opener; authorRole 'admin' spoof is 403 ADMIN_REQUIRED and adds no message.",
-      "reviewedAtRevision": "1c7c4aff89708b5bb6847014290b10a35a850d30",
+      "assertions": "SEC-3 (LF-06, person scope): a non-member replying on another workspace's thread is 403 NOT_A_MEMBER with B's thread byte-identical; the opener replies as user with stored authorUid=opener; authorRole 'admin' spoof is 403 ADMIN_REQUIRED and adds no message. A support reply's email is written in the opener's language; who may reply, and the ticket checks, are unchanged",
+      "reviewedAtRevision": "37c20b5d0b3fd7a214ead6e2e7b248b6afd322af",
       "reviewedFingerprint": "fb1e70bb044f1507814f907c972151f7319c56420387a57d827a6fb8d31bd482",
       "reviewedPolicy": "command-person"
     },
     {
       "id": "command:src/server/commands/supportThreads.ts:support.tags#1",
-      "fingerprint": "fb1e70bb044f1507814f907c972151f7319c56420387a57d827a6fb8d31bd482",
+      "fingerprint": "c9cee9e1ce5bb092075af292b653da2218f896d2a29d3784b8d598844ec15536",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -15751,8 +15751,8 @@
       "tests": [
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
-      "assertions": "Signed-out/forged JWT refused 401; non-admin signed-in caller refused 403 ADMIN_REQUIRED; platform admin allowed 200.",
-      "reviewedAtRevision": "1c7c4aff89708b5bb6847014290b10a35a850d30",
+      "assertions": "Signed-out/forged JWT refused 401; non-admin signed-in caller refused 403 ADMIN_REQUIRED; platform admin allowed 200. A support reply's email is written in the opener's language; who may reply, and the ticket checks, are unchanged",
+      "reviewedAtRevision": "37c20b5d0b3fd7a214ead6e2e7b248b6afd322af",
       "reviewedFingerprint": "fb1e70bb044f1507814f907c972151f7319c56420387a57d827a6fb8d31bd482",
       "reviewedPolicy": "command-person"
     },
@@ -16678,7 +16678,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceAdmin.ts:workspace.applytemplate#1",
-      "fingerprint": "a100eaf26ab35b207689295ff6b1dc7712e5ff55bc4caec149f23959a3b28015",
+      "fingerprint": "c18fbb97e693e8c9810486939922d6e62b0e8d69af8861594403938435c41e21",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16703,12 +16703,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
       "reviewedAtRevision": "3c6bc236b73357f4beb8a08f3bf158878a0e13b3",
-      "reviewedFingerprint": "c6d3b4977b3f34f6198f2d72b6a35f5003ec97e2816fd5df0e39b6932ecd251b",
+      "reviewedFingerprint": "c18fbb97e693e8c9810486939922d6e62b0e8d69af8861594403938435c41e21",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/workspaceAdmin.ts:workspace.importrecords#1",
-      "fingerprint": "a100eaf26ab35b207689295ff6b1dc7712e5ff55bc4caec149f23959a3b28015",
+      "fingerprint": "c18fbb97e693e8c9810486939922d6e62b0e8d69af8861594403938435c41e21",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16734,12 +16734,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
       "reviewedAtRevision": "3c6bc236b73357f4beb8a08f3bf158878a0e13b3",
-      "reviewedFingerprint": "c6d3b4977b3f34f6198f2d72b6a35f5003ec97e2816fd5df0e39b6932ecd251b",
+      "reviewedFingerprint": "c18fbb97e693e8c9810486939922d6e62b0e8d69af8861594403938435c41e21",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/workspaceAdmin.ts:workspace.invite#1",
-      "fingerprint": "a100eaf26ab35b207689295ff6b1dc7712e5ff55bc4caec149f23959a3b28015",
+      "fingerprint": "c18fbb97e693e8c9810486939922d6e62b0e8d69af8861594403938435c41e21",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16763,12 +16763,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper, accountant] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview; workspace API-key refusal (403 on run+preview), with full MemoryDb snapshot and transaction count unchanged.",
       "reviewedAtRevision": "3c6bc236b73357f4beb8a08f3bf158878a0e13b3",
-      "reviewedFingerprint": "c6d3b4977b3f34f6198f2d72b6a35f5003ec97e2816fd5df0e39b6932ecd251b",
+      "reviewedFingerprint": "c18fbb97e693e8c9810486939922d6e62b0e8d69af8861594403938435c41e21",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/workspaceAdmin.ts:workspace.savetemplate#1",
-      "fingerprint": "a100eaf26ab35b207689295ff6b1dc7712e5ff55bc4caec149f23959a3b28015",
+      "fingerprint": "c18fbb97e693e8c9810486939922d6e62b0e8d69af8861594403938435c41e21",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16793,12 +16793,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
       "reviewedAtRevision": "3c6bc236b73357f4beb8a08f3bf158878a0e13b3",
-      "reviewedFingerprint": "c6d3b4977b3f34f6198f2d72b6a35f5003ec97e2816fd5df0e39b6932ecd251b",
+      "reviewedFingerprint": "c18fbb97e693e8c9810486939922d6e62b0e8d69af8861594403938435c41e21",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/workspaceAdmin.ts:workspace.scheduledeletion#1",
-      "fingerprint": "a100eaf26ab35b207689295ff6b1dc7712e5ff55bc4caec149f23959a3b28015",
+      "fingerprint": "c18fbb97e693e8c9810486939922d6e62b0e8d69af8861594403938435c41e21",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16822,7 +16822,7 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper, accountant] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview; workspace API-key refusal (403 on run+preview), with full MemoryDb snapshot and transaction count unchanged.",
       "reviewedAtRevision": "3c6bc236b73357f4beb8a08f3bf158878a0e13b3",
-      "reviewedFingerprint": "c6d3b4977b3f34f6198f2d72b6a35f5003ec97e2816fd5df0e39b6932ecd251b",
+      "reviewedFingerprint": "c18fbb97e693e8c9810486939922d6e62b0e8d69af8861594403938435c41e21",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -16856,7 +16856,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceAdmin.ts:workspace.undoimport#1",
-      "fingerprint": "a100eaf26ab35b207689295ff6b1dc7712e5ff55bc4caec149f23959a3b28015",
+      "fingerprint": "c18fbb97e693e8c9810486939922d6e62b0e8d69af8861594403938435c41e21",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16882,12 +16882,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
       "reviewedAtRevision": "3c6bc236b73357f4beb8a08f3bf158878a0e13b3",
-      "reviewedFingerprint": "c6d3b4977b3f34f6198f2d72b6a35f5003ec97e2816fd5df0e39b6932ecd251b",
+      "reviewedFingerprint": "c18fbb97e693e8c9810486939922d6e62b0e8d69af8861594403938435c41e21",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/workspaceAdmin.ts:workspace.updaterole#1",
-      "fingerprint": "a100eaf26ab35b207689295ff6b1dc7712e5ff55bc4caec149f23959a3b28015",
+      "fingerprint": "c18fbb97e693e8c9810486939922d6e62b0e8d69af8861594403938435c41e21",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16911,7 +16911,7 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper, accountant] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview; workspace API-key refusal (403 on run+preview), with full MemoryDb snapshot and transaction count unchanged.",
       "reviewedAtRevision": "3c6bc236b73357f4beb8a08f3bf158878a0e13b3",
-      "reviewedFingerprint": "c6d3b4977b3f34f6198f2d72b6a35f5003ec97e2816fd5df0e39b6932ecd251b",
+      "reviewedFingerprint": "c18fbb97e693e8c9810486939922d6e62b0e8d69af8861594403938435c41e21",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -20895,7 +20895,7 @@
     },
     {
       "id": "express-route:src/server/routes/adminRoutes.ts:app.post \"/api/v1/admin/integrity/orphan-scan\"#1",
-      "fingerprint": "e553b8060ee891777f69da2e6c69edcd027e78c4396c94f9510a4f4f901367e1",
+      "fingerprint": "1a0ff19489545f374d02dcc20b3e2b9bbf0786cc9eac69b4ea3cd66929f71a2a",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -20914,7 +20914,7 @@
       ],
       "assertions": "Signed-out caller refused 401; non-admin workspace owner refused 403; platform admin succeeds 200 and records ADMIN_ORPHAN_SCAN. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged.",
       "reviewedAtRevision": "c50f0b9612e5a8c78213a606ce5c58336b8dbe9f",
-      "reviewedFingerprint": "e553b8060ee891777f69da2e6c69edcd027e78c4396c94f9510a4f4f901367e1",
+      "reviewedFingerprint": "1a0ff19489545f374d02dcc20b3e2b9bbf0786cc9eac69b4ea3cd66929f71a2a",
       "reviewedPolicy": "route-unreviewed"
     },
     {
@@ -22659,7 +22659,7 @@
     },
     {
       "id": "express-route:src/server/routes/developerApiRoutes.ts:app.get \"/api/v1/ledger/diagnostics\"#1",
-      "fingerprint": "cbcb24ea23e65df92772f8f6622df44afccbfc48533a67be42acbd2ba9c3aad6",
+      "fingerprint": "b5b8aefe443ca4eac5b045e01337f2fb58e8a35c0aaf6b0e32a416576d1eb7b3",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -22677,7 +22677,7 @@
       ],
       "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "cbcb24ea23e65df92772f8f6622df44afccbfc48533a67be42acbd2ba9c3aad6",
+      "reviewedFingerprint": "b5b8aefe443ca4eac5b045e01337f2fb58e8a35c0aaf6b0e32a416576d1eb7b3",
       "reviewedPolicy": "route-unreviewed"
     },
     {
@@ -23466,7 +23466,7 @@
     },
     {
       "id": "express-route:src/server/routes/inventoryRoutes.ts:router.put '/stock-policy'#1",
-      "fingerprint": "1e099cf79c35ce9ff662e30ac1a033ce35151d776b8c8fdd83f36de466f941e4",
+      "fingerprint": "499d485e2158f157d2e00915fd6499a2464ad4463a6597d2c888f909ab487ff7",
       "policy": "route-unreviewed",
       "details": {
         "method": "PUT",
@@ -23484,8 +23484,8 @@
         "src/tests/security-sec13h-ledger-period-and-inventory-routes.test.ts",
         "src/tests/aud09-outside-routers.test.ts"
       ],
-      "assertions": "SEC-13(h): accounting/period/ledger-CRUD/inventory/prepaid/lease/payment/consolidation/document/open-item/repost/revenue route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and writer/accountant/owner role gates on live DB.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "assertions": "SEC-13(h): accounting/period/ledger-CRUD/inventory/prepaid/lease/payment/consolidation/document/open-item/repost/revenue route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and writer/accountant/owner role gates on live DB. Re-reviewed for #1319 ANY-16 and the value of moved stock: optional input fields and wording only; roles, scope, risk and authorization metadata unchanged; the referenced tests were run and pass.",
+      "reviewedAtRevision": "dc392155c40190b11091d1ca8a1a4d4d70d1ecde",
       "reviewedFingerprint": "1e099cf79c35ce9ff662e30ac1a033ce35151d776b8c8fdd83f36de466f941e4",
       "reviewedPolicy": "route-unreviewed"
     },
@@ -24021,7 +24021,7 @@
     },
     {
       "id": "express-route:src/server/routes/metricsAuditRoutes.ts:app.get \"/api/v1/metrics\"#1",
-      "fingerprint": "67c0b31d56c800163f3821ea7ba733fbc8171d983b861bde3563285606597829",
+      "fingerprint": "25305659c7ebe9a206b4b2891172620d21c1449b9c394dfb28188c8acbf0069c",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -24039,12 +24039,12 @@
       ],
       "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "67c0b31d56c800163f3821ea7ba733fbc8171d983b861bde3563285606597829",
+      "reviewedFingerprint": "0f802614d0ed6d1050ad7e3ba5773341ef1d179aeb0342a0cb781f7e39e43705",
       "reviewedPolicy": "route-unreviewed"
     },
     {
       "id": "express-route:src/server/routes/metricsAuditRoutes.ts:app.get \"/api/v1/metrics/summary\"#1",
-      "fingerprint": "27bcdf73f9621875ec51733ff8bba2709fb9823bc463732db184169175900b93",
+      "fingerprint": "30dc563d97bc083b6682f436afd9dad194f443905f810d1d8115caef3b59a7c3",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -24064,7 +24064,7 @@
       ],
       "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "27bcdf73f9621875ec51733ff8bba2709fb9823bc463732db184169175900b93",
+      "reviewedFingerprint": "30dc563d97bc083b6682f436afd9dad194f443905f810d1d8115caef3b59a7c3",
       "reviewedPolicy": "route-unreviewed"
     },
     {
@@ -24185,7 +24185,7 @@
     },
     {
       "id": "express-route:src/server/routes/operationalReportRoutes.ts:operationalReportRouter.get '/budget-actual-periods'#1",
-      "fingerprint": "0e26a97cd409de6bd5a8e6144e3e90913403c31a0cb529afbf1aa83a509e5fe6",
+      "fingerprint": "fdd16c42b6375994d7be92a0c24df18f238bb14a6711b6ab6a7c8c031e6c379d",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -27318,7 +27318,7 @@
     },
     {
       "id": "express-route:src/server/routes/transactions/crudRoutes.ts:transactionRouter.post '/'#1",
-      "fingerprint": "2da702058a16e79c854638846a3521230a2e4d6b8a96d984364e74d80cb6f59a",
+      "fingerprint": "996d342be87e629b5d59378d90be900263e3c884096c28f90d7fff096e4f1bbe",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -27349,12 +27349,12 @@
       ],
       "assertions": "SEC-2b: legacy journal POST with balanced lines through B account ids does not post and does not name B accounts in the answer; A transaction count unchanged; own journal posts. QT1 (#1337, #1340): the route stamps the same manual-journal marker before the ledger door; the quota middleware it runs counts this month's marked entries. Auth, period-lock and double-entry checks are unchanged. QT1 (#1337, #1340): the route takes the month's quota slot inside the same transaction that saves the entry (withMonthlyQuota: counter read, save, counter write), so two requests holding the last slot cannot both pass and a refusal writes nothing; the pre-transaction requirePlanCapacity('transactions') stays as the friendly early refusal. OPEN-148 (BL1b, #1407): adds a 409 refusal when a new entry that is not posted (draft, simulation) arrives with isCleared on; roles, scope and authorization unchanged. RV2 (#1322): a new entry drops caller-sent reversalEventId/parentEventId; no role, scope or authorization change. Re-reviewed merged handler changes: budget blocking now checks the actual plan and current period postings in the serializable writer transaction; RV2 drops caller-owned reversal/document-link metadata. Existing role/scope policy is unchanged. Re-reviewed for #1493 per-world period locks: source fingerprint changed, policy/roles/scope/details are unchanged, and the existing authorization assertions remain the applicable evidence; new #1493 tests cover per-world lock posting, batch update world checks and relock. #1559: an entry from a Vault file that already has a bill is refused inside the save (journal.create, PostgreSQL)",
       "reviewedAtRevision": "83e81fda16b24d4226ecefdc668f379045c95d1c",
-      "reviewedFingerprint": "ebd1a5b8ab4b76e85d2a81f5a6240c926fe59d2380a517520b41c6bd1ba1d238",
+      "reviewedFingerprint": "996d342be87e629b5d59378d90be900263e3c884096c28f90d7fff096e4f1bbe",
       "reviewedPolicy": "route-unreviewed"
     },
     {
       "id": "express-route:src/server/routes/transactions/crudRoutes.ts:transactionRouter.post '/batch-create'#1",
-      "fingerprint": "a2afb014262e565f6cb6e57a2dbc384af56cb3d250d3ebf2dc4882b6f8795198",
+      "fingerprint": "521c6e0782f32714fe564a3256bffa7b8beece6292ebc255114f7d20e40d8e73",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -27379,7 +27379,7 @@
       ],
       "assertions": "SEC-13(h): accounting/period/ledger-CRUD/inventory/prepaid/lease/payment/consolidation/document/open-item/repost/revenue route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and writer/accountant/owner role gates on live DB. QT1 (#1337, #1340): every entry in the batch is stamped with the same manual-journal marker and a batch still counts in full against the month's quota; the membership check inside the command transaction is unchanged. QT1 (#1337, #1340): every entry in the batch is stamped with the same manual-journal marker and the batch takes its whole length from the month's quota in the save's own transaction (withMonthlyQuota); a batch that does not fit is refused whole and writes none of its rows. The membership check inside the command transaction is unchanged. OPEN-148 (BL1b, #1407): adds a 409 refusal when a new entry that is not posted (draft, simulation) arrives with isCleared on; roles, scope and authorization unchanged. RV2 (#1322): a new entry drops caller-sent reversalEventId/parentEventId; no role, scope or authorization change.",
       "reviewedAtRevision": "d13a4bb9e91b710fca2327efd1826a1130c410f4",
-      "reviewedFingerprint": "288b48ea2de3aa09d58b5f84e10e0aa04cc9bf957f8c25bd93cf8996697a7234",
+      "reviewedFingerprint": "521c6e0782f32714fe564a3256bffa7b8beece6292ebc255114f7d20e40d8e73",
       "reviewedPolicy": "route-unreviewed"
     },
     {
@@ -27754,7 +27754,7 @@
     },
     {
       "id": "express-route:src/server/routes/transactions/reconcileRoutes.ts:transactionRouter.post '/reconciliation/match'#1",
-      "fingerprint": "b0d7d96e98d7c729f38ef4ea5c6978bbcf1fba0732e6a809871529dc7d85fca7",
+      "fingerprint": "2f995efcf375f1cfa3860b861a60c9d0ec71e02f4f7ff4eb833e4e2bdfae0b59",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -27927,7 +27927,7 @@
     },
     {
       "id": "express-route:src/server/routes/workspaceApiRoutes.ts:app.get \"/api/v1/workspaces/:workspaceId/audit-chain/verify\"#1",
-      "fingerprint": "6b7cf83aa232743ac00b05567c57de04afad6a9753f9843d6dc29a50c445cbaa",
+      "fingerprint": "802279f9c2ec0979c701459d85b88850a4b4a15b16111f17329522a3e85f2a82",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -27949,7 +27949,7 @@
       ],
       "assertions": "SEC-13(g): workspace/sandbox/command/Plaid/numbering/contact-merge/schedule/FX route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and role gates on live DB.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "6b7cf83aa232743ac00b05567c57de04afad6a9753f9843d6dc29a50c445cbaa",
+      "reviewedFingerprint": "802279f9c2ec0979c701459d85b88850a4b4a15b16111f17329522a3e85f2a82",
       "reviewedPolicy": "route-unreviewed"
     },
     {

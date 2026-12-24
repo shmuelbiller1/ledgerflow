@@ -23,7 +23,7 @@ export type ActivityByMonth = Record<string, MonthActivity>;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Folds the postable entries dated `from`…`to` (book dates, both included) into activity per month. */
-export function activityByMonth(entries: Transaction[], from: string, to: string): ActivityByMonth {
+export function activityByMonth(entries: Transaction[], from: string, to: string, homeCurrency: string | undefined): ActivityByMonth {
   const out: ActivityByMonth = {};
   for (const tx of entries) {
     if (!tx || typeof tx !== 'object' || !isPostable(tx)) continue;
@@ -34,7 +34,7 @@ export function activityByMonth(entries: Transaction[], from: string, to: string
     let sum = 0;
     for (const line of tx.lines || []) {
       if (!line) continue;
-      const cents = lineAmount(line, tx);
+      const cents = lineAmount(line, tx, homeCurrency);
       sum += cents;
       if (typeof line.accountId !== 'string') continue;
       const a = month.accounts[line.accountId] ||= { net: 0, debits: 0, credits: 0 };
@@ -102,7 +102,7 @@ export interface PreviewLock {
   today: string;
 }
 
-export function withoutReplacedPostings(entries: Transaction[], id: string, history: Transaction[] = entries, lock?: PreviewLock): Transaction[] {
+export function withoutReplacedPostings(entries: Transaction[], id: string, history: Transaction[], lock: PreviewLock | undefined, homeCurrency: string | undefined): Transaction[] {
   const replaced = replacedPostingIds(history, id);
   if (!replaced.size) return entries;
   const kept = entries.filter(t => !replaced.has(t.id));
@@ -114,7 +114,7 @@ export function withoutReplacedPostings(entries: Transaction[], id: string, hist
     if (!replaced.has(t.id) || !isLockedDate(transactionDate(t), lock.lockDate, lock.lockException)) continue;
     pending.push({
       ...t, id: `${t.id}${PENDING_REVERSAL}`, date: lock.today,
-      lines: (t.lines || []).map(l => ({ ...l, amountCents: -lineAmount(l, t), baseAmountCents: -lineAmount(l, t), exchangeRate: 1 })),
+      lines: (t.lines || []).map(l => ({ ...l, amountCents: -lineAmount(l, t, homeCurrency), baseAmountCents: -lineAmount(l, t, homeCurrency), exchangeRate: 1 })),
       metadata: { ...(t.metadata || {}), isReversal: true, reversesTxId: t.id },
     } as Transaction);
   }
@@ -129,8 +129,8 @@ export function replacedPostingIds(history: Transaction[], id: string): Set<stri
   return new Set(mine.filter(t => isPostable(t) && !t.metadata?.isReversal && !reversed.has(t.id)).map(t => t.id));
 }
 
-export function mergedActivity(loaded: Transaction[], server: ServerActivity | null, from: string, to: string, cutoff: string, workspaceId?: string): ActivityByMonth {
-  const own = activityByMonth(loaded, from, to);
+export function mergedActivity(loaded: Transaction[], server: ServerActivity | null, from: string, to: string, cutoff: string, workspaceId: string | undefined, homeCurrency: string | undefined): ActivityByMonth {
+  const own = activityByMonth(loaded, from, to, homeCurrency);
   if (!server || !cutoff || server.from !== from || server.to !== to || (workspaceId && server.workspaceId !== workspaceId)) return own;
   const last = cutoff.slice(0, 7);
   const out: ActivityByMonth = {};

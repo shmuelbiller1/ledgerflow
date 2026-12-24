@@ -37,6 +37,7 @@ import {
   type UniformWriteOptions,
 } from '../../lib/tax/uniformStructureWriter';
 import { buildUniformBooksInput, ilDealerNumber, uniformDate8 } from '../../lib/tax/uniformBooksInput';
+import { reportingWords } from '../../locales/areas/reporting';
 
 const th = 'font-semibold py-1 px-2';
 
@@ -79,7 +80,7 @@ function usePriorEntryBalances(workspaceId: string | null | undefined, year: str
     let live = true;
     runCommand<{ accounts?: Record<string, number> }>({ path: `/api/v1/balances?${new URLSearchParams({ workspaceId, asOf }).toString()}` })
       .then(body => {
-        if (!body?.accounts || typeof body.accounts !== 'object') throw new Error('balances: no accounts in the answer');
+        if (!body?.accounts || typeof body.accounts !== 'object') throw new Error(reportingWords.t('uniformStructureReportView.balancesNoAccountsAnswer'));
         if (live && scope.isCurrent()) setAnswer({ key, accounts: body.accounts });
       })
       .catch(() => { if (live && scope.isCurrent()) setAnswer({ key, accounts: null }); });
@@ -150,11 +151,11 @@ export default function UniformStructureReportView({
     for (const tx of scoped.transactions) {
       if (!isPostable(tx) || !tx.date || tx.date >= yearStart) continue;
       count += 1;
-      const text = [tx.id, tx.date, (tx as { updatedAt?: unknown }).updatedAt ?? '', (tx.lines ?? []).map(line => [line.accountId, lineAmount(line, tx)].join(':')).join(',')].join('~');
+      const text = [tx.id, tx.date, (tx as { updatedAt?: unknown }).updatedAt ?? '', (tx.lines ?? []).map(line => [line.accountId, lineAmount(line, tx, baseCurrency)].join(':')).join(',')].join('~');
       for (let i = 0; i < text.length; i += 1) hash = (Math.imul(hash, 31) + text.charCodeAt(i)) | 0;
     }
     return [count, (hash >>> 0).toString(36)].join('.');
-  }, [scoped.transactions, year]);
+  }, [scoped.transactions, year, baseCurrency]);
   const priorEntryBalances = usePriorEntryBalances(currentWorkspaceId, year, !isGuest, priorStamp);
   const addressLine = workspace?.branding?.address;
   const raw = { transactions, accounts, invoices, bills, creditNotes, vendorCredits, payments, inventory };

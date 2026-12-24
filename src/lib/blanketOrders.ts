@@ -21,6 +21,7 @@
  */
 import type { Bill, PurchaseOrder } from '../types';
 import { formatDecimal } from './moneyFormat';
+import { tradeWords } from '../locales/areas/trade-words';
 
 export interface BlanketAgreement {
   /** the last day the agreement is valid (YYYY-MM-DD) */
@@ -93,13 +94,13 @@ const isRecordedBill = (status: string | undefined) => !['draft', 'void', 'cance
 /** The agreement as it must be to be used: a real date, on or after the order's issue date. */
 export function blanketAgreementProblem(input: { validUntil?: unknown; capCents?: unknown; issueDate?: string }): string | null {
   const validUntil = String(input.validUntil || '').slice(0, 10);
-  if (!DATE.test(validUntil)) return 'Give the last valid day (YYYY-MM-DD).';
+  if (!DATE.test(validUntil)) return tradeWords.t('blanketOrders.giveLastValidDayYyyy');
   if (input.issueDate && DATE.test(input.issueDate) && validUntil < input.issueDate) {
-    return 'The last valid day cannot be before the order’s issue date.';
+    return tradeWords.t('blanketOrders.lastValidDayCannotBe');
   }
   if (input.capCents !== undefined && input.capCents !== null && input.capCents !== '') {
     const cap = Number(input.capCents);
-    if (!Number.isFinite(cap) || cap < 0) return 'The cap is an amount of 0 or more, in the order’s currency.';
+    if (!Number.isFinite(cap) || cap < 0) return tradeWords.t('blanketOrders.capAmount0MoreOrders');
   }
   return null;
 }
@@ -219,10 +220,10 @@ export function blanketCsvRows(review: BlanketOrderReview): string[][] {
 /** The words for a state, the way the screen shows them. */
 export function blanketStateLabel(state: BlanketOrderState): string {
   switch (state) {
-    case 'open': return 'Open';
-    case 'expiring': return 'Expiring (30 days)';
-    case 'expired': return 'Expired';
-    case 'exhausted': return 'Fully used';
-    case 'over-drawn': return 'Over-drawn';
+    case 'open': return tradeWords.t('blanketOrders.open');
+    case 'expiring': return tradeWords.t('blanketOrders.expiring30Days');
+    case 'expired': return tradeWords.t('blanketOrders.expired');
+    case 'exhausted': return tradeWords.t('blanketOrders.fullyUsed');
+    case 'over-drawn': return tradeWords.t('blanketOrders.overDrawn');
   }
 }

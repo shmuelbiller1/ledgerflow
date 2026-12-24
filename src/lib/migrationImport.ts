@@ -12,6 +12,7 @@
  *   retry replays it and a chunk sent with another account mapping is a new request, not a 409.
  */
 import { postingLock, WORLDS_UNKNOWN, type PeriodLockSettings } from './periodLock';
+import { importWords } from '../locales/areas/import-words';
 
 export interface MigrationRow {
   date: string;
@@ -40,10 +41,10 @@ export function migrationPreflight(rows: readonly MigrationRow[], ws: PeriodLock
   const problems: string[] = [];
   rows.forEach((row, i) => {
     const date = String(row.date || '');
-    if (!realDate(date)) { problems.push(`Row ${i + 1}: "${date}" is not a date (YYYY-MM-DD).`); return; }
+    if (!realDate(date)) { problems.push(importWords.t('migrationImport.rowNotDateYyyyMm', { i: i + 1, date })); return; }
     // A migration row names a class/location, not the world axis, so it cannot carry a world value.
     const lock = postingLock(date, ws, uid, WORLDS_UNKNOWN);
-    if (lock) problems.push(`Row ${i + 1}: ${date} is in a ${lock.kind === 'hard' ? 'closed' : lock.kind === 'soft' ? 'soft-closed' : 'world-locked'} period${lock.through ? ` (through ${lock.through})` : ''}.`);
+    if (lock) problems.push(lock.kind === 'hard' ? lock.through ? importWords.t('migrationImport.rowClosedPeriodThrough', { i: i + 1, date, through: lock.through }) : importWords.t('migrationImport.rowClosedPeriod', { i: i + 1, date }) : lock.kind === 'soft' ? lock.through ? importWords.t('migrationImport.rowSoftClosedPeriodThrough', { i: i + 1, date, through: lock.through }) : importWords.t('migrationImport.rowSoftClosedPeriod', { i: i + 1, date }) : lock.through ? importWords.t('migrationImport.rowWorldLockedPeriodThrough', { i: i + 1, date, through: lock.through }) : importWords.t('migrationImport.rowWorldLockedPeriod', { i: i + 1, date }));
   });
   return problems;
 }
@@ -75,7 +76,7 @@ export function contentKey(value: unknown): Promise<string> {
 
 /** The wizard's refusal when the preflight found problems (the first three rows named). */
 export function preflightMessage(problems: readonly string[]): string {
-  return `Nothing was imported. ${problems.length} row(s) cannot be posted: ${problems.slice(0, 3).join(' ')}${problems.length > 3 ? ' …' : ''}`;
+  return importWords.t('migrationImport.nothingWasImportedRowS', { count: problems.length, problems: problems.slice(0, 3).join(' '), value: problems.length > 3 ? ' …' : '' });
 }
 
 /** An account an earlier attempt of this import created (same name and type), reused instead of a second one. */

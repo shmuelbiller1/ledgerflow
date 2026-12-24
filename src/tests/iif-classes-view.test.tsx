@@ -115,3 +115,16 @@ test('nothing is rendered when the file carries no classes', () => {
   render(<ImportIifClasses workspaceId="component-workspace" classes={[]} />);
   assert.equal(screen.queryByTestId('iif-classes-section'), null);
 });
+
+test('labels that cannot be read are said, and can be read again; nothing claims the classes are there', async () => {
+  const { io } = labelsIo([IN_BOOKS_RETAIL]);
+  let fail = true;
+  const flaky = { ...io, readSaved: async () => { if (fail) throw new Error('The labels are being moved. Try again in a minute.'); return io.readSaved(); } };
+  render(<ImportIifClasses workspaceId="component-workspace" classes={classes([{ row: 1, name: 'Online' }])} labelsIo={flaky} />);
+  assert.equal(screen.queryByRole('button', { name: /already in the books/i }), null, 'not before they are read');
+  await screen.findByText(/being moved/);
+  assert.equal(screen.queryByText(/already in the books/i), null);
+  fail = false;
+  fireEvent.click(screen.getByRole('button', { name: 'Read the labels again' }));
+  await screen.findByRole('button', { name: /Add 1 missing class value/i });
+});

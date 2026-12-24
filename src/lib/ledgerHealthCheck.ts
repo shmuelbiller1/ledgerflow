@@ -5,6 +5,7 @@
  */
 import type { BankStatementLine, Transaction } from '../types';
 import { isPostable, lineAmount } from './txFilters';
+import { booksWords } from '../locales/areas/books-words';
 
 export type HealthCheckStatus = 'pass' | 'warn' | 'fail';
 
@@ -24,10 +25,11 @@ export interface HealthCheckReport {
 export function buildHealthCheckReport(
   transactions: Transaction[],
   bankLines: BankStatementLine[],
+  homeCurrency: string | undefined,
 ): HealthCheckReport {
   let trialBalanceNet = 0;
   transactions.filter(isPostable).forEach(t => {
-    t.lines?.forEach(l => { trialBalanceNet += lineAmount(l, t); });
+    t.lines?.forEach(l => { trialBalanceNet += lineAmount(l, t, homeCurrency); });
   });
 
   const uncategorized = transactions.filter(t =>
@@ -44,35 +46,35 @@ export function buildHealthCheckReport(
   const results: HealthCheckResult[] = [
     {
       id: 'trial-balance',
-      title: 'Trial Balance',
+      title: booksWords.t('closeJourney.trialBalance'),
       status: balanced ? 'pass' : 'fail',
       message: balanced
-        ? 'Your books are perfectly balanced. Debits equal credits.'
-        : 'Your books are out of balance! A journal entry is missing a matching side.'
+        ? booksWords.t('ledgerHealthCheck.yourBooksPerfectlyBalancedDebits')
+        : booksWords.t('ledgerHealthCheck.yourBooksOutBalanceJournal')
     },
     {
       id: 'uncategorized',
-      title: 'Categorization',
+      title: booksWords.t('ledgerHealthCheck.categorization'),
       status: uncategorized === 0 ? 'pass' : (uncategorized > 10 ? 'fail' : 'warn'),
       message: uncategorized === 0
-        ? 'All transactions have been categorized.'
-        : `You have ${uncategorized} uncategorized transactions waiting in your inbox.`
+        ? booksWords.t('ledgerHealthCheck.allTransactionsHaveBeenCategorized')
+        : booksWords.t('ledgerHealthCheck.youHaveUncategorizedTransactionsWaiting', { uncategorized })
     },
     {
       id: 'reconciliation',
-      title: 'Bank Reconciliation',
+      title: booksWords.t('ledgerHealthCheck.bankReconciliation'),
       status: unreconciled === 0 ? 'pass' : 'warn',
       message: unreconciled === 0
-        ? 'All bank lines are matched to ledger entries.'
-        : `${unreconciled} bank lines are still waiting to be matched.`
+        ? booksWords.t('ledgerHealthCheck.allBankLinesMatchedLedger')
+        : booksWords.t('ledgerHealthCheck.bankLinesStillWaitingBe', { unreconciled })
     },
     {
       id: 'anomalies',
-      title: 'Anomaly Detection',
+      title: booksWords.t('ledgerHealthCheck.anomalyDetection'),
       status: anomalies === 0 ? 'pass' : 'fail',
       message: anomalies === 0
-        ? 'No suspicious patterns detected.'
-        : `${anomalies} transactions were flagged for review due to unusual patterns.`
+        ? booksWords.t('ledgerHealthCheck.noSuspiciousPatternsDetected')
+        : booksWords.t('ledgerHealthCheck.transactionsWereFlaggedReviewDue', { anomalies })
     }
   ];
 

@@ -17,7 +17,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { recentWorkspaceIds, rememberWorkspace, switcherRows } from '../../lib/workspaceSwitcher';
 import { parseNaturalLanguageEntry, ParsedCommandIntent } from '../../lib/algorithms/nl-parser';
 import { useShallow } from 'zustand/react/shallow';
-import { DimensionNode } from '../../types';
+import type { DimensionNode, Transaction } from '../../types';
 import { getLocalDateISO, resolveAccountName, formatCurrency } from '../../lib/utils';
 import { useTransactionActions } from '../../hooks/useTransactionActions';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
@@ -38,7 +38,9 @@ import { inBackground } from '../../lib/inBackground';
 import { isCollectionCapped } from '../../lib/ledgerCollections';
 import { fitsTypedEntry, planTypedEntry } from '../../lib/typedEntryPlan';
 import { useBankRules } from '../../hooks/useBankRules';
-import { lineLabelText } from '../../lib/dimensionUtils';
+import { layoutWords } from '../../locales/areas/layout';
+import { createLabelSearch, readLabelAsks } from '../../lib/labelSearch';
+import { useLabelCatalog } from '../../hooks/useLabelCatalog';
 
 interface CommandPaletteProps {
   isOpen: boolean;
@@ -49,6 +51,7 @@ interface CommandPaletteProps {
 }
 
 export default function CommandPalette({ isOpen, onClose, onAction }: CommandPaletteProps) {
+  const words = useArea(layoutWords);
   const { dialogProps, titleId } = useDialog(onClose, isOpen);
   const [query, setQuery] = useState('');
   const [isExecuting, setIsExecuting] = useState(false);
@@ -68,6 +71,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
   })));
   useLedgerCollections('bills', 'customers', 'invoices', 'vendors', 'recurring', 'inventory', 'bankLines');
   const numbered = useNumberedRecords();
+  const labelCatalog = useLabelCatalog();
   const exactMatches = useMemo(() => exactDocumentMatches(numbered, query), [numbered, query]);
   const recentRecords = useRecentRecordsStore(state => state.records);
   const { handleQuickAdd } = useTransactionActions();
@@ -114,7 +118,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
   const handleExecuteIntent = async () => {
     if (!parsedIntent || parsedIntent.type === 'unknown') return;
     if (parsedIntent.type === 'transaction') {
-      if (!plan || plan.question || !plan.accountId || !plan.cashAccountId) { toast.error(plan?.question || 'Choose the account first.'); return; }
+      if (!plan || plan.question || !plan.accountId || !plan.cashAccountId) { toast.error(plan?.question || words('commandPalette.chooseAccountFirst')); return; }
       if (!confirming) { setConfirming(true); return; } // first Enter shows the line to confirm
       const { amountCents, isExpense } = plan;
       const labels = Object.keys(plan.labels).length ? plan.labels : undefined;
@@ -150,13 +154,13 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
         budgetCents: 0,
         dimensions: ['project'],
         description: 'Created via Omnibox Command'
-      }, `✨ Created project "${parsedIntent.projectName}"`);
+      }, words('commandPalette.createdProject', { projectName: parsedIntent.projectName }));
       setQuery('');
       onClose();
     } else if (parsedIntent.type === 'query' && parsedIntent.queryText) {
       useUIStore.getState().setFilterCriteria({ searchTerm: parsedIntent.queryText });
       useUIStore.getState().setActiveTab('transactions');
-      toast.info(`Filtered ledger for "${parsedIntent.queryText}"`);
+      toast.info(words('commandPalette.filteredLedger', { queryText: parsedIntent.queryText }));
       setQuery('');
       onClose();
     }
@@ -188,8 +192,8 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
     const lenses = ANALYTICAL_LENSES_REGISTRY.map((lens) => ({
       id: `lens-${lens.id}`,
       type: 'command',
-      label: `Open: ${(lens.label && lens.label[language]) || (lens.label && lens.label['en']) || (lens as typeof lens & { name?: string }).name || lens.id}`,
-      category: 'Calculators & Analytics',
+      label: words('commandPalette.open', { label: (lens.label && lens.label[language]) || (lens.label && lens.label['en']) || (lens as typeof lens & { name?: string }).name || lens.id }),
+      category: words('commandPalette.calculatorsAnalytics'),
       actionId: 'switch-tab',
       payload: { tab: 'intelligence', channel: lens.id },
       icon: <ArrowRight aria-hidden="true" size={16} />
@@ -200,15 +204,16 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
     // manifest. The role filter lives where commands are actually listed and run: the API hub sandbox
     // and `useCommand`, both of which read `paletteRoleFilter`.
     return [...base, ...lenses];
-  }, [language]);
+  }, [language, words]);
 
   // Deep Omnisearch across the entire business model
   const dataResults = useMemo(() => {
     if (!query || query.length < 2) return [];
     
-    const lowerQ = normalizeSearchText(query);
+    // `property:house-1 gas`: the label asked for, and the other words, as the entries' own search box reads them
+    const { asks, rest } = readLabelAsks(normalizeSearchText(query), labelCatalog.dimensions);
     const results: PaletteResult[] = [];
-    const searchTerms = lowerQ.split(' ').filter(t => t.length > 0);
+    const searchTerms = rest.split(' ').filter(t => t.length > 0);
 
     // Helper to check if all search terms match a string
     const match = (str?: string) => {
@@ -227,22 +232,21 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
     const dimensionNodes: DimensionNode[] = useLedgerStore.getState().dimensionNodes || [];
     const accounts = useLedgerStore.getState().accounts;
     
-    // Check if the query matches a DimensionNode
-    const matchedDimensionNodes = dimensionNodes.filter((n: DimensionNode) => 
-      match(n.id) || match(n.description) || matchArray(n.aliases)
-    ).map((n: DimensionNode) => n.id);
+    // #1319 LAB-1, 2: an entry is found by its labels, the values above them and its split shares (labelSearch.ts)
+    const labelSearch = createLabelSearch(dimensionNodes);
+    const labelled = (entry: Pick<Transaction, 'lines'>) => searchTerms.length > 0 && searchTerms.every(term => labelSearch.finds(entry, term));
 
     // 1. Transactions
     ledger.transactions.filter(isPostable).forEach(t => {
-      const hasMatchedDim = t.dimensions && matchedDimensionNodes.length > 0 && Object.values(t.dimensions).some(val => matchedDimensionNodes.includes(val as string));
+      if (asks.length && !labelSearch.meets(t, asks)) return;
       
-      if (match(t.description) || matchArray(t.tags) || match(t.payee) || match(t.id) || hasMatchedDim) {
+      if (match(t.description) || matchArray(t.tags) || match(t.payee) || match(t.id)) {
         const absAmount = baseAbsoluteTotal(t, booksCurrency);
         results.push({
           id: `tx-${t.id}`,
           type: 'data',
-          label: `${t.description || 'Transaction'} - ${formatCurrency(absAmount, booksCurrency)}`,
-          category: `Transaction • ${t.date} ${t.tags ? '• ' + t.tags.join(', ') : ''}`,
+          label: `${t.description || words('commandPalette.kind.transaction')} - ${formatCurrency(absAmount, booksCurrency)}`,
+          category: `${words('commandPalette.kind.transaction')} • ${t.date} ${t.tags ? '• ' + t.tags.join(', ') : ''}`,
           actionId: 'switch-tab',
           record: { type: 'transaction', id: t.id },
               payload: { tab: 'transactions', id: t.id },
@@ -252,14 +256,13 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
         // Search inside lines
         for (const line of t.lines) {
           const accName = resolveAccountName(accounts, line.accountId, line.accountName);
-          const lineHasMatchedDim = line.dimensions && matchedDimensionNodes.length > 0 && Object.values(line.dimensions).some(val => matchedDimensionNodes.includes(val as string));
-          if (match(line.description) || match(accName) || matchArray(line.tags) || match(lineLabelText(line, 'project', dimensionNodes)) || match(lineLabelText(line, 'class', dimensionNodes)) || match(lineLabelText(line, 'location', dimensionNodes)) || lineHasMatchedDim) {
+          if (match(line.description) || match(accName) || matchArray(line.tags) || labelled({ ...t, lines: [line] })) {
             const amount = lineAmount(line, t, booksCurrency);
             results.push({
               id: `tx-line-${t.id}-${line.accountId}`,
               type: 'data',
-              label: `${line.description || t.description} (in ${accName})`,
-              category: `Transaction Line • ${formatCurrency(Math.abs(amount), booksCurrency)} ${line.tags ? '• ' + line.tags.join(', ') : ''}`,
+              label: words('commandPalette.in', { description: line.description || t.description, accName }),
+              category: `${words('commandPalette.kind.transactionLine')} • ${formatCurrency(Math.abs(amount), booksCurrency)} ${line.tags ? '• ' + line.tags.join(', ') : ''}`,
               actionId: 'switch-tab',
               record: { type: 'transaction', id: t.id },
               payload: { tab: 'transactions', id: t.id },
@@ -271,6 +274,9 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
       }
     });
 
+    // only entries carry labels: a search for one has no other answers
+    if (asks.length) return results.slice(0, 50);
+
     // 1.5. Dimension Nodes
     dimensionNodes.forEach((node: DimensionNode) => {
       if (match(node.id) || match(node.description) || matchArray(node.aliases)) {
@@ -278,7 +284,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
           id: `dim-${node.id}`,
           type: 'data',
           label: `${node.id.toUpperCase()}: ${node.description}`,
-          category: `Dimension Node • ${node.dimensionId}`,
+          category: words('commandPalette.dimensionNode', { dimensionId: node.dimensionId }),
           actionId: 'switch-tab',
           payload: { tab: 'intelligence' },
           icon: <FolderPlus aria-hidden="true" size={16} className="text-[var(--brass-text)] shrink-0" />
@@ -293,7 +299,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
           id: `proj-${p.id}`,
           type: 'data',
           label: p.name,
-          category: `Project / Unit • ${p.status}`,
+          category: words('commandPalette.projectUnit', { status: p.status }),
           actionId: 'switch-tab',
           payload: { tab: 'projects', id: p.id },
           icon: <FolderKanban aria-hidden="true" size={16} className="text-[var(--brass-text)] shrink-0" />
@@ -308,7 +314,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
           id: `cust-${c.id}`,
           type: 'data',
           label: c.name,
-          category: `Customer ${(c as typeof c & { group?: string }).group ? '• ' + (c as typeof c & { group?: string }).group : ''}`,
+          category: `${words('commandPalette.kind.customer')} ${(c as typeof c & { group?: string }).group ? '• ' + (c as typeof c & { group?: string }).group : ''}`,
           actionId: 'switch-tab',
           payload: { tab: 'sales', id: c.id },
           icon: <User aria-hidden="true" size={16} className="text-[var(--warn)] shrink-0" />
@@ -323,7 +329,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
           id: `vend-${v.id}`,
           type: 'data',
           label: v.name,
-          category: `Vendor ${(v as typeof v & { group?: string }).group ? '• ' + (v as typeof v & { group?: string }).group : ''}`,
+          category: words('commandPalette.vendor', { value: (v as typeof v & { group?: string }).group ? '• ' + (v as typeof v & { group?: string }).group : '' }),
           actionId: 'switch-tab',
           payload: { tab: 'purchases', id: v.id },
           icon: <Building aria-hidden="true" size={16} className="text-[var(--neg)] shrink-0" />
@@ -338,7 +344,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
           id: `acc-${a.id}`,
           type: 'data',
           label: `${a.code ? a.code + ' - ' : ''}${a.name}`,
-          category: `Account • ${a.type} ${a.category ? '• ' + a.category : ''}`,
+          category: `${words('commandPalette.kind.account')} • ${words(`commandPalette.accountType.${a.type}`)} ${a.category ? '• ' + a.category : ''}`,
           actionId: 'switch-tab',
           record: { type: 'account', id: a.id },
           payload: { tab: 'ledger', accountId: a.id },
@@ -353,8 +359,8 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
         results.push({
           id: `inv-${i.id}`,
           type: 'data',
-          label: `Invoice ${i.number || 'Draft'} - ${formatCurrency(i.amountCents, i.currency)}`,
-          category: `Invoice • ${i.customerName} • ${i.number}`,
+          label: words('commandPalette.invoice', { number: i.number || words('commandPalette.draft'), amount: formatCurrency(i.amountCents, i.currency) }),
+          category: words('commandPalette.invoice2', { customerName: String(i.customerName), number: String(i.number) }),
           actionId: 'switch-tab',
           record: { type: 'invoice', id: i.id },
           payload: { tab: 'sales', id: i.id },
@@ -369,8 +375,8 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
         results.push({
           id: `bill-${b.id}`,
           type: 'data',
-          label: `Bill ${b.number || 'Draft'} - ${formatCurrency(b.amountCents, b.currency)}`,
-          category: `Bill • ${b.vendorName} • ${b.number}`,
+          label: words('commandPalette.bill', { number: b.number || words('commandPalette.draft'), amount: formatCurrency(b.amountCents, b.currency) }),
+          category: words('commandPalette.bill2', { vendorName: String(b.vendorName), number: String(b.number) }),
           actionId: 'switch-tab',
           record: { type: 'bill', id: b.id },
           payload: { tab: 'purchases', id: b.id },
@@ -386,7 +392,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
           id: `item-${item.id}`,
           type: 'data',
           label: `${item.name}${item.sku ? ` (${item.sku})` : ''}`,
-          category: `Item • ${item.category || 'Inventory'}`,
+          category: words('commandPalette.item', { category: item.category || 'Inventory' }),
           actionId: 'switch-tab',
           record: { type: 'item', id: item.id },
           payload: { tab: 'inventory', id: item.id },
@@ -396,7 +402,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
     });
 
     return results.slice(0, 50); // Limit to top 50 results
-  }, [query, ledger.transactions, ledger.projects, ledger.customers, ledger.vendors, ledger.accounts, ledger.invoices, ledger.bills, ledger.inventory, booksCurrency]);
+  }, [query, labelCatalog, ledger.transactions, ledger.projects, ledger.customers, ledger.vendors, ledger.accounts, ledger.invoices, ledger.bills, ledger.inventory, booksCurrency, words]);
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -435,31 +441,31 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
       )
     : localizedCommands;
 
-  const recentResults: PaletteResult[] = query.trim() ? [] : recentRecords.map(record => ({ id: `recent-${record.type}-${record.id}`, type: 'recent', label: recentRecordLabel(record, ledger), category: 'Recent items', record, icon: <FileText aria-hidden="true" size={16} /> }));
+  const recentResults: PaletteResult[] = query.trim() ? [] : recentRecords.map(record => ({ id: `recent-${record.type}-${record.id}`, type: 'recent', label: recentRecordLabel(record, ledger), category: words('commandPalette.recentItems'), record, icon: <FileText aria-hidden="true" size={16} /> }));
 
 const pageResults: PaletteResult[] = useMemo(() => {
     if (query.trim().length < 2) return [];
     return searchFeatures(query, catalog, { language, limit: 12 }).map(result => {
       const entry = result.entry;
       const name = entry.labels[language] || entry.labels.en || entry.id;
-      const category = entry.disabledModuleId ? 'Modules (Turn on in Settings)' : featureAreaLabel(entry.area, language);
+      const category = entry.disabledModuleId ? words('commandPalette.modulesTurnSettings') : featureAreaLabel(entry.area, language);
       const icon = <ArrowRight aria-hidden="true" size={16} />;
       if (entry.actionId && entry.availability === 'available') {
-        return { id: `feature-${entry.id}`, type: 'feature-action', label: entry.kind === 'page' ? `Go to ${name}` : name, category, actionId: entry.actionId, payload: entry, icon };
+        return { id: `feature-${entry.id}`, type: 'feature-action', label: entry.kind === 'page' ? words('commandPalette.go', { label: name }) : name, category, actionId: entry.actionId, payload: entry, icon };
       }
       if (entry.availability === 'available' && entry.page) {
-        return { id: `page-${entry.id}`, type: 'page', label: `Go to ${name}`, category, payload: entry.page, icon };
+        return { id: `page-${entry.id}`, type: 'page', label: words('commandPalette.go', { label: name }), category, payload: entry.page, icon };
       }
       const note = entry.availability === 'module-off' ? '' : entry.availability === 'permission-limited' ? ` · ${ft('search.permissionLimited')}` : ` · ${ft('search.developerOnly')}`;
-      return { id: `feature-${entry.id}`, type: 'feature-guidance', label: `${name}${note}`, category: entry.disabledModuleId ? 'Modules (Turn on in Settings)' : featureAreaLabel(entry.area, language), payload: entry, icon };
+      return { id: `feature-${entry.id}`, type: 'feature-guidance', label: `${name}${note}`, category: entry.disabledModuleId ? words('commandPalette.modulesTurnSettings') : featureAreaLabel(entry.area, language), payload: entry, icon };
     });
-  }, [catalog, query, language, ft]);
+  }, [catalog, query, language, ft, words]);
 
   // K-34: "Switch to …" for the workspaces the person belongs to
   const workspaceResults: PaletteResult[] = useMemo(() => (query.trim().length < 1 || workspaces.length < 2 ? [] : switcherRows(workspaces, { uid: switcherUid, query, recent: recentWorkspaceIds(), currentId: currentWorkspaceId })
     .filter(w => !w.current).slice(0, 5).map(w => ({
-      id: `workspace-${w.id}`, type: 'workspace', label: `Switch to ${w.name}`, category: 'Workspaces', payload: w.id, icon: <ArrowRight aria-hidden="true" size={16} />,
-    }))), [query, workspaces, switcherUid, currentWorkspaceId]);
+      id: `workspace-${w.id}`, type: 'workspace', label: words('commandPalette.switch', { name: w.name }), category: words('workspaceSwitcher.workspaces'), payload: w.id, icon: <ArrowRight aria-hidden="true" size={16} />,
+    }))), [query, workspaces, switcherUid, currentWorkspaceId, words]);
 
   const exactResults: PaletteResult[] = exactMatches.map(found => numberedResult(found, booksCurrency));
   const otherResults = exactResults.length ? dataResults.filter(r => !exactResults.some(e => e.record?.type === r.record?.type && e.record?.id === r.record?.id)) : dataResults;
@@ -509,7 +515,7 @@ const pageResults: PaletteResult[] = useMemo(() => {
     } else if (onAction && item.actionId) {
       onAction(item.actionId, item.payload);
     }
-    toast.success(`${item.label} opened`);
+    toast.success(words('commandPalette.opened', { label: item.label }));
     setIsExecuting(false);
     onClose();
   };
@@ -532,13 +538,13 @@ const pageResults: PaletteResult[] = useMemo(() => {
             exit={{ opacity: 0, scale: 0.95, y: -20 }}
             className="fixed z-[201] top-[10%] inset-x-0 mx-auto w-full max-w-3xl bg-[var(--surface)] rounded-xl shadow-2xl overflow-hidden border border-[var(--line)]"
           >
-            <h2 id={titleId} className="sr-only">Command palette</h2>
+            <h2 id={titleId} className="sr-only">{words('commandPalette.commandPalette')}</h2>
             <div className="flex items-center px-6 py-5 border-b border-[var(--line)]">
               <Search aria-hidden="true" className="text-[var(--brass-text)] me-4" size={24} />
-              <input aria-label="Search commands or enter a transaction"
+              <input aria-label={words('commandPalette.searchCommandsEnterTransaction')}
                 ref={focusOnMount}
                 className="input-field flex-1 bg-transparent border-none outline-none text-[var(--text)] placeholder:text-[var(--faint)] text-xl font-medium"
-                placeholder='Type $40 gas cash, paid Maria 150, new project: Aspen, or search...'
+                placeholder={words('commandPalette.type40GasCashPaid')}
                 value={query}
                 onChange={(e) => { setQuery(e.target.value); setConfirming(false); setChosenAccountId(''); setChosenMoneyAccountId(''); }}
                 onKeyDown={(e) => {
@@ -553,7 +559,7 @@ const pageResults: PaletteResult[] = useMemo(() => {
                 disabled={isExecuting}
               />
               <div className="px-2 py-1 bg-[var(--surface)] text-[var(--muted)] rounded text-xs font-mono uppercase tracking-widest hidden sm:block">
-                ESC to close
+                {words('commandPalette.escClose')}
               </div>
             </div>
             
@@ -563,31 +569,31 @@ const pageResults: PaletteResult[] = useMemo(() => {
                   <button
                     onClick={handleExecuteIntent}
                     className="w-full flex items-center justify-between p-4 bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] rounded-xl transition-all shadow-md group text-start cursor-pointer"
-                   aria-label="Instant Command Execution (Press Enter) Execute">
+                   aria-label={words('commandPalette.instantCommandExecutionPressEnter')}>
                     <div className="flex items-center gap-3">
                       <div className="p-2.5 bg-[var(--on-brass)]/20 rounded-xl">
                         {parsedIntent.type === 'project' ? <FolderPlus aria-hidden="true" size={20} /> : <Zap aria-hidden="true" size={20} />}
                       </div>
                       <div>
-                        <p className="text-sm font-bold tracking-wide uppercase text-[var(--on-brass)]">Instant Command Execution (Press Enter)</p>
+                        <p className="text-sm font-bold tracking-wide uppercase text-[var(--on-brass)]">{words('commandPalette.instantCommandExecutionPressEnter2')}</p>
                         <p className="text-base font-semibold" data-testid="typed-entry-preview">{plan ? plan.preview : parsedIntent.displaySummary}</p>
                         {plan && (plan.because || plan.question || plan.unknownLabels.length > 0) && (
-                          <p className="text-xs text-[var(--on-brass)]">{plan.question || `${plan.because}${plan.cashBecause ? ` · ${plan.cashAccountName}: ${plan.cashBecause}` : ''}${plan.unknownLabels.length ? ` · no label value "${plan.unknownLabels.join('", "')}"` : ''}${confirming ? ' · press Enter again to post' : ''}`}</p>
+                          <p className="text-xs text-[var(--on-brass)]">{plan.question || `${plan.because}${plan.cashBecause ? ` · ${plan.cashAccountName}: ${plan.cashBecause}` : ''}${plan.unknownLabels.length ? ` · ${words('commandPalette.noLabelValue', { names: plan.unknownLabels.join('", "') })}` : ''}${confirming ? words('commandPalette.pressEnterPost') : ''}`}</p>
                         )}
                       </div>
                     </div>
                     <div className="flex items-center gap-2 text-xs font-bold bg-[var(--on-brass)]/20 px-3 py-1.5 rounded-lg group-hover:bg-[var(--on-brass)]/30 transition-colors">
-                      <span>{plan ? (confirming ? 'Confirm' : 'Check') : 'Execute'}</span>
+                      <span>{plan ? confirming ? words('commandPalette.confirm') : words('commandPalette.check') : words('commandPalette.execute')}</span>
                       <ArrowRight aria-hidden="true" size={14} className="rtl:rotate-180" />
                     </div>
                   </button>
                   {/* a chooser stays while its choice is in use, so a wrong pick can be changed before posting */}
                   {plan && (!plan.accountId || chosenAccountId) && plan.amountCents > 0 && (
                     <label className="mt-2 flex items-center gap-2 text-sm text-[var(--brass-text)]">
-                      Account
-                      <select aria-label="Account for the typed entry" value={chosenAccountId} onChange={e => { setChosenAccountId(e.target.value); setConfirming(false); }}
+                      {words('commandPalette.account')}
+                      <select aria-label={words('commandPalette.accountTypedEntry')} value={chosenAccountId} onChange={e => { setChosenAccountId(e.target.value); setConfirming(false); }}
                         className="input-field flex-1 rounded-lg border border-[var(--brass-line)] bg-[var(--panel)] px-2 py-1.5">
-                        <option value="">Choose…</option>
+                        <option value="">{words('commandPalette.choose')}</option>
                         {typedAccounts.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} ` : ''}{a.name}</option>)}
                       </select>
                     </label>
@@ -595,10 +601,10 @@ const pageResults: PaletteResult[] = useMemo(() => {
                   {/* shown whenever there is more than one place the money could be, set to the one chosen for it, so any pick can be changed */}
                   {plan && plan.amountCents > 0 && (plan.moneyAccounts.length > 1 || (!plan.cashAccountId && plan.moneyAccounts.length > 0)) && (
                     <label className="mt-2 flex items-center gap-2 text-sm text-[var(--brass-text)]">
-                      {plan.isExpense ? 'Paid from' : 'Paid into'}
-                      <select aria-label="Bank, cash or card account for the typed entry" value={chosenMoneyAccountId || plan.cashAccountId || ''} onChange={e => { setChosenMoneyAccountId(e.target.value); setConfirming(false); }}
+                      {plan.isExpense ? words('commandPalette.paidFrom') : words('commandPalette.paidInto')}
+                      <select aria-label={words('commandPalette.bankCashCardAccountTyped')} value={chosenMoneyAccountId || plan.cashAccountId || ''} onChange={e => { setChosenMoneyAccountId(e.target.value); setConfirming(false); }}
                         className="input-field flex-1 rounded-lg border border-[var(--brass-line)] bg-[var(--panel)] px-2 py-1.5">
-                        <option value="">Choose…</option>
+                        <option value="">{words('commandPalette.choose')}</option>
                         {plan.moneyAccounts.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} ` : ''}{a.name}</option>)}
                       </select>
                     </label>
@@ -609,7 +615,7 @@ const pageResults: PaletteResult[] = useMemo(() => {
               {isExecuting ? (
                 <div className="flex flex-col items-center justify-center p-16 text-[var(--muted)]">
                   <Loader2 aria-hidden="true" className="animate-spin mb-4" size={32} />
-                  <p className="text-base font-medium">Navigating universe...</p>
+                  <p className="text-base font-medium">{words('commandPalette.navigatingUniverse')}</p>
                 </div>
               ) : combinedResults.length > 0 ? (
                 <div className="p-3 space-y-1">
@@ -632,7 +638,7 @@ const pageResults: PaletteResult[] = useMemo(() => {
                         </div>
                       </div>
                       <div className="opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity flex items-center shrink-0">
-                         <span className="text-xs font-bold uppercase tracking-wider text-[var(--brass-text)] me-2 hidden sm:inline">Jump</span>
+                         <span className="text-xs font-bold uppercase tracking-wider text-[var(--brass-text)] me-2 hidden sm:inline">{words('commandPalette.jump')}</span>
                          <ArrowRight aria-hidden="true" size={16} className="text-[var(--brass-text)] inline-block -translate-x-2 group-hover:translate-x-0 rtl:translate-x-0 rtl:rotate-180 transition-all shrink-0" />
                       </div>
                     </button>
@@ -643,13 +649,13 @@ const pageResults: PaletteResult[] = useMemo(() => {
               ) : query.length > 0 ? (
                 <div className="p-16 text-center text-[var(--muted)]">
                   <Tags aria-hidden="true" size={48} className="mx-auto mb-4 text-[var(--faint)]" />
-                  <p className="text-lg font-bold text-[var(--text)]">No results matched</p>
-                  <p className="text-sm font-medium mt-1">Try searching by tags, units, categories, or dollar amounts.</p>
+                  <p className="text-lg font-bold text-[var(--text)]">{words('commandPalette.noResultsMatched')}</p>
+                  <p className="text-sm font-medium mt-1">{words('commandPalette.trySearchingTagsUnitsCategories')}</p>
                 </div>
               ) : (
                  <div className="p-10 flex items-center justify-center opacity-50">
                     <p className="text-xs font-bold uppercase tracking-widest text-[var(--muted)] text-center max-w-sm">
-                      Amount Search Matrix active.<br/>Type any tag, location, class, or entity to instantly filter your workspace.
+                      {words('commandPalette.amountSearchMatrixActive')}<br/>{words('commandPalette.typeAnyTagLocationClass')}
                     </p>
                  </div>
               )}

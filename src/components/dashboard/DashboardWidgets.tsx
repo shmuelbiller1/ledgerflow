@@ -25,12 +25,14 @@ import { useScenarioStore } from '../../lib/scenarioStore';
 import BankFeedHealth from './BankFeedHealth';
 import DashboardTrendChart from './DashboardTrendChart';
 import ExpandableSection from '../ui/ExpandableSection';
+import { dashboardWords } from '../../locales/areas/dashboard';
+import { useArea } from '../../locales/useArea';
 
 /**
  * D-85/D-82: plain words for the first four cards. The rest keep the accounting names.
  * The ids stay the same, so layouts saved before this change keep working.
  */
-const LABELS: Record<DashboardWidget, string> = { revenue: 'Revenue', expenses: 'Expenses', profit: 'Profit', networth: 'Net worth', scenario: 'Scenario preview', summary: 'Account summary', cash: 'Cash', receivables: 'Owed to you', payables: 'You owe', billsDue: 'Bills due this week', banks: 'Bank and cash accounts', feeds: 'Bank feed health', recent: 'Recent transactions', integrity: 'Books balance' };
+const LABELS: Record<DashboardWidget, string> = { get revenue() { return dashboardWords.t('dashboardWidgets.revenue'); }, get expenses() { return dashboardWords.t('dashboardWidgets.expenses'); }, get profit() { return dashboardWords.t('dashboardWidgets.profit'); }, get networth() { return dashboardWords.t('dashboardWidgets.netWorth'); }, get scenario() { return dashboardWords.t('dashboardWidgets.scenarioPreview'); }, get summary() { return dashboardWords.t('dashboardWidgets.accountSummary'); }, get cash() { return dashboardWords.t('dashboardWidgets.cash'); }, get receivables() { return dashboardWords.t('dashboardWidgets.owedYou'); }, get payables() { return dashboardWords.t('dashboardWidgets.youOwe'); }, get billsDue() { return dashboardWords.t('dashboardWidgets.billsDueWeek'); }, get banks() { return dashboardWords.t('dashboardWidgets.bankCashAccounts'); }, get feeds() { return dashboardWords.t('dashboardWidgets.bankFeedHealth'); }, get recent() { return dashboardWords.t('dashboardWidgets.recentTransactions'); }, get integrity() { return dashboardWords.t('dashboardWidgets.booksBalance'); } };
 const KPIS = ['networth', 'revenue', 'expenses', 'profit', 'cash'] as const;
 const PRIMARY_WIDGETS: readonly DashboardWidget[] = ['cash', 'profit', 'receivables', 'payables', 'banks', 'billsDue', 'recent'];
 const MORE_WIDGETS: readonly DashboardWidget[] = ['networth', 'revenue', 'expenses', 'integrity', 'summary', 'scenario', 'feeds'];
@@ -42,6 +44,13 @@ const WIDGET_SOURCES: Record<DashboardWidget, readonly LedgerKey[]> = {
   integrity: ['accounts', 'transactions'], receivables: ['customers', 'invoices'],
   payables: ['vendors', 'bills'], billsDue: ['bills'], scenario: ['scenarios'], feeds: [],
 };
+/** What each of those is called when a widget says which one it is waiting for. */
+const SOURCE_NAMES = {
+  accounts: 'dashboardWidgets.source.accounts', transactions: 'dashboardWidgets.source.transactions',
+  customers: 'dashboardWidgets.source.customers', invoices: 'dashboardWidgets.source.invoices',
+  vendors: 'dashboardWidgets.source.vendors', bills: 'dashboardWidgets.source.bills',
+  scenarios: 'dashboardWidgets.source.scenarios',
+} as const satisfies Partial<Record<LedgerKey, string>>;
 /** The summary cards always use these, so a refresh always reads them (one consistent version). */
 const SUMMARY_KEYS: readonly LedgerKey[] = ['accounts', 'transactions', 'invoices', 'bills', 'customers', 'vendors'];
 const PARTIAL_KEYS: readonly LedgerKey[] = ['transactions', 'accounts', 'invoices', 'bills', 'customers', 'vendors'];
@@ -99,6 +108,7 @@ const shortDate = (iso: string) => {
 };
 
 function InfoTooltip({ label, text }: { label: string; text: string }) {
+  const t = useArea(dashboardWords);
   const [open, setOpen] = useState(false);
   const [coords, setCoords] = useState<{ left: number; top: number; width: number } | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -114,7 +124,7 @@ function InfoTooltip({ label, text }: { label: string; text: string }) {
   const hide = () => { setOpen(false); setCoords(null); };
   return (
     <span className="relative inline-flex" onMouseEnter={show} onMouseLeave={hide}>
-      <button ref={trigger} type="button" aria-label={`About ${label}`} aria-describedby={open ? id : undefined} onFocus={show} onBlur={hide} onClick={show} onKeyDown={event => { if (event.key === 'Escape') hide(); }} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--muted)] hover:text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--focus)]">
+      <button ref={trigger} type="button" aria-label={t('dashboardWidgets.about', { label })} aria-describedby={open ? id : undefined} onFocus={show} onBlur={hide} onClick={show} onKeyDown={event => { if (event.key === 'Escape') hide(); }} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--muted)] hover:text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--focus)]">
         <Info aria-hidden="true" size={16} />
       </button>
       {open && <span id={id} role="tooltip" style={coords ? { left: coords.left, top: coords.top, width: coords.width } : undefined} className={`pointer-events-none z-50 w-64 max-w-[80vw] rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-xs font-normal text-[var(--text)] shadow-lg ${coords ? 'fixed' : 'absolute start-0 top-full mt-1'}`}>{text}</span>}
@@ -127,6 +137,7 @@ export default function DashboardWidgets({ children, afterTopBar, viewsBar }: { 
   return <ScopedDashboardWidgets key={`${uid || 'guest'}:${workspaceId}`} afterTopBar={afterTopBar} viewsBar={viewsBar}>{children}</ScopedDashboardWidgets>;
 }
 function ScopedDashboardWidgets({ children, afterTopBar, viewsBar }: { children?: React.ReactNode; afterTopBar?: React.ReactNode; viewsBar?: React.ReactNode }) {
+  const t = useArea(dashboardWords);
   const uid = useAuthStore(state => state.user?.uid), workspaceId = useAuthStore(state => state.currentWorkspaceId);
   const workspace = useAuthStore(state => state.getCurrentWorkspace());
   const isGuest = useAuthStore(state => state.isGuest && !state.user);
@@ -203,7 +214,7 @@ function ScopedDashboardWidgets({ children, afterTopBar, viewsBar }: { children?
             truncated: snap.docs.length >= spec.cap ? key : undefined,
           });
         } catch (error) {
-          results.set(key, { error: error instanceof Error ? error.message : 'Refresh failed' });
+          results.set(key, { error: error instanceof Error ? error.message : t('dashboardWidgets.refreshFailed') });
         }
       }));
       // A workspace switch or a newer refresh makes this answer obsolete.
@@ -246,7 +257,7 @@ function ScopedDashboardWidgets({ children, afterTopBar, viewsBar }: { children?
       return;
     }
     useAuthStore.setState(state => ({ workspaces: state.workspaces.map(w => (w.id === workspace.id ? { ...w, roleDashboards: body.roleDashboards } : w)) }));
-    setRoleNote(`Saved: ${forRole === 'owner' ? 'owners' : `${forRole}s`} who have not arranged their own start from this layout.`);
+    setRoleNote(forRole === 'owner' ? t('dashboardWidgets.savedOwnersWhoHaveNot') : t('dashboardWidgets.savedSWhoHaveNot', { forRole }));
   };
   const move = (id: DashboardWidget, direction: number) => {
     const group = PRIMARY_WIDGETS.includes(id) ? PRIMARY_WIDGETS : MORE_WIDGETS;
@@ -281,9 +292,9 @@ function ScopedDashboardWidgets({ children, afterTopBar, viewsBar }: { children?
   const openingMismatch = Boolean(snapshotForWorkspace && opening && !effectiveOpening);
   const data = useMemo(() => {
     if (!valid) return null;
-    const loadedOnly = dashboardComparison(scoped.accounts, scoped.transactions, period);
-    return effectiveOpening ? withServerBalances(loadedOnly, dashboardComparison(scoped.accounts, foldServerOpening(scoped.transactions, effectiveOpening), period), period, effectiveOpening.asOf) : loadedOnly;
-  }, [valid, scoped, period, effectiveOpening]);
+    const loadedOnly = dashboardComparison(scoped.accounts, scoped.transactions, period, currency);
+    return effectiveOpening ? withServerBalances(loadedOnly, dashboardComparison(scoped.accounts, foldServerOpening(scoped.transactions, effectiveOpening), period, currency), period, effectiveOpening.asOf) : loadedOnly;
+  }, [valid, scoped, period, effectiveOpening, currency]);
   const ar = useMemo(() => valid ? dashboardAging(scoped.customers, scoped.invoices, 'customer', period.endDate, currency) : { rows: [], top: [] }, [scoped, valid, period.endDate, currency]);
   const ap = useMemo(() => valid ? dashboardAging(scoped.vendors, scoped.bills, 'vendor', period.endDate, currency) : { rows: [], top: [] }, [scoped, valid, period.endDate, currency]);
   const recent = useMemo(() => scoped.transactions.filter(tx => isPostable(tx) && isTransactionInDateRange(tx, period.startDate, period.endDate)).sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id)).slice(0, 5), [scoped, period.startDate, period.endDate]);
@@ -324,9 +335,9 @@ function ScopedDashboardWidgets({ children, afterTopBar, viewsBar }: { children?
     const agingReport = side === 'customer' ? 'ar-aging' : 'ap-aging';
     return <>
       <dl className="space-y-1 mt-3">{AGING_BUCKETS.map(bucket => <div key={bucket.key} className="flex justify-between gap-2"><dt>{bucket.label}</dt><dd className="tabular-nums">{formatCurrency(value.rows.reduce((sum, row) => sum + row.buckets[bucket.key], 0), currency)}</dd></div>)}</dl>
-      <h3 className="font-semibold mt-4">Top 5 overdue {side === 'customer' ? 'customers' : 'vendors'}</h3>
-      {value.top.length === 0 ? <p>No overdue balances in the loaded documents.</p> : <ul>{value.top.map(row => <li key={row.partyId} className="flex justify-between gap-2 py-1"><bdi className="min-w-0 break-words">{row.partyName}</bdi><span className="tabular-nums shrink-0">{formatCurrency(row.overdue, currency)}</span></li>)}</ul>}
-      <a className="link-affordance inline-flex min-h-11 items-center" href={reportLink(agingReport)} onPointerEnter={() => preloadReportView(agingReport)} onFocus={() => preloadReportView(agingReport)} onClick={event => openReportInSpa(event, agingReport)}>Open aging report</a>
+      <h3 className="font-semibold mt-4">{side === 'customer' ? t('dashboardWidgets.top5OverdueCustomers') : t('dashboardWidgets.top5OverdueVendors')}</h3>
+      {value.top.length === 0 ? <p>{t('dashboardWidgets.noOverdueBalancesLoadedDocuments')}</p> : <ul>{value.top.map(row => <li key={row.partyId} className="flex justify-between gap-2 py-1"><bdi className="min-w-0 break-words">{row.partyName}</bdi><span className="tabular-nums shrink-0">{formatCurrency(row.overdue, currency)}</span></li>)}</ul>}
+      <a className="link-affordance inline-flex min-h-11 items-center" href={reportLink(agingReport)} onPointerEnter={() => preloadReportView(agingReport)} onFocus={() => preloadReportView(agingReport)} onClick={event => openReportInSpa(event, agingReport)}>{t('dashboardWidgets.openAgingReport')}</a>
     </>;
   };
   const renderWidget = (id: DashboardWidget) => {
@@ -335,8 +346,8 @@ function ScopedDashboardWidgets({ children, afterTopBar, viewsBar }: { children?
       const metric = id as typeof KPIS[number], delta = reportVariance(data.current[metric], data.previous[metric]);
       const targetReport = ['cash', 'networth'].includes(metric) ? 'balance-sheet' : 'pnl';
       const tone = metric === 'expenses' ? 'out' : metric === 'revenue' || metric === 'profit' ? 'in' : 'balance';
-      return <><a href={reportLink(targetReport)} onPointerEnter={() => preloadReportView(targetReport)} onFocus={() => preloadReportView(targetReport)} onClick={event => openReportInSpa(event, targetReport)} className="min-h-11 inline-flex items-center text-2xl font-semibold tabular-nums hover:underline">{formatCurrency(data.current[metric], currency)}<span className="sr-only"> Open {LABELS[id]} report</span></a>
-        <p className="text-sm text-[var(--muted)]">{['cash', 'networth'].includes(metric) ? `As of ${period.endDate}` : 'Selected period activity'} · Vs previous period: {formatCurrency(delta.amount, currency)} ({reportPercent(delta.percent)})</p>
+      return <><a href={reportLink(targetReport)} onPointerEnter={() => preloadReportView(targetReport)} onFocus={() => preloadReportView(targetReport)} onClick={event => openReportInSpa(event, targetReport)} className="min-h-11 inline-flex items-center text-2xl font-semibold tabular-nums hover:underline">{formatCurrency(data.current[metric], currency)}<span className="sr-only"> {t('dashboardWidgets.openReport', { labels: LABELS[id] })}</span></a>
+        <p className="text-sm text-[var(--muted)]">{t(['cash', 'networth'].includes(metric) ? 'dashboardWidgets.asVsPreviousPeriod' : 'dashboardWidgets.selectedPeriodActivityVsPrevious', { endDate: period.endDate, amount: formatCurrency(delta.amount, currency), reportPercent: reportPercent(delta.percent) })}</p>
         <DashboardTrendChart chartId={`dashboard-${metric}`} rows={data.months.map(month => ({ label: month.label, cents: month[metric] }))} label={LABELS[id]} currency={currency} tone={tone} periodEndDate={period.endDate} detailsOpen={detailsFor === id} onCloseDetails={() => setDetailsFor(null)} /></>;
     }
     if (id === 'receivables') return aging(ar, 'customer');
@@ -346,9 +357,9 @@ function ScopedDashboardWidgets({ children, afterTopBar, viewsBar }: { children?
       return (
         <div>
           <p className="text-2xl font-semibold tabular-nums">{formatCurrency(dueSummary.totalCents, currency)}</p>
-          <p className="text-sm text-[var(--muted)]">{dueSummary.count} {dueSummary.count === 1 ? 'bill' : 'bills'} due in the next 7 days</p>
+          <p className="text-sm text-[var(--muted)]">{dueSummary.count === 1 ? t('dashboardWidgets.1BillDueNext7') : t('dashboardWidgets.billsDueNext7Days', { count: dueSummary.count })}</p>
           {dueSummary.bills.length === 0 ? (
-            <p className="text-sm text-[var(--muted)] mt-3">No bills due this week.</p>
+            <p className="text-sm text-[var(--muted)] mt-3">{t('dashboardWidgets.noBillsDueWeek')}</p>
           ) : (
             <ul className="mt-3 space-y-1 text-sm">
               {dueSummary.bills.map(item => (
@@ -359,82 +370,83 @@ function ScopedDashboardWidgets({ children, afterTopBar, viewsBar }: { children?
               ))}
             </ul>
           )}
-          <div className="flex flex-wrap gap-2 mt-4"><button type="button" className="btn-tonal min-h-11" onClick={() => useUIStore.getState().setActiveTab('bills')}>View bills</button></div>
+          <div className="flex flex-wrap gap-2 mt-4"><button type="button" className="btn-tonal min-h-11" onClick={() => useUIStore.getState().setActiveTab('bills')}>{t('dashboardWidgets.viewBills')}</button></div>
         </div>
       );
     }
     if (id === 'scenario') {
-      if (scenarioLoading) return <p role="status">Loading scenario preview…</p>;
+      if (scenarioLoading) return <p role="status">{t('dashboardWidgets.loadingScenarioPreview')}</p>;
       const scenario = effectiveScenarios.find(item => item.id === activeScenarioId);
       const ghosts = scenario?.ghosts.filter(ghost => ghost.isActive && ghost.date >= period.startDate && ghost.date <= period.endDate) || [];
-      if (ghosts.length === 0) return <p className="text-sm text-[var(--muted)]">Forecast preview only; excluded from posted figures.{scenario?.name ? ` ${scenario.name}` : ''} No active scenario entries in this range.</p>;
-      return <><p className="text-sm">Forecast preview only; excluded from posted figures. {scenario?.name}</p><ul>{ghosts.map(ghost => <li key={ghost.id} className="py-2"><bdi>{ghost.description}</bdi><span className="block text-sm">{ghost.date} · {ghost.type} · {formatCurrency(Math.abs(ghost.amountCents), currency)}</span></li>)}</ul></>;
+      if (ghosts.length === 0) return <p className="text-sm text-[var(--muted)]">{t('dashboardWidgets.forecastPreviewOnlyExcludedFrom', { value: scenario?.name ? ` ${scenario.name}` : '' })}</p>;
+      return <><p className="text-sm">{t('dashboardWidgets.forecastPreviewOnlyExcludedFrom2')} {scenario?.name}</p><ul>{ghosts.map(ghost => <li key={ghost.id} className="py-2"><bdi>{ghost.description}</bdi><span className="block text-sm">{ghost.date} · {ghost.type} · {formatCurrency(Math.abs(ghost.amountCents), currency)}</span></li>)}</ul></>;
     }
     if (id === 'feeds') return <BankFeedHealth key={snapshotForWorkspace?.at || 0} />;
-    if (id === 'banks') return <><p className="text-sm">Posted ledger balances including opening balances, as of {period.endDate}, in base currency.</p><ul>{data.current.banks.map(bank => <li key={bank.id}><button type="button" onClick={() => useUIStore.getState().openRecord({ type: 'account', id: bank.id })} className="min-h-11 flex justify-between gap-3 w-full text-start"><bdi className="min-w-0 break-words">{bank.name}</bdi><span className="shrink-0 tabular-nums">{formatCurrency(bank.cents, currency)}</span></button></li>)}</ul>{data.current.banks.length === 0 && <p>No cash-role accounts.</p>}</>;
+    if (id === 'banks') return <><p className="text-sm">{t('dashboardWidgets.postedLedgerBalancesIncludingOpening', { endDate: period.endDate })}</p><ul>{data.current.banks.map(bank => <li key={bank.id}><button type="button" onClick={() => useUIStore.getState().openRecord({ type: 'account', id: bank.id })} className="min-h-11 flex justify-between gap-3 w-full text-start"><bdi className="min-w-0 break-words">{bank.name}</bdi><span className="shrink-0 tabular-nums">{formatCurrency(bank.cents, currency)}</span></button></li>)}</ul>{data.current.banks.length === 0 && <p>{t('dashboardWidgets.noCashRoleAccounts')}</p>}</>;
     if (id === 'summary') return <dl>{data.current.summary.map(row => <div key={row.label} className="flex justify-between gap-2 py-2"><dt>{row.label}<span className="block text-xs text-[var(--muted)]">{row.scope}</span></dt><dd className="tabular-nums">{formatCurrency(row.cents, currency)}</dd></div>)}</dl>;
-    if (id === 'recent') return <ul>{recent.map(tx => <li key={tx.id}><button type="button" onClick={() => useUIStore.getState().openRecord({ type: 'transaction', id: tx.id })} className="min-h-11 w-full text-start py-2"><bdi className="break-words">{tx.description || 'Transaction'}</bdi><span className="block text-sm text-[var(--muted)]">{tx.date} · {formatCurrency(baseAbsoluteTotal(tx, currency), currency)}</span></button></li>)}{recent.length === 0 && <li>No posted transactions in this range.</li>}</ul>;
-    return <><p>{data.current.balanced && !data.current.orphanCount ? 'Balanced' : 'Review needed'}</p><p className="text-sm">Statement balance at {period.endDate}. {data.current.orphanCount} orphaned account lines.</p><a href={reportLink('trial-balance')} onPointerEnter={() => preloadReportView('trial-balance')} onFocus={() => preloadReportView('trial-balance')} onClick={event => openReportInSpa(event, 'trial-balance')} className="link-affordance min-h-11 inline-flex items-center">Open trial balance</a></>;
+    if (id === 'recent') return <ul>{recent.map(tx => <li key={tx.id}><button type="button" onClick={() => useUIStore.getState().openRecord({ type: 'transaction', id: tx.id })} className="min-h-11 w-full text-start py-2"><bdi className="break-words">{tx.description || t('dashboardWidgets.transaction')}</bdi><span className="block text-sm text-[var(--muted)]">{tx.date} · {formatCurrency(baseAbsoluteTotal(tx, currency), currency)}</span></button></li>)}{recent.length === 0 && <li>{t('dashboardWidgets.noPostedTransactionsRange')}</li>}</ul>;
+    return <><p>{data.current.balanced && !data.current.orphanCount ? t('dashboardWidgets.balanced') : t('dashboardWidgets.reviewNeeded')}</p><p className="text-sm">{t('dashboardWidgets.statementBalanceOrphanedAccountLines', { endDate: period.endDate, orphanCount: data.current.orphanCount })}</p><a href={reportLink('trial-balance')} onPointerEnter={() => preloadReportView('trial-balance')} onFocus={() => preloadReportView('trial-balance')} onClick={event => openReportInSpa(event, 'trial-balance')} className="link-affordance min-h-11 inline-flex items-center">{t('dashboardWidgets.openTrialBalance')}</a></>;
   };
   const renderWidgetCard = (id: DashboardWidget) => {
     const widget = snapshotForWorkspace;
     const sources = WIDGET_SOURCES[id];
+    const sourceName = (key: LedgerKey) => (key in SOURCE_NAMES ? t(SOURCE_NAMES[key as keyof typeof SOURCE_NAMES]) : key);
     const sourceFailures = sources.filter(key => failed[key] && !freshFromSnapshot(key));
     const pending = isGuest ? [] : sources.filter(key => !loaded[key] && !freshFromSnapshot(key));
     const isKpi = KPIS.includes(id as typeof KPIS[number]);
     const sourceFresh = sources.length > 0 && sources.every(freshFromSnapshot);
-    const liveDataText = isGuest ? 'Demo data — no live refresh' : sourceFresh && widget ? `Refreshed at ${new Date(widget.at).toLocaleTimeString(uiLanguageNow() === 'he' ? 'he-IL' : 'en-US')}` : id === 'feeds' ? 'Latest server response; sync date shown below' : 'Live data; update time not tracked';
-    const agingNote = id === 'receivables' || id === 'payables' ? ` Current unpaid amounts aged at ${period.endDate}; documents dated later are excluded. Past payments are not rewound.` : '';
+    const liveDataText = isGuest ? t('dashboardWidgets.demoDataNoLiveRefresh') : sourceFresh && widget ? (t('dashboardWidgets.refreshed', { localeTimeString: new Date(widget.at).toLocaleTimeString(uiLanguageNow() === 'he' ? 'he-IL' : 'en-US') })) : id === 'feeds' ? t('dashboardWidgets.latestServerResponseSyncDate') : t('dashboardWidgets.liveDataUpdateTimeNot');
+    const agingNote = id === 'receivables' || id === 'payables' ? ` ${t('dashboardWidgets.currentUnpaidAmountsAgedDocuments', { endDate: period.endDate })}` : '';
     return <article key={id} aria-label={LABELS[id]} className="min-w-0 border border-[var(--line)] rounded-xl bg-[var(--panel)] p-4">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div className="flex min-w-0 items-center gap-1.5">
           <h2 className="font-semibold">{LABELS[id]}</h2>
           <InfoTooltip label={LABELS[id]} text={`${liveDataText}${agingNote}`} />
         </div>
-        {isKpi && <button type="button" onClick={() => setDetailsFor(id)} aria-label={`Open ${LABELS[id]} details`} className="btn-quiet min-h-9 px-2 text-xs">Details</button>}
+        {isKpi && <button type="button" onClick={() => setDetailsFor(id)} aria-label={t('dashboardWidgets.openDetails', { labels: LABELS[id] })} className="btn-quiet min-h-9 px-2 text-xs">{t('dashboardWidgets.details')}</button>}
       </div>
-      {(sourceFailures.length > 0) ? <p role="alert">Could not load {sourceFailures.join(', ')}. Use Refresh to try again.</p> : <>
-        {pending.length ? <p role="status">Loading {pending.join(', ')}…</p> : <>
-        {sources.some(key => snapshotTruncated.has(key)) ? <p role="status">Partial history: {sources.filter(key => snapshotTruncated.has(key)).join(', ')}</p> : null}
+      {(sourceFailures.length > 0) ? <p role="alert">{t('dashboardWidgets.couldNotLoadUseRefresh', { sourceFailures: sourceFailures.map(sourceName).join(', ') })}</p> : <>
+        {pending.length ? <p role="status">{t('dashboardWidgets.loading', { pending: pending.map(sourceName).join(', ') })}</p> : <>
+        {sources.some(key => snapshotTruncated.has(key)) ? <p role="status">{t('dashboardWidgets.partialHistory', { filter: sources.filter(key => snapshotTruncated.has(key)).map(sourceName).join(', ') })}</p> : null}
         {renderWidget(id)}</>}
       </>}
     </article>;
   };
-  return <section aria-label="Dashboard widgets" className="space-y-4">
-    <div className="flex flex-wrap gap-3 items-center"><label className="flex items-center gap-2 text-sm text-[var(--muted)]">Period<select aria-label="Period (dashboard date range)" value={range} onChange={event => setRange(event.target.value as DashboardRange)} className="input-field min-h-11 text-sm text-[var(--text)] border border-[var(--line)] bg-[var(--surface)] rounded-lg px-3"><option value="month">This month</option><option value="quarter">This fiscal quarter</option><option value="year">This fiscal year</option><option value="custom">Custom range</option></select></label>
-      {range === 'custom' && <><label>From<input aria-label="Dashboard from" type="date" value={custom.startDate} onChange={event => setCustom({ ...custom, startDate: event.target.value })} className="input-field block min-h-11 bg-[var(--panel)] border border-[var(--line)] rounded-lg px-2" /></label><label>To<input aria-label="Dashboard to" type="date" value={custom.endDate} onChange={event => setCustom({ ...custom, endDate: event.target.value })} className="input-field block min-h-11 bg-[var(--panel)] border border-[var(--line)] rounded-lg px-2" /></label></>}
+  return <section aria-label={t('dashboardWidgets.dashboardWidgets')} className="space-y-4">
+    <div className="flex flex-wrap gap-3 items-center"><label className="flex items-center gap-2 text-sm text-[var(--muted)]">{t('dashboardWidgets.period')}<select aria-label={t('dashboardWidgets.periodDashboardDateRange')} value={range} onChange={event => setRange(event.target.value as DashboardRange)} className="input-field min-h-11 text-sm text-[var(--text)] border border-[var(--line)] bg-[var(--surface)] rounded-lg px-3"><option value="month">{t('dashboardWidgets.month')}</option><option value="quarter">{t('dashboardWidgets.fiscalQuarter')}</option><option value="year">{t('dashboardWidgets.fiscalYear')}</option><option value="custom">{t('dashboardWidgets.customRange')}</option></select></label>
+      {range === 'custom' && <><label>{t('dashboardWidgets.from')}<input aria-label={t('dashboardWidgets.dashboardFrom')} type="date" value={custom.startDate} onChange={event => setCustom({ ...custom, startDate: event.target.value })} className="input-field block min-h-11 bg-[var(--panel)] border border-[var(--line)] rounded-lg px-2" /></label><label>{t('dashboardWidgets.to')}<input aria-label={t('dashboardWidgets.dashboard')} type="date" value={custom.endDate} onChange={event => setCustom({ ...custom, endDate: event.target.value })} className="input-field block min-h-11 bg-[var(--panel)] border border-[var(--line)] rounded-lg px-2" /></label></>}
       {valid && <span className="text-sm text-[var(--muted)]">{shortDate(period.startDate)} – {shortDate(period.endDate)}</span>}
-      <button type="button" onClick={() => void refreshWidgets()} disabled={isGuest || refreshing} aria-busy={refreshing || undefined} className="btn-tonal" aria-label="Refresh dashboard">{refreshing ? 'Refreshing…' : 'Refresh'}</button>
+      <button type="button" onClick={() => void refreshWidgets()} disabled={isGuest || refreshing} aria-busy={refreshing || undefined} className="btn-tonal" aria-label={t('dashboardWidgets.refreshDashboard')}>{refreshing ? t('dashboardWidgets.refreshing') : t('dashboardWidgets.refresh')}</button>
     </div>
-    {logicalRefreshFailure && <p role="alert" data-testid="dashboard-refresh-error">Refresh failed: {logicalRefreshFailure}. Showing the last consistent figures. Nothing was changed.</p>}
+    {logicalRefreshFailure && <p role="alert" data-testid="dashboard-refresh-error">{t('dashboardWidgets.refreshFailedShowingLastConsistent', { logicalRefreshFailure })}</p>}
     {afterTopBar}
-    {!valid && <p role="alert">Choose valid dates with From on or before To.</p>}
-    {loading && <p role="status">Loading dashboard collections…</p>}
-    {partial.length > 0 && <p role="alert">Incomplete data: {partial.join(', ')}. These loaded-data figures may omit history; use authoritative reports before relying on totals.</p>}
-    {openingMismatch && <p role="alert">Opening balances are not included in these refreshed figures because the refreshed entries do not match the cut-off the server summed. Use the reports before relying on totals.</p>}
-    <section aria-label="Dashboard at a glance" className="space-y-2">
+    {!valid && <p role="alert">{t('dashboardWidgets.chooseValidDatesFromBefore')}</p>}
+    {loading && <p role="status">{t('dashboardWidgets.loadingDashboardCollections')}</p>}
+    {partial.length > 0 && <p role="alert">{t('dashboardWidgets.incompleteDataTheseLoadedData', { partial: partial.join(', ') })}</p>}
+    {openingMismatch && <p role="alert">{t('dashboardWidgets.openingBalancesNotIncludedThese')}</p>}
+    <section aria-label={t('dashboardWidgets.dashboardGlance')} className="space-y-2">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
         {[
-          { label: 'Cash', cents: data?.current.cash, report: 'balance-sheet' },
-          { label: 'Owed to you', cents: owedToYou, report: 'ar-aging' },
-          { label: 'You owe', cents: youOwe, report: 'ap-aging' },
-          { label: range === 'month' ? 'Profit this month' : 'Profit for period', cents: data?.current.profit, report: 'pnl' },
+          { label: t('dashboardWidgets.cash'), cents: data?.current.cash, report: 'balance-sheet' },
+          { label: t('dashboardWidgets.owedYou'), cents: owedToYou, report: 'ar-aging' },
+          { label: t('dashboardWidgets.youOwe'), cents: youOwe, report: 'ap-aging' },
+          { label: range === 'month' ? t('dashboardWidgets.profitMonth') : t('dashboardWidgets.profitPeriod'), cents: data?.current.profit, report: 'pnl' },
          ].map(item => {
-          const amount = summaryReady ? formatCurrency(item.cents ?? 0, currency) : !valid ? 'Choose dates' : partial.length ? 'Unavailable' : 'Loading…';
+          const amount = summaryReady ? formatCurrency(item.cents ?? 0, currency) : !valid ? t('dashboardWidgets.chooseDates') : partial.length ? t('dashboardWidgets.unavailable') : t('dashboardWidgets.loading2');
           return <a key={item.report} role={valid ? undefined : 'link'} tabIndex={valid ? undefined : -1} href={valid ? reportLink(item.report) : undefined} onPointerEnter={valid ? () => preloadReportView(item.report) : undefined} onFocus={valid ? () => preloadReportView(item.report) : undefined} onClick={valid ? event => openReportInSpa(event, item.report) : undefined} aria-disabled={!valid} data-summary-report={item.report} className="min-w-0 rounded-xl border border-[var(--line)] bg-[var(--panel)] px-3 py-2 min-h-11 transition-colors hover:border-[var(--brass-line)]">
           {/* the name comes from what is shown (label + amount), so it always includes the visible text */}
           <span className="block text-sm text-[var(--muted)]">{item.label}</span>{' '}
-          <span id={`dashboard-summary-${item.report}`} className="block text-end text-lg font-semibold tabular-nums break-all">{amount}</span><span className="sr-only"> report</span>
+          <span id={`dashboard-summary-${item.report}`} className="block text-end text-lg font-semibold tabular-nums break-all">{amount}</span><span className="sr-only"> {t('dashboardWidgets.report')}</span>
         </a>; })}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs text-[var(--muted)]" data-testid="dashboard-balances-source">{isGuest ? 'Demo data' : effectiveOpening ? `Balances through ${effectiveOpening.asOf} as summed by the server, plus the loaded entries` : 'Loaded data'} · Cash at end date; profit for selected period{effectiveOpening && periodBeforeOpening(period.startDate, effectiveOpening) ? ` (from the loaded entries: the period starts on or before ${effectiveOpening.asOf}, so it may omit older entries; open the P&L report for the server's figures)` : ''}.</span>
-        <a href="#tasks" className="link-affordance min-h-11 inline-flex items-center text-sm font-semibold shrink-0">Open tasks</a>
+        <span className="text-xs text-[var(--muted)]" data-testid="dashboard-balances-source">{isGuest ? t('dashboardWidgets.demoData') : effectiveOpening ? t('dashboardWidgets.balancesThroughAsSummedServer', { asOf: effectiveOpening.asOf }) : t('dashboardWidgets.loadedData')}{effectiveOpening && periodBeforeOpening(period.startDate, effectiveOpening) ? ` ${t('dashboardWidgets.cashEndDateProfitSelected', { asOf: effectiveOpening.asOf })}` : ` ${t('dashboardWidgets.cashEndDateProfitSelected2')}`}</span>
+        <a href="#tasks" className="link-affordance min-h-11 inline-flex items-center text-sm font-semibold shrink-0">{t('dashboardWidgets.openTasks')}</a>
       </div>
-      <p className="text-xs text-[var(--muted)]">Current unpaid amounts; later documents excluded. Past payments are not reconstructed.</p>
+      <p className="text-xs text-[var(--muted)]">{t('dashboardWidgets.currentUnpaidAmountsLaterDocuments')}</p>
     </section>
     {viewsBar}
-    {valid && <p className="text-sm text-[var(--muted)]">Previous period: {data?.previousPeriod.startDate} to {data?.previousPeriod.endDate}. Sparklines show 12 calendar months ending at the selected date.</p>}
+    {valid && <p className="text-sm text-[var(--muted)]">{t('dashboardWidgets.previousPeriodSparklinesShow12', { startDate: data?.previousPeriod.startDate ?? '', endDate: data?.previousPeriod.endDate ?? '' })}</p>}
     {valid && (() => {
       const visible = layout.order.filter(id => !layout.hidden.includes(id));
       const primary = visible.filter(id => PRIMARY_WIDGETS.includes(id));
@@ -450,23 +462,23 @@ function ScopedDashboardWidgets({ children, afterTopBar, viewsBar }: { children?
             </div>;
           })}
         </div>
-        {more.length > 0 && <ExpandableSection title="More" open={moreOpen} onOpenChange={changeMoreOpen}>
+        {more.length > 0 && <ExpandableSection title={t('dashboardWidgets.more')} open={moreOpen} onOpenChange={changeMoreOpen}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">{more.map(renderWidgetCard)}</div>
         </ExpandableSection>}
       </>;
     })()}
     {children}
-    <ExpandableSection title="Customize widgets" bodyClassName="space-y-1">
+    <ExpandableSection title={t('dashboardWidgets.customizeWidgets')} bodyClassName="space-y-1">
       {layout.order.map(id => {
         const group = PRIMARY_WIDGETS.includes(id) ? PRIMARY_WIDGETS : MORE_WIDGETS;
         const members = layout.order.filter(widget => group.includes(widget));
         const index = members.indexOf(id);
-        return <div key={id} className="flex flex-wrap items-center gap-2"><label className="min-h-11 flex items-center gap-2 flex-1"><input type="checkbox" checked={!layout.hidden.includes(id)} onChange={event => changeLayout({ ...layout, hidden: event.target.checked ? layout.hidden.filter(key => key !== id) : [...layout.hidden, id] })} />{LABELS[id]}</label><button type="button" aria-label={`Move ${LABELS[id]} up`} disabled={index === 0} onClick={() => move(id, -1)} className="btn-tonal min-h-11 min-w-11 px-2 text-xs disabled:opacity-40">Up</button><button type="button" aria-label={`Move ${LABELS[id]} down`} disabled={index === members.length - 1} onClick={() => move(id, 1)} className="btn-tonal min-h-11 min-w-11 px-2 text-xs disabled:opacity-40">Down</button></div>;
+        return <div key={id} className="flex flex-wrap items-center gap-2"><label className="min-h-11 flex items-center gap-2 flex-1"><input type="checkbox" checked={!layout.hidden.includes(id)} onChange={event => changeLayout({ ...layout, hidden: event.target.checked ? layout.hidden.filter(key => key !== id) : [...layout.hidden, id] })} />{LABELS[id]}</label><button type="button" aria-label={t('dashboardWidgets.moveUp', { labels: LABELS[id] })} disabled={index === 0} onClick={() => move(id, -1)} className="btn-tonal min-h-11 min-w-11 px-2 text-xs disabled:opacity-40">{t('dashboardWidgets.up')}</button><button type="button" aria-label={t('dashboardWidgets.moveDown', { labels: LABELS[id] })} disabled={index === members.length - 1} onClick={() => move(id, 1)} className="btn-tonal min-h-11 min-w-11 px-2 text-xs disabled:opacity-40">{t('dashboardWidgets.down')}</button></div>;
       })}
-      <div className="flex flex-wrap gap-2 pt-2"><button type="button" onClick={resetLayout} className="btn-tonal min-h-11">Reset layout</button><button type="button" onClick={() => window.dispatchEvent(new window.Event('ledgerflow:edit-details'))} className="btn-tonal min-h-11" title="Edit record details (Ctrl/⌘ + Alt + E)"><Pencil aria-hidden="true" size={16} />Edit details</button></div>
-      {role === 'owner' && <div className="flex flex-wrap items-center gap-2 pt-2"><label className="min-h-11 flex items-center gap-2">Starting dashboard for<select value={forRole} onChange={event => setForRole(event.target.value as DashboardRole)} className="input-field border border-[var(--line)] rounded bg-[var(--panel)] px-2 py-1">{DASHBOARD_ROLES.map(r => <option key={r} value={r}>{r === 'owner' ? 'owners' : `${r}s`}</option>)}</select></label><button type="button" onClick={() => void giveToRole()} className="btn-tonal min-h-11">Give them this layout</button>{roleNote && <p role="status">{roleNote}</p>}</div>}
+      <div className="flex flex-wrap gap-2 pt-2"><button type="button" onClick={resetLayout} className="btn-tonal min-h-11">{t('dashboardWidgets.resetLayout')}</button><button type="button" onClick={() => window.dispatchEvent(new window.Event('ledgerflow:edit-details'))} className="btn-tonal min-h-11" title={t('dashboardWidgets.editRecordDetailsCtrlAlt')}><Pencil aria-hidden="true" size={16} />{t('dashboardWidgets.editDetails')}</button></div>
+      {role === 'owner' && <div className="flex flex-wrap items-center gap-2 pt-2"><label className="min-h-11 flex items-center gap-2">{t('dashboardWidgets.startingDashboard')}<select value={forRole} onChange={event => setForRole(event.target.value as DashboardRole)} className="input-field border border-[var(--line)] rounded bg-[var(--panel)] px-2 py-1">{DASHBOARD_ROLES.map(r => <option key={r} value={r}>{r === 'owner' ? t('dashboardWidgets.owners') : `${r}s`}</option>)}</select></label><button type="button" onClick={() => void giveToRole()} className="btn-tonal min-h-11">{t('dashboardWidgets.giveThemLayout')}</button>{roleNote && <p role="status">{roleNote}</p>}</div>}
     </ExpandableSection>
-    {storageError && <p role="status">Layout changed for this visit; this browser could not save it.</p>}
-    {layout.hidden.length === DASHBOARD_WIDGETS.length && <p>All widgets are hidden. Use Customize widgets or Reset layout to show them.</p>}
+    {storageError && <p role="status">{t('dashboardWidgets.layoutChangedVisitBrowserCould')}</p>}
+    {layout.hidden.length === DASHBOARD_WIDGETS.length && <p>{t('dashboardWidgets.allWidgetsHiddenUseCustomize')}</p>}
   </section>;
 }

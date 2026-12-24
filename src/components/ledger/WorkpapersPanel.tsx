@@ -25,11 +25,10 @@ import type { ChartAccount } from '../../types';
 import InlineEdit from '../ui/InlineEdit';
 import AttachmentsPanel from '../common/AttachmentsPanel';
 import { saveChartAccount } from '../../lib/recordWrites';
-
-function monthLabel(month: string): string {
-  const [year, index] = month.split('-').map(Number);
-  return new Date(year, (index || 1) - 1, 1).toLocaleString(undefined, { month: 'long', year: 'numeric' });
-}
+import { closeWords } from '../../locales/areas/close';
+import { useArea } from '../../locales/useArea';
+import { monthTitle } from '../../lib/monthTitle';
+import { serverWords } from '../../locales/serverAnswer';
 
 /**
  * Save one month's workpaper on the account. Until the database change is applied the guard
@@ -40,14 +39,15 @@ async function saveWorkpaper(account: ChartAccount, next: ChartAccount): Promise
     await saveChartAccount(account.workspaceId, { id: account.id, workpapers: (next.workpapers || {}) as Record<string, Record<string, unknown>> });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    if (/not allowed on chartAccounts/.test(message)) {
-      throw new Error('This workspace database has not been updated for workpapers yet: the owner applies supabase/migrations/20261013050000_chart_account_workpapers.sql, and saving works from then on.', { cause: err });
+    if (/not allowed on chartAccounts/.test(serverWords(message))) {
+      throw new Error(closeWords.t('workpapersPanel.workspaceDatabaseHasNotBeen'), { cause: err });
     }
     throw err instanceof Error ? err : new Error(message);
   }
 }
 
 export default function WorkpapersPanel({ month, currency }: { month: string; currency?: string }) {
+  const t = useArea(closeWords);
   const accounts = useLedgerStore(s => s.accounts);
   const transactions = useLedgerStore(s => s.transactions);
   const updateAccount = useLedgerStore(s => s.updateAccount);
@@ -57,15 +57,15 @@ export default function WorkpapersPanel({ month, currency }: { month: string; cu
   const canWrite = role === 'owner' || role === 'accountant';
   const problem = workpaperMonthProblem(month);
   const result = useMemo(
-    () => (problem ? null : buildWorkpapers({ accounts: accounts || [], transactions: transactions || [], month })),
-    [accounts, transactions, month, problem],
+    () => (problem ? null : buildWorkpapers({ accounts: accounts || [], transactions: transactions || [], month, homeCurrency: currency })),
+    [accounts, transactions, month, problem, currency],
   );
 
   if (problem || !result) {
     return (
       <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-2" aria-labelledby="workpapers">
         <h2 id="workpapers" className="text-lg font-medium text-[var(--text)] flex items-center gap-2">
-          <ClipboardList className="w-5 h-5 text-[var(--brass-text)]" aria-hidden="true" /> Workpapers
+          <ClipboardList className="w-5 h-5 text-[var(--brass-text)]" aria-hidden="true" /> {t('workpapersPanel.workpapers')}
         </h2>
         <p role="alert" className="text-sm text-[var(--neg)]">{problem}</p>
       </section>
@@ -85,23 +85,23 @@ export default function WorkpapersPanel({ month, currency }: { month: string; cu
   };
 
   const saveNote = (account: ChartAccount) => async (next: string | number) => {
-    await save(account, setWorkpaperNote(account, month, String(next)), 'Note saved');
+    await save(account, setWorkpaperNote(account, month, String(next)), t('workpapersPanel.noteSaved'));
   };
 
   const markReviewed = (account: ChartAccount) => async () => {
-    if (!reviewer) { toast.error('Sign in to mark a workpaper reviewed'); return; }
+    if (!reviewer) { toast.error(t('workpapersPanel.signMarkWorkpaperReviewed')); return; }
     try {
-      await save(account, markWorkpaperReviewed(account, month, reviewer), `Marked reviewed by ${reviewer}`);
+      await save(account, markWorkpaperReviewed(account, month, reviewer), t('workpapersPanel.markedReviewed', { reviewer }));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'The review mark was not saved');
+      toast.error(err instanceof Error ? err.message : t('workpapersPanel.reviewMarkWasNotSaved'));
     }
   };
 
   const unmarkReview = (account: ChartAccount) => async () => {
     try {
-      await save(account, clearWorkpaperReview(account, month), 'Review mark removed');
+      await save(account, clearWorkpaperReview(account, month), t('workpapersPanel.reviewMarkRemoved'));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'The review mark was not removed');
+      toast.error(err instanceof Error ? err.message : t('workpapersPanel.reviewMarkWasNotRemoved'));
     }
   };
 
@@ -110,23 +110,22 @@ export default function WorkpapersPanel({ month, currency }: { month: string; cu
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <div>
           <h2 id="workpapers" className="text-lg font-medium text-[var(--text)] flex items-center gap-2">
-            <ClipboardList className="w-5 h-5 text-[var(--brass-text)]" aria-hidden="true" /> Workpapers
+            <ClipboardList className="w-5 h-5 text-[var(--brass-text)]" aria-hidden="true" /> {t('workpapersPanel.workpapers')}
           </h2>
           <p className="text-sm text-[var(--muted)] mt-1">
-            Per account: the balance at the end of {monthLabel(month)}, a note, files and a review mark.
-            Owners and accountants keep them; nothing here changes the books.
+            {t('workpapersPanel.perAccountBalanceEndNote', { monthLabel: monthTitle(month) })}
           </p>
         </div>
-        <p className="text-sm text-[var(--muted)]">{reviewedCount} of {rows.length} reviewed</p>
+        <p className="text-sm text-[var(--muted)]">{t('workpapersPanel.reviewed', { reviewedCount, count: rows.length })}</p>
       </div>
 
       {rows.length === 0 ? (
-        <p className="text-sm text-[var(--muted)]">No account has a balance at the end of {monthLabel(month)} yet.</p>
+        <p className="text-sm text-[var(--muted)]">{t('workpapersPanel.noAccountHasBalanceEnd', { monthLabel: monthTitle(month) })}</p>
       ) : (
         // a table that scrolls sideways can be reached and scrolled with the keyboard
-        <div className="overflow-x-auto rounded-xl border border-[var(--line)]" tabIndex={0} role="region" aria-label={`Workpapers of ${monthLabel(month)}`}>{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
+        <div className="overflow-x-auto rounded-xl border border-[var(--line)]" tabIndex={0} role="region" aria-label={t('workpapersPanel.workpapers2', { monthLabel: monthTitle(month) })}>{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
           <RowTable
-caption={<>Workpapers of {monthLabel(month)}: each account's balance at {endDate}, its note, its files and its review mark</>}
+caption={<>{t('workpapersPanel.workpapersEachAccountsBalanceIts', { monthLabel: monthTitle(month), endDate })}</>}
 captionClassName={"sr-only"}
 tableClassName={"w-full border-collapse text-sm"}
 headRowClassName={"bg-[var(--ink)]"}
@@ -138,35 +137,35 @@ rowKey={({ row }) => row.accountId}
 rowHeaderClassName={''}
 rowClassName={"border-t border-[var(--line)] align-top"}
 columns={[
-{ header: "Account", headClassName: "p-3 text-left", className: "p-3 text-left", cell: ({ row }) => (<><span className="block font-medium"><bdi>{row.name}</bdi></span>
+{ header: t('closeComparisonPanel.account'), headClassName: "p-3 text-left", className: "p-3 text-left", cell: ({ row }) => (<><span className="block font-medium"><bdi>{row.name}</bdi></span>
                       <span className="block text-xs font-normal text-[var(--muted)]">{row.code}</span></>) },
-{ header: <>Balance at {endDate}</>, headClassName: "p-3 text-right whitespace-nowrap", className: "p-3 text-right whitespace-nowrap tabular-nums", cell: ({ row }) => (formatCurrency(row.balanceCents, currency)) },
-{ header: "Note", headClassName: "p-3 text-left", className: "p-3 min-w-[16rem]", cell: ({ row, account }) => (<InlineEdit
+{ header: <>{t('workpapersPanel.balance', { endDate })}</>, headClassName: "p-3 text-right whitespace-nowrap", className: "p-3 text-right whitespace-nowrap tabular-nums", cell: ({ row }) => (formatCurrency(row.balanceCents, currency)) },
+{ header: t('workpapersPanel.note'), headClassName: "p-3 text-left", className: "p-3 min-w-[16rem]", cell: ({ row, account }) => (<InlineEdit
                         kind="textarea"
                         value={row.note}
-                        label={`Note on ${row.name} for ${month}`}
-                        placeholder="Add a note"
+                        label={t('workpapersPanel.note2', { name: row.name, month })}
+                        placeholder={t('workpapersPanel.addNote')}
                         canEdit={canWrite}
                         onSave={saveNote(account)}
                       />) },
-{ header: "Files", headClassName: "p-3 text-left", className: "p-3 min-w-[14rem]", cell: ({ row }) => (<AttachmentsPanel target={{ collection: 'chartAccounts', id: row.accountId, label: `${label}: ${row.name}`, scope: label }} />) },
-{ header: "Reviewed", headClassName: "p-3 text-left", className: "p-3", cell: ({ row, account }) => (row.reviewedBy ? (
+{ header: t('workpapersPanel.files'), headClassName: "p-3 text-left", className: "p-3 min-w-[14rem]", cell: ({ row }) => (<AttachmentsPanel target={{ collection: 'chartAccounts', id: row.accountId, label: `${label}: ${row.name}`, scope: label }} />) },
+{ header: t('workpapersPanel.reviewed2'), headClassName: "p-3 text-left", className: "p-3", cell: ({ row, account }) => (row.reviewedBy ? (
                         <div className="space-y-1">
                           <p className="flex items-center gap-1.5 text-[var(--pos)]">
                             <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-                            <span>Reviewed by {row.reviewedBy}{row.reviewedAt ? ` on ${row.reviewedAt.slice(0, 10)}` : ''}</span>
+                            <span>{row.reviewedAt ? t('workpapersPanel.reviewed3', { reviewedBy: row.reviewedBy, reviewedAt: row.reviewedAt.slice(0, 10) }) : t('workpapersPanel.reviewed4', { reviewedBy: row.reviewedBy })}</span>
                           </p>
                           {canWrite && (
                             <button type="button" onClick={() => void unmarkReview(account)()}
                               className="text-xs font-semibold text-[var(--brass-text)] hover:underline">
-                              Remove the review
+                              {t('workpapersPanel.removeReview')}
                             </button>
                           )}
                         </div>
                       ) : canWrite ? (
                         <button type="button" onClick={() => void markReviewed(account)()}
                           className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-[var(--line)] text-[var(--text)]">
-                          Mark reviewed
+                          {t('workpapersPanel.markReviewed')}
                         </button>
                       ) : (
                         <span className="text-[var(--faint)]">—</span>
@@ -177,8 +176,7 @@ columns={[
       )}
 
       <p className="text-xs text-[var(--muted)]">
-        Balances are in the account's own direction, as in the general ledger. Notes and review marks are kept on the account;
-        files are kept with it through the attachments service.
+        {t('workpapersPanel.balancesAccountsOwnDirectionAs')}
       </p>
     </section>
   );

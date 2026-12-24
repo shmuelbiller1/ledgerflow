@@ -1,6 +1,8 @@
 import type { Transaction } from '../types';
 import { getAbsoluteTotal, isPostable, isTransactionInDateRange } from './txFilters';
 import { normalizeSearchText } from './textNormalization';
+import type { LabelCatalog } from './labelExpression';
+import { createLabelSearch, readLabelAsks, type LabelAsk, type LabelSearch } from './labelSearch';
 import { splitTypedAmount } from './textShape';
 import { currencyDigits } from './currencyMinorUnits';
 
@@ -14,22 +16,34 @@ export interface EntryQuery {
   accountIds?: string[];
 }
 
-/** Whether a posted entry matches the query (date range, any of the accounts, total between the bounds, text). */
-export function entryMatches(tx: Transaction, q: EntryQuery): boolean {
+/**
+ * Whether a posted entry matches the query (date range, any of the accounts, total between the bounds, text). The text
+ * finds an entry by its label too, and takes `property:house-1`, when the workspace's labels are given (labelSearch.ts).
+ */
+export function entryMatcher(q: EntryQuery, homeCurrency: string | undefined, labels?: LabelCatalog): (tx: Transaction) => boolean {
+  const read = q.searchTerm && labels ? readLabelAsks(q.searchTerm, labels.dimensions) : { asks: [], rest: q.searchTerm || '' };
+  const search = labels && q.searchTerm ? createLabelSearch(labels.nodes) : null;
+  return tx => matches(tx, q, homeCurrency, read, search);
+}
+
+export const entryMatches = (tx: Transaction, q: EntryQuery, homeCurrency: string | undefined, labels?: LabelCatalog): boolean => entryMatcher(q, homeCurrency, labels)(tx);
+
+function matches(tx: Transaction, q: EntryQuery, homeCurrency: string | undefined, { asks, rest }: { asks: LabelAsk[]; rest: string }, search: LabelSearch | null): boolean {
   if (!isPostable(tx)) return false;
   if ((q.startDate || q.endDate) && !isTransactionInDateRange(tx, q.startDate, q.endDate)) return false;
   if (q.accountIds && q.accountIds.length > 0) {
     const ids = (tx.lines || []).map(l => l.accountId);
     if (!q.accountIds.some(id => ids.includes(id))) return false;
   }
-  const total = getAbsoluteTotal(tx);
+  const total = getAbsoluteTotal(tx, homeCurrency);
   if (q.minAmountCents !== undefined && total < q.minAmountCents) return false;
   if (q.maxAmountCents !== undefined && total > q.maxAmountCents) return false;
-  if (q.searchTerm) {
+  if (asks.length && !search?.meets(tx, asks)) return false;
+  if (rest) {
     // Hebrew marks and direction controls aside, as everywhere else text is searched (CodeRabbit on #516)
-    const term = normalizeSearchText(q.searchTerm);
+    const term = normalizeSearchText(rest);
     const has = (text: string | undefined) => normalizeSearchText(text).includes(term);
-    const hit = has(tx.description) || has(tx.payee) || (tx.lines || []).some(l => has(l.accountName) || has(l.description));
+    const hit = has(tx.description) || has(tx.payee) || (tx.lines || []).some(l => has(l.accountName) || has(l.description)) || Boolean(search?.finds(tx, rest));
     if (!hit) return false;
   }
   return true;

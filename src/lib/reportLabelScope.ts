@@ -11,10 +11,29 @@ import { isTransactionInDateRange } from './txFilters';
 import { calculateDocumentNet, calculateDocumentTax, includedTaxExact, normalizeTaxRate, type DocumentTaxInput } from './documentMath';
 import { documentEntityLabels } from './tax/ilVatReturn';
 
-export interface ReportLabelFilterValue { dimensionId: string; value: string }
+export interface ReportLabelFilterValue {
+  dimensionId: string;
+  value: string;
+  /** the value with every value beneath it (#1319 LAB-6) */
+  beneath?: true;
+  /** more labels the same line must carry; only a report that reads the filter through labelExpression.ts offers it */
+  and?: Array<{ dimensionId: string; value: string; beneath?: true }>;
+}
 
-export function scopeTransactionsToLabel<T extends Transaction>(transactions: readonly T[], filter: ReportLabelFilterValue | null, nodes: readonly DimensionNode[] = [], homeCurrency?: string): T[] {
+/** More than one label, or the values beneath one: only the shared expression engine answers that. */
+const isExpression = (filter: ReportLabelFilterValue) => Boolean(filter.beneath || filter.and?.length);
+const labelsNamed = (filter: ReportLabelFilterValue) => [filter, ...(filter.and || [])].map(f => ({ id: f.dimensionId }));
+
+export function scopeTransactionsToLabel<T extends Transaction>(transactions: readonly T[], filter: ReportLabelFilterValue | null, nodes: readonly DimensionNode[] = [], homeCurrency: string | undefined): T[] {
   if (!filter) return [...transactions];
+  if (isExpression(filter)) {
+    const orNone = <R,>(read: () => R[]): R[] => {
+      try { return read(); } catch (error) { if (error instanceof LabelExpressionError) return []; throw error; } // sharedLabelRefusal says why
+    };
+    const [expr] = orNone(() => [resolveLabelExpression(singleLabelExpression(filter)!, { dimensions: labelsNamed(filter), nodes, ...(homeCurrency ? { homeCurrency } : {}) })]);
+    // one entry at a time: a shared name on an entry of another year must not empty the period on screen
+    return expr ? transactions.flatMap(t => orNone(() => scopeTransactionsToExpression([t], expr))) : [];
+  }
   const scoped: T[] = [];
   const key = (v: string) => stableLabelValue(v, filter.dimensionId, nodes).normalize('NFC').toLowerCase();
   const wanted = key(filter.value);
@@ -43,19 +62,19 @@ export function scopeTransactionsToLabel<T extends Transaction>(transactions: re
 export function sharedLabelRefusal(transactions: readonly Transaction[], filter: ReportLabelFilterValue | null, nodes: readonly DimensionNode[] = [],
   periods?: ReadonlyArray<{ start: string; end: string }>): string | null {
   const expr = singleLabelExpression(filter);
-  if (!expr || !filter || !nodes.length) return null;
+  if (!expr || !filter || (!nodes.length && !isExpression(filter))) return null;
   // given the periods a P&L shows, only their entries: one outside them cannot change it (Codex P2 on #1349)
   const read = periods ? transactions.filter(t => periods.some(p => isTransactionInDateRange(t, p.start, p.end))) : transactions;
   try {
-    scopeTransactionsToExpression(read, resolveLabelExpression(expr, { dimensions: [{ id: filter.dimensionId }], nodes }));
+    scopeTransactionsToExpression(read, resolveLabelExpression(expr, { dimensions: labelsNamed(filter), nodes }));
     return null;
   } catch (error) {
-    if (error instanceof LabelExpressionError) return error.code === 'LABEL_AMBIGUOUS' ? error.message : null;
+    if (error instanceof LabelExpressionError) return error.code === 'LABEL_AMBIGUOUS' || isExpression(filter) ? error.message : null;
     throw error;
   }
 }
 
-export function scopeEntriesContainingLabel<T extends Transaction>(transactions: readonly T[], filter: ReportLabelFilterValue | null, nodes: readonly DimensionNode[] = [], homeCurrency?: string): T[] {
+export function scopeEntriesContainingLabel<T extends Transaction>(transactions: readonly T[], filter: ReportLabelFilterValue | null, nodes: readonly DimensionNode[] = [], homeCurrency: string | undefined): T[] {
   if (!filter) return [...transactions];
   const scoped: T[] = [];
   for (const t of transactions) {

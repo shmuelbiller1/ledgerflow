@@ -5,6 +5,8 @@ import { directionOf, type UiLanguageTag } from '../../lib/i18n/useUiLanguage';
 import { createRetryableLazy } from '../../lib/lazyWithRetry';
 import { LazyOverlayBoundary } from '../ui/LazyOverlayBoundary';
 import { BRAND_NAME } from '../../config/brand';
+import { startupWords } from '../../locales/areas/startup';
+import { useArea } from '../../locales/useArea';
 
 const LegalModal = createRetryableLazy(() => import('./LegalModal'));
 
@@ -21,6 +23,7 @@ interface PolicyAcceptanceScreenProps {
  * and everyone after the policy version changes (src/lib/legal/policy.ts).
  */
 export function PolicyAcceptanceScreen({ language, onAccept, onSignOut }: PolicyAcceptanceScreenProps) {
+  const words = useArea(startupWords);
   const t = (key: Parameters<typeof onboardingText>[0]) => onboardingText(key, language);
   const [agreed, setAgreed] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -89,7 +92,7 @@ export function PolicyAcceptanceScreen({ language, onAccept, onSignOut }: Policy
       </div>
 
       {legalOpen && (
-        <LazyOverlayBoundary label="Legal policy" onDismiss={() => setLegalOpen(false)} onRetry={() => setLegalOpen(true)}>
+        <LazyOverlayBoundary label={words('policyAcceptanceScreen.legalPolicy')} onDismiss={() => setLegalOpen(false)} onRetry={() => setLegalOpen(true)}>
           <LegalModal isOpen onClose={() => setLegalOpen(false)} initialTab={legalTab} />
         </LazyOverlayBoundary>
       )}

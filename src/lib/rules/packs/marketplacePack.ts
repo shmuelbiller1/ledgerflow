@@ -15,6 +15,7 @@ import { US_MARKETPLACE_FACILITATORS, US_MARKETPLACE_ROW_LIMITS, type Marketplac
 import type { Rule } from '../rules';
 import { usSalesTaxPack } from './usSalesTaxPack';
 import { rateRule, slug, type MarketplaceEffect, type TaxRulePack, type UnmappedRow } from './shared';
+import { taxWords } from '../../../locales/areas/tax-words';
 
 /** The state rate rule ids a channel exclusion switches off: every row of that state, all dates. */
 function stateRateTargets(state: string): string[] {
@@ -32,7 +33,7 @@ export function marketplaceChannelPack(
     const targets = stateRateTargets(row.state);
     return rateRule<MarketplaceEffect>({
       id: `us-marketplace-${slug(row.state)}-${slug(row.validFrom)}`,
-      name: `${row.stateName}: the marketplace collects, not the seller`,
+      name: taxWords.t('marketplacePack.marketplaceCollectsNotSeller', { stateName: row.stateName }),
       when: [
         { attribute: 'country', op: 'in', values: ['US'] },
         { attribute: 'state', op: 'in', values: [row.state] },
@@ -64,7 +65,7 @@ export function marketplaceChannelPack(
 
   return {
     id: 'us-marketplace-facilitator',
-    name: 'US marketplace facilitator collection (channel rules)',
+    name: taxWords.t('marketplacePack.usMarketplaceFacilitatorCollectionChannel'),
     rules,
     unmapped,
   };

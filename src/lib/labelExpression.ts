@@ -24,6 +24,7 @@ import { stableLabelValue, storedLineDimension, valuesSharingName } from './dime
 import { isPostable, lineAmount } from './txFilters';
 import { lineAllocationParts } from './labelShares';
 import { descendants } from './labelTree';
+import { recordShared } from '../locales/areas/record-shared';
 
 export interface LabelClause {
   dimensionId: string;
@@ -140,9 +141,11 @@ export function formatLabelExpression(expr: LabelExpression): string {
     .join(';');
 }
 
-/** The older one-label form (`labelDimension` + `labelValue`, the screens' single filter) as an expression. */
-export function singleLabelExpression(filter: { dimensionId: string; value: string } | null | undefined): LabelExpression | null {
-  return filter && filter.dimensionId && filter.value ? { clauses: [{ dimensionId: filter.dimensionId, values: [filter.value] }] } : null;
+type ScreenLabel = { dimensionId: string; value: string; beneath?: boolean };
+/** The screens' filter (`labelDimension` + `labelValue`, and the labels a person added beside it) as an expression. */
+export function singleLabelExpression(filter: (ScreenLabel & { and?: readonly ScreenLabel[] }) | null | undefined): LabelExpression | null {
+  if (!filter || !filter.dimensionId || !filter.value) return null;
+  return { clauses: [filter, ...(filter.and || [])].map(f => ({ dimensionId: f.dimensionId, values: [f.value], ...(f.beneath ? { beneath: true } : {}) })) };
 }
 
 export interface LabelCatalog {
@@ -268,9 +271,9 @@ export function resolveLabelExpression(expr: LabelExpression, catalog: LabelCata
   const canonical: LabelExpression = { clauses: clauses.map(c => ({ dimensionId: c.dimensionId, values: c.values, ...(c.exclude ? { exclude: true } : {}), ...(c.beneath ? { beneath: true } : {}) })) };
   const describe = (c: ResolvedClause) => {
     const names = c.values.map(v => catalog.nodes.find(n => norm(n.dimensionId) === norm(c.dimensionId) && n.id === v)?.description
-      || (v === LABEL_UNASSIGNED ? `${LABEL_UNASSIGNED} (no ${c.dimensionName})` : v));
-    const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}` : names[0];
-    return `${c.dimensionName} is ${c.exclude ? 'not ' : ''}${list}${c.beneath ? ` (with the ${c.expandedCount} value${c.expandedCount === 1 ? '' : 's'} beneath)` : ''}`;
+      || (v === LABEL_UNASSIGNED ? recordShared.t('labelExpression.no', { labelUnassigned: LABEL_UNASSIGNED, dimensionName: c.dimensionName }) : v));
+    const list = names.length > 1 ? recordShared.t('labelExpression.or', { names: names.slice(0, -1).join(', '), names2: names[names.length - 1] }) : names[0];
+    return c.exclude ? c.beneath ? c.expandedCount === 1 ? recordShared.t('labelExpression.not1ValueBeneath', { dimensionName: c.dimensionName, list }) : recordShared.t('labelExpression.notValuesBeneath', { dimensionName: c.dimensionName, list, expandedCount: c.expandedCount }) : recordShared.t('labelExpression.not', { dimensionName: c.dimensionName, list }) : c.beneath ? c.expandedCount === 1 ? recordShared.t('labelExpression.1ValueBeneath', { dimensionName: c.dimensionName, list }) : recordShared.t('labelExpression.valuesBeneath', { dimensionName: c.dimensionName, list, expandedCount: c.expandedCount }) : recordShared.t('labelExpression.is', { dimensionName: c.dimensionName, list });
   };
   return { clauses, text: formatLabelExpression(canonical), description: clauses.map(describe).join('; '), nodes: catalog.nodes, ...(catalog.homeCurrency ? { homeCurrency: catalog.homeCurrency } : {}) };
 }

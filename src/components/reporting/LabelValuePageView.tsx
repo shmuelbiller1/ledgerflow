@@ -1,3 +1,4 @@
+import { baseAbsoluteTotal } from '../../lib/txFilters';
 import { useEffect, useState } from 'react';
 import { fetchProfitByLabel } from '../../lib/profitByLabelFetch';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -11,6 +12,8 @@ import { labelCurrency } from '../../lib/currencyDefaults';
 import { calculateAmountDue } from '../../lib/documentMath';
 import { labelValueView } from '../../lib/labelValuePage';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 
 const field = 'px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
@@ -27,6 +30,7 @@ function fromAddress(): { label: string; value: string } {
  * invoices and bills, and its last entries. Read-only; each document opens itself.
  */
 export default function LabelValuePageView() {
+  const words = useArea(reportingWords);
   const reportText = useReportText();
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const nodes = useLedgerStore(s => s.dimensionNodes) || [];
@@ -92,13 +96,13 @@ export default function LabelValuePageView() {
             </div>
           </div>
           <div className="grid gap-4 md:grid-cols-2">
-            <RecordList title={fill(reportText('r.open-invoices-0', 'Open invoices ({0})'), { 0: view.openInvoices.length })} empty="No open invoices with this value."
+            <RecordList title={fill(reportText('r.open-invoices-0', 'Open invoices ({0})'), { 0: view.openInvoices.length })} empty={words('labelValuePageView.noOpenInvoicesValue')}
               rows={view.openInvoices.map(inv => ({ key: inv.id, text: `${inv.number || inv.id} · ${inv.customerName || ''}`, amount: formatCurrency(calculateAmountDue(inv), inv.currency || currency), open: () => openRecord({ type: 'invoice', id: inv.id }) }))} />
-            <RecordList title={fill(reportText('r.open-bills-0', 'Open bills ({0})'), { 0: view.openBills.length })} empty="No open bills with this value."
+            <RecordList title={fill(reportText('r.open-bills-0', 'Open bills ({0})'), { 0: view.openBills.length })} empty={words('labelValuePageView.noOpenBillsValue')}
               rows={view.openBills.map(b => ({ key: b.id, text: `${b.number || b.id} · ${b.vendorName || ''}`, amount: formatCurrency(calculateAmountDue(b), b.currency || currency), open: () => openRecord({ type: 'bill', id: b.id }) }))} />
           </div>
-          <RecordList title={reportText('r.last-entries', 'Last entries')} empty="No posted entries with this value yet."
-            rows={view.entries.map(t => ({ key: t.id, text: `${formatDate(t.date)} · ${t.description}`, amount: money(t.totalAmountCents || 0), open: () => openRecord({ type: 'transaction', id: t.id }) }))} />
+          <RecordList title={reportText('r.last-entries', 'Last entries')} empty={words('labelValuePageView.noPostedEntriesValueYet')}
+            rows={view.entries.map(t => ({ key: t.id, text: `${formatDate(t.date)} · ${t.description}`, amount: money(baseAbsoluteTotal(t, currency)), open: () => openRecord({ type: 'transaction', id: t.id }) }))} />
         </>
       )}
     </section>

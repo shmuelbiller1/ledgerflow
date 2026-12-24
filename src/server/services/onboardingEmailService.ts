@@ -3,6 +3,7 @@ import { sendMail, isMailConfigured, configuredMailProvider, mailProviderHonorsI
 import { buildOnboardingEmails, type OnboardingEmailDay } from '../../lib/onboardingEmails';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { logger } from '../utils/logger';
+import { personLanguage } from './noticeWords';
 
 const DAY_MS = 86_400_000;
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!);
@@ -79,9 +80,10 @@ export async function runDailyOnboardingEmails(db: Firestore = getDb(), now = ne
           skipped++;
           continue;
         }
-        const subject = template.subjectEn;
-        const body = template.plainTextEn;
-        const html = `<div>${body.split('\n').map(line => `<p>${escapeHtml(line) || '&nbsp;'}</p>`).join('')}</div>`;
+        const language = personLanguage(currentOwner);
+        const subject = language === 'he' ? template.subjectHe : template.subjectEn;
+        const body = language === 'he' ? template.plainTextHe : template.plainTextEn;
+        const html = `<div${language === 'he' ? ' dir="rtl" lang="he"' : ''}>${body.split('\n').map(line => `<p>${escapeHtml(line) || '&nbsp;'}</p>`).join('')}</div>`;
         const startedAt = now.toISOString();
         await doc.ref.update({ [`onboardingEmailDeliveries.${key}`]: { status: 'sending', startedAt, provider } });
         await sendMail({ to: email, subject, text: body, html, idempotencyKey: `onboarding:${doc.id}:${template.slug}` });

@@ -8,6 +8,7 @@ import { isPostable, isTransferTransaction, lineAmount } from './txFilters';
 import { resolveAccountRole } from './accountUtils';
 import { reversedTransactionIds } from './postingCheck';
 import { validCustomReportPeriod } from './reportCustomPeriod';
+import { importWords } from '../locales/areas/import-words';
 
 export type TransferIssueKind = 'one-bank-side-matched' | 'one-ledger-side' | 'unequal-cash-lines';
 export interface TransferIssue {
@@ -20,8 +21,8 @@ export interface TransferIssue {
   kind: TransferIssueKind;
   status: string;
 }
-export function oneSidedTransfers(accounts: readonly ChartAccount[], transactions: readonly Transaction[], bankLines: readonly BankStatementLine[], asOf: string): TransferIssue[] {
-  if (!validCustomReportPeriod({ startDate: asOf, endDate: asOf })) throw new Error('Choose a valid end date.');
+export function oneSidedTransfers(accounts: readonly ChartAccount[], transactions: readonly Transaction[], bankLines: readonly BankStatementLine[], asOf: string, homeCurrency: string | undefined): TransferIssue[] {
+  if (!validCustomReportPeriod({ startDate: asOf, endDate: asOf })) throw new Error(importWords.t('oneSidedTransfers.chooseValidEndDate'));
   const banks = new Map(accounts.filter(a => !a.isArchived && resolveAccountRole(a) === 'cash').map(a => [a.id, a.name]));
   const reversed = reversedTransactionIds([...transactions]);
   const byTx = new Map<string, Set<string>>();
@@ -35,7 +36,7 @@ export function oneSidedTransfers(accounts: readonly ChartAccount[], transaction
     if (!isPostable(tx) || !isTransferTransaction(tx) || reversed.has(tx.id) || tx.reversalEventId || tx.metadata?.isReversal || tx.date.slice(0, 10) > asOf) continue;
     const amounts = new Map<string, number>();
     for (const line of tx.lines || []) if (banks.has(line.accountId))
-      amounts.set(line.accountId, (amounts.get(line.accountId) || 0) + lineAmount(line, tx));
+      amounts.set(line.accountId, (amounts.get(line.accountId) || 0) + lineAmount(line, tx, homeCurrency));
     const cash = [...amounts].filter(([, cents]) => cents !== 0);
     if (cash.length === 0) continue;
     const outgoing = cash.filter(([, cents]) => cents < 0), incoming = cash.filter(([, cents]) => cents > 0);
@@ -46,17 +47,17 @@ export function oneSidedTransfers(accounts: readonly ChartAccount[], transaction
     let kind: TransferIssueKind | null = null, status = '';
     if (outgoing.length === 0 || incoming.length === 0) {
       kind = 'one-ledger-side';
-      status = 'Only one bank/cash side appears on the posted ledger entry. Review in-transit and counterpart accounts.';
+      status = importWords.t('oneSidedTransfers.onlyOneBankCashSide');
     } else if (Math.abs(outgoing.reduce((sum, [, n]) => sum + n, 0)) !== incoming.reduce((sum, [, n]) => sum + n, 0)) {
       kind = 'unequal-cash-lines';
-      status = 'The bank/cash sides do not net to zero in base currency. Review exchange and clearing entries.';
+      status = importWords.t('oneSidedTransfers.bankCashSidesDoNot');
     } else {
       const matched = byTx.get(tx.id) || new Set<string>();
       const hasOut = outgoing.some(([id]) => matched.has(id));
       const hasIn = incoming.some(([id]) => matched.has(id));
       if (hasOut !== hasIn) {
         kind = 'one-bank-side-matched';
-        status = hasOut ? 'Outgoing side has a matched statement line; incoming side not confirmed.' : 'Incoming side has a matched statement line; outgoing side not confirmed.';
+        status = hasOut ? importWords.t('oneSidedTransfers.outgoingSideHasMatchedStatement') : importWords.t('oneSidedTransfers.incomingSideHasMatchedStatement');
       }
     }
     if (kind) issues.push({ id: tx.id, date: tx.date.slice(0, 10), description: tx.description, amountCents, fromAccount: banks.get(from) || from || 'Unknown', toAccount: banks.get(to) || to || 'Unknown', kind, status });

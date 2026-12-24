@@ -13,10 +13,13 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { blankEstimateLine, type EstimateLineDraft } from '../../lib/estimateLines';
 import { formatCurrency, formatDecimal, readAmountCents } from '../../lib/utils';
 import { LineUnitNote } from '../common/LineUnitNote';
+import { estimatesWords } from '../../locales/areas/estimates';
+import { useArea } from '../../locales/useArea';
 
 const input = 'w-full px-2 py-1.5 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]';
 
 export function EstimateLinesEditor({ lines, onChange, currency, customerId }: { lines: EstimateLineDraft[]; onChange: (lines: EstimateLineDraft[]) => void; currency: string; customerId?: string }) {
+  const t = useArea(estimatesWords);
   useLedgerCollections('inventory');
   const items = useLedgerStore(s => s.inventory || []);
   // M-11: the customer's price list, when they are on one
@@ -28,7 +31,7 @@ export function EstimateLinesEditor({ lines, onChange, currency, customerId }: {
   return (
     <div className="space-y-2">
       <RowTable
-caption={"Lines"}
+caption={t('estimateLinesEditor.lines')}
 captionClassName={"text-left text-xs font-semibold text-[var(--text)] mb-1"}
 tableClassName={"w-full text-xs"}
 headRowClassName={''}
@@ -38,33 +41,33 @@ rows={lines.map((line, i) => ({ line, i }))}
 rowKey={({ line }) => line.id}
 rowHeaderClassName={'font-normal text-start'}
 bodyEnd={<tr className="border-t border-[var(--line)] font-semibold">
-            <td className="py-1" colSpan={3}>Total</td>
+            <td className="py-1" colSpan={3}>{t('estimateLinesEditor.total')}</td>
             <td className="py-1 px-1 text-right font-mono">{formatCurrency(total, currency)}</td>
             <td />
           </tr>}
 columns={[
-{ header: "Item or description", headClassName: "text-left font-semibold py-1", className: "py-1 pr-2", cell: ({ line, i }) => (<><input aria-label={`Item or description, line ${i + 1}`} list="estimate-line-items" value={line.description} className={['input-field', input].filter(Boolean).join(' ')}
+{ header: t('estimateLinesEditor.itemDescription'), headClassName: "text-left font-semibold py-1", className: "py-1 pr-2", cell: ({ line, i }) => (<><input aria-label={t('estimateLinesEditor.itemDescriptionLine', { i: i + 1 })} list="estimate-line-items" value={line.description} className={['input-field', input].filter(Boolean).join(' ')}
                   onChange={e => change(line.id, l => {
                     const next = setLineDescription(l, e.target.value, items, pricer);
                     // a picked item (a service fills the price without linking) shows its price
                     return (next.itemId && next.itemId !== l.itemId) || (!next.itemId && next.rateCents !== l.rateCents) ? { ...next, priceText: formatDecimal(next.rateCents, currency) } : next;
                   })} />
-                {line.itemId && <span className="text-xs text-[var(--pos)] dark:text-[var(--pos)]">Stock item: invoiced by quantity</span>}</>) },
-{ header: "Quantity", headClassName: "text-right font-semibold py-1 w-20", className: "py-1 px-1", cell: ({ line, i }) => (<><input aria-label={`Quantity, line ${i + 1}`} inputMode="decimal" value={line.quantityText} className={`input-field ${input} text-right font-mono`}
+                {line.itemId && <span className="text-xs text-[var(--pos)] dark:text-[var(--pos)]">{t('estimateLinesEditor.stockItemInvoicedQuantity')}</span>}</>) },
+{ header: t('estimateLinesEditor.quantity'), headClassName: "text-right font-semibold py-1 w-20", className: "py-1 px-1", cell: ({ line, i }) => (<><input aria-label={t('estimateLinesEditor.quantityLine', { i: i + 1 })} inputMode="decimal" value={line.quantityText} className={`input-field ${input} text-right font-mono`}
                   onChange={e => change(line.id, l => {
                     const quantity = Number(e.target.value);
                     return { ...l, quantityText: e.target.value, quantity, amountCents: l.rateCents < 0 ? 0 : lineAmountCents(quantity, l.rateCents) };
                   })} />
                 <LineUnitNote quantity={line.quantity} itemId={line.itemId} description={line.description} items={items} /></>) },
-{ header: "Price", headClassName: "text-right font-semibold py-1 w-28", className: "py-1 px-1", cell: ({ line, i }) => (<input aria-label={`Price, line ${i + 1} (${currency})`} inputMode="decimal" value={line.priceText} className={`input-field ${input} text-right font-mono`}
+{ header: t('estimateLinesEditor.price'), headClassName: "text-right font-semibold py-1 w-28", className: "py-1 px-1", cell: ({ line, i }) => (<input aria-label={t('estimateLinesEditor.priceLine', { i: i + 1, currency })} inputMode="decimal" value={line.priceText} className={`input-field ${input} text-right font-mono`}
                   onChange={e => change(line.id, l => {
                     // a half-typed or mistyped price ('1.2.3') is not a price yet: -1 keeps the line unsaveable, the box keeps typing
                     const rateCents = readAmountCents(e.target.value, { currency }) ?? -1; // MU-01: the estimate's minor units
                     return { ...l, priceText: e.target.value, rateCents, amountCents: rateCents < 0 ? 0 : lineAmountCents(l.quantity, rateCents) };
                   })} />) },
-{ header: "Amount", headClassName: "text-right font-semibold py-1 w-28", className: "py-1 px-1 text-right font-mono", cell: ({ line }) => (formatCurrency(line.amountCents, currency)) },
-{ header: <span className="sr-only">Remove</span>, headClassName: "w-16", className: "py-1 pl-1 text-right", cell: ({ line, i }) => (<button type="button" onClick={() => onChange(lines.filter(l => l.id !== line.id))} className="text-[var(--muted)] hover:underline">
-                  Remove<span className="sr-only"> line {i + 1}</span>
+{ header: t('estimateLinesEditor.amount'), headClassName: "text-right font-semibold py-1 w-28", className: "py-1 px-1 text-right font-mono", cell: ({ line }) => (formatCurrency(line.amountCents, currency)) },
+{ header: <span className="sr-only">{t('estimateLinesEditor.remove')}</span>, headClassName: "w-16", className: "py-1 pl-1 text-right", cell: ({ line, i }) => (<button type="button" onClick={() => onChange(lines.filter(l => l.id !== line.id))} className="text-[var(--muted)] hover:underline">
+                  {t('estimateLinesEditor.remove')}<span className="sr-only"> {t('estimateLinesEditor.line', { i: i + 1 })}</span>
                 </button>) }
 ]}
 />
@@ -72,7 +75,7 @@ columns={[
         {items.map(item => <option key={item.id} value={item.name}>{item.sku ? `[${item.sku}] ` : ''}{item.name} · {formatCurrency(item.unitPriceCents, currency)}</option>)}
       </datalist>
       <button type="button" onClick={() => onChange([...lines, blankEstimateLine()])} className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">
-        Add a line
+        {t('estimateLinesEditor.addLine')}
       </button>
     </div>
   );

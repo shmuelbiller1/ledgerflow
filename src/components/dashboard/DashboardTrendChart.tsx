@@ -9,6 +9,8 @@ import { RowTable } from "../ui/RowTable";
 import ExpandableSection from "../ui/ExpandableSection";
 import { formatCurrency } from "../../lib/utils";
 import { uiLanguageNow } from "../../lib/i18n/uiLanguageNow";
+import { dashboardWords } from '../../locales/areas/dashboard';
+import { useArea } from '../../locales/useArea';
 
 export type DashboardTrendTone = "in" | "out" | "balance";
 
@@ -52,6 +54,7 @@ function ScopedTrend({
   onCloseDetails,
   preferenceKey,
 }: Props & { preferenceKey: string }) {
+  const t = useArea(dashboardWords);
   const { kind, changeKind, storageError } = useChartKind(
     preferenceKey,
     "line",
@@ -89,13 +92,13 @@ function ScopedTrend({
   return (
     <div className="space-y-2 mt-3">
       {hidden ? (
-        <p role="status">Trend hidden. Show the series to draw it.</p>
+        <p role="status">{t('dashboardTrendChart.trendHiddenShowSeriesDraw')}</p>
       ) : (
         <>
           <svg
             viewBox={`0 0 ${width} ${height}`}
             role="img"
-            aria-label={`${label}, last 12 months; values available in details`}
+            aria-label={t('dashboardTrendChart.last12MonthsValuesAvailable', { label })}
             className="w-full h-40"
             style={{ color: toneColor }}
             onPointerMove={(event) => {
@@ -217,7 +220,7 @@ function ScopedTrend({
               />
             ) : (
               <p className="text-sm text-[var(--muted)]">
-                Hover or choose a month to see its value.
+                {t('dashboardTrendChart.hoverChooseMonthSeeIts')}
               </p>
             )}
           </div>
@@ -270,6 +273,7 @@ function TrendDetails({
   setSelected: (selected: string | null) => void;
   onClose: () => void;
 }) {
+  const t = useArea(dashboardWords);
   const { dialogProps, titleId } = useDialog(onClose);
   const selectedRow = rows.find((row) => row.label === selected);
   return createPortal(
@@ -277,7 +281,7 @@ function TrendDetails({
       <button
         type="button"
         tabIndex={-1}
-        aria-label={`Close ${label} details backdrop`}
+        aria-label={t('dashboardTrendChart.closeDetailsBackdrop', { label })}
         onClick={onClose}
         className="fixed inset-0 z-[699] w-full bg-black/30"
       />
@@ -287,11 +291,11 @@ function TrendDetails({
       >
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
           <h2 id={titleId} className="text-lg font-semibold">
-            {label} details
+            {t('dashboardTrendChart.details', { label })}
           </h2>
           <button
             type="button"
-            aria-label={`Close ${label} details`}
+            aria-label={t('dashboardTrendChart.closeDetails', { label })}
             onClick={onClose}
             className="min-h-11 min-w-11 flex items-center justify-center"
           >
@@ -302,12 +306,12 @@ function TrendDetails({
           <ChartKindPicker title={label} kind={kind} onChange={changeKind} />
           {storageError && (
             <p role="status">
-              Chart style changed for this visit; this browser could not save it.
+              {t('dashboardTrendChart.chartStyleChangedVisitBrowser')}
             </p>
           )}
           <button
             type="button"
-            aria-label={`${label} trend`}
+            aria-label={t('dashboardTrendChart.trend', { label })}
             aria-pressed={!hidden}
             onClick={() => {
               setHidden(!hidden);
@@ -315,14 +319,14 @@ function TrendDetails({
             }}
             className="option-state min-h-11 px-3 border border-[var(--line)] rounded-lg"
           >
-            {hidden ? "Show trend" : "Hide trend"}
+            {hidden ? t('dashboardTrendChart.showTrend') : t('dashboardTrendChart.hideTrend')}
           </button>
           {!hidden && (
             <>
               <label className="block text-sm">
-                Inspect month
+                {t('dashboardTrendChart.inspectMonth')}
                 <select
-                  aria-label={`${label} chart month`}
+                  aria-label={t('dashboardTrendChart.chartMonth', { label })}
                   className="input-field block w-full min-h-11 px-2 border border-[var(--line)] bg-[var(--panel)] rounded-lg"
                   value={
                     rows.some((row) => row.label === selected)
@@ -331,7 +335,7 @@ function TrendDetails({
                   }
                   onChange={(event) => setSelected(event.target.value || null)}
                 >
-                  <option value="">Choose a month</option>
+                  <option value="">{t('dashboardTrendChart.chooseMonth')}</option>
                   {rows.map((row) => (
                     <option key={row.label} value={row.label}>
                       {row.label}
@@ -355,18 +359,18 @@ function TrendDetails({
                   />
                 ) : (
                   <p className="text-sm text-[var(--muted)]">
-                    Choose a month to see its value.
+                    {t('dashboardTrendChart.chooseMonthSeeItsValue')}
                   </p>
                 )}
               </div>
             </>
           )}
-          <ExpandableSection title="Monthly values">
+          <ExpandableSection title={t('dashboardTrendChart.monthlyValues')}>
             <RowTable
               caption={
                 periodEndDate
-                  ? `${label} last 12 months, last month through ${periodEndDate}`
-                  : `${label} last 12 months`
+                  ? t('dashboardTrendChart.last12MonthsLastMonth', { label, periodEndDate })
+                  : t('dashboardTrendChart.last12Months', { label })
               }
               rows={rows}
               rowKey={(month) => month.label}
@@ -375,13 +379,13 @@ function TrendDetails({
               bodyClassName=""
               columns={[
                 {
-                  header: "Month",
+                  header: t('dashboardTrendChart.month'),
                   className: "text-start font-normal",
                   headClassName: "text-start",
                   cell: (month) => month.label,
                 },
                 {
-                  header: "Amount",
+                  header: t('dashboardTrendChart.amount'),
                   align: "right",
                   className: "tabular-nums",
                   headClassName: "",

@@ -1,5 +1,7 @@
 import { guestSession } from './db/guestDatabase';
 import { toast } from 'sonner';
+import { tradeWords } from '../locales/areas/trade-words';
+import { shellWords } from '../locales/areas/shell-words';
 
 /**
  * Delete with Undo (BO-08 / C-26): the record leaves the screen at once and a "Deleted · Undo" note
@@ -47,13 +49,13 @@ export function deleteWithUndo(d: UndoableDelete): void {
       await d.commit();
     } catch (err) {
       d.restore();
-      toast.error(`${d.label} was not deleted: ${err instanceof Error ? err.message : String(err)}`);
+      toast.error(tradeWords.t('undoableDelete.wasNotDeleted', { label: d.label, reason: err instanceof Error ? err.message : String(err) }));
     }
   }, windowMs);
   pending.set(d.key, { timer, restore: d.restore, sampleSession });
-  toast(`${d.label} deleted`, {
+  toast(tradeWords.t('undoableDelete.deleted', { label: d.label }), {
     duration: windowMs,
-    action: { label: 'Undo', onClick: () => undoDelete(d.key, d.label) },
+    action: { label: shellWords.t('projectUndo.undo'), onClick: () => undoDelete(d.key, d.label) },
   });
 }
 
@@ -64,6 +66,6 @@ export function undoDelete(key: string, label?: string): boolean {
   pending.delete(key);
   if (entry.sampleSession && guestSession() !== entry.sampleSession) return false;
   entry.restore();
-  if (label) toast.success(`${label} kept`);
+  if (label) toast.success(tradeWords.t('undoableDelete.kept', { label }));
   return true;
 }

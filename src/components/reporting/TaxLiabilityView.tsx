@@ -27,6 +27,8 @@ import TaxChart from './TaxChart';
 import { vatToPayByMonth } from '../../lib/taxCharts';
 import { useReportLabelFilter } from './ReportLabelFilter';
 import { scopeTaxReturnDocuments } from '../../lib/reportLabelScope';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 const TAX_RETURN_COLLECTIONS = ['bills', 'creditNotes', 'invoices', 'vendorCredits'] as const;
@@ -52,6 +54,7 @@ interface TaxLiabilityViewProps {
 }
 
 export default function TaxLiabilityView({ startDate: pageStartDate, endDate: pageEndDate, embedded = false }: TaxLiabilityViewProps = {}) {
+  const words = useArea(reportingWords);
   const reportText = useReportText();
   const Heading = embedded ? 'h2' : 'h1';
   const invoices = useLedgerStore(s => s.invoices);
@@ -141,7 +144,7 @@ export default function TaxLiabilityView({ startDate: pageStartDate, endDate: pa
           setFiledState({
             workspaceId,
             returns: null,
-            error: err instanceof Error ? err.message : 'Check your connection, then try again.',
+            error: err instanceof Error ? err.message : reportingWords.t('taxLiabilityView.checkYourConnectionThenTry'),
           });
         }
       });
@@ -159,14 +162,14 @@ export default function TaxLiabilityView({ startDate: pageStartDate, endDate: pa
   );
 
   const fileReturn = async () => {
-    if (!window.confirm(`File the return for ${startDate} to ${endDate}? A copy is kept and can't be changed.`)) return;
+    if (!window.confirm(words('taxLiabilityView.fileReturnCopyKeptCant', { startDate, endDate }))) return;
     setBusy(true);
     try {
       await api(base, { method: 'POST', body: JSON.stringify({ startDate, endDate, ...(reference.trim() ? { reference: reference.trim() } : {}) }) });
-      toast.success('Tax return filed. Consider closing the period so it can\'t change.');
+      toast.success(words('taxLiabilityView.taxReturnFiledConsiderClosing'));
       setVersion(v => v + 1);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'The return could not be filed');
+      toast.error(err instanceof Error ? err.message : words('taxLiabilityView.returnCouldNotBeFiled'));
     } finally {
       setBusy(false);
     }

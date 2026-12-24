@@ -3,13 +3,15 @@ import { INVOICE_IS_ISSUED } from '../server/reports/computeReports';
 import { isOpeningBalanceDocument } from './partyOpeningBalance';
 import { listForCustomer, listPrice, priceListsProblem, type PriceList } from './priceLists';
 import { validCustomReportPeriod } from './reportCustomPeriod';
+import { tradeWords } from '../locales/areas/trade-words';
+import { tradeShared } from '../locales/areas/trade-shared';
 export interface DiscountMismatchRow {
   invoiceId: string; line: number; number: string; date: string; customer: string; item: string;
   currency: string; actualCents: number; expectedCents: number; differenceCents: number; source: string;
 }
 /** Current-price review only. Neither historical entitlement nor document-wide discount allocation. */
 export function discountMismatches(input: { invoices: Invoice[]; items: InventoryItem[]; lists: PriceList[]; workspaceId: string; currency: string; startDate: string; endDate: string }) {
-  if (!validCustomReportPeriod(input)) throw new Error('Choose a valid report period.');
+  if (!validCustomReportPeriod(input)) throw new Error(tradeWords.t('discountMismatch.chooseValidReportPeriod'));
   // A-48: the currency a list without one prices in is the book's, so the report says which it is
   const problem = priceListsProblem(input.lists, input.currency); if (problem) throw new Error(problem);
   const items = new Map(input.items.filter(item => item.workspaceId === input.workspaceId).map(item => [item.id, item]));
@@ -24,9 +26,9 @@ export function discountMismatches(input: { invoices: Invoice[]; items: Inventor
       const expected = list ? listPrice(list, item) : item.unitPriceCents;
       if (!Number.isSafeInteger(expected) || expected < 0) { uncomparableLines++; return; }
       if (line.rateCents === expected) return;
-      rows.push({ invoiceId: invoice.id, line: index, number: invoice.number || invoice.id, date, customer: invoice.customerName || invoice.customerId || 'No customer', item: item.name, currency,
+      rows.push({ invoiceId: invoice.id, line: index, number: invoice.number || invoice.id, date, customer: invoice.customerName || invoice.customerId || tradeShared.t('customerGrossProfit.noCustomer'), item: item.name, currency,
         actualCents: line.rateCents, expectedCents: expected, differenceCents: line.rateCents - expected,
-        source: list ? `Current price list: ${list.name}` : 'Current item price' });
+        source: list ? tradeWords.t('discountMismatch.currentPriceList', { name: list.name }) : tradeWords.t('discountMismatch.currentItemPrice') });
     });
   }
   return { rows: rows.sort((a,b)=>a.date.localeCompare(b.date)||a.number.localeCompare(b.number)||a.line-b.line), uncomparableLines };

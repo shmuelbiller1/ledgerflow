@@ -683,7 +683,7 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
       }));
       const rows = explanation.rows.map(row => ({
         accountId: row.accountId, accountCode: row.accountCode, accountName: row.accountName,
-        budget: row.budget, actual: row.actual, variance: row.variance, percent: row.percent,
+        kind: row.kind, budget: row.budget, actual: row.actual, variance: row.variance, percent: row.percent,
         lineCount: row.lines.length,
         ...(row.dimensions ? {
           dimensions: row.dimensions.map(share => ({ value: share.value, actualCents: share.actualCents, lineCount: share.lines.length })),
@@ -708,11 +708,12 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
         budget: explanation.totalBudget, actual: explanation.totalActual, variance: explanation.totalVariance,
         totals: {
           budget: explanation.totalBudget, actual: explanation.totalActual, variance: explanation.totalVariance,
+          income: explanation.income,
           unbudgetedCosts: explanation.missingBudgets.costCents,
           unbudgetedIncome: explanation.missingBudgets.incomeCents,
         },
         // Same rule as /budget-vs-actual; said here because Flo quotes these figures.
-        actualNote: 'Actual on budgeted accounts counts charges only: refunds and credits do not lower it.',
+        actualNote: 'Actual is the net for the month: refunds and credits lower it. Budget, actual and variance add up the cost accounts; income is given apart in totals.income.',
         rows, missingBudgets,
         lines: pageLines,
         sourceLinks,
@@ -723,7 +724,7 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
         ...(explanation.dimensionScope ? {
           dimensionScope: {
             dimensionId: explanation.dimensionScope.dimensionId, value: explanation.dimensionScope.value,
-            actualCents: explanation.dimensionScope.actualCents, lineCount: explanation.dimensionScope.lines.length,
+            actualCents: explanation.dimensionScope.actualCents, incomeCents: explanation.dimensionScope.incomeCents, lineCount: explanation.dimensionScope.lines.length,
             note: explanation.dimensionScope.note,
           },
         } : {}),

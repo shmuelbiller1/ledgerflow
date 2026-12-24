@@ -27,6 +27,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { withShownText } from './helpers/screenSource';
 
 const ROOT = process.cwd();
 
@@ -108,7 +109,7 @@ test('H-8: the screens fixed here print no stored date, and the rest only shrink
   const found = new Set<string>();
   for (const surface of SURFACES) {
     for (const file of walk(path.join(ROOT, surface))) {
-      const source = codeOnly(fs.readFileSync(file, 'utf8'));
+      const source = codeOnly(withShownText(fs.readFileSync(file, 'utf8'), file));
       const relative = path.relative(ROOT, file);
       for (const region of visibleText(source)) {
         // a sentence that already goes through the resolver or a locale form

@@ -68,7 +68,7 @@ describe('Running balance', () => {
     ]);
     const sale = makeTransaction({ id: 's', date: '2026-09-01', status: 'completed', lines: [{ accountId: 'bank', amountCents: 1_500_000 }, { accountId: 'sales', amountCents: -1_500_000 }] });
     const bill = makeTransaction({ id: 'h', date: '2026-09-05', status: 'completed', lines: [{ accountId: 'host', amountCents: 1_200_000 }, { accountId: 'bank', amountCents: -1_200_000 }] });
-    const out = runningBalances([sale, bill], accounts);
+    const out = runningBalances([sale, bill], accounts, 'USD');
     assert.equal(out.get('s'), 1_500_000);
     assert.equal(out.get('h'), 300_000);
   });

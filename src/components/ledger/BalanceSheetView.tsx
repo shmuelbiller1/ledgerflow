@@ -20,6 +20,8 @@ import { provenanceFromResponse } from '../../lib/reportProvenance';
 import { balanceEntries, opensFromServer, SERVER_OPENING_ENTRY_ID } from '../../lib/serverBalances';
 import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
+import { statementsWords } from '../../locales/areas/statements';
+import { useArea } from '../../locales/useArea';
 
 /**
  * One account's row in the exported sheet: its balance, and — when the report is comparative — the
@@ -49,6 +51,7 @@ interface BalanceSheetViewProps {
 }
 
 function useBalanceSheetModel({ accounts = [], formatCurrency, asOfDate: pageAsOfDate, compareEndDate, startDate: pageStartDate, compareStartDate }: BalanceSheetViewProps) {
+  const t = useArea(statementsWords);
   const formId = useId();
   const [columnMode, setColumnMode] = useState<ReportColumnMode>('total');
   const [showPercent, setShowPercent] = useState(false);
@@ -121,51 +124,51 @@ function useBalanceSheetModel({ accounts = [], formatCurrency, asOfDate: pageAsO
   const labels = useMemo(() => {
     if (businessType === 'personal') {
       return {
-        assetsLabel: "Personal Wealth & Assets",
-        assetsSub: "Gross Liquid & Invested Portfolio",
-        liabilitiesLabel: "Personal Debts & Liabilities",
-        liabilitiesSub: "Aggregated Household Credit & Debt",
-        equityLabel: "Personal Net Worth",
-        equitySub: "Owner Cumulative Financial Capital",
-        retainedEarningsLabel: "Household YTD Net Savings",
-        retainedEarningsSub: "Calculated Periodic Savings Delta",
-        totalClaimsLabel: "Total Liabilities & Net Worth",
-        totalClaimsSub: "Combined Claims Dynamic Sum",
-        isBalancedSuccess: "Equilibrium Confirmed",
-        isBalancedDrift: "Discrepancy Detected"
+        assetsLabel: t('balanceSheetView.personalWealthAssets'),
+        assetsSub: t('balanceSheetView.grossLiquidInvestedPortfolio'),
+        liabilitiesLabel: t('balanceSheetView.personalDebtsLiabilities'),
+        liabilitiesSub: t('balanceSheetView.aggregatedHouseholdCreditDebt'),
+        equityLabel: t('balanceSheetView.personalNetWorth'),
+        equitySub: t('balanceSheetView.ownerCumulativeFinancialCapital'),
+        retainedEarningsLabel: t('balanceSheetView.householdYtdNetSavings'),
+        retainedEarningsSub: t('balanceSheetView.calculatedPeriodicSavingsDelta'),
+        totalClaimsLabel: t('balanceSheetView.totalLiabilitiesNetWorth'),
+        totalClaimsSub: t('balanceSheetView.combinedClaimsDynamicSum'),
+        isBalancedSuccess: t('balanceSheetView.equilibriumConfirmed'),
+        isBalancedDrift: t('balanceSheetView.discrepancyDetected')
       };
     } else if (businessType === 'nonprofit') {
       return {
-        assetsLabel: "Charitable Trust & Fund Assets",
-        assetsSub: "Restricted & Unrestricted Resources",
-        liabilitiesLabel: "Institutional & Deferred Liabilities",
-        liabilitiesSub: "Operational Commitments & Grants Payable",
-        equityLabel: "Charitable Net Assets",
-        equitySub: "Donor Reserves & Accumulated Funds",
-        retainedEarningsLabel: "YTD Operating Surplus / Deficit",
-        retainedEarningsSub: "Periodic Performance Change",
-        totalClaimsLabel: "Total Liabilities & Net Assets",
-        totalClaimsSub: "Aggregate Claims & Account Balance",
-        isBalancedSuccess: "Fund Balanced",
-        isBalancedDrift: "Balance Drift Detected"
+        assetsLabel: t('balanceSheetView.charitableTrustFundAssets'),
+        assetsSub: t('balanceSheetView.restrictedUnrestrictedResources'),
+        liabilitiesLabel: t('balanceSheetView.institutionalDeferredLiabilities'),
+        liabilitiesSub: t('balanceSheetView.operationalCommitmentsGrantsPayable'),
+        equityLabel: t('balanceSheetView.charitableNetAssets'),
+        equitySub: t('balanceSheetView.donorReservesAccumulatedFunds'),
+        retainedEarningsLabel: t('balanceSheetView.ytdOperatingSurplusDeficit'),
+        retainedEarningsSub: t('balanceSheetView.periodicPerformanceChange'),
+        totalClaimsLabel: t('balanceSheetView.totalLiabilitiesNetAssets'),
+        totalClaimsSub: t('balanceSheetView.aggregateClaimsAccountBalance'),
+        isBalancedSuccess: t('balanceSheetView.fundBalanced'),
+        isBalancedDrift: t('balanceSheetReport.balanceDriftDetected')
       };
     } else {
       return {
-        assetsLabel: "Assets",
-        assetsSub: "What the business owns",
-        liabilitiesLabel: "Liabilities",
-        liabilitiesSub: "What the business owes",
-        equityLabel: "Owner Equity & Capital",
-        equitySub: "Capital and retained earnings",
-        retainedEarningsLabel: "Retained Earnings (YTD Net)",
-        retainedEarningsSub: "Profit to date",
-        totalClaimsLabel: "Total Equity & Liabilities",
-        totalClaimsSub: "Must equal total assets",
-        isBalancedSuccess: "Balanced",
-        isBalancedDrift: "Balance Drift Detected"
+        assetsLabel: t('balanceSheetView.assets'),
+        assetsSub: t('balanceSheetView.whatBusinessOwns'),
+        liabilitiesLabel: t('balanceSheetView.liabilities'),
+        liabilitiesSub: t('balanceSheetView.whatBusinessOwes'),
+        equityLabel: t('balanceSheetView.ownerEquityCapital'),
+        equitySub: t('balanceSheetView.capitalRetainedEarnings'),
+        retainedEarningsLabel: t('balanceSheetView.retainedEarningsYtdNet'),
+        retainedEarningsSub: t('balanceSheetView.profitDate'),
+        totalClaimsLabel: t('balanceSheetView.totalEquityLiabilities'),
+        totalClaimsSub: t('balanceSheetView.mustEqualTotalAssets'),
+        isBalancedSuccess: t('balanceSheetView.balanced'),
+        isBalancedDrift: t('balanceSheetReport.balanceDriftDetected')
       };
     }
-  }, [businessType]);
+  }, [businessType, t]);
 
   // L-123 step 3c: balances as of a day on or after the oldest loaded day read the server's sums through that day
   const serverOpening = useLedgerStore(state => state.serverOpening);
@@ -229,7 +232,7 @@ function useBalanceSheetModel({ accounts = [], formatCurrency, asOfDate: pageAsO
     const totalAssets = Object.values(assets).reduce((sum, v) => sum + v, 0);
     const totalLiabilities = Object.values(liabilities).reduce((sum, v) => sum + v, 0);
     const totalEquity = Object.values(equity).reduce((sum, v) => sum + v, 0);
-    const { netIncome } = calculateNetIncome(entries, accounts, "1970-01-01", dateCutoff);
+    const { netIncome } = calculateNetIncome(entries, accounts, "1970-01-01", dateCutoff, baseCurrency);
 
     const totalClaims = totalLiabilities + totalEquity + netIncome;
 
@@ -272,18 +275,18 @@ function useBalanceSheetModel({ accounts = [], formatCurrency, asOfDate: pageAsO
   };
   /** the entries behind a figure are those as posted, so on cash basis they are not listed */
   const openDrill = (target: { accountName: string; transactions: Transaction[]; explain?: ExplainRequest } | null) => {
-    if (target && basis === 'cash') { toast.info('On cash basis the entries behind a figure are not listed yet: switch to accrual to see them'); return; }
+    if (target && basis === 'cash') { toast.info(t('balanceSheetView.cashBasisEntriesBehindFigure')); return; }
     setDrillDownTarget(target);
   };
 
   const exportBalanceSheet = async () => {
     const columns = [
-      { header: 'Account Name', key: 'name', width: 30 },
-      { header: 'Code', key: 'code', width: 10 },
-      { header: 'Current Balance', key: 'balance', width: 20 },
-      { header: isComparative ? 'Prior Balance' : '', key: 'prior', width: 20 },
-      { header: isComparative ? 'Variance' : '', key: 'variance', width: 20 },
-      { header: isComparative ? 'Variance %' : '', key: 'variancePct', width: 15 },
+      { header: t('balanceSheetView.accountName'), key: 'name', width: 30 },
+      { header: t('balanceSheetView.code'), key: 'code', width: 10 },
+      { header: t('balanceSheetView.currentBalance'), key: 'balance', width: 20 },
+      { header: isComparative ? t('balanceSheetView.priorBalance') : '', key: 'prior', width: 20 },
+      { header: isComparative ? t('balanceSheetView.variance') : '', key: 'variance', width: 20 },
+      { header: isComparative ? t('balanceSheetView.variance2') : '', key: 'variancePct', width: 15 },
     ];
 
     const titleRows = reportTitleRows(currentReportExportContext(
@@ -308,7 +311,7 @@ function useBalanceSheetModel({ accounts = [], formatCurrency, asOfDate: pageAsO
 
     pushSection(labels.assetsLabel, 'asset', currentData.assets, prevData.assets);
     rows.push({
-      name: `Total ${labels.assetsLabel}`,
+      name: t('balanceSheetReport.total', { assetsLabel: labels.assetsLabel }),
       balance: major(currentData.totalAssets),
       prior: isComparative ? major(prevData.totalAssets) : null
     });
@@ -316,7 +319,7 @@ function useBalanceSheetModel({ accounts = [], formatCurrency, asOfDate: pageAsO
 
     pushSection(labels.liabilitiesLabel, 'liability', currentData.liabilities, prevData.liabilities);
     rows.push({
-      name: `Total ${labels.liabilitiesLabel}`,
+      name: t('balanceSheetView.total', { liabilitiesLabel: labels.liabilitiesLabel }),
       balance: major(currentData.totalLiabilities),
       prior: isComparative ? major(prevData.totalLiabilities) : null
     });
@@ -338,7 +341,7 @@ function useBalanceSheetModel({ accounts = [], formatCurrency, asOfDate: pageAsO
     });
 
     rows.push({
-      name: `Total ${labels.equityLabel}`,
+      name: t('balanceSheetView.total2', { equityLabel: labels.equityLabel }),
       balance: major(currentData.totalEquity + currentData.netIncome),
       prior: isComparative ? major(prevData.totalEquity + prevData.netIncome) : null
     });

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { bookmarkStorageKey, parseBookmarks, validBookmark, type Bookmark, type BookmarkRegistry } from '../lib/bookmarks';
+import { bookmarkKey, bookmarkStorageKey, parseBookmarks, validBookmark, type Bookmark, type BookmarkRegistry } from '../lib/bookmarks';
 import { useAuthStore } from '../stores/useAuthStore';
 import { APP_TABS, REPORT_TABS_REGISTRY, SETTINGS_TABS_REGISTRY } from '../config/registry';
 import { FEATURE_ACTION_IDS } from '../lib/featureActions';
@@ -49,9 +49,9 @@ export function useBookmarks() {
   const toggle = useCallback((target: Bookmark) => {
     const valid = validBookmark(target, BOOKMARK_REGISTRY);
     if (!valid) return false;
-    const key = JSON.stringify([valid.tab, valid.sub || '', valid.action || '']);
-    const exists = pages.some(page => JSON.stringify([page.tab, page.sub || '', page.action || '']) === key);
-    return save(exists ? pages.filter(page => JSON.stringify([page.tab, page.sub || '', page.action || '']) !== key) : [...pages, valid]);
+    const key = bookmarkKey(valid);
+    const exists = pages.some(page => bookmarkKey(page) === key);
+    return save(exists ? pages.filter(page => bookmarkKey(page) !== key) : [...pages, valid]);
   }, [pages, save]);
 
   return { uid, workspaceId, pages, save, toggle, storageError, setStorageError };

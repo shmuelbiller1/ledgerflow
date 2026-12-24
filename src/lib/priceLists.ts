@@ -1,3 +1,4 @@
+import { tradeShared } from '../locales/areas/trade-shared';
 /**
  * Price lists (M-11): a named list of prices for some customers, e.g. "Wholesale": 10% off every
  * item, and 45.00 for the chair. A customer is on at most one list. On an invoice or estimate for
@@ -34,37 +35,37 @@ export const listCurrency = (list: Pick<PriceList, 'currency'>, homeCurrency: st
 
 /** Why these lists can't be saved, or null. Ids may be missing (new lists). */
 export function priceListsProblem(lists: unknown, homeCurrency: string): string | null {
-  if (!Array.isArray(lists)) return 'The price lists must be a list';
-  if (lists.length > MAX_PRICE_LISTS) return `${MAX_PRICE_LISTS} price lists at most`;
+  if (!Array.isArray(lists)) return tradeShared.t('priceLists.priceListsMustBeList');
+  if (lists.length > MAX_PRICE_LISTS) return tradeShared.t('priceLists.priceListsMost', { maxPriceLists: MAX_PRICE_LISTS });
   const names = new Set<string>();
   const onList = new Map<string, string>();
   for (const raw of lists) {
     const list = (raw || {}) as Partial<PriceList>;
     const name = typeof list.name === 'string' ? list.name.trim() : '';
-    if (name.length < 2 || name.length > 80) return 'Each price list needs a name of 2 to 80 characters';
-    if (names.has(norm(name))) return `"${name}" is in the list twice`;
+    if (name.length < 2 || name.length > 80) return tradeShared.t('priceLists.eachPriceListNeedsName');
+    if (names.has(norm(name))) return tradeShared.t('priceLists.listTwice', { name });
     names.add(norm(name));
-    if (list.id !== undefined && (typeof list.id !== 'string' || !PRICE_LIST_ID.test(list.id))) return `"${name}": its id is not one of this workspace's price lists`;
-    if (list.currency !== undefined && (typeof list.currency !== 'string' || !PRICE_LIST_CURRENCY.test(list.currency))) return `"${name}": its currency is a three-letter code such as USD or EUR`;
+    if (list.id !== undefined && (typeof list.id !== 'string' || !PRICE_LIST_ID.test(list.id))) return tradeShared.t('priceLists.itsIdNotOneWorkspaces', { name });
+    if (list.currency !== undefined && (typeof list.currency !== 'string' || !PRICE_LIST_CURRENCY.test(list.currency))) return tradeShared.t('priceLists.itsCurrencyThreeLetterCode', { name });
     if (list.discountPercent !== undefined) {
       const d = list.discountPercent;
-      if (typeof d !== 'number' || !Number.isFinite(d) || d <= 0 || d >= 100 || Math.round(d * 100) / 100 !== d) return `"${name}": the discount is a percentage above 0 and below 100, two decimals at most`;
+      if (typeof d !== 'number' || !Number.isFinite(d) || d <= 0 || d >= 100 || Math.round(d * 100) / 100 !== d) return tradeShared.t('priceLists.discountPercentageAbove0Below', { name });
     }
     if (list.prices !== undefined) {
-      if (!list.prices || typeof list.prices !== 'object' || Array.isArray(list.prices)) return `"${name}": its prices are pairs of item and price`;
+      if (!list.prices || typeof list.prices !== 'object' || Array.isArray(list.prices)) return tradeShared.t('priceLists.itsPricesPairsItemPrice', { name });
       const entries = Object.entries(list.prices);
-      if (entries.length > MAX_LIST_PRICES) return `"${name}": ${MAX_LIST_PRICES} item prices at most`;
-      if (entries.some(([item, cents]) => !item || item.length > 200 || typeof cents !== 'number' || !Number.isSafeInteger(cents) || cents < 0)) return `"${name}": each item's price is an amount of 0 or more`;
+      if (entries.length > MAX_LIST_PRICES) return tradeShared.t('priceLists.itemPricesMost', { name, maxListPrices: MAX_LIST_PRICES });
+      if (entries.some(([item, cents]) => !item || item.length > 200 || typeof cents !== 'number' || !Number.isSafeInteger(cents) || cents < 0)) return tradeShared.t('priceLists.eachItemsPriceAmount0', { name });
     }
-    if (!list.discountPercent && Object.keys(list.prices || {}).length === 0) return `"${name}": give a discount or at least one item's price`;
+    if (!list.discountPercent && Object.keys(list.prices || {}).length === 0) return tradeShared.t('priceLists.giveDiscountLeastOneItems', { name });
     if (list.customerIds !== undefined) {
-      if (!Array.isArray(list.customerIds) || list.customerIds.length > MAX_LIST_CUSTOMERS || list.customerIds.some(c => typeof c !== 'string' || !c || c.length > 200)) return `"${name}": choose its customers`;
+      if (!Array.isArray(list.customerIds) || list.customerIds.length > MAX_LIST_CUSTOMERS || list.customerIds.some(c => typeof c !== 'string' || !c || c.length > 200)) return tradeShared.t('priceLists.chooseItsCustomers', { name });
       // A-48: one list per customer per currency; a customer may have a list in each currency.
       const currency = listCurrency(list, homeCurrency);
       for (const c of list.customerIds) {
         const key = `${currency}\u0000${c}`;
         const other = onList.get(key);
-        if (other) return `A customer is on both "${other}" and "${name}": a customer is on one price list at most`;
+        if (other) return tradeShared.t('priceLists.customerBothCustomerOnePrice', { other, name });
         onList.set(key, name);
       }
     }

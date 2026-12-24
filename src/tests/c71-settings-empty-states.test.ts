@@ -19,9 +19,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { withShownText } from './helpers/screenSource';
 
 const ROOT = process.cwd();
-const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+const read = (rel: string) => withShownText(fs.readFileSync(path.join(ROOT, rel), 'utf8'), rel);
 
 const SETTINGS = 'src/components/platform/settings';
 

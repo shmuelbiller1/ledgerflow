@@ -49,6 +49,8 @@ import type { ChartAccount, Transaction } from '../../types';
 
 import { BRAND_NAME } from '../../config/brand';
 import { useReportText } from '../reporting/useReportText';
+import { financeWords } from '../../locales/areas/finance';
+import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 const inputClass = 'w-full p-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]';
 
@@ -126,11 +128,12 @@ async function postEntry(transaction: Partial<Transaction>): Promise<string> {
 
 /** The one sentence a loan reads as: size, rate, term, what is left. */
 function loanSummary(loan: Loan, outstandingCents: number, money: (cents: number) => string): string {
-  const term = `${loan.termMonths} monthly payment${loan.termMonths === 1 ? '' : 's'}`;
-  return `${money(loan.principalCents)} from ${loan.lender} at ${formatLoanRate(loan.annualRate)}, ${term}. ${money(outstandingCents)} still owed.`;
+  const term = loan.termMonths === 1 ? financeWords.t('loansView.1MonthlyPayment') : financeWords.t('loansView.monthlyPayments', { termMonths: loan.termMonths });
+  return financeWords.t('loansView.fromStillOwed', { amount: money(loan.principalCents), lender: loan.lender, loanRate: formatLoanRate(loan.annualRate), term, amount2: money(outstandingCents) });
 }
 
 function LoansView() {
+  const words = useArea(financeWords);
   const reportText = useReportText();
   const { loading } = useLedgerCollections('loans');
   const dataHealth = useScreenDataHealth(['loans']);
@@ -195,7 +198,7 @@ function LoansView() {
     try {
       // the record's id is minted here and handed to `addEntity`, which writes the row
       const id = secureId('loan-');
-      if (!id) throw new Error('Secure random identifiers are unavailable');
+      if (!id) throw new Error(words('loansView.secureRandomIdentifiersUnavailable'));
       const record: Loan = {
         id,
         uid: workspace?.uid,
@@ -215,14 +218,14 @@ function LoansView() {
         payments: [],
       };
       // addEntity stamps id/uid/workspaceId/createdAt and reports a refusal the usual way
-      const saved = await addEntity('loans', record, `${money(record.principalCents)} from ${record.lender} saved`);
-      if (!saved) throw new Error('Nothing was saved. If this workspace has not been updated for loans yet, the loans database change still has to be applied.');
+      const saved = await addEntity('loans', record, words('loansView.fromSaved', { amount: money(record.principalCents), lender: record.lender }));
+      if (!saved) throw new Error(words('loansView.nothingWasSavedIfWorkspace'));
       setOpenLoanId(id);
       setForm(emptyForm());
       setFormOpen(false);
       setRefused(null);
     } catch (error) {
-      setRefused(error instanceof Error ? error.message : 'The loan could not be saved.');
+      setRefused(error instanceof Error ? error.message : words('loansView.loanCouldNotBeSaved'));
     } finally {
       setBusy(false);
     }
@@ -231,15 +234,15 @@ function LoansView() {
   const recordMoneyArriving = async (loan: Loan) => {
     const bank = account(loan.bankAccountId);
     const liability = account(loan.liabilityAccountId);
-    if (!bank || !liability) { toast.error('This loan points at an account that no longer exists.'); return; }
+    if (!bank || !liability) { toast.error(words('loansView.loanPointsAccountNoLonger')); return; }
     setBusy(true);
     try {
       await postEntry(createLoanDisbursementEntry({ loan, bank, liability }));
-      const notice = `${money(loan.principalCents)} recorded: ${bank.name} is debited and ${liability.name} is credited.`;
+      const notice = words('loansView.recordedDebitedCredited', { amount: money(loan.principalCents), name: bank.name, name2: liability.name });
       setNotices(current => ({ ...current, [loan.id]: notice }));
       toast.success(notice);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'The entry was refused.');
+      toast.error(error instanceof Error ? error.message : words('loansView.entryWasRefused'));
     } finally {
       setBusy(false);
     }
@@ -249,9 +252,9 @@ function LoansView() {
     const bank = account(loan.bankAccountId);
     const liability = account(loan.liabilityAccountId);
     const interest = account(loan.interestAccountId);
-    if (!bank || !liability || !interest) { toast.error('This loan points at an account that no longer exists.'); return; }
+    if (!bank || !liability || !interest) { toast.error(words('loansView.loanPointsAccountNoLonger')); return; }
     const date = paymentDates[loan.id] || installment.dueDate;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { toast.error('Give the date the payment was made.'); return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { toast.error(words('loansView.giveDatePaymentWasMade')); return; }
     setBusy(true);
     try {
       const transactionId = await postEntry(createLoanPaymentEntry({ loan, installment, date, bank, liability, interest }));
@@ -259,11 +262,11 @@ function LoansView() {
       // instead of appending a second line, and two tabs recording two instalments keep both
       await recordLoanPayment(loan.workspaceId || workspace?.id || '', loan, { installment: installment.number, date, transactionId });
       setPaymentDates(current => ({ ...current, [loan.id]: addToDateISO(date, { months: 1 }) }));
-      const notice = `Payment ${installment.number} of ${loan.termMonths} recorded: ${money(installment.principalCents)} off the loan, ${money(installment.interestCents)} interest.`;
+      const notice = words('loansView.paymentRecordedOffLoanInterest', { number: installment.number, termMonths: loan.termMonths, amount: money(installment.principalCents), amount2: money(installment.interestCents) });
       setNotices(current => ({ ...current, [loan.id]: notice }));
       toast.success(notice);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'The entry was refused.');
+      toast.error(error instanceof Error ? error.message : words('loansView.entryWasRefused'));
     } finally {
       setBusy(false);
     }
@@ -271,8 +274,8 @@ function LoansView() {
 
   if (loading) return (
     <div className="p-8">
-      <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what="your loans" />
-      <LoadingState what="loans" />
+      <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what={words('loansView.yourLoans')} />
+      <LoadingState what={words('loansView.loans')} />
     </div>
   );
 
@@ -283,24 +286,24 @@ function LoansView() {
       className="px-4 py-2 rounded-lg bg-[var(--text)] text-[var(--surface)] text-sm font-bold inline-flex items-center gap-2"
     >
       {formOpen ? <X className="w-4 h-4" aria-hidden="true" /> : <Plus className="w-4 h-4" aria-hidden="true" />}
-      {formOpen ? 'Close the form' : 'Add a loan'}
+      {formOpen ? words('loansView.closeForm') : words('loansView.addLoan')}
     </button>
   );
 
   if (!rows.length && !formOpen) {
     return (
       <div className="h-full overflow-auto p-6 md:p-8 space-y-4" id="loans-view">
-        <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what="your loans" />
+        <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what={words('loansView.yourLoans')} />
         {/* every screen has its page heading, the empty one too */}
         <h1 className="max-w-5xl mx-auto text-xl font-bold text-[var(--text)] flex items-center gap-2">
-          <Banknote className="w-5 h-5 text-[var(--brass-text)]" aria-hidden="true" /> Loans
+          <Banknote className="w-5 h-5 text-[var(--brass-text)]" aria-hidden="true" /> {words('loansView.loans2')}
         </h1>
         <EmptyState
-          title="No loans yet"
+          title={words('loansView.noLoansYet')}
           description={canWrite
-            ? 'Add a loan and the schedule is worked out to the cent: every payment split into interest and principal, the last one taking the remainder, with the balance left checked against the liability account.'
-            : 'A loan holds the lender, the principal, the rate, the term and the schedule to the cent.'}
-          actionLabel={canWrite ? 'Add a loan' : undefined}
+            ? words('loansView.addLoanScheduleWorkedOut')
+            : words('loansView.loanHoldsLenderPrincipalRate')}
+          actionLabel={canWrite ? words('loansView.addLoan') : undefined}
           onAction={canWrite ? () => setFormOpen(true) : undefined}
         />
       </div>
@@ -310,14 +313,14 @@ function LoansView() {
   return (
     <div className="h-full overflow-auto p-6 md:p-8" id="loans-view">
       <div className="max-w-5xl mx-auto space-y-6">
-        <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what="your loans" />
+        <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what={words('loansView.yourLoans')} />
         <div className="flex items-end justify-between gap-4 flex-wrap">
           <div>
             <h1 className="text-xl font-bold text-[var(--text)] flex items-center gap-2">
-              <Banknote className="w-5 h-5 text-[var(--brass-text)]" aria-hidden="true" /> Loans
+              <Banknote className="w-5 h-5 text-[var(--brass-text)]" aria-hidden="true" /> {words('loansView.loans2')}
             </h1>
             <p className="text-sm text-[var(--muted)] mt-1">
-              Every payment is split into interest and principal to the cent; the last payment takes the remainder, so the loan closes at exactly zero.
+              {words('loansView.everyPaymentSplitIntoInterest')}
             </p>
           </div>
           {addButton}
@@ -325,81 +328,78 @@ function LoansView() {
 
         {formOpen && canWrite && (
           <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-4" aria-labelledby="new-loan">
-            <h2 id="new-loan" className="text-lg font-medium text-[var(--text)]">A new loan</h2>
+            <h2 id="new-loan" className="text-lg font-medium text-[var(--text)]">{words('loansView.newLoan')}</h2>
             {!chartReady && (
               <p role="alert" className="text-sm text-[var(--warn)] dark:text-[var(--warn)] flex items-start gap-2">
                 <AlertTriangle className="w-4 h-4 mt-0.5" aria-hidden="true" />
                 <span>
-                  {!liabilityAccounts.length && 'This workspace has no liability account. '}
-                  {!interestAccounts.length && 'It has no expense account for the interest. '}
-                  {!bankAccounts.length && 'It has no bank or cash account. '}
-                  Add one in the chart of accounts — {BRAND_NAME} does not invent accounts.
+                  {!liabilityAccounts.length ? `${words('loansView.workspaceHasNoLiabilityAccount')} ` : ''}{!interestAccounts.length ? `${words('loansView.hasNoExpenseAccountInterest')} ` : ''}{!bankAccounts.length ? `${words('loansView.hasNoBankCashAccount')} ` : ''}{words('loansView.addOneChartAccountsDoes', { product: BRAND_NAME })}
                 </span>
               </p>
             )}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="sm:col-span-2">
-                <label htmlFor="loan-lender" className="block text-xs font-semibold text-[var(--muted)] mb-1">Lender</label>
-                <input id="loan-lender" value={form.lender} onChange={e => set({ lender: e.target.value })} placeholder="e.g. Northwind Bank" className={['input-field', inputClass].filter(Boolean).join(' ')} />
+                <label htmlFor="loan-lender" className="block text-xs font-semibold text-[var(--muted)] mb-1">{words('loansView.lender')}</label>
+                <input id="loan-lender" value={form.lender} onChange={e => set({ lender: e.target.value })} placeholder={words('loansView.eGNorthwindBank')} className={['input-field', inputClass].filter(Boolean).join(' ')} />
               </div>
               <div>
-                <label htmlFor="loan-principal" className="block text-xs font-semibold text-[var(--muted)] mb-1">Principal</label>
+                <label htmlFor="loan-principal" className="block text-xs font-semibold text-[var(--muted)] mb-1">{words('loansView.principal')}</label>
                 <input id="loan-principal" inputMode="decimal" value={form.principal} onChange={e => set({ principal: e.target.value })} placeholder="0.00" className={['input-field', inputClass].filter(Boolean).join(' ')} />
               </div>
               <div>
-                <label htmlFor="loan-rate" className="block text-xs font-semibold text-[var(--muted)] mb-1">Rate (% a year)</label>
+                <label htmlFor="loan-rate" className="block text-xs font-semibold text-[var(--muted)] mb-1">{words('loansView.rateYear')}</label>
                 <input id="loan-rate" inputMode="decimal" value={form.ratePercent} onChange={e => set({ ratePercent: e.target.value })} placeholder="6.5" className={['input-field', inputClass].filter(Boolean).join(' ')} />
               </div>
               <div>
-                <label htmlFor="loan-term" className="block text-xs font-semibold text-[var(--muted)] mb-1">Term (monthly payments)</label>
+                <label htmlFor="loan-term" className="block text-xs font-semibold text-[var(--muted)] mb-1">{words('loansView.termMonthlyPayments')}</label>
                 <input id="loan-term" inputMode="numeric" value={form.termMonths} onChange={e => set({ termMonths: e.target.value })} className={['input-field', inputClass].filter(Boolean).join(' ')} />
               </div>
               <div>
-                <label htmlFor="loan-start" className="block text-xs font-semibold text-[var(--muted)] mb-1">Money arrived</label>
+                <label htmlFor="loan-start" className="block text-xs font-semibold text-[var(--muted)] mb-1">{words('loansView.moneyArrived')}</label>
                 <input id="loan-start" type="date" value={form.startDate} onChange={e => set({ startDate: e.target.value })} className={['input-field', inputClass].filter(Boolean).join(' ')} />
               </div>
               <div>
-                <label htmlFor="loan-first-payment" className="block text-xs font-semibold text-[var(--muted)] mb-1">First payment</label>
+                <label htmlFor="loan-first-payment" className="block text-xs font-semibold text-[var(--muted)] mb-1">{words('loansView.firstPayment')}</label>
                 <input id="loan-first-payment" type="date" value={form.firstPaymentDate} onChange={e => set({ firstPaymentDate: e.target.value })} className={['input-field', inputClass].filter(Boolean).join(' ')} />
               </div>
               <div>
-                <label htmlFor="loan-liability" className="block text-xs font-semibold text-[var(--muted)] mb-1">Loan (liability) account</label>
+                <label htmlFor="loan-liability" className="block text-xs font-semibold text-[var(--muted)] mb-1">{words('loansView.loanLiabilityAccount')}</label>
                 <select id="loan-liability" value={form.liabilityAccountId} onChange={e => set({ liabilityAccountId: e.target.value })} className={['input-field', inputClass].filter(Boolean).join(' ')}>
-                  <option value="">Choose an account…</option>
+                  <option value="">{words('loansView.chooseAccount')}</option>
                   {liabilityAccounts.map(a => <option key={a.id} value={a.id}>{accountLabel(a)}</option>)}
                 </select>
               </div>
               <div>
-                <label htmlFor="loan-interest" className="block text-xs font-semibold text-[var(--muted)] mb-1">Interest expense account</label>
+                <label htmlFor="loan-interest" className="block text-xs font-semibold text-[var(--muted)] mb-1">{words('loansView.interestExpenseAccount')}</label>
                 <select id="loan-interest" value={form.interestAccountId} onChange={e => set({ interestAccountId: e.target.value })} className={['input-field', inputClass].filter(Boolean).join(' ')}>
-                  <option value="">Choose an account…</option>
+                  <option value="">{words('loansView.chooseAccount')}</option>
                   {interestAccounts.map(a => <option key={a.id} value={a.id}>{accountLabel(a)}</option>)}
                 </select>
               </div>
               <div>
-                <label htmlFor="loan-bank" className="block text-xs font-semibold text-[var(--muted)] mb-1">Bank the money comes to</label>
+                <label htmlFor="loan-bank" className="block text-xs font-semibold text-[var(--muted)] mb-1">{words('loansView.bankMoneyComes')}</label>
                 <select id="loan-bank" value={form.bankAccountId} onChange={e => set({ bankAccountId: e.target.value })} className={['input-field', inputClass].filter(Boolean).join(' ')}>
-                  <option value="">Choose an account…</option>
+                  <option value="">{words('loansView.chooseAccount')}</option>
                   {bankAccounts.map(a => <option key={a.id} value={a.id}>{accountLabel(a)}</option>)}
                 </select>
               </div>
               <div className="sm:col-span-3">
-                <label htmlFor="loan-note" className="block text-xs font-semibold text-[var(--muted)] mb-1">Note (optional)</label>
-                <input id="loan-note" value={form.note} onChange={e => set({ note: e.target.value })} placeholder="e.g. equipment loan" className={['input-field', inputClass].filter(Boolean).join(' ')} />
+                <label htmlFor="loan-note" className="block text-xs font-semibold text-[var(--muted)] mb-1">{words('loansView.noteOptional')}</label>
+                <input id="loan-note" value={form.note} onChange={e => set({ note: e.target.value })} placeholder={words('loansView.eGEquipmentLoan')} className={['input-field', inputClass].filter(Boolean).join(' ')} />
               </div>
             </div>
             {refused && <p role="alert" className="text-sm text-[var(--neg)]">{refused}</p>}
             <button type="button" disabled={busy} onClick={saveLoan} className="px-4 py-2 rounded-lg bg-[var(--text)] text-[var(--surface)] text-sm font-bold disabled:opacity-50">
-              Save the loan
+              {words('loansView.saveLoan')}
             </button>
           </section>
         )}
 
-        <section className="space-y-4" aria-label="Loans">
+        <section className="space-y-4" aria-label={words('loansView.loans2')}>
           {rows.map(loan => {
             const info = schedules.get(loan.id);
             const posted = ledger.some(t => entryBelongsToLoan(loan, t));
-            const ledgerOwed = loanLedgerCents(loan, ledger);
+            const ledgerOwed = loanLedgerCents(loan, ledger, currency);
             // noted on the loan or found in the ledger: a payment is never offered twice
             const recorded = recordedInstallments(loan, ledger);
             const scheduleOwed = info?.schedule ? scheduleBalanceCents(info.schedule, recorded) : 0;
@@ -415,18 +415,16 @@ function LoansView() {
                     <h2 className="text-lg font-medium text-[var(--text)]">{loan.lender}</h2>
                     <p className="text-sm text-[var(--muted)]">{loanSummary(loan, scheduleOwed, money)}</p>
                     <p className="text-xs text-[var(--muted)] mt-1">
-                      {loan.startDate} → first payment {loan.firstPaymentDate}
-                      {loan.reference ? ` · ${loan.reference}` : ''}
-                      {loan.note ? ` · ${loan.note}` : ''}
+                      {loan.startDate} {words('loansView.firstPayment2', { firstPaymentDate: loan.firstPaymentDate, value: loan.reference ? ` · ${loan.reference}` : '', value2: loan.note ? ` · ${loan.note}` : '' })}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
                     {posted
-                      ? <span className="text-xs font-semibold text-[var(--pos)] inline-flex items-center gap-1"><BadgeCheck className="w-4 h-4" aria-hidden="true" /> In the books</span>
-                      : <span className="text-xs font-semibold text-[var(--warn)] dark:text-[var(--warn)] inline-flex items-center gap-1"><AlertTriangle className="w-4 h-4" aria-hidden="true" /> Not in the books yet</span>}
+                      ? <span className="text-xs font-semibold text-[var(--pos)] inline-flex items-center gap-1"><BadgeCheck className="w-4 h-4" aria-hidden="true" /> {words('loansView.books')}</span>
+                      : <span className="text-xs font-semibold text-[var(--warn)] dark:text-[var(--warn)] inline-flex items-center gap-1"><AlertTriangle className="w-4 h-4" aria-hidden="true" /> {words('loansView.notBooksYet')}</span>}
                     {!isOpen && (
                       <button type="button" onClick={() => setOpenLoanId(loan.id)} className="text-xs font-semibold text-[var(--brass-text)] hover:underline">
-                        Open the schedule
+                        {words('loansView.openSchedule')}
                       </button>
                     )}
                   </div>
@@ -439,15 +437,15 @@ function LoansView() {
                     {!posted && canWrite && (
                       <button type="button" disabled={busy} onClick={() => recordMoneyArriving(loan)}
                         className="px-3 py-2 rounded-lg border border-[var(--line)] text-sm font-semibold text-[var(--text)] disabled:opacity-50 inline-flex items-center gap-2">
-                        <CheckCircle2 className="w-4 h-4" aria-hidden="true" /> Record the {money(loan.principalCents)} arriving
+                        <CheckCircle2 className="w-4 h-4" aria-hidden="true" /> {words('loansView.recordArriving', { amount: money(loan.principalCents) })}
                       </button>
                     )}
 
-                    <div className="overflow-x-auto rounded-xl border border-[var(--line)]" role="region" aria-label={`Repayment schedule for ${loan.lender}`} tabIndex={0}>{/* NOSONAR: named, keyboard-scrollable schedule */}
+                    <div className="overflow-x-auto rounded-xl border border-[var(--line)]" role="region" aria-label={words('loansView.repaymentSchedule', { lender: loan.lender })} tabIndex={0}>{/* NOSONAR: named, keyboard-scrollable schedule */}
                       <RowTable
                         caption={
                           <>
-                            Repayment schedule for the loan from {loan.lender}: {info.schedule.installments.length} monthly payments of about {money(info.schedule.paymentCents)}
+                            {words('loansView.repaymentScheduleLoanFromMonthly', { lender: loan.lender, count: info.schedule.installments.length, amount: money(info.schedule.paymentCents) })}
                           </>
                         }
                         captionClassName="sr-only"
@@ -463,7 +461,7 @@ function LoansView() {
                         footer={
                           <tr className="border-t border-[var(--line)] font-semibold">
                             <td className="p-3" />
-                            <td className="p-3">Total</td>
+                            <td className="p-3">{words('loansView.total')}</td>
                             <td className="p-3 text-right whitespace-nowrap">{money(info.schedule.totalPaymentsCents)}</td>
                             <td className="p-3 text-right whitespace-nowrap">{money(info.schedule.totalInterestCents)}</td>
                             <td className="p-3 text-right whitespace-nowrap">{money(info.schedule.principalCents)}</td>
@@ -476,7 +474,7 @@ function LoansView() {
                           {
                             header: (
                               <>
-                                <CalendarClock className="w-4 h-4 inline" aria-hidden="true" /> Due
+                                <CalendarClock className="w-4 h-4 inline" aria-hidden="true" /> {words('loansView.due')}
                               </>
                             ),
                             headClassName: 'p-3 text-left whitespace-nowrap', className: 'p-3 whitespace-nowrap',
@@ -513,10 +511,10 @@ function LoansView() {
                                   onClick={() => recordPayment(loan, installment)}
                                   className="text-xs font-semibold text-[var(--brass-text)] hover:underline disabled:opacity-50"
                                 >
-                                  Record payment
+                                  {words('loansView.recordPayment')}
                                 </button>
                               ) : (
-                                <span className="text-xs text-[var(--muted)]">{next ? 'Not yet' : 'Not recorded'}</span>
+                                <span className="text-xs text-[var(--muted)]">{next ? words('loansView.notYet') : words('loansView.notRecorded')}</span>
                               ),
                           },
                         ]}
@@ -525,14 +523,12 @@ function LoansView() {
 
                     <div className="flex items-end justify-between gap-4 flex-wrap text-sm">
                       <p className="text-[var(--muted)]">
-                        {paidCount ? `${paidCount} of ${loan.termMonths} recorded · ${money(interestPaid)} interest so far` : 'Nothing recorded yet'}
-                        {' · '}
-                        {next ? `next payment #${next.number} due ${next.dueDate}` : 'the loan is repaid'}
+                        {paidCount ? words('loansView.recordedInterestSoFar', { paidCount, termMonths: loan.termMonths, amount: money(interestPaid) }) : words('loansView.nothingRecordedYet')}{next ? ` ${words('loansView.nextPaymentDue', { number: next.number, dueDate: next.dueDate })}` : ` ${words('loansView.loanRepaid')}`}
                       </p>
                       {canWrite && next && (
                         <div className="flex items-end gap-2">
                           <div>
-                            <label htmlFor={`loan-payment-date-${loan.id}`} className="block text-xs font-semibold text-[var(--muted)] mb-1">Payment date</label>
+                            <label htmlFor={`loan-payment-date-${loan.id}`} className="block text-xs font-semibold text-[var(--muted)] mb-1">{words('loansView.paymentDate')}</label>
                             <input
                               id={`loan-payment-date-${loan.id}`}
                               type="date"
@@ -549,12 +545,10 @@ function LoansView() {
 
                     {posted ? (
                       <p className={cn('text-sm font-medium', Math.abs(ledgerOwed - scheduleOwed) > 0.5 ? 'text-[var(--warn)] dark:text-[var(--warn)]' : 'text-[var(--pos)]')}>
-                        {Math.abs(ledgerOwed - scheduleOwed) > 0.5
-                          ? `The ledger says ${money(ledgerOwed)} is owed; the schedule says ${money(scheduleOwed)}. The difference is entries made without this loan's reference.`
-                          : `The ledger agrees: ${money(ledgerOwed)} owed on ${liability ? liability.name : 'the loan account'}.`}
+                        {Math.abs(ledgerOwed - scheduleOwed) > 0.5 ? words('loansView.ledgerSaysOwedScheduleSays', { amount: money(ledgerOwed), amount2: money(scheduleOwed) }) : liability ? words('loansView.ledgerAgreesOwed', { amount: money(ledgerOwed), name: liability.name }) : words('loansView.ledgerAgreesOwedLoanAccount', { amount: money(ledgerOwed) })}
                       </p>
                     ) : (
-                      <p className="text-sm text-[var(--muted)]">Nothing from this loan is in the ledger yet; the schedule above is what will be posted.</p>
+                      <p className="text-sm text-[var(--muted)]">{words('loansView.nothingFromLoanLedgerYet')}</p>
                     )}
                   </>
                 )}

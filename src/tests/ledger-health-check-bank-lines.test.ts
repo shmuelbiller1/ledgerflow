@@ -15,13 +15,13 @@ test('BL1d: a pending line with a suggested draft is still waiting; a matched li
     line('suggested', 'pending', 'tx_draft'),
     line('bare', 'pending'),
     line('matched', 'matched', 'tx_posted'),
-  ]);
+  ], 'USD');
   const reconciliation = report.results.find(result => result.id === 'reconciliation')!;
   assert.equal(reconciliation.status, 'warn');
   assert.equal(reconciliation.message, '2 bank lines are still waiting to be matched.');
 });
 
 test('BL1d: with every line matched the check passes', () => {
-  const report = buildHealthCheckReport([], [line('matched', 'matched', 'tx_posted')]);
+  const report = buildHealthCheckReport([], [line('matched', 'matched', 'tx_posted')], 'USD');
   assert.equal(report.results.find(result => result.id === 'reconciliation')!.status, 'pass');
 });

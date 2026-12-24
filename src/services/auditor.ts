@@ -3,6 +3,7 @@ import { Transaction, ChartAccount, JournalEntry } from '../types';
 import { MerkleTree, MinHash, sha256Sync } from '../lib/algorithms';
 import { PerformanceTelemetry } from '../lib/telemetry';
 import { parseLocalDate } from '../lib/utils';
+import { startupWords } from '../locales/areas/startup';
 
 export interface AuditResult {
   isBalanced: boolean;
@@ -26,7 +27,8 @@ export const DoubleEntryAuditor = {
   auditLedger: (
     transactions: Transaction[], 
     accounts: ChartAccount[], 
-    journalEntries: JournalEntry[] = []
+    journalEntries: JournalEntry[] | undefined,
+    homeCurrency: string | undefined,
   ): AuditResult => {
     PerformanceTelemetry.start("DoubleEntryAuditor:auditLedger");
     let totalDebits = 0;
@@ -93,7 +95,7 @@ export const DoubleEntryAuditor = {
         
         const lines = t.lines || [];
         if (lines.length === 0) {
-          orphans.push({ id: t.id, type: 'transaction', message: 'No allocation lines found' });
+          orphans.push({ id: t.id, type: 'transaction', message: startupWords.t('auditor.noAllocationLinesFound') });
         }
 
         for (let lIdx = 0; lIdx < lines.length; lIdx++) {
@@ -102,7 +104,7 @@ export const DoubleEntryAuditor = {
             missingAccounts.push({ id: t.id, accountName: line.accountName || line.accountId, lineIdx: lIdx });
           }
           
-          const amt = lineAmount(line, t);
+          const amt = lineAmount(line, t, homeCurrency);
           if (amt > 0) txDebit += amt;
           else txCredit += Math.abs(amt);
         }
@@ -129,7 +131,7 @@ export const DoubleEntryAuditor = {
             const prev = bucket[bIdx];
             const similarity = minHash.compare(currentSig, prev.sig);
             if (similarity > 0.95) {
-              duplicateCandidates.push({ id: t.id, reason: `Pattern similarity (${Math.round(similarity * 100)}%) with ${prev.id}` });
+              duplicateCandidates.push({ id: t.id, reason: startupWords.t('auditor.patternSimilarity', { similarity: Math.round(similarity * 100), id: prev.id }) });
               break; 
             }
           }
@@ -141,7 +143,7 @@ export const DoubleEntryAuditor = {
     });
 
     // 2. Audit Journal Entries (F5: Defensive NaN guards)
-    journalEntries.forEach(entry => {
+    journalEntries?.forEach(entry => {
       let entryDebit = 0;
       let entryCredit = 0;
 

@@ -14,6 +14,7 @@
 import type { Bill, CreditNote, Invoice, Transaction, VendorCredit } from '../types';
 import { isPostable, lineAmount } from './txFilters';
 import { convertMinorUnits } from './currencyMinorUnits';
+import { booksWords } from '../locales/areas/books-words';
 
 export type PostingIssue = 'missing' | 'duplicate' | 'orphan' | 'amount';
 
@@ -64,9 +65,9 @@ export function activeAccruals(transactions: Transaction[], key: 'invoiceId' | '
 const DEBIT_SIDE = new Set<DocKind>(['invoice', 'vendor-credit']);
 
 /** The receivable/payable side of an entry, in base currency. */
-function postedTotal(t: Transaction, kind: DocKind): number {
+function postedTotal(t: Transaction, kind: DocKind, baseCurrency: string): number {
   return (t.lines || []).reduce((sum, l) => {
-    const amount = lineAmount(l, t);
+    const amount = lineAmount(l, t, baseCurrency);
     return sum + (DEBIT_SIDE.has(kind) ? Math.max(0, amount) : Math.max(0, -amount));
   }, 0);
 }
@@ -90,13 +91,13 @@ function check(
   const out: PostingMismatch[] = [];
   for (const doc of docs) {
     const entries = accruals.get(doc.id) || [];
-    const posted = entries.reduce((s, t) => s + postedTotal(t, kind), 0);
+    const posted = entries.reduce((s, t) => s + postedTotal(t, kind, baseCurrency), 0);
     const expected = NOT_POSTED.has(String(doc.status)) || (doc.amountCents || 0) <= 0 ? 0 : expectedTotal(kind, doc, baseCurrency);
     const base = { kind, id: doc.id, number: doc.number || doc.id, party: doc.party || '', expectedCents: expected, postedCents: posted };
-    if (expected > 0 && entries.length === 0) out.push({ ...base, issue: 'missing', detail: 'Not in the ledger' });
-    else if (expected === 0 && entries.length > 0) out.push({ ...base, issue: 'orphan', detail: `Still in the ledger although it is ${doc.status}` });
-    else if (entries.length > 1) out.push({ ...base, issue: 'duplicate', detail: `In the ledger ${entries.length} times` });
-    else if (expected > 0 && posted !== expected) out.push({ ...base, issue: 'amount', detail: 'The ledger amount differs from the document' });
+    if (expected > 0 && entries.length === 0) out.push({ ...base, issue: 'missing', detail: booksWords.t('postingCheck.notLedger') });
+    else if (expected === 0 && entries.length > 0) out.push({ ...base, issue: 'orphan', detail: booksWords.t('postingCheck.stillLedgerAlthough', { status: String(doc.status) }) });
+    else if (entries.length > 1) out.push({ ...base, issue: 'duplicate', detail: booksWords.t('postingCheck.ledgerTimes', { count: entries.length }) });
+    else if (expected > 0 && posted !== expected) out.push({ ...base, issue: 'amount', detail: booksWords.t('postingCheck.ledgerAmountDiffersFromDocument') });
   }
   return out;
 }

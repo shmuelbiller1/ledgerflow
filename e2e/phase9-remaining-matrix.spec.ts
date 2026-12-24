@@ -1,3 +1,4 @@
+import { eitherLanguage } from './helpers/words';
 import { test, expect, type Page } from '@playwright/test';
 import { APP_TABS, SETTINGS_TABS_REGISTRY } from '../src/config/registry';
 import { initGuest, runMatrix } from './helpers/phase9Matrix';
@@ -87,10 +88,10 @@ test.describe('Phase 9 viewport matrix: remaining shell overlays', () => {
     await page.setViewportSize({ width: 1280, height: 850 });
     await page.goto('/#dashboard', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#main-content').getByRole('heading').first()).toBeVisible({ timeout: 30_000 });
-    const dialog = page.getByRole('dialog', { name: 'Command palette' });
+    const dialog = page.getByRole('dialog', { name: eitherLanguage('layout', 'commandPalette.commandPalette') });
     const ensureOpen = async () => {
       if (await dialog.isVisible().catch(() => false)) return;
-      const openers = page.getByRole('button', { name: /Search, or type what you want to do/i });
+      const openers = page.getByRole('button', { name: /^(Search, or type what you want to do|חפשו, או הקלידו מה תרצו לעשות)/ });
       for (let index = 0; index < await openers.count(); index++) {
         const opener = openers.nth(index);
         if (await opener.isVisible().catch(() => false)) { await opener.click({ timeout: 10_000 }); break; }
@@ -111,7 +112,7 @@ test.describe('Phase 9 viewport matrix: remaining shell overlays', () => {
     await page.goto('/#dashboard', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#main-content').getByRole('heading').first()).toBeVisible({ timeout: 30_000 });
     await page.getByRole('button', { name: 'Pin this page' }).click();
-    const bar = page.getByRole('navigation', { name: 'Pinned pages' });
+    const bar = page.getByRole('navigation', { name: eitherLanguage('layout', 'pinnedPagesBar.pinnedPages') });
     await expect(bar).toBeVisible({ timeout: 15_000 });
     await runMatrix(page, testInfo, 'pinned-pages', { surface: bar }, 'phase9-remaining');
     expect(errors, 'pinned-pages: page errors').toEqual([]);
@@ -125,11 +126,11 @@ test.describe('Phase 9 viewport matrix: remaining shell overlays', () => {
     await page.setViewportSize({ width: 1280, height: 850 });
     await page.goto('/#dashboard', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#main-content').getByRole('heading').first()).toBeVisible({ timeout: 30_000 });
-    const nav = page.getByRole('navigation', { name: 'Main navigation' });
-    const listbox = page.getByRole('listbox', { name: 'Workspaces' });
+    const nav = page.getByRole('navigation', { name: eitherLanguage('layout', 'sidebar.mainNavigation') });
+    const listbox = page.getByRole('listbox', { name: eitherLanguage('layout', 'workspaceSwitcher.workspaces') });
     const ensureOpen = async (_page: Page, width: number) => {
       if (width < 1024 && !(await nav.isVisible().catch(() => false))) {
-        await page.getByRole('button', { name: 'Open navigation menu' }).click();
+        await page.getByRole('button', { name: eitherLanguage('layout', 'header.openNavigationMenu') }).click();
       }
       await expect(nav).toBeVisible({ timeout: 15_000 });
       if (!(await listbox.isVisible().catch(() => false))) {

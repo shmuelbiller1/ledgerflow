@@ -1,3 +1,4 @@
+import { shellWords } from '../locales/areas/shell-words';
 /**
  * F-26 (client half): a fetch that cannot hang the UI. The caller passes a bound; when the
  * bound passes the request is aborted and a plain, quotable error is thrown. The abort is
@@ -12,7 +13,7 @@
  */
 export class FetchTimeoutError extends Error {
   constructor(timeoutMs: number) {
-    super(`The request did not finish within ${timeoutMs / 1000} seconds. Check the connection and try again.`);
+    super(shellWords.t('fetchWithTimeout.requestDidNotFinishWithin', { timeoutMs: timeoutMs / 1000 }));
     this.name = 'FetchTimeoutError';
   }
 }

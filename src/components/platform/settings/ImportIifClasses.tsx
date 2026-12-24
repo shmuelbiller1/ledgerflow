@@ -11,6 +11,8 @@ import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCurrentRole, hasRoleAtLeast } from '../../../hooks/useCurrentRole';
 import type { IifClass } from '../../../lib/iifImport';
+import { settingsWords } from '../../../locales/areas/settings';
+import { useArea } from '../../../locales/useArea';
 import { DEFAULT_WORKSPACE_DIMENSIONS } from '../../../lib/dimensionUtils';
 
 interface ImportIifClassesProps {
@@ -25,6 +27,8 @@ interface Preview {
   unchanged: number;
   problems: Array<{ row: number; message: string }>;
   unreadable: boolean;
+  /** why the books' labels could not be read */
+  failed?: string;
   needsNewAxis: boolean;
 }
 
@@ -34,6 +38,7 @@ export default function ImportIifClasses(props: ImportIifClassesProps) {
 }
 
 function ClassesInner({ workspaceId, classes, labelsIo }: ImportIifClassesProps) {
+  const t = useArea(settingsWords);
   const role = useCurrentRole();
   const [preview, setPreview] = useState<Preview | null>(null);
   const [busy, setBusy] = useState(false);
@@ -62,7 +67,9 @@ function ClassesInner({ workspaceId, classes, labelsIo }: ImportIifClassesProps)
         unreadable: false,
         needsNewAxis: plan.addAxes.length > 0,
       });
-    })();
+    })().catch((err: unknown) => {
+      if (current) setPreview({ missing: -1, unchanged: 0, problems: [], unreadable: false, failed: (err as Error)?.message || settingsWords.t('importIifClasses.labelsBooksCouldNotRead'), needsNewAxis: false });
+    });
     return () => { current = false; };
   }, [workspaceId, classes, refreshKey, labelsIo]);
 
@@ -77,13 +84,13 @@ function ClassesInner({ workspaceId, classes, labelsIo }: ImportIifClassesProps)
       const { prepareImportLabels } = await import('../../../lib/importLineLabels');
       const rows = classes.map(c => ({ row: c.row, label: 'Class', name: c.name, ...(c.parent ? { parent: c.parent } : {}) }));
       const result = await prepareImportLabels(workspaceId, rows, { canAddLabelType, ...labelsIo });
-      const message = result.summary ? `Added ${result.summary}.` : 'Every class in the file is already in the books.';
+      const message = result.summary ? t('importIifClasses.added', { summary: result.summary }) : t('importIifClasses.everyClassFileAlreadyBooks');
       setDone(message);
       toast.success(message);
       setRefreshKey(k => k + 1);
       return true;
     } catch (err) {
-      const message = (err as Error).message || 'Could not import the classes.';
+      const message = (err as Error).message || t('importIifClasses.couldNotImportClasses');
       toast.error(message);
       setDone(message);
       return false;
@@ -94,51 +101,58 @@ function ClassesInner({ workspaceId, classes, labelsIo }: ImportIifClassesProps)
 
   const problems = preview?.problems ?? [];
   const needsNewAxis = preview?.needsNewAxis ?? false;
-  const addable = !!preview && !preview.unreadable && problems.length === 0 && preview.missing > 0 && (canAddLabelType || !needsNewAxis);
+  const addable = !!preview && !preview.unreadable && !preview.failed && problems.length === 0 && preview.missing > 0 && (canAddLabelType || !needsNewAxis);
 
   return (
     <section className="rounded-xl border border-[var(--line)] bg-[var(--panel)] p-4 space-y-2" aria-labelledby="iif-classes-heading" data-testid="iif-classes-section">
-      <h3 id="iif-classes-heading" className="text-sm font-bold text-[var(--text)]">Classes in this file</h3>
+      <h3 id="iif-classes-heading" className="text-sm font-bold text-[var(--text)]">{t('importIifClasses.classesFile')}</h3>
       <p className="text-xs text-[var(--muted)]">
-        {total} class{total === 1 ? '' : 'es'} read from the file — the books&rsquo; Class label, not a list record. Nothing is posted by this section.
+        {total === 1 ? t('importIifClasses.1ClassReadFromFile') : t('importIifClasses.classesReadFromFileBooks', { total })}
       </p>
 
-      <ul className="text-xs text-[var(--muted)] space-y-0.5" aria-label="Classes in this file">
+      <ul className="text-xs text-[var(--muted)] space-y-0.5" aria-label={t('importIifClasses.classesFile')}>
         {shown.map(c => (
           <li key={c.row}>
             <span className="font-medium text-[var(--text)]">{c.name}</span>
-            {c.parent && <span> · under {c.parent}</span>}
+            {c.parent && <span> · {t('importIifClasses.under', { parent: c.parent })}</span>}
             {c.description && <span className="text-[var(--faint)]"> · {c.description}</span>}
           </li>
         ))}
-        {total > shown.length && <li>… and {total - shown.length} more</li>}
+        {total > shown.length && <li>{t('importIifClasses.more', { count: total - shown.length })}</li>}
       </ul>
 
-      {preview && !preview.unreadable && (
+      {preview && !preview.unreadable && !preview.failed && (
         <p className="text-xs text-[var(--muted)]">
           {preview.missing > 0
-            ? `${preview.missing} ${preview.missing === 1 ? 'value' : 'values'} missing from the books · ${preview.unchanged} already there.`
-            : 'Every class in the file is already in the books.'}
+            ? (preview.missing === 1 ? t('importIifClasses.1ValueMissingFromBooks', { unchanged: preview.unchanged }) : t('importIifClasses.valuesMissingFromBooksAlready', { missing: preview.missing, unchanged: preview.unchanged }))
+            : t('importIifClasses.everyClassFileAlreadyBooks')}
         </p>
       )}
 
+      {preview?.failed && (
+        <div role="alert" className="text-xs text-[var(--neg)] flex flex-wrap items-center gap-3">
+          <p>{preview.failed}</p>
+          <button type="button" className="btn-tonal min-h-11 px-4 font-bold" onClick={() => { setPreview(null); setRefreshKey(k => k + 1); }}>{t('importIifClasses.readLabelsAgain')}</button>
+        </div>
+      )}
+
       {preview?.unreadable && (
-        <p className="text-xs text-[var(--neg)]">The books hold more than 10,000 label values, so the preview cannot run — the add step will say why.</p>
+        <p className="text-xs text-[var(--neg)]">{t('importIifClasses.booksHoldMoreThan10')}</p>
       )}
 
       {problems.length > 0 && (
-        <div className="text-xs text-[var(--neg)] space-y-0.5" role="alert" aria-label="Class rows that cannot be used">
-          <p className="font-semibold">These classes cannot be used — nothing will be written:</p>
+        <div className="text-xs text-[var(--neg)] space-y-0.5" role="alert" aria-label={t('importIifClasses.classRowsCannotUsed')}>
+          <p className="font-semibold">{t('importIifClasses.theseClassesCannotUsedNothing')}</p>
           <ul className="space-y-0.5">
             {problems.map(problem => (
-              <li key={`${problem.row}-${problem.message}`}><span className="font-mono">Line {problem.row}</span>: {problem.message}</li>
+              <li key={`${problem.row}-${problem.message}`}><span className="font-mono">{t('importIifClasses.line', { row: problem.row })}</span>: {problem.message}</li>
             ))}
           </ul>
         </div>
       )}
 
       {needsNewAxis && !canAddLabelType && (
-        <p className="text-xs text-[var(--neg)]">Adding a new label needs an owner or accountant.</p>
+        <p className="text-xs text-[var(--neg)]">{t('importIifClasses.addingNewLabelNeedsOwner')}</p>
       )}
 
       <button
@@ -148,13 +162,15 @@ function ClassesInner({ workspaceId, classes, labelsIo }: ImportIifClassesProps)
         className="px-4 py-2 rounded-lg bg-[var(--brass)] text-sm font-bold text-[var(--on-brass)] disabled:opacity-50 inline-flex items-center gap-2"
       >
         {busy && <Loader2 size={14} className="animate-spin" aria-hidden="true" />}
-        {preview?.missing && preview.missing > 0 ? `Add ${preview.missing} missing class value${preview.missing === 1 ? '' : 's'}` : 'Every class in the file is already in the books'}
+        {!preview ? t('importIifClasses.readingLabelsBooks')
+          : preview.missing > 0 ? (preview.missing === 1 ? t('importIifClasses.add1MissingClassValue') : t('importIifClasses.addMissingClassValues', { missing: preview.missing }))
+            : preview.missing < 0 ? t('importIifClasses.classesCannotAddedNow') : t('importIifClasses.everyClassFileAlreadyBooks2')}
       </button>
 
       {done && <p className="text-xs text-[var(--muted)]" role="status">{done}</p>}
 
       <p className="text-xs text-[var(--faint)]">
-        Classed labels are added to the books once; the file&rsquo;s transactions are posted by the section below, which never reads the Class section.
+        {t('importIifClasses.classLabelsAddedBooksOnce')}
       </p>
     </section>
   );

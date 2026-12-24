@@ -1,3 +1,4 @@
+import { registeredReportScreens, registeredReportScreensRows } from '../../locales/both/registered-report-screens';
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
@@ -5,6 +6,7 @@ import { runBlobCommand, runCommand } from '../../lib/runCommand';
 import type { ReportOutput } from '../../server/reports/registry';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { RegisteredReportView } from './RegisteredReportView';
+import { reportingWords } from '../../locales/areas/reporting';
 
 export interface RegisteredReportExplorerProps {
   activeTab?: string;
@@ -20,19 +22,19 @@ interface CatalogOption {
 }
 
 const DEFAULT_CANONICAL_REPORTS: readonly CatalogOption[] = [
-  { id: 'profit-and-loss', title: 'Profit & Loss', titleHe: 'רווח והפסד' },
-  { id: 'balance-sheet', title: 'Balance Sheet', titleHe: 'מאזן' },
-  { id: 'trial-balance', title: 'Trial Balance', titleHe: 'מאזן בוחן' },
-  { id: 'cash-flow-statement', title: 'Cash Flow Statement', titleHe: 'תזרים מזומנים' },
-  { id: 'general-ledger', title: 'General Ledger', titleHe: 'כרטסת חשבונות (ספר ראשי)' },
-  { id: 'ar-aging-summary', title: 'Accounts Receivable Aging Summary', titleHe: 'גיול חובות לקוחות' },
-  { id: 'ap-aging-summary', title: 'Accounts Payable Aging Summary', titleHe: 'גיול חובות ספקים' },
-  { id: 'sales-by-customer', title: 'Sales by Customer', titleHe: 'מכירות לפי לקוח' },
-  { id: 'expenses-by-vendor', title: 'Expenses by Vendor', titleHe: 'הוצאות לפי ספק' },
-  { id: 'budget-vs-actual', title: 'Budget vs. Actual', titleHe: 'תקציב מול ביצוע' },
-  { id: 'tax-summary', title: 'Tax Summary', titleHe: 'ריכוז מע״מ ומסים' },
-  { id: 'inventory-valuation', title: 'Inventory Valuation Summary', titleHe: 'שווי מלאי' },
-  { id: 'payment-ledger', title: 'Payment & Settlement Ledger', titleHe: 'יומן סילוקים והקצאות תשלום' },
+  { id: 'profit-and-loss', title: registeredReportScreensRows['registeredReportExplorer.profit-and-loss.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.profit-and-loss.title'].he },
+  { id: 'balance-sheet', title: registeredReportScreensRows['registeredReportExplorer.balance-sheet.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.balance-sheet.title'].he },
+  { id: 'trial-balance', title: registeredReportScreensRows['registeredReportExplorer.trial-balance.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.trial-balance.title'].he },
+  { id: 'cash-flow-statement', title: registeredReportScreensRows['registeredReportExplorer.cash-flow-statement.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.cash-flow-statement.title'].he },
+  { id: 'general-ledger', title: registeredReportScreensRows['registeredReportExplorer.general-ledger.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.general-ledger.title'].he },
+  { id: 'ar-aging-summary', title: registeredReportScreensRows['registeredReportExplorer.ar-aging-summary.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.ar-aging-summary.title'].he },
+  { id: 'ap-aging-summary', title: registeredReportScreensRows['registeredReportExplorer.ap-aging-summary.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.ap-aging-summary.title'].he },
+  { id: 'sales-by-customer', title: registeredReportScreensRows['registeredReportExplorer.sales-by-customer.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.sales-by-customer.title'].he },
+  { id: 'expenses-by-vendor', title: registeredReportScreensRows['registeredReportExplorer.expenses-by-vendor.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.expenses-by-vendor.title'].he },
+  { id: 'budget-vs-actual', title: registeredReportScreensRows['registeredReportExplorer.budget-vs-actual.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.budget-vs-actual.title'].he },
+  { id: 'tax-summary', title: registeredReportScreensRows['registeredReportExplorer.tax-summary.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.tax-summary.title'].he },
+  { id: 'inventory-valuation', title: registeredReportScreensRows['registeredReportExplorer.inventory-valuation.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.inventory-valuation.title'].he },
+  { id: 'payment-ledger', title: registeredReportScreensRows['registeredReportExplorer.payment-ledger.title'].en, titleHe: registeredReportScreensRows['registeredReportExplorer.payment-ledger.title'].he },
 ];
 
 const TAB_TO_REGISTERED_ID: Readonly<Record<string, string>> = {
@@ -145,7 +147,7 @@ export default function RegisteredReportExplorer({
     const gen = ++reqGenRef.current;
     if (!workspaceId) {
       setOutput(null);
-      setError('Select a workspace to load server reports.');
+      setError(reportingWords.t('registeredReportExplorer.selectWorkspaceLoadServerReports'));
       setLoading(false);
       return;
     }
@@ -159,7 +161,7 @@ export default function RegisteredReportExplorer({
       }
     } catch (err) {
       if (reqGenRef.current === gen) {
-        setError(err instanceof Error ? err.message : 'Report could not be loaded.');
+        setError(err instanceof Error ? err.message : reportingWords.t('registeredReportExplorer.reportCouldNotBeLoaded'));
       }
     } finally {
       if (reqGenRef.current === gen) {
@@ -185,7 +187,7 @@ export default function RegisteredReportExplorer({
       })
       .catch((err: unknown) => {
         if (reqGenRef.current === gen) {
-          setError(err instanceof Error ? err.message : 'Report could not be loaded.');
+          setError(err instanceof Error ? err.message : reportingWords.t('registeredReportExplorer.reportCouldNotBeLoaded'));
           setLoading(false);
         }
       });
@@ -197,7 +199,7 @@ export default function RegisteredReportExplorer({
   const handleDownloadXlsx = useCallback(
     async (reportOutput: ReportOutput, filename: string) => {
       const wsId = reportOutput.scope.workspaceId || workspaceId;
-      if (!wsId) throw new Error('Select a workspace before exporting.');
+      if (!wsId) throw new Error(reportingWords.t('registeredReportExplorer.selectWorkspaceBeforeExporting'));
       const query = buildRegisteredReportQuery(
         wsId,
         reportOutput.reportId,
@@ -230,10 +232,10 @@ export default function RegisteredReportExplorer({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <h2 id={headingId} className="text-sm font-semibold text-[var(--text)]">
-            {locale === 'he' ? 'דוחות שרת רשומים (CSV / Excel)' : 'Canonical Server Reports (CSV / Excel)'}
+            {registeredReportScreens.t('registeredReportExplorer.canonicalServerReportsCsvExcel', undefined, locale)}
           </h2>
           <label htmlFor={selectId} className="sr-only">
-            {locale === 'he' ? 'בחר דוח רשום' : 'Select canonical report'}
+            {registeredReportScreens.t('registeredReportExplorer.selectCanonicalReport', undefined, locale)}
           </label>
           <select
             id={selectId}
@@ -251,11 +253,11 @@ export default function RegisteredReportExplorer({
         <button
           type="button"
           onClick={onClose}
-          aria-label={locale === 'he' ? 'סגור דוחות רשומים' : 'Close canonical server reports'}
+          aria-label={registeredReportScreens.t('registeredReportExplorer.closeCanonicalServerReports', undefined, locale)}
           className="inline-flex items-center gap-1 rounded-md border border-[var(--line)] px-2.5 py-1.5 text-xs text-[var(--muted)] hover:text-[var(--text)]"
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>{locale === 'he' ? 'סגור' : 'Close'}</span>
+          <span>{registeredReportScreens.t('registeredReportExplorer.close', undefined, locale)}</span>
         </button>
       </div>
 

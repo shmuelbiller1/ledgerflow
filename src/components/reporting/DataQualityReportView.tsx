@@ -16,6 +16,8 @@ import { formatCurrency, workspaceYearMonth } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import ReportTableScroll from './ReportTableScroll';
 import { useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 /** Code names, form numbers, paths and identifiers shown as-is: they are not words to translate (EU-G1). */
 const CODE_NAMES = { c0: 'SKU' } as const;
@@ -108,6 +110,7 @@ export function DataQualityReportPanel({
   loading?: boolean;
   partial?: boolean;
 }) {
+  const t = useArea(reportingWords);
   const dates = useReportDates();
   const reportText = useReportText();
   const openRecord = useUIStore(s => s.openRecord);
@@ -332,7 +335,7 @@ export function DataQualityReportPanel({
                   {
                     header: reportText('r.missing', 'Missing'),
                     headClassName: 'text-left py-2 px-2', className: 'py-2 px-2',
-                    cell: (row) => row.missingFields.map((f) => (f === 'taxId' ? 'Tax ID' : 'Address')).join(', '),
+                    cell: (row) => row.missingFields.map((f) => (f === 'taxId' ? t('dataQualityReportView.taxId') : t('dataQualityReportView.address'))).join(', '),
                   },
                   { header: reportText('r.why-needed', 'Why needed'), headClassName: 'text-left py-2 px-2', className: 'py-2 px-2', cell: (row) => row.filingReasons.join('; ') },
                   {
@@ -401,7 +404,7 @@ export function DataQualityReportPanel({
                   {
                     header: reportText('r.missing', 'Missing'),
                     headClassName: 'text-left py-2 px-2', className: 'py-2 px-2',
-                    cell: (row) => row.missingFields.map((f) => (f === 'cost' ? 'Unit cost' : 'Selling price')).join(', '),
+                    cell: (row) => row.missingFields.map((f) => (f === 'cost' ? t('dataQualityReportView.unitCost') : t('dataQualityReportView.sellingPrice'))).join(', '),
                   },
                   { header: reportText('r.effect-on-books', 'Effect on books'), headClassName: 'text-left py-2 px-2', className: 'py-2 px-2', cell: (row) => row.reason },
                   {

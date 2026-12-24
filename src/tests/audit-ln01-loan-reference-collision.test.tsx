@@ -50,7 +50,7 @@ test('entries match their loan by loanId, not by a colliding reference', async (
     render(<LoansView />);
     // LN-01: loan 2 has no entries of its own — the colliding-reference entry belongs to loan 1
     assert.deepEqual(recordedInstallments(loan, [entry]), []);
-    assert.equal(loanLedgerCents(loan, [entry]), 0);
+    assert.equal(loanLedgerCents(loan, [entry], 'USD'), 0);
     assert.equal(screen.queryByRole('button', { name: /In the books/ }), null);
     assert.ok(screen.getByText(new RegExp(String.raw`${moneyPattern(100000)} still owed`)));
     // the schedule is open for the first loan, so recording the money arriving is offered
@@ -75,7 +75,7 @@ test('entries with no loanId still match by reference (backward compatible)', ()
     lines: [{ id: '1', accountId: 'loan', amountCents: 50000 }, { id: '2', accountId: 'bank', amountCents: -50000 }],
   });
   assert.deepEqual(recordedInstallments(loan2 as never, [oldEntry]), [{ installment: 1 }]);
-  assert.equal(loanLedgerCents(loan2 as never, [oldEntry]), -50000);
+  assert.equal(loanLedgerCents(loan2 as never, [oldEntry], 'USD'), -50000);
 });
 
 test('the entry builders stamp the loan id on the entries they create', () => {

@@ -28,6 +28,7 @@ import { isOpeningBalanceDocument } from './partyOpeningBalance';
 import { validCustomReportPeriod } from './reportCustomPeriod';
 import { monthIndex, monthOf } from './subscriptionPlans';
 import { byCodeUnit } from './codeUnitOrder';
+import { peopleShared } from '../locales/areas/people-shared';
 
 export const DEFAULT_LIFESPAN_YEARS = 3;
 
@@ -84,11 +85,11 @@ const CREDIT_NOTE_COUNTS = new Set<CreditNote['status']>(['open', 'applied', 'pa
 
 export function customerLifetimeValue(input: CustomerLifetimeValueInput): CustomerLifetimeValueReport {
   if (!validCustomReportPeriod({ startDate: input.asOfDate, endDate: input.asOfDate }))
-    throw new Error('Choose a valid report end date.');
+    throw new Error(peopleShared.t('customerLifetimeValue.chooseValidReportEndDate'));
   const lifespanYears = input.lifespanYears ?? DEFAULT_LIFESPAN_YEARS;
   const baseCurrency = input.baseCurrency;
   if (!Number.isInteger(lifespanYears) || lifespanYears < 1 || lifespanYears > 20)
-    throw new Error('The lifespan must be a whole number of years between 1 and 20.');
+    throw new Error(peopleShared.t('customerLifetimeValue.lifespanMustBeWholeNumber'));
   const names = new Map(input.customers.map(customer => [customer.id, customer.name]));
   const from = input.from && validCustomReportPeriod({ startDate: input.from, endDate: input.asOfDate }) ? input.from : '';
   const inWindow = (date: string | undefined) => {
@@ -130,7 +131,7 @@ export function customerLifetimeValue(input: CustomerLifetimeValueInput): Custom
 
     rows.push({
       customerId,
-      name: names.get(customerId) || own[0]?.customerName || `Unknown customer (${customerId})`,
+      name: names.get(customerId) || own[0]?.customerName || peopleShared.t('customerLifetimeValue.unknownCustomer', { customerId }),
       salesCents,
       creditCents,
       netRevenueCents,

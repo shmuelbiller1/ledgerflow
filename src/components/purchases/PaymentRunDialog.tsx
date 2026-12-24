@@ -1,3 +1,4 @@
+import { AccountChoice } from '../ui/AccountChoice';
 import React, { useMemo, useRef, useState } from 'react';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { X } from 'lucide-react';
@@ -17,6 +18,7 @@ import type { Bill, Vendor } from '../../types';
 import { commandErrorMessage, runCommand } from '../../lib/runCommand';
 import { purchases } from '../../locales/areas/purchases';
 import { useArea } from '../../locales/useArea';
+import { fillNodes } from '../../locales/fillNodes';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 const field = 'w-full px-3 py-2 text-sm bg-[var(--ink)] border border-[var(--line)] rounded-lg text-[var(--text)]';
@@ -62,7 +64,7 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
   const [unconfirmed, setUnconfirmed] = useState<PayoutRun[]>([]);
   const t = useArea(purchases);
   const dirty = dueBy !== initialDueBy || payDate !== today || cashAccountId !== defaultCashAccountId || left.size > 0;
-  const requestClose = useGuardedClose(dirty, 'payment run', onClose, true);
+  const requestClose = useGuardedClose(dirty, t('paymentRunDialog.paymentRun'), onClose, true);
   const { dialogProps, titleId } = useDialog(requestClose, true);
 
   const due = useMemo(() => billsDueBy(bills, dueBy), [bills, dueBy]);
@@ -97,7 +99,7 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
       const { done, failed } = await recordPayments(payments, { workspaceId, side: 'bill', cashAccountId, date: payDate, method: 'bank_transfer', operationIds: operationIds.current });
       if (withFile && done.length) downloadBankFile(done);
       if (done.length) setLeft(prev => new Set([...prev, ...done.flatMap(p => p.allocations.map(a => a.documentId))]));
-      if (done.length) toast.success(`${done.length} payment${done.length === 1 ? '' : 's'} recorded (${formatCurrency(done.reduce((s, p) => s + p.amountCents, 0), currency)})`);
+      if (done.length) toast.success(t(done.length === 1 ? 'paymentRunDialog.1PaymentRecorded' : 'paymentRunDialog.paymentsRecorded', { count: done.length, amount: formatCurrency(done.reduce((s, p) => s + p.amountCents, 0), currency) }));
       for (const f of failed) toast.error(`${f.payment.partyName}: ${f.message}`);
       if (!failed.length) onClose();
     } finally {
@@ -116,7 +118,7 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
         body = await runCommand<PayoutRunAnswer>({ path: '/api/v1/payments/payout-run', method: 'POST', body: { workspaceId, ...run } }) ?? {};
       } catch (error) {
         if (!scope.isCurrent()) return;
-        toast.error(commandErrorMessage(error, uiLanguageNow()) || 'Vendor payouts failed');
+        toast.error(commandErrorMessage(error, uiLanguageNow()) || t('paymentRunDialog.vendorPayoutsFailed'));
         return;
       }
       if (!scope.isCurrent()) return;
@@ -127,7 +129,7 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
       if (paidDocIds.length > 0) {
         setLeft(prev => new Set([...prev, ...paidDocIds]));
         toast.success(
-          `${completed.length} vendor ACH payout${completed.length === 1 ? '' : 's'} sent (${formatCurrency(body.totalDisbursedCents || 0, currency)})`,
+          t(completed.length === 1 ? 'paymentRunDialog.1VendorAchPayoutSent' : 'paymentRunDialog.vendorAchPayoutsSent', { count: completed.length, amount: formatCurrency(body.totalDisbursedCents || 0, currency) }),
         );
       }
       for (const f of failed) toast.error(`${f.vendorName}: ${f.message}`);
@@ -166,39 +168,36 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
     <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="bg-[var(--surface)] rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-[var(--line)]">
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
-          <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">Payment run</h2>
-          <button type="button" onClick={requestClose} aria-label="Close payment run" className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
+          <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{t('paymentRunDialog.paymentRun2')}</h2>
+          <button type="button" onClick={requestClose} aria-label={t('paymentRunDialog.closePaymentRun')} className="p-1 rounded-lg text-[var(--muted)] hover:text-[var(--text)]">
             <X aria-hidden="true" className="w-5 h-5" />
           </button>
         </div>
         <div className="p-5 space-y-4 text-sm">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <label className="block">
-              <span className="block text-xs font-semibold text-[var(--muted)] mb-1">Bills due by</span>
+              <span className="block text-xs font-semibold text-[var(--muted)] mb-1">{t('paymentRunDialog.billsDue')}</span>
               <input type="date" value={dueBy} onChange={e => { setDueBy(e.target.value); setLeft(new Set()); }} className={['input-field', field].filter(Boolean).join(' ')} />
             </label>
             <label className="block">
-              <span className="block text-xs font-semibold text-[var(--muted)] mb-1">Pay on</span>
+              <span className="block text-xs font-semibold text-[var(--muted)] mb-1">{t('paymentRunDialog.pay')}</span>
               <input type="date" value={payDate} onChange={e => setPayDate(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} />
             </label>
-            <label className="block">
-              <span className="block text-xs font-semibold text-[var(--muted)] mb-1">From bank account</span>
-              <select value={cashAccountId} onChange={e => setCashAccountId(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')}>
-                {bankAccounts.length === 0 && <option value="">No bank account in the chart</option>}
-                {bankAccounts.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} – ` : ''}{a.name}</option>)}
-              </select>
+            <label htmlFor="payment-run-account" className="block">
+              <span className="block text-xs font-semibold text-[var(--muted)] mb-1">{t('paymentRunDialog.fromBankAccount')}</span>
+              <AccountChoice id="payment-run-account" accounts={bankAccounts} value={cashAccountId} onPick={setCashAccountId} none={t('paymentRunDialog.noBankAccountChart')} className={field} />
             </label>
           </div>
 
           {due.length === 0 ? (
-            <p className="text-[var(--muted)]">No open bills are due by {dueBy}.</p>
+            <p className="text-[var(--muted)]">{t('paymentRunDialog.noOpenBillsDue', { dueBy })}</p>
           ) : (
             <fieldset className="space-y-1">
-              <legend className="text-xs font-semibold text-[var(--muted)] mb-1">{due.length} bill{due.length === 1 ? '' : 's'} due by {dueBy}</legend>
+              <legend className="text-xs font-semibold text-[var(--muted)] mb-1">{due.length === 1 ? t('paymentRunDialog.1BillDue', { dueBy }) : t('paymentRunDialog.billsDue2', { count: due.length, dueBy })}</legend>
               {due.map(b => (
                 <label key={b.id} className="flex items-center gap-2 py-1 border-t border-[var(--line)] first:border-t-0">
-                  <input type="checkbox" checked={!left.has(b.id)} onChange={() => toggle(b.id)} aria-label={`Pay bill ${b.number || b.id} from ${b.vendorName || 'vendor'}`} />
-                  <span className="flex-1 truncate">{b.vendorName || 'Vendor'} · {b.number || b.id} · due {String(b.dueDate || b.date || '').slice(0, 10)}</span>
+                  <input type="checkbox" checked={!left.has(b.id)} onChange={() => toggle(b.id)} aria-label={t('paymentRunDialog.payBillFrom', { number: b.number || b.id, vendorName: b.vendorName || 'vendor' })} />
+                  <span className="flex-1 truncate">{b.vendorName || t('billModal.vendor')} · {b.number || b.id} {t('paymentRunDialog.due', { dueDate: String(b.dueDate || b.date || '').slice(0, 10) })}</span>
                   <span className="font-mono">{formatCurrency(calculateAmountDue(b), b.currency || currency)}</span>
                 </label>
               ))}
@@ -212,13 +211,13 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
           )}
           {missing.length > 0 && (
             <p role="alert" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">
-              No bank details for {missing.map(p => p.partyName).join(', ')}: add them on the vendor’s page, or their line in the bank file has no account to pay into.
+              {t('paymentRunDialog.noBankDetailsAddThem', { missing: missing.map(p => p.partyName).join(', ') })}
             </p>
           )}
 
           {missingConnect.length > 0 && payments.length > 0 && (
             <p className="text-xs text-[var(--muted)]">
-              Live processor payouts are disabled until {missingConnect.map(p => p.partyName).join(', ')} {missingConnect.length === 1 ? 'has' : 'have'} a connected payout account. Use <strong>Pay and download bank file</strong> to upload to online banking.
+              {missingConnect.length === 1 ? fillNodes(t('paymentRunDialog.liveProcessorPayoutsDisabledUntil'), { missingConnect: missingConnect.map(p => p.partyName).join(', '), payDownloadBankFile: <strong>{t('paymentRunDialog.payDownloadBankFile')}</strong> }) : fillNodes(t('paymentRunDialog.liveProcessorPayoutsDisabledUntil2'), { missingConnect: missingConnect.map(p => p.partyName).join(', '), payDownloadBankFile: <strong>{t('paymentRunDialog.payDownloadBankFile')}</strong> })}
             </p>
           )}
 
@@ -235,21 +234,21 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
           )}
 
           <p className="font-semibold text-[var(--text)]">
-            {payments.length} payment{payments.length === 1 ? '' : 's'} to {payments.length} vendor{payments.length === 1 ? '' : 's'} for {paidCount} bill{paidCount === 1 ? '' : 's'}: {formatCurrency(total, currency)}
+            {t(payments.length === 1 ? paidCount === 1 ? 'paymentRunDialog.1Payment1Vendor1' : 'paymentRunDialog.1Payment1VendorBills' : paidCount === 1 ? 'paymentRunDialog.paymentsVendors1Bill' : 'paymentRunDialog.paymentsVendorsBills', { count: payments.length, paidCount, amount: formatCurrency(total, currency) })}
           </p>
           <div className="flex flex-wrap justify-end gap-2">
             <button type="button" onClick={() => downloadBankFile()} disabled={payments.length === 0}
               className="px-3 py-2 rounded-lg border border-[var(--line)] text-[var(--text)] disabled:opacity-50">
-              Bank file only
+              {t('paymentRunDialog.bankFileOnly')}
             </button>
             <button type="button" onClick={() => void sendProcessorPayouts()}
               disabled={payments.length === 0 || !cashAccountId || saving || missing.length > 0 || missingConnect.length > 0}
               className="px-3 py-2 rounded-lg border border-[var(--pos)]/30 text-[var(--pos)] dark:text-[var(--pos)] font-semibold disabled:opacity-50">
-              {saving ? 'Sending…' : 'Send bank payouts'}
+              {saving ? t('paymentRunDialog.sending') : t('paymentRunDialog.sendBankPayouts')}
             </button>
             <button type="button" onClick={() => void pay(true)} disabled={payments.length === 0 || !cashAccountId || saving}
               className="px-4 py-2 rounded-lg bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] font-semibold disabled:opacity-50">
-              {saving ? 'Recording…' : 'Pay and download bank file'}
+              {saving ? t('paymentRunDialog.recording') : t('paymentRunDialog.payDownloadBankFile')}
             </button>
           </div>
         </div>

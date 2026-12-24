@@ -16,6 +16,7 @@ import { getLineDimension, validateSplitAllocations } from './dimensionUtils';
 import { isPostable, isRevenueAccount, isTransferTransaction, lineAmount, transactionDate } from './txFilters';
 import { validCustomReportPeriod } from './reportCustomPeriod';
 import { percentOf } from './percentBar';
+import { taxShared } from '../locales/areas/tax-shared';
 
 const BOOKS_ENTITY = '\u0000books';
 const RULES: Array<Rule<RegistrationThresholdEffect>> = registrationThresholdPack().rules.filter(
@@ -127,7 +128,7 @@ function entityKey(raw: string, dimensionId: string, nodes: readonly DimensionNo
 }
 
 function entityLabel(key: string, dimensionId: string, nodes: readonly DimensionNode[], profiles?: TaxProfiles | null): string {
-  if (key === BOOKS_ENTITY) return profiles?.books?.name || 'Books (unassigned entity)';
+  if (key === BOOKS_ENTITY) return profiles?.books?.name || taxShared.t('registrationThresholdWatch.booksUnassignedEntity');
   for (const parent of nodeAncestry(key)) {
     const name = profiles?.labels?.[`${dimensionId}:${parent}`]?.name;
     if (name) return name;
@@ -176,11 +177,11 @@ function windowsFor(effect: RegistrationThresholdEffect, asOf: string): PeriodWi
   const currentYearStart = `${year}-01-01`;
   switch (effect.window) {
     case 'calendar-year-to-date':
-      return [{ start: currentYearStart, end: asOf, label: `${year} calendar year to date` }];
+      return [{ start: currentYearStart, end: asOf, label: taxShared.t('registrationThresholdWatch.calendarYearDate', { year }) }];
     case 'rolling-12-months': {
       const priorAnniversary = shiftMonth(asOf, -12);
       const startDate = new Date(Date.parse(`${priorAnniversary}T00:00:00.000Z`) + 86_400_000).toISOString().slice(0, 10);
-      return [{ start: startDate, end: asOf, label: 'Trailing 12 months' }];
+      return [{ start: startDate, end: asOf, label: taxShared.t('registrationThresholdWatch.trailing12Months') }];
     }
     case 'canada-single-quarter-series': {
       const currentStart = quarterStart(asOf);
@@ -196,17 +197,17 @@ function windowsFor(effect: RegistrationThresholdEffect, asOf: string): PeriodWi
       const currentStart = quarterStart(asOf);
       const end = previousDay(currentStart);
       const start = shiftMonth(currentStart, -12);
-      return [{ start, end, label: 'Previous four completed calendar quarters' }];
+      return [{ start, end, label: taxShared.t('registrationThresholdWatch.previousFourCompletedCalendarQuarters') }];
     }
     case 'eu-current-and-previous-calendar-year':
       return [
-        { start: `${year - 1}-01-01`, end: `${year - 1}-12-31`, label: `${year - 1} calendar year (previous year)` },
-        { start: currentYearStart, end: asOf, label: `${year} calendar year to date` },
+        { start: `${year - 1}-01-01`, end: `${year - 1}-12-31`, label: taxShared.t('registrationThresholdWatch.calendarYearPreviousYear', { year: year - 1 }) },
+        { start: currentYearStart, end: asOf, label: taxShared.t('registrationThresholdWatch.calendarYearDate', { year }) },
       ];
   }
 }
 
-function splitLine(line: TransactionLine, tx: Transaction, homeCurrency?: string): Array<{ line: TransactionLine; signedCents: number }> | null {
+function splitLine(line: TransactionLine, tx: Transaction, homeCurrency: string | undefined): Array<{ line: TransactionLine; signedCents: number }> | null {
   const splits = line.splitAllocations || [];
   if (splits.length === 0) return [{ line, signedCents: lineAmount(line, tx, homeCurrency) }];
   if (!validateSplitAllocations(splits).valid) return null;
@@ -261,9 +262,9 @@ export function registrationThresholdWatch(input: RegistrationThresholdWatchInpu
   const entityDimensionId = input.entityDimensionId || '';
   const activityDimensionId = input.activityDimensionId || '';
   const nodes = input.dimensionNodes || [];
-  if (!validDate(asOf)) throw new Error('Choose a valid as-of date.');
+  if (!validDate(asOf)) throw new Error(taxShared.t('registrationThresholdWatch.chooseValidAsDate'));
   if (entityDimensionId && activityDimensionId && entityDimensionId === activityDimensionId) {
-    throw new Error('Choose separate entity and activity dimensions.');
+    throw new Error(taxShared.t('registrationThresholdWatch.chooseSeparateEntityActivityDimensions'));
   }
 
   const accountById = new Map(accounts.map(account => [account.id, account]));

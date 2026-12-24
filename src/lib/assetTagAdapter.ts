@@ -3,6 +3,7 @@ import { db } from '../firebase';
 import { inlineRecordAdapter } from './inlineRecordAdapter';
 import type { InlineRecordAdapter } from './inlineRecordFields';
 import { assetTagProblem } from './assetTags';
+import { stockWords } from '../locales/areas/stock-words';
 
 interface TaggedAsset { id: string; workspaceId?: string; assetTag?: string }
 type LoadTags = (workspaceId: string) => Promise<TaggedAsset[]>;
@@ -19,11 +20,11 @@ export function createAssetTagAdapter(base: InlineRecordAdapter, loadTags: LoadT
       if (target.collection === 'assets' && typeof fields.assetTag === 'string' && fields.assetTag) {
         const initial = base.session();
         const session = initial ? { ...initial } : null;
-        if (!session?.writable) throw new Error('Your workspace role cannot edit this record.');
+        if (!session?.writable) throw new Error(stockWords.t('assetTagAdapter.yourWorkspaceRoleCannotEdit'));
         const assets = await loadTags(session.workspaceId);
         const current = base.session();
         if (!current?.writable || current.uid !== session.uid || current.workspaceId !== session.workspaceId) {
-          throw new Error('Workspace or permissions changed. Reopen this record.');
+          throw new Error(stockWords.t('assetTagAdapter.workspacePermissionsChangedReopenRecord'));
         }
         const problem = assetTagProblem(fields.assetTag, assets.filter(asset => asset.workspaceId === session.workspaceId), target.id);
         if (problem) throw new Error(problem);
@@ -33,7 +34,7 @@ export function createAssetTagAdapter(base: InlineRecordAdapter, loadTags: LoadT
       } catch (err) {
         // the database's unique tag per workspace (migration 20261014010000) caught a tag saved at the same moment elsewhere
         if (/assets_workspace_tag_uq|duplicate key|23505/i.test(err instanceof Error ? err.message : String(err))) {
-          throw new Error('That tag is already used by another asset in this workspace. Choose a different tag.', { cause: err });
+          throw new Error(stockWords.t('assetTagAdapter.tagAlreadyUsedAnotherAsset'), { cause: err });
         }
         throw err;
       }

@@ -1,3 +1,4 @@
+import { shellWords } from '../locales/areas/shell-words';
 import type { Transaction } from '../types';
 import { isPostable, lineAmount } from './txFilters';
 
@@ -212,7 +213,10 @@ export interface AuditChainVerification {
   headHash: string;
   brokenAtSeq: number | null;
   brokenEntryId: string | null;
+  /** why it does not verify, in English (what the server logs and answers) */
   reason: string | null;
+  /** the same, as an ID and its values, for a reader in another language */
+  problem?: { id: 'unchained' | 'fields' | 'gap' | 'link' | 'payload'; values: Record<string, string | number> };
   /**
    * The seq of the oldest and of the newest hash-chained record checked, on a chain that verifies. Optional so a
    * result from an older server still reads; a reader that lacks them claims nothing about where the chain starts.
@@ -268,6 +272,7 @@ export function verifyAuditHashChain(entries: readonly HashChainableAuditEntry[]
           brokenAtSeq: null,
           brokenEntryId: entry.id || null,
           reason: `Unchained audit entry "${entry.id}" appeared after hash-chaining started`,
+          problem: { id: 'unchained', values: { id: String(entry.id) } },
         };
       }
       legacy.push(entry);
@@ -305,6 +310,7 @@ export function verifyAuditHashChain(entries: readonly HashChainableAuditEntry[]
         brokenAtSeq: typeof entry.seq === 'number' ? entry.seq : expectedSeq,
         brokenEntryId: entry.id || null,
         reason: `Audit entry "${entry.id}" is missing required hash-chain fields`,
+        problem: { id: 'fields', values: { id: String(entry.id) } },
       };
     }
 
@@ -318,6 +324,7 @@ export function verifyAuditHashChain(entries: readonly HashChainableAuditEntry[]
         brokenAtSeq: entry.seq,
         brokenEntryId: entry.id || null,
         reason: `Sequence gap detected: expected seq ${expectedSeq}, found seq ${entry.seq} (entry deleted or reordered)`,
+        problem: { id: 'gap', values: { expected: expectedSeq, seq: entry.seq } },
       };
     }
 
@@ -331,6 +338,7 @@ export function verifyAuditHashChain(entries: readonly HashChainableAuditEntry[]
         brokenAtSeq: entry.seq,
         brokenEntryId: entry.id || null,
         reason: `prevHash mismatch at seq ${entry.seq}: expected ${expectedPrevHash.slice(0, 12)}…, found ${entry.prevHash.slice(0, 12)}…`,
+        problem: { id: 'link', values: { seq: entry.seq, expected: expectedPrevHash.slice(0, 12), found: entry.prevHash.slice(0, 12) } },
       };
     }
 
@@ -345,6 +353,7 @@ export function verifyAuditHashChain(entries: readonly HashChainableAuditEntry[]
         brokenAtSeq: entry.seq,
         brokenEntryId: entry.id || null,
         reason: `Tampered payload at seq ${entry.seq} (entry "${entry.id}"): entryHash mismatch`,
+        problem: { id: 'payload', values: { seq: entry.seq, id: String(entry.id) } },
       };
     }
 
@@ -394,56 +403,53 @@ export interface AuditChainSummary {
   head: { seq: number | null; hash: string } | null;
 }
 
-export const AUDIT_CHAIN_LIMITS =
-  'Tamper evidence only, and only for hash-chained records. The hash covers who (as a user id), the action, the ' +
-  'record touched, the time and the event details: an edit to one of those, or a missing record between two that ' +
-  'are present, fails the check. These still pass: records from before chaining, fields outside the hash (such as ' +
-  'the email shown), the newest records removed, and a log rewritten with fresh hashes by someone who can write to ' +
-  'it. A check of only some records also passes when the oldest are removed; the full check reports those. To ' +
-  'catch the rest, keep the head hash and its record number outside the books: a later full check that passes ' +
-  'with that record still carrying that hash shows nothing up to it was changed, removed or rewritten. Records ' +
-  'after it need a newer kept hash.';
-
-function seqRange(verification: AuditChainVerification): string {
-  const { firstSeq, headSeq } = verification;
-  if (typeof firstSeq !== 'number' || typeof headSeq !== 'number') return '';
-  return firstSeq === headSeq ? ` (record ${firstSeq})` : ` (records ${firstSeq} to ${headSeq})`;
-}
-
-export function describeAuditChain(verification: AuditChainVerification, scope: AuditChainScope): AuditChainSummary {
-  const where = scope === 'all-records' ? 'in this workspace' : 'loaded in this browser';
-  const records = (n: number) => `${n} hash-chained audit record${n === 1 ? '' : 's'}`;
+/**
+ * The result in words. `language` is for a document that is written in one language whatever the reader's is (the
+ * lender package); a screen leaves it out.
+ */
+export function describeAuditChain(verification: AuditChainVerification, scope: AuditChainScope, language?: 'en' | 'he'): AuditChainSummary {
+  const t: typeof shellWords.t = (id, values) => shellWords.t(id, values, language);
+  const all = scope === 'all-records';
+  const limits = t('auditHashChain.limits');
   const broken = (reason: string): AuditChainSummary => ({
     state: 'broken',
-    headline: scope === 'all-records'
-      ? `The audit chain does not verify: ${reason}`
-      : `The audit records loaded in this browser do not verify: ${reason}. Run the full check to confirm.`,
-    limits: AUDIT_CHAIN_LIMITS,
+    headline: t(all ? 'auditHashChain.doesNotVerify' : 'auditHashChain.loadedDoNotVerify', { reason }),
+    limits,
     reason,
     head: null,
   });
-  if (!verification.valid) return broken(verification.reason || 'the check failed without a reason');
+  const { problem, firstSeq, headSeq } = verification;
+  if (!verification.valid) {
+    // a result from an older server has the English reason only
+    return broken(problem ? t(`auditHashChain.problem.${problem.id}`, problem.values) : verification.reason || t('auditHashChain.noReason'));
+  }
   if (verification.chainedCount === 0) {
     const legacy = verification.legacyUnchainedCount;
     return {
       state: 'no-chained-records',
-      headline: `No hash-chained audit records ${where}, so there is nothing to verify${legacy ? ` (${legacy} older record${legacy === 1 ? '' : 's'} from before chaining)` : ''}.`,
-      limits: AUDIT_CHAIN_LIMITS,
+      headline: !legacy ? t(all ? 'auditHashChain.noneInWorkspace' : 'auditHashChain.noneLoaded')
+        : legacy === 1 ? t(all ? 'auditHashChain.noneInWorkspace1Older' : 'auditHashChain.noneLoaded1Older')
+          : t(all ? 'auditHashChain.noneInWorkspaceOlder' : 'auditHashChain.noneLoadedOlder', { legacy }),
+      limits,
       reason: null,
       head: null,
     };
   }
   // every record of a workspace: the chain begins at record 1, so a later first record means the oldest are gone
-  if (scope === 'all-records' && typeof verification.firstSeq === 'number' && verification.firstSeq > 1) {
-    const last = verification.firstSeq - 1;
-    return broken(`the oldest hash-chained record is number ${verification.firstSeq}, so record${last === 1 ? ' 1 is' : `s 1 to ${last} are`} missing`);
+  if (all && typeof firstSeq === 'number' && firstSeq > 1) {
+    const last = firstSeq - 1;
+    return broken(last === 1 ? t('auditHashChain.oldestMissing1', { firstSeq }) : t('auditHashChain.oldestMissing', { firstSeq, last }));
   }
+  const count = verification.chainedCount;
+  const range = typeof firstSeq !== 'number' || typeof headSeq !== 'number' ? ''
+    : ` ${firstSeq === headSeq ? t('auditHashChain.record', { seq: firstSeq }) : t('auditHashChain.records', { firstSeq, headSeq })}`;
   return {
     state: 'intact',
-    headline: `No tampering found in the ${records(verification.chainedCount)} ${where}${seqRange(verification)}.`,
-    limits: AUDIT_CHAIN_LIMITS,
+    headline: count === 1 ? t(all ? 'auditHashChain.intactWorkspace1' : 'auditHashChain.intactLoaded1', { range })
+      : t(all ? 'auditHashChain.intactWorkspace' : 'auditHashChain.intactLoaded', { count, range }),
+    limits,
     reason: null,
-    head: { seq: typeof verification.headSeq === 'number' ? verification.headSeq : null, hash: verification.headHash },
+    head: { seq: typeof headSeq === 'number' ? headSeq : null, hash: verification.headHash },
   };
 }
 
@@ -453,7 +459,8 @@ export function describeAuditChain(verification: AuditChainVerification, scope: 
  */
 export function computeLedgerCloseAnchor(
   transactions: readonly Transaction[],
-  asOfDate?: string,
+  asOfDate: string | undefined,
+  homeCurrency: string | undefined,
 ): { sha256: string; shortAnchor: string; postedEntryCount: number; totalDebitsCents: number; totalCreditsCents: number } {
   const postable = transactions
     .filter(tx => isPostable(tx) && (!asOfDate || String(tx.date || '').slice(0, 10) <= asOfDate))
@@ -466,7 +473,7 @@ export function computeLedgerCloseAnchor(
   const canonicalEntries = postable.map(tx => {
     const lines = (tx.lines || [])
       .map(l => {
-        const amt = lineAmount(l, tx);
+        const amt = lineAmount(l, tx, homeCurrency);
         if (amt > 0) totalDebitsCents += amt;
         else totalCreditsCents += Math.abs(amt);
         return {

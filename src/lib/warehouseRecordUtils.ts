@@ -1,3 +1,4 @@
+import { stockShared } from '../locales/areas/stock-shared';
 /** Shared validation helpers for operational warehouse records. */
 export interface WorkflowActor {
   uid: string;
@@ -51,7 +52,7 @@ const TOKEN_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 export function randomWarehouseToken(): string {
   const cryptoApi = globalThis.crypto;
-  if (!cryptoApi?.getRandomValues) throw new Error('Secure ID generation is unavailable in this browser.');
+  if (!cryptoApi?.getRandomValues) throw new Error(stockShared.t('warehouseRecordUtils.secureIdGenerationUnavailableBrowser'));
   const bytes = new Uint8Array(12);
   cryptoApi.getRandomValues(bytes);
   return Array.from(bytes, byte => TOKEN_ALPHABET[byte % TOKEN_ALPHABET.length]).join('');

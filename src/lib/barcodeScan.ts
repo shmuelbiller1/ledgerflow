@@ -9,16 +9,17 @@
  * calls it adds the line through its own path.
  */
 import { code128Problem, CODE128_MAX_LENGTH } from './code128';
+import { stockWords } from '../locales/areas/stock-words';
 
 export type ScanReading = { ok: true; code: string } | { ok: false; reason: string };
 
 /** The code from raw scanner text, or the reason it cannot be a barcode. */
 export function readScan(raw: unknown): ScanReading {
-  if (typeof raw !== 'string') return { ok: false, reason: 'Nothing was scanned.' };
+  if (typeof raw !== 'string') return { ok: false, reason: stockWords.t('barcodeScan.nothingWasScanned') };
   // scanners end a code with Enter, Tab or a line feed; a stray control character is noise
   const code = [...raw].map(ch => { const c = ch.charCodeAt(0); return c < 32 || c === 127 ? ' ' : ch; }).join('').trim();
-  if (!code) return { ok: false, reason: 'Nothing was scanned.' };
-  if (code.length > CODE128_MAX_LENGTH) return { ok: false, reason: `A barcode is at most ${CODE128_MAX_LENGTH} characters.` };
+  if (!code) return { ok: false, reason: stockWords.t('barcodeScan.nothingWasScanned') };
+  if (code.length > CODE128_MAX_LENGTH) return { ok: false, reason: stockWords.t('barcodeScan.barcodeMostCharacters', { code128MaxLength: CODE128_MAX_LENGTH }) };
   const problem = code128Problem(code);
   if (problem) return { ok: false, reason: problem };
   return { ok: true, code };

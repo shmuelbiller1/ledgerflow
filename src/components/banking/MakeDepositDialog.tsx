@@ -11,11 +11,14 @@ import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { convertMinorUnits, openBooksCurrency } from '../../lib/currencyMinorUnits';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
+import { bankingWords } from '../../locales/areas/banking';
+import { useArea } from '../../locales/useArea';
 
 type WaitingPayment = { id: string; number?: string; contactName?: string; date?: string; amountCents: number; currency: string; inBooks: number; holdingId: string };
 
 /** Take payments waiting in Undeposited Funds to the bank as one deposit (matches the bank's single line). */
 export default function MakeDepositDialog({ onClose }: { onClose: () => void }) {
+  const t = useArea(bankingWords);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const payments = useLedgerStore(s => s.payments);
   const accounts = useLedgerStore(s => s.accounts);
@@ -27,7 +30,7 @@ export default function MakeDepositDialog({ onClose }: { onClose: () => void }) 
   const [chosen, setChosen] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const isDirty = chosen.size > 0 || bankAccountId !== '' || date !== initialDate;
-  const requestClose = useGuardedClose(isDirty, 'deposit', onClose);
+  const requestClose = useGuardedClose(isDirty, t('makeDepositDialog.deposit'), onClose);
   const { dialogProps, titleId } = useDialog(requestClose);
   const language = useUIStore(st => st.language);
   const bankText = (key: string, fallback: string) => translateScreenString('banking', key, language, fallback);
@@ -54,8 +57,8 @@ export default function MakeDepositDialog({ onClose }: { onClose: () => void }) 
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!bankAccountId) return toast.error('Choose the bank account');
-    if (chosen.size === 0) return toast.error('Choose the payments you took to the bank');
+    if (!bankAccountId) return toast.error(t('makeDepositDialog.chooseBankAccount'));
+    if (chosen.size === 0) return toast.error(t('makeDepositDialog.choosePaymentsYouTookBank'));
     setBusy(true);
     try {
       const token = await getIdToken().catch(() => null);
@@ -66,7 +69,7 @@ export default function MakeDepositDialog({ onClose }: { onClose: () => void }) 
         body: { workspaceId, bankAccountId, date, paymentIds: [...chosen] },
       });
       // the server's figure: it moves exactly what each payment put into the holding account
-      toast.success(`Deposit of ${formatCurrency(answer?.data?.totalCents ?? total, bookCurrency)} recorded`);
+      toast.success(t('makeDepositDialog.depositRecorded', { amount: formatCurrency(answer?.data?.totalCents ?? total, bookCurrency) }));
       onClose();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));

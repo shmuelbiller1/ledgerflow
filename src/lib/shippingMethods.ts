@@ -11,6 +11,7 @@
  * currencies rather than inventing an exchange rate.
  */
 import type { InventoryItem } from '../types';
+import { stockWords } from '../locales/areas/stock-words';
 
 export interface ShippingMethodMeta {
   carrier: string;
@@ -71,12 +72,12 @@ export function shippingMethodProblem(input: {
   minDays?: number;
   maxDays?: number;
 }): string | null {
-  if (!input.name?.trim()) return 'Enter a shipping method name.';
+  if (!input.name?.trim()) return stockWords.t('shippingMethods.enterShippingMethodName');
   const rate = Math.round(Number(input.rateCents) || 0);
-  if (rate < 0) return 'Shipping rate cannot be negative.';
-  if (input.freeAboveCents != null && input.freeAboveCents < 0) return 'Free-shipping threshold cannot be negative.';
+  if (rate < 0) return stockWords.t('shippingMethods.shippingRateCannotBeNegative');
+  if (input.freeAboveCents != null && input.freeAboveCents < 0) return stockWords.t('shippingMethods.freeShippingThresholdCannotBe');
   if (input.minDays !== undefined && input.maxDays !== undefined && input.maxDays < input.minDays) {
-    return 'Maximum delivery days cannot be less than minimum days.';
+    return stockWords.t('shippingMethods.maximumDeliveryDaysCannotBe');
   }
   return null;
 }
@@ -92,7 +93,7 @@ export function quoteShippingCharge(
     return {
       chargeCents: null,
       freeApplied: false,
-      problem: `Shipping method is priced in ${mCcy}, not ${oCcy} (no exchange rate is guessed).`,
+      problem: stockWords.t('shippingMethods.shippingMethodPricedNotNo', { mCcy, oCcy }),
     };
   }
   const sub = Math.max(0, Math.round(Number(orderSubtotalCents) || 0));

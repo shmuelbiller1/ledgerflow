@@ -2,8 +2,9 @@ import { AlgorithmDefinition } from './types';
 import { Transaction } from '../../types';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { computeLedgerCloseAnchor } from '../auditHashChain';
+import { shellWords } from '../../locales/areas/shell-words';
 
-export function runContinuousCloseCheck(transactions: readonly Transaction[], homeCurrency?: string) {
+export function runContinuousCloseCheck(transactions: readonly Transaction[], homeCurrency: string | undefined) {
   const totalCount = transactions.length;
   const postedCount = transactions.filter(isPostable).length;
   const pendingCount = totalCount - postedCount;
@@ -24,7 +25,7 @@ export function runContinuousCloseCheck(transactions: readonly Transaction[], ho
   const balanced = totalDebitsCents === totalCreditsCents;
   const healthPercent = totalCount > 0 ? Math.round((postedCount / totalCount) * 100) : 100;
 
-  const anchor = computeLedgerCloseAnchor(transactions);
+  const anchor = computeLedgerCloseAnchor(transactions, undefined, homeCurrency);
   const hashAnchor = anchor.shortAnchor;
 
   return {
@@ -43,8 +44,8 @@ export function runContinuousCloseCheck(transactions: readonly Transaction[], ho
 export const CONTINUOUS_CLOSE_ALGO: AlgorithmDefinition = {
   id: 'continuous_close',
   domain: 'system',
-  name: 'Silent Micro-Close & Nightly Hash Anchor',
-  description: 'Reconciles, flags unfiled items, and computes hash-anchored snapshots every night so the books are always closed and audit-ready.',
+  get name() { return shellWords.t('continuousClose.silentMicroCloseNightlyHash'); },
+  get description() { return shellWords.t('continuousClose.reconcilesFlagsUnfiledItemsComputes'); },
   inputs: [],
   compute: (ctx, _inputs) => {
     const { transactions } = ctx;
@@ -52,20 +53,20 @@ export const CONTINUOUS_CLOSE_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Micro-Close Status', value: res.balanced ? 'Books Balanced ✓' : 'Out of Balance ⚠' },
-        { label: 'Ledger Health', value: `${res.healthPercent}% Reconciled` },
-        { label: 'Unfiled / Pending Entries', value: `${res.pendingCount}` },
-        { label: 'Hash Anchor Snapshot', value: res.hashAnchor }
+        { label: shellWords.t('continuousClose.microCloseStatus'), value: res.balanced ? 'Books Balanced ✓' : 'Out of Balance ⚠' },
+        { label: shellWords.t('continuousClose.ledgerHealth'), value: `${res.healthPercent}% Reconciled` },
+        { label: shellWords.t('continuousClose.unfiledPendingEntries'), value: `${res.pendingCount}` },
+        { label: shellWords.t('continuousClose.hashAnchorSnapshot'), value: res.hashAnchor }
       ],
       charts: [
         {
           data: [
-            { name: 'Reconciled', count: res.postedCount },
-            { name: 'Pending Review', count: res.pendingCount }
+            { name: shellWords.t('continuousClose.reconciled'), count: res.postedCount },
+            { name: shellWords.t('continuousClose.pendingReview'), count: res.pendingCount }
           ],
           config: {
             xKey: 'name',
-            yKeys: [{ key: 'count', color: '#10b981', name: 'Transaction Count', type: 'bar' }]
+            yKeys: [{ key: 'count', color: '#10b981', name: shellWords.t('continuousClose.transactionCount'), type: 'bar' }]
           }
         }
       ],

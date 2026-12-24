@@ -10,6 +10,7 @@
  * Kept pure (string in, string out) so the rules can be checked without a browser.
  */
 import { PRINT_PAPER_STORAGE_KEY, PRINT_PAPER_SIZES, isPrintPaper, type PrintPaper, type PrintPaperSize } from './printPaper';
+import { appHelpWords } from '../locales/areas/app-help';
 
 export type { PrintPaper } from './printPaper';
 export { PRINT_PAPER_STORAGE_KEY, PRINT_PAPER_SIZES, isPrintPaper };
@@ -22,6 +23,11 @@ export const PRINT_MARGIN_MM = 12;
 
 // The paper's own names and the remembered key live in ./printPaper (which imports nothing), so the PDF
 // download path can ask for the paper without pulling this module's print measuring into its bundle.
+
+/** The paper's name as a screen shows it, in the language in use. */
+export function printPaperLabel(paper: PrintPaper): string {
+  return paper === 'a4' ? appHelpWords.t('printPaper.a4210297Mm') : appHelpWords.t('printPaper.usLetter8511');
+}
 
 export function paperSize(paper: PrintPaper): PrintPaperSize {
   return PRINT_PAPER_SIZES.find(p => p.value === paper) || PRINT_PAPER_SIZES[0];
@@ -134,6 +140,5 @@ export function countPrintedColumns(root: ParentNode | null | undefined): number
 /** One line a screen can show: which sheet and how wide the printed table area is. */
 export function printLayoutSummary(paper: PrintPaper, orientation: PrintOrientation): string {
   const size = paperSize(paper);
-  const turned = orientation === 'landscape' ? ' landscape' : ' portrait';
-  return `${size.cssName}${turned} · ${printableWidthMm(paper, orientation)} mm wide`;
+  return orientation === 'landscape' ? appHelpWords.t('printLayout.landscapeMmWide', { cssName: size.cssName, printableWidthMm: printableWidthMm(paper, orientation) }) : appHelpWords.t('printLayout.portraitMmWide', { cssName: size.cssName, printableWidthMm: printableWidthMm(paper, orientation) });
 }
