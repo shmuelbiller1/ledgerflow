@@ -1,16 +1,24 @@
 /**
  * Moving stock between locations (W-01): units of an item go from one location to another. The
- * item's quantity on hand and the books do not change (the same Inventory account holds both), so
- * nothing is posted; the history records the pair (moved out, moved in) with the quantity before and
+ * item's quantity on hand does not change, and the same Inventory account holds both, so nothing is
+ * posted unless the owner chose an account for it (`stockMovesAccountId`): then the units' carrying value
+ * leaves Inventory at one location and enters it at the other, each side balanced on that account, which
+ * ends at zero for the company. The history records the pair (moved out, moved in) with the quantity before and
  * after unchanged in total. More than is at the "from" location is refused; so is a date in a closed
  * period. Owners, accountants and bookkeepers; audited.
  */
-import type { Firestore, Transaction } from '../db/firestore';
-import { assertPeriodOpen } from '../db/firestore';
+import type { DocumentData, Firestore, Transaction } from '../db/firestore';
+import { assertPeriodOpen, FieldValue } from '../db/firestore';
+import { ledgerCreate } from './ledgerDoor';
+import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
+import { inChartOrder, resolveAccountRole } from '../../lib/accountUtils';
+import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
+import { isStandardizing, validStandardCost } from '../../lib/standardCostSettings';
+import { findAccount } from '../../services/ledgerPost/postingCore';
 import { WORLDS_UNKNOWN } from '../../lib/periodLock';
-import type { DimensionNode } from '../../types';
+import type { ChartAccount, DimensionNode } from '../../types';
 import { isConsignorLocationNode, resolveLocationNode } from '../../lib/consignmentStock';
-import { stockByLocation, transferProblem, type StockMove } from '../../lib/stockMoves';
+import { isStockMovesAccount, stockByLocation, transferProblem, type StockMove } from '../../lib/stockMoves';
 import { stockMovesReady, writeStockMoves } from './stockMoveService';
 import { writeServerAuditLog } from './auditLogService';
 import { StockAdjustmentError } from './stockAdjustmentService';
@@ -31,7 +39,33 @@ export async function transferStock(db: Firestore, input: StockTransferInput) {
   return db.runTransaction(t => transferStockInTransaction(db, t, input));
 }
 
-/** The write, inside a transaction the caller owns: the two history rows, no posting. */
+/** The entry of a move, when the owner asked for one. The value is what the books carry the units at: the standard, or the item's cost. */
+async function postMovedValue(db: Firestore, t: Transaction, input: StockTransferInput, item: DocumentData): Promise<string | null> {
+  const ws = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data() || {};
+  if (!ws.stockMovesAccountId) return null;
+  const standard = isStandardizing(ws) ? validStandardCost(item.standardCostCents) : null;
+  const value = Math.round(input.quantity * (standard ?? (Number(item.unitCostCents) || 0)));
+  if (value === 0) return null;
+  const accounts = inChartOrder((await t.get(db.collection('chartAccounts').where('workspaceId', '==', input.workspaceId))).docs.map(d => ({ ...d.data(), id: d.id }) as ChartAccount));
+  const between = accounts.find(a => a.id === ws.stockMovesAccountId && isStockMovesAccount(a));
+  if (!between) throw new StockAdjustmentError(409, 'The account chosen for moved stock is no longer usable: choose another under Inventory, or move the units only');
+  const inventory = findAccount(accounts, ws.defaultAccountMappings || {}, ['inventory', 'stock', 'inventory asset'], a => resolveAccountRole(a) === 'inventory' && !a.isArchived);
+  if (!inventory) throw new StockAdjustmentError(400, 'Add an Inventory account (an asset) to the chart of accounts first');
+  const currency = bookCurrencyFrom(ws);
+  if (!currency) throw new StockAdjustmentError(409, BOOK_CURRENCY_MISSING);
+  const line = (account: { id: string; name: string }, amountCents: number, location: string) => ({ accountId: account.id, accountName: account.name, amountCents, description: `${item.name || input.itemId}: ${input.quantity} moved`, ...(location ? { dimensions: { location } } : {}) });
+  const entry = await TransactionValidator.validateAndPrepare({
+    id: db.collection('transactions').doc().id, workspaceId: input.workspaceId, uid: input.uid, date: input.date,
+    description: `Stock moved: ${input.quantity} of ${item.name || input.itemId} from ${input.from || 'no location'} to ${input.to || 'no location'}`,
+    totalAmountCents: value, currency, exchangeRate: 1, type: 'journal', status: 'approved', createdAt: new Date().toISOString(),
+    metadata: { type: 'stock-transfer', itemId: input.itemId, quantity: input.quantity },
+    lines: [line(inventory, value, input.to), line(between, -value, input.to), line(between, value, input.from), line(inventory, -value, input.from)],
+  }, { workspaceId: input.workspaceId, user: { uid: input.uid }, wsData: ws }, undefined, t);
+  ledgerCreate(t, db.collection('transactions').doc(entry.id), { ...entry, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+  return entry.id;
+}
+
+/** The write, inside a transaction the caller owns: the two history rows, and the entry when the owner asked for one. */
 export async function transferStockInTransaction(db: Firestore, t: Transaction, input: StockTransferInput) {
   {
     const snap = await t.get(db.collection('inventory').doc(input.itemId));
@@ -60,7 +94,8 @@ export async function transferStockInTransaction(db: Firestore, t: Transaction, 
     const total = Number(item.quantityAtHand) || 0;
     const unitCostCents = Number(item.unitCostCents) || 0;
     const valueCents = Math.round(input.quantity * unitCostCents);
-    const common = { workspaceId: input.workspaceId, itemId: input.itemId, itemName: String(item.name || ''), date: input.date, unitCostCents, transactionId: null, uid: input.uid };
+    const transactionId = await postMovedValue(db, t, input, item);
+    const common = { workspaceId: input.workspaceId, itemId: input.itemId, itemName: String(item.name || ''), date: input.date, unitCostCents, transactionId, uid: input.uid };
     writeStockMoves(db, t, [
       { ...common, kind: 'transfer-out', quantity: -input.quantity, quantityBefore: total, quantityAfter: total - input.quantity, valueCents: -valueCents, ...(input.from ? { locationId: input.from } : {}) },
       { ...common, kind: 'transfer-in', quantity: input.quantity, quantityBefore: total - input.quantity, quantityAfter: total, valueCents, ...(input.to ? { locationId: input.to } : {}) },

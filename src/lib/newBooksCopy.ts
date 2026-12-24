@@ -21,7 +21,7 @@ const LEFT_BEHIND = new Set(['id', 'workspaceId', 'uid', 'balanceCents', 'openin
 const SETTINGS = [
   'businessType', 'businessTypes', 'description', 'timezone', 'dateFormat', 'dimensions', 'defaultAccountMappings', 'fiscalYearStartMonth', 'fiscalYearStartDay', 'fiscalYearEnd',
   'taxRounding', 'paymentTermDays', 'paymentTypes', 'customerGroups', 'customFields', 'branding', 'brandingProfiles', 'entityProfiles', 'taxProfiles', 'factSources', 'emailTemplates',
-  'modules', 'moneyDisplay', 'numberingSeries', 'invoiceApproval', 'budgetControl', 'budgetEditors', 'twoPersonRule', 'requireTwoStep', 'refuseNegativeStock', 'goodsLeaveWith',
+  'modules', 'moneyDisplay', 'numberingSeries', 'invoiceApproval', 'budgetControl', 'budgetEditors', 'twoPersonRule', 'requireTwoStep', 'refuseNegativeStock', 'goodsLeaveWith', 'stockMovesAccountId',
 ] as const;
 
 interface Copying { fromWorkspace: string; toWorkspace: string; uid: string; now: string; from: string; to: string; rate: number; newId: (collection: string) => string }
