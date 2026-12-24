@@ -39,6 +39,8 @@ export interface ReturnableLine {
   unitPriceCents: number;
   /** W-01: where the units left from; they come back there */
   locationId?: string;
+  /** the labels the sale's cost was posted with; the cost comes back with them */
+  dimensions?: Record<string, string>;
 }
 
 const round6 = (n: number) => Math.round(n * 1e6) / 1e6;
@@ -63,6 +65,7 @@ export function returnableLines(invoice: Pick<Invoice, 'id' | 'items'>, ledger: 
     if (!sale) return [];
     const sold = Number(sale.metadata?.quantity) || 0;
     if (sold <= 0) return [];
+    const soldFor = (sale.lines || []).find(l => l.dimensions && Object.keys(l.dimensions).length > 0)?.dimensions;
     const earlierReturns = entries
       .filter(t => t.metadata?.type === SALES_RETURN_TYPE && t.metadata?.returnForLineId === line.id && t.metadata?.creditNoteId !== exceptCreditNoteId);
     const returned = round6(earlierReturns.reduce((s, t) => s + (Number(t.metadata?.quantity) || 0), 0));
@@ -76,6 +79,7 @@ export function returnableLines(invoice: Pick<Invoice, 'id' | 'items'>, ledger: 
       unitPriceCents: Number(line.rateCents) || 0,
       ...(sale.metadata?.standard === true ? { saleStandard: true } : {}),
       ...(typeof sale.metadata?.locationId === 'string' && sale.metadata.locationId ? { locationId: sale.metadata.locationId } : {}),
+      ...(soldFor ? { dimensions: soldFor } : {}),
     }];
   });
 }
@@ -120,9 +124,10 @@ export function planReturnEntries(input: {
     // a zero-cost return still brings its units back to stock: the entry carries the quantity at zero
     // value, as the zero-cost sale that shipped them did
     const name = line.description || 'item';
+    const labels = line.dimensions ? { dimensions: line.dimensions } : {};
     const entryLines: TransactionLine[] = [
-      { accountId: input.inventoryAccount.id, accountName: input.inventoryAccount.name, amountCents: cents, debitCents: cents, creditCents: 0, description: `Returned to stock: ${name}` },
-      { accountId: input.cogsAccount.id, accountName: input.cogsAccount.name, amountCents: -cents, debitCents: 0, creditCents: cents, description: `Cost of ${name} returned` },
+      { accountId: input.inventoryAccount.id, accountName: input.inventoryAccount.name, amountCents: cents, debitCents: cents, creditCents: 0, description: `Returned to stock: ${name}`, ...labels },
+      { accountId: input.cogsAccount.id, accountName: input.cogsAccount.name, amountCents: -cents, debitCents: 0, creditCents: cents, description: `Cost of ${name} returned`, ...labels },
     ];
     return [{
       uid: input.uid, workspaceId: input.workspaceId, date: creditNote.date,

@@ -3,7 +3,7 @@ import { INDUSTRY_BUSINESS_TEMPLATES } from './businessTemplatesIndustry';
 import { EXTENDED_BUSINESS_TEMPLATES } from './businessTemplatesExtended';
 import { GENERAL_BUSINESS_TEMPLATES } from './businessTemplatesGeneral';
 import { ChartAccount, DashboardSchema } from '../types';
-import { resolveAccountRole } from './accountUtils';
+import { isBetweenCompanies, resolveAccountRole } from './accountUtils';
 
 export interface BusinessTemplate {
   id: string;
@@ -40,7 +40,7 @@ const DOCUMENT_ACCOUNTS: ReadonlyArray<{ codes: string[]; account: TemplateAccou
   {
     codes: ['1200', '1100', '1190', '1290'],
     account: { name: 'Accounts Receivable', type: 'asset', category: 'Receivables' },
-    there: a => a.type === 'asset' && (a.category === 'Receivables' || accountName(a).includes('receivable') || a.code === '1100'),
+    there: a => a.type === 'asset' && !isBetweenCompanies(a) && (a.category === 'Receivables' || accountName(a).includes('receivable') || a.code === '1100'),
   },
   {
     codes: ['2000', '2010', '2090'],

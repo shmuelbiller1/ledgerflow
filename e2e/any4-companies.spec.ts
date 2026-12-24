@@ -5,17 +5,21 @@ import { stockJourneyServer } from './support/stockJourneyServer';
 
 /**
  * #1319 ANY-4: the main path of each fictional company, on screen, against the real server and an isolated Postgres:
- * set the books up as that kind of business, bill a customer for one branch, take the payment, read the profit.
+ * set the books up as that kind of business, bill a customer for one branch (or warehouse, or job), take the payment, read the profit.
  * The month behind it (bills, bank, close, each branch's balance sheet) is src/tests/any4-*-postgres.test.ts.
  *
  * Worked by hand: one invoice of 1,250 (whole dollars or whole yen), paid in full, no cost: profit 1,250, all of it the
- * first place's. In dollars that is 125,000 cents; yen has no smaller unit, so it is 1,250.
+ * first place's. In dollars that is 125,000 cents; yen has no smaller unit, so it is 1,250. The other currencies here have two decimals, as dollars do.
  */
 test.use({ reducedMotion: 'reduce', timezoneId: 'UTC' });
 
 const COMPANIES = [
-  { name: 'Marrow & Thyme Kitchens', kind: 'Restaurant or café', currency: 'USD', timezone: 'America/New_York', places: ['Harbour Street', 'Mill Lane', 'Station Road'], more: false, sells: 'Food Sales', line: 'Private dinner', minor: 125_000, shown: '$1,250.00' },
-  { name: 'Lumen Tide Clinics', kind: 'Clinic or practice', currency: 'JPY', timezone: 'Asia/Tokyo', places: ['Aobadai', 'Kitahama', 'Tenjin'], more: true, sells: 'Patient Service Revenue', line: 'Company check-ups', minor: 1_250, shown: '¥1,250' },
+  { name: 'Marrow & Thyme Kitchens', kind: 'Restaurant or café', axis: 'location', label: 'Location', currency: 'USD', timezone: 'America/New_York', places: ['Harbour Street', 'Mill Lane', 'Station Road'], more: false, sells: 'Food Sales', line: 'Private dinner', minor: 125_000, shown: '$1,250.00' },
+  { name: 'Lumen Tide Clinics', kind: 'Clinic or practice', axis: 'location', label: 'Location', currency: 'JPY', timezone: 'Asia/Tokyo', places: ['Aobadai', 'Kitahama', 'Tenjin'], more: true, sells: 'Patient Service Revenue', line: 'Company check-ups', minor: 1_250, shown: '¥1,250' },
+  { name: 'Paper Lantern Goods', kind: 'Online store', axis: 'location', label: 'Fulfilment location', currency: 'GBP', timezone: 'Europe/London', places: ['Dock Four', 'Canal Yard'], more: false, sells: 'Online Sales', line: 'Shop window order', minor: 125_000, shown: '£1,250.00' },
+  { name: 'Cobalt Ridge Builders', kind: 'Construction', axis: 'project', label: 'Project', currency: 'CAD', timezone: 'America/Toronto', places: ['Boathouse', 'Granary', 'Schoolroom'], more: false, sells: 'Progress Contract Revenue', line: 'Stage one', minor: 125_000, shown: 'CA$1,250.00' },
+  { name: 'Quartz Lane Studio', kind: 'Agency', axis: 'project', label: 'Project', currency: 'AUD', timezone: 'Australia/Sydney', places: ['Website', 'Booking app', 'Brand refresh'], more: false, sells: 'Custom Dev Milestone Billings', line: 'Site plan', minor: 125_000, shown: 'A$1,250.00' },
+  { name: 'Harbourline Group', kind: 'Group of companies', axis: 'world', label: 'Company', currency: 'EUR', timezone: 'Europe/Vienna', places: ['Oven Street Bakery', 'Two Colour Print', 'Harbour Rowing Club'], more: true, sells: 'Management Fees Received', line: 'Help with the books', minor: 125_000, shown: '€1,250.00' },
 ];
 
 for (const company of COMPANIES) test(`${company.name}: set up, invoice for one place, payment, profit`, async ({ page }, testInfo) => {
@@ -44,7 +48,7 @@ for (const company of COMPANIES) test(`${company.name}: set up, invoice for one 
     await expect(page.getByRole('heading', { name: 'What kind of business?' })).toBeVisible();
     if (company.more) await page.locator('summary').filter({ hasText: /more/i }).click();
     await page.getByLabel(company.kind, { exact: true }).check();
-    await page.getByLabel('Location: names (optional)').fill(company.places.join(', '));
+    await page.getByLabel(`${company.label}: names (optional)`).fill(company.places.join(', '));
     await page.getByLabel('Business name').fill(company.name);
     await page.locator('#setup-currency').selectOption(company.currency);
     await page.locator('#setup-tz').selectOption(company.timezone);
@@ -76,7 +80,7 @@ for (const company of COMPANIES) test(`${company.name}: set up, invoice for one 
     await dialog.locator('#inv-item-rate-0').fill('1250');
     await dialog.locator('#inv-item-acc-0').fill(company.sells);
     await dialog.getByRole('button', { name: 'Labels for line 1' }).click();
-    const place = dialog.getByRole('combobox', { name: 'Location for line 1' });
+    const place = dialog.getByRole('combobox', { name: `${company.label} for line 1` });
     await place.fill(company.places[0]);
     await place.press('Tab');
     await expect(dialog.getByText(company.shown).first(), 'the amount is shown in the books\' currency').toBeVisible();
@@ -106,10 +110,10 @@ for (const company of COMPANIES) test(`${company.name}: set up, invoice for one 
     // the setup screen gave each place a code of its own; the invoice line carries it
     const places = await server.all('dimensionNodes');
     expect(places.map(p => p.description).sort()).toEqual([...company.places].sort());
-    const first = places.find(p => p.description === company.places[0])!.id.replace(`${workspaceId}_location_`, '');
-    const byPlace = await get('by-label?dimensionId=location&startDate=2026-11-01');
+    const first = places.find(p => p.description === company.places[0])!.id.replace(`${workspaceId}_${company.axis}_`, '');
+    const byPlace = await get(`by-label?dimensionId=${company.axis}&startDate=2026-11-01`);
     expect(byPlace.columns.map((c: { value: string; netIncome: number }) => [c.value, c.netIncome])).toEqual([[first, company.minor]]);
-    const sheet = await get(`balance-sheet-by-label?dimensionId=location&value=${encodeURIComponent(first)}`);
+    const sheet = await get(`balance-sheet-by-label?dimensionId=${company.axis}&value=${encodeURIComponent(first)}`);
     expect(sheet.sheet).toMatchObject({ isBalanced: true, totalAssets: company.minor });
     await page.screenshot({ path: testInfo.outputPath('profit.png'), fullPage: true });
     expect(refused).toEqual([]);
