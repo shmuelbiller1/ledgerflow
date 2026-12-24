@@ -133,3 +133,6 @@ reports and their own record view, so opening these reports to the chat gives th
 The author re-checked the reviewed association of `metricsAuditRoutes.ts`: `GET /api/v1/metrics` decides which accounts are a
 cost of goods with the shared rule (`src/lib/costOfGoods.ts`). Who may read it and the workspace check did not change. This is
 the author's re-check, not an independent security review.
+
+Chat reports again, 24 December, after #1603, #1604, #1607, #1612 and #1614 were merged in: the records of the same two files were re-checked. Compared with main no
+surface was added or removed and no policy or role differs.
