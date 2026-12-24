@@ -21,11 +21,14 @@ export interface CorrectionRead {
   entries: CorrectionRow[];
   /** a record named by the correction does not exist in these books (or has no live posting) */
   missing: boolean;
+  /** the audit history of the target records and document, to catch a person's change or approval after recording */
+  history?: CorrectionRow[];
 }
 
 interface ReadOps {
   doc(collection: string, workspaceId: string, id: string): Promise<CorrectionRow | null>;
   where(collection: string, workspaceId: string, field: string, value: string): Promise<CorrectionRow[]>;
+  audit(workspaceId: string, entityIds: readonly string[]): Promise<CorrectionRow[]>;
 }
 
 const asObject = (value: unknown): Record<string, unknown> | null =>
@@ -74,7 +77,10 @@ async function readCorrectionEntries(ops: ReadOps, workspaceId: string, step: Pi
     if (!row || row.data.workspaceId !== workspaceId || row.data.kind !== 'timeEntry') missing = true;
     else entries.push(row);
   }
-  return { entries, missing };
+  if (missing || entries.length === 0) return { entries, missing, history: [] };
+  const historyIds = [...new Set([...entries.map(row => row.id), ...(target.document ? [target.document.id] : [])])];
+  const history = await ops.audit(workspaceId, historyIds);
+  return { entries, missing, history };
 }
 
 function firestoreOps(db: Firestore): ReadOps {
@@ -88,6 +94,17 @@ function firestoreOps(db: Firestore): ReadOps {
     async where(collection, workspaceId, field, value) {
       const snap = await db.collection(collection).where('workspaceId', '==', workspaceId).where(field, '==', value).get();
       return snap.docs.map(doc => ({ id: doc.id, data: (doc.data() ?? {}) as Record<string, unknown> }));
+    },
+    async audit(workspaceId, entityIds) {
+      if (entityIds.length === 0) return [];
+      const found = new Map<string, CorrectionRow>();
+      const byEntity = await db.collection('auditLogs')
+        .where('workspaceId', '==', workspaceId).where('entityId', 'in', [...entityIds]).get();
+      for (const doc of byEntity.docs) found.set(doc.id, { id: doc.id, data: (doc.data() ?? {}) as Record<string, unknown> });
+      const byList = await db.collection('auditLogs')
+        .where('workspaceId', '==', workspaceId).where('details.ids', 'array-contains-any', [...entityIds]).get();
+      for (const doc of byList.docs) found.set(doc.id, { id: doc.id, data: (doc.data() ?? {}) as Record<string, unknown> });
+      return [...found.values()];
     },
   };
 }
@@ -105,6 +122,16 @@ function runnerOps(db: Firestore, runner: Runner): ReadOps {
         [workspaceId, field.split('.'), value]);
       return rows;
     },
+    async audit(workspaceId, entityIds) {
+      if (entityIds.length === 0) return [];
+      const { rows } = await runner.query<CorrectionRow>(
+        `select id, data from ${db.tableSource('auditLogs')} where workspace_id = $1 and (
+           data->>'entityId' = any($2::text[])
+           or coalesce(data->'details'->'ids', '[]'::jsonb) ?| $2::text[]
+           or exists (select 1 from jsonb_array_elements(coalesce(data->'details'->'changes', '[]'::jsonb)) c where c->>'id' = any($2::text[]))
+         )`, [workspaceId, entityIds]);
+      return rows;
+    },
   };
 }
 
@@ -115,13 +142,18 @@ export async function readCorrectionEntriesForStep(db: Firestore, workspaceId: s
   return readCorrectionEntries(firestoreOps(db), workspaceId, step);
 }
 
-/** Pure check over already-read records: all must exist and carry this connection's own `app_record` origin. */
+/** Pure check over already-read records and their history: all must exist, carry this connection's own `app_record`
+ * origin, and have no change or approval by a person (or another connection) since they were recorded. */
 export function correctionOwnWorkProblem(read: CorrectionRead | null, app: CorrectionApp | undefined): string | null {
   if (!app?.appId) return CORRECTION_OWN_WORK_WAIT;
   if (!read || read.missing || read.entries.length === 0) return CORRECTION_OWN_WORK_WAIT;
   for (const row of read.entries) {
     const problem = correctionOriginProblem(row.data, app);
     if (problem) return problem;
+  }
+  for (const row of read.history ?? []) {
+    const details = asObject(row.data.details);
+    if (correctionOriginProblem({ entryOrigin: details?.entryOrigin }, app)) return CORRECTION_OWN_WORK_WAIT;
   }
   return null;
 }

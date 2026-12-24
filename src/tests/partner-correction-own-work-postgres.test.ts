@@ -27,6 +27,7 @@ describe('Corrections touch only the connection’s own work (PostgreSQL)', { sk
   const tag = crypto.randomBytes(4).toString('hex');
   const books = {
     own: `ws_corr_own_${tag}`, person: `ws_corr_person_${tag}`, other: `ws_corr_other_${tag}`, tx: `ws_corr_tx_${tag}`,
+    edited: `ws_corr_edited_${tag}`, time: `ws_corr_time_${tag}`,
   };
   const owner = crypto.randomUUID();
   const mail = (name: string) => `${name}_${tag}@corrections.test`;
@@ -155,6 +156,61 @@ describe('Corrections touch only the connection’s own work (PostgreSQL)', { sk
     assert.equal(refused.json.code, 'OUTSIDE_LIMITS');
     assert.equal(refused.json.message, CORRECTION_OWN_WORK_WAIT);
     assert.equal((await entryOf(ws, entryId))?.description, 'Recorded by another app');
+  });
+
+  test('a correction waits after a person changes the app’s entry through the real command route', async () => {
+    const ws = books.edited;
+    const app = await connect('person-edit', ws);
+    assert.equal((await setRecording(ws, app.id, { mode: 'record_alone', enabled: true, askAboveCents: 100_000, groups: ['bankEntries'] })).status, 200);
+    // also allow recording an approved draft through the app, so /record reaches the own-work check
+    assert.equal((await setRecording(ws, app.id, { mode: 'through_app', enabled: true, askAboveCents: 100_000, groups: ['bankEntries'] })).status, 200);
+    const entryId = `${ws}_entry`;
+    const made = await prepare(app.token, ws, [{
+      action: 'journal.create', input: { transaction: { id: entryId, date: '2026-03-20', description: 'Recorded by the app', currency: 'USD',
+        lines: [{ accountId: `${ws}_exp`, amountCents: 2500 }, { accountId: `${ws}_cash`, amountCents: -2500 }] } },
+    }], 'person-edit-create');
+    assert.equal(made.status, 201, made.text);
+    assert.equal(made.json.recorded, true, made.text);
+    const personEdit = await request(base, 'POST', '/api/v1/commands/journal.edit', ownerToken, {
+      workspaceId: ws, input: { id: entryId, partialUpdate: { description: 'Changed by a person' } },
+    });
+    assert.equal(personEdit.status, 200, personEdit.text);
+    const changed = await prepare(app.token, ws, [correction(entryId, 'Changed by the app')], 'person-edit-after');
+    assert.equal(changed.status, 201, changed.text);
+    assert.equal(changed.json.recorded, false, changed.text);
+    assert.equal(changed.json.steps[0]?.status, 'awaiting_person_review');
+    const refused = await record(app.token, changed.json.draftId, { revision: changed.json.revision });
+    assert.equal(refused.status, 409, refused.text);
+    assert.equal(refused.json.code, 'OUTSIDE_LIMITS');
+    assert.equal(refused.json.message, CORRECTION_OWN_WORK_WAIT);
+    assert.equal((await entryOf(ws, entryId))?.description, 'Changed by a person');
+  });
+
+  test('a correction waits after a person approves the app’s time', async () => {
+    const ws = books.time;
+    const app = await connect('time-approval', ws);
+    assert.equal((await setRecording(ws, app.id, { mode: 'through_app', enabled: true, askAboveCents: 100_000, groups: ['projects'] })).status, 200);
+    const entryId = `${ws}_time`;
+    await db.collection('documents').doc(entryId).set({
+      id: entryId, kind: 'timeEntry', workspaceId: ws, person: owner, date: '2026-03-20', minutes: 30,
+      description: 'Planning work', billable: false, status: 'submitted', createdAt: new Date().toISOString(),
+      entryOrigin: { via: 'app_record', app: 'App time-approval', appId: app.id, through: 'App time-approval', switchedOnBy: owner },
+    });
+    const approved = await request(base, 'POST', '/api/v1/commands/time.move', ownerToken, {
+      workspaceId: ws, input: { entryIds: [entryId], to: 'approved' },
+    });
+    assert.equal(approved.status, 200, approved.text);
+    const saved = (await db.collection('documents').doc(entryId).get()).data() as Record<string, unknown> | undefined;
+    assert.equal(saved?.status, 'approved');
+    assert.equal(saved?.approvedBy, owner);
+    const changed = await prepare(app.token, ws, [{ action: 'time.update', input: { entryId, entry: { description: 'Changed by the app' } } }], 'time-edit');
+    assert.equal(changed.status, 201, changed.text);
+    assert.equal(changed.json.recorded, false, changed.text);
+    const refused = await record(app.token, changed.json.draftId, { revision: changed.json.revision });
+    assert.equal(refused.status, 409, refused.text);
+    assert.equal(refused.json.code, 'OUTSIDE_LIMITS');
+    assert.equal(refused.json.message, CORRECTION_OWN_WORK_WAIT);
+    assert.equal((await db.collection('documents').doc(entryId).get()).data()?.description, 'Planning work');
   });
 
   test('the own-work check runs inside the saving transaction, so a change between reading and saving is caught', async () => {

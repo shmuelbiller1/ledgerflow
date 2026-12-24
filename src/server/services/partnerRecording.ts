@@ -120,17 +120,25 @@ interface StepMoneyFacts { amountCents?: number; currency: string; rate?: number
 const positiveCents = (value: unknown): number | undefined => typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.round(value) : undefined;
 const validExchangeRate = (value: unknown): number | undefined => typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined;
 
+/** One side of the lines' total: debits or credits when both are present, never both sides added together. */
 function amountFromLines(lines: unknown): number | undefined {
   if (!Array.isArray(lines)) return undefined;
-  let total = 0;
+  let debit = 0;
+  let credit = 0;
+  let signed = 0;
+  let explicit = false;
   for (const raw of lines) {
     const row = asObject(raw);
     if (!row) continue;
-    if (typeof row.debitCents === 'number' && row.debitCents > 0) total += row.debitCents;
-    else if (typeof row.creditCents === 'number' && row.creditCents > 0) total += row.creditCents;
-    else if (typeof row.amountCents === 'number' && row.amountCents > 0) total += Math.round(row.amountCents);
+    if (typeof row.debitCents === 'number' && Number.isFinite(row.debitCents) && row.debitCents > 0) { debit += Math.round(row.debitCents); explicit = true; }
+    else if (typeof row.creditCents === 'number' && Number.isFinite(row.creditCents) && row.creditCents > 0) { credit += Math.round(row.creditCents); explicit = true; }
+    if (typeof row.amountCents === 'number' && Number.isFinite(row.amountCents) && row.amountCents > 0) signed += Math.round(row.amountCents);
   }
-  return total > 0 ? total : undefined;
+  if (explicit) {
+    const side = Math.max(debit, credit);
+    if (side > 0) return side;
+  }
+  return signed > 0 ? signed : undefined;
 }
 
 /** Amount, currency, exchange rate and date of a correction, from the change it makes or from the entry it touches. */
@@ -147,17 +155,28 @@ function correctionMoneyFacts(step: StoredStep, rows: readonly CorrectionRow[], 
   let amount = amountFromLines(transaction?.lines);
   if (amount === undefined) amount = amountFromLines(replacement?.lines);
   if (amount === undefined && data) amount = positiveCents(data.amountCents);
+  // A stored row's totalAmountCents is already in the books' currency; the lines are in the entry's currency.
+  // Use the lines when every target has them, so the original currency and rate still convert correctly.
+  let storedHomeTotal = false;
+  const combine = (values: number[]) => step.command === 'inventory.undodelivery' || step.command === 'journal.recategorize'
+    ? values.reduce((sum, value) => sum + value, 0)
+    : Math.max(...values);
   if (amount === undefined) {
-    const totals = rows
-      .map(row => positiveCents(row.data.totalAmountCents) ?? amountFromLines(row.data.lines))
-      .filter((value): value is number => value !== undefined);
-    if (totals.length > 0) {
-      amount = step.command === 'inventory.undodelivery' || step.command === 'journal.recategorize'
-        ? totals.reduce((sum, value) => sum + value, 0)
-        : Math.max(...totals);
+    const lineTotals = rows.map(row => amountFromLines(row.data.lines));
+    if (lineTotals.length > 0 && lineTotals.every((value): value is number => value !== undefined)) {
+      amount = combine(lineTotals);
+    } else {
+      const totals = rows
+        .map(row => positiveCents(row.data.totalAmountCents) ?? amountFromLines(row.data.lines))
+        .filter((value): value is number => value !== undefined);
+      if (totals.length > 0) {
+        amount = combine(totals);
+        storedHomeTotal = rows.some(row => positiveCents(row.data.totalAmountCents) !== undefined);
+      }
     }
   }
-  return { ...(amount === undefined ? {} : { amountCents: amount }), currency, ...(rate === undefined ? {} : { rate }), ...(date ? { date } : {}) };
+  return { ...(amount === undefined ? {} : { amountCents: amount }), currency: storedHomeTotal ? home : currency,
+    ...(storedHomeTotal || rate === undefined ? {} : { rate }), ...(date ? { date } : {}) };
 }
 
 async function stepMoneyFacts(db: Firestore, workspaceId: string, step: StoredStep, home: string, accounts: readonly PlanAccount[],

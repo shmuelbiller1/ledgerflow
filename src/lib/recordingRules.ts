@@ -110,9 +110,19 @@ export function correctionTargetOf(command: string, input: unknown): CorrectionT
 
 /**
  * Why an entry cannot be corrected by this connection, or null when this connection recorded it itself.
- * A person's entry, an unrecorded entry and another app's entry all wait.
+ * A person's entry, an unrecorded entry, another app's entry and work a person changed or approved all wait.
  */
-export function correctionOriginProblem(entry: { entryOrigin?: unknown } | null | undefined, app: CorrectionApp | undefined): string | null {
+export function correctionOriginProblem(entry: {
+  entryOrigin?: unknown;
+  /** time entries: a person approved it (or moved it from open) */
+  approvedBy?: unknown;
+  approvedAt?: unknown;
+  kind?: unknown;
+  status?: unknown;
+} | null | undefined, app: CorrectionApp | undefined): string | null {
+  if (!entry) return CORRECTION_OWN_WORK_WAIT;
+  if (entry.approvedBy || entry.approvedAt) return CORRECTION_OWN_WORK_WAIT;
+  if (entry.kind === 'timeEntry' && entry.status !== 'open') return CORRECTION_OWN_WORK_WAIT;
   const origin = entryOriginOf(entry);
   if (!origin || origin.via !== 'app_record') return CORRECTION_OWN_WORK_WAIT;
   const sameConnection = origin.appId
