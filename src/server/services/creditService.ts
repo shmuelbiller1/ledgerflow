@@ -249,10 +249,11 @@ function creditEntry(db: Firestore, kind: CreditKind, row: NewAllocation, a: Cre
 function stageCreditRow(db: Firestore, t: Parameters<typeof recordAllocation>[1] & Parameters<typeof ledgerCreate>[0], kind: CreditKind, a: CreditRowArgs, accounts: Accounts): string | null {
   const row = creditRowOf(kind, a);
   const posted = creditEntry(db, kind, row, a, accounts);
+  // the credit note itself need not say its company, only the entry it was issued with does: what is taken of both sides
+  // says it, also when nothing has to be posted
+  const lock = postingLock(a.date, a.workspace, a.uid, [{ lines: [...(a.used || []), ...(a.cleared || [])] }, posted?.entry].flatMap(said => (said ? worldValuesOfEntry(said as never, a.workspace) : [])));
+  if (lock) throw new CreditError(409, lockMessage(a.date, lock));
   if (posted) {
-    // a credit's own labels can name another company than its document does; the entry says all of them
-    const lock = postingLock(a.date, a.workspace, a.uid, worldValuesOfEntry(posted.entry, a.workspace));
-    if (lock) throw new CreditError(409, lockMessage(a.date, lock));
     ledgerCreate(t, posted.ref, posted.entry);
     row.transactionId = posted.ref.id;
     row.fxLineIndex = posted.fxLineIndex;

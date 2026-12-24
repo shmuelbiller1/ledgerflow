@@ -42,6 +42,12 @@ describe('paying while one company has a closed month', { skip: !process.env.LF_
       return `${c.id}_${id}`;
     };
     const alderCredit = await credit('CN-A', alder), birchCredit = await credit('CN-B', birch);
+    // before the close: money of Alder that waits to be taken to the bank, and an advance used for it
+    await c.addAccount('1050', 'Undeposited Funds', 'asset', 'Cash');
+    const received = async (amountCents: number, day: string, allocations: Row[], cashAccount: string) => { const number = `R-${day}-${amountCents}`; await c.run('payment.receive', { customerId, amountCents, paymentDate: day, paymentMethod: 'cash', cashAccountId: cashAccount, referenceNumber: number, allocations }); return (await c.rows('payments')).find(p => p.referenceNumber === number)!.id as string; };
+    const heldForAlder = await received(1_00, '2026-01-10', [{ documentId: alder, documentType: 'invoice', amountCents: 1_00 }], c.account('1050'));
+    const early = await received(2_00, '2026-01-11', [], c.account('1010'));
+    await c.run('payment.apply', { paymentId: early, date: '2026-01-12', allocations: [{ documentId: alder, documentType: 'invoice', amountCents: 2_00 }] });
     await c.run('period.close', { month: '2026-01', mode: 'hard', world: 'Alder Ltd' });
 
     const cash = c.account('1010');
@@ -57,11 +63,17 @@ describe('paying while one company has a closed month', { skip: !process.env.LF_
       'Alder paid in January': await pay(alder, '2026-01-20'), 'Alder paid in March': await pay(alder, '2026-03-20'),
       'an advance in January': await advance('2026-01-21'), 'used for Birch in January': await apply(birch, '2026-01-22'), 'used for Alder in January': await apply(alder, '2026-01-22'), 'used for Alder in March': await apply(alder, '2026-03-22'),
       'a credit of Birch used in January': await use(birchCredit, birch, '2026-01-23'), 'a credit of Alder used in January': await use(alderCredit, alder, '2026-01-23'), 'a credit of Alder used in March': await use(alderCredit, alder, '2026-03-23'),
+      'a credit of Alder used for Birch in January': await use(alderCredit, birch, '2026-01-23'), 'a credit of Birch used for Alder in January': await use(birchCredit, alder, '2026-01-23'),
+      'Alder\'s money taken to the bank in January': await said('payment.deposit', { bankAccountId: cash, paymentIds: [heldForAlder], date: '2026-01-15' }),
+      'an advance used for Alder voided in January': await said('payment.void', { paymentId: early, date: '2026-01-25' }), 'the same without a day': await said('payment.void', { paymentId: early }),
       'Birch pays a credit back in January': await refund(birchCredit, '2026-01-24'), 'Alder pays a credit back in January': await refund(alderCredit, '2026-01-24'), 'Alder pays a credit back in March': await refund(alderCredit, '2026-03-24'),
     }, {
       'Birch paid in January': 'done', 'Birch pays its bill in January': 'done', 'Alder paid in January': 'closed', 'Alder paid in March': 'done',
       'an advance in January': 'done', 'used for Birch in January': 'done', 'used for Alder in January': 'closed', 'used for Alder in March': 'done',
       'a credit of Birch used in January': 'done', 'a credit of Alder used in January': 'closed', 'a credit of Alder used in March': 'done',
+      'a credit of Alder used for Birch in January': 'closed', 'a credit of Birch used for Alder in January': 'closed',
+      'Alder\'s money taken to the bank in January': 'closed',
+      'an advance used for Alder voided in January': 'closed', 'the same without a day': 'done',
       'Birch pays a credit back in January': 'done', 'Alder pays a credit back in January': 'closed', 'Alder pays a credit back in March': 'done',
     });
     // undoing one follows the same rule
@@ -70,7 +82,6 @@ describe('paying while one company has a closed month', { skip: !process.env.LF_
     assert.equal(await said('payment.void', { paymentId: of(birch).id, date: '2026-01-25' }), 'done');
     assert.equal(await said('payment.void', { paymentId: of(alder).id, date: '2026-03-25' }), 'done');
     // money waiting to be taken to the bank: a deposit says nothing either, its payments do
-    await c.addAccount('1050', 'Undeposited Funds', 'asset', 'Cash');
     const waiting = async (documentId: string) => { const id = `${(await c.rows('payments')).length}`; await c.run('payment.receive', { customerId, amountCents: 5_00, paymentDate: '2026-03-26', paymentMethod: 'cash', cashAccountId: c.account('1050'), referenceNumber: id, allocations: [{ documentId, documentType: 'invoice', amountCents: 5_00 }] }); return (await c.rows('payments')).find(p => p.referenceNumber === id)!.id as string; };
     assert.equal(await said('payment.deposit', { bankAccountId: cash, paymentIds: [await waiting(alder), await waiting(birch)], date: '2026-03-27' }), 'done');
     // nothing of Alder's January moved

@@ -7,7 +7,7 @@ import { TransactionValidator } from '../../kernel/validation/TransactionValidat
 import { isUndepositedFundsAccount, resolveAccountRole } from '../../lib/accountUtils';
 import { getDateInTimezoneISO } from '../../lib/calendarDate';
 import { convertMinorUnits } from '../../lib/currencyMinorUnits';
-import { workspaceRole } from '../../lib/periodLock';
+import { lockMessage, postingLock, workspaceRole, worldValuesOfEntry } from '../../lib/periodLock';
 import { writeServerAuditLog } from './auditLogService';
 import type { ChartAccount, Transaction } from '../../types';
 import { isPostable, lineAmount } from '../../lib/txFilters';
@@ -123,6 +123,9 @@ export async function createDeposit(db: Firestore, input: CreateDepositInput, ou
       totalCents += held;
     }
     if (!Number.isSafeInteger(totalCents) || totalCents <= 0) throw new DepositError(400, 'Nothing to deposit');
+    // the deposit does not say whose money it is; the entries of its payments do
+    const lock = postingLock(depositDate, workspace, input.uid, [...payments, ...[...entriesOf.values()].flat()].flatMap(source => worldValuesOfEntry(source as never, workspace)));
+    if (lock) throw new DepositError(409, lockMessage(depositDate, lock));
     const description = `Deposit of ${payments.length} payment${payments.length === 1 ? '' : 's'}${input.memo ? `: ${input.memo}` : ''}`;
     const ledgerTx = await TransactionValidator.validateAndPrepare({
       id: db.collection('transactions').doc().id,
