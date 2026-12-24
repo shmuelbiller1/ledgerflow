@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
-import { guardTests, isTestFile, looser, naming, refreshes, WHAT_TO_DO, whatToDo, withoutUnmerged } from './ready.mjs';
+import { followedByTheGraph, guardTests, isTestFile, looser, naming, refreshes, WHAT_TO_DO, whatToDo, withoutUnmerged } from './ready.mjs';
 import readyReporter from './ready-reporter.mjs';
 
 const tests = ['src/tests', 'src/lib', 'scripts'].flatMap(dir => readdirSync(dir).map(name => join(dir, name))).filter(isTestFile);
@@ -64,4 +64,9 @@ test('a baseline that allows more, or lost a number, is looser than main', () =>
 test('tests are found by the name of a file that is gone', () => {
   assert.deepEqual(naming(['src/tests/fixtures/13-accounts.csv'], ['a', 'b'], file => (file === 'a' ? "read('13-accounts.csv')" : '')), ['a']);
   assert.deepEqual(naming([], ['a'], () => ''), []);
+});
+
+test('a changed package or compiler setting reaches every test, not only the ones that name the file', () => {
+  for (const file of ['package.json', 'package-lock.json', 'tsconfig.json', 'src/lib/a.ts', 'server.ts']) assert.ok(followedByTheGraph(file), file);
+  for (const file of ['docs/package.json', 'quality-baseline.json', 'supabase/migrations/1.sql']) assert.ok(!followedByTheGraph(file), file);
 });

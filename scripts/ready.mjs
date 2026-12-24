@@ -99,6 +99,9 @@ const run = (command, args) => new Promise(done => {
 });
 const cut = (text, most) => { const all = text.trim().split('\n'); return all.length > most ? [...all.slice(0, most), `… ${all.length - most} more lines`] : all; };
 
+/** What the import graph is asked about. A changed package or compiler setting can change any test: it answers `all`. */
+export const followedByTheGraph = file => /^(?:src|scripts|server|api)|^(?:package(?:-lock)?|tsconfig[^/]*)\.json$/.test(file);
+
 async function runTests(files, concurrency) {
   if (!files.length) return { passed: 0, failed: 0, skipped: 0, failures: [] };
   const done = await run('node', ['--import', 'tsx', '--test', '--test-force-exit', '--test-timeout=300000', `--test-concurrency=${concurrency}`, '--test-reporter=./scripts/ready-reporter.mjs', '--test-reporter-destination=stdout', ...files]);
@@ -122,16 +125,16 @@ async function main() {
   if (!changed.length) { console.log('Nothing differs from origin/main.'); return true; }
 
   const docsOnly = changed.every(isDocumentationPath);
-  const atBase = file => { try { return JSON.parse(git('show', `${base}:${file}`)); } catch { return null; } };
+  const at = (commit, file) => { try { return JSON.parse(git('show', `${commit}:${file}`)); } catch { return null; } };
   if (!flags.has('--files')) for (const [what, command, args] of docsOnly ? [] : refreshes(changed)) {
     if (args[0].includes('migration-checksums')) {
-      const file = 'supabase/migration-checksums.json', main = atBase(file);
+      const file = 'supabase/migration-checksums.json', main = at('origin/main', file); // of today: a branch on top of another may carry a migration that has been merged since
       if (main) writeFileSync(file, `${JSON.stringify(withoutUnmerged(JSON.parse(readFileSync(file, 'utf8')), main.order), null, 2)}\n`);
     }
     const done = await run(command, args);
     if (done.code !== 0) { console.log(`✖ Bringing ${what} up to date failed:\n    ${cut(done.err || done.out, 20).join('\n    ')}\n\nNOT READY.`); return false; }
   }
-  const baseline = atBase('quality-baseline.json');
+  const baseline = at(base, 'quality-baseline.json');
   if (baseline && existsSync('quality-baseline.json')) {
     const raised = looser(baseline, JSON.parse(readFileSync('quality-baseline.json', 'utf8')));
     if (raised.length) { console.log(`✖ quality-baseline.json allows more than main does: ${raised.join(', ')}. Take back those numbers; they only go down.\n\nNOT READY.`); return false; }
@@ -149,7 +152,7 @@ async function main() {
     const { dataReaders, selectUnitTests } = await import('./ci-affected-tests.mjs');
     const { default: ts } = await import('typescript');
     const files = lines(git('ls-files', '-co', '--exclude-standard', '-z')).filter(existsSync);
-    const followed = changed.filter(file => existsSync(file) && /^(src|scripts|server|api)/.test(file)).map(path => ({ status: 'M', path }));
+    const followed = changed.filter(file => existsSync(file) && followedByTheGraph(file)).map(path => ({ status: 'M', path }));
     const selection = followed.length ? selectUnitTests(ts, followed, files, read) : { selection: 'none', tests: [] };
     // what the graph does not follow is found by name: deleted files, settings, migrations, and what a script's test runs
     const gone = changed.filter(file => !existsSync(file));
