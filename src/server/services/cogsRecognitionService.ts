@@ -5,7 +5,7 @@
  * before the transaction (never more is recognized than is on hand), and the stock history keeps
  * the change with the entry it belongs to.
  */
-import Decimal from 'decimal.js';
+import { averageAfter, costFields, unitCostMicroCentsOf, valueOfUnits } from '../../lib/averageCost';
 import { FieldValue } from '../db/firestore';
 import type { Firestore, Transaction } from '../db/firestore';
 import { validateWorkspaceAccounts } from '../db/firestore';
@@ -83,8 +83,7 @@ export async function prepareCogs(db: Firestore, input: CogsInput): Promise<Cogs
   if (isStandardizing(ws) && validStandardCost(itemData.standardCostCents) !== null) {
     throw new CogsError(409, `${itemData.name || input.itemId} is valued at its standard cost and this workspace posts at the standard. Recognizing cost of goods by hand posts at the standard carrying basis (with the variance to the variance account), which is not supported yet: turn standard-cost posting off, or change the item's standard to none.`);
   }
-  // #76: Decimal for COGS precision
-  const totalCogsCents = new Decimal(itemData.unitCostCents).mul(input.quantitySold).round().toNumber();
+  const totalCogsCents = valueOfUnits(input.quantitySold, unitCostMicroCentsOf(itemData));
   return {
     item: itemData,
     itemName: String(itemData.name || itemData.sku || input.itemId),
@@ -99,6 +98,7 @@ export async function prepareCogs(db: Firestore, input: CogsInput): Promise<Cogs
 export async function cogsInTransaction(db: Firestore, t: Transaction, input: CogsInput, prepared: CogsAccounts): Promise<CogsResult> {
   const { workspaceId, itemId, quantitySold, date } = input;
   const { itemName, inventoryAcc, cogsAcc } = prepared;
+  let { unitCostCents, totalCogsCents } = prepared;
 
   // re-fetch the item inside the transaction, for race-condition safety
   const currentItemData = (await t.get(db.collection('inventory').doc(itemId))).data();
@@ -107,6 +107,9 @@ export async function cogsInTransaction(db: Firestore, t: Transaction, input: Co
     // the legacy route answered a plain error here, which the handler turned into 400
     throw new CogsError(400, `Insufficient inventory stock. Requested ${quantitySold}, available ${currentQty}.`);
   }
+  // the cost as it is now, not as it was read before the transaction
+  const micro = unitCostMicroCentsOf(currentItemData);
+  if (micro > 0) { unitCostCents = Number(currentItemData?.unitCostCents); totalCogsCents = valueOfUnits(quantitySold, micro); }
 
   const validatedTx = await TransactionValidator.validateAndPrepare({
     id: db.collection('transactions').doc().id,
@@ -114,15 +117,15 @@ export async function cogsInTransaction(db: Firestore, t: Transaction, input: Co
     uid: input.uid,
     date,
     description: `Inventory COGS Recognition: ${itemName} (Qty: ${quantitySold})`,
-    totalAmountCents: prepared.totalCogsCents,
+    totalAmountCents: totalCogsCents,
     currency: bookCurrency(input.wsData),
     type: 'journal',
     status: 'approved',
     isCleared: true,
     createdAt: new Date().toISOString(),
     lines: [
-      { id: 'line-1', accountId: cogsAcc.id, accountName: cogsAcc.name, amountCents: prepared.totalCogsCents, description: `Recognize COGS for ${quantitySold} units of ${itemName}` },
-      { id: 'line-2', accountId: inventoryAcc.id, accountName: inventoryAcc.name, amountCents: -prepared.totalCogsCents, description: `Reduce inventory asset for ${quantitySold} units of ${itemName}` },
+      { id: 'line-1', accountId: cogsAcc.id, accountName: cogsAcc.name, amountCents: totalCogsCents, description: `Recognize COGS for ${quantitySold} units of ${itemName}` },
+      { id: 'line-2', accountId: inventoryAcc.id, accountName: inventoryAcc.name, amountCents: -totalCogsCents, description: `Reduce inventory asset for ${quantitySold} units of ${itemName}` },
     ],
   }, { workspaceId, user: { uid: input.uid, admin: input.admin }, wsData: input.wsData }, undefined, t);
 
@@ -132,13 +135,14 @@ export async function cogsInTransaction(db: Firestore, t: Transaction, input: Co
 
   t.update(db.collection('inventory').doc(itemId), {
     quantityAtHand: FieldValue.increment(-quantitySold),
+    ...costFields(averageAfter(currentQty, micro, -quantitySold, -totalCogsCents)),
     updatedAt: FieldValue.serverTimestamp(),
   });
   // W-02: the change in the item's stock history
   writeStockMoves(db, t, [{
     workspaceId, itemId, itemName, date, kind: 'manual-cogs',
     quantity: -quantitySold, quantityBefore: currentQty, quantityAfter: currentQty - quantitySold,
-    unitCostCents: prepared.unitCostCents, valueCents: -prepared.totalCogsCents, transactionId: validatedTx.id, uid: input.uid,
+    unitCostCents, valueCents: -totalCogsCents, transactionId: validatedTx.id, uid: input.uid,
   }]);
   await writeServerAuditLog({
     workspaceId,
@@ -148,11 +152,11 @@ export async function cogsInTransaction(db: Firestore, t: Transaction, input: Co
     entityType: 'inventory',
     entityId: String(itemId),
     details: {
-      description: `Recorded COGS for ${quantitySold} units of ${itemName} (${prepared.totalCogsCents} cents) on ${date}`,
+      description: `Recorded COGS for ${quantitySold} units of ${itemName} (${totalCogsCents} cents) on ${date}`,
       itemId,
       quantitySold,
-      unitCostCents: prepared.unitCostCents,
-      totalCogsCents: prepared.totalCogsCents,
+      unitCostCents,
+      totalCogsCents,
       transactionId: validatedTx.id,
       date,
     },
@@ -162,7 +166,7 @@ export async function cogsInTransaction(db: Firestore, t: Transaction, input: Co
     status: 'ok',
     message: 'Inventory COGS recorded successfully.',
     transactionId: validatedTx.id,
-    unitCostCents: prepared.unitCostCents,
-    totalCogsCents: prepared.totalCogsCents,
+    unitCostCents,
+    totalCogsCents,
   };
 }

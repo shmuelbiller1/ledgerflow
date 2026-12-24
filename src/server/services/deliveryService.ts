@@ -23,6 +23,7 @@ import { isOrder, orderProgress } from '../../lib/salesOrders';
 import { DELIVERY_COGS_TYPE, DELIVERY_RETURN_TYPE, deliveredByLine, deliveredUnitCost, deliveryEntryId, deliveryLines, deliveryProblem, goodsLeaveWith, liveDeliveryEntries, orderDeliveries, returnProblem, type GoodsLeaveWith } from '../../lib/deliveries';
 import type { Estimate, InventoryItem, Invoice, Transaction } from '../../types';
 import { prepareStockMoves } from './cogsStockService';
+import { averageAfter, unitCostMicroCentsOf, valueOfUnits } from '../../lib/averageCost';
 import { validStandardCost } from '../../lib/standardCostSettings';
 import { resolveLocationNode } from '../../lib/consignmentStock';
 import { isConsignorLocationNode } from '../../lib/consignmentSettlement';
@@ -167,7 +168,8 @@ export async function deliverOrderInTransaction(db: Firestore, t: DbTransaction,
     if (problem) throw new DeliveryError(400, problem);
 
     const items = await t.getAll(...sending.map(l => db.collection('inventory').doc(lines.find(x => x.position === l.position)!.itemId)));
-    const now = new Date().toISOString();
+    const createdAt = new Date().toISOString();
+    const left = new Map<string, { quantity: number; micro: number }>();
     const posted: Transaction[] = [];
     for (const [n, l] of sending.entries()) {
       const line = lines.find(x => x.position === l.position)!;
@@ -176,8 +178,10 @@ export async function deliverOrderInTransaction(db: Firestore, t: DbTransaction,
       // M-21 step 2: with standard-cost posting on, stock is carried at the standard, so the delivery
       // relieves it at the standard (the receipt's actual cost stays the item's cost basis)
       const standard = ctx_workspace_standard(workspace, item);
-      const unitCost = standard !== null ? standard : (Number(item.unitCostCents) || 0);
-      const costCents = Math.round(l.quantity * unitCost);
+      // an item on two lines of the order: the second one leaves at what the first one left
+      const now = left.get(line.itemId) || { quantity: Number(item.quantityAtHand) || 0, micro: unitCostMicroCentsOf(item) };
+      const costCents = standard !== null ? Math.round(l.quantity * standard) : valueOfUnits(l.quantity, now.micro);
+      if (standard === null) left.set(line.itemId, { quantity: now.quantity - l.quantity, micro: averageAfter(now.quantity, now.micro, -l.quantity, -costCents) });
       if (costCents <= 0) throw new DeliveryError(400, `${item.name || line.description} has no cost: set its unit cost on Inventory first`);
       const name = String(item.name || line.description || 'item');
       posted.push(await TransactionValidator.validateAndPrepare({
@@ -191,7 +195,7 @@ export async function deliverOrderInTransaction(db: Firestore, t: DbTransaction,
         exchangeRate: 1,
         status: 'completed',
         type: 'actual',
-        createdAt: now,
+        createdAt,
         metadata: {
           type: DELIVERY_COGS_TYPE, orderId: order.id, orderLine: l.position, deliveryId: input.deliveryId,
           customerId: order.customerId || null, inventoryItemId: line.itemId, quantity: l.quantity,

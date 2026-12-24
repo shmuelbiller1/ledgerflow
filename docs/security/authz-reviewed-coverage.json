@@ -13597,7 +13597,7 @@
     },
     {
       "id": "command:src/server/commands/inventoryStock.ts:inventory.cogs#1",
-      "fingerprint": "3d735b46237445d8051f2be8371629030df1257766826d03952cfee67c1d7976",
+      "fingerprint": "caa1ffe967e1175d285982cfb2cc5a58df26beaa1ac70ce46b9c7537f17cfa06",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13622,13 +13622,13 @@
         "src/tests/m21-step2-bot-round3.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "3d735b46237445d8051f2be8371629030df1257766826d03952cfee67c1d7976",
+      "reviewedAtRevision": "476b5fbac85eef14e902dfb914a92945060e31d6",
+      "reviewedFingerprint": "caa1ffe967e1175d285982cfb2cc5a58df26beaa1ac70ce46b9c7537f17cfa06",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/inventoryStock.ts:inventory.revalue#1",
-      "fingerprint": "3d735b46237445d8051f2be8371629030df1257766826d03952cfee67c1d7976",
+      "fingerprint": "caa1ffe967e1175d285982cfb2cc5a58df26beaa1ac70ce46b9c7537f17cfa06",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13652,8 +13652,8 @@
         "src/tests/inventory-commands.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "3d735b46237445d8051f2be8371629030df1257766826d03952cfee67c1d7976",
+      "reviewedAtRevision": "476b5fbac85eef14e902dfb914a92945060e31d6",
+      "reviewedFingerprint": "caa1ffe967e1175d285982cfb2cc5a58df26beaa1ac70ce46b9c7537f17cfa06",
       "reviewedPolicy": "command-workspace"
     },
     {
