@@ -1,5 +1,5 @@
 import type { Firestore, Transaction } from '../db/firestore';
-import { worldAxisIdOf, type PeriodLockSettings, type WorldPeriodLockSettings } from '../../lib/periodLock';
+import { monthCloseState, worldAxisIdOf, type PeriodLockSettings, type WorldPeriodLockSettings } from '../../lib/periodLock';
 import type { DimensionNode } from '../../types';
 
 /** What a save changes when a closed company's former name becomes another company's name. */
@@ -98,9 +98,14 @@ export async function formerNameMoveImpact(
   if (!axis) return null;
   const changed = saved.filter(node => node && node.dimensionId === axis);
   if (!changed.length) return null;
-  const locks = Object.entries(settings?.worldPeriodLocks || {}).filter(([, own]) =>
-    own && typeof own === 'object' && Boolean(own.lockDate || own.softLockDate));
-  if (!locks.length) return null;
+  const worldLocks = settings?.worldPeriodLocks && typeof settings.worldPeriodLocks === 'object' && !Array.isArray(settings.worldPeriodLocks)
+    ? settings.worldPeriodLocks as Record<string, WorldPeriodLockSettings>
+    : {};
+  // A whole-book close is inherited by every company through monthCloseState; a company can also have its own lock.
+  const isClosedCompany = (code: string, own: WorldPeriodLockSettings | undefined) =>
+    [own?.lockDate, own?.softLockDate, settings?.lockDate, settings?.softLockDate]
+      .filter((date): date is string => typeof date === 'string' && /^\d{4}-\d{2}/.test(date))
+      .some(date => monthCloseState(date.slice(0, 7), settings, code) !== 'open');
 
   const before = await nodesOnAxis(db, tx, workspaceId, axis);
   const beforeById = new Map(before.map(node => [node.id, node]));
@@ -108,18 +113,21 @@ export async function formerNameMoveImpact(
   for (const node of changed) afterById.set(node.id, { ...beforeById.get(node.id), ...node });
 
   const moved: Array<{ name: string; key: string }> = [];
-  for (const [code, lock] of locks) {
-    const own = lock as LockWithNames;
+  const companyCodes = new Set<string>([...beforeById.keys(), ...Object.keys(worldLocks)]);
+  for (const code of companyCodes) {
+    const own = (worldLocks[code] && typeof worldLocks[code] === 'object' ? worldLocks[code] : undefined) as LockWithNames | undefined;
+    if (!isClosedCompany(code, own)) continue;
     const lockedBefore = beforeById.get(code);
-    const kept = Array.isArray(own.names) ? own.names : [];
+    const kept = Array.isArray(own?.names) ? own.names : [];
     const beforeNames = namesOf(lockedBefore, kept);
     const otherBefore = [...beforeById.values()].filter(node => node.id !== code);
     const otherAfter = [...afterById.values()].filter(node => node.id !== code);
-    const otherCodes = new Set(otherAfter.map(node => keyOf(node.id)));
+    // Only names another company already owned before this save are not a move; a code created by this save does not own one yet.
+    const otherBeforeCodes = new Set(otherBefore.map(node => keyOf(node.id)));
     const otherBeforeNames = new Set(otherBefore.flatMap(node => [...namesOf(node).keys()]));
     const targets = otherAfter.map(node => ({ node, names: namesOf(node) }));
     for (const [key, name] of beforeNames) {
-      if (key === keyOf(code) || otherCodes.has(key) || otherBeforeNames.has(key)) continue;
+      if (key === keyOf(code) || otherBeforeCodes.has(key) || otherBeforeNames.has(key)) continue;
       if (!targets.some(target => target.names.has(key))) continue;
       if (!moved.some(item => item.key === key)) moved.push({ name, key });
     }

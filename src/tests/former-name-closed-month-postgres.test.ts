@@ -23,7 +23,8 @@ describe('a former name of a closed company', { skip: !url && 'needs LF_TEST_DAT
     await c.run('workspace.dimensionnodes', { nodes: labels });
     return c;
   };
-  const beta = async (c: Company) => (await app.db.collection('dimensionNodes').doc(`${c.id}_world_BETA`).get()).data();
+  const worldNode = async (c: Company, id: string) => (await app.db.collection('dimensionNodes').doc(`${c.id}_world_${id}`).get()).data();
+  const beta = (c: Company) => worldNode(c, 'BETA');
 
   test('batch save warns with the entry count and months, changes nothing until confirmed, then saves', async () => {
     const c = await open(nodesFor([]));
@@ -76,5 +77,43 @@ describe('a former name of a closed company', { skip: !url && 'needs LF_TEST_DAT
       dimensionId: 'world', nodeId: 'BETA', fields: { aliases: ['Old Alpha', 'Old Gamma'] },
     });
     assert.deepEqual((await beta(c))?.aliases, ['Old Alpha', 'Old Gamma'], 'a company with no closed month needs no confirmation');
+  });
+
+  test('a new company whose ID is a former name still waits for confirmation', async () => {
+    const c = await open(nodesFor([]));
+    await c.entry('2026-01-15', 'old january', [['1010', 400, { world: 'Old Alpha' }], ['4000', -400, { world: 'Old Alpha' }]]);
+    await c.run('period.close', { month: '2026-01', mode: 'hard', world: 'ALPHA' });
+
+    const node = { id: 'Old Alpha', dimensionId: 'world', description: 'New company' };
+    const refused = await c.refused('workspace.dimensionnode', { node });
+    assert.equal(refused.status, 409, JSON.stringify(refused.body));
+    assert.equal(refused.body.code, 'CONFIRM_REQUIRED');
+    assert.match(String(refused.body.message), /Former name Old Alpha|former name Old Alpha/);
+    assert.match(String(refused.body.message), /Entries affected: 1; months: 2026-01/);
+    assert.equal(await worldNode(c, 'Old Alpha'), undefined, 'nothing changed before the person confirmed');
+
+    await c.run('workspace.dimensionnode', { node, confirmFormerName: true });
+    assert.equal((await worldNode(c, 'Old Alpha'))?.description, 'New company');
+  });
+
+  test('a whole-workspace close also protects a former name', async () => {
+    const c = await open(nodesFor([]));
+    await c.entry('2026-01-15', 'old january', [['1010', 600, { world: 'Old Alpha' }], ['4000', -600, { world: 'Old Alpha' }]]);
+    await c.run('period.close', { month: '2026-01', mode: 'hard' });
+
+    const nodes = [
+      { id: 'ALPHA', dimensionId: 'world', description: 'Alpha Ltd' },
+      { id: 'BETA', dimensionId: 'world', description: 'Beta Ltd', aliases: ['Old Alpha'] },
+    ];
+    const refused = await c.refused('workspace.dimensionnodes', { nodes });
+    assert.equal(refused.status, 409, JSON.stringify(refused.body));
+    assert.equal(refused.body.code, 'CONFIRM_REQUIRED');
+    assert.match(String(refused.body.message), /Former name Old Alpha|former name Old Alpha/);
+    assert.match(String(refused.body.message), /Entries affected: 1; months: 2026-01/);
+    assert.equal(await beta(c), undefined, 'nothing changed before the person confirmed');
+    assert.deepEqual((await worldNode(c, 'ALPHA'))?.aliases, ['Old Alpha']);
+
+    await c.run('workspace.dimensionnodes', { nodes, confirmFormerName: true });
+    assert.deepEqual((await beta(c))?.aliases, ['Old Alpha']);
   });
 });
