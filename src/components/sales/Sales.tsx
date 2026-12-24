@@ -1,10 +1,11 @@
 import { useNewRecord } from '../../hooks/useNewRecord';
+import { continuing } from '../../lib/formDrafts';
 import { PartyDetailButton } from '../common/PartyDetailButton';
 import { PageHeader } from '../ui/PageHeader';
 import { useDetailReturnFocus } from '../../hooks/useDetailReturnFocus';
 import React, { useCallback, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { Customer, Invoice } from '../../types';
+import type { Customer, Invoice } from '../../types';
 import { Plus, AlertCircle, Activity, ShieldCheck, TrendingUp } from 'lucide-react';
 import { cn, formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { daysOverdue } from '../../lib/aging';
@@ -296,11 +297,9 @@ export default function Sales() {
   };
 
   useNewRecord('invoice', canEditContacts, () => {
-    setActiveSubTab('invoices'); setSelectedCustomerId(null); setNewInvoiceFor(undefined); setReceiptMode(false); setIsInvoiceModalOpen(true);
+    setActiveSubTab('invoices'); setSelectedCustomerId(null); setNewInvoiceFor(undefined); setReceiptMode(continuing('sale-receipt')); setIsInvoiceModalOpen(true);
   });
-  useNewRecord('customer', canEditContacts, () => {
-    setActiveSubTab('customers'); setSelectedCustomerId(null); setIsCustomerModalOpen(true);
-  });
+  useNewRecord('customer', canEditContacts, () => { setActiveSubTab('customers'); setSelectedCustomerId(null); setIsCustomerModalOpen(true); });
 
   const focusedInvoiceId = useRecordFocus('invoice', {
     ready: invoices.length > 0,

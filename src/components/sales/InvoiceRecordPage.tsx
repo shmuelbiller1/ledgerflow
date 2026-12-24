@@ -1,3 +1,4 @@
+import { useShownRecord } from '../../hooks/useShownRecord';
 import React, { useMemo } from 'react';
 import { Download, Eye, Mail, Pencil, RotateCcw, Trash2, ExternalLink } from 'lucide-react';
 import type { Customer, Invoice, Payment, Transaction } from '../../types';
@@ -57,6 +58,7 @@ export default function InvoiceRecordPage({
   onVoid,
   onOpenCustomer,
 }: InvoiceRecordPageProps) {
+  useShownRecord('invoice', invoiceId);
   const { loading } = useLedgerCollections('invoices', 'customers', 'payments', 'auditLogs', 'transactions');
   const dataHealth = useScreenDataHealth(['invoices', 'customers', 'payments', 'auditLogs', 'transactions']);
   const dataNotice = <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message}

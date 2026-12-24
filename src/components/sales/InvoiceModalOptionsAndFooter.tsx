@@ -1,3 +1,4 @@
+import { AccountChoice } from '../ui/AccountChoice';
 import React from 'react';
 import { Download, Eye, Save } from 'lucide-react';
 import DocumentMoreOptions from '../common/DocumentMoreOptions';
@@ -365,13 +366,10 @@ export function InvoiceModalFooter({
         </button>
         {receipt ? (
           <>
-            <label className="flex flex-col items-start gap-2 text-xs font-bold uppercase tracking-wider text-[var(--muted)]">
+            <label htmlFor="inv-paid-into" className="flex flex-col items-start gap-2 text-xs font-bold uppercase tracking-wider text-[var(--muted)]">
               Paid into
-              <select id="inv-paid-into" aria-invalid={Boolean(fieldErrors['inv-paid-into'])} aria-describedby={fieldErrors['inv-paid-into'] ? 'inv-paid-into-error' : undefined} aria-label="Paid into" value={paidIntoId} onChange={e => setReceiptAccountId(e.target.value)}
-                className="input-field px-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-medium normal-case text-[var(--text)]">
-                {paidIntoChoices.length === 0 && <option value="">No bank account in the chart</option>}
-                {paidIntoChoices.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} – ` : ''}{a.name}</option>)}
-              </select>
+              <AccountChoice id="inv-paid-into" aria-invalid={Boolean(fieldErrors['inv-paid-into'])} aria-describedby={fieldErrors['inv-paid-into'] ? 'inv-paid-into-error' : undefined} aria-label="Paid into" accounts={paidIntoChoices} value={paidIntoId} onPick={setReceiptAccountId} none="No bank account in the chart"
+                className="px-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-medium normal-case text-[var(--text)]" />
             </label>
             {fieldError('inv-paid-into')}
             <label className="flex flex-col items-start gap-2 text-xs font-bold uppercase tracking-wider text-[var(--muted)]">

@@ -1,3 +1,4 @@
+import { useShownRecord } from '../../hooks/useShownRecord';
 import React, { useMemo } from 'react';
 import { Eye, ExternalLink, Pencil, Trash2 } from 'lucide-react';
 import type { Bill, Payment, Vendor } from '../../types';
@@ -48,6 +49,7 @@ export interface BillRecordPageProps {
 export default function BillRecordPage({
   billId, scopedLink = false, onBack, onEdit, onPay, onPreviewPdf, onVoid, onOpenVendor, onApproveClaim,
 }: BillRecordPageProps) {
+  useShownRecord('bill', billId);
   const t = useArea(purchases);
   const { loading } = useLedgerCollections('bills', 'vendors', 'payments', 'auditLogs');
   const dataHealth = useScreenDataHealth(['bills', 'vendors', 'payments', 'auditLogs']);
