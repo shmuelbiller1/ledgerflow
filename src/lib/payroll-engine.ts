@@ -1,3 +1,4 @@
+import { filingStatusOf, payFrequencyOf, periodsPerYear } from './payFrequency';
 import { Employee, TemporalValidity } from '../types';
 import { TruthEngine } from '../modules/integrity/TruthEngine';
 import { getLocalDateISO } from './calendarDate';
@@ -46,15 +47,6 @@ export interface PayPeriodBreakdown {
   disclaimer: string;
 }
 
-export function getPeriodsPerYear(frequency: Employee['payFrequency']): number {
-  switch (frequency) {
-    case 'Weekly': return 52;
-    case 'Bi-Weekly': return 26;
-    case 'Monthly': return 12;
-    default: return 12;
-  }
-}
-
 /**
  * PY-01 (audit #1002): the federal figures come from the dated, source-verified helper
  * (src/lib/tax/usFederalPayroll.ts: IRS Pub 15-T percentage tables, the SSA wage base, the $200,000
@@ -70,7 +62,7 @@ const tablesYear = (year: number) => Math.min(Math.max(year, VERIFIED_PAYROLL_YE
 const FILING_STATUS: Record<NonNullable<Employee['filingStatus']>, UsPayrollFilingStatus> = {
   Single: 'single', Married: 'married_filing_jointly', 'Head of Household': 'head_of_household',
 };
-const FREQUENCY: Record<Employee['payFrequency'], UsPayFrequency> = { Weekly: 'weekly', 'Bi-Weekly': 'biweekly', Monthly: 'monthly' };
+const FREQUENCY: Record<Employee['payFrequency'], UsPayFrequency> = { Weekly: 'weekly', 'Bi-Weekly': 'biweekly', 'Semi-Monthly': 'semimonthly', Monthly: 'monthly' };
 
 export interface TemporalRegionalTaxRates {
   stateCode: string;
@@ -167,7 +159,7 @@ export function payrollRateDate(payDateOrYear: string | number): { year: number;
  * Medicare threshold are all applied to the running total, as the IRS requires, not spread evenly.
  */
 export function computePeriodPayroll(employee: Employee, payDateOrYear: string | number = 2026, ytdFicaWagesCents = 0): PayPeriodBreakdown {
-  const payPeriods = getPeriodsPerYear(employee.payFrequency);
+  const payPeriods = periodsPerYear(employee.payFrequency);
   const grossPayCents = Math.round(employee.salaryCents / payPeriods);
   const { year, taxYear, date } = payrollRateDate(payDateOrYear);
   const taxTablesVerified = isVerifiedPayrollYear(year);
@@ -215,7 +207,7 @@ export function computePeriodPayroll(employee: Employee, payDateOrYear: string |
 
   // 3. Federal income tax: Pub 15-T Worksheet 1A on the period's income-tax wages (W-4 Step 2 unchecked)
   const employeeFederalTaxCents = calculateFederalIncomeTaxWithholding(
-    taxableGrossCents, FILING_STATUS[employee.filingStatus || 'Single'], false, FREQUENCY[employee.payFrequency] || 'monthly', date,
+    taxableGrossCents, FILING_STATUS[filingStatusOf(employee.filingStatus || 'Single') as keyof typeof FILING_STATUS], false, FREQUENCY[payFrequencyOf(employee.payFrequency) ?? 'Monthly'], date,
   );
 
   // 4. State, and a city only where the employee's own locality says so (PY-01: the state alone is not a

@@ -41,7 +41,8 @@ export default function DepreciationLedgerReportView() {
   // L-123 step 4h: with the loaded assets or entries capped, the ledger comes from the server (every asset and run)
   const ledger = useServerDepreciationLedger(from, to, ready && from <= to);
   const rows = ledger?.rows || [];
-  const sum = (k: 'costCents' | 'openingCents' | 'periodCents' | 'closingCents' | 'bookValueCents') => rows.reduce((s, r) => s + r[k], 0);
+  const sum = (k: 'costCents' | 'openingCents' | 'periodCents' | 'soldCents' | 'closingCents' | 'bookValueCents') => rows.reduce((s, r) => s + r[k], 0);
+  const partsSold = rows.some(r => r.soldCents); // the column only appears when there is something in it
   // R-11 / #926: the ledger is in the book currency; the amounts follow it instead of a default
   const money = (cents: number) => formatCurrency(cents, bookCurrency);
 
@@ -77,6 +78,7 @@ export default function DepreciationLedgerReportView() {
                 <td className="text-right font-mono py-1 px-2">{money(sum('costCents'))}</td>
                 <td className="text-right font-mono py-1 px-2">{money(sum('openingCents'))}</td>
                 <td className="text-right font-mono py-1 px-2">{money(sum('periodCents'))}</td>
+                {partsSold && <td className="text-right font-mono py-1 px-2">{money(-sum('soldCents'))}</td>}
                 <td className="text-right font-mono py-1 px-2">{money(sum('closingCents'))}</td>
                 <td className="text-right font-mono py-1 px-2">{money(sum('bookValueCents'))}</td>
               </tr>}
@@ -90,6 +92,7 @@ export default function DepreciationLedgerReportView() {
               { header: reportText('r.cost', 'Cost'), align: 'right', className: "font-mono py-1 px-2", headClassName: "font-semibold py-1 px-2", cell: (r) => money(r.costCents) },
               { header: reportText('r.depreciation-before', 'Depreciation before'), align: 'right', className: "font-mono py-1 px-2", headClassName: "font-semibold py-1 px-2", cell: (r) => money(r.openingCents) },
               { header: reportText('r.in-the-period', 'In the period'), align: 'right', className: "font-mono py-1 px-2", headClassName: "font-semibold py-1 px-2", cell: (r) => money(r.periodCents) },
+              ...(partsSold ? [{ header: reportText('r.left-with-the-parts-sold', 'Left with the parts sold'), align: 'right' as const, className: "font-mono py-1 px-2", headClassName: "font-semibold py-1 px-2", cell: (r: (typeof rows)[number]) => money(-r.soldCents) }] : []),
               { header: reportText('r.at-the-end', 'At the end'), align: 'right', className: "font-mono py-1 px-2", headClassName: "font-semibold py-1 px-2", cell: (r) => money(r.closingCents) },
               { header: reportText('r.book-value', 'Book value'), align: 'right', className: "font-mono py-1 px-2", headClassName: "font-semibold py-1 px-2", cell: (r) => money(r.bookValueCents) },
             ]}

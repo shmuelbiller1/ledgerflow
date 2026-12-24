@@ -5,11 +5,12 @@ import { FieldValue } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { depreciationThrough } from '../../lib/depreciationEngine';
 import { postingLock, lockMessage, workspaceRole, worldValuesOfEntry } from '../../lib/periodLock';
-import { disposalGainLoss, disposalLines, disposalProblem, partialDisposalInput, portionOf, portionProblem, retainedCostAdditions, type DisposalAccounts } from '../../lib/assetDisposal';
+import { disposalGainLoss, disposalProblem, partialDisposalInput, portionOf, portionProblem, retainedCostAdditions, type DisposalAccounts } from '../../lib/assetDisposal';
 import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
 import { formatTzDate } from '../../lib/calendarDate';
-import type { ChartAccount, FixedAsset, PartialDisposal } from '../../types';
+import type { AssetTransfer, ChartAccount, FixedAsset, PartialDisposal } from '../../types';
 import { defaultDepreciationAccounts } from './depreciationService';
+import { assetLabels, labelledDisposalLines, underOneLabel } from './assetLabels';
 import { writeServerAuditLog } from './auditLogService';
 
 /**
@@ -91,7 +92,9 @@ export async function disposeAsset(db: Firestore, input: DisposeInput, outerTx?:
     if (input.proceedsAccountId && !chosen.proceeds) throw new DisposalError(400, 'The account the money went to is not in this workspace');
     const problem = disposalProblem(amounts, chosen);
     if (problem) throw new DisposalError(400, problem);
-    const lines = disposalLines(amounts, chosen as DisposalAccounts);
+    const labels = await assetLabels(db, t, asset);
+    if (!chosen.gainLoss && !underOneLabel(labels)) throw new DisposalError(400, 'Choose the account for the gain or loss: the depreciation of this asset is under other labels than its cost, so each has its own');
+    const lines = labelledDisposalLines(amounts, chosen as DisposalAccounts, labels);
     const gainLoss = disposalGainLoss(amounts);
     const currency = booksCurrency(workspace);
     const description = `${input.proceedsCents > 0 ? 'Sale' : 'Disposal'} of ${share ? `${input.portionPercent}% of ` : ''}${asset.name}${gainLoss ? ` (${gainLoss > 0 ? 'gain' : 'loss'} ${formatCurrency(Math.abs(gainLoss), currency)})` : ''}`;
@@ -126,7 +129,7 @@ export async function disposeAsset(db: Firestore, input: DisposeInput, outerTx?:
     if (share) {
       const record: PartialDisposal = {
         date: input.date, percent: Number(input.portionPercent), costCents: share.costPartCents, salvageCents: share.salvagePartCents,
-        accumulatedCents: target - remainingDepreciation, proceedsCents: input.proceedsCents, gainLossCents: gainLoss, transactionId: ledgerTx.id,
+        accumulatedCents: target - remainingDepreciation, proceedsCents: input.proceedsCents, gainLossCents: gainLoss, transactionId: ledgerTx.id, moves: (asset.transfers || []).length,
         before: { purchasePriceCents: asset.purchasePriceCents || 0, salvageValueCents: asset.salvageValueCents || 0, accumulatedDepreciationCents: posted, depreciatedThrough: asset.depreciatedThrough || null, originalCostAdditions: (Array.isArray(asset.costAdditions) ? asset.costAdditions : []) },
       };
       // the retained share of each capitalized addition (above) is saved with the smaller asset
@@ -136,6 +139,7 @@ export async function disposeAsset(db: Firestore, input: DisposeInput, outerTx?:
         ...(scaledAdditions.length > 0 ? { costAdditions: scaledAdditions } : {}),
         partialDisposals: [...(asset.partialDisposals || []), record],
         ...(chosen.asset && !asset.assetAccountId ? { assetAccountId: chosen.asset.id } : {}),
+        ...(labels.adopted ? { dimensions: labels.adopted } : {}),
         updatedAt: new Date().toISOString(),
       });
       await writeServerAuditLog({
@@ -148,6 +152,7 @@ export async function disposeAsset(db: Firestore, input: DisposeInput, outerTx?:
       status: 'disposed', disposedOn: input.date, disposalProceedsCents: input.proceedsCents, disposalGainLossCents: gainLoss,
       disposalTransactionId: ledgerTx.id, accumulatedDepreciationCents: target, depreciatedThrough: month,
       ...(chosen.asset && !asset.assetAccountId ? { assetAccountId: chosen.asset.id } : {}),
+      ...(labels.adopted ? { dimensions: labels.adopted } : {}),
       updatedAt: new Date().toISOString(),
     });
     await writeServerAuditLog({
@@ -175,6 +180,11 @@ export async function undoDisposal(db: Firestore, input: Actor & { assetId: stri
       if (asset.depreciatedThrough && asset.depreciatedThrough > last.date.slice(0, 7)) {
         throw new DisposalError(409, `Depreciation for ${String(asset.name)} was posted after this sale (through ${String(asset.depreciatedThrough)}); undo that first`);
       }
+      // the share would come back to the accounts and labels it left, and the asset is no longer there
+      const moves = (asset.transfers || []) as AssetTransfer[];
+      if (moves.slice(last.moves ?? 0).some(m => m.transactionId && (last.moves !== undefined || m.date > last.date))) {
+        throw new DisposalError(409, `${String(asset.name)} was moved after this sale; undo the move first`);
+      }
       const now = new Date().toISOString();
       const shareTx = db.collection('transactions').doc(last.transactionId);
       const shareEntry = (await t.get(shareTx)).data();
@@ -188,12 +198,21 @@ export async function undoDisposal(db: Firestore, input: Actor & { assetId: stri
       if (shareEntry && (shareEntry.metadata?.assetId !== input.assetId || shareEntry.metadata?.type !== 'asset-partial-disposal')) {
         throw new DisposalError(409, 'The entry for that sale is not this asset\'s; nothing was undone');
       }
+      // a run in the same month after the sale (work added to it since) posted on what was left of it
+      const caughtUp = shareEntry?.metadata?.catchUpCents;
+      if (typeof caughtUp === 'number' && (asset.accumulatedDepreciationCents || 0) !== last.before.accumulatedDepreciationCents + caughtUp - last.accumulatedCents) {
+        throw new DisposalError(409, `Depreciation for ${String(asset.name)} was posted after this sale (through ${String(asset.depreciatedThrough)}); undo that first`);
+      }
       const shareLock = postingLock(last.date, workspace as never, input.uid, worldValuesOfEntry(shareEntry as never, workspace as never));
       if (shareLock) throw new DisposalError(409, lockMessage(last.date, shareLock));
       if (shareEntry && shareEntry.status !== 'void') ledgerMark(t, shareTx, { status: 'void', voidedReason: 'Partial disposal undone', voidedAt: now, updatedAt: now });
-      // restore the original cost additions too, so undo undoes the scaled additions
-      const { originalCostAdditions: restoredAdditions, ...restored } = last.before;
-      t.update(assetRef, { ...restored, ...(restoredAdditions ? { costAdditions: restoredAdditions } : {}), partialDisposals: shares.slice(0, -1), updatedAt: now });
+      // the additions are whole again too, and what was added to it since the sale stays: it is still in the books
+      const { originalCostAdditions, purchasePriceCents, ...restored } = last.before;
+      const since = originalCostAdditions ? (Array.isArray(asset.costAdditions) ? asset.costAdditions as Array<{ amountCents: number }> : []).slice(originalCostAdditions.length) : [];
+      t.update(assetRef, {
+        ...restored, purchasePriceCents: purchasePriceCents + since.reduce((sum, a) => sum + a.amountCents, 0),
+        ...(originalCostAdditions ? { costAdditions: [...originalCostAdditions, ...since] } : {}), partialDisposals: shares.slice(0, -1), updatedAt: now,
+      });
       await writeServerAuditLog({
         workspaceId: input.workspaceId, uid: input.uid, email: input.email, action: 'ASSET_PARTIAL_DISPOSAL_UNDONE', entityType: 'assets', entityId: input.assetId,
         details: { description: `Undid the sale of ${last.percent}% of ${String(asset.name || input.assetId)}; its entry is void`, transactionId: last.transactionId },

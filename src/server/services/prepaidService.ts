@@ -8,7 +8,8 @@ import { assertPostingOpen, workspaceRole, worldValuesOfEntry, type PostingWorld
 import { deferredRevenueAccount, prepaidAccount, spreadPlan, spreadProblem } from '../../lib/prepaidSchedule';
 import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
 import type { ChartAccount, Transaction as LedgerEntry } from '../../types';
-import { lineAmount } from '../../lib/txFilters';
+import { givenBack, heldByLabels, linesOf, takenFrom } from '../../services/ledgerPost/ownLabels';
+import type { LabelShare } from '../../services/ledgerPost/creditLabels';
 import { writeServerAuditLog } from './auditLogService';
 import { budgetWarningsFor, enforceBudgetControl } from './budgetGuard';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom, booksCurrency } from '../../lib/bookCurrency';
@@ -19,7 +20,8 @@ import { BOOK_CURRENCY_MISSING, bookCurrencyFrom, booksCurrency } from '../../li
  *   each month end DR the expense / CR Prepaid for that month's share;
  * - an invoice's income (revenue recognition, K-16): on the invoice's date DR the income / CR Deferred
  *   Revenue, then at each month end DR Deferred Revenue / CR the income for that month's share.
- * Shares are whole cents, the remainder last (src/lib/prepaidSchedule.ts). The document's own posting
+ * Shares are whole cents, the remainder last (src/lib/prepaidSchedule.ts), under the labels (branch, project…) the
+ * document put on that account. The document's own posting
  * is not touched, and the entries are tagged `spreadOfBillId` / `spreadOfInvoiceId` (not `billId` /
  * `invoiceId`) so re-posting the document doesn't reverse them. The document records the schedule, so
  * it can't be spread twice; undoing it voids every entry of the schedule, and is refused once one of
@@ -125,9 +127,9 @@ export async function spreadDocument(db: Firestore, kind: SpreadKind, input: Doc
     if (!postings.some(e => e.metadata?.type === `${kind}-accrual`)) {
       throw new PrepaidError(409, `The ledger has no posted journal for this ${kind}, so the amount to spread cannot be checked. Repost the ${kind} first (Month-end close → Repost, or save the ${kind} again), then spread it.`);
     }
-    const onAccount = postings.reduce((sum, e) => sum + (e.lines || [])
-      .filter(l => l.accountId === account.id).reduce((s, l) => s + lineAmount(l, e, bookCurrency(workspace)), 0), 0);
-    const eligible = Math.max(0, side.role === 'revenue' ? -onAccount : onAccount);
+    // of the account's side, per set of labels: the branch or project the document put it on
+    const held = heldByLabels(postings, account.id, bookCurrency(workspace)).map(h => ({ ...h, cents: side.role === 'revenue' ? 0 - h.cents : h.cents }));
+    const eligible = Math.max(0, held.reduce((sum, h) => sum + h.cents, 0));
     if (input.amountCents > eligible) {
       throw new PrepaidError(400, eligible === 0
         ? `This ${kind} put nothing on ${account.name}; choose the ${side.role === 'revenue' ? 'income' : 'expense'} account it was posted to`
@@ -143,14 +145,15 @@ export async function spreadDocument(db: Firestore, kind: SpreadKind, input: Doc
     const base = { workspaceId: input.workspaceId, uid: input.uid, currency: bookCurrency(workspace), exchangeRate: 1, status: 'completed', type: 'actual' };
     const context = { workspaceId: input.workspaceId, user: { uid: input.uid }, wsData: workspace };
     // into the holding account (first) or out of it (each month); the debit line first
-    const move = (amountCents: number, description: string, intoHold: boolean) => {
-      const holdCents = (intoHold ? 1 : -1) * side.holdSign * amountCents;
-      const lines = [
-        { accountId: hold.id, accountName: hold.name, amountCents: holdCents, description },
-        { accountId: account.id, accountName: account.name, amountCents: -holdCents, description },
-      ];
-      return lines[0].amountCents > 0 ? lines : [lines[1], lines[0]];
+    const move = (shares: LabelShare[], description: string, intoHold: boolean) => {
+      const sign = (intoHold ? 1 : -1) * side.holdSign as 1 | -1;
+      const onHold = linesOf({ accountId: hold.id, accountName: hold.name, description }, shares, sign);
+      const onAccount = linesOf({ accountId: account.id, accountName: account.name, description }, shares, sign === 1 ? -1 : 1);
+      return sign === 1 ? [...onHold, ...onAccount] : [...onAccount, ...onHold];
     };
+    // a branch's or project's cost (income) waits under its own labels, and comes back to it month by month
+    const waiting = takenFrom(held, input.amountCents);
+    const monthly = givenBack(waiting, plan.map(p => p.amountCents));
     const entries: LedgerEntry[] = [];
     try {
       const description = `${side.heading}: ${label}, spread over ${input.months} months`;
@@ -158,15 +161,15 @@ export async function spreadDocument(db: Firestore, kind: SpreadKind, input: Doc
         ...base, id: db.collection('transactions').doc().id, date, description, totalAmountCents: input.amountCents,
         // not `billId` / `invoiceId`: re-posting the document reverses every entry carrying that, and these are not its own
         metadata: { type: side.firstType, [side.tag]: input.documentId, prepaidScheduleId: scheduleId },
-        lines: move(input.amountCents, description, true),
+        lines: move(waiting, description, true),
       }, context, undefined, t));
-      for (const p of plan) {
+      for (const [i, p] of plan.entries()) {
         const share = `${side.heading} ${label}: month ${p.installment} of ${input.months}`;
         entries.push(await TransactionValidator.validateAndPrepare({
           ...base, id: db.collection('transactions').doc().id, date: p.date, description: share, totalAmountCents: p.amountCents,
           // scheduled: dated ahead on purpose (the data check doesn't flag it)
           metadata: { type: side.shareType, [side.tag]: input.documentId, prepaidScheduleId: scheduleId, installment: p.installment, installments: input.months, scheduled: true },
-          lines: move(p.amountCents, share, false),
+          lines: move(monthly[i], share, false),
         }, context, undefined, t));
       }
     } catch (err) {

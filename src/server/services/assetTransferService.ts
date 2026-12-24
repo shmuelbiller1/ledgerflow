@@ -4,18 +4,25 @@ import { ledgerCreate, ledgerMark } from './ledgerDoor';
 import { FieldValue } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { lockMessage, postingLock, workspaceRole, worldValuesOfEntry } from '../../lib/periodLock';
-import { describeTransfer, transferLines } from '../../lib/assetTransfer';
+import { labelKey } from '../../kernel/templates/TransactionTemplates';
+import { lineLabels } from '../../services/ledgerPost/creditLabels';
+import { resolveDimensionLabel } from '../../lib/dimensionUtils';
+import { isStockMovesAccount } from '../../lib/stockMoves';
+import { describeTransfer } from '../../lib/assetTransfer';
 import { formatTzDate } from '../../lib/calendarDate';
-import type { AssetTransfer, ChartAccount, FixedAsset } from '../../types';
+import type { AssetTransfer, ChartAccount, DimensionDefinition, DimensionNode, FixedAsset } from '../../types';
 import { defaultDepreciationAccounts } from './depreciationService';
+import { assetLabels, movedAssetLines } from './assetLabels';
 import { writeServerAuditLog } from './auditLogService';
 
 /**
- * Moving a fixed asset (X-05) to another location and/or other accounts (src/lib/assetTransfer.ts):
- * a move between accounts posts one balanced entry on the day (cost and the depreciation posted so
- * far), in the same database transaction as the change to the asset; the move is kept on the asset
- * with what it was before, so the latest can be undone while its date is open. Owners, accountants
- * and bookkeepers; the period lock applies to a posted move.
+ * Moving a fixed asset (X-05) to another location, other accounts and/or other labels (branch, project…;
+ * src/lib/assetTransfer.ts, assetLabels.ts): a move between accounts or labels posts one balanced entry on
+ * the day (cost and the depreciation posted so far), in the same database transaction as the change to the
+ * asset. Between labels its value passes through one account, so both branches balance: the one named, else
+ * the one the owner chose for moved stock; without either only cost and depreciation move. The move is kept
+ * on the asset with what it was before, so the latest can be undone while its date is open and the asset
+ * still carries what was moved. Owners, accountants and bookkeepers; the period lock applies to a posted move.
  */
 export class TransferError extends Error {
   constructor(readonly status: number, message: string) { super(message); }
@@ -30,6 +37,12 @@ export interface TransferInput extends Actor {
   location?: string;
   assetAccountId?: string;
   accumulatedAccountId?: string;
+  /** the labels it is kept under from this day on; {} for none */
+  dimensions?: Record<string, string>;
+  /** the account its value passes through between two labels */
+  betweenAccountId?: string;
+  /** the books already keep its cost under the new labels: only the depreciation follows */
+  costIsThere?: boolean;
 }
 
 export async function transferAsset(db: Firestore, input: TransferInput, outerTx?: DbTransaction) {
@@ -63,11 +76,29 @@ export async function transferAsset(db: Firestore, input: TransferInput, outerTx
     const toAccumulated = assetSide(input.accumulatedAccountId, 'the accumulated depreciation account') || fromAccumulated;
     if (toAsset && toAccumulated && toAsset.id === toAccumulated.id) throw new TransferError(400, 'The asset and its accumulated depreciation need different accounts');
     const toLocation = input.location === undefined ? asset.location : input.location.trim().slice(0, 120);
-    const change = { fromLocation: asset.location, toLocation, fromAsset, toAsset, fromAccumulated, toAccumulated };
+    const labels = await assetLabels(db, t, asset);
+    const saved = asset.dimensions ? lineLabels(asset) : labels.adopted;
+    const toLabels = input.dimensions ? lineLabels(input) : saved;
+    const relabelled = Boolean(input.dimensions) && (labelKey(toLabels) !== labelKey(labels.cost) || labelKey(toLabels) !== labelKey(labels.depreciation));
+    const inWords = async () => {
+      if (!toLabels) return '';
+      const nodes = (await t.get(db.collection('dimensionNodes').where('workspaceId', '==', input.workspaceId))).docs.map(d => ({ ...d.data(), id: d.data().id || d.id }) as DimensionNode);
+      return Object.entries(toLabels).map(([axis, value]) => `${((workspace.dimensions || []) as DimensionDefinition[]).find(d => d.id === axis)?.name || axis}: ${resolveDimensionLabel(nodes, axis, value)}`).join(', ');
+    };
+    const between = input.betweenAccountId ? byId.get(input.betweenAccountId) : accounts.find(a => a.id === workspace.stockMovesAccountId && isStockMovesAccount(a));
+    if (input.betweenAccountId && !(between && isStockMovesAccount(between))) throw new TransferError(400, 'Choose the account its value passes through from the balance sheet accounts');
+    const change = { fromLocation: asset.location, toLocation, fromAsset, toAsset, fromAccumulated, toAccumulated, ...(relabelled ? { toLabels: await inWords() } : {}) };
     const description = describeTransfer(asset.name, change);
-    if (!description) throw new TransferError(400, 'Nothing changes: choose a new location or account');
+    if (!description) throw new TransferError(400, 'Nothing changes: choose a new location, account or label');
 
-    const lines = transferLines(asset.purchasePriceCents || 0, asset.accumulatedDepreciationCents || 0, { asset: fromAsset, accumulated: fromAccumulated }, { asset: toAsset, accumulated: toAccumulated });
+    const amounts = { costCents: asset.purchasePriceCents || 0, accumulatedCents: asset.accumulatedDepreciationCents || 0 };
+    // a move of accounts only keeps each part under the labels it has
+    const lines = relabelled
+      ? movedAssetLines(amounts, { asset: fromAsset, accumulated: fromAccumulated, labels }, { asset: toAsset, accumulated: toAccumulated, labels: toLabels }, { between, costStays: input.costIsThere })
+      : [
+        ...movedAssetLines({ ...amounts, accumulatedCents: 0 }, { asset: fromAsset, labels }, { asset: toAsset, labels: labels.cost }),
+        ...movedAssetLines({ ...amounts, costCents: 0 }, { accumulated: fromAccumulated, labels }, { accumulated: toAccumulated, labels: labels.depreciation }),
+      ];
     let transactionId: string | undefined;
     if (lines.length) {
       try {
@@ -88,12 +119,14 @@ export async function transferAsset(db: Firestore, input: TransferInput, outerTx
     }
     const record: AssetTransfer = {
       date: input.date, description, ...(transactionId ? { transactionId } : {}),
-      before: { location: asset.location ?? null, assetAccountId: asset.assetAccountId ?? null, accumulatedAccountId: asset.accumulatedAccountId ?? null },
+      ...(transactionId ? { ...amounts, through: asset.depreciatedThrough ?? null } : {}),
+      before: { location: asset.location ?? null, assetAccountId: asset.assetAccountId ?? null, accumulatedAccountId: asset.accumulatedAccountId ?? null, dimensions: asset.dimensions ?? null },
     };
     t.update(assetRef, {
       location: toLocation ?? null,
       ...(toAsset ? { assetAccountId: toAsset.id } : {}),
       ...(toAccumulated && (input.accumulatedAccountId || asset.accumulatedAccountId) ? { accumulatedAccountId: toAccumulated.id } : {}),
+      ...(relabelled ? { dimensions: toLabels ?? {} } : {}),
       transfers: [...(asset.transfers || []), record],
       updatedAt: new Date().toISOString(),
     });
@@ -123,6 +156,9 @@ export async function undoTransfer(db: Firestore, input: Actor, outerTx?: DbTran
       if (asset.depreciatedThrough && asset.depreciatedThrough > last.date.slice(0, 7)) {
         throw new TransferError(409, `Depreciation for ${String(asset.name)} was posted after this transfer (through ${String(asset.depreciatedThrough)}); undo that first`);
       }
+      if (last.costCents !== undefined && (last.costCents !== (asset.purchasePriceCents || 0) || last.accumulatedCents !== (asset.accumulatedDepreciationCents || 0))) {
+        throw new TransferError(409, `${String(asset.name)} was depreciated or sold in part after this move, so its entry no longer carries what the asset does; undo that first, or move it back`);
+      }
     }
     const entryRef = last.transactionId ? db.collection('transactions').doc(last.transactionId) : null;
     const entry = entryRef ? (await t.get(entryRef)).data() : undefined;
@@ -137,6 +173,7 @@ export async function undoTransfer(db: Firestore, input: Actor, outerTx?: DbTran
     if (entryRef && entry && entry.status !== 'void') ledgerMark(t, entryRef, { status: 'void', voidedReason: 'Move undone', voidedAt: now, updatedAt: now });
     t.update(assetRef, {
       location: last.before.location, assetAccountId: last.before.assetAccountId, accumulatedAccountId: last.before.accumulatedAccountId,
+      ...(last.before.dimensions === undefined ? {} : { dimensions: last.before.dimensions ?? FieldValue.delete() }),
       transfers: moves.slice(0, -1), updatedAt: now,
     });
     await writeServerAuditLog({

@@ -28,6 +28,8 @@ import { downloadCsv } from '../../lib/csvExport';
 import { ConstructionActions } from './ConstructionActions';
 import DepreciationScheduleTable from './DepreciationScheduleTable';
 import { assetCandidates } from '../../lib/assetFromBill';
+import { ensureDimensionNodesInMap } from '../../lib/dimensionNodeActions';
+import { LineLabels } from '../common/LineLabels';
 import { assetsWords } from '../../locales/areas/assets';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
@@ -79,6 +81,7 @@ export const FixedAssetsView: React.FC = () => {
     source: '',
     /** X-09: still being built (construction in progress) */
     building: false,
+    labels: {} as Record<string, string>,
   }));
   const [baseForm, setBaseForm] = useState(form);
   const addAssetDirty = JSON.stringify(form) !== JSON.stringify(baseForm);
@@ -124,7 +127,7 @@ export const FixedAssetsView: React.FC = () => {
   const pickBillLine = (key: string) => {
     const c = fromBills.find(x => `${x.billId}#${x.line}` === key);
     if (!c) { setForm(f => ({ ...f, source: '' })); return; }
-    setForm(f => ({ ...f, source: key, name: c.name, cost: formatDecimal(c.costCents, workspace?.currency || openBooksCurrency()), purchaseDate: c.date || f.purchaseDate, assetAccountId: c.accountId }));
+    setForm(f => ({ ...f, source: key, name: c.name, cost: formatDecimal(c.costCents, workspace?.currency || openBooksCurrency()), purchaseDate: c.date || f.purchaseDate, assetAccountId: c.accountId, labels: c.dimensions || f.labels }));
   };
 
   const totals = useMemo(() => {
@@ -182,6 +185,7 @@ export const FixedAssetsView: React.FC = () => {
       accumulatedAccountId: form.accumulatedAccountId || assetAccounts.find(byName(/accumulated depreciation/i, 'asset'))?.id || '',
       source: '',
       building: false,
+      labels: {},
     };
     setForm(next);
     setBaseForm(next);
@@ -200,6 +204,7 @@ export const FixedAssetsView: React.FC = () => {
     if (!(years > 0 && years <= 100)) return toast.error(words('fixedAssetsView.usefulLifeMustBeBetween'));
     if (!form.expenseAccountId || !form.accumulatedAccountId) return toast.error(words('fixedAssetsView.chooseDepreciationExpenseAccumulatedDepreciation'));
     if (form.building && !form.assetAccountId) return toast.error(words('fixedAssetsView.chooseConstructionProgressAccountIts'));
+    const labels = await ensureDimensionNodesInMap(form.labels);
     const asset: Omit<FixedAsset, 'id' | 'uid' | 'workspaceId' | 'createdAt'> = {
       name: form.name.trim(),
       purchaseDate: form.purchaseDate,
@@ -213,10 +218,11 @@ export const FixedAssetsView: React.FC = () => {
       expenseAccountId: form.expenseAccountId,
       accumulatedAccountId: form.accumulatedAccountId,
       ...(form.source ? { sourceBillId: form.source.split('#')[0], sourceBillLine: Number(form.source.split('#')[1]) } : {}),
+      ...(labels && Object.keys(labels).length ? { dimensions: labels } : {}),
     };
     await addEntity('assets', asset, words('fixedAssetsView.addedRegister', { name: asset.name }));
     setIsAdding(false);
-    setForm(f => ({ ...f, name: '', cost: '', salvage: '0', source: '', building: false }));
+    setForm(f => ({ ...f, name: '', cost: '', salvage: '0', source: '', building: false, labels: {} }));
   };
 
   const runDepreciation = async () => {
@@ -442,6 +448,7 @@ columns={[
                   </select>
                 </div>
               ))}
+              <LineLabels value={form.labels} onChange={labels => setForm(f => ({ ...f, labels }))} date={form.purchaseDate} />
               <p className="text-xs text-[var(--muted)]">{words('fixedAssetsView.recordPurchaseItselfAsBill')}</p>
               <div className="pt-2 flex items-center justify-end gap-2">
                 <button type="button" onClick={closeAddAsset} className="px-4 py-2 font-semibold text-[var(--text)] rounded-lg">{words('constructionActions.cancel')}</button>

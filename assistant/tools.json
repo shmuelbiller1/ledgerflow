@@ -1000,7 +1000,7 @@
     },
     {
       "name": "propose_asset_transfer",
-      "description": "Propose asset.transfer for review; never apply it to the live books. Move a fixed asset to another location or another balance-sheet account, posting the move when the accounts change; do not use it to sell the asset — that is asset.dispose.\nExample input: {\"assetId\":\"asset_123\",\"date\":\"2026-06-30\",\"location\":\"Warehouse B\"}\nINVALID_INPUT: The date is missing or not a real day. Send a real date.\nPERIOD_LOCKED: A posted move falls in a closed period. Choose an open date.",
+      "description": "Propose asset.transfer for review; never apply it to the live books. Move a fixed asset to another location, balance-sheet account or label (branch, project), posting the move when the accounts or labels change; do not use it to sell the asset — that is asset.dispose.\nExample input: {\"assetId\":\"asset_123\",\"date\":\"2026-06-30\",\"location\":\"Warehouse B\"}\nINVALID_INPUT: The date is missing or not a real day. Send a real date.\nPERIOD_LOCKED: A posted move falls in a closed period. Choose an open date.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -1029,6 +1029,24 @@
           "accumulatedAccountId": {
             "type": "string",
             "maxLength": 200
+          },
+          "dimensions": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          "betweenAccountId": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "costIsThere": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -3844,7 +3862,7 @@
     },
     {
       "name": "propose_employee_create",
-      "description": "Propose employee.create for review; never apply it to the live books. Add one person to the payroll roster with their salary and filing details; do not use it to pay them, which a pay run does.\nExample input: {\"id\":\"emp_1\",\"name\":\"Dana Ruiz\",\"salaryCents\":7200000,\"payFrequency\":\"monthly\",\"filingStatus\":\"Single\",\"workerType\":\"employee\"}\nINVALID_INPUT: The salary is not whole cents, the pay frequency is not one this payroll supports, or the email is not an address. Send the salary in cents and one of weekly/biweekly/semimonthly/monthly.\nCONFLICT: The roster id is already used in another workspace. Let the screen mint a fresh id for this workspace.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to add the person.",
+      "description": "Propose employee.create for review; never apply it to the live books. Add one person to the payroll roster with their salary and filing details; do not use it to pay them, which a pay run does.\nExample input: {\"id\":\"emp_1\",\"name\":\"Dana Ruiz\",\"salaryCents\":7200000,\"payFrequency\":\"monthly\",\"filingStatus\":\"Single\",\"workerType\":\"employee\"}\nINVALID_INPUT: The salary is not whole cents, the pay frequency or the filing status is not one this payroll supports, or the email is not an address. Send the salary in cents and one of weekly/biweekly/semimonthly/monthly, and Single, Married or Head of Household.\nCONFLICT: The roster id is already used in another workspace. Let the screen mint a fresh id for this workspace.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to add the person.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -3876,6 +3894,10 @@
           "payFrequency": {
             "type": "string",
             "enum": [
+              "Weekly",
+              "Bi-Weekly",
+              "Semi-Monthly",
+              "Monthly",
               "weekly",
               "biweekly",
               "semimonthly",
@@ -3960,6 +3982,10 @@
           "payFrequency": {
             "type": "string",
             "enum": [
+              "Weekly",
+              "Bi-Weekly",
+              "Semi-Monthly",
+              "Monthly",
               "weekly",
               "biweekly",
               "semimonthly",
@@ -4008,6 +4034,17 @@
           "timeUid": {
             "type": "string",
             "maxLength": 120
+          },
+          "dimensions": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 200
+            }
           },
           "deductions": {
             "maxItems": 40,
@@ -8738,6 +8775,7 @@
               "all",
               "Weekly",
               "Bi-Weekly",
+              "Semi-Monthly",
               "Monthly"
             ]
           }

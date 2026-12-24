@@ -18,6 +18,7 @@ import { TransactionValidator } from '../../kernel/validation/TransactionValidat
 import { TransactionTemplates } from '../../kernel/templates/TransactionTemplates';
 import type { Transaction } from '../../types';
 import { getAbsoluteTotal, isPostable } from '../../lib/txFilters';
+import { depreciationToUndo } from '../services/depreciationUndo';
 import { LedgerPostingError, prepareStockMoves } from '../services/cogsStockService';
 import { lockMessage, postingLock, worldValuesOfEntry } from '../../lib/periodLock';
 import { HttpError } from '../auth/requestUser';
@@ -120,6 +121,13 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
       // a corrected copy would move the money again while the payments are released to be deposited a second time
       if (replacement) throw new HttpError('A bank deposit is corrected by reversing it and making the deposit again, not by rewriting it', 409);
       if (revDate < String(origData.date).slice(0, 10)) throw new HttpError('A deposit cannot be reversed before the day it was made', 400);
+    }
+
+    // Reversing a month's depreciation gives it back to its assets, so the month can be run again
+    const depreciated = await depreciationToUndo(db, t, { ...origData, id });
+    if (depreciated) {
+      if (replacement) throw new HttpError('Depreciation is corrected by reversing it and running the month again, not by rewriting it', 409);
+      if (revDate < String(origData.date).slice(0, 10)) throw new HttpError('Depreciation cannot be reversed before the day it was posted for', 400);
     }
 
     // Validate replacement date against period lock (must land in an open period)
@@ -257,6 +265,8 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
     });
 
     for (const ref of deposited) t.update(ref, { depositTransactionId: FieldValue.delete(), depositedAt: FieldValue.delete(), updatedAt: new Date().toISOString() });
+
+    for (const { ref, update } of depreciated ?? []) t.update(ref, update);
 
     // B: Set reversalEventId on original (narrow exemption on locked period)
     ledgerMark(t, txRef, {

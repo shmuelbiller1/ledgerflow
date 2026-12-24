@@ -123,7 +123,7 @@ async function postRun(t: Tx, db: Firestore, workspace: DocumentData, input: {
       workspaceId: input.workspaceId, uid: input.uid, date: input.date, description,
       totalAmountCents: totals.costCents, currency, exchangeRate: 1, status: 'completed', type: 'journal',
       metadata: { type: 'pay-run', payRunId: input.runRef.id },
-      lines: lines.map(l => ({ accountId: l.accountId, accountName: l.accountName, amountCents: l.amountCents, description: l.description })),
+      lines: lines.map(l => ({ accountId: l.accountId, accountName: l.accountName, amountCents: l.amountCents, description: l.description, ...(l.dimensions ? { dimensions: l.dimensions } : {}) })),
     }, { workspaceId: input.workspaceId, user: { uid: input.uid }, wsData: workspace }, undefined, t);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
@@ -273,7 +273,7 @@ export async function payRunBudgetPreview(db: Firestore, input: PostPayRunInput,
     const lines = payRunLines(totals, chosen);
     return { id: `payrun-budget-${input.workspaceId}-${input.date}`, workspaceId: input.workspaceId, uid: input.uid, date: input.date,
       description: 'Payroll budget preflight', totalAmountCents: totals.costCents, currency: PAY_RUN_CURRENCY, status: 'completed', type: 'journal',
-      lines: lines.map(line => ({ accountId: line.accountId, amountCents: line.amountCents })) } as unknown as LedgerEntry;
+      lines: lines.map(line => ({ accountId: line.accountId, amountCents: line.amountCents, ...(line.dimensions ? { dimensions: line.dimensions } : {}) })) } as unknown as LedgerEntry;
   }
 }
 
@@ -366,7 +366,7 @@ export async function payRunApprovalBudgetPreview(db: Firestore, input: Actor & 
   const lines = payRunLines(totals, chosen);
   return { id: `payrun-approval-budget-${input.payRunId}`, workspaceId: input.workspaceId, uid: input.uid, date: run.date,
     description: 'Payroll approval budget preflight', totalAmountCents: totals.costCents, currency: PAY_RUN_CURRENCY, status: 'completed', type: 'journal',
-    lines: lines.map(line => ({ accountId: line.accountId, amountCents: line.amountCents })) } as unknown as LedgerEntry;
+    lines: lines.map(line => ({ accountId: line.accountId, amountCents: line.amountCents, ...(line.dimensions ? { dimensions: line.dimensions } : {}) })) } as unknown as LedgerEntry;
 }
 
 /** U-10: an owner approves a waiting run; the amounts that were sent for approval are posted. */

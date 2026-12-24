@@ -7,13 +7,15 @@ import { depreciationThrough } from '../../lib/depreciationEngine';
 import { monthEnd, workspaceRole } from '../../lib/periodLock';
 import { formatTzDate } from '../../lib/calendarDate';
 import type { ChartAccount, FixedAsset } from '../../types';
+import { labelKey } from '../../kernel/templates/TransactionTemplates';
+import { assetLabels, type AssetLabels } from './assetLabels';
 import { writeServerAuditLog } from './auditLogService';
 import { budgetWarningsFor, enforceBudgetControl } from './budgetGuard';
 
 /**
  * Month-end depreciation run (R-06): one ledger entry for all active fixed assets, dated the last
  * day of the month (DR each asset's depreciation expense account, CR its accumulated depreciation
- * account). Per asset it posts what src/lib/depreciationEngine.ts says should be depreciated
+ * account, under the asset's own labels). Per asset it posts what src/lib/depreciationEngine.ts says should be depreciated
  * through the month minus what was posted before, so a second run posts nothing and a missed
  * month is caught up. The entry and the asset updates are one database transaction; the period
  * lock and the accounts are checked by TransactionValidator.
@@ -61,7 +63,7 @@ export async function runDepreciation(db: Firestore, input: { workspaceId: strin
     const byId = new Map(accounts.map(a => [a.id, a]));
     const defaults = defaultDepreciationAccounts(accounts);
 
-    const due: Array<{ ref: DocumentReference; asset: FixedAsset; amount: number; target: number; expense: ChartAccount; accumulated: ChartAccount }> = [];
+    const due: Array<{ ref: DocumentReference; asset: FixedAsset; amount: number; target: number; expense: ChartAccount; accumulated: ChartAccount; labels: AssetLabels }> = [];
     const missing: string[] = [];
     for (const d of assetDocs) {
       const asset = { ...d.data(), id: d.id } as FixedAsset;
@@ -85,23 +87,24 @@ export async function runDepreciation(db: Firestore, input: { workspaceId: strin
         missing.push(asset.name);
         continue;
       }
-      due.push({ ref: d.ref, asset, amount, target, expense, accumulated });
+      due.push({ ref: d.ref, asset, amount, target, expense, accumulated, labels: await assetLabels(db, t, asset) });
     }
     if (missing.length) {
       throw new DepreciationError(400, `Choose the depreciation accounts for ${missing.join(', ')} (or add a "Depreciation Expense" expense account and an "Accumulated Depreciation" asset account)`);
     }
     if (due.length === 0) return { month: input.month, transactionId: null, totalCents: 0, assets: 0 };
 
-    // One line per account: expenses debited, accumulated depreciation credited.
-    const totals = new Map<string, { account: ChartAccount; cents: number }>();
-    const add = (account: ChartAccount, cents: number) => {
-      const row = totals.get(account.id) || { account, cents: 0 };
+    // One line per account and set of labels: expenses debited, accumulated depreciation credited.
+    const totals = new Map<string, { account: ChartAccount; cents: number; labels: AssetLabels['depreciation'] }>();
+    const add = (account: ChartAccount, cents: number, labels: AssetLabels['depreciation']) => {
+      const key = `${account.id}|${labelKey(labels)}`;
+      const row = totals.get(key) || { account, cents: 0, labels };
       row.cents += cents;
-      totals.set(account.id, row);
+      totals.set(key, row);
     };
     for (const d of due) {
-      add(d.expense, d.amount);
-      add(d.accumulated, -d.amount);
+      add(d.expense, d.amount, d.labels.depreciation);
+      add(d.accumulated, -d.amount, d.labels.depreciation);
     }
     const totalCents = due.reduce((sum, d) => sum + d.amount, 0);
     const currency = booksCurrency(workspace);
@@ -121,7 +124,7 @@ export async function runDepreciation(db: Firestore, input: { workspaceId: strin
         status: 'completed',
         type: 'actual',
         metadata: { type: 'depreciation-run', month: input.month, assets: due.map(d => ({ assetId: d.asset.id, amountCents: d.amount })) },
-        lines: [...totals.values()].filter(r => r.cents !== 0).map(r => ({ accountId: r.account.id, accountName: r.account.name, amountCents: r.cents, description })),
+        lines: [...totals.values()].filter(r => r.cents !== 0).map(r => ({ accountId: r.account.id, accountName: r.account.name, amountCents: r.cents, description, ...(r.labels ? { dimensions: { ...r.labels } } : {}) })),
       }, { workspaceId: input.workspaceId, user: { uid: input.uid }, wsData: workspace }, undefined, t);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
@@ -134,7 +137,7 @@ export async function runDepreciation(db: Firestore, input: { workspaceId: strin
     ledgerCreate(t, db.collection('transactions').doc(ledgerTx.id), { ...ledgerTx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
     const now = new Date().toISOString();
     for (const d of due) {
-      t.update(d.ref, { accumulatedDepreciationCents: d.target, depreciatedThrough: input.month, lastDepreciationTransactionId: ledgerTx.id, updatedAt: now });
+      t.update(d.ref, { accumulatedDepreciationCents: d.target, depreciatedThrough: input.month, lastDepreciationTransactionId: ledgerTx.id, ...(d.labels.adopted ? { dimensions: d.labels.adopted } : {}), updatedAt: now });
     }
     await writeServerAuditLog({
       workspaceId: input.workspaceId, uid: input.uid, email: input.email, action: 'DEPRECIATION_RUN',

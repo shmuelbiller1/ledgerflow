@@ -16,11 +16,7 @@ export const COMMAND_INPUT_SCHEMA = {
       "type": "array",
       "items": COMMAND_SCHEMA_PARTS.part112
     },
-    "dimensions": {
-      "type": "object",
-      "propertyNames": COMMAND_SCHEMA_PARTS.part64,
-      "additionalProperties": COMMAND_SCHEMA_PARTS.part64
-    }
+    "dimensions": COMMAND_SCHEMA_PARTS.part_d0e1143ccb0184227e70e9503e1250e7414b8f2c8be59843112962a0e509f3f8
   },
   "required": [
     "description",

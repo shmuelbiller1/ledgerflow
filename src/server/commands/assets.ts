@@ -115,6 +115,9 @@ export const assetTransferInput = assetPath.extend({
   location: optionalText200,
   assetAccountId: optionalText200,
   accumulatedAccountId: optionalText200,
+  dimensions: z.record(z.string().max(200), z.string().max(200)).optional(),
+  betweenAccountId: optionalText200,
+  costIsThere: z.boolean().optional(),
 }).strict();
 
 type AssetTransferInput = z.output<typeof assetTransferInput>;
@@ -131,14 +134,14 @@ export const assetTransferCommand: CommandDefinition<typeof assetTransferInput, 
   async preview(_ctx, input) {
     return {
       title: 'Move the asset',
-      lines: [`On ${input.date}`, 'A move between balance-sheet accounts posts one balanced entry; the move can be undone while its date is open'],
+      lines: [`On ${input.date}`, 'A move between balance-sheet accounts or labels posts one balanced entry; the move can be undone while its date is open'],
     };
   },
   audit() { return null; },
   inverse(input, result) { return result ? { command: 'asset.undotransfer', input: { assetId: input.assetId } } : null; },
   risk: 'normal',
   describe: {
-    sentence: 'Move a fixed asset to another location or another balance-sheet account, posting the move when the accounts change; do not use it to sell the asset — that is asset.dispose.',
+    sentence: 'Move a fixed asset to another location, balance-sheet account or label (branch, project), posting the move when the accounts or labels change; do not use it to sell the asset — that is asset.dispose.',
     example: { assetId: 'asset_123', date: '2026-06-30', location: 'Warehouse B' },
     refusals: [
       { code: 'INVALID_INPUT', when: 'The date is missing or not a real day.', next: 'Send a real date.' },

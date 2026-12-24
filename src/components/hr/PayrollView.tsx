@@ -34,6 +34,8 @@ import { PayRunHistory } from './PayRunHistory';
 import { IsraelForm102Review } from './IsraelForm102Review';
 import { UsW2Review } from './UsW2Review';
 import PayrollImportDialog from './PayrollImportDialog';
+import { paidOn } from '../../lib/payFrequency';
+import { EmployeeLabelsCell } from './EmployeeLabelsCell';
 import { HourlyPayCell } from './HourlyPayCell';
 import { asPaidFor, hoursToPay, isHourly, type PayableTime } from '../../lib/hourlyPay';
 import { isEmailShape } from '../../lib/textShape';
@@ -216,7 +218,7 @@ const PayrollViewContent: React.FC = () => {
   // Auto-calculated pay run preview
   const calculatedPayRun = useMemo(() => {
     const hours = hoursToPay(employees, payableTime, runPayDate);
-    const activeEmployees = employees.filter(e => e.status !== 'Terminated' && (runSchedule === 'all' || e.payFrequency === runSchedule) && (!isHourly(e) || (hours.get(e.id)?.minutes || 0) > 0));
+    const activeEmployees = employees.filter(e => e.status !== 'Terminated' && paidOn(e, runSchedule) && (!isHourly(e) || (hours.get(e.id)?.minutes || 0) > 0));
     let totalGrossCents = 0;
     let totalNetCents = 0;
     let totalTaxWithheldCents = 0;
@@ -512,6 +514,7 @@ const PayrollViewContent: React.FC = () => {
                         {isHourly(emp) ? '' : formatCurrency(emp.salaryCents || 0, bookCurrency)}
                         <div>
                           <HourlyPayCell employee={emp} canWrite={canWrite} />
+                          <EmployeeLabelsCell employee={emp} canWrite={canWrite} />
                         </div>
                       </>
                     </div>
