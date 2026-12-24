@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-24 · Rows scanned: 2802 · Open: 367 (source-stated P0–P2: 18, unrated: 329, backlog P3: 20) · Decided: 1 · Done: 926 · Duplicates merged: 415
+Generated: 2026-12-24 · Rows scanned: 2810 · Open: 374 (source-stated P0–P2: 25, unrated: 329, backlog P3: 20) · Decided: 1 · Done: 927 · Duplicates merged: 415
 
 ## How to read this
 
@@ -35,31 +35,31 @@ Generated: 2026-12-24 · Rows scanned: 2802 · Open: 367 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 150 | listed and unticked in the source file |
+| Still open in its source | 157 | listed and unticked in the source file |
 | In progress | 113 | started, not finished ([~]) |
 | Waiting for an owner | 31 | questions/decisions that need the owner first |
 | Needs re-verification | 4 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 69 | parked on purpose ([P]) |
-| **Total open** | **367** | sum of the rows above |
+| **Total open** | **374** | sum of the rows above |
 
-Severity coverage of those 367: **329 carry no severity** (no source states a grade — the check pass assigns it), 18 are source-graded P0–P2, 20 are P3 backlog.
+Severity coverage of those 374: **329 carry no severity** (no source states a grade — the check pass assigns it), 25 are source-graded P0–P2, 20 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 0 of 0 open rows that cite code have been read (so far): 0 still open in the code, 0 fixed in code (close candidates), 0 unclear; 0 cited rows not yet read. The other 367 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 0 of 0 open rows that cite code have been read (so far): 0 still open in the code, 0 fixed in code (close candidates), 0 unclear; 0 cited rows not yet read. The other 374 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the files that share these IDs, so they stay separate instead of merging by guess. Add the files to mergeIds in docs/open-registry-overrides.json once the identity is confirmed.
 
 | Severity | Open |
 |---|---|
 | P0 | 0 |
-| P1 | 11 |
-| P2 | 7 |
+| P1 | 16 |
+| P2 | 9 |
 | P3 | 20 |
 | unrated | 329 |
 
 | Owner | Open |
 |---|---|
-| AI #1 | 150 |
-| unassigned | 80 |
+| AI #1 | 149 |
+| unassigned | 88 |
 | AI #3 | 71 |
 | Owner | 31 |
 | AI #4 | 11 |
@@ -73,10 +73,10 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | in-progress | 113 |
 | needs-owner | 31 |
 | needs-verification | 4 |
-| open | 150 |
+| open | 157 |
 | parked | 69 |
 
-## Open — source-stated P0–P2 (18) — work these first
+## Open — source-stated P0–P2 (25) — work these first
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -87,13 +87,20 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | OPEN-043 | P1 | unassigned | in-progress | P1.8 (OPEN-043) Record starting counts by area and control type: total controls, shared vs custom, native file inputs, unclassified clickable elements, selected controls, approved exceptions, and confirmed visual defects | GitHub #1333 (P1.8) | no code cited | GitHub #1333:0 · source ID P1.8 · #1457, #1465 |
 | OPEN-044 | P1 | unassigned | in-progress | P1.9 (OPEN-044) Migrate mechanically safe repeated controls by area in batches: Sales/Purchases, Banking/Reconciliation, Journal/Accounts, Reports/Settings, Inbox/Documents/Support, Payroll/Inventory/Assets/Projects, oth | GitHub #1333 (P1.9) | no code cited | GitHub #1333:0 · source ID P1.9 · #1457, #1465 |
 | OPEN-046 | P1 | unassigned | open | P1.11 (OPEN-046) Verify shared primitives do not introduce unnecessary bundle growth, duplicate libraries, repeated queries or slower screens. Reuse existing lazy loading and performance budgets; no arbitrary budget incr | GitHub #1333 (P1.11) | no code cited | GitHub #1333:0 · source ID P1.11 |
+| OPEN-3573 | P1 | unassigned | open | (high) Bank. Statements imported twice, overlapping and out of order; one line for several invoices; part payments; fees; transfers between currencies; matches undone. After every step the bank balance, what is still unm | GitHub #1659 | no code cited | GitHub #1659:0 |
+| OPEN-3574 | P1 | unassigned | open | (high) Closing. Months and the year closed, opened again, corrected and closed again, for the whole group and for one company, while others go on working. A closed month never changes, and the year-end entry is right aft | GitHub #1659 | no code cited | GitHub #1659:0 |
+| OPEN-3575 | P1 | unassigned | open | (high) The group. Each company's reports plus what is taken out between them give the group's report, with the 70% share, for every month, in each currency. | GitHub #1659 | no code cited | GitHub #1659:0 |
+| OPEN-3576 | P1 | unassigned | open | (high) Currencies. Rates that move, payments at another day's rate, month-end revaluation done twice and undone. Yen and dinar are exact, and every difference is in the exchange account. | GitHub #1659 | no code cited | GitHub #1659:0 |
+| OPEN-3577 | P1 | unassigned | open | (high) Several people at once. Two people pay the same bill, edit the same invoice, close the month while a third posts, and press the button twice. Nothing is counted twice or lost, and the one who is late gets a clear  | GitHub #1659 | no code cited | GitHub #1659:0 |
+| OPEN-3578 | P1 | unassigned | open | (high) Backup. In the middle of a play the books are backed up and restored into new books. Every report is the same, and the play goes on in the restored books. | GitHub #1659 | no code cited | GitHub #1659:0 |
 | OPEN-3524 | P1 | AI #1 | open | HARD-2 (High) · The chat may read only the aging report, and a profit and loss that is let through arrives empty (`LIVE_REPORTS` in `src/server/services/agentOperations.ts`, `shapeAgentToolResult`). The owner said yes on | docs/TRACKER.md (HARD-2) | no code cited | docs/TRACKER.md:74 · source ID HARD-2 · #1613 |
-| OPEN-3552 | P1 | AI #1 | open | HARD-8 (High) · One command before a push that finds what turns CI red and says what to do (`npm run ready`), and one that refreshes the security lists (`npm run pins`). Of 92 red jobs looked at, it finds 60 before the p | docs/TRACKER.md (HARD-8) | no code cited | docs/TRACKER.md:85 · source ID HARD-8 · #1623 |
 | OPEN-3553 | P1 | AI #1 | open | HARD-9 (High) · Each kind of entry a service posts says how it is undone, and a test fails for a new kind that does not say it. Undoing only the entry of a pay run, a write-off, a spread bill or an asset left its record  | docs/TRACKER.md (HARD-9) | no code cited | docs/TRACKER.md:86 · source ID HARD-9 · #1627, #1621 |
 | OPEN-3554 | P1 | AI #1 | open | HARD-10 (High) · What settles a document or a credit (payment, credit, refund, write-off, advance) is worked out in five services, each with its own rounding, labels and choice of accounts. Every audit since 20 December  | docs/TRACKER.md (HARD-10) | no code cited | docs/TRACKER.md:87 · source ID HARD-10 · #1319, #1627, #1621 |
 | OPEN-3466 | P2 | unassigned | in-progress | ANY-5 (medium) · Flo's test questions cover them too. Today all 104 are about one small company, with no question about a branch, stock or a group of companies (`scripts/eval/cases.ts`). Partly fixed in #1592 (16dab0637) | GitHub #1319 (ANY-5) | no code cited | GitHub #1319:0 · source ID ANY-5 · #1592 · GitHub #1319 closed |
 | OPEN-162 | P2 | unassigned | in-progress | P2.1 (OPEN-162) Inventory actual user-facing features from APP_TABS, report/settings registries, module definitions, help, existing screen actions and command metadata. Include enabled/disabled module status, roles, busi | GitHub #1333 (P2.1) | no code cited | GitHub #1333:0 · source ID P2.1 |
 | OPEN-163 | P2 | unassigned | in-progress | P2.2 (OPEN-163) Establish a shared customer-facing feature catalog derived from existing registries (no divergent source of truth). Every entry has stable ID, English/Hebrew names, synonyms, user-language description, bu | GitHub #1333 (P2.2) | no code cited | GitHub #1333:0 · source ID P2.2 |
+| OPEN-3579 | P2 | unassigned | open | (medium) Reports agree with each other. Balance sheet, profit and loss, cash flow, trial balance, open invoices and bills, the overview and the downloads show the same figure for the same thing, for any dates and filters | GitHub #1659 | no code cited | GitHub #1659:0 |
+| OPEN-3580 | P2 | unassigned | open | (medium) A long run. A command that plays for as many minutes as asked, and a short play (under one minute) in the normal tests. | GitHub #1659 | no code cited | GitHub #1659:0 |
 | OPEN-3555 | P2 | AI #1 | open | HARD-11 (Medium) · The screens and services that change most have no room left under the 800 lines a file may have (`Sales.tsx` 799, `estimates.ts` 799, `ReconciliationView.tsx` 787, `Purchases.tsx` 788, `BillModal.tsx`  | docs/TRACKER.md (HARD-11) | no code cited | docs/TRACKER.md:88 · source ID HARD-11 |
 | OPEN-3572 | P2 | AI #1 | open | TAX-2027-CHECK (Medium) Early in January 2027, check the tax tables that end on 31 Dec 2026 again: the US mileage rate for 2027 (not published yet on 21 Dec; `standard-mileage-rates` on irs.gov), the VAT return tables of | docs/TRACKER.md (TAX-2027) | no code cited | docs/TRACKER.md:668 · source ID TAX-2027 · #1639 |
 | OPEN-320 | P2 | AI #6 | open | #1327-b [P2] `src/server/db/pg/sandboxHousekeeping.ts:22` and `assistantTurnExecution.ts:101`: execution | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:108 · #1327 |
@@ -1229,7 +1236,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 …and 236 more groups (see `--json`).
 
-## Done (926) — kept for audit, not counted as open
+## Done (927) — kept for audit, not counted as open
 
 | ID | Sev | Owner | Title | Source | Evidence |
 |---|---|---|---|---|---|
@@ -1294,6 +1301,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-065 | P1 | AI #4 | sql-trusted-server-exemption supabase/migrations/20261115000000_document_commands_server_only.sql:34 — lf_guard | docs/BUG_PATTERNS.md | docs/BUG_PATTERNS.md:226 · supabase/migrations/20261115000000_document_commands_server_only.sql:34 |
 | OPEN-066 | P1 | AI #4 | sql-trusted-server-exemption supabase/migrations/20261202010000_reapply_1094_rule_fixes.sql:24 — lf_guard | docs/BUG_PATTERNS.md | docs/BUG_PATTERNS.md:228 · supabase/migrations/20261202010000_reapply_1094_rule_fixes.sql:24 |
 | OPEN-3523 | P1 | AI #1 | HARD-1 (High) · The chat's shortcut answered with every expense when it did not recognise the account: "How much did rent cost us this year?" gave 520,416.50, the rent was 39,825.00. fixed in #1592 (16dab0637). | docs/TRACKER.md (HARD-1) | docs/TRACKER.md:73 · source ID HARD-1 · #1592 |
+| OPEN-3552 | P1 | AI #1 | HARD-8 (High) · One command before a push that finds what turns CI red and says what to do (`npm run ready`), and one that refreshes the security lists (`npm run pins`). Of 92 red jobs looked at, it finds 60 before the p | docs/TRACKER.md (HARD-8) | docs/TRACKER.md:85 · source ID HARD-8 · #1623, #1623 |
 | OPEN-067 | P1 | AI #1 | FLO-8 Drafted changes are accepted or removed inside the chat (high-risk ones asked twice), no trip to the drafts screen. — fixed in #1075; 22 Dec check (AI #1): `FloDraftSteps.tsx` | docs/TRACKER.md (FLO-8) | docs/TRACKER.md:648 · source ID FLO-8 · #1075 |
 | OPEN-3149 | P1 | AI #6 | #1327-a [P1] `src/components/intelligence/assistantText.ts:233`: live and sandbox `TURN_UNCERTAIN` both map to · fixed in #1388 (6582c8d6d) | docs/coordination/AI-6.md | docs/coordination/AI-6.md:105 · #1327, #1388 |
 | OPEN-069 | P2 | AI #4 | PR-001: Streamlined Sales Tax member list is wrong (Medium) — fixed in #1094 | FINDINGS.md (PR-001) | FINDINGS.md:104 · source ID PR-001 · #1094 · src/lib/tax/usExemptionCertificates.ts:95-98 · code check FAILED: src/lib/tax/usExemptionCertificates.ts:95 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) · also GitHub #1081:0 |
@@ -1432,8 +1440,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-202 | P2 | AI #4 | silent-catch src/stores/useSavedViewsStore.ts:213 — (anonymous) | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage only, useSavedViewsStore.ts:213 |
 | OPEN-203 | P2 | AI #4 | silent-catch src/stores/useSavedViewsStore.ts:236 — (anonymous) | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage pattern, same as :213, useSavedViewsStore.ts:236 |
 | OPEN-204 | P2 | AI #4 | silent-catch src/stores/useSavedViewsStore.ts:248 — (anonymous) | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage pattern, useSavedViewsStore.ts:248 |
-| OPEN-205 | P2 | AI #4 | silent-catch src/stores/useSavedViewsStore.ts:262 — (anonymous) | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage pattern, useSavedViewsStore.ts:262 |
-| … | | | 726 more done rows (see `--json`) | | |
+| … | | | 727 more done rows (see `--json`) | | |
 
 ## Frozen audit history (1093 rows across 85 files) — pinned to old code, not live truth
 
@@ -2541,7 +2548,7 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 
 | Source file | Open rows |
 |---|---|
-| docs/TRACKER.md | 149 |
+| docs/TRACKER.md | 148 |
 | docs/coordination/AI-3.md | 45 |
 | docs/FOR_YOU.md | 28 |
 | docs/TODO_2.md | 26 |
@@ -2551,6 +2558,7 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | GitHub #1470 | 10 |
 | docs/coordination/AI-4.md | 10 |
 | docs/coordination/AI-7.md | 9 |
+| GitHub #1659 | 8 |
 | docs/coordination/AI-6.md | 7 |
 | docs/coordination/AI-2.md | 6 |
 | GitHub #1477 | 5 |
@@ -2571,4 +2579,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-9.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-24T15:42:37.106Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-24T16:10:59.369Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
