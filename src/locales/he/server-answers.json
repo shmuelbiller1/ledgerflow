@@ -1466,6 +1466,7 @@
   "cogsRecognitionService.inventoryCogsRecordedSuccessfully": "עלות המכר של המלאי נרשמה",
   "cogsStockService.costGoodsSoldEntryNeedsInventoryitemid": "פקודת עלות המכר צריכה inventoryItemId וכמות חיובית",
   "cogsStockService.goodsReturnedEntryNeedsItemInvoice": "פקודת סחורה שהוחזרה צריכה את הפריט, את שורת החשבונית וכמות חיובית",
+  "cogsStockService.itemRemovedBackOnList": "הפריט {id} הוסר בעבר. המלאי שלו השתנה, ולכן הוא שוב ברשימת המלאי",
   "cogsStockService.stockComesBillsEntryAsList": "מלאי נכנס רק בפקודה של חשבון ספק, כרשימה של שורות הפריטים שלו",
   "cogsStockService.itemLineBillNeedsItemPositive": "כל שורת פריט בחשבון ספק צריכה את הפריט, כמות חיובית ואת הערך שלה ביחידות משנה שלמות",
   "cogsStockService.stockGoesBackVendorVendorCredits": "מלאי חוזר לספק רק בפקודה של זיכוי מספק, כרשימה של השורות שלו",

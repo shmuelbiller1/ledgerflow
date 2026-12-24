@@ -1466,6 +1466,7 @@
   "cogsRecognitionService.inventoryCogsRecordedSuccessfully": "Inventory COGS recorded successfully",
   "cogsStockService.costGoodsSoldEntryNeedsInventoryitemid": "A cost of goods sold entry needs inventoryItemId and a positive quantity",
   "cogsStockService.goodsReturnedEntryNeedsItemInvoice": "A goods-returned entry needs the item, the invoice line and a positive quantity",
+  "cogsStockService.itemRemovedBackOnList": "The item {id} had been removed. Its stock changed, so it is on the Inventory list again",
   "cogsStockService.stockComesBillsEntryAsList": "Stock comes in only on a bill's entry, as a list of its item lines",
   "cogsStockService.itemLineBillNeedsItemPositive": "Each item line of a bill needs the item, a positive quantity and its value in whole cents",
   "cogsStockService.stockGoesBackVendorVendorCredits": "Stock goes back to a vendor only on a vendor credit's entry, as a list of its lines",
