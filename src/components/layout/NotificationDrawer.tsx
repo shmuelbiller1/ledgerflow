@@ -18,6 +18,7 @@ import { groupNotificationsByType } from '../../lib/feedbackTriage';
 import type { AppNotification } from '../../types';
 import { layoutWords } from '../../locales/areas/layout';
 import { useArea } from '../../locales/useArea';
+import { serverAnswer } from '../../locales/serverAnswer';
 
 /**
  * The bell's panel: the signed-in person's notifications (live, from the server), mark read,
@@ -247,10 +248,10 @@ export default function NotificationDrawer() {
                             <span className="p-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] shrink-0"><KindIcon kind={n.kind} /></span>
                             <span className="flex-1 min-w-0">
                               <span className="flex items-center justify-between gap-2">
-                                <span className="text-xs font-bold truncate">{n.title}</span>
+                                <span className="text-xs font-bold truncate">{serverAnswer(n.title)}</span>
                                 {!n.read && <span className="w-2 h-2 rounded-full bg-[var(--brass)] shrink-0" aria-label={t('notificationDrawer.unread3')} />}
                               </span>
-                              <span className="block text-xs text-[var(--muted)] mt-1 leading-relaxed">{n.message}</span>
+                              <span className="block text-xs text-[var(--muted)] mt-1 leading-relaxed">{serverAnswer(n.message)}</span>
                             </span>
                           </div>
                         </button>
@@ -265,10 +266,10 @@ export default function NotificationDrawer() {
                         <span className="p-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] shrink-0"><KindIcon kind={n.kind} /></span>
                         <span className="flex-1 min-w-0">
                           <span className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-bold truncate">{n.title}</span>
+                            <span className="text-xs font-bold truncate">{serverAnswer(n.title)}</span>
                             {!n.read && <span className="w-2 h-2 rounded-full bg-[var(--brass)] shrink-0" aria-label={t('notificationDrawer.unread3')} />}
                           </span>
-                          <span className="block text-xs text-[var(--muted)] mt-1 leading-relaxed">{n.message}</span>
+                          <span className="block text-xs text-[var(--muted)] mt-1 leading-relaxed">{serverAnswer(n.message)}</span>
                           <span className="mt-2 flex items-center justify-between text-xs text-[var(--muted)]">
                             <span>{formatDistanceToNow(new Date(n.createdAt), { addSuffix: true })}</span>
                             {n.linkTab && <span className="font-bold flex items-center gap-0.5">{t('notificationDrawer.view')} <ArrowRight size={10} aria-hidden="true" className="rtl:rotate-180" /></span>}

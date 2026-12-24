@@ -1,4 +1,5 @@
 import { refusalsRows } from '../locales/both/refusals';
+import { serverWords } from '../locales/serverAnswer';
 import { describeError, errorMessage, type DescribedError } from './errorRemedies';
 import type { UiLanguage } from './i18n/uiLanguage';
 
@@ -52,7 +53,7 @@ const PAYMENT_REFUSALS: ReadonlyArray<{ match: RegExp; en: DescribedError; he: D
 ];
 
 export function describePaymentRefusal(error: unknown, language: UiLanguage): DescribedError {
-  const message = errorMessage(error);
+  const message = serverWords(errorMessage(error));
   // Specific refusals win even if the message contains an internal identifier such as 'offline'.
   const result = PAYMENT_REFUSALS.find(({ match }) => match.test(message));
   return result ? { ...result[language] } : describeError(error, 'create', language);

@@ -28,6 +28,7 @@ import { saveChartAccount } from '../../lib/recordWrites';
 import { closeWords } from '../../locales/areas/close';
 import { useArea } from '../../locales/useArea';
 import { monthTitle } from '../../lib/monthTitle';
+import { serverWords } from '../../locales/serverAnswer';
 
 /**
  * Save one month's workpaper on the account. Until the database change is applied the guard
@@ -38,7 +39,7 @@ async function saveWorkpaper(account: ChartAccount, next: ChartAccount): Promise
     await saveChartAccount(account.workspaceId, { id: account.id, workpapers: (next.workpapers || {}) as Record<string, Record<string, unknown>> });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    if (/not allowed on chartAccounts/.test(message)) {
+    if (/not allowed on chartAccounts/.test(serverWords(message))) {
       throw new Error(closeWords.t('workpapersPanel.workspaceDatabaseHasNotBeen'), { cause: err });
     }
     throw err instanceof Error ? err : new Error(message);

@@ -26,6 +26,7 @@ import { settingsImportWords } from '../../../locales/areas/settings-import';
 import { useArea } from '../../../locales/useArea';
 import { fillNodes } from '../../../locales/fillNodes';
 import { openBooksCurrency } from '../../../lib/currencyMinorUnits';
+import { serverAnswer } from '../../../locales/serverAnswer';
 
 interface RestoreFile { name: string; text: string }
 
@@ -253,7 +254,7 @@ function BackupExportSettingsBody({ workspaceId, identity, canRestore }: {
       if (isObject(attachments) && Array.isArray(attachments.missing)) {
         setUnmatchedAttachments(attachments.missing.length);
       }
-      toast.success(typeof result.message === 'string' ? result.message : t('backupExportSettings.workspaceRestored'));
+      toast.success(serverAnswer(result.message) || t('backupExportSettings.workspaceRestored'));
     } catch (error) {
       if (isCurrent()) {
         // The request might have committed even when the answer was lost. Never suggest a blind retry.

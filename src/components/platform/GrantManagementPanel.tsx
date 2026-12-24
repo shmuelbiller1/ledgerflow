@@ -5,6 +5,7 @@ import { fetchWithAuth } from './SystemCommandCenterShared';
 import { adminWords } from '../../locales/areas/admin';
 import { useArea } from '../../locales/useArea';
 import { screenLocale } from '../../lib/monthTitle';
+import { serverAnswer } from '../../locales/serverAnswer';
 
 const PLATFORM_GRANTS_ENDPOINT = '/api/v1/admin/platform-grants';
 const ADMIN_USERS_ENDPOINT = '/api/v1/admin/users';
@@ -170,7 +171,7 @@ export function GrantManagementPanel() {
       const res = await fetchWithAuth(`${PLATFORM_GRANTS_ENDPOINT}?${new URLSearchParams({ includeEnded: String(includeEnded) })}`);
       const data = await res.json().catch(() => ({}));
       if (!mountedRef.current || seq !== grantListSeq.current) return;
-      if (!res.ok) throw new Error(data?.message || adminWords.t('grantManagementPanel.couldNotLoadAccessGrants'));
+      if (!res.ok) throw new Error(serverAnswer(data?.message) || adminWords.t('grantManagementPanel.couldNotLoadAccessGrants'));
       if (Array.isArray(data?.data)) setGrants(data.data as PlatformGrantRow[]);
     } catch (err) {
       if (!mountedRef.current || seq !== grantListSeq.current) return;
@@ -186,7 +187,7 @@ export function GrantManagementPanel() {
       const res = await fetchWithAuth(`${ADMIN_USERS_ENDPOINT}?${new URLSearchParams({ role: 'admin' })}`);
       const data = await res.json().catch(() => ({}));
       if (!mountedRef.current || seq !== adminListSeq.current) return;
-      if (!res.ok) throw new Error(data?.message || adminWords.t('grantManagementPanel.couldNotLoadPlatformAdmins'));
+      if (!res.ok) throw new Error(serverAnswer(data?.message) || adminWords.t('grantManagementPanel.couldNotLoadPlatformAdmins'));
       if (Array.isArray(data?.users)) setAdmins(data.users as PlatformAdminRow[]);
     } catch (err) {
       if (!mountedRef.current || seq !== adminListSeq.current) return;
@@ -294,7 +295,7 @@ export function GrantManagementPanel() {
       });
       const data = await res.json().catch(() => ({}));
       if (!mountedRef.current || requestId !== previewSeq.current) return;
-      if (!res.ok) throw new Error(data?.message || t('grantManagementPanel.grantEffectCouldNotBe'));
+      if (!res.ok) throw new Error(serverAnswer(data?.message) || t('grantManagementPanel.grantEffectCouldNotBe'));
       const result = (data?.data || null) as GrantPreviewResult | null;
       setPreview(result ? { key: previewKey, result } : null);
     } catch (err) {
@@ -338,7 +339,7 @@ export function GrantManagementPanel() {
       });
       const data = await res.json().catch(() => ({}));
       if (!mountedRef.current || requestId !== createSeq.current) return;
-      if (!res.ok) throw new Error(data?.message || t('grantManagementPanel.grantCouldNotBeCreated'));
+      if (!res.ok) throw new Error(serverAnswer(data?.message) || t('grantManagementPanel.grantCouldNotBeCreated'));
       clearOperationId('grant-create');
       const result = data.data || {};
       const names = (result.workspaces as { name: string }[] | undefined)?.map(w => w.name) ?? [];
@@ -386,7 +387,7 @@ export function GrantManagementPanel() {
       });
       const data = await res.json().catch(() => ({}));
       if (!mountedRef.current || requestId !== revokeSeq.current) return;
-      if (!res.ok) throw new Error(data?.message || t('grantManagementPanel.grantCouldNotBeRevoked'));
+      if (!res.ok) throw new Error(serverAnswer(data?.message) || t('grantManagementPanel.grantCouldNotBeRevoked'));
       clearOperationId(operationKey);
       const result = data.data || {};
       const names = (result.workspaces as { name: string }[] | undefined)?.map(w => w.name) ?? [];
@@ -433,7 +434,7 @@ export function GrantManagementPanel() {
       });
       const data = await res.json().catch(() => ({}));
       if (!mountedRef.current || requestId !== extendSeq.current) return;
-      if (!res.ok) throw new Error(data?.message || t('grantManagementPanel.grantCouldNotBeExtended'));
+      if (!res.ok) throw new Error(serverAnswer(data?.message) || t('grantManagementPanel.grantCouldNotBeExtended'));
       clearOperationId(operationKey);
       toast.success(t('grantManagementPanel.grantExtended', { email: grantBeingExtended.email }));
       setExtending(null);
@@ -471,8 +472,8 @@ export function GrantManagementPanel() {
       });
       const data = await res.json().catch(() => ({}));
       if (!mountedRef.current || requestId !== adminSeq.current) return;
-      if (!res.ok) throw new Error(data?.message || t('grantManagementPanel.platformAdminRightsCouldNot'));
-      if (data?.data?.madeAdmin !== true) throw new Error(data?.message || t('grantManagementPanel.platformAdminRightsCouldNot'));
+      if (!res.ok) throw new Error(serverAnswer(data?.message) || t('grantManagementPanel.platformAdminRightsCouldNot'));
+      if (data?.data?.madeAdmin !== true) throw new Error(serverAnswer(data?.message) || t('grantManagementPanel.platformAdminRightsCouldNot'));
       clearOperationId(operationKey);
       toast.success(t('grantManagementPanel.nowPlatformAdmin', { targetEmail }));
       setAdminEmail('');
@@ -501,9 +502,9 @@ export function GrantManagementPanel() {
       });
       const data = await res.json().catch(() => ({}));
       if (!mountedRef.current || requestId !== adminSeq.current) return;
-      if (!res.ok) throw new Error(data?.message || t('grantManagementPanel.adminRightsCouldNotBe'));
+      if (!res.ok) throw new Error(serverAnswer(data?.message) || t('grantManagementPanel.adminRightsCouldNotBe'));
       // res.ok alone is not enough (review P1): a revocation that did not commit is a failure.
-      if (data?.data?.removedAdmin !== true) throw new Error(data?.message || t('grantManagementPanel.adminRightsCouldNotBe'));
+      if (data?.data?.removedAdmin !== true) throw new Error(serverAnswer(data?.message) || t('grantManagementPanel.adminRightsCouldNotBe'));
       clearOperationId(operationKey);
       toast.success(t('grantManagementPanel.removedPlatformAdminRightsFrom', { trimmed }));
       await loadAdmins();

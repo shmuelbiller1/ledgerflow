@@ -24,6 +24,7 @@ import { doc, getDoc } from '../../lib/db/firestore';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { actionsWords } from '../../locales/areas/actions';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
+import { serverAnswer } from '../../locales/serverAnswer';
 
 /** One entry or a selection: add, change, void, reverse, duplicate, flag, bulk changes. (F-05, moved from useTransactionActions.) */
 /**
@@ -552,7 +553,7 @@ export function createEntryActions(ctx: ActionContext, posting: PostingHelpers, 
           const body = (error instanceof ServerCommandError ? error.body : null) as { error?: string; message?: string; currentTransaction?: Transaction } | null;
           const status = error instanceof ServerCommandError ? error.status : 0;
           if (status === 409 || body?.error === 'version_conflict') {
-            const err: TransactionConflictError = new Error(body?.message || actionsWords.t('entryActions.transactionWasModifiedAnotherUser'));
+            const err: TransactionConflictError = new Error(serverAnswer(body?.message) || actionsWords.t('entryActions.transactionWasModifiedAnotherUser'));
             err.isConflict = true;
             err.currentTransaction = body?.currentTransaction;
             throw err;

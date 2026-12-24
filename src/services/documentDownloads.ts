@@ -2,6 +2,7 @@ import { toast } from 'sonner';
 import { getIdToken } from '../firebase';
 import { PRINT_PAPER_STORAGE_KEY, isPrintPaper, type PrintPaper } from '../lib/printPaper';
 import { tradeWords } from '../locales/areas/trade-words';
+import { serverAnswer } from '../locales/serverAnswer';
 
 /**
  * H-11/H-12 (#1222): the paper these print on is the one the person chose for reports (A-218,
@@ -113,7 +114,7 @@ export async function downloadDocumentsZip(type: Exclude<PdfDocumentKind, 'state
   });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new Error(data.message || tradeWords.t('documentDownloads.pdfsCouldNotBeDownloaded'));
+    throw new Error(serverAnswer(data.message) || tradeWords.t('documentDownloads.pdfsCouldNotBeDownloaded'));
   }
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);

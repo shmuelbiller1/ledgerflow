@@ -15,6 +15,7 @@ import { BRAND_NAME } from '../../config/brand';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { publicPagesWords } from '../../locales/areas/public-pages';
 import { useArea } from '../../locales/useArea';
+import { serverAnswer } from '../../locales/serverAnswer';
 
 interface LineDraft { id: string; description: string; quantity: string; rate: string }
 
@@ -88,7 +89,7 @@ export default function FreeInvoiceMaker() {
           body: JSON.stringify(payload),
         });
         const data = await res.json().catch(() => ({})) as { token?: string; expiresAt?: string; error?: string };
-        if (!res.ok || typeof data.token !== 'string') throw new Error(data.error || t('freeInvoiceMaker.invoiceCouldNotBeSaved'));
+        if (!res.ok || typeof data.token !== 'string') throw new Error(serverAnswer(data.error) || t('freeInvoiceMaker.invoiceCouldNotBeSaved'));
         saved = { key, token: data.token, expiresAt: data.expiresAt || '' };
         serverRef.current = saved;
       }
@@ -96,7 +97,7 @@ export default function FreeInvoiceMaker() {
         const res = await fetch(`/api/v1/invoices/public/free/${encodeURIComponent(saved.token)}/pdf`);
         if (!res.ok) {
           const data = await res.json().catch(() => ({})) as { error?: string };
-          throw new Error(data.error || t('freeInvoiceMaker.pdfCouldNotBeMade'));
+          throw new Error(serverAnswer(data.error) || t('freeInvoiceMaker.pdfCouldNotBeMade'));
         }
         const blob = await res.blob();
         if (seq !== actionSeq.current) return;
@@ -117,7 +118,7 @@ export default function FreeInvoiceMaker() {
           body: '{}',
         });
         const data = await res.json().catch(() => ({})) as { error?: string; to?: string; warning?: string };
-        if (!res.ok) throw new Error(data.error || t('freeInvoiceMaker.emailCouldNotBeSent'));
+        if (!res.ok) throw new Error(serverAnswer(data.error) || t('freeInvoiceMaker.emailCouldNotBeSent'));
         if (seq !== actionSeq.current) return;
         setStatus(t('freeInvoiceMaker.invoiceEmailed', { to: data.to || customerEmail.trim(), value: data.warning ? ` ${data.warning}` : '' }));
       }

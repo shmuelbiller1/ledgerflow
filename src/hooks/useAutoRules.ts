@@ -15,6 +15,7 @@ import type { AutoRule, Transaction } from '../types';
 // aliased: this hook already destructures a `runCommand` (the named-command runner) from `useEntityOperations`
 import { commandErrorMessage, runCommand as sendRequest, writeWasAccepted, ServerCommandError } from '../lib/runCommand';
 import { actionsWords } from '../locales/areas/actions';
+import { serverAnswer } from '../locales/serverAnswer';
 
 /**
  * Saving automation rules (Settings → Rules, "Create rule" in the transaction list). Rules used to
@@ -256,7 +257,7 @@ export function useAutoRules() {
         if (!writeWasAccepted(error)) {
           const refusal = (error instanceof ServerCommandError ? error.body : null) as typeof body | null;
           if (refusal) body = refusal;
-          throw new Error(`${body.message || body.error || commandErrorMessage(error, uiLanguageNow())}${body.entryId ? ` (entry ${body.entryId})` : ''}`, { cause: error });
+          throw new Error(`${serverAnswer(body.message) || serverAnswer(body.error) || commandErrorMessage(error, uiLanguageNow())}${body.entryId ? ` (entry ${body.entryId})` : ''}`, { cause: error });
         }
       }
       if (!currentContext()) return 0;

@@ -10,6 +10,7 @@ import { inventoryAccountsOf } from '../../lib/inventoryAccounts';
 import { Labelled } from '../ui/Labelled';
 import { inventoryWords } from '../../locales/areas/inventory';
 import { useArea } from '../../locales/useArea';
+import { serverAnswer } from '../../locales/serverAnswer';
 
 interface CogsDialogProps {
   item: InventoryItem;
@@ -51,7 +52,7 @@ export default function CogsDialog({ item, workspaceId, accounts, currency, onCl
         method: 'POST',
         body: { workspaceId, itemId: item.id, quantitySold: quantity, inventoryAccountId: inventoryAcc.id, cogsAccountId: cogsAcc.id },
       });
-      if (data.error) throw new Error(data.error);
+      if (data.error) throw new Error(serverAnswer(data.error));
       toast.success(t('cogsDialog.recordedCostUnits', { quantity, amount: formatCurrency(data.totalCogsCents, currency) }));
       onClose();
     } catch (err) {

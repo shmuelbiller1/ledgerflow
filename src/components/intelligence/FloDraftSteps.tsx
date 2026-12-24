@@ -10,6 +10,7 @@ import { useUiLanguage } from '../../lib/i18n/useUiLanguage';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { intelligenceWords } from '../../locales/areas/intelligence';
 import { useArea } from '../../locales/useArea';
+import { serverAnswer } from '../../locales/serverAnswer';
 
 /**
  * Flo agent-first (#1067): the steps Flo drafted, accepted or removed right in the chat, so a person can work
@@ -123,7 +124,7 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, lock
       case 'high-risk': return t('High-risk: confirm separately');
       case 'dependency': return t('Depends on an earlier step that is not ready');
       case 'needs-recheck': return t('Books changed: recheck');
-      default: return entry.message;
+      default: return serverAnswer(entry.message);
     }
   };
   const ready = plan ? open.filter(s => categoryOf(s) === 'ready') : open.filter(s => s.state !== 'failed');

@@ -17,6 +17,7 @@ import { errorMessage } from './shared';
 import { csvMoneyForBook, downloadCsv } from '../../lib/csvExport';
 import { lineLabel } from '../../lib/canonicalLineDimensions';
 import { actionsWords } from '../../locales/areas/actions';
+import { serverAnswer } from '../../locales/serverAnswer';
 
 /** Workspace and period work: reset, year and month close, export, delete an account, recurring entries. (F-05, moved from useTransactionActions.) */
 const yearCloseOperationIds = new Map<string, string>();
@@ -176,7 +177,7 @@ export function createWorkspaceActions(ctx: ActionContext) {
       });
 
       useLedgerStore.getState().setLockDate(data.closingDate);
-      toast.success(data.message || actionsWords.t('workspaceActions.monthClosedSuccessfully'), { id: loader });
+      toast.success(serverAnswer(data.message) || actionsWords.t('workspaceActions.monthClosedSuccessfully'), { id: loader });
     } catch (error) {
       toast.error(errorMessage(error) || actionsWords.t('workspaceActions.monthEndCloseFailed'), { id: loader });
     } finally {

@@ -9,6 +9,7 @@
  */
 import { ENGLISH, HEBREW, UNKNOWN_EN, UNKNOWN_HE } from './errorRemediesCopy';
 import { remediesWords } from '../locales/both/remedies';
+import { serverWords } from '../locales/serverAnswer';
 import { describeRefusalCode, refusalCodeOf, refusalScopeOf } from './refusalCodes';
 
 export interface DescribedError { title: string; remedy: string }
@@ -69,7 +70,7 @@ const RULES: ReadonlyArray<{ id: ErrorRemedyRule; test: RegExp }> = [
 
 /** The rule a refusal matches, or `null` when none of the known causes explains it. */
 export function classifyError(error: unknown): ErrorRemedyRule | null {
-  const m = errorMessage(error).toLowerCase();
+  const m = serverWords(errorMessage(error)).toLowerCase();
   return RULES.find(rule => rule.test.test(m))?.id ?? null;
 }
 

@@ -8,6 +8,7 @@
 import { getIdToken } from '../firebase';
 import { runCommand, ServerCommandError, writeWasAccepted } from './runCommand';
 import { shellWords } from '../locales/areas/shell-words';
+import { serverAnswer } from '../locales/serverAnswer';
 
 export class StaleDocumentCommandContextError extends Error {
   constructor(options?: ErrorOptions) {
@@ -142,12 +143,12 @@ export class ServerCommandTransport implements CommandTransport {
           ) {
             this.hooks.onCreditLimitRefusal?.({
               docId: String(input.id || (isPlainRecord(input.invoice) ? input.invoice.id : '')),
-              message: String(details.error || answer.message || error.message || shellWords.t('commandTransport.customerCreditLimitWasExceeded')),
+              message: String(serverAnswer(details.error) || serverAnswer(answer.message) || error.message || shellWords.t('commandTransport.customerCreditLimitWasExceeded')),
               canOverride: details.canOverride === true,
             });
           }
           throw new Error(
-            String(answer.message || answer.error || error.message || shellWords.t('commandTransport.serverRejectedDocumentCommand')),
+            String(serverAnswer(answer.message) || serverAnswer(answer.error) || error.message || shellWords.t('commandTransport.serverRejectedDocumentCommand')),
             { cause: error },
           );
         }

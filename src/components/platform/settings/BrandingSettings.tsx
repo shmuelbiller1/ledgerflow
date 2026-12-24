@@ -13,6 +13,7 @@ import { runCommand } from '../../../lib/runCommand';
 import FileField from '../../ui/FileField';
 import { settingsWords } from '../../../locales/areas/settings';
 import { useArea } from '../../../locales/useArea';
+import { serverAnswer } from '../../../locales/serverAnswer';
 
 /**
  * Settings → Branding (Y-11…Y-14, Y-33, Y-34): logo, colour, address, footer and default terms for
@@ -46,7 +47,7 @@ async function previewBranding(workspaceId: string, branding: WorkspaceBranding)
 
 async function brandingPdfFailure(res: Response, fallback: string): Promise<string> {
   const body = await res.json().catch(() => ({}));
-  return body.message || fallback;
+  return serverAnswer(body.message) || fallback;
 }
 
 /** Workspace document branding settings editor (logo, color, address, footer, terms, and PDF preview). */

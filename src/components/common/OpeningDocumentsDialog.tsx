@@ -15,6 +15,7 @@ import { commandErrorMessage, runCommand, ServerCommandError } from '../../lib/r
 import { contactsWords } from '../../locales/areas/contacts';
 import { useArea } from '../../locales/useArea';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
+import { serverAnswer } from '../../locales/serverAnswer';
 /**
  * Opening invoices or bills (CA-08, on the EG-14 import): paste the unpaid invoices (bills) of the old system from a
  * spreadsheet — contact, number, date, due date, amount still owed — check them, and add them. The dialog makes no
@@ -30,7 +31,7 @@ async function callOpenItems(mode: 'preview' | 'confirm', body: { workspaceId: s
   // the server's own reason, which is what the dialog shows next to the rows it could not read.
   try {
     const json = await runCommand<ServerResult>({ path: `/api/v1/open-items/${mode}`, method: 'POST', body });
-    if (!json || json.status !== 'success') return { status: 'error', message: json?.message || contactsWords.t('openingDocumentsDialog.openItemsCouldNotBe'), rows: json?.rows || [] };
+    if (!json || json.status !== 'success') return { status: 'error', message: serverAnswer(json?.message) || contactsWords.t('openingDocumentsDialog.openItemsCouldNotBe'), rows: json?.rows || [] };
     return json;
   } catch (error) {
     // A refusal still carries the **rows**: this one says which line failed and why ("Already in the books for

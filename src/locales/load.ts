@@ -1,4 +1,5 @@
 import { BASE_LANGUAGE, type Language } from './config';
+import { serverAnswersReady } from './serverAnswer';
 import { areaText, chosenLanguage, definedAreas, onAreaDefined, registerAreaText, type TextTable } from './table';
 
 /**
@@ -50,6 +51,15 @@ export async function loadAreaText(language: Language, area: string): Promise<vo
   return task;
 }
 
+/** The server's answers come once the screen has settled, so the first refusal is already in the reader's language. */
+let answersAsked = false;
+function serverAnswersSoon(): void {
+  if (answersAsked || typeof window === 'undefined') return;
+  answersAsked = true;
+  const timer: { unref?: () => void } | number = setTimeout(() => void serverAnswersReady(), 3_000);
+  if (typeof timer === 'object') timer.unref?.(); // a test that has finished does not wait for it
+}
+
 /**
  * Fetches the chosen language's column for every area whose module is in the page, and for each one that arrives
  * later. A screen's own area is asked for by `useArea`; this is for the text nothing draws with a hook — a message a
@@ -58,6 +68,7 @@ export async function loadAreaText(language: Language, area: string): Promise<vo
 export function loadDefinedAreas(language: Language): void {
   if (language === BASE_LANGUAGE) return;
   for (const area of definedAreas()) void loadAreaText(language, area);
+  serverAnswersSoon();
 }
 
 onAreaDefined(area => { void loadAreaText(chosenLanguage(), area); });

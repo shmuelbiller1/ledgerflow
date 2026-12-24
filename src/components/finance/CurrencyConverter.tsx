@@ -8,6 +8,7 @@ import FxRevaluationPanel from './FxRevaluationPanel';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { financeWords } from '../../locales/areas/finance';
 import { useArea } from '../../locales/useArea';
+import { serverAnswer } from '../../locales/serverAnswer';
 
 interface CurrencyConverterProps {
   isOpen?: boolean;
@@ -39,7 +40,7 @@ export default function CurrencyConverter({ isOpen, onClose }: CurrencyConverter
         });
         if (cancelled) return;
         if (data.rates) { setExchangeRates(data.rates); setRatesError(''); }
-        else { setExchangeRates({}); setRatesError(data.error || financeWords.t('currencyConverter.exchangeRatesNotAvailableRight')); }
+        else { setExchangeRates({}); setRatesError(serverAnswer(data.error) || financeWords.t('currencyConverter.exchangeRatesNotAvailableRight')); }
       } catch {
         if (!cancelled) { setExchangeRates({}); setRatesError(financeWords.t('currencyConverter.exchangeRatesNotAvailableRight')); }
       }

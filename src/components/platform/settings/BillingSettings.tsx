@@ -13,6 +13,7 @@ import { inBackground } from '../../../lib/inBackground';
 import { settingsAccessWords } from '../../../locales/areas/settings-access';
 import { useArea } from '../../../locales/useArea';
 import { fillNodes } from '../../../locales/fillNodes';
+import { serverAnswer } from '../../../locales/serverAnswer';
 
 type BillingStatus = { plan?: string; paymentStatus?: string | null; hasSubscription?: boolean; checkoutReady?: boolean; planEndsAt?: string | null; effectivePlan?: string; planSource?: string; effectiveGrantExpiresAt?: string | null };
 
@@ -65,7 +66,7 @@ export default function BillingSettings() {
               toast.success(settingsAccessWords.t('billingSettings.subscriptionPaymentSuccessfullyProcessedThank'));
               await fetchStatus();
             } else {
-              toast.error(settingsAccessWords.t('billingSettings.subscriptionCouldNotBeVerified'), { description: data.message });
+              toast.error(settingsAccessWords.t('billingSettings.subscriptionCouldNotBeVerified'), { description: serverAnswer(data.message) });
               await fetchStatus();
             }
           } catch (e) {
@@ -106,7 +107,7 @@ export default function BillingSettings() {
         toast.dismiss(toastId);
         window.location.assign(data.url);
       } else {
-        throw new Error(data.message || t('billingSettings.failedCreateCheckoutSession'));
+        throw new Error(serverAnswer(data.message) || t('billingSettings.failedCreateCheckoutSession'));
       }
     } catch (e) {
       toast.dismiss(toastId);
@@ -127,7 +128,7 @@ export default function BillingSettings() {
         toast.dismiss(toastId);
         window.location.assign(data.url);
       } else {
-        throw new Error(data.message || t('billingSettings.customerPortalUnavailable'));
+        throw new Error(serverAnswer(data.message) || t('billingSettings.customerPortalUnavailable'));
       }
     } catch (e) {
       toast.dismiss(toastId);

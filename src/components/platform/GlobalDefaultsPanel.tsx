@@ -14,6 +14,7 @@ import { fetchWithAuth, errorMessage } from './SystemCommandCenterShared';
 import { Labelled } from '../ui/Labelled';
 import { adminWords } from '../../locales/areas/admin';
 import { useArea } from '../../locales/useArea';
+import { serverAnswer } from '../../locales/serverAnswer';
 
 interface DefaultFields {
   concurrentUserLimit?: number;
@@ -91,7 +92,7 @@ export function GlobalDefaultsPanel() {
       });
       const data = (await res.json().catch(() => ({}))) as Preview & { status?: string; message?: string };
       if (seq !== previewSeq.current) return;
-      if (!res.ok || data?.status !== 'success') throw new Error(data?.message || words('globalDefaultsPanel.previewUnavailable'));
+      if (!res.ok || data?.status !== 'success') throw new Error(serverAnswer(data?.message) || words('globalDefaultsPanel.previewUnavailable'));
       setPreview(data);
       setSelected(new Set(data.workspaces.filter(w => w.diffs.length > 0).map(w => w.id)));
     } catch (err) {
@@ -139,7 +140,7 @@ export function GlobalDefaultsPanel() {
       });
       const data = await res.json().catch(() => ({}));
       if (seq !== applySeq.current) return;
-      if (!res.ok || data?.status !== 'success') throw new Error(data?.message || words('globalDefaultsPanel.applyFailed'));
+      if (!res.ok || data?.status !== 'success') throw new Error(serverAnswer(data?.message) || words('globalDefaultsPanel.applyFailed'));
       const result: ApplyOutcome = { updated: data.data?.updated ?? [], skipped: data.data?.skipped ?? [] };
       applyOperation.current = { payload: '', id: '' };
       setOutcome(result);

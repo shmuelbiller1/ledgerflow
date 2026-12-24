@@ -13,6 +13,7 @@ import { useVisibilityPolling } from '../../hooks/useVisibilityPolling';
 import { AdminUser, TenantTelemetry, TelemetryLog, CommandCenterTelemetry, errorMessage, fetchWithAuth } from './SystemCommandCenterShared';
 import { adminWords } from '../../locales/areas/admin';
 import { useArea } from '../../locales/useArea';
+import { serverAnswer } from '../../locales/serverAnswer';
 // Workspace telemetry is sampled and includes derived balances. It is not a safe write snapshot.
 const WORKSPACE_POLICY_WRITES_AVAILABLE = false;
 
@@ -153,7 +154,7 @@ function useSystemCommandCenterModel() {
           await fetchTelemetry();
           setEditingWorkspace(open => (open?.id === editingWorkspace.id ? null : open));
         } else {
-          throw new Error(data.message || t('systemCommandCenter.failedUpdateWorkspacePolicies'));
+          throw new Error(serverAnswer(data.message) || t('systemCommandCenter.failedUpdateWorkspacePolicies'));
         }
       } else {
          throw new Error(t('systemCommandCenter.administrativeDatabaseReturnedNonSuccess'));
@@ -284,7 +285,7 @@ function useSystemCommandCenterModel() {
 
       if (!res.ok) {
         const data = await res.json();
-        throw new Error(data.message || t('systemCommandCenter.failedUpdateUser'));
+        throw new Error(serverAnswer(data.message) || t('systemCommandCenter.failedUpdateUser'));
       }
 
       toast.success(t('systemCommandCenter.userUpdatedSuccessfully'));
@@ -325,7 +326,7 @@ function useSystemCommandCenterModel() {
       });
       const data = await res.json();
       if (!res.ok || !data || data.status !== 'success') {
-        throw new Error(data?.message || t('systemCommandCenter.suspensionReturnedHttp', { status: res.status }));
+        throw new Error(serverAnswer(data?.message) || t('systemCommandCenter.suspensionReturnedHttp', { status: res.status }));
       }
       // A newer suspend/reactivate started while this one was in flight: drop the stale tail.
       if (requestId !== suspendSeq.current) return false;
@@ -356,7 +357,7 @@ function useSystemCommandCenterModel() {
       });
       const data = await res.json();
       if (!res.ok || !data || data.status !== 'success') {
-        throw new Error(data?.message || t('systemCommandCenter.reactivationReturnedHttp', { status: res.status }));
+        throw new Error(serverAnswer(data?.message) || t('systemCommandCenter.reactivationReturnedHttp', { status: res.status }));
       }
       if (requestId !== suspendSeq.current) return false;
       const result = data.data || {};
@@ -392,7 +393,7 @@ function useSystemCommandCenterModel() {
           setGlobalConfig(now => (now === globalConfig ? updatedConfig : now));
           toast.success(t('systemCommandCenter.globalPricingUpdated'));
         } else {
-          throw new Error(data.message || t('systemCommandCenter.failedUpdateGlobalPricingFormulas'));
+          throw new Error(serverAnswer(data.message) || t('systemCommandCenter.failedUpdateGlobalPricingFormulas'));
         }
       } else {
         throw new Error(t('systemCommandCenter.serverReturnedNonSuccessResponse'));

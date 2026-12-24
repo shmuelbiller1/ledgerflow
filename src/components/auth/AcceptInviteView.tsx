@@ -12,6 +12,7 @@ import { BRAND_NAME } from '../../config/brand';
 import { signInWords } from '../../locales/areas/sign-in';
 import { useArea } from '../../locales/useArea';
 import { fillNodes } from '../../locales/fillNodes';
+import { serverAnswer } from '../../locales/serverAnswer';
 interface AcceptInviteViewProps {
   token?: string;
   onSuccess?: () => void;
@@ -51,7 +52,7 @@ export const AcceptInviteView: React.FC<AcceptInviteViewProps> = ({ token: initi
         if (data.status === 'success' && data.invite) {
           setInviteDetails(data.invite);
         } else {
-          setError(data.message || signInWords.t('acceptInviteView.invalidExpiredInviteToken'));
+          setError(serverAnswer(data.message) || signInWords.t('acceptInviteView.invalidExpiredInviteToken'));
         }
       } catch (err) {
         // the refusal is the invite being expired or already used; show what the server said
@@ -95,7 +96,7 @@ export const AcceptInviteView: React.FC<AcceptInviteViewProps> = ({ token: initi
           else if (setActiveTab) setActiveTab('executive-overview' as unknown as string);
         }, 1200);
       } else {
-        toast.error(t('acceptInviteView.failedAcceptInvite'), { description: data.message || t('acceptInviteView.errorOccurred') });
+        toast.error(t('acceptInviteView.failedAcceptInvite'), { description: serverAnswer(data.message) || t('acceptInviteView.errorOccurred') });
       }
     } catch (err) {
       toast.error(t('acceptInviteView.acceptanceError'), { description: (err as Error).message });

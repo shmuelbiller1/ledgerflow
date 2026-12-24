@@ -26,6 +26,7 @@ import { translateScreenString } from '../../lib/i18n/screenTranslations';
 import BankLineDetailsExport from './BankLineDetailsExport';
 import { bankingWords } from '../../locales/areas/banking';
 import { useArea } from '../../locales/useArea';
+import { serverAnswer } from '../../locales/serverAnswer';
 
 const BANKING_COLLECTIONS = ['accounts', 'bankLines', 'transactions'] as const;
 
@@ -98,10 +99,10 @@ export default function Banking() {
       if (ok && (data.success || (busy > 0 && Number(data.synced) > 0))) {
         toast.success(t('banking.synchronizedBankFeed', { accountName }));
       } else if (ok && busy === 0) {
-        toast.info(data.message || t('banking.bankFeedSyncedNoNew'));
+        toast.info(serverAnswer(data.message) || t('banking.bankFeedSyncedNoNew'));
       } else if (!ok) {
         // a busy-only answer is a 200 and already said "try again" above; only a failed request is an error (Codex on #455)
-        toast.error(t('banking.bankFeedError', { error: data.error || data.message || t('banking.failedSyncInstitution') }));
+        toast.error(t('banking.bankFeedError', { error: serverAnswer(data.error) || serverAnswer(data.message) || t('banking.failedSyncInstitution') }));
       }
     } catch (err) {
       if (useAuthStore.getState().currentWorkspaceId !== workspaceId) return;

@@ -4,6 +4,7 @@ import type { AuditLog, WorkspaceInvite } from '../types';
 import type { WorkspaceRole } from './useCurrentRole';
 import { runCommand } from '../lib/runCommand';
 import { actionsWords } from '../locales/areas/actions';
+import { serverAnswer } from '../locales/serverAnswer';
 
 interface TeamResponse {
   status?: string;
@@ -54,7 +55,7 @@ export function useTeamRequests(workspaceId: string) {
       });
       if (!isCurrent()) throw new Error(actionsWords.t('useTeamRequests.workspaceChanged'));
       // this route answers `{ status: 'success' }` and a 200 with anything else is still a refusal
-      if (data.status !== 'success') throw new Error(data.message || data.error || actionsWords.t('useTeamRequests.serverRefusedTeamRequest'));
+      if (data.status !== 'success') throw new Error(serverAnswer(data.message) || serverAnswer(data.error) || actionsWords.t('useTeamRequests.serverRefusedTeamRequest'));
       return data;
     } finally {
       if (ownerOnly) { busy.current = false; if (isCurrent()) setSaving(false); }

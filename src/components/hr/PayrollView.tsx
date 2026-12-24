@@ -44,6 +44,7 @@ import { peopleWords } from '../../locales/areas/people-words';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
+import { serverWords } from '../../locales/serverAnswer';
 
 const PayrollViewContent: React.FC = () => {
   const t = useArea(hrWords);
@@ -312,7 +313,7 @@ const PayrollViewContent: React.FC = () => {
         // a 409 here is not a failure: it is the server saying a pay run for this date is already
         // posted or waiting, and asking whether a second one is really wanted. That question keeps
         // its own wording, so it is caught before the generic message.
-        if (err instanceof ServerCommandError && err.status === 409 && !again && /already (posted|waiting)/.test(err.message)) {
+        if (err instanceof ServerCommandError && err.status === 409 && !again && /already (posted|waiting)/.test(serverWords(err.message))) {
           if (window.confirm(needsApproval ? t('payrollView.prepareAnotherPayRun', { reason: err.message, runPayDate }) : t('payrollView.postAnotherPayRun', { reason: err.message, runPayDate }))) { setPosting(false); await handlePostPayRunToLedger(true); }
           return;
         }

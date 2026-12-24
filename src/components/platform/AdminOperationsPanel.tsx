@@ -11,6 +11,7 @@ import { Labelled } from '../ui/Labelled';
 import ExpandableSection from '../ui/ExpandableSection';
 import { adminWords } from '../../locales/areas/admin';
 import { useArea } from '../../locales/useArea';
+import { serverAnswer } from '../../locales/serverAnswer';
 
 const BASE = '/api/v1/admin/operations';
 const RESET_CONFIRMATION = 'RESET TEST ENVIRONMENT';
@@ -59,7 +60,7 @@ async function api<T>(path: string, init: RequestInit = {}): Promise<{ ok: boole
   const res = await fetchWithAuth(`${BASE}${path}`, { ...init, headers: { 'Content-Type': 'application/json' } });
   let body: Record<string, unknown> = {};
   try { body = await res.json() as Record<string, unknown>; } catch { /* intentional: an empty or non-JSON error body is handled from the status below */ }
-  if (!res.ok) return { ok: false, status: res.status, error: typeof body.message === 'string' ? body.message : typeof body.error === 'string' ? body.error : adminWords.t('adminOperationsPanel.requestFailed', { status: res.status }) };
+  if (!res.ok) return { ok: false, status: res.status, error: serverAnswer(body.message) || serverAnswer(body.error) || adminWords.t('adminOperationsPanel.requestFailed', { status: res.status }) };
   return { ok: true, status: res.status, data: body.data as T };
 }
 

@@ -9,6 +9,7 @@ import { BRAND_NAME } from '../../config/brand';
 import { runCommand, ServerCommandError } from '../../lib/runCommand';
 import { publicPagesWords } from '../../locales/areas/public-pages';
 import { useArea } from '../../locales/useArea';
+import { serverAnswer } from '../../locales/serverAnswer';
 /** The invoice as the public link returns it, with what is still due. */
 /** `payOnline`: the business connected its own Stripe account, so this invoice can be paid online (fail closed). */
 /** What the server sends for a pay link; it always names the currency (publicInvoiceRoutes). */
@@ -60,7 +61,7 @@ export default function PublicInvoicePage() {
       if (data.url) {
         window.location.href = data.url;
       } else {
-        toast.error(data.error || t('publicInvoicePage.failedInitiatePayment'));
+        toast.error(serverAnswer(data.error) || t('publicInvoicePage.failedInitiatePayment'));
         setIsPaying(false);
       }
     } catch (err) {

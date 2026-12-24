@@ -13,6 +13,7 @@ import { RowTable } from '../ui/RowTable';
 import { fetchWithAuth, errorMessage } from './SystemCommandCenterShared';
 import { adminWords } from '../../locales/areas/admin';
 import { useArea } from '../../locales/useArea';
+import { serverAnswer } from '../../locales/serverAnswer';
 
 interface Tenant { id: string; name: string }
 interface GrantRow {
@@ -60,7 +61,7 @@ export function WorkspaceDetailPanel({ tenants }: { tenants: Tenant[] }) {
       .then(({ ok, data }) => {
         if (!active) return;
         if (!ok || data?.status !== 'success' || !data.workspace) {
-          setView({ id: selectedId, detail: null, error: data?.message || adminWords.t('workspaceDetailPanel.workspaceDetailUnavailable') });
+          setView({ id: selectedId, detail: null, error: serverAnswer(data?.message) || adminWords.t('workspaceDetailPanel.workspaceDetailUnavailable') });
           return;
         }
         setView({ id: selectedId, detail: { ...data.workspace, grants: data.grants ?? [] }, error: null });

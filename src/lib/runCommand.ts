@@ -14,6 +14,7 @@
 import { startupWords } from '../locales/areas/startup';
 import { remediesRows } from '../locales/both/remedies';
 import { remediesWords } from '../locales/areas/remedies';
+import { serverAnswer, serverAnswersReady, serverWords } from '../locales/serverAnswer';
 import { getIdToken } from '../firebase';
 
 /** A refusal or a failure, with the status and the server's own words where it gave any. */
@@ -105,6 +106,7 @@ async function fetchCommandResponse(request: Omit<CommandRequest<unknown>, 'pars
     // a refusal's body is sometimes not JSON at all (an HTML error page from a proxy); the status
     // is the part that matters, so read the body best-effort
     const refusal = await res.json().catch(() => ({}));
+    await serverAnswersReady();
     throw new ServerCommandError(res.status, refusalMessage(refusal, res.status), refusal, false, res.headers?.get?.('Retry-After'), requestIdOf(res, refusal));
   }
   return res;
@@ -252,7 +254,7 @@ function refusalMessage(raw: unknown, status: number): string {
     const body = raw as Record<string, unknown>;
     for (const key of ['message', 'error']) {
       const value = body[key];
-      if (typeof value === 'string' && value.trim()) return value;
+      if (typeof value === 'string' && value.trim()) return serverAnswer(value);
     }
   }
   return startupWords.t('runCommand.serverAnswered', { status });
@@ -318,9 +320,9 @@ export function commandErrorMessage(error: unknown, language: 'en' | 'he' = 'en'
       const keyCode = refusalCodeOf(error);
       const keyRefusal = keyCode === 'PERSON_ONLY' || keyCode === 'WORKSPACE_SCOPE' ? describeRefusalCode(keyCode, error.message, language) : null;
       if (keyRefusal) return `${keyRefusal.title}. ${keyRefusal.remedy}`;
-      const known = AUTH_REFUSALS.get(error.message);
+      const known = AUTH_REFUSALS.get(serverWords(error.message));
       if (known) return known[language];
-      return SERVER_403_IS_MORE_SPECIFIC.test(error.message) ? error.message : words.role;
+      return SERVER_403_IS_MORE_SPECIFIC.test(serverWords(error.message)) ? error.message : words.role;
     }
     // N-3: a coded refusal says what happened and what to do
     const coded = describeRefusalCode(refusalCodeOf(error), error.message, language, refusalScopeOf(error));
