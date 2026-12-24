@@ -27,7 +27,7 @@ know whether a business has one. The use-tax report now has a tick box, "Stock i
 
 **What it is.** In the first-run setup a person tells how the business works and can add files. Flo proposes the labels, the accounts, what goes where and rules for bank lines. They answer its questions and accept. Each person gets 250 AI points (25 cents) for this once, apart from the monthly points. Test results: `docs/eval/setup-2026-12-24.md`.
 
-**To turn it on** (it stays hidden until then), in Vercel → Settings → Environment Variables, then redeploy:
+**Turned on for the live site on 24 Dec** (your list; AI #1 filled it in and redeployed, you added the receipt key). Also set: the backup model is Luna instead of Terra, and DeepSeek at Arena reads the receipts with a key of its own. Use only made-up receipts until the privacy text names Arena. The two settings that turn the setup on:
 
 | Name | Value |
 |---|---|
