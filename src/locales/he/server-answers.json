@@ -2873,5 +2873,6 @@
   "aCheck.invalidIsoDate": "התאריך אינו תקין",
   "aCheck.invalidUrl": "הכתובת אינה תקינה",
   "aCheck.invalidUuid": "המזהה אינו תקין",
-  "aCheck.invalidNumberMultiple": "המספר חייב להיות כפולה של {step}"
+  "aCheck.invalidNumberMultiple": "המספר חייב להיות כפולה של {step}",
+  "dimensions.formerNameClosedMonthWarning": "אזהרה: השמירה נותנת לחברה אחרת את השם הקודם {formerNames} של חברה עם חודש סגור. רשומות מושפעות: {entries}; חודשים: {months}. יש לשלוח confirmFormerName: true כדי לשמור את השינוי"
 }
