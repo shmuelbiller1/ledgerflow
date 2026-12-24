@@ -139,7 +139,8 @@ export interface ReplayBooks { corrected: Map<string, number>; standard: Set<str
  * Like the posting, every move takes its value along (src/lib/averageCost.ts): the corrected one, or what is in the books
  * where nothing is corrected. So at the end the units on hand × the average is what the corrected books carry.
  */
-export function replay(moves: Move[], entries: Map<string, Entry>, fromDate: string, books: ReplayBooks = { corrected: new Map(), standard: new Set() }) {
+export function replay(moves: Move[], entries: Map<string, Entry>, fromDate: string, books?: ReplayBooks) {
+  const replayBooks = books ?? { corrected: new Map<string, number>(), standard: new Set<string>() };
   const byDate = [...moves].sort(compareMoves);
   const undoneLanded = new Set(moves.filter(m => m.kind === 'landed-cost' && m.correctsTxId).map(m => String(m.correctsTxId)));
   let qty = 0;
@@ -153,7 +154,7 @@ export function replay(moves: Move[], entries: Map<string, Entry>, fromDate: str
   for (const m of byDate) {
     const q = Number(m.quantity) || 0;
     const day = String(m.date).slice(0, 10);
-    if (m.kind === 'cost-repost' || books.undone?.has(String(m.transactionId || ''))) continue;
+    if (m.kind === 'cost-repost' || replayBooks.undone?.has(String(m.transactionId || ''))) continue;
     if (m.kind === 'revaluation') {
       // its entry revalued the quantity of that day at the old average: both may now be wrong
       if (day >= fromDate && !refuse) refuse = `it was revalued on ${day}, after the change: revalue it again instead`;
@@ -174,7 +175,7 @@ export function replay(moves: Move[], entries: Map<string, Entry>, fromDate: str
     const after = round6(qty + q);
     // M-21 step 2: a receipt under standard-cost posting carries its actual cost beside the standard value
     // it posted at; the replay's average keeps the actual basis (the books carry the stock at the standard)
-    let value = (Number(m.actualValueCents ?? m.valueCents) || 0) + (books.corrected.get(String(m.transactionId || '')) || 0);
+    let value = (Number(m.actualValueCents ?? m.valueCents) || 0) + (replayBooks.corrected.get(String(m.transactionId || '')) || 0);
     const entry = m.transactionId ? entries.get(m.transactionId) : undefined;
     const meta = (entry?.metadata || {}) as Record<string, unknown>;
     if (entry && m.kind === 'sale') {
@@ -225,7 +226,7 @@ export function replay(moves: Move[], entries: Map<string, Entry>, fromDate: str
       }
     }
     // a transfer moves nothing in or out; what was sold at a standard leaves the average (the actual cost) alone
-    if (!m.kind.startsWith('transfer-') && !books.standard.has(String(m.transactionId || ''))) cost = averageAfter(qty, cost, q, value);
+    if (!m.kind.startsWith('transfer-') && !replayBooks.standard.has(String(m.transactionId || ''))) cost = averageAfter(qty, cost, q, value);
     qty = after;
   }
   // `cost` stays in whole cents for callers and reports; the exact micro-cent average rides beside it
