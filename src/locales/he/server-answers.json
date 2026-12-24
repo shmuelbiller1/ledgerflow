@@ -2195,6 +2195,7 @@
   "testerCohortService.invalidUserWorkspaceId": "מזהה המשתמש או סביבת העבודה אינו תקין",
   "testerCohortService.typeConfirmReset": "יש להקליד \"{resetConfirmation}\" כדי לאשר את האיפוס",
   "testerCohortService.workspaceReset": "אי אפשר לאפס את סביבת העבודה הזו",
+  "timeBilling.timeBilledSinceVoided": "הזמן מיום {date} שבחשבונית הזו חויב או שונה מאז שבוטלה. יש להפיק חשבונית חדשה על מה שנותר.",
   "timeService.peopleWorkspaceLogTimeHere": "רק אנשים בסביבת העבודה הזו רושמים בה שעות",
   "timeService.entryMadeOpenAgain": "הרישום מ-{date} במצב {from}: אי אפשר לפתוח אותו שוב",
   "timeService.entryMade": "הרישום מ-{date} במצב {from}: אי אפשר להעביר אותו למצב {to}",
