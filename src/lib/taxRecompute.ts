@@ -40,7 +40,12 @@ export interface TaxDifference {
   /** Accounts the adjustment uses, taken from the document's entry when it has them. */
   taxAccount?: { id: string; name: string };
   offsetAccount?: { id: string; name: string };
+  /** The labels the document's own entry carries there, so the correction lands on the same company, project and so on. */
+  taxLabels?: Record<string, string>;
+  offsetLabels?: Record<string, string>;
 }
+
+const labelsOf = (line: TransactionLine | undefined) => (line?.dimensions && Object.keys(line.dimensions).length ? { ...line.dimensions } : undefined);
 
 /** A line's amount on the tax side: credits for an invoice's output tax, debits for a bill's input tax. */
 const taxSide = (kind: Kind, amount: number) => (kind === 'invoice' ? -amount : amount);
@@ -86,7 +91,9 @@ function check(
     if (expected === posted) continue;
     const tax = largestLine(taxLines)?.line;
     const offset = largestLine(lines.filter(x => OFFSET_LINE[kind].test(x.line.description || '')))?.line;
+    const offsetLabels = labelsOf(offset), taxLabels = labelsOf(tax) || offsetLabels;
     out.push({
+      ...(taxLabels ? { taxLabels } : {}), ...(offsetLabels ? { offsetLabels } : {}),
       kind, id: doc.id, number: doc.number || doc.id, party: doc.party,
       postedTaxCents: posted, expectedTaxCents: expected, differenceCents: expected - posted,
       taxAccount: tax ? { id: tax.accountId, name: tax.accountName || '' } : undefined,
@@ -158,8 +165,8 @@ export function taxAdjustmentEntry(
         expectedTaxCents: diff.expectedTaxCents,
       },
       lines: [
-        { accountId: tax.id, accountName: tax.name, amountCents: taxAmount, description },
-        { accountId: offset.id, accountName: offset.name, amountCents: -taxAmount, description },
+        { accountId: tax.id, accountName: tax.name, amountCents: taxAmount, description, ...(diff.taxLabels ? { dimensions: diff.taxLabels } : {}) },
+        { accountId: offset.id, accountName: offset.name, amountCents: -taxAmount, description, ...(diff.offsetLabels ? { dimensions: diff.offsetLabels } : {}) },
       ],
     },
   };
