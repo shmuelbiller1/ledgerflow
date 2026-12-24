@@ -125,5 +125,6 @@
   "txFilters.validationFailedLinesBalanceForeign": "",
   "dimensionUtils.individualSplitWeightAllocationsMust": "",
   "dimensionUtils.splitWeightsSumButMust": "",
-  "app.messages": ""
+  "app.messages": "",
+  "app.closeMessage": ""
 }
