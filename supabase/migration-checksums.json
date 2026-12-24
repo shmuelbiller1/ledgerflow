@@ -127,7 +127,8 @@
     "20261223040000_workspace_scheduled_work.sql",
     "20261223050000_dimension_nodes_default_currency.sql",
     "20261223120000_workspace_business_types.sql",
-    "20261224010000_workspace_moved_currency.sql"
+    "20261224010000_workspace_moved_currency.sql",
+    "20261224040000_transaction_lines_one_label_truth.sql"
   ],
   "migrations": {
     "20260924190000_init.sql": "db3bde7a701f02f289ba73c814a27e3f39d690ad14c310c5ae4f9395a54c6754",
@@ -256,6 +257,7 @@
     "20261223040000_workspace_scheduled_work.sql": "4d1cd14f93242b5bdd13c71f22c85a42359c53ab31c830aba8152c990d79e41d",
     "20261223050000_dimension_nodes_default_currency.sql": "dcd8cea716e4a6c220a27d62253e261d12425abaf5dd1d28c886147014681bb0",
     "20261223120000_workspace_business_types.sql": "f4637e58a75991e9607c72609ed04706fb460d7e1655e3ad6ab9a0579629a5a6",
-    "20261224010000_workspace_moved_currency.sql": "620b1206312ca0da59404c71e41e25b50939c4e41cb7781e497538e1621b20cc"
+    "20261224010000_workspace_moved_currency.sql": "620b1206312ca0da59404c71e41e25b50939c4e41cb7781e497538e1621b20cc",
+    "20261224040000_transaction_lines_one_label_truth.sql": "5482078c12e0df3322d72a30891a8768f469347da2fd26ae88994c698a038c37"
   }
 }

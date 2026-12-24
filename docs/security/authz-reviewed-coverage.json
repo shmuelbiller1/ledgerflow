@@ -13752,7 +13752,7 @@
     },
     {
       "id": "command:src/server/commands/journalIntercompany.ts:journal.intercompany#1",
-      "fingerprint": "4750a87e36ffa56d3cca6376768c2ecbe2ea94cca38f8cfff248088c47807fc6",
+      "fingerprint": "3c8e5f4d649b7a3f963882e806b8e059b5e5454d650569dbdf2abe55cfcae52b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13776,7 +13776,7 @@
         "src/tests/security-sec6-money-integrity.test.ts"
       ],
       "assertions": "SEC-6 (FIN-02 + the queued implicit-key audit): a headerless retry of the same intercompany transfer REPLAYS the stored result (same transaction ids, one posting per book, `replayed: true`); the same content from another writer is 409 'already used by another user' (actor-scoped); a concurrent double-fire posts exactly one pair; distinct content posts normally (no false dedupe). SEC-6 (FIN-03): an actor who is a writer of the source but a stranger to the TARGET is 403 before any reservation, with neither book touched. IC1 (#1322): the clearing account is chosen per partner workspace and side; roles, target authorization and the in-transaction chart check are unchanged. IC1b: same caller and both-workspace writer checks; the commit now also tags a reused legacy clearing account in the two workspaces already authorised IC1b: same caller and both-workspace writer checks; the commit also tags a reused legacy clearing account in the two workspaces already authorised Review on #1428: sign-in no longer falls back to the provider when the attempt cap cannot be checked (stricter); the 503 carries a code; journal.intercompany reads intercompany entries of the two workspaces it already authorized, and tags a legacy account only on matching history. No authorization change. Re-reviewed for #1493 per-world period locks: source fingerprint changed, policy/roles/scope/details are unchanged, and the existing authorization assertions remain the applicable evidence; new #1493 tests cover per-world lock posting, batch update world checks and relock.",
-      "reviewedAtRevision": "1ba93d3f6522b649282392b8985dc2ccf9951586",
+      "reviewedAtRevision": "173bdbb4153ededb8cded6687fd8a1008639213d",
       "reviewedFingerprint": "4750a87e36ffa56d3cca6376768c2ecbe2ea94cca38f8cfff248088c47807fc6",
       "reviewedPolicy": "command-workspace"
     },

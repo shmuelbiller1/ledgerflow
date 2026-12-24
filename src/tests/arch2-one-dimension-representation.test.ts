@@ -1,6 +1,6 @@
 /**
- * ARCH-2: one dimension representation. Lines are stored with every label in their `dimensions` map and the
- * legacy fields (`class`, `location`, `project`, `department`) mirroring it. Old rows that only carry the
+ * ARCH-2: one dimension representation. Lines are stored with every label in their `dimensions` map, and without the
+ * legacy fields (`class`, `location`, `project`, `department`): step 3, one copy. Old rows that only carry the
  * legacy fields and new rows that only carry the map give the same report figures.
  */
 import assert from 'node:assert/strict';
@@ -17,15 +17,15 @@ const entry = (lines: TransactionLine[], id = 'tx'): Transaction => ({
 });
 
 describe('ARCH-2: the dimensions map is authoritative', () => {
-  test('a legacy-only line gains the map; the legacy fields stay as mirrors', () => {
+  test('a legacy-only line gains the map, and the legacy fields go', () => {
     const line = canonicalLineDimensions({ accountId: 'a', amountCents: 1, project: 'House 1', department: 'Ops' } as TransactionLine);
     assert.deepEqual(line.dimensions, { project: 'House 1', department: 'Ops' });
-    assert.equal(line.project, 'House 1');
+    assert.deepEqual(Object.keys(line).sort(), ['accountId', 'amountCents', 'dimensions']);
   });
 
-  test('when the two disagree the map wins and the legacy field is corrected to match', () => {
+  test('when the two disagree the map wins and the legacy field goes', () => {
     const line = canonicalLineDimensions({ accountId: 'a', amountCents: 1, project: 'Old', dimensions: { project: 'New' } } as TransactionLine);
-    assert.equal(line.project, 'New');
+    assert.equal('project' in line, false);
     assert.equal(line.dimensions?.project, 'New');
     assert.equal(getLineDimension(line, undefined, 'project'), 'New');
   });
@@ -33,7 +33,7 @@ describe('ARCH-2: the dimensions map is authoritative', () => {
   test('a line already canonical, or with no labels, is returned unchanged (same object)', () => {
     const plain = { accountId: 'a', amountCents: 1 } as TransactionLine;
     assert.equal(canonicalLineDimensions(plain), plain);
-    const ok = { accountId: 'a', amountCents: 1, project: 'P', dimensions: { project: 'P', fund: 'F' } } as TransactionLine;
+    const ok = { accountId: 'a', amountCents: 1, dimensions: { project: 'P', fund: 'F' } } as TransactionLine;
     assert.equal(canonicalLineDimensions(ok), ok);
     const e = entry([plain]);
     assert.equal(canonicalEntryDimensions(e), e);
@@ -42,6 +42,7 @@ describe('ARCH-2: the dimensions map is authoritative', () => {
   test('"Unassigned" and blank legacy values do not become labels', () => {
     const line = canonicalLineDimensions({ accountId: 'a', amountCents: 1, project: 'Unassigned', department: '  ' } as TransactionLine);
     assert.equal(line.dimensions, undefined);
+    assert.deepEqual(Object.keys(line).sort(), ['accountId', 'amountCents']);
   });
 
   test('the ledger door stores canonical lines', () => {

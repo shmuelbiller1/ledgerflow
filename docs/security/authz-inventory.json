@@ -14242,7 +14242,7 @@
       "kind": "command",
       "operation": "journal.intercompany",
       "source": "src/server/commands/journalIntercompany.ts",
-      "fingerprint": "4750a87e36ffa56d3cca6376768c2ecbe2ea94cca38f8cfff248088c47807fc6",
+      "fingerprint": "3c8e5f4d649b7a3f963882e806b8e059b5e5454d650569dbdf2abe55cfcae52b",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -32929,6 +32929,19 @@
       "source": "supabase/migrations/20261222210000_vendor_bank_details_view_only.sql",
       "operation": "private.lf_vendor_directory_data",
       "fingerprint": "bca43817453baea9e5ffd9daa4c685ceeff0979ec8cee571c66a225cce19d2de",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261224040000_transaction_lines_one_label_truth.sql:public.lf_extract_transaction_lines_in#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261224040000_transaction_lines_one_label_truth.sql",
+      "operation": "public.lf_extract_transaction_lines_in",
+      "fingerprint": "0c42d5be707972dd8b7336803fc0617659e1a2a28371a60c05058d83bff033ca",
       "policy": "sql-unreviewed",
       "details": {
         "securityDefiner": false,

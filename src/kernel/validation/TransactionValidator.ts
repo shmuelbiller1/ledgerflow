@@ -1,3 +1,4 @@
+import { canonicalLineDimensions } from '../../lib/canonicalLineDimensions';
 import { isDeepStrictEqual } from 'node:util';
 import { Transaction, type DimensionDefinition } from '../../types';
 import { DoubleEntryValidator, PostingInputError } from './DoubleEntryValidator';
@@ -37,13 +38,10 @@ function isExactReversalOf(tx: Transaction, original: Transaction): boolean {
     if (Number.isSafeInteger(orig.baseAmountCents)) {
       if (line.baseAmountCents !== -(orig.baseAmountCents as number)) return false;
     } else if (line.baseAmountCents !== orig.baseAmountCents) return false;
-    return isDeepStrictEqual(line.dimensions ?? {}, orig.dimensions ?? {})
+    // ARCH-2: a row saved with the older label fields and its reversal saved without them carry the same labels
+    return isDeepStrictEqual(canonicalLineDimensions(line).dimensions ?? {}, canonicalLineDimensions(orig).dimensions ?? {})
       && isDeepStrictEqual(line.tags ?? [], orig.tags ?? [])
-      && isDeepStrictEqual(line.splitAllocations ?? [], orig.splitAllocations ?? [])
-      && (line.project ?? undefined) === (orig.project ?? undefined)
-      && (line.department ?? undefined) === (orig.department ?? undefined)
-      && (line.location ?? undefined) === (orig.location ?? undefined)
-      && (line.class ?? undefined) === (orig.class ?? undefined);
+      && isDeepStrictEqual(line.splitAllocations ?? [], orig.splitAllocations ?? []);
   });
 }
 
