@@ -25,6 +25,8 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { Labelled } from '../ui/Labelled';
 import { reconcileWords } from '../../locales/areas/reconcile';
 import { useArea } from '../../locales/useArea';
+import { useOlderEntries } from '../../hooks/useOlderEntries';
+import { OlderEntriesNote } from '../common/OlderEntriesNote';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 /** What a finished reconciliation reports back (saved by the Ledger screen). */
@@ -63,7 +65,6 @@ function safeParseCents(val: string, currency: string): number {
 export default function ReconciliationWizard({ isOpen, onClose, accounts, onComplete, formatCurrency }: ReconciliationWizardProps) {
   const words = useArea(reconcileWords);
   const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(onClose, isOpen);
-  const transactions = useLedgerStore(state => state.transactions || []);
   const reconciliations = useLedgerStore(state => state.reconciliations || []);
   useLedgerCollections('reconciliations');
   
@@ -77,6 +78,11 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
 
   const account = useMemo(() => accounts.find(a => a.name === selectedAccount || a.id === selectedAccount), [accounts, selectedAccount]);
   
+  // a cheque of a closed year may clear in this one: the older entries of the account that are still open belong to the list
+  const accountId = account?.id || '';
+  const older = useOlderEntries(useMemo(() => (isOpen && accountId ? { kind: 'uncleared', id: accountId } : null), [isOpen, accountId]));
+  const transactions = older.entries;
+
   const lastReconciliation = useMemo(() => {
     if (!account) return null;
     const list = (reconciliations || []).filter(r => r.accountId === account.id || r.accountName === account.name);
@@ -327,6 +333,7 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
                       />
                     </div>
                   </div>
+                  <OlderEntriesNote read={older} className="m-4" />
                   <div className="divide-y divide-ledger-line/50 max-h-[400px] overflow-auto scrollbar-thin scrollbar-thumb-ledger-line">
                     {filteredTransactions.map(t => (
                       <button type="button"

@@ -707,6 +707,10 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/balances/older-entries"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/balances/profitability"
     },
     {
@@ -23239,6 +23243,25 @@
       "details": {
         "method": "GET",
         "pathExpression": "'/entry-years'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "allowMember"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get '/older-entries'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/balanceRoutes.ts",
+      "operation": "balanceRouter.get '/older-entries'",
+      "fingerprint": "9463bb59fa577bc864138d5cf9aa881799846248823242a6b808ff05a7537f80",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/older-entries'",
         "middleware": [],
         "guardCallCandidates": [
           "allowMember"

@@ -94,6 +94,7 @@ Never a filter: `workspaceId` (every route) and `_read` (cache bypass, on every 
 | GET `/transactions-by-reference` | `from`, `to` | period | accrual | activity | n/a | ⛔ refused |  |
 | GET `/general-ledger` | `from`, `to` | period | accrual | activity-and-balance | included | ⛔ refused |  |
 | GET `/entry-query` | `from`, `to`, `q`, `min`, `max`, `accounts` | period | accrual | activity | n/a | ⛔ refused |  |
+| GET `/older-entries` | `through`, `kind`, `id` | none | accrual | activity | n/a | ⛔ refused |  |
 | GET `/entry-years` | — | none | accrual | activity | n/a | ⛔ refused |  |
 
 - GET `/`: Per-account cents of every postable entry to asOf, without the accounts' own opening balances; byLabel=1 adds label → value → account, never a filter.
