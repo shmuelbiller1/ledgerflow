@@ -1,5 +1,6 @@
 import type { Bill, Invoice, Payment } from '../types';
 import { calculateAmountDue } from './documentMath';
+import { insightWords } from '../locales/areas/insight-words';
 
 /**
  * Strategy 6 — Plain-English Owner Advisor:
@@ -281,8 +282,8 @@ export function computeThirteenWeekTaxSafeRunway(input: {
 
   const plainEnglishHeadline =
     weeksUntilSpendableNegative !== null
-      ? `Heads up: after setting aside taxes, spendable cash dips below zero in Week ${weeksUntilSpendableNegative} (${lowestWeekStart}).`
-      : `Spendable cash stays positive across all 13 weeks after tax reserves (lowest point: Week ${lowestWeekNumber || 1}).`;
+      ? insightWords.t('ownerAdvisor.headsUpAfterSettingAside', { weeksUntilSpendableNegative, lowestWeekStart })
+      : insightWords.t('ownerAdvisor.spendableCashStaysPositiveAcross', { lowestWeekNumber: lowestWeekNumber || 1 });
 
   return {
     startDate: input.startDate,
@@ -376,17 +377,17 @@ export function evaluateHiringAffordability(input: {
 
   if (postHireLowestSpendableCashCents >= safetyBufferCents) {
     verdict = 'comfortable';
-    explanation = `Yes — hiring in Week ${chosenStart} keeps tax-safe spendable cash at or above your safety cushion across all 13 weeks.`;
+    explanation = insightWords.t('ownerAdvisor.yesHiringWeekKeepsTax', { chosenStart });
   } else if (postHireLowestSpendableCashCents >= 0) {
     verdict = 'tight_but_feasible';
     explanation = earliestSafeStartWeek
-      ? `Tight in Week ${chosenStart} (dips below your safety cushion, though still above $0). Waiting until Week ${earliestSafeStartWeek} keeps your full cushion intact.`
-      : `Spendable cash stays above $0, but dips below your recommended 4-week safety buffer during the next 13 weeks.`;
+      ? insightWords.t('ownerAdvisor.tightWeekDipsBelowYour', { chosenStart, earliestSafeStartWeek })
+      : insightWords.t('ownerAdvisor.spendableCashStaysAbove0');
   } else {
     verdict = 'wait_or_stage';
     explanation = earliestSafeStartWeek
-      ? `Starting in Week ${chosenStart} pushes tax-safe spendable cash negative. Delaying the start to Week ${earliestSafeStartWeek} avoids a cash shortfall.`
-      : `Not yet without new collections or financing — this hire pushes spendable cash below $0 within the 13-week window.`;
+      ? insightWords.t('ownerAdvisor.startingWeekPushesTaxSafe', { chosenStart, earliestSafeStartWeek })
+      : insightWords.t('ownerAdvisor.notYetWithoutNewCollections');
   }
 
   return {

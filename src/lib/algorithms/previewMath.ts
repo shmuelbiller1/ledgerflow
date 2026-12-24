@@ -1,14 +1,15 @@
 import type { AlgoInput, AlgoResult } from "./types";
+import { insightWords } from '../../locales/areas/insight-words';
 
 export const MAX_PREVIEW_CENTS = 1_000_000_000_000;
 export function numberInput(
   key: string,
-  label: string,
+  label: () => string,
   defaultValue: number,
   max = MAX_PREVIEW_CENTS,
   min = 0,
 ): AlgoInput {
-  return { kind: "number", key, label, min, max, step: 1, defaultValue };
+  return { kind: "number", key, get label() { return label(); }, min, max, step: 1, defaultValue };
 }
 export function integer(
   inputs: Record<string, unknown>,
@@ -24,20 +25,20 @@ export function integer(
     value < min ||
     value > max
   )
-    throw new Error(`${key} must be a whole number between ${min} and ${max}.`);
+    throw new Error(insightWords.t('previewMath.mustBeWholeNumberBetween', { key, min, max }));
   return value;
 }
 export function safeMinor(value: bigint): number {
   const result = Number(value);
   if (!Number.isSafeInteger(result))
-    throw new Error("The result exceeds the safe integer minor-unit range.");
+    throw new Error(insightWords.t('previewMath.resultExceedsSafeIntegerMinor'));
   return result;
 }
 /** Nonnegative rational values, rounded half up without floating-point money arithmetic. */
 export function roundRatio(numerator: bigint, denominator: bigint): number {
   if (numerator < 0n || denominator <= 0n)
     throw new Error(
-      "A nonnegative amount and a positive denominator are required.",
+      insightWords.t('previewMath.nonnegativeAmountPositiveDenominatorRequired'),
     );
   return safeMinor((numerator * 2n + denominator) / (2n * denominator));
 }
@@ -49,11 +50,11 @@ export function allocateMinor(total: number, weights: number[]): number[] {
     weights.some((w) => !Number.isSafeInteger(w) || w < 0)
   )
     throw new Error(
-      "Allocation requires nonnegative integer minor units and weights.",
+      insightWords.t('previewMath.allocationRequiresNonnegativeIntegerMinor'),
     );
   const sum = weights.reduce((s, w) => s + BigInt(w), 0n);
   if (sum === 0n)
-    throw new Error("At least one allocation weight must be above zero.");
+    throw new Error(insightWords.t('previewMath.leastOneAllocationWeightMust'));
   let last = weights.length - 1;
   while (weights[last] === 0) last--;
   let remaining = total;
@@ -77,7 +78,7 @@ export function guardedPreview(compute: () => AlgoResult): AlgoResult {
       insights: [
         error instanceof Error
           ? error.message
-          : "Unable to calculate this preview.",
+          : insightWords.t('previewMath.unableCalculatePreview'),
       ],
     };
   }

@@ -1,0 +1,17 @@
+{
+  "customerLifetimeValue.chooseValidReportEndDate": "בחרו תאריך סיום תקין לדוח.",
+  "customerLifetimeValue.lifespanMustBeWholeNumber": "אורך החיים חייב להיות מספר שלם של שנים בין 1 ל־20.",
+  "customerLifetimeValue.unknownCustomer": "לקוח לא ידוע ({customerId})",
+  "hourlyPay.employee": "עובד",
+  "hourlyPay.paidFromSamePersonsTime": "{groups} מקבלים שכר לפי שעות של אותו אדם, ולכן הוא ישולם פעמיים: בשכר, בחרו לפי השעות של מי משולם כל אחד מהם, והריצו את השכר שוב.",
+  "payrollEngine.countyNotRecordedEmployeeSo": "{countyName}: המחוז לא נרשם עבור העובד הזה, ולכן לא נכלל מס מחוזי",
+  "timeEntries.billableTimeNeedsItsCustomer": "לשעות לחיוב נדרש הלקוח שלהן",
+  "timeEntries.billableYesNo": "לחיוב: כן או לא",
+  "timeEntries.chooseCustomerProjectAgain": "בחרו שוב את הלקוח או את הפרויקט",
+  "timeEntries.chooseDay": "בחרו את היום",
+  "timeEntries.eachRateAmountHour0": "כל תעריף הוא סכום לשעה, 0 או יותר",
+  "timeEntries.howLongBetween1Minute": "כמה זמן: בין דקה אחת ל־24 שעות",
+  "timeEntries.rateAmountHour0More": "התעריף הוא סכום לשעה, 0 או יותר",
+  "timeEntries.ratesMustBeList": "התעריפים חייבים להיות רשימה",
+  "timeEntries.sayWhatWasDone2": "כתבו מה נעשה (2 עד {maxDescription} תווים)"
+}

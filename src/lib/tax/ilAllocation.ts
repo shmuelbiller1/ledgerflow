@@ -7,6 +7,7 @@
  */
 import { IL_VAT_STANDARD, rateOn, type DatedRate } from './ilVatRates';
 import { convertMinorUnits } from '../currencyMinorUnits';
+import { taxWords } from '../../locales/areas/tax-words';
 
 const ITA = 'https://www.gov.il/he/departments/topics/israel-invoices';
 
@@ -71,11 +72,11 @@ export function needsAllocationNumber(input: AllocationInput): boolean {
 
 /** Plain words for an assessment that is not `required` / `not-required`. */
 export function allocationOpenQuestion(a: AllocationAssessment): string | null {
-  if (a.reason === 'no-exchange-rate') return 'The exchange rate is not recorded yet, so whether this invoice needs an allocation number is unknown. Enter the rate before issuing it.';
-  if (a.reason === 'no-buyer-vat-number') return 'The buyer has no VAT (dealer) number recorded. If the buyer is a business, this invoice needs an allocation number: record the number or confirm the buyer is not a business.';
-  if (a.reason === 'mixed-tax') return 'Part of this invoice is not taxed at the standard rate. Whether it needs an allocation number may turn on the VAT amount rather than the net: check with an Israeli tax adviser.';
+  if (a.reason === 'no-exchange-rate') return taxWords.t('ilAllocation.exchangeRateNotRecordedYet');
+  if (a.reason === 'no-buyer-vat-number') return taxWords.t('ilAllocation.buyerHasNoVatDealer');
+  if (a.reason === 'mixed-tax') return taxWords.t('ilAllocation.partInvoiceNotTaxedStandard');
   return null;
 }
 
 /** An allocation number is 9 digits (the Tax Authority's confirmation number). */
-export const allocationNumberProblem = (value: string) => (/^\d{9}$/.test(value.trim()) ? null : 'An allocation number is 9 digits');
+export const allocationNumberProblem = (value: string) => (/^\d{9}$/.test(value.trim()) ? null : taxWords.t('ilAllocation.allocationNumber9Digits'));

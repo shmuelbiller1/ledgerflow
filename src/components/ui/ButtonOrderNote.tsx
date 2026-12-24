@@ -1,5 +1,7 @@
 import { RotateCcw } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { shellWords } from '../../locales/areas/shell-words';
+import { useArea } from '../../locales/useArea';
 
 interface ButtonOrderNoteProps {
   /** What the list is called, for the reset button's name ("Reset order of daily tools"). */
@@ -23,6 +25,7 @@ interface ButtonOrderNoteProps {
  * looks exactly as it did before rearranging existed.
  */
 export default function ButtonOrderNote({ listName, isCustom, onReset, status, storageError = false, compact = false, className }: ButtonOrderNoteProps) {
+  const t = useArea(shellWords);
   return (
     <>
       {/* aria-live without role="status": screens and their tests already own "the" status of a list */}
@@ -32,14 +35,14 @@ export default function ButtonOrderNote({ listName, isCustom, onReset, status, s
           <button
             type="button"
             onClick={onReset}
-            aria-label={`Reset order of ${listName}`}
-            title={`Put ${listName} back in the standard order`}
+            aria-label={t('buttonOrderNote.resetOrder', { listName })}
+            title={t('buttonOrderNote.putBackStandardOrder', { listName })}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-1 text-xs font-medium text-[var(--muted)] underline underline-offset-2 hover:text-[var(--text)]"
           >
             <RotateCcw aria-hidden="true" size={12} className="shrink-0" />
-            <span>Reset order</span>
+            <span>{t('buttonOrderNote.resetOrder2')}</span>
           </button>
-          {storageError && <p role="alert" className="break-words pb-1">This browser could not save the new order. It lasts until this page reloads.</p>}
+          {storageError && <p role="alert" className="break-words pb-1">{t('buttonOrderNote.browserCouldNotSaveNew')}</p>}
         </div>
       )}
     </>

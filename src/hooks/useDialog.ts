@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useId, useRef, useSyncExternalStore } from 'react';
 import { safeConfirm } from '../lib/utils';
+import { startupWords } from '../locales/areas/startup';
+import { useArea } from '../locales/useArea';
 
 const FOCUSABLE = 'summary:not([tabindex="-1"]), a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const FIELD = 'input:not([disabled]):not([type="hidden"]):not([type="file"]), select:not([disabled]), textarea:not([disabled])';
@@ -160,7 +162,7 @@ export function confirmUnsavedLeave(): boolean {
  */
 export function useUnsavedChangesGuard(
   dirty: boolean,
-  message = 'You have unsaved changes. Leave anyway?',
+  message = startupWords.t('useDialog.youHaveUnsavedChangesLeave'),
   active = true,
 ): void {
   useEffect(() => {
@@ -183,8 +185,9 @@ export function useUnsavedChangesGuard(
 }
 
 export function useGuardedClose(dirty: boolean, what: string, onClose: () => void, active = true): () => void {
+  const t = useArea(startupWords);
   useUnsavedChangesGuard(dirty, undefined, active);
   return () => {
-    if (!dirty || safeConfirm(`Discard your changes to this ${what}?`)) onClose();
+    if (!dirty || safeConfirm(t('useDialog.discardYourChanges', { what }))) onClose();
   };
 }

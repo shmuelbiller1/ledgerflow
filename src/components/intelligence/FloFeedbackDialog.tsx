@@ -6,6 +6,8 @@ import { runCommand } from '../../lib/runCommand';
 import { useGuardedClose } from '../../hooks/useUnsavedChangesGuard';
 import { useDialog } from '../../hooks/useDialog';
 import type { FloContentSharingPolicy } from '../../lib/floQuality/feedback';
+import { intelligenceWords } from '../../locales/areas/intelligence';
+import { useArea } from '../../locales/useArea';
 
 /**
  * FLO-Q Phase 2: the rating dialog.
@@ -75,6 +77,7 @@ const PREVIOUS_MESSAGES_MAX = 40;
 const PREVIOUS_MESSAGE_CHARS_MAX = 8000;
 
 export function FloFeedbackDialog({ workspaceId, executionId, rating, question, answer, previousMessages, accountingDetails, onClose, onSubmitted }: FloFeedbackDialogProps) {
+  const words = useArea(intelligenceWords);
   const t = useAssistantText();
   const language = useUiLanguage();
   const [chosen, setChosen] = useState<'up' | 'down'>(rating);
@@ -100,7 +103,7 @@ export function FloFeedbackDialog({ workspaceId, executionId, rating, question, 
   // A half-written report is a draft: leaving asks first, so the note and the ticked boxes are not lost.
   const dirty = !sent && (chosen !== rating || categories.length > 0 || note.trim().length > 0
     || share.questionAndAnswer || share.previousMessages || share.selectedAccountingDetails);
-  const close = useGuardedClose(dirty, 'report', onClose);
+  const close = useGuardedClose(dirty, words('floFeedbackDialog.report'), onClose);
   // The shared dialog lifecycle (src/components/AGENTS.md): named title, initial focus, trapped Tab, the
   // top dialog's Escape and restored focus. Escape goes through `close`, so a half-written report is never
   // thrown away by a keystroke.

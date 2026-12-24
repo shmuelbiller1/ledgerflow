@@ -11,6 +11,8 @@ import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 
 import type { SystemCommandCenterModel } from './SystemCommandCenter';
 import { BRAND_NAME } from '../../config/brand';
+import { adminWords } from '../../locales/areas/admin';
+import { useArea } from '../../locales/useArea';
 
 function baselinePolicyFormState(tenant: NonNullable<SystemCommandCenterModel['editingWorkspace']>) {
   return {
@@ -28,9 +30,10 @@ function baselinePolicyFormState(tenant: NonNullable<SystemCommandCenterModel['e
 }
 
 export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterModel }) {
+  const t = useArea(adminWords);
   const { overlay1DialogProps, overlay1TitleId, formId, editingWorkspace, setEditingWorkspace, savingWorkspace, activeFormTab, setActiveFormTab, formState, setFormState, handleSaveWorkspaceLimits } = model;
   const policyDirty = editingWorkspace ? JSON.stringify(formState) !== JSON.stringify(baselinePolicyFormState(editingWorkspace)) : false;
-  const requestClose = useGuardedClose(policyDirty, 'workspace policy', () => setEditingWorkspace(null), Boolean(editingWorkspace));
+  const requestClose = useGuardedClose(policyDirty, t('workspacePolicyDialog.workspacePolicy'), () => setEditingWorkspace(null), Boolean(editingWorkspace));
  const { dialogProps: guardedDialogProps } = useDialog(requestClose, Boolean(editingWorkspace));
  return (<AnimatePresence>
             {editingWorkspace && (
@@ -46,17 +49,17 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                   <div className="mb-4 flex justify-between items-start">
                     <div>
                       <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest bg-[var(--surface)] px-2 py-0.5 rounded-md">
-                        Institutional Supervisor Control
+                        {t('workspacePolicyDialog.institutionalSupervisorControl')}
                       </span>
-                      <h2 id={overlay1TitleId} className="text-2xl font-black text-[var(--text)] tracking-tight mt-1 truncate">Workspace Policy Editor</h2>
-                      <p className="text-[var(--muted)] font-mono text-xs font-bold uppercase mt-0.5 truncate">Workspace Hash: {editingWorkspace.id}</p>
+                      <h2 id={overlay1TitleId} className="text-2xl font-black text-[var(--text)] tracking-tight mt-1 truncate">{t('workspacePolicyDialog.workspacePolicyEditor')}</h2>
+                      <p className="text-[var(--muted)] font-mono text-xs font-bold uppercase mt-0.5 truncate">{t('workspacePolicyDialog.workspaceHash', { id: editingWorkspace.id })}</p>
                     </div>
                     <button
                       type="button"
                       onClick={requestClose}
                       className="text-[var(--muted)] hover:text-[var(--text)] font-bold text-xs px-3 py-1.5 bg-[var(--ink)] hover:bg-[var(--surface)] rounded-xl transition-all"
                     >
-                      CLOSE (ESC)
+                      {t('workspacePolicyDialog.closeEsc')}
                     </button>
                   </div>
 
@@ -72,7 +75,7 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                           : "text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--ink)]"
                       )}
                     >
-                      <Sparkles aria-hidden="true" size={12} /> Pricing & Plan
+                      <Sparkles aria-hidden="true" size={12} /> {t('workspacePolicyDialog.pricingPlan')}
                     </button>
                     <button
                       type="button"
@@ -84,7 +87,7 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                           : "text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--ink)]"
                       )}
                     >
-                      <Users aria-hidden="true" size={12} /> Access & Seats
+                      <Users aria-hidden="true" size={12} /> {t('workspacePolicyDialog.accessSeats')}
                     </button>
                     <button
                       type="button"
@@ -96,7 +99,7 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                           : "text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--ink)]"
                       )}
                     >
-                      <Gift aria-hidden="true" size={12} /> Grant Free Credits
+                      <Gift aria-hidden="true" size={12} /> {t('workspacePolicyDialog.grantFreeCredits')}
                     </button>
                     <button
                       type="button"
@@ -108,7 +111,7 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                           : "text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--ink)]"
                       )}
                     >
-                      <DollarSign aria-hidden="true" size={12} /> Monetization
+                      <DollarSign aria-hidden="true" size={12} /> {t('workspacePolicyDialog.monetization')}
                     </button>
                     <button
                       type="button"
@@ -120,7 +123,7 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                           : "text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--ink)]"
                       )}
                     >
-                      <Cpu aria-hidden="true" size={12} /> Rates & Keys
+                      <Cpu aria-hidden="true" size={12} /> {t('workspacePolicyDialog.ratesKeys')}
                     </button>
 
                   </div>
@@ -131,15 +134,15 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                     {activeFormTab === 'tier' && (
                       <div className="space-y-4">
                         <div>
-                          <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-1.5 ml-0.5" label="Assigned Plan Model">
+                          <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-1.5 ml-0.5" label={t('workspacePolicyDialog.assignedPlanModel')}>
                             <select
                               value={formState.plan}
                               onChange={(e) => setFormState(prev => ({ ...prev, plan: e.target.value }))}
                               className="input-field w-full h-11 bg-[var(--ink)] border border-[var(--line)] rounded-xl px-3 text-xs font-bold text-[var(--text)] focus:border-[var(--focus)] focus:ring-1 focus:ring-[var(--focus)] outline-none cursor-pointer transition-all"
                             >
-                              <option value="sandbox">Sandbox Tier (Capped default offline development)</option>
-                              <option value="growth">Growth Platform Tier (Professional Core Business - Paid)</option>
-                              <option value="enterprise">Enterprise VIP Tier (High-volume Dedicated Capacity - Paid Custom)</option>
+                              <option value="sandbox">{t('workspacePolicyDialog.sandboxTierCappedDefaultOffline')}</option>
+                              <option value="growth">{t('workspacePolicyDialog.growthPlatformTierProfessionalCore')}</option>
+                              <option value="enterprise">{t('workspacePolicyDialog.enterpriseVipTierHighVolume')}</option>
                             </select>
                           </Labelled>
                         </div>
@@ -151,10 +154,10 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                             formState.plan === 'sandbox' ? "bg-[var(--ink)] border-[var(--line)]" : "bg-[var(--surface)] border-[var(--line)] opacity-60"
                           )}>
                             <div className="flex justify-between items-center mb-1">
-                              <span className="text-xs font-black text-[var(--text)] uppercase tracking-tight">Sandbox / Free Tier</span>
-                              <span className="text-xs font-black uppercase text-[var(--muted)] bg-[var(--surface)] px-2 py-0.5 rounded-lg">$0.00 / mo</span>
+                              <span className="text-xs font-black text-[var(--text)] uppercase tracking-tight">{t('workspacePolicyDialog.sandboxFreeTier')}</span>
+                              <span className="text-xs font-black uppercase text-[var(--muted)] bg-[var(--surface)] px-2 py-0.5 rounded-lg">{t('workspacePolicyDialog.000Mo')}</span>
                             </div>
-                            <p className="text-xs text-[var(--muted)] font-medium lowercase first-letter:uppercase">Includes 100k standard compute units, 3 seat limit, normal query rates. Ideal for trial accounts.</p>
+                            <p className="text-xs text-[var(--muted)] font-medium lowercase first-letter:uppercase">{t('workspacePolicyDialog.includes100kStandardComputeUnits')}</p>
                           </div>
 
                           <div className={cn(
@@ -163,11 +166,11 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                           )}>
                             <div className="flex justify-between items-center mb-1">
                               <span className="text-xs font-black text-[var(--muted)] uppercase tracking-tight flex items-center gap-1">
-                                <Zap aria-hidden="true" size={10} /> Growth Business Plan
+                                <Zap aria-hidden="true" size={10} /> {t('workspacePolicyDialog.growthBusinessPlan')}
                               </span>
-                              <span className="text-xs font-black uppercase text-[var(--muted)] bg-[var(--pos)]/10 px-2 py-0.5 rounded-lg">${planFor('growth').monthlyUsd}.00 / mo</span>
+                              <span className="text-xs font-black uppercase text-[var(--muted)] bg-[var(--pos)]/10 px-2 py-0.5 rounded-lg">{t('workspacePolicyDialog.00Mo', { monthlyUsd: planFor('growth').monthlyUsd })}</span>
                             </div>
-                            <p className="text-xs text-[var(--muted)] font-medium lowercase first-letter:uppercase">Allocates 500k standard compute credits, up to 15 seat limits, and standard API capabilities.</p>
+                            <p className="text-xs text-[var(--muted)] font-medium lowercase first-letter:uppercase">{t('workspacePolicyDialog.allocates500kStandardComputeCredits')}</p>
                           </div>
 
                           <div className={cn(
@@ -176,11 +179,11 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                           )}>
                             <div className="flex justify-between items-center mb-1">
                               <span className="text-xs font-black text-[var(--brass-text)] uppercase tracking-tight flex items-center gap-1">
-                                <Building aria-hidden="true" size={10} /> Institutional Enterprise
+                                <Building aria-hidden="true" size={10} /> {t('workspacePolicyDialog.institutionalEnterprise')}
                               </span>
-                              <span className="text-xs font-black uppercase text-[var(--brass-text)] bg-[var(--brass-soft)] px-2 py-0.5 rounded-lg">Custom Quote</span>
+                              <span className="text-xs font-black uppercase text-[var(--brass-text)] bg-[var(--brass-soft)] px-2 py-0.5 rounded-lg">{t('workspacePolicyDialog.customQuote')}</span>
                             </div>
-                            <p className="text-xs text-[var(--muted)] font-medium lowercase first-letter:uppercase">Allocates custom credits (e.g. 5M+ credits), unlimited concurrent rate boundaries, VIP status.</p>
+                            <p className="text-xs text-[var(--muted)] font-medium lowercase first-letter:uppercase">{t('workspacePolicyDialog.allocatesCustomCreditsEG')}</p>
                           </div>
                         </div>
                       </div>
@@ -192,14 +195,14 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                         <div className="p-4 bg-[var(--ink)] rounded-xl border border-[var(--line)] flex items-center gap-3">
                           <Users aria-hidden="true" size={16} className="text-[var(--brass-text)]" />
                           <div>
-                            <p className="text-xs font-black text-[var(--text)]">Seat Limits & Operations</p>
-                            <p className="text-xs text-[var(--muted)]">Determine user access size per tenant. If seats count surpasses maximum limit, further user registration is blocked automatically.</p>
+                            <p className="text-xs font-black text-[var(--text)]">{t('workspacePolicyDialog.seatLimitsOperations')}</p>
+                            <p className="text-xs text-[var(--muted)]">{t('workspacePolicyDialog.determineUserAccessSizePer')}</p>
                           </div>
                         </div>
 
                         <div className="grid grid-cols-2 gap-4">
                           <div>
-                            <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-1.5 ml-0.5" label="Seat authorization (Max Seats)">
+                            <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-1.5 ml-0.5" label={t('workspacePolicyDialog.seatAuthorizationMaxSeats')}>
                               <input
                                 type="number"
                                 value={formState.maxSeats}
@@ -209,11 +212,11 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                                 className="input-field w-full h-11 bg-[var(--ink)] border border-[var(--line)] rounded-xl px-4 text-xs font-mono font-bold text-[var(--text)] focus:border-[var(--focus)] outline-none transition-all"
                               />
                             </Labelled>
-                            <p className="text-xs text-[var(--muted)] mt-1 uppercase font-bold tracking-wider leading-relaxed">Capped at 500 seats/tenant</p>
+                            <p className="text-xs text-[var(--muted)] mt-1 uppercase font-bold tracking-wider leading-relaxed">{t('workspacePolicyDialog.capped500SeatsTenant')}</p>
                           </div>
 
                           <div>
-                            <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-1.5 ml-0.5" label="Rate limit (Queries rate/min)">
+                            <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-1.5 ml-0.5" label={t('workspacePolicyDialog.rateLimitQueriesRateMin')}>
                               <input
                                 type="number"
                                 value={formState.concurrentUserLimit}
@@ -223,14 +226,14 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                                 className="input-field w-full h-11 bg-[var(--ink)] border border-[var(--line)] rounded-xl px-4 text-xs font-mono font-bold text-[var(--text)] focus:border-[var(--focus)] outline-none transition-all"
                               />
                             </Labelled>
-                            <p className="text-xs text-[var(--muted)] mt-1 uppercase font-bold tracking-wider leading-relaxed">Prevents endpoint throttling</p>
+                            <p className="text-xs text-[var(--muted)] mt-1 uppercase font-bold tracking-wider leading-relaxed">{t('workspacePolicyDialog.preventsEndpointThrottling')}</p>
                           </div>
                         </div>
 
                         {/* Lock / Suspense simulations */}
                         <div role="group" aria-labelledby={`${formId}-access-status`} className="pt-2">
                           <div id={`${formId}-access-status`} className="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-1.5 ml-0.5">
-                            Workspace Access Status
+                            {t('workspacePolicyDialog.workspaceAccessStatus')}
                           </div>
                           <div className="grid grid-cols-2 gap-3">
                             <button
@@ -240,7 +243,7 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                                 setFormState(prev => ({ ...prev, concurrentUserLimit: 60 }));
                               }}
                             >
-                              <ShieldCheck aria-hidden="true" size={12} /> Normal Access
+                              <ShieldCheck aria-hidden="true" size={12} /> {t('workspacePolicyDialog.normalAccess')}
                             </button>
                             <button
                               type="button"
@@ -250,7 +253,7 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                                 setFormState(prev => ({ ...prev, concurrentUserLimit: 0 }));
                               }}
                             >
-                              <AlertOctagon aria-hidden="true" size={12} /> Freeze Account
+                              <AlertOctagon aria-hidden="true" size={12} /> {t('workspacePolicyDialog.freezeAccount')}
                             </button>
                           </div>
                         </div>
@@ -263,13 +266,13 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                         <div className="p-4 bg-[var(--brass-soft)] rounded-xl border border-[var(--brass-line)] flex items-center gap-3">
                           <Gift aria-hidden="true" size={16} className="text-[var(--brass-text)]" />
                           <div>
-                            <p className="text-xs font-black text-[var(--text)]">Assign Free Promotional Allocations</p>
-                            <p className="text-xs text-[var(--muted)]">Inject computational balance credits for testing, marketing, or to reward long-term institutional customers with free credit balances.</p>
+                            <p className="text-xs font-black text-[var(--text)]">{t('workspacePolicyDialog.assignFreePromotionalAllocations')}</p>
+                            <p className="text-xs text-[var(--muted)]">{t('workspacePolicyDialog.injectComputationalBalanceCreditsTesting')}</p>
                           </div>
                         </div>
 
                         <div>
-                          <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-1.5 ml-0.5" label="Compute balance credits">
+                          <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-1.5 ml-0.5" label={t('workspacePolicyDialog.computeBalanceCredits')}>
                             <input
                               type="number"
                               value={formState.computeCreditBalance}
@@ -279,33 +282,33 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                               className="input-field w-full h-11 bg-[var(--ink)] border border-[var(--line)] rounded-xl px-4 text-xs font-mono font-bold text-[var(--text)] focus:border-[var(--focus)] outline-none transition-all"
                             />
                           </Labelled>
-                          <p className="text-xs text-[var(--muted)] mt-1 uppercase font-bold tracking-wider leading-relaxed">Required dynamically by rule classifying pipeline & algorithms on API routes</p>
+                          <p className="text-xs text-[var(--muted)] mt-1 uppercase font-bold tracking-wider leading-relaxed">{t('workspacePolicyDialog.requiredDynamicallyRuleClassifyingPipeline')}</p>
                         </div>
 
                         {/* Quick Inject Grant Credit triggers */}
                         <div className="pt-2">
-                          <span className="block text-xs font-black text-[var(--muted)] uppercase tracking-widest mb-2 ml-0.5">Quick Grant Presets (Click to Load)</span>
+                          <span className="block text-xs font-black text-[var(--muted)] uppercase tracking-widest mb-2 ml-0.5">{t('workspacePolicyDialog.quickGrantPresetsClickLoad')}</span>
                           <div className="grid grid-cols-3 gap-2">
                             <button
                               type="button"
                               onClick={() => setFormState(prev => ({ ...prev, computeCreditBalance: prev.computeCreditBalance + 50000 }))}
                               className="px-3 py-2.5 bg-[var(--surface)] hover:bg-[var(--elevated)] rounded-xl text-xs font-black uppercase text-[var(--text)] transition"
                             >
-                              +50k Credits
+                              {t('workspacePolicyDialog.50kCredits')}
                             </button>
                             <button
                               type="button"
                               onClick={() => setFormState(prev => ({ ...prev, computeCreditBalance: prev.computeCreditBalance + 150000 }))}
                               className="px-3 py-2.5 bg-[var(--brass)]/5 hover:bg-[var(--brass)]/10 text-[var(--brass-text)] border border-[var(--brass)]/20 rounded-xl text-xs font-black uppercase transition"
                             >
-                              +150k Promo
+                              {t('workspacePolicyDialog.150kPromo')}
                             </button>
                             <button
                               type="button"
                               onClick={() => setFormState(prev => ({ ...prev, computeCreditBalance: prev.computeCreditBalance + 1000000 }))}
                               className="px-3 py-2.5 bg-[var(--brass-soft)] hover:bg-[var(--brass-soft)] text-[var(--brass-text)] border border-[var(--brass-line)] rounded-xl text-xs font-black uppercase transition"
                             >
-                              +1M Credits
+                              {t('workspacePolicyDialog.1mCredits')}
                             </button>
                           </div>
                         </div>
@@ -318,14 +321,14 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                         <div className="p-4 bg-[var(--brass)]/5 rounded-xl border border-[var(--brass)]/10 flex items-center gap-3">
                           <DollarSign aria-hidden="true" size={16} className="text-[var(--brass-text)]" />
                           <div>
-                            <p className="text-xs font-black text-[var(--text)]">Monetization & API Limits ($)</p>
-                            <p className="text-xs text-[var(--muted)]">Establish maximum billing limits per workspace to charge for premium services. Limit over-spending and manage enterprise custom invoicing.</p>
+                            <p className="text-xs font-black text-[var(--text)]">{t('workspacePolicyDialog.monetizationApiLimits')}</p>
+                            <p className="text-xs text-[var(--muted)]">{t('workspacePolicyDialog.establishMaximumBillingLimitsPer')}</p>
                           </div>
                         </div>
 
                         <div className="grid grid-cols-2 gap-4">
                           <div>
-                            <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-1.5 ml-0.5" label="API Monthly Limit ($)">
+                            <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-1.5 ml-0.5" label={t('workspacePolicyDialog.apiMonthlyLimit')}>
                               <input
                                 type="number"
                                 step="0.01"
@@ -336,24 +339,24 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                                 className="input-field w-full h-11 bg-[var(--ink)] border border-[var(--line)] rounded-xl px-4 text-xs font-mono font-bold text-[var(--text)] focus:border-[var(--focus)] outline-none transition-all"
                               />
                             </Labelled>
-                            <p className="text-xs text-[var(--muted)] mt-1 uppercase font-bold tracking-wider leading-relaxed">Auto-caps programmatic use</p>
+                            <p className="text-xs text-[var(--muted)] mt-1 uppercase font-bold tracking-wider leading-relaxed">{t('workspacePolicyDialog.autoCapsProgrammaticUse')}</p>
                           </div>
 
                           <div>
                             <div className="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-1.5 ml-0.5">
-                              Estimated Monthly Bill
+                              {t('workspacePolicyDialog.estimatedMonthlyBill')}
                             </div>
                             <div className="w-full h-11 bg-[var(--surface)] border border-[var(--line)] rounded-xl px-4 text-xs font-mono font-bold text-[var(--muted)] flex items-center">
-                              ${planFor(formState.plan).monthlyUsd > 0 ? `${planFor(formState.plan).monthlyUsd}.00 / mo` : '0.00 (Free)'}
+                              ${planFor(formState.plan).monthlyUsd > 0 ? t('workspacePolicyDialog.00Mo2', { monthlyUsd: planFor(formState.plan).monthlyUsd }) : t('workspacePolicyDialog.000Free')}
                             </div>
-                            <p className="text-xs text-[var(--muted)] mt-1 uppercase font-bold tracking-wider leading-relaxed">Based on designated plan model</p>
+                            <p className="text-xs text-[var(--muted)] mt-1 uppercase font-bold tracking-wider leading-relaxed">{t('workspacePolicyDialog.basedDesignatedPlanModel')}</p>
                           </div>
                         </div>
 
                         <div className="p-4 bg-[var(--ink)] rounded-xl border border-[var(--line)]">
-                          <h3 className="text-xs font-black text-[var(--text)] uppercase tracking-widest mb-1.5">Monetization Deployment Strategy</h3>
+                          <h3 className="text-xs font-black text-[var(--text)] uppercase tracking-widest mb-1.5">{t('workspacePolicyDialog.monetizationDeploymentStrategy')}</h3>
                           <p className="text-xs text-[var(--muted)] leading-relaxed uppercase tracking-wide">
-                            {BRAND_NAME} is fully structured to receive custom payment processors (e.g. Stripe Customer Portal). This admin system already manages and updates plans, quotas, and limits. By connecting a Stripe webhook, you will be able to process subscriptions and charge client cards directly, with this UI serving as your operational control tower.
+                            {t('workspacePolicyDialog.fullyStructuredReceiveCustomPayment', { product: BRAND_NAME })}
                           </p>
                         </div>
                       </div>
@@ -365,21 +368,21 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                         <div className="p-4 bg-[var(--pos)]/10 rounded-xl border border-[var(--pos)]/30/30 flex items-center gap-3">
                           <Cpu aria-hidden="true" size={16} className="text-[var(--pos)] animate-pulse" />
                           <div>
-                            <p className="text-xs font-black text-[var(--text)]">Dynamic Pricing Multipliers & Private Key Surcharges</p>
-                            <p className="text-xs text-[var(--muted)] leading-relaxed">Provide granular overrides for this specific workspace. You can scale charging metrics from zero to premium amounts dynamically.</p>
+                            <p className="text-xs font-black text-[var(--text)]">{t('workspacePolicyDialog.dynamicPricingMultipliersPrivateKey')}</p>
+                            <p className="text-xs text-[var(--muted)] leading-relaxed">{t('workspacePolicyDialog.provideGranularOverridesSpecificWorkspace')}</p>
                           </div>
                         </div>
 
                         {/* Bypass Switch */}
                         <div className="p-4 bg-[var(--ink)] border border-[var(--line)] rounded-xl flex items-center justify-between">
                           <div>
-                            <p className="text-xs font-black text-[var(--text)] uppercase tracking-tight">Bypass All Billing & Caps</p>
-                            <p className="text-xs text-[var(--muted)] uppercase font-black tracking-wider mt-0.5">Gives unmetered free operations, bypassing freeze limits completely</p>
+                            <p className="text-xs font-black text-[var(--text)] uppercase tracking-tight">{t('workspacePolicyDialog.bypassAllBillingCaps')}</p>
+                            <p className="text-xs text-[var(--muted)] uppercase font-black tracking-wider mt-0.5">{t('workspacePolicyDialog.givesUnmeteredFreeOperationsBypassing')}</p>
                           </div>
                           <label htmlFor={`${formId}-workspace-bypass`} className="relative inline-flex items-center cursor-pointer">
                             <input
                               id={`${formId}-workspace-bypass`}
-                              aria-label="Bypass all billing and caps"
+                              aria-label={t('workspacePolicyDialog.bypassAllBillingCaps2')}
                               type="checkbox"
                               checked={formState.bypassBilling}
                               onChange={(e) => setFormState(prev => ({ ...prev, bypassBilling: e.target.checked }))}
@@ -392,7 +395,7 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                         {/* Cost Multipliers */}
                         <div className="grid grid-cols-2 gap-4">
                           <div>
-                            <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-1.5 ml-0.5" label="Compute Credit Cost Multiplier">
+                            <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-1.5 ml-0.5" label={t('workspacePolicyDialog.computeCreditCostMultiplier')}>
                               <input
                                 type="number"
                                 step="0.01"
@@ -404,12 +407,12 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                               />
                             </Labelled>
                             <p className="text-xs text-[var(--muted)] mt-1 uppercase font-bold tracking-wider leading-relaxed">
-                              0.00 = Free, 1.0 = Base, 2.0 = Double cost
+                              {t('workspacePolicyDialog.000Free10')}
                             </p>
                           </div>
 
                           <div>
-                            <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-1.5 ml-0.5" label="Platform Spend Multiplier (Cents)">
+                            <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-1.5 ml-0.5" label={t('workspacePolicyDialog.platformSpendMultiplierCents')}>
                               <input
                                 type="number"
                                 step="0.01"
@@ -421,21 +424,21 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                               />
                             </Labelled>
                             <p className="text-xs text-[var(--muted)] mt-1 uppercase font-bold tracking-wider leading-relaxed">
-                              0.00 = Free spend, 1.0 = Base multiplier
+                              {t('workspacePolicyDialog.000FreeSpend1')}
                             </p>
                           </div>
                         </div>
 
                         {/* Custom Key Parameters */}
                         <div className="p-4 bg-[var(--ink)] rounded-xl border border-[var(--line)] space-y-4">
-                          <h3 className="text-xs font-black text-[var(--text)] uppercase tracking-widest">Self-Funded API Key Rates</h3>
+                          <h3 className="text-xs font-black text-[var(--text)] uppercase tracking-widest">{t('workspacePolicyDialog.selfFundedApiKeyRates')}</h3>
                           <p className="text-xs text-[var(--muted)] leading-normal uppercase tracking-wider font-extrabold">
-                            Specify billing charges if this account provides their private Gemini key:
+                            {t('workspacePolicyDialog.specifyBillingChargesIfAccount')}
                           </p>
 
                           <div className="grid grid-cols-2 gap-4">
                             <div>
-                              <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-1.5 ml-0.5" label="Overhead Credits Per Query">
+                              <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-1.5 ml-0.5" label={t('workspacePolicyDialog.overheadCreditsPerQuery')}>
                                 <input
                                   type="number"
                                   min="0"
@@ -445,12 +448,12 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                                 />
                               </Labelled>
                               <p className="text-xs text-[var(--muted)] mt-1 uppercase font-bold tracking-wider">
-                                Credits (default is 10)
+                                {t('workspacePolicyDialog.creditsDefault10')}
                               </p>
                             </div>
 
                             <div>
-                              <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-1.5 ml-0.5" label="Overhead Cents Per Query">
+                              <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-1.5 ml-0.5" label={t('workspacePolicyDialog.overheadCentsPerQuery')}>
                                 <input
                                   type="number"
                                   min="0"
@@ -460,7 +463,7 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                                 />
                               </Labelled>
                               <p className="text-xs text-[var(--muted)] mt-1 uppercase font-bold tracking-wider">
-                                Platform cents (default is 0)
+                                {t('workspacePolicyDialog.platformCentsDefault0')}
                               </p>
                             </div>
                           </div>
@@ -474,17 +477,17 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                         onClick={requestClose}
                         className="flex-1 h-12 bg-[var(--surface)] hover:bg-[var(--elevated)] text-[var(--text)] rounded-xl font-bold text-xs uppercase tracking-wider transition-all"
                       >
-                        Cancel
+                        {t('grantManagementPanel.cancel')}
                       </button>
                       <button
                         type="submit"
                         disabled={savingWorkspace}
                         className="flex-1 h-12 bg-[var(--surface)] text-[var(--on-brass)] hover:bg-[var(--brass)] rounded-xl font-bold text-xs uppercase tracking-widest transition-all shadow-md flex items-center justify-center gap-2"
-                       aria-label="Save administrative override">
+                       aria-label={t('workspacePolicyDialog.saveAdministrativeOverride')}>
                         {savingWorkspace ? (
                           <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                         ) : (
-                          'Save administrative override'
+                          t('workspacePolicyDialog.saveAdministrativeOverride')
                         )}
                       </button>
                     </div>

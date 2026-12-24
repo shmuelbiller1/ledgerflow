@@ -6,6 +6,8 @@ import { toast } from 'sonner';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { formatCurrency } from '../../lib/utils';
+import { financeWords } from '../../locales/areas/finance';
+import { useArea } from '../../locales/useArea';
 
 /**
  * Apply open credits automatically (BE-06): every open credit note (vendor credit) of one customer
@@ -19,12 +21,12 @@ interface AutoApplyAnswer {
 }
 
 export default function ApplyCreditsButton({ kind, partyId, className }: { kind: 'customer' | 'vendor'; partyId?: string; className?: string }) {
+  const t = useArea(financeWords);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const currency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
   const role = useCurrentRole();
   const [busy, setBusy] = useState(false);
   if (!workspaceId || role === 'viewer') return null;
-  const noun = kind === 'customer' ? 'invoice' : 'bill';
 
   const run = async () => {
     setBusy(true);
@@ -37,8 +39,8 @@ export default function ApplyCreditsButton({ kind, partyId, className }: { kind:
       const applied = data.data;
       const applications: Array<{ documentId: string }> = applied?.applications || [];
       const documents = new Set(applications.map(a => a.documentId)).size;
-      if (documents === 0) toast.info(`No open credits to apply to open ${noun}s`);
-      else toast.success(`${formatCurrency(applied?.totalCents || 0, currency)} of credits applied to ${documents} ${noun}${documents === 1 ? '' : 's'}`);
+      if (documents === 0) toast.info(kind === 'customer' ? t('applyCreditsButton.noOpenCreditsApplyOpen') : t('applyCreditsButton.noOpenCreditsApplyOpen2'));
+      else toast.success(t(kind === 'customer' ? documents === 1 ? 'applyCreditsButton.creditsApplied1Invoice' : 'applyCreditsButton.creditsAppliedInvoices' : documents === 1 ? 'applyCreditsButton.creditsApplied1Bill' : 'applyCreditsButton.creditsAppliedBills', { amount: formatCurrency(applied?.totalCents || 0, currency), documents }));
     } catch (err) {
       toast.error(commandErrorMessage(err, uiLanguageNow()));
     } finally {
@@ -47,9 +49,9 @@ export default function ApplyCreditsButton({ kind, partyId, className }: { kind:
   };
 
   return (
-    <button type="button" disabled={busy} onClick={run} title={`Use open credits on open ${noun}s, oldest first`}
+    <button type="button" disabled={busy} onClick={run} title={kind === 'customer' ? t('applyCreditsButton.useOpenCreditsOpenInvoices') : t('applyCreditsButton.useOpenCreditsOpenBills')}
       className={className || 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--line)] text-xs font-semibold text-[var(--text)] hover:border-[var(--brass-line)] disabled:opacity-50'}>
-      <Sparkles aria-hidden="true" className="w-3.5 h-3.5" /> {busy ? 'Applying…' : 'Apply open credits'}
+      <Sparkles aria-hidden="true" className="w-3.5 h-3.5" /> {busy ? t('applyCreditsButton.applying') : t('applyCreditsButton.applyOpenCredits')}
     </button>
   );
 }

@@ -1,0 +1,20 @@
+{
+  "partySides.creditMemo": "זיכוי",
+  "partySides.creditMemos": "זיכויים",
+  "partySides.lifetimePurchases": "רכישות מאז ומעולם",
+  "partySides.lifetimeSales": "מכירות מאז ומעולם",
+  "partySides.noBillsRecordedVendorYet": "עדיין לא נרשמו חשבונות ספק לספק הזה.",
+  "partySides.noInvoicesRecordedCustomerYet": "עדיין לא נרשמו חשבוניות ללקוח הזה.",
+  "partySides.noPaymentsMadeVendorYet": "עדיין לא שולמו תשלומים לספק הזה.",
+  "partySides.noPaymentsReceivedFromCustomer": "עדיין לא התקבלו תשלומים מהלקוח הזה.",
+  "partySides.outstandingBalance": "יתרה פתוחה",
+  "partySides.outstandingPayable": "יתרה פתוחה לתשלום",
+  "partySides.overdueAmount": "סכום באיחור",
+  "partySides.overdueBalance": "יתרה באיחור",
+  "partySides.paymentsMade": "תשלומים ששולמו",
+  "partySides.paymentsReceived": "תשלומים שהתקבלו",
+  "partySides.totalDisbursements": "סך התשלומים שיצאו",
+  "partySides.totalReceivedPayments": "סך התשלומים שהתקבלו",
+  "partySides.vendorCredit": "זיכוי ספק",
+  "partySides.vendorCredits": "זיכויי ספק"
+}

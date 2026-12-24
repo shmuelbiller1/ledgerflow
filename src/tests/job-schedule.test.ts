@@ -136,15 +136,18 @@ describe('the record is read from where the run leaves it', () => {
   }) as unknown as Firestore;
 
   test('the row the daily run wrote, in the screen’s words', async () => {
-    const view = await readSchedule(dbWith({ finishedAt: '2026-10-05T06:11:00Z', status: 'ok', failedJobs: [], results }), at('2026-10-05T07:00:00Z'), true);
+    const answer = await readSchedule(dbWith({ finishedAt: '2026-10-05T06:11:00Z', status: 'ok', failedJobs: [], results, workspaces: 41 }), at('2026-10-05T07:00:00Z'), true);
+    assert.deepEqual(Object.keys(answer.run!).sort(), ['failedJobs', 'finishedAt', 'results', 'startedAt', 'status'], 'only the run’s own timings leave the server, no counts');
+    const view = describeSchedule({ ...answer, now: at(answer.now) });
     assert.equal(view.state, 'ok');
     assert.equal(view.hoursSince, 0);
     assert.ok(view.jobs.some(j => j.id === 'maintenance' && j.outcome === 'ok'));
   });
 
   test('no row at all is not an error: it says nothing has been recorded', async () => {
-    const view = await readSchedule(dbWith(), at('2026-10-05T07:00:00Z'), true);
-    assert.equal(view.state, 'never');
+    const answer = await readSchedule(dbWith(), at('2026-10-05T07:00:00Z'), true);
+    assert.equal(answer.run, null);
+    assert.equal(describeSchedule({ ...answer, now: at(answer.now) }).state, 'never');
   });
 
   test('a database that does not answer is said out loud, not turned into an empty schedule', async () => {

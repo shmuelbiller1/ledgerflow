@@ -17,6 +17,8 @@ import { doc, getDoc } from '../../lib/db/firestore';
 import { readBankStatuses, type BankStatus } from '../../lib/bankFeedStatus';
 import type { PurchaseOrder } from '../../types';
 import { TASK_KIND, type Task } from '../../lib/tasks';
+import { dashboardWords } from '../../locales/areas/dashboard';
+import { useArea } from '../../locales/useArea';
 
 /**
  * Needs attention (DA-02) at the top of the Overview: one row per kind of thing to do, with how
@@ -25,6 +27,7 @@ import { TASK_KIND, type Task } from '../../lib/tasks';
  * says so in one line.
  */
 export default function NeedsAttentionCard() {
+  const t = useArea(dashboardWords);
   const invoices = useLedgerStore(s => s.invoices);
   const bankLines = useLedgerStore(s => s.bankLines);
   const payRuns = useLedgerStore(s => s.payRuns);
@@ -82,9 +85,9 @@ export default function NeedsAttentionCard() {
   if (loading || !workspace) return null;
   return (
     <section aria-labelledby="needs-attention-title" className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4">
-      <h2 id="needs-attention-title" className="text-sm font-bold text-[var(--text)]">Needs attention</h2>
+      <h2 id="needs-attention-title" className="text-sm font-bold text-[var(--text)]">{t('needsAttentionCard.needsAttention')}</h2>
       {rows.length === 0 ? (
-        <p className="mt-1 text-sm text-[var(--muted)]">{checksFailed ? 'Some records did not load, so your books were not checked.' : viewer ? 'Nothing found in the items visible to you. Payroll approvals are restricted.' : 'Nothing waiting: the bank is matched and connected, nothing waits for approval and the books have no problems.'}</p>
+        <p className="mt-1 text-sm text-[var(--muted)]">{checksFailed ? t('needsAttentionCard.someRecordsDidNotLoad') : viewer ? t('needsAttentionCard.nothingFoundItemsVisibleYou') : t('needsAttentionCard.nothingWaitingBankMatchedConnected')}</p>
       ) : (
         <ul className="mt-2 divide-y divide-[var(--line)]">
           {rows.map(row => (
@@ -92,7 +95,7 @@ export default function NeedsAttentionCard() {
               <button type="button" onClick={() => (row.record ? openRecord(row.record) : goToPage(row.page))} className="w-full flex items-center justify-between gap-3 py-2 text-start hover:bg-[var(--elevated)] rounded">
                 <span>
                   <span className="block text-sm font-semibold text-[var(--text)]">{row.text}</span>
-                  <span className="block text-xs text-[var(--muted)]">{row.why} For {row.who}.</span>
+                  <span className="block text-xs text-[var(--muted)]">{row.why} {t('needsAttentionCard.for', { who: row.who })}</span>
                 </span>
                 <ChevronRight aria-hidden="true" size={16} className="shrink-0 text-[var(--muted)] rtl:rotate-180" />
               </button>

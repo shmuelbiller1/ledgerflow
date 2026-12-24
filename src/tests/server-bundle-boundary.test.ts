@@ -2,6 +2,7 @@ import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import esbuild from 'esbuild';
+import { importsAtStart, serverBuild } from '../../scripts/build-server.mjs';
 
 const FORBIDDEN_CLIENT_PATH_PREFIXES = [
   'src/lib/utils.ts',
@@ -10,6 +11,7 @@ const FORBIDDEN_CLIENT_PATH_PREFIXES = [
   'src/views/',
   'src/hooks/',
   'src/contexts/',
+  'src/locales/serverAnswer', // and serverAnswerMatch: the browser's table of the server's own sentences
 ];
 
 const FORBIDDEN_RUNTIME_PACKAGES = new Set([
@@ -34,6 +36,8 @@ const FORBIDDEN_RUNTIME_PACKAGES = new Set([
   'ws',
 ]);
 
+const MEASURED = { write: false, metafile: true } as const;
+
 /** Collects external package specifiers referenced by an esbuild metafile. */
 function collectExternalImports(metafile: esbuild.Metafile): Set<string> {
   const externalPackages = new Set<string>();
@@ -46,19 +50,32 @@ function collectExternalImports(metafile: esbuild.Metafile): Set<string> {
 }
 
 describe('Server and serverless bundle boundary isolation', () => {
-  test('standalone production server source graph excludes client UI, Vite, and Supabase umbrella packages', () => {
-    const result = esbuild.buildSync({
-      entryPoints: ['server.ts'],
-      bundle: true,
-      platform: 'node',
-      target: 'node24',
-      format: 'cjs',
-      packages: 'external',
-      minifySyntax: true,
-      define: { __PRODUCTION_BUNDLE__: 'true' },
-      write: false,
-      metafile: true,
-    });
+  test('the build imports its own files at the start; packages, types and kept calls stay as they are', () => {
+    const source = [
+      "const a = (await import('./a')).run();",
+      "const again = await import('./a');",
+      "const b = await import('../b.ts');",
+      "const kept = import('./serveApp.ts');",
+      "const pkg = await import('@google/genai');",
+      "type T = typeof import('./a');",
+      "let row: Map<string, import('./types').Row>;",
+    ].join('\n');
+    const built = importsAtStart(source, path => path.includes('serveApp'));
+    assert.equal(built, [
+      'import * as loadedAtStart0 from "./a";import * as loadedAtStart1 from "../b.ts";const a = (await Promise.resolve(loadedAtStart0)).run();',
+      'const again = await Promise.resolve(loadedAtStart0);',
+      'const b = await Promise.resolve(loadedAtStart1);',
+      "const kept = import('./serveApp.ts');",
+      "const pkg = await import('@google/genai');",
+      "type T = typeof import('./a');",
+      "let row: Map<string, import('./types').Row>;",
+    ].join('\n'));
+    assert.equal(importsAtStart("import x from './x';"), "import x from './x';");
+  });
+
+  test('standalone production server source graph excludes client UI, Vite, and Supabase umbrella packages', async () => {
+    // what `npm run build` builds, its packages left out and before whitespace goes
+    const result = await esbuild.build({ ...serverBuild(), external: [], packages: 'external', minifyWhitespace: false, ...MEASURED });
 
     const inputs = Object.keys(result.metafile.inputs);
     assert.ok(
@@ -116,28 +133,20 @@ describe('Server and serverless bundle boundary isolation', () => {
     // 9 Dec (#1288, B-6): CI caught the receipt endpoint 62 B over the 4.2 MB ceiling. Keep the original
     // ceiling; the follow-up now narrows to aged-receipt bills and indexes linkage inputs rather than scanning
     // every workspace collection for every bill. The source-graph and forbidden-module checks above remain intact.
+    // charset utf8, as `npm run build`: a Hebrew letter travels as itself (2 bytes), not as a \u escape (6).
+    // Text both sides read lives in the `*-shared` areas, so the browser's word tables stay out of this build.
     // Owner-approved growth ceiling: 5.0 MB (10 Dec), 5.5 MB (22 Dec, main at 4,999,457 B, all server code).
+    // 24 Dec: main at 5,463,918 B. The build now imports its own files at the start (scripts/build-server.mjs), which
+    // takes away 816 module wrappers (340 KB); the ceiling stays.
     console.log(`Server source bundle: ${outputBytes} / 5500000 B`);
     assert.ok(outputBytes > 0 && outputBytes < 5_500_000, `Unexpected server source bundle size: ${outputBytes} B`);
   });
 
-  test('Vercel serverless API source graph and minified self-contained bundle stay compact and isolated', () => {
+  test('Vercel serverless API source graph and minified self-contained bundle stay compact and isolated', async () => {
     const apiIndexSource = fs.readFileSync('api/index.mjs', 'utf8');
     assert.match(apiIndexSource, /from\s+['"]\.\.\/build\/api\.cjs['"]/);
 
-    const externalGraph = esbuild.buildSync({
-      entryPoints: ['server.ts'],
-      bundle: true,
-      platform: 'node',
-      format: 'cjs',
-      packages: 'external',
-      define: {
-        __PRODUCTION_BUNDLE__: 'true',
-        __SERVERLESS_BUILD__: 'true',
-      },
-      write: false,
-      metafile: true,
-    });
+    const externalGraph = await esbuild.build({ ...serverBuild({ serverless: true }), external: [], packages: 'external', ...MEASURED });
 
     const sourceInputs = Object.keys(externalGraph.metafile.inputs);
     assert.ok(!sourceInputs.includes('src/server/http/serveApp.ts'), 'Serverless bundle must exclude serveApp.ts');
@@ -159,22 +168,7 @@ describe('Server and serverless bundle boundary isolation', () => {
     assert.deepEqual(leakedPackages, []);
 
     // Verify the production minified bundle configuration used by `npm run build`
-    const minifiedServerless = esbuild.buildSync({
-      entryPoints: ['server.ts'],
-      bundle: true,
-      platform: 'node',
-      target: 'node24',
-      format: 'cjs',
-      external: ['pdfkit', 'pg-native'],
-      minifySyntax: true,
-      minifyWhitespace: true,
-      define: {
-        __PRODUCTION_BUNDLE__: 'true',
-        __SERVERLESS_BUILD__: 'true',
-      },
-      write: false,
-      metafile: true,
-    });
+    const minifiedServerless = await esbuild.build({ ...serverBuild({ serverless: true }), ...MEASURED });
 
     const bundledInputs = Object.keys(minifiedServerless.metafile.inputs);
     for (const forbiddenSubstr of [

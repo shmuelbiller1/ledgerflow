@@ -6,6 +6,8 @@ import { useAuthStore } from '../../../stores/useAuthStore';
 import { useCurrentRole } from '../../../hooks/useCurrentRole';
 import { runCommand, commandErrorMessage } from '../../../lib/runCommand';
 import { isModuleOn, MODULES } from '../../../lib/modules';
+import { settingsWords } from '../../../locales/areas/settings';
+import { useArea } from '../../../locales/useArea';
 
 /**
  * Settings → Modules (BB-07): which sets of screens this workspace uses. A module turned off leaves
@@ -13,6 +15,7 @@ import { isModuleOn, MODULES } from '../../../lib/modules';
  * was. Owners and accountants change them (saved by the server, moduleService.ts); others see them.
  */
 export default function ModulesSettings() {
+  const t = useArea(settingsWords);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const setWorkspaces = useAuthStore(s => s.setWorkspaces);
   const role = useCurrentRole();
@@ -45,7 +48,7 @@ export default function ModulesSettings() {
       });
       setWorkspaces(useAuthStore.getState().workspaces.map(w => (w.id === workspace.id ? { ...w, modules: data.modules } : w)));
       const name = MODULES.find(m => m.id === id)?.name || id;
-      toast.success(on ? `${name} is on: its screens are in the menu` : `${name} is off: its screens left the menu, nothing was deleted`);
+      toast.success(on ? t('modulesSettings.itsScreensMenu', { name }) : t('modulesSettings.offItsScreensLeftMenu', { name }));
     } catch (err) {
       toast.error(commandErrorMessage(err, uiLanguageNow()));
     } finally {
@@ -59,12 +62,12 @@ export default function ModulesSettings() {
     <section aria-labelledby="modules-title" className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="modules-title" className="text-lg font-bold text-[var(--text)] flex items-center gap-2"><Blocks className="w-5 h-5" aria-hidden="true" /> Modules</h2>
-          <p className="text-sm text-[var(--muted)]">Core bookkeeping (Overview, Transactions, Sales, Purchases, Banking, Reconciliation, Reports, Settings) is always active. Optional modules turned off leave the menu and search; nothing in them is deleted, and turning them back on restores every record.</p>
-          {!canChange && <p className="text-sm text-[var(--muted)]">Owners and accountants choose the modules.</p>}
+          <h2 id="modules-title" className="text-lg font-bold text-[var(--text)] flex items-center gap-2"><Blocks className="w-5 h-5" aria-hidden="true" /> {t('modulesSettings.modules')}</h2>
+          <p className="text-sm text-[var(--muted)]">{t('modulesSettings.coreBookkeepingOverviewTransactionsSales')}</p>
+          {!canChange && <p className="text-sm text-[var(--muted)]">{t('modulesSettings.ownersAccountantsChooseModules')}</p>}
         </div>
         <span className="text-xs font-semibold px-3 py-1 rounded-full bg-[var(--panel)] border border-[var(--line)] text-[var(--text)] tabular-nums">
-          {enabledCount} of {MODULES.length} active
+          {t('modulesSettings.active', { enabledCount, count: MODULES.length })}
         </span>
       </div>
       <ul className="rounded-xl border border-[var(--line)] bg-[var(--surface)] divide-y divide-[var(--line)]">
@@ -78,7 +81,7 @@ export default function ModulesSettings() {
                   <span className="font-semibold">{m.name}</span>
                   <span className="block text-xs text-[var(--muted)]">{m.about}</span>
                   {!on && (records[m.id] || 0) > 0 && (
-                    <span className="block text-xs text-[var(--warn)] dark:text-[var(--warn)]">Off, but it still holds {records[m.id]} record{records[m.id] === 1 ? '' : 's'}: turn it on to see them.</span>
+                    <span className="block text-xs text-[var(--warn)] dark:text-[var(--warn)]">{records[m.id] === 1 ? t('modulesSettings.offButStillHolds1') : t('modulesSettings.offButStillHoldsRecords', { records: records[m.id] })}</span>
                   )}
                 </span>
               </label>

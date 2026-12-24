@@ -3,6 +3,7 @@
 import { auth } from '../../firebase';
 
 import type { User, Workspace } from '../../types';
+import { adminWords } from '../../locales/areas/admin';
 
 export type AdminUser = Pick<User, 'uid' | 'email' | 'role'> & {
   /**
@@ -48,7 +49,7 @@ export function errorMessage(error: unknown): string {
   if (typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string') {
     return error.message;
   }
-  return 'Unexpected error';
+  return adminWords.t('systemCommandCenterShared.unexpectedError');
 }
 
 export const fetchWithAuth = async (url: string, options: Omit<RequestInit, 'headers'> & { headers?: Record<string, string> } = {}) => {

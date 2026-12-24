@@ -8,6 +8,7 @@ import type { ReportMoney } from '../../lib/readingCurrency';
 import { useChartKind, useChartScope, type ChartKind } from '../../hooks/useChartKind';
 import ChartKindPicker from './ChartKindPicker';
 import ChartDragBrush from './ChartDragBrush';
+import { chartsWords } from '../../locales/areas/charts';
 export interface ChartRow { id: string; label: string; [key: string]: string | number }
 export interface ChartSeries { key: string; name: string; color?: string; unit?: 'money' | 'majorMoney' | 'percent' | 'days' | 'number' }
 export interface ChartControls { rows: ChartRow[]; hidden: Set<string>; kind: ChartKind; focusedCategory?: string }
@@ -25,7 +26,7 @@ function formatChartValue(formatCurrency: ReportMoney, value: unknown, unit: Cha
   if (unit === 'majorMoney') return Number.isFinite(Number(value)) ? formatCurrency(Math.round(Number(value) * getCurrencyDivisor(currency || openBooksCurrency())), currency) : '—';
   if (unit === 'percent') return Number.isFinite(Number(value)) ? `${value}%` : '—';
   if (unit === 'number') return String(value);
-  if (unit === 'days') return `${value} days`;
+  if (unit === 'days') return chartsWords.t('chartFrame.days', { value: String(value) });
   return Number.isFinite(Number(value)) ? formatCurrency(Number(value), currency) : '—';
 }
 interface ChartFrameProps { title: string; rows: ChartRow[]; series: ChartSeries[]; currency?: string; time?: boolean; categories?: boolean; chartId?: string; defaultKind?: ChartKind; selectionRange?: [number, number] | null; onRangeChange?: (range: [number, number]) => void; onRangeReset?: () => void; children: (controls: ChartControls) => React.ReactNode }

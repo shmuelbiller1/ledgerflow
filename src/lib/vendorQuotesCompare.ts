@@ -8,6 +8,7 @@
  * lowest-price comparison runs strictly inside each quote's own currency. Whole cents throughout.
  */
 import type { Bill, InventoryItem } from '../types';
+import { tradeWords } from '../locales/areas/trade-words';
 
 export interface VendorQuoteEntry {
   id: string;
@@ -66,8 +67,8 @@ export function vendorQuotesFromItem(item: Pick<InventoryItem, 'metadata'>, defa
 }
 
 const quoteErrors = {
-  vendor: 'Choose a vendor.', price: 'Enter a quoted unit price above zero.', quantity: 'Minimum order quantity must be above zero.',
-  lead: 'Lead time in days cannot be negative.', date: 'Valid-until date must be YYYY-MM-DD.',
+  get vendor() { return tradeWords.t('vendorQuotesCompare.chooseVendor'); }, get price() { return tradeWords.t('vendorQuotesCompare.enterQuotedUnitPriceAbove'); }, get quantity() { return tradeWords.t('vendorQuotesCompare.minimumOrderQuantityMustBe'); },
+  get lead() { return tradeWords.t('vendorQuotesCompare.leadTimeDaysCannotBe'); }, get date() { return tradeWords.t('vendorQuotesCompare.validUntilDateMustBe'); },
 };
 
 export function vendorQuoteProblem(input: {

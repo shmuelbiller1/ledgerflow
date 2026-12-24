@@ -11,6 +11,8 @@ import { downloadCsv } from '../../lib/csvExport';
 import { topParties, topPartiesCsvHeaders, topPartiesCsvRows } from '../../lib/topParties';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import ReportSchedule from './ReportSchedule';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 import { useReportText, fill } from './useReportText';
 
 /** A tiny 12-month line. Decorative beside the numbers; the full series is in the label and the CSV. */
@@ -44,6 +46,7 @@ const cell = (cents: number, home: string) => formatCurrency(cents, home);
  * payments as that summary reads them). Read-only.
  */
 export default function TopPartiesReportView() {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const customers = useLedgerStore(state => state.customers);
   const vendors = useLedgerStore(state => state.vendors);
@@ -83,8 +86,7 @@ export default function TopPartiesReportView() {
     });
   }, [kind, customers, vendors, invoices, bills, payments, creditNotes, vendorCredits, workspaceId, from, to, home]);
 
-  const who = kind === 'customer' ? 'Customer' : 'Vendor';
-  const verb = kind === 'customer' ? 'Invoiced' : 'Billed';
+  const who = kind === 'customer' ? reportText('r.customer', 'Customer') : reportText('r.vendor', 'Vendor');
   const periodValid = /^\d{4}-\d{2}-\d{2}$/.test(from) && /^\d{4}-\d{2}-\d{2}$/.test(to) && from <= to;
 
   return <section aria-label={reportText('r.top-customers-and-vendors', 'Top customers and vendors')} className="p-4 space-y-4 min-w-0">
@@ -129,7 +131,7 @@ export default function TopPartiesReportView() {
       columns={[
         { header: "#", className: 'tabular-nums', cell: row => row.rank },
         { header: who, rowHeader: true, cell: row => <bdi>{row.name}</bdi> },
-        { header: <>{verb} {reportText('r.in-period', 'in period')}</>, align: 'right', className: 'tabular-nums', cell: row => cell(row.invoicedCents, home) },
+        { header: kind === 'customer' ? t('topPartiesReportView.invoicedInPeriod') : t('topPartiesReportView.billedInPeriod'), align: 'right', className: 'tabular-nums', cell: row => cell(row.invoicedCents, home) },
         { header: reportText('r.paid-in-period', 'Paid in period'), align: 'right', className: 'tabular-nums', cell: row => cell(row.paidCents, home) },
         { header: reportText('r.credited-in-period', 'Credited in period'), align: 'right', className: 'tabular-nums', cell: row => cell(row.creditedCents, home) },
         { header: reportText('r.balance-at-period-end', 'Balance at period end'), align: 'right', className: 'tabular-nums', cell: row => cell(row.closingCents, home) },

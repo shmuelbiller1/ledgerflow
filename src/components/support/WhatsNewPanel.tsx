@@ -1,3 +1,4 @@
+import { supportCopyRows } from '../../locales/both/support-copy';
 import React, { useState } from 'react';
 import { Sparkles, X } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -16,8 +17,8 @@ export interface WhatsNewPanelProps {
 }
 
 const COPY = {
-  en: { heading: 'What’s new', dismiss: 'Got it', close: 'Close What’s new', all: 'See all updates' },
-  he: { heading: 'מה חדש', dismiss: 'הבנתי', close: 'סגירת מה חדש', all: 'כל העדכונים' },
+  en: { heading: supportCopyRows['whatsNewPanel.heading'].en, dismiss: supportCopyRows['whatsNewPanel.dismiss'].en, close: supportCopyRows['whatsNewPanel.close'].en, all: supportCopyRows['whatsNewPanel.all'].en },
+  he: { heading: supportCopyRows['whatsNewPanel.heading'].he, dismiss: supportCopyRows['whatsNewPanel.dismiss'].he, close: supportCopyRows['whatsNewPanel.close'].he, all: supportCopyRows['whatsNewPanel.all'].he },
 } as const;
 
 export default function WhatsNewPanel({ releases }: WhatsNewPanelProps) {

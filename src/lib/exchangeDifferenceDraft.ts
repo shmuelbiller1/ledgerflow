@@ -2,6 +2,7 @@
 import type { ChartAccount, Transaction, TransactionLine } from '../types';
 import { lineAmount } from './txFilters';
 import { isIncomeAccount } from './accountUtils';
+import { appHelpWords } from '../locales/areas/app-help';
 
 export interface ExchangeDifferenceDraft {
   homeCurrency: string;
@@ -89,7 +90,7 @@ function labelFields(labels: ExchangeDifferenceLabels): ExchangeDifferenceLabels
 export function includeExchangeDifference(
   preview: ExchangeDifferenceDraft, account: ChartAccount, labels: ExchangeDifferenceLabels = sharedExchangeLabels(preview.lines),
 ): TransactionLine[] {
-  if (!exchangeDifferenceAccount(account) || (account.currency && account.currency !== preview.homeCurrency)) throw new Error('Choose an active income or expense account for the exchange difference.');
+  if (!exchangeDifferenceAccount(account) || (account.currency && account.currency !== preview.homeCurrency)) throw new Error(appHelpWords.t('exchangeDifferenceDraft.chooseActiveIncomeExpenseAccount'));
   return [...preview.lines, { ...labelFields(labels), accountId: account.id, accountName: account.name,
     amountCents: preview.differenceCents, baseAmountCents: preview.differenceCents,
     description: 'Exchange difference at the recorded line rates' }];

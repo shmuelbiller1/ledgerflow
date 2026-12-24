@@ -1,3 +1,4 @@
+import { extensionsRows } from '../../locales/both/extensions';
 import { trimmedText, z } from '../../lib/validation';
 import {
   buildLeaseAmortizationSchedule,
@@ -33,26 +34,26 @@ export const verticalAccountingManifest = defineExtensionManifest({
     {
       key: 'leaseContractRef',
       target: 'transaction',
-      label: { en: 'Lease Contract Reference', he: 'מספר חוזה חכירה' },
+      label: extensionsRows['manifest.customFields.leaseContractRef.label'],
       schema: trimmedText.max(120),
     },
     {
       key: 'performanceObligationCode',
       target: 'invoice',
-      label: { en: 'Performance Obligation Code', he: 'קוד מחויבות ביצוע' },
+      label: extensionsRows['manifest.customFields.performanceObligationCode.label'],
       schema: trimmedText.max(80),
     },
   ],
   reports: [
     {
       id: 'ext-lease-schedule-preview',
-      label: { en: 'ASC 842 Lease Liability Schedule', he: 'לוח התחייבות חכירה ASC 842' },
+      label: extensionsRows['manifest.reports.ext-lease-schedule-preview.label'],
       category: 'compliance',
       compute: summarizeLeaseSchedule as unknown as (...args: never[]) => unknown,
     },
     {
       id: 'ext-deferred-revenue-slice',
-      label: { en: 'ASC 606 Deferred Revenue Slice', he: 'מנת הכנסה נדחית ASC 606' },
+      label: extensionsRows['manifest.reports.ext-deferred-revenue-slice.label'],
       category: 'compliance',
       compute: computeDeferredRevenueSlice as unknown as (...args: never[]) => unknown,
     },

@@ -6,6 +6,7 @@
  */
 
 import { currencyDigits } from './currencyMinorUnits';
+import { appShared } from '../locales/areas/app-shared';
 
 export const MAX_EXPRESSION_LENGTH = 80;
 export const MAX_PARENTHESIS_DEPTH = 12;
@@ -17,7 +18,7 @@ interface Rational {
 
 function makeRational(n: bigint, d: bigint = 1n): Rational {
   if (d === 0n) {
-    throw new Error('Integrity Violation: Division by zero is not allowed.');
+    throw new Error(appShared.t('amountExpression.integrityViolationDivisionZeroNot'));
   }
   if (d < 0n) {
     n = -n;
@@ -50,7 +51,7 @@ function multiply(a: Rational, b: Rational): Rational {
 
 function divide(a: Rational, b: Rational): Rational {
   if (b.num === 0n) {
-    throw new Error('Integrity Violation: Division by zero is not allowed.');
+    throw new Error(appShared.t('amountExpression.integrityViolationDivisionZeroNot'));
   }
   return makeRational(a.num * b.den, a.den * b.num);
 }
@@ -70,13 +71,13 @@ function rationalFromNumberString(s: string): Rational {
     const num = intPart * den + fracPart;
     return makeRational(num, den);
   }
-  throw new Error(`Integrity Violation: Invalid decimal format: ${s}`);
+  throw new Error(appShared.t('amountExpression.integrityViolationInvalidDecimalFormat', { s }));
 }
 
 /** AF-010-F7: integer minor units only: a result past Number's exact range is refused, never a rounded float. */
 function safeMinorUnits(cents: bigint): number {
   if (cents > BigInt(Number.MAX_SAFE_INTEGER) || cents < -BigInt(Number.MAX_SAFE_INTEGER)) {
-    throw new Error('Integrity Violation: The amount is too large to hold exactly.');
+    throw new Error(appShared.t('amountExpression.integrityViolationAmountTooLarge'));
   }
   return Number(cents);
 }
@@ -113,7 +114,7 @@ export function evaluateAmountExpression(expression: string, currency?: string |
   if (!raw) return 0;
 
   if (raw.length > MAX_EXPRESSION_LENGTH) {
-    throw new Error(`Integrity Violation: Expression length exceeds maximum allowed (${MAX_EXPRESSION_LENGTH} characters).`);
+    throw new Error(appShared.t('amountExpression.integrityViolationExpressionLengthExceeds', { maxExpressionLength: MAX_EXPRESSION_LENGTH }));
   }
 
   // Tokenizer
@@ -121,13 +122,13 @@ export function evaluateAmountExpression(expression: string, currency?: string |
   for (const ch of raw) {
     if (ch === '(') depth++;
     if (ch === ')') depth--;
-    if (depth < 0) throw new Error('Integrity Violation: Unmatched closing parenthesis.');
+    if (depth < 0) throw new Error(appShared.t('amountExpression.integrityViolationUnmatchedClosingParenthesis'));
     if (depth > MAX_PARENTHESIS_DEPTH) {
-      throw new Error(`Integrity Violation: Parenthesis depth exceeds maximum (${MAX_PARENTHESIS_DEPTH}).`);
+      throw new Error(appShared.t('amountExpression.integrityViolationParenthesisDepthExceeds', { maxParenthesisDepth: MAX_PARENTHESIS_DEPTH }));
     }
   }
   if (depth !== 0) {
-    throw new Error('Integrity Violation: Unmatched opening parenthesis.');
+    throw new Error(appShared.t('amountExpression.integrityViolationUnmatchedOpeningParenthesis'));
   }
 
   type Token =
@@ -172,7 +173,7 @@ export function evaluateAmountExpression(expression: string, currency?: string |
       continue;
     }
 
-    throw new Error(`Integrity Violation: Invalid character in amount expression: '${ch}'`);
+    throw new Error(appShared.t('amountExpression.integrityViolationInvalidCharacterAmount', { ch }));
   }
 
   // Parser: Recursive descent
@@ -210,7 +211,7 @@ export function evaluateAmountExpression(expression: string, currency?: string |
 
   function parseFactor(): Rational {
     if (cursor >= tokens.length) {
-      throw new Error('Integrity Violation: Unexpected end of expression.');
+      throw new Error(appShared.t('amountExpression.integrityViolationUnexpectedEndExpression'));
     }
     const tok = tokens[cursor];
 
@@ -225,7 +226,7 @@ export function evaluateAmountExpression(expression: string, currency?: string |
       cursor++;
       const res = parseExpression();
       if (cursor >= tokens.length || tokens[cursor].type !== 'RPAREN') {
-        throw new Error('Integrity Violation: Missing expected closing parenthesis.');
+        throw new Error(appShared.t('amountExpression.integrityViolationMissingExpectedClosing'));
       }
       cursor++;
       return res;
@@ -236,12 +237,12 @@ export function evaluateAmountExpression(expression: string, currency?: string |
       return tok.value;
     }
 
-    throw new Error('Integrity Violation: Unexpected token in amount expression.');
+    throw new Error(appShared.t('amountExpression.integrityViolationUnexpectedTokenAmount'));
   }
 
   const rationalResult = parseExpression();
   if (cursor < tokens.length) {
-    throw new Error('Integrity Violation: Unexpected tokens remaining after evaluation.');
+    throw new Error(appShared.t('amountExpression.integrityViolationUnexpectedTokensRemaining'));
   }
 
   return roundHalfUpToMinorUnits(rationalResult, currency);

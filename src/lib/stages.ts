@@ -1,3 +1,4 @@
+import { recordShared } from '../locales/areas/record-shared';
 /**
  * Custom status workflows (BG-06): a workspace's own stages for invoices and bills, e.g. bills
  * "Received → Checked → Ready to pay", shown and changed on each record's row. A stage is the
@@ -12,15 +13,15 @@ export const MAX_STAGES = 12;
 export type StageSets = Partial<Record<StageKind, string[]>>;
 
 export function stagesProblem(sets: unknown): string | null {
-  if (!sets || typeof sets !== 'object') return 'Name the stages';
+  if (!sets || typeof sets !== 'object') return recordShared.t('stages.nameStages');
   for (const [kind, list] of Object.entries(sets as Record<string, unknown>)) {
-    if (!STAGE_KINDS.includes(kind as StageKind)) return 'Stages are for invoices and bills';
-    if (!Array.isArray(list) || list.length > MAX_STAGES) return `${MAX_STAGES} stages at most`;
+    if (!STAGE_KINDS.includes(kind as StageKind)) return recordShared.t('stages.stagesInvoicesBills');
+    if (!Array.isArray(list) || list.length > MAX_STAGES) return recordShared.t('stages.stagesMost', { maxStages: MAX_STAGES });
     const seen = new Set<string>();
     for (const s of list) {
-      if (typeof s !== 'string' || !s.trim() || s.length > 40) return 'Each stage needs a name (up to 40 characters)';
+      if (typeof s !== 'string' || !s.trim() || s.length > 40) return recordShared.t('stages.eachStageNeedsNameUp');
       const k = s.trim().toLocaleLowerCase();
-      if (seen.has(k)) return `"${s.trim()}" is there twice`;
+      if (seen.has(k)) return recordShared.t('stages.thereTwice', { s: s.trim() });
       seen.add(k);
     }
   }

@@ -11,6 +11,7 @@ import {
   form856Rows, form856Year, isForm856Payment,
   type Form856Payment, type Form856Row,
 } from './form856';
+import { taxWords } from '../../locales/areas/tax-words';
 
 export interface Form856ReviewPayment extends Form856Payment {
   /** Stored document currency; missing on legacy records means the book currency. */
@@ -85,8 +86,8 @@ const safeSum = (a: number, b: number | undefined) => a + (Number.isSafeInteger(
 export function form856Dataset(payments: readonly Form856ReviewPayment[], year: string, homeCurrency: string): Form856Dataset {
   const blockers: string[] = [];
   const bookCurrency = homeCurrency.trim().toUpperCase();
-  if (!/^\d{4}$/.test(year) || year === '0000') blockers.push('Select a valid four-digit tax year.');
-  if (!/^[A-Z]{3}$/.test(bookCurrency)) blockers.push('A valid home currency is required.');
+  if (!/^\d{4}$/.test(year) || year === '0000') blockers.push(taxWords.t('form856ReviewExport.selectValidFourDigitTax'));
+  if (!/^[A-Z]{3}$/.test(bookCurrency)) blockers.push(taxWords.t('form856ReviewExport.validHomeCurrencyRequired'));
   const included: Form856ReviewPayment[] = [];
   const groups = new Map<string, Form856Exclusion>();
   const exclude = (reason: Form856Exclusion['reason'], currency: string, payment: Form856ReviewPayment) => {
@@ -100,14 +101,14 @@ export function form856Dataset(payments: readonly Form856ReviewPayment[], year: 
     const amountsOk = safeCents(payment.amountCents) && safeCents(payment.vatCents) && safeCents(payment.withheldCents)
       && (payment.vatCents ?? 0) <= payment.amountCents && (payment.withheldCents ?? 0) <= payment.amountCents;
     if (!validDate(payment.date) || !amountsOk) {
-      if (!validDate(payment.date)) blockers.push('A withholding payment has an invalid date.');
-      if (!amountsOk) blockers.push('A payment has invalid minor-unit amounts or inconsistent VAT/withholding.');
+      if (!validDate(payment.date)) blockers.push(taxWords.t('form856ReviewExport.withholdingPaymentHasInvalidDate'));
+      if (!amountsOk) blockers.push(taxWords.t('form856ReviewExport.paymentHasInvalidMinorUnit'));
       exclude('invalid', currency, payment);
     } else if (payment.status !== 'posted') {
-      blockers.push('A draft or unverified-status payment has withholding in this year.');
+      blockers.push(taxWords.t('form856ReviewExport.draftUnverifiedStatusPaymentHas'));
       exclude('unposted', currency, payment);
     } else if (!/^[A-Z]{3}$/.test(currency) || currency !== bookCurrency) {
-      blockers.push('Foreign/unknown-currency payments require verified conversion before this worksheet can be exported.');
+      blockers.push(taxWords.t('form856ReviewExport.foreignUnknownCurrencyPaymentsRequire'));
       exclude('currency', currency, payment);
     } else {
       included.push(payment);
@@ -132,21 +133,21 @@ export function form856ReviewExport(
   const dataset = form856Dataset(payments, year, homeCurrency);
   const blockers: string[] = [...dataset.blockers];
   const notices = [
-    'Review worksheet only; NOT an Israeli Tax Authority Form 856 upload or filing.',
-    'Verify complete posted payment history, withholding classifications, payer details and amounts with an accountant.',
-    'Contains taxpayer identifiers: store and share the downloaded file securely.',
+    taxWords.t('form856ReviewExport.worksheetOnly'),
+    taxWords.t('form856ReviewExport.verifyWithAccountant'),
+    taxWords.t('form856ReviewExport.containsIdentifiers'),
   ];
   const reportRows = form856Rows(dataset.included, year);
   if (reportRows.some(row =>
     !safeCents(row.paidCents) || !safeCents(row.baseCents) ||
     !safeCents(row.withheldCents) || !Number.isSafeInteger(row.payments) ||
     !Number.isFinite(row.effectiveRatePercent)
-  )) blockers.push('The aggregated report contains invalid or unsafe totals.');
+  )) blockers.push(taxWords.t('form856ReviewExport.aggregatedReportContainsInvalidUnsafe'));
   if (reportRows.some(row => !row.taxId.trim())) {
-    notices.push('Some vendors have no recorded tax ID; identify and verify them before filing.');
+    notices.push(taxWords.t('form856ReviewExport.someVendorsHaveNoRecorded'));
   }
   if (reportRows.some(row => row.missingCertificates > 0)) {
-    notices.push('Some payments lack a recorded withholding certificate; check the underlying payments.');
+    notices.push(taxWords.t('form856ReviewExport.somePaymentsLackRecordedWithholding'));
   }
   return {
     readyForFiling: false,

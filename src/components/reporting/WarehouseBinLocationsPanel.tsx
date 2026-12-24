@@ -13,6 +13,8 @@ import InlineEdit from '../ui/InlineEdit';
 import { suggestionsFrom } from '../../lib/inlineEdit';
 import ReportTableScroll from './ReportTableScroll';
 import { useReportText, fill } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 /** Code names, form numbers, paths and identifiers shown as-is: they are not words to translate (EU-G1). */
 const CODE_NAMES = { c0: 'SKU' } as const;
@@ -20,6 +22,7 @@ const CODE_NAMES = { c0: 'SKU' } as const;
 const field = 'min-h-11 min-w-0 max-w-full border rounded px-3 bg-[var(--panel)] text-[var(--text)]';
 
 export default function WarehouseBinLocationsPanel() {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   const inventory = useLedgerStore(state => state.inventory) as InventoryItem[];
   const nodes = useLedgerStore(state => state.dimensionNodes || []);
@@ -59,10 +62,10 @@ export default function WarehouseBinLocationsPanel() {
     const bin = String(next).trim();
     const problem = binLocationProblem(locationId, bin);
     if (problem) throw new Error(problem);
-    if (!workspaceId || !user || isGuest || !['owner', 'accountant', 'bookkeeper'].includes(role)) throw new Error('Your workspace session or edit permission is no longer available.');
-    if (loading) throw new Error('Wait for the current workspace inventory to finish loading before editing bins.');
+    if (!workspaceId || !user || isGuest || !['owner', 'accountant', 'bookkeeper'].includes(role)) throw new Error(t('warehouseBinLocationsPanel.yourWorkspaceSessionEditPermission'));
+    if (loading) throw new Error(t('warehouseBinLocationsPanel.waitCurrentWorkspaceInventoryFinish'));
     const path = binLocationFieldPath(locationId);
-    if (!path) throw new Error('Choose a Location before assigning a bin.');
+    if (!path) throw new Error(t('warehouseBinLocationsPanel.chooseLocationBeforeAssigningBin'));
     const value: ItemBinLocation = {
       locationId,
       bin,
@@ -72,7 +75,7 @@ export default function WarehouseBinLocationsPanel() {
     };
     await updateEntity('inventory', item.id, {
       [path]: bin ? value : deleteField(),
-    } as Record<string, unknown>, bin ? `Bin ${bin} saved for ${item.name}.` : `Bin cleared for ${item.name}.`);
+    } as Record<string, unknown>, bin ? t('warehouseBinLocationsPanel.binSaved', { bin, name: item.name }) : t('warehouseBinLocationsPanel.binCleared', { name: item.name }));
   };
 
   return <section aria-label={reportText('r.bin-locations', 'Bin locations')} className="space-y-4 min-w-0">
@@ -114,7 +117,7 @@ export default function WarehouseBinLocationsPanel() {
         rowClassName="border-b border-[var(--line)]/50"
         rows={visibleItems.map((item) => {
           const current = location && location.id !== NO_LOCATION_VALUE ? itemBinForLocation(item, location.id) : '';
-          const label = `Bin for ${item.name} at ${location?.description || location?.id || 'Location'}`;
+          const label = t('warehouseBinLocationsPanel.bin', { name: item.name, description: location?.description || location?.id || t('salesByTerritoryReportView.location') });
           return { item, current, label };
         })}
         rowKey={({ item }) => item.id}

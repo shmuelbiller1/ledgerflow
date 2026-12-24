@@ -1,3 +1,4 @@
+import { eitherLanguage } from './helpers/words';
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { installSmallSample } from './helpers/sampleFixture';
 import { initGuest, runMatrix } from './helpers/phase9Matrix';
@@ -162,12 +163,12 @@ test.describe('Phase 9 viewport matrix: public, onboarding and shell overlays', 
     await page.goto('/c/portal-token', { waitUntil: 'domcontentloaded' });
     const main = page.locator('main').first();
     await expect(main.getByRole('heading', { name: /Invoices for/ })).toBeVisible({ timeout: 30_000 });
-    await runMatrix(page, testInfo, 'customer-portal', { surface: main, forceLtr: true });
+    await runMatrix(page, testInfo, 'customer-portal', { surface: main });
     for (const width of [320, 390]) {
       await page.setViewportSize({ width, height: 844 });
-      const scroller = page.getByRole('region', { name: 'Your invoices' });
+      const scroller = page.getByRole('region', { name: eitherLanguage('public-pages', 'customerPortalPage.yourInvoices') });
       await expect(scroller).toHaveAttribute('tabindex', '0');
-      const lastLink = scroller.getByRole('link', { name: /View and pay invoice INV-2026-0271/ });
+      const lastLink = scroller.getByRole('link', { name: /INV-2026-0271/ });
       await lastLink.focus();
       await expect(lastLink).toBeFocused();
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
@@ -189,7 +190,7 @@ test.describe('Phase 9 viewport matrix: public, onboarding and shell overlays', 
     const opener = page.getByRole('button', { name: 'Send feedback', exact: true }).first();
     if (await opener.isVisible()) await opener.click();
     else await page.evaluate(() => window.dispatchEvent(new Event('ledgerflow:feedback')));
-    const dialog = page.getByRole('dialog', { name: 'Send feedback' });
+    const dialog = page.getByRole('dialog', { name: eitherLanguage('shell-words', 'feedbackWidget.sendFeedback') });
     await expect(dialog).toBeVisible({ timeout: 20_000 });
     await runMatrix(page, testInfo, 'feedback-dialog', { surface: dialog });
   });
@@ -201,7 +202,7 @@ test.describe('Phase 9 viewport matrix: public, onboarding and shell overlays', 
     await page.goto('/#dashboard', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#main-content').getByRole('heading').first()).toBeVisible({ timeout: 30_000 });
     await page.getByRole('button', { name: /Open Notifications/ }).click();
-    const drawer = page.locator('[role="dialog"]').filter({ has: page.getByRole('heading', { name: 'Notifications' }) });
+    const drawer = page.locator('[role="dialog"]').filter({ has: page.getByRole('heading', { name: eitherLanguage('layout', 'header.notifications') }) });
     await expect(drawer).toBeVisible({ timeout: 20_000 });
     await runMatrix(page, testInfo, 'notifications-drawer', { surface: drawer });
   });
@@ -214,10 +215,10 @@ test.describe('Phase 9 viewport matrix: public, onboarding and shell overlays', 
     await page.setViewportSize({ width: 1280, height: 850 });
     await page.goto('/#dashboard', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#main-content').getByRole('heading').first()).toBeVisible({ timeout: 30_000 });
-    const menu = page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: 'Create new' }) });
+    const menu = page.getByRole('dialog').filter({ has: page.getByRole('heading', { name: eitherLanguage('layout', 'quickCreateMenu.createNew') }) });
     const ensureOpen = async () => {
       if (await menu.isVisible().catch(() => false)) return;
-      const newButtons = page.locator('button[aria-haspopup="dialog"][aria-label="New"]');
+      const newButtons = page.locator('button[aria-haspopup="dialog"]').and(page.getByRole('button', { name: eitherLanguage('layout', 'quickCreateMenu.new') }));
       for (let index = 0; index < await newButtons.count(); index++) {
         const button = newButtons.nth(index);
         if (await button.isVisible().catch(() => false)) { await button.click({ timeout: 10_000 }); break; }
@@ -234,11 +235,11 @@ test.describe('Phase 9 viewport matrix: public, onboarding and shell overlays', 
     await page.setViewportSize({ width: 320, height: 844 });
     await page.goto('/#dashboard', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#main-content').getByRole('heading').first()).toBeVisible({ timeout: 30_000 });
-    const nav = page.getByRole('navigation', { name: 'Main navigation' });
+    const nav = page.getByRole('navigation', { name: eitherLanguage('layout', 'sidebar.mainNavigation') });
     const ensureOpen = async (_page: Page, width: number) => {
       if (width >= 1024) return;
       if (await nav.isVisible().catch(() => false)) return;
-      await page.getByRole('button', { name: 'Open navigation menu' }).click();
+      await page.getByRole('button', { name: eitherLanguage('layout', 'header.openNavigationMenu') }).click();
       await expect(nav).toBeVisible({ timeout: 15_000 });
     };
     await ensureOpen(page, 320);

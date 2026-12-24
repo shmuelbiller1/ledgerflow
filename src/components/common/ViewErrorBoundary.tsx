@@ -6,6 +6,8 @@ import { hasUnsavedDocumentWork } from '../../lib/pwaUpdateManager';
 import { safeConfirm } from '../../lib/utils';
 
 import { BRAND_NAME } from '../../config/brand';
+import { shellWords } from '../../locales/areas/shell-words';
+import { fillNodes } from '../../locales/fillNodes';
 interface Props {
   children: ReactNode;
   viewName?: string;
@@ -25,7 +27,7 @@ function confirmReloadWhenUnsaved(): boolean {
   } catch {
     return true;
   }
-  return safeConfirm('You have an open form or unsaved edits on screen. Reloading now will discard unsaved changes. Reload anyway?');
+  return safeConfirm(shellWords.t('viewErrorBoundary.youHaveOpenFormUnsaved'));
 }
 
 export class ViewErrorBoundary extends Component<Props, State> {
@@ -70,11 +72,9 @@ export class ViewErrorBoundary extends Component<Props, State> {
         return (
           <div role="status" className="p-8 max-w-xl mx-auto my-12 text-center space-y-4">
             <p className="text-sm text-[var(--text)]">
-              {unsaved
-                ? `A new version of ${BRAND_NAME} is available. Automatic reload was paused so you can finish or copy any unsaved edits first.`
-                : `A new version of ${BRAND_NAME} is available. Updating…`}
+              {unsaved ? shellWords.t('viewErrorBoundary.newVersionAvailableAutomaticReload', { product: BRAND_NAME }) : shellWords.t('viewErrorBoundary.newVersionAvailableUpdating', { product: BRAND_NAME })}
             </p>
-            <button type="button" className="btn-primary min-h-11 px-4" onClick={() => this.handleReload()}>Reload now</button>
+            <button type="button" className="btn-primary min-h-11 px-4" onClick={() => this.handleReload()}>{shellWords.t('viewErrorBoundary.reloadNow')}</button>
           </div>
         );
       }
@@ -86,21 +86,21 @@ export class ViewErrorBoundary extends Component<Props, State> {
 
           <div className="space-y-2">
             <h2 className="text-xl font-black text-[var(--text)] tracking-tight">
-              View Render Error {this.props.viewName ? `(${this.props.viewName})` : ''}
+              {shellWords.t('viewErrorBoundary.viewRenderError', { value: this.props.viewName ? `(${this.props.viewName})` : '' })}
             </h2>
             <p className="text-xs text-[var(--muted)] max-w-md mx-auto leading-relaxed">
-              An unexpected exception occurred while rendering this module. Your ledger data remains safe and intact.
+              {shellWords.t('viewErrorBoundary.unexpectedExceptionOccurredWhileRendering')}
             </p>
             {this.state.errorRef && (
               <p className="text-xs text-[var(--muted)]">
-                Error reference: <code className="font-mono text-[var(--text)]">{this.state.errorRef}</code>
+                {fillNodes(shellWords.t('viewErrorBoundary.errorReference'), { errorRef: <code className="font-mono text-[var(--text)]">{this.state.errorRef}</code> })}
               </p>
             )}
           </div>
 
           {this.state.error && (
             <div className="p-4 bg-[var(--ink)]/40 border border-[var(--line)] rounded-2xl text-left overflow-x-auto text-xs font-mono text-[var(--neg)] max-h-36">
-              {this.state.error.message || 'Unknown render error'}
+              {this.state.error.message || shellWords.t('viewErrorBoundary.unknownRenderError')}
             </div>
           )}
 
@@ -110,20 +110,20 @@ export class ViewErrorBoundary extends Component<Props, State> {
               className="px-5 py-2.5 btn-tonal font-bold text-xs rounded-xl flex items-center gap-2 shadow-lg shadow-indigo-600/20 transition-all"
             >
               <RefreshCw size={14} />
-              <span>Retry Rendering</span>
+              <span>{shellWords.t('viewErrorBoundary.retryRendering')}</span>
             </button>
             <button
               onClick={() => this.handleReload()}
               className="px-5 py-2.5 bg-[var(--ink)] hover:bg-[var(--line)] text-[var(--text)] font-bold text-xs rounded-xl border border-[var(--line)] transition-all"
             >
-              Reload Page
+              {shellWords.t('viewErrorBoundary.reloadPage')}
             </button>
             <button
               onClick={() => this.handleReload(true)}
               className="px-5 py-2.5 bg-[var(--surface)] hover:bg-[var(--ink)] text-[var(--muted)] hover:text-[var(--text)] font-semibold text-xs rounded-xl border border-[var(--line)] flex items-center gap-2 transition-all"
             >
               <LayoutDashboard size={14} />
-              <span>Dashboard</span>
+              <span>{shellWords.t('viewErrorBoundary.dashboard')}</span>
             </button>
           </div>
         </div>

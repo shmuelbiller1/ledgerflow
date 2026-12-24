@@ -4,6 +4,8 @@ import { matchDeepLabel, decomposeHierarchicalLabel, setLineDimension } from './
 import { resolveAccountRole } from './accountUtils';
 import { formatMoney } from './moneyFormat';
 import { currencyDigits } from './currencyMinorUnits';
+import { shellWords } from '../locales/areas/shell-words';
+import { importShared } from '../locales/areas/import-shared';
 
 export interface ReceiptLineItem {
   description: string;
@@ -72,7 +74,7 @@ export function receiptToRecord(read: Partial<ParsedReceiptData> & { category?: 
 }
 
 export const receiptInOtherCurrency = (receipt: string, books: string) =>
-  `This receipt is in ${receipt} and the amount here is kept in ${books}. Enter it as a bill in ${receipt}, so the rate that was charged is kept.`;
+  shellWords.t('receiptIngestion.receiptAmountHereKeptEnter', { receipt, books });
 
 /**
  * Computes the canonical expected total cents for a receipt:
@@ -147,14 +149,14 @@ export function isReceiptAggregateRow(description: string): boolean {
  */
 export function validateReceiptPayload(data: ParsedReceiptData): { valid: boolean; error?: string } {
   if (!data) {
-    return { valid: false, error: 'Receipt data is null or empty.' };
+    return { valid: false, error: shellWords.t('receiptIngestion.receiptDataNullEmpty') };
   }
 
   const totalCents = data.totalAmountCents;
   if (typeof totalCents !== 'number' || !Number.isFinite(totalCents) || !Number.isInteger(totalCents) || totalCents < 0) {
     return {
       valid: false,
-      error: `Invalid receipt total amount: ${totalCents}. Must be an integer number of cents.`
+      error: shellWords.t('receiptIngestion.invalidReceiptTotalAmountMust', { total: totalCents })
     };
   }
 
@@ -166,7 +168,7 @@ export function validateReceiptPayload(data: ParsedReceiptData): { valid: boolea
   if (typeof taxCents !== 'number' || !Number.isFinite(taxCents) || !Number.isInteger(taxCents) || taxCents < 0) {
     return {
       valid: false,
-      error: `Invalid receipt tax amount: ${taxCents}. Must be an integer number of cents.`
+      error: shellWords.t('receiptIngestion.invalidReceiptTaxAmountMust', { tax: taxCents })
     };
   }
 
@@ -174,7 +176,7 @@ export function validateReceiptPayload(data: ParsedReceiptData): { valid: boolea
   if (typeof tipCents !== 'number' || !Number.isFinite(tipCents) || !Number.isInteger(tipCents) || tipCents < 0) {
     return {
       valid: false,
-      error: `Invalid receipt tip amount: ${tipCents}. Must be an integer number of cents.`
+      error: shellWords.t('receiptIngestion.invalidReceiptTipAmountMust', { tip: tipCents })
     };
   }
 
@@ -182,7 +184,7 @@ export function validateReceiptPayload(data: ParsedReceiptData): { valid: boolea
   if (typeof discountCents !== 'number' || !Number.isFinite(discountCents) || !Number.isInteger(discountCents) || discountCents < 0) {
     return {
       valid: false,
-      error: `Invalid receipt discount amount: ${discountCents}. Must be an integer number of cents.`
+      error: shellWords.t('receiptIngestion.invalidReceiptDiscountAmountMust', { discount: discountCents })
     };
   }
 
@@ -190,7 +192,7 @@ export function validateReceiptPayload(data: ParsedReceiptData): { valid: boolea
   if (typeof serviceChargeCents !== 'number' || !Number.isFinite(serviceChargeCents) || !Number.isInteger(serviceChargeCents) || serviceChargeCents < 0) {
     return {
       valid: false,
-      error: `Invalid receipt service charge amount: ${serviceChargeCents}. Must be an integer number of cents.`
+      error: shellWords.t('receiptIngestion.invalidReceiptServiceChargeAmount', { serviceCharge: serviceChargeCents })
     };
   }
 
@@ -198,7 +200,7 @@ export function validateReceiptPayload(data: ParsedReceiptData): { valid: boolea
   if (typeof roundingCents !== 'number' || !Number.isFinite(roundingCents) || !Number.isInteger(roundingCents)) {
     return {
       valid: false,
-      error: `Invalid receipt rounding adjustment amount: ${roundingCents}. Must be an integer number of cents.`
+      error: shellWords.t('receiptIngestion.invalidReceiptRoundingAdjustmentAmount', { rounding: roundingCents })
     };
   }
 
@@ -212,21 +214,21 @@ export function validateReceiptPayload(data: ParsedReceiptData): { valid: boolea
     if (!desc) {
       return {
         valid: false,
-        error: `Receipt rejected: Line item #${i + 1} has an empty description.`
+        error: shellWords.t('receiptIngestion.receiptRejectedLineItemHas', { i: i + 1 })
       };
     }
 
     if (isReceiptAggregateRow(desc)) {
       return {
         valid: false,
-        error: `Receipt rejected: Line items contain summary row "${desc}". Lines must only contain itemized purchasable products.`
+        error: importShared.t('receiptIngestion.receiptRejectedLineItemsContain', { desc })
       };
     }
 
     if (typeof line.amountCents !== 'number' || !Number.isFinite(line.amountCents) || !Number.isInteger(line.amountCents) || line.amountCents < 0) {
       return {
         valid: false,
-        error: `Receipt rejected: Line item "${desc}" has invalid amountCents (${line.amountCents}). Must be an integer number of cents.`
+        error: importShared.t('receiptIngestion.receiptRejectedLineItemHas2', { desc, amount: line.amountCents })
       };
     }
 
@@ -234,7 +236,7 @@ export function validateReceiptPayload(data: ParsedReceiptData): { valid: boolea
       if (typeof line.quantity !== 'number' || !Number.isFinite(line.quantity) || line.quantity <= 0) {
         return {
           valid: false,
-          error: `Receipt rejected: Line item "${desc}" has invalid quantity (${line.quantity}). Must be a positive finite number.`
+          error: importShared.t('receiptIngestion.receiptRejectedLineItemHas3', { desc, quantity: line.quantity })
         };
       }
     }
@@ -243,7 +245,7 @@ export function validateReceiptPayload(data: ParsedReceiptData): { valid: boolea
       if (typeof line.unitPriceCents !== 'number' || !Number.isFinite(line.unitPriceCents) || !Number.isInteger(line.unitPriceCents) || line.unitPriceCents < 0) {
         return {
           valid: false,
-          error: `Receipt rejected: Line item "${desc}" has invalid unitPriceCents (${line.unitPriceCents}). Must be an integer number of cents.`
+          error: importShared.t('receiptIngestion.receiptRejectedLineItemHas4', { desc, unitPrice: line.unitPriceCents })
         };
       }
     }
@@ -256,7 +258,7 @@ export function validateReceiptPayload(data: ParsedReceiptData): { valid: boolea
       if (Math.abs(calculatedAmount - line.amountCents) > 2) {
         return {
           valid: false,
-          error: `Receipt item arithmetic mismatch on "${desc}": quantity (${line.quantity}) × unit price (${money(line.unitPriceCents)}) = ${money(calculatedAmount)}, which deviates from item amount (${money(line.amountCents)}).`
+          error: importShared.t('receiptIngestion.receiptItemArithmeticMismatchQuantity', { desc, quantity: line.quantity, amount: money(line.unitPriceCents), amount2: money(calculatedAmount), amount3: money(line.amountCents) })
         };
       }
     }
@@ -270,7 +272,7 @@ export function validateReceiptPayload(data: ParsedReceiptData): { valid: boolea
     if (Math.abs(expectedSum - totalCents) > 1) {
       return {
         valid: false,
-        error: `Receipt reconciliation mismatch: items sum (${money(itemsSum)}) - discount (${money(discountCents)}) + service charge (${money(serviceChargeCents)}) + tax/tip (${money(taxCents + tipCents)}) + rounding (${money(roundingCents)}) = ${money(expectedSum)}, which does not match total (${money(totalCents)}).`
+        error: shellWords.t('receiptIngestion.receiptReconciliationMismatchItemsSum', { amount: money(itemsSum), amount2: money(discountCents), amount3: money(serviceChargeCents), amount4: money(taxCents + tipCents), amount5: money(roundingCents), amount6: money(expectedSum), amount7: money(totalCents) })
       };
     }
   }

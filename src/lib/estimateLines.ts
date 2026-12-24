@@ -7,6 +7,7 @@
 import type { InvoiceLineDraft } from './invoiceLines';
 import { readAmountCents } from './utils';
 import type { Estimate } from '../types';
+import { tradeWords } from '../locales/areas/trade-words';
 
 export interface EstimateLineDraft extends InvoiceLineDraft {
   quantityText: string;
@@ -26,12 +27,12 @@ const hundredths = (n: number) => Math.round(n * 100) / 100;
 /** Why these lines cannot be saved, or null. MU-01: prices are read in `currency`'s minor units. */
 export function estimateLinesProblem(lines: EstimateLineDraft[], currency?: string): string | null {
   for (const [i, line] of lines.entries()) {
-    const which = line.description.trim() || `line ${i + 1}`;
-    if (!line.description.trim()) return `Describe line ${i + 1}`;
-    if (!Number.isFinite(line.quantity) || line.quantity <= 0 || hundredths(line.quantity) !== line.quantity) return `Enter how many for ${which} (more than zero, two decimals at most)`;
-    if (line.priceText.trim() === '' || line.rateCents < 0 || readAmountCents(line.priceText, { currency }) === null) return `Enter the price of ${which}`;
+    const which = line.description.trim() || tradeWords.t('estimateLines.line', { i: i + 1 });
+    if (!line.description.trim()) return tradeWords.t('estimateLines.describeLine', { i: i + 1 });
+    if (!Number.isFinite(line.quantity) || line.quantity <= 0 || hundredths(line.quantity) !== line.quantity) return tradeWords.t('estimateLines.enterHowManyMoreThan', { which });
+    if (line.priceText.trim() === '' || line.rateCents < 0 || readAmountCents(line.priceText, { currency }) === null) return tradeWords.t('estimateLines.enterPrice', { which });
   }
-  if (lines.reduce((s, l) => s + l.amountCents, 0) <= 0) return 'The quote must come to more than zero';
+  if (lines.reduce((s, l) => s + l.amountCents, 0) <= 0) return tradeWords.t('estimateLines.quoteMustComeMoreThan');
   return null;
 }
 

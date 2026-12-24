@@ -1,3 +1,5 @@
+import { recordWords } from '../locales/areas/record-words';
+import { recordShared } from '../locales/areas/record-shared';
 /**
  * Client queries (BD-07): a question about one entry ("What was this $340 at Amazon?") between the
  * bookkeeper or accountant and the owner, answered in the app instead of by email. Each question is
@@ -39,22 +41,22 @@ export const MAX_OPEN_PER_ENTRY = 5;
 export const ASKER_ROLES = ['owner', 'accountant', 'bookkeeper'];
 
 export const STATUS_LABEL: Record<ClientQueryStatus, string> = {
-  open: 'Waiting for an answer',
-  answered: 'Answered',
-  closed: 'Closed',
+  get open() { return recordWords.t('clientQueries.waitingAnswer'); },
+  get answered() { return recordWords.t('clientQueries.answered'); },
+  get closed() { return recordWords.t('clientQueries.closed'); },
 };
 
 export function questionProblem(text: unknown): string | null {
   const clean = typeof text === 'string' ? text.trim() : '';
-  if (clean.length < 3) return 'Write the question (at least 3 characters)';
-  if (clean.length > MAX_QUESTION) return `Keep the question under ${MAX_QUESTION} characters`;
+  if (clean.length < 3) return recordShared.t('clientQueries.writeQuestionLeast3Characters');
+  if (clean.length > MAX_QUESTION) return recordShared.t('clientQueries.keepQuestionUnderCharacters', { maxQuestion: MAX_QUESTION });
   return null;
 }
 
 export function replyProblem(text: unknown): string | null {
   const clean = typeof text === 'string' ? text.trim() : '';
-  if (!clean) return 'Write the answer first';
-  if (clean.length > MAX_REPLY) return `Keep the answer under ${MAX_REPLY} characters`;
+  if (!clean) return recordShared.t('clientQueries.writeAnswerFirst');
+  if (clean.length > MAX_REPLY) return recordShared.t('clientQueries.keepAnswerUnderCharacters', { maxReply: MAX_REPLY });
   return null;
 }
 

@@ -1,3 +1,4 @@
+import { tradeWords } from '../locales/areas/trade-words';
 /**
  * What can change on a credit note or vendor credit from its row (I-22). The number and reason
  * always; the date only while none of it was applied or refunded (moving it would split the
@@ -10,6 +11,6 @@ export function creditDateEditable(credit: { status?: string; amountCents: numbe
 /** A message when another credit already has this number (numbers must not repeat). */
 export function duplicateNumber(credits: { id: string; number?: string }[], id: string, number: string): string | null {
   const wanted = number.trim().toLowerCase();
-  if (!wanted) return 'Enter a number';
-  return credits.some(c => c.id !== id && (c.number || '').trim().toLowerCase() === wanted) ? `${number.trim()} is already used` : null;
+  if (!wanted) return tradeWords.t('creditEdits.enterNumber');
+  return credits.some(c => c.id !== id && (c.number || '').trim().toLowerCase() === wanted) ? tradeWords.t('creditEdits.alreadyUsed', { number: number.trim() }) : null;
 }

@@ -25,6 +25,8 @@ import { readVerifiedBackup, saveBlob, useServerExport } from '../../../hooks/us
 import {
   buildYearArchiveCsvEntries, fetchYearArchivePdfBatches, planYearArchive, withPdfOutcome, type YearArchivePlan,
 } from '../../../lib/yearEndArchive';
+import { settingsImportWords } from '../../../locales/areas/settings-import';
+import { useArea } from '../../../locales/useArea';
 
 const thisYear = () => Number(getLocalDateISO().slice(0, 4));
 
@@ -34,6 +36,7 @@ export default function YearEndArchiveExport() {
 }
 
 function YearEndArchiveExportBody() {
+  const t = useArea(settingsImportWords);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const uid = useAuthStore(s => s.user?.uid);
   const isGuest = useAuthStore(s => s.isGuest && !s.user);
@@ -44,7 +47,7 @@ function YearEndArchiveExportBody() {
   const [progress, setProgress] = useState('');
   const [plan, setPlan] = useState<YearArchivePlan | null>(null);
   const allowed = !isGuest && role === 'owner' && Boolean(uid && workspaceId);
-  const failure = 'The server export failed. No incomplete archive was downloaded.';
+  const failure = t('workspaceArchiveExport.serverExportFailedNoIncomplete');
 
   /**
    * Reads the verified backup and posts the plan, so the owner sees the file list before downloading.
@@ -97,7 +100,7 @@ function YearEndArchiveExportBody() {
         `${BRAND.fileSlug}-${year}-archive-${selectedId.replace(/[^a-zA-Z0-9_-]/g, '_')}.zip`,
         10_000,
       );
-      toast.success(`Archived ${year}: ${entries.length - 1 - batchResult.pdfCount} CSV file(s) and ${batchResult.pdfCount} invoice PDF(s).${batchResult.missing.length ? ` ${batchResult.missing.length} invoice PDF(s) could not be made and are listed in manifest.json.` : ''}`);
+      toast.success(batchResult.missing.length ? t('yearEndArchiveExport.archivedCsvFileSInvoice', { year, value: entries.length - 1 - batchResult.pdfCount, pdfCount: batchResult.pdfCount, count: batchResult.missing.length }) : t('yearEndArchiveExport.archivedCsvFileSInvoice2', { year, value: entries.length - 1 - batchResult.pdfCount, pdfCount: batchResult.pdfCount }));
     },
   });
 
@@ -105,32 +108,30 @@ function YearEndArchiveExportBody() {
     <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6">
       <div className="mb-4 flex items-center gap-3">
         <Archive aria-hidden="true" className="text-[var(--brass-text)]" size={24} />
-        <h3 className="font-bold text-[var(--text)]">Everything for a year</h3>
+        <h3 className="font-bold text-[var(--text)]">{t('yearEndArchiveExport.everythingYear')}</h3>
       </div>
       <p className="mb-3 text-sm text-[var(--muted)]">
-        One ZIP for a year-end hand-over: that year&rsquo;s transactions, invoices, bills, payments and the other dated
-        lists as CSV, plus the PDF of every invoice issued in the year. Built from the verified server backup, not
-        from what this browser has loaded.
+        {t('yearEndArchiveExport.oneZipYearEndHand')}
       </p>
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <div className="space-y-1">
-          <label htmlFor="year-archive-year" className="block text-xs font-semibold text-[var(--text)]">Year</label>
+          <label htmlFor="year-archive-year" className="block text-xs font-semibold text-[var(--text)]">{t('yearEndArchiveExport.year')}</label>
           <input id="year-archive-year" type="number" min={1900} max={2200} step={1} value={year}
             onChange={event => { setYear(Number(event.target.value)); setPlan(null); }}
             className="input-field h-11 w-28 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 text-sm text-[var(--text)]" />
         </div>
         <button type="button" onClick={() => void previewExport.start()} disabled={!allowed || busy}
           className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[var(--line)] px-4 py-2 text-sm font-semibold text-[var(--text)] disabled:opacity-40">
-          <FileSpreadsheet size={16} aria-hidden="true" /> Show what will be in it
+          <FileSpreadsheet size={16} aria-hidden="true" /> {t('yearEndArchiveExport.showWhatWillBe')}
         </button>
         <button type="button" onClick={() => void download()} disabled={!allowed || busy || !plan}
           className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-semibold text-[var(--on-brass)] hover:bg-[var(--brass)] disabled:opacity-40">
-          <Download size={16} aria-hidden="true" /> {busy ? 'Preparing…' : `Download everything for ${year}`}
+          <Download size={16} aria-hidden="true" /> {busy ? t('yearEndArchiveExport.preparing') : t('yearEndArchiveExport.downloadEverything', { year })}
         </button>
         {busy && (
           <button type="button" onClick={cancel}
             className="flex min-h-11 items-center justify-center rounded-lg border border-[var(--line)] px-4 py-2 text-sm font-semibold text-[var(--text)]">
-            Cancel
+            {t('backupExportSettings.cancel')}
           </button>
         )}
       </div>
@@ -140,31 +141,28 @@ function YearEndArchiveExportBody() {
 
       {plan && (
         <div className="space-y-2" aria-live="polite">
-          <h4 className="text-xs font-bold text-[var(--text)]">{plan.files.length} file{plan.files.length === 1 ? '' : 's'} planned for {plan.year}</h4>
+          <h4 className="text-xs font-bold text-[var(--text)]">{plan.files.length === 1 ? t('yearEndArchiveExport.1FilePlanned', { year: plan.year }) : t('yearEndArchiveExport.filesPlanned', { count: plan.files.length, year: plan.year })}</h4>
           <ul className="max-h-56 space-y-0.5 overflow-auto text-xs text-[var(--muted)]">
             {plan.files.map(file => (
               <li key={file.path} className="font-mono">
                 {file.path}
-                {file.kind === 'csv' && typeof file.rows === 'number' && <> · {file.rows} row{file.rows === 1 ? '' : 's'}</>}
-                {file.kind === 'pdf' && <> · invoice PDF</>}
+                {file.kind === 'csv' && typeof file.rows === 'number' && <> {file.rows === 1 ? t('yearEndArchiveExport.1Row') : t('yearEndArchiveExport.rows', { rows: file.rows })}</>}
+                {file.kind === 'pdf' && <> {t('yearEndArchiveExport.invoicePdf')}</>}
               </li>
             ))}
           </ul>
           {Object.keys(plan.manifest.undatedRecords as Record<string, number>).length > 0 && (
             <p className="text-xs text-[var(--neg)]">
-              Some records carry no usable date and are left out of the year files:{' '}
-              {Object.entries(plan.manifest.undatedRecords as Record<string, number>).map(([key, count]) => `${count} ${key}`).join(', ')}.
-              They are in the full workspace archive.
+              {t('yearEndArchiveExport.someRecordsCarryNoUsable', { entries: Object.entries(plan.manifest.undatedRecords as Record<string, number>).map(([key, count]) => `${count} ${key}`).join(', ') })}
             </p>
           )}
           <p className="text-xs text-[var(--muted)]">
-            Customers, vendors, items and accounts are written whole (they have no document date). Members, API keys,
-            bank connections and the audit trail are not in the server backup and so are not here.
+            {t('yearEndArchiveExport.customersVendorsItemsAccountsWritten')}
           </p>
         </div>
       )}
 
-      {!allowed && <p className="mt-2 text-xs text-[var(--muted)]">Workspace owner sign-in required.</p>}
+      {!allowed && <p className="mt-2 text-xs text-[var(--muted)]">{t('iifListExport.workspaceOwnerSignRequired')}</p>}
     </div>
   );
 }

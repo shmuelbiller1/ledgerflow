@@ -24,9 +24,12 @@ import { readXeroDocumentsCsv, type XeroDateOrder, type XeroDocumentKind, type X
 import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { allSettledWrites } from '../../../lib/serverAction';
 import { RowTable } from '../../ui/RowTable';
+import { settingsImportWords } from '../../../locales/areas/settings-import';
+import { useArea } from '../../../locales/useArea';
+import { fillNodes } from '../../../locales/fillNodes';
 import { openBooksCurrency } from '../../../lib/currencyMinorUnits';
 
-const KIND_LABEL: Record<XeroDocumentKind, string> = { invoices: 'Sales invoices', bills: 'Bills' };
+const KIND_LABEL: Record<XeroDocumentKind, string> = { get invoices() { return settingsImportWords.t('xeroDocumentsImport.salesInvoices'); }, get bills() { return settingsImportWords.t('xeroDocumentsImport.bills'); } };
 
 /** What one draft is saved as. Kept structural so a test can assert the exact record. */
 export interface XeroDraftPayload {
@@ -68,6 +71,7 @@ export interface XeroDocumentsImportProps {
 }
 
 export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsImportProps) {
+  const t = useArea(settingsImportWords);
   const role = useCurrentRole();
   const canImport = role !== 'viewer';
   const canAddLabelType = hasRoleAtLeast(role, 'accountant');
@@ -123,12 +127,12 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
     for (const doc of parsed.documents) {
       const contact = contactByName.get(doc.contactName.trim().toLowerCase());
       if (!contact) {
-        blocked.push({ number: doc.number, reason: `"${doc.contactName}" is not in ${kind === 'invoices' ? 'Customers' : 'Vendors'}. Import the ${kind === 'invoices' ? 'customer' : 'vendor'} list first (Settings → Import data).` });
+        blocked.push({ number: doc.number, reason: kind === 'invoices' ? t('xeroDocumentsImport.notCustomersImportCustomerList', { contactName: doc.contactName }) : t('xeroDocumentsImport.notVendorsImportVendorList', { contactName: doc.contactName }) });
         continue;
       }
       const missing = doc.lines.map(line => line.accountCode).filter(code => !accountByCode.has(code));
       if (missing.length) {
-        blocked.push({ number: doc.number, reason: `Account code ${[...new Set(missing)].join(', ')} is not in the chart of accounts.` });
+        blocked.push({ number: doc.number, reason: t('xeroDocumentsImport.accountCodeNotChartAccounts', { value: [...new Set(missing)].join(', ') }) });
         continue;
       }
       ready.push({
@@ -176,7 +180,7 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
       }
     }
     return { ready, payloads, blocked, labelUse };
-  }, [parsed, contactByName, accountByCode, kind, currency]);
+  }, [parsed, contactByName, accountByCode, kind, currency, t]);
 
   /** Each draft's lines with their own labels, once the books have them. */
   const withLineLabels = (payloads: XeroDraftPayload[], plan: Parameters<typeof lineLabels>[0]): XeroDraftPayload[] => payloads.map((payload, d) => {
@@ -192,7 +196,7 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
     setError('');
     setSavedCount(null);
     setParsed(null);
-    if (!dateOrder) { setError('Choose the date order in the file before uploading it.'); return; }
+    if (!dateOrder) { setError(t('xeroDocumentsImport.chooseDateOrderFileBefore')); return; }
     try {
       const content = await file.text();
       const result = readXeroDocumentsCsv(content, {
@@ -201,7 +205,7 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
       });
       setFileName(file.name);
       setParsed(result);
-      if (!result.documents.length) setError('No document in this file can be imported. The reasons are listed below.');
+      if (!result.documents.length) setError(t('xeroDocumentsImport.noDocumentFileCanBe'));
     } catch (err) {
       setFileName(file.name);
       setError(err instanceof Error ? err.message : String(err));
@@ -222,7 +226,7 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
       setLabelsAdded(labels.summary);
       setSavedCount(saved);
       setParsed(null);
-      toast.success(`${saved} draft ${saved === 1 ? KIND_LABEL[kind].slice(0, -1).toLowerCase() : KIND_LABEL[kind].toLowerCase()} saved for review. Nothing was sent or posted.`);
+      toast.success(t('xeroDocumentsImport.draftSavedReviewNothingWas', { saved, kindLabel: saved === 1 ? KIND_LABEL[kind].slice(0, -1).toLowerCase() : KIND_LABEL[kind].toLowerCase() }));
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -238,14 +242,15 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
   async function saveDrafts(documents: XeroDraftPayload[]): Promise<number> {
     const { done, failures } = await allSettledWrites(documents, async payload => {
       const ref = await addEntity(kind === 'invoices' ? 'invoices' : 'bills', payload);
-      if (!ref) throw new Error(`${payload.number} was not saved`);
+      if (!ref) throw new Error(t('xeroDocumentsImport.wasNotSaved', { number: payload.number }));
       return ref;
     });
     if (failures.length) {
       const numbers = failures.slice(0, 3).map(failure => failure.item.number).join(', ');
       throw new Error(
-        `${done.length} of ${documents.length} drafts were saved; ${failures.length} failed (${numbers}${failures.length > 3 ? ', …' : ''}). ` +
-        'Nothing was sent or posted. Fix the reason and upload the file again: the drafts already saved are kept and their numbers are skipped as duplicates.',
+        t('xeroDocumentsImport.draftsPartlySaved', {
+          saved: done.length, total: documents.length, failed: failures.length, numbers: failures.length > 3 ? `${numbers}, …` : numbers,
+        }),
       );
     }
     return done.length;
@@ -259,28 +264,25 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
       <div className="flex items-start gap-3">
         <FileSpreadsheet size={18} aria-hidden="true" className="text-[var(--brass-text)] mt-0.5" />
         <div>
-          <h2 id="xero-documents-title" className="text-sm font-bold text-[var(--text)]">Xero invoices and bills</h2>
+          <h2 id="xero-documents-title" className="text-sm font-bold text-[var(--text)]">{t('xeroDocumentsImport.xeroInvoicesBills')}</h2>
           <p className="text-xs text-[var(--muted)]">
-            Read a Xero <em>Sales invoices</em> or <em>Bills</em> CSV into <strong>drafts</strong> for review. Nothing is sent,
-            approved, paid or posted; a draft makes no ledger entry. Every contact must already be a customer/vendor here, and
-            every line must use an account code from your chart of accounts — if not, the document is listed with what is missing
-            instead of being guessed.
+            {fillNodes(t('xeroDocumentsImport.readXeroCsvIntoReview'), { salesInvoices: <em>{t('xeroDocumentsImport.salesInvoices')}</em>, bills: <em>{t('xeroDocumentsImport.bills')}</em>, drafts: <strong>{t('xeroDocumentsImport.drafts')}</strong> })}
           </p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <label className="text-xs font-semibold text-[var(--muted)]">Document type
-          <select aria-label="Xero document type" value={kind} onChange={e => { setKind(e.target.value as XeroDocumentKind); setParsed(null); setError(''); setSavedCount(null); }} disabled={saving} className="input-field mt-1 w-full min-h-11 px-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-sm text-[var(--text)]">
-            <option value="invoices">Sales invoices</option>
-            <option value="bills">Bills</option>
+        <label className="text-xs font-semibold text-[var(--muted)]">{t('xeroDocumentsImport.documentType')}
+          <select aria-label={t('xeroDocumentsImport.xeroDocumentType')} value={kind} onChange={e => { setKind(e.target.value as XeroDocumentKind); setParsed(null); setError(''); setSavedCount(null); }} disabled={saving} className="input-field mt-1 w-full min-h-11 px-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-sm text-[var(--text)]">
+            <option value="invoices">{t('xeroDocumentsImport.salesInvoices')}</option>
+            <option value="bills">{t('xeroDocumentsImport.bills')}</option>
           </select>
         </label>
-        <label className="text-xs font-semibold text-[var(--muted)]">Date order in the file
-          <select aria-label="Xero date order" value={dateOrder} onChange={e => { setDateOrder(e.target.value as XeroDateOrder | ''); setParsed(null); setError(''); }} disabled={saving} className="input-field mt-1 w-full min-h-11 px-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-sm text-[var(--text)]">
-            <option value="">Choose before uploading…</option>
-            <option value="dmy">Day / month / year (31/12/2024)</option>
-            <option value="mdy">Month / day / year (12/31/2024)</option>
+        <label className="text-xs font-semibold text-[var(--muted)]">{t('xeroDocumentsImport.dateOrderFile')}
+          <select aria-label={t('xeroDocumentsImport.xeroDateOrder')} value={dateOrder} onChange={e => { setDateOrder(e.target.value as XeroDateOrder | ''); setParsed(null); setError(''); }} disabled={saving} className="input-field mt-1 w-full min-h-11 px-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-sm text-[var(--text)]">
+            <option value="">{t('xeroDocumentsImport.chooseBeforeUploading')}</option>
+            <option value="dmy">{t('xeroDocumentsImport.dayMonthYear3112')}</option>
+            <option value="mdy">{t('xeroDocumentsImport.monthDayYear1231')}</option>
           </select>
         </label>
       </div>
@@ -290,16 +292,16 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
           ref={inputRef}
           type="file"
           accept=".csv,text/csv"
-          aria-label="Xero CSV file"
+          aria-label={t('xeroDocumentsImport.xeroCsvFile')}
           className="hidden"
           disabled={saving || !canImport}
           onChange={e => { const file = e.target.files?.[0]; if (file) void read(file); e.target.value = ''; }}
         />
         <button type="button" onClick={() => inputRef.current?.click()} disabled={saving || !canImport || loading} className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--surface)] text-[var(--text)] rounded-xl text-xs font-semibold uppercase tracking-wider hover:bg-[var(--elevated)] disabled:opacity-50">
-          <Upload size={14} aria-hidden="true" /> Upload Xero CSV
+          <Upload size={14} aria-hidden="true" /> {t('xeroDocumentsImport.uploadXeroCsv')}
         </button>
-        {loading && <span className="text-xs text-[var(--muted)] inline-flex items-center gap-1"><Loader2 size={12} className="animate-spin" aria-hidden="true" /> Loading your lists…</span>}
-        {!canImport && <span className="text-xs text-[var(--neg)]">A viewer cannot import documents.</span>}
+        {loading && <span className="text-xs text-[var(--muted)] inline-flex items-center gap-1"><Loader2 size={12} className="animate-spin" aria-hidden="true" /> {t('xeroDocumentsImport.loadingYourLists')}</span>}
+        {!canImport && <span className="text-xs text-[var(--neg)]">{t('xeroDocumentsImport.viewerCannotImportDocuments')}</span>}
         {fileName && <span className="text-xs text-[var(--muted)]">{fileName}</span>}
       </div>
 
@@ -309,15 +311,14 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
         <div className="space-y-3">
           <div className="rounded-xl border border-[var(--line)] bg-[var(--panel)] p-3" aria-live="polite">
             <p className="text-xs text-[var(--text)]">
-              <strong>{preview.ready.length}</strong> draft {preview.ready.length === 1 ? 'document' : 'documents'} ready
-              {preview.blocked.length > 0 && <> · <strong>{preview.blocked.length}</strong> blocked</>}
-              {parsed.skipped.length > 0 && <> · <strong>{parsed.skipped.length}</strong> skipped</>}
-              {' '}· net {money(totals.net)} · tax {money(totals.tax)} · total {money(totals.total)}
+              {preview.ready.length === 1 ? t('xeroDocumentsImport.1DraftDocumentReady') : fillNodes(t('xeroDocumentsImport.draftDocumentsReady'), { count: <strong>{preview.ready.length}</strong> })}
+              {preview.blocked.length > 0 && <> {fillNodes(t('xeroDocumentsImport.blocked'), { count: <strong>{preview.blocked.length}</strong> })}</>}
+              {parsed.skipped.length > 0 && <> {fillNodes(t('xeroDocumentsImport.skipped'), { count: <strong>{parsed.skipped.length}</strong> })}</>}
+              {' '}{t('xeroDocumentsImport.netTaxTotal', { amount: money(totals.net), amount2: money(totals.tax), amount3: money(totals.total) })}
             </p>
             {preview.labelUse.size > 0 && (
               <p className="text-xs text-[var(--text)] mt-1" data-testid="xero-line-labels">
-                Line labels from Xero tracking: {[...preview.labelUse].map(([label, values]) => `${label}: ${[...values].join(', ')}`).join('; ')}.
-                {' '}Saving adds any the books do not have yet{canAddLabelType ? '' : ' (adding a whole new label needs an owner or accountant)'}.
+                {t(canAddLabelType ? 'xeroDocumentsImport.lineLabelsFromXeroTracking' : 'xeroDocumentsImport.lineLabelsFromXeroTracking2', { value: [...preview.labelUse].map(([label, values]) => `${label}: ${[...values].join(', ')}`).join('; ') })}
               </p>
             )}
           </div>
@@ -327,32 +328,32 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
               <RowTable
                 rowHeaderColumn={false}
                 rowClassName="border-t border-[var(--line)]"
-                caption={(<>Drafts that will be created</>)}
+                caption={(<>{t('xeroDocumentsImport.draftsWillBeCreated')}</>)}
                 rows={preview.ready}
                 rowKey={doc => doc.number}
                 headRowClassName="text-left text-[var(--muted)]"
                 bodyClassName=""
                 columns={[
-                  { header: "Number", className: "py-1 pr-3 font-semibold text-[var(--text)]", headClassName: "py-1 pr-3", cell: (doc) => doc.number },
-                  { header: kind === 'invoices' ? 'Customer' : 'Vendor', className: "py-1 pr-3 text-[var(--text)]", headClassName: "py-1 pr-3", cell: (doc) => doc.contactName },
-                  { header: "Date", className: "py-1 pr-3", headClassName: "py-1 pr-3", cell: (doc) => doc.date },
-                  { header: "Due", className: "py-1 pr-3", headClassName: "py-1 pr-3", cell: (doc) => doc.dueDate },
-                  { header: "Lines", align: 'right', className: "py-1 pr-3", headClassName: "py-1 pr-3", cell: (doc) => doc.lines.length },
-                  { header: "Net", align: 'right', className: "py-1 pr-3", headClassName: "py-1 pr-3", cell: (doc) => money(doc.netCents) },
-                  { header: "Tax", align: 'right', className: "py-1 pr-3", headClassName: "py-1 pr-3", cell: (doc) => money(doc.taxCents) },
-                  { header: "Total", align: 'right', className: "py-1 font-semibold text-[var(--text)]", headClassName: "py-1", cell: (doc) => money(doc.totalCents) },
+                  { header: t('xeroDocumentsImport.number'), className: "py-1 pr-3 font-semibold text-[var(--text)]", headClassName: "py-1 pr-3", cell: (doc) => doc.number },
+                  { header: kind === 'invoices' ? t('xeroDocumentsImport.customer') : t('xeroDocumentsImport.vendor'), className: "py-1 pr-3 text-[var(--text)]", headClassName: "py-1 pr-3", cell: (doc) => doc.contactName },
+                  { header: t('importIifTransactions.date'), className: "py-1 pr-3", headClassName: "py-1 pr-3", cell: (doc) => doc.date },
+                  { header: t('xeroDocumentsImport.due'), className: "py-1 pr-3", headClassName: "py-1 pr-3", cell: (doc) => doc.dueDate },
+                  { header: t('xeroDocumentsImport.lines'), align: 'right', className: "py-1 pr-3", headClassName: "py-1 pr-3", cell: (doc) => doc.lines.length },
+                  { header: t('xeroDocumentsImport.net'), align: 'right', className: "py-1 pr-3", headClassName: "py-1 pr-3", cell: (doc) => money(doc.netCents) },
+                  { header: t('xeroDocumentsImport.tax'), align: 'right', className: "py-1 pr-3", headClassName: "py-1 pr-3", cell: (doc) => money(doc.taxCents) },
+                  { header: t('xeroDocumentsImport.total'), align: 'right', className: "py-1 font-semibold text-[var(--text)]", headClassName: "py-1", cell: (doc) => money(doc.totalCents) },
                 ]}
               />
             </div>
           )}
 
           {(preview.blocked.length > 0 || parsed.skipped.length > 0) && (
-            <ul className="text-xs space-y-1" aria-label="Documents that will not be imported">
+            <ul className="text-xs space-y-1" aria-label={t('xeroDocumentsImport.documentsWillNotBeImported')}>
               {preview.blocked.map(entry => (
                 <li key={`blocked-${entry.number}`} className="text-[var(--neg)]"><strong>{entry.number}</strong>: {entry.reason}</li>
               ))}
               {parsed.skipped.map(entry => (
-                <li key={`skipped-${entry.number}-${entry.row}`} className="text-[var(--muted)]"><strong>{entry.number}</strong> (row {entry.row}): {entry.reason}</li>
+                <li key={`skipped-${entry.number}-${entry.row}`} className="text-[var(--muted)]">{fillNodes(t('xeroDocumentsImport.row'), { number: <strong>{entry.number}</strong>, row: entry.row, reason: entry.reason })}</li>
               ))}
             </ul>
           )}
@@ -365,14 +366,14 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
               'bg-[var(--brass)] text-[var(--on-brass)] hover:opacity-90 disabled:opacity-50')}
           >
             {saving ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <CheckCircle2 size={14} aria-hidden="true" />}
-            Save {preview.ready.length} draft {preview.ready.length === 1 ? 'document' : 'documents'}
+            {preview.ready.length === 1 ? t('xeroDocumentsImport.save1DraftDocument') : t('xeroDocumentsImport.saveDraftDocuments', { count: preview.ready.length })}
           </button>
         </div>
       )}
 
       {savedCount !== null && (
         <p role="status" className="text-sm text-[var(--pos)]">
-          {savedCount} draft {savedCount === 1 ? 'document' : 'documents'} saved.{labelsAdded ? ` Labels added: ${labelsAdded}.` : ''} Review {kind === 'invoices' ? 'them in Sales' : 'them in Bills'}, then send or approve — that step posts the ledger.
+          {savedCount === 1 ? t('xeroDocumentsImport.1DraftDocumentSaved') : t('xeroDocumentsImport.draftDocumentsSaved', { savedCount })}{labelsAdded ? ` ${t('xeroDocumentsImport.labelsAdded', { labelsAdded })}` : ''}{kind === 'invoices' ? ` ${t('xeroDocumentsImport.reviewThemSalesThenSend')}` : ` ${t('xeroDocumentsImport.reviewThemBillsThenSend')}`}
         </p>
       )}
     </section>

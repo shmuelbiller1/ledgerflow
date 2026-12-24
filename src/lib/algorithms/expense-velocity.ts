@@ -4,17 +4,18 @@ import { formatCurrency } from '../../lib/moneyFormat';
 import { isPostable, lineAmount } from '../txFilters';
 import { calendarDateISO, parseLocalDate } from '../utils';
 import { byCodeUnit } from '../codeUnitOrder';
+import { insightWords } from '../../locales/areas/insight-words';
 
 export const EXPENSE_VELOCITY_ALGO: AlgorithmDefinition = {
   id: 'ops_velocity',
-  name: 'Expense Velocity (Spike Detector)',
+  get name() { return insightWords.t('expenseVelocity.expenseVelocitySpikeDetector'); },
   domain: 'operations',
   tags: ['Cash', 'Spikes', 'Operations', 'Monitoring'],
-  description: 'Calculates the trailing moving average of true operational expenses to detect sudden spikes in outflow velocity before the end-of-month reporting cycle.',
+  get description() { return insightWords.t('expenseVelocity.calculatesTrailingMovingAverageTrue'); },
   inputs: [
     {
       key: 'spikeThresholdPct',
-      label: 'Spike Alert Threshold (%)',
+      get label() { return insightWords.t('expenseVelocity.spikeAlertThreshold'); },
       min: 10,
       max: 300,
       step: 10,
@@ -22,7 +23,7 @@ export const EXPENSE_VELOCITY_ALGO: AlgorithmDefinition = {
     },
     {
       key: 'movingAverageDays',
-      label: 'Moving Avg (Days)',
+      get label() { return insightWords.t('expenseVelocity.movingAvgDays'); },
       min: 3,
       max: 30,
       step: 1,
@@ -78,11 +79,11 @@ export const EXPENSE_VELOCITY_ALGO: AlgorithmDefinition = {
     if (rawDates.length < 2) {
        return {
           metrics: [
-            { label: 'Recent Spikes', value: 0, color: 'text-slate-500' },
-            { label: 'Status', value: 'Insufficient Data' }
+            { label: insightWords.t('expenseVelocity.recentSpikes'), value: 0, color: 'text-slate-500' },
+            { label: insightWords.t('assetAmortizer.status'), value: insightWords.t('assetAmortizer.insufficientData') }
           ],
           charts: [],
-          insights: ['Not enough expense transaction history to establish a baseline moving average.']
+          insights: [insightWords.t('expenseVelocity.notEnoughExpenseTransactionHistory')]
        };
     }
 
@@ -101,7 +102,7 @@ export const EXPENSE_VELOCITY_ALGO: AlgorithmDefinition = {
       return {
         metrics: [],
         charts: [],
-        insights: ['Date range is shorter than the configured moving average window.']
+        insights: [insightWords.t('expenseVelocity.dateRangeShorterThanConfigured')]
       };
     }
 
@@ -147,26 +148,26 @@ export const EXPENSE_VELOCITY_ALGO: AlgorithmDefinition = {
     }
     
     const insights = [];
-    insights.push(`Analyzed daily operational expense velocity across ${contiguousDates.length} calendar days.`);
+    insights.push(insightWords.t('expenseVelocity.analyzedDailyOperationalExpenseVelocity', { count: contiguousDates.length }));
     if (recentSpikes > 0) {
-      insights.push(`Detected ${recentSpikes} day(s) where expense outflow spiked more than ${inputs['spikeThresholdPct'] ?? 50}% above the trailing ${windowDays}-day moving average.`);
+      insights.push(insightWords.t('expenseVelocity.detectedDaySWhereExpense', { recentSpikes, inputs: inputs['spikeThresholdPct'] ?? 50, windowDays }));
     } else {
-      insights.push(`Expense velocity is within normal bounds. No anomalous spikes detected above the ${inputs['spikeThresholdPct'] ?? 50}% threshold.`);
+      insights.push(insightWords.t('expenseVelocity.expenseVelocityWithinNormalBounds', { inputs: inputs['spikeThresholdPct'] ?? 50 }));
     }
 
     return {
       metrics: [
-        { label: 'Recent Spikes', value: recentSpikes, color: recentSpikes > 0 ? 'text-amber-500' : 'text-slate-500' },
-        { label: 'Max Daily Velocity', value: `${formatCurrency(maxVelocity, ctx.reportingCurrency)}` },
-        { label: 'Latest Daily Velocity', value: `${formatCurrency(currentVelocity, ctx.reportingCurrency)}` }
+        { label: insightWords.t('expenseVelocity.recentSpikes'), value: recentSpikes, color: recentSpikes > 0 ? 'text-amber-500' : 'text-slate-500' },
+        { label: insightWords.t('expenseVelocity.maxDailyVelocity'), value: `${formatCurrency(maxVelocity, ctx.reportingCurrency)}` },
+        { label: insightWords.t('expenseVelocity.latestDailyVelocity'), value: `${formatCurrency(currentVelocity, ctx.reportingCurrency)}` }
       ],
       charts: [
         {
           config: {
             xKey: 'Date',
             yKeys: [
-              { key: 'Daily Volume', name: 'Actual Daily Expenses', color: '#94a3b8', type: 'bar' },
-              { key: 'Avg', name: `${windowDays}-Day Trailing Avg`, color: '#6366f1', type: 'line' }
+              { key: 'Daily Volume', name: insightWords.t('expenseVelocity.actualDailyExpenses'), color: '#94a3b8', type: 'bar' },
+              { key: 'Avg', name: insightWords.t('expenseVelocity.dayTrailingAvg', { windowDays }), color: '#6366f1', type: 'line' }
             ]
           },
           data: chartData

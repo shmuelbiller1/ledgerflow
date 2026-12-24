@@ -1,13 +1,14 @@
 import React, { useMemo } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
-import { getLocalDateISO } from '../../lib/utils';
+import { getLocalDateISO, formatCurrency } from '../../lib/utils';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { availableBudget } from '../../lib/availableBudget';
 import type { SavedBudget } from '../../lib/budgetActual';
-import { formatCurrency } from '../../lib/utils';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { useServerActivity } from '../../hooks/useServerActivity';
 import { monthEnd } from '../../lib/periodActivity';
+import { commonWords } from '../../locales/areas/common';
+import { useArea } from '../../locales/useArea';
 
 /** Every month a budget period (at most 12 months) holding `date` can span: 11 months either side, first to last day. */
 function budgetWindow(date: string): [string, string] {
@@ -23,6 +24,7 @@ function budgetWindow(date: string): [string, string] {
  * budget for that date. Amounts in the home currency.
  */
 export function BudgetLeft({ accountId, date, addingCents = 0, excludeDocumentId, currency: given }: { accountId: string; date: string; addingCents?: number; excludeDocumentId?: string; currency?: string }) {
+  const t = useArea(commonWords);
   useLedgerCollections('budgets');
   const booksOwn = useBookCurrency();
   const currency = given || booksOwn;
@@ -43,8 +45,7 @@ export function BudgetLeft({ accountId, date, addingCents = 0, excludeDocumentId
   const over = left.leftCents < 0;
   return (
     <p role="status" className={`text-xs ${left.wouldExceed || over ? 'text-[var(--warn)] font-semibold' : 'text-[var(--muted)]'}`}>
-      {left.name}, {left.period}: {over ? `${money(-left.leftCents)} over` : `${money(left.leftCents)} left`} of {money(left.budgetCents)}
-      {left.wouldExceed && !over ? `; this goes ${money(addingCents - left.leftCents)} over` : ''}
+      {over ? t(left.wouldExceed && !over ? 'budgetLeft.overGoesOver' : 'budgetLeft.over', { name: left.name, period: left.period, amount: money(-left.leftCents), amount2: money(left.budgetCents), amount3: money(addingCents - left.leftCents) }) : t(left.wouldExceed && !over ? 'budgetLeft.leftGoesOver' : 'budgetLeft.left', { name: left.name, period: left.period, amount: money(left.leftCents), amount2: money(left.budgetCents), amount3: money(addingCents - left.leftCents) })}
     </p>
   );
 }

@@ -1,3 +1,4 @@
+import { systemGlossaryRows } from '../locales/both/system-glossary';
 import { BRAND } from './brand';
 /**
  * Shared localized system glossary used by initial auth/loading screens and lexicon hooks.
@@ -5,26 +6,26 @@ import { BRAND } from './brand';
  * route registry (`src/config/registry.tsx`) or bilingual screen-help catalogs.
  */
 export const SYSTEM_GLOSSARY: Record<string, Record<string, string>> = {
-  'dashboard.welcome.title': { en: 'Welcome to the System', he: 'ברוכים הבאים למערכת' },
-  'dashboard.welcome.subtitle': { en: 'Complete these steps to get your ERP fully operational.', he: 'השלם את השלבים האלה כדי להפעיל את המערכת.' },
-  'dashboard.onboarding.step1.title': { en: 'Create Workspace', he: 'צור סביבת עבודה' },
-  'dashboard.onboarding.step1.desc': { en: 'Set up your business profile and preferences.', he: 'הגדר את פרופיל העסק שלך והעדפותיך.' },
-  'dashboard.onboarding.step2.title': { en: 'Add Bank Accounts', he: 'הוסף חשבונות בנק' },
-  'dashboard.onboarding.step2.desc': { en: 'Connect or create asset accounts to track cash flow.', he: 'התחבר או צור חשבונות נכסים.' },
-  'dashboard.onboarding.step3.title': { en: 'Create First Invoice', he: 'צור חשבונית ראשונה' },
-  'dashboard.onboarding.step3.desc': { en: 'Get paid by your customers and record sales.', he: 'קבל תשלום מהלקוחות שלך ורשום מכירות.' },
+  'dashboard.welcome.title': systemGlossaryRows['systemGlossary.dashboard.welcome.title'],
+  'dashboard.welcome.subtitle': systemGlossaryRows['systemGlossary.dashboard.welcome.subtitle'],
+  'dashboard.onboarding.step1.title': systemGlossaryRows['systemGlossary.dashboard.onboarding.step1.title'],
+  'dashboard.onboarding.step1.desc': systemGlossaryRows['systemGlossary.dashboard.onboarding.step1.desc'],
+  'dashboard.onboarding.step2.title': systemGlossaryRows['systemGlossary.dashboard.onboarding.step2.title'],
+  'dashboard.onboarding.step2.desc': systemGlossaryRows['systemGlossary.dashboard.onboarding.step2.desc'],
+  'dashboard.onboarding.step3.title': systemGlossaryRows['systemGlossary.dashboard.onboarding.step3.title'],
+  'dashboard.onboarding.step3.desc': systemGlossaryRows['systemGlossary.dashboard.onboarding.step3.desc'],
   appName: { en: BRAND.name, he: BRAND.nameHe },
-  overview: { en: 'Overview', he: 'סקירה' },
-  transactions: { en: 'Transactions', he: 'תנועות' },
-  generalLedger: { en: 'General Ledger', he: 'ספר ראשי' },
-  trialBalance: { en: 'Trial Balance', he: 'מאזן בוחן' },
-  profitAndLoss: { en: 'Profit & Loss', he: 'רווח והפסד' },
-  balanceSheet: { en: 'Balance Sheet', he: 'מאזן' },
-  reconciliation: { en: 'Reconciliation', he: 'התאמות' },
-  settings: { en: 'Settings', he: 'הגדרות' },
-  budget: { en: 'Budgets', he: 'תקציבים' },
-  secureAuthentication: { en: 'Secure Authentication', he: 'אימות מאובטח' },
-  loginWithGoogle: { en: 'Login with Google', he: 'התחברות באמצעות Google' },
-  connectingSecureVault: { en: 'Connecting to Secure Vault', he: 'מתחבר לכספת מאובטחת' },
-  professionalFinancialManagement: { en: 'Professional financial management for modern business. Smart auditing and reporting.', he: 'ניהול פיננסי מקצועי לעסקים מודרניים. ניהול ביקורת כספיים חכם.' }
+  overview: systemGlossaryRows['systemGlossary.overview'],
+  transactions: systemGlossaryRows['systemGlossary.transactions'],
+  generalLedger: systemGlossaryRows['systemGlossary.generalLedger'],
+  trialBalance: systemGlossaryRows['systemGlossary.trialBalance'],
+  profitAndLoss: systemGlossaryRows['systemGlossary.profitAndLoss'],
+  balanceSheet: systemGlossaryRows['systemGlossary.balanceSheet'],
+  reconciliation: systemGlossaryRows['systemGlossary.reconciliation'],
+  settings: systemGlossaryRows['systemGlossary.settings'],
+  budget: systemGlossaryRows['systemGlossary.budget'],
+  secureAuthentication: systemGlossaryRows['systemGlossary.secureAuthentication'],
+  loginWithGoogle: systemGlossaryRows['systemGlossary.loginWithGoogle'],
+  connectingSecureVault: systemGlossaryRows['systemGlossary.connectingSecureVault'],
+  professionalFinancialManagement: systemGlossaryRows['systemGlossary.professionalFinancialManagement']
 };

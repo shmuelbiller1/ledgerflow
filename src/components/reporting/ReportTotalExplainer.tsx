@@ -1,3 +1,4 @@
+import { reportHelpRows } from '../../locales/both/report-help';
 import React from 'react';
 import { useUIStore } from '../../stores/useUIStore';
 import { explanationsForReport } from '../../lib/reportTotalExplanations';
@@ -20,22 +21,22 @@ export default function ReportTotalExplainer({ reportId }: { reportId: string })
 
   const text = language === 'he'
     ? {
-        summary: 'מה המשמעות של המספר הזה?',
+        summary: reportHelpRows['reportTotalExplainer.summary'].he,
         intro:
-          'הסבר במילים פשוטות לכל סה\u0022כ בדוח הזה: מה הוא כולל, מה הוא משאיר בחוץ, ומה אסור להסיק ממנו. ההסבר מתאר את החישוב שהפיק את המספר.',
+          reportHelpRows['reportTotalExplainer.intro'].he,
         what: 'מה זה',
-        includes: 'מה נכלל',
-        leavesOut: 'מה אינו נכלל',
-        notProves: 'מה זה לא מוכיח',
+        includes: reportHelpRows['reportTotalExplainer.includes'].he,
+        leavesOut: reportHelpRows['reportTotalExplainer.leavesOut'].he,
+        notProves: reportHelpRows['reportTotalExplainer.notProves'].he,
       }
     : {
-        summary: 'What does this number mean?',
+        summary: reportHelpRows['reportTotalExplainer.summary'].en,
         intro:
-          'Plain words for each total on this report: what it counts, what it leaves out, and what it must not be read as proof of. The words describe the calculation that produced the figure.',
+          reportHelpRows['reportTotalExplainer.intro'].en,
         what: reportText('r.what-it-is', 'What it is'),
-        includes: 'What it counts',
-        leavesOut: 'What it leaves out',
-        notProves: 'What it does not prove',
+        includes: reportHelpRows['reportTotalExplainer.includes'].en,
+        leavesOut: reportHelpRows['reportTotalExplainer.leavesOut'].en,
+        notProves: reportHelpRows['reportTotalExplainer.notProves'].en,
       };
 
   return (

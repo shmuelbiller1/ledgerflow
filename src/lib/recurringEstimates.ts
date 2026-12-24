@@ -10,6 +10,7 @@
 import type { Estimate, RecurringTransaction } from '../types';
 import { calculateNextOccurrence } from './recurringEngine';
 import { getLocalDateISO } from './calendarDate';
+import { booksWords } from '../locales/areas/books-words';
 
 const DAY_MS = 86_400_000;
 /** An estimate may repeat monthly, quarterly or yearly (not daily or weekly). */
@@ -24,10 +25,10 @@ export function estimateValidityDays(estimate: Partial<Estimate>): number {
 
 /** Why an estimate cannot repeat, in plain words, or null when it can. */
 export function recurringEstimateProblem(schedule: { frequency?: string; customerId?: string; lines?: unknown[] }): string | null {
-  if (!schedule.customerId) return 'A recurring estimate needs a customer.';
-  if (Array.isArray(schedule.lines) && schedule.lines.length === 0) return 'An estimate with no lines cannot repeat.';
+  if (!schedule.customerId) return booksWords.t('recurringEstimates.recurringEstimateNeedsCustomer');
+  if (Array.isArray(schedule.lines) && schedule.lines.length === 0) return booksWords.t('recurringEstimates.estimateNoLinesCannotRepeat');
   if (!ESTIMATE_FREQUENCIES.includes(schedule.frequency as RecurringTransaction['frequency'])) {
-    return 'An estimate can repeat monthly, quarterly or yearly.';
+    return booksWords.t('recurringEstimates.estimateCanRepeatMonthlyQuarterly');
   }
   return null;
 }

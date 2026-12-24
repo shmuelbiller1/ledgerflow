@@ -1,3 +1,4 @@
+import { noticesWords } from '../locales/areas/notices';
 /**
  * Warranty, insurance and service reminders for fixed assets (X-08, X-06). An asset can carry the day
  * its warranty ends, the day its insurance renews and the day its next service is due; from 30 days
@@ -46,6 +47,6 @@ export function assetRemindersDue(
 }
 
 export function reminderText(name: string, r: AssetReminder): string {
-  const when = r.daysLeft === 0 ? 'today' : r.daysLeft === 1 ? 'tomorrow' : `in ${r.daysLeft} days (${r.date})`;
-  return r.kind === 'warranty' ? `The warranty on ${name} ends ${when}` : r.kind === 'insurance' ? `The insurance on ${name} renews ${when}` : `${name} is due for its service ${when}`;
+  const when = r.daysLeft === 0 ? 'today' : r.daysLeft === 1 ? 'tomorrow' : noticesWords.t('assetReminders.days', { daysLeft: r.daysLeft, date: r.date });
+  return r.kind === 'warranty' ? noticesWords.t('assetReminders.warrantyEnds', { name, when }) : r.kind === 'insurance' ? noticesWords.t('assetReminders.insuranceRenews', { name, when }) : noticesWords.t('assetReminders.dueItsService', { name, when });
 }

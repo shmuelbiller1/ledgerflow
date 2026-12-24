@@ -5,6 +5,9 @@ import { isPostable, isTransactionInDateRange } from '../../lib/txFilters';
 import type { AccountGroupLayoutRow } from '../../lib/accountGroups';
 import { AccountGroupRow, AccountGroupSubtotal } from './AccountGroupControls';
 import type { ExplainRequest } from '../layout/DrillDownModal';
+import { statementsWords } from '../../locales/areas/statements';
+import { useArea } from '../../locales/useArea';
+import { fillNodes } from '../../locales/fillNodes';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 export interface BalanceSheetDrillTarget {
@@ -44,6 +47,7 @@ export function BalanceSheetAccountRows({
   rows, subtotals, balances, priorBalances, isComparative, greenWhen, fallbackCategory,
   formatCurrency, collapsedGroups, onToggleGroup, onDrillDown, transactions, asOfDate,
 }: BalanceSheetAccountRowsProps) {
+  const words = useArea(statementsWords);
   const bookCurrency = useBookCurrency();
   return (
     <>
@@ -67,7 +71,7 @@ export function BalanceSheetAccountRows({
                 const matchedTxs = transactions.filter(t => isPostable(t) && isTransactionInDateRange(t, undefined, asOfDate) && t.lines?.some(l => l.accountId === acc.id || l.accountName === acc.name));
                 onDrillDown({ accountName: acc.name, transactions: matchedTxs, explain: { accountIds: [acc.id], endDate: asOfDate || undefined, expectedCents: curVal, sign: greenWhen === 'up' ? 1 : -1 } });
               }}
-              title={`Click to drill down into ${acc.name}`}
+              title={words('balanceSheetAccountRows.clickDrillDownInto', { name: acc.name })}
               className="w-full text-start flex justify-between items-center hover:bg-[var(--brass-soft)] dark:hover:bg-[var(--brass)]/20 p-2 rounded-lg transition-all border border-transparent hover:border-[var(--brass-line)] dark:hover:border-[var(--brass-line)] min-w-0 cursor-pointer group/row"
             >
               <div className="flex items-center gap-2.5 min-w-0">
@@ -86,7 +90,7 @@ export function BalanceSheetAccountRows({
                 <span className="font-mono font-bold text-[var(--text)] text-xs tabular-nums whitespace-nowrap"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(curVal, bookCurrency)}</bdi></span>
                 {isComparative && (
                   <div className="flex items-center gap-1.5 mt-0.5">
-                    <span className="font-mono text-xs text-[var(--muted)] tabular-nums whitespace-nowrap">prev: <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(prVal, bookCurrency)}</bdi></span>
+                    <span className="font-mono text-xs text-[var(--muted)] tabular-nums whitespace-nowrap">{fillNodes(words('balanceSheetAccountRows.prev'), { amount: <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(prVal, bookCurrency)}</bdi> })}</span>
                     {pct !== null && prVal !== 0 && (
                       <span className={cn('text-xs font-bold', green ? 'text-[var(--pos)]' : 'text-[var(--neg)]')}>
                         {pct >= 0 ? '+' : ''}{pct.toFixed(1)}%

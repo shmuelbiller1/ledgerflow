@@ -1,0 +1,21 @@
+{
+  "customerActivityTimeline.heading": "Activity timeline",
+  "customerActivityTimeline.all": "All",
+  "customerActivityTimeline.invoice": "Invoices",
+  "customerActivityTimeline.payment": "Payments",
+  "customerActivityTimeline.email": "Emails",
+  "customerActivityTimeline.note": "Notes",
+  "customerActivityTimeline.empty": "No activity recorded for this customer yet.",
+  "customerActivityTimeline.invoicePrefix": "Invoice",
+  "customerActivityTimeline.open": "Open",
+  "customerActivityTimeline.paymentReceived": "Payment received",
+  "customerActivityTimeline.emailInvoice": "Invoice emailed",
+  "customerActivityTimeline.emailReminder": "Reminder emailed",
+  "customerActivityTimeline.emailDunning": "Dunning email",
+  "customerActivityTimeline.emailStatement": "Statement emailed",
+  "customerActivityTimeline.emailReceipt": "Payment receipt emailed",
+  "customerActivityTimeline.emailGeneric": "Email",
+  "customerActivityTimeline.step": "Step",
+  "customerActivityTimeline.to": "to",
+  "customerActivityTimeline.by": "by"
+}

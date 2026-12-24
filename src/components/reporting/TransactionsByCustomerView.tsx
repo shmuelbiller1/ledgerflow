@@ -2,6 +2,8 @@ import { FileText } from 'lucide-react';
 import { computeTransactionsByCustomer } from '../../server/reports/partyReports';
 import { TransactionsByPartyView } from './partyTransactionsShared';
 import { useReportText } from './useReportText';
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 /**
  * Itemized chronological ledger of invoices, receipts, and credits attributed
@@ -9,6 +11,7 @@ import { useReportText } from './useReportText';
  * this file only supplies the customer-specific config.
  */
 export const TransactionsByCustomerView: React.FC<{ startDate?: string; endDate?: string }> = (props) => {
+  const t = useArea(reportingWords);
   const reportText = useReportText();
   return (
   <TransactionsByPartyView
@@ -18,12 +21,13 @@ export const TransactionsByCustomerView: React.FC<{ startDate?: string; endDate?
         reportText('r.itemized-chronological-ledger-of-invoices-receip', 'Itemized chronological ledger of invoices, receipts, and credits attributed to each customer.'),
       icon: FileText,
       partyHeader: 'Customer',
+      partyLabel: reportText('r.customer', 'Customer'),
       incomeType: 'Invoice',
-      incomeLabel: 'Total Invoiced Volume',
+      incomeLabel: t('transactionsByCustomerView.totalInvoicedVolume'),
       paymentType: 'Payment',
-      paymentLabel: 'Total Payments Volume',
+      paymentLabel: t('transactionsByCustomerView.totalPaymentsVolume'),
       exportFilename: 'transactions_by_customer',
-      toastMessage: 'Transactions by Customer exported to CSV',
+      toastMessage: t('transactionsByCustomerView.transactionsCustomerExportedCsv'),
       searchPlaceholder: reportText('r.filter-by-customer-name-ref-or-type', 'Filter by customer name, ref, or type...'),
       emptyMessage: reportText('r.no-customer-transactions-found-matching-search-f', 'No customer transactions found matching search filter.'),
       partyStore: (s) => s.customers,
@@ -32,7 +36,7 @@ export const TransactionsByCustomerView: React.FC<{ startDate?: string; endDate?
       paymentStore: (s) => s.payments,
       collections: ['creditNotes', 'customers', 'invoices', 'payments'],
       computeFn: computeTransactionsByCustomer,
-      cappedWhat: 'these customer transactions',
+      cappedWhat: t('transactionsByCustomerView.theseCustomerTransactions'),
       typeColors: {
         Invoice: 'bg-[var(--brass-soft)] text-[var(--brass-text)] dark:text-[var(--brass-text)]',
         'Credit Note': 'bg-[var(--brass-soft)] text-[var(--brass-text)] dark:text-[var(--brass-text)]',

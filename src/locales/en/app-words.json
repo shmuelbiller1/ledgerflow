@@ -1,0 +1,13 @@
+{
+  "app.title": "{product} — {tagline}",
+  "common.transactions": "Transactions",
+  "common.accounts": "Chart of Accounts",
+  "common.reports": "Reports & Analytics",
+  "common.save": "Save Changes",
+  "common.cancel": "Cancel",
+  "common.amount": "Amount",
+  "common.status": "Status",
+  "common.date": "Date",
+  "common.description": "Description",
+  "common.balance": "Balance"
+}

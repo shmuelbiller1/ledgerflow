@@ -1,12 +1,12 @@
 import React from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { formatDate } from '../../lib/utils';
-import { moveCurrency } from '../../locales/areas/move-currency';
+import { shellWords } from '../../locales/areas/shell-words';
 import { useArea } from '../../locales/useArea';
 
 /** Above books whose business moved to another home currency (#1319 ANY-8 b): they are read only, and the new ones are one click away. */
 export default function MovedBooksBanner() {
-  const t = useArea(moveCurrency);
+  const t = useArea(shellWords);
   const moved = useAuthStore(s => s.getCurrentWorkspace())?.movedTo;
   const canOpen = useAuthStore(s => s.workspaces.some(w => w.id === moved?.workspaceId));
   if (!moved) return null;

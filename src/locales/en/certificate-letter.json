@@ -1,0 +1,11 @@
+{
+  "certificateReminder.notRecorded": "not recorded",
+  "certificateReminder.kindRegards": "Kind regards,\n{entity}",
+  "certificateReminder.kindRegards2": "Kind regards,",
+  "certificateReminder.requestUpdatedTaxExemptionCertificate": "Request for an updated tax exemption certificate — {customer}",
+  "certificateReminder.hello": "Hello {customer},",
+  "certificateReminder.pleaseSendUsCurrentTax": "Please send us a current tax exemption certificate so we can keep the account in order.",
+  "certificateReminder.thisLetterRequestOnlyNot": "This letter is a request only; it is not a decision about your tax status.",
+  "certificateReminder.recordsShowNoExpiry": "Our records show the following tax exemption certificate: number {number}, expiry {expires} (checked on {today}).",
+  "certificateReminder.recordsShow": "Our records show the following tax exemption certificate: number {number}, expiry {expires} (checked on {today})."
+}

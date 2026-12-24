@@ -7,6 +7,7 @@
  */
 import type { Payment } from '../types';
 import { validCustomReportPeriod, type CustomReportPeriod } from './reportCustomPeriod';
+import { appHelpWords } from '../locales/areas/app-help';
 
 export interface PaymentMethodFlowRow {
   method: string;
@@ -39,7 +40,7 @@ export function paymentMethodFlows(
   workspaceId: string,
   homeCurrency: string,
 ): PaymentMethodFlowResult {
-  if (!validCustomReportPeriod(period)) throw new Error('Choose a valid payment report period.');
+  if (!validCustomReportPeriod(period)) throw new Error(appHelpWords.t('paymentMethodFlows.chooseValidPaymentReportPeriod'));
   const map = new Map<string, PaymentMethodFlowRow>();
   let undatedCount = 0;
   let unverifiedCount = 0;

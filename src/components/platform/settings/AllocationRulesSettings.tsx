@@ -9,6 +9,8 @@ import { allocationRulesProblem, type AllocationRule } from '../../../lib/alloca
 import InlineEdit from '../../ui/InlineEdit';
 import { suggestionsFrom } from '../../../lib/inlineEdit';
 import { useLedgerCollections } from '../../../hooks/useLedgerCollections';
+import { settingsRulesWords } from '../../../locales/areas/settings-rules';
+import { useArea } from '../../../locales/useArea';
 
 const field = 'px-2 py-1.5 text-sm border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
 
@@ -33,6 +35,7 @@ const fromDraft = (d: Draft) => ({
  * them (saved by the server, allocationRuleService.ts); others see them.
  */
 export default function AllocationRulesSettings() {
+  const t = useArea(settingsRulesWords);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const setWorkspaces = useAuthStore(s => s.setWorkspaces);
   const accounts = useLedgerStore(s => s.accounts);
@@ -86,12 +89,12 @@ export default function AllocationRulesSettings() {
   return (
     <section aria-labelledby="split-rules-title" className="space-y-4">
       <div>
-        <h2 id="split-rules-title" className="text-lg font-bold text-[var(--text)] flex items-center gap-2"><Split className="w-5 h-5" aria-hidden="true" /> Split rules</h2>
-        <p className="text-sm text-[var(--muted)]">Saved ways to split a cost, e.g. a shared bill 60/40 between two locations, projects or departments. A rule is suggested on a bill whose vendor or description contains its text; applying it changes the lines on screen, and nothing is posted until you save the bill.</p>
-        {!canChange && <p className="text-sm text-[var(--muted)]">Owners and accountants keep the split rules.</p>}
+        <h2 id="split-rules-title" className="text-lg font-bold text-[var(--text)] flex items-center gap-2"><Split className="w-5 h-5" aria-hidden="true" /> {t('allocationRulesSettings.splitRules')}</h2>
+        <p className="text-sm text-[var(--muted)]">{t('allocationRulesSettings.savedWaysSplitCostE')}</p>
+        {!canChange && <p className="text-sm text-[var(--muted)]">{t('allocationRulesSettings.ownersAccountantsKeepSplitRules')}</p>}
       </div>
       <ul className="rounded-xl border border-[var(--line)] bg-[var(--surface)] divide-y divide-[var(--line)]">
-        {rules.length === 0 && <li className="p-4 text-sm text-[var(--muted)]">No split rules yet.</li>}
+        {rules.length === 0 && <li className="p-4 text-sm text-[var(--muted)]">{t('allocationRulesSettings.noSplitRulesYet')}</li>}
         {rules.map((r, index) => (
           <li key={r.id} className="p-4 flex flex-wrap items-start justify-between gap-2 text-sm">
             <div>
@@ -99,26 +102,26 @@ export default function AllocationRulesSettings() {
                 <InlineEdit
                   value={r.name}
                   display={<bdi>{r.name}</bdi>}
-                  label={`Name of split rule ${r.name}`}
+                  label={t('allocationRulesSettings.nameSplitRule', { name: r.name })}
                   canEdit={canChange && !busy && !draft}
                   validate={next => allocationRulesProblem(withRule(index, { name: String(next).trim() }))}
-                  onSave={next => save(withRule(index, { name: String(next).trim() }), `Rule renamed to ${String(next).trim()}`, true)}
+                  onSave={next => save(withRule(index, { name: String(next).trim() }), t('allocationRulesSettings.ruleRenamed', { next: String(next).trim() }), true)}
                 />
               </p>
-              <p className="text-xs text-[var(--muted)]">When the vendor or description contains “<InlineEdit
+              <p className="text-xs text-[var(--muted)]">{t('allocationRulesSettings.whenVendorDescriptionContains')}<InlineEdit
                   value={r.match}
                   display={<bdi>{r.match}</bdi>}
-                  label={`Text rule ${r.name} matches`}
+                  label={t('allocationRulesSettings.textRuleMatches', { name: r.name })}
                   suggestions={vendorNames}
                   canEdit={canChange && !busy && !draft}
                   validate={next => allocationRulesProblem(withRule(index, { match: String(next).trim() }))}
-                  onSave={next => save(withRule(index, { match: String(next).trim() }), `${r.name} now matches “${String(next).trim()}”`, true)}
+                  onSave={next => save(withRule(index, { match: String(next).trim() }), t('allocationRulesSettings.nowMatches', { name: r.name, next: String(next).trim() }), true)}
                 />”: {r.shares.map(s => `${s.percent}%${s.accountId ? ` to ${nameOf(s.accountId)}` : ''}${s.labels ? ` (${Object.values(s.labels).join(', ')})` : ''}`).join(' · ')}</p>
             </div>
             {canChange && (
               <div className="flex gap-2 text-xs">
-                <button type="button" disabled={busy} onClick={() => setEditing({ index, draft: toDraft(r) })} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">Change<span className="sr-only"> {r.name}</span></button>
-                <button type="button" disabled={busy} onClick={() => void save(rules.filter((_, i) => i !== index), `Rule ${r.name} removed`)} className="text-[var(--neg)] hover:underline">Remove<span className="sr-only"> {r.name}</span></button>
+                <button type="button" disabled={busy} onClick={() => setEditing({ index, draft: toDraft(r) })} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">{t('allocationRulesSettings.change')}<span className="sr-only"> {r.name}</span></button>
+                <button type="button" disabled={busy} onClick={() => void save(rules.filter((_, i) => i !== index), t('allocationRulesSettings.ruleRemoved', { name: r.name }))} className="text-[var(--neg)] hover:underline">{t('allocationRulesSettings.remove')}<span className="sr-only"> {r.name}</span></button>
               </div>
             )}
           </li>
@@ -126,47 +129,47 @@ export default function AllocationRulesSettings() {
       </ul>
       {canChange && draft && (
         <fieldset disabled={busy} className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3 text-sm">
-          <legend className="px-1 font-semibold text-[var(--text)]">{editing?.index === null ? 'New split rule' : 'Change the rule'}</legend>
+          <legend className="px-1 font-semibold text-[var(--text)]">{editing?.index === null ? t('allocationRulesSettings.newSplitRule') : t('allocationRulesSettings.changeRule')}</legend>
           <div className="flex flex-wrap gap-3">
-            <label className="flex flex-col gap-1 text-[var(--muted)]">Name
+            <label className="flex flex-col gap-1 text-[var(--muted)]">{t('allocationRulesSettings.name')}
               <input value={draft.name} onChange={e => setEditing(x => x && ({ ...x, draft: { ...x.draft, name: e.target.value } }))} className={['input-field', field].filter(Boolean).join(' ')} />
             </label>
-            <label className="flex flex-col gap-1 text-[var(--muted)]">Vendor or description contains
+            <label className="flex flex-col gap-1 text-[var(--muted)]">{t('allocationRulesSettings.vendorDescriptionContains')}
               <input value={draft.match} list={vendorNames.length ? matchListId : undefined} onChange={e => setEditing(x => x && ({ ...x, draft: { ...x.draft, match: e.target.value } }))} className={['input-field', field].filter(Boolean).join(' ')} />
               {vendorNames.length > 0 && <datalist id={matchListId}>{vendorNames.map(n => <option key={n} value={n} />)}</datalist>}
             </label>
           </div>
-          <div role="group" aria-label="Shares" className="space-y-2">
+          <div role="group" aria-label={t('allocationRulesSettings.shares')} className="space-y-2">
             {draft.shares.map((s, i) => (
               <div key={s.key} className="flex flex-wrap items-center gap-2">
-                <input inputMode="decimal" aria-label={`Share ${i + 1} percentage`} value={s.percent} onChange={e => setShare(i, { percent: e.target.value })} className={`input-field ${field} w-20 text-right`} />%
-                <select aria-label={`Share ${i + 1} account`} value={s.accountId} onChange={e => setShare(i, { accountId: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')}>
-                  <option value="">The line's own account</option>
+                <input inputMode="decimal" aria-label={t('allocationRulesSettings.sharePercentage', { i: i + 1 })} value={s.percent} onChange={e => setShare(i, { percent: e.target.value })} className={`input-field ${field} w-20 text-right`} />%
+                <select aria-label={t('allocationRulesSettings.shareAccount', { i: i + 1 })} value={s.accountId} onChange={e => setShare(i, { accountId: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')}>
+                  <option value="">{t('allocationRulesSettings.linesOwnAccount')}</option>
                   {live.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
                 </select>
                 {dimensions.map(d => (
-                  <select key={d.id} aria-label={`Share ${i + 1} ${d.name}`} value={s.labels[d.id] || ''} onChange={e => setShare(i, { labels: { ...s.labels, [d.id]: e.target.value } })} className={['input-field', field].filter(Boolean).join(' ')}>
-                    <option value="">No {d.name}</option>
+                  <select key={d.id} aria-label={t('allocationRulesSettings.share', { i: i + 1, name: d.name })} value={s.labels[d.id] || ''} onChange={e => setShare(i, { labels: { ...s.labels, [d.id]: e.target.value } })} className={['input-field', field].filter(Boolean).join(' ')}>
+                    <option value="">{t('allocationRulesSettings.no', { name: d.name })}</option>
                     {(nodes || []).filter(n => n.dimensionId === d.id && n.status !== 'archived').map(n => <option key={n.id} value={n.id}>{n.description || n.id}</option>)}
                   </select>
                 ))}
                 {draft.shares.length > 2 && (
-                  <button type="button" onClick={() => setEditing(x => x && ({ ...x, draft: { ...x.draft, shares: x.draft.shares.filter((_, j) => j !== i) } }))} className="text-xs text-[var(--neg)] hover:underline">Remove share {i + 1}</button>
+                  <button type="button" onClick={() => setEditing(x => x && ({ ...x, draft: { ...x.draft, shares: x.draft.shares.filter((_, j) => j !== i) } }))} className="text-xs text-[var(--neg)] hover:underline">{t('allocationRulesSettings.removeShare', { i: i + 1 })}</button>
                 )}
               </div>
             ))}
-            <button type="button" onClick={() => setEditing(x => x && ({ ...x, draft: { ...x.draft, shares: [...x.draft.shares, { key: newKey(), percent: '', accountId: '', labels: {} }] } }))} className="text-xs text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">Add a share</button>
+            <button type="button" onClick={() => setEditing(x => x && ({ ...x, draft: { ...x.draft, shares: [...x.draft.shares, { key: newKey(), percent: '', accountId: '', labels: {} }] } }))} className="text-xs text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">{t('allocationRulesSettings.addShare')}</button>
           </div>
           {problem && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{problem}</p>}
           <div className="flex gap-2">
-            <button type="button" disabled={Boolean(problem)} onClick={() => void save(nextRules(draft), `Rule ${draft.name.trim()} saved`)} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50">Save rule</button>
-            <button type="button" onClick={() => setEditing(null)} className="text-[var(--muted)] hover:underline">Cancel</button>
+            <button type="button" disabled={Boolean(problem)} onClick={() => void save(nextRules(draft), t('allocationRulesSettings.ruleSaved', { name: draft.name.trim() }))} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50">{t('allocationRulesSettings.saveRule')}</button>
+            <button type="button" onClick={() => setEditing(null)} className="text-[var(--muted)] hover:underline">{t('allocationRulesSettings.cancel')}</button>
           </div>
         </fieldset>
       )}
       {canChange && !draft && (
         <button type="button" onClick={() => setEditing({ index: null, draft: { name: '', match: '', shares: [{ key: newKey(), percent: '50', accountId: '', labels: {} }, { key: newKey(), percent: '50', accountId: '', labels: {} }] } })}
-          className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-sm font-semibold text-[var(--text)] hover:bg-[var(--elevated)]">New split rule</button>
+          className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-sm font-semibold text-[var(--text)] hover:bg-[var(--elevated)]">{t('allocationRulesSettings.newSplitRule')}</button>
       )}
     </section>
   );

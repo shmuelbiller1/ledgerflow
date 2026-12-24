@@ -1,9 +1,10 @@
+import { appShared } from '../locales/areas/app-shared';
 /**
  * Code 128, code set B (ISO/IEC 15417). Printable ASCII tags, with the mandatory weighted
  * modulo-103 checksum, stop symbol and ten-module quiet zones. Geometry only: no I/O or HTML.
  * Symbol widths are the standard's 107 symbol patterns, alternating bar and space widths.
  */
-const PATTERNS = (
+const PATTERNS = /* @__PURE__ */ (
   '212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 ' +
   '221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 ' +
   '221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 ' +
@@ -20,7 +21,7 @@ const PATTERNS = (
 export const CODE128_MAX_LENGTH = 32;
 export function code128Problem(text: string): string | null {
   return !text || text.length > CODE128_MAX_LENGTH || !/^[\x20-\x7e]+$/.test(text)
-    ? `Use 1 to ${CODE128_MAX_LENGTH} printable English letters, digits or punctuation for a Code 128 tag.`
+    ? appShared.t('code128.use1PrintableEnglishLetters', { code128MaxLength: CODE128_MAX_LENGTH })
     : null;
 }
 
