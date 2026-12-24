@@ -5,6 +5,7 @@ import { formatCurrency } from '../../lib/moneyFormat';
 import { AlgorithmDefinition } from './types';
 import { byCodeUnit } from '../codeUnitOrder';
 import { insightWords } from '../../locales/areas/insight-words';
+import { shellWords } from '../../locales/areas/shell-words';
 import { insightShared } from '../../locales/areas/insight-shared';
 
 // A Fenwick Tree (Binary Indexed Tree) for O(log n) prefix sums
@@ -112,7 +113,7 @@ export const FENWICK_TIME_TRAVEL_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: insightWords.t('autoSetup.executionTime'), value: `${ms.toFixed(2)} ms` },
+        { label: shellWords.t('autoSetup.executionTime'), value: `${ms.toFixed(2)} ms` },
         { label: insightWords.t('fenwick.timelineSpan'), value: `${sortedDates.length} days` },
         { label: insightWords.t('fenwick.changeCashDay', { queryIdx }), value: `${formatCurrency(balanceAsOf, ctx.reportingCurrency)}`, color: 'text-indigo-400' }
       ],

@@ -1,5 +1,5 @@
 import { editableValueProblem } from './editableValues';
-import { recordWords } from '../locales/areas/record-words';
+import { shellWords } from '../locales/areas/shell-words';
 
 /** C-15 edits only non-posting record fields, plus planning budget values. */
 export const INLINE_RECORD_FIELDS = {
@@ -33,7 +33,7 @@ export function inlineFieldValue(record: Record<string, unknown>, field: string)
   return value;
 }
 function validate(target: InlineRecordTarget, field: string, value: string | number) {
-  if (!(INLINE_RECORD_FIELDS[target.collection] as readonly string[]).includes(field)) throw new Error(recordWords.t('inlineRecordFields.fieldMustUseItsOwn'));
+  if (!(INLINE_RECORD_FIELDS[target.collection] as readonly string[]).includes(field)) throw new Error(shellWords.t('inlineRecordFields.fieldMustUseItsOwn'));
   // the same rules the command applies to the same field, so a person typing here and an API caller see one answer
   const problem = editableValueProblem(target.collection, field, value);
   if (problem) throw new Error(problem);
@@ -42,15 +42,15 @@ function validate(target: InlineRecordTarget, field: string, value: string | num
 export async function saveInlineRecordField(adapter: InlineRecordAdapter, target: InlineRecordTarget, field: string, before: unknown, value: string | number): Promise<Record<string, string | number | string[]>> {
   validate(target, field, value);
   const session = adapter.session();
-  if (!session?.writable) throw new Error(recordWords.t('inlineRecordFields.yourWorkspaceRoleCannotEdit'));
+  if (!session?.writable) throw new Error(shellWords.t('inlineRecordFields.yourWorkspaceRoleCannotEdit'));
   const record = await adapter.read(target);
   const current = adapter.session();
-  if (!current?.writable || current.uid !== session.uid || current.workspaceId !== session.workspaceId || current.sampleSession !== session.sampleSession) throw new Error(recordWords.t('inlineRecordFields.workspacePermissionsChangedReopenRecord'));
-  if (!record || record.workspaceId !== session.workspaceId) throw new Error(recordWords.t('inlineRecordFields.recordUnavailableCurrentWorkspace'));
-  if (target.collection === 'estimates' && record.status !== 'draft') throw new Error(recordWords.t('inlineRecordFields.onlyDraftEstimatesCanBe'));
+  if (!current?.writable || current.uid !== session.uid || current.workspaceId !== session.workspaceId || current.sampleSession !== session.sampleSession) throw new Error(shellWords.t('inlineRecordFields.workspacePermissionsChangedReopenRecord'));
+  if (!record || record.workspaceId !== session.workspaceId) throw new Error(shellWords.t('inlineRecordFields.recordUnavailableCurrentWorkspace'));
+  if (target.collection === 'estimates' && record.status !== 'draft') throw new Error(shellWords.t('inlineRecordFields.onlyDraftEstimatesCanBe'));
   const actual = inlineFieldValue(record, field);
   const matches = field === 'amountCents' || field === 'budgetCents' ? Number(actual ?? 0) === Number(before ?? 0) : String(actual ?? '') === String(before ?? '');
-  if (!matches) throw new Error(recordWords.t('inlineRecordFields.someoneChangedFieldReloadIts'));
+  if (!matches) throw new Error(shellWords.t('inlineRecordFields.someoneChangedFieldReloadIts'));
   const fields: Record<string, string | number | string[]> = { [field]: value };
   if (target.collection === 'dimensionNodes' && field === 'description') {
     const aliases = Array.isArray(record.aliases) ? record.aliases.filter((alias): alias is string => typeof alias === 'string') : [];

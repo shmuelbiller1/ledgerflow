@@ -14,7 +14,7 @@ export type ConsignmentKind = 'from-supplier' | 'at-customer';
 import { minorToMajor } from './currencyMinorUnits';
 import { stockByLocation, type StockMove } from './stockMoves';
 import type { DimensionNode } from '../types';
-import { stockWords } from '../locales/areas/stock-words';
+import { shellWords } from '../locales/areas/shell-words';
 
 export interface ConsignmentItem {
   id: string;
@@ -41,9 +41,9 @@ export interface ConsignmentRow {
 }
 
 export const CONSIGNMENT_OPTIONS: Array<{ value: string; label: string; description: string }> = [
-  { value: '', get label() { return stockWords.t('consignmentStock.notConsignment'); }, get description() { return stockWords.t('consignmentStock.ordinaryStockBusiness'); } },
-  { value: 'from-supplier', get label() { return stockWords.t('consignmentStock.heldFromSupplier'); }, get description() { return stockWords.t('consignmentStock.supplierStillOwnsSitsHere'); } },
-  { value: 'at-customer', get label() { return stockWords.t('consignmentStock.oursHeldElsewhere'); }, get description() { return stockWords.t('consignmentStock.ourStockCustomerShowroomRepair'); } },
+  { value: '', get label() { return shellWords.t('consignmentStock.notConsignment'); }, get description() { return shellWords.t('consignmentStock.ordinaryStockBusiness'); } },
+  { value: 'from-supplier', get label() { return shellWords.t('consignmentStock.heldFromSupplier'); }, get description() { return shellWords.t('consignmentStock.supplierStillOwnsSitsHere'); } },
+  { value: 'at-customer', get label() { return shellWords.t('consignmentStock.oursHeldElsewhere'); }, get description() { return shellWords.t('consignmentStock.ourStockCustomerShowroomRepair'); } },
 ];
 
 /** The direction of an item's mark, or undefined when it is ordinary stock. */

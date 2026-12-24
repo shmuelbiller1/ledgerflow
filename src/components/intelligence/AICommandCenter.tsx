@@ -19,6 +19,7 @@ import { cn } from '../../lib/utils';
 import { toast } from 'sonner';
 import { useTimeout } from '../../hooks/useTimeout';
 import { intelligenceWords } from '../../locales/areas/intelligence';
+import { shellWords } from '../../locales/areas/shell-words';
 import { useArea } from '../../locales/useArea';
 
 interface AICommandCenterProps {
@@ -30,6 +31,7 @@ interface AICommandCenterProps {
 
 export default function AICommandCenter({ isOpen, onClose, onFilter, businessContext }: AICommandCenterProps) {
   const words = useArea(intelligenceWords);
+  const tShell = useArea(shellWords);
   const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(onClose, isOpen);
   const [query, setQuery] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
@@ -145,7 +147,7 @@ export default function AICommandCenter({ isOpen, onClose, onFilter, businessCon
                 disabled={!query.trim() || isProcessing}
                 className="px-8 h-14 bg-[var(--brass)] text-[var(--on-brass)] rounded-xl text-xs font-black uppercase tracking-widest hover:bg-[var(--brass)] transition-all active:scale-95 disabled:opacity-20 flex items-center gap-3 shadow-[0_15px_30px_-10px_rgba(79,70,229,0.4)]"
                aria-label={words('aICommandCenter.zapAction')}>
-                {isProcessing ? words('aICommandCenter.processing') : words('aICommandCenter.runAnalysis')}
+                {isProcessing ? tShell('aICommandCenter.processing') : words('aICommandCenter.runAnalysis')}
                 <Zap aria-hidden="true" size={14} />
               </button>
               <div className="h-10 w-px bg-[var(--surface)]/10 mx-4" />

@@ -1,4 +1,4 @@
-import { stockWords } from '../locales/areas/stock-words';
+import { startupWords } from '../locales/areas/startup';
 // Session observers outlive the data listeners cleared when the sample company closes.
 // Keys contain no user information and change for every new in-memory sample session.
 const listeners = new Set<() => void>();
@@ -34,7 +34,7 @@ export function notifyGuestReady(): void {
 /** A failed sample restore is visible to views instead of leaving them in a permanent loading state. */
 export function notifyGuestSetupError(error: unknown): void {
   if (!active) return;
-  setupError = error instanceof Error ? error.message : String(error || stockWords.t('guestSessionLifecycle.couldNotLoadSampleCompany'));
+  setupError = error instanceof Error ? error.message : String(error || startupWords.t('guestSessionLifecycle.couldNotLoadSampleCompany'));
   publish();
 }
 

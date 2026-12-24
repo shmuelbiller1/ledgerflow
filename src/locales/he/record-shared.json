@@ -6,8 +6,6 @@
   "dimensionNodeActions.anotherLabelAlreadyUses": "תגית אחרת (\"{id}\") כבר משתמשת ב־\"{description}\".",
   "dimensionNodeActions.dimensionNamedAlreadyExists": "כבר קיים ממד בשם \"{name}\".",
   "dimensionNodeCore.dimensionAxisAlreadyExists": "הממד \"{cleaned}\" כבר קיים.",
-  "dimensionUtils.individualSplitWeightAllocationsMust": "כל משקל בפיצול חייב להיות בין 0% (0.0) ל־100% (1.0).",
-  "dimensionUtils.splitWeightsSumButMust": "משקלי הפיצול מסתכמים ב־{roundedSum}%, אבל הם חייבים להסתכם ב־100% בדיוק.",
   "editableValues.assetTagMustNotStart": "תג הנכס אינו יכול להתחיל או להסתיים ברווחים.",
   "editableValues.chooseProjectStatus": "בחרו מצב לפרויקט.",
   "editableValues.enterEmailAddress": "הזינו כתובת מייל.",

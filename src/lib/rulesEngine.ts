@@ -5,7 +5,7 @@ import { lineLabel } from './canonicalLineDimensions';
 import { lineLabelIsOneOf, withLineLabel } from './dimensionUtils';
 import { resolveAccountRole } from './accountUtils';
 import { isCashAccount, isPostable, isTransactionInDateRange, entryCurrencyTotal } from './txFilters';
-import { importWords } from '../locales/areas/import-words';
+import { shellWords } from '../locales/areas/shell-words';
 
 /**
  * Pure-math Rules Evaluation & Backfill Engine
@@ -142,36 +142,36 @@ export const hasOrdinaryRuleAction = (rule: AutoRule): boolean => Object.entries
 /** Preview the existing recategorize contract; money and the bank-side line never change. */
 function previewFinancialAction(rule: AutoRule, tx: Transaction, context?: RuleActionContext): RuleActionResult {
   const refuse = (error: string): RuleActionResult => ({ modifiedTx: tx, changes: [], error });
-  if (!context || tx.workspaceId !== context.workspaceId) return refuse(importWords.t('rulesEngine.loadCurrentWorkspaceChartBefore'));
-  if (hasOrdinaryRuleAction(rule)) return refuse(importWords.t('rulesEngine.keepAccountTypeActionsSeparate'));
+  if (!context || tx.workspaceId !== context.workspaceId) return refuse(shellWords.t('rulesEngine.loadCurrentWorkspaceChartBefore'));
+  if (hasOrdinaryRuleAction(rule)) return refuse(shellWords.t('rulesEngine.keepAccountTypeActionsSeparate'));
   if (tx.status === 'certified' || tx.isLocked || tx.type === 'reversal' || tx.eventId || tx.parentEventId ||
       ['invoiceId', 'billId', 'paymentId', 'loanId', 'payrollId', 'assetId'].some(key => tx.metadata?.[key])) {
-    return refuse(importWords.t('rulesEngine.entryLinkedDocumentLockedUse'));
+    return refuse(shellWords.t('rulesEngine.entryLinkedDocumentLockedUse'));
   }
   if (tx.lines.length !== 2 || tx.lines.some(line => line.splitAllocations?.length || line.taxAmountCents || line.taxRate) || tx.taxAmountCents) {
-    return refuse(importWords.t('rulesEngine.accountTypeRulesSupportStandalone'));
+    return refuse(shellWords.t('rulesEngine.accountTypeRulesSupportStandalone'));
   }
   if (tx.lines.some(line => !Number.isSafeInteger(line.amountCents)) || tx.lines[0].amountCents === 0 || tx.lines[0].amountCents !== -tx.lines[1].amountCents) {
-    return refuse(importWords.t('rulesEngine.entryNotBalancedPairInteger'));
+    return refuse(shellWords.t('rulesEngine.entryNotBalancedPairInteger'));
   }
   const accounts = new Map(context.accounts.filter(account => account.workspaceId === context.workspaceId).map(account => [account.id, account]));
   const cashLines = tx.lines.filter(line => isCashAccount(accounts.get(line.accountId)));
   const bankId = rule.action.bankAccountId || (cashLines.length === 1 ? cashLines[0].accountId : undefined);
   const bank = bankId && accounts.get(bankId);
   const bankLine = tx.lines.find(line => line.accountId === bankId);
-  if (!bank || !isCashAccount(bank) || !bankLine) return refuse(importWords.t('rulesEngine.chooseBankAccountPreserveAutomatic'));
+  if (!bank || !isCashAccount(bank) || !bankLine) return refuse(shellWords.t('rulesEngine.chooseBankAccountPreserveAutomatic'));
   const counter = tx.lines.find(line => line.accountId !== bank.id);
-  if (!counter) return refuse(importWords.t('rulesEngine.chooseDifferentCounterpartyAccount'));
+  if (!counter) return refuse(shellWords.t('rulesEngine.chooseDifferentCounterpartyAccount'));
   const target = accounts.get(rule.action.targetAccountId || counter.accountId);
-  if (!target || target.isArchived || target.archived || target.id === bank.id) return refuse(importWords.t('rulesEngine.chooseActiveDifferentAccountFrom'));
+  if (!target || target.isArchived || target.archived || target.id === bank.id) return refuse(shellWords.t('rulesEngine.chooseActiveDifferentAccountFrom'));
   const transfer = isCashAccount(target);
   const kind = rule.action.targetTransactionKind;
-  if (kind === 'transfer' && !transfer) return refuse(importWords.t('rulesEngine.transferNeedsExistingBankCash'));
+  if (kind === 'transfer' && !transfer) return refuse(shellWords.t('rulesEngine.transferNeedsExistingBankCash'));
   const targetRole = resolveAccountRole(target);
-  if (kind === 'expense' && (transfer || !['expense', 'cogs'].includes(targetRole) || tx.type === 'income')) return refuse(importWords.t('rulesEngine.expenseNeedsExistingExpenseCogs'));
+  if (kind === 'expense' && (transfer || !['expense', 'cogs'].includes(targetRole) || tx.type === 'income')) return refuse(shellWords.t('rulesEngine.expenseNeedsExistingExpenseCogs'));
   const currentCounter = accounts.get(counter.accountId);
   const unit = (account: ChartAccount) => documentCurrency(account, context);
-  if (!currentCounter || unit(currentCounter) !== unit(target) || (transfer && unit(bank) !== unit(target))) return refuse(importWords.t('rulesEngine.chooseAccountSameCurrencyRule'));
+  if (!currentCounter || unit(currentCounter) !== unit(target) || (transfer && unit(bank) !== unit(target))) return refuse(shellWords.t('rulesEngine.chooseAccountSameCurrencyRule'));
   const lines = tx.lines.map(line => {
     if (line.accountId === bank.id) return line;
     const moved = { ...line, accountId: target.id, accountName: target.name };

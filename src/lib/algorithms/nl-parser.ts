@@ -5,7 +5,7 @@ import { AlgorithmDefinition } from './types';
 import { addToDateISO, getLocalDateISO } from '../utils';
 import { firstAmountText, restAfterCommandWord } from '../textShape';
 import { currencyDigits } from '../currencyMinorUnits';
-import { insightWords } from '../../locales/areas/insight-words';
+import { shellWords } from '../../locales/areas/shell-words';
 import { insightShared } from '../../locales/areas/insight-shared';
 
 export interface ParsedCommandIntent {
@@ -203,7 +203,7 @@ export function parseNaturalLanguageEntry(text: string, currency?: string): Pars
 export const NL_PARSER_ALGO: AlgorithmDefinition = {
   id: 'nl_parser',
   domain: 'system',
-  get name() { return insightWords.t('nlParser.deterministicNlEntryGrammar'); },
+  get name() { return shellWords.t('nlParser.deterministicNlEntryGrammar'); },
   get description() { return insightShared.t('nlParser.parsesNaturalSentencesLikePaid'); },
   inputs: [],
   compute: (ctx, _inputs) => {
@@ -214,17 +214,17 @@ export const NL_PARSER_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: insightWords.t('nlParser.sampleInput'), value: `"${sample}"` },
-        { label: insightWords.t('nlParser.parsedIntent'), value: result.type },
-        { label: insightWords.t('nlParser.amountParsed'), value: `${formatCurrency(result.amountCents || 0, ctx.reportingCurrency)}` },
+        { label: shellWords.t('nlParser.sampleInput'), value: `"${sample}"` },
+        { label: shellWords.t('nlParser.parsedIntent'), value: result.type },
+        { label: shellWords.t('nlParser.amountParsed'), value: `${formatCurrency(result.amountCents || 0, ctx.reportingCurrency)}` },
         { label: 'Category/Desc', value: result.description || 'Unknown' },
-        { label: insightWords.t('autoSetup.executionTime'), value: `${ms.toFixed(2)} ms` }
+        { label: shellWords.t('autoSetup.executionTime'), value: `${ms.toFixed(2)} ms` }
       ],
       charts: [],
       insights: [
-        insightWords.t('nlParser.parsedSuccessfullyUsingDeterministicGrammar', { ms: ms.toFixed(2) }),
+        shellWords.t('nlParser.parsedSuccessfullyUsingDeterministicGrammar', { ms: ms.toFixed(2) }),
         `Summary: ${result.displaySummary}`,
-        insightWords.t('nlParser.pegLiteGrammarExecutesInstantly')
+        shellWords.t('nlParser.pegLiteGrammarExecutesInstantly')
       ]
     };
   }

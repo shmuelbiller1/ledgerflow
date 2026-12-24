@@ -10,7 +10,7 @@ import { cn, formatCurrency } from '../../lib/utils';
 import { isCashAccount, isPostable, calculateTransactionImpact, baseAbsoluteTotal } from '../../lib/txFilters';
 
 import { BRAND_NAME } from '../../config/brand';
-import { intelligenceWords } from '../../locales/areas/intelligence';
+import { shellWords } from '../../locales/areas/shell-words';
 import { useArea } from '../../locales/useArea';
 interface DiagnosticConsoleProps {
   isOpen: boolean;
@@ -27,7 +27,7 @@ function withHistoryKeys(history: string[]) {
 }
 
 export default function DiagnosticConsole({ isOpen, onClose }: DiagnosticConsoleProps) {
-  const words = useArea(intelligenceWords);
+  const words = useArea(shellWords);
   const [input, setInput] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [history, setHistory] = useState<string[]>([]);

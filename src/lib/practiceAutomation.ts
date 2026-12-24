@@ -13,7 +13,7 @@ import { evaluateAmountExpression } from './amountExpression';
 import { calculateLateFee } from './paymentTerms';
 import { calculateAmountDue } from './documentMath';
 import { baseAbsoluteTotal, isPostable } from './txFilters';
-import { appHelpWords } from '../locales/areas/app-help';
+import { shellWords } from '../locales/areas/shell-words';
 import { appShared } from '../locales/areas/app-shared';
 
 export interface BankLineForNoTouch {
@@ -211,7 +211,7 @@ export function evaluateCalibratedAutoPost(
       accuracy: null,
       suggestedAccountId: candidate.suggestedAccountId || null,
       suggestedAccountName: candidate.suggestedAccountName || null,
-      reason: appHelpWords.t('practiceAutomation.missingMerchantPayeeDescriptionRequires'),
+      reason: shellWords.t('practiceAutomation.missingMerchantPayeeDescriptionRequires'),
     };
   }
 
@@ -290,7 +290,7 @@ export function evaluateCalibratedAutoPost(
       accuracy,
       suggestedAccountId: bestAccountId,
       suggestedAccountName: bestAccountName,
-      reason: appHelpWords.t('practiceAutomation.acceptedUnchangedTimes', { bestUnchanged, totalMatches, pct, bestAccountName: bestAccountName || bestAccountId }),
+      reason: shellWords.t('practiceAutomation.acceptedUnchangedTimes', { bestUnchanged, totalMatches, pct, bestAccountName: bestAccountName || bestAccountId }),
     };
   }
 
@@ -303,7 +303,7 @@ export function evaluateCalibratedAutoPost(
     accuracy,
     suggestedAccountId: bestAccountId,
     suggestedAccountName: bestAccountName,
-    reason: appHelpWords.t('practiceAutomation.accuracyBelowAutoPostBar', { pct, bestUnchanged, totalMatches, minAccuracy: (minAccuracy * 100).toFixed(0) }),
+    reason: shellWords.t('practiceAutomation.accuracyBelowAutoPostBar', { pct, bestUnchanged, totalMatches, minAccuracy: (minAccuracy * 100).toFixed(0) }),
   };
 }
 
@@ -360,7 +360,7 @@ export function groupSimilarUnreviewedLines(
 
     clusters.push({
       clusterId: `cluster_${lead.id}`,
-      label: lead.payee || lead.description || appHelpWords.t('practiceAutomation.unreviewedEntry'),
+      label: lead.payee || lead.description || shellWords.t('practiceAutomation.unreviewedEntry'),
       leadId: lead.id,
       memberIds,
       count: memberIds.length,
@@ -545,6 +545,6 @@ export function tryEvaluateAmountInput(rawInput: string, currency: string): { ok
   try {
     return { ok: true, cents: evaluateAmountExpression(rawInput, currency) };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : appHelpWords.t('practiceAutomation.invalidExpression') };
+    return { ok: false, error: err instanceof Error ? err.message : shellWords.t('practiceAutomation.invalidExpression') };
   }
 }

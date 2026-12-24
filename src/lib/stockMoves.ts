@@ -1,4 +1,4 @@
-import { stockWords } from '../locales/areas/stock-words';
+import { shellWords } from '../locales/areas/shell-words';
 import { stockShared } from '../locales/areas/stock-shared';
 /**
  * The stock-moves ledger (W-02): one record for every change to an item's quantity on hand, kept by
@@ -60,29 +60,29 @@ export interface StockMove {
 }
 
 export const STOCK_MOVE_LABEL: Record<StockMoveKind, string> = {
-  get sale() { return stockWords.t('stockMoves.sold'); },
-  get 'sale-reversal'() { return stockWords.t('stockMoves.saleUndone'); },
-  get return() { return stockWords.t('stockMoves.returnedCustomer'); },
-  get 'return-reversal'() { return stockWords.t('stockMoves.returnUndone'); },
-  get purchase() { return stockWords.t('stockMoves.bought'); },
-  get 'purchase-reversal'() { return stockWords.t('stockMoves.purchaseUndone'); },
-  get 'purchase-return'() { return stockWords.t('stockMoves.sentBackVendor'); },
-  get 'purchase-return-reversal'() { return stockWords.t('stockMoves.sendingBackUndone'); },
-  get opening() { return stockWords.t('inventoryAccounts.openingStock'); },
-  get adjustment() { return stockWords.t('stockMoves.adjusted'); },
-  get count() { return stockWords.t('stockMoves.counted'); },
-  get 'manual-cogs'() { return stockWords.t('stockMoves.costGoodsSoldRecorded'); },
-  get 'transfer-out'() { return stockWords.t('stockMoves.movedOut'); },
-  get 'transfer-in'() { return stockWords.t('stockMoves.moved'); },
+  get sale() { return shellWords.t('stockMoves.sold'); },
+  get 'sale-reversal'() { return shellWords.t('stockMoves.saleUndone'); },
+  get return() { return shellWords.t('stockMoves.returnedCustomer'); },
+  get 'return-reversal'() { return shellWords.t('stockMoves.returnUndone'); },
+  get purchase() { return shellWords.t('stockMoves.bought'); },
+  get 'purchase-reversal'() { return shellWords.t('stockMoves.purchaseUndone'); },
+  get 'purchase-return'() { return shellWords.t('stockMoves.sentBackVendor'); },
+  get 'purchase-return-reversal'() { return shellWords.t('stockMoves.sendingBackUndone'); },
+  get opening() { return shellWords.t('inventoryAccounts.openingStock'); },
+  get adjustment() { return shellWords.t('stockMoves.adjusted'); },
+  get count() { return shellWords.t('stockMoves.counted'); },
+  get 'manual-cogs'() { return shellWords.t('stockMoves.costGoodsSoldRecorded'); },
+  get 'transfer-out'() { return shellWords.t('stockMoves.movedOut'); },
+  get 'transfer-in'() { return shellWords.t('stockMoves.moved'); },
   // ISS-130: the cost of stock on hand changed, with its entry; no units move (quantity 0, the value change)
-  get revaluation() { return stockWords.t('stockMoves.revalued'); },
+  get revaluation() { return shellWords.t('stockMoves.revalued'); },
   // EG-1: a sale's cost corrected after a backdated purchase; no units move (quantity 0, the value change)
-  get 'cost-repost'() { return stockWords.t('stockMoves.costCorrectedRepost'); },
+  get 'cost-repost'() { return shellWords.t('stockMoves.costCorrectedRepost'); },
   // EG-6: freight, duty… landed on received goods (or its undo); no units move (quantity 0, the value change)
-  get 'landed-cost'() { return stockWords.t('stockMoves.landedCostAdded'); },
+  get 'landed-cost'() { return shellWords.t('stockMoves.landedCostAdded'); },
   // BF-05 phase 2: supplier-owned consignment received or returned (never part of owned Inventory)
-  get 'consignment-in'() { return stockWords.t('stockMoves.consignmentReceived'); },
-  get 'consignment-return'() { return stockWords.t('stockMoves.consignmentReturned'); },
+  get 'consignment-in'() { return shellWords.t('stockMoves.consignmentReceived'); },
+  get 'consignment-return'() { return shellWords.t('stockMoves.consignmentReturned'); },
 };
 
 /** BF-05 phase 2: true when a stock move belongs to a consignor supplier rather than owned Inventory. */

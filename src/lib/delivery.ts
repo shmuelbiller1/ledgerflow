@@ -1,4 +1,4 @@
-import { stockWords } from '../locales/areas/stock-words';
+import { shellWords } from '../locales/areas/shell-words';
 import { stockShared } from '../locales/areas/stock-shared';
 /**
  * How a customer or vendor wants documents delivered (Y-27). Every contact has one preferred
@@ -49,10 +49,10 @@ export function deliveryLabel(method: string | null | undefined): string {
 /** What to say about it in a sentence: "a paper copy to print", "a posted copy"… */
 export function deliveryPhrase(method: DeliveryMethod): string {
   switch (method) {
-    case 'print': return stockWords.t('delivery.printedCopy');
-    case 'post': return stockWords.t('delivery.postedCopy');
-    case 'none': return stockWords.t('delivery.nothingAutomatically');
-    default: return stockWords.t('delivery.emailedCopy');
+    case 'print': return shellWords.t('delivery.printedCopy');
+    case 'post': return shellWords.t('delivery.postedCopy');
+    case 'none': return shellWords.t('delivery.nothingAutomatically');
+    default: return shellWords.t('delivery.emailedCopy');
   }
 }
 

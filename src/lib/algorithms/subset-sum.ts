@@ -3,7 +3,7 @@ import { minorToMajor } from '../currencyMinorUnits';
 import { AlgorithmDefinition } from './types';
 import { isPostable, lineAmount } from '../txFilters';
 import { seedPRNG } from '../algorithms';
-import { insightWords } from '../../locales/areas/insight-words';
+import { shellWords } from '../../locales/areas/shell-words';
 
 // The NP-hard subset sum problem with fee tolerance pruning
 // Finds which subset of open items sums to a bank deposit.
@@ -60,11 +60,11 @@ export function findReconciliationSubset(
 export const SUBSET_SUM_RECONCILIATION: AlgorithmDefinition = {
   id: 'subset_sum_recon',
   domain: 'treasury',
-  get name() { return insightWords.t('subsetSum.subsetSumReconciliationEngine'); },
-  get description() { return insightWords.t('subsetSum.solvesManyOneReconciliationProblem'); },
+  get name() { return shellWords.t('subsetSum.subsetSumReconciliationEngine'); },
+  get description() { return shellWords.t('subsetSum.solvesManyOneReconciliationProblem'); },
   inputs: [
-    { key: 'targetAmount', get label() { return insightWords.t('subsetSum.targetBankDeposit'); }, min: 1000, max: 1000000, step: 1000, defaultValue: 481266 },
-    { key: 'numInvoices', get label() { return insightWords.t('subsetSum.candidateInvoices'); }, min: 5, max: 40, step: 1, defaultValue: 15 }
+    { key: 'targetAmount', get label() { return shellWords.t('subsetSum.targetBankDeposit'); }, min: 1000, max: 1000000, step: 1000, defaultValue: 481266 },
+    { key: 'numInvoices', get label() { return shellWords.t('subsetSum.candidateInvoices'); }, min: 5, max: 40, step: 1, defaultValue: 15 }
   ],
   compute: (ctx, inputs: { "targetAmount": number; "numInvoices": number; [key: string]: unknown }) => {
     const { transactions } = ctx;
@@ -104,10 +104,10 @@ export const SUBSET_SUM_RECONCILIATION: AlgorithmDefinition = {
     
     return {
       metrics: [
-        { label: insightWords.t('autoSetup.executionTime'), value: `${ms.toFixed(2)} ms` },
-        { label: insightWords.t('subsetSum.candidatesChecked'), value: candidates.length },
-        { label: insightWords.t('subsetSum.targetDeposit'), value: formatCurrency(demoTarget, ctx.reportingCurrency) },
-        { label: insightWords.t('subsetSum.matchFound'), value: result ? 'Yes' : 'No', color: result ? 'text-emerald-400' : 'text-red-400' }
+        { label: shellWords.t('autoSetup.executionTime'), value: `${ms.toFixed(2)} ms` },
+        { label: shellWords.t('subsetSum.candidatesChecked'), value: candidates.length },
+        { label: shellWords.t('subsetSum.targetDeposit'), value: formatCurrency(demoTarget, ctx.reportingCurrency) },
+        { label: shellWords.t('subsetSum.matchFound'), value: result ? 'Yes' : 'No', color: result ? 'text-emerald-400' : 'text-red-400' }
       ],
       charts: [
          {
@@ -118,7 +118,7 @@ export const SUBSET_SUM_RECONCILIATION: AlgorithmDefinition = {
              })),
              config: {
                  xKey: 'name',
-                 yKeys: [{ key: 'amount', color: '#10b981', name: insightWords.t('subsetSum.invoiceAmount'), type: 'bar' }]
+                 yKeys: [{ key: 'amount', color: '#10b981', name: shellWords.t('subsetSum.invoiceAmount'), type: 'bar' }]
              }
          }
       ],

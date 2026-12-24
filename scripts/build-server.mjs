@@ -11,14 +11,16 @@ import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import esbuild from 'esbuild';
 
-// not a type: `typeof import('./x')`, `import('./x').Thing`
-const HERE = /(?<!\btypeof\s+)\bimport\(\s*(['"])(\.{1,2}\/[^'"]+)\1\s*\)(?!\s*\.[A-Z])/g;
+const HERE = /\bimport\(\s*["'](\.[^'"]+)["']\s*\)/g;
+/** A type, not a call: `typeof import('./x')`, `import('./x').Thing`. */
+const isType = (before, after) => /\btypeof\s$/.test(before) || /^\.[A-Z]/.test(after);
 
 /** `source` with its own files imported at the top, and each call answered by a promise of the module. */
 export function importsAtStart(source, keep = () => false) {
   const names = new Map();
-  const body = source.replace(HERE, (call, _quote, path) => {
-    if (keep(path)) return call;
+  const body = source.replace(HERE, (call, path, at) => {
+    const end = at + call.length;
+    if (keep(path) || isType(source.slice(Math.max(0, at - 8), at), source.slice(end, end + 2))) return call;
     if (!names.has(path)) names.set(path, `loadedAtStart${names.size}`);
     return `Promise.resolve(${names.get(path)})`;
   });

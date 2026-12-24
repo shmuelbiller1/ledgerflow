@@ -90,6 +90,9 @@ function dateFormatter(locale: string): Intl.DateTimeFormat | null {
   return built;
 }
 
+/** The words around a date are in the language the date itself is written in. */
+const wordsOf = (locale: string) => locale.startsWith('he') ? 'he' : 'en';
+
 /**
  * The period a report covers, in the reader's locale: `Oct 1, 2026 – Oct 31, 2026`. A single day
  * is written once instead of twice, and a backwards range is still shown as typed (the report
@@ -103,8 +106,8 @@ export function reportPeriodText(
   const start = reportDateText(startDate, locale);
   const end = reportDateText(endDate, locale);
   if (!start && !end) return '';
-  if (!start) return reportWords.t('reportLocale.until', { end });
-  if (!end) return reportWords.t('reportLocale.from', { start });
+  if (!start) return reportWords.t('reportLocale.until', { end }, wordsOf(locale));
+  if (!end) return reportWords.t('reportLocale.from', { start }, wordsOf(locale));
   if (String(startDate) === String(endDate)) return start;
   return `${start} – ${end}`;
 }
@@ -179,8 +182,8 @@ export function reportPeriodTextIn(
   const start = reportDateTextFor(startDate, locale, dateFormat);
   const end = reportDateTextFor(endDate, locale, dateFormat);
   if (!start && !end) return '';
-  if (!start) return reportWords.t('reportLocale.until', { end });
-  if (!end) return reportWords.t('reportLocale.from', { start });
+  if (!start) return reportWords.t('reportLocale.until', { end }, wordsOf(locale));
+  if (!end) return reportWords.t('reportLocale.from', { start }, wordsOf(locale));
   if (String(startDate) === String(endDate)) return start;
   return `${start} – ${end}`;
 }

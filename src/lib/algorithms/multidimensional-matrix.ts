@@ -4,6 +4,7 @@ import { lineAmount } from '../txFilters';
 import { minorToMajor } from '../currencyMinorUnits';
 import type { Transaction, TransactionLine } from '../../types';
 import { insightWords } from '../../locales/areas/insight-words';
+import { shellWords } from '../../locales/areas/shell-words';
 
 /** The label kinds a line carries itself or takes from its entry: whatever this business named them. */
 function labelsOnLine(line: TransactionLine, tx: Transaction): string[] {
@@ -55,7 +56,7 @@ export const MULTIDIMENSIONAL_MATRIX: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: insightWords.t('autoSetup.executionTime'), value: `${ms.toFixed(2)} ms` },
+        { label: shellWords.t('autoSetup.executionTime'), value: `${ms.toFixed(2)} ms` },
         { label: insightWords.t('multidimensionalMatrix.labelAnalysed'), value: label ?? 'None' },
         { label: insightWords.t('multidimensionalMatrix.valuesActivity'), value: byValue.size },
         { label: insightWords.t('multidimensionalMatrix.accountsInvolved'), value: accounts.size }

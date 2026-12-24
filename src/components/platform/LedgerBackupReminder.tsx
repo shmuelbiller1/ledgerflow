@@ -4,11 +4,11 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { getBackupHealth, BackupHealth } from '../../lib/ledgerBackupHealth';
 import { usePageSyncedState } from '../../hooks/usePageSyncedState';
-import { settingsWords } from '../../locales/areas/settings';
+import { shellWords } from '../../locales/areas/shell-words';
 import { useArea } from '../../locales/useArea';
 
 export const LedgerBackupReminder: React.FC = () => {
-  const t = useArea(settingsWords);
+  const t = useArea(shellWords);
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const isGuest = useAuthStore(s => s.isGuest);
   const userId = useAuthStore(s => s.user?.uid);

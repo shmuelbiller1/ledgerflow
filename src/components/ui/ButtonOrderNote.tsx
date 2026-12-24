@@ -1,6 +1,6 @@
 import { RotateCcw } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import { uiWords } from '../../locales/areas/ui';
+import { shellWords } from '../../locales/areas/shell-words';
 import { useArea } from '../../locales/useArea';
 
 interface ButtonOrderNoteProps {
@@ -25,7 +25,7 @@ interface ButtonOrderNoteProps {
  * looks exactly as it did before rearranging existed.
  */
 export default function ButtonOrderNote({ listName, isCustom, onReset, status, storageError = false, compact = false, className }: ButtonOrderNoteProps) {
-  const t = useArea(uiWords);
+  const t = useArea(shellWords);
   return (
     <>
       {/* aria-live without role="status": screens and their tests already own "the" status of a list */}

@@ -63,6 +63,8 @@ const TEXT_CALLS: { callee: RegExp; args: number[] }[] = [
 /** Calls that already read the table: the English beside the key is only the fallback. */
 const TABLE_READERS = /^(t|tr|tx|tt|reportText|\w+Text|\w+\.t|text|pick|say|copy|translate\w*|\w+TextIn\(.*\)|useScreenText\(.*\)|fillOnboarding|partText)$/;
 
+const CLASS_STARTS = ['flex', 'grid', 'text-', 'bg-', 'px-', 'py-', 'w-', 'h-', 'min-h', 'rounded', 'border-', 'font-', 'btn-', 'space-y', 'divide-', 'ring-', 'md:', 'sm:', 'lg:'];
+
 /** Two Latin letters in a row, and not a key, a path, a class list, an environment name or a CSS value. */
 export function isEnglishText(value: string): boolean {
   const text = value.replace(/\s+/g, ' ').trim();
@@ -71,10 +73,10 @@ export function isEnglishText(value: string): boolean {
   if (!/[A-Za-z]{2,}/.test(words)) return false;
   if (/^[a-z0-9]+([._:/-][a-z0-9]+)+$/i.test(text) && !/^[A-Z][a-z]+(-[a-z]+)+$/.test(text)) return false; // keys, paths, ids
   if (/^(https?:|mailto:|#|\/|data:|blob:)/.test(text)) return false;
-  if (/^[A-Z][A-Z0-9_]*_[A-Z0-9_]+$/.test(text)) return false; // CONSTANT_NAMES
+  if (/^[A-Z][A-Z0-9_]+$/.test(text) && text.slice(1, -1).includes('_')) return false; // CONSTANT_NAMES
   if (/^[a-z]+([A-Z][a-z0-9]*)+$/.test(text)) return false; // camelCase
-  if (/^(curl |npm |npx |import |const |fetch\()|=> \{|\bBearer <|<\/?[a-z]+[ >].*>/.test(text)) return false; // code samples
-  if (/(^|\s)(flex|grid|text-|bg-|px-|py-|p-\d|m[tbxy]?-\d|w-|h-|min-h|rounded|border-|font-|btn-|space-y|gap-\d|divide-|ring-|md:|sm:|lg:)/.test(text)) return false;
+  if (/^(curl |npm |npx |import |const |fetch\()/.test(text) || /=> \{|\bBearer <|<\/?[a-z]+[ >].*>/.test(text)) return false; // code samples
+  if (text.split(' ').some(word => CLASS_STARTS.some(start => word.startsWith(start)) || /^(?:p|gap|m[tbxy]?)-\d/.test(word))) return false;
   return true;
 }
 

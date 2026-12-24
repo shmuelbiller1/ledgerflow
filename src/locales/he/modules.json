@@ -1,9 +1,4 @@
 {
-  "catalog.asc842RightUseLease": "היוון נכסי חכירה (זכות שימוש) לפי ASC 842 והכרה בהכנסות נדחות לפי ASC 606.",
-  "catalog.leaseRevenueCompliance": "ציות בחכירות ובהכנסות",
-  "catalog.loans": "הלוואות",
-  "catalog.loansTheirRepaymentSchedulePosted": "הלוואות עם לוח הסילוקין שלהן, שנרשמות חודש אחר חודש.",
-  "catalog.requiresRemainEnabled": "\"{en}\" צריך ש\"{dep}\" יישאר מופעל.",
   "contract.unknownCustomFieldExtension": "שדה מותאם לא מוכר \"{key}\" בהרחבה \"{id}\" על {target}",
   "loader.commandExtensionAlreadyOwned": "הפקודה \"{name}\" בהרחבה \"{id}\" כבר שייכת ל\"{id2}\"",
   "loader.duplicateExtensionId": "מזהה הרחבה כפול: {id}",

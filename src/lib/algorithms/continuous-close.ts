@@ -2,7 +2,7 @@ import { AlgorithmDefinition } from './types';
 import { Transaction } from '../../types';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { computeLedgerCloseAnchor } from '../auditHashChain';
-import { insightWords } from '../../locales/areas/insight-words';
+import { shellWords } from '../../locales/areas/shell-words';
 
 export function runContinuousCloseCheck(transactions: readonly Transaction[], homeCurrency: string | undefined) {
   const totalCount = transactions.length;
@@ -44,8 +44,8 @@ export function runContinuousCloseCheck(transactions: readonly Transaction[], ho
 export const CONTINUOUS_CLOSE_ALGO: AlgorithmDefinition = {
   id: 'continuous_close',
   domain: 'system',
-  get name() { return insightWords.t('continuousClose.silentMicroCloseNightlyHash'); },
-  get description() { return insightWords.t('continuousClose.reconcilesFlagsUnfiledItemsComputes'); },
+  get name() { return shellWords.t('continuousClose.silentMicroCloseNightlyHash'); },
+  get description() { return shellWords.t('continuousClose.reconcilesFlagsUnfiledItemsComputes'); },
   inputs: [],
   compute: (ctx, _inputs) => {
     const { transactions } = ctx;
@@ -53,20 +53,20 @@ export const CONTINUOUS_CLOSE_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: insightWords.t('continuousClose.microCloseStatus'), value: res.balanced ? 'Books Balanced ✓' : 'Out of Balance ⚠' },
-        { label: insightWords.t('continuousClose.ledgerHealth'), value: `${res.healthPercent}% Reconciled` },
-        { label: insightWords.t('continuousClose.unfiledPendingEntries'), value: `${res.pendingCount}` },
-        { label: insightWords.t('continuousClose.hashAnchorSnapshot'), value: res.hashAnchor }
+        { label: shellWords.t('continuousClose.microCloseStatus'), value: res.balanced ? 'Books Balanced ✓' : 'Out of Balance ⚠' },
+        { label: shellWords.t('continuousClose.ledgerHealth'), value: `${res.healthPercent}% Reconciled` },
+        { label: shellWords.t('continuousClose.unfiledPendingEntries'), value: `${res.pendingCount}` },
+        { label: shellWords.t('continuousClose.hashAnchorSnapshot'), value: res.hashAnchor }
       ],
       charts: [
         {
           data: [
-            { name: insightWords.t('continuousClose.reconciled'), count: res.postedCount },
-            { name: insightWords.t('continuousClose.pendingReview'), count: res.pendingCount }
+            { name: shellWords.t('continuousClose.reconciled'), count: res.postedCount },
+            { name: shellWords.t('continuousClose.pendingReview'), count: res.pendingCount }
           ],
           config: {
             xKey: 'name',
-            yKeys: [{ key: 'count', color: '#10b981', name: insightWords.t('continuousClose.transactionCount'), type: 'bar' }]
+            yKeys: [{ key: 'count', color: '#10b981', name: shellWords.t('continuousClose.transactionCount'), type: 'bar' }]
           }
         }
       ],

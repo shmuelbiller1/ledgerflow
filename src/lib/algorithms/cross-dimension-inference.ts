@@ -1,7 +1,7 @@
 import { AlgorithmDefinition } from './types';
 import { Transaction } from '../../types';
 import { percentOf } from '../percentBar';
-import { insightWords } from '../../locales/areas/insight-words';
+import { shellWords } from '../../locales/areas/shell-words';
 import { insightShared } from '../../locales/areas/insight-shared';
 
 export function learnCrossDimensionRules(transactions: readonly Transaction[]) {
@@ -53,7 +53,7 @@ export function learnCrossDimensionRules(transactions: readonly Transaction[]) {
 export const CROSS_DIMENSION_INFERENCE_ALGO: AlgorithmDefinition = {
   id: 'cross_dimension_inference',
   domain: 'operations',
-  get name() { return insightWords.t('crossDimensionInference.crossDimensionCoOccurrenceAuto'); },
+  get name() { return shellWords.t('crossDimensionInference.crossDimensionCoOccurrenceAuto'); },
   get description() { return insightShared.t('crossDimensionInference.learnsCoOccurrencePatternsAcross'); },
   inputs: [],
   compute: (ctx, _inputs) => {
@@ -62,9 +62,9 @@ export const CROSS_DIMENSION_INFERENCE_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: insightWords.t('crossDimensionInference.learnedCoOccurrenceRules'), value: `${rules.length}` },
+        { label: shellWords.t('crossDimensionInference.learnedCoOccurrenceRules'), value: `${rules.length}` },
         // measured from the books only: no accuracy is shown until an evaluation measures it (strategic review, 11 Oct)
-        { label: insightWords.t('crossDimensionInference.avgRuleShare'), value: rules.length ? `${Math.round(rules.reduce((a, b) => a + b.confidence, 0) / rules.length)}%` : '—' }
+        { label: shellWords.t('crossDimensionInference.avgRuleShare'), value: rules.length ? `${Math.round(rules.reduce((a, b) => a + b.confidence, 0) / rules.length)}%` : '—' }
       ],
       charts: [
         {
@@ -74,7 +74,7 @@ export const CROSS_DIMENSION_INFERENCE_ALGO: AlgorithmDefinition = {
           })),
           config: {
             xKey: 'name',
-            yKeys: [{ key: 'confidence', color: '#8b5cf6', name: insightWords.t('crossDimensionInference.confidence'), type: 'bar' }]
+            yKeys: [{ key: 'confidence', color: '#8b5cf6', name: shellWords.t('crossDimensionInference.confidence'), type: 'bar' }]
           }
         }
       ],

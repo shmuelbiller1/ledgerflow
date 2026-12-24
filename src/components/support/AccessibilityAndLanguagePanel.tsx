@@ -1,4 +1,5 @@
-import { supportCopyRows, supportCopyWords } from '../../locales/both/support-copy';
+import { supportCopyWords } from '../../locales/both/support-copy';
+import { helpHeaderRows } from '../../locales/both/help-header';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Accessibility, CheckCircle2, Languages } from 'lucide-react';
 import { auditScreenTranslations, type ScreenTranslationBundle } from '../../lib/i18n/screenTranslations';
@@ -65,7 +66,7 @@ export default function AccessibilityAndLanguagePanel({ onOpenSupport, bundles: 
               aria-pressed={language === 'en'}
               className="option-state min-h-11 px-3 text-xs font-medium border border-transparent bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
             >
-              {supportCopyRows['helpLanguagePicker.english'].en}
+              {helpHeaderRows['helpLanguagePicker.english'].en}
             </button>
             <button
               type="button"
@@ -73,7 +74,7 @@ export default function AccessibilityAndLanguagePanel({ onOpenSupport, bundles: 
               aria-pressed={language === 'he'}
               className="option-state min-h-11 px-3 text-xs font-medium border border-transparent bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
             >
-              {supportCopyRows['helpLanguagePicker.english'].he}
+              {helpHeaderRows['helpLanguagePicker.english'].he}
             </button>
           </div>
         </div>

@@ -1,5 +1,5 @@
 import { addDaysYMD, getLocalDateISO } from './calendarDate';
-import { appHelpWords } from '../locales/areas/app-help';
+import { shellWords } from '../locales/areas/shell-words';
 
 export type PaymentTerm = 'due_on_receipt' | 'net_15' | 'net_30' | 'net_45' | 'net_60' | 'custom';
 /** A term with a fixed number of days: due on receipt, or `net_N` for any N from 1 to 365 (CC-08). */
@@ -87,7 +87,7 @@ export function termOptions(workspaceDays: unknown, current?: unknown): Array<{ 
   if (currentDays) days.add(currentDays);
   return [
     { value: 'due_on_receipt', label: 'Due on Receipt' },
-    ...[...days].sort((a, b) => a - b).map(d => ({ value: `net_${d}` as FixedTerm, label: appHelpWords.t('paymentTerms.net', { d }) })),
+    ...[...days].sort((a, b) => a - b).map(d => ({ value: `net_${d}` as FixedTerm, label: shellWords.t('paymentTerms.net', { d }) })),
   ];
 }
 

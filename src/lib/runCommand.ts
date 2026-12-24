@@ -11,12 +11,13 @@
  * What it deliberately does *not* do: it never decides how money is calculated or posted. It carries
  * the screen's request to the route that already does that work.
  */
-import { refusalsRows, refusalsWords } from '../locales/both/refusals';
+import { startupWords } from '../locales/areas/startup';
+import { remediesRows } from '../locales/both/remedies';
+import { remediesWords } from '../locales/areas/remedies';
 import { getIdToken } from '../firebase';
 
 /** A refusal or a failure, with the status and the server's own words where it gave any. */
 import { describeRefusalCode, refusalCodeOf, refusalEntry, refusalScopeOf } from './refusalCodes';
-import { appHelpWords } from '../locales/areas/app-help';
 
 export class ServerCommandError extends Error {
   /**
@@ -159,7 +160,7 @@ async function withCommandDeadline<R>(
 export async function runCommand<T = unknown>(request: CommandRequest<T>): Promise<T> {
   const res = await withCommandDeadline(request, DEFAULT_COMMAND_TIMEOUT_MS, fetchCommandResponse);
   const { parse } = request;
-  const cutOff = appHelpWords.t('runCommand.answerFromServerWasCut');
+  const cutOff = startupWords.t('runCommand.answerFromServerWasCut');
   let raw: unknown;
   // An empty body is not a cut connection. Many routes answer a write with 200 and no content, and
   // the hand-typed calls these replaced read those with `res.json().catch(() => ({}))` — so treating
@@ -254,7 +255,7 @@ function refusalMessage(raw: unknown, status: number): string {
       if (typeof value === 'string' && value.trim()) return value;
     }
   }
-  return appHelpWords.t('runCommand.serverAnswered', { status });
+  return startupWords.t('runCommand.serverAnswered', { status });
 }
 
 /** What went wrong, in words a person can act on. Never empty, never "undefined". */
@@ -273,9 +274,9 @@ const SERVER_403_IS_MORE_SPECIFIC = /verify|two.?step|two_step|recovery/i;
 // Only translate these fixed 403s. A more specific server instruction, including any
 // dynamic detail, must not be replaced by a guessed translation.
 const AUTH_REFUSALS = new Map<string, { en: string; he: string }>([
-  ['Access Denied: Please verify your email protocol.', refusalsRows['runCommand.verifyYourEmailAddressThen']],
-  ['Verify your email address first, then open the invitation again.', refusalsRows['runCommand.verifyYourEmailAddressFirst']],
-  ['A workspace you belong to requires two-step login: set up an authenticator app to continue', refusalsRows['runCommand.workspaceYouBelongRequiresTwo']],
+  ['Access Denied: Please verify your email protocol.', remediesRows['runCommand.verifyYourEmailAddressThen']],
+  ['Verify your email address first, then open the invitation again.', remediesRows['runCommand.verifyYourEmailAddressFirst']],
+  ['A workspace you belong to requires two-step login: set up an authenticator app to continue', remediesRows['runCommand.workspaceYouBelongRequiresTwo']],
 ]);
 
 /**
@@ -286,20 +287,20 @@ const AUTH_REFUSALS = new Map<string, { en: string; he: string }>([
  */
 const COMMAND_WORDS = {
   en: {
-    sessionEnded: refusalsRows['runCommand.sessionEnded'].en,
-    role: refusalsRows['runCommand.role'].en,
-    didNotWork: refusalsRows['runCommand.didNotWork'].en,
-    timeoutRetry: refusalsRows['runCommand.timeoutRetry'].en,
-    timeoutCheckFirst: refusalsRows['runCommand.timeoutCheckFirst'].en,
-    reference: (id: string) => refusalsWords.t('runCommand.reference', { id }, 'en'),
+    sessionEnded: remediesRows['runCommand.sessionEnded'].en,
+    role: remediesRows['runCommand.role'].en,
+    didNotWork: remediesRows['runCommand.didNotWork'].en,
+    timeoutRetry: remediesRows['runCommand.timeoutRetry'].en,
+    timeoutCheckFirst: remediesRows['runCommand.timeoutCheckFirst'].en,
+    reference: (id: string) => remediesWords.t('runCommand.reference', { id }, 'en'),
   },
   he: {
-    sessionEnded: refusalsRows['runCommand.sessionEnded'].he,
-    role: refusalsRows['runCommand.role'].he,
-    didNotWork: refusalsRows['runCommand.didNotWork'].he,
-    timeoutRetry: refusalsRows['runCommand.timeoutRetry'].he,
-    timeoutCheckFirst: refusalsRows['runCommand.timeoutCheckFirst'].he,
-    reference: (id: string) => refusalsWords.t('runCommand.reference', { id }, 'he'),
+    sessionEnded: remediesRows['runCommand.sessionEnded'].he,
+    role: remediesRows['runCommand.role'].he,
+    didNotWork: remediesRows['runCommand.didNotWork'].he,
+    timeoutRetry: remediesRows['runCommand.timeoutRetry'].he,
+    timeoutCheckFirst: remediesRows['runCommand.timeoutCheckFirst'].he,
+    reference: (id: string) => remediesWords.t('runCommand.reference', { id }, 'he'),
   },
 } as const;
 

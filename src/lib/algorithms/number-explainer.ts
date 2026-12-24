@@ -4,6 +4,7 @@ import { AlgorithmDefinition } from './types';
 import { isPostable, lineAmount, isRevenueAccount, isExpenseAccount } from '../txFilters';
 import { workspaceYearMonth } from '../utils';
 import { insightWords } from '../../locales/areas/insight-words';
+import { shellWords } from '../../locales/areas/shell-words';
 
 // Takes a number (e.g. net profit) and the transactions that make it up, and generates a natural sentence.
 export function explainNetProfit(transactions: readonly Transaction[], month: string, accounts?: readonly ChartAccount[], homeCurrency?: string) {
@@ -104,7 +105,7 @@ export const NUMBER_EXPLAINER_ALGO: AlgorithmDefinition = {
         { label: insightWords.t('numberExplainer.netProfit'), value: `${formatCurrency(result.netProfit, ctx.reportingCurrency)}` },
         { label: insightWords.t('numberExplainer.revenue'), value: `${formatCurrency(result.revenue, ctx.reportingCurrency)}` },
         { label: insightWords.t('numberExplainer.expenses'), value: `${formatCurrency(result.expenses, ctx.reportingCurrency)}` },
-        { label: insightWords.t('autoSetup.executionTime'), value: `${ms.toFixed(2)} ms` }
+        { label: shellWords.t('autoSetup.executionTime'), value: `${ms.toFixed(2)} ms` }
       ],
       charts: [],
       insights: [

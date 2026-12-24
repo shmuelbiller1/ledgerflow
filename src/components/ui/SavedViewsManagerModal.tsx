@@ -21,7 +21,7 @@ import { filterOfText, rowsOfFilter, type LabelFilterRow } from '../../lib/label
 import { resolveSavedLabels, savedLabelsText } from '../../lib/labelSearch';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { LabelFilterRows } from '../common/LabelFilterRows';
-import { useLabelFilterTexts } from '../reporting/ReportLabelFilter';
+import { useLabelFilterTexts } from '../common/useLabelFilterTexts';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 const AVAILABLE_ICONS = [

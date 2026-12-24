@@ -4,7 +4,7 @@
  * Confirmations stay for void and delete.
  */
 import { toast } from 'sonner';
-import { tradeWords } from '../locales/areas/trade-words';
+import { shellWords } from '../locales/areas/shell-words';
 
 export const UNDO_MS = 10_000;
 
@@ -24,7 +24,7 @@ export async function changeWithUndo<V>(opts: {
   if (!(await save(after))) return false;
   toast.success(done, {
     duration: UNDO_MS,
-    action: { label: tradeWords.t('projectUndo.undo'), onClick: () => { void save(before).then(ok => { if (ok) toast.success(undone); }); } },
+    action: { label: shellWords.t('projectUndo.undo'), onClick: () => { void save(before).then(ok => { if (ok) toast.success(undone); }); } },
   });
   return true;
 }

@@ -1,4 +1,4 @@
-import { supportCopyWords } from '../../locales/both/support-copy';
+import { helpHeaderWords } from '../../locales/areas/help-header';
 import type { ReactNode } from 'react';
 import type { HowToArticle, ScreenHelpDoc } from '../../lib/helpCenterArticles';
 import type { UiLanguage } from '../../lib/i18n/uiLanguage';
@@ -22,16 +22,16 @@ export function ScreenManual({ doc, screenId, lang }: { doc: ScreenHelpDoc; scre
   const picture = doc.illustration?.screenId === screenId ? doc.illustration : undefined;
   const src = `/help/${doc.slug}.webp`;
   return (
-    <Disclosure title={supportCopyWords.t('screenManual.guide', { title }, he ? 'he' : 'en')}>
+    <Disclosure title={helpHeaderWords.t('screenManual.guide', { title }, he ? 'he' : 'en')}>
       <p>{he ? doc.summaryHe : doc.summaryEn}</p>
-      <h3 className="font-semibold">{supportCopyWords.t('screenManual.whatCanIDoHere', undefined, he ? 'he' : 'en')}</h3>
+      <h3 className="font-semibold">{helpHeaderWords.t('screenManual.whatCanIDoHere', undefined, he ? 'he' : 'en')}</h3>
       <Steps items={he ? doc.keyTasksHe : doc.keyTasksEn} />
       {picture && <figure>
         <img src={src} alt={he ? picture.altHe : picture.altEn} width="1012" height="530" loading="lazy"
           className="h-auto w-full rounded border border-[var(--line)]" />
         <figcaption className="text-xs text-[var(--muted)]">
           <a href={src} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline">
-            {supportCopyWords.t('screenManual.enlargeSampleScreenshotNewTab', undefined, he ? 'he' : 'en')}
+            {helpHeaderWords.t('screenManual.enlargeSampleScreenshotNewTab', undefined, he ? 'he' : 'en')}
           </a>
         </figcaption>
       </figure>}

@@ -1,4 +1,5 @@
 import { supportCopyRows, supportCopyWords } from '../../locales/both/support-copy';
+import { helpHeaderRows } from '../../locales/both/help-header';
 import { guestSession } from '../../lib/db/guestDatabase';
 import { replaceGuestCompany } from '../../lib/guestCompany';
 import React, { useState } from 'react';
@@ -146,7 +147,7 @@ export default function GuestCountrySamplePicker() {
             aria-pressed={language === 'en'}
             className="option-state min-h-11 px-3 text-xs font-medium border border-transparent bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
           >
-            {supportCopyRows['helpLanguagePicker.english'].en}
+            {helpHeaderRows['helpLanguagePicker.english'].en}
           </button>
           <button
             type="button"
@@ -154,7 +155,7 @@ export default function GuestCountrySamplePicker() {
             aria-pressed={language === 'he'}
             className="option-state min-h-11 px-3 text-xs font-medium border border-transparent bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
           >
-            {supportCopyRows['helpLanguagePicker.english'].he}
+            {helpHeaderRows['helpLanguagePicker.english'].he}
           </button>
         </div>
       </div>

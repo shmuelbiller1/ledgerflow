@@ -10,6 +10,7 @@ import type { AutoRule, ChartAccount, Transaction } from '../types';
 import type { CalibratedAutoPostDecision } from './practiceAutomation';
 import { suggestFromRules } from './bankRules';
 import { appHelpWords } from '../locales/areas/app-help';
+import { shellWords } from '../locales/areas/shell-words';
 
 export type ReviewReasonKind = 'rule' | 'history' | 'guess' | 'none';
 
@@ -50,7 +51,7 @@ export function reviewReason(input: {
     const rule = rules.find(r => r.id === ruled.ruleIds[0]);
     const name = rule?.name || rule?.condition.vendor || rule?.condition.descriptionContains || appHelpWords.t('reviewReason.rule');
     // a rule named after its decision ("Shell → Fuel", EU-C3) already says where it goes
-    return { kind: 'rule', accountId: ruleAccount.id, accountName: ruleAccount.name, text: name.includes('→') ? appHelpWords.t('reviewReason.rule2', { name }) : appHelpWords.t('reviewReason.rule3', { name, name2: ruleAccount.name }) };
+    return { kind: 'rule', accountId: ruleAccount.id, accountName: ruleAccount.name, text: name.includes('→') ? shellWords.t('reviewReason.rule2', { name }) : appHelpWords.t('reviewReason.rule3', { name, name2: ruleAccount.name }) };
   }
 
   const historyAccount = live(calibration?.suggestedAccountId);

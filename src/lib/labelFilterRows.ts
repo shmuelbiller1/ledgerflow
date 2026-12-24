@@ -6,7 +6,7 @@ import type { DimensionNode } from '../types';
 import { labelValueNodes } from './dimensionUtils';
 import { parseLabelExpression, type LabelExpression } from './labelExpression';
 import type { ReportLabelFilterValue } from './reportLabelScope';
-import { recordWords } from '../locales/areas/record-words';
+import { shellWords } from '../locales/areas/shell-words';
 
 export interface LabelFilterRow { dimensionId: string; value: string; beneath?: boolean }
 /** a line carries one value per label, and three labels already name a very small part of the books */
@@ -45,7 +45,7 @@ export function hasValuesBeneath(row: LabelFilterRow, nodes: readonly DimensionN
 export function labelFilterScreenWords(filter: ReportLabelFilterValue, dimensions: ReadonlyArray<{ id: string; name?: string }> = []): string {
   return rowsOfFilter(filter).map(r => {
     const name = dimensions.find(d => d.id === r.dimensionId)?.name || r.dimensionId;
-    return r.beneath ? recordWords.t('labelFilterRows.everythingUnder', { name, value: r.value }) : recordWords.t('labelFilterRows.text', { name, value: r.value });
+    return r.beneath ? shellWords.t('labelFilterRows.everythingUnder', { name, value: r.value }) : shellWords.t('labelFilterRows.text', { name, value: r.value });
   }).join('; ');
 }
 

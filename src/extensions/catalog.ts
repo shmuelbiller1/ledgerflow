@@ -14,7 +14,7 @@ import type {
   ExtensionTargetEntity,
   ExtensionViews,
 } from './contract';
-import { modulesWords } from '../locales/areas/modules';
+import { appShared } from '../locales/areas/app-shared';
 
 export interface ExtensionModuleSpec {
   readonly id: string;
@@ -30,15 +30,15 @@ export interface ExtensionModuleSpec {
 export const EXTENSION_MODULE_SPECS: readonly ExtensionModuleSpec[] = [
   {
     id: 'loans',
-    get name() { return modulesWords.t('catalog.loans'); },
-    get about() { return modulesWords.t('catalog.loansTheirRepaymentSchedulePosted'); },
+    get name() { return appShared.t('catalog.loans'); },
+    get about() { return appShared.t('catalog.loansTheirRepaymentSchedulePosted'); },
     tabs: ['loans'],
     businessTypes: ['realestate'],
   },
   {
     id: 'vertical-accounting',
-    get name() { return modulesWords.t('catalog.leaseRevenueCompliance'); },
-    get about() { return modulesWords.t('catalog.asc842RightUseLease'); },
+    get name() { return appShared.t('catalog.leaseRevenueCompliance'); },
+    get about() { return appShared.t('catalog.asc842RightUseLease'); },
     tabs: [],
     defaultForNewWorkspace: true,
     businessTypes: ['realestate', 'service', 'construction'],
@@ -55,7 +55,7 @@ export function extensionDependenciesProblem(
     if (!(e.id in modules ? modules[e.id] === true : m.defaultEnabled !== false)) continue;
     for (const dep of m.dependsOn || []) {
       if (dep in modules && !modules[dep]) {
-        return modulesWords.t('catalog.requiresRemainEnabled', { en: 'meta' in e ? e.meta.label.en : e.name, dep });
+        return appShared.t('catalog.requiresRemainEnabled', { en: 'meta' in e ? e.meta.label.en : e.name, dep });
       }
     }
   }

@@ -44,7 +44,7 @@ import { statementsWords } from '../../locales/areas/statements';
 import { useArea } from '../../locales/useArea';
 import { filterOfRows, labelFilterWords, rowsOfFilter, type LabelFilterRow } from '../../lib/labelFilterRows';
 import { LabelFilterRows } from '../common/LabelFilterRows';
-import { useLabelFilterTexts } from '../reporting/ReportLabelFilter';
+import { useLabelFilterTexts } from '../common/useLabelFilterTexts';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { percentOf } from '../../lib/percentBar';
 

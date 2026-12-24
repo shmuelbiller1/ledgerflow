@@ -14,6 +14,7 @@ import type { ChartAccount } from '../../types';
 import { isOutflow, isInflow, transactionDate, baseAbsoluteTotal } from '../txFilters';
 import { percentOf } from '../percentBar';
 import { insightWords } from '../../locales/areas/insight-words';
+import { shellWords } from '../../locales/areas/shell-words';
 
 // 1. Mortgage / Loan Amortization Schedule
 export const LOAN_AMORTIZATION_ALGO: AlgorithmDefinition = {
@@ -133,7 +134,7 @@ export const SUBSCRIPTION_AUDIT_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: insightWords.t('nicheTools.activeSubscriptions'), value: recurringList.length, color: 'blue' },
+        { label: shellWords.t('nicheTools.activeSubscriptions'), value: recurringList.length, color: 'blue' },
         { label: insightWords.t('nicheTools.annualizedRecurringSpend'), value: `${formatCurrency(annualRunrateCents, ctx.reportingCurrency)}`, color: 'red' },
         { label: insightWords.t('nicheTools.monthlyRunrate'), value: `${formatCurrency(Math.round(annualRunrateCents / 12), ctx.reportingCurrency)}`, color: 'amber' }
       ],

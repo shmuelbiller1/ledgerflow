@@ -6,8 +6,6 @@
   "dimensionNodeActions.anotherLabelAlreadyUses": "Another label (\"{id}\") already uses \"{description}\".",
   "dimensionNodeActions.dimensionNamedAlreadyExists": "A dimension named \"{name}\" already exists.",
   "dimensionNodeCore.dimensionAxisAlreadyExists": "Dimension axis \"{cleaned}\" already exists.",
-  "dimensionUtils.individualSplitWeightAllocationsMust": "Individual split weight allocations must be between 0% (0.0) and 100% (1.0).",
-  "dimensionUtils.splitWeightsSumButMust": "Split weights sum to {roundedSum}%, but must total exactly 100%.",
   "editableValues.assetTagMustNotStart": "The asset tag must not start or end with spaces.",
   "editableValues.chooseProjectStatus": "Choose a project status.",
   "editableValues.enterEmailAddress": "Enter an email address.",

@@ -1,4 +1,5 @@
-import { supportCopyWords } from '../../locales/both/support-copy';
+import { shellWords } from '../../locales/areas/shell-words';
+import { helpHeaderWords } from '../../locales/areas/help-header';
 import React, { useState } from "react";
 import { createPortal } from "react-dom";
 import { useUIStore } from "../../stores/useUIStore";
@@ -13,7 +14,6 @@ import {
 } from "../../lib/helpCenterArticles";
 import HelpLanguagePicker from "./HelpLanguagePicker";
 import { ScreenManual, RelatedArticle } from "./ScreenManual";
-import { supportWords } from '../../locales/areas/support';
 import { useArea } from '../../locales/useArea';
 
 export function ScreenHelpDialog({
@@ -45,14 +45,14 @@ export function ScreenHelpDialog({
         className="w-full max-w-xl max-h-[85dvh] overflow-y-auto p-5 space-y-4 rounded-xl border bg-[var(--panel)] text-[var(--text)]"
       >
         <h2 id={titleId} className="text-xl font-semibold">
-          {supportCopyWords.t('screenHelpHeader.helpFor', { label: lang === "he" ? entry.labelHe : entry.label }, lang)}
+          {helpHeaderWords.t('screenHelpHeader.helpFor', { label: lang === "he" ? entry.labelHe : entry.label }, lang)}
         </h2>
         {/* A-201: the screen's own description in Hebrew; the general page summary only when it has none */}
         <p>
           {lang === "he" ? entry.helpHe || screenDoc.summaryHe : entry.help}
         </p>
         <p className="text-sm text-[var(--muted)]">
-          {supportCopyWords.t('screenHelpHeader.relatedMetadataCanBeEdited', undefined, lang)}
+          {helpHeaderWords.t('screenHelpHeader.relatedMetadataCanBeEdited', undefined, lang)}
         </p>
 
         {/* Close help MUST stay first interactive element and Open Help & Guide MUST stay last for focus wrap */}
@@ -63,7 +63,7 @@ export function ScreenHelpDialog({
               className="min-h-11 px-4 border rounded"
               onClick={onClose}
             >
-              {supportCopyWords.t('screenHelpHeader.closeHelp', undefined, lang)}
+              {helpHeaderWords.t('screenHelpHeader.closeHelp', undefined, lang)}
             </button>
             <HelpLanguagePicker language={lang} onChange={setLang} />
           </div>
@@ -72,7 +72,7 @@ export function ScreenHelpDialog({
           {/* Trial Balance is a Ledger lens, not a Reports route. Keep the parent Ledger guide too. */}
           {activeTab === "ledger" && <ScreenManual doc={findScreenHelpDoc("trial-balance")} screenId="trial-balance" lang={lang} />}
           {related.length > 0 && <div className="space-y-2 border-t border-[var(--line)] pt-3">
-            <h3 className="text-sm font-semibold">{supportCopyWords.t('screenHelpHeader.relatedHowGuides', undefined, lang)}</h3>
+            <h3 className="text-sm font-semibold">{helpHeaderWords.t('screenHelpHeader.relatedHowGuides', undefined, lang)}</h3>
             {related.map(article => <RelatedArticle key={article.id} article={article} lang={lang} />)}
           </div>}
 
@@ -85,7 +85,7 @@ export function ScreenHelpDialog({
                 useUIStore.getState().goToPage({ tab: "help" });
               }}
             >
-              {supportCopyWords.t('screenHelpHeader.openHelpGuide', undefined, lang)}
+              {helpHeaderWords.t('screenHelpHeader.openHelpGuide', undefined, lang)}
             </button>
           </div>
         </div>
@@ -102,7 +102,7 @@ function HelpControl({
   entry: ScreenHelpEntry;
   activeTab: string;
 }) {
-  const t = useArea(supportWords);
+  const t = useArea(shellWords);
   const [open, setOpen] = useState(false);
   return (
     <>

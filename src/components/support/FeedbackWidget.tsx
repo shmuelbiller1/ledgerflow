@@ -7,7 +7,7 @@ import { attachFiles, readAsDataUrl } from '../../services/attachmentActions';
 import { MAX_ATTACHMENT_BYTES, formatBytes } from '../../lib/attachments';
 import { toast } from 'sonner';
 import { pageLabel } from '../../config/pageLabels';
-import { supportWords } from '../../locales/areas/support';
+import { shellWords } from '../../locales/areas/shell-words';
 import { useArea } from '../../locales/useArea';
 import { featureSearch } from '../../locales/areas/featureSearch';
 import { featureCatalog, featureAreaLabel } from '../../lib/featureCatalog';
@@ -24,7 +24,7 @@ export default function FeedbackWidget() {
   return <FeedbackForm key={`${workspaceId}:${uid}`} workspaceId={workspaceId} uid={uid} />;
 }
 function FeedbackForm({ workspaceId, uid }: { workspaceId: string | null; uid?: string }) {
-  const t = useArea(supportWords);
+  const t = useArea(shellWords);
   const screen = useUIStore(s => s.activeTab);
   const ft = useArea(featureSearch);
   const language = useUIStore(s => s.language);
@@ -58,7 +58,7 @@ function FeedbackForm({ workspaceId, uid }: { workspaceId: string | null; uid?: 
     if (!screenshot || feedbackScreenshotProblem(screenshot)) return;
     let cancelled = false;
     void readAsDataUrl(screenshot).then(url => { if (!cancelled) setPreview({ file: screenshot, url }); })
-      .catch(() => { if (!cancelled) { setPreviewFailed(true); setError(supportWords.t('feedbackWidget.couldNotPreviewScreenshotChoose')); } });
+      .catch(() => { if (!cancelled) { setPreviewFailed(true); setError(shellWords.t('feedbackWidget.couldNotPreviewScreenshotChoose')); } });
     return () => { cancelled = true; };
   }, [screenshot]);
   const inputId = useId();

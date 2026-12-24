@@ -32,7 +32,7 @@ import { formatCurrency, parseAmountToCents } from './moneyFormat';
  * invoice afterwards cannot take it back.
  */
 import { toBaseCents } from '../server/reports/partyReports';
-import { tradeWords } from '../locales/areas/trade-words';
+import { shellWords } from '../locales/areas/shell-words';
 
 export interface InvoiceApprovalSettings {
   enabled: boolean;
@@ -229,9 +229,9 @@ export function approvalDecision(
 /** The short words on the chip; '' when there is nothing to say. */
 export function approvalChip(status: ApprovalStatus): string {
   switch (status) {
-    case 'awaiting': return tradeWords.t('invoiceApproval.waitingApproval');
+    case 'awaiting': return shellWords.t('invoiceApproval.waitingApproval');
     case 'approved': return 'Approved';
-    case 'rejected': return tradeWords.t('invoiceApproval.sentBack');
+    case 'rejected': return shellWords.t('invoiceApproval.sentBack');
     default: return '';
   }
 }
@@ -246,16 +246,16 @@ export function approvalDetail(
   const { thresholdCents } = normalizeInvoiceApproval(settings);
   const limit = formatCurrency(thresholdCents, currency);
   const when = (iso?: string) => (iso ? iso.slice(0, 10) : '');
-  const on = record?.decidedAt ? ` ${tradeWords.t('invoiceApproval.on', { when: when(record.decidedAt) })}` : '';
+  const on = record?.decidedAt ? ` ${shellWords.t('invoiceApproval.on', { when: when(record.decidedAt) })}` : '';
   switch (status) {
     case 'awaiting':
       return record?.note
-        ? tradeWords.t('invoiceApproval.waitingOwnerAccountantApproveLimit', { limit, note: record.note })
-        : tradeWords.t('invoiceApproval.waitingOwnerAccountantApproveInvoice', { limit });
+        ? shellWords.t('invoiceApproval.waitingOwnerAccountantApproveLimit', { limit, note: record.note })
+        : shellWords.t('invoiceApproval.waitingOwnerAccountantApproveInvoice', { limit });
     case 'approved':
-      return record?.decidedBy ? tradeWords.t('invoiceApproval.approvedGoesOutAsUsual', { decidedBy: record.decidedBy, on }) : tradeWords.t('invoiceApproval.approvedGoesOutAsUsual2', { on });
+      return record?.decidedBy ? shellWords.t('invoiceApproval.approvedGoesOutAsUsual', { decidedBy: record.decidedBy, on }) : shellWords.t('invoiceApproval.approvedGoesOutAsUsual2', { on });
     case 'rejected':
-      return tradeWords.t('invoiceApproval.sentBackNotEmailedIts', { on, value: record?.note ? `: ${record.note}` : '' });
+      return shellWords.t('invoiceApproval.sentBackNotEmailedIts', { on, value: record?.note ? `: ${record.note}` : '' });
     default:
       return '';
   }

@@ -1,5 +1,5 @@
 import { toast } from 'sonner';
-import { appHelpWords } from '../locales/areas/app-help';
+import { startupWords } from '../locales/areas/startup';
 
 /**
  * Starts work the screen does not wait for (a click handler, an effect). A failure the work did not handle itself is
@@ -12,7 +12,7 @@ export function markReported<T extends Error>(error: T): T {
 }
 const alreadyReported = (error: unknown) => !!(error && typeof error === 'object' && (error as { reportedToUser?: boolean }).reportedToUser);
 
-export function inBackground(work: PromiseLike<unknown> | undefined, failure = appHelpWords.t('inBackground.didNotGoThroughPlease')): void {
+export function inBackground(work: PromiseLike<unknown> | undefined, failure = startupWords.t('inBackground.didNotGoThroughPlease')): void {
   if (!work) return;
   Promise.resolve(work).catch((error: unknown) => {
     console.error('[inBackground]', error);

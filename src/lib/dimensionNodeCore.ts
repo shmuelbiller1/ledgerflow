@@ -10,7 +10,7 @@ import { db } from '../firebase';
 import { DEFAULT_WORKSPACE_DIMENSIONS } from './dimensionUtils';
 import type { DimensionDefinition, DimensionNode } from '../types';
 import { trimChar } from './textShape';
-import { recordWords } from '../locales/areas/record-words';
+import { shellWords } from '../locales/areas/shell-words';
 import { recordShared } from '../locales/areas/record-shared';
 
 /** Normalizes text for case-insensitive Unicode comparisons. */
@@ -61,7 +61,7 @@ export function deriveDimensionAxisId(
   const existingIds = new Set(existingDimensions.map(d => d.id.toLowerCase()));
   if (explicitKey !== undefined && explicitKey.trim() !== '') {
     const cleaned = explicitKey.toLowerCase().trim().replace(/[^a-z0-9_-]/g, '');
-    if (!cleaned) throw new Error(recordWords.t('dimensionNodeCore.dimensionKeyMustContainLetters'));
+    if (!cleaned) throw new Error(shellWords.t('dimensionNodeCore.dimensionKeyMustContainLetters'));
     if (existingIds.has(cleaned)) throw new Error(recordShared.t('dimensionNodeCore.dimensionAxisAlreadyExists', { cleaned }));
     return cleaned;
   }
@@ -178,7 +178,7 @@ export const defaultDimensionNodeAdapter: DimensionNodeActionAdapter = {
 export function assertSameSession(adapter: DimensionNodeActionAdapter, initial: DimensionActionSession) {
   const current = adapter.session();
   if (!current || current.uid !== initial.uid || current.workspaceId !== initial.workspaceId || current.sampleSession !== initial.sampleSession) {
-    throw new Error(recordWords.t('dimensionNodeCore.workspaceSignedUserChangedBefore'));
+    throw new Error(shellWords.t('dimensionNodeCore.workspaceSignedUserChangedBefore'));
   }
   return current;
 }

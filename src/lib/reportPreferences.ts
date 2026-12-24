@@ -1,6 +1,6 @@
 import { REPORT_TAB_IDS, SCREEN_TAB_IDS, SETTINGS_TAB_IDS } from '../config/routeIds';
 import { normalizePinned, pageKey, type PinnedPage } from './pinnedPages';
-import { reportWords } from '../locales/areas/report-words';
+import { startupWords } from '../locales/areas/startup';
 
 export const MAX_RECENT_REPORTS = 5;
 export const RECENT_REPORTS_KEY = 'lf_recent_reports';
@@ -67,8 +67,8 @@ export function localReportPreferencesKey(uid: string, workspaceId: string): str
  * the maximum legal workspace ID without truncation, dots, or composite-key collisions.
  */
 export async function reportPreferenceScopeKey(uid: string, workspaceId: string): Promise<string> {
-  if (!uid || !workspaceId) throw new Error(reportWords.t('reportPreferences.signedUserWorkspaceRequiredSync'));
-  if (!globalThis.crypto?.subtle) throw new Error(reportWords.t('reportPreferences.browserCannotCreateSecureReport'));
+  if (!uid || !workspaceId) throw new Error(startupWords.t('reportPreferences.signedUserWorkspaceRequiredSync'));
+  if (!globalThis.crypto?.subtle) throw new Error(startupWords.t('reportPreferences.browserCannotCreateSecureReport'));
   const digest = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify([uid, workspaceId])));
   return `rp_${Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')}`;
 }

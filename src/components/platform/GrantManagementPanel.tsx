@@ -14,7 +14,6 @@ const KINDS = [
   { id: 'tester', get label() { return adminWords.t('grantManagementPanel.testerFreeAccessNoPlan'); } },
   { id: 'complimentary', get label() { return adminWords.t('grantManagementPanel.complimentaryRaisesPlanMeter'); } },
 ] as const;
-
 const SCOPES = [
   { id: 'all_owned_workspaces', get label() { return adminWords.t('grantManagementPanel.allWorkspacesTheyOwnNow'); } },
   { id: 'selected_workspaces', get label() { return adminWords.t('grantManagementPanel.onlySpecificWorkspacesChooseBelow'); } },

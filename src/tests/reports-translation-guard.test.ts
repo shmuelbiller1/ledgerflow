@@ -80,7 +80,7 @@ const FILES = [
     'JournalSheetReportView', 'JourneySteps', 'LabelValuePageView', 'MileageRatesReportView',
     'OneSidedTransfersReportView', 'PartyLinkedTrialBalanceView', 'PartyPeriodSummaryView', 'PartyReportLayout', 'PaymentFlowsByMethodPanel',
     'PaymentMethodSummaryView', 'PrintLayoutControl', 'RangeReportSourceNote', 'RecordNotesReportView',
-    'ReportLabelFilter', 'ReportNote', 'ReportPeriodHeading', 'ReportPicker', 'ReportProvenanceNote',
+    'ReportNote', 'ReportPeriodHeading', 'ReportPicker', 'ReportProvenanceNote',
     'ReportTableScroll', 'ReportTotalExplainer', 'ReportViewsControls', 'Reports',
     'SalesByTerritoryReportView', 'SlowMovingStockView', 'SpreadWaterfallView', 'StockAgingReportView', 'StockClosingPanel',
     'StockSourcesUsesReportView', 'StockTransfersReportView', 'TagBreakdownReportView', 'TimeByProjectReportView', 'TransactionsByCustomerView',

@@ -5,6 +5,7 @@ import { runNamedCommand } from './commandByName';
 import { useAuthStore } from '../stores/useAuthStore';
 import { toast } from 'sonner';
 import { tradeWords } from '../locales/areas/trade-words';
+import { shellWords } from '../locales/areas/shell-words';
 
 /**
  * Deleting a project, with the ten seconds of regret that makes it safe.
@@ -69,6 +70,6 @@ export async function deleteProjectWithUndo(id: string) {
     } catch (error) { toast.error(error instanceof Error ? error.message : tradeWords.t('projectUndo.couldNotRestoreProjectRetry')); }
     finally { busy = false; }
   }
-  const notification = toast.success(tradeWords.t('projectUndo.deleted'), { duration: 10000, action: { label: tradeWords.t('projectUndo.undo'), onClick: event => { event.preventDefault(); void undo(); } } });
+  const notification = toast.success(tradeWords.t('projectUndo.deleted'), { duration: 10000, action: { label: shellWords.t('projectUndo.undo'), onClick: event => { event.preventDefault(); void undo(); } } });
   return undo;
 }

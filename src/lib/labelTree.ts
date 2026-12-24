@@ -5,7 +5,7 @@
  * existing "Region / Property" names into parents — shown first, never applied silently.
  */
 import type { DimensionNode } from '../types';
-import { recordWords } from '../locales/areas/record-words';
+import { shellWords } from '../locales/areas/shell-words';
 import { recordShared } from '../locales/areas/record-shared';
 
 const inLabel = (nodes: readonly DimensionNode[], dimensionId: string) => nodes.filter(n => n.dimensionId === dimensionId);
@@ -64,11 +64,11 @@ function walkBelow(byParent: Map<string, DimensionNode[]>, nodeId: string): Dime
 /** Why `parentId` cannot be this value's parent, or null when it can (null parent = top level). */
 export function parentProblem(nodes: readonly DimensionNode[], dimensionId: string, nodeId: string, parentId: string | null): string | null {
   if (!parentId) return null;
-  if (parentId === nodeId) return recordWords.t('labelTree.valueCannotBeItsOwn');
+  if (parentId === nodeId) return shellWords.t('labelTree.valueCannotBeItsOwn');
   const parent = inLabel(nodes, dimensionId).find(n => n.id === parentId);
-  if (!parent) return recordWords.t('labelTree.chooseValueSameLabelAs');
-  if (parent.status === 'archived') return recordWords.t('labelTree.archivedValueCannotBeParent');
-  if (descendants(nodes, dimensionId, nodeId).some(d => d.id === parentId)) return recordWords.t('labelTree.valueAlreadyUnderOneChoosing');
+  if (!parent) return shellWords.t('labelTree.chooseValueSameLabelAs');
+  if (parent.status === 'archived') return shellWords.t('labelTree.archivedValueCannotBeParent');
+  if (descendants(nodes, dimensionId, nodeId).some(d => d.id === parentId)) return shellWords.t('labelTree.valueAlreadyUnderOneChoosing');
   return null;
 }
 

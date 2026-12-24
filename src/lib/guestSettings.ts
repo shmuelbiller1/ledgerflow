@@ -2,12 +2,13 @@ import { assertGuestSession, guestRows, guestSession, SAMPLE_WORKSPACE_ID, write
 import { alertSettingsProblem, type AlertSettings } from './bookAlerts';
 import { stagesProblem, type StageKind, type StageSets } from './stages';
 import { appHelpWords } from '../locales/areas/app-help';
+import { startupWords } from '../locales/areas/startup';
 
 /** Explicit sample-only metadata, never a fallback for a failed server request. */
 function scope(workspaceId: string) {
   const session = guestSession();
   assertGuestSession(session);
-  if (workspaceId !== SAMPLE_WORKSPACE_ID) throw new Error(appHelpWords.t('guestSettings.onlySampleCompanyCanBe'));
+  if (workspaceId !== SAMPLE_WORKSPACE_ID) throw new Error(startupWords.t('guestSettings.onlySampleCompanyCanBe'));
   return session!;
 }
 export function saveGuestAlerts(workspaceId: string, alerts: AlertSettings): AlertSettings {

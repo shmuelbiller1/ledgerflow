@@ -1,4 +1,4 @@
-import { booksWords } from '../locales/areas/books-words';
+import { shellWords } from '../locales/areas/shell-words';
 import type { Transaction } from '../types';
 import { isPostable, lineAmount } from './txFilters';
 
@@ -408,7 +408,7 @@ export interface AuditChainSummary {
  * lender package); a screen leaves it out.
  */
 export function describeAuditChain(verification: AuditChainVerification, scope: AuditChainScope, language?: 'en' | 'he'): AuditChainSummary {
-  const t: typeof booksWords.t = (id, values) => booksWords.t(id, values, language);
+  const t: typeof shellWords.t = (id, values) => shellWords.t(id, values, language);
   const all = scope === 'all-records';
   const limits = t('auditHashChain.limits');
   const broken = (reason: string): AuditChainSummary => ({

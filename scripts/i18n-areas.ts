@@ -76,8 +76,10 @@ const FOLDERS: Record<string, string> = {
 const HELPERS: [RegExp, string][] = [
   [/^config\/(screenShortcuts|shortcuts)/, 'shortcuts'],
   [/^config\/partySides/, 'party-words'],
-  [/^lib\/algorithms\/|MatchingEngine|StrategicExpert|strategicEngine|TruthEngine|algorithm|ownerAdvisor/i, 'insight-words'],
-  [/^lib\/(tax|rules)\/|taxCodes|taxRecompute|registrationThreshold|usQuarterJourney|israel|1099|vendorTax|customerTax|nexus/i, 'tax-words'],
+  [/^lib\/algorithms\//, 'insight-words'],
+  [/MatchingEngine|StrategicExpert|strategicEngine|TruthEngine|algorithm|ownerAdvisor/i, 'insight-words'],
+  [/^lib\/(tax|rules)\//, 'tax-words'],
+  [/taxCodes|taxRecompute|registrationThreshold|usQuarterJourney|israel|1099|vendorTax|customerTax|nexus/i, 'tax-words'],
   [/import|migration|Archive|workspaceExports|iif|xero|sage|odoo|zoho|parser|Csv|nacha|bankLine|bankFeed|bankRules|oneSided|reconcil|statementScope|rulesEngine|receipt/i, 'import-words'],
   [/stock|inventor|warehouse|landed|kit|bundle|serial|lot|cycle|consign|reorder|barcode|units|shipping|deliver|slowMoving|location|asset|depreciat/i, 'stock-words'],
   [/payroll|pto|hourly|employee|time|expense|gsa|mileage/i, 'people-words'],

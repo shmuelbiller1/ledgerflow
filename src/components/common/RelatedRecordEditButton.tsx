@@ -1,5 +1,5 @@
 import { useRecordDetailsStore } from '../../stores/useRecordDetailsStore';
-import { commonWords } from '../../locales/areas/common';
+import { shellWords } from '../../locales/areas/shell-words';
 import { useArea } from '../../locales/useArea';
 import type { DetailTarget } from '../../lib/recordDetails';
 
@@ -9,6 +9,6 @@ import type { DetailTarget } from '../../lib/recordDetails';
  * for this button, and it lives apart from RecordDetailsLauncher, which the page shell loads.
  */
 export function RelatedRecordEditButton({ target }: { target: DetailTarget }) {
-  const t = useArea(commonWords);
+  const t = useArea(shellWords);
   return <button type="button" onClick={() => useRecordDetailsStore.getState().show(target)} className="min-h-11 px-3 underline">{t('relatedRecordEditButton.editDetails')}</button>;
 }

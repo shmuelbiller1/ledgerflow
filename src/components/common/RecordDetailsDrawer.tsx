@@ -13,12 +13,12 @@ import { RECORD_DETAIL_FIELDS } from '../../lib/recordDetails';
 import type { DetailKind, DetailTarget, DetailAdapter } from '../../lib/recordDetails';
 import { recordDetailsAdapter } from '../../lib/recordDetailsAdapter';
 import { RecordDetailsForm } from './RecordDetailsForm';
-import { contactsWords } from '../../locales/areas/contacts';
+import { shellWords } from '../../locales/areas/shell-words';
 import { useArea } from '../../locales/useArea';
-const TITLES: Record<DetailKind, string> = { get customers() { return contactsWords.t('recordDetailsDrawer.customers'); }, get vendors() { return contactsWords.t('recordDetailsDrawer.vendors'); }, get projects() { return contactsWords.t('recordDetailsDrawer.projects'); }, get inventory() { return contactsWords.t('recordDetailsDrawer.items'); } };
+const TITLES: Record<DetailKind, string> = { get customers() { return shellWords.t('recordDetailsDrawer.customers'); }, get vendors() { return shellWords.t('recordDetailsDrawer.vendors'); }, get projects() { return shellWords.t('recordDetailsDrawer.projects'); }, get inventory() { return shellWords.t('recordDetailsDrawer.items'); } };
 
 export function RecordDetailsPanel({ initialTarget, onClose, adapter = recordDetailsAdapter }: { initialTarget?: DetailTarget; onClose: () => void; adapter?: DetailAdapter }) {
-  const t = useArea(contactsWords);
+  const t = useArea(shellWords);
   const { dialogProps, titleId } = useDialog(onClose);
   useEffect(() => {
     const node = dialogProps.ref.current;

@@ -2,8 +2,7 @@ import Decimal from 'decimal.js';
 import { currencyDigits, openBooksCurrency, UNNAMED_BOOKS_CURRENCY } from './currencyMinorUnits';
 import { readBrowserWorkspacePrefs } from './workspacePrefs';
 import { isPlainDecimal } from './textShape';
-import { appHelpWords } from '../locales/areas/app-help';
-import { appShared } from '../locales/areas/app-shared';
+import { startupWords } from '../locales/areas/startup';
 
 // Set default rounding mode to HALF_UP (standard financial rounding)
 Decimal.set({ rounding: Decimal.ROUND_HALF_UP });
@@ -50,7 +49,7 @@ export function moneyText(cents: number | null | undefined, currency: string, di
 
 /** Number styles offered (BB-05, BM-01..BM-03); the workspace may keep another valid one. */
 export const MONEY_LOCALES = [
-  { value: '', get label() { return appHelpWords.t('moneyFormat.browsers'); } },
+  { value: '', get label() { return startupWords.t('moneyFormat.browsers'); } },
   { value: 'en-US', label: 'United States' },
   { value: 'en-GB', label: 'United Kingdom' },
   { value: 'he-IL', label: 'Israel' },
@@ -215,9 +214,9 @@ export function parseAmountToCents(val: string | number | undefined | null, opts
   }
   const text = normalizeAmountSeparators(plainAmountText(val), { locale: opts.locale, currency: opts.currency });
   if (!/\d/.test(text)) return 0;
-  if (/\d[\s\p{L}\p{Sc}]*[+*/×÷=][\s\p{L}\p{Sc}(]*\d/u.test(text)) throw new Error(appShared.t('moneyFormat.notAmount', { text }));
+  if (/\d[\s\p{L}\p{Sc}]*[+*/×÷=][\s\p{L}\p{Sc}(]*\d/u.test(text)) throw new Error(startupWords.t('moneyFormat.notAmount', { text }));
   const cleanStr = text.replace(/[^0-9.-]/g, '');
-  if (!isPlainDecimal(cleanStr)) throw new Error(appShared.t('moneyFormat.notAmount', { text }));
+  if (!isPlainDecimal(cleanStr)) throw new Error(startupWords.t('moneyFormat.notAmount', { text }));
   const minorUnits = new Decimal(cleanStr).mul(divisor).round().toNumber();
   return text.startsWith('(') ? -Math.abs(minorUnits) : minorUnits;
 }

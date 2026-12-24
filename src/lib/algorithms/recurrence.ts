@@ -5,7 +5,7 @@ import { formatCurrency } from '../../lib/moneyFormat';
 import { AlgorithmDefinition } from './types';
 import { parseLocalDate } from '../calendarDate';
 import { isPostable } from '../../lib/txFilters';
-import { insightWords } from '../../locales/areas/insight-words';
+import { shellWords } from '../../locales/areas/shell-words';
 
 export function detectRecurrences(transactions: readonly Transaction[], homeCurrency: string | undefined, minOccurrences = 2) {
     // 1. Group by entity/vendor (using description or simple hash)
@@ -80,10 +80,10 @@ export function detectRecurrences(transactions: readonly Transaction[], homeCurr
 export const RECURRENCE_DETECTION: AlgorithmDefinition = {
   id: 'recurrence_detection',
   domain: 'planning',
-  get name() { return insightWords.t('recurrence.discreteEventRecurrenceEngine'); },
-  get description() { return insightWords.t('recurrence.usesMedianAbsoluteDeviationMad'); },
+  get name() { return shellWords.t('recurrence.discreteEventRecurrenceEngine'); },
+  get description() { return shellWords.t('recurrence.usesMedianAbsoluteDeviationMad'); },
   inputs: [
-    { key: 'minOccurrences', get label() { return insightWords.t('recurrence.minOccurrences'); }, min: 2, max: 10, step: 1, defaultValue: 3 }
+    { key: 'minOccurrences', get label() { return shellWords.t('recurrence.minOccurrences'); }, min: 2, max: 10, step: 1, defaultValue: 3 }
   ],
   compute: (ctx, inputs: { "minOccurrences": number; [key: string]: unknown }) => {
     const { transactions } = ctx;
@@ -110,9 +110,9 @@ export const RECURRENCE_DETECTION: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: insightWords.t('nicheTools.activeSubscriptions'), value: filtered.length },
-        { label: insightWords.t('recurrence.estimatedMoRunRate'), value: `${formatCurrency(monthlyImpact, ctx.reportingCurrency)}` },
-        { label: insightWords.t('autoSetup.executionTime'), value: `${ms.toFixed(2)} ms` }
+        { label: shellWords.t('nicheTools.activeSubscriptions'), value: filtered.length },
+        { label: shellWords.t('recurrence.estimatedMoRunRate'), value: `${formatCurrency(monthlyImpact, ctx.reportingCurrency)}` },
+        { label: shellWords.t('autoSetup.executionTime'), value: `${ms.toFixed(2)} ms` }
       ],
       charts: [
          {
@@ -124,8 +124,8 @@ export const RECURRENCE_DETECTION: AlgorithmDefinition = {
              config: {
                  xKey: 'name',
                  yKeys: [
-                     { key: 'amount', color: '#6366f1', name: insightWords.t('recurrence.medianAmount'), type: 'bar' },
-                     { key: 'interval', color: '#10b981', name: insightWords.t('recurrence.intervalDays'), type: 'line' }
+                     { key: 'amount', color: '#6366f1', name: shellWords.t('recurrence.medianAmount'), type: 'bar' },
+                     { key: 'interval', color: '#10b981', name: shellWords.t('recurrence.intervalDays'), type: 'line' }
                  ]
              }
          }

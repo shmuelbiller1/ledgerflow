@@ -5,11 +5,11 @@ import { suggestionsFrom } from '../../lib/inlineEdit';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import type { DetailAdapter, DetailData, DetailTarget } from '../../lib/recordDetails';
-import { contactsWords } from '../../locales/areas/contacts';
+import { shellWords } from '../../locales/areas/shell-words';
 import { useArea } from '../../locales/useArea';
-const LABELS: Record<string, string> = { get name() { return contactsWords.t('partyModal.name'); }, get email() { return contactsWords.t('partyModal.email'); }, get phone() { return contactsWords.t('partyModal.phone'); }, get address() { return contactsWords.t('partyModal.address'); }, get notes() { return contactsWords.t('partyProfilePanel.notes'); }, get category() { return contactsWords.t('partyModal.category'); }, get description() { return contactsWords.t('recordDetailsForm.description'); }, sku: 'SKU' };
+const LABELS: Record<string, string> = { get name() { return shellWords.t('partyModal.name'); }, get email() { return shellWords.t('partyModal.email'); }, get phone() { return shellWords.t('partyModal.phone'); }, get address() { return shellWords.t('partyModal.address'); }, get notes() { return shellWords.t('partyProfilePanel.notes'); }, get category() { return shellWords.t('partyModal.category'); }, get description() { return shellWords.t('recordDetailsForm.description'); }, sku: 'SKU' };
 export function RecordDetailsForm({ target, adapter, onSaved }: { target: DetailTarget; adapter: DetailAdapter; onSaved?: (record: DetailData) => void }) {
-  const t = useArea(contactsWords);
+  const t = useArea(shellWords);
   const suggestionId = useId();
   useLedgerCollections('customers', 'vendors', 'projects', 'inventory');
   const records = useLedgerStore(state => state[target.kind]);
@@ -38,7 +38,7 @@ export function RecordDetailsForm({ target, adapter, onSaved }: { target: Detail
   }, [pending]);
   useEffect(() => {
     active.current = true; let cancelled = false;
-    loadRecordDetails(adapter, target).then(record => { if (cancelled) return; setBaseline(record); setDraft(Object.fromEntries(RECORD_DETAIL_FIELDS[target.kind].map(key => [key, String(record[key] ?? '')]))); }).catch(error => { if (!cancelled) setError(error instanceof Error ? error.message : contactsWords.t('recordDetailsForm.couldNotLoadDetails')); });
+    loadRecordDetails(adapter, target).then(record => { if (cancelled) return; setBaseline(record); setDraft(Object.fromEntries(RECORD_DETAIL_FIELDS[target.kind].map(key => [key, String(record[key] ?? '')]))); }).catch(error => { if (!cancelled) setError(error instanceof Error ? error.message : shellWords.t('recordDetailsForm.couldNotLoadDetails')); });
     return () => { cancelled = true; active.current = false; };
   }, [adapter, target, attempt]);
   const submit = async (event: React.FormEvent) => {

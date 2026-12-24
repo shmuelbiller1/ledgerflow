@@ -18,6 +18,7 @@ import { cn } from '../../lib/utils';
 import { toast } from 'sonner';
 import { Labelled } from '../ui/Labelled';
 import { intelligenceWords } from '../../locales/areas/intelligence';
+import { shellWords } from '../../locales/areas/shell-words';
 import { useArea } from '../../locales/useArea';
 
 interface AICustomBlueprintProps {
@@ -38,6 +39,7 @@ function withStableKeys<T>(items: T[], getContentKey: (item: T) => string) {
 
 export default function AICustomBlueprint({ isOpen, onClose, onGenerated }: AICustomBlueprintProps) {
   const t = useArea(intelligenceWords);
+  const tShell = useArea(shellWords);
   const { dialogProps: overlayDialogProps, titleId: overlayTitleId } = useDialog(onClose, isOpen);
   const [description, setDescription] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
@@ -152,7 +154,7 @@ export default function AICustomBlueprint({ isOpen, onClose, onGenerated }: AICu
               <p className="text-sm text-[var(--muted)]">{t('aICustomBlueprint.describeYourBusinessModelWell')}</p>
             </div>
           </div>
-          <button aria-label={t('aICustomBlueprint.close')} onClick={onClose} className="p-3 hover:bg-[var(--surface)] rounded-full transition-colors"><X size={24} className="text-[var(--faint)]" /></button>
+          <button aria-label={tShell('aICustomBlueprint.close')} onClick={onClose} className="p-3 hover:bg-[var(--surface)] rounded-full transition-colors"><X size={24} className="text-[var(--faint)]" /></button>
         </div>
 
         <div className="flex-1 overflow-auto p-4 md:p-10">

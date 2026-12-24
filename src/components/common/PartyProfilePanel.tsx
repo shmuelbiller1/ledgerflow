@@ -25,6 +25,7 @@ import PartyOpeningBalance from './PartyOpeningBalance';
 import type { PartySide } from './PartyModal';
 import type { Customer, Vendor } from '../../types';
 import { contactsWords } from '../../locales/areas/contacts';
+import { shellWords } from '../../locales/areas/shell-words';
 import { openBooksCurrency } from '../../lib/currencyMinorUnits';
 import { screenLocale } from '../../lib/monthTitle';
 
@@ -38,6 +39,7 @@ function PartyCustomFieldsEditor({ definitions, side, initialValues, canEdit, on
   onSave: (values: Record<string, unknown>) => Promise<boolean>;
 }) {
   const words = useArea(contactsWords);
+  const tShell = useArea(shellWords);
   const [values, setValues] = useState<Record<string, unknown>>(initialValues);
   const [saving, setSaving] = useState(false);
   const save = async () => {
@@ -56,7 +58,7 @@ function PartyCustomFieldsEditor({ definitions, side, initialValues, canEdit, on
     <div className="space-y-2">
       <CustomFieldInputs definitions={definitions} entityType={side} values={values} onChange={setValues} disabled={!canEdit || saving} />
       <button type="button" disabled={!canEdit || saving} onClick={() => void save()} className="rounded border border-[var(--line)] px-3 py-2 text-xs disabled:opacity-50">
-        {saving ? words('partyProfilePanel.saving') : words('partyProfilePanel.saveAdditionalFields')}
+        {saving ? tShell('partyProfilePanel.saving') : words('partyProfilePanel.saveAdditionalFields')}
       </button>
     </div>
   );
@@ -69,6 +71,7 @@ function PartyCustomFieldsEditor({ definitions, side, initialValues, canEdit, on
  */
 export default function PartyProfilePanel({ side, party }: { side: PartySide; party: Customer | Vendor }) {
   const words = useArea(contactsWords);
+  const tShell = useArea(shellWords);
   const id = useId();
   const currencyText = useArea(currencyDefaultText);
   const { updateEntity } = useEntityOperations();
@@ -129,7 +132,7 @@ export default function PartyProfilePanel({ side, party }: { side: PartySide; pa
 
       <dl className="grid gap-3 sm:grid-cols-3 text-xs">
         <div>
-          <dt className="text-[var(--muted)] font-semibold">{words('partyModal.address')}</dt>
+          <dt className="text-[var(--muted)] font-semibold">{tShell('partyModal.address')}</dt>
           <dd className="whitespace-pre-line text-[var(--text)]">
             <InlineEdit kind="textarea" value={party.address} label={words('partyProfilePanel.address', { name: party.name })} placeholder={words('partyProfilePanel.addAddress')} canEdit={canEdit}
               onSave={v => updateEntity(path, party.id, { address: v }, words('partyProfilePanel.addressSaved'))} className="whitespace-pre-line" />
@@ -243,7 +246,7 @@ export default function PartyProfilePanel({ side, party }: { side: PartySide; pa
       )}
 
       <div>
-        <h3 className="text-xs font-semibold text-[var(--muted)] mb-2 flex items-center gap-1"><StickyNote aria-hidden="true" className="w-3.5 h-3.5" /> {words('partyProfilePanel.notes')}</h3>
+        <h3 className="text-xs font-semibold text-[var(--muted)] mb-2 flex items-center gap-1"><StickyNote aria-hidden="true" className="w-3.5 h-3.5" /> {tShell('partyProfilePanel.notes')}</h3>
         {canEdit && (
           <div className="flex gap-2 mb-3">
             <label htmlFor={`${id}-note`} className="sr-only">{words('partyProfilePanel.newNote')}</label>

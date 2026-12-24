@@ -1,4 +1,4 @@
-import { peopleWords } from '../locales/areas/people-words';
+import { shellWords } from '../locales/areas/shell-words';
 /**
  * F-26 (client half): a fetch that cannot hang the UI. The caller passes a bound; when the
  * bound passes the request is aborted and a plain, quotable error is thrown. The abort is
@@ -13,7 +13,7 @@ import { peopleWords } from '../locales/areas/people-words';
  */
 export class FetchTimeoutError extends Error {
   constructor(timeoutMs: number) {
-    super(peopleWords.t('fetchWithTimeout.requestDidNotFinishWithin', { timeoutMs: timeoutMs / 1000 }));
+    super(shellWords.t('fetchWithTimeout.requestDidNotFinishWithin', { timeoutMs: timeoutMs / 1000 }));
     this.name = 'FetchTimeoutError';
   }
 }

@@ -9,12 +9,18 @@ import { areaText, chosenLanguage, definedAreas, onAreaDefined, registerAreaText
  * `he/purchases.json` and not the reports, help centre or onboarding columns. English is never
  * fetched — its column is registered by the area module that the screen already imports.
  *
- * This is the only place a language file is imported, and the import is a template so the bundler
- * emits one chunk per language/area: adding `src/locales/es/purchases.json` needs no code change.
+ * This is the only place a language file is imported. Each line of `COLUMNS` is a template, so the bundler emits one
+ * file per area of that language and lists only those: English must not be among them, because its columns are in the
+ * page already and the list travels with the first screen. A new language is one more line, and the compiler asks for it.
  *
  * The server does not use this (a `require` of a computed path is not bundleable): it imports the
  * columns it needs statically and registers them with `registerAreaText` (see `docs/I18N.md`).
  */
+
+type Column = TextTable & { default?: TextTable };
+const COLUMNS: Record<Exclude<Language, typeof BASE_LANGUAGE>, (area: string) => Promise<Column>> = {
+  he: area => import(`./he/${area}.json`) as Promise<Column>,
+};
 
 const pending = new Map<string, Promise<void>>();
 
@@ -25,13 +31,13 @@ export function isAreaLoaded(language: Language, area: string): boolean {
 
 /** Downloads `language`'s column for `area` once; a second call while it is in flight joins the first. */
 export async function loadAreaText(language: Language, area: string): Promise<void> {
-  if (isAreaLoaded(language, area)) return;
+  if (language === BASE_LANGUAGE || isAreaLoaded(language, area)) return;
   const key = `${language}/${area}`;
   const inFlight = pending.get(key);
   if (inFlight) return inFlight;
   const task = (async () => {
     try {
-      const module = (await import(`./${language}/${area}.json`)) as TextTable & { default?: TextTable };
+      const module = await COLUMNS[language](area);
       registerAreaText(language, area, module.default ?? module);
     } catch {
       // An area this language has no file for yet keeps showing English; the format test lists the

@@ -8,7 +8,7 @@
  * a field name — stay exactly as the server wrote them and are isolated inside the sentence.
  */
 import { ENGLISH, HEBREW, UNKNOWN_EN, UNKNOWN_HE } from './errorRemediesCopy';
-import { refusalsWords } from '../locales/both/refusals';
+import { remediesWords } from '../locales/both/remedies';
 import { describeRefusalCode, refusalCodeOf, refusalScopeOf } from './refusalCodes';
 
 export interface DescribedError { title: string; remedy: string }
@@ -91,7 +91,7 @@ export function describeError(error: unknown, operation?: string, language: 'en'
   if (!rule) {
     const doing = DOING[(operation?.toLowerCase() ?? '') as keyof typeof DOING];
     const unknown = isHe ? UNKNOWN_HE : UNKNOWN_EN;
-    return doing ? { title: refusalsWords.t(doing, undefined, language), remedy: unknown.remedy } : { ...unknown };
+    return doing ? { title: remediesWords.t(doing, undefined, language), remedy: unknown.remedy } : { ...unknown };
   }
   const described = (isHe ? HEBREW : ENGLISH)[rule];
   if (rule !== 'invalid') return { ...described };

@@ -1,6 +1,7 @@
 import { guestSession } from './db/guestDatabase';
 import { toast } from 'sonner';
 import { tradeWords } from '../locales/areas/trade-words';
+import { shellWords } from '../locales/areas/shell-words';
 
 /**
  * Delete with Undo (BO-08 / C-26): the record leaves the screen at once and a "Deleted · Undo" note
@@ -54,7 +55,7 @@ export function deleteWithUndo(d: UndoableDelete): void {
   pending.set(d.key, { timer, restore: d.restore, sampleSession });
   toast(tradeWords.t('undoableDelete.deleted', { label: d.label }), {
     duration: windowMs,
-    action: { label: tradeWords.t('projectUndo.undo'), onClick: () => undoDelete(d.key, d.label) },
+    action: { label: shellWords.t('projectUndo.undo'), onClick: () => undoDelete(d.key, d.label) },
   });
 }
 

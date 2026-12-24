@@ -12,7 +12,7 @@ import { isPostable } from './txFilters';
 import { isSupplierOwnedMove, orderedMoves, type StockMove } from './stockMoves';
 import { resolveLocationNode, type ConsignmentItem } from './consignmentStock';
 import type { Bill, ChartAccount, ConsignorLocationMark, DimensionNode, Invoice, Transaction } from '../types';
-import { stockWords } from '../locales/areas/stock-words';
+import { shellWords } from '../locales/areas/shell-words';
 import { stockShared } from '../locales/areas/stock-shared';
 
 export const CONSIGNMENT_COGS_TYPE = 'consignment-cogs-auto';
@@ -579,10 +579,10 @@ export function buildConsignmentSettlementDraftBill(input: {
   number?: string;
 }): Omit<Bill, 'id' | 'uid'> {
   if (!isConsignorLocationNode(input.location)) {
-    throw new Error(stockWords.t('consignmentSettlement.locationNotSupplierConsignmentLocation', { id: input.location.id }));
+    throw new Error(shellWords.t('consignmentSettlement.locationNotSupplierConsignmentLocation', { id: input.location.id }));
   }
   if (!input.unsettledSales.length) {
-    throw new Error(stockWords.t('consignmentSettlement.noUnsettledConsignedSales', { description: input.location.description || input.location.id }));
+    throw new Error(shellWords.t('consignmentSettlement.noUnsettledConsignedSales', { description: input.location.description || input.location.id }));
   }
   const baseCurrency = input.baseCurrency.trim().toUpperCase();
   const vendorId = input.location.consignment.vendorId;

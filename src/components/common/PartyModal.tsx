@@ -20,6 +20,7 @@ import { RMAS_METADATA_FIELD, WARRANTIES_METADATA_FIELD } from '../../lib/wareho
 import type { DeliveryMethod } from '../../lib/delivery';
 import type { ContactPerson } from '../../lib/contacts';
 import { contactsWords } from '../../locales/areas/contacts';
+import { shellWords } from '../../locales/areas/shell-words';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 /**
@@ -99,6 +100,7 @@ function placeFields(initial?: { metadata?: Record<string, unknown> } | null) {
 /** Edit either contact type, announcing validation without changing the saved payload. */
 export default function PartyModal({ side, isOpen, initial, onClose, onSave, saveFailure, onRetrySave, onDismissSaveFailure }: PartyModalProps) {
   const t = useArea(contactsWords);
+  const tShell = useArea(shellWords);
   const { formRef, showFieldError } = useNativeFormErrors(isOpen, initial);
   const editing = Boolean(initial?.id);
   const [saving, setSaving] = useState(false);
@@ -237,14 +239,14 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
             </div>
           </div>
           <div>
-            <Labelled labelClassName={labelClass} label={t('partyModal.address')}>
+            <Labelled labelClassName={labelClass} label={tShell('partyModal.address')}>
               <textarea rows={2} maxLength={300} value={form.address} onChange={e => set({ address: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
             </Labelled>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             {side === 'vendor' && (
               <div>
-                <Labelled labelClassName={labelClass} label={t('partyModal.category')}>
+                <Labelled labelClassName={labelClass} label={tShell('partyModal.category')}>
                   <input type="text" required value={form.category} onChange={e => set({ category: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
                 </Labelled>
               </div>
@@ -350,11 +352,11 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
             </datalist>
             {form.contacts.map((person, i) => (
               <div key={person.rowKey} className="grid grid-cols-2 gap-2 p-2 rounded-lg border border-[var(--line)]">
-                <input aria-label={t('partyModal.contactName', { i: i + 1 })} placeholder={t('partyModal.name')} value={person.name} onChange={e => setPerson(i, { name: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
+                <input aria-label={t('partyModal.contactName', { i: i + 1 })} placeholder={tShell('partyModal.name')} value={person.name} onChange={e => setPerson(i, { name: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
                 <input aria-label={t('partyModal.contactRole', { i: i + 1 })} list={`contact-roles-${side}`} placeholder={t('partyModal.roleBillingShippingAp')} value={person.role || ''} onChange={e => setPerson(i, { role: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
-                <input aria-label={t('partyModal.contactEmail', { i: i + 1 })} type="email" placeholder={t('partyModal.email')} value={person.email || ''} onChange={e => setPerson(i, { email: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
+                <input aria-label={t('partyModal.contactEmail', { i: i + 1 })} type="email" placeholder={tShell('partyModal.email')} value={person.email || ''} onChange={e => setPerson(i, { email: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
                 <div className="flex gap-2">
-                  <input aria-label={t('partyModal.contactPhone', { i: i + 1 })} placeholder={t('partyModal.phone')} value={person.phone || ''} onChange={e => setPerson(i, { phone: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
+                  <input aria-label={t('partyModal.contactPhone', { i: i + 1 })} placeholder={tShell('partyModal.phone')} value={person.phone || ''} onChange={e => setPerson(i, { phone: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
                   <button type="button" aria-label={t('partyModal.removeContact', { i: i + 1 })} onClick={() => set({ contacts: form.contacts.filter((_, n) => n !== i) })} className="p-2 text-[var(--neg)]">
                     <Trash2 aria-hidden="true" className="w-4 h-4" />
                   </button>

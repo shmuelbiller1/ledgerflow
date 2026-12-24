@@ -2,8 +2,7 @@ import { TransactionLine, Transaction, DimensionDefinition, SplitAllocation, Dim
 import { byCodeUnit } from './codeUnitOrder';
 import { bracketDimensions } from './textShape';
 import { lineLabel } from './canonicalLineDimensions';
-import { recordWords } from '../locales/areas/record-words';
-import { recordShared } from '../locales/areas/record-shared';
+import { startupWords } from '../locales/areas/startup';
 
 export const DEFAULT_WORKSPACE_DIMENSIONS: DimensionDefinition[] = [
   { id: 'category', name: 'Category', systemDefault: true, sortOrder: 0 },
@@ -35,11 +34,11 @@ export function plainDimensionName(axis: Pick<DimensionDefinition, 'id' | 'name'
 }
 
 const BUILT_IN_NAMES: Record<string, { saved: string; shown: () => string }> = {
-  category: { saved: 'Category', shown: () => recordWords.t('dimensionUtils.category') },
-  world: { saved: 'Company', shown: () => recordWords.t('dimensionUtils.company') },
-  class: { saved: 'Class', shown: () => recordWords.t('dimensionUtils.class') },
-  location: { saved: 'Location', shown: () => recordWords.t('dimensionUtils.location') },
-  project: { saved: 'Project', shown: () => recordWords.t('dimensionUtils.project') },
+  category: { saved: 'Category', shown: () => startupWords.t('dimensionUtils.category') },
+  world: { saved: 'Company', shown: () => startupWords.t('dimensionUtils.company') },
+  class: { saved: 'Class', shown: () => startupWords.t('dimensionUtils.class') },
+  location: { saved: 'Location', shown: () => startupWords.t('dimensionUtils.location') },
+  project: { saved: 'Project', shown: () => startupWords.t('dimensionUtils.project') },
 };
 
 /** The name to show: a built-in one in the reader's language; a name the workspace chose stays as it was typed. */
@@ -461,7 +460,7 @@ export function validateSplitAllocations(splits?: SplitAllocation[]): { valid: b
     return {
       valid: false,
       sum: splits.reduce((acc, s) => acc + (s.weight || 0), 0),
-      error: recordShared.t('dimensionUtils.individualSplitWeightAllocationsMust')
+      error: startupWords.t('dimensionUtils.individualSplitWeightAllocationsMust')
     };
   }
 
@@ -472,7 +471,7 @@ export function validateSplitAllocations(splits?: SplitAllocation[]): { valid: b
     return {
       valid: false,
       sum: roundedSum,
-      error: recordShared.t('dimensionUtils.splitWeightsSumButMust', { roundedSum: (roundedSum * 100).toFixed(1) })
+      error: startupWords.t('dimensionUtils.splitWeightsSumButMust', { roundedSum: (roundedSum * 100).toFixed(1) })
     };
   }
 

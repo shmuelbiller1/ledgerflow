@@ -1,7 +1,7 @@
 import { normalizeSearchText } from '../textNormalization';
 import { Transaction } from '../../types';
 import { AlgorithmDefinition } from './types';
-import { insightWords } from '../../locales/areas/insight-words';
+import { shellWords } from '../../locales/areas/shell-words';
 
 // Computes TF-IDF weights for tokens across all transaction descriptions
 // TF: Term Frequency (in a single description) - mostly 1 in our case
@@ -68,10 +68,10 @@ export function similarityWithTFIDF(desc1: string, desc2: string, idf: Map<strin
 export const TF_IDF_MATCHER: AlgorithmDefinition = {
   id: 'tf_idf_matching',
   domain: 'operations',
-  get name() { return insightWords.t('tfIdf.tfIdfTokenWeightingEngine'); },
-  get description() { return insightWords.t('tfIdf.appliesClassicInformationRetrievalTechniques'); },
+  get name() { return shellWords.t('tfIdf.tfIdfTokenWeightingEngine'); },
+  get description() { return shellWords.t('tfIdf.appliesClassicInformationRetrievalTechniques'); },
   inputs: [
-    { key: 'targetIdx', get label() { return insightWords.t('tfIdf.sampleTransactionIndex'); }, min: 0, max: 100, step: 1, defaultValue: 0 }
+    { key: 'targetIdx', get label() { return shellWords.t('tfIdf.sampleTransactionIndex'); }, min: 0, max: 100, step: 1, defaultValue: 0 }
   ],
   compute: (ctx, inputs: { "targetIdx": number; [key: string]: unknown }) => {
     const { transactions } = ctx;
@@ -94,10 +94,10 @@ export const TF_IDF_MATCHER: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: insightWords.t('tfIdf.vocabularySize'), value: idf.size },
-        { label: insightWords.t('autoSetup.executionTime'), value: `${ms.toFixed(2)} ms` },
-        { label: insightWords.t('tfIdf.topNoiseToken'), value: noiseTokens[0]?.[0] || 'N/A' },
-        { label: insightWords.t('tfIdf.topSignalToken'), value: rareTokens[0]?.[0] || 'N/A' }
+        { label: shellWords.t('tfIdf.vocabularySize'), value: idf.size },
+        { label: shellWords.t('autoSetup.executionTime'), value: `${ms.toFixed(2)} ms` },
+        { label: shellWords.t('tfIdf.topNoiseToken'), value: noiseTokens[0]?.[0] || 'N/A' },
+        { label: shellWords.t('tfIdf.topSignalToken'), value: rareTokens[0]?.[0] || 'N/A' }
       ],
       charts: [
          {
@@ -108,7 +108,7 @@ export const TF_IDF_MATCHER: AlgorithmDefinition = {
              config: {
                  xKey: 'name',
                  yKeys: [
-                     { key: 'weight', color: '#f59e0b', name: insightWords.t('tfIdf.informationValueIdf'), type: 'bar' }
+                     { key: 'weight', color: '#f59e0b', name: shellWords.t('tfIdf.informationValueIdf'), type: 'bar' }
                  ]
              }
          }

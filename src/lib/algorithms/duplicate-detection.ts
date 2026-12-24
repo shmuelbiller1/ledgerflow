@@ -4,18 +4,18 @@ import { formatCurrency } from '../../lib/moneyFormat';
 import { Transaction } from '../../types';
 import { parseLocalDate } from '../calendarDate';
 import { baseAbsoluteTotal } from '../txFilters';
-import { insightWords } from '../../locales/areas/insight-words';
+import { shellWords } from '../../locales/areas/shell-words';
 
 export const DUPLICATE_DETECTION_ALGO: AlgorithmDefinition = {
   id: 'forensics_duplicates',
-  get name() { return insightWords.t('duplicateDetection.duplicatePaymentDetector'); },
+  get name() { return shellWords.t('duplicateDetection.duplicatePaymentDetector'); },
   domain: 'forensics',
   tags: ['Audit', 'Reconciliation', 'AP', 'Risk'],
-  get description() { return insightWords.t('duplicateDetection.scansLedgerExactNearExact'); },
+  get description() { return shellWords.t('duplicateDetection.scansLedgerExactNearExact'); },
   inputs: [
     {
       key: 'timeWindowDays',
-      get label() { return insightWords.t('duplicateDetection.proximityWindowDays'); },
+      get label() { return shellWords.t('duplicateDetection.proximityWindowDays'); },
       min: 0,
       max: 30,
       step: 1,
@@ -153,16 +153,16 @@ export const DUPLICATE_DETECTION_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: insightWords.t('duplicateDetection.exactDuplicates'), value: exactDuplicates.length, color: exactDuplicates.length > 0 ? 'text-rose-500' : 'text-slate-500' },
-        { label: insightWords.t('duplicateDetection.suspected'), value: suspectedDuplicates.length, color: suspectedDuplicates.length > 0 ? 'text-amber-500' : 'text-slate-500' },
-        { label: insightWords.t('duplicateDetection.capitalRisk'), value: `${formatCurrency(totalRiskAmount, ctx.reportingCurrency)}`, color: totalRiskAmount > 0 ? 'text-rose-500' : 'text-slate-500' }
+        { label: shellWords.t('duplicateDetection.exactDuplicates'), value: exactDuplicates.length, color: exactDuplicates.length > 0 ? 'text-rose-500' : 'text-slate-500' },
+        { label: shellWords.t('duplicateDetection.suspected'), value: suspectedDuplicates.length, color: suspectedDuplicates.length > 0 ? 'text-amber-500' : 'text-slate-500' },
+        { label: shellWords.t('duplicateDetection.capitalRisk'), value: `${formatCurrency(totalRiskAmount, ctx.reportingCurrency)}`, color: totalRiskAmount > 0 ? 'text-rose-500' : 'text-slate-500' }
       ],
       charts: [
         {
           config: {
             xKey: 'Range',
             yKeys: [
-              { key: 'Count', name: insightWords.t('duplicateDetection.duplicateCount'), color: '#f43f5e', type: 'bar' }
+              { key: 'Count', name: shellWords.t('duplicateDetection.duplicateCount'), color: '#f43f5e', type: 'bar' }
             ]
           },
           data: chartData

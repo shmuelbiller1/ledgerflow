@@ -5,6 +5,7 @@ import { updateDimensionNodeDescription } from './dimensionUtils';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { parentProblem } from './labelTree';
 import { recordWords } from '../locales/areas/record-words';
+import { shellWords } from '../locales/areas/shell-words';
 import { recordShared } from '../locales/areas/record-shared';
 
 const norm = (value: string) => value.normalize('NFC').toLowerCase().trim();
@@ -14,7 +15,7 @@ export async function setLabelCurrencyInline(
   dimensionId: string, nodeId: string, currency: string | null, adapter: DimensionNodeActionAdapter = defaultDimensionNodeAdapter,
 ): Promise<void> {
   const session = adapter.session();
-  if (!session?.canWriteNodes) throw new Error(recordWords.t('dimensionNodeActions.yourWorkspaceRoleCannotEdit'));
+  if (!session?.canWriteNodes) throw new Error(shellWords.t('dimensionNodeActions.yourWorkspaceRoleCannotEdit'));
   await adapter.updateNode(session.workspaceId, dimensionId, nodeId, { defaultCurrency: currency, updatedAt: new Date().toISOString() });
   assertSameSession(adapter, session);
   adapter.setNodes(adapter.getNodes().map((n: DimensionNode) =>
@@ -56,13 +57,13 @@ async function writeParent(
   dimensionId: string, nodeId: string, parentId: string | null, rename: string | undefined, adapter: DimensionNodeActionAdapter,
   session: ReturnType<DimensionNodeActionAdapter['session']>,
 ): Promise<void> {
-  if (!session?.canWriteNodes) throw new Error(recordWords.t('dimensionNodeActions.yourWorkspaceRoleCannotEdit'));
+  if (!session?.canWriteNodes) throw new Error(shellWords.t('dimensionNodeActions.yourWorkspaceRoleCannotEdit'));
   assertSameSession(adapter, session);
   const nodes = adapter.getNodes();
   const problem = parentProblem(nodes, dimensionId, nodeId, parentId);
   if (problem) throw new Error(problem);
   const description = rename?.trim();
-  if (rename !== undefined && !description) throw new Error(recordWords.t('dimensionNodeActions.enterLabelName'));
+  if (rename !== undefined && !description) throw new Error(shellWords.t('dimensionNodeActions.enterLabelName'));
   const sameLabel = (n: DimensionNode) => norm(n.dimensionId) === norm(dimensionId);
   const current = nodes.find(n => n.id === nodeId && sameLabel(n));
   if (description && nodes.some(n => sameLabel(n) && n.id !== nodeId && n.status !== 'archived' && norm(n.description) === norm(description))) {

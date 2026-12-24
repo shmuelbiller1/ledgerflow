@@ -55,7 +55,7 @@ const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"'
 
 function decodeEntities(text: string): string {
   return text.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (whole, name: string) => {
-    if (/^#x/i.test(name)) return String.fromCodePoint(parseInt(name.slice(2), 16));
+    if (/^#x/i.test(name)) return String.fromCodePoint(Number.parseInt(name.slice(2), 16));
     if (name.startsWith('#')) return String.fromCodePoint(Number(name.slice(1)));
     if (!(name in ENTITIES)) throw new Error(`unknown entity ${whole}`);
     return ENTITIES[name];
@@ -69,7 +69,7 @@ export function cookJsxText(raw: string): string {
     .map((line, index) => {
       let out = line.replace(/\t/g, ' ');
       if (index > 0) out = out.replace(/^ +/, '');
-      if (index < lines.length - 1) out = out.replace(/ +$/, '');
+      if (index < lines.length - 1) out = out.trimEnd();
       return out;
     })
     .filter(line => line !== '');
@@ -371,7 +371,7 @@ class FileConverter {
         continue;
       }
       if (part.kind === 'value') { last().push(part); continue; }
-      const pieces = part.text.split(/(?<=[.!?…]\s+)(?=[A-Z])|(?=\s·)/);
+      const pieces = part.text.split(/(?<=[.!?…]\s)(?=[A-Z])|(?=\s·)/);
       pieces.forEach((text, index) => {
         if (index || (last().length && /^\s*·/.test(text))) out.push([]);
         last().push({ kind: 'text', text });
@@ -395,7 +395,7 @@ class FileConverter {
         const isOne = one ? (one[2] === '===') === yes : false;
         return parts.flatMap(part => {
           if (part.kind === 'choice' && part.cond === choice.cond) return yes ? part.yes : part.no;
-          if (isOne && part.kind === 'value' && part.source.replace(/^<\w+[^>]*>\{(.+)\}<\/\w+>$/, '$1') === one![1]) return [{ kind: 'text' as const, text: '1' }];
+          if (isOne && part.kind === 'value' && part.source.replace(/^<\w+[^>]*>\{([^{}]+)\}<\/\w+>$/, '$1') === one![1]) return [{ kind: 'text' as const, text: '1' }];
           return [part];
         });
       };
@@ -427,7 +427,7 @@ class FileConverter {
       return `\`${parts.map(part => (part.kind === 'text' ? part.text.replace(/[`\\$]/g, '\\$&') : part.kind === 'value' ? `\${${part.code}}` : '')).join('')}\``;
     }
     const lead = /^\s*/.exec(english)![0];
-    const tail = /\s*$/.exec(english)![0];
+    const tail = english.slice(english.trimEnd().length);
     const call = this.row(english.trim(), values, nodes, at);
     if (!lead && !tail) return call;
     if (nodes) return `[${[lead && quote(lead), call, tail && quote(tail)].filter(Boolean).join(', ')}]`;
@@ -737,7 +737,7 @@ class FileConverter {
     if (this.needsFillNodes && !/import \{ fillNodes \}/.test(out)) imports.push(`import { fillNodes } from '${rel('src/locales/fillNodes')}';`);
     if (imports.length) {
       const fresh = ts.createSourceFile(this.file, out, ts.ScriptTarget.Latest, true, this.file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
-      const lastImport = [...fresh.statements].filter(ts.isImportDeclaration).pop();
+      const lastImport = fresh.statements.filter(statement => ts.isImportDeclaration(statement)).at(-1);
       const at = lastImport ? lastImport.getEnd() : 0;
       out = at ? `${out.slice(0, at)}\n${imports.join('\n')}${out.slice(at)}` : `${imports.join('\n')}\n${out}`;
     }

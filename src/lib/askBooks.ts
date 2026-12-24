@@ -282,7 +282,7 @@ export function readQuestion(text: string, ctx: { accounts: ChartAccount[]; dime
     const ask = appShared.t('askBooks.nameAccountAsCalledChart');
     return {
       filter: null, understood: ids.size === 0 ? understood : { ...understood, accounts: [] }, sense,
-      problem: strange.length ? (near.length ? appShared.t('askBooks.noAccountCalledDidYou', { said, near: near.reduce((first, last) => appShared.t('askBooks.or', { first, last })), ask }) : appShared.t('askBooks.noAccountCalled', { said, ask })) : ask,
+      problem: strange.length ? (near.length ? appShared.t('askBooks.noAccountCalledDidYou', { said, near: near.slice(1).reduce((first, last) => appShared.t('askBooks.or', { first, last }), near[0]), ask }) : appShared.t('askBooks.noAccountCalled', { said, ask })) : ask,
     };
   }
   const hasLabelWords = (ctx.dimensions || []).some(d => has(q, norm(d.name)));

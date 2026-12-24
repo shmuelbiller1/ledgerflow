@@ -1,6 +1,6 @@
 import { guestSession, assertGuestSession, writeGuestBatch, SAMPLE_WORKSPACE_ID, type GuestOperation } from './db/guestDatabase';
 import type { LedgerPostContext } from '../services/ledgerPost/postingCore';
-import { booksWords } from '../locales/areas/books-words';
+import { shellWords } from '../locales/areas/shell-words';
 
 /**
  * Run the UNCHANGED entry builders with their existing capture-only context in the sample.
@@ -10,11 +10,11 @@ import { booksWords } from '../locales/areas/books-words';
  */
 export async function withSamplePosting<T>(workspaceId: string, expected: object | null, run: (context?: LedgerPostContext) => Promise<T>): Promise<T> {
   if (!expected && !guestSession()) {
-    if (workspaceId === SAMPLE_WORKSPACE_ID) throw new Error(booksWords.t('guestPosting.sampleCompanyClosed'));
+    if (workspaceId === SAMPLE_WORKSPACE_ID) throw new Error(shellWords.t('guestPosting.sampleCompanyClosed'));
     return run();
   }
   assertGuestSession(expected);
-  if (workspaceId !== SAMPLE_WORKSPACE_ID) throw new Error(booksWords.t('guestPosting.onlySampleCompanyCanBe'));
+  if (workspaceId !== SAMPLE_WORKSPACE_ID) throw new Error(shellWords.t('guestPosting.onlySampleCompanyCanBe'));
   const capture: NonNullable<LedgerPostContext['capture']> = [];
   const result = await run({ capture });
   assertGuestSession(expected);

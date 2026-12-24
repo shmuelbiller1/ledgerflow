@@ -14,7 +14,7 @@ import { suggestFromRules } from './bankRules';
 import { evaluateCalibratedAutoPost } from './practiceAutomation';
 import { isIncomeAccount, resolveAccountRole } from './accountUtils';
 import { isPostable } from './txFilters';
-import { appHelpWords } from '../locales/areas/app-help';
+import { shellWords } from '../locales/areas/shell-words';
 import { appShared } from '../locales/areas/app-shared';
 
 export interface TypedEntryPlan {
@@ -86,7 +86,7 @@ export function planTypedEntry(input: {
 }): TypedEntryPlan {
   const { text, amountCents, isExpense, accounts, rules, nodes, labelNames, format, chosenAccountId, chosenMoneyAccountId } = input;
   const history = input.historyIncomplete ? [] : input.history;
-  const partly = input.historyIncomplete ? ` ${appHelpWords.t('typedEntryPlan.notEveryEarlierEntryLoaded')}` : '';
+  const partly = input.historyIncomplete ? ` ${shellWords.t('typedEntryPlan.notEveryEarlierEntryLoaded')}` : '';
   const split = splitTyped(text);
   const payee = split.payee || input.parsedPayee;
   const description = input.description.replace(/(?:^|\s)[#@]\S+/g, ' ').replace(/\s+/g, ' ').trim() || payee || 'Typed entry';
@@ -106,7 +106,7 @@ export function planTypedEntry(input: {
   let because: string | undefined;
   // a choice made for the other direction (an expense account, then the entry switched to income) is not used
   const chosen = live(accounts.find(a => a.id === chosenAccountId));
-  if (chosen && fits(chosen)) { account = chosen; because = appHelpWords.t('typedEntryPlan.chosenYou'); }
+  if (chosen && fits(chosen)) { account = chosen; because = shellWords.t('typedEntryPlan.chosenYou'); }
   if (!account && rules.length) {
     const ruled = suggestFromRules([...rules], { description, payee, amountCents, date: input.date || '' }, { accounts: [...accounts], nodes });
     const ruleAccount = live(accounts.find(a => a.id === ruled?.accountId));
@@ -114,7 +114,7 @@ export function planTypedEntry(input: {
       account = ruleAccount;
       const rule = rules.find(r => r.id === ruled.ruleIds[0]);
       const ruleName = rule?.name || rule?.condition.descriptionContains;
-      because = ruleName ? appHelpWords.t('reviewReason.rule2', { name: ruleName }) : appHelpWords.t('typedEntryPlan.savedRule');
+      because = ruleName ? shellWords.t('reviewReason.rule2', { name: ruleName }) : shellWords.t('typedEntryPlan.savedRule');
       for (const [k, v] of Object.entries(ruled.dimensions)) if (!(k in labels)) labels[k] = v;
     }
   }
@@ -124,21 +124,21 @@ export function planTypedEntry(input: {
     const histAccount = live(accounts.find(a => a.id === cal.suggestedAccountId));
     if (cal.sampleSize >= 2 && cal.unchangedCount === cal.sampleSize && fits(histAccount)) {
       account = histAccount;
-      because = appHelpWords.t('typedEntryPlan.sameAsLastTimes', { sampleSize: cal.sampleSize });
+      because = shellWords.t('typedEntryPlan.sameAsLastTimes', { sampleSize: cal.sampleSize });
     }
   }
   const money = chooseMoneyAccount({ text, isExpense, accounts, history, payee, description, chosenMoneyAccountId, live });
   const cash = money.account;
   const labelText = Object.entries(labels).map(([k, v]) => `${labelNames[k] || k}: ${nodes.find(n => n.dimensionId === k && n.id === v)?.description || v}`);
-  const question = !amountCents ? appHelpWords.t('typedEntryPlan.howMuchTypeAmountE')
-    : !money.candidates.length ? appHelpWords.t('typedEntryPlan.addBankCashAccountFirst')
+  const question = !amountCents ? shellWords.t('typedEntryPlan.howMuchTypeAmountE')
+    : !money.candidates.length ? shellWords.t('typedEntryPlan.addBankCashAccountFirst')
       : !account ? appShared.t('typedEntryPlan.whichAccountNoRuleHistory', { description, partly })
         : !cash ? `${money.question}${money.question && partly}`
           : '';
-  const shown = { amount: format(amountCents), account: cash?.name || appHelpWords.t('typedEntryPlan.chooseAccount2') };
+  const shown = { amount: format(amountCents), account: cash?.name || shellWords.t('typedEntryPlan.chooseAccount2') };
   const preview = account
-    ? [account.name, ...labelText, isExpense ? appHelpWords.t('typedEntryPlan.from', shown) : appHelpWords.t('typedEntryPlan.into', shown)].join(' · ')
-    : appHelpWords.t('typedEntryPlan.chooseAccount', { date: format(amountCents) });
+    ? [account.name, ...labelText, isExpense ? shellWords.t('typedEntryPlan.from', shown) : shellWords.t('typedEntryPlan.into', shown)].join(' · ')
+    : shellWords.t('typedEntryPlan.chooseAccount', { date: format(amountCents) });
   return {
     question, accountId: account?.id, accountName: account?.name, because, cashAccountId: cash?.id, cashAccountName: cash?.name,
     ...(money.because ? { cashBecause: money.because } : {}),
@@ -174,21 +174,21 @@ function moneyHint(text: string): MoneyHint | undefined {
 
 /** The questions about the money's account, each a whole sentence for its kind and direction. */
 function textNamesOther(name: string, hint: MoneyHint, isExpense: boolean): string {
-  if (hint === 'card') return isExpense ? appHelpWords.t('typedEntryPlan.textNamesButSaysCard', { name }) : appHelpWords.t('typedEntryPlan.textNamesButSaysCard2', { name });
-  if (hint === 'cash') return isExpense ? appHelpWords.t('typedEntryPlan.textNamesButSaysCash', { name }) : appHelpWords.t('typedEntryPlan.textNamesButSaysCash2', { name });
-  return isExpense ? appHelpWords.t('typedEntryPlan.textNamesButSaysBank', { name }) : appHelpWords.t('typedEntryPlan.textNamesButSaysBank2', { name });
+  if (hint === 'card') return isExpense ? shellWords.t('typedEntryPlan.textNamesButSaysCard', { name }) : shellWords.t('typedEntryPlan.textNamesButSaysCard2', { name });
+  if (hint === 'cash') return isExpense ? shellWords.t('typedEntryPlan.textNamesButSaysCash', { name }) : shellWords.t('typedEntryPlan.textNamesButSaysCash2', { name });
+  return isExpense ? shellWords.t('typedEntryPlan.textNamesButSaysBank', { name }) : shellWords.t('typedEntryPlan.textNamesButSaysBank2', { name });
 }
 
 function whichOfKind(hint: MoneyHint, isExpense: boolean): string {
-  if (hint === 'card') return isExpense ? appHelpWords.t('typedEntryPlan.whichCardAccountDidMoney') : appHelpWords.t('typedEntryPlan.whichCardAccountDidMoney2');
-  if (hint === 'cash') return isExpense ? appHelpWords.t('typedEntryPlan.whichCashAccountDidMoney') : appHelpWords.t('typedEntryPlan.whichCashAccountDidMoney2');
-  return isExpense ? appHelpWords.t('typedEntryPlan.whichBankAccountDidMoney') : appHelpWords.t('typedEntryPlan.whichBankAccountDidMoney2');
+  if (hint === 'card') return isExpense ? shellWords.t('typedEntryPlan.whichCardAccountDidMoney') : shellWords.t('typedEntryPlan.whichCardAccountDidMoney2');
+  if (hint === 'cash') return isExpense ? shellWords.t('typedEntryPlan.whichCashAccountDidMoney') : shellWords.t('typedEntryPlan.whichCashAccountDidMoney2');
+  return isExpense ? shellWords.t('typedEntryPlan.whichBankAccountDidMoney') : shellWords.t('typedEntryPlan.whichBankAccountDidMoney2');
 }
 
 function noneOfKind(hint: MoneyHint, isExpense: boolean): string {
-  if (hint === 'card') return isExpense ? appHelpWords.t('typedEntryPlan.textSaysCardButThere') : appHelpWords.t('typedEntryPlan.textSaysCardButThere2');
-  if (hint === 'cash') return isExpense ? appHelpWords.t('typedEntryPlan.textSaysCashButThere') : appHelpWords.t('typedEntryPlan.textSaysCashButThere2');
-  return isExpense ? appHelpWords.t('typedEntryPlan.textSaysBankButThere') : appHelpWords.t('typedEntryPlan.textSaysBankButThere2');
+  if (hint === 'card') return isExpense ? shellWords.t('typedEntryPlan.textSaysCardButThere') : shellWords.t('typedEntryPlan.textSaysCardButThere2');
+  if (hint === 'cash') return isExpense ? shellWords.t('typedEntryPlan.textSaysCashButThere') : shellWords.t('typedEntryPlan.textSaysCashButThere2');
+  return isExpense ? shellWords.t('typedEntryPlan.textSaysBankButThere') : shellWords.t('typedEntryPlan.textSaysBankButThere2');
 }
 
 function chooseMoneyAccount(input: {
@@ -203,7 +203,7 @@ function chooseMoneyAccount(input: {
   if (!candidates.length) return ask('');
 
   const chosen = candidates.find(a => a.id === chosenMoneyAccountId);
-  if (chosen) return { account: chosen, because: appHelpWords.t('typedEntryPlan.chosenYou'), question: '', candidates };
+  if (chosen) return { account: chosen, because: shellWords.t('typedEntryPlan.chosenYou'), question: '', candidates };
 
   // an account named in the text by a word only it has ("chase" → Chase Checking). A word of the payee
   // (@Amazon) is the merchant, not the account, so it never names one (Codex on #1122).
@@ -216,17 +216,17 @@ function chooseMoneyAccount(input: {
     if (hint && kindOf(named[0]) !== hint) {
       return ask(textNamesOther(named[0].name, hint, isExpense));
     }
-    return { account: named[0], because: appHelpWords.t('typedEntryPlan.namedText'), question: '', candidates };
+    return { account: named[0], because: shellWords.t('typedEntryPlan.namedText'), question: '', candidates };
   }
 
   if (hint) {
     const ofKind = candidates.filter(a => kindOf(a) === hint);
-    if (ofKind.length === 1) return { account: ofKind[0], because: hint === 'card' ? appHelpWords.t('typedEntryPlan.cardAccount') : hint === 'cash' ? appHelpWords.t('typedEntryPlan.cashAccount') : appHelpWords.t('typedEntryPlan.bankAccount'), question: '', candidates };
+    if (ofKind.length === 1) return { account: ofKind[0], because: hint === 'card' ? shellWords.t('typedEntryPlan.cardAccount') : hint === 'cash' ? shellWords.t('typedEntryPlan.cashAccount') : shellWords.t('typedEntryPlan.bankAccount'), question: '', candidates };
     return ask(ofKind.length ? whichOfKind(hint, isExpense) : noneOfKind(hint, isExpense));
   }
 
   if (candidates.length === 1) {
-    return { account: candidates[0], because: isCardAccount(candidates[0]) ? appHelpWords.t('typedEntryPlan.onlyCardAccount') : appHelpWords.t('typedEntryPlan.onlyBankCashAccount'), question: '', candidates };
+    return { account: candidates[0], because: isCardAccount(candidates[0]) ? shellWords.t('typedEntryPlan.onlyCardAccount') : shellWords.t('typedEntryPlan.onlyBankCashAccount'), question: '', candidates };
   }
 
   // the payee's earlier entries, when every one of them used the same money account
@@ -243,10 +243,10 @@ function chooseMoneyAccount(input: {
     }
     if (used.length >= 2 && used.every(id => id === used[0])) {
       const account = candidates.find(a => a.id === used[0])!;
-      return { account, because: appHelpWords.t('typedEntryPlan.sameAccountAsLastTimes', { count: used.length }), question: '', candidates };
+      return { account, because: shellWords.t('typedEntryPlan.sameAccountAsLastTimes', { count: used.length }), question: '', candidates };
     }
   }
   return ask(isExpense
-    ? appHelpWords.t('typedEntryPlan.whichAccountDidMoneyCome')
-    : appHelpWords.t('typedEntryPlan.whichAccountDidMoneyGo'));
+    ? shellWords.t('typedEntryPlan.whichAccountDidMoneyCome')
+    : shellWords.t('typedEntryPlan.whichAccountDidMoneyGo'));
 }

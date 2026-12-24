@@ -6,13 +6,13 @@ import { globalEventBus } from '../../lib/eventBus';
 import { useUIStore } from '../../stores/useUIStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { formatCurrency } from '../../lib/utils';
-import { forensicsWords } from '../../locales/areas/forensics';
+import { shellWords } from '../../locales/areas/shell-words';
 import { useArea } from '../../locales/useArea';
 import { fillNodes } from '../../locales/fillNodes';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 
 export default function LedgerInterruptOverlay() {
-  const t = useArea(forensicsWords);
+  const t = useArea(shellWords);
   const bookCurrency = useBookCurrency();
   const [activeAlert, setActiveAlert] = useState<{ severity: string; result: NonNullable<ReturnType<typeof useLedgerStore.getState>['auditResult']> } | null>(null);
   const [isDismissed, setIsDismissed] = useState(false);

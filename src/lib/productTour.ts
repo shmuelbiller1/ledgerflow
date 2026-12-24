@@ -5,18 +5,18 @@
  * this browser, and can be taken again from Help.
  */
 import type { PinnedPage } from './pinnedPages';
-import { appHelpWords } from '../locales/areas/app-help';
+import { shellWords } from '../locales/areas/shell-words';
 import { appShared } from '../locales/areas/app-shared';
 
 export interface TourStep { id: string; title: string; text: string; page?: PinnedPage }
 
 export const TOUR_STEPS: TourStep[] = [
-  { id: 'overview', get title() { return appHelpWords.t('productTour.overview'); }, get text() { return appShared.t('productTour.startHereEachDayNeeds'); }, page: { tab: 'dashboard' } },
-  { id: 'sales', get title() { return appHelpWords.t('productTour.money'); }, get text() { return appHelpWords.t('productTour.salesHoldsYourInvoicesPayments'); }, page: { tab: 'sales' } },
-  { id: 'purchases', get title() { return appHelpWords.t('productTour.moneyOut'); }, get text() { return appHelpWords.t('productTour.purchasesHoldsYourBillsWhat'); }, page: { tab: 'purchases' } },
-  { id: 'bank', get title() { return appHelpWords.t('productTour.bank'); }, get text() { return appHelpWords.t('productTour.reconcileMatchesEachLineFrom'); }, page: { tab: 'reconciliation' } },
-  { id: 'reports', get title() { return appHelpWords.t('productTour.reports'); }, get text() { return appHelpWords.t('productTour.profitLossBalanceSheetTrial'); }, page: { tab: 'reports' } },
-  { id: 'search', get title() { return appHelpWords.t('productTour.findAnything'); }, get text() { return appHelpWords.t('productTour.pressCtrlKKMac'); } },
+  { id: 'overview', get title() { return shellWords.t('productTour.overview'); }, get text() { return appShared.t('productTour.startHereEachDayNeeds'); }, page: { tab: 'dashboard' } },
+  { id: 'sales', get title() { return shellWords.t('productTour.money'); }, get text() { return shellWords.t('productTour.salesHoldsYourInvoicesPayments'); }, page: { tab: 'sales' } },
+  { id: 'purchases', get title() { return shellWords.t('productTour.moneyOut'); }, get text() { return shellWords.t('productTour.purchasesHoldsYourBillsWhat'); }, page: { tab: 'purchases' } },
+  { id: 'bank', get title() { return shellWords.t('productTour.bank'); }, get text() { return shellWords.t('productTour.reconcileMatchesEachLineFrom'); }, page: { tab: 'reconciliation' } },
+  { id: 'reports', get title() { return shellWords.t('productTour.reports'); }, get text() { return shellWords.t('productTour.profitLossBalanceSheetTrial'); }, page: { tab: 'reports' } },
+  { id: 'search', get title() { return shellWords.t('productTour.findAnything'); }, get text() { return shellWords.t('productTour.pressCtrlKKMac'); } },
 ];
 
 export const TOUR_EVENT = 'lf:start-tour';

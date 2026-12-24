@@ -1,6 +1,6 @@
 import type { AccountingPeriod, Transaction, TransactionLine, ChartAccount } from '../types';
 import { convertMinorUnits, currencyDigits, minorUnitRate, UNNAMED_BOOKS_CURRENCY } from './currencyMinorUnits';
-import { appShared } from '../locales/areas/app-shared';
+import { startupWords } from '../locales/areas/startup';
 import { isCostOfGoods } from './costOfGoods';
 
 /**
@@ -131,12 +131,12 @@ export function settleHomeCurrency(t: Pick<Transaction, 'lines' | 'exchangeRate'
   const hasBase = lines.some(l => l.baseAmountCents !== undefined && l.baseAmountCents !== null);
   const allBase = lines.every(l => Number.isSafeInteger(l.baseAmountCents));
   if (hasBase && !allBase) {
-    throw new Error(appShared.t('txFilters.validationFailedExplicitHomeCurrency'));
+    throw new Error(startupWords.t('txFilters.validationFailedExplicitHomeCurrency'));
   }
   if (allBase) {
     const netHome = lines.reduce((sum, l) => sum + (l.baseAmountCents as number), 0);
     if (netHome !== 0) {
-      throw new Error(appShared.t('txFilters.validationFailedExplicitHomeCurrency2', { netHome }));
+      throw new Error(startupWords.t('txFilters.validationFailedExplicitHomeCurrency2', { netHome }));
     }
     return;
   }
@@ -163,7 +163,7 @@ export function settleHomeCurrency(t: Pick<Transaction, 'lines' | 'exchangeRate'
   // exchange gain/loss line (rate 1) — otherwise the entry is refused, however small the gap.
   const foreignRates = new Set(lines.filter(l => rateOf(l) !== 1).map(factorOf));
   if (foreignRates.size > 1 || Math.abs(residual) > lines.length) {
-    throw new Error(appShared.t('txFilters.validationFailedLinesBalanceForeign', { residual }));
+    throw new Error(startupWords.t('txFilters.validationFailedLinesBalanceForeign', { residual }));
   }
   let largest = 0;
   base.forEach((b, i) => { if (Math.abs(b) > Math.abs(base[largest])) largest = i; });

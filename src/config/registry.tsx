@@ -28,7 +28,7 @@ import {
   TrendingUp, TrendingDown, DollarSign, Calendar, Sliders, SlidersHorizontal,
   Home, CreditCard, Clock, FileSignature, Zap, ShoppingCart, Headphones, Search, Package, CalendarDays, Globe, Truck, Handshake, ClipboardCheck, GitMerge, Scale, Barcode, RotateCcw, Coins, Wallet, Filter, MailWarning, Blocks, PackageCheck, ArrowLeftRight
 , Receipt, Tag , PieChart, Inbox, BookOpen, FileSpreadsheet, Upload, Mail, Palette, Hash, MessageCircleQuestion, BellRing, FolderTree, MessageSquareText, Split, BadgePercent, UserCheck, ListChecks, MapPin, LayoutGrid } from 'lucide-react';
-import { appHelpWords } from '../locales/areas/app-help';
+import { shellWords } from '../locales/areas/shell-words';
 
 // Plugin Discovery Engine (Upgraded to dynamic code-splitting and bundle optimization - Point 5)
 // Vite replaces the call at build time; outside Vite (unit tests) there are simply no plugins.
@@ -51,7 +51,7 @@ for (const path of Object.keys(pluginModules)) {
       label: { en: formattedName, he: formattedName },
       icon: Layers,
       groupId: 'plugins',
-      get help() { return appHelpWords.t('registry.screenProvidesInstalledExtensionUse'); }
+      get help() { return shellWords.t('registry.screenProvidesInstalledExtensionUse'); }
     });
   }
 }
@@ -329,7 +329,7 @@ export const DASHBOARD_KPI_REGISTRY: DashboardKpiDefinition[] = [
     color: 'amber',
     actionId: 'switch-tab',
     actionPayload: { tab: 'forecaster' },
-    valueExtractor: (stats) => appHelpWords.t('registry.mo', { runway: stats.runway }),
+    valueExtractor: (stats) => shellWords.t('registry.mo', { runway: stats.runway }),
     trendExtractor: () => 0
   }
 ];

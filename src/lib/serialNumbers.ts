@@ -10,7 +10,7 @@
  * (PurchaseOrdersView's receive-goods dialog writes them onto the receipt's lines).
  */
 import { isIsoDate } from './warehouseRecordUtils';
-import { stockWords } from '../locales/areas/stock-words';
+import { shellWords } from '../locales/areas/shell-words';
 import { stockShared } from '../locales/areas/stock-shared';
 
 /** The part of a document line this module reads and writes. */
@@ -43,9 +43,9 @@ export function serialAlreadyUsed(serial: string, existing: string[]): boolean {
 /** Why this serial cannot be added to this line, in plain words, or null when it can. */
 export function serialProblem(serial: string, existing: string[]): string | null {
   const clean = normalizeSerial(serial);
-  if (!clean) return stockWords.t('serialNumbers.typeSerialNumber');
-  if (clean.length > 80) return stockWords.t('serialNumbers.serialNumberCanBeUp');
-  if (serialAlreadyUsed(clean, existing)) return stockWords.t('serialNumbers.serialNumberAlreadyLine');
+  if (!clean) return shellWords.t('serialNumbers.typeSerialNumber');
+  if (clean.length > 80) return shellWords.t('serialNumbers.serialNumberCanBeUp');
+  if (serialAlreadyUsed(clean, existing)) return shellWords.t('serialNumbers.serialNumberAlreadyLine');
   return null;
 }
 
@@ -154,7 +154,7 @@ export function normalizeLot(lot: string): string {
 export function lotProblem(lot: string): string | null {
   const clean = normalizeLot(lot);
   if (!clean) return null;
-  if (clean.length > 40) return stockWords.t('serialNumbers.lotNumberCanBeUp');
+  if (clean.length > 40) return shellWords.t('serialNumbers.lotNumberCanBeUp');
   return null;
 }
 
@@ -162,7 +162,7 @@ export function lotProblem(lot: string): string | null {
 export function lotExpiryProblem(expiry: string): string | null {
   const clean = String(expiry ?? '').trim();
   if (!clean) return null;
-  if (!isIsoDate(clean)) return stockWords.t('serialNumbers.useRealDateYyyyMm');
+  if (!isIsoDate(clean)) return shellWords.t('serialNumbers.useRealDateYyyyMm');
   return null;
 }
 
@@ -176,7 +176,7 @@ export function serialListProblem(text: string): string | null {
   const serials = parseSerialList(text);
   const seen = new Set<string>();
   for (const serial of serials) {
-    if (serial.length > 80) return stockWords.t('serialNumbers.serialNumberCanBeUp');
+    if (serial.length > 80) return shellWords.t('serialNumbers.serialNumberCanBeUp');
     const key = serial.toLocaleLowerCase();
     if (seen.has(key)) return stockShared.t('serialNumbers.typedTwice', { serial });
     seen.add(key);
@@ -193,7 +193,7 @@ export function saleLineSerialProblem(text: string, quantity: number): string | 
   if (listProblem) return listProblem;
   const count = parseSerialList(text).length;
   const units = Number(quantity) || 0;
-  if (count > units) return count === 1 ? units === 1 ? stockWords.t('serialNumbers.1SerialNumber1Unit') : stockWords.t('serialNumbers.1SerialNumberUnitsRemove', { units }) : units === 1 ? stockWords.t('serialNumbers.serialNumbers1UnitRemove', { count }) : stockWords.t('serialNumbers.serialNumbersUnitsRemoveSome', { count, units });
+  if (count > units) return count === 1 ? units === 1 ? shellWords.t('serialNumbers.1SerialNumber1Unit') : shellWords.t('serialNumbers.1SerialNumberUnitsRemove', { units }) : units === 1 ? shellWords.t('serialNumbers.serialNumbers1UnitRemove', { count }) : shellWords.t('serialNumbers.serialNumbersUnitsRemoveSome', { count, units });
   return null;
 }
 

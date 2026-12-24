@@ -1,9 +1,4 @@
 {
-  "catalog.asc842RightUseLease": "ASC 842 right-of-use lease capitalization and ASC 606 deferred revenue recognition.",
-  "catalog.leaseRevenueCompliance": "Lease & Revenue Compliance",
-  "catalog.loans": "Loans",
-  "catalog.loansTheirRepaymentSchedulePosted": "Loans with their repayment schedule, posted month by month.",
-  "catalog.requiresRemainEnabled": "\"{en}\" requires \"{dep}\" to remain enabled.",
   "contract.unknownCustomFieldExtension": "Unknown custom field \"{key}\" for extension \"{id}\" on {target}",
   "loader.commandExtensionAlreadyOwned": "Command \"{name}\" in extension \"{id}\" is already owned by \"{id2}\"",
   "loader.duplicateExtensionId": "Duplicate extension id: {id}",

@@ -1,7 +1,7 @@
 import { Transaction } from '../../types';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { AlgorithmDefinition } from './types';
-import { insightWords } from '../../locales/areas/insight-words';
+import { shellWords } from '../../locales/areas/shell-words';
 
 // The "Accountant's Folklore" heuristics encoded into O(1) lookups
 export function findMyError(transactions: readonly Transaction[], discrepancyCents: number, currency?: string) {
@@ -36,8 +36,8 @@ export function findMyError(transactions: readonly Transaction[], discrepancyCen
         // This is complex to reverse perfectly without checking all digits, 
         // but we flag the pattern immediately.
         suspects.push({
-            diagnosis: insightWords.t('findMyError.digitTransposition'),
-            description: insightWords.t('findMyError.errorPerfectlyDivisible9Mathematical', { amount: formatCurrency(absDiscrepancy, currency) }),
+            diagnosis: shellWords.t('findMyError.digitTransposition'),
+            description: shellWords.t('findMyError.errorPerfectlyDivisible9Mathematical', { amount: formatCurrency(absDiscrepancy, currency) }),
             matches: [] // Would need digit permuter to populate
         });
     }
@@ -49,8 +49,8 @@ export function findMyError(transactions: readonly Transaction[], discrepancyCen
         const halfMatches = exactAmountMap.get(half) || [];
         if (halfMatches.length > 0) {
             suspects.push({
-                diagnosis: insightWords.t('findMyError.signFlipDebitCreditSwapped'),
-                description: insightWords.t('findMyError.foundEntrySExactlyHalf', { count: halfMatches.length, amount: formatCurrency(half, currency) }),
+                diagnosis: shellWords.t('findMyError.signFlipDebitCreditSwapped'),
+                description: shellWords.t('findMyError.foundEntrySExactlyHalf', { count: halfMatches.length, amount: formatCurrency(half, currency) }),
                 matches: halfMatches
             });
         }
@@ -60,8 +60,8 @@ export function findMyError(transactions: readonly Transaction[], discrepancyCen
     const exactMatches = exactAmountMap.get(absDiscrepancy) || [];
     if (exactMatches.length > 0) {
          suspects.push({
-            diagnosis: insightWords.t('findMyError.omittedEntry'),
-            description: insightWords.t('findMyError.foundEntrySMatchingExact', { count: exactMatches.length }),
+            diagnosis: shellWords.t('findMyError.omittedEntry'),
+            description: shellWords.t('findMyError.foundEntrySMatchingExact', { count: exactMatches.length }),
             matches: exactMatches
         });
     }
@@ -74,8 +74,8 @@ export function findMyError(transactions: readonly Transaction[], discrepancyCen
          const slippedMatches = exactAmountMap.get(slippedCandidateAmt) || [];
          if (slippedMatches.length > 0) {
               suspects.push({
-                  diagnosis: insightWords.t('findMyError.slippedDecimal'),
-                  description: insightWords.t('findMyError.foundEntrySIfWas', { count: slippedMatches.length, amount: formatCurrency(slippedCandidateAmt, currency) }),
+                  diagnosis: shellWords.t('findMyError.slippedDecimal'),
+                  description: shellWords.t('findMyError.foundEntrySIfWas', { count: slippedMatches.length, amount: formatCurrency(slippedCandidateAmt, currency) }),
                   matches: slippedMatches
               });
          }
@@ -87,10 +87,10 @@ export function findMyError(transactions: readonly Transaction[], discrepancyCen
 export const FIND_MY_ERROR_ALGO: AlgorithmDefinition = {
   id: 'find_my_error',
   domain: 'forensics',
-  get name() { return insightWords.t('findMyError.trialBalanceForensicsFindMy'); },
-  get description() { return insightWords.t('findMyError.encodes200YearOldAccounting'); },
+  get name() { return shellWords.t('findMyError.trialBalanceForensicsFindMy'); },
+  get description() { return shellWords.t('findMyError.encodes200YearOldAccounting'); },
   inputs: [
-    { key: 'discrepancyAmount', get label() { return insightWords.t('findMyError.trialBalanceErrorCents'); }, min: 100, max: 100000, step: 100, defaultValue: 5400 } // $54.00
+    { key: 'discrepancyAmount', get label() { return shellWords.t('findMyError.trialBalanceErrorCents'); }, min: 100, max: 100000, step: 100, defaultValue: 5400 } // $54.00
   ],
   compute: (ctx, inputs: { "discrepancyAmount": number; [key: string]: unknown }) => {
     const { transactions } = ctx;
@@ -106,10 +106,10 @@ export const FIND_MY_ERROR_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: insightWords.t('autoSetup.executionTime'), value: `${ms.toFixed(2)} ms` },
-        { label: insightWords.t('findMyError.discrepancy'), value: `${formatCurrency(errorAmt, ctx.reportingCurrency)}`, color: 'text-red-400' },
-        { label: insightWords.t('findMyError.diagnosesFound'), value: suspects.length },
-        { label: insightWords.t('findMyError.suspectEntries'), value: totalSuspects }
+        { label: shellWords.t('autoSetup.executionTime'), value: `${ms.toFixed(2)} ms` },
+        { label: shellWords.t('findMyError.discrepancy'), value: `${formatCurrency(errorAmt, ctx.reportingCurrency)}`, color: 'text-red-400' },
+        { label: shellWords.t('findMyError.diagnosesFound'), value: suspects.length },
+        { label: shellWords.t('findMyError.suspectEntries'), value: totalSuspects }
       ],
       charts: [
          {
@@ -120,7 +120,7 @@ export const FIND_MY_ERROR_ALGO: AlgorithmDefinition = {
              config: {
                  xKey: 'name',
                  yKeys: [
-                     { key: 'count', color: '#ef4444', name: insightWords.t('findMyError.matchedSuspects'), type: 'bar' }
+                     { key: 'count', color: '#ef4444', name: shellWords.t('findMyError.matchedSuspects'), type: 'bar' }
                  ]
              }
          }

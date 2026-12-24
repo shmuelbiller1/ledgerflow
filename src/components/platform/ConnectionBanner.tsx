@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { WifiOff, Loader2, CheckCircle2 } from 'lucide-react';
 import { useUIStore } from '../../stores/useUIStore';
-import { settingsWords } from '../../locales/areas/settings';
+import { shellWords } from '../../locales/areas/shell-words';
 import { useArea } from '../../locales/useArea';
 
 export const ConnectionBanner: React.FC = () => {
-  const t = useArea(settingsWords);
+  const t = useArea(shellWords);
   const isOnline = useUIStore(s => s.isOnline);
   const isSyncing = useUIStore(s => s.isSyncing);
   const [showReconnected, setShowReconnected] = useState(false);

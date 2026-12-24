@@ -4,7 +4,7 @@ import { matchDeepLabel, decomposeHierarchicalLabel, setLineDimension } from './
 import { resolveAccountRole } from './accountUtils';
 import { formatMoney } from './moneyFormat';
 import { currencyDigits } from './currencyMinorUnits';
-import { importWords } from '../locales/areas/import-words';
+import { shellWords } from '../locales/areas/shell-words';
 import { importShared } from '../locales/areas/import-shared';
 
 export interface ReceiptLineItem {
@@ -74,7 +74,7 @@ export function receiptToRecord(read: Partial<ParsedReceiptData> & { category?: 
 }
 
 export const receiptInOtherCurrency = (receipt: string, books: string) =>
-  importWords.t('receiptIngestion.receiptAmountHereKeptEnter', { receipt, books });
+  shellWords.t('receiptIngestion.receiptAmountHereKeptEnter', { receipt, books });
 
 /**
  * Computes the canonical expected total cents for a receipt:
@@ -149,14 +149,14 @@ export function isReceiptAggregateRow(description: string): boolean {
  */
 export function validateReceiptPayload(data: ParsedReceiptData): { valid: boolean; error?: string } {
   if (!data) {
-    return { valid: false, error: importWords.t('receiptIngestion.receiptDataNullEmpty') };
+    return { valid: false, error: shellWords.t('receiptIngestion.receiptDataNullEmpty') };
   }
 
   const totalCents = data.totalAmountCents;
   if (typeof totalCents !== 'number' || !Number.isFinite(totalCents) || !Number.isInteger(totalCents) || totalCents < 0) {
     return {
       valid: false,
-      error: importWords.t('receiptIngestion.invalidReceiptTotalAmountMust', { total: totalCents })
+      error: shellWords.t('receiptIngestion.invalidReceiptTotalAmountMust', { total: totalCents })
     };
   }
 
@@ -168,7 +168,7 @@ export function validateReceiptPayload(data: ParsedReceiptData): { valid: boolea
   if (typeof taxCents !== 'number' || !Number.isFinite(taxCents) || !Number.isInteger(taxCents) || taxCents < 0) {
     return {
       valid: false,
-      error: importWords.t('receiptIngestion.invalidReceiptTaxAmountMust', { tax: taxCents })
+      error: shellWords.t('receiptIngestion.invalidReceiptTaxAmountMust', { tax: taxCents })
     };
   }
 
@@ -176,7 +176,7 @@ export function validateReceiptPayload(data: ParsedReceiptData): { valid: boolea
   if (typeof tipCents !== 'number' || !Number.isFinite(tipCents) || !Number.isInteger(tipCents) || tipCents < 0) {
     return {
       valid: false,
-      error: importWords.t('receiptIngestion.invalidReceiptTipAmountMust', { tip: tipCents })
+      error: shellWords.t('receiptIngestion.invalidReceiptTipAmountMust', { tip: tipCents })
     };
   }
 
@@ -184,7 +184,7 @@ export function validateReceiptPayload(data: ParsedReceiptData): { valid: boolea
   if (typeof discountCents !== 'number' || !Number.isFinite(discountCents) || !Number.isInteger(discountCents) || discountCents < 0) {
     return {
       valid: false,
-      error: importWords.t('receiptIngestion.invalidReceiptDiscountAmountMust', { discount: discountCents })
+      error: shellWords.t('receiptIngestion.invalidReceiptDiscountAmountMust', { discount: discountCents })
     };
   }
 
@@ -192,7 +192,7 @@ export function validateReceiptPayload(data: ParsedReceiptData): { valid: boolea
   if (typeof serviceChargeCents !== 'number' || !Number.isFinite(serviceChargeCents) || !Number.isInteger(serviceChargeCents) || serviceChargeCents < 0) {
     return {
       valid: false,
-      error: importWords.t('receiptIngestion.invalidReceiptServiceChargeAmount', { serviceCharge: serviceChargeCents })
+      error: shellWords.t('receiptIngestion.invalidReceiptServiceChargeAmount', { serviceCharge: serviceChargeCents })
     };
   }
 
@@ -200,7 +200,7 @@ export function validateReceiptPayload(data: ParsedReceiptData): { valid: boolea
   if (typeof roundingCents !== 'number' || !Number.isFinite(roundingCents) || !Number.isInteger(roundingCents)) {
     return {
       valid: false,
-      error: importWords.t('receiptIngestion.invalidReceiptRoundingAdjustmentAmount', { rounding: roundingCents })
+      error: shellWords.t('receiptIngestion.invalidReceiptRoundingAdjustmentAmount', { rounding: roundingCents })
     };
   }
 
@@ -214,7 +214,7 @@ export function validateReceiptPayload(data: ParsedReceiptData): { valid: boolea
     if (!desc) {
       return {
         valid: false,
-        error: importWords.t('receiptIngestion.receiptRejectedLineItemHas', { i: i + 1 })
+        error: shellWords.t('receiptIngestion.receiptRejectedLineItemHas', { i: i + 1 })
       };
     }
 
@@ -272,7 +272,7 @@ export function validateReceiptPayload(data: ParsedReceiptData): { valid: boolea
     if (Math.abs(expectedSum - totalCents) > 1) {
       return {
         valid: false,
-        error: importWords.t('receiptIngestion.receiptReconciliationMismatchItemsSum', { amount: money(itemsSum), amount2: money(discountCents), amount3: money(serviceChargeCents), amount4: money(taxCents + tipCents), amount5: money(roundingCents), amount6: money(expectedSum), amount7: money(totalCents) })
+        error: shellWords.t('receiptIngestion.receiptReconciliationMismatchItemsSum', { amount: money(itemsSum), amount2: money(discountCents), amount3: money(serviceChargeCents), amount4: money(taxCents + tipCents), amount5: money(roundingCents), amount6: money(expectedSum), amount7: money(totalCents) })
       };
     }
   }

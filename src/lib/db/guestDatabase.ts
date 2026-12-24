@@ -1,5 +1,5 @@
 import { clearGuestSetupError, notifyGuestReady, notifyGuestSession } from '../guestSessionLifecycle';
-import { appHelpWords } from '../../locales/areas/app-help';
+import { startupWords } from '../../locales/areas/startup';
 
 /** Browser-only demo transport. No auth tokens, Supabase clients or server imports. */
 export const SAMPLE_WORKSPACE_ID = 'guest';
@@ -43,7 +43,7 @@ function validTables(value: unknown): value is GuestTables {
 }
 
 export function initializeGuestDatabase(seed: GuestTables): void {
-  if (!session) throw new Error(appHelpWords.t('guestDatabase.sampleCompanyNoLongerOpen'));
+  if (!session) throw new Error(startupWords.t('guestDatabase.sampleCompanyNoLongerOpen'));
   if (tables) return;
   let restored: GuestTables | undefined;
   try {
@@ -60,7 +60,7 @@ export function initializeGuestDatabase(seed: GuestTables): void {
 }
 
 export function assertGuestSession(expected: object | null): void {
-  if (!expected || expected !== session || !tables) throw new Error(appHelpWords.t('guestDatabase.sampleCompanyHasClosedReopen'));
+  if (!expected || expected !== session || !tables) throw new Error(startupWords.t('guestDatabase.sampleCompanyHasClosedReopen'));
 }
 export function guestTableNames(expected: object): string[] {
   assertGuestSession(expected);
@@ -77,7 +77,7 @@ export function subscribeGuestDatabase(listener: () => void): () => void {
 
 const parts = (path: string) => {
   const result = path.split('.');
-  if (result.some(p => ['__proto__', 'prototype', 'constructor'].includes(p))) throw new Error(appHelpWords.t('guestDatabase.invalidSampleFieldPath'));
+  if (result.some(p => ['__proto__', 'prototype', 'constructor'].includes(p))) throw new Error(startupWords.t('guestDatabase.invalidSampleFieldPath'));
   return result;
 };
 function field(data: Data, path: string): unknown {
@@ -99,11 +99,11 @@ export function writeGuestBatch(operations: GuestOperation[], expected: object):
   assertGuestSession(expected);
   const next = structuredClone(tables!);
   for (const op of operations) {
-    if (['__proto__', 'prototype', 'constructor'].includes(op.table) || ['__proto__', 'prototype', 'constructor'].includes(op.id)) throw new Error(appHelpWords.t('guestDatabase.invalidSampleRecord'));
+    if (['__proto__', 'prototype', 'constructor'].includes(op.table) || ['__proto__', 'prototype', 'constructor'].includes(op.id)) throw new Error(startupWords.t('guestDatabase.invalidSampleRecord'));
     const table = next[op.table] ??= {};
     const existing = table[op.id];
     if (op.op === 'delete') { delete table[op.id]; continue; }
-    if (op.op === 'update' && !existing) throw new Error(appHelpWords.t('guestDatabase.sampleRecordWasNotFound', { table: op.table, id: op.id }));
+    if (op.op === 'update' && !existing) throw new Error(startupWords.t('guestDatabase.sampleRecordWasNotFound', { table: op.table, id: op.id }));
     const data: Data = op.op === 'set' && !op.merge ? {} : structuredClone(existing ?? {});
     if (op.op === 'set') Object.assign(data, structuredClone(op.data ?? {}));
     else for (const [key, value] of Object.entries(op.data ?? {})) assign(data, key, value);
@@ -119,8 +119,8 @@ export function writeGuestBatch(operations: GuestOperation[], expected: object):
       assign(data, key, (Array.isArray(old) ? old : []).filter(item => !(value as unknown[]).some(v => same(item, v))));
     }
     // A demo cannot write a remembered signed-in workspace, even through the generic adapter.
-    if (data.workspaceId !== undefined && data.workspaceId !== SAMPLE_WORKSPACE_ID) throw new Error(appHelpWords.t('guestSettings.onlySampleCompanyCanBe'));
-    if (op.table === 'workspaces' && op.id !== SAMPLE_WORKSPACE_ID) throw new Error(appHelpWords.t('guestSettings.onlySampleCompanyCanBe'));
+    if (data.workspaceId !== undefined && data.workspaceId !== SAMPLE_WORKSPACE_ID) throw new Error(startupWords.t('guestSettings.onlySampleCompanyCanBe'));
+    if (op.table === 'workspaces' && op.id !== SAMPLE_WORKSPACE_ID) throw new Error(startupWords.t('guestSettings.onlySampleCompanyCanBe'));
     table[op.id] = data;
   }
   if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next));
@@ -140,7 +140,7 @@ export function guestRpc(fn: string, args: Record<string, unknown>, expected: ob
   if (fn === 'lf_set') return writeGuestBatch([{ op: 'set', table, id, data: args.p_data as Data, merge: Boolean(args.p_merge) }], expected);
   if (fn === 'lf_update') return writeGuestBatch([{ op: 'update', table, id, data: args.p_set as Data, unset: args.p_unset as string[], inc: args.p_inc as Data, union: args.p_union as Data, remove: args.p_remove as Data }], expected);
   if (fn === 'lf_delete') return writeGuestBatch([{ op: 'delete', table, id }], expected);
-  throw new Error(appHelpWords.t('guestDatabase.sampleCompanyDoesNotSupport', { fn }));
+  throw new Error(startupWords.t('guestDatabase.sampleCompanyDoesNotSupport', { fn }));
 }
 
 /** Deterministic local query ordering (no locale/database collation claim). */
@@ -163,7 +163,7 @@ export function queryGuestRows(table: string, expected: object, filters: Readonl
         const compare = typeof actual === 'number' ? actual - (wanted as number) : actual < (wanted as string) ? -1 : actual > (wanted as string) ? 1 : 0;
         return filter.op === '<' ? compare < 0 : filter.op === '<=' ? compare <= 0 : filter.op === '>' ? compare > 0 : compare >= 0;
       }
-      default: throw new Error(appHelpWords.t('guestDatabase.unsupportedSampleFilter', { op: filter.op }));
+      default: throw new Error(startupWords.t('guestDatabase.unsupportedSampleFilter', { op: filter.op }));
     }
   })).filter(row => orders.every(order => value(row, order.field) !== undefined));
   rows.sort((a, b) => {
