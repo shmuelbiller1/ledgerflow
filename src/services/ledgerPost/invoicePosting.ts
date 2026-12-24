@@ -5,8 +5,7 @@ import { roundCents } from '../../lib/cents';
 import { Invoice } from '../../types';
 import { calculateDocumentTax, cashPostedWithDocumentCents, depositAppliedCents } from '../../lib/documentMath';
 import { spreadLabels, TransactionTemplates } from '../../kernel/templates/TransactionTemplates';
-import { INVOICE_COGS_TYPE, planInvoiceCogs } from '../invoiceCogs';
-import { REPOST_COGS_TYPE } from '../../lib/averageCost';
+import { INVOICE_COGS_TYPE, planInvoiceCogs, salesComingBack } from '../invoiceCogs';
 import {
   CONSIGNMENT_COGS_TYPE,
   ensureConsignmentAccruedAccount,
@@ -249,12 +248,7 @@ export async function postInvoiceLedger(
     inventoryAccount: findAccount(accounts, mappings, ['inventory', 'stock', 'inventory asset'], a => resolveAccountRole(a) === 'inventory'),
     cogsAccount,
     items: loadedInventory,
-    comingBack: existingTxs.flatMap(t => {
-      const m = t.metadata as { type?: string; inventoryItemId?: string; quantity?: number; standard?: boolean; itemId?: string; stockValueCents?: number } | undefined;
-      if (m?.type === INVOICE_COGS_TYPE && m.inventoryItemId && !m.standard) return [{ itemId: m.inventoryItemId, quantity: Number(m.quantity) || 0, valueCents: t.totalAmountCents }];
-      // a correction of that cost (repost) is undone with it
-      return m?.type === REPOST_COGS_TYPE && m.itemId ? [{ itemId: m.itemId, quantity: 0, valueCents: -(Number(m.stockValueCents) || 0) }] : [];
-    }),
+    comingBack: salesComingBack(existingTxs),
     dimensionNodes,
     // M-21 step 2: a workspace posting at standard relieves the stock at the item's standard
     postAtStandard: Boolean(currentWs?.standardCosting?.enabled),

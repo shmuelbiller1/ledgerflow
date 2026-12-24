@@ -1,3 +1,6 @@
+import Decimal from 'decimal.js';
+import { roundCents } from './cents';
+
 /**
  * The moving average of an item, in one place. It is kept in millionths of a cent beside the rounded cost (INV-02), and it
  * always says the same as the books: units on hand × average = what the item's moves put into Inventory. So every move that
@@ -20,8 +23,8 @@ export function unitCostMicroCentsOf(item: { unitCostCents?: unknown; unitCostMi
 /** The exact average in cents, with its fraction: only to multiply by units, never to show or store. */
 export const exactUnitCostCents = (item: Parameters<typeof unitCostMicroCentsOf>[0]): number => unitCostMicroCentsOf(item) / MICRO;
 
-/** What this many units are worth at the average, in whole cents (units going out: below zero). */
-export const valueOfUnits = (quantity: number, micro: number): number => Math.sign(quantity) * Math.round((Math.abs(quantity) * micro) / MICRO) || 0;
+/** What this many units are worth at the average, in whole cents (units going out: below zero). Decimal: 1.005 × 100 is 100.5. */
+export const valueOfUnits = (quantity: number, micro: number): number => Math.sign(quantity) * roundCents(new Decimal(Math.abs(quantity)).mul(micro).div(MICRO).toString()) || 0;
 
 /** What an item's stock is worth at its exact average, as the books carry it (nothing below zero on hand). */
 export const stockWorthCents = (item: { quantityAtHand?: unknown; unitCostCents?: unknown; unitCostMicroCents?: unknown }): number =>

@@ -1,7 +1,7 @@
 import { validStandardCost } from '../lib/standardCostSettings';
 import { isConsignorInvoiceLine } from '../lib/consignmentStock';
-import { averageAfter, unitCostMicroCentsOf, valueOfUnits } from '../lib/averageCost';
-import type { ChartAccount, DimensionNode, InventoryItem, Invoice, TransactionLine } from '../types';
+import { averageAfter, REPOST_COGS_TYPE, unitCostMicroCentsOf, valueOfUnits } from '../lib/averageCost';
+import type { ChartAccount, DimensionNode, InventoryItem, Invoice, Transaction, TransactionLine } from '../types';
 
 /** metadata.type of the cost-of-goods-sold entry posted for one invoice line. */
 export const INVOICE_COGS_TYPE = 'invoice-cogs-auto';
@@ -78,6 +78,21 @@ export interface InvoiceCogsInput {
    * of an unchanged sale line keeps its original carrying basis instead of repricing it at the item's
    * current standard — and a line re-pointed at a different item does not inherit that basis */
   originalStandards?: Map<string, { itemId: string; cohorts: Array<{ standardCostCents: number; quantity: number }> }>;
+}
+
+/**
+ * What the invoice sold before it was saved again: each sale at its cost with the corrections of that cost (repost),
+ * which are undone with it. One move per sale, as the server undoes them: a correction on its own says nothing while the
+ * shelf is empty, and the entries come in no particular order.
+ */
+export function salesComingBack(live: readonly Transaction[]): NonNullable<InvoiceCogsInput['comingBack']> {
+  return live.flatMap(sale => {
+    const meta = sale.metadata as { type?: string; inventoryItemId?: string; quantity?: number; standard?: boolean } | undefined;
+    if (meta?.type !== INVOICE_COGS_TYPE || !meta.inventoryItemId || meta.standard) return [];
+    const corrected = live.reduce((sum, t) => (t.metadata?.type === REPOST_COGS_TYPE && t.metadata.correctsTxId === sale.id && t.metadata.itemId === meta.inventoryItemId
+      ? sum + (Number(t.metadata.stockValueCents) || 0) : sum), 0);
+    return [{ itemId: meta.inventoryItemId, quantity: Number(meta.quantity) || 0, valueCents: sale.totalAmountCents - corrected }];
+  });
 }
 
 /**
