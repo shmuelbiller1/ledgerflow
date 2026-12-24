@@ -34,6 +34,7 @@
   "taxManager.ircSec11Compliant": "תואם ל־IRC SEC 11",
   "taxManager.kind": "סוג",
   "taxManager.liabilityMapping": "מיפוי ההתחייבויות",
+  "taxManager.netProfit": "רווח נקי",
   "taxManager.metric": "מדד",
   "taxManager.name": "שם",
   "taxManager.nameTax": "שם המס {name}",

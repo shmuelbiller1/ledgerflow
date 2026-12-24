@@ -167,6 +167,7 @@
   "billingSettings.paymentPastDue": "התשלום באיחור",
   "billingSettings.planOverride": "שינוי מסלול",
   "billingSettings.platformGrant": "גישה שהוענקה על ידי הפלטפורמה",
+  "billingSettings.aMonth": "לחודש",
   "billingSettings.popular": "פופולרי",
   "billingSettings.stripeBillingSeparateFromWorkspace": "החיוב ב־Stripe נפרד מהגישה לסביבת העבודה. הענקת גישה אינה מבטלת מנוי ואינה עוצרת את החיובים שלו; השתמשו ב\"ניהול בפורטל\" כדי לבדוק חשבוניות וסכומים, כולל מס.",
   "billingSettings.subscriptionCouldNotBeVerified": "לא ניתן היה לאמת את המנוי",
