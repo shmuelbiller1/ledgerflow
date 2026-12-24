@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { withEntryOrigin } from '../utils/entryOriginContext';
+import { withEntryOrigin, withRecordedAlone } from '../utils/entryOriginContext';
 import { markTurnDraft, type TurnExecution } from '../services/assistantTurnExecution';
 import { recordOutcome } from '../services/rememberedDecisions';
 import type { Request } from 'express';
@@ -28,7 +28,9 @@ export interface SandboxReviewOptions {
   /** Checked inside the same transaction, before the accepted steps run: turning a switch off or a revocation stops it. */
   guard?: (runner: Runner) => Promise<void>;
   /** E14/E16: the entries say they were recorded through this connection, never that a person approved them. */
-  recording?: Pick<EntryOrigin, 'app' | 'appId' | 'through' | 'switchedOnBy'>;
+  recording?: Pick<EntryOrigin, 'app' | 'appId' | 'through' | 'switchedOnBy'> & { recordedAlone?: boolean };
+  /** Runs in the same transaction only after the selected steps are saved, so bookkeeping such as the day total stays with saved work. */
+  afterAccepted?: (runner: Runner, acceptedIds: readonly string[]) => Promise<void>;
 }
 
 export interface SandboxReview extends Omit<ReviewResponse, 'steps'> {
@@ -301,7 +303,8 @@ async function rebuild(batch: SandboxBatch, actor: ReviewActor, steps: StoredSte
 }
 
 async function applySelection(batch: SandboxBatch, actor: ReviewActor, all: StoredStep[], active: StoredStep[],
-  intent: Extract<SandboxReviewIntent, { kind: 'accept' }>, callbacks: CommandAfterCommit[], recording?: SandboxReviewOptions['recording']): Promise<SandboxReview> {
+  intent: Extract<SandboxReviewIntent, { kind: 'accept' }>, callbacks: CommandAfterCommit[], recording?: SandboxReviewOptions['recording'],
+  afterAccepted?: SandboxReviewOptions['afterAccepted']): Promise<SandboxReview> {
   const id = actor.sandboxId;
   const planned = acceptanceList(all, intent, actor.workspace);
   const selected = planned.selected;
@@ -333,11 +336,13 @@ async function applySelection(batch: SandboxBatch, actor: ReviewActor, all: Stor
         // an accepted draft says so on what it posts: whose draft, and which one. Recorded alone or through the app:
         // the owner's switch is the yes, so it is marked through the connection and never as a person's approval.
         const app = step.preview.submittedApp;
+        const { recordedAlone, ...originRecording } = recording ?? {};
         const origin: Partial<EntryOrigin> = recording
-          ? { via: 'app_record', ...recording, command: command.name, from: { kind: 'draft', id } }
+          ? { via: 'app_record', ...originRecording, command: command.name, from: { kind: 'draft', id } }
           : { via: app ? 'app_draft' : 'flo_draft', ...(app ? { app, ...(step.preview.submittedAppId ? { appId: step.preview.submittedAppId } : {}) } : {}), command: command.name, from: { kind: 'draft', id } };
-        const replay = await withEntryOrigin(origin,
+        const replayStep = () => withEntryOrigin(origin,
           () => replayReviewedStep(actor, db, tx, command, step.input, callbacks));
+        const replay = await (recordedAlone ? withRecordedAlone(replayStep) : replayStep());
         const basis = (preview: typeof replay.preview) => requestPayloadHash([preview.entityId, preview.effectiveDate, preview.ledgerHash, preview.effects,
           // only a command that decides its posting without ledger rows adds anything: every other step's
           // basis is exactly what it was, so stored drafts are not all invalidated by this field
@@ -355,6 +360,7 @@ async function applySelection(batch: SandboxBatch, actor: ReviewActor, all: Stor
   }
   // SBX-2 Part 3: the accepted choices join this workspace's remembered decisions, in the same transaction.
   await recordOutcome(batch.runner, actor.workspaceId, rows.filter(row => accepted.has(row.id)), 'accepted');
+  if (afterAccepted && accepted.size) await afterAccepted(batch.runner, [...accepted]);
   if (accepted.size) await rebuild(batch, actor, rows.filter(row => !accepted.has(row.id)), false);
   const skipped = intent.stepIds ? [] : rows.filter(row => !accepted.has(row.id)).map(row => row.id);
   const final = await stepsOf(batch.runner, id);
@@ -564,7 +570,7 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
       await rebuild(batch, actor, active, false);
       result = response(id, await stepsOf(batch.runner, id), 'review', [], [], { workspace, personId: user.uid, submittedBy: userLabel(user) });
     } else if (intent.kind === 'accept') {
-      result = await applySelection(batch, actor, all, active, intent, callbacks, options?.recording);
+      result = await applySelection(batch, actor, all, active, intent, callbacks, options?.recording, options?.afterAccepted);
     } else {
       const clearsCopy = intent.kind === 'reject' && handoffGuard.isCopy && active.every(step => intent.stepIds?.includes(step.id));
       result = await editDraft(batch, db, actor, all, active, clearsCopy ? { kind: 'reject', revision: intent.revision } : intent, issuedRole !== undefined || assistantClaims(req) !== undefined);

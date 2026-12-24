@@ -16,6 +16,7 @@ import { stepsOf } from '../server/db/pg/sandboxReviewStore';
 import { PARTNER_OPERATION_NAMES } from '../lib/agentPartnerContract';
 import { partnerMayRecordCommand } from '../server/services/partnerRecording';
 import { dayRateSource } from '../server/services/dayRateService';
+import { setMailTransportForTests, type MailMessage } from '../server/services/mailer';
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
 
@@ -266,6 +267,48 @@ describe('Partner recording inside the owner’s limits (PostgreSQL)', { skip: !
     await db.collection('agentGrants').doc(app.id).update({ status: 'revoked', revokedAt: new Date().toISOString() });
     assert.equal((await record(app.token, inside.json.draftId, { revision: inside.json.revision })).status, 401);
     assert.equal((await entries()).length, before);
+  });
+
+  test('P1-2: a payment recorded alone sends no thank-you email; an approved one still sends it', async () => {
+    const app = await connect('thanks-app');
+    const ws = books.USD;
+    assert.equal((await setRecording(app.id, { mode: 'record_alone', enabled: true, askAboveCents: 5000 })).status, 200);
+    await db.collection('workspaces').doc(ws).set({ reminderSettings: { enabled: false, daysAfterDue: [3], thankYou: true } }, { merge: true });
+    await db.collection('customers').doc(`${ws}_c`).update({ email: mail('customer') });
+    const invoiceId = `${ws}_inv_thanks_${tag}`;
+    const invoiceId2 = `${ws}_inv_thanks2_${tag}`;
+    const invoice = (id: string, number: string) => ({
+      id, workspaceId: ws, customerId: `${ws}_c`, customerName: 'Blue Heron Catering', number,
+      amountCents: 5000, amountPaidCents: 0, status: 'sent', currency: 'USD', date: '2026-03-01',
+    });
+    await db.collection('invoices').doc(invoiceId).set(invoice(invoiceId, 'INV-T1'));
+    await db.collection('invoices').doc(invoiceId2).set(invoice(invoiceId2, 'INV-T2'));
+    const sent: MailMessage[] = [];
+    setMailTransportForTests(async message => { sent.push(message); return { delivered: true, provider: 'test', messageId: `m${sent.length}` }; });
+    const payment = (id: string, amountCents: number) => ({ action: 'payment.receive', input: {
+      customerId: `${ws}_c`, amountCents, paymentDate: '2026-03-20', cashAccountId: `${ws}_cash`, offsetAccountId: `${ws}_exp`,
+      allocations: [{ documentType: 'invoice', documentId: id, amountCents }],
+    } });
+    try {
+      const made = await prepare(app.token, [payment(invoiceId, 5000)], 'thanks-alone-0001');
+      assert.equal(made.status, 201, made.text);
+      assert.equal(made.json.recorded, true, made.text);
+      assert.equal(sent.length, 0, 'recording alone sends no thank-you email');
+      const emails = await db.collection('emailEvents').where('workspaceId', '==', ws).get();
+      assert.equal(emails.docs.length, 0);
+
+      // a person’s own approved payment still sends the thank-you email
+      assert.equal((await setRecording(app.id, { mode: 'through_app', enabled: true, askAboveCents: 5000 })).status, 200);
+      const approved = await prepare(app.token, [payment(invoiceId2, 5000)], 'thanks-app-0001');
+      assert.equal(approved.status, 201, approved.text);
+      assert.equal(approved.json.recorded, false, approved.text);
+      const done = await record(app.token, approved.json.draftId, { revision: approved.json.revision });
+      assert.equal(done.status, 200, done.text);
+      assert.equal(sent.length, 1, 'a person’s approved payment still sends the thank-you email');
+      assert.equal(sent[0].to, mail('customer'));
+    } finally {
+      setMailTransportForTests(null);
+    }
   });
 
   test('E16: the same work recorded at the same moment makes one entry, and another connection cannot record it', async () => {

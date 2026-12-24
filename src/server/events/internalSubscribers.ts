@@ -143,7 +143,8 @@ export function recordDomainEventEffectIntents(
     if (paymentId && isPlainRecord(res.payment)) {
       const paymentDoc: DocumentData = { ...res.payment, id: paymentId };
       const remittance = Boolean(inp.sendRemittance || (isPlainRecord(envelope.payload) && envelope.payload.sendRemittance === true));
-      intents.push(...paymentEffectIntents(ws, paymentDoc, { remittance }));
+      const recordedAlone = isPlainRecord(envelope.payload) && envelope.payload.recordedAlone === true;
+      intents.push(...paymentEffectIntents(ws, paymentDoc, { remittance, ...(recordedAlone ? { thankYou: false } : {}) }));
     }
   }
 
@@ -180,8 +181,10 @@ async function handlePaymentSideEffectsEvent(
   const payment = paySnap.data();
   if (!payment || payment.workspaceId !== envelope.workspaceId) return undefined;
   const sendRemittance = isPlainRecord(envelope.payload) && envelope.payload.sendRemittance === true;
+  const recordedAlone = isPlainRecord(envelope.payload) && envelope.payload.recordedAlone === true;
   const actorUid = envelope.actorUid && envelope.actorUid !== 'system' ? envelope.actorUid : undefined;
-  const out = await afterPaymentRecorded(db, { ...payment, id: paymentId }, actorUid, { remittance: sendRemittance });
+  const out = await afterPaymentRecorded(db, { ...payment, id: paymentId }, actorUid,
+    { remittance: sendRemittance, ...(recordedAlone ? { thankYou: false } : {}) });
   return typeof out === 'string' ? out : undefined;
 }
 

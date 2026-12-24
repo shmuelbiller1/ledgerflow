@@ -21,6 +21,8 @@ const limit = (askAboveCents = 5000): RecordingLimit =>
 
 const records = new Map<string, Record<string, unknown>>([
   ['vendors/v1', { workspaceId: 'ws_1' }], ['customers/c1', { workspaceId: 'ws_1' }],
+  ['invoices/inv_gbp', { workspaceId: 'ws_1', currency: 'GBP', exchangeRate: 1.25 }],
+  ['invoices/inv_gbp_norate', { workspaceId: 'ws_1', currency: 'GBP' }],
 ]);
 const db = {
   collection: (name: string) => ({
@@ -198,15 +200,35 @@ describe('recording rules (docs/PLAN.md §21)', () => {
       amountSteps['bill.create']!(7200, { currency: 'JPY', exchangeRate: 0.0064 }), limit(4800), [], { dayRate: dayRate(0.0067) });
     assert.equal(higher.ok, false, 'the higher rate pushes it above the limit');
 
-    // paymentExchangeRate is treated the same way
-    const payWrong = await stepMayRecordAlone(db, 'ws_1', HOME,
-      amountSteps['payment.receive']!(7000, { currency: 'JPY', paymentExchangeRate: 0.0060 }), limit(5000), [], { dayRate: dayRate(0.0067) });
+    // a customer payment takes its currency and rate from the invoice allocation; paymentExchangeRate is checked too
+    const gbpPayment = (amountCents: number, paymentExchangeRate?: number) => step('payment.receive', {
+      customerId: 'c1', amountCents, paymentDate: '2026-03-20',
+      allocations: [{ documentType: 'invoice', documentId: 'inv_gbp', amountCents }],
+      ...(paymentExchangeRate === undefined ? {} : { paymentExchangeRate }),
+    });
+    const payWrong = await stepMayRecordAlone(db, 'ws_1', HOME, gbpPayment(5000, 1.5), limit(5000), [], { dayRate: dayRate(1.25) });
     assert.equal(payWrong.ok, false);
     assert.match(String(payWrong.reason), /5 percent/i);
-    const payInside = await stepMayRecordAlone(db, 'ws_1', HOME,
-      amountSteps['payment.receive']!(7000, { currency: 'JPY', paymentExchangeRate: 0.0067 }), limit(5000), [], { dayRate: dayRate(0.0067) });
+    const payAbove = await stepMayRecordAlone(db, 'ws_1', HOME, gbpPayment(5000, 1.25), limit(5000), [], { dayRate: dayRate(1.25) });
+    assert.equal(payAbove.ok, false, '5000 GBP minor units at 1.25 are 6250 cents, above the 5000 limit');
+    assert.match(String(payAbove.reason), /limit/i);
+    const payInside = await stepMayRecordAlone(db, 'ws_1', HOME, gbpPayment(5000, 1.25), limit(7000), [], { dayRate: dayRate(1.25) });
     assert.equal(payInside.ok, true, payInside.reason);
-    assert.equal(payInside.convertedCents, 4690);
+    assert.equal(payInside.convertedCents, 6250);
+    const invoiceRateOnly = await stepMayRecordAlone(db, 'ws_1', HOME,
+      step('payment.receive', { customerId: 'c1', amountCents: 5000, paymentDate: '2026-03-20',
+        allocations: [{ documentType: 'invoice', documentId: 'inv_gbp', amountCents: 5000 }] }), limit(7000), [], { dayRate: dayRate(1.25) });
+    assert.equal(invoiceRateOnly.ok, true, 'the invoice rate is used when paymentExchangeRate is absent');
+    const missingRate = await stepMayRecordAlone(db, 'ws_1', HOME,
+      step('payment.receive', { customerId: 'c1', amountCents: 5000, paymentDate: '2026-03-20',
+        allocations: [{ documentType: 'invoice', documentId: 'inv_gbp_norate', amountCents: 5000 }] }), limit(7000), [], { dayRate: dayRate(1.25) });
+    assert.equal(missingRate.ok, false, 'a foreign invoice with no rate waits');
+    assert.match(String(missingRate.reason), /exchange rate/i);
+    const unreadable = await stepMayRecordAlone(db, 'ws_1', HOME,
+      step('payment.receive', { customerId: 'c1', amountCents: 5000, paymentDate: '2026-03-20',
+        allocations: [{ documentType: 'invoice', documentId: 'missing_invoice', amountCents: 5000 }] }), limit(7000), [], { dayRate: dayRate(1.25) });
+    assert.equal(unreadable.ok, false, 'an unreadable invoice allocation waits');
+    assert.match(String(unreadable.reason), /currency/i);
   });
 
   test('groups are read from the connection; the day limit is kept as an optional whole limit', async () => {

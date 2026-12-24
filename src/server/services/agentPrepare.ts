@@ -31,6 +31,7 @@ import { canonicalJson, chooseProposalSandbox, parseIdempotencyKey, requirePartn
 import { cutLongNumbers } from './partnerRecordView';
 import { tellWaiting } from './agentWaiting';
 import { isSensitiveKey } from './sandboxTools';
+import { recordingGroupOf } from '../../lib/recordingRules';
 import type { PartnerDraftStep, PartnerDraftView, PartnerStatusView, PartnerWorkKind } from '../../lib/agentPartnerContract';
 
 /** Every area an outside assistant may prepare, and the kind of work it is. An area that is not here is not for it. */
@@ -232,6 +233,7 @@ async function recordPreparedSteps(db: Firestore, context: AgentGrantContext, li
   let accepted = 0;
   for (const chunk of chunks) {
     const chunkCents = chunk.reduce((sum, id) => sum + (converted.get(id) ?? 0), 0);
+    let dailyBase: { fresh: AgentGrantRecord; spent: number; day: string } | undefined;
     const guard = async (runner: Runner) => {
       const { rows } = await runner.query<{ data: AgentGrantRecord }>(`select data from ${db.tableSource('agentGrants')} where id = $1 for update`, [live.id]);
       const fresh = rows[0]?.data;
@@ -244,21 +246,33 @@ async function recordPreparedSteps(db: Firestore, context: AgentGrantContext, li
         || current.askAbovePerDayCents !== limit.askAbovePerDayCents || !fresh.operations.includes('drafts.prepare') || !fresh.operations.includes('drafts.record')) {
         throw new AgentGrantRefused('The owner turned recording off or changed its limit', 409, 'RECORDING_NOT_ENABLED');
       }
+      const freshGroups = partnerRecordingGroups(fresh);
+      for (const id of chunk) {
+        const group = recordingGroupOf(review.steps.find(step => step.id === id)?.command ?? '');
+        if (group && !freshGroups.includes(group)) {
+          throw new AgentGrantRefused('This group of work waits for a person', 409, 'OUTSIDE_LIMITS');
+        }
+      }
       const day = recordingDay(now);
       const spent = recordedTodayCents(fresh, now);
       if (current.askAbovePerDayCents && spent + chunkCents > current.askAbovePerDayCents) {
         throw new AgentGrantRefused('This work is above the owner’s daily limit. It waits as a draft for a person.', 409, 'OUTSIDE_LIMITS');
       }
-      if (chunkCents > 0) {
-        const next: AgentGrantRecord = { ...fresh, recordingDaily: { day, acceptedCents: spent + chunkCents } };
-        await runner.query(`update ${db.tableSource('agentGrants')} set data = $2::jsonb where id = $1`, [fresh.id, JSON.stringify(next)]);
-      }
+      dailyBase = { fresh, spent, day };
+    };
+    const afterAccepted = async (runner: Runner, acceptedIds: readonly string[]) => {
+      if (!dailyBase) return;
+      const cents = acceptedIds.reduce((sum, id) => sum + (converted.get(id) ?? 0), 0);
+      if (cents <= 0) return;
+      const next: AgentGrantRecord = { ...dailyBase.fresh, recordingDaily: { day: dailyBase.day, acceptedCents: dailyBase.spent + cents } };
+      await runner.query(`update ${db.tableSource('agentGrants')} set data = $2::jsonb where id = $1`, [dailyBase.fresh.id, JSON.stringify(next)]);
     };
     const done = await reviewSandbox(personReq, { workspaceId: context.workspaceId, sandboxId: draft.sandboxId },
       { kind: 'accept', stepIds: chunk, revision: review.revision,
         ...(chunk.some(id => stateOf(id) === 'needs-recheck') ? { confirmRechecked: chunk.filter(id => stateOf(id) === 'needs-recheck') } : {}),
         ...(chunk.length === 1 && riskOf(chunk[0]!) === 'high' ? { confirmHighRisk: chunk[0]! } : {}) }, db, undefined,
-      { guard, recording: { app: live.clientName, appId: live.id, through: live.clientName, switchedOnBy: limit.byUid } });
+      { guard, afterAccepted, recording: { app: live.clientName, appId: live.id, through: live.clientName, switchedOnBy: limit.byUid,
+        ...(mode === 'record_alone' ? { recordedAlone: true } : {}) } });
     if (done.outcome === 'review-changed') {
       throw new AgentGrantRefused('The prepared work changed since it was shown. Show it again before recording.', 409, 'DRAFT_CHANGED');
     }

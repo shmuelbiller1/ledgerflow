@@ -37,7 +37,7 @@ export function partnerRecordingLimit(grant: AgentGrantRecord, mode: PartnerReco
 
 /** The groups this connection may record; missing means the default everyday groups. */
 export function partnerRecordingGroups(grant: AgentGrantRecord): readonly RecordingGroup[] {
-  return grant.recordingGroups?.length ? grant.recordingGroups : DEFAULT_RECORDING_GROUPS;
+  return grant.recordingGroups !== undefined ? grant.recordingGroups : DEFAULT_RECORDING_GROUPS;
 }
 
 export function recordingDay(now: number): string {
@@ -100,10 +100,10 @@ export async function partnerChartAccounts(db: Firestore, workspaceId: string): 
 
 export interface RecordableAnswer { ok: boolean; reason?: string; convertedCents?: number }
 
-interface StepMoneyFacts { amountCents?: number; currency: string; rate?: number; date?: string }
+interface StepMoneyFacts { amountCents?: number; currency: string; rate?: number; paymentRate?: number; date?: string; problem?: string }
 
 /** Amount, currency, exchange rate and date of a prepared step, read from the same input the app sent. */
-function stepMoneyFacts(step: StoredStep, home: string, accounts: readonly PlanAccount[]): StepMoneyFacts {
+async function stepMoneyFacts(db: Firestore, workspaceId: string, step: StoredStep, home: string, accounts: readonly PlanAccount[]): Promise<StepMoneyFacts> {
   const wrapper = asObject(step.input) ?? {};
   const docKey = step.command === 'bill.create' ? 'bill'
     : step.command === 'invoice.create' || step.command === 'estimate.convert' ? 'invoice'
@@ -112,8 +112,41 @@ function stepMoneyFacts(step: StoredStep, home: string, accounts: readonly PlanA
   const doc = docKey ? asObject(wrapper[docKey]) : step.command === 'estimate.save' ? wrapper : undefined;
   const transaction = asObject(wrapper.transaction);
   let currency = text(doc?.currency) || text(transaction?.currency) || text(wrapper.currency) || home;
-  const rawRate = doc?.exchangeRate ?? transaction?.exchangeRate ?? wrapper.exchangeRate ?? wrapper.paymentExchangeRate;
-  const rate = typeof rawRate === 'number' && Number.isFinite(rawRate) && rawRate > 0 ? rawRate : undefined;
+  const rawRate = doc?.exchangeRate ?? transaction?.exchangeRate ?? wrapper.exchangeRate;
+  const validRate = (value: unknown): number | undefined => typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined;
+  let rate = validRate(rawRate);
+  let paymentRate: number | undefined;
+  let problem: string | undefined;
+  // A customer payment has no currency of its own: it is in the currency and at the rate of the invoices it pays.
+  if (step.command === 'payment.receive') {
+    paymentRate = validRate(wrapper.paymentExchangeRate);
+    const allocations = Array.isArray(wrapper.allocations) ? wrapper.allocations : [];
+    const invoiceAllocations = allocations.filter(row => text(asObject(row)?.documentType) === 'invoice');
+    if (invoiceAllocations.length > 0) {
+      let allocationCurrency: string | undefined;
+      let allocationRate: number | undefined;
+      for (const allocation of invoiceAllocations) {
+        const documentId = text(asObject(allocation)?.documentId);
+        const invoice = documentId ? (await db.collection('invoices').doc(documentId).get()).data() : undefined;
+        if (!documentId || !invoice || invoice.workspaceId !== workspaceId) {
+          problem = 'The currency of the invoice being paid could not be read, so it waits for a person';
+          break;
+        }
+        const docCurrency = text(invoice.currency) || home;
+        const docRate = validRate(invoice.exchangeRate);
+        if (allocationCurrency !== undefined && (docCurrency !== allocationCurrency || docRate !== allocationRate)) {
+          problem = 'One payment can only pay invoices in the same currency and rate, so it waits for a person';
+          break;
+        }
+        allocationCurrency = docCurrency;
+        allocationRate = docRate;
+      }
+      if (!problem) {
+        currency = allocationCurrency || home;
+        rate = allocationRate;
+      }
+    }
+  }
   const date = isoDate(doc?.date) || isoDate(transaction?.date) || isoDate(wrapper.date) || isoDate(wrapper.paymentDate) || isoDate(step.preview.effectiveDate);
   let amount: number | undefined;
   const positive = (value: unknown): number | undefined => typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.round(value) : undefined;
@@ -133,7 +166,8 @@ function stepMoneyFacts(step: StoredStep, home: string, accounts: readonly PlanA
       currency = row.currency;
     }
   }
-  return { ...(amount === undefined ? {} : { amountCents: amount }), currency, ...(rate === undefined ? {} : { rate }), ...(date ? { date } : {}) };
+  return { ...(amount === undefined ? {} : { amountCents: amount }), currency, ...(rate === undefined ? {} : { rate }),
+    ...(paymentRate === undefined ? {} : { paymentRate }), ...(date ? { date } : {}), ...(problem ? { problem } : {}) };
 }
 
 export type DayRateLookup = (currency: string, home: string, date: string) => Promise<number | undefined>;
@@ -158,7 +192,8 @@ export async function stepMayRecordAlone(db: Firestore, workspaceId: string, hom
     if (await partyIsNew(db, workspaceId, step)) return { ok: false, reason: 'A new customer or vendor always waits for a person' };
     return { ok: true, convertedCents: 0 };
   }
-  const facts = stepMoneyFacts(step, home, accounts);
+  const facts = await stepMoneyFacts(db, workspaceId, step, home, accounts);
+  if (facts.problem) return { ok: false, reason: facts.problem };
   if (!facts.amountCents) return { ok: false, reason: 'No amount was found for this work, so it waits for a person' };
   let convertedCents = facts.amountCents;
   if (facts.currency && facts.currency !== home) {
@@ -170,10 +205,11 @@ export async function stepMayRecordAlone(db: Firestore, workspaceId: string, hom
     if (!dayRate || !Number.isFinite(dayRate) || dayRate <= 0) {
       return { ok: false, reason: 'No exchange rate to compare with was found for that day, so it waits for a person' };
     }
-    if (Math.abs(facts.rate - dayRate) / dayRate > 0.05) {
+    const rates = [facts.rate, ...(facts.paymentRate === undefined ? [] : [facts.paymentRate])];
+    if (rates.some(rate => Math.abs(rate - dayRate) / dayRate > 0.05)) {
       return { ok: false, reason: 'The exchange rate is more than 5 percent from that day’s rate, so it waits for a person' };
     }
-    convertedCents = convertMinorUnits(facts.amountCents, Math.max(facts.rate, dayRate), facts.currency, home);
+    convertedCents = convertMinorUnits(facts.amountCents, Math.max(...rates, dayRate), facts.currency, home);
   }
   if (convertedCents > limit.askAboveCents) return { ok: false, reason: 'Above the owner’s limit' };
   if (await partyIsNew(db, workspaceId, step)) return { ok: false, reason: 'A new customer or vendor always waits for a person' };
