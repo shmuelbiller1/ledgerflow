@@ -87,7 +87,7 @@ export function naming(files, tests, readText) {
 }
 
 const env = { ...process.env, NODE_ENV: 'test', ENCRYPTION_SECRET: 'test-ledgerflow-encr-secret-32ch', SYSTEM_SALT: 'test-ledgerflow-salt-32b-deterministic' };
-const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 1 << 26 });
+const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 1 << 26 }); // NOSONAR: S4036 — a tool run by hand with the developer's own PATH, as code-atlas.mjs
 const lines = text => text.split('\0').filter(Boolean);
 const run = (command, args) => new Promise(done => {
   let out = '', err = '';
