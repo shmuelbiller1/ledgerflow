@@ -48,7 +48,7 @@ function minorUnits(currency: string | null): string {
   const how = digits === 0 ? 'There is nothing to divide' : `${digits} digits after the point, so divide by ${10 ** digits}`;
   // HARD-3: reports name their amounts "total", "balance" or "netIncome": a rule about "Cents" fields alone let them
   // be read as normal money, a hundred times too big
-  return `- An amount in a field ending in "Major" is already normal money: use it as it is and never divide it. Every other amount in a tool result, whatever its field is called ("total", "balance", "netIncome", "…Cents"), is stored in the currency's minor units (${currency ?? 'books currency'}: ${example}). ${how}; \`calculate\` does not convert. A record with its own currency uses that currency's minor units. Show the person normal amounts in the record's currency, never minor units.`;
+  return `- An amount in a field ending in "Major" is already normal money: use it as it is and never divide it. Every other amount in a tool result, whatever its field is called ("total", "balance", "netIncome", "…Cents"), is stored in the currency's minor units (${currency ?? 'books currency'}: ${example}). ${how}; \`calculate\` does not convert. A record with its own currency uses that currency's minor units. The same amount in the books' currency is under \`inBooksCurrency\`: say each with its own currency. Show the person normal amounts in the record's currency, never minor units.`;
 }
 
 export function assistantFacts(input: AssistantFactsInput): string {

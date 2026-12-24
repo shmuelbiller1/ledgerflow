@@ -9,7 +9,7 @@ import { checkFigures } from '../lib/figureCheck';
 import { LIVE_REPORTS, liveReadAllowed } from '../server/services/agentOperations';
 import { amountUnits, shapeAgentToolResult, withNormalAmounts } from '../server/services/assistantFieldPolicy';
 import type { ModelClient } from '../server/services/assistantTurn';
-import { searchRecords } from '../server/services/sandboxTools';
+import { getRecord, listRecords, searchRecords } from '../server/services/sandboxTools';
 import { cleanupHost, startAssistantFixture, type AssistantFixture } from './helpers/assistantTurnHarness';
 
 const SECRET = 'SECRET-DO-NOT-SHOW';
@@ -161,6 +161,33 @@ describe('Reports through the real chat', { skip: !process.env.LF_TEST_DATABASE_
     }
     assert.deepEqual(await one.fingerprint(), before);
     await workspace(one).update({ roles: { [one.teammate]: 'bookkeeper' } });
+  });
+
+  test('an entry in yen is shown in yen, and what the books keep of it in dollars', async () => {
+    const at = (name: string) => `${one.workspaceId}-${name}`;
+    const entry = (name: string, currency: string, total: number, lines: Array<Record<string, unknown>>, exchangeRate?: number) => one.live.doc(`transactions/${at(name)}`).create({ id: at(name), workspaceId: one.workspaceId, date: '2025-09-03',
+      type: 'journal', status: 'posted', description: name, reference: name, currency, totalAmountCents: total, ...(exchangeRate ? { exchangeRate } : {}), lines, createdAt: '2025-09-03T00:00:00.000Z' });
+    const pair = (amount: number, base?: number, rate?: number) => [1, -1].map(sign => ({ accountId: sign > 0 ? one.salesId : one.bankId, amountCents: sign * amount, ...(base === undefined ? {} : { baseAmountCents: sign * base }), ...(rate ? { exchangeRate: rate } : {}) }));
+    // 20,000 yen at 0.0065 is 130.00 dollars, and the stored total is those dollars
+    await entry('hotel', 'JPY', 13_000, pair(20_000, 13_000), 0.0065);
+    await entry('office', 'USD', 4_500, pair(4_500));
+    await entry('mixed', 'EUR', 11_000, [{ accountId: one.salesId, amountCents: 10_000, baseAmountCents: 11_000, exchangeRate: 1.1 }, { accountId: one.bankId, amountCents: -10_000, baseAmountCents: -11_000, exchangeRate: 1.2 }], 1.1);
+    await entry('kept', 'EUR', 11_000, pair(11_000, 11_000), 1.1);
+    const hotel = { currency: 'JPY', totalAmountCents: 20_000, totalAmountMajor: 20_000, inBooksCurrency: { currency: 'USD', totalAmountCents: 13_000, totalAmountMajor: 130 } };
+    const money = (record: Record<string, unknown>) => { const r = withNormalAmounts(record, 'USD') as Record<string, unknown>; return Object.fromEntries(Object.entries(r).filter(([k]) => /currency|total/i.test(k))); };
+    const get = async (name: string) => money((await getRecord(one.live, one.workspaceId, { collection: 'transactions', id: at(name) }, 'live-assistant')).record);
+    assert.deepEqual(await get('hotel'), hotel);
+    assert.deepEqual(await get('office'), { currency: 'USD', totalAmountCents: 4_500, totalAmountMajor: 45 });
+    // no single amount of its own: only what the books keep
+    for (const name of ['mixed', 'kept']) assert.deepEqual(await get(name), { currency: 'EUR', inBooksCurrency: { currency: 'USD', totalAmountCents: 11_000, totalAmountMajor: 110 } }, name);
+    // the amount asked for by itself keeps its currency, in a list and in a search
+    const listed = await listRecords(one.live, one.workspaceId, { collection: 'transactions', where: [{ field: 'id', op: '==', value: at('hotel') }], fields: ['totalAmountCents'] }, 'live-assistant');
+    assert.deepEqual(listed.records.map(money), [hotel]);
+    const found = await searchRecords(one.live, one.workspaceId, { collections: ['transactions'], text: at('hotel') }, 'live-assistant');
+    assert.deepEqual(found.matches.map(m => money(m.record)), [hotel]);
+    // and the check of amounts tells the right answers from the wrong ones
+    const seen = [withNormalAmounts(listed, 'USD')], wrong = (answer: string) => checkFigures(answer, seen, '', 'USD').untraced.length;
+    assert.deepEqual([wrong('JPY 20,000'), wrong('$130.00'), wrong('JPY 13,000'), wrong('$20,000.00')], [0, 0, 1, 1]);
   });
 
   test('a search for two names finds both; one shared word finds nobody', async () => {

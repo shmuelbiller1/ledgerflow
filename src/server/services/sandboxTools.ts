@@ -3,7 +3,8 @@ import { trimmedNonempty, integer, id200, z } from '../../lib/validation';
 import { evaluateAmountExpression } from '../../lib/amountExpression';
 import { currencyDigits, minorToMajor } from '../../lib/currencyMinorUnits';
 import { answerCents, readQuestion, type AskReading } from '../../lib/askBooks';
-import type { ChartAccount, DimensionDefinition, DimensionNode, TransactionLine } from '../../types';
+import { entryCurrencyTotal } from '../../lib/txFilters';
+import type { ChartAccount, DimensionDefinition, DimensionNode, Transaction, TransactionLine } from '../../types';
 import { FieldPath, type Firestore, type Query } from '../db/firestore';
 import { parseFields, pickFields } from '../http/sparseFields';
 import { CommandRefusal } from '../utils/commandExecutor';
@@ -194,6 +195,29 @@ function shownRecord(record: Record<string, unknown>, collection: string, policy
   if (policy === 'sandbox') return sandboxRecord(record, collection);
   return cutTypedText(collection === 'bankLines' ? applyFieldPolicy(record, BANK_LINE_POLICY) : sandboxRecord(record, collection));
 }
+/**
+ * What the live assistant is shown, with every amount beside the currency it is in. A picked amount keeps its record's
+ * currency. The stored total of a ledger entry in a foreign currency is in the books' currency, not the entry's (20,000 yen
+ * is kept as 13000 cents): the entry's own amount goes beside its currency, the stored total under `inBooksCurrency`.
+ */
+async function withOwnCurrency(db: Firestore, workspaceId: string, collection: string, rows: Array<{ raw: Record<string, unknown>; shown: Record<string, unknown> }>): Promise<Array<Record<string, unknown>>> {
+  let books: Promise<string | null> | undefined;
+  const booksCurrency = () => (books ??= db.collection('workspaces').doc(workspaceId).get().then(doc => { const code = doc.data()?.currency; return typeof code === 'string' && code ? code.toUpperCase() : null; }));
+  return Promise.all(rows.map(async ({ raw, shown }) => {
+    if (typeof raw.currency !== 'string' || !raw.currency || !Object.keys(shown).some(key => key.endsWith('Cents'))) return shown;
+    const out: Record<string, unknown> = { ...shown, currency: raw.currency };
+    const lines = Array.isArray(raw.lines) ? raw.lines as TransactionLine[] : [];
+    if (!LINE_DETAIL_COLLECTIONS.has(collection) || !lines.length || shown.totalAmountCents === undefined) return out;
+    const home = await booksCurrency();
+    if (home === raw.currency.toUpperCase()) return out;
+    delete out.totalAmountCents;
+    // lines at different rates, or already kept in the books' currency, do not add up to an amount of the entry's own
+    const own = lines.every(l => (l.exchangeRate ?? raw.exchangeRate ?? 1) === (raw.exchangeRate ?? lines[0].exchangeRate ?? 1)) && !lines.every(l => l.baseAmountCents === l.amountCents);
+    if (own) out.totalAmountCents = entryCurrencyTotal(raw as unknown as Transaction, home ?? '');
+    if (home) out.inBooksCurrency = { currency: home, totalAmountCents: shown.totalAmountCents };
+    return out;
+  }));
+}
 function partnerField(field: string, collection: string) {
   if (isTypedText(field)) refuse('That field cannot be filtered or sorted on; search for words in it instead');
   if (collection === 'bankLines' ? !isReadablePath(field, BANK_LINE_POLICY) : false) refuse('That field is not readable');
@@ -348,7 +372,7 @@ export async function listRecords(db: Firestore, workspaceId: string, raw: unkno
     });
     const page = rows.slice(0, input.limit);
     const fields = parseFields(input.fields?.join(','));
-    return { collection: input.collection, records: pickFields(page.map(row => liveRecord(row, input.collection)), fields), nextCursor: null, ...(input.count ? { total: rows.length } : {}) };
+    return { collection: input.collection, records: await withOwnCurrency(db, workspaceId, input.collection, pickFields(page.map(row => liveRecord(row, input.collection)), fields).map((shown, i) => ({ raw: page[i], shown }))), nextCursor: null, ...(input.count ? { total: rows.length } : {}) };
   }
   const orderField = input.orderBy?.field ?? 'id';
   const direction = input.orderBy?.direction ?? 'asc';
@@ -368,7 +392,9 @@ export async function listRecords(db: Firestore, workspaceId: string, raw: unkno
   const nextCursor = snap.docs.length > input.limit && last
     ? encodeCursor(orderField === 'id' ? [last.id] : [cursorValue, last.id]) : null;
   const fields = parseFields(input.fields?.join(','));
-  return { collection: input.collection, records: pickFields(rows.map(row => shownRecord(row, input.collection, policy)), fields), nextCursor, ...(total !== undefined ? { total } : {}) };
+  const picked = pickFields(rows.map(row => shownRecord(row, input.collection, policy)), fields);
+  const records = policy === 'live-assistant' ? await withOwnCurrency(db, workspaceId, input.collection, picked.map((shown, i) => ({ raw: rows[i], shown }))) : picked;
+  return { collection: input.collection, records, nextCursor, ...(total !== undefined ? { total } : {}) };
 }
 
 export async function getRecord(db: Firestore, workspaceId: string, raw: unknown, policy: ReadPolicy = 'sandbox', worldScope?: string) {
@@ -378,7 +404,8 @@ export async function getRecord(db: Firestore, workspaceId: string, raw: unknown
   const doc = await db.collection(input.collection).doc(input.id).get();
   const data = doc.data();
   if (!doc.exists || data?.workspaceId !== workspaceId || (policy === 'live-assistant' && worldScope && !hasExplicitWorld(data, worldScope, input.collection))) refuse('No such record in these books', 404, 'NOT_FOUND');
-  return { collection: input.collection, record: shownRecord({ ...data, id: doc.id }, input.collection, policy) };
+  const record = shownRecord({ ...data, id: doc.id }, input.collection, policy);
+  return { collection: input.collection, record: policy === 'live-assistant' ? (await withOwnCurrency(db, workspaceId, input.collection, [{ raw: data!, shown: record }]))[0] : record };
 }
 
 const norm = (s: unknown) => (typeof s === 'string' ? s.normalize('NFC').toLocaleLowerCase() : typeof s === 'number' ? String(s) : '');
@@ -388,6 +415,9 @@ export async function searchRecords(db: Firestore, workspaceId: string, raw: unk
   if (policy === 'live-assistant') input.collections.forEach(liveCollection);
   const needle = norm(input.text);
   const matches: Array<{ collection: string; id: string; matched: string; record: Record<string, unknown> }> = [];
+  const raws = new Map<string, Record<string, unknown>>();
+  const finish = (list: typeof matches) => policy !== 'live-assistant' ? Promise.resolve(list) : Promise.all(list.map(async m =>
+    ({ ...m, record: (await withOwnCurrency(db, workspaceId, m.collection, [{ raw: raws.get(`${m.collection}/${m.id}`)!, shown: m.record }]))[0] })));
   // "Operating Checking Reserve Savings" names two accounts: with nothing for the whole text, records that hold at least two
   // of its words and half of them. One shared word ("Client") would answer a name that is not here with somebody else.
   const words = [...new Set(needle.split(/\s+/).filter(word => word.length > 2))];
@@ -403,6 +433,7 @@ export async function searchRecords(db: Firestore, workspaceId: string, raw: unk
       const data = doc.data() as Record<string, unknown>;
       if (policy === 'live-assistant' && worldScope && !hasExplicitWorld(data, worldScope, collection)) continue;
       const shown = policy === 'partner' ? shownRecord({ ...data, id: doc.id }, collection, policy) : data;
+      if (policy === 'live-assistant') raws.set(`${collection}/${doc.id}`, data);
       const field = searchFields.find(name => norm(shown[name]).includes(needle)) ?? (doc.id.toLowerCase().includes(needle) ? 'id' : undefined);
       const found = (matched: string) => ({ collection, id: doc.id, matched, record: policy === 'partner' ? shown : shownRecord({ ...data, id: doc.id }, collection, policy) });
       if (!field) {
@@ -416,9 +447,9 @@ export async function searchRecords(db: Firestore, workspaceId: string, raw: unk
     }
   }
   if (!matches.length && some.length) {
-    return { text: input.text, matches: some.sort((a, b) => b.hits - a.hits).slice(0, input.limit).map(s => s.match), onlySomeWordsMatched: true, scannedPerCollection: SEARCH_SCAN };
+    return { text: input.text, matches: await finish(some.sort((a, b) => b.hits - a.hits).slice(0, input.limit).map(s => s.match)), onlySomeWordsMatched: true, scannedPerCollection: SEARCH_SCAN };
   }
-  return { text: input.text, matches, scannedPerCollection: SEARCH_SCAN };
+  return { text: input.text, matches: await finish(matches), scannedPerCollection: SEARCH_SCAN };
 }
 
 function calculateOne(expression: string, currency?: string) {
