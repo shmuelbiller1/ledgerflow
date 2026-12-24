@@ -72,6 +72,29 @@ describe('entries a record outside the ledger follows', { skip: !process.env.LF_
     assert.equal(twice.status, 400, JSON.stringify(twice.body));
   });
 
+  test('an entry typed in by hand that calls itself a refund opens no credit', ENOUGH, async () => {
+    const id = `${c.id}_CN-2`;
+    await c.run('document.post', { action: 'create', collection: 'creditNotes', docId: id, data: { number: 'CN-2', customerId: await c.idOf('customers', 'Birchway'), customerName: 'Birchway', date: '2026-11-04', status: 'open', currency: 'USD', amountCents: 80_00, remainingCents: 80_00 } });
+    await c.run('payment.creditrefund', { kind: 'customer', creditId: id, amountCents: 80_00, cashAccountId: c.account('1010'), date: '2026-11-05' });
+    await c.run('journal.create', { transaction: { id: `${c.id}_fake`, workspaceId: c.id, date: '2026-11-06', description: 'Not a refund', currency: 'USD', status: 'completed', type: 'actual',
+      metadata: { type: 'credit-refund', refundOfCreditId: id, creditKind: 'customer', documentAmountCents: 80_00 },
+      lines: [{ accountId: receivable, amountCents: 1 }, { accountId: c.account('1010'), amountCents: -1 }] } });
+    const fake = (await c.rows('transactions')).find(t => t.description === 'Not a refund')!;
+    const answer = await c.refused('journal.reverse', { id: fake.id });
+    assert.equal(answer.status, 409, JSON.stringify(answer.body));
+    assert.equal((await find('creditNotes', id)).remainingCents, 0, 'it was paid back once');
+  });
+
+  test('a supplier\'s refund is undone the same way', ENOUGH, async () => {
+    await c.importRows('vendors', [{ name: 'Oakhand' }]);
+    const id = `${c.id}_VC-1`;
+    await c.run('document.post', { action: 'create', collection: 'vendorCredits', docId: id, data: { number: 'VC-1', vendorId: await c.idOf('vendors', 'Oakhand'), vendorName: 'Oakhand', date: '2026-11-04', status: 'open', currency: 'USD', amountCents: 70_00, remainingCents: 70_00 } });
+    const { transactionId } = await c.run('payment.creditrefund', { kind: 'vendor', creditId: id, amountCents: 30_00, cashAccountId: c.account('1010'), date: '2026-11-05' });
+    await c.run('journal.reverse', { id: transactionId, reversalDate: '2026-11-06' });
+    const credit = await find('vendorCredits', id);
+    assert.deepEqual([credit.status, credit.remainingCents, credit.refundedCents, credit.refundTransactionIds], ['open', 70_00, 0, []]);
+  });
+
   test('a currency revaluation moves the account each invoice stands on, and is undone as one', ENOUGH, async () => {
     const today = new Date().toISOString().slice(0, 10);
     await c.addAccount('1900', 'Export customers receivable', 'asset', 'Receivables');
