@@ -492,7 +492,7 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 - [ ] CE-03 Securities + prices
 - [ ] CE-04 Trades with cost basis
 - [ ] CE-05 Market data importer
-- [ ] CE-06 Rejected-transfer detection
+- [x] CE-06 Rejected-transfer detection — fixed in #1823 (6ac0e93ba): "Returned by the bank" on a payment and on the bank page
 - [P] CE-07 Impersonation session — 22 Dec check (AI #1): parked, same item as P-04
 - [ ] CE-08 Invite codes
 - [~] CE-09 Competitor import — **10 Oct (Claude)**: the customer, vendor, item and chart of accounts imports now map Xero's and Wave's own exports by themselves (Xero's ContactName, EmailAddress, ItemCode, SalesUnitPrice…; Wave's and Xero's account types such as "Expected Payments from Customers", "Customer Prepayments", "Sales Taxes", "Business Owner Contribution", "Prepayment", "Depreciation"), as they already did QuickBooks' (`src/lib/recordImport.ts`; tests `record-import.test.ts`). **Open:** importing their invoices, bills and opening balances.
@@ -512,7 +512,7 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 - [ ] CG-11 Sales channel
 - [x] CG-12 Stock location — 22 Dec check (AI #1): built as W-01: stock per location and moves between locations (7ba94d7c, 7 Oct)
 - [P] CG-13 Workflow engine — 22 Dec check (AI #1): parked, agreed not to build (FOR_YOU, 22 Oct)
-- [ ] CG-14 Locking module
+- [x] CG-14 Locking module — 25 Dec check (AI #1): built before: months are closed, reopened, some of its days unlocked with a reason and locked again (`src/server/commands/periods.ts`), and every posting asks `src/lib/periodLock.ts`
 - [ ] CG-15 Translation module — *(corrected 21 Dec, AI #1)* not done: ~70 % of Hebrew text is still written inside 1,429 source files and only `en`/`he` are possible. Owner's plan (21 Dec): one table, one column per language — [`docs/design/I18N-ONE-TABLE.md`](design/I18N-ONE-TABLE.md); work items I18N-1…I18N-9 in `docs/coordination/AI-3.md` and `AI-17.md`.
 
 # SECTION DA — CONNECTED WORKFLOWS (owner's roadmap, 7 Oct; `docs/ROADMAP.md`)
