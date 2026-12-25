@@ -73,11 +73,11 @@ test('the sign-up form will not submit until the box is ticked', async ({ page }
   await page.getByRole('button', { name: 'Switch to Sign up' }).click();
   await page.getByLabel('Email address').fill('new@example.test');
   await page.getByLabel('Password').fill('blue-harbor-41-lantern');
-  await page.getByRole('button', { name: 'Submit Registration' }).click();
+  await page.getByRole('button', { name: 'Sign up with Email' }).click();
   await expect(page.getByRole('alert')).toContainText('Terms of Service and Privacy Policy');
   expect(signups).toHaveLength(0);
   await page.getByRole('checkbox', { name: /I have read and agree to the/ }).check();
-  await page.getByRole('button', { name: 'Submit Registration' }).click();
+  await page.getByRole('button', { name: 'Sign up with Email' }).click();
   await expect.poll(() => signups.length).toBe(1);
   expect((signups[0] as { data?: { policyAcceptance?: { version?: string } } }).data?.policyAcceptance?.version).toBe(POLICY_VERSION);
 });

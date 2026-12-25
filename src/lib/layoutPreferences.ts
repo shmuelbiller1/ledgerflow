@@ -24,7 +24,7 @@ const LAYOUT_PREFIXES = [
   '["lf_report_order_v1"',
   '["lf_report_periods_v1"',
 ] as const;
-const LAYOUT_KEYS = ['lf_speed_dials', 'ledgerflow_speed_dial_tools'] as const;
+const LAYOUT_KEYS = ['lf_speed_dials', 'ledgerflow_speed_dial_tools', 'lf_flo_launcher_v1'] as const;
 /** "My usual currency" (personalCurrency.ts): copied to the profile like the setup, but kept by a layout reset. */
 export const PERSONAL_CURRENCY_PREFIX = 'lf_currency_default_v1:';
 /** Pages a person put together (ownPages.ts): theirs, so a layout reset leaves them. */

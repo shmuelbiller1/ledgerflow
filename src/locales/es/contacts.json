@@ -288,5 +288,6 @@
   "openingDocumentsDialog.chooseDateOrder": "Elige y las líneas aparecerán abajo",
   "openingDocumentsDialog.monthFirst": "Primero el mes (12/31/2026)",
   "openingDocumentsDialog.dayFirst": "Primero el día (31/12/2026)",
-  "openingDocumentsDialog.creditsLeftOut": "Líneas con saldo a favor omitidas: {count}. Introdúcelas como notas de crédito o los totales diferirán en ese importe."
+  "openingDocumentsDialog.creditsLeftOut": "Líneas con saldo a favor omitidas: {count}. Introdúcelas como notas de crédito o los totales diferirán en ese importe.",
+  "partyDetailView.openStatement": "Abrir extracto de cuenta"
 }

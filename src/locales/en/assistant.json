@@ -446,5 +446,6 @@
   "Then you can say “continue what we did yesterday”. Only you see them, only in these books, for {days} days. Each question may use more AI credits: up to about {tokens} extra tokens.": "Then you can say “continue what we did yesterday”. Only you see them, only in these books, for {days} days. Each question may use more AI credits: up to about {tokens} extra tokens.",
   "Yes, remember": "Yes, remember",
   "No, thanks": "No, thanks",
-  "Flo remembers your conversations from now on. You can turn this off or delete them in Flo settings.": "Flo remembers your conversations from now on. You can turn this off or delete them in Flo settings."
+  "Flo remembers your conversations from now on. You can turn this off or delete them in Flo settings.": "Flo remembers your conversations from now on. You can turn this off or delete them in Flo settings.",
+  "Drag up or down, or use the arrow keys": "Drag up or down, or use the arrow keys"
 }
