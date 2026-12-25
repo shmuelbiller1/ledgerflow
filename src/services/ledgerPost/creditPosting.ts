@@ -1,3 +1,4 @@
+import { roundConverted } from '../../lib/currencyMinorUnits';
 import { isVendorCreditAccount } from '../../lib/creditEdits';
 import { postedControl } from '../../lib/postedControl';
 import { roundCents } from '../../lib/cents';
@@ -92,10 +93,10 @@ export async function postCreditNoteLedger(
   const rawAmount = creditNoteData.amountCents || 0;
   // BM-04: minor units of the document's currency → minor units of the books'
   const rate = documentMinorRate(creditNoteData, workspaceId, context);
-  const amount = roundCents(rawAmount * rate);
+  const amount = roundConverted(rawAmount * rate);
   if (amount <= 0) return;
   // The credited invoice's share of tax comes off tax payable too (L-118)
-  const cnTax = creditNoteData.taxVersion === 2 ? Math.min(amount, roundCents((creditNoteData.taxAmountCents || 0) * rate)) : 0;
+  const cnTax = creditNoteData.taxVersion === 2 ? Math.min(amount, roundConverted((creditNoteData.taxAmountCents || 0) * rate)) : 0;
   const cnTaxAccount = cnTax > 0 ? resolveAccount(
     accounts,
     mappings,
@@ -115,7 +116,7 @@ export async function postCreditNoteLedger(
   const priced = (creditNoteData.returnedGoods || []).filter(g => g.quantity > 0).map(g => {
     const line = invoiced.find(l => l.id === g.invoiceLineId);
     const units = Number(line?.quantity) || 0;
-    return { amountCents: units > 0 ? roundCents((Number(line?.amountCents) || 0) * rate * g.quantity / units) : 0, dimensions: line?.dimensions, account: line?.account };
+    return { amountCents: units > 0 ? roundConverted((Number(line?.amountCents) || 0) * rate * g.quantity / units) : 0, dimensions: line?.dimensions, account: line?.account };
   });
   const goodsCents = Math.min(net, priced.reduce((s, g) => s + g.amountCents, 0));
   const whole = wholeInvoice(ofInvoice.find(t => t.metadata?.type === 'invoice-accrual'), accounts, cnTaxAccount?.id, { net, tax: cnTax }, invoiced);
@@ -269,14 +270,14 @@ export async function postVendorCreditLedger(
   const rawAmount = vendorCreditData.amountCents || 0;
   // BM-04: minor units of the document's currency → minor units of the books'
   const rate = documentMinorRate(vendorCreditData, workspaceId, context);
-  const amount = roundCents(rawAmount * rate);
+  const amount = roundConverted(rawAmount * rate);
   if (amount <= 0) return;
   // The credited bill's share of input tax is no longer reclaimable (L-118). It goes back the way the bill posted it:
   // tax that was part of the bill's cost comes off the cost, not off the tax owed
   // (a bill corrected by a tax adjustment follows today's rule)
   const billEntry = ofBill.some(t => t.metadata?.type === TAX_ADJUSTMENT_TYPE) ? undefined : ofBill.find(t => t.metadata?.type === BILL_ACCRUAL_TYPE);
   const taxApart = billEntry ? (billEntry.lines || []).some(line => isBillTaxLine(line.description)) : purchaseTaxClaimable(currentWs, vendorCreditData);
-  const vcTax = vendorCreditData.taxVersion === 2 && taxApart ? Math.min(amount, roundCents((vendorCreditData.taxAmountCents || 0) * rate)) : 0;
+  const vcTax = vendorCreditData.taxVersion === 2 && taxApart ? Math.min(amount, roundConverted((vendorCreditData.taxAmountCents || 0) * rate)) : 0;
   const vcTaxAccount = vcTax > 0 ? resolveAccount(
     accounts,
     mappings,
@@ -288,7 +289,7 @@ export async function postVendorCreditLedger(
   // BF-07: stock sent back to the vendor comes off Inventory (at the bill line's cost) instead of the
   // expense, and the entry says which units leave stock (the server takes them out)
   const goods = (vendorCreditData.returnedGoods || []).filter(g => g.quantity > 0);
-  const goodsBase = goods.map(g => roundCents(g.valueCents * rate));
+  const goodsBase = goods.map(g => roundConverted(g.valueCents * rate));
   const goodsTotal = goodsBase.reduce((s, c) => s + c, 0);
   if (goodsTotal > amount - vcTax) throw new Error('The goods sent back are worth more than the credit (before tax): raise the credit, or send back fewer');
   const inventoryAccount = goods.length ? findAccount(accounts, mappings, ['inventory', 'stock', 'inventory asset'], a => resolveAccountRole(a) === 'inventory') : null;
@@ -298,9 +299,9 @@ export async function postVendorCreditLedger(
   const standardizing = Boolean(currentWs?.standardCosting?.enabled);
   const itemsById = new Map((context?.inventory || []).map(i => [i.id, i]));
   const carriedValues = goods.map(g => {
-    if (!standardizing) return roundCents(g.valueCents * rate);
+    if (!standardizing) return roundConverted(g.valueCents * rate);
     const standard = validStandardCost(itemsById.get(g.itemId)?.standardCostCents);
-    return standard !== null ? roundCents(g.quantity * standard) : roundCents(g.valueCents * rate);
+    return standard !== null ? roundCents(g.quantity * standard) : roundConverted(g.valueCents * rate);
   });
   const carriedTotal = carriedValues.reduce((s, c) => s + c, 0);
   let varianceAccount: { id: string; name: string } | null = null;

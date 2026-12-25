@@ -138,6 +138,7 @@
     "20261224120000_project_budget_field.sql",
     "20261225010000_vendor_credit_account.sql",
     "20261225020000_label_ids_any_case.sql",
+    "20261225030000_converted_half_away_from_zero.sql",
     "20261225040000_document_number_indexes.sql"
   ],
   "migrations": {
@@ -278,6 +279,7 @@
     "20261224120000_project_budget_field.sql": "c90e0da40e2a6562dc4c84936c4f60813b2cbe2a190e84a2b6baf8b80dab50ce",
     "20261225010000_vendor_credit_account.sql": "9be5aab9426cd7edd3f810278996e124a155abaa2e2aa363e521a71ffe453a01",
     "20261225020000_label_ids_any_case.sql": "41c598c3ad0fb146389cea87389fa0111cef93de84678472d95b55a369eb69c5",
+    "20261225030000_converted_half_away_from_zero.sql": "5c177789e25e5b861aa404144a68627c303898e54b8bc88e4ec4c526fd05eb7c",
     "20261225040000_document_number_indexes.sql": "ef3ab804d1ff983d9b24dd4489ce0e76e7328dbec1395cab8271a4871f964f62"
   }
 }
