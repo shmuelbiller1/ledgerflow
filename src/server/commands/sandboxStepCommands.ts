@@ -1,4 +1,4 @@
-import { withLabelIds } from '../../lib/labelIds';
+import { commandLabelIds } from '../../lib/labelIds';
 import { integer, optionalText, optionalBool, z } from '../../lib/validation';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { commandWorlds } from '../../lib/periodLock';
@@ -48,7 +48,7 @@ async function executeStep(actor: StepActor, db: Firestore, tx: Transaction, com
   const { user, workspaceId, workspace } = actor;
   recordCommandReads(db, 'workspaces', [workspaceId]);
   const role = assertCommandCommitAccess(command, workspace, user, workspaceId);
-  const parsed = withLabelIds(parseAgentStepInput(command, proposed, workspaceId), workspace);
+  const parsed = commandLabelIds(command, parseAgentStepInput(command, proposed, workspaceId), workspace);
   const fields = object(parsed);
   if (command.name === 'stages.move' && (fields?.stage === '' || fields?.stage === null)) {
     throw new CommandRefusal('Clearing a stage is not available as a sandbox step', 409, 'SANDBOX_COMMAND_UNAVAILABLE');

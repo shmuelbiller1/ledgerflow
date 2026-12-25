@@ -65,4 +65,39 @@ describe('a label written with capitals', { skip: !process.env.LF_TEST_DATABASE_
     await app.db.collection('workspaces').doc(c.id).update({ dimensions: [...axes, { id: 'Region', name: 'Region' }] });
     await c.run('workspace.dimensionaxes', { dimensions: [...axes, { id: 'Region', name: 'Regions' }] });
   });
+
+  test('a new label cannot move an entry into a closed month of that company', { timeout: 60_000 }, async () => {
+    await c.run('journal.create', { transaction: { ...entry('2026-01-12', { world: 'W2', branch: 'north' }), description: 'Stays' } });
+    const { id } = (await c.rows('transactions')).find(t => t.description === 'Stays')!;
+    for (const partialUpdate of [{ dimensions: { world: 'W1' } }, { dimensions: { World: 'W1' } }, { 'dimensions.world': 'W1' }, { 'dimensions.World': 'W1' }]) {
+      const moved = await c.refused('journal.edit', { id, partialUpdate });
+      assert.ok(moved.status >= 400 && moved.status < 500 && /lock|closed/i.test(JSON.stringify(moved.body)), `${JSON.stringify(partialUpdate)}: ${moved.status} ${JSON.stringify(moved.body)}`);
+    }
+    await c.run('journal.edit', { id, partialUpdate: { 'dimensions.World': 'W2' } });
+    const kept = (await c.rows('transactions')).find(t => t.id === id)!;
+    assert.equal((kept.dimensions as Row).world, 'W2');
+    assert.ok(!Object.keys(kept.dimensions as Row).includes('World'));
+  });
+
+  test('a backup that holds an old label with capitals can still be restored', { timeout: 60_000 }, async () => {
+    const { exportWorkspaceBackup } = await import('../server/services/workspaceRestoreService');
+    const old = app.db.collection('chartAccounts').doc(cost);
+    await old.update({ dimensions: { Branch: 'north' } });
+    const backup = JSON.parse(JSON.stringify(await exportWorkspaceBackup(app.db, c.id)));
+    assert.match(JSON.stringify(backup), /"Branch":"north"/);
+    await c.run('workspace.restorebackup', { backup });
+    assert.deepEqual((await old.get()).data()?.dimensions, { Branch: 'north' });
+  });
+
+  test('a transfer to another company reads that company\'s own list of labels', { timeout: 60_000 }, async () => {
+    const other = await app.company({ name: 'Sister', kinds: ['holding_company'], currency: 'JPY', timezone: 'Asia/Tokyo', labels: {} });
+    await app.db.collection('workspaces').doc(other.id).update({ dimensions: [{ id: 'Region', name: 'Region' }] });
+    const cashOf = async (books: Company) => (await books.rows('chartAccounts')).find(a => a.type === 'asset')!.id;
+    await c.run('journal.intercompany', { sourceWorkspaceId: c.id, targetWorkspaceId: other.id, amountCents: 700, date: '2026-03-03', sourceAccountId: cash, targetAccountId: await cashOf(other),
+      sourceDimensions: { World: 'W1' }, targetDimensions: { Region: 'R1' } });
+    const arrived = (await other.rows('transactions')).flatMap(t => t.lines as Row[]);
+    assert.ok(arrived.length >= 2 && arrived.every(line => (line.dimensions as Row).Region === 'R1'), JSON.stringify(arrived));
+    const sent = (await c.rows('transactions')).filter(t => (t.metadata as Row)?.isIntercompany).flatMap(t => t.lines as Row[]);
+    assert.ok(sent.length >= 2 && sent.every(line => (line.dimensions as Row).world === 'W1'), JSON.stringify(sent));
+  });
 });

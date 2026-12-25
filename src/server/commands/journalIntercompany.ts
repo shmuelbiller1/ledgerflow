@@ -1,3 +1,4 @@
+import { withLabelIds } from '../../lib/labelIds';
 import { WRITERS } from './types';
 import { nonempty, integer, optionalText, trimmedNonempty, z } from '../../lib/validation';
 import { isDeepStrictEqual } from 'node:util';
@@ -99,8 +100,9 @@ export function needsPartnerTag(account: ChartRow, chart: ChartRow[]): boolean {
 const STANDARD_LABEL_AXES = new Set(['project', 'department', 'location', 'class']);
 
 /** Validate book-specific labels against that workspace's own axes before any generated line receives them. */
-function bookLabelAssignments(ws: DocumentData, given: Record<string, string> | undefined, book: 'source' | 'target'): Record<string, string> {
-  if (!given) return {};
+function bookLabelAssignments(ws: DocumentData, sent: Record<string, string> | undefined, book: 'source' | 'target'): Record<string, string> {
+  if (!sent) return {};
+  const given = withLabelIds({ dimensions: sent }, ws).dimensions;
   const axes = Array.isArray(ws.dimensions)
     ? (ws.dimensions as Array<{ id?: unknown }>).map(axis => String(axis?.id || '')).filter(id => id && id !== 'category')
     : [];
@@ -258,6 +260,8 @@ export const journalIntercompanyCommand: CommandDefinition<typeof intercompanyIn
   name: 'journal.intercompany', apiKeyScope: 'write:transactions', input: intercompanyInput, roles: WRITERS, allowPlatformAdmin: true,
   // ID-01 (audit PR #1002): a headerless retry of the same transfer replays instead of posting twice
   implicitIdempotency: true,
+  // each side's labels are read by that company's own list (bookLabelAssignments)
+  inputAsSent: true,
   async authorizeInput(ctx, input) {
     if (input.sourceWorkspaceId !== ctx.workspaceId) throw new HttpError('Workspace mismatch', 403);
     await authorizeTarget(ctx, input.targetWorkspaceId);

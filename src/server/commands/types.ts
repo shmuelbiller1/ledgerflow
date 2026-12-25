@@ -126,6 +126,11 @@ export interface CommandDefinition<Schema extends z.ZodType = z.ZodType, Result 
    * entry's own labels). The request itself need not say the company then: a payment cannot, the invoices it pays do.
    */
   checksOwnWorlds?: true;
+  /**
+   * The input reaches the command exactly as it was sent. Otherwise labels in it get their own ids (`withLabelIds`), which would
+   * break the checksum of a backup, and would read another company's labels by this company's list.
+   */
+  inputAsSent?: true;
   /** Resolve an effective date when the command's input omits one (for example, today's workspace-local date). */
   resolveDate?(ctx: Omit<CommandContext, 'prepared' | 'afterCommit'>, input: z.output<Schema>): string | undefined;
   capacity?: MeteredResource;

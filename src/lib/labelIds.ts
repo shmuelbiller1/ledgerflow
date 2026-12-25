@@ -11,11 +11,14 @@ const LABEL_MAPS = new Set(['dimensions', 'targetDimensions']);
 /** What the form showed when it was opened, and notes: compared or kept as they are. */
 const AS_SENT = new Set(['opened', 'metadata']);
 
+const ONE_LABEL = 'dimensions.';
+
 const isMap = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
 /** The same value with every map of labels under the labels' own ids; the very same object when there is nothing to change. */
 export function withLabelIds<T>(value: T, workspace: { dimensions?: unknown } | null | undefined): T {
-  // an older workspace may have a label whose id does hold capitals: that one is right as it is
+  // an older workspace may have a label whose id does hold capitals: what is saved under it keeps its name. Reports and rules
+  // still look labels up in small letters, so such a label is not found by them; a new one cannot be made
   const own = new Set((Array.isArray(workspace?.dimensions) ? workspace.dimensions as Array<Partial<DimensionDefinition> | null> : []).map(label => label?.id));
   const idOf = (id: string) => (own.has(id) ? id : small(id));
   const map = (labels: Record<string, unknown>): Record<string, unknown> => {
@@ -38,8 +41,31 @@ export function withLabelIds<T>(value: T, workspace: { dimensions?: unknown } | 
       if (AS_SENT.has(key)) continue;
       const changed = LABEL_MAPS.has(key) && isMap(child) ? map(child) : walk(child);
       if (changed !== child) (next ??= { ...node })[key] = changed;
+      // one label of a record, as a partial update names it: "dimensions.World"
+      if (key.startsWith(ONE_LABEL)) {
+        const id = ONE_LABEL + idOf(key.slice(ONE_LABEL.length));
+        if (id === key) continue;
+        next ??= { ...node };
+        delete next[key];
+        if (!String(node[id] ?? '').trim()) next[id] = child;
+      }
     }
     return next ?? node;
   };
   return walk(value) as T;
+}
+
+/** The input of a command under the labels' own ids, unless the command takes it as it was sent. */
+export const commandLabelIds = <T>(command: { inputAsSent?: true }, input: T, workspace: { dimensions?: unknown } | null | undefined): T =>
+  (command.inputAsSent ? input : withLabelIds(input, workspace));
+
+/** A record as a partial update leaves it, where the update may name one label ("dimensions.world") instead of the whole map. */
+export function withPartialLabels<T extends Record<string, unknown>>(stored: Record<string, unknown>, update: T): Record<string, unknown> {
+  const merged: Record<string, unknown> = { ...stored, ...update };
+  for (const [key, value] of Object.entries(update)) {
+    if (!key.startsWith(ONE_LABEL)) continue;
+    delete merged[key];
+    merged.dimensions = { ...(isMap(merged.dimensions) ? merged.dimensions : {}), [key.slice(ONE_LABEL.length)]: value };
+  }
+  return merged;
 }
