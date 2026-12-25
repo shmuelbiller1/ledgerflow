@@ -4,6 +4,7 @@ import { LedgerEngine } from '../kernel/ledger/LedgerEngine';
 import { DoubleEntryAuditor, AuditResult } from '../services/auditor';
 import { globalEventBus } from '../lib/eventBus';
 import { isPostable, lineAmount, calculateTransactionImpact } from '../lib/txFilters';
+import { resultKind } from '../lib/projectResults';
 import { 
   Transaction, 
   ChartAccount, 
@@ -56,30 +57,27 @@ type StoredReconciliation = ReconciliationSession & { accountId?: string; accoun
 
 /**
  * Income, expenses and their difference over the posted entries (isPostable, lineAmount, by
- * account type), plus per-project and per-line-category figures. Needs the accounts: without them
+ * account type), plus per-line-category figures. Needs the accounts: without them
  * no line is income or expense, so it is recomputed when either list changes.
  */
 export function summarizeLedger(transactions: Transaction[], accounts: ChartAccount[], homeCurrency = openBooksCurrency()): LedgerState['runningBalances'] {
-  const summary: LedgerState['runningBalances'] = { totalIncome: 0, totalExpense: 0, totalBalance: 0, projectMetrics: {}, categoryMetrics: {} };
+  const summary: LedgerState['runningBalances'] = { totalIncome: 0, totalExpense: 0, totalBalance: 0, categoryMetrics: {} };
   const accountMap = new Map(accounts.map(a => [a.id, a]));
   for (const tx of transactions) {
     if (!tx || typeof tx !== 'object' || !isPostable(tx)) continue;
     const impact = calculateTransactionImpact(tx, accountMap, homeCurrency);
-    if (impact > 0) summary.totalIncome += impact;
-    else if (impact < 0) summary.totalExpense += Math.abs(impact);
     summary.totalBalance += impact;
 
     if (Array.isArray(tx.lines)) {
       for (const l of tx.lines) {
         if (!l || typeof l !== 'object') continue;
+        // signed, so a credit note, a refund or a reversal takes away from the income or the cost it corrects
+        const kind = accountMap.has(l.accountId) ? resultKind(l, accountMap.get(l.accountId)) : null;
+        if (kind === 'income') summary.totalIncome -= lineAmount(l, tx, homeCurrency);
+        else if (kind === 'cost') summary.totalExpense += lineAmount(l, tx, homeCurrency);
         const cat = (typeof l.category === 'string' && l.category) ? l.category : 'General';
         summary.categoryMetrics[cat] = (summary.categoryMetrics[cat] || 0) + lineAmount(l, tx, homeCurrency);
       }
-    }
-    if (tx.projectId && typeof tx.projectId === 'string') {
-      const project = summary.projectMetrics[tx.projectId] ||= { income: 0, expense: 0 };
-      if (impact > 0) project.income += impact;
-      else if (impact < 0) project.expense += Math.abs(impact);
     }
   }
   return summary;
@@ -158,7 +156,6 @@ export interface LedgerState {
     totalIncome: number;
     totalExpense: number;
     totalBalance: number;
-    projectMetrics: Record<string, { income: number, expense: number }>;
     categoryMetrics: Record<string, number>;
   };
 
@@ -276,7 +273,6 @@ function emptyLedgerData() {
       totalIncome: 0,
       totalExpense: 0,
       totalBalance: 0,
-      projectMetrics: {},
       categoryMetrics: {}
     },
     integrityStatus: {

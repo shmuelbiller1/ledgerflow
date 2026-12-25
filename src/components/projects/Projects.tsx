@@ -6,12 +6,12 @@ import { useState, useMemo, useId } from 'react';
 import { Project, Transaction } from '../../types';
 
 import { safeConfirm } from '../../lib/utils';
-import { resolveAccountRole } from '../../lib/accountUtils';
-import { isPostable, lineAmount } from '../../lib/txFilters';
+import { useProjectResults } from '../../hooks/useProjectResults';
+import { isPostable } from '../../lib/txFilters';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
-import { isProjectLine as isProjectLineIn } from '../../lib/projectLines';
+import { isProjectEntry } from '../../lib/projectLines';
 import { useCommandDispatcher } from '../../hooks/useSystemContext';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -36,26 +36,14 @@ function withOccurrenceKeys<T>(items: T[], keyForItem: (item: T) => string) {
   });
 }
 
-/** Checks whether a ledger transaction line belongs to the given workspace Project (see lib/projectLines). */
-const isProjectLine = (l: import("../../types").TransactionLine, p: Project) =>
-  isProjectLineIn(l, p, useLedgerStore.getState().dimensionNodes || []);
-
-const isProjectTx = (t: Transaction, p: Project) => {
-    if (!t || !p) return false;
-    return t.projectId === p.id ||
-           t.project === p.id ||
-           t.project === p.name ||
-           (t.lines && t.lines.some(l => isProjectLine(l, p)));
-  };
+const isProjectTx = (t: Transaction, p: Project) => isProjectEntry(t, p, useLedgerStore.getState().dimensionNodes || []);
 
 function useProjectsModel() {
   const words = useArea(projectsWords);
   const formId = useId();
   const user = useAuthStore(workspaceActor);
-  const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
   const projects = useLedgerStore(s => s.projects);
   const transactions = useLedgerStore(s => s.transactions);
-  const accounts = useLedgerStore(s => s.accounts);
   const bills = useLedgerStore(s => s.bills);
   useLedgerStore(s => s.budgets);
   const vendors = useLedgerStore(s => s.vendors);
@@ -219,47 +207,7 @@ function useProjectsModel() {
     });
   }, [projects, searchTerm]);
 
-  const projectStats = useMemo(() => {
-    const stats: Record<string, { actualCents: number, budgetCents: number, incomeCents: number, expenseCents: number }> = {};
-    const accountsMap = new Map(accounts.map(a => [a.id, a]));
-
-    projects.forEach(p => {
-      const projectTransactions = transactions.filter(t => isPostable(t) && isProjectTx(t, p));
-      let income = 0;
-      let expense = 0;
-
-      projectTransactions.forEach(t => {
-        const matchingLines = t.lines?.filter(l => isProjectLine(l, p) || t.projectId === p.id) || [];
-        matchingLines.forEach(l => {
-          const acc = accountsMap.get(l.accountId);
-          const role = resolveAccountRole(acc);
-          const accName = (l.accountName || acc?.name || '').toLowerCase();
-          const amt = lineAmount(l, t, homeCurrency);
-
-          if (role === 'revenue' || acc?.type === 'income' || acc?.type === 'revenue') {
-            // Revenue in double-entry is negative (credit)
-            income += amt < 0 ? -amt : amt;
-          } else if (role === 'expense' || role === 'cogs' || acc?.type === 'expense' || acc?.type === 'cost_of_goods') {
-            // Expense in double-entry is positive (debit)
-            expense += amt > 0 ? amt : -amt;
-          } else if (accName.includes('income') || accName.includes('revenue') || accName.includes('sales')) {
-            income += Math.abs(amt);
-          } else if (accName.includes('expense') || accName.includes('cost') || accName.includes('cogs')) {
-            expense += Math.abs(amt);
-          }
-        });
-      });
-
-      stats[p.id] = {
-        actualCents: income - expense,
-        budgetCents: p.budgetCents || 0,
-        incomeCents: income,
-        expenseCents: expense
-      };
-    });
-
-    return stats;
-  }, [projects, transactions, accounts, homeCurrency]);
+  const { results: projectStats, state: resultsState, retry: retryResults } = useProjectResults(projects);
 
   const selectedProject = useMemo(() =>
     projects.find(p => p.id === selectedProjectId),
@@ -273,7 +221,7 @@ function useProjectsModel() {
     const vendorIds = new Set<string>();
 
     transactions.forEach(t => {
-      if (isProjectTx(t, selectedP)) {
+      if (isPostable(t) && isProjectTx(t, selectedP)) {
         if (t.metadata?.vendorId) {
           vendorIds.add(t.metadata.vendorId);
         }
@@ -293,7 +241,7 @@ function useProjectsModel() {
     return vendors.filter(v => vendorIds.has(v.id));
   }, [selectedProjectId, projects, transactions, bills, vendors]);
 
-  return { withOccurrenceKeys, isProjectTx, formId, projects, transactions, loading, onUpdate, searchTerm, setSearchTerm, activeSubTab, setActiveSubTab, isNewProjectModalOpen, setIsNewProjectModalOpen, closeNewProjectModal, overlay1DialogProps, overlay1TitleId, editingProject, setEditingProject, closeEditProjectModal, overlay2DialogProps, overlay2TitleId, selectedProjectId, setSelectedProjectId, newProject, setNewProject, selectedTemplateId, projectTemplates, handleApplyTemplate, handleToggleProjectTask, handleSaveProjectTemplate, handleAddProject, handleUpdateProject, handleDeleteProject, filteredProjects, projectStats, selectedProject, projectVendors };
+  return { withOccurrenceKeys, isProjectTx, formId, projects, transactions, loading, onUpdate, searchTerm, setSearchTerm, activeSubTab, setActiveSubTab, isNewProjectModalOpen, setIsNewProjectModalOpen, closeNewProjectModal, overlay1DialogProps, overlay1TitleId, editingProject, setEditingProject, closeEditProjectModal, overlay2DialogProps, overlay2TitleId, selectedProjectId, setSelectedProjectId, newProject, setNewProject, selectedTemplateId, projectTemplates, handleApplyTemplate, handleToggleProjectTask, handleSaveProjectTemplate, handleAddProject, handleUpdateProject, handleDeleteProject, filteredProjects, projectStats, resultsState, retryResults, selectedProject, projectVendors };
 }
 
 export type ProjectsModel = NonNullable<ReturnType<typeof useProjectsModel>>;

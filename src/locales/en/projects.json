@@ -71,6 +71,8 @@
   "projectsView.noProjectsMatchSearch": "No projects match the search",
   "projectsView.noProjectsYet": "No projects yet",
   "projectsView.noSplitAllocationsConfigured": "No split rules yet.",
+  "projectsView.olderEntriesBeingAdded": "Adding the older entries. Until then the figures of each project count the newest entries only.",
+  "projectsView.olderEntriesMissing": "The older entries could not be added, so the figures of each project count the newest entries only.",
   "projectsView.processing": "PROCESSING...",
   "projectsView.projectBriefGenerationNotAvailable": "Project brief generation is not available. Review the project details here.",
   "projectsView.projectGroupsIncomeCostsOne": "A project groups the income and costs of one job or client, with its budget and progress.",
@@ -93,6 +95,7 @@
   "projectsView.strategicDescription": "Strategic Description",
   "projectsView.tasks": "{name} ({count} tasks · {amount})",
   "projectsView.templateTasksBudgets": "Template Tasks & Budgets",
+  "projectsView.tryAgain": "Try again",
   "projectsView.tryOtherWordsClearSearch": "Try other words, or clear the search.",
   "projectsView.usage": "Budget used",
   "projectsView.showProject": "Show {name}"
