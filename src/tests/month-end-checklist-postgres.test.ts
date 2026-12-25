@@ -103,6 +103,18 @@ describe('the month-end checklist as a report', { skip: !process.env.LF_TEST_DAT
     }
   });
 
+  test('Flo asking for the report as a file is told how to get one, and never waits for an answer that does not come', { timeout: 20_000 }, async () => {
+    const { executeAgentRead } = await import('../server/services/agentOperations');
+    const workspace = (await db.collection('workspaces').doc(ws).get()).data()!;
+    const read = (params: Record<string, unknown>) => executeAgentRead({ user: { uid: owner }, workspaceId: ws, workspace, policy: 'live-assistant' },
+      { live: db, books: db, workspaceId: ws, sandboxId: '' }, 'run_report', { report: 'registry/month-end-checklist', params: { asOfDate: '2026-11-15', ...params } },
+      { cache: { read: async (_name, _args, run) => ({ value: (await run()).value, hit: false }) } });
+    for (const format of ['csv', 'xlsx']) {
+      await assert.rejects(read({ format }), { code: 'REPORT_FILE_NOT_HERE', message: /figures only.*Reports/ }, format);
+    }
+    assert.deepEqual(((await read({ format: 'json' })).body as Report).rows.length, ((await read({})).body as Report).rows.length);
+  });
+
   test('the nightly notice says what is left, once when the month ended and once after a week', async () => {
     const notices = async () => (await db.collection('notifications').where('workspaceId', '==', ws).get()).docs.map(doc => doc.data()).sort((a, b) => String(a.message).localeCompare(String(b.message)));
     await runDailyMonthEndWorkflow(db, { today: '2026-12-01' });

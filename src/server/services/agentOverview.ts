@@ -7,6 +7,8 @@ import type { Firestore } from '../db/firestore';
 import { AGENT_GRANTS_COLLECTION, AgentGrantRefused, type AgentGrantContext, type AgentGrantRecord } from '../auth/agentGrant';
 import { PARTNER_REPORTS_PER_DAY, type PartnerBooksShape, type PartnerCapabilities, type PartnerLeft, type PartnerStatusView } from '../../lib/agentPartnerContract';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
+import { MAX_PAGE_PARTS, OWN_PAGE_PERIODS, OWN_PAGE_REPORTS } from '../../lib/ownPages';
+import { getTrustedAppUrl } from '../utils/urlHelper';
 import { plainDimensionName, reportFilterLabels } from '../../lib/dimensionUtils';
 import type { DimensionDefinition, DimensionNode } from '../../types';
 import { partnerBookReports, partnerReadBooks } from './agentBooks';
@@ -38,6 +40,17 @@ function leftToday(grant: AgentGrantRecord, workspace: Record<string, unknown>, 
     proposals: Math.max(0, grant.budget.proposalsPerDay - used.proposals),
     supportReports: grant.operations.includes('support.report') ? Math.max(0, PARTNER_REPORTS_PER_DAY - reports) : 0,
     recordAlone: recording('record_alone'), recordThroughApp: recording('through_app'),
+  };
+}
+
+/** OR-12: a page of reports an app may offer. The address is the whole offer: opening it shows the page, and the person keeps it or not. */
+function ownPageOffer(workspaceId: string): PartnerBooksShape['ownPage'] {
+  const path = `/?report=my-pages&books=${encodeURIComponent(workspaceId)}&page=NAME&part=REPORT~PERIOD~COMPARE~LABELS#reports`;
+  let link = path;
+  try { link = `${getTrustedAppUrl()}${path}`; } catch { /* no address is set: the person adds their own */ }
+  return {
+    how: `Give the person this link with your choice filled in, one part for each report (at most ${MAX_PAGE_PARTS}). Encode NAME and LABELS for a web address. COMPARE is none, previous or lastYear. PERIOD is one of periods, or 2026-01-01_2026-03-31. Leave out ~LABELS for all labels. The person sees the page with their own rights and keeps it or not.`,
+    link, reports: Object.keys(OWN_PAGE_REPORTS), comparable: Object.keys(OWN_PAGE_REPORTS).filter(id => OWN_PAGE_REPORTS[id].compare), periods: [...OWN_PAGE_PERIODS],
   };
 }
 
@@ -79,6 +92,7 @@ async function booksShape(db: Firestore, context: AgentGrantContext, now: number
     reportsByLabel: partnerBookReports().filter(report => report.parameters.includes('labels')).map(report => report.name),
     labelFilter: 'labels: "labelId=valueId|valueId;otherLabel!=valueId". A * after a value takes in the values under it.',
     postedEntriesIn: 'transactions',
+    ownPage: ownPageOffer(workspaceId),
   };
 }
 
