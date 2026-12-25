@@ -70,10 +70,10 @@ test('with a bank account and no connection, the card shows its code and balance
   useDataNeedsStore.setState({ loaded: { accounts: true } });
   useLedgerStore.setState({ accounts: [bankAccount({ code: '1010', openingBalanceCents: 123_456 } as Partial<ChartAccount>)] });
   render(<Banking />);
-  await act(async () => {});
+  // the store works the balances out a moment (10 ms) after the accounts arrive
+  assert.ok(await screen.findByText('Balance in the books'));
   assert.ok(screen.getByText('Operating Checking'));
   assert.ok(screen.getByText('Acct 1010'));
-  assert.ok(screen.getByText('Balance in the books'));
   assert.ok(screen.getByText(formatCurrency(123_456, useAuthStore.getState().workspaces[0].currency).replace(/\s/g, ' ')), 'in the books\' own currency');
   assert.equal(screen.queryByRole('button', { name: /Sync Feed/ }), null);
   assert.equal(screen.queryByText('Ready'), null);
