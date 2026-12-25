@@ -14,6 +14,7 @@
  * (`refusedLabels`, checked when entries are posted or edited). Entries LedgerFlow makes itself (cost
  * of goods sold, spreads, revaluations, payments, reversals) are never refused, only listed.
  */
+import { labelIn } from './canonicalLineDimensions';
 import type { ChartAccount, DimensionDefinition, Transaction, TransactionLine } from '../types';
 import { getLineDimension } from './dimensionUtils';
 import { isPostable } from './txFilters';
@@ -73,7 +74,7 @@ function accountNamesMap(accounts: Pick<ChartAccount, 'id' | 'name'>[]): Map<str
 function hasLabel(line: LineLike, tx: Pick<Transaction, 'tags' | 'dimensions' | 'projectId' | 'classId' | 'locationId'> | undefined, dimensionId: string): boolean {
   if (getLineDimension(line as TransactionLine, tx as Transaction | undefined, dimensionId) !== 'Unassigned') return true;
   const splits = line.splitAllocations || [];
-  return splits.length > 0 && splits.every(s => Boolean(s.dimensions?.[dimensionId]));
+  return splits.length > 0 && splits.every(s => Boolean(labelIn(s.dimensions, dimensionId)));
 }
 
 /** The required labels missing on one entry (one per label and account). */

@@ -1,3 +1,4 @@
+import { labelKey } from '../../lib/canonicalLineDimensions';
 import { trimmedText, optionalBool, trimmedLabel120, nonnegativeInteger, z } from '../../lib/validation';
 import { writerRoleRequired } from './sharedRefusals';
 
@@ -116,6 +117,14 @@ type AxesResult = { dimensions: Array<{ id: string; name: string }> };
 
 /** The row id a value is stored under: workspace, axis and code, so the same code can exist on two axes. */
 const nodeRowId = (workspaceId: string, dimensionId: string, nodeId: string) => `${workspaceId}_${dimensionId}_${nodeId}`;
+
+const definedLabels = (workspace: Record<string, unknown> | null | undefined): string[] =>
+  (Array.isArray(workspace?.dimensions) ? workspace.dimensions as Array<{ id?: unknown } | null> : []).flatMap(row => (typeof row?.id === 'string' && row.id ? [row.id] : []));
+/** The id the books' own list has for this label, so a value sent under "Region" stands with the others of "region". */
+const labelAsDefined = (workspace: unknown, id: string) => {
+  const ids = definedLabels(workspace as Record<string, unknown> | null | undefined);
+  return ids.includes(id) ? id : ids.find(own => labelKey(own) === labelKey(id)) ?? id;
+};
 
 function assertNodeMayBeSaved(current: Record<string, unknown> | undefined, workspaceId: string, createOnly?: boolean) {
   if (current && (createOnly || current.workspaceId !== workspaceId)) {
@@ -238,10 +247,11 @@ async function checkConsignee(
 async function saveNodeBatch(
   ctx: CommandContext,
   tx: Parameters<CommandDefinition<typeof dimensionNodeInput, NodeResult>['handler']>[1],
-  nodes: Array<z.output<typeof nodeSchema>>,
+  sent: Array<z.output<typeof nodeSchema>>,
   createOnly?: boolean,
   confirmFormerName?: boolean,
 ) {
+  const nodes = sent.map(node => ({ ...node, dimensionId: labelAsDefined(ctx.workspace, node.dimensionId) }));
   const byId = new Map<string, z.output<typeof nodeSchema>>();
   for (const n of nodes) byId.set(nodeRowId(ctx.workspaceId, n.dimensionId, n.id), n);
   const entries = [...byId.entries()];
@@ -269,9 +279,10 @@ export const dimensionNodeCommand: CommandDefinition<typeof dimensionNodeInput, 
   async handler(ctx: CommandContext, tx, input: NodeInput) {
     if (input.node) {
       await saveNodeBatch(ctx, tx, [input.node], input.createOnly, input.confirmFormerName);
-      return { id: input.node.id, dimensionId: input.node.dimensionId, status: input.node.status };
+      return { id: input.node.id, dimensionId: labelAsDefined(ctx.workspace, input.node.dimensionId), status: input.node.status };
     }
-    const rowId = nodeRowId(ctx.workspaceId, input.dimensionId!, input.nodeId!);
+    const dimensionId = labelAsDefined(ctx.workspace, input.dimensionId!);
+    const rowId = nodeRowId(ctx.workspaceId, dimensionId, input.nodeId!);
     const ref = ctx.db.collection('dimensionNodes').doc(rowId);
     const snapshot = await tx.get(ref);
     const current = snapshot.data();
@@ -280,22 +291,22 @@ export const dimensionNodeCommand: CommandDefinition<typeof dimensionNodeInput, 
     }
     const { updatedAt: _sentAt, ...named } = input.fields || {};
     const patch = Object.fromEntries(Object.entries(named).filter(([, value]) => value !== undefined));
-    if (Object.keys(patch).length === 0) return { id: input.nodeId!, dimensionId: input.dimensionId! };
-    await checkConsignee(ctx, tx, input.dimensionId!, input.nodeId!, current, input.fields?.consignment, input.fields?.status);
+    if (Object.keys(patch).length === 0) return { id: input.nodeId!, dimensionId };
+    await checkConsignee(ctx, tx, dimensionId, input.nodeId!, current, input.fields?.consignment, input.fields?.status);
     refuseFormerNameImpact(await formerNameMoveImpact(ctx.db, ctx.workspaceId, ctx.workspace, [{ ...current, ...patch } as unknown as DimensionNode], tx), input.confirmFormerName);
     await keepLockNames(ctx.db, tx, ctx.workspaceId, [{ ...current, ...patch } as unknown as DimensionNode]);
     tx.update(ref, { ...patch, updatedAt: new Date().toISOString() });
-    return { id: input.nodeId!, dimensionId: input.dimensionId!, status: patch.status as string | undefined };
+    return { id: input.nodeId!, dimensionId, status: patch.status as string | undefined };
   },
   async preview(ctx: CommandContext, input: NodeInput) {
     if (input.node) {
-      const { id, dimensionId, description } = input.node;
+      const { id, description } = input.node, dimensionId = labelAsDefined(ctx.workspace, input.node.dimensionId);
       const existing = await ctx.db.collection('dimensionNodes').doc(nodeRowId(ctx.workspaceId, dimensionId, id)).get();
       assertNodeMayBeSaved(existing.data(), ctx.workspaceId, input.createOnly);
-      const impact = await formerNameMoveImpact(ctx.db, ctx.workspaceId, ctx.workspace, [input.node as unknown as DimensionNode]);
+      const impact = await formerNameMoveImpact(ctx.db, ctx.workspaceId, ctx.workspace, [{ ...input.node, dimensionId } as unknown as DimensionNode]);
       return { title: `${input.createOnly ? 'Create' : 'Save'} the label ${id}`, lines: [dimensionId, description, ...(impact ? [formerNameWarningText(impact)] : [])] };
     }
-    const snapshot = await ctx.db.collection('dimensionNodes').doc(nodeRowId(ctx.workspaceId, input.dimensionId!, input.nodeId!)).get();
+    const snapshot = await ctx.db.collection('dimensionNodes').doc(nodeRowId(ctx.workspaceId, labelAsDefined(ctx.workspace, input.dimensionId!), input.nodeId!)).get();
     if (!snapshot.exists) throw new HttpError('This label is not in the selected workspace.', 404);
     const current = snapshot.data() as Record<string, unknown>;
     const { updatedAt: _sentAt, ...named } = input.fields || {};
@@ -333,14 +344,17 @@ export const dimensionAxesCommand: CommandDefinition<typeof dimensionAxesInput, 
   roles: AXIS_ROLES,
   async handler(ctx: CommandContext, tx, input: AxesInput) {
     const ids = input.dimensions.map(dimension => dimension.id);
-    if (new Set(ids).size !== ids.length) {
+    if (new Set(ids.map(labelKey)).size !== ids.length) {
       throw Object.assign(new HttpError('Each label can appear once.', 409), { code: 'CONFLICT' });
     }
     const ref = ctx.db.collection('workspaces').doc(ctx.workspaceId);
     const snapshot = await tx.get(ref);
     if (!snapshot.exists) throw Object.assign(new HttpError('This workspace is no longer open.', 404), { code: 'NOT_FOUND' });
-    tx.update(ref, { dimensions: input.dimensions });
-    return { dimensions: input.dimensions.map(dimension => ({ id: dimension.id, name: dimension.name })) };
+    // a new label's id is in small letters, as entries keep it; one the books already have keeps the id its values stand under
+    const had = new Map(definedLabels(snapshot.data()).map(id => [labelKey(id), id]));
+    const dimensions = input.dimensions.map(dimension => ({ ...dimension, id: had.get(labelKey(dimension.id)) ?? labelKey(dimension.id) }));
+    tx.update(ref, { dimensions });
+    return { dimensions: dimensions.map(dimension => ({ id: dimension.id, name: dimension.name })) };
   },
   async preview(ctx: CommandContext, input: AxesInput) {
     const snapshot = await ctx.db.collection('workspaces').doc(ctx.workspaceId).get();

@@ -19,6 +19,7 @@ import { paymentMethodSummary } from '../../lib/paymentMethodSummary';
 import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
 import { computeBudgetActual, type SavedBudget } from '../../lib/budgetActual';
 import { splitReportPeriods } from '../../lib/reportColumns';
+import { loadPartySettlements } from '../reports/partySettlements';
 import { serverProvenance } from '../../lib/reportProvenance';
 import { logSafeFields, logSafeMessage } from '../utils/logSafe';
 import type {
@@ -113,10 +114,11 @@ export function createOperationalReportRouter({ db, authorize }: ReportReadScope
         streamWorkspaceCollection<CreditNote>(db, 'creditNotes', workspaceId),
         streamWorkspaceCollection<VendorCredit>(db, 'vendorCredits', workspaceId),
       ]);
-      const customerRows = computeCustomerBalanceSummary(customers, invoices, payments, creditNotes, baseCurrency, asOfDate);
-      const vendorRows = computeVendorBalanceSummary(vendors, bills, payments, vendorCredits, baseCurrency, asOfDate);
+      const settled = await loadPartySettlements(db, workspaceId, [...creditNotes, ...vendorCredits]);
+      const customerRows = computeCustomerBalanceSummary(customers, invoices, payments, creditNotes, baseCurrency, asOfDate, undefined, undefined, settled);
+      const vendorRows = computeVendorBalanceSummary(vendors, bills, payments, vendorCredits, baseCurrency, asOfDate, undefined, undefined, settled);
       const contactRows = computeContactBalanceSummary(customerRows, vendorRows);
-      return res.json({ customerRows, vendorRows, contactRows, provenance: serverProvenance() });
+      return res.json({ customerRows, vendorRows, contactRows, settled, provenance: serverProvenance() });
     } catch (error) {
       return handleCommonError(res, error, 'Failed to generate party balance summary');
     }

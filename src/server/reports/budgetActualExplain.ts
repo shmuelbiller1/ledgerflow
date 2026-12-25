@@ -4,6 +4,7 @@
  * currency or variance. It adds the exact source lines, stored dimension allocations, explicit
  * unassigned costs and accounts that have actual activity but no saved budget.
  */
+import { labelIn } from '../../lib/canonicalLineDimensions';
 import { stableLabelValue } from '../../lib/dimensionUtils';
 import { entriesByValueCode, lineLabelShares, UNLABELLED } from '../../lib/labelShares';
 import { isPostable, isTransactionInDateRange, lineAmount } from '../../lib/txFilters';
@@ -66,7 +67,7 @@ function byDimension(
     const whole = tx?.lines?.[base.lineIndex];
     if (!tx || !whole) { lines.push({ ...base, dimensionValue: UNLABELLED }); continue; }
     const hasSplit = Array.isArray(whole.splitAllocations)
-      && whole.splitAllocations.some(allocation => allocation?.dimensions?.[dimension.dimensionId]);
+      && whole.splitAllocations.some(allocation => labelIn(allocation?.dimensions, dimension.dimensionId));
     for (const [shareIndex, share] of lineLabelShares(whole, tx, dimension.dimensionId, bookCurrency).entries()) {
       const part = direction * lineAmount(share.line, tx, bookCurrency);
       if (!part) continue;

@@ -5,6 +5,7 @@ import helmet from "helmet";
 import { supabaseUrl } from "../auth/supabaseAuth";
 import { isAiStudioProxy } from "./origins";
 import { requestContext } from "./requestContext";
+import { localizeApiResponses } from "./localizeApiResponses";
 import { logSafeDetail } from "../utils/logSafe";
 import { guardConsole } from "../utils/logger";
 import { getStartupProblems } from "../config/assertStartupConfig";
@@ -93,15 +94,18 @@ export function applySecurityMiddleware(app: express.Express, isAllowedOrigin: (
 }
 
 /** LB-30: a 5xx answer's `details` text is the thrown message: it goes to the log, never to the caller. */
-export const withoutServerFaultDetails: express.RequestHandler = (_req, res, next) => {
-  const json = res.json.bind(res);
-  res.json = (body: unknown) => {
-    if (res.statusCode < 500 || !body || typeof body !== 'object' || typeof (body as { details?: unknown }).details !== 'string') return json(body);
-    const { details, ...rest } = body as Record<string, unknown>;
-    console.error('[API fault] %s', logSafeDetail(details));
-    return json(rest);
-  };
-  next();
+export const withoutServerFaultDetails: express.RequestHandler = (req, res, next) => {
+  // Opt-in Spanish refusal/answer text via ?locale=es or ?lang=es.
+  localizeApiResponses(req, res, () => {
+    const json = res.json.bind(res);
+    res.json = (body: unknown) => {
+      if (res.statusCode < 500 || !body || typeof body !== 'object' || typeof (body as { details?: unknown }).details !== 'string') return json(body);
+      const { details, ...rest } = body as Record<string, unknown>;
+      console.error('[API fault] %s', logSafeDetail(details));
+      return json(rest);
+    };
+    next();
+  });
 };
 
 /** F-29: 503 SERVER_NOT_CONFIGURED for every /api call while startup found required settings missing. */

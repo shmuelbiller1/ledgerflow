@@ -71,6 +71,7 @@ const INVENTORY: Record<string, string[]> = {
     'src/server/services/stockAdjustmentService.ts',
     'src/server/services/stockRevaluationService.ts',
     'src/server/services/stockTransferService.ts',
+    'src/server/services/tagService.ts',
   ],
 };
 

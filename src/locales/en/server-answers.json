@@ -2935,6 +2935,7 @@
   "adminAccess.useValidDate": "Use a valid date",
   "adminAccess.ownedWorkspacesChanged": "The workspaces this person owns changed after the preview. Preview the grant effect again before creating it",
   "dimensions.formerNameClosedMonthWarning": "Warning: saving gives another company the former name {formerNames} of a closed company. Entries affected: {entries}; months: {months}. Save anyway?",
+  "journalEdit.labelIsText": "A label holds the name of one value, as text",
   "agentGrant.recordingGiveAmountAboveAlwaysAsks": "Give the amount above which it always asks",
   "agentGrant.recordingAllowPrepareRecordFirst": "Allow this connection to prepare and record drafts first",
   "agentGrant.turnedOnRecordingAloneAskAbove": "Turned on recording alone for \"{clientName}\", always asking above {askAboveCents} {currency}",

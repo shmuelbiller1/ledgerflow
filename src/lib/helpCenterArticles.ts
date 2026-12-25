@@ -687,8 +687,17 @@ export const HOW_TO_CATEGORY_HE: Readonly<Record<string, string>> = {
   Assistant: helpArticlesRows['category.Assistant'].he,
 };
 
+const HOW_TO_CATEGORY_KEYS: Readonly<Record<string, string>> = {
+  Onboarding: 'category.Onboarding', Sales: 'category.Sales', Purchases: 'category.Purchases', Banking: 'category.Banking',
+  Reports: 'category.Reports', 'Tax Calculation': 'category.TaxCalculation', Controls: 'category.Controls',
+  Productivity: 'category.Productivity', Assistant: 'category.Assistant',
+};
+
 export function howToCategoryLabel(category: string, language: Language): string {
-  return localized({ en: category, he: HOW_TO_CATEGORY_HE[category] || category }, language);
+  const key = HOW_TO_CATEGORY_KEYS[category];
+  if (!key) return category;
+  const row = helpArticlesRows[key as keyof typeof helpArticlesRows];
+  return localized({ en: category, he: row?.he || category, es: row?.es || category }, language);
 }
 
 /** G-11: Bilingual search across all EN/HE how-to articles AND screen help docs. */

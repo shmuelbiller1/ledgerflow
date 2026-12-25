@@ -1,0 +1,17 @@
+{
+  "customerLifetimeValue.chooseValidReportEndDate": "Elige una fecha de fin de informe válida.",
+  "customerLifetimeValue.lifespanMustBeWholeNumber": "La vida útil debe ser un número entero de años entre 1 y 20.",
+  "customerLifetimeValue.unknownCustomer": "Cliente desconocido ({customerId})",
+  "hourlyPay.employee": "un empleado",
+  "hourlyPay.paidFromSamePersonsTime": "{groups} se pagan con el tiempo de la misma persona, así que se pagaría dos veces: en Nómina, elige de quién es el tiempo que paga cada uno y vuelve a ejecutar la nómina.",
+  "payrollEngine.countyNotRecordedEmployeeSo": "{countyName}: el condado no está registrado para este empleado, así que no se incluye ningún impuesto del condado",
+  "timeEntries.billableTimeNeedsItsCustomer": "El tiempo facturable necesita su cliente",
+  "timeEntries.billableYesNo": "Facturable es sí o no",
+  "timeEntries.chooseCustomerProjectAgain": "Elige de nuevo el cliente o el proyecto",
+  "timeEntries.chooseDay": "Elige el día",
+  "timeEntries.eachRateAmountHour0": "Cada tarifa es un importe por hora, 0 o más",
+  "timeEntries.howLongBetween1Minute": "Duración: entre 1 minuto y 24 horas",
+  "timeEntries.rateAmountHour0More": "La tarifa es un importe por hora, 0 o más",
+  "timeEntries.ratesMustBeList": "Las tarifas deben ser una lista",
+  "timeEntries.sayWhatWasDone2": "Di qué se hizo (de 2 a {maxDescription} caracteres)"
+}

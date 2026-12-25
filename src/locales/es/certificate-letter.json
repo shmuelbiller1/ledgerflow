@@ -1,0 +1,11 @@
+{
+  "certificateReminder.notRecorded": "no registrado",
+  "certificateReminder.kindRegards": "Un saludo cordial,\n{entity}",
+  "certificateReminder.kindRegards2": "Un saludo cordial,",
+  "certificateReminder.requestUpdatedTaxExemptionCertificate": "Solicitud de certificado de exención fiscal actualizado — {customer}",
+  "certificateReminder.hello": "Hola, {customer}:",
+  "certificateReminder.pleaseSendUsCurrentTax": "Envíanos un certificado de exención fiscal actual para que podamos mantener la cuenta en orden.",
+  "certificateReminder.thisLetterRequestOnlyNot": "Esta carta es solo una solicitud; no es una decisión sobre tu situación fiscal.",
+  "certificateReminder.recordsShowNoExpiry": "Nuestros registros muestran el siguiente certificado de exención fiscal: número {number}, caducidad {expires} (comprobado el {today}).",
+  "certificateReminder.recordsShow": "Nuestros registros muestran el siguiente certificado de exención fiscal: número {number}, caducidad {expires} (comprobado el {today})."
+}

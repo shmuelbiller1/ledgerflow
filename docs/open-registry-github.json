@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T02:41:25.720Z",
+  "generatedAt": "2026-12-25T05:22:31.851Z",
   "issues": [
     {
       "number": 150,
@@ -3649,6 +3649,31 @@
           "id": "SF-11",
           "checked": false,
           "text": "SF-11 [P3] A supplier's credit on a bill for equipment (an asset) can only go to a cost account, not to the asset the bill was on, so the asset stays too high until someone corrects it by hand. Where: `src/lib/creditEdits.ts` `isVendorCreditAccount`, `src/services/ledgerPost/creditPosting.ts`. From: #1703."
+        },
+        {
+          "id": "SF-12",
+          "checked": false,
+          "text": "SF-12 [P3] An account of the kind \"Notes/Loan Receivable\" cannot take an opening balance when books are moved in, because it counts as the customers' account. Where: `src/lib/openingFromTrialBalance.ts`. From: #1725."
+        },
+        {
+          "id": "SF-13",
+          "checked": false,
+          "text": "SF-13 [P2] The list of what customers owe (and of what we owe suppliers) leaves out open credits without a word, so its total is higher than the account in the books by exactly those credits. Say it under the total, or show them as a line of their own. Where: `src/server/services/registeredOperationalReports.ts` (ar-aging-summary, ap-aging-summary). From: #1725."
+        },
+        {
+          "id": "SF-14",
+          "checked": false,
+          "text": "SF-14 [P2] A bill of 100.00 whose lines add up to 90.00 is recorded without a word, with the difference put on the lines. A connected app should be told the two numbers. Where: `bill.create` and `invoice.create`. From: #1725."
+        },
+        {
+          "id": "SF-15",
+          "checked": false,
+          "text": "SF-15 [P3] When a connected app may prepare work but not read the books, the answer to its draft still names the account these books learned for that supplier or customer (`suggestions`). Leave them out without `books.read`. Where: `src/server/services/agentPrepare.ts`, `partnerPrepareDrafts`. From: #1726."
+        },
+        {
+          "id": "SF-16",
+          "checked": false,
+          "text": "SF-16 [P2] Invoicing a milestone makes the invoice first and marks the milestone in a second request. When only the second one fails, the milestone stays open, the dialog stays open without a word, and pressing Create again can make a second invoice for the same milestone. Let `estimate.convert` take the milestone and mark it in the same step (and refuse one that is already invoiced). Where: `src/components/sales/OrderInvoiceDialog.tsx`, `src/server/commands/estimates.ts`. Older than the pull re"
         }
       ]
     },
@@ -3685,8 +3710,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "(high) Backup. In the middle of a play the books are backed up and restored into new books. Every report is the same, and the play goes on in the restored books."
+          "checked": true,
+          "text": "(high) Backup. In the middle of a play the books are backed up and restored into new books. Every report is the same, and the play goes on in the restored books. Fixed in #1684."
         },
         {
           "id": null,
@@ -3732,8 +3757,8 @@
         },
         {
           "id": "BUG-05",
-          "checked": false,
-          "text": "BUG-05 — Standard-cost PPV and reverse-charge bill postings omit `dimensions` (`src/services/ledgerPost/billPosting.ts`)",
+          "checked": true,
+          "text": "BUG-05 — Standard-cost PPV and reverse-charge bill postings omit `dimensions` (`src/services/ledgerPost/billPosting.ts`) — fixed in #1691 and #1711",
           "grade": "P0"
         },
         {
@@ -3756,8 +3781,8 @@
         },
         {
           "id": "BUG-09",
-          "checked": false,
-          "text": "BUG-09 — Delivery/return replay workspace boundary & deleted order crash (`src/server/services/deliveryService.ts`)",
+          "checked": true,
+          "text": "BUG-09 — Delivery/return replay workspace boundary & deleted order crash (`src/server/services/deliveryService.ts`) — fixed in #1711",
           "grade": "P0"
         },
         {
@@ -3822,8 +3847,8 @@
         },
         {
           "id": "BUG-20",
-          "checked": false,
-          "text": "BUG-20 — `syncAllSteps` drops `storedLines` and aborts early on `!answer.synced` while `more` is non-empty (`src/lib/bankSyncSteps.ts`)",
+          "checked": true,
+          "text": "BUG-20 — `syncAllSteps` drops `storedLines` and aborts early on `!answer.synced` while `more` is non-empty (`src/lib/bankSyncSteps.ts`) — fixed in #1703",
           "grade": "P1"
         },
         {
@@ -3888,8 +3913,8 @@
         },
         {
           "id": "BUG-31",
-          "checked": false,
-          "text": "BUG-31 — `creditapply`, `creditsautoapply`, and `deposit` commands lack `implicitIdempotency: true` (`src/server/commands/payments.ts`)",
+          "checked": true,
+          "text": "BUG-31 — `creditapply`, `creditsautoapply`, and `deposit` commands lack `implicitIdempotency: true` (`src/server/commands/payments.ts`) — fixed in #1711",
           "grade": "P1"
         },
         {
@@ -3924,14 +3949,14 @@
         },
         {
           "id": "BUG-37",
-          "checked": false,
-          "text": "BUG-37 — `proposePartnerBill` discards parsed `Idempotency-Key` (`src/server/services/agentPartner.ts`)",
+          "checked": true,
+          "text": "BUG-37 — `proposePartnerBill` discards parsed `Idempotency-Key` (`src/server/services/agentPartner.ts`) — fixed in #1703",
           "grade": "P1"
         },
         {
           "id": "BUG-38",
-          "checked": false,
-          "text": "BUG-38 — `claimPublicFreeInvoiceEmail` locks out retries on transient PDF/mail failure (`src/server/services/freeInvoiceService.ts`)",
+          "checked": true,
+          "text": "BUG-38 — `claimPublicFreeInvoiceEmail` locks out retries on transient PDF/mail failure (`src/server/services/freeInvoiceService.ts`) — fixed in #1711",
           "grade": "P1"
         },
         {
@@ -4160,6 +4185,10 @@
       "state": "merged"
     },
     "1672": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "1685": {
       "type": "pr",
       "state": "merged"
     }

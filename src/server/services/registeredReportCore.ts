@@ -52,8 +52,24 @@ export function reportCol(
   headerHe: string,
   kind: ReportColumnKind,
   align: 'left' | 'right' = kind === 'text' || kind === 'date' ? 'left' : 'right',
+  headerEs?: string,
 ): ReportColumnSpec {
-  return { id, header, headerHe, kind, align };
+  return { id, header, headerHe, ...(headerEs ? { headerEs } : {}), kind, align };
+}
+
+type ReportColumnRow = { en: string; he: string; es?: string };
+
+/** Builds a report's columns from its translated text rows in one place, keeping every language column. */
+export function reportColsFromRows(
+  rows: object,
+  prefix: string,
+  specs: ReadonlyArray<readonly [id: string, rowKey: string, kind: ReportColumnKind]>,
+): ReportColumnSpec[] {
+  const table = rows as Record<string, ReportColumnRow | undefined>;
+  return specs.map(([id, rowKey, kind]) => {
+    const row = table[`${prefix}.${rowKey}`];
+    return row ? reportCol(id, row.en, row.he, kind, undefined, row.es) : reportCol(id, rowKey, rowKey, kind);
+  });
 }
 
 export function inOptionalDateRange(date: string | undefined, startDate?: string, endDate?: string): boolean {
@@ -93,6 +109,7 @@ export interface RegisteredReportDefinition<
   readonly id: string;
   readonly title: string;
   readonly titleHe?: string;
+  readonly titleEs?: string;
   readonly category: ReportCategory;
   readonly description: string;
   readonly paramsSchema: TSchema;
@@ -141,6 +158,7 @@ export function listRegisteredReportsMetadata(): RegisteredReportMetadata[] {
     id: def.id,
     title: def.title,
     ...(def.titleHe ? { titleHe: def.titleHe } : {}),
+    ...(def.titleEs ? { titleEs: def.titleEs } : {}),
     category: def.category,
     description: def.description,
     columns: def.columns,

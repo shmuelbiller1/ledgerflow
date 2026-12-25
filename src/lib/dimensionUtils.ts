@@ -1,7 +1,7 @@
 import { TransactionLine, Transaction, DimensionDefinition, SplitAllocation, DimensionNode } from '../types';
 import { byCodeUnit } from './codeUnitOrder';
 import { bracketDimensions } from './textShape';
-import { lineLabel } from './canonicalLineDimensions';
+import { labelIn, lineLabel } from './canonicalLineDimensions';
 import { startupWords } from '../locales/areas/startup';
 
 export const DEFAULT_WORKSPACE_DIMENSIONS: DimensionDefinition[] = [
@@ -181,8 +181,9 @@ export function storedLineDimension(line: TransactionLine, tx: Transaction | und
   let rawVal: string | null = null;
 
   // 1. Check line.dimensions map
-  if (line.dimensions && Object.hasOwn(line.dimensions, normDim) && line.dimensions[normDim]) {
-    rawVal = line.dimensions[normDim];
+  const own = labelIn(line.dimensions, normDim);
+  if (own) {
+    rawVal = own;
   } else if (normDim === 'class' && line.class) {
     rawVal = line.class;
   } else if (normDim === 'location' && line.location) {
@@ -210,8 +211,9 @@ export function storedLineDimension(line: TransactionLine, tx: Transaction | und
 
     if (rawVal === null || rawVal === 'Unassigned') {
       // 4. Transaction-level dimensions & legacy aliases
-      if (tx?.dimensions && Object.hasOwn(tx.dimensions, normDim) && tx.dimensions[normDim]) {
-        rawVal = tx.dimensions[normDim];
+      const heading = labelIn(tx?.dimensions, normDim);
+      if (heading) {
+        rawVal = heading;
       } else if (tx) {
         if (normDim === 'project' && tx.projectId) rawVal = tx.projectId;
         if (normDim === 'class' && tx.classId) rawVal = tx.classId;

@@ -12,6 +12,7 @@
  * override is just a WorkspaceBranding that leaves out what it doesn't change.
  */
 
+import { labelIn } from './canonicalLineDimensions';
 import type { WorkspaceBranding } from './brandingConstants';
 
 export interface BrandingProfiles {
@@ -63,7 +64,7 @@ export function brandingForLabels(
   const chain: WorkspaceBranding[] = [];
 
   for (const dimensionId of order ?? []) {
-    const nodeId = dimensions?.[dimensionId];
+    const nodeId = labelIn(dimensions, dimensionId);
     if (!nodeId) continue;
     const ancestry = nodeAncestry(nodeId);
     const found = ancestry

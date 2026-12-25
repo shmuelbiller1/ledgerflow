@@ -1,7 +1,7 @@
 /** One aging rule for the screens and the API (L-159). */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agingBucket, computePartyAging, daysOverdue, outstandingBaseCents, partyStats } from '../lib/aging';
+import { agingBucket, computePartyAging, daysOverdue, openDocuments, outstandingBaseCents, partyStats } from '../lib/aging';
 import { makeBill, makeCustomer, makeInvoice, makePayment } from './fixtures';
 
 const today = '2026-06-30';
@@ -20,6 +20,23 @@ describe('aging', () => {
   test('buckets', () => {
     assert.deepEqual([-5, 0, 1, 30, 31, 60, 61, 90, 91].map(agingBucket),
       ['current', 'current', 'd1_30', 'd1_30', 'd31_60', 'd31_60', 'd61_90', 'd61_90', 'd90plus']);
+  });
+
+  test('an earlier day on which an invoice had been paid twice says what was paid too much, as the books do', () => {
+    // 1,000.00 of 1 May, due 31 May. Paid by mistake on 10 June and taken back on 25 June; the right 400.00 is of 5 June.
+    const invoice = makeInvoice({ id: 'i1', customerId: 'c1', date: '2026-05-01', dueDate: '2026-05-31', amountCents: 100000, amountPaidCents: 40000, settledByRecordsCents: 40000, currency: 'USD', status: 'partially_paid' });
+    const other = makeInvoice({ id: 'i2', customerId: 'c1', date: '2026-05-01', dueDate: '2026-05-31', amountCents: 90000, currency: 'USD', status: 'sent' });
+    const event = (date: string, amountCents: number, kind = 'payment') => ({ documentId: 'i1', documentType: 'invoice' as const, date, amountCents, kind });
+    const events = [event('2026-06-10', 100000), event('2026-06-25', -100000, 'reversal'), event('2026-06-05', 40000)];
+    const customers = [makeCustomer({ id: 'c1', name: 'Fernhollow' })];
+    const on = (day: string, documents = [invoice, other]) => computePartyAging(customers, documents, 'customer', day, 'USD', events)[0];
+    assert.equal(on('2026-06-09').total, 60000 + 90000);
+    assert.deepEqual([on('2026-06-10').total, on('2026-06-10').buckets.current, on('2026-06-10').buckets.d1_30], [50000, -40000, 90000], 'what was paid too much is not overdue');
+    assert.equal(on('2026-06-10', [invoice]).total, -40000, 'also when nothing else is open');
+    assert.equal(on('2026-06-25').total, 60000 + 90000);
+    assert.deepEqual(openDocuments(customers, [invoice, other], 'customer', '2026-06-10', 'USD', events).map(d => [d.id, d.daysOverdue, d.openBaseCents]), [['i2', 10, 90000], ['i1', 0, -40000]]);
+    // a cent of rounding between the counters and what was cleared is not an overpayment
+    assert.deepEqual(computePartyAging(customers, [invoice], 'customer', today, 'USD', [event('2026-06-05', 100001)]), []);
   });
 
   test('what is still owed: after payments and deposit, in the base currency; closed documents owe nothing', () => {

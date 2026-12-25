@@ -5,6 +5,7 @@
  * back, and removes the label types it added when nothing else uses them. It does not touch entries; a value
  * used on an entry since the import stays on that entry, archived like any other.
  */
+import { labelIn } from './canonicalLineDimensions';
 import type { DimensionDefinition, DimensionNode } from '../types';
 import type { LabelImportPlan } from './labelImport';
 import { db } from '../firebase';
@@ -86,7 +87,7 @@ export function labelTypeMayBeInUse(workspaceId: string, axisId: string): boolea
   const ledger = useLedgerStore.getState();
   const lists = ['transactions', 'invoices', 'bills'] as const;
   if (needs.loadedWorkspaceId !== workspaceId || lists.some(key => !needs.loaded[key] || needs.failed[key] || isCollectionCapped(ledger.truncatedCollections, key))) return true;
-  const has = (labels?: Record<string, string>) => Boolean(labels?.[axisId]);
+  const has = (labels?: Record<string, string>) => Boolean(labelIn(labels, axisId));
   return (ledger.transactions ?? []).some(entry => has(entry.dimensions)
       || entry.lines?.some(line => has(line.dimensions) || line.splitAllocations?.some(share => has(share.dimensions))))
     || (ledger.invoices ?? []).some(invoice => invoice.items?.some(item => has(item.dimensions)))
