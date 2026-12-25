@@ -225,3 +225,5 @@ The author re-checked the reviewed associations of the commands whose preview or
 (`assets`, `documentAdjustments`, `documents`, `documentPost`, `ledger`, `payments`, `projects`, `reconciliations`, `workspaceSettings` and the
 services they call). Only sentences changed, plus one read of the books' own settings for the currency. No role, scope, amount or refusal
 changed. This is the author's re-check, not an independent security review.
+
+- 25 Dec, `POST /:workspaceId/opening-balances` (`workspaceRoutes.ts`): the answer no longer carries the internal `currency` field, so it stays as it was. Who may call it is unchanged (owner, accountant), and so are its command, checks and history line. Read again and tested (`workspace-settings-commands.test.ts`: bookkeeper refused, posted once, second time refused).

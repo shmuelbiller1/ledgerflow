@@ -28529,7 +28529,7 @@
     },
     {
       "id": "express-route:src/server/routes/workspaceRoutes.ts:workspaceRouter.post '/:workspaceId/opening-balances'#1",
-      "fingerprint": "7c60a15bb2040c7474b72992832b78b4396581fb4a4644f54b70e4f4467262e1",
+      "fingerprint": "f4656a98fd86b373546196aebfdfd1e506f4f29a74e33da6def9cc4771677bdb",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
