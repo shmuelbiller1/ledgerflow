@@ -20,7 +20,7 @@ import { validCustomReportPeriod } from '../../lib/reportCustomPeriod';
 import { computeBudgetActual, type SavedBudget } from '../../lib/budgetActual';
 import { splitReportPeriods } from '../../lib/reportColumns';
 import { serverProvenance } from '../../lib/reportProvenance';
-import { logSafe, logSafeDetail } from '../utils/logSafe';
+import { logSafeFields, logSafeMessage } from '../utils/logSafe';
 import type {
   Bill,
   ChartAccount,
@@ -34,7 +34,7 @@ import type {
 } from '../../types';
 
 function sendReportError(res: express.Response, message: string, status = 500, details?: unknown) {
-  console.error(`[API Error] ${status}: ${logSafe(message)}`, logSafeDetail(details));
+  console.error(`[API Error] ${status}: ${logSafeMessage(message)}`, logSafeFields(details));
   res.status(status).json({ status: 'error', message, ...(details ? { details } : {}) });
 }
 

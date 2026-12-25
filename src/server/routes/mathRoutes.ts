@@ -10,7 +10,8 @@ import {
   ValuationRequestSchema
 } from "../../schemas.ts";
 import { TruthEngine } from "../../modules/integrity/TruthEngine.ts";
-import { logSafe, logSafeDetail } from '../utils/logSafe';
+import { logSafe, logSafeFields, logSafeMessage } from '../utils/logSafe';
+import { safeRequestTarget } from '../http/safeRequestTarget';
 
 export const mathRouter = express.Router();
 
@@ -18,9 +19,9 @@ function sendError(res: express.Response, message: string, status: number = 500,
   console.error(
     "[API Error] %d: %s (Path: %s)",
     status,
-    logSafe(message),
-    logSafe(res.req?.originalUrl || "unknown"),
-    logSafeDetail(details)
+    logSafeMessage(message),
+    logSafe(safeRequestTarget(res.req?.originalUrl || "unknown")),
+    logSafeFields(details)
   );
   res.status(status).json({
     status: "error",

@@ -35,7 +35,8 @@ import { itemDetailsWithPlaces, stockAging, type StockMove } from '../../lib/sto
 import { openingDebitCents } from '../../lib/accountUtils';
 export { balanceRouter } from './balanceRoutes';
 import { grossOf, labelOpeningOf, openingBefore, openingKey } from '../reports/reportOpening';
-import { logSafe, logSafeDetail } from '../utils/logSafe';
+import { logSafe, logSafeFields, logSafeMessage } from '../utils/logSafe';
+import { safeRequestTarget } from '../http/safeRequestTarget';
 import { createOperationalReportRouter } from './operationalReportRoutes';
 import { createRegisteredReportRouter } from './registeredReportRoutes';
 import type { ReportOutput } from '../reports/registry';
@@ -58,7 +59,7 @@ interface AuthenticatedRequest extends express.Request {
 }
 
 function sendError(res: express.Response, message: string, status: number = 500, details?: unknown) {
-  console.error(`[API Error] ${status}: ${logSafe(message)} (Path: ${logSafe(res.req?.originalUrl || "unknown")})`, logSafeDetail(details));
+  console.error(`[API Error] ${status}: ${logSafeMessage(message)} (Path: ${logSafe(safeRequestTarget(res.req?.originalUrl || "unknown"))})`, logSafeFields(details));
   res.status(status).json({
     status: "error",
     message,
