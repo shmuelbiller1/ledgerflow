@@ -12,7 +12,7 @@ import {
 } from './auditHashChain';
 import { isIncomeAccount, openingDebitCents, resolveAccountRole } from './accountUtils';
 import { csvMoneyForBook, csvMoneyIn, toCsv } from './csvExport';
-import { openBaseCents } from '../server/reports/partyReports';
+import { openBaseCents, toBaseCents } from '../server/reports/partyReports';
 import { calculateAmountDue, depositAppliedCents } from './documentMath';
 import { isPostable, lineAmount } from './txFilters';
 import { trimChar } from './textShape';
@@ -41,7 +41,7 @@ export interface LenderReadyPackageInput {
   bills: readonly Bill[];
   payments?: readonly Payment[];
   /** Immutable dated settlements (credits and write-offs as well as cash), in document minor units. */
-  settlementAllocations?: ReadonlyArray<{ documentId: string; documentType: 'invoice' | 'bill'; date: string; amountCents: number; kind?: string; sourceType?: string; sourceId?: string; reversedBy?: string }>;
+  settlementAllocations?: ReadonlyArray<{ documentId: string; documentType: 'invoice' | 'bill'; date: string; amountCents: number; baseClearedCents?: number; kind?: string; sourceType?: string; sourceId?: string; reversedBy?: string }>;
   reconciliations?: ReadonlyArray<ReconciliationSession | {
     accountId?: string;
     bankAccountId?: string;
@@ -122,20 +122,22 @@ function classifyStatementSection(
   return 'asset';
 }
 
-function reconstructDocumentOpenCentsAsOf(
+function reconstructDocumentOpenAsOf(
   doc: Invoice | Bill,
   side: 'invoice' | 'bill',
   cutoffDate: string,
   generatedDay: string,
   payments: readonly Payment[] | undefined,
   allocations: LenderReadyPackageInput['settlementAllocations'],
-): number {
-  if (doc.status === 'draft' || doc.status === 'void' || (doc.status as string) === 'cancelled') return 0;
+  baseCurrency: string,
+): { cents: number; clearedBaseCents?: number } {
+  if (doc.status === 'draft' || doc.status === 'void' || (doc.status as string) === 'cancelled') return { cents: 0 };
   const docDate = String(doc.date || '').slice(0, 10);
-  if (docDate && docDate > cutoffDate) return 0;
+  if (docDate && docDate > cutoffDate) return { cents: 0 };
 
   const netObligationCents = Math.max(0, Math.trunc(doc.amountCents || 0) - depositAppliedCents(doc));
-  if (netObligationCents <= 0) return 0;
+  if (netObligationCents <= 0) return { cents: 0 };
+  const inBooks = (cents: number) => toBaseCents(cents, doc.exchangeRate, doc.currency, baseCurrency);
 
   const currentPaidCents = Math.max(0, Math.trunc(doc.amountPaidCents || 0));
   const paidAtDay = String(
@@ -146,11 +148,11 @@ function reconstructDocumentOpenCentsAsOf(
 
   if (payments === undefined && !allocations?.length) {
     if (cutoffDate >= generatedDay || (currentPaidCents === 0 && doc.status !== 'paid')) {
-      return calculateAmountDue(doc);
+      return { cents: calculateAmountDue(doc) };
     }
     if (paidAtDay) {
       const settled = paidAtDay <= cutoffDate ? (doc.status === 'paid' ? Math.max(currentPaidCents, netObligationCents) : currentPaidCents) : 0;
-      return Math.max(0, netObligationCents - settled);
+      return { cents: Math.max(0, netObligationCents - settled) };
     }
     throw new Error(
       `Historical ${side} aging as of ${cutoffDate} requires payment settlement history for ${doc.number || doc.id}.`,
@@ -158,6 +160,7 @@ function reconstructDocumentOpenCentsAsOf(
   }
 
   let settledThroughCutoff = 0;
+  let clearedBaseThroughCutoff = 0;
   let settledAllTime = 0;
   const coveredPayments = new Map<string, number>();
   for (const row of allocations || []) {
@@ -171,7 +174,11 @@ function reconstructDocumentOpenCentsAsOf(
       coveredPayments.set(key, (coveredPayments.get(key) || 0) + Math.max(0, cents));
     }
     settledAllTime += cents;
-    if (row.date.slice(0, 10) <= cutoffDate) settledThroughCutoff += cents;
+    if (row.date.slice(0, 10) <= cutoffDate) {
+      settledThroughCutoff += cents;
+      clearedBaseThroughCutoff += typeof row.baseClearedCents === 'number' && Number.isFinite(row.baseClearedCents)
+        ? Math.round(row.baseClearedCents) : inBooks(cents);
+    }
   }
   for (const p of payments || []) {
     const pStatus = String((p as { status?: string }).status || 'completed');
@@ -197,6 +204,7 @@ function reconstructDocumentOpenCentsAsOf(
     settledAllTime += matchedCents;
     if (pDay && pDay <= cutoffDate) {
       settledThroughCutoff += matchedCents;
+      clearedBaseThroughCutoff += inBooks(matchedCents);
     }
   }
 
@@ -205,8 +213,12 @@ function reconstructDocumentOpenCentsAsOf(
   if (unattributedSettled > 0) {
     if (cutoffDate >= generatedDay) {
       settledThroughCutoff += unattributedSettled;
+      clearedBaseThroughCutoff += inBooks(unattributedSettled);
     } else if (paidAtDay) {
-      if (paidAtDay <= cutoffDate) settledThroughCutoff += unattributedSettled;
+      if (paidAtDay <= cutoffDate) {
+        settledThroughCutoff += unattributedSettled;
+        clearedBaseThroughCutoff += inBooks(unattributedSettled);
+      }
     } else {
       throw new Error(
         `Historical ${side} aging as of ${cutoffDate} cannot date ${unattributedSettled} settled cents on ${doc.number || doc.id} without payment records.`,
@@ -216,7 +228,7 @@ function reconstructDocumentOpenCentsAsOf(
 
   // below nothing when more was settled by that day than was owed (paid again before the first payment was taken back):
   // the books hold it as a credit of the party, and so does every aging report
-  return netObligationCents - settledThroughCutoff;
+  return { cents: netObligationCents - settledThroughCutoff, clearedBaseCents: inBooks(depositAppliedCents(doc)) + clearedBaseThroughCutoff };
 }
 
 function certificateChainStatus(summary: AuditChainSummary, verification: AuditChainVerification): string {
@@ -405,11 +417,12 @@ export function buildLenderReadyPackage(
   const generatedDay = String(input.generatedAt || '').slice(0, 10) || input.period.to;
 
   for (const inv of input.invoices) {
-    const dueCents = reconstructDocumentOpenCentsAsOf(inv, 'invoice', input.period.to, generatedDay, input.payments, input.settlementAllocations);
+    const open = reconstructDocumentOpenAsOf(inv, 'invoice', input.period.to, generatedDay, input.payments, input.settlementAllocations, currency);
+    const dueCents = open.cents;
     if (dueCents === 0) continue;
     const invDate = String(inv.date || '').slice(0, 10);
     // The row keeps the document's own figure in its own currency; the total is converted to home.
-    openReceivablesCents += openBaseCents(inv, currency, dueCents);
+    openReceivablesCents += openBaseCents(inv, currency, dueCents, open.clearedBaseCents);
     const dueDay = String(inv.dueDate || inv.date || input.period.to).slice(0, 10);
     const pastDue = dueCents < 0 ? 0 : dayDiff(dueDay, input.period.to);
     agingRows.push([
@@ -426,10 +439,11 @@ export function buildLenderReadyPackage(
   }
 
   for (const bill of input.bills) {
-    const dueCents = reconstructDocumentOpenCentsAsOf(bill, 'bill', input.period.to, generatedDay, input.payments, input.settlementAllocations);
+    const open = reconstructDocumentOpenAsOf(bill, 'bill', input.period.to, generatedDay, input.payments, input.settlementAllocations, currency);
+    const dueCents = open.cents;
     if (dueCents === 0) continue;
     const billDate = String(bill.date || '').slice(0, 10);
-    openPayablesCents += openBaseCents(bill, currency, dueCents);
+    openPayablesCents += openBaseCents(bill, currency, dueCents, open.clearedBaseCents);
     const dueDay = String(bill.dueDate || bill.date || input.period.to).slice(0, 10);
     const pastDue = dueCents < 0 ? 0 : dayDiff(dueDay, input.period.to);
     agingRows.push([
