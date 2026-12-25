@@ -95,7 +95,11 @@ export async function postCreditNoteLedger(
   // BM-04: minor units of the document's currency → minor units of the books'
   const rate = documentMinorRate(creditNoteData, workspaceId, context);
   const amount = roundConverted(rawAmount * rate);
-  if (amount <= 0) return;
+  if (amount <= 0) {
+    // corrected down to nothing: what stood in the books for it is taken back, as for a void
+    if (txsToPost.length > 0 || entityMutation) await postTxsServerApi(txsToPost, workspaceId, entityMutation, context);
+    return;
+  }
   // The credited invoice's share of tax comes off tax payable too (L-118)
   const cnTax = creditNoteData.taxVersion === 2 ? Math.min(amount, roundConverted((creditNoteData.taxAmountCents || 0) * rate)) : 0;
   const cnTaxAccount = cnTax > 0 ? resolveAccount(
@@ -272,7 +276,11 @@ export async function postVendorCreditLedger(
   // BM-04: minor units of the document's currency → minor units of the books'
   const rate = documentMinorRate(vendorCreditData, workspaceId, context);
   const amount = roundConverted(rawAmount * rate);
-  if (amount <= 0) return;
+  if (amount <= 0) {
+    // corrected down to nothing: what stood in the books for it is taken back, as for a void
+    if (txsToPost.length > 0 || entityMutation) await postTxsServerApi(txsToPost, workspaceId, entityMutation, context);
+    return;
+  }
   // The credited bill's share of input tax is no longer reclaimable (L-118). It goes back the way the bill posted it:
   // tax that was part of the bill's cost comes off the cost, not off the tax owed
   // (a bill corrected by a tax adjustment, or one that had no tax and so shows neither way, follows today's rule)
