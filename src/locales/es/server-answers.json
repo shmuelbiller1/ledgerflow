@@ -1,5 +1,6 @@
 {
   "server.apiRouteFound": "Ruta de API no encontrada: {originalUrl}",
+  "agentGrant.booksSuspended": "Estos libros están suspendidos",
   "agentGrant.useBase64urlS256PkceChallenge": "Usa un desafío PKCE base64url S256",
   "agentGrant.listOperationOnce": "Enumera cada operación una vez",
   "agentGrant.billsProposeRequiresEvidenceSubmit": "bills.propose requiere evidence.submit",
@@ -2951,6 +2952,9 @@
   "agentGrant.turnedOffRecordingAlone": "Se desactivó el registro solo para «{clientName}»",
   "agentGrant.turnedOffRecordingThroughAppAskAbove": "Se desactivó el registro a través de la aplicación para «{clientName}», siempre preguntando por encima de {askAboveCents} {currency}",
   "agentGrant.turnedOffRecordingThroughApp": "Se desactivó el registro a través de la aplicación para «{clientName}»",
+  "connectionKey.madeKeyFor": "Se creó una clave de conexión para \"{name}\"",
+  "connectionKey.tooManyKeys": "Estos libros tienen demasiadas claves. Revoca primero una que ya no uses",
+  "connectionKey.nameAndChoose": "Pon un nombre a la clave y elige qué puede hacer",
   "agentRoutes.invalidRecordingSetting": "Ajuste de registro no válido",
   "partnerRecording.limitSetAnotherCurrency": "El límite se fijó en otra moneda",
   "partnerRecording.kindOfWorkAlwaysWaitsPerson": "Este tipo de trabajo siempre espera a una persona",

@@ -227,6 +227,7 @@
   "registry.security.label": "אבטחה",
   "registry.rule.label": "בינה מלאכותית",
   "registry.developer.label": "מפתחים",
+  "registry.developer.searchWords": "חיבור עוזר, אפליקציות מחוברות, מפתח חיבור, לבטל גישה, לנתק",
   "registry.import.label": "ייבוא נתונים",
   "registry.emails.label": "מיילים ותזכורות",
   "registry.branding.label": "מיתוג ומסמכים",

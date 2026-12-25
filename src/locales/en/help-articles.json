@@ -162,7 +162,7 @@
   "helpCenterArticles.howto-23-connect-assistant.titleEn": "Connect Claude, ChatGPT or another assistant",
   "helpCenterArticles.howto-23-connect-assistant.summaryEn": "Let an assistant you already use read your books and prepare work, choose what it may do, and stop it at any time.",
   "helpCenterArticles.howto-23-connect-assistant.stepsEn.1": "As the owner, open Settings -> Developer, find \"Connect Claude, ChatGPT or another assistant\" and press \"Copy address\".",
-  "helpCenterArticles.howto-23-connect-assistant.stepsEn.2": "In the assistant, paste the address where it asks for a custom connector or an MCP server. It sends you back here to choose.",
+  "helpCenterArticles.howto-23-connect-assistant.stepsEn.2": "In the assistant, paste the address where it asks for a custom connector or an MCP server. It sends you back here to choose. If the app only has a box for a key, press \"Make a connection key\" on the same screen and paste both.",
   "helpCenterArticles.howto-23-connect-assistant.stepsEn.3": "Choose the set of books, give the connection a name, tick what it may do and until when, and press \"Allow\".",
   "helpCenterArticles.howto-23-connect-assistant.stepsEn.4": "What it prepares waits under \"Assistant drafts\" until a person accepts it. \"Who did what (audit trail)\" shows everything it did, with Undo.",
   "helpCenterArticles.howto-23-connect-assistant.stepsEn.5": "To stop it, or to let it record by itself up to an amount you name, go back to Settings -> Developer.",

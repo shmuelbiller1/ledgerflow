@@ -42,7 +42,7 @@ function redactEmails(input: string): string {
 }
 const BEARER = /\b(bearer\s+)[A-Za-z0-9._~+/=-]+/gi;
 const API_KEY = /\b(api[_-]?key["']?\s*[:=]\s*["']?)[A-Za-z0-9._-]+/gi;
-const LF_KEY = /\b(?:lf_id_[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)?|lf_(?:live|test)_[A-Za-z0-9_-]+|sk_(?:live|test)_[A-Za-z0-9_-]+)\b/g;
+const LF_KEY = /(?<![A-Za-z0-9])(?:lf_id_[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)?|lf[pka]_[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)?|lf_(?:live|test)_[A-Za-z0-9_-]+|sk_(?:live|test)_[A-Za-z0-9_-]+)\b/g;
 const PASSWORD = /\b(password|passwd|pwd)["']?\s*[:=]\s*["']?[^\s"',;]+/gi;
 const SECRET = /\b(secret|client[_-]?secret|token)["']?\s*[:=]\s*["']?[^\s"',;]+/gi;
 

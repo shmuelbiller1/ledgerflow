@@ -54,5 +54,22 @@
   "address.copy": "Copiar dirección",
   "address.copied": "Dirección copiada",
   "byHand.title": "Para programadores: conectar una app a mano",
-  "byHand.how": "No lo necesitas para Claude, ChatGPT y otras apps que usan la dirección de arriba: inician sesión por sí mismas y nunca piden un código. Esto es para una app tuya que pide un código de un solo uso."
+  "byHand.how": "No lo necesitas para Claude, ChatGPT y otras apps que usan la dirección de arriba: inician sesión por sí mismas y nunca piden un código. Esto es para una app tuya que pide un código de un solo uso.",
+  "key.title": "Una app que pide una clave o un “bearer token”",
+  "key.how": "Algunas apps no tienen página de inicio de sesión: solo muestran una casilla para una clave. Crea una clave aquí y pégala allí, junto con la dirección de arriba.",
+  "key.new": "Crear una clave de conexión",
+  "key.name": "¿Para qué app es?",
+  "key.nameExample": "Por ejemplo: Freebuff",
+  "key.make": "Crear la clave",
+  "key.making": "Creando la clave…",
+  "key.cancel": "Cancelar",
+  "key.ready": "La clave para {name} está lista.",
+  "key.once": "Cópiala ahora: no se vuelve a mostrar. Si la pierdes, revócala abajo y crea otra.",
+  "key.copy": "Copiar clave",
+  "key.copied": "Clave copiada",
+  "key.done": "Ya la copié",
+  "key.risk": "Quien tenga esta clave puede hacer lo que marcaste, hasta que termine o pulses Revocar abajo. Dásela solo a una app de confianza y nunca la pongas en un correo ni en un chat.",
+  "key.failed": "No se pudo crear la clave. Inténtalo de nuevo.",
+  "key.lost": "No recibimos la clave. Puede que se haya creado de todos modos: búscala abajo, revócala allí y después crea otra.",
+  "key.kind": "Conectada con una clave"
 }

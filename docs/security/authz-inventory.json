@@ -22261,7 +22261,7 @@
       "kind": "express-route",
       "source": "src/server/routes/agentRoutes.ts",
       "operation": "app.post '/api/v1/workspaces/:workspaceId/connected-apps'",
-      "fingerprint": "f948c754fb70d464d15decef1f7baa31acfbd6ff04e909a36ecc9ebfb248d310",
+      "fingerprint": "3eb7ec97feae46a3587b20511faef767675aa214693a2c124cc3ff4601c1776a",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",

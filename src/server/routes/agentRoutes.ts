@@ -4,7 +4,7 @@
  *
  * Person-only consent and revocation live beside the existing settings API under
  * /api/v1/workspaces/:workspaceId/connected-apps and use the signed-in person middleware. The
- * partner surface lives under /api/v1/agent/v1 and accepts only an `lfp_` grant token. Approval
+ * partner surface lives under /api/v1/agent/v1 and accepts only an `lfp_` grant token or an `lfk_` connection key. Approval
  * routes (sandbox preview/accept/edit) stay outside this surface and remain person-only; a
  * partner grant cannot call them and its token cannot be exchanged for a person session.
  */
@@ -23,6 +23,8 @@ import {
   exchangeAgentGrantCode, listAgentGrants, recordAgentGrantError, refreshAgentGrantToken, revokeAgentGrant,
   type AgentRequest,
 } from '../auth/agentGrant';
+import { connectionKeyRequest, createConnectionKey } from '../auth/connectionKey';
+import { signedInWithin } from '../utils/commandExecutor';
 import { agentRecordingSchema, setAgentRecording } from '../services/partnerRecording';
 import {
   parsePartnerReportQuery,
@@ -390,6 +392,21 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
   app.use('/api/v1/agent/v1', agentCorrelation, agentVersion, agentAuthenticate, agentRateLimiter, surface);
   app.use('/api/v1/agent/v1', agentErrorHandler);
 
+  /** A key for an app that cannot open the sign-in page. As for an API key: a person, and one who signed in lately. */
+  const makeConnectionKey = async (req: express.Request, res: express.Response): Promise<void> => {
+    const user = requestUser(req);
+    if (user.usedApiKeyId || user.developerWorkspaceId || user.assistantSandboxId || user.agentGrantId) {
+      return sendSettingsError(res, new AgentGrantRefused('Only the owner can change this', 403, 'PERSON_ONLY'));
+    }
+    if (!signedInWithin(user.auth_time, 30 * 60)) {
+      return sendSettingsError(res, new AgentGrantRefused('For your security, sign out and sign in again, then try this once more.', 403, 'RECENT_SIGN_IN_REQUIRED'));
+    }
+    const parsed = connectionKeyRequest.safeParse(req.body);
+    if (!parsed.success) return sendSettingsError(res, new AgentGrantRefused('Give the key a name and choose what it may do', 400, 'INVALID_INPUT', parsed.error.issues));
+    const made = await createConnectionKey(db, String(req.params.workspaceId), { uid: user.uid, ...(user.email ? { email: user.email } : {}) }, parsed.data.connectionKey);
+    res.status(201).json({ status: 'success', ...made });
+  };
+
   // ── Owner consent and revocation inside existing settings ────────────────────────────────────
   app.get('/api/v1/workspaces/:workspaceId/connected-apps', authenticate, requireWorkspaceRole(['owner']), async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store');
@@ -405,6 +422,7 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
   app.post('/api/v1/workspaces/:workspaceId/connected-apps', authenticate, requireWorkspaceRole(['owner']), async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store');
     try {
+      if ((req.body as { connectionKey?: unknown } | undefined)?.connectionKey !== undefined) return await makeConnectionKey(req, res);
       const parsed = agentConsentSchema.safeParse(req.body);
       if (!parsed.success) {
         res.status(400).json({ status: 'error', code: 'INVALID_INPUT', message: 'Invalid consent request', details: parsed.error.issues });

@@ -1,5 +1,6 @@
 {
   "server.apiRouteFound": "כתובת ה-API לא נמצאה: {originalUrl}",
+  "agentGrant.booksSuspended": "הספרים האלה מושעים",
   "agentGrant.useBase64urlS256PkceChallenge": "יש להשתמש באתגר PKCE מסוג S256 בקידוד base64url",
   "agentGrant.listOperationOnce": "יש לרשום כל פעולה פעם אחת",
   "agentGrant.billsProposeRequiresEvidenceSubmit": "ההרשאה bills.propose דורשת גם evidence.submit",
@@ -2951,6 +2952,9 @@
   "agentGrant.turnedOffRecordingAlone": "רישום לבד כובה עבור \"{clientName}\"",
   "agentGrant.turnedOffRecordingThroughAppAskAbove": "רישום דרך האפליקציה כובה עבור \"{clientName}\", תמיד שואל מעל {askAboveCents} {currency}",
   "agentGrant.turnedOffRecordingThroughApp": "רישום דרך האפליקציה כובה עבור \"{clientName}\"",
+  "connectionKey.madeKeyFor": "נוצר מפתח חיבור עבור \"{name}\"",
+  "connectionKey.tooManyKeys": "יש לספרים האלה יותר מדי מפתחות. בטלו קודם אחד שכבר לא בשימוש",
+  "connectionKey.nameAndChoose": "תנו למפתח שם ובחרו מה מותר לו",
   "agentRoutes.invalidRecordingSetting": "הגדרת הרישום אינה תקינה",
   "partnerRecording.limitSetAnotherCurrency": "המגבלה נקבעה במטבע אחר",
   "partnerRecording.kindOfWorkAlwaysWaitsPerson": "סוג העבודה הזה תמיד ממתין לאדם",

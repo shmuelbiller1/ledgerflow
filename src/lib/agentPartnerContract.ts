@@ -8,6 +8,8 @@
 export const PARTNER_CONTRACT_VERSION = '1.3';
 export const PARTNER_SUPPORTED_CONTRACT_VERSIONS = ['1.0', '1.1', '1.2', '1.3'] as const;
 export const PARTNER_TOKEN_PREFIX = 'lfp_';
+/** A connection key: for an app that asks for a key or "bearer token" and cannot open our sign-in page. */
+export const PARTNER_KEY_PREFIX = 'lfk_';
 export const PARTNER_API_BASE = '/api/v1/agent/v1';
 export const PARTNER_MCP_ENDPOINT = `${PARTNER_API_BASE}/mcp`;
 export const PARTNER_OAUTH_AUTHORIZE_PATH = '/oauth/authorize';
@@ -44,6 +46,9 @@ export type PartnerOperation = typeof PARTNER_OPERATIONS[number]['name'];
 export const PARTNER_OPERATION_NAMES = PARTNER_OPERATIONS.map(operation => operation.name) as PartnerOperation[];
 /** Default consent is a minimal read subset. Evidence submission, drafting and work requests need explicit consent. */
 export const PARTNER_DEFAULT_OPERATIONS: readonly PartnerOperation[] = ['capabilities.read', 'reports.read', 'status.read'];
+/** A key is kept by another company's app, with no sign-in behind it: recording by itself is never for it. */
+export const PARTNER_KEY_OPERATIONS: readonly PartnerOperation[] = PARTNER_OPERATION_NAMES.filter(name => name !== 'drafts.record');
+export const PARTNER_KEYS_PER_WORKSPACE = 20;
 /** Every connected app may see what it is allowed to do and how its own work stands. */
 export const PARTNER_ALWAYS_OPERATIONS: readonly PartnerOperation[] = ['capabilities.read', 'status.read'];
 /** Adds what the asked operations cannot work without, in the usual order. */
@@ -215,7 +220,7 @@ export interface PartnerGrantPublic {
   budget: PartnerBudget;
   status: 'active' | 'revoked' | 'expired';
   policyVersion: string;
-  oauthFlow: 'authorization_code_pkce' | 'authorization_code';
+  oauthFlow: 'authorization_code_pkce' | 'authorization_code' | 'connection_key';
   expiresAt: string;
   createdAt: string;
   updatedAt: string;

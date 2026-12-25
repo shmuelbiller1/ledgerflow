@@ -17,6 +17,7 @@ import { bookCurrencyFrom } from '../../../lib/bookCurrency';
 import ExpandableSection from '../../ui/ExpandableSection';
 import WorkKindChoices from './WorkKindChoices';
 import RecordingChoice from './RecordingChoice';
+import ConnectionKeyCard from './ConnectionKeyCard';
 import {
   PARTNER_API_BASE, PARTNER_DEFAULT_OPERATIONS, PARTNER_DEFAULT_FIELDS, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_GRANT_MAX_DAYS,
   PARTNER_OPERATIONS, PARTNER_SOURCES_DEFAULT, PARTNER_OPERATION_NAMES, PARTNER_WORK_KINDS,
@@ -92,6 +93,7 @@ export default function ConnectedAppsPanel() {
   const [operations, setOperations] = useState<PartnerOperation[]>([...PARTNER_DEFAULT_OPERATIONS]);
   const [work, setWork] = useState<PartnerWorkKind[]>([...PARTNER_WORK_KINDS]);
   const [consent, setConsent] = useState<(ConsentResponse & { workspaceId: string; userId: string }) | null>(null);
+  const [revokedId, setRevokedId] = useState('');
   const requestSeq = useRef(0);
   const sameScope = useCallback((scopeWorkspaceId: string, scopeUserId: string) =>
     workspaceId === scopeWorkspaceId && userId === scopeUserId, [workspaceId, userId]);
@@ -205,6 +207,7 @@ export default function ConnectedAppsPanel() {
       await runCommand({ path: `/api/v1/workspaces/${scopeWorkspaceId}/connected-apps/${grantId}`, method: 'DELETE' });
       if (requestSeq.current !== seq || !sameScope(scopeWorkspaceId, scopeUserId)) return;
       if (consent?.grant.id === grantId && consent.workspaceId === scopeWorkspaceId && consent.userId === scopeUserId) setConsent(null);
+      setRevokedId(grantId);
       toast.success(t('connectedAppsPanel.connectedAppRevokedItsTokens'));
       await load();
     } catch (err) {
@@ -240,6 +243,8 @@ export default function ConnectedAppsPanel() {
         </div>
       </div>
 
+      {workspaceId && <ConnectionKeyCard workspaceId={workspaceId} onMade={load} revokedId={revokedId} />}
+
       {error && <p role="alert" className="text-xs text-[var(--neg)]">{error}</p>}
 
       <div className="space-y-3">
@@ -268,7 +273,7 @@ export default function ConnectedAppsPanel() {
                     ))}
                   </div>
                 )}
-                <RecordingRow grant={grant} workspaceId={workspaceId ?? ''} home={home} busy={busy} onSaved={load} />
+                {grant.oauthFlow === 'connection_key' ? <p className="text-xs font-bold text-[var(--text)]">{words('key.kind')}</p> : <RecordingRow grant={grant} workspaceId={workspaceId ?? ''} home={home} busy={busy} onSaved={load} />}
                 {grant.workRequests?.length > 0 && (
                   <div className="space-y-1 pt-1">
                     <p className="text-xs font-bold text-[var(--text)]">{t('connectedAppsPanel.workRequests', { count: grant.workRequests.length })}</p>
