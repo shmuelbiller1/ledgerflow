@@ -214,6 +214,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       }
     }
 
+    let quoteCurrency = '';
     // a deposit for an estimate (BE-05): the customer's own estimate, still open, and nothing applied yet
     if (estimateId) {
       const estimate = (await tx.get(db.collection('estimates').doc(estimateId))).data();
@@ -221,6 +222,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       if (!customerId || estimate.customerId !== customerId) throw new Error('The deposit must come from the estimate\'s customer');
       if (['declined', 'converted', 'expired'].includes(String(estimate.status))) throw new Error(`The estimate is ${estimate.status}; a deposit is taken before it becomes an invoice`);
       if (allocations.length) throw new Error('A deposit is not applied to invoices when it is received');
+      quoteCurrency = String(estimate.currency || '');
     }
 
     // 3. Read & validate target invoices / bills
@@ -236,6 +238,13 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
     const baseCurrency = bookCurrency(wsData);
     let paymentCurrency: string | null = null;
     let paymentRate = 1;
+    // the deposit of a quote in another currency is money of that currency, at the rate of the day it came in
+    if (quoteCurrency && quoteCurrency !== baseCurrency) {
+      const rate = Number(payload.paymentExchangeRate);
+      if (!Number.isFinite(rate) || rate <= 0) throw new PaymentApplyError(400, `The estimate is in ${quoteCurrency}: give its exchange rate on the day of the deposit`);
+      paymentCurrency = quoteCurrency;
+      paymentRate = rate;
+    }
     let documentRate: { recorded?: Partial<RateUsed>; date: string } | undefined;
     // EG-2: what each payment-ledger row needs from its document
     const allocDocs: Array<{ partyId: string | null; dueCents: number }> = [];

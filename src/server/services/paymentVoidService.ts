@@ -48,6 +48,18 @@ export function balancedChunks<L extends { amountCents: number; dimensions?: unk
   return chunks;
 }
 const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+/**
+ * The day a payment last came back from the bank, when its deposit was undone. Voided on an earlier day, Undeposited Funds would hold
+ * less than nothing for as long as the money was in the bank.
+ */
+async function backInDrawer(db: Firestore, tx: DbTransaction, workspaceId: string, paymentId: string): Promise<string> {
+  const undone = (await tx.get(db.collection('transactions').where('workspaceId', '==', workspaceId).where('metadata.type', '==', 'bank-deposit').where('reversalEventId', '>', ''))).docs
+    .map(d => d.data() || {}).filter(deposit => ((deposit.metadata?.paymentIds || []) as string[]).includes(paymentId));
+  if (!undone.length) return '';
+  const reversals = await tx.getAll(...undone.map(deposit => db.collection('transactions').doc(String(deposit.reversalEventId))));
+  return reversals.map(r => String(r.data()?.date || '').slice(0, 10)).reduce((a, b) => (b > a ? b : a), '');
+}
+
 const laterOf = (a: string, b: string) => (a > b ? a : b);
 
 /**
@@ -56,7 +68,7 @@ const laterOf = (a: string, b: string) => (a > b ? a : b);
  * max(void date, the entry's date); each live payment-ledger row of it gets a `reversal` row through
  * allocationLedger (nothing deleted); each document's amountPaidCents / settledByRecordsCents go down by what
  * this payment put on it and its status is re-derived; the payment is `void` with nothing unapplied.
- * The void date defaults to the payment's date while open, else today (postingCore's reversalDate rule); a
+ * The void date defaults to the payment's date (or the day its deposit was undone) while open, else today (postingCore's reversalDate rule); a
  * void date in a locked period is refused (409). A payment in a bank deposit is refused (409). Voiding a
  * void payment posts nothing and returns the first result (`replayed: true`). A bank line that made the payment waits
  * again when the void is on the payment's own date.
@@ -98,6 +110,7 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
       .filter(e => REVERSIBLE_TYPES.has(String(e.metadata?.type)) || (!e.metadata?.type && !e.metadata?.isReversal))
       .filter(e => !e.metadata?.isReversal && !e.metadata?.reversesTxId && !e.reversalEventId && !reversedIds.has(String(e.id)) && e.status !== 'void')
       .sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.id).localeCompare(String(b.id)));
+    const back = await backInDrawer(db, tx, workspaceId, paymentId);
     const rows = ledgerReady ? await liveStoredRowsOfSource(db, tx, workspaceId, 'payment', paymentId) : [];
 
     const received = payment.direction === 'received';
@@ -131,7 +144,8 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
     const paymentWorlds = [payment, ...toReverse, ...paidDocuments].flatMap(source => worldValuesOfEntry(source as never, wsData as never));
     // every entry and settlement is undone on that day, or on its own when that is later: all of those days have to be open
     const daysOf = (day: string) => [...new Set([day, ...[...toReverse.map(e => e.date), ...rows.map(row => row.data.date)].map(own => laterOf(day, String(own || day).slice(0, 10)))])];
-    const date = input.date || (paymentDate && !daysOf(paymentDate).some(day => postingLock(day, wsData as never, uid, paymentWorlds)) ? paymentDate : today);
+    const firstDay = laterOf(paymentDate, back);
+    const date = input.date || (firstDay && !daysOf(firstDay).some(day => postingLock(day, wsData as never, uid, paymentWorlds)) ? firstDay : today);
     if (!DAY.test(date)) throw new PaymentApplyError(400, 'Date must be YYYY-MM-DD');
     if (paymentDate && date < paymentDate) throw new PaymentApplyError(409, `The void date ${date} is before the payment's date ${paymentDate}`);
     try {
