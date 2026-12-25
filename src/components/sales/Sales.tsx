@@ -13,7 +13,6 @@ import { Plus, AlertCircle, Activity, ShieldCheck, TrendingUp } from 'lucide-rea
 import { cn, formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { daysOverdue } from '../../lib/aging';
 import { isOpenInvoice } from '../../lib/txFilters';
-import { calculateAmountDue } from '../../lib/documentMath';
 import { customerListExport, invoiceListExport } from '../../lib/listCsvExports';
 import { motion } from 'motion/react';
 import InvoiceModal from './InvoiceModal';
@@ -45,8 +44,8 @@ import { useUIStore } from '../../stores/useUIStore';
 import { translateScreenString } from '../../lib/i18n/screenTranslations';
 import { clearFreeInvoice, readFreeInvoice } from '../../lib/freeInvoice';
 import FreeInvoiceDraftBanner from './FreeInvoiceDraftBanner';
-import { usePartySettlements } from '../../hooks/usePartySettlements';
-import { computeCustomerBalanceSummary, toBaseCents } from '../../server/reports/partyReports';
+import { useCustomerBalances } from '../../hooks/usePartyBalances';
+import { openBaseCents } from '../../server/reports/partyReports';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { useRegisterRecurringInvoice } from './useRegisterRecurringInvoice';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
@@ -98,7 +97,6 @@ export default function Sales() {
   const customers = useLedgerStore(s => s.customers);
   const accounts = useLedgerStore(s => s.accounts);
   const payments = useLedgerStore(s => s.payments);
-  const creditNotes = useLedgerStore(s => s.creditNotes);
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const homeCurrency = useBookCurrency();
   const approvalSettings = useAuthStore(s => s.getCurrentWorkspace()?.invoiceApproval);
@@ -177,11 +175,7 @@ export default function Sales() {
   const [emailInvoice, setEmailInvoice] = useState<Invoice | null>(null);
   const [searchTerm, setSearchTerm] = useKeptState('sales.search', '');
   const [customerSearchTerm, setCustomerSearchTerm] = useKeptState('customers.search', '');
-  const settled = usePartySettlements(homeCurrency, creditNotes || [], payments || []);
-  const customerBalances = useMemo(() => {
-    const rows = computeCustomerBalanceSummary(customers || [], invoices || [], payments || [], creditNotes || [], homeCurrency, undefined, undefined, undefined, settled);
-    return Object.fromEntries(rows.map(row => [row.customerId, row.balanceCents])) as Record<string, number>;
-  }, [customers, invoices, payments, creditNotes, homeCurrency, settled]);
+  const customerBalances = useCustomerBalances(homeCurrency);
 
   // J-15: the lists' "Export CSV" — shown rows in the shown order, hidden columns left out, money in its currency's decimals
   const invoiceExport = useMemo(() => invoiceListExport(homeCurrency, salesText('action.exportCsv', 'Export CSV')), [homeCurrency, salesText]);
@@ -322,7 +316,7 @@ export default function Sales() {
   }, [currentWorkspaceId, homeCurrency]);
 
   const agingBuckets = useMemo(() => {
-    const owedInBase = (i: Invoice) => toBaseCents(calculateAmountDue(i), i.exchangeRate, i.currency, homeCurrency);
+    const owedInBase = (i: Invoice) => openBaseCents(i, homeCurrency);
     // whole days, so an invoice due today is still due soon; it is overdue from tomorrow
     const today = getLocalDateISO();
     const isLate = (i: Invoice) => i.status === 'overdue' || daysOverdue(i, today) > 0;

@@ -1,6 +1,5 @@
-import { calculateAmountDue } from '../documentMath';
 import { calculateLateFee } from '../paymentTerms';
-import { toBaseCents } from '../../server/reports/partyReports';
+import { openBaseCents } from '../../server/reports/partyReports';
 import { currencyChartValue, formatCurrency, getLocalDateISO, parseLocalDate } from '../../lib/utils';
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { resolveAccountRole } from '../accountUtils';
@@ -44,7 +43,7 @@ export const WORKING_CAPITAL_AGING_ALGO: AlgorithmDefinition = {
         const dueDateStr = inv.dueDate || inv.date;
         const dueDate = dueDateStr ? parseLocalDate(dueDateStr).getTime() : now;
         const daysOverdue = Math.floor((now - dueDate) / (1000 * 60 * 60 * 24));
-        const amount = toBaseCents(calculateAmountDue(inv), inv.exchangeRate, inv.currency, baseCurrency); // still owed, base currency
+        const amount = openBaseCents(inv, baseCurrency); // still owed, base currency
 
         arPending += amount;
         if (daysOverdue > thresholdDays) arOverdue += amount;
@@ -67,7 +66,7 @@ export const WORKING_CAPITAL_AGING_ALGO: AlgorithmDefinition = {
         const dueDateStr = bill.dueDate || bill.date;
         const dueDate = dueDateStr ? parseLocalDate(dueDateStr).getTime() : now;
         const daysOverdue = Math.floor((now - dueDate) / (1000 * 60 * 60 * 24));
-        const amount = toBaseCents(calculateAmountDue(bill), bill.exchangeRate, bill.currency, baseCurrency);
+        const amount = openBaseCents(bill, baseCurrency);
 
         apPending += amount;
 

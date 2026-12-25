@@ -11,7 +11,6 @@ import { reportCreditLimitRefusal } from '../lib/creditLimitPrompt';
 import { collection, doc, getDoc, getDocs, query, where } from '../lib/db/firestore';
 import { assertGuestSession, SAMPLE_WORKSPACE_ID } from '../lib/db/guestDatabase';
 import { localSet, localUpdate } from '../lib/db/localStore';
-import { calculateAmountDue } from '../lib/documentMath';
 import { withSamplePosting } from '../lib/guestPosting';
 import { learnedPatternId } from '../lib/learnedPatterns';
 import { mergeMetadataPatch } from '../lib/metadataPatch';
@@ -25,7 +24,7 @@ import {
 } from '../lib/commandTransport';
 import { isOpenBill, isOpenInvoice } from '../lib/txFilters';
 import { RMAS_METADATA_FIELD, WARRANTIES_METADATA_FIELD } from '../lib/warehouseRecords';
-import { toBaseCents } from '../server/reports/partyReports';
+import { openBaseCents } from '../server/reports/partyReports';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import type { Bill, CreditNote, Invoice, Transaction, VendorCredit } from '../types';
@@ -109,7 +108,7 @@ async function computeGuestPartyBalance(
     const snap = await getDocs(q);
     const customerInvoices = snap.docs.map(d => d.data()).filter(isOpenInvoice);
     balanceCents = customerInvoices.reduce(
-      (sum, inv) => sum + toBaseCents(calculateAmountDue(inv), inv.exchangeRate, inv.currency, homeCurrency),
+      (sum, inv) => sum + openBaseCents(inv, homeCurrency),
       0,
     );
   } else {
@@ -121,7 +120,7 @@ async function computeGuestPartyBalance(
     const snap = await getDocs(q);
     const vendorBills = snap.docs.map(d => d.data()).filter(isOpenBill);
     balanceCents = vendorBills.reduce(
-      (sum, bill) => sum + toBaseCents(calculateAmountDue(bill), bill.exchangeRate, bill.currency, homeCurrency),
+      (sum, bill) => sum + openBaseCents(bill, homeCurrency),
       0,
     );
   }

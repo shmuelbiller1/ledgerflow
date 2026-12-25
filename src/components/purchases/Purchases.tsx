@@ -67,6 +67,7 @@ import { ReceiptFollowUpInbox } from './ReceiptFollowUpInbox';
 import { purchases } from '../../locales/areas/purchases';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { useVendorBalances } from '../../hooks/usePartyBalances';
 
 const NO_VENDORS: Vendor[] = [];
 const NO_BILLS: Bill[] = [];
@@ -90,12 +91,10 @@ export default function Purchases() {
   const canEditContacts = currentRole !== 'viewer';
   const openRecord = useUIStore(s => s.openRecord);
   const clearFocusRecord = useUIStore(s => s.clearFocusRecord);
-
   const [activeSubTab, setActiveSubTab] = useState<'bills' | 'vendors'>('bills');
   const [selectedVendorId, setSelectedVendorId] = useState<string | null>(null);
   const detailOpenerId = useDetailReturnFocus(selectedVendorId);
   const [searchTerm, setSearchTerm] = useKeptState('purchases.search', '');
-
   const [isBillModalOpen, setIsBillModalOpen] = useState(false);
   const [editingBill, setEditingBill] = useState<Partial<Bill> | undefined>(undefined);
   const [previewBill, setPreviewBill] = useState<Bill | null>(null);
@@ -107,7 +106,8 @@ export default function Purchases() {
   const homeCurrency = useBookCurrency();
   // J-15: the lists' "Export CSV" — shown rows in the shown order, hidden columns left out, money in its currency's decimals
   const billExport = useMemo(() => billListExport(homeCurrency, purchasesText('action.exportCsv', 'Export CSV')), [homeCurrency, purchasesText]);
-  const vendorExport = useMemo(() => vendorListExport(homeCurrency, purchasesText('action.exportCsv', 'Export CSV')), [homeCurrency, purchasesText]);
+  const vendorBalances = useVendorBalances(homeCurrency);
+  const vendorExport = useMemo(() => vendorListExport(vendorBalances, homeCurrency, purchasesText('action.exportCsv', 'Export CSV')), [vendorBalances, homeCurrency, purchasesText]);
   // A record link (#purchases/bill/<id>, e.g. from Data Health) opens this bill's record page.
   const focusedBillId = useRecordFocus('bill', { ready: bills.length > 0, onFocus: () => { setActiveSubTab('bills'); setSelectedVendorId(null); setSearchTerm(''); } });
   const billOpenerId = useDetailReturnFocus(focusedBillId);
@@ -423,11 +423,11 @@ export default function Purchases() {
         },
       },
       {
-        accessorKey: 'balanceCents',
+        id: 'balanceCents', accessorFn: v => vendorBalances[v.id] ?? 0,
         header: purchasesText('col.outstanding', 'Outstanding balance'),
         cell: ({ row }) => (
           <span className="block text-right font-mono font-bold text-[var(--text)] tabular-nums">
-            {formatCurrency(row.original.balanceCents || 0, homeCurrency)}
+            {formatCurrency(vendorBalances[row.original.id] ?? 0, homeCurrency)}
           </span>
         ),
       },
@@ -443,7 +443,7 @@ export default function Purchases() {
       ),
     };
     return canEditContacts ? [...base, actionsCol] : base;
-  }, [purchasesText, canEditContacts, detailOpenerId, vendorCategories, updateEntity, homeCurrency, t]);
+  }, [purchasesText, canEditContacts, detailOpenerId, vendorCategories, updateEntity, vendorBalances, homeCurrency, t]);
   // the owner's own fields are columns of the list, of its chooser and of its file
   const billList = useOwnFieldColumns('bill', { columns: billColumns, exportConfig: billExport,
     columnNames: [t('purchases.selection'), t('billModal.vendor'), t('purchases.bill'), t('purchases.date'), t('billModal.dueDate'), t('billModal.status'), t('purchases.amount'), t('purchases.actions')] });
@@ -763,7 +763,7 @@ export default function Purchases() {
                       <p className="text-xs text-[var(--muted)] truncate">{v.email || v.phone || v.category || purchasesText('fallback.standard', 'Standard')}</p>
                     </div>
                     <span className="font-mono font-bold text-sm tabular-nums text-[var(--text)] shrink-0">
-                      {formatCurrency(v.balanceCents || 0, homeCurrency)}
+                      {formatCurrency(vendorBalances[v.id] ?? 0, homeCurrency)}
                     </span>
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--line)]">
