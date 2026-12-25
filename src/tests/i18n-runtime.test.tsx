@@ -43,6 +43,23 @@ describe('the text table in the app', () => {
     assert.equal(fillPlaceholders('no places', { count: 3 }), 'no places');
   });
 
+  test('an area with no file in a language shows English', async () => {
+    defineArea('missing-file-proof', { heading: 'English only' });
+    await loadAreaText('es', 'missing-file-proof');
+    assert.equal(isAreaLoaded('es', 'missing-file-proof'), false, 'a missing file loads nothing');
+    assert.equal(readText('missing-file-proof', 'heading', undefined, 'es'), 'English only',
+      'a missing file falls back to English');
+  });
+
+  test('a missing row in a language column shows English', () => {
+    defineArea('partial-row-proof', { 'row.one': 'One', 'row.two': 'Two' });
+    registerAreaText('es', 'partial-row-proof', { 'row.one': 'Uno' });
+    assert.equal(readText('partial-row-proof', 'row.one', undefined, 'es'), 'Uno');
+    assert.equal(readText('partial-row-proof', 'row.two', undefined, 'es'), 'Two',
+      'a missing row falls back to English');
+    assert.deepEqual(blankRows('es', 'partial-row-proof'), ['row.two'], 'the missing row is listed as blank');
+  });
+
   test("a blank cell in another language shows English, and the blanks can be listed", () => {
     defineArea('scratch-area', { 'row.one': 'One', 'row.two': 'Two' });
     registerAreaText('he', 'scratch-area', { 'row.one': '   ', 'row.two': 'שתיים' });

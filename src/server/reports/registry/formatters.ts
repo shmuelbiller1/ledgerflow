@@ -7,6 +7,7 @@
 import { formatMoney } from '../../../lib/moneyFormat';
 import { currencyDigits } from '../../../lib/currencyMinorUnits';
 import type { ReportColumnSpec, ReportOutput } from './types';
+import { localized, type Language } from '../../../locales/config';
 
 /** Neutralize spreadsheet formula triggers while keeping signed numeric values intact. */
 function escapeCsvFormula(value: string): string {
@@ -73,10 +74,10 @@ export function formatReportCellCsvValue(
 
 export function buildRegisteredReportCsvTable(
   output: ReportOutput,
-  locale: 'en' | 'he' = 'en',
+  locale: Language = 'en',
 ): { headers: string[]; rows: string[][] } {
   const headers = output.columns.map(col =>
-    locale === 'he' && col.headerHe ? col.headerHe : col.header,
+    col.headerHe ? localized({ en: col.header, he: col.headerHe }, locale) : col.header,
   );
   const rows: string[][] = output.rows.map(row =>
     output.columns.map((col, idx) => {
@@ -89,7 +90,7 @@ export function buildRegisteredReportCsvTable(
       output.columns.map((col, idx) => {
         const rawVal = output.totals?.[col.id];
         if (idx === 0 && (rawVal === undefined || rawVal === null || rawVal === '')) {
-          return locale === 'he' ? 'סה״כ' : 'Total';
+          return localized({ en: 'Total', he: 'סה״כ' }, locale);
         }
         return formatReportCellCsvValue(rawVal, col, output.scope.baseCurrency);
       }),
@@ -98,7 +99,7 @@ export function buildRegisteredReportCsvTable(
   // RCC-1: a filtered report says so in the file itself, on a row of its own after the totals (never dropped)
   if (output.scope.labelFilter) {
     const f = output.scope.labelFilter;
-    rows.push(output.columns.map((_, idx) => (idx === 0 ? (locale === 'he' ? 'מסנן תוויות' : 'Label filter')
+    rows.push(output.columns.map((_, idx) => (idx === 0 ? localized({ en: 'Label filter', he: 'מסנן תוויות' }, locale)
       : idx === 1 ? `${f.description} [${f.expression}]${output.columns.length < 3 ? ` — ${f.note}` : ''}` : idx === 2 ? f.note : '')));
   }
   return { headers, rows };
@@ -108,7 +109,7 @@ export function buildRegisteredReportCsvTable(
  * Generates an RFC-4180 CSV directly from `ReportOutput` so exported rows and totals
  * are guaranteed to match the screen and API response (`AUD-01`).
  */
-export function formatRegisteredReportCsv(output: ReportOutput, locale: 'en' | 'he' = 'en'): string {
+export function formatRegisteredReportCsv(output: ReportOutput, locale: Language = 'en'): string {
   const table = buildRegisteredReportCsvTable(output, locale);
   const lines: string[] = [table.headers.map(escapeCsvCell).join(',')];
   for (const row of table.rows) {

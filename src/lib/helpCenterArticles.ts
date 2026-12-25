@@ -1,4 +1,5 @@
 import { helpArticlesRows, helpArticlesWords } from '../locales/both/help-articles';
+import { localized, type Language } from '../locales/config';
 import { BRAND_NAME } from '../config/brand';
 import illustratedGuides from './help/illustratedGuides.json';
 export interface ScreenHelpDoc {
@@ -686,8 +687,8 @@ export const HOW_TO_CATEGORY_HE: Readonly<Record<string, string>> = {
   Assistant: helpArticlesRows['category.Assistant'].he,
 };
 
-export function howToCategoryLabel(category: string, language: "en" | "he"): string {
-  return language === "he" ? HOW_TO_CATEGORY_HE[category] || category : category;
+export function howToCategoryLabel(category: string, language: Language): string {
+  return localized({ en: category, he: HOW_TO_CATEGORY_HE[category] || category }, language);
 }
 
 /** G-11: Bilingual search across all EN/HE how-to articles AND screen help docs. */

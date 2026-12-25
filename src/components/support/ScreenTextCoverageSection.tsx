@@ -1,4 +1,6 @@
 import { supportCopyWords } from '../../locales/both/support-copy';
+import { directionOf } from '../../lib/i18n/uiLanguage';
+import type { Language } from '../../locales/config';
 import React, { useMemo, useState } from 'react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { ScanText } from 'lucide-react';
@@ -17,7 +19,7 @@ import {
  * It is fetched when asked for, not when Help opens: about 100 KB the reader rarely needs.
  */
 interface Props {
-  language: 'en' | 'he';
+  language: Language;
   /** For tests; the app reads the list the build wrote beside it. */
   load?: () => Promise<CompactScreenTextReport>;
 }
@@ -99,7 +101,7 @@ export default function ScreenTextCoverageSection({ language, load = fetchScreen
             onSearchChange={setSearch}
             pageSize={25}
             totalCount={rows.length}
-            dir={language === 'he' ? 'rtl' : 'ltr'}
+            dir={directionOf(language)}
             mobileLayout="table"
             renderDetail={row => (open === row.screenId && (
               <ul className="text-xs space-y-1 py-2" aria-label={`${supportCopyWords.t('screenTextCoverageSection.strings2', undefined, language)} ${row.screenId}`}>

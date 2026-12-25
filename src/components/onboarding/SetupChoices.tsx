@@ -5,6 +5,7 @@ import { mergedTemplateAccounts } from '../../lib/templateMerge';
 import { businessPresetName, setupText, setupTextWith } from '../../lib/i18n/setupTranslations';
 import { templateDescriptionHe, templateNameHe } from '../../lib/i18n/onboardingTemplateCopy';
 import type { UiLanguage } from '../../lib/i18n/uiLanguage';
+import { localized } from '../../locales/config';
 import type { DimensionDefinition } from '../../types';
 import ExpandableSection from '../ui/ExpandableSection';
 import type { ChosenLabel } from './setupLabels';
@@ -109,8 +110,8 @@ export function ChartTemplatesField({ templates, hasAccounts, onChange, language
       <input id={`tpl-${template.id}`} type="checkbox" className={`${BOX} max-md:mt-3`} name="template" checked={templates.includes(template.id)} aria-describedby={`tpl-${template.id}-desc`}
         onChange={() => onChange(templates.includes(template.id) ? templates.filter(id => id !== template.id) : [...templates, template.id])} />
       <div className="text-sm">
-        <label htmlFor={`tpl-${template.id}`} className="flex min-h-11 md:min-h-0 items-center font-semibold cursor-pointer">{language === 'he' ? (templateNameHe(template.id) ?? template.name) : template.name}</label>
-        <p id={`tpl-${template.id}-desc`} className="text-xs text-[var(--muted)]">{language === 'he' ? (templateDescriptionHe(template.id) ?? template.description) : template.description}</p>
+        <label htmlFor={`tpl-${template.id}`} className="flex min-h-11 md:min-h-0 items-center font-semibold cursor-pointer">{localized({ en: template.name, he: templateNameHe(template.id) ?? template.name }, language)}</label>
+        <p id={`tpl-${template.id}-desc`} className="text-xs text-[var(--muted)]">{localized({ en: template.description, he: templateDescriptionHe(template.id) ?? template.description }, language)}</p>
       </div>
     </div>
   );
