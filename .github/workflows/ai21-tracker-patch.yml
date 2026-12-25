@@ -1,0 +1,47 @@
+name: ai21 tracker patch
+
+on:
+  push:
+    branches: [ai21/step1-structure]
+    paths:
+      - '.github/workflows/ai21-tracker-patch.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    if: github.ref == 'refs/heads/ai21/step1-structure'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ai21/step1-structure
+          fetch-depth: 0
+          persist-credentials: true
+      - name: Insert OR-5 to OR-8 into docs/TRACKER.md
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const p = 'docs/TRACKER.md';
+          let s = fs.readFileSync(p, 'utf8');
+          if (s.includes('OR-5 (High)')) { console.log('already there'); process.exit(0); }
+          const anchor = '- [x] OR-4 (Medium)';
+          const start = s.indexOf(anchor);
+          if (start < 0) throw new Error('OR-4 anchor not found');
+          const idx = s.indexOf('\n', start);
+          const items = [
+            "- [ ] OR-5 (High) · Read back a result by the agent's own key · After a lost response, an outside agent cannot read back a draft or record result by its own operation key; `status.read` covers evidence, work requests and proposal links, not every action. From `docs/design/STRUCTURE.md` §4 (AI #21, 25 Dec).",
+            "- [ ] OR-6 (Medium) · Remaining limits and current plan in one answer · Before acting, an outside agent cannot read its remaining allowance and current limits (rows, steps, daily drafts, retention, recording setting) in one contract. It must combine `capabilities.read` itself. From `docs/design/STRUCTURE.md` §4 (AI #21, 25 Dec).",
+            "- [ ] OR-7 (High) · A run that goes on after a stop · No partner-visible durable multi-step run with a checkpoint/cursor resumes after a disconnect; schedules only trigger a reminder or draft, and the internal agent run worker is not a partner surface. From `docs/design/STRUCTURE.md` §4 (AI #21, 25 Dec).",
+            "- [ ] OR-8 (Medium) · One answer about what the person decided · A draft's outcome (accepted/changed/rejected) is not one consistent next-step answer back to the agent across commands and partner routes. From `docs/design/STRUCTURE.md` §4 (AI #21, 25 Dec)."
+          ].join('\n') + '\n';
+          s = s.slice(0, idx + 1) + items + s.slice(idx + 1);
+          fs.writeFileSync(p, s);
+          NODE
+          if git diff --quiet -- docs/TRACKER.md; then echo 'no change'; exit 0; fi
+          git config user.name 'SteadyEntry'
+          git config user.email 'shmielbiller@gmail.com'
+          git add docs/TRACKER.md
+          git commit -m 'docs(tracker): add OR-5 to OR-8 from STRUCTURE.md section 4 (AI #21)'
+          git push origin HEAD:ai21/step1-structure
