@@ -338,6 +338,53 @@ describe('Master Repair Board Verification Suite (#90, #78, #94, #95, #100, #99,
     assert.equal(negRes.length, 3);
   });
 
+  const bareAmountTx = (id: string, absAmount: number, date: string, description: string) => ({
+    id,
+    date,
+    description,
+    totalAmountCents: Math.round(absAmount * 100),
+    status: 'completed',
+    lines: [],
+    _normalized: { absAmount, sanitizedDescription: description.toLowerCase() },
+  } as unknown as NormalizedTransaction);
+
+  const bareAmountIds = (normalized: NormalizedTransaction[], searchTerm: string) => TransactionQueryEngine.query({
+    normalized,
+    currency: 'USD',
+    filterCriteria: null,
+    searchTerm,
+    accounts: [],
+    activeView: null,
+    dimensionNodes: [],
+    thresholds: { avg: 0, totalVolume: 0, percentiles: { top10: 0, top25: 0, bottom10: 0 } },
+  }).map(t => t.id);
+
+  test('a bare decimal number searches the amount columns like = number', () => {
+    const dataset = [
+      bareAmountTx('tx-target', 45.5, '2025-11-03', 'Printer repair'),
+      bareAmountTx('tx-other', 46, '2026-04-14', 'Courier delivery'),
+    ];
+    assert.deepEqual(bareAmountIds(dataset, '45.50'), ['tx-target'], 'bare 45.50 finds the 45.50 entry');
+    assert.deepEqual(bareAmountIds(dataset, '= 45.50'), ['tx-target'], 'the explicit operator finds the same entry');
+  });
+
+  test('a whole number keeps finding invoices, checks and years; only a decimal number searches the amount', () => {
+    const dataset = [
+      bareAmountTx('inv-north', 120, '2026-04-15', 'Invoice 1042 for supplies'),
+      bareAmountTx('chk-harbor', 150, '2026-04-16', 'Check 1042'),
+      bareAmountTx('lathe', 1042, '2026-04-17', 'Equipment purchase'),
+      bareAmountTx('rent', 100, '2026-04-18', 'Monthly rent'),
+      bareAmountTx('old-rent', 100, '2025-04-18', 'Old rent'),
+      bareAmountTx('printer', 45.5, '2025-11-03', 'Printer repair'),
+      bareAmountTx('inv-comma', 130, '2026-04-19', 'Invoice 1,042 for supplies'),
+    ];
+    assert.deepEqual(bareAmountIds(dataset, '1042'), ['inv-north', 'chk-harbor', 'lathe'], '1042 still finds the invoice, the check and the 1,042.00 entry');
+    assert.deepEqual(bareAmountIds(dataset, '2026'), ['inv-north', 'chk-harbor', 'lathe', 'rent', 'inv-comma'], '2026 still finds the 2026 entries');
+    assert.deepEqual(bareAmountIds(dataset, '45.50'), ['printer'], 'bare 45.50 finds the 45.50 amount');
+    assert.deepEqual(bareAmountIds(dataset, '45,50'), ['printer'], 'bare 45,50 finds the 45.50 amount');
+    assert.deepEqual(bareAmountIds(dataset, '1,042'), ['inv-comma'], '1,042 stays a whole number and keeps the old text search');
+  });
+
   // =========================================================================
   // #84: Honest Invoice Email Delivery
   // =========================================================================

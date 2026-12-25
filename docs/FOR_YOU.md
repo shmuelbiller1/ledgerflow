@@ -12,8 +12,19 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-24 (free and tester access rewritten as six short questions).
+Last updated: 2026-12-25 (one wording question from the P4.3 fresh-user walks).
 
+
+## 25 Dec — Same screen, different names: three label pairs (#1747)
+
+From the P4.3 fresh-user walks. In each pair, the button or menu uses one name and the screen or dialog it opens uses another.
+Wording is yours, so nothing changes until you answer.
+
+- [ ] **“Record a payment” opens “Receive Customer Payment”.**
+- [ ] **Sidebar “Recurring Items” opens the heading “Recurring Transactions”.**
+- [ ] **Row button “Edit Transaction Details” opens “Edit Ledger Entry details”.**
+
+*Default: keep all three pairs as they are. Suggested: use one name for each pair, the same on the button and the screen it opens.*
 
 ## 25 Dec — Customers and suppliers in another currency: two choices (#1685)
 

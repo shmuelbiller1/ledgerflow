@@ -368,9 +368,9 @@ journey('P4.3 fresh user: find an old transaction by search', async ({ page, ser
   await expect(oldCheck).toBeVisible();
   await expect(main.getByRole('checkbox', { name: 'Select transaction Recent courier' })).toHaveCount(0);
 
-  // Finding: a bare amount returns no rows; the amount needs an operator, as in = 45.50.
+  // A bare decimal amount finds the entry, the same as = 45.50.
   await search.fill('45.50');
-  await expect(main.getByText('No entries match your search and filters.')).toBeVisible();
+  await expect(oldCheck).toBeVisible();
   await search.fill('= 45.50');
   await expect(oldCheck).toBeVisible();
   await main.getByRole('button', { name: 'Edit Transaction Details' }).first().click();
