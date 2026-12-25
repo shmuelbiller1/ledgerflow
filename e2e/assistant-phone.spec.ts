@@ -12,7 +12,8 @@ const step = (id: string, position: number, command: string, title: string, stat
   id, position, command, input: {}, state, failureReason: null, inverse: { command: 'journal.void', input: {} },
   preview: { title, lines: [`${title}: 120.00 to Accounts receivable, dated 2026-11-23`], effects: [], allocatedIds: {}, effectiveDate: '2026-11-23', accounts: [{ accountId: 'ar', accountName: 'Accounts receivable — Acme International Holdings', amountCents: 12000 }, { accountId: 'rev', accountName: 'Consulting revenue', amountCents: -12000 }] },
 });
-const review = { id: SANDBOX, revision: 'rev-1', steps: [step('s1', 1, 'invoices.create', 'Invoice Acme International Holdings for November consulting'), step('s2', 2, 'payments.receive', 'Receive the Acme payment', 'accepted'), step('s3', 3, 'customers.create', 'Create customer Acme', 'needs-recheck')], accepted: ['s2'], skipped: [], outcome: 'review' };
+const review = { id: SANDBOX, revision: 'rev-1', steps: [step('s1', 1, 'invoices.create', 'Invoice Acme International Holdings for November consulting'), step('s2', 2, 'payments.receive', 'Receive the Acme payment', 'accepted'), step('s3', 3, 'customers.create', 'Create customer Acme', 'needs-recheck')], accepted: ['s2'], skipped: [], outcome: 'review',
+  ruleOffers: [{ command: 'bill.create', subject: 'vendorId:v1', field: 'accountId', value: 'phone', times: 2, subjectName: 'Harbor International Telephone Company', valueName: 'Telephone and internet expense' }] };
 const sandboxes = [{ id: SANDBOX, createdAt: '2026-11-23T00:00:00Z', expiresAt: '2026-11-30T00:00:00Z', pendingSteps: 2 }];
 const api = ({ url, method }: { url: string; method: string }) => {
   if (url.endsWith('/sandboxes') && method === 'GET') return { json: { sandboxes } };
@@ -59,6 +60,7 @@ for (const dark of [false, true]) {
     await expect(page.getByTestId('sandbox-step')).toHaveCount(3);
     await expect(page.getByRole('table', { name: 'Trial balance with the draft applied' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Make it a rule' })).toBeVisible();
     const sizes = await page.getByTestId('sandbox-step').first().getByRole('button').evaluateAll(els => els.map(el => Math.round(el.getBoundingClientRect().height)));
     expect(Math.min(...sizes)).toBeGreaterThanOrEqual(44);
     expect(await phoneProblems(page, '[aria-labelledby="sandbox-review-title"]')).toEqual({ small: [], clipped: [], sideways: false });

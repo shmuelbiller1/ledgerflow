@@ -186,7 +186,7 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
     const both = await Promise.all([prepare([entry(777)], 'prepare-race'), prepare([entry(777)], 'prepare-race')]);
     for (const answer of both.filter(row => row.status < 300)) assert.equal(answer.json.draftId, both.find(row => row.status < 300)!.json.draftId);
     assert.ok(both.some(row => row.status < 300), both.map(row => row.text).join('\n'));
-    const { rows } = await db.pool.query(`select count(*)::int as n from sandbox."sandboxSteps" t join sandbox.sandboxes s on s.id = t.sandbox_id where s.workspace_id = $1 and t.input::text like '%"amountCents": 777%'`, [ws]);
+    const { rows } = await db.pool.query(`select count(*)::int as n from sandbox."sandboxSteps" t join sandbox.sandboxes s on s.id = t.sandbox_id where s.workspace_id = $1 and t.input::text ~ '"amountCents": 777[,}]'`, [ws]);
     assert.equal(rows[0].n, 1);
     const notices = await db.pool.query(`select count(*)::int as n from public."notifications" where workspace_id = $1 and data->>'kind' = 'draft.ready'`, [ws]);
     assert.equal(notices.rows[0].n, 1, 'one notice a day, however often it adds');

@@ -29,6 +29,7 @@ import { getTrustedAppUrl } from '../utils/urlHelper';
 import { draftableCommands, findAssistantCommands } from './agentOperations';
 import { canonicalJson, chooseProposalSandbox, parseIdempotencyKey, requirePartnerWriter, sha256 } from './agentPartner';
 import { cutLongNumbers } from './partnerRecordView';
+import { learnedDifferences } from './rememberedDecisions';
 import { tellWaiting } from './agentWaiting';
 import { isSensitiveKey } from './sandboxTools';
 import type { PartnerDraftStep, PartnerDraftView, PartnerStatusView, PartnerWorkKind } from '../../lib/agentPartnerContract';
@@ -307,7 +308,10 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
     message: steps.some(step => step.preview.closedMonth) ? 'Nothing is recorded until you accept it. A closed month is part of it: only you can open that month.' : 'Nothing is recorded until you accept it.',
     recordId: sandboxId,
   }, now);
-  return draftView(context, keptDraft, steps, true);
+  const view = draftView(context, keptDraft, steps, true);
+  const learned = await Promise.all(steps.map(step => (isUnresolved(step) ? learnedDifferences(db, context.workspaceId, step.command, step.input) : [])));
+  return { ...view, steps: view.steps.map((step, index) => (learned[index]?.length
+    ? { ...step, suggestions: learned[index].map(row => ({ field: row.field, value: row.value, name: cutLongNumbers(row.valueName), from: row.label, cases: row.cases })) } : step)) };
 }
 
 export const partnerRecordInput = z.object({ revision: z.string().trim().min(1).max(200) }).strict();

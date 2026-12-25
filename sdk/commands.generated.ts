@@ -21,6 +21,7 @@ export const REGISTERED_COMMAND_NAMES = [
   "asset.undotransfer",
   "assistant.forgetmemory",
   "assistant.forgetremembered",
+  "assistant.makerule",
   "assistant.setmemory",
   "audit.deep",
   "auditlog.append",

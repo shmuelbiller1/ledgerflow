@@ -19,7 +19,8 @@ import type { DocumentData, Transaction } from "../db/firestore";
 import { verifyIdToken } from "../auth/supabaseAuth";
 import type { DecodedIdToken } from "../auth/supabaseAuth";
 import { ZodError } from "zod";
-import { logSafe, logSafeDetail } from '../utils/logSafe';
+import { logApiError, logSafe, logSafeFields, logSafeMessage } from '../utils/logSafe';
+import { safeRequestTarget } from './safeRequestTarget';
 
 // one copy of the workspace-time-zone date lives in utils/formatTzDate.ts; re-exported for the route files
 export { formatTzDate } from '../utils/formatTzDate';
@@ -199,7 +200,7 @@ export function sendError(res: express.Response, message: string, status: number
   const refused = status >= 500 ? refusalStatus(message) ?? refusalStatus(typeof details === 'string' ? details : undefined) : undefined;
   if (refused) {
     // the guard's own wording stays in the log; the caller gets the status and a plain reason
-    console.warn("[API Refusal] %s: %s (Path: %s)", refused, logSafe(message), logSafe(res.req?.originalUrl || "unknown"), logSafeDetail(details));
+    console.warn("[API Refusal] %s: %s (Path: %s)", refused, logSafeMessage(message), logSafe(safeRequestTarget(res.req?.originalUrl || "unknown")), logSafeFields(details));
     res.status(refused).json({
       status: "error",
       message: refused === 403 ? "Forbidden" : "Payment required: the workspace's compute credits are used up.",
@@ -207,7 +208,7 @@ export function sendError(res: express.Response, message: string, status: number
     });
     return;
   }
-  console.error("[API Error] %s: %s (Path: %s)", status, logSafe(message), logSafe(res.req?.originalUrl || "unknown"), logSafeDetail(details));
+  logApiError(status, message, res.req?.originalUrl, details);
   // a server fault's own wording (a thrown message, passed as `details`) stays in the log above
   res.status(status).json({
     status: "error",

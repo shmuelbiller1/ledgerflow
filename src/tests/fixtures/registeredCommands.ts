@@ -26,6 +26,7 @@ export const REGISTERED_COMMAND_NAMES: readonly string[] = [
   'asset.undotransfer',
   'assistant.forgetmemory',
   'assistant.forgetremembered',
+  'assistant.makerule',
   'assistant.setmemory',
   'audit.deep',
   'auditlog.append',
