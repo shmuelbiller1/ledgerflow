@@ -338,62 +338,45 @@ describe('Master Repair Board Verification Suite (#90, #78, #94, #95, #100, #99,
     assert.equal(negRes.length, 3);
   });
 
+  const bareAmountTx = (id: string, absAmount: number, date: string, description: string) => ({
+    id,
+    date,
+    description,
+    totalAmountCents: Math.round(absAmount * 100),
+    status: 'completed',
+    lines: [],
+    _normalized: { absAmount, sanitizedDescription: description.toLowerCase() },
+  } as unknown as NormalizedTransaction);
+
+  const bareAmountIds = (normalized: NormalizedTransaction[], searchTerm: string) => TransactionQueryEngine.query({
+    normalized,
+    currency: 'USD',
+    filterCriteria: null,
+    searchTerm,
+    accounts: [],
+    activeView: null,
+    dimensionNodes: [],
+    thresholds: { avg: 0, totalVolume: 0, percentiles: { top10: 0, top25: 0, bottom10: 0 } },
+  }).map(t => t.id);
+
   test('a bare number searches the amount columns like = number', () => {
-    const makeTx = (id: string, absAmount: number, date: string, description: string) => ({
-      id,
-      date,
-      description,
-      totalAmountCents: Math.round(absAmount * 100),
-      status: 'completed',
-      lines: [],
-      _normalized: { absAmount, sanitizedDescription: description.toLowerCase() },
-    } as unknown as NormalizedTransaction);
     const dataset = [
-      makeTx('tx-target', 45.5, '2025-11-03', 'Printer repair'),
-      makeTx('tx-other', 46, '2026-04-14', 'Courier delivery'),
+      bareAmountTx('tx-target', 45.5, '2025-11-03', 'Printer repair'),
+      bareAmountTx('tx-other', 46, '2026-04-14', 'Courier delivery'),
     ];
-    const options = {
-      normalized: dataset,
-      currency: 'USD',
-      filterCriteria: null,
-      searchTerm: '45.50',
-      accounts: [],
-      activeView: null,
-      dimensionNodes: [],
-      thresholds: { avg: 0, totalVolume: 0, percentiles: { top10: 0, top25: 0, bottom10: 0 } },
-    };
-    assert.deepEqual(TransactionQueryEngine.query(options).map(t => t.id), ['tx-target'], 'bare 45.50 finds the 45.50 entry');
-    assert.deepEqual(TransactionQueryEngine.query({ ...options, searchTerm: '= 45.50' }).map(t => t.id), ['tx-target'], 'the explicit operator finds the same entry');
+    assert.deepEqual(bareAmountIds(dataset, '45.50'), ['tx-target'], 'bare 45.50 finds the 45.50 entry');
+    assert.deepEqual(bareAmountIds(dataset, '= 45.50'), ['tx-target'], 'the explicit operator finds the same entry');
   });
 
   test('a bare number does not match a date or a document number by accident', () => {
-    const makeTx = (id: string, absAmount: number, date: string, description: string) => ({
-      id,
-      date,
-      description,
-      totalAmountCents: Math.round(absAmount * 100),
-      status: 'completed',
-      lines: [],
-      _normalized: { absAmount, sanitizedDescription: description.toLowerCase() },
-    } as unknown as NormalizedTransaction);
     const dataset = [
-      makeTx('tx-amount-2026', 2026, '2024-01-01', 'Annual permit'),
-      makeTx('tx-dated-2026', 100, '2026-04-15', 'Monthly rent'),
-      makeTx('tx-amount-4550', 45.5, '2025-11-03', 'Printer repair'),
-      makeTx('inv-45.50', 120, '2026-04-15', 'Invoice INV-45.50 for supplies'),
+      bareAmountTx('tx-amount-2026', 2026, '2024-01-01', 'Annual permit'),
+      bareAmountTx('tx-dated-2026', 100, '2026-04-15', 'Monthly rent'),
+      bareAmountTx('tx-amount-4550', 45.5, '2025-11-03', 'Printer repair'),
+      bareAmountTx('inv-45.50', 120, '2026-04-15', 'Invoice INV-45.50 for supplies'),
     ];
-    const options = {
-      normalized: dataset,
-      currency: 'USD',
-      filterCriteria: null,
-      searchTerm: '2026',
-      accounts: [],
-      activeView: null,
-      dimensionNodes: [],
-      thresholds: { avg: 0, totalVolume: 0, percentiles: { top10: 0, top25: 0, bottom10: 0 } },
-    };
-    assert.deepEqual(TransactionQueryEngine.query(options).map(t => t.id), ['tx-amount-2026'], 'bare 2026 matches only the 2,026.00 amount, not the dated entry');
-    assert.deepEqual(TransactionQueryEngine.query({ ...options, searchTerm: '45.50' }).map(t => t.id), ['tx-amount-4550'], 'bare 45.50 matches only the 45.50 amount, not the document number in words or id');
+    assert.deepEqual(bareAmountIds(dataset, '2026'), ['tx-amount-2026'], 'bare 2026 matches only the 2,026.00 amount, not the dated entry');
+    assert.deepEqual(bareAmountIds(dataset, '45.50'), ['tx-amount-4550'], 'bare 45.50 matches only the 45.50 amount, not the document number in words or id');
   });
 
   // =========================================================================
