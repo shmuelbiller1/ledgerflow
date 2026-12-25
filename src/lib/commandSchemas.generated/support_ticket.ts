@@ -6,7 +6,11 @@ export const COMMAND_INPUT_SCHEMA = {
   "properties": {
     "id": COMMAND_SCHEMA_PARTS.part112,
     "subject": COMMAND_SCHEMA_PARTS.part112,
-    "body": COMMAND_SCHEMA_PARTS.part118,
+    "body": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 6000
+    },
     "priority": {
       "type": "string",
       "enum": [
@@ -17,7 +21,8 @@ export const COMMAND_INPUT_SCHEMA = {
       ]
     },
     "errorDiagnostics": COMMAND_SCHEMA_PARTS.part169,
-    "errorLogId": COMMAND_SCHEMA_PARTS.part64
+    "errorLogId": COMMAND_SCHEMA_PARTS.part64,
+    "solved": COMMAND_SCHEMA_PARTS.part_a19aaf95fa40fff2540b1df2bd4164b9815c5e1200c102610c5cf1ff48427c36
   },
   "required": [
     "id",
