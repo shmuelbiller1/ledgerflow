@@ -10,6 +10,7 @@ import type { PinnedPage } from './pinnedPages';
 import type { RecordRef } from './recordLinks';
 import type { CheckFinding } from './dataChecks';
 import { approvalStatus } from './invoiceApproval';
+import { billApprovalInbox } from './billApproval';
 import { monthCloseState, type PeriodLockSettings } from './periodLock';
 import { closeStepItems, type CloseStep } from './closeSteps';
 import { STALE_DAYS } from './bankFeedStatus';
@@ -41,6 +42,9 @@ export function needsAttention(input: {
   lastMonthSignOffs?: Record<string, unknown>;
   bankLines?: Array<{ id?: string; status?: string }>;
   invoices?: Array<Parameters<typeof approvalStatus>[0] & { id?: string; status?: string }>;
+  bills?: Parameters<typeof billApprovalInbox>[0];
+  /** steps in the person's own open drafts that still wait for their decision */
+  drafts?: number;
   findings?: CheckFinding[];
   /** the day of the month from which last month should be closed (default the 10th) */
   closeByDay?: number;
@@ -78,6 +82,12 @@ export function needsAttention(input: {
   const awaitingInvoices = (input.invoices || []).filter(inv => approvalStatus(inv, settings, booksCurrency(input.workspace)) === 'awaiting');
   const awaiting = awaitingInvoices.length;
   add({ id: 'approvals', count: awaiting, text: (awaiting === 1 ? reportWords.t('needsAttention.1InvoiceWaitingApproval') : reportWords.t('needsAttention.invoicesWaitingApproval', { awaiting })), why: reportWords.t('needsAttention.theyOverApprovalLimitCant'), who: APPROVERS(), page: { tab: 'sales' }, ...only('invoice', awaitingInvoices.map(i => i.id)) });
+
+  const bills = billApprovalInbox(input.bills || [], booksCurrency(input.workspace), settings);
+  add({ id: 'bill-approvals', count: bills.length, text: bills.length === 1 ? reportWords.t('needsAttention.1BillWaitingApproval') : reportWords.t('needsAttention.billsWaitingApproval', { count: bills.length }), why: reportWords.t('needsAttention.billsOverApprovalLimit'), who: APPROVERS(), page: { tab: 'purchases' }, ...only('bill', bills.map(bill => bill.id)) });
+
+  const drafts = input.drafts || 0;
+  add({ id: 'drafts', count: drafts, text: drafts === 1 ? reportWords.t('needsAttention.1DraftToDecide') : reportWords.t('needsAttention.draftsToDecide', { count: drafts }), why: reportWords.t('needsAttention.draftsPreparedForYou'), who: reportWords.t('needsAttention.you'), page: { tab: 'sandbox-review' } });
 
   const runs = (input.payRuns || []).filter(r => r.status === 'awaiting_approval').length;
   add({ id: 'pay-runs', count: runs, text: (runs === 1 ? reportWords.t('needsAttention.1PayRunWaitingApproval') : reportWords.t('needsAttention.payRunsWaitingApproval', { runs })), why: reportWords.t('needsAttention.nobodyPaidNothingPostedUntil'), who: reportWords.t('needsAttention.owners'), page: { tab: 'payroll' } });
