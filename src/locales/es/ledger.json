@@ -596,5 +596,6 @@
   "transactionColumn.balance": "Saldo corriente",
   "transactionColumn.status": "Estado",
   "transactionColumn.actions": "Acciones",
-  "ledgerGridNav.category": "Categoría"
+  "ledgerGridNav.category": "Categoría",
+  "auditTrailView.recordId": "ID del registro"
 }

@@ -276,5 +276,17 @@
   "periodClosingPanel.expenses": "Gastos",
   "periodClosingPanel.server": "el servidor",
   "monthEndCloseView.removeSignOffFrom": "Quitar firma: {title}",
-  "monthEndCloseView.signOffFor": "Firmar: {title}"
+  "monthEndCloseView.signOffFor": "Firmar: {title}",
+  "timeMachine.account": "Cuenta",
+  "timeMachine.accountsMoved": "Cuentas cuyo saldo cambió: {count}. El debe es positivo y el haber negativo, como en el balance de sumas y saldos.",
+  "timeMachine.change": "Cambio",
+  "timeMachine.compareDates": "Comparar dos días",
+  "timeMachine.compareDatesHelp": "Lo que tenía cada cuenta en cada día y la diferencia. Se calcula con los asientos tal como están ahora, así que un asiento corregido después muestra su importe corregido.",
+  "timeMachine.compareWithToday": "Comparar con hoy",
+  "timeMachine.daysOutOfOrder": "Elige dos días, primero el anterior.",
+  "timeMachine.entriesByDayHelp": "Los asientos de cada día. Compara cualquier día con hoy para ver qué saldos han cambiado desde entonces.",
+  "timeMachine.firstDay": "Primer día",
+  "timeMachine.loadingEntries": "Cargando los asientos...",
+  "timeMachine.noBalanceMoved": "Ningún saldo de cuenta cambió entre estos dos días.",
+  "timeMachine.secondDay": "Segundo día"
 }

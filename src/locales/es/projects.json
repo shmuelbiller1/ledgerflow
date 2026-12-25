@@ -71,6 +71,8 @@
   "projectsView.noProjectsMatchSearch": "Ningún proyecto coincide con la búsqueda",
   "projectsView.noProjectsYet": "Aún no hay proyectos",
   "projectsView.noSplitAllocationsConfigured": "Aún no hay reglas de reparto.",
+  "projectsView.olderEntriesBeingAdded": "Añadiendo los asientos más antiguos. Hasta entonces, las cifras de cada proyecto cuentan solo los asientos más recientes.",
+  "projectsView.olderEntriesMissing": "No se pudieron añadir los asientos más antiguos, así que las cifras de cada proyecto cuentan solo los asientos más recientes.",
   "projectsView.processing": "PROCESANDO...",
   "projectsView.projectBriefGenerationNotAvailable": "La generación del resumen del proyecto no está disponible. Revisa aquí los detalles del proyecto.",
   "projectsView.projectGroupsIncomeCostsOne": "Un proyecto agrupa los ingresos y costes de un trabajo o cliente, con su presupuesto y avance.",
@@ -93,6 +95,8 @@
   "projectsView.strategicDescription": "Descripción estratégica",
   "projectsView.tasks": "{name} ({count} tareas · {amount})",
   "projectsView.templateTasksBudgets": "Tareas y presupuestos de la plantilla",
+  "projectsView.tryAgain": "Inténtalo de nuevo",
   "projectsView.tryOtherWordsClearSearch": "Prueba otras palabras o borra la búsqueda.",
-  "projectsView.usage": "Uso"
+  "projectsView.usage": "Uso",
+  "projectsView.showProject": "Mostrar {name}"
 }

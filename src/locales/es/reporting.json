@@ -395,6 +395,7 @@
   "contactBalanceSummaryView.vendor": "Proveedor",
   "cycleCountReportView.person": "una persona",
   "dataQualityReportView.address": "Dirección",
+  "depreciationLedgerReportView.leftWithThePartsSold": "Queda con las piezas vendidas",
   "depreciationLedgerReportView.partlySoldCostWhatLeft": "vendido en parte: el coste es lo que queda",
   "documentNumberGapsReportView.creditNote": "Factura rectificativa",
   "documentNumberGapsReportView.estimate": "Presupuesto",
@@ -454,5 +455,18 @@
   "agedReceivablesByRepReportView.noSalesRep": "Sin comercial",
   "salesByTerritoryReportView.unassigned": "Sin asignar",
   "cycleCountReportView.countPostingNote": "Marcar una hoja como lista no la contabiliza: el ajuste del recuento de existencias se contabiliza desde el recuento de inventario en la pantalla Inventario (el servidor escribe el asiento y el historial de movimientos de existencias).",
-  "statementView.noEntityLabel": "(sin etiqueta de entidad)"
+  "statementView.noEntityLabel": "(sin etiqueta de entidad)",
+  "forensicAuditor.title": "Comprobaciones de asientos",
+  "forensicAuditor.intro": "Comprobaciones rápidas de los asientos. Señalan qué revisar; no prueban un error ni un fraude.",
+  "forensicAuditor.download": "Descargar las comprobaciones",
+  "forensicAuditor.check": "Comprobación",
+  "forensicAuditor.result": "Resultado",
+  "forensicAuditor.firstDigits": "Primeros dígitos de los importes",
+  "forensicAuditor.firstDigitsWhat": "En muchos libros reales, cerca del 30 % de los importes empiezan por 1 y menos del 5 % por 9 (ley de Benford). Los precios fijos, los pagos repetidos y los límites de precio también cambian esto.",
+  "forensicAuditor.yourEntries": "Tus asientos",
+  "forensicAuditor.usualSpread": "Distribución habitual",
+  "forensicAuditor.tooFewEntries": "{count} asientos con importe: se necesitan al menos {needed} para comparar los primeros dígitos.",
+  "forensicAuditor.differs": "Los primeros dígitos se alejan de la distribución habitual más de lo que explica el azar. Mira los dígitos que destacan.",
+  "forensicAuditor.closeToUsual": "Los primeros dígitos se acercan a la distribución habitual.",
+  "forensicAuditor.digitRow": "Empieza por {digit} (habitual {usual} %)"
 }

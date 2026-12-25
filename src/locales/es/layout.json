@@ -239,6 +239,9 @@
   "statusBar.outBalance": "Descuadrado",
   "statusBar.statusBar": "Barra de estado",
   "templateSelector.accountsTemplate": "Cuentas de esta plantilla",
+  "templateSelector.useNamed": "Usar «{name}»",
+  "templateSelector.whatHappens": "Elige lo que más se parezca a tu trabajo. Puedes añadir, renombrar o quitar cuentas después. Mientras los libros no tengan asientos, las cuentas que elijas aquí sustituyen a las que hay ahora; después, solo se añaden las que falten.",
+  "templateSelector.saveCurrentAs": "Guardar las cuentas de estos libros como plantilla",
   "templateSelector.aiBuiltChartAccounts": "Cuadro de cuentas creado con IA",
   "templateSelector.chooseChartAccounts": "Elige un cuadro de cuentas",
   "templateSelector.closeModal": "Cerrar ventana",
@@ -296,5 +299,12 @@
   "recentRecordName.vendorCredit": "Abono de proveedor",
   "bookmarksGroup.upBookmarksBrowserStorageUnavailable": "Hasta {count} marcadores o el almacenamiento del navegador no está disponible. Los cambios de marcadores duran hasta que se recargue esta página.",
   "bookmarksGroup.bookmarks2": "marcadores",
-  "workspaceSwitcher.currentWorkspace": "Espacio de trabajo actual"
+  "workspaceSwitcher.currentWorkspace": "Espacio de trabajo actual",
+  "newWorkspace.title": "Nuevo conjunto de libros",
+  "newWorkspace.name": "Nombre",
+  "newWorkspace.currency": "Moneda principal",
+  "newWorkspace.currencyNote": "Los libros se llevan en esta moneda. Las facturas, facturas de proveedor y pagos también pueden estar en cualquier otra moneda.",
+  "newWorkspace.cancel": "Cancelar",
+  "newWorkspace.create": "Crear libros",
+  "newWorkspace.creating": "Creando…"
 }

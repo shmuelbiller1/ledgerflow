@@ -549,5 +549,7 @@
   "connectedAppsPanel.recordAloneTitle": "Registrar solo",
   "connectedAppsPanel.recordAloneNote": "Registra sin preguntarte el trabajo que preparó, hasta este importe. Lo que supere este importe, sea dudoso o esté limitado por las reglas espera como borrador.",
   "connectedAppsPanel.throughAppTitle": "Registrar lo que apruebo en esta app",
-  "connectedAppsPanel.throughAppNote": "«Lo que apruebo en esta app va a mis libros.» La app prepara y luego registra ese mismo trabajo; los asientos dicen «a través de (nombre de la conexión)», nunca que tú los aprobaste."
+  "connectedAppsPanel.throughAppNote": "«Lo que apruebo en esta app va a mis libros.» La app prepara y luego registra ese mismo trabajo; los asientos dicen «a través de (nombre de la conexión)», nunca que tú los aprobaste.",
+  "securitySettings.signInTitle": "Inicio de sesión y tu cuenta",
+  "securitySettings.signInHelp": "Inicio de sesión en dos pasos, claves de acceso y dónde tienes sesión iniciada"
 }

@@ -71,6 +71,7 @@
   "owner": "propietario",
   "accountant": "contable",
   "bookkeeper": "contable",
+  "waiting": "esperando",
   "viewer": "lector",
   "employee": "empleado",
   "admin": "administrador",

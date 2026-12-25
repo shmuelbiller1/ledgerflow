@@ -381,5 +381,8 @@
   "stockPolicySwitch.whenStockMovesBetweenLocations": "Cuando las existencias se mueven entre ubicaciones",
   "stockPolicySwitch.onlyUnitsMove": "Solo se mueven las unidades (los libros quedan como están)",
   "stockPolicySwitch.valueMovesTooThrough": "El valor también se mueve, a través de {name}",
-  "stockPolicySwitch.chooseAccountIfEachLocation": "Elige una cuenta si cada ubicación tiene su propio balance. Muestra lo que las ubicaciones se deben entre sí y es cero para toda la empresa. Los movimientos anteriores no cambian."
+  "stockPolicySwitch.chooseAccountIfEachLocation": "Elige una cuenta si cada ubicación tiene su propio balance. Muestra lo que las ubicaciones se deben entre sí y es cero para toda la empresa. Los movimientos anteriores no cambian.",
+  "inventory.itemsKept": "Artículos en existencias",
+  "inventory.atReorderPoint": "En el punto de pedido o por debajo",
+  "inventory.pricedBelowCost": "Con precio inferior al coste"
 }

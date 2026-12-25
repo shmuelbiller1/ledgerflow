@@ -58,5 +58,6 @@
   "shortcuts.pinUnpinPagePinnedPages": "Fijar o desfijar esta página (páginas fijas: Alt+1 … Alt+9)",
   "shortcuts.quickEntry": "Entrada rápida",
   "shortcuts.reports": "Informes",
-  "shortcuts.transactions": "Transacciones"
+  "shortcuts.transactions": "Transacciones",
+  "shortcuts.ledgerHealthCheck": "Comprobación de salud de los libros"
 }
