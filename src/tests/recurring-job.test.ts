@@ -87,7 +87,7 @@ describe('The daily recurring job', { skip: !url && 'LF_TEST_DATABASE_URL not se
   });
 
   test('invoices become drafts, the good entry is posted, the broken one is reported, paused ones wait', async () => {
-    const result = await processRecurring(db, '2026-09-01');
+    const result = await processRecurring(db, '2026-09-01', ws);
     assert.equal(result.processedCount, 3, JSON.stringify(result.details));
     assert.equal(result.failedCount, 1);
 
@@ -125,7 +125,7 @@ describe('The daily recurring job', { skip: !url && 'LF_TEST_DATABASE_URL not se
   });
 
   test('running again the same day creates nothing new', async () => {
-    const again = await processRecurring(db, '2026-09-01');
+    const again = await processRecurring(db, '2026-09-01', ws);
     assert.equal(again.processedCount, 0);
     const failedNotes = (await db.collection('notifications').where('workspaceId', '==', ws).get()).docs.filter(d => d.data().kind === 'recurring.failed');
     assert.equal(failedNotes.length, 1, 'the same failure is not announced twice');
@@ -133,7 +133,7 @@ describe('The daily recurring job', { skip: !url && 'LF_TEST_DATABASE_URL not se
   });
 
   test('a recurring bill (BE-08) becomes a draft bill for its date, once; nothing is posted until it is saved', async () => {
-    const result = await processRecurring(db, '2026-09-02');
+    const result = await processRecurring(db, '2026-09-02', ws);
     assert.equal(result.processedCount, 1, JSON.stringify(result.details));
     const bills = (await db.collection('bills').where('workspaceId', '==', ws).get()).docs.map(d => d.data());
     assert.equal(bills.length, 1);
@@ -145,7 +145,7 @@ describe('The daily recurring job', { skip: !url && 'LF_TEST_DATABASE_URL not se
     assert.equal((await db.collection('recurring').doc(id('bill')).get()).data()?.nextOccurrence, '2026-10-02');
     const notes = (await db.collection('notifications').where('workspaceId', '==', ws).get()).docs.map(d => d.data());
     assert.ok(notes.some(n => n.kind === 'bill.draft_ready'));
-    assert.equal((await processRecurring(db, '2026-09-02')).processedCount, 0, 'once per date');
+    assert.equal((await processRecurring(db, '2026-09-02', ws)).processedCount, 0, 'once per date');
   });
 
   test('a recurring estimate (CC-04) becomes a numbered draft estimate for its date, once; nothing is sent', async () => {
@@ -156,7 +156,7 @@ describe('The daily recurring job', { skip: !url && 'LF_TEST_DATABASE_URL not se
     await rule('est2', { ...schedule, nextOccurrence: '2026-09-05', anchorDay: 5, createdAt: '2026-08-07T00:00:00Z' });
     // a schedule whose estimate has no lines makes nothing and says why
     await rule('estbad', { ...schedule, sourceEstimateId: 'e-bad', estimateTemplate: { ...schedule.estimateTemplate, lines: [] }, nextOccurrence: '2026-09-05', anchorDay: 5 });
-    const result = await processRecurring(db, '2026-09-05');
+    const result = await processRecurring(db, '2026-09-05', ws);
     assert.equal(result.details.filter(d => d.estimateId).length, 1, JSON.stringify(result.details));
     const estimates = (await db.collection('estimates').where('workspaceId', '==', ws).get()).docs.map(d => d.data());
     assert.equal(estimates.length, 1);
@@ -170,11 +170,29 @@ describe('The daily recurring job', { skip: !url && 'LF_TEST_DATABASE_URL not se
     assert.equal((await db.collection('recurring').doc(id('est')).get()).data()?.nextOccurrence, '2026-10-05');
     const notes = (await db.collection('notifications').where('workspaceId', '==', ws).get()).docs.map(d => d.data());
     assert.ok(notes.some(n => n.kind === 'estimate.draft_ready'));
-    assert.equal((await processRecurring(db, '2026-09-05')).details.filter(d => d.estimateId).length, 0, 'once per date');
+    assert.equal((await processRecurring(db, '2026-09-05', ws)).details.filter(d => d.estimateId).length, 0, 'once per date');
     // a schedule for the same estimate that sorts first (an earlier clock) still makes no second draft that date
     await rule('est0', { ...schedule, nextOccurrence: '2026-09-05', anchorDay: 5, createdAt: '2026-08-01T00:00:00Z' });
-    await processRecurring(db, '2026-09-05');
+    await processRecurring(db, '2026-09-05', ws);
     assert.equal((await db.collection('estimates').where('workspaceId', '==', ws).get()).docs.length, 1, 'one draft per estimate and date');
+  });
+
+  test('a schedule saved from a paid, spread and approved invoice makes a draft with none of that; a second schedule of it makes nothing', async () => {
+    // schedules saved before 25 Dec 2026 can hold all of this
+    const happened = { amountPaidCents: 7000, settledByRecordsCents: 7000, writtenOffCents: 10, paidAt: '2026-08-20', isLocked: true, exchangeRate: 9, metadata: { rateUsed: { rate: 9 } } };
+    const invoice = { type: 'invoice', sourceInvoiceId: 'i-old', nextOccurrence: '2026-09-06', anchorDay: 6, amountCents: 7000,
+      invoiceTemplate: { customerId: 'c-old', amountCents: 7000, dueDays: 5, ...happened, revenueSchedule: { id: 's' }, approval: { state: 'approved', decidedBy: 'x' }, viewCount: 4 } };
+    await rule('old', { ...invoice, createdAt: '2026-08-01T00:00:00Z' });
+    await rule('old2', { ...invoice, createdAt: '2026-08-02T00:00:00Z' });
+    await rule('oldbill', { type: 'bill', nextOccurrence: '2026-09-06', anchorDay: 6, amountCents: 8000, billTemplate: { vendorId: 'v-old', amountCents: 8000, ...happened, prepaidSchedule: { id: 's' }, receiptUrl: 'r' } });
+    const result = await processRecurring(db, '2026-09-06', ws);
+    assert.match(String(result.details.find(d => d.operationId.startsWith(id('old2')))?.error), /already repeats|already generated/);
+    const made = (await Promise.all(['invoices', 'bills'].map(async table => (await db.collection(table).where('workspaceId', '==', ws).get()).docs.map(d => d.data())))).flat().filter(d => ['c-old', 'v-old'].includes(d.customerId || d.vendorId));
+    assert.equal(made.length, 2, 'one invoice and one bill');
+    for (const d of made) {
+      assert.deepEqual(['amountPaidCents', 'settledByRecordsCents', 'writtenOffCents', 'paidAt', 'isLocked', 'revenueSchedule', 'prepaidSchedule', 'approval', 'viewCount', 'receiptUrl'].filter(f => d[f] !== undefined), []);
+      assert.deepEqual([d.status, d.exchangeRate, d.metadata.rateUsed], ['draft', 1, undefined], 'in the own currency there is no rate');
+    }
   });
 
   test('#654: a schedule at a foreign rate posts an entry that balances in the books currency', async () => {
@@ -182,7 +200,7 @@ describe('The daily recurring job', { skip: !url && 'LF_TEST_DATABASE_URL not se
     await rule('fx', { nextOccurrence: '2026-09-07', anchorDay: 7, template: { currency: 'USD', exchangeRate: 1.5, lines: [
       { accountId: id('rent'), amountCents: 333 }, { accountId: id('rent'), amountCents: 333 }, { accountId: id('bank'), amountCents: -666 },
     ] } });
-    await processRecurring(db, '2026-09-07');
+    await processRecurring(db, '2026-09-07', ws);
     const posted = (await db.collection('transactions').where('workspaceId', '==', ws).get()).docs.map(d => d.data())
       .find(t => (t.lines || []).length === 3);
     assert.ok(posted, 'the entry was posted');
@@ -209,7 +227,7 @@ describe('The daily recurring job', { skip: !url && 'LF_TEST_DATABASE_URL not se
         nextOccurrence: '2026-09-08', anchorDay: 8, isActive: true, amountCents: 1000, createdAt: '2026-08-01T00:00:00Z',
         template: { lines: [{ accountId: rentId, amountCents: 1000 }, { accountId: bankId, amountCents: -1000 }] },
       });
-      const result = await processRecurring(db, '2026-09-08');
+      const result = await processRecurring(db, '2026-09-08', enforceWs);
       const detail = result.details.find(d => d.operationId === `${ruleId}:2026-09-08`);
       assert.equal(detail?.status, 'failed', JSON.stringify(result.details));
       assert.match(String(detail?.error), /strict Property dimension policy \(unlabelled\)/);

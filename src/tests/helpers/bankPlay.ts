@@ -219,12 +219,12 @@ export async function playBank(app: Companies, seed: number, steps: number): Pro
     return Object.fromEntries(Object.entries(sums).filter(([, cents]) => cents !== 0));
   };
   const holds = async () => {
-    const [lines, transactions, invoices, bills] = await Promise.all([c.rows('bankLines'), c.rows('transactions'), c.rows('invoices'), c.rows('bills')]);
+    const [lines, transactions, invoices, bills, finished] = await Promise.all([c.rows('bankLines'), c.rows('transactions'), c.rows('invoices'), c.rows('bills'), c.rows('reconciliations')]);
     for (const day of [someDay(), addDays(today, 1)]) {
       const tb = await c.report('trial-balance', { asOfDate: day });
       assert.deepEqual(c.byCode(tb.accounts, a => a.debit - a.credit), heldOn(day), `the trial balance on ${day}\n${story()}`);
       for (const bank of [BANK, SECOND]) {
-        const seen = bankClearance(c.account(bank), transactions as unknown as Transaction[], lines as unknown as BankStatementLine[], first, day, currency);
+        const seen = bankClearance(c.account(bank), transactions as unknown as Transaction[], lines as unknown as BankStatementLine[], first, day, currency, finished);
         assert.equal(seen.bookBalanceCents, heldOn(day)[bank] ?? 0, `the clearance report's book balance of ${bank} on ${day}\n${story()}`);
         const shown = moves.filter(m => m.entry && m.bank === bank && m.date <= day && m.entry.date <= day).reduce((s, m) => s + m.cents, 0);
         assert.equal(seen.bankBalanceCents, shown, `what the bank should show at ${bank} on ${day}\n${story()}`);

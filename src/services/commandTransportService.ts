@@ -196,6 +196,21 @@ export const guestCommandTransport = new GuestCommandTransport({
     const finalData = (ctx.localRecord || (isRecord(input.invoice) ? input.invoice : {})) as Record<string, unknown>;
     const invoiceId = String(finalData.id || '');
     const estimateId = String(input.id || '');
+    // SF-16: the milestone is checked before the invoice is made, and marked with it
+    let milestonePatch: Record<string, unknown> | undefined;
+    if (input.milestoneId !== undefined) {
+      const quote = await getDoc(doc(db, 'estimates', estimateId));
+      const quoteData = quote.exists() ? quote.data() as { workspaceId?: string; amountCents?: number; milestones?: Array<{ id: string; label?: string; percent?: number; invoicedAt?: string }> } : undefined;
+      if (!quoteData || quoteData.workspaceId !== ctx.workspaceId) throw new Error('This quote is not in the selected workspace.');
+      const milestones = Array.isArray(quoteData.milestones) ? quoteData.milestones : [];
+      const milestone = milestones.find(m => m.id === input.milestoneId);
+      if (!milestone) throw new Error('This order does not have that milestone.');
+      if (milestone.invoicedAt) throw new Error(`The milestone "${milestone.label || milestone.id}" was already invoiced. Open that invoice instead of making a second one.`);
+      if (input.partCents === undefined) throw new Error('A milestone is billed as a part of the order; send its part cents with the milestone.');
+      const expectedCents = Math.round(Number(quoteData.amountCents || 0) * Number(milestone.percent || 0) / 100);
+      if (Number(input.partCents) !== expectedCents) throw new Error(`This part is not the milestone's percentage of the order (${expectedCents} cents).`);
+      milestonePatch = { milestones: milestones.map(m => m.id === input.milestoneId ? { ...m, invoicedAt: new Date().toISOString() } : m) };
+    }
     const created = await invoiceHandlers.create(input, ctx);
     // a whole conversion always walks the one-way door; a part only when it finishes the order —
     // the invoice is already in the store, so the sum is what the order has billed after this call
@@ -209,7 +224,8 @@ export const guestCommandTransport = new GuestCommandTransport({
         .reduce((sum, row) => sum + Number(row.amountCents || 0), 0);
       markConverted = invoiced >= total;
     }
-    if (markConverted) await setEstimateStatus(ctx.workspaceId, estimateId, 'converted', { convertedInvoiceId: invoiceId });
+    if (markConverted) await setEstimateStatus(ctx.workspaceId, estimateId, 'converted', { convertedInvoiceId: invoiceId, ...(milestonePatch || {}) });
+    else if (milestonePatch) await localUpdate('estimates', estimateId, { ...milestonePatch, updatedAt: new Date().toISOString() });
     return {
       estimateId,
       invoiceId,

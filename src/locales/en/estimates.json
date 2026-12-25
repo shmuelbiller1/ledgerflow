@@ -179,6 +179,7 @@
   "orderInvoiceDialog.howManyInvoiceNow": "How many to invoice now",
   "orderInvoiceDialog.howManyInvoiceNow2": "How many of {description} to invoice now",
   "orderInvoiceDialog.howMuchInvoiceNow": "How much to invoice now",
+  "orderInvoiceDialog.invoiceFailed": "The invoice was not made. Try again.",
   "orderInvoiceDialog.invoiceOrder": "Invoice order {number}",
   "orderInvoiceDialog.left": "left {amount}",
   "orderInvoiceDialog.left2": "Left",

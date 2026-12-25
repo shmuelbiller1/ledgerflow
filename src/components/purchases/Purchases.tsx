@@ -32,6 +32,7 @@ import BillModal from './BillModal';
 import VendorModal from './VendorModal';
 import TagFilter from '../common/TagFilter';
 import DocumentTotalsFoot from '../ui/DocumentTotalsFoot';
+import { freshCopy } from '../../lib/freshCopy';
 import { recurringBillSchedule } from '../../lib/recurringBills';
 import type { BillDraft } from './BillModal';
 import { allTags, hasTag, isArchivedParty } from '../../lib/contacts';
@@ -225,9 +226,7 @@ export default function Purchases() {
 
   const recordExpected = (e: ExpectedBill) => {
     const last = bills.find(b => b.id === e.lastBillId);
-    const { id: _id, number: _number, date: _date, dueDate: _due, status: _status, amountPaidCents: _paid, settledByRecordsCents: _settled,
-      createdAt: _created, updatedAt: _updated, metadata: _metadata, ...copy } = (last || {}) as Bill;
-    setEditingBill({ ...copy, vendorId: e.vendorId, vendorName: e.vendorName });
+    setEditingBill({ ...freshCopy((last || {}) as Bill), vendorId: e.vendorId, vendorName: e.vendorName });
     setIsBillModalOpen(true);
   };
   const stopExpecting = (e: ExpectedBill) =>

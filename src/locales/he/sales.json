@@ -276,7 +276,7 @@
   "receivePaymentModal.pleaseSelectCustomer": "בחרו לקוח",
   "receivePaymentModal.pleaseSelectVendor": "בחרו ספק",
   "receivePaymentModal.postingPayment": "רושם תשלום…",
-  "receivePaymentModal.receiveCustomerPayment": "קבלת תשלום מלקוח",
+  "receivePaymentModal.receiveCustomerPayment": "רישום תשלום",
   "receivePaymentModal.recordPaymentApplyOpenBalances": "רישום תשלום ושיוכו ליתרות פתוחות במסמכים",
   "receivePaymentModal.recordPostPayment": "רישום התשלום בספרים",
   "receivePaymentModal.referenceCheck": "אסמכתה / מספר המחאה",

@@ -35,7 +35,7 @@ test('a skipped recurring invoice generation burns no invoice number', { skip: !
 
     // first run: the occurrence is generated and takes the first number (re-read the schedule
     // through the same query processRecurring uses, so the write is visible to it)
-    const first = await processRecurring(db, '2026-05-10');
+    const first = await processRecurring(db, '2026-05-10', ws);
     assert.equal(first.processedCount, 1, JSON.stringify(first));
     const generated = (await db.collection('invoices').where('workspaceId', '==', ws).get()).docs.map(d => d.data());
     assert.equal(generated.length, 1);
@@ -47,7 +47,7 @@ test('a skipped recurring invoice generation burns no invoice number', { skip: !
     // The skip must not advance the numbering series, so the next real invoice has no gap.
     const ruleAgain = (await db.collection('recurring').doc(id('rule')).get()).data();
     await db.collection('recurring').doc(id('rule')).set({ ...ruleAgain, nextOccurrence: '2026-05-01' });
-    const second = await processRecurring(db, '2026-05-10');
+    const second = await processRecurring(db, '2026-05-10', ws);
     assert.equal(second.skippedCount, 1, JSON.stringify(second));
     assert.equal(second.processedCount, 0);
 
@@ -58,7 +58,7 @@ test('a skipped recurring invoice generation burns no invoice number', { skip: !
     const rule = (await db.collection('recurring').doc(id('rule')).get()).data();
     await db.collection('recurring').doc(id('rule')).set({ ...rule, nextOccurrence: '2026-06-01' });
     await db.collection('recurring').where('isActive', '==', true).get();
-    const third = await processRecurring(db, '2026-06-10');
+    const third = await processRecurring(db, '2026-06-10', ws);
     assert.equal(third.processedCount, 1, JSON.stringify(third));
     const all = (await db.collection('invoices').where('workspaceId', '==', ws).get()).docs.map(d => d.data());
     assert.deepEqual(all.map(i => i.number).sort((a, b) => a.localeCompare(b)), [firstNumber, firstNumber.replace('0001', '0002')].sort((a, b) => a.localeCompare(b)), 'the numbers stay sequential with no gap');

@@ -19,6 +19,8 @@ export function closingBooks(name: string) {
   };
   const says = async (name: string, input: Record<string, unknown>) => { const { status, body } = await c.refused(name, input); return status < 300 ? 'done' : String(body.message ?? body.error); };
   const open = (fromDate: string, toDate: string, more = {}) => c.run('period.unlock', { fromDate, toDate, reason: 'A bill came late', ...more });
+  /** What the record of each month says about itself. */
+  const months = async () => Object.fromEntries((await c.rows('periods')).map(p => [String(p.periodId), String(p.status)]).toSorted((a, b) => a[0].localeCompare(b[0])));
   /** the books of the test that is running */
-  return { books: () => c, codes, post, says, open };
+  return { books: () => c, codes, post, says, open, months };
 }

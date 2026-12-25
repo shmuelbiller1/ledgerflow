@@ -261,7 +261,7 @@ describe('W3 and W4 with worked figures', { skip: !url && 'LF_TEST_DATABASE_URL 
     const checking = acct['1000'].id;
     // the reconciliation screen's figures: beginning balance + what cleared in May = the statement's ending balance
     const statementEnding = 546_500;
-    const clearance = bankClearance(checking, transactions, bankLines, '2026-05-01', '2026-05-31', 'USD');
+    const clearance = bankClearance(checking, transactions, bankLines, '2026-05-01', '2026-05-31', 'USD', []);
     // May's entries (the opening is April's, already reconciled), each cleared by its matched bank line
     const clearedInMay = clearance.rows.filter(r => r.clearedOn !== null).reduce((s, r) => s + r.amountCents, 0);
     assert.equal(clearedInMay, 46_500, '250,000 − 200,000 − 3,500');

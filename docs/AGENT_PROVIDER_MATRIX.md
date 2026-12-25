@@ -60,6 +60,10 @@ date when a client version or flow is re-verified).
   requests are idempotent and visible in owner settings; owners can pause, resume or delete a
   schedule. A due schedule runs once per slot and only creates a reminder or a draft proposal; it
   never accepts, posts or pays, and a new draft counts against the app's daily allowance.
+- Files and bills (`evidence.submit`): one file can hold several bills (`sourceRef.subdocumentId`, a name for each), and one
+  bill can have several files (`moreFiles`: a second page, a delivery note; at most 20). A page sent again as a bill of its
+  own is refused with `EVIDENCE_CONFLICT`, and so is issuing such a bill in the books. A page that belongs to two bills is fine:
+  the number, or without one the amount, tells them apart. Files that come later are added until the bill is prepared.
 - Accountant handoff: an owner can hand unresolved proposed partner evidence to one named
   workspace accountant (`POST/GET/DELETE /api/v1/workspaces/:workspaceId/accountant-handoffs`).
   The handoff creates a separate projection sandbox owned by the accountant. The original owner
