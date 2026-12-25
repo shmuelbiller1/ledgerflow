@@ -37,7 +37,7 @@ import { floBranding, floMoneyDisplay, floOpening, floRates, parseAgentStepInput
 export { floBranding, floMoneyDisplay, floOpening, floRates, safeSandboxInverse, stepCommand, stepCommandNames, stepRisk } from '../services/agentOperations';
 const hourlyOnly = (rates: unknown) => {
   if (!rates || typeof rates !== 'object') return rates;
-  const { weekMinutes: _hours, ...hourly } = rates as Record<string, unknown>;
+  const { weekMinutes: _hours, activities: _work, ...hourly } = rates as Record<string, unknown>;
   return hourly;
 };
 const storedMoneyDisplay = floMoneyDisplay.partial();
@@ -146,7 +146,7 @@ async function executeStep(actor: StepActor, db: Firestore, tx: Transaction, com
     throw new CommandRefusal('Flo can review up to 50 unique, nonzero opening balances', 409, 'SANDBOX_COMMAND_UNAVAILABLE');
   }
   if (command.name === 'time.rates') {
-    // the hours a week kept beside them are not rates, and stay when rates are replaced (CF-04)
+    // the hours a week (CF-04) and the rates by kind of work (CF-02) kept beside them stay when these are replaced
     const old = hourlyOnly((await tx.get(db.collection('documents').doc(`${workspaceId}_timeRates`))).data()?.rates);
     if (!floRates.safeParse(fields?.rates).success || (old !== undefined && !floRates.safeParse(old).success)) {
       throw new CommandRefusal('Flo can replace up to 50 supported rates; inspect larger or unknown rate lists in settings', 409, 'SANDBOX_COMMAND_UNAVAILABLE');

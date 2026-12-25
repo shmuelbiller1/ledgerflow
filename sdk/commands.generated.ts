@@ -163,6 +163,7 @@ export const REGISTERED_COMMAND_NAMES = [
   "query.close",
   "query.reply",
   "reconciliations.bankline",
+  "reconciliations.banklinedeposit",
   "reconciliations.banklinepay",
   "reconciliations.banklinesplit",
   "reconciliations.bankrules",

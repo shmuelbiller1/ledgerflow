@@ -16,6 +16,7 @@ import { formatCurrency, formatDate, getLocalDateISO } from '../../lib/utils';
 import { calculateDueDate } from '../../lib/paymentTerms';
 import { DEFAULT_WORKSPACE_DIMENSIONS } from '../../lib/dimensionUtils';
 import { entryValueCents, formatDuration, invoiceLinesFromTime, MAX_DESCRIPTION, MAX_TIME_PER_INVOICE, parseDuration, projectLabelOf, STATUS_LABEL, timeProblem, type TimeEntry, type TimeRates } from '../../lib/timeEntries';
+import { activitiesOf, activityName } from '../../areas/work/domain/activities';
 import { useHandOvers } from './useHandOvers';
 import TimeRatesPanel from './TimeRatesPanel';
 import { EmptyState } from '../ui/EmptyState';
@@ -108,7 +109,7 @@ export default function TimeView() {
   const [rates, setRates] = useState<TimeRates | undefined>(undefined);
   const [canApprove, setCanApprove] = useState(false);
   const [failed, setFailed] = useState('');
-  const [draft, setDraft] = useState({ date: getLocalDateISO(), duration: '', description: '', customerId: '', projectId: '', billable: true });
+  const [draft, setDraft] = useState({ date: getLocalDateISO(), duration: '', description: '', customerId: '', projectId: '', activityId: '', billable: true });
   const [billFor, setBillFor] = useState('');
   const [busy, setBusy] = useState(false);
   const workspaceId = workspace?.id || '';
@@ -142,10 +143,12 @@ export default function TimeView() {
 
   if (!workspace) return <div className="p-6 md:p-8"><h1 className="text-2xl font-bold text-[var(--text)]">{t('timeView.time')}</h1><p className="text-sm text-[var(--muted)]">{t('timeView.openWorkspaceLogTimeWhat')}</p></div>;
   const minutes = parseDuration(draft.duration);
-  const input = { date: draft.date, minutes: minutes ?? 0, description: draft.description, billable: draft.billable, ...(draft.customerId ? { customerId: draft.customerId } : {}), ...(draft.projectId ? { projectId: draft.projectId } : {}) };
+  const input = { date: draft.date, minutes: minutes ?? 0, description: draft.description, billable: draft.billable, ...(draft.customerId ? { customerId: draft.customerId } : {}), ...(draft.projectId ? { projectId: draft.projectId } : {}), ...(draft.activityId ? { activityId: draft.activityId } : {}) };
+  const kindsOfWork = activitiesOf((projects || []).find(p => p.id === draft.projectId));
   const problem = draft.duration && minutes === null ? t('timeView.howLong1301') : timeProblem(input);
   const customerName = (id?: string) => (customers || []).find(c => c.id === id)?.name || '';
   const projectName = (id?: string) => (projects || []).find(p => p.id === id)?.name || '';
+  const workOf = (e: TimeEntry) => activityName(projects || [], e);
   const personName = (id: string) => (id === uid ? t('timeView.you') : people.find(p => p.uid === id)?.email || t('timeView.aTeammate'));
   const replace = (changed: TimeEntry[]) => setEntries(list => (list || []).map(e => changed.find(c => c.id === e.id) || e));
 
@@ -180,7 +183,7 @@ export default function TimeView() {
   const billable = nextToBill(all, billFor);
   const billLater = all.filter(e => e.billable && e.status === 'approved' && !e.invoiceId && e.customerId === billFor).length - billable.length;
   const billCustomers = [...new Set(all.filter(e => e.billable && e.status === 'approved' && !e.invoiceId).map(e => e.customerId || ''))].filter(Boolean);
-  const lines = invoiceLinesFromTime(billable, rates, projectLabelOf(projects || [], workspace?.dimensions || DEFAULT_WORKSPACE_DIMENSIONS, dimensionNodes || []));
+  const lines = invoiceLinesFromTime(billable, rates, projectLabelOf(projects || [], workspace?.dimensions || DEFAULT_WORKSPACE_DIMENSIONS, dimensionNodes || []), workOf);
   const billTotal = lines.reduce((s, l) => s + l.amountCents, 0);
 
   // #97: an invoice made for these hours whose "mark invoiced" step failed; a retry links that one
@@ -271,11 +274,19 @@ export default function TimeView() {
               </select>
             </label>
             <label className="flex flex-col gap-1 text-[var(--muted)]">{t('timeView.project')}
-              <select value={draft.projectId} onChange={e => setDraft(d => ({ ...d, projectId: e.target.value }))} className={['input-field', field].filter(Boolean).join(' ')}>
+              <select value={draft.projectId} onChange={e => setDraft(d => ({ ...d, projectId: e.target.value, activityId: '' }))} className={['input-field', field].filter(Boolean).join(' ')}>
                 <option value="">{t('timeView.none')}</option>
                 {(projects || []).filter(p => p.status !== 'archived').map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
             </label>
+            {kindsOfWork.length > 0 && (
+              <label className="flex flex-col gap-1 text-[var(--muted)]">{t('timeView.kindOfWork')}
+                <select value={draft.activityId} onChange={e => setDraft(d => ({ ...d, activityId: e.target.value }))} className={['input-field', field].filter(Boolean).join(' ')}>
+                  <option value="">{t('timeView.none')}</option>
+                  {kindsOfWork.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+                </select>
+              </label>
+            )}
             <label className="flex items-center gap-2 text-[var(--text)]"><input type="checkbox" checked={draft.billable} onChange={e => setDraft(d => ({ ...d, billable: e.target.checked }))} />{t('timeView.billable')}</label>
             <button type="button" disabled={Boolean(problem)} onClick={() => void log()} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50">{t('timeView.log')}</button>
           </div>
@@ -342,7 +353,7 @@ export default function TimeView() {
                   <>
                     <bdi>{e.description}</bdi>
                     <span className="text-xs text-[var(--muted)]">
-                      {[customerName(e.customerId), projectName(e.projectId), e.billable ? t('timeView.billable') : '']
+                      {[customerName(e.customerId), projectName(e.projectId), workOf(e), e.billable ? t('timeView.billable') : '']
                         .filter(Boolean)
                         .map((x) => ` · ${x}`)
                         .join('')}

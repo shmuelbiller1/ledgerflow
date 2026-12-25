@@ -129,6 +129,7 @@
   "feedback.addedShortcut": "נוסף לקיצורי הדרך שלך",
   "feedback.thatWasIt": "זה מה שחיפשתי",
   "feedback.resolvedNote": "תודה. רשמנו איזה כלי זה היה. מה שכתבתם לא נשלח.",
+  "feedback.couldNotNoteFeature": "לא הצלחנו לרשום איזה כלי זה היה. לא נשלח דבר; נסו שוב.",
   "feedback.intentWords": "לא מוצא, לא מצליח, לא מוצאת, איך, איפה, מחפש, מחפשת",
   "bookmark.action": "סמן את {name}",
   "bookmark.actionRemove": "הסר סימון של {name}",

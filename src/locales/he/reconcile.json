@@ -53,7 +53,6 @@
   "bankLineActionDialog.chooseBankAccount": "בחרו את חשבון הבנק",
   "bankLineActionDialog.chooseBillsOneVendor": "בחרו חשבונות של ספק אחד",
   "bankLineActionDialog.chooseBillsPays": "בחרו את חשבונות הספק שזה משלם",
-  "bankLineActionDialog.chooseInvoicesOneCustomer": "בחרו חשבוניות של לקוח אחד",
   "bankLineActionDialog.chooseInvoicesPays": "בחרו את החשבוניות שזה משלם",
   "bankLineActionDialog.due": "{number} · {partyName} · {amount} לתשלום",
   "bankLineActionDialog.lines": "שורות",
@@ -251,5 +250,14 @@
   "bankFeedImport.source.labeled": "סומן בקובץ Excel/CSV",
   "bankFeedImport.source.rule": "כלל: {rule}",
   "bankFeedImport.source.model": "גיבוי של מודל חישוב מהיר",
-  "bankFeedImport.source.manual": "הסיווג אינו מספיק - בדיקה ידנית"
+  "bankFeedImport.source.manual": "הסיווג אינו מספיק - בדיקה ידנית",
+  "bankLineActionDialog.addFeeOrOther": "הוספת עמלה, החזר או כסף אחר",
+  "bankLineActionDialog.depositMustAddUp": "שורת הבנק היא {amount}; החשבוניות והשורות האחרות מסתכמות ב־{amount2}",
+  "bankLineActionDialog.kindLine": "סוג, שורה {i}",
+  "bankLineActionDialog.otherLineNeedsAccountAmount": "בחרו חשבון וסכום לכל שורה אחרת",
+  "bankLineActionDialog.otherMoneyIn": "כסף אחר בהפקדה הזו",
+  "bankLineActionDialog.removeLine": "הסרת השורה",
+  "bankLineActionDialog.severalPaymentsNote": "לכל לקוח נרשם תשלום, ורישום אחד מעביר את כולם לבנק.",
+  "bankLineActionDialog.takenOff": "ירד מההפקדה (עמלה או החזר)",
+  "bankLineActionDialog.waitingPayments": "תשלומים שממתינים להפקדה"
 }

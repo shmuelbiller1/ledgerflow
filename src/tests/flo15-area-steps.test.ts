@@ -24,7 +24,7 @@ const url = process.env.LF_TEST_DATABASE_URL;
 const NEW_AREAS = {
   alerts: ['alerts.update'],
   reconciliations: [
-    'reconciliations.bankline', 'reconciliations.banklinepay', 'reconciliations.banklinesplit', 'reconciliations.bankrules',
+    'reconciliations.bankline', 'reconciliations.banklinedeposit', 'reconciliations.banklinepay', 'reconciliations.banklinesplit', 'reconciliations.bankrules',
     'reconciliations.clear', 'reconciliations.complete', 'reconciliations.reconcile',
   ],
 };
@@ -130,5 +130,21 @@ describe('FLO-15 against PostgreSQL', { skip: !url && 'LF_TEST_DATABASE_URL not 
     const liveLine = await f.data(`bankLines/${line}`);
     assert.equal(liveLine?.status, 'matched');
     assert.equal(liveLine?.matchedTransactionId, entry);
+  });
+
+  test('a payout Flo drafts opens the holding account and pays the invoice in the draft only; accept writes the same', { timeout: 25_000 }, async t => {
+    const f = await setup(t);
+    const line = f.id('payout'), invoice = f.id('paid-invoice');
+    await live.doc(`chartAccounts/${f.id('receivable')}`).create({ workspaceId: f.workspaceId, uid: f.owner.uid, name: 'Accounts Receivable', type: 'asset', category: 'Receivables', code: '1100' });
+    await live.doc(`invoices/${invoice}`).create({ workspaceId: f.workspaceId, uid: f.owner.uid, number: 'INV-1', customerId: f.id('buyer'), customerName: 'Alder', date: '2026-09-01', dueDate: '2026-09-30', amountCents: 10_000, status: 'sent', currency: 'USD', items: [] });
+    await live.doc(`bankLines/${line}`).create({ id: line, workspaceId: f.workspaceId, date: '2026-09-02', description: 'CARDCO', amountCents: 9_700, currency: 'USD', status: 'pending' });
+    const draft = await f.add('reconciliations.banklinedeposit', { id: line, bankAccountId: f.id('bank'), allocations: [{ documentId: invoice, amountCents: 10_000 }], otherLines: [{ accountId: f.id('rent'), amountCents: -300 }] });
+    assert.equal((await f.data(`invoices/${invoice}`, f.draft))?.status, 'paid');
+    assert.equal((await f.data(`invoices/${invoice}`))?.status, 'sent', 'the live invoice waits');
+
+    const accepted = await f.change({ kind: 'accept', revision: draft.revision });
+    assert.equal(accepted.outcome, 'accepted');
+    assert.equal((await f.data(`invoices/${invoice}`))?.status, 'paid');
+    assert.equal((await f.data(`bankLines/${line}`))?.status, 'matched');
   });
 });

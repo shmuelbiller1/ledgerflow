@@ -24,6 +24,8 @@ const entryInputSchema = z.object({
   description: optionalAny,
   customerId: optionalAny,
   projectId: optionalAny,
+  /** one of the project's kinds of work (`laborBuckets[].id`) */
+  activityId: optionalAny,
   billable: optionalAny,
   rateCents: optionalAny,
   person: optionalAny,
@@ -147,6 +149,7 @@ export const timeUpdateCommand: CommandDefinition<typeof timeUpdateInput, TimeEn
           billable: previous.billable,
           customerId: previous.customerId || '',
           projectId: previous.projectId || '',
+          activityId: previous.activityId || '',
           ...(previous.rateCents !== undefined ? { rateCents: previous.rateCents } : {}),
         },
       },

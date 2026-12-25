@@ -30,6 +30,7 @@ import {
   parsePartnerReportQuery,
   partnerReadReport, partnerReportDefinition, partnerReportParamsFor, proposePartnerBill, runPartnerOperation, submitPartnerEvidence,
 } from '../services/agentPartner';
+import { agentPermissionsRequest, changeAgentPermissions } from '../services/agentPermissions';
 import { partnerReadBooks } from '../services/agentBooks';
 import { partnerFindAction, partnerPrepareDrafts, partnerRecordDraft } from '../services/agentPrepare';
 import { partnerOverview, partnerStatusByKey } from '../services/agentOverview';
@@ -399,6 +400,19 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
   app.use('/api/v1/agent/v1', agentCorrelation, agentVersion, agentAuthenticate, agentRateLimiter, surface);
   app.use('/api/v1/agent/v1', agentErrorHandler);
 
+  /** What a connected app may do, changed without connecting it again. A person only, as for making the connection. */
+  const changePermissions = async (req: express.Request, res: express.Response): Promise<void> => {
+    const user = requestUser(req);
+    if (user.usedApiKeyId || user.developerWorkspaceId || user.assistantSandboxId || user.agentGrantId) {
+      return sendSettingsError(res, new AgentGrantRefused('Only the owner can change this', 403, 'PERSON_ONLY'));
+    }
+    const parsed = agentPermissionsRequest.safeParse(req.body);
+    if (!parsed.success) return sendSettingsError(res, new AgentGrantRefused('Choose what the app may do', 400, 'INVALID_INPUT', parsed.error.issues));
+    const grant = await changeAgentPermissions(db, String(req.params.workspaceId),
+      { uid: user.uid, ...(user.email ? { email: user.email } : {}), signedInLately: signedInWithin(user.auth_time, 30 * 60) }, parsed.data.permissions);
+    res.json({ status: 'success', grant });
+  };
+
   /** A key for an app that cannot open the sign-in page. As for an API key: a person, and one who signed in lately. */
   const makeConnectionKey = async (req: express.Request, res: express.Response): Promise<void> => {
     const user = requestUser(req);
@@ -430,6 +444,7 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
     res.setHeader('Cache-Control', 'private, no-store');
     try {
       if ((req.body as { connectionKey?: unknown } | undefined)?.connectionKey !== undefined) return await makeConnectionKey(req, res);
+      if ((req.body as { permissions?: unknown } | undefined)?.permissions !== undefined) return await changePermissions(req, res);
       const parsed = agentConsentSchema.safeParse(req.body);
       if (!parsed.success) {
         res.status(400).json({ status: 'error', code: 'INVALID_INPUT', message: 'Invalid consent request', details: parsed.error.issues });
