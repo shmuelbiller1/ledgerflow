@@ -63,9 +63,8 @@ export async function startCompanies(label: string) {
   const { server, base } = await listenOnRandomPort(await createApp());
   const made: string[] = [];
 
-  // four people at once, or a long play, send more than one address may in a minute
+  /** A command that may be refused: the status and the answer. Many companies ask for more than one address may in a minute. */
   let sent = 0;
-  /** A command that may be refused: the status and the answer. */
   const send = async (workspaceId: string, name: string, input: Row, as = token) => {
     const answer = await callApi(base, 'POST', `/api/v1/commands/${name}`, { token: as, body: { workspaceId, input }, headers: { 'Idempotency-Key': randomUUID(), 'X-Forwarded-For': `10.2.${sent >> 8 & 255}.${sent++ & 255}` } });
     return { status: answer.status, body: answer.json as Row };

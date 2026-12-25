@@ -205,3 +205,9 @@ same connection (its ids are made from books, connection and key), with the same
 names companies and labels only with `books.read`, after the shared read has decided that these books may be read, and only the one company the
 owner limits assistants to. An accepted step keeps a mark that a person changed it. This is the author's re-check, not an independent security
 review.
+
+## An entry taken back lets go of every bank line
+
+The author re-checked the reviewed association of `journalReverse.ts`: freeing the bank line of an entry taken back is now in
+`freedBankLines.ts`, reads and writes only lines and the entry of the same books, and does so for every line matched to the entry. Who may take
+an entry back, and the check of the closed month, did not change. This is the author's re-check, not an independent security review.

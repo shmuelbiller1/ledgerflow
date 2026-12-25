@@ -253,6 +253,12 @@ export async function completeReconciliationInTransaction(
     throw new CompleteReconciliationError(404, `Account ${accountId} not found in workspace`);
   }
 
+  // the last statement's balance holds what it agreed already: taken again it would count twice
+  const agreed = await t.get(db.collection('reconciliations').where('workspaceId', '==', workspaceId).where('accountId', '==', accountId).where('status', '==', 'completed'));
+  const again = new Set((agreed.docs as Array<{ data(): DocumentData }>).flatMap(d => (d.data().reconciledTransactionIds as string[] | undefined) ?? []));
+  const twice = uniqueTxIds.find(id => again.has(id));
+  if (twice) throw new CompleteReconciliationError(409, `Transaction ${twice} is on a finished statement of this account already`);
+
   const txRefs = uniqueTxIds.map(txId => db.collection('transactions').doc(txId));
   const txSnaps: Array<{ exists: boolean; ref: unknown; data(): DocumentData | undefined }> = [];
   for (const ref of txRefs) txSnaps.push(await t.get(ref) as never);

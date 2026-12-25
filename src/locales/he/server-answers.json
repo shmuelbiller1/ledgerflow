@@ -2008,6 +2008,7 @@
   "reconciliationSessionWriteService.ownersAccountantsBookkeepersCompleteReconciliations": "רק בעלים, רואי חשבון ומנהלי חשבונות משלימים התאמות",
   "reconciliationSessionWriteService.accountFoundWorkspace": "החשבון {accountId} לא נמצא בסביבת העבודה",
   "reconciliationSessionWriteService.accountBankCashAccountCashAccounts": "החשבון {accountId} אינו חשבון בנק או קופה; מתאימים רק חשבונות כאלה",
+  "reconciliationSessionWriteService.transactionFinishedStatementAlready": "התנועה {twice} כבר נמצאת בדף בנק שהותאם בחשבון הזה",
   "reconciliationSessionWriteService.transactionFound": "התנועה {uniqueTxIds} לא נמצאה",
   "reconciliationSessionWriteService.transactionDoesBelongWorkspace": "התנועה {uniqueTxIds} אינה שייכת לסביבת העבודה הזו",
   "reconciliationSessionWriteService.reconcileTransaction": "אי אפשר להתאים את התנועה {uniqueTxIds} במצב {status}",

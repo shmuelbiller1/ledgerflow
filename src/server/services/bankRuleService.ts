@@ -1,3 +1,4 @@
+import { linesHadAlready, type StatementLine } from '../../lib/statementLines';
 import type { Firestore } from '../db/firestore';
 import { FieldValue } from '../db/firestore';
 import { workspaceRole } from '../../lib/periodLock';
@@ -117,6 +118,23 @@ export async function existingImportIdentities(db: Firestore, reader: Reader | n
     snap.docs.forEach(d => { const v = d.data().importIdentity; if (typeof v === 'string') found.add(v); });
   }
   return found;
+}
+
+/** Which of these statement lines (by position) the books have already; `src/lib/statementLines.ts` says when two are the same. */
+export async function statementLinesHad(db: Firestore, reader: Reader | null, workspaceId: string, lines: Array<StatementLine>): Promise<Set<number>> {
+  const read = lines.filter(line => line.importIdentity);
+  const stored = new Map<string, StatementLine>();
+  const look = async (field: 'date' | 'importIdentity', values: string[]) => {
+    const wanted = [...new Set(values)];
+    for (let i = 0; i < wanted.length; i += 500) {
+      const q = db.collection('bankLines').where('workspaceId', '==', workspaceId).where(field, 'in', wanted.slice(i, i + 500));
+      const snap = reader ? await reader.get(q) : await q.get();
+      snap.docs.forEach(d => stored.set(d.id, d.data() as StatementLine));
+    }
+  };
+  await look('date', read.map(line => String(line.date)));
+  await look('importIdentity', read.map(line => String(line.importIdentity)));
+  return linesHadAlready(lines, [...stored.values()]);
 }
 
 export interface RerunResult { checked: number; changed: number; suggested: number; truncated: boolean; nextCursor?: string }

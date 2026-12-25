@@ -28,7 +28,7 @@ import { toast } from 'sonner';
 import AsyncButton from '../ui/AsyncButton';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
-import { BloomFilter, MinHash, AnalyticalMatcher, generateImportIdentity } from '../../lib/algorithms';
+import { MinHash, AnalyticalMatcher, generateImportIdentity } from '../../lib/algorithms';
 import CategoryWhyPopover from '../common/CategoryWhyPopover';
 import { Labelled } from '../ui/Labelled';
 import { parseQIFStatementWithLines, type QIFDateOrder } from '../../lib/qifParser';
@@ -38,6 +38,8 @@ import { parseCamt053ImportWithLines } from '../../lib/camt053Import';
 import { parseUsBankCsvWithLines, type UsBankCsvFormat } from '../../lib/usBankCsv';
 import { readIsraeliBankCsvWithLines, type IsraeliBankDateOrder } from '../../lib/israeliBankCsv';
 import StatementFormatControls from './StatementFormatControls';
+import StatementBankAccount from './StatementBankAccount';
+import { openBankAccounts } from '../../lib/statementLines';
 
 import { BRAND_NAME } from '../../config/brand';
 import { runCommand } from '../../lib/runCommand';
@@ -74,6 +76,7 @@ interface ParsedTx {
   description: string;
   amountCents: number;
   importIdentity?: string;
+  bankAccountId?: string;
   /** Filename supplied by the browser, not a verified server fact. */
   importFile?: string;
   /** Physical start line reported by the browser for mapped CSV records. */
@@ -150,6 +153,17 @@ function StatementImporterContent({
   const [israeliBankCsv, setIsraeliBankCsv] = useState(false);
   const [israeliDateOrder, setIsraeliDateOrder] = useState<IsraeliBankDateOrder | ''>('');
   const [fileError, setFileError] = useState('');
+  const bankAccounts = openBankAccounts(accounts);
+  const [pickedBank, setPickedBank] = useState('');
+  const bankAccount = bankAccounts.length === 1 ? bankAccounts[0] : bankAccounts.find(a => a.id === pickedBank);
+  // a statement is written in the money of its bank account
+  const statementCurrency = bankAccount?.currency || bookCurrency;
+  const currencyNow = () => bankAccount?.currency || useAuthStore.getState().getCurrentWorkspace()?.currency || openBooksCurrency();
+  const bankMissing = () => {
+    if (bankAccount || bankAccounts.length < 2) return false;
+    setFileError(words('bankFeedImport.chooseBankAccountStatementBelongs'));
+    return true;
+  };
   const [mappingError, setMappingError] = useState('');
   const csvHeaders = withOccurrenceKeys(csvData[0] || [], column => column);
   const csvPreview = withOccurrenceKeys(csvData.slice(1, 21), row => JSON.stringify(row));
@@ -164,6 +178,7 @@ function StatementImporterContent({
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+    if (bankMissing()) { e.target.value = ''; return; }
 
     const sameSession = captureSession();
     setIsParsing(true);
@@ -185,7 +200,7 @@ function StatementImporterContent({
         const isOfx = fileName.endsWith('.ofx') || fileName.endsWith('.qfx');
         const isCamt = fileName.endsWith('.xml') || fileName.endsWith('.camt053');
         if (fileName.endsWith('.qif') && !qifDateOrder) throw new Error(words('statementImporter.chooseQifDateOrderBefore'));
-        const currency = useAuthStore.getState().getCurrentWorkspace()?.currency || openBooksCurrency();
+        const currency = currencyNow();
         if (fileName.endsWith('.qif') && getCurrencyDivisor(currency) !== 100) throw new Error(words('statementImporter.qifImportSupportsTwoDecimal'));
         if ((isOfx || isCamt) && getCurrencyDivisor(currency) !== 100) throw new Error(words('statementImporter.ofxQfxCamt053Import'));
         // B-5: each reader also reports the physical line on which every transaction starts.
@@ -199,7 +214,7 @@ function StatementImporterContent({
         if (!israeliDateOrder) throw new Error(words('statementImporter.chooseStatementDateOrderBefore'));
         const content = await file.text();
         if (!sameSession()) return;
-        const currency = useAuthStore.getState().getCurrentWorkspace()?.currency || openBooksCurrency();
+        const currency = currencyNow();
         if (getCurrencyDivisor(currency) !== 100)
           throw new Error(words('statementImporter.israeliBankCsvImportRequires'));
         const read = readIsraeliBankCsvWithLines(content, israeliDateOrder);
@@ -211,7 +226,7 @@ function StatementImporterContent({
         // E-27: deliberate bank selection; particularly important for Wells Fargo's headerless export.
         const content = await file.text();
         if (!sameSession()) return;
-        const currency = useAuthStore.getState().getCurrentWorkspace()?.currency || openBooksCurrency();
+        const currency = currencyNow();
         if (getCurrencyDivisor(currency) !== 100)
           throw new Error(words('statementImporter.selectedUsBankCsvImport'));
         assertReadableText(content, file.name);
@@ -221,7 +236,7 @@ function StatementImporterContent({
       } else if (fileType.startsWith('image/')) {
         const read = await aiService.parseReceipt(file, undefined, patternCache, labels);
         if (!sameSession()) return;
-        const books = useAuthStore.getState().getCurrentWorkspace()?.currency || openBooksCurrency();
+        const books = currencyNow();
         const result = read && receiptInOwnUnits(read, books);
         if (result && result.currency !== books.toUpperCase()) throw new Error(receiptInOtherCurrency(result.currency, books));
         if (result) {
@@ -310,8 +325,8 @@ function StatementImporterContent({
     // imported: a row that cannot be read is named in the message instead of being skipped
     let results: ReturnType<typeof mapBankCsvRows>;
     try {
-      // CUR-2: the statement is read in the books' currency (its decimals)
-      results = mapBankCsvRows(csvData, mapping, useAuthStore.getState().getCurrentWorkspace()?.currency ?? '');
+      // CUR-2: the statement is read with the decimals of its own currency
+      results = mapBankCsvRows(csvData, mapping, bankAccount?.currency || (useAuthStore.getState().getCurrentWorkspace()?.currency ?? ''));
     } catch (error) {
       const message = error instanceof Error ? error.message : words('statementImporter.fileCouldNotBeRead');
       setMappingError(message);
@@ -347,13 +362,13 @@ function StatementImporterContent({
   };
 
   const handleParse = async () => {
-    if (!rawText.trim()) return;
+    if (!rawText.trim() || bankMissing()) return;
     // stale-async: as the file paths above, an answer for other books is not staged here
     const sameBooks = captureSession();
     setIsParsing(true);
     try {
       const labels = accounts.map(a => a.name);
-      const results = IntentResolver.resolveEntry(rawText, { accounts: accounts.map(a => ({ id: a.id, name: a.name })), ruleCache: patternCache, currency: bookCurrency });
+      const results = IntentResolver.resolveEntry(rawText, { accounts: accounts.map(a => ({ id: a.id, name: a.name })), ruleCache: patternCache, currency: statementCurrency });
       if (results && results.length > 0) {
         processResults(results as unknown as StatementResult[]);
       } else {
@@ -374,8 +389,6 @@ function StatementImporterContent({
 
   const processResults = (results: StatementResult[], importFile?: string, importRows?: number[]) => {
     // THE HARD WORK: Layer 2 - Entity Resolution
-    // Using Bloom for exact match and MinHash for structural similarity
-    const bloom = new BloomFilter(Math.max(1000, existingTransactions.length * 10), 7);
     const minHash = new MinHash(128, user?.uid || ''); // 128 hashes per signature
     
     const existingSignatures = existingTransactions.map(et => ({
@@ -383,16 +396,15 @@ function StatementImporterContent({
       sig: minHash.createSignature(et.description)
     }));
     
-    // Warm up the filter and track existing fingerprints
-    const existingIdentities = new Set(existingTransactions.map(et => et.importIdentity).filter(Boolean));
-    existingTransactions.forEach(et => {
-      bloom.add(`${et.date}-${et.totalAmountCents}-${et.description.toLowerCase()}`);
-    });
+    // Two payments that say the same are two payments: a line is in the books already only as often as they have it
+    const keyOf = (date: string, cents: number, description: string) => `${date}-${Math.abs(cents)}-${description.toLowerCase().trim()}`;
+    const inBooks = new Map<string, number>();
+    existingTransactions.forEach(et => { const key = keyOf(et.date, et.totalAmountCents, et.description); inBooks.set(key, (inBooks.get(key) ?? 0) + 1); });
 
     const occurrences: Record<string, number> = {};
 
     const processed = results.map((tx, index) => {
-      const txKey = `${tx.date}-${Math.abs(tx.amountCents)}-${tx.description.toLowerCase()}`;
+      const txKey = keyOf(tx.date, tx.amountCents, tx.description);
       const occIndex = occurrences[txKey] || 0;
       occurrences[txKey] = occIndex + 1;
 
@@ -403,17 +415,7 @@ function StatementImporterContent({
         description: tx.description,
       }, occIndex);
       
-      // Fast bitwise lookup and fingerprint deduplication
-      let isDuplicate = existingIdentities.has(importIdentity) || bloom.has(txKey);
-      
-      // Verification of potential collisions
-      if (isDuplicate && !existingIdentities.has(importIdentity)) {
-         isDuplicate = existingTransactions.some(et => 
-            et.date === tx.date && 
-            Math.abs(et.totalAmountCents - Math.abs(tx.amountCents)) < 1 &&
-            et.description.toLowerCase().trim() === tx.description.toLowerCase().trim()
-         );
-      }
+      const isDuplicate = occIndex < (inBooks.get(txKey) ?? 0);
 
       // 1. Check Analytical Memory/Cache for learned patterns (Project + Account)
       const learned = AnalyticalMatcher.predict(tx.description, patternCache as Parameters<typeof AnalyticalMatcher.predict>[1]);
@@ -460,7 +462,7 @@ function StatementImporterContent({
     setImporting(true);
     let stored: void | boolean;
     try {
-      stored = await onImport(toImport);
+      stored = await onImport(bankAccount ? toImport.map(t => ({ ...t, bankAccountId: bankAccount.id })) : toImport);
     } finally {
       if (sameSession()) setImporting(false);
     }
@@ -534,6 +536,7 @@ function StatementImporterContent({
                       </label>
                     </div>
                   </div>
+                  <StatementBankAccount accounts={bankAccounts} value={pickedBank} onPick={id => { setPickedBank(id); setFileError(''); }} disabled={isParsing} />
                   <StatementFormatControls
                     disabled={isParsing}
                     qifDateOrder={qifDateOrder}
@@ -690,7 +693,7 @@ function StatementImporterContent({
                             "text-sm font-black mono-value",
                             tx.amountCents > 0 ? "text-[var(--pos)]" : "text-[var(--text)]"
                           )}>
-                            {tx.amountCents > 0 ? '+' : ''}{formatCurrency(tx.amountCents, bookCurrency)}
+                            {tx.amountCents > 0 ? '+' : ''}{formatCurrency(tx.amountCents, statementCurrency)}
                           </p>
                           {tx.isDuplicate && (
                             <span className="text-xs font-black text-[var(--neg)] uppercase tracking-tighter">{words('statementImporter.duplicateDetected')}</span>
@@ -708,7 +711,7 @@ function StatementImporterContent({
                                   {item.description}
                                   {item.quantity && item.quantity > 1 && (
                                     <span className="ml-2 text-xs text-[var(--muted)] font-bold px-1 py-0.5 bg-[var(--surface)] rounded border border-[var(--line)]">
-                                      {words('statementImporter.units', { price: formatCurrency((item.unitPriceCents || 0), bookCurrency), quantity: item.quantity })}
+                                      {words('statementImporter.units', { price: formatCurrency((item.unitPriceCents || 0), statementCurrency), quantity: item.quantity })}
                                     </span>
                                   )}
                                 </p>
@@ -717,7 +720,7 @@ function StatementImporterContent({
                                 )}
                               </div>
                               <p className="text-xs font-mono font-bold text-[var(--muted)] tabular-nums">
-                                {formatCurrency((item.amountCents || 0), bookCurrency)}
+                                {formatCurrency((item.amountCents || 0), statementCurrency)}
                               </p>
                             </div>
                           ))}
