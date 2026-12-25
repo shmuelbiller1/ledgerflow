@@ -32,7 +32,7 @@
   "findMyError.signFlipDebitCreditSwapped": "רישום בצד הלא נכון",
   "findMyError.slippedDecimal": "אפס חסר",
   "findMyError.suspectEntries": "רישומים לבדיקה",
-  "findMyError.trialBalanceErrorCents": "הפרש במאזן הבוחן (יחידות משנה)",
+  "findMyError.trialBalanceErrorCents": "הפרש במאזן הבוחן",
   "findMyError.trialBalanceForensicsFindMy": "איתור הסיבה להפרש",
   "nicheTools.activeSubscriptions": "מינויים פעילים",
   "nlParser.amountParsed": "הסכום שזוהה",
