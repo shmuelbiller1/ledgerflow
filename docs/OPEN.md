@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-25 · Rows scanned: 2897 · Open: 341 (source-stated P0–P2: 12, unrated: 314, backlog P3: 15) · Decided: 19 · Done: 1026 · Duplicates merged: 418
+Generated: 2026-12-25 · Rows scanned: 2897 · Open: 337 (source-stated P0–P2: 12, unrated: 310, backlog P3: 15) · Decided: 19 · Done: 1030 · Duplicates merged: 418
 
 ## How to read this
 
@@ -35,16 +35,16 @@ Generated: 2026-12-25 · Rows scanned: 2897 · Open: 341 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 129 | listed and unticked in the source file |
+| Still open in its source | 125 | listed and unticked in the source file |
 | In progress | 100 | started, not finished ([~]) |
 | Waiting for an owner | 38 | questions/decisions that need the owner first |
 | Needs re-verification | 5 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 69 | parked on purpose ([P]) |
-| **Total open** | **341** | sum of the rows above |
+| **Total open** | **337** | sum of the rows above |
 
-Severity coverage of those 341: **314 carry no severity** (no source states a grade — the check pass assigns it), 12 are source-graded P0–P2, 15 are P3 backlog.
+Severity coverage of those 337: **310 carry no severity** (no source states a grade — the check pass assigns it), 12 are source-graded P0–P2, 15 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 1 of 1 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 1 unclear; 0 cited rows not yet read. The other 340 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 1 of 1 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 1 unclear; 0 cited rows not yet read. The other 336 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 How bad the 0 code-verified-still-open rows are, judged from the code: .
 
@@ -56,11 +56,11 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 | P1 | 6 |
 | P2 | 6 |
 | P3 | 15 |
-| unrated | 314 |
+| unrated | 310 |
 
 | Owner | Open |
 |---|---|
-| AI #1 | 141 |
+| AI #1 | 137 |
 | AI #3 | 73 |
 | unassigned | 55 |
 | Owner | 38 |
@@ -75,7 +75,7 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 | in-progress | 100 |
 | needs-owner | 38 |
 | needs-verification | 5 |
-| open | 129 |
+| open | 125 |
 | parked | 69 |
 
 ## Code check — 1 open rows read against the code (0 still open · 0 fixed · 1 unclear)
@@ -103,7 +103,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3555 | P2 | AI #1 | open | HARD-11 (Medium) · The screens and services that change most have no room left under the 800 lines a file may have (`Sales.tsx` 799, `estimates.ts` 799, `ReconciliationView.tsx` 787, `Purchases.tsx` 788, `BillModal.tsx`  | docs/TRACKER.md (HARD-11) | no code cited | docs/TRACKER.md:91 · source ID HARD-11 |
 | OPEN-3572 | P2 | AI #1 | open | TAX-2027-CHECK (Medium) Early in January 2027, check the tax tables that end on 31 Dec 2026 again: the US mileage rate for 2027 (not published yet on 21 Dec; `standard-mileage-rates` on irs.gov), the VAT return tables of | docs/TRACKER.md (TAX-2027) | no code cited | docs/TRACKER.md:689 · source ID TAX-2027 · #1639 |
 
-## Open — unrated (314): the source states no severity — assign it in the check pass
+## Open — unrated (310): the source states no severity — assign it in the check pass
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -302,7 +302,6 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-1245 | unrated | AI #1 | open | CC-06 Gateway tokens | docs/TRACKER.md (CC-06) | no code cited | docs/TRACKER.md:482 · source ID CC-06 |
 | OPEN-1246 | unrated | AI #1 | open | CC-07 Multiple gateways | docs/TRACKER.md (CC-07) | no code cited | docs/TRACKER.md:483 · source ID CC-07 |
 | OPEN-1247 | unrated | AI #1 | open | CC-15 E-invoicing log | docs/TRACKER.md (CC-15) | no code cited | docs/TRACKER.md:484 · source ID CC-15 |
-| OPEN-1248 | unrated | AI #1 | open | CD-01 Scheduled transactions | docs/TRACKER.md (CD-01) | no code cited | docs/TRACKER.md:485 · source ID CD-01 |
 | OPEN-1249 | unrated | AI #1 | open | CD-02 Undo / redo | docs/TRACKER.md (CD-02) | no code cited | docs/TRACKER.md:486 · source ID CD-02 |
 | OPEN-1250 | unrated | AI #1 | open | CD-03 Query language | docs/TRACKER.md (CD-03) | no code cited | docs/TRACKER.md:487 · source ID CD-03 |
 | OPEN-1251 | unrated | AI #1 | open | CD-04 Formula engine | docs/TRACKER.md (CD-04) | no code cited | docs/TRACKER.md:488 · source ID CD-04 |
@@ -312,13 +311,11 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-1255 | unrated | AI #1 | open | CE-03 Securities + prices | docs/TRACKER.md (CE-03) | no code cited | docs/TRACKER.md:492 · source ID CE-03 |
 | OPEN-1256 | unrated | AI #1 | open | CE-04 Trades with cost basis | docs/TRACKER.md (CE-04) | no code cited | docs/TRACKER.md:493 · source ID CE-04 |
 | OPEN-1257 | unrated | AI #1 | open | CE-05 Market data importer | docs/TRACKER.md (CE-05) | no code cited | docs/TRACKER.md:494 · source ID CE-05 |
-| OPEN-1258 | unrated | AI #1 | open | CE-06 Rejected-transfer detection | docs/TRACKER.md (CE-06) | no code cited | docs/TRACKER.md:495 · source ID CE-06 |
 | OPEN-1259 | unrated | AI #1 | parked | CE-07 Impersonation session — 22 Dec check (AI #1): parked, same item as P-04 | docs/TRACKER.md (CE-07) | no code cited | docs/TRACKER.md:496 · source ID CE-07 |
 | OPEN-1260 | unrated | AI #1 | open | CE-08 Invite codes | docs/TRACKER.md (CE-08) | no code cited | docs/TRACKER.md:497 · source ID CE-08 |
 | OPEN-1261 | unrated | AI #1 | in-progress | CE-09 Competitor import — 10 Oct (Claude): the customer, vendor, item and chart of accounts imports now map Xero's and Wave's own exports by themselves (Xero's ContactName, EmailAddress, ItemCode, SalesUnitPrice…; Wave's | docs/TRACKER.md (CE-09) | no code cited | docs/TRACKER.md:498 · source ID CE-09 |
 | OPEN-1262 | unrated | AI #1 | open | CE-10 Mobile device registration | docs/TRACKER.md (CE-10) | no code cited | docs/TRACKER.md:499 · source ID CE-10 |
 | OPEN-1263 | unrated | AI #1 | open | CF-02 Activity under project | docs/TRACKER.md (CF-02) | no code cited | docs/TRACKER.md:500 · source ID CF-02 |
-| OPEN-1265 | unrated | AI #1 | open | CF-04 Working time / capacity | docs/TRACKER.md (CF-04) | no code cited | docs/TRACKER.md:502 · source ID CF-04 |
 | OPEN-1267 | unrated | AI #1 | in-progress | CF-08 Meta fields on any entity — 14 Oct (AI #3): A-36 keeps notes as meta fields on eight record kinds and A-37 defines custom fields (text/number/date/choice) on customers, vendors and items with their values in each r | docs/TRACKER.md (CF-08) | no code cited | docs/TRACKER.md:504 · source ID CF-08 |
 | OPEN-1268 | unrated | AI #1 | in-progress | CG-04 Exchange rate provider + log — 22 Dec check (AI #1): rates come from free providers (`freeFxRates.ts`). Left: a log of the rates used | docs/TRACKER.md (CG-04) | no code cited | docs/TRACKER.md:505 · source ID CG-04 |
 | OPEN-1269 | unrated | AI #1 | open | CG-05 File disk abstraction | docs/TRACKER.md (CG-05) | no code cited | docs/TRACKER.md:506 · source ID CG-05 |
@@ -329,7 +326,6 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-1274 | unrated | AI #1 | open | CG-10 Region entity | docs/TRACKER.md (CG-10) | no code cited | docs/TRACKER.md:511 · source ID CG-10 |
 | OPEN-1275 | unrated | AI #1 | open | CG-11 Sales channel | docs/TRACKER.md (CG-11) | no code cited | docs/TRACKER.md:512 · source ID CG-11 |
 | OPEN-1277 | unrated | AI #1 | parked | CG-13 Workflow engine — 22 Dec check (AI #1): parked, agreed not to build (FOR_YOU, 22 Oct) | docs/TRACKER.md (CG-13) | no code cited | docs/TRACKER.md:514 · source ID CG-13 |
-| OPEN-1278 | unrated | AI #1 | open | CG-14 Locking module | docs/TRACKER.md (CG-14) | no code cited | docs/TRACKER.md:515 · source ID CG-14 |
 | OPEN-1279 | unrated | AI #1 | open | CG-15 Translation module — *(corrected 21 Dec, AI #1)* not done: ~70 % of Hebrew text is still written inside 1,429 source files and only `en`/`he` are possible. Owner's plan (21 Dec): one table, one column per language  | docs/TRACKER.md (CG-15) | no code cited | docs/TRACKER.md:516 · source ID CG-15 |
 | OPEN-1280 | unrated | AI #1 | open | DA-10 Move a label into its own books — Research: when a company that was an Entity label outgrows it (see ROADMAP, "Can a company just be a label?"), move that label's activity into a new workspace in the same group, wi | docs/TRACKER.md (DA-10) | no code cited | docs/TRACKER.md:583 · source ID DA-10 |
 | OPEN-1281 | unrated | AI #1 | open | SL Spreadsheet Lab (GridCraft, optional, later) — see PLAN §11. Read-only analysis in an isolated iframe; never writes to the books. SL-1..SL-5. Licence default in FOR_YOU 46. | docs/TRACKER.md | no code cited | docs/TRACKER.md:587 |
@@ -1233,7 +1229,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 …and 239 more groups (see `--json`).
 
-## Done (1026) — kept for audit, not counted as open
+## Done (1030) — kept for audit, not counted as open
 
 | ID | Sev | Owner | Title | Source | Evidence |
 |---|---|---|---|---|---|
@@ -1437,7 +1433,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-3416 | P2 | unassigned | LB-21 [P2] A stocked item can still be switched to a service from its card while there is stock. Where: `inventoryItems.ts:76`. How it moved: found 10 Dec, half fixed in #1358, re-opened 16 Dec (#1322 IT1) → checked 22 D | GitHub #1513 (LB-21) | GitHub #1513:0 · source ID LB-21 · #1358, #1322, #1516 · GitHub #1513 closed |
 | OPEN-3417 | P2 | unassigned | LB-23 [P2] Merging accounts and renaming tags save in several separate steps, so a failure can leave them half done. Where: `accountMergeService.ts:58,160`, `tagService.ts:90`. How it moved: found 29 Nov, partly fixed, r | GitHub #1513 (LB-23) | GitHub #1513:0 · source ID LB-23 · #1081, #1516 · GitHub #1513 closed |
 | OPEN-3418 | P2 | unassigned | LB-24 [P2] The 1099 total uses the bill date when a payment date is missing, and matches suppliers by part of the name. Where: `compliance-1099.ts:82,95`. How it moved: found 29 Nov, partly fixed in #1094 (#1081 PR-049)  | GitHub #1513 (LB-24) | GitHub #1513:0 · source ID LB-24 · #1094, #1081, #1542 · GitHub #1513 closed |
-| … | | | 826 more done rows (see `--json`) | | |
+| … | | | 830 more done rows (see `--json`) | | |
 
 ## Frozen audit history (1093 rows across 85 files) — pinned to old code, not live truth
 
@@ -2545,7 +2541,7 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 
 | Source file | Open rows |
 |---|---|
-| docs/TRACKER.md | 140 |
+| docs/TRACKER.md | 136 |
 | docs/coordination/AI-3.md | 45 |
 | docs/FOR_YOU.md | 35 |
 | docs/TODO_2.md | 16 |
