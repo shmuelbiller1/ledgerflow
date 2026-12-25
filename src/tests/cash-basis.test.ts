@@ -7,7 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cashBasisBalanceSheet, cashBasisEntries, shareOfLines, type CashBasisPayment } from '../server/reports/cashBasis';
-import { computeProfitAndLoss } from '../server/reports/computeReports';
+import { computeGeneralLedger, computeProfitAndLoss } from '../server/reports/computeReports';
 import { makeChartAccount } from './fixtures';
 import type { Transaction } from '../types';
 
@@ -90,4 +90,43 @@ test('the balance sheet on cash basis: no receivables or payables, the cash-basi
   const unapplied = entry('pay3', '2026-04-20', [['bank', 10000], ['ar', -10000]], { type: 'payment-posting', paymentId: 'p3' });
   const withIt = cashBasisBalanceSheet(accounts, [...transactions, unapplied], [...payments, { id: 'p3', paymentDate: '2026-04-20', allocations: [] }], '2026-04-30', 'USD');
   assert.deepEqual([withIt.notApplied, withIt.totalLiabilities - bs.totalLiabilities, withIt.isBalanced], [10000, 10000, true]);
+});
+
+/** A connected assistant found it on live books: two unpaid invoices were voided, and cash basis showed a loss of their total. */
+test('an unpaid invoice that is voided leaves nothing on cash basis, whatever account it was booked on', () => {
+  const odd = [...accounts, account('invest', '1100', 'Investment Portfolio', 'asset', 'Investments')];
+  for (const owedOn of ['ar', 'invest']) {
+    const books = [
+      entry('inv9', '2026-03-05', [[owedOn, 51500], ['sales', -51500]], { type: 'invoice-accrual', invoiceId: 'i9' }),
+      entry('inv9-undone', '2026-04-05', [[owedOn, -51500], ['sales', 51500]], { type: 'invoice-reversal', invoiceId: 'i9', reversesTxId: 'inv9', isReversal: true }),
+    ];
+    const { entries } = cashBasisEntries(odd, books, [], 'USD');
+    assert.equal(computeProfitAndLoss(odd, entries, '2026-01-01', '2026-12-31', 'USD').netIncome, 0, owedOn);
+    assert.equal(cashBasisBalanceSheet(odd, books, [], '2026-12-31', 'USD').totalAssets, 0, owedOn);
+  }
+});
+
+test('an invoice paid on the spot and voided later: the income in its own month, taken back in the month of the void', () => {
+  const books = [
+    entry('inv8', '2026-03-05', [['bank', 6000], ['ar', 4000], ['sales', -10000]], { type: 'invoice-accrual', invoiceId: 'i8' }),
+    entry('inv8-undone', '2026-04-05', [['bank', -6000], ['ar', -4000], ['sales', 10000]], { type: 'invoice-reversal', invoiceId: 'i8', reversesTxId: 'inv8', isReversal: true }),
+    entry('bill8', '2026-03-06', [['rent', 7000], ['bank', -7000]], { type: 'bill-accrual', billId: 'b8' }),
+    entry('bill8-undone', '2026-04-06', [['rent', -7000], ['bank', 7000]], { type: 'bill-reversal', billId: 'b8', reversesTxId: 'bill8', isReversal: true }),
+  ];
+  const { entries } = cashBasisEntries(accounts, books, [], 'USD');
+  const net = (from: string, to: string) => computeProfitAndLoss(accounts, entries, from, to, 'USD').netIncome;
+  assert.deepEqual([net('2026-03-01', '2026-03-31'), net('2026-04-01', '2026-04-30'), net('2026-01-01', '2026-12-31')], [6000 - 7000, 7000 - 6000, 0]);
+  const sheet = cashBasisBalanceSheet(accounts, books, [], '2026-12-31', 'USD');
+  assert.deepEqual([sheet.totalAssets, sheet.isBalanced], [0, true]);
+});
+
+test('the general ledger shows one day in the order it was entered', () => {
+  const at = (tx: Transaction, createdAt: string) => ({ ...tx, createdAt }) as Transaction;
+  const books = [
+    at(entry('a-undone', '2026-03-05', [['bank', -500], ['sales', 500]], { reversesTxId: 'z-first', isReversal: true }), '2026-03-05T17:24:23.000Z'),
+    at(entry('m-later', '2026-03-05', [['bank', 100], ['sales', -100]]), '2026-03-05T18:00:00.000Z'),
+    at(entry('z-first', '2026-03-05', [['bank', 500], ['sales', -500]]), '2026-03-05T17:16:03.000Z'),
+  ];
+  const bank = computeGeneralLedger(accounts, books, '2026-03-01', '2026-03-31', 'bank', undefined, 'USD').accounts[0];
+  assert.deepEqual(bank.entries.map(row => [row.transactionId, row.runningBalanceCents]), [['z-first', 500], ['a-undone', 0], ['m-later', 100]]);
 });

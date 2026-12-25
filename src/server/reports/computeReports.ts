@@ -1,5 +1,6 @@
 import { calculateNetIncome, isPostable, isRevenueAccount, isExpenseAccount, lineAmount, isTransactionInDateRange } from "../../lib/txFilters";
 import { isUndepositedFundsAccount, openingDebitCents, resolveAccountRole } from "../../lib/accountUtils";
+import { byCodeUnit } from "../../lib/codeUnitOrder";
 import { isCostOfGoods } from "../../lib/costOfGoods";
 import type { Invoice, Bill, Payment, Customer, Vendor, Transaction, ChartAccount, TransactionLine, CreditNote, VendorCredit } from "../../types";
 import { INVOICE_IS_ISSUED, BILL_IS_ISSUED } from "./partyReports";
@@ -390,6 +391,14 @@ export function computeCashFlow(accounts: ChartAccount[], transactions: Transact
 }
 
 /** CUR-1b: the books' currency, for lines without a stored home amount (server callers pass the workspace's) */
+/** Entries of one day in the order they were entered, so an entry that takes another back never stands before it. */
+function byDayThenEntered(a: Transaction, b: Transaction): number {
+  const entered = (tx: Transaction) => (typeof tx.createdAt === 'string' ? tx.createdAt : '');
+  const undoes = (tx: Transaction) => String((tx.metadata as Record<string, unknown> | undefined)?.reversesTxId ?? '');
+  return byCodeUnit(String(a.date || '').slice(0, 10), String(b.date || '').slice(0, 10)) || byCodeUnit(entered(a), entered(b))
+    || (undoes(a) === b.id ? 1 : undoes(b) === a.id ? -1 : byCodeUnit(a.id, b.id));
+}
+
 export function computeGeneralLedger(accounts: ChartAccount[], transactions: Transaction[], startDate: string | undefined, endDate: string | undefined, targetAccountId: string | undefined, opening: OpeningCents | undefined, homeCurrency: string | undefined) {
   const start = startDate || "1970-01-01";
   const end = endDate || "2099-12-31";
@@ -420,7 +429,7 @@ export function computeGeneralLedger(accounts: ChartAccount[], transactions: Tra
     const periodTxs = transactions.filter((tx) => {
       if (!isPostable(tx)) return false;
       return isTransactionInDateRange(tx, start, end);
-    }).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    }).sort(byDayThenEntered);
 
     let runningBalanceCents = openingBalanceCents;
     let periodDebitsCents = 0;

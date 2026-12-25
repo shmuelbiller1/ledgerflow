@@ -12,6 +12,10 @@
  *   are not income or costs.
  * - Everything else (bank entries, cash sales, journals, depreciation) counts as entered.
  *
+ * An entry that reverses a document's posting goes out with that posting, whatever account the posting used: of an unpaid
+ * invoice nothing counted, so its void takes nothing back. The cash that was in the posting itself came in on the document's
+ * date and goes back on the reversal's, each in its own period.
+ *
  * Receivables and payables are the trade accounts (accounts receivable and payable), not tax, wages
  * or loans that happen to be called "payable". An invoice's share paid is the payment over its
  * receivable (the posting's debits there); a bill's, over its payable (the credits there).
@@ -83,6 +87,25 @@ export function cashBasisEntries(accounts: ChartAccount[], transactions: Transac
 
   const entries: Transaction[] = [];
   let leftOut = 0;
+  const documentKind = (tx: Transaction | undefined): 'invoice' | 'bill' | null => {
+    const meta = (tx?.metadata || {}) as Record<string, unknown>;
+    const key = ACCRUAL[String(meta.type) as keyof typeof ACCRUAL];
+    return key && meta[key] ? (key === 'invoiceId' ? 'invoice' : 'bill') : null;
+  };
+  const postings = new Map(transactions.filter(tx => documentKind(tx)).map(tx => [tx.id, tx]));
+  /**
+   * Cash in the posting itself (a document marked paid) counts on the posting's own date: its cash lines stay (the balance
+   * sheet's bank balance), with the paid share of the rest. `sign` -1 reads an entry that takes such a posting back.
+   */
+  const cashInPosting = (tx: Transaction, kind: 'invoice' | 'bill', sign: 1 | -1) => {
+    // the lines are now in the books' cents at rate 1, so the accrual's own baseAmountCents is dropped:
+    // `lineAmount` prefers it, and a share of these lines would then be read at the whole document's value
+    const lines = (tx.lines || []).map(l => ({ ...l, amountCents: sign * lineAmount(l, tx, baseCurrency), baseAmountCents: undefined, exchangeRate: 1 }));
+    const cash = lines.filter(isCash).reduce((s, l) => s + (kind === 'invoice' ? Math.max(0, l.amountCents) : Math.max(0, -l.amountCents)), 0);
+    if (cash <= 0) return;
+    const counted = [...lines.filter(isCash), ...shareOfLines(lines.filter(l => !onArAp(l) && !isCash(l)), cash / (cash + owedOn(lines, kind)))];
+    entries.push({ ...tx, id: `${tx.id}:cash`, exchangeRate: 1, lines: counted.map(l => ({ ...l, amountCents: sign * l.amountCents })) } as Transaction);
+  };
   // each document's posting in force, to bring in as it is paid
   const accruals = new Map<string, Transaction>();
   for (const tx of transactions) {
@@ -90,17 +113,14 @@ export function cashBasisEntries(accounts: ChartAccount[], transactions: Transac
     const meta = (tx.metadata || {}) as Record<string, unknown>;
     const key = ACCRUAL[String(meta.type) as keyof typeof ACCRUAL];
     if (key && meta[key]) {
-      if (reversed.has(tx.id)) continue;
       const kind = key === 'invoiceId' ? 'invoice' : 'bill';
-      accruals.set(`${kind}:${String(meta[key])}`, tx);
-      // cash in the posting itself (a document marked paid) counts on its own date
-      // the lines are now in the books' cents at rate 1, so the accrual's own baseAmountCents is dropped:
-      // `lineAmount` prefers it, and a share of these lines would then be read at the whole document's value
-      const lines = (tx.lines || []).map(l => ({ ...l, amountCents: lineAmount(l, tx, baseCurrency), baseAmountCents: undefined, exchangeRate: 1 }));
-      const cash = lines.filter(isCash).reduce((s, l) => s + (kind === 'invoice' ? Math.max(0, l.amountCents) : Math.max(0, -l.amountCents)), 0);
-      const owed = owedOn(lines, kind);
-      // its cash lines stay (the balance sheet's bank balance), with the paid share of the rest
-      if (cash > 0) entries.push({ ...tx, id: `${tx.id}:cash`, exchangeRate: 1, lines: [...lines.filter(isCash), ...shareOfLines(lines.filter(l => !onArAp(l) && !isCash(l)), cash / (cash + owed))] } as Transaction);
+      if (!reversed.has(tx.id)) accruals.set(`${kind}:${String(meta[key])}`, tx);
+      cashInPosting(tx, kind, 1);
+      continue;
+    }
+    const undone = postings.get(String(meta.reversesTxId || meta.reversedTransactionId || ''));
+    if (undone) {
+      cashInPosting(tx, documentKind(undone)!, -1);
       continue;
     }
     // RP-08: an accrual-only deferral schedule (revenue spread, prepaid recognition) is not a cash
