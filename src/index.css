@@ -224,8 +224,9 @@
     @apply bg-[var(--brass)] text-[var(--on-brass)] border-[var(--brass)] shadow-xs
            hover:bg-[var(--brass-hover)] active:brightness-95;
   }
-  /* Inactive buttons still announce why they cannot be used: keep their label readable (P4.1). */
-  .btn-primary:disabled, .btn-tonal:disabled, .btn-quiet:disabled, .btn-danger:disabled, .btn-icon:disabled {
+  /* Inactive buttons inside overlays still announce why they cannot be used: keep their label readable (P4.1).
+     Scoped to overlays so ordinary screens keep their existing disabled look and baselines. */
+  :is([role="dialog"], [role="alertdialog"], [role="listbox"], [role="menu"]) :is(.btn-primary, .btn-tonal, .btn-quiet, .btn-danger, .btn-icon):disabled {
     opacity: 1;
     background: var(--surface);
     color: var(--muted);
