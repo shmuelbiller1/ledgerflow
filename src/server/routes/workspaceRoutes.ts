@@ -474,7 +474,7 @@ workspaceRouter.post('/:workspaceId/opening-balances', requireWorkspaceRole(['ow
     input: req.body,
     formatResponse(outcome) {
       if (outcome.ok) {
-        const { workspaceId: _workspaceId, ...result } = outcome.data as Record<string, unknown>;
+        const { workspaceId: _workspaceId, currency: _currency, ...result } = outcome.data as Record<string, unknown>;
         return { status: outcome.status, body: { status: 'success', ...result } };
       }
       if (outcome.error instanceof z.ZodError) {

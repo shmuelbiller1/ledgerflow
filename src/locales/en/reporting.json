@@ -306,6 +306,7 @@
   "taxLiabilityView.returnCouldNotBeFiled": "The return could not be filed",
   "taxLiabilityView.taxReturnFiledConsiderClosing": "Tax return filed. Consider closing the period so it can't change.",
   "taxReturnsByRegistrationView.unableReadFiledReturns": "Unable to read filed returns.",
+  "taxReturnsByRegistrationView.notSplitByJurisdiction": "Not split by jurisdiction",
   "threeWayMatchReviewView.awaitingBill": "Awaiting bill",
   "threeWayMatchReviewView.matched": "Matched",
   "threeWayMatchReviewView.notReceived": "Not received",

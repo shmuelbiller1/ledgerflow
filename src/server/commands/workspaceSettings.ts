@@ -1,3 +1,5 @@
+import { booksCurrency } from '../../lib/bookCurrency';
+import { formatMoney } from '../../lib/moneyFormat';
 import { WRITERS, ACCOUNTANTS, OWNERS } from './types';
 import { nonempty, integer, trimmedNonempty, isoDayShape, trimmedId200, z } from '../../lib/validation';
 import { workspaceMissing } from './sharedRefusals';
@@ -105,8 +107,8 @@ export const workspaceOpeningBalancesCommand: CommandDefinition<typeof workspace
       title: `Record opening balances on ${input.date}`,
       lines: [
         `${entry.lines.length} account line${entry.lines.length === 1 ? '' : 's'}`,
-        `${entry.debitsCents} cents debited; ${entry.creditsCents} cents credited`,
-        `${entry.equityCents} cents to Opening Balance Equity`,
+        `${formatMoney(entry.debitsCents, booksCurrency(ctx.workspace))} debited; ${formatMoney(entry.creditsCents, booksCurrency(ctx.workspace))} credited`,
+        `${formatMoney(entry.equityCents, booksCurrency(ctx.workspace))} to Opening Balance Equity`,
       ],
       accounts: entry.lines.map(line => ({
         accountId: line.accountId,

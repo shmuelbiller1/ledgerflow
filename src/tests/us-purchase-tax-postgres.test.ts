@@ -71,6 +71,19 @@ describe('tax on supplier bills, by country (PostgreSQL)', { skip: !url && 'LF_T
   const authorize = async (id: string) => { const wsDoc = await db.doc(`workspaces/${id}`).get(); return { wsDoc, data: wsDoc.data()! }; };
   const summary = async (id: string) => (await executeRegisteredReport({ db, authorize }, { uid: OWNER } as never, id, 'tax-summary', { startDate: '2026-10-01', endDate: '2026-10-31' })).metadata as Record<string, unknown>;
 
+  test('a supplier\'s credit with tax, for a bill that had none: the books and the return say the same', async () => {
+    const credit = (id: string) => ({ vendorId: 'v', vendorName: 'Tin & Copper Supply', billId: `${id}-B1`, status: 'open', amountCents: 1_080, remainingCents: 1_080, taxAmountCents: 80 });
+    // where there is VAT the 0.80 is owed back and the goods cost 50.00 − 10.00; in the United States all 10.80 comes off the cost
+    for (const [over, tax, cost, returned] of [[VAT, -80, 4_000, [0, -80, 80, 4_000]], [US, undefined, 3_920, [0, 0, 0, 3_920]]] as const) {
+      const b = await books(over);
+      await b.post('bills', 'B1', { ...purchase(b.id), amountCents: 5_000, taxAmountCents: 0 });
+      await b.post('vendorCredits', 'VC1', credit(b.id));
+      const held = await b.balances();
+      assert.deepEqual([held['2100'], held['5000'], held['2000']], [tax, cost, -3_920]);
+      assert.deepEqual(await b.boxes(), returned);
+    }
+  });
+
   test('United States: all the tax collected is owed and the goods cost what was paid for them', async () => {
     const us = await books(US);
     await us.post('invoices', 'INV-1', sale);

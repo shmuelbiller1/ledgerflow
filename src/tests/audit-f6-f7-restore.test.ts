@@ -28,11 +28,11 @@ describe('audit F6/F7: the ledger door', () => {
     assert.doesNotThrow(() => checkLedgerEntry(entry([], { status: 'void' }), 'USD'));
   });
 
-  test('F7: home-currency amounts that do not balance are refused (99,899 cents over)', () => {
+  test('F7: home-currency amounts that do not balance are refused ($998.99 over)', () => {
     assert.throws(() => checkLedgerEntry(entry([
       { accountId: 'cash', amountCents: 100, baseAmountCents: 99999 },
       { accountId: 'ar', amountCents: -100, baseAmountCents: -100 },
-    ]), 'USD'), /99899 cents over/);
+    ]), 'USD'), /\$998\.99 over/);
   });
 
   test('F7: a base amount that is not whole cents is refused', () => {

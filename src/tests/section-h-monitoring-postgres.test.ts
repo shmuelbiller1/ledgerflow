@@ -23,6 +23,7 @@ describe('H05 operational monitoring on PostgreSQL', { skip: !hasDb && 'needs LF
   let savedEnv: Record<string, string | undefined> = {};
   let db: Awaited<ReturnType<(typeof import('../server/db/firestore'))['getDb']>>;
 
+  let before30: Record<string, { value: number | null }> = {};
   before(async () => {
     savedEnv = saveEnv();
     setTestEnv('sectionh');
@@ -71,18 +72,29 @@ describe('H05 operational monitoring on PostgreSQL', { skip: !hasDb && 'needs LF
       `insert into sandbox.sandboxes (id, workspace_id, person_id) values ($1::uuid, $2, $3)`,
       [ids.sandbox, ws, `person_${tag}`],
     );
-    const addStep = (id: string, position: number, state: string) => db.pool.query(
+    const addStep = (id: string, position: number, state: string, preview: Record<string, unknown> = {}) => db.pool.query(
       `insert into sandbox."sandboxSteps" (sandbox_id, id, position, command_name, input, preview, state)
-       values ($1::uuid, $2::uuid, $3, 'bill.create', '{}'::jsonb, '{}'::jsonb, $4)`,
-      [ids.sandbox, id, position, state],
+       values ($1::uuid, $2::uuid, $3, 'bill.create', '{}'::jsonb, $5::jsonb, $4)`,
+      [ids.sandbox, id, position, state, JSON.stringify(preview)],
     );
     await addStep(ids.stepRecheck, 1, 'needs-recheck');
     await addStep(ids.stepFailed, 2, 'failed');
+    const { buildOperationalOverview } = await import('../server/services/adminOperationsService');
+    before30 = (await buildOperationalOverview(db)).metrics;
+    await addStep(crypto.randomUUID(), 3, 'accepted');
+    await addStep(crypto.randomUUID(), 4, 'accepted', { beforePerson: [] });
+    await addStep(crypto.randomUUID(), 5, 'rejected');
+    for (const [n, via, status] of [[1, 'app_record', 'void'], [2, 'flo_record', 'draft'], [3, 'person', 'void']] as const) {
+      await db.collection('transactions').doc(`${ws}_tx${n}`).set({ id: `${ws}_tx${n}`, workspaceId: ws, status, date: '2026-01-05', lines: [] });
+      await db.collection('auditLogs').doc(`${ws}_log${n}`).set({
+        id: `${ws}_log${n}`, workspaceId: ws, timestamp: nowIso, action: 'TRANSACTION_CREATED', entityType: 'transaction', entityId: `${ws}_tx${n}`, details: { entryOrigin: { via } },
+      });
+    }
   });
 
   after(async () => {
     if (db) {
-      for (const table of ['backgroundJobs', 'agentRuns', 'agentEvidence', 'billingLedgerTraces']) {
+      for (const table of ['backgroundJobs', 'agentRuns', 'agentEvidence', 'billingLedgerTraces', 'transactions', 'auditLogs']) {
         await db.pool.query(`delete from public."${table}" where workspace_id = $1`, [ws]);
       }
       await db.pool.query(`delete from sandbox.sandboxes where id = $1::uuid`, [ids.sandbox]);
@@ -114,6 +126,11 @@ describe('H05 operational monitoring on PostgreSQL', { skip: !hasDb && 'needs LF
     assert.ok(value('agentEvidenceNeedsReview') >= 1);
     assert.ok(value('reviewStepsNeedsRecheck') >= 1);
     assert.ok(value('reviewStepsFailed') >= 1);
+    // other files share this database, so what these rows add is what counts
+    for (const [name, more] of [['agentStepsAcceptedLast30Days', 2], ['agentStepsCorrectedLast30Days', 1], ['agentStepsRefusedLast30Days', 1],
+      ['agentRecordedAloneLast30Days', 2], ['agentRecordedAloneUndoneLast30Days', 1]] as const) {
+      assert.ok(value(name) >= Number(before30[name].value) + more, `${name}: ${before30[name].value} then ${value(name)}`);
+    }
     assert.ok(value('assistantTurnsLastDay') >= 1);
     assert.ok(value('assistantModelTurnsLastDay') >= 1);
     assert.ok(value('assistantCostCentsLastDay') >= 7_000_012, 'questions and setups');

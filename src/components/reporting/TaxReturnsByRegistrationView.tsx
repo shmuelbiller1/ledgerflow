@@ -31,6 +31,7 @@ import TaxReportFrame from './TaxReportFrame';
 import { useReportDates } from './useReportDates';
 import { fill, useReportText } from './useReportText';
 import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 
 const COLLECTIONS = ['invoices', 'bills', 'creditNotes', 'vendorCredits', 'customers', 'accounts'] as const;
 const EMPTY_FILED: FiledTaxReturnRecord[] = [];
@@ -75,6 +76,7 @@ export default function TaxReturnsByRegistrationView({
   embedded = false,
 }: Props = {}) {
   const reportText = useReportText();
+  const words = useArea(reportingWords);
   const reportDates = useReportDates();
   const currency = useBookCurrency();
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
@@ -550,7 +552,7 @@ export default function TaxReturnsByRegistrationView({
               {selectedRow.usSales && selectedRow.usSales.byJurisdiction.length > 0 && (
                 <ReportSchedule<{ name: string; taxCents: number }>
                   caption={reportText('r.trr.us-parts-caption', 'Saved jurisdiction tax breakdown')}
-                  rows={selectedRow.usSales.byJurisdiction}
+                  rows={[...selectedRow.usSales.byJurisdiction, ...(selectedRow.usSales.unsplitTaxCents ? [{ name: words('taxReturnsByRegistrationView.notSplitByJurisdiction'), taxCents: selectedRow.usSales.unsplitTaxCents }] : [])]}
                   rowKey={j => j.name}
                   columns={[
                     {

@@ -350,7 +350,7 @@ test('workspace.openingbalances previews the balanced ledger lines and respects 
     assert.deepEqual(preview.preview.accounts?.map(line => [line.accountId, line.amountCents]), [
       ['opening-cash', 125000], ['opening-equity', -125000],
     ]);
-    assert.deepEqual(preview.preview.lines, ['2 account lines', '125000 cents debited; 125000 cents credited', '125000 cents to Opening Balance Equity']);
+    assert.deepEqual(preview.preview.lines, ['2 account lines', '$1,250.00 debited; $1,250.00 credited', '$1,250.00 to Opening Balance Equity']);
   }
   assert.equal(db.directWriteCount, 0, 'preview does not mark setup complete or post a transaction');
 });

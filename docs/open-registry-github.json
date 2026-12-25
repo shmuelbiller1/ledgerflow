@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T09:36:06.737Z",
+  "generatedAt": "2026-12-25T11:33:43.790Z",
   "issues": [
     {
       "number": 150,
@@ -3048,8 +3048,7 @@
         },
         {
           "id": "D06",
-          "checked": false,
-          "partial": true,
+          "checked": true,
           "text": "D06 Separate mapping from live ingestion for existing integrations. Keep assistant input on the draft path. — preview without recording merged in #1584 (26104a06b). Left, required before any real mailbox is connected: the preview returns and stores whole attachments (up to 8 million characters each); replace any text over 500 characters with a note of its length, work out `contentHash` before that, and test both, and that a retried command calls the outside service once. The owner accepted this "
         },
         {
@@ -3298,9 +3297,8 @@
         },
         {
           "id": "H05",
-          "checked": false,
-          "partial": true,
-          "text": "H05 Monitor duplicate attempts, preview mismatches, job age, retries, correction rates, usage and cost without exposing sensitive records. — partly done in #1583 (06912ad53): counts for job age, retries, duplicates, steps to check again, usage and cost, with no record text. Left: correction rates (how often a person changes or undoes what an agent did)."
+          "checked": true,
+          "text": "H05 Monitor duplicate attempts, preview mismatches, job age, retries, correction rates, usage and cost without exposing sensitive records. — partly done in #1583 (06912ad53): counts for job age, retries, duplicates, steps to check again, usage and cost, with no record text. Left: correction rates (how often a person changes or undoes what an agent did). Fixed in #1748 (d5b2d6f37)."
         },
         {
           "id": "H06",
@@ -3665,8 +3663,8 @@
         },
         {
           "id": "SF-15",
-          "checked": false,
-          "text": "SF-15 [P3] When a connected app may prepare work but not read the books, the answer to its draft still names the account these books learned for that supplier or customer (`suggestions`). Leave them out without `books.read`. Where: `src/server/services/agentPrepare.ts`, `partnerPrepareDrafts`. From: #1726."
+          "checked": true,
+          "text": "SF-15 [P3] When a connected app may prepare work but not read the books, the answer to its draft still names the account these books learned for that supplier or customer (`suggestions`). Leave them out without `books.read`. Where: `src/server/services/agentPrepare.ts`, `partnerPrepareDrafts`. From: #1726. Fixed in #1744 (a02511f79)."
         },
         {
           "id": "SF-16",
@@ -3675,13 +3673,13 @@
         },
         {
           "id": "SF-17",
-          "checked": false,
-          "text": "SF-17 [P3] Transactions opens with a this-year filter, so old entries are hidden until both date chips are removed. Where: `src/stores/useUIStore.ts`. From: #1747."
+          "checked": true,
+          "text": "SF-17 [P3] Transactions opens with a this-year filter, so old entries are hidden until both date chips are removed. Where: `src/stores/useUIStore.ts`. From: #1747. Fixed in #1748 (d5b2d6f37)."
         },
         {
           "id": "SF-18",
-          "checked": false,
-          "text": "SF-18 [P3] A vendor bill must be approved through Edit bill before Pay appears. Where: `src/components/purchases/billColumns.tsx`. From: #1747."
+          "checked": true,
+          "text": "SF-18 [P3] A vendor bill must be approved through Edit bill before Pay appears. Where: `src/components/purchases/billColumns.tsx`. From: #1747. Fixed in #1748 (d5b2d6f37)."
         },
         {
           "id": "SF-19",
@@ -3699,7 +3697,7 @@
         {
           "id": null,
           "checked": true,
-          "text": "(high) Bank. Statements imported twice, overlapping and out of order; one line for several invoices; part payments; fees; transfers between currencies; matches undone. After every step the bank balance, what is still unmatched and the reconciliation agree with the second calculation. Fixed in #1746 (ecb38b37a)."
+          "text": "(high) Bank. Statements imported twice, overlapping and out of order; one line for several invoices; part payments; fees; transfers between currencies; matches undone. After every step the bank balance, what is still unmatched and the reconciliation agree with the second calculation. Fixed in #1746 (ecb38b37a). An import without the marks of our own screen skips rows it already has: #1759 (a1f0085fe)."
         },
         {
           "id": null,
@@ -3719,7 +3717,7 @@
         {
           "id": null,
           "checked": true,
-          "text": "(high) Several people at once. Two people pay the same bill, edit the same invoice, close the month while a third posts, and press the button twice. Nothing is counted twice or lost, and the one who is late gets a clear answer. Fixed in #1668."
+          "text": "(high) Several people at once. Two people pay the same bill, edit the same invoice, close the month while a third posts, and press the button twice. Nothing is counted twice or lost, and the one who is late gets a clear answer. Fixed in #1668. Also #1752 (fc817af3f): a save from a form opened earlier no longer undoes a colleague's change."
         },
         {
           "id": null,
@@ -3729,7 +3727,7 @@
         {
           "id": null,
           "checked": false,
-          "text": "(medium) Reports agree with each other. Balance sheet, profit and loss, cash flow, trial balance, open invoices and bills, the overview and the downloads show the same figure for the same thing, for any dates and filters."
+          "text": "(medium) Reports agree with each other. Balance sheet, profit and loss, cash flow, trial balance, open invoices and bills, the overview and the downloads show the same figure for the same thing, for any dates and filters. The reports with each other: done in #1696, #1752 and #1765. Left: the overview and the downloads (AI #7 does it next)."
         },
         {
           "id": null,
@@ -3980,8 +3978,8 @@
         },
         {
           "id": "BUG-40",
-          "checked": false,
-          "text": "BUG-40 — SQL migration defects: world period lock case/legacy mismatch (`20261221130000`) & trigger dimension/FX/half-cent rounding bugs (`20261224040000`)",
+          "checked": true,
+          "text": "BUG-40 — SQL migration defects: world period lock case/legacy mismatch (`20261221130000`) & trigger dimension/FX/half-cent rounding bugs (`20261224040000`) Fixed in #1752 (fc817af3f).",
           "grade": "P1"
         }
       ]

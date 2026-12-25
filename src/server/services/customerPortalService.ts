@@ -1,6 +1,6 @@
 import { workspaceIn } from '../db/oneSaving';
 import { booksCurrency, documentCurrency } from '../../lib/bookCurrency';
-import type { Firestore } from '../db/firestore';
+import type { Firestore, Transaction } from '../db/firestore';
 import { workspaceRole } from '../../lib/periodLock';
 import { calculateAmountDue } from '../../lib/documentMath';
 import { holdsSending } from '../../lib/invoiceApproval';
@@ -34,8 +34,8 @@ async function customerFor(db: Firestore, t: Parameters<Parameters<Firestore['ru
 }
 
 /** A new link for the customer; an earlier one stops working. */
-export async function createPortalLink(db: Firestore, input: Actor): Promise<{ token: string; worldId?: string }> {
-  return db.runTransaction(async t => {
+export async function createPortalLink(db: Firestore, input: Actor, outer?: Transaction): Promise<{ token: string; worldId?: string }> {
+  const create = async (t: Transaction) => {
     const { ref, customer, ws } = await customerFor(db, t, input);
     if (input.worldId) {
       const worldAxis = Array.isArray(ws.dimensions) && ws.dimensions.some((axis: Record<string, unknown>) => axis.id === 'world' && axis.isWorld === true);
@@ -59,11 +59,12 @@ export async function createPortalLink(db: Firestore, input: Actor): Promise<{ t
       details: { description: `${had ? 'Replaced' : 'Created'} the portal link of "${String(customer.name || input.customerId)}"` },
     }, { db, tx: t });
     return { token, ...(input.worldId ? { worldId: input.worldId } : {}) };
-  });
+  };
+  return outer ? create(outer) : db.runTransaction(create);
 }
 
-export async function revokePortalLink(db: Firestore, input: Actor): Promise<void> {
-  await db.runTransaction(async t => {
+export async function revokePortalLink(db: Firestore, input: Actor, outer?: Transaction): Promise<void> {
+  const revoke = async (t: Transaction) => {
     const { ref, customer } = await customerFor(db, t, input);
     const rowRef = linkRowRef(db, 'customer', input.customerId);
     if (!codeFrom('customer', (await t.get(rowRef)).data(), customer)) return;
@@ -74,7 +75,8 @@ export async function revokePortalLink(db: Firestore, input: Actor): Promise<voi
       workspaceId: input.workspaceId, uid: input.uid, email: input.email, action: 'CUSTOMER_PORTAL_LINK_OFF', entityType: 'customers', entityId: input.customerId,
       details: { description: `Turned off the portal link of "${String(customer.name || input.customerId)}"` },
     }, { db, tx: t });
-  });
+  };
+  await (outer ? revoke(outer) : db.runTransaction(revoke));
 }
 
 /** The customer's live link, for someone who may share it. The code is not on any record a member can read. */

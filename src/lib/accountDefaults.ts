@@ -9,7 +9,7 @@ import { isStockMovesAccount } from './stockMoves';
 import { advanceAccount } from './advancePayments';
 import { deferredRevenueAccount, prepaidAccount } from './prepaidSchedule';
 import type { ChartAccount } from '../types';
-import { appHelpWords } from '../locales/areas/app-help';
+import { booksShared } from '../locales/areas/books-shared';
 
 export interface DefaultAccountSlot {
   key: string;
@@ -36,7 +36,7 @@ const role = resolveAccountRole;
  */
 export type PaymentMethod = 'cash' | 'check' | 'bank_transfer' | 'card' | 'other';
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
-  get cash() { return appHelpWords.t('accountDefaults.cash'); }, get check() { return appHelpWords.t('accountDefaults.check'); }, get bank_transfer() { return appHelpWords.t('accountDefaults.bankTransfer'); }, get card() { return appHelpWords.t('accountDefaults.card'); }, get other() { return appHelpWords.t('accountDefaults.other'); },
+  get cash() { return booksShared.t('accountDefaults.cash'); }, get check() { return booksShared.t('accountDefaults.check'); }, get bank_transfer() { return booksShared.t('accountDefaults.bankTransfer'); }, get card() { return booksShared.t('accountDefaults.card'); }, get other() { return booksShared.t('accountDefaults.other'); },
 };
 export const paymentModeKey = (method: PaymentMethod) => `payment ${method}`;
 const isPaymentModeSlot = (slot: { key: string }) => slot.key.startsWith('payment ');
@@ -46,8 +46,8 @@ export const fitsPaymentAccount = (a: ChartAccount) => role(a) === 'cash' || isU
 function paymentModeSlots(): DefaultAccountSlot[] {
   return (Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[]).map(method => ({
     key: paymentModeKey(method),
-    label: appHelpWords.t('accountDefaults.payments', { paymentMethodLabels: PAYMENT_METHOD_LABELS[method].toLowerCase() }),
-    hint: appHelpWords.t('accountDefaults.accountPaymentReceivedMadeWay'),
+    label: booksShared.t('accountDefaults.payments', { paymentMethodLabels: PAYMENT_METHOD_LABELS[method].toLowerCase() }),
+    hint: booksShared.t('accountDefaults.accountPaymentReceivedMadeWay'),
     fits: fitsPaymentAccount,
     // not chosen: the Bank default as chosen above, else the automatic bank (what Record payment preselects)
     automatic: (accounts, mappings) => accounts.find(a => a.id === mappings?.cash && fitsPaymentAccount(a)) || accounts.find(a => role(a) === 'cash') || accounts.find(fitsPaymentAccount),
@@ -56,66 +56,66 @@ function paymentModeSlots(): DefaultAccountSlot[] {
 
 export const DEFAULT_ACCOUNT_SLOTS: DefaultAccountSlot[] = [
   {
-    key: 'ar', get label() { return appHelpWords.t('accountDefaults.accountsReceivable'); }, get hint() { return appHelpWords.t('accountDefaults.whatCustomersOweInvoicesPayments'); },
+    key: 'ar', get label() { return booksShared.t('accountDefaults.accountsReceivable'); }, get hint() { return booksShared.t('accountDefaults.whatCustomersOweInvoicesPayments'); },
     fits: a => role(a) === 'ar' || a.type === 'asset',
     automatic: accounts => tradeFirst(accounts).find(isCustomersAccount),
   },
   {
-    key: 'ap', get label() { return appHelpWords.t('accountDefaults.accountsPayable'); }, get hint() { return appHelpWords.t('accountDefaults.whatYouOweVendorsBills'); },
+    key: 'ap', get label() { return booksShared.t('accountDefaults.accountsPayable'); }, get hint() { return booksShared.t('accountDefaults.whatYouOweVendorsBills'); },
     fits: a => role(a) === 'ap' || a.type === 'liability',
     automatic: accounts => tradeFirst(accounts).find(isSuppliersAccount),
   },
   {
-    key: 'revenue', get label() { return appHelpWords.t('accountDefaults.sales'); }, get hint() { return appHelpWords.t('accountDefaults.invoiceLinesWithoutAccountTheir'); },
+    key: 'revenue', get label() { return booksShared.t('accountDefaults.sales'); }, get hint() { return booksShared.t('accountDefaults.invoiceLinesWithoutAccountTheir'); },
     fits: a => role(a) === 'revenue',
     automatic: accounts => accounts.find(a => a.type === 'income' || a.category === 'Revenue' || a.category === 'Sales'),
   },
   {
-    key: 'expense', get label() { return appHelpWords.t('accountDefaults.expenses'); }, get hint() { return appHelpWords.t('accountDefaults.billLinesWithoutAccountTheir'); },
+    key: 'expense', get label() { return booksShared.t('accountDefaults.expenses'); }, get hint() { return booksShared.t('accountDefaults.billLinesWithoutAccountTheir'); },
     fits: a => role(a) === 'expense' || role(a) === 'cogs',
     automatic: accounts => accounts.find(a => a.type === 'expense' || a.category === 'Expense'),
   },
   {
-    key: 'cash', get label() { return appHelpWords.t('accountDefaults.bank'); }, get hint() { return appHelpWords.t('accountDefaults.whereDocumentsMarkedPaidSpot'); },
+    key: 'cash', get label() { return booksShared.t('accountDefaults.bank'); }, get hint() { return booksShared.t('accountDefaults.whereDocumentsMarkedPaidSpot'); },
     fits: a => role(a) === 'cash',
     automatic: accounts => accounts.find(a => role(a) === 'cash'),
   },
   {
-    key: 'tax payable', get label() { return appHelpWords.t('accountDefaults.salesTaxPayable'); }, get hint() { return appHelpWords.t('accountDefaults.taxChargedInvoicesOwedTax'); },
+    key: 'tax payable', get label() { return booksShared.t('accountDefaults.salesTaxPayable'); }, get hint() { return booksShared.t('accountDefaults.taxChargedInvoicesOwedTax'); },
     fits: a => a.type === 'liability',
     automatic: automaticTaxPayable,
   },
   {
-    key: 'tax paid', get label() { return appHelpWords.t('accountDefaults.taxPaidPurchases'); }, get hint() { return appHelpWords.t('accountDefaults.taxBillsYouCanClaim'); },
+    key: 'tax paid', get label() { return booksShared.t('accountDefaults.taxPaidPurchases'); }, get hint() { return booksShared.t('accountDefaults.taxBillsYouCanClaim'); },
     fits: a => a.type === 'asset' || a.type === 'expense' || a.type === 'liability',
     automatic: accounts => accounts.find(a => (a.type === 'asset' || a.type === 'expense' || a.type === 'liability') && name(a).includes('tax')),
   },
   {
-    key: 'customer deposits', get label() { return appHelpWords.t('accountDefaults.customerDeposits'); }, get hint() { return appHelpWords.t('accountDefaults.moneyReceivedBeforeInvoiceApplied'); },
+    key: 'customer deposits', get label() { return booksShared.t('accountDefaults.customerDeposits'); }, get hint() { return booksShared.t('accountDefaults.moneyReceivedBeforeInvoiceApplied'); },
     fits: a => role(a) === 'liability' || a.type === 'liability',
     automatic: accounts => advanceAccount(accounts, 'received'),
   },
   {
-    key: 'vendor prepayments', get label() { return appHelpWords.t('accountDefaults.vendorPrepayments'); }, get hint() { return appHelpWords.t('accountDefaults.moneyPaidBeforeBillApplied'); },
+    key: 'vendor prepayments', get label() { return booksShared.t('accountDefaults.vendorPrepayments'); }, get hint() { return booksShared.t('accountDefaults.moneyPaidBeforeBillApplied'); },
     fits: a => a.type === 'asset' && role(a) !== 'cash' && role(a) !== 'ar',
     automatic: accounts => advanceAccount(accounts, 'made'),
   },
   {
-    key: 'prepaid expenses', get label() { return appHelpWords.t('accountDefaults.prepaidExpenses'); }, get hint() { return appHelpWords.t('accountDefaults.billsSpreadOverMonthsThey'); },
+    key: 'prepaid expenses', get label() { return booksShared.t('accountDefaults.prepaidExpenses'); }, get hint() { return booksShared.t('accountDefaults.billsSpreadOverMonthsThey'); },
     fits: a => a.type === 'asset' && role(a) !== 'cash' && role(a) !== 'ar',
     automatic: accounts => prepaidAccount(accounts),
   },
   {
-    key: 'deferred revenue', get label() { return appHelpWords.t('accountDefaults.deferredRevenue'); }, get hint() { return appHelpWords.t('accountDefaults.invoicesSpreadOverMonthsThey'); },
+    key: 'deferred revenue', get label() { return booksShared.t('accountDefaults.deferredRevenue'); }, get hint() { return booksShared.t('accountDefaults.invoicesSpreadOverMonthsThey'); },
     fits: a => a.type === 'liability' && role(a) !== 'ap',
     automatic: accounts => deferredRevenueAccount(accounts),
   },
   {
-    key: BETWEEN_LABELS_KEY, get label() { return appHelpWords.t('accountDefaults.whatBranchesOwe'); },
-    get hint() { return appHelpWords.t('accountDefaults.whatBranchesOweHint'); },
+    key: BETWEEN_LABELS_KEY, get label() { return booksShared.t('accountDefaults.whatBranchesOwe'); },
+    get hint() { return booksShared.t('accountDefaults.whatBranchesOweHint'); },
     fits: isStockMovesAccount,
     automatic: () => undefined,
-    get whenNone() { return appHelpWords.t('accountDefaults.nothingPostedBetweenThem'); },
+    get whenNone() { return booksShared.t('accountDefaults.nothingPostedBetweenThem'); },
   },
   ...paymentModeSlots(),
 ];
