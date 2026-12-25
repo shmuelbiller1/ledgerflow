@@ -214,12 +214,13 @@ test('labels in: a check whose codes changed is refused even when its summary di
 });
 
 test('labels in: undo leaves the label type when the entries are not all loaded, and says why', async () => {
-  show('owner');
+  const { writes } = show('owner');
   await chooseFile('Label,Name\nRegion,North\n');
   fireEvent.click(await screen.findByRole('button', { name: 'Import' }));
   await screen.findByText(/Imported from labels\.csv: 1 new label \(Region\), 1 new value/);
   fireEvent.click(screen.getByRole('button', { name: 'Undo this import' }));
   await screen.findByText('Import undone: 1 value archived; kept the label(s) region, which other values or records may still use.');
+  assert.deepEqual(writes.slice(2), ['values: region/R1/archived'], 'the value is archived and the label list is not saved again');
 });
 
 test('labels in: an undo that finishes after the user moved to other books changes nothing there', async () => {

@@ -185,7 +185,7 @@ export function MigrationTrialBalanceProof({ workspaceId }: { workspaceId: strin
           {proof.problems.map(problem => (
             <p key={problem} className="text-xs text-[var(--neg)]">{problem}</p>
           ))}
-          <div className="overflow-x-auto" role="region" aria-label={t('migrationTrialBalanceProof.trialBalanceComparison')} tabIndex={0}>{/* NOSONAR: named, keyboard-scrollable schedule */}
+          <div className="overflow-x-auto" role="region" aria-label={t('migrationTrialBalanceProof.trialBalanceComparison')} tabIndex={0}>{/* NOSONAR: S6845 — named, keyboard-scrollable schedule */}
             <RowTable
               caption={<>{t('migrationTrialBalanceProof.sourceVersusMigrationTotals', { product: BRAND_NAME })}</>}
               captionClassName="sr-only"

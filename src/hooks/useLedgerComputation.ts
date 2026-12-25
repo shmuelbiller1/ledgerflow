@@ -10,6 +10,7 @@ import { addDays, addWeeks, addMonths, addYears, format } from 'date-fns';
 import { parseLocalDate } from '../lib/utils';
 import { TransactionQueryEngine } from '../lib/TransactionQueryEngine';
 import { useLedgerCollections } from './useLedgerCollections';
+import { resolveAccountRole } from '../lib/accountUtils';
 import { lineLabelText } from '../lib/dimensionUtils';
 
 export function useLedgerComputation(
@@ -40,7 +41,7 @@ export function useLedgerComputation(
 
     const materializedGhosts: Transaction[] = [];
     const horizonEndDate = addDays(new Date(), 365); // Simulate up to 1 year ahead
-    const cachedCashAcc = accounts.find(a => a.type === 'asset' || a.category?.toLowerCase() === 'cash') || { id: 'ghost-asset-offset', name: 'Simulated Cash Offset' };
+    const cachedCashAcc = accounts.find(a => resolveAccountRole(a) === 'cash') || accounts.find(a => a.type === 'asset') || { id: 'ghost-asset-offset', name: 'Simulated Cash Offset' };
 
     activeScenario.ghosts.filter(g => g.isActive).forEach(ghost => {
       let currentDate = parseLocalDate(ghost.date);

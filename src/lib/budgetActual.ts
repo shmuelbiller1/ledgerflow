@@ -9,6 +9,8 @@ export type SavedBudget = Budget & { name?: string; startDate?: string };
  * Partial months retain their monthly cap. Dated annual/month budgets use that calendar period.
  */
 export function budgetMonthAmount(budget: SavedBudget, month: string): number {
+  const quarter = datedQuarterMonth(budget.period, budget.amountCents, month);
+  if (quarter !== null) return quarter;
   const dated = /^\d{4}(-\d{2})?$/.test(budget.period);
   if (dated && !month.startsWith(budget.period)) return 0;
   // A calendar-dated cap already has its origin; older records need not carry a creation date.
@@ -40,8 +42,7 @@ export function budgetForMonths(budget: SavedBudget, months: readonly string[]):
   const period = typeof budget.period === 'string' ? budget.period.trim() : '';
   const amountCents = Math.round(budget.amountCents || 0);
   const saved = { ...budget, period, amountCents, createdAt: budget.createdAt || `${(months[0] || '').slice(0, 4)}-01-01T00:00:00.000Z` } as SavedBudget;
-  if (/^(monthly|quarterly|yearly|\d{4}(-\d{2})?)$/.test(period)) return months.reduce((sum, month) => sum + budgetMonthAmount(saved, month), 0);
-  if (/^\d{4}-Q[1-4]$/i.test(period)) return months.reduce((sum, month) => sum + (datedQuarterMonth(period, amountCents, month) ?? 0), 0);
+  if (/^(monthly|quarterly|yearly|\d{4}(-\d{2}|-[qQ][1-4])?)$/.test(period)) return months.reduce((sum, month) => sum + budgetMonthAmount(saved, month), 0);
   return amountCents;
 }
 

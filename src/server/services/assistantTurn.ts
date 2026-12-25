@@ -22,6 +22,7 @@ import { checkFigures } from '../../lib/figureCheck';
 import { tidyFigures } from '../../lib/tidyFigures';
 import { invalidCalculationInput } from '../../lib/floQuality/signals';
 import type { FloFailureCode, FloVerification, FloToolFact } from '../../lib/floQuality/types';
+import { LOG_EMAIL, replaceEmails } from '../../lib/replaceEmails';
 
 export type AnswerPath = 'code' | 'memory' | 'cache' | 'model';
 
@@ -252,8 +253,7 @@ export async function recordAssistantTurn(db: Firestore, workspaceId: string, ui
  */
 export function redactProviderError(err: unknown): string {
   const raw = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
-  return raw
-    .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[email]')
+  return replaceEmails(raw, LOG_EMAIL, () => '[email]')
     .replace(/Bearer\s+\S+/gi, 'Bearer [masked]')
     .replace(/\?[^\s"']*/g, '?[query]')
     .replace(/[A-Za-z0-9_-]{24,}/g, '[masked]')

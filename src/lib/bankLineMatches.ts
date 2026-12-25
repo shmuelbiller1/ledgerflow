@@ -62,7 +62,7 @@ export const SAME_MONEY_DAYS = 14;
 const SAME_MONEY_APART = 0.15;
 const COMPANY_WORDS = new Set(['inc', 'incorporated', 'llc', 'llp', 'lp', 'ltd', 'limited', 'plc', 'co', 'corp', 'corporation', 'company', 'gmbh', 'ag', 'sa', 'srl', 'bv', 'pty', 'the', 'and', 'of', '\u05d1\u05e2\u05de' /* Ltd in Hebrew */]);
 export const wordsOf = (text: string | undefined) => normalizeSearchText(text).replace(/["'\u05f3\u05f4\u2019.]/g, '').split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
-const day = (date: string | undefined) => (date ? Date.parse(`${date.slice(0, 10)}T00:00:00Z`) : NaN);
+const day = (date: string | undefined) => (date ? Date.parse(`${date.slice(0, 10)}T00:00:00Z`) : Number.NaN);
 
 /** The words follow each other in the bank's text, or stand there written as one word. */
 export function says(text: string[], words: string[]): boolean {

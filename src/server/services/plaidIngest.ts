@@ -272,7 +272,9 @@ async function storePlaidChunk(db: Firestore, input: {
         result.removed += 1;
       } else if (change.line) {
         // (Codex on #439) the rule suggestion was made for the old text and amount: it is dropped, not offered
-        t.update(ref, { date: change.line.date, description: change.line.description, amountCents: change.line.amountCents, currency: change.line.currency, suggestion: null, updatedAt: now });
+        t.update(ref, { date: change.line.date, description: change.line.description, amountCents: change.line.amountCents, currency: change.line.currency,
+          // the bank account a line belongs to is one currency's: another currency is chosen for again
+          ...(current.currency === change.line.currency ? {} : { accountId: change.line.accountId ?? null }), suggestion: null, updatedAt: now });
         result.corrected += 1;
       }
     });

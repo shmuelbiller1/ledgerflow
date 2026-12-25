@@ -1,10 +1,11 @@
 import { purchaseTaxClaimable } from '../../lib/tax/purchaseTax';
-import { validateReceiptPayload, mapReceiptToCoordinates, receiptInOtherCurrency, receiptInOwnUnits } from '../../lib/receiptIngestion';
+import { keepCompany, validateReceiptPayload, mapReceiptToCoordinates, receiptInOtherCurrency, receiptInOwnUnits } from '../../lib/receiptIngestion';
 import { collection, doc } from '../../lib/db/firestore';
 import { db } from '../../firebase';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { MatchingEngine } from '../../lib/MatchingEngine';
+import { worldAxisIdOf } from '../../lib/periodLock';
 import { Transaction, ChartAccount } from '../../types';
 import { toast } from 'sonner';
 import { aiService } from '../../services/aiService';
@@ -275,20 +276,14 @@ export function createImportActions(ctx: ActionContext, posting: PostingHelpers,
         accounts
       );
 
-      const headerDimensions: { world?: string; class?: string; project?: string } = {};
-      if (currentWorkspace?.dimensions) {
-        const worldDim = currentWorkspace.dimensions.find((d) => d.isWorld || d.id === 'world');
-        if (worldDim) headerDimensions.world = worldDim.id;
-      }
-
-      const debitLines = mapReceiptToCoordinates(data, accounts, engine, headerDimensions, !purchaseTaxClaimable(currentWorkspace, { date: data.date }));
+      const debitLines = mapReceiptToCoordinates(data, accounts, engine, undefined, !purchaseTaxClaimable(currentWorkspace, { date: data.date }));
 
       if (transactionId) {
         // Attaching receipt to an existing transaction: balance the itemized lines with the settlement leg
         // a journal typed in a foreign currency keeps its lines in the books' and the rate for reference only: these
         // lines are in the books' already, so that rate must not be applied to them
         const referenceRate = kept === books.toUpperCase() && (attachedTo?.exchangeRate ?? 1) !== 1;
-        const balancedLines = balanceTransactionLines(debitLines, data.totalAmountCents || 0)
+        const balancedLines = keepCompany(balanceTransactionLines(debitLines, data.totalAmountCents || 0), attachedTo, worldAxisIdOf(currentWorkspace))
           .map(l => (referenceRate ? { ...l, exchangeRate: 1, baseAmountCents: l.amountCents } : l));
 
         const success = await handleUpdateTransaction(transactionId, {

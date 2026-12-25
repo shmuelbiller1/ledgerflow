@@ -3636,5 +3636,6 @@
   "docs/FOR_YOU.md:How many failed plans a day? A plan that fails costs the person nothing, but it costs you a little. *Default: after 5 failed plans in 24 hours that person waits a day.*": "OPEN-3635",
   "tracker:docs/TRACKER.md:HARD-14": "OPEN-3636",
   "github:1620:SF-10": "OPEN-3637",
-  "docs/FOR_YOU.md:24 Dec — US use tax: is stock bought to resell? (#1672)": "OPEN-3638"
+  "docs/FOR_YOU.md:24 Dec — US use tax: is stock bought to resell? (#1672)": "OPEN-3638",
+  "GitHub #1697:The board is open. (This ticked line keeps the board itself out of the list of open work; do not add other boxes.)": "OPEN-3639"
 }

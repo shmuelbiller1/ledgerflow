@@ -14,7 +14,7 @@ import { floQualityMemoryDb as memoryDb, type Row } from './helpers/floQualityMe
 import { verifyAccessLogChain, type AccessLogEntry } from '../lib/floQuality/access';
 import type { FloTurnFacts } from '../lib/floQuality/types';
 import {
-  floConsentFor, logFloAccess, readFloContent, recordFloExecution,
+  FLO_COLLECTIONS, floConsentFor, logFloAccess, readFloContent, recordFloExecution,
   recordFloFeedback, recordProposalDrafted, recordProposalOutcome,
 } from '../server/services/floQualityService';
 import { approveEmergencyGrant, createEmergencyGrant, revokeEmergencyGrant } from '../server/services/floEmergencyAccess';
@@ -192,6 +192,26 @@ test('emergency access needs a second admin, expires on its own, and logs the re
     actorUid: 'admin3', actorEmail: 'c@ledgerflow.test', executionId: 'flo-exec-5', mode: 'emergency',
     grantId: approved.id, purpose: 'not mine',
   }), /not active for you/);
+});
+
+test('approving the same grant again returns it and logs nothing more', async () => {
+  const { db, rows } = memoryDb();
+  await seedWorkspace(db);
+  const pending = await createEmergencyGrant(db, {
+    workspaceId: 'w', ticket: 'SUP-44', reason: 'bug_investigation' as const,
+    justification: 'The customer asked us to inspect this answer after a wrong total.',
+    minutes: 15 as const, actorUid: 'admin1', actorEmail: 'a@ledgerflow.test', aal: 'aal2',
+    authenticatedAt: new Date().toISOString(),
+  });
+  const approval = { id: pending.id, approverUid: 'admin2', approverEmail: 'b@ledgerflow.test' };
+  const first = await approveEmergencyGrant(db, approval);
+  const logged = () => [...rows(FLO_COLLECTIONS.accessLog).values(), ...rows('auditLogs').values()]
+    .filter(row => /approve_emergency|emergency_access_approved/.test(String(row.action))).length;
+  assert.equal(logged(), 2, 'one access-history entry and one audit entry');
+  const again = await approveEmergencyGrant(db, approval);
+  await approveEmergencyGrant(db, { ...approval, approverUid: 'admin3', approverEmail: 'c@ledgerflow.test' });
+  assert.equal(logged(), 2);
+  assert.equal(again.expiresAt, first.expiresAt, 'the window is not extended');
 });
 
 test('a revoke that lands between the read and the write is not overwritten by an approval', async () => {
