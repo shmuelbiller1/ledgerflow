@@ -6,7 +6,6 @@ import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import type { Server } from 'node:http';
-import { SignJWT } from 'jose';
 import { insertUser, makeAccount, makeApiKey, makeWorkspace, mintJwt, restoreEnv, saveEnv, setTestEnv, startServer, type CreateApp, type Db } from './helpers/secHarness';
 import { partnerApi as api, partnerErrorCode as errorCode } from './helpers/partnerApi';
 
@@ -180,10 +179,7 @@ describe('a connection key', { skip: !process.env.LF_TEST_DATABASE_URL && 'needs
     const apiKey = await makeApiKey(db, `lf_id_${ws}_key`, ws, owner, ['read:transactions', 'write:workspaces']);
     assert.equal((await api(base, 'GET', `/api/v1/transactions?workspaceId=${ws}`, apiKey)).status, 200, 'the API key itself works');
     assert.ok([401, 403].includes((await ask({ name: 'x' }, apiKey)).status));
-    const hourAgo = Math.floor(Date.now() / 1000) - 3600;
-    const old = await new SignJWT({ email: `owner_${tag}@connkey.test`, email_verified: true, aal: 'aal2', role: 'authenticated', user_metadata: { email_verified: true }, auth_time: hourAgo, amr: [{ method: 'password', timestamp: hourAgo }] })
-      .setProtectedHeader({ alg: 'HS256' }).setSubject(owner).setIssuedAt().setExpirationTime('1h').setAudience('authenticated').setIssuer(`${process.env.SUPABASE_URL}/auth/v1`)
-      .sign(new TextEncoder().encode(process.env.SUPABASE_JWT_SECRET!));
+    const old = await mintJwt(owner, `owner_${tag}@connkey.test`, 3600);
     const late = await ask({ name: 'x' }, old);
     assert.equal(errorCode(late), 'RECENT_SIGN_IN_REQUIRED', late.text);
     for (const body of [{ name: 'x', operations: ['drafts.record'] }, { name: ' ' }, { name: 'x', expiresInDays: 91 }, { name: 'x', keyHash: 'a' }]) {
