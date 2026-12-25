@@ -1,7 +1,8 @@
 import { inOneSaving, workspaceIn } from '../db/oneSaving';
 import { booksCurrency } from '../../lib/bookCurrency';
 import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
-import { ledgerCreate, ledgerMark } from './ledgerDoor';
+import { ledgerCreate } from './ledgerDoor';
+import { takeBackEntry } from './takeBackEntry';
 import { FieldValue } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { depreciationThrough } from '../../lib/depreciationEngine';
@@ -163,7 +164,7 @@ export async function disposeAsset(db: Firestore, input: DisposeInput, outerTx?:
   });
 }
 
-/** Undo a disposal: its entry is voided and the asset is as it was before, while the date is open. */
+/** Undo a disposal: its entry is taken back (takeBackEntry.ts) and the asset is as it was before, while the date is open. */
 export async function undoDisposal(db: Firestore, input: Actor & { assetId: string }, outerTx?: DbTransaction) {
   return inOneSaving(db, outerTx, async t => {
     const workspace = await workspaceIn(db, t, input.workspaceId);
@@ -204,7 +205,7 @@ export async function undoDisposal(db: Firestore, input: Actor & { assetId: stri
       }
       const shareLock = postingLock(last.date, workspace as never, input.uid, worldValuesOfEntry(shareEntry as never, workspace as never));
       if (shareLock) throw new DisposalError(409, lockMessage(last.date, shareLock));
-      if (shareEntry && shareEntry.status !== 'void') ledgerMark(t, shareTx, { status: 'void', voidedReason: 'Partial disposal undone', voidedAt: now, updatedAt: now });
+      const voided = shareEntry ? (await takeBackEntry(db, t, { ...input, workspace, kind: 'partialDisposal', reason: 'Partial disposal undone' }, { ...shareEntry, id: shareTx.id } as never))().voided : true;
       // the additions are whole again too, and what was added to it since the sale stays: it is still in the books
       const { originalCostAdditions, purchasePriceCents, ...restored } = last.before;
       const since = originalCostAdditions ? (Array.isArray(asset.costAdditions) ? asset.costAdditions as Array<{ amountCents: number }> : []).slice(originalCostAdditions.length) : [];
@@ -214,7 +215,7 @@ export async function undoDisposal(db: Firestore, input: Actor & { assetId: stri
       });
       await writeServerAuditLog({
         workspaceId: input.workspaceId, uid: input.uid, email: input.email, action: 'ASSET_PARTIAL_DISPOSAL_UNDONE', entityType: 'assets', entityId: input.assetId,
-        details: { description: `Undid the sale of ${last.percent}% of ${String(asset.name || input.assetId)}; its entry is void`, transactionId: last.transactionId },
+        details: { description: voided ? `Undid the sale of ${last.percent}% of ${String(asset.name || input.assetId)}; its entry is void` : `Undid the sale of ${last.percent}% of ${String(asset.name || input.assetId)}; an opposite entry was posted, as a finished bank statement has its entry`, transactionId: last.transactionId },
       }, { db, tx: t });
       return { assetId: input.assetId };
     }
@@ -233,7 +234,7 @@ export async function undoDisposal(db: Firestore, input: Actor & { assetId: stri
     if (lock) throw new DisposalError(409, lockMessage(String(entry?.date || asset.disposedOn), lock));
     const before = (entry?.metadata?.before || {}) as Record<string, unknown>;
     const now = new Date().toISOString();
-    if (entry && entry.status !== 'void') ledgerMark(t, txRef, { status: 'void', voidedReason: 'Disposal undone', voidedAt: now, updatedAt: now });
+    const voided = entry ? (await takeBackEntry(db, t, { ...input, workspace, kind: 'disposal', reason: 'Disposal undone' }, { ...entry, id: txRef.id } as never))().voided : true;
     t.update(assetRef, {
       status: before.status || 'active',
       accumulatedDepreciationCents: typeof before.accumulatedDepreciationCents === 'number' ? before.accumulatedDepreciationCents : asset.accumulatedDepreciationCents,
@@ -243,7 +244,7 @@ export async function undoDisposal(db: Firestore, input: Actor & { assetId: stri
     });
     await writeServerAuditLog({
       workspaceId: input.workspaceId, uid: input.uid, email: input.email, action: 'ASSET_DISPOSAL_UNDONE', entityType: 'assets', entityId: input.assetId,
-      details: { description: `Undid the disposal of ${String(asset.name || input.assetId)}; its entry is void`, transactionId: asset.disposalTransactionId },
+      details: { description: voided ? `Undid the disposal of ${String(asset.name || input.assetId)}; its entry is void` : `Undid the disposal of ${String(asset.name || input.assetId)}; an opposite entry was posted, as a finished bank statement has its entry`, transactionId: asset.disposalTransactionId },
     }, { db, tx: t });
     return { assetId: input.assetId };
   });

@@ -1,6 +1,7 @@
 import { workspaceIn } from '../db/oneSaving';
 import type { DocumentData, DocumentReference, Firestore, Transaction as Tx } from '../db/firestore';
-import { ledgerCreate, ledgerMark } from './ledgerDoor';
+import { ledgerCreate } from './ledgerDoor';
+import { takeBackEntry } from './takeBackEntry';
 import { FieldValue } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { lockMessage, postingLock, workspaceRole, worldValuesOfEntry, worldValuesOfPayload } from '../../lib/periodLock';
@@ -508,13 +509,14 @@ export async function undoPayRun(db: Firestore, input: Actor & { payRunId: strin
     }
     const lock = postingLock(String(run.date), workspace as never, input.uid, worldValuesOfEntry(txData as never, workspace as never));
     if (lock) throw new PayRunError(409, lockMessage(String(run.date), lock));
+    const takeBack = txData && await takeBackEntry(db, t, { ...input, workspace, kind: 'payRun', reason: 'Pay run undone' }, { ...txData, id: txRef.id } as never);
     const now = new Date().toISOString();
-    ledgerMark(t, txRef, { status: 'void', voidedReason: 'Pay run undone', voidedAt: now, updatedAt: now });
+    const { voided } = takeBack?.() ?? { voided: true };
     t.update(runRef, { status: 'undone', undoneAt: now });
     markTime(t, db, (run.employees || []) as PayRunEmployeeLine[], null);
     await writeServerAuditLog({
       workspaceId: input.workspaceId, uid: input.uid, email: input.email, action: 'PAY_RUN_UNDONE', entityType: 'payRuns', entityId: input.payRunId,
-      details: { description: `Undid the pay run of ${String(run.date)}; its entry is void`, transactionId: run.transactionId },
+      details: { description: voided ? `Undid the pay run of ${String(run.date)}; its entry is void` : `Undid the pay run of ${String(run.date)}; an opposite entry was posted, as a finished bank statement has its entry`, transactionId: run.transactionId },
     }, { db, tx: t });
     // what was undone goes back with the result, so a review can show the run and the entry it voids (FLO-15)
     return {
