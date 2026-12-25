@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T11:15:05.095Z",
+  "generatedAt": "2026-12-25T11:33:43.790Z",
   "issues": [
     {
       "number": 150,
@@ -3727,7 +3727,7 @@
         {
           "id": null,
           "checked": false,
-          "text": "(medium) Reports agree with each other. Balance sheet, profit and loss, cash flow, trial balance, open invoices and bills, the overview and the downloads show the same figure for the same thing, for any dates and filters."
+          "text": "(medium) Reports agree with each other. Balance sheet, profit and loss, cash flow, trial balance, open invoices and bills, the overview and the downloads show the same figure for the same thing, for any dates and filters. The reports with each other: done in #1696, #1752 and #1765. Left: the overview and the downloads (AI #7 does it next)."
         },
         {
           "id": null,
