@@ -4,7 +4,7 @@ import { RATES_KIND } from '../../lib/timeEntries';
 import { workspaceRole } from '../../lib/periodLock';
 import { cleanContacts, MAX_NOTES, parseTags, type ContactNote, type ContactPerson } from '../../lib/contacts';
 import { writeServerAuditLog } from './auditLogService';
-import { contactInPlace, detailsOfBoth, onOneList, REFERENCES, SCHEDULED, withContact, type PartySide, type Reference } from './contactReferences';
+import { contactInPlace, detailsOfBoth, meansAnother, onOneList, REFERENCES, SCHEDULED, type PartySide, type Reference } from './contactReferences';
 import { rowsNaming } from './namedRows';
 import { codeFrom, linkRowRef, portalWorldFrom } from './publicLinkCodes';
 
@@ -135,6 +135,9 @@ export async function mergeContacts(db: Firestore, input: MergeInput, outerTx?: 
       const snap = await t.get(db.collection(ref.collection).where('workspaceId', '==', input.workspaceId).where(ref.path.join('.'), '==', input.mergeId));
       for (const d of snap.docs) {
         const key = `${ref.collection}/${d.id}`;
+        // a supplier's payment, or a note on an invoice, may hold the same id
+        const holder = ref.path.length > 1 ? readPath(d.data(), ref.path.slice(0, -1)) : d.data();
+        if (meansAnother((holder ?? {}) as DocumentData, ref.path.at(-1)!, input.side)) continue;
         let next = withPath(updates.get(key)?.data || d.data(), ref.path, input.keepId);
         if (ref.name && next[ref.name] !== undefined) next = { ...next, [ref.name]: keepName };
         updates.set(key, { collection: ref.collection, id: d.id, data: next });
@@ -238,7 +241,7 @@ export async function mergeContacts(db: Firestore, input: MergeInput, outerTx?: 
         Object.assign(movedLink, { portalToken: null, portalTokenAt: dup.portalTokenAt || now, portalWorldId: worldId ?? null });
       }
     }
-    t.update(keepRef, { ...mergedPartyFields(keep, withContact(dup, input.mergeId, input.keepId), note), ...movedLink, updatedAt: now });
+    t.update(keepRef, { ...mergedPartyFields(keep, contactInPlace(dup, input.side, input.mergeId, { id: input.keepId, name: keepName }), note), ...movedLink, updatedAt: now });
     await writeServerAuditLog({
       workspaceId: input.workspaceId, uid: input.uid, email: input.email,
       action: `${input.side.toUpperCase()}_MERGED`, entityType: side.party, entityId: input.keepId,
