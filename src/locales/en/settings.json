@@ -577,6 +577,8 @@
   "emailSettings.billsOverWorkspaceCurrency": "Bills over, in the workspace currency",
   "emailSettings.billAboveCannotBePaid": "A bill above {amount} cannot be paid until an owner or an accountant approves it. Leave empty for the default {defaultAmount}.",
   "emailSettings.onlyOwnerChangesLimits": "Only the workspace owner changes these limits.",
+  "emailSettings.raisedClaimsWait": "An approved expense claim that goes up waits for a new approval",
+  "emailSettings.raisedClaimsWaitHint": "Off: an approved claim can be raised without asking again, up to the bill limit above.",
   "numberingSettings.hebrewHe": "עברית — Hebrew (he)",
   "taxProfilesSettings.advanceRate": "Advance income-tax rate (מקדמות)",
   "taxProfilesSettings.advanceRatePercent": "Advance income-tax rate (מקדמות %)",

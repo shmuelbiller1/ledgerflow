@@ -13,7 +13,7 @@ import {
 import type { EmailTemplateKey, EmailTemplates, TemplateLanguage } from '../../../lib/emailTemplates';
 import { normalizeReminderSettings } from '../../../lib/reminders';
 import { approvalLimitUnits, normalizeInvoiceApproval, normalizePoApproval, parseApprovalLimit } from '../../../lib/invoiceApproval';
-import { DEFAULT_BILL_LIMIT_CENTS } from '../../../lib/billApproval';
+import { DEFAULT_BILL_LIMIT_CENTS, raisedClaimsWait } from '../../../lib/billApproval';
 import { getCurrencyDivisor, parseAmountToCents } from '../../../lib/moneyFormat';
 import { formatCurrency } from '../../../lib/utils';
 import { settingsWords } from '../../../locales/areas/settings';
@@ -97,6 +97,7 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
   // N-11: the bill limit's *stored* value (0 = none stored): an empty box means the default,
   // so a save that never touched bills does not write a billThresholdCents that was not there.
   const [billLimitText, setBillLimitText] = useState(() => billLimitUnits(storedBillCents(workspace?.invoiceApproval), workspace?.currency));
+  const [claimsWait, setClaimsWait] = useState(() => raisedClaimsWait(workspace?.invoiceApproval));
   const [daysText, setDaysText] = useState(() => normalizeReminderSettings(workspace?.reminderSettings).daysAfterDue.join(', '));
   const [saving, setSaving] = useState(false);
   const busy = useRef(false);
@@ -124,7 +125,8 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
     limitText !== approvalLimitUnits(savedApproval.thresholdCents, workspace?.currency) ||
     poApproval.enabled !== savedPoApproval.enabled ||
     poLimitText !== approvalLimitUnits(savedPoApproval.thresholdCents, workspace?.currency) ||
-    billLimitText !== billLimitUnits(savedBillCents, workspace?.currency)
+    billLimitText !== billLimitUnits(savedBillCents, workspace?.currency) ||
+    claimsWait !== raisedClaimsWait(workspace?.invoiceApproval)
   );
 
   useEffect(() => (hasUnsavedEmailEdits ? registerUnsavedWorkGuard(() => true) : undefined), [hasUnsavedEmailEdits]);
@@ -201,6 +203,8 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
       poEnabled: poNext.enabled,
       poThresholdCents: poNext.thresholdCents });
     if (includeBill) settings.billThresholdCents = billTyped;
+    // said either way once it was ever chosen: a save that leaves it out keeps what is stored
+    if (claimsWait || raisedClaimsWait(workspace?.invoiceApproval)) settings.raisedClaimsWait = claimsWait;
     setApproval(settings);
     setLimitText(approvalLimitUnits(settings.thresholdCents, workspace?.currency));
     setPoApproval(poNext);
@@ -390,6 +394,11 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
                 return t('emailSettings.billAboveCannotBePaid', { amount, defaultAmount: formatCurrency(DEFAULT_BILL_LIMIT_CENTS, workspace?.currency) });
               })()}
             </p>
+            <label htmlFor={`${formId}-raised-claims`} className="flex min-h-11 items-center gap-2 text-sm text-[var(--text)]">
+              <input id={`${formId}-raised-claims`} type="checkbox" disabled={!canEdit} checked={claimsWait} onChange={e => setClaimsWait(e.target.checked)} />
+              {t('emailSettings.raisedClaimsWait')}
+            </label>
+            <p className="text-xs text-[var(--muted)]">{t('emailSettings.raisedClaimsWaitHint')}</p>
             {!canEdit && <p className="text-xs text-[var(--muted)]">{t('emailSettings.onlyOwnerChangesLimits')}</p>}
           </div>
 

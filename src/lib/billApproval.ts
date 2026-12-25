@@ -33,13 +33,23 @@ export function billLimitCents(invoiceApproval: unknown): number {
   return Number.isFinite(cents) && cents > 0 ? Math.round(cents) : DEFAULT_BILL_LIMIT_CENTS;
 }
 
+/** The owner's choice (Settings, off unless they turn it on): an approved expense claim that goes up waits for a new approval. */
+export const raisedClaimsWait = (invoiceApproval: unknown): boolean =>
+  Boolean(invoiceApproval) && typeof invoiceApproval === 'object' && (invoiceApproval as { raisedClaimsWait?: unknown }).raisedClaimsWait === true;
+
+/** The amount above which this bill needs a decision: none is free for a claim that was approved before, where the owner chose that. */
+export function billLimitFor(bill: { metadata?: unknown } | null | undefined, invoiceApproval: unknown): number {
+  const claim = (bill?.metadata as { expenseClaim?: { state?: unknown } } | null | undefined)?.expenseClaim;
+  return claim?.state === 'approved' && raisedClaimsWait(invoiceApproval) ? 0 : billLimitCents(invoiceApproval);
+}
+
 /**
  * P-3: a bill held for approval — saved as 'pending' and over the workspace's limit in book currency (the
  * same test the server applies in billApprovalGuard). Exactly at the limit is not held. Used by the screens
  * to show and filter held bills; it decides nothing: the server still refuses a payment against one.
  */
-export function billHeldForApproval(bill: { status?: unknown; amountCents?: unknown; splits?: unknown; exchangeRate?: unknown; currency?: unknown }, bookCurrency: string, invoiceApproval: unknown): boolean {
-  return bill.status === 'pending' && billBookCents(bill, bookCurrency) > billLimitCents(invoiceApproval);
+export function billHeldForApproval(bill: { status?: unknown; amountCents?: unknown; splits?: unknown; exchangeRate?: unknown; currency?: unknown; metadata?: unknown }, bookCurrency: string, invoiceApproval: unknown): boolean {
+  return bill.status === 'pending' && billBookCents(bill, bookCurrency) > billLimitFor(bill, invoiceApproval);
 }
 
 /** The bill's total in the book's currency, at the rate the bill carries. */
