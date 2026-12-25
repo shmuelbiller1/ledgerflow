@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
 import { convertMinorUnits, minorUnitRate } from '../lib/currencyMinorUnits';
+import { lineAmount } from '../lib/txFilters';
 import { startCompanies, type Companies, type Company, type Row } from './helpers/companyJourney';
 
 const DAY = '2026-03-02';
@@ -57,6 +58,17 @@ describe('an amount on exactly half a cent', { skip: !process.env.LF_TEST_DATABA
     assert.deepEqual(await copied(of('half')), [6, -6]);
     // 0.11 against twice 0.055: 0.06 and 0.06 are a cent more, which the largest line takes
     assert.deepEqual(await copied(of('halves')), [12, -6, -6]);
+  });
+
+  test('a rate saved as text is no rate: the program and the copy both leave the amount as it is', async () => {
+    const amounts = async (rate: unknown, lineRate?: unknown) => {
+      const entry = { id: 't', workspaceId: c.id, date: DAY, currency: 'EUR', exchangeRate: rate, status: 'draft', lines: [5, -5].map(amountCents => ({ accountId: 'a', amountCents, ...(lineRate === undefined ? {} : { exchangeRate: lineRate }) })) };
+      const { rows } = await app.db.pool.query('select base_amount_cents::int as cents from public.lf_extract_transaction_lines_in($1, $2, $3::jsonb, $4) order by line_idx', ['t', c.id, JSON.stringify(entry), 'USD']);
+      return { database: rows.map((r: Row) => r.cents), program: entry.lines.map(line => lineAmount(line as never, entry as never, 'USD')) };
+    };
+    // 0.05 at 3.7 is 0.185
+    assert.deepEqual(await amounts(3.7), { database: [19, -19], program: [19, -19] });
+    assert.deepEqual(await amounts('3.7'), { database: [5, -5], program: [5, -5] });
   });
 
   test('the program and the database convert the same, half cents and large amounts among them', async () => {
