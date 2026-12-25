@@ -1,6 +1,7 @@
 import type { Invoice, Bill, Payment, CreditNote, VendorCredit, Customer, Vendor } from "../../types";
 import { getDateInTimezoneISO, getLocalDateISO } from "../../lib/calendarDate";
 import { convertMinorUnits } from "../../lib/currencyMinorUnits";
+import { calculateAmountDue } from "../../lib/documentMath";
 import { creditsTaken, paymentCounted, paymentsTaken, type PartySettlements } from "../../lib/partySettlements";
 
 /** Invoice statuses treated as issued for customer balance and party statement reporting. */
@@ -33,6 +34,20 @@ export function toBaseCents(
   const base = requireBaseCurrency(baseCurrency);
   const from = String(fromCurrency || base).trim().toUpperCase();
   return convertMinorUnits(amountCents, rate, from, base);
+}
+
+/**
+ * What is open on a document, in the books' currency, as the books hold it: a payment takes its converted part off the
+ * converted total, so the rest is the total less the settled part and not the rest converted by itself (a cent apart).
+ * `openCents` is the open amount in the document's own currency, when it is another than today's.
+ */
+export function openBaseCents(
+  doc: { amountCents?: number; amountPaidCents?: number; depositCents?: number; exchangeRate?: number; currency?: string | null },
+  baseCurrency: string | null | undefined,
+  openCents = calculateAmountDue(doc),
+): number {
+  const total = doc.amountCents || 0;
+  return toBaseCents(total, doc.exchangeRate, doc.currency, baseCurrency) - toBaseCents(total - openCents, doc.exchangeRate, doc.currency, baseCurrency);
 }
 
 export interface CustomerBalanceSummaryRow {

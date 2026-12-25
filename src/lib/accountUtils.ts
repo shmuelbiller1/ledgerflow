@@ -132,6 +132,9 @@ export function openingDebitCents(account: { type?: string; openingBalanceCents?
   return isDebitNatureType(account.type) ? opening : -opening;
 }
 
+/** Whether an account holds money: the one rule for how much cash there is, on the overview and wherever cash is added up. */
+export const holdsMoney = (account: ChartAccount | undefined | null): boolean => resolveAccountRole(account) === 'cash';
+
 /** The sales tax payable account postings use when Settings → Defaults names none (also that page's `automatic`). */
 export const automaticTaxPayable = (accounts: ChartAccount[]): ChartAccount | undefined =>
   accounts.find(a => a.type === 'liability' && ((a.name || '').toLowerCase().includes('tax') || a.category === 'Taxes'));

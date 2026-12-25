@@ -99,15 +99,15 @@ export function customerListExport(
   };
 }
 
-/** Vendors list: Vendor Name(0) Category(1) Email(2) Phone(3) Outstanding balance(4) [Actions(5)]. */
-export function vendorListExport(homeCurrency: string, label?: string): ListExportConfig<Vendor> {
+/** The balance is the one the list shows (`useVendorBalances`), not the one stored on the vendor. Vendors list: Vendor Name(0) Category(1) Email(2) Phone(3) Outstanding balance(4) [Actions(5)]. */
+export function vendorListExport(balances: Readonly<Record<string, number>>, homeCurrency: string, label?: string): ListExportConfig<Vendor> {
   const money = csvMoneyForBook(homeCurrency);
   return {
     filename: 'vendors.csv',
     label,
     headers: ['Vendor', 'Category', 'Email', 'Phone', 'Outstanding Balance', 'Currency'],
     columns: [0, 1, 2, 3, 4, 4],
-    mapRow: v => [v.name, v.category || 'Standard', v.email || '', v.phone || '', money(v.balanceCents || 0), homeCurrency],
+    mapRow: v => [v.name, v.category || 'Standard', v.email || '', v.phone || '', money(balances[v.id] ?? 0), homeCurrency],
   };
 }
 
