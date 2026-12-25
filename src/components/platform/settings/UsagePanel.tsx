@@ -7,6 +7,7 @@ import { formatCurrency } from '../../../lib/utils';
 import { BRAND_NAME } from '../../../config/brand';
 import { runCommand } from '../../../lib/runCommand';
 import { percentWidthStyle } from '../../../lib/percentBar';
+import { DEFAULT_AI_MARKUP } from '../../../lib/aiCredits';
 import RecentAssistantTurns from './RecentAssistantTurns';
 import { settingsAccessWords } from '../../../locales/areas/settings-access';
 import { useArea } from '../../../locales/useArea';
@@ -44,8 +45,8 @@ interface Usage {
   seats: Meter;
   storageMb: Meter;
   /** SBX-2 Part 7: this month's assistant answers that used an AI model, and their cost. */
-  assistant?: { month: string; turns: number; modelTurns: number; costCents: number; unpricedTurns?: number; limits: { modelTurns: number | null; costCents: number } | null;
-    credits?: { included: number; granted: number; used: number; left: number; resetsOn: string; unlimited: boolean } };
+  assistant?: { month: string; turns: number; modelTurns: number; costCents: number; providerCostCents?: number; unpricedTurns?: number; limits: { modelTurns: number | null; costCents: number } | null;
+    credits?: { included: number; granted: number; used: number; left: number; resetsOn: string; unlimited: boolean; markup?: number } };
 }
 
 /** Near a limit from 80% on, so it is seen before anything is refused. */
@@ -96,7 +97,8 @@ function isUsage(value: unknown): value is Usage {
   }
   if (u.assistant !== undefined) {
     if (!u.assistant || typeof u.assistant !== 'object') return false;
-    const a = u.assistant as { modelTurns?: unknown; costCents?: unknown; unpricedTurns?: unknown; limits?: { modelTurns?: unknown; costCents?: unknown } | null };
+    const a = u.assistant as { modelTurns?: unknown; costCents?: unknown; providerCostCents?: unknown; unpricedTurns?: unknown; limits?: { modelTurns?: unknown; costCents?: unknown } | null };
+    if (a.providerCostCents !== undefined && !(number(a.providerCostCents) && (a.providerCostCents as number) >= 0)) return false;
     if (a.unpricedTurns !== undefined && !(Number.isSafeInteger(a.unpricedTurns) && (a.unpricedTurns as number) >= 0)) return false;
     if (!number(a.modelTurns) || !number(a.costCents) || !(a.limits === null || (!!a.limits && (a.limits.modelTurns === null || number(a.limits.modelTurns)) && number(a.limits.costCents)))) return false;
   }
@@ -133,6 +135,10 @@ export default function UsagePanel() {
   if (!current?.usage) return <section aria-label={t('usagePanel.usage')}><p role="status">{t('usagePanel.loadingUsage')}</p></section>;
   const usage = current.usage;
   const planSourceLabel = usage.planSource && planSourceText(usage.planSource);
+  const aiCost = usage.assistant && typeof usage.assistant.providerCostCents === 'number' && usage.assistant.credits && typeof usage.assistant.credits.used === 'number'
+    ? { providerCostCents: usage.assistant.providerCostCents, chargedCredits: usage.assistant.credits.used, markup: usage.assistant.credits.markup ?? DEFAULT_AI_MARKUP }
+    : null;
+  const formatCents = (n: number) => Number(n.toFixed(4)).toLocaleString(screenLocale(), { maximumFractionDigits: 4 });
 
   const rows: UsageMeterRow[] = [];
 
@@ -215,6 +221,11 @@ export default function UsagePanel() {
           {usage.assistant?.limits && <MeterRows rows={rows.filter(row => row.assistant)} />}
         </div>
       ) : <MeterRows rows={rows} />}
+      {aiCost && <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 text-xs space-y-1" aria-label={t('usagePanel.aiCostAndCredits')}>
+        <p className="flex justify-between gap-2"><span>{t('usagePanel.providerCostMonth')}</span><span className="font-mono">{t('usagePanel.usdCentsAmount', { n: formatCents(aiCost.providerCostCents) })}</span></p>
+        <p className="flex justify-between gap-2"><span>{t('usagePanel.chargedCreditsMonth')}</span><span className="font-mono">{t('usagePanel.credits', { n: Math.round(aiCost.chargedCredits).toLocaleString(screenLocale()) })}</span></p>
+        <p role="note" className="text-[var(--muted)]">{t('usagePanel.failedCallsCoveredByMarkup', { markup: Math.round(aiCost.markup * 100) })}</p>
+      </div>}
       <RecentAssistantTurns />
     </section>
   );
