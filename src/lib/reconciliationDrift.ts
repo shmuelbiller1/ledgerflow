@@ -7,6 +7,7 @@
  * added, changed, voided or deleted, and owners and accountants are told.
  */
 import type { ChartAccount, Transaction } from '../types';
+import { statementBefore } from './bankAgreement';
 import { balancesAsOf } from './closingSnapshot';
 
 export interface ReconciliationRecord {
@@ -15,6 +16,7 @@ export interface ReconciliationRecord {
   accountName?: string;
   statementDate?: string;
   statementBalanceCents?: number;
+  completedAt?: string;
 }
 
 export interface Drift {
@@ -32,7 +34,7 @@ export function latestReconciliations(reconciliations: ReconciliationRecord[], a
     const account = accounts.find(a => a.id === rec.accountId) || accounts.find(a => !rec.accountId && a.name === rec.accountName);
     if (!account || !rec.statementDate || typeof rec.statementBalanceCents !== 'number') continue;
     const seen = latest.get(account.id);
-    if (!seen || String(rec.statementDate) > String(seen.rec.statementDate)) latest.set(account.id, { rec, account });
+    if (!seen || statementBefore([seen.rec, rec], '9999') === rec) latest.set(account.id, { rec, account });
   }
   return [...latest.values()];
 }

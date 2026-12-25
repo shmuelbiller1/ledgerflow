@@ -1,0 +1,37 @@
+import type { Firestore } from '../db/firestore';
+import { WORKSPACE_PURGE_ORDER } from '../../constants/collections';
+
+/**
+ * The rows of a workspace that name a record by its id, wherever in them it stands. Merging two accounts or two contacts
+ * looks here, so a table or a field added later is not left pointing at a record that is gone.
+ */
+
+/** History and messages: what happened is kept as it was. */
+// Tables a merge never touches. Two reasons to be here: the row names no account and no contact that has to follow (a member,
+// an invite, a webhook, or a link the merge moves by itself), or the table is server-only and has no sandbox overlay, so a draft
+// preview must not read it at all — the FLO-Q tables (quality records, the access log, grants) are the second kind: a draft has
+// no business reading them.
+const LEFT_AS_THEY_WERE = new Set(['periods', 'notifications', 'emailEvents', 'errorLogs', 'presence', 'deepAuditJobs', 'clientQueries',
+  'idempotencyKeys', 'billingLedgerTraces', 'invites', 'members', 'apiKeys', 'supportTickets', 'supportMessages', 'workspaceShards', 'taxReturns',
+  'outboxEvents', 'webhookSubscriptions', 'webhookDeliveries',
+  'integrationConnections', 'externalEntityLinks', 'integrationSyncRuns', 'syncExceptions', 'integrationInboxEvents', 'extensionRecords', 'estimateSignLinks', 'publicLinkCodes',
+  'floExecutions', 'floFeedback', 'floOpportunities', 'floAccessLog', 'floEmergencyAccess', 'floProposalOutcomes', 'floPreferences',
+  // Section D private queue and run progress: server-only, no sandbox overlay, never read by a preview.
+  'backgroundJobs', 'agentRuns']);
+const TABLES = WORKSPACE_PURGE_ORDER.filter(t => !LEFT_AS_THEY_WERE.has(t));
+
+/** The rows (by table) whose stored data mentions the id as a whole word of its own; the caller checks each one again. */
+export async function rowsNaming(db: Firestore, workspaceId: string, recordId: string): Promise<Array<{ table: string; id: string }>> {
+  const found: Array<{ table: string; id: string }> = [];
+  const needle = JSON.stringify(recordId);
+  // a table whose migration is not applied yet is skipped (it has no rows to change)
+  const existing = await db.tables();
+  for (const table of TABLES.filter(name => existing.has(name))) {
+    const rows = await db.readRows<{ id: string }>(
+      `select id from ${db.tableSource(table)} where workspace_id = $1 and position($2 in data::text) > 0`,
+      [workspaceId, needle],
+    );
+    for (const r of rows) found.push({ table, id: String(r.id) });
+  }
+  return found;
+}

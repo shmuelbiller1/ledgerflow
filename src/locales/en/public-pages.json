@@ -91,6 +91,8 @@
   "publicEstimatePage.validUntil": "For {customerName} · {date} · valid until {date2}",
   "publicEstimatePage.yourFullName": "Your full name",
   "publicInvoicePage.amountDue": "Amount due {amount} by {date}",
+  "publicInvoicePage.heldBack": "Of this, {amount} is held back until the work is done",
+  "publicInvoicePage.heldBackUntil": "Of this, {amount} is held back and due on {date}",
   "publicInvoicePage.bankTransferAch": "Bank transfer (ACH)",
   "publicInvoicePage.billed": "Billed To",
   "publicInvoicePage.depositReceived": "Deposit received: −{amount}",

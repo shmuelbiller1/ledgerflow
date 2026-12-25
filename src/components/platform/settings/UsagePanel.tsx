@@ -47,6 +47,8 @@ interface Usage {
   /** SBX-2 Part 7: this month's assistant answers that used an AI model, and their cost. */
   assistant?: { month: string; turns: number; modelTurns: number; costCents: number; providerCostCents?: number; unpricedTurns?: number; limits: { modelTurns: number | null; costCents: number } | null;
     credits?: { included: number; granted: number; used: number; left: number; resetsOn: string; unlimited: boolean; markup?: number } };
+  /** D14: outside apps today, apart from the assistant's own cost */
+  connectedApps?: { apps: number; requests: number; proposals: number };
 }
 
 /** Near a limit from 80% on, so it is seen before anything is refused. */
@@ -101,6 +103,10 @@ function isUsage(value: unknown): value is Usage {
     if (a.providerCostCents !== undefined && !(number(a.providerCostCents) && (a.providerCostCents as number) >= 0)) return false;
     if (a.unpricedTurns !== undefined && !(Number.isSafeInteger(a.unpricedTurns) && (a.unpricedTurns as number) >= 0)) return false;
     if (!number(a.modelTurns) || !number(a.costCents) || !(a.limits === null || (!!a.limits && (a.limits.modelTurns === null || number(a.limits.modelTurns)) && number(a.limits.costCents)))) return false;
+  }
+  if (u.connectedApps !== undefined) {
+    const apps = u.connectedApps as { apps?: unknown; requests?: unknown; proposals?: unknown } | null;
+    if (!apps || !number(apps.apps) || !number(apps.requests) || !number(apps.proposals)) return false;
   }
   return true;
 }
@@ -226,6 +232,9 @@ export default function UsagePanel() {
         <p className="flex justify-between gap-2"><span>{t('usagePanel.chargedCreditsMonth')}</span><span className="font-mono">{t('usagePanel.credits', { n: Math.round(aiMonth.chargedCredits).toLocaleString(screenLocale()) })}</span></p>
         <p role="note" className="text-[var(--muted)]">{t('usagePanel.failedCallsCoveredByMarkup', { markup: Math.round(aiMonth.markup * 100) })}</p>
       </div>}
+      {(usage.connectedApps?.apps ?? 0) > 0 && <p className="text-xs text-[var(--muted)]" role="note">
+        {t('usagePanel.connectedAppsToday', { apps: usage.connectedApps!.apps.toLocaleString(screenLocale()), requests: usage.connectedApps!.requests.toLocaleString(screenLocale()), proposals: usage.connectedApps!.proposals.toLocaleString(screenLocale()) })}
+      </p>}
       <RecentAssistantTurns />
     </section>
   );

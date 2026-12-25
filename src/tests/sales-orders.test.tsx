@@ -181,7 +181,7 @@ describe('On the estimates screen', () => {
     const calls = stubServer();
     render(<EstimatesView />);
     assert.ok(screen.getByText('quote'));
-    fireEvent.click(screen.getByRole('button', { name: 'Make estimate EST-12 an order' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Make it an order: estimate EST-12' }));
     fireEvent.change(screen.getByLabelText(/Customer's reference/), { target: { value: 'PO-77' } });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Make it an order' })); });
     await waitFor(() => assert.ok(written(calls, 'estimates').some(d => d.orderedAt)));
@@ -364,12 +364,12 @@ describe('On the estimates screen', () => {
     stubServer();
     const view = render(<EstimatesView />);
     assert.equal(screen.queryByRole('button', { name: /^Invoice order/ }), null);
-    assert.equal(screen.queryByRole('button', { name: /^Make estimate/ }), null);
+    assert.equal(screen.queryByRole('button', { name: /^Make it an order/ }), null);
     view.unmount();
     setComponentWorkspace('accountant');
     const calls = stubServer();
     render(<EstimatesView />);
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Mark estimate EST-13 declined' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Mark as declined: estimate EST-13' })); });
     await waitFor(() => assert.ok(written(calls, 'estimates').some(d => d.status === 'declined')));
     fireEvent.click(screen.getByRole('button', { name: 'Quotes (1)' }));
     assert.doesNotMatch(document.body.textContent || '', /#EST-12/);

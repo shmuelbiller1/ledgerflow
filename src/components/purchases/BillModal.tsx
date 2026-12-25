@@ -5,6 +5,7 @@ import { currencyDefaultText } from '../../locales/areas/currency-default';
 import { useArea } from '../../locales/useArea';
 import { addCalendarDays, documentDefaultsOf, usualDueDaysForVendor, vendorHistoryDefaults } from '../../lib/documentDefaults';
 import { ReceiptEmailInboxLauncher } from './ReceiptEmailInboxLauncher';
+import AddPartyInline from '../common/AddPartyInline';
 import DocumentMoreOptions from '../common/DocumentMoreOptions';
 import { hasBillOptions } from '../../lib/documentOptions';
 import { useDialog } from '../../hooks/useDialog';
@@ -474,6 +475,9 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
                 <option value="">{t('billModal.selectVendor')}</option>
                 {safeVendors.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
               </select>{fieldError('bill-vendor')}
+              {!editingExisting && <AddPartyInline collection="vendors" label={t('billModal.newVendorName')} placeholder={t('billModal.notListTypeName')}
+                added={name => t('purchases.vendorAdded', { name })} several={name => t('billModal.severalVendorsCalled', { name })}
+                onPick={party => { setBill(prev => ({ ...prev, vendorId: party.id, vendorName: party.name })); setDirty(true); }} />}
             </div>
             <div className="space-y-2">
               <label htmlFor="bill-date" className="micro-label">{t('billModal.billDate')}</label>

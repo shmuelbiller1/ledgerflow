@@ -492,5 +492,9 @@
   "purchaseOrdersView.vendorChanged": "הספק שונה",
   "purchases.billNamed": "חשבון ספק {number} מ־{vendorName} ({amount})",
   "purchases.billUnnumbered": "חשבון ספק מ־{vendorName} ({amount})",
-  "purchases.thisVendor": "הספק הזה"
+  "purchases.thisVendor": "הספק הזה",
+  "billModal.newVendorName": "שם ספק חדש",
+  "billModal.notListTypeName": "לא ברשימה? הקלידו שם והקישו Enter",
+  "billModal.severalVendorsCalled": "יש יותר מספק אחד בשם \"{name}\". בחרו את הספק מהרשימה.",
+  "billRecordPage.approvalNotice.notApprovedYet": "טרם אושר. אשרו את החשבון כדי לשלם אותו."
 }

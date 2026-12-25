@@ -120,7 +120,12 @@ export async function postBillLedger(
   // BM-04: minor units of the document's currency → minor units of the books' (¥ has none, KWD three)
   const rate = documentMinorRate(billData, workspaceId, context);
   const amount = roundConverted(rawAmount * rate);
-  if (amount <= 0) { if (entityMutation) { await postTxsServerApi([], workspaceId, entityMutation, context); } return; }
+  if (amount <= 0) {
+    // corrected down to nothing: what stood in the books for it is taken back, as for a void
+    if (billData.prepaidSchedule?.id) throw new Error('This bill is spread over months: undo the spread first (Purchases → Undo spread)');
+    if (txsToPost.length > 0 || entityMutation) await postTxsServerApi(txsToPost, workspaceId, entityMutation, context);
+    return;
+  }
 
   const billNum = billData.number || billId;
   const vendor = billData.vendorName || 'Vendor';

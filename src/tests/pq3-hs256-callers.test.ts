@@ -96,7 +96,6 @@ const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
   'src/tests/aup10-14-api-reads.test.ts',
   'src/tests/aup19-audit-log-ids.test.ts',
   'src/tests/auth-sessions-945.test.ts',
-  'src/tests/automation-stop-postgres.test.ts',
   'src/tests/b6-receipt-follow-up.test.ts',
   'src/tests/b7-customer-effective-policy.test.tsx',
   // #1392: the same harness, for who may edit budgets on real PostgreSQL
@@ -109,6 +108,8 @@ const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
   'src/tests/d1-admin-grant-api-matrix.test.ts',
   // #1470 E18: owner control of Flo’s recording switch boots liveApiServer/signTestJwt
   'src/tests/flo-recording-setting-postgres.test.ts',
+  // #1470 H06: the shared stop-story helper mints the person JWTs for both stop suites
+  'src/tests/helpers/automationStopStory.ts',
   'src/tests/helpers/sec13RouteMatrix.ts',
   'src/tests/i1335-admin-closing-checks.test.ts',
   'src/tests/member-sign-in-facts-945.test.ts',

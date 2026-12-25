@@ -107,8 +107,8 @@ An outside reader went through the whole app. Only what is true in the code and 
 - [x] OR-8 (Medium) · fixed in #1736 (a59fb66c0) · One answer about what the person decided · A draft's outcome (accepted/changed/rejected) is not one consistent next-step answer back to the agent across commands and partner routes. From `docs/design/STRUCTURE.md` §4 (AI #21, 25 Dec).
 - [x] OR-9 (Medium) · An outside agent can report a problem or a missing feature · Flo's users and people in the app can (`support.ticket`, `FeedbackWidget.tsx`); a connected agent has no way, so what it finds is lost. It becomes an ordinary support ticket, marked with the app's name. PLAN §23 step 1. **Fixed in #1725 (88d97ccb5).**
 - [x] OR-10 (Medium) · fixed in #1736 (a59fb66c0) · An outside agent sees the shape of the books at once · Companies, labels, currencies and what each report can be cut by, in the first answer it reads; and that posted entries are `transactions`, not `journalEntries`. PLAN §23 step 2.
-- [ ] OR-11 (Low) · One saved view for every screen · One checked form for which parts, labels, periods and comparisons belong together, for a person or for the whole set of books. After the open bugs. PLAN §23 step 3.
-- [ ] OR-12 (Low) · Flo and outside agents may propose a saved view · The person sees it first and keeps it or not; an agent can never change what is recorded this way. After OR-11. PLAN §23 step 4.
+- [x] OR-11 (Low) · fixed in #1802 (625008444) · One saved view for every screen · One checked form for which parts, labels, periods and comparisons belong together, for a person or for the whole set of books. After the open bugs. PLAN §23 step 3.
+- [x] OR-12 (Low) · fixed in #1802 (625008444) · Flo and outside agents may propose a saved view · The person sees it first and keeps it or not; an agent can never change what is recorded this way. After OR-11. PLAN §23 step 4.
 
 **What a smaller model may take by itself:** the small findings in #1620, one at a time; rows of `docs/OPEN.md` that only need checking against the code; Hebrew texts; help pages; the EASY items of #1333, one screen at a time. **What it should not merge without a strong model's review:** anything that posts entries or converts money, tax rules, migrations, who may see or do something, billing and quotas.
 
@@ -285,7 +285,7 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 
 # SECTION V — PROJECTS & TIME
 
-- [ ] V-08 WIP / POC
+- [x] V-08 WIP / POC — fixed in #1819 (a74976023): report "Work in progress by project"
 
 # SECTION W — INVENTORY DEPTH
 
@@ -422,9 +422,9 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 - [P] BI-02 Grant tracking — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer
 - [P] BI-03 SOA / SOFP — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer
 - [P] BI-04 Form 990 — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer
-- [ ] BI-05 Job costing
+- [x] BI-05 Job costing — fixed in #1819 (a74976023): project profit read from the chart of accounts, with budget and earned value in "Work in progress by project"
 - [P] BI-06 AIA G702/G703 — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer
-- [ ] BI-07 Retainage release
+- [x] BI-07 Retainage release — fixed in #1819 (a74976023): the held-back part has its own due day; list "Held back by customers"
 - [P] BI-08 Certified payroll — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer
 - [P] BI-09 IOLTA trust accounts — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer
 - [P] BI-10 Three-way trust reconciliation — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer
@@ -492,13 +492,13 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 - [ ] CE-03 Securities + prices
 - [ ] CE-04 Trades with cost basis
 - [ ] CE-05 Market data importer
-- [ ] CE-06 Rejected-transfer detection
+- [x] CE-06 Rejected-transfer detection — fixed in #1823 (6ac0e93ba): "Returned by the bank" on a payment and on the bank page
 - [P] CE-07 Impersonation session — 22 Dec check (AI #1): parked, same item as P-04
 - [ ] CE-08 Invite codes
 - [~] CE-09 Competitor import — **10 Oct (Claude)**: the customer, vendor, item and chart of accounts imports now map Xero's and Wave's own exports by themselves (Xero's ContactName, EmailAddress, ItemCode, SalesUnitPrice…; Wave's and Xero's account types such as "Expected Payments from Customers", "Customer Prepayments", "Sales Taxes", "Business Owner Contribution", "Prepayment", "Depreciation"), as they already did QuickBooks' (`src/lib/recordImport.ts`; tests `record-import.test.ts`). **Open:** importing their invoices, bills and opening balances.
 - [ ] CE-10 Mobile device registration
 - [ ] CF-02 Activity under project
-- [ ] CF-03 Rate hierarchy
+- [x] CF-03 Rate hierarchy — built before (V-04), checked by AI #1 on 25 Dec: `rateFor` in `src/lib/timeEntries.ts` takes the rate of the entry, then project, customer, person
 - [ ] CF-04 Working time / capacity
 - [x] CF-05 Per-user bookmarks — 22 Dec check (AI #1): built: sidebar bookmarks per person and workspace, kept in that browser (f046fd74, 12 Oct)
 - [~] CF-08 Meta fields on any entity — **14 Oct (AI #3)**: A-36 keeps notes as meta fields on eight record kinds and A-37 defines custom fields (text/number/date/choice) on customers, vendors and items with their values in each record's metadata; “any entity” beyond those kinds waits on the reserved document forms.
@@ -512,7 +512,7 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 - [ ] CG-11 Sales channel
 - [x] CG-12 Stock location — 22 Dec check (AI #1): built as W-01: stock per location and moves between locations (7ba94d7c, 7 Oct)
 - [P] CG-13 Workflow engine — 22 Dec check (AI #1): parked, agreed not to build (FOR_YOU, 22 Oct)
-- [ ] CG-14 Locking module
+- [x] CG-14 Locking module — 25 Dec check (AI #1): built before: months are closed, reopened, some of its days unlocked with a reason and locked again (`src/server/commands/periods.ts`), and every posting asks `src/lib/periodLock.ts`
 - [ ] CG-15 Translation module — *(corrected 21 Dec, AI #1)* not done: ~70 % of Hebrew text is still written inside 1,429 source files and only `en`/`he` are possible. Owner's plan (21 Dec): one table, one column per language — [`docs/design/I18N-ONE-TABLE.md`](design/I18N-ONE-TABLE.md); work items I18N-1…I18N-9 in `docs/coordination/AI-3.md` and `AI-17.md`.
 
 # SECTION DA — CONNECTED WORKFLOWS (owner's roadmap, 7 Oct; `docs/ROADMAP.md`)

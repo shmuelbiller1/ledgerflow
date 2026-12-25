@@ -1,10 +1,11 @@
 import { workspaceIn } from '../db/oneSaving';
 import { isWorkspaceMemberData, type Firestore, type Transaction as FirestoreTransaction } from '../db/firestore';
 import { workspaceRole } from '../../lib/periodLock';
-import { RATES_KIND, ratesProblem, TIME_KIND, timeProblem, type TimeEntry, type TimeInput, type TimeRates, type TimeStatus } from '../../lib/timeEntries';
+import { MAX_TIME_PER_INVOICE, RATES_KIND, ratesProblem, ratesUsedBy, TIME_KIND, timeProblem, type TimeEntry, type TimeInput, type TimeRates, type TimeStatus } from '../../lib/timeEntries';
 import { currentEntryOrigin } from '../utils/entryOriginContext';
 import { writeServerAuditLog } from './auditLogService';
 import { mergeSavedList } from './savedListMerge';
+import { billsThisLong } from './timeBilling';
 import { notify } from './notificationService';
 
 /**
@@ -39,9 +40,16 @@ export async function listTime(db: Firestore, input: Actor) {
   const { role } = await roleOf(db, input);
   const all = APPROVERS.includes(role);
   const rows = await db.readRows<{ id: string; data: Omit<TimeEntry, 'id'> }>(
-    `select id, data from ${db.tableSource('documents')} where workspace_id = $1 and data->>'kind' = $2 ${all ? '' : `and data->>'person' = $3`} order by data->>'date' desc limit 5000`,
+    // the newest, and however old it is what somebody still has to approve or bill
+    `select id, data from (
+       select id, data, row_number() over (order by data->>'date' desc, id) as nth from ${db.tableSource('documents')}
+       where workspace_id = $1 and data->>'kind' = $2 ${all ? '' : `and data->>'person' = $3`}) as time
+     where nth <= 5000 or data->>'status' = 'submitted' or (data->>'status' = 'approved' and data->>'billable' = 'true')
+     order by nth`,
     all ? [input.workspaceId, TIME_KIND] : [input.workspaceId, TIME_KIND, input.uid]);
-  const rates = all ? ((await ratesRef(db, input.workspaceId).get()).data()?.rates as TimeRates | undefined) || {} : undefined;
+  // a bookkeeper bills their own time, so they are told the rates of that time and no others: without them it would be billed at nothing
+  const kept = BILLERS.includes(role) ? ((await ratesRef(db, input.workspaceId).get()).data()?.rates as TimeRates | undefined) || {} : undefined;
+  const rates = kept && !all ? ratesUsedBy(rows.map(r => r.data).filter(e => e.billable), kept) : kept;
   return { entries: rows.map(r => ({ ...r.data, id: r.id })), ...(rates ? { rates } : {}), canApprove: all };
 }
 
@@ -147,7 +155,7 @@ export async function moveTime(db: Firestore, input: Actor & { entryIds: string[
 export async function markInvoiced(db: Firestore, input: Actor & { entryIds: unknown; invoiceId: unknown }) {
   const { role } = await roleOf(db, input);
   if (!BILLERS.includes(role)) throw new TimeError(403, 'Only owners, accountants and bookkeepers invoice time');
-  if (!Array.isArray(input.entryIds) || input.entryIds.length === 0 || input.entryIds.length > 500 || typeof input.invoiceId !== 'string') throw new TimeError(400, 'Choose the time and the invoice');
+  if (!Array.isArray(input.entryIds) || input.entryIds.length === 0 || input.entryIds.length > MAX_TIME_PER_INVOICE || typeof input.invoiceId !== 'string') throw new TimeError(400, 'Choose the time and the invoice');
   const invoice = (await db.collection('invoices').doc(input.invoiceId).get()).data();
   if (!invoice || invoice.workspaceId !== input.workspaceId) throw new TimeError(404, 'That invoice is not in this workspace', 'INVOICE_MISSING');
   // #97/#98: all checked first, all saved together; entries already on this same invoice are a
@@ -351,7 +359,7 @@ export async function markInvoicedInTransaction(
 ): Promise<{ invoiced: number; updated: number; invoiceId: string; entryIds: string[] }> {
   const { role } = await roleOfInTransaction(db, tx, input);
   if (!BILLERS.includes(role)) throw new TimeError(403, 'Only owners, accountants and bookkeepers invoice time');
-  if (!Array.isArray(input.entryIds) || input.entryIds.length === 0 || input.entryIds.length > 500 || typeof input.invoiceId !== 'string') {
+  if (!Array.isArray(input.entryIds) || input.entryIds.length === 0 || input.entryIds.length > MAX_TIME_PER_INVOICE || typeof input.invoiceId !== 'string') {
     throw new TimeError(400, 'Choose the time and the invoice');
   }
   const invoiceId = input.invoiceId;
@@ -374,6 +382,8 @@ export async function markInvoicedInTransaction(
     if (item.entry.status !== 'approved' || !item.entry.billable || item.entry.invoiceId) {
       throw new TimeError(409, `The ${item.entry.date} entry is not approved billable time waiting for an invoice`);
     }
+    // changed by somebody after the invoice's lines were made: marking it billed would lose the difference
+    if (!billsThisLong(invoice, item.ref.id, item.entry.minutes)) throw new TimeError(409, `The ${item.entry.date} entry was changed after this invoice was made`);
   }
   let updated = 0;
   for (const item of found) {

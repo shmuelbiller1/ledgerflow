@@ -5,10 +5,7 @@ export const COMMAND_INPUT_SCHEMA = {
   "type": "object",
   "properties": {
     "workspaceId": COMMAND_SCHEMA_PARTS.part112,
-    "confirmReset": {
-      "type": "boolean",
-      "const": true
-    }
+    "confirmReset": COMMAND_SCHEMA_PARTS.part_a19aaf95fa40fff2540b1df2bd4164b9815c5e1200c102610c5cf1ff48427c36
   },
   "required": [
     "workspaceId",

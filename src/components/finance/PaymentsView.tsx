@@ -8,7 +8,7 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { formatCurrency, parseLocalDate, cn, formatDate } from '../../lib/utils';
 
-import { DollarSign, Search, Eye, Download, Paperclip, Printer, X } from 'lucide-react';
+import { DollarSign, Search, Eye, Download, Paperclip, Printer, Undo2, X } from 'lucide-react';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { useDialog } from '../../hooks/useDialog';
 import PdfPreviewModal from '../ui/PdfPreviewModal';
@@ -23,6 +23,7 @@ import { useReportText } from '../reporting/useReportText';
 import { financeWords } from '../../locales/areas/finance';
 import { useArea } from '../../locales/useArea';
 import { stateWord } from '../../lib/stateWord';
+import ReturnedPaymentDialog from '../../areas/sales/ui/ReturnedPaymentDialog';
 
 function withOccurrenceKeys<T>(items: T[], keyForItem: (item: T) => string) {
   const occurrences = new Map<string, number>();
@@ -57,6 +58,7 @@ function PaymentsView() {
     (alloc.documentType === 'bill' ? numbers.bill : numbers.invoice).get(alloc.documentId) || `#${alloc.documentId.slice(0, 8)}`;
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const [previewPayment, setPreviewPayment] = useState<import("../../types").Payment | null>(null);
+  const [returnedPayment, setReturnedPayment] = useState<import("../../types").Payment | null>(null);
   const [filesPayment, setFilesPayment] = useState<import("../../types").Payment | null>(null);
   const filesDialog = useDialog(() => setFilesPayment(null), Boolean(filesPayment));
   
@@ -143,6 +145,11 @@ columns={[
                       {payment.reference && (
                         <span className="text-xs font-mono text-[var(--muted)] mt-1">{payment.reference}</span>
                       )}
+                      {payment.status === 'void' && (
+                        <span className="text-xs font-semibold text-[var(--warn)] mt-1">
+                          {payment.returnedByBank ? t('paymentsView.returnedOn', { date: formatDate(payment.returnedByBank.date) }) : t('paymentsView.undone')}
+                        </span>
+                      )}
                     </div>) },
 { id: 'amount', header: reportText('r.amount', 'Amount'), accessorFn: payment => payment.amountCents, cell: ({ row: { original: payment } }) => (<div className="text-end tabular-nums">{<span className={cn(
                       payment.direction === 'received' ? "text-[var(--pos)]" : "text-[var(--neg)]"
@@ -188,6 +195,14 @@ columns={[
                           <Printer aria-hidden="true" size={16} />
                         </button>
                       )}
+                      {canPrintCheques && payment.status !== 'void' && payment.status !== 'draft' && (
+                        <button type="button" aria-label={t('paymentsView.returnedByBank', { contactName: payment.contactName || payment.contactId })}
+                          onClick={() => setReturnedPayment(payment)}
+                          className="p-2 text-[var(--muted)] hover:text-[var(--brass-text)] hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
+                          title={t('returnedPaymentDialog.title')}>
+                          <Undo2 aria-hidden="true" size={16} />
+                        </button>
+                      )}
                     </div>}</div>) }
 ]}
 />
@@ -205,6 +220,8 @@ columns={[
           filename={`receipt_${previewPayment.number || previewPayment.id}.pdf`}
         />
       )}
+
+      {returnedPayment && <ReturnedPaymentDialog payment={returnedPayment} onClose={() => setReturnedPayment(null)} />}
 
       {filesPayment && (
         <div

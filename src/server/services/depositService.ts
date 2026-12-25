@@ -103,6 +103,11 @@ export async function createDeposit(db: Firestore, input: CreateDepositInput, ou
       throw new DepositError(400, 'These payments are not waiting in an Undeposited Funds account');
     }
 
+    for (const p of payments) {
+      const since = String(p.date || p.paymentDate || '').slice(0, 10);
+      if (depositDate < since) throw new DepositError(409, `Payment ${p.number || p.id} came in on ${since}: choose that day or a later one`);
+    }
+
     // The deposit moves exactly what each payment put into the holding account: its own entry knows that,
     // whatever rate it used. A foreign receipt taken at the day's rate is not worth its invoice's rate.
     // one query for every 30 payments

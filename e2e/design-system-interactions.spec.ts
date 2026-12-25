@@ -119,6 +119,14 @@ for (const viewport of VIEWPORTS) {
       await appearance.click();
       await settled(appearance);
 
+      // Team & Invites is signed-in only in the guest sample, so it can show a staying error message.
+      // Close it before the pin click, because the toast can cover that control on a phone.
+      const guestError = page.locator('[data-sonner-toast]');
+      if (await guestError.count()) {
+        await guestError.getByRole('button', { name: 'Close message' }).first().click();
+        await expect(guestError).toHaveCount(0);
+      }
+
       // An icon-only control toggles aria-pressed without changing its 44px box.
       const pin = page.getByRole('button', { name: 'Pin this page' });
       const before = await pin.boundingBox();

@@ -153,7 +153,7 @@
   "transactionEditModalView.forecastProjection": "Forecast projection",
   "transactionEditModalView.id": "ID: {id}...",
   "transactionEditModalView.idAtomicReversalCorrection": "ID: {id}... • Atomic Reversal & Correction",
-  "transactionEditModalView.ledgerLineDistributionCoordinates": "Ledger Line Distribution Coordinates",
+  "transactionEditModalView.ledgerLineDistributionCoordinates": "Lines of this entry",
   "transactionEditModalView.line": "{name} for line {idx}",
   "transactionEditModalView.lineNotes": "Line Notes",
   "transactionEditModalView.lineNotesLine": "Line Notes for line {idx}",
@@ -167,7 +167,7 @@
   "transactionEditModalView.postReversalCorrection": "Post Reversal & Correction",
   "transactionEditModalView.processStatus": "Process Status",
   "transactionEditModalView.reasonCorrectionAuditNote": "Reason for Correction / Audit Note",
-  "transactionEditModalView.reconciledLock": "Reconciled Lock",
+  "transactionEditModalView.reconciledLock": "Matched with the bank",
   "transactionEditModalView.reconciliationChecklist": "Reconciliation Checklist",
   "transactionEditModalView.recording": "Recording...",
   "transactionEditModalView.recordSynchronizedChanges": "Save changes",
@@ -182,7 +182,7 @@
   "transactionEditModalView.sanctionedClosedPeriodCorrection": "Sanctioned Closed-Period Correction",
   "transactionEditModalView.selectAccount": "Select Account",
   "transactionEditModalView.sourceDocumentsReceipts": "Source Documents & Receipts",
-  "transactionEditModalView.specifyPreciseSplitMappingsEnforce": "Specify precise split mappings to enforce trial balance zero-sum equivalence",
+  "transactionEditModalView.specifyPreciseSplitMappingsEnforce": "Which accounts the money goes to and comes from. The two sides must be equal.",
   "transactionEditModalView.suggested": "{name} ({code}) [{type}] · suggested",
   "transactionEditModalView.syncFromMarket": "Get the rate of this date",
   "transactionEditModalView.addLabels": "Add a label (company, project …)",
@@ -222,5 +222,8 @@
   "transactionRow.selectTransaction": "Select transaction {description}",
   "transactionRow.splitTransaction": "Split Transaction",
   "transactionRow.unflagTransaction": "Unflag transaction",
-  "transactionRow.entry": "this entry"
+  "transactionRow.entry": "this entry",
+  "transactionEditModalView.openInvoice": "Open the invoice",
+  "transactionEditModalView.openBill": "Open the bill",
+  "transactionEditModalView.openPayment": "Open the payment"
 }

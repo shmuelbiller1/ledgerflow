@@ -126,5 +126,6 @@
   "timeView.everyonesTimeTitle": "Everyone's time",
   "timeView.yourTimeTitle": "Your time",
   "timeView.everyonesTime": "Everyone's time ({hours} h)",
-  "timeView.yourTime": "Your time ({hours} h)"
+  "timeView.yourTime": "Your time ({hours} h)",
+  "timeView.restOnNextInvoice": "One invoice takes 500 entries, the oldest first; {count} more go on the next one."
 }
