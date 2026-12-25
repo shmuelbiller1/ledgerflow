@@ -9,6 +9,10 @@ until that is merged, the steps in [`AGENTS.md`](../AGENTS.md) "Fewer test runs,
 runs what your change reaches and says for each failure what to do. `npm run pins` (same pull request) refreshes the lists of who
 may do what: read what it asks you to look at.
 
+**When you change how money, stock or labels are posted:** `npm run play -- --minutes 10`. It plays made-up companies in random order,
+new ones every time, and holds the books to a second calculation after every step. A play that fails gives its number and the command
+to play it again; make a small test of the steps that are needed, then fix. `--only stock` plays one kind; `scripts/play.mjs` has the rest.
+
 ## 1. Fix a bug
 
 1. Write the test that shows it, and see it fail. Name the pull request or issue in its first comment.
