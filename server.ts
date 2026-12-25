@@ -46,7 +46,6 @@ import { csrfProtection } from "./src/server/middleware/csrf.ts";
 import { loadServerEnv } from "./src/server/config/env.ts";
 import { createOriginCheck, resolvePort } from "./src/server/http/origins.ts";
 import { applySecurityMiddleware, applyJsonBodyParser } from "./src/server/http/securityMiddleware.ts";
-import { localizeApiResponses } from "./src/server/http/localizeApiResponses.ts";
 import { apiRequestLogger } from "./src/server/http/apiRequestLog.ts";
 import { publicInvoiceLimiter, pdfGenerationLimiter, createAppRateLimiters } from "./src/server/middleware/rateLimiters.ts";
 
@@ -84,7 +83,6 @@ async function buildApp(): Promise<{ app: ExpressApp; port: number }> {
   // Only email callbacks bypass CSRF; their router verifies the provider credential.
   app.use(csrfProtection({ isAllowedOrigin, ignoredPaths: [/^\/api\/v1\/email-events\/?$/] }));
   applyJsonBodyParser(app); // 1 MB default JSON body limit; 50 MB only on explicit bulk import/restore paths (M-8)
-  app.use('/api', localizeApiResponses); // opt-in Spanish refusal/answer text via ?locale=es or Accept-Language
 
   // Secure Server-Side Transaction Matching Engine API
   registerLedgerMatchRoutes(app, routeContext);
