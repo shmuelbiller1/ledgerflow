@@ -75,7 +75,7 @@ export default function SalesRepsSettings() {
   const customers = useLedgerStore(s => s.customers);
   const role = useCurrentRole();
   const canChange = role === 'owner' || role === 'accountant';
-  const [editing, setEditing] = useState<{ index: number | null; draft: Draft } | null>(null);
+  const [editing, setEditing] = useState<{ index: number | null; draft: Draft; shown: SalesRep[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [search, setSearch] = useState('');
   if (!workspace) return null;
@@ -83,13 +83,13 @@ export default function SalesRepsSettings() {
   const customerName = (id: string) => (customers || []).find(c => c.id === id)?.name || id;
 
   // `rethrow`: an in-place change (I-22) rejects on a refusal, so InlineEdit reopens with what was typed
-  const save = async (next: Array<ReturnType<typeof fromDraft> | SalesRep>, done: string, rethrow = false) => {
+  const save = async (next: Array<ReturnType<typeof fromDraft> | SalesRep>, done: string, rethrow = false, opened: SalesRep[] = reps) => {
     setBusy(true);
     try {
       const data = await runCommand<{ reps?: SalesRep[] }>({
         path: `/api/v1/workspaces/${encodeURIComponent(workspace.id)}/sales-reps`,
         method: 'PUT',
-        body: { reps: next },
+        body: { reps: next, opened },
       });
       setWorkspaces(useAuthStore.getState().workspaces.map(w => (w.id === workspace.id ? { ...w, salesReps: data.reps || [] } : w)));
       toast.success(done);
@@ -110,7 +110,7 @@ export default function SalesRepsSettings() {
 
   const draft = editing?.draft;
   const nextReps = (d: Draft) => {
-    const list: Array<ReturnType<typeof fromDraft> | SalesRep> = [...reps];
+    const list: Array<ReturnType<typeof fromDraft> | SalesRep> = [...(editing?.shown ?? reps)];
     if (editing?.index === null || editing?.index === undefined) list.push(fromDraft(d)); else list[editing.index] = fromDraft(d);
     return list;
   };
@@ -161,7 +161,7 @@ export default function SalesRepsSettings() {
               </div>
               {canChange && (
                 <div className="flex gap-2 text-xs">
-                  <button type="button" disabled={busy} onClick={() => setEditing({ index, draft: toDraft(r) })} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">{t('priceListsSettings.change')}<span className="sr-only"> {r.name}</span></button>
+                  <button type="button" disabled={busy} onClick={() => setEditing({ index, shown: reps, draft: toDraft(r) })} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">{t('priceListsSettings.change')}<span className="sr-only"> {r.name}</span></button>
                   <button type="button" disabled={busy} onClick={() => void save(reps.filter((_, i) => i !== index), t('salesRepsSettings.salesRepRemoved', { name: r.name }))} className="text-[var(--neg)] hover:underline">{t('priceListsSettings.remove')}<span className="sr-only"> {r.name}</span></button>
                 </div>
               )}
@@ -234,13 +234,13 @@ export default function SalesRepsSettings() {
           </div>
           {problem && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{problem}</p>}
           <div className="flex gap-2">
-            <button type="button" disabled={Boolean(problem)} onClick={() => void save(nextReps(draft), t('salesRepsSettings.salesRepSaved', { name: draft.name.trim() }))} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50">{t('salesRepsSettings.saveSalesRep')}</button>
+            <button type="button" disabled={Boolean(problem)} onClick={() => void save(nextReps(draft), t('salesRepsSettings.salesRepSaved', { name: draft.name.trim() }), false, editing?.shown)} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50">{t('salesRepsSettings.saveSalesRep')}</button>
             <button type="button" onClick={() => setEditing(null)} className="text-[var(--muted)] hover:underline">{t('brandingProfilesSettings.cancel')}</button>
           </div>
         </fieldset>
       )}
       {canChange && !draft && (
-        <button type="button" onClick={() => setEditing({ index: null, draft: { name: '', percent: '', customerIds: [], groupRows: [] } })}
+        <button type="button" onClick={() => setEditing({ index: null, shown: reps, draft: { name: '', percent: '', customerIds: [], groupRows: [] } })}
           className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-sm font-semibold text-[var(--text)] hover:bg-[var(--elevated)]">{t('salesRepsSettings.newSalesRep')}</button>
       )}
     </section>

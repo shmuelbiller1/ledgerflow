@@ -32,7 +32,8 @@ export const COMMAND_INPUT_SCHEMA = {
         "noStatements": COMMAND_SCHEMA_PARTS.part30
       },
       "additionalProperties": false
-    }
+    },
+    "opened": COMMAND_SCHEMA_PARTS.part169
   },
   "required": COMMAND_SCHEMA_PARTS.part16,
   "additionalProperties": false

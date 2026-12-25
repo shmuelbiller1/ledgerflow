@@ -52,7 +52,7 @@ export default function PriceListsSettings() {
   const items = useLedgerStore(s => s.inventory);
   const role = useCurrentRole();
   const canChange = role === 'owner' || role === 'accountant';
-  const [editing, setEditing] = useState<{ index: number | null; draft: Draft } | null>(null);
+  const [editing, setEditing] = useState<{ index: number | null; draft: Draft; shown: PriceList[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [search, setSearch] = useState('');
   const currencyListId = useId();
@@ -71,11 +71,11 @@ export default function PriceListsSettings() {
   const customerName = (id: string) => (customers || []).find(c => c.id === id)?.name || id;
 
   // `rethrow`: an in-place change (I-22) rejects on a refusal, so InlineEdit reopens with what was typed
-  const save = async (next: Array<ReturnType<typeof fromDraft> | PriceList>, done: string, rethrow = false) => {
+  const save = async (next: Array<ReturnType<typeof fromDraft> | PriceList>, done: string, rethrow = false, opened: PriceList[] = lists) => {
     setBusy(true);
     try {
       const sampleSession = guestSession();
-      const lists = await saveWorkspacePriceLists(workspace.id, next);
+      const lists = await saveWorkspacePriceLists(workspace.id, next, opened);
       if (useAuthStore.getState().currentWorkspaceId !== workspace.id || guestSession() !== sampleSession) return;
       setWorkspaces(useAuthStore.getState().workspaces.map(w => (w.id === workspace.id ? { ...w, priceLists: lists } : w)));
       toast.success(done);
@@ -101,7 +101,7 @@ export default function PriceListsSettings() {
 
   const draft = editing?.draft;
   const nextLists = (d: Draft) => {
-    const list: Array<ReturnType<typeof fromDraft> | PriceList> = [...lists];
+    const list: Array<ReturnType<typeof fromDraft> | PriceList> = [...(editing?.shown ?? lists)];
     if (editing?.index === null || editing?.index === undefined) list.push(fromDraft(d, currency)); else list[editing.index] = fromDraft(d, currency);
     return list;
   };
@@ -151,7 +151,7 @@ export default function PriceListsSettings() {
               </div>
               {canChange && (
                 <div className="flex gap-2 text-xs">
-                  <button type="button" disabled={busy} onClick={() => setEditing({ index, draft: toDraft(l, currency) })} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">{t('priceListsSettings.change')}<span className="sr-only"> {l.name}</span></button>
+                  <button type="button" disabled={busy} onClick={() => setEditing({ index, shown: lists, draft: toDraft(l, currency) })} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">{t('priceListsSettings.change')}<span className="sr-only"> {l.name}</span></button>
                   <button type="button" disabled={busy} onClick={() => void save(lists.filter((_, i) => i !== index), t('priceListsSettings.priceListRemoved', { name: l.name }))} className="text-[var(--neg)] hover:underline">{t('priceListsSettings.remove')}<span className="sr-only"> {l.name}</span></button>
                 </div>
               )}
@@ -195,13 +195,13 @@ export default function PriceListsSettings() {
           </div>
           {problem && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{problem}</p>}
           <div className="flex gap-2">
-            <button type="button" disabled={Boolean(problem)} onClick={() => void save(nextLists(draft), t('priceListsSettings.priceListSaved', { name: draft.name.trim() }))} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50">{t('priceListsSettings.savePriceList')}</button>
+            <button type="button" disabled={Boolean(problem)} onClick={() => void save(nextLists(draft), t('priceListsSettings.priceListSaved', { name: draft.name.trim() }), false, editing?.shown)} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50">{t('priceListsSettings.savePriceList')}</button>
             <button type="button" onClick={() => setEditing(null)} className="text-[var(--muted)] hover:underline">{t('brandingProfilesSettings.cancel')}</button>
           </div>
         </fieldset>
       )}
       {canChange && !draft && (
-        <button type="button" onClick={() => setEditing({ index: null, draft: { name: '', currency: '', discount: '', prices: [], customerIds: [] } })}
+        <button type="button" onClick={() => setEditing({ index: null, shown: lists, draft: { name: '', currency: '', discount: '', prices: [], customerIds: [] } })}
           className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-sm font-semibold text-[var(--text)] hover:bg-[var(--elevated)]">{t('priceListsSettings.newPriceList')}</button>
       )}
     </section>

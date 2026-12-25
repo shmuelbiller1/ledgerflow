@@ -9,6 +9,7 @@ import { closeStepsProblem, STEP_PREFIX, type CloseStep } from '../../lib/closeS
 import { addDaysYMD, addToDateISO, formatTzDate } from '../../lib/calendarDate';
 import { dayNumber } from '../../lib/fiscalCalendar';
 import { writeServerAuditLog } from './auditLogService';
+import { mergeSavedList } from './savedListMerge';
 import { rebuildSnapshots } from './balanceService';
 import { supersedeClosings } from './periodClosingService';
 import { balancesAsOf, snapshotChanges, takeClosingSnapshot, type ClosingSnapshot } from '../../lib/closingSnapshot';
@@ -472,16 +473,18 @@ export async function signOff(db: Firestore, input: Actor & { month: string; ite
  * A checklist per client (BD-10): owners and accountants keep the workspace's own month-end steps.
  * The whole list is sent; new steps get an id here. Sign-offs already given stay with their months.
  */
-export async function saveCloseSteps(db: Firestore, input: Actor & { steps: Array<{ id?: string; title: string; frequency: string }> }, tx?: Transaction) {
+export async function saveCloseSteps(db: Firestore, input: Actor & { steps: Array<{ id?: string; title: string; frequency: string }>; opened?: unknown }, tx?: Transaction) {
   validateCloseSteps(input.steps);
-  const steps: CloseStep[] = input.steps.map(s => ({
-    id: s.id || `cs_${crypto.randomBytes(6).toString('hex')}`,
-    title: String(s.title).trim(),
-    frequency: s.frequency as CloseStep['frequency'],
-  }));
   return inTransaction(db, tx, async (t) => {
     const { ref, ws } = await loadWorkspace(db, t, input, CLOSE_ROLES, 'change the month-end steps');
     const before = Array.isArray(ws.closeSteps) ? (ws.closeSteps as CloseStep[]) : [];
+    const next = mergeSavedList(input.opened, before, input.steps);
+    validateCloseSteps(next);
+    const steps: CloseStep[] = next.map(s => ({
+      id: s.id || `cs_${crypto.randomBytes(6).toString('hex')}`,
+      title: String(s.title).trim(),
+      frequency: s.frequency as CloseStep['frequency'],
+    }));
     const added = steps.filter(s => !before.some(b => b.id === s.id)).map(s => s.title);
     const removed = before.filter(b => !steps.some(s => s.id === b.id)).map(b => b.title);
     t.update(ref, { closeSteps: steps, updatedAt: new Date().toISOString() });

@@ -81,7 +81,8 @@ describe('useCommand(name) is how a screen acts', () => {
     await act(async () => { await result.current.run({ customer: { id: 'c1' } }); });
     await waitFor(() => assert.ok(result.current.refusal));
     assert.equal(result.current.refusal?.code, 'CONFLICT');
-    assert.equal(result.current.refusal?.message, 'The customer changed.');
+    // the server's sentence and the plain words for its code, on the first refusal of a visit too
+    assert.equal(result.current.refusal?.message, 'The customer changed. Refresh to see the latest version, then make your change again.');
     assert.ok(result.current.refusal?.next, 'a refusal that has an offered next step shows it');
   });
 

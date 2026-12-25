@@ -4,6 +4,7 @@ import { workspaceRole } from '../../lib/periodLock';
 import { RATES_KIND, ratesProblem, TIME_KIND, timeProblem, type TimeEntry, type TimeInput, type TimeRates, type TimeStatus } from '../../lib/timeEntries';
 import { currentEntryOrigin } from '../utils/entryOriginContext';
 import { writeServerAuditLog } from './auditLogService';
+import { mergeSavedList } from './savedListMerge';
 import { notify } from './notificationService';
 
 /**
@@ -384,18 +385,27 @@ export async function markInvoicedInTransaction(
 }
 
 /** Set hourly rates in the command runner's transaction. */
+const RATE_KINDS = ['projects', 'customers', 'people'] as const;
+type Rate = { id: string; kind: typeof RATE_KINDS[number]; of: string; cents: number };
+const ratesList = (rates: unknown): Rate[] => RATE_KINDS.flatMap(kind =>
+  Object.entries((rates as TimeRates | null)?.[kind] ?? {}).map(([of, cents]) => ({ id: `${kind}/${of}`, kind, of, cents })));
+const ratesOf = (list: Rate[]): TimeRates =>
+  Object.fromEntries(RATE_KINDS.map(kind => [kind, Object.fromEntries(list.filter(r => r.kind === kind).map(r => [r.of, r.cents]))]));
+
+/** Set the hourly rates in the command runner's transaction. */
 export async function setRatesInTransaction(
   db: Firestore,
   tx: FirestoreTransaction,
-  input: Actor & { rates: unknown },
+  input: Actor & { rates: unknown; opened?: unknown },
 ): Promise<{ rates: TimeRates; previousRates: TimeRates; ratesId: string }> {
   const problem = ratesProblem(input.rates);
   if (problem) throw new TimeError(400, problem);
   const { role } = await roleOfInTransaction(db, tx, input);
   if (!APPROVERS.includes(role)) throw new TimeError(403, 'Only owners and accountants keep the rates');
-  const rates = input.rates as TimeRates;
   const ref = ratesRef(db, input.workspaceId);
   const previous = (await tx.get(ref)).data()?.rates as TimeRates | undefined;
+  // each rate by itself: two people who each set one keep both
+  const rates = input.opened && previous ? ratesOf(mergeSavedList(ratesList(input.opened), ratesList(previous), ratesList(input.rates))) : input.rates as TimeRates;
   tx.set(ref, { kind: RATES_KIND, workspaceId: input.workspaceId, rates, updatedAt: new Date().toISOString() });
   return { rates, previousRates: previous || {}, ratesId: ref.id };
 }

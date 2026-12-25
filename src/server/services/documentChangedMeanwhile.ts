@@ -2,6 +2,7 @@ import { changedJournalInputs, DOCUMENT_JOURNAL_INPUTS } from '../../services/le
 import { isUpdatedAtMismatch } from '../../lib/recordVersion';
 import { canonicalJson } from '../../lib/auditHashChain';
 import { UNPOSTED_DOCUMENT_STATUSES } from './billSourceGuard';
+import { HttpError } from '../auth/requestUser';
 
 type Stored = Record<string, unknown> | undefined;
 
@@ -47,10 +48,11 @@ const filled = (value: unknown): unknown => (value === '' ? null : value);
  * no conflict, nor is a change of something the form does not send (a payment, a reminder that went out); so nobody is stopped
  * without a reason. A caller that sends no `opened` is not checked, as before.
  */
-export function changedSinceOpened(opened: Stored, now: Stored, written: Record<string, unknown>): string[] {
+export function changedSinceOpened(opened: Stored, now: Stored, written: Record<string, unknown>, metadata: 'merged' | 'replaced' = 'merged'): string[] {
   if (!opened || !now || !isUpdatedAtMismatch(opened.updatedAt, now.updatedAt)) return [];
   const lost = (was: Record<string, unknown>, is: Record<string, unknown>, save: Record<string, unknown>, keys: string[]) =>
     keys.filter(key => !samePostingValue(filled(was[key]), filled(is[key])) && !samePostingValue(filled(save[key]), filled(is[key])));
+  if (metadata === 'replaced') return lost(opened, now, written, Object.keys(written));
   const meta = (row: Record<string, unknown>) => partsOf(row.metadata);
   return [
     ...lost(opened, now, written, Object.keys(written).filter(key => key !== 'updatedAt' && key !== 'metadata')),
@@ -58,3 +60,17 @@ export function changedSinceOpened(opened: Stored, now: Stored, written: Record<
     ...lost(meta(opened), meta(now), meta(written), Object.keys(meta(written))).map(key => `metadata.${key}`),
   ];
 }
+
+/**
+ * The same for the records that are not documents: a customer, an item, a purchase order, a quote. Two people who put goods
+ * received on one purchase order each send the whole list, and the second list does not know the first delivery.
+ * `opened` is the record as the screen showed it, at least the fields the save sends, with its `updatedAt`.
+ */
+export function refuseIfChangedSinceOpened(opened: Stored, now: Stored, written: Record<string, unknown>, metadata: 'merged' | 'replaced' = 'merged'): void {
+  if (changedSinceOpened(opened, now, written, metadata).length === 0) return;
+  throw changedAfterOpenedError();
+}
+export const changedAfterOpenedError = () =>
+  Object.assign(new HttpError('Somebody changed this after you opened it, so nothing was saved. Close it, open it again to see their change, and then make yours.', 409), { code: 'CONFLICT' });
+/** The refusal above, for the description of a command that takes `opened`. */
+export const CHANGED_SINCE_OPENED = { code: 'CONFLICT', when: 'Somebody saved one of these fields after `opened` was read, and this save would put it back.', next: 'Read the record again and send the change on top of it.' } as const;

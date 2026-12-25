@@ -133,7 +133,7 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
     const kindsChanged = kinds.join() !== businessKinds(workspace).join();
     const changed = kindsChanged || axesChanged || fields.name !== workspace.name || currency !== workspace.currency || timezone !== workspace.timezone
       || fiscalStart !== (workspace.fiscalYearStartMonth || 1);
-    if (axesChanged) await saveWorkspaceAxes(workspaceId, dimensions);
+    if (axesChanged) await saveWorkspaceAxes(workspaceId, dimensions, workspace.dimensions);
     for (const { label, names: typed } of chosen) {
       // a name these books already have is found, never made twice
       for (const value of namesOf(typed)) {
