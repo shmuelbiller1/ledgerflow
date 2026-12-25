@@ -7,6 +7,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Clock } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../stores/useAuthStore';
+import type { Invoice } from '../../types';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -70,6 +71,11 @@ function rememberPendingTimeInvoice(workspaceId: string, hours: string, invoice:
 function forgetPendingTimeInvoice(workspaceId: string, hours: string): void {
   const all = pendingStore(); delete all[`${workspaceId}|${hours}`]; writePending(all);
 }
+/** An invoice made for these hours that has lost one of their lines since is not theirs any more: they are billed anew. */
+const billsHours = (invoice: Invoice, entries: TimeEntry[]) => {
+  const billed = new Set((invoice.items || []).map(line => (line as { metadata?: { timeEntryId?: string } }).metadata?.timeEntryId));
+  return !(invoice.items || []).length || entries.every(e => billed.has(e.id));
+};
 /** The stable key for a set of billable entries: their ids sorted, so the note matches regardless of list order. */
 const hoursKey = (entries: TimeEntry[]) => entries.map(e => e.id).sort((a, b) => a.localeCompare(b)).join(',');
 
@@ -181,7 +187,7 @@ export default function TimeView() {
     const noted = readPendingTimeInvoice(workspaceId, hours);
     if (noted && voided(noted.id)) forgetPendingTimeInvoice(workspaceId, hours);
     const pending = (noted && !voided(noted.id) ? noted : undefined)
-      ?? (invoices || []).filter(inv => inv.metadata?.timeEntryKey === hours && inv.status !== 'void').map(inv => ({ id: inv.id, number: String(inv.number || '') }))[0];
+      ?? (invoices || []).filter(inv => inv.metadata?.timeEntryKey === hours && inv.status !== 'void' && billsHours(inv, billable)).map(inv => ({ id: inv.id, number: String(inv.number || '') }))[0];
     try {
       if (pending) {
         try {

@@ -27,7 +27,6 @@ import {
   inOptionalDateRange,
   loadWorkspaceAccountsAndTransactions,
   loadWorkspaceCollection,
-  reportCol,
   reportColsFromRows,
 } from './registeredReportCore';
 

@@ -227,6 +227,10 @@ export const REFUSAL_CODES: Readonly<Record<string, RefusalEntry>> = {
     en: { title: refusalsRows['refusalCodeWords.ASSISTANT_LIMIT_REACHED.title'].en, remedy: refusalsRows['refusalCodeWords.ASSISTANT_LIMIT_REACHED.remedy'].en },
     he: { title: refusalsRows['refusalCodeWords.ASSISTANT_LIMIT_REACHED.title'].he, remedy: refusalsRows['refusalCodeWords.ASSISTANT_LIMIT_REACHED.remedy'].he },
     es: { title: refusalsRows['refusalCodeWords.ASSISTANT_LIMIT_REACHED.title'].es, remedy: refusalsRows['refusalCodeWords.ASSISTANT_LIMIT_REACHED.remedy'].es } },
+  ASSISTANT_FAILED_TODAY: {
+    en: { title: refusalsRows['refusalCodeWords.ASSISTANT_FAILED_TODAY.title'].en, remedy: refusalsRows['refusalCodeWords.ASSISTANT_FAILED_TODAY.remedy'].en },
+    he: { title: refusalsRows['refusalCodeWords.ASSISTANT_FAILED_TODAY.title'].he, remedy: refusalsRows['refusalCodeWords.ASSISTANT_FAILED_TODAY.remedy'].he },
+    es: { title: refusalsRows['refusalCodeWords.ASSISTANT_FAILED_TODAY.title'].es, remedy: refusalsRows['refusalCodeWords.ASSISTANT_FAILED_TODAY.remedy'].es } },
   ADMIN_REQUIRED: {
     en: { title: refusalsRows['refusalCodeWords.ADMIN_REQUIRED.title'].en, remedy: refusalsRows['refusalCodeWords.ADMIN_REQUIRED.remedy'].en },
     he: { title: refusalsRows['refusalCodeWords.ADMIN_REQUIRED.title'].he, remedy: refusalsRows['refusalCodeWords.ADMIN_REQUIRED.remedy'].he },

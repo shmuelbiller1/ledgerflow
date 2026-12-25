@@ -95,6 +95,8 @@
   "refusalCodeWords.ASSISTANT_MODEL_UNAVAILABLE.remedy": "Inténtalo más tarde. Las respuestas de tus libros siguen funcionando.",
   "refusalCodeWords.ASSISTANT_LIMIT_REACHED.title": "Se han agotado los créditos de IA",
   "refusalCodeWords.ASSISTANT_LIMIT_REACHED.remedy": "Las respuestas de tus libros siguen funcionando. Un propietario puede añadir créditos en Ajustes → Facturación.",
+  "refusalCodeWords.ASSISTANT_FAILED_TODAY.title": "El asistente ha fallado demasiadas veces hoy",
+  "refusalCodeWords.ASSISTANT_FAILED_TODAY.remedy": "Inténtalo mañana. No se ha cobrado nada y las respuestas de tus libros siguen funcionando.",
   "refusalCodeWords.ADMIN_REQUIRED.title": "Solo un administrador puede hacer esto",
   "refusalCodeWords.ADMIN_REQUIRED.remedy": "Pídeselo a un propietario o administrador de estos libros.",
   "refusalCodeWords.ADMIN_STEP_UP_REQUIRED.title": "Confirma tu inicio de sesión de nuevo",

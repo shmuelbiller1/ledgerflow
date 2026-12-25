@@ -554,7 +554,7 @@ describe('SBX-2 cache invalidation and the assistant turn (PostgreSQL)', { skip:
     const { workspaceUsage } = await import('../server/middleware/planCapacity');
     const shown = await workspaceUsage(live, a.workspaceId);
     assert.equal(shown?.assistant.modelTurns, 1);
-    assert.deepEqual(shown?.assistant.limits, { modelTurns: 1, costCents: PLANS[0].limits.assistantCentsPerMonth });
+    assert.deepEqual(shown?.assistant.limits, { modelTurns: 1, costCents: PLANS[0].limits.assistantCentsPerMonth, failedPerDay: 50 });
   });
 
   test('turns arriving together cannot overspend: with one model turn left, exactly one gets the model', async t => {

@@ -28,7 +28,6 @@ import {
   listRegisteredReportsMetadata,
   loadWorkspaceAccountsAndTransactions,
   registerReport,
-  reportCol,
   reportColsFromRows,
   ReportRegistryError,
   type RegisteredReportDefinition,

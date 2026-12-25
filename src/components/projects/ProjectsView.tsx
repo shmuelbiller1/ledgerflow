@@ -44,7 +44,7 @@ function ProfitabilityTab({ transactions }: Pick<ProjectsModel, 'transactions'>)
     <ProjectProfitability transactions={transactions.filter(t => t.workspaceId === workspace)} formatCurrency={formatCurrency} /></Suspense>;
 }
 
-export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects, transactions, loading, onUpdate, searchTerm, setSearchTerm, activeSubTab, setActiveSubTab, isNewProjectModalOpen, setIsNewProjectModalOpen, closeNewProjectModal, overlay1DialogProps, overlay1TitleId, editingProject, setEditingProject, closeEditProjectModal, overlay2DialogProps, overlay2TitleId, selectedProjectId, setSelectedProjectId, newProject, setNewProject, selectedTemplateId, projectTemplates, handleApplyTemplate, handleToggleProjectTask, handleSaveProjectTemplate, handleAddProject, handleUpdateProject, handleDeleteProject, filteredProjects, projectStats, selectedProject, projectVendors }: ProjectsModel) {
+export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects, transactions, loading, onUpdate, searchTerm, setSearchTerm, activeSubTab, setActiveSubTab, isNewProjectModalOpen, setIsNewProjectModalOpen, closeNewProjectModal, overlay1DialogProps, overlay1TitleId, editingProject, setEditingProject, closeEditProjectModal, overlay2DialogProps, overlay2TitleId, selectedProjectId, setSelectedProjectId, newProject, setNewProject, selectedTemplateId, projectTemplates, handleApplyTemplate, handleToggleProjectTask, handleSaveProjectTemplate, handleAddProject, handleUpdateProject, handleDeleteProject, filteredProjects, projectStats, resultsState, retryResults, selectedProject, projectVendors }: ProjectsModel) {
   const words = useArea(projectsWords);
   const reportText = useReportText();
   const projectCurrency = useBookCurrency();
@@ -112,9 +112,17 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
         </div>
       </div>
 
+      {activeSubTab !== 'profitability' && resultsState !== 'complete' && (
+        <p role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 py-3 text-sm text-[var(--text)]">
+          {words(resultsState === 'waiting' ? 'projectsView.olderEntriesBeingAdded' : 'projectsView.olderEntriesMissing')}
+          {resultsState === 'partial' && <button type="button" onClick={retryResults} className="min-h-11 rounded-xl border border-[var(--line)] px-4 text-xs font-bold hover:bg-[var(--panel)]">{words('projectsView.tryAgain')}</button>}
+        </p>
+      )}
+
       {activeSubTab === 'profitability' ? <ProfitabilityTab transactions={transactions} /> : activeSubTab === 'pipeline' ? (
          <ProjectPipeline
            projects={filteredProjects}
+           projectStats={projectStats}
            onUpdateProject={async (id, data) => { if (onUpdate) await onUpdate(id, data); }}
          />
       ) : (

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T00:44:06.537Z",
+  "generatedAt": "2026-12-25T01:41:28.971Z",
   "issues": [
     {
       "number": 150,
@@ -3675,8 +3675,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "(high) Currencies. Rates that move, payments at another day's rate, month-end revaluation done twice and undone. Yen and dinar are exact, and every difference is in the exchange account."
+          "checked": true,
+          "text": "(high) Currencies. Rates that move, payments at another day's rate, month-end revaluation done twice and undone. Yen and dinar are exact, and every difference is in the exchange account. Fixed in #1685."
         },
         {
           "id": null,
@@ -3695,8 +3695,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "(medium) A long run. A command that plays for as many minutes as asked, and a short play (under one minute) in the normal tests."
+          "checked": true,
+          "text": "(medium) A long run. A command that plays for as many minutes as asked, and a short play (under one minute) in the normal tests. Fixed in #1700."
         }
       ]
     },
@@ -3780,8 +3780,8 @@
         },
         {
           "id": "BUG-13",
-          "checked": false,
-          "text": "BUG-13 — `planCurrencyMove` skips future open docs, mixes AR/AP gap tolerance, and `moveCurrency` omits `issueDate` (`src/lib/moveHomeCurrency.ts`, `src/server/commands/moveCurrency.ts`)",
+          "checked": true,
+          "text": "BUG-13 — `planCurrencyMove` skips future open docs, mixes AR/AP gap tolerance, and `moveCurrency` omits `issueDate` (`src/lib/moveHomeCurrency.ts`, `src/server/commands/moveCurrency.ts`) Fixed in #1679 (b) and #1691 (c).",
           "grade": "P0"
         },
         {
