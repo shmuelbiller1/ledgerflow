@@ -63,6 +63,24 @@ describe('Cash or accrual on the P&L', () => {
     assert.ok(goods.querySelector('[title="Click to drill down into Goods"]'));
   });
 
+  test('on cash basis beside another period, an account only that period used has its line, so both columns add up', async () => {
+    setComponentWorkspace('owner');
+    useLedgerStore.setState({ accounts: chart, transactions: ledger });
+    const before = pl(30000, { basis: 'cash', cogs: { total: 12000, accounts: { goods: { name: 'Goods', code: '5000', balance: 12000 } } }, expense: { total: 700, accounts: { rent: { name: 'Rent', code: '6000', balance: 700 }, idle: { name: 'Idle', code: '6100', balance: 0 } } } });
+    globalThis.fetch = (async (input: RequestInfo | URL) => new Response(JSON.stringify(String(input).includes('startDate=2026-05-01') ? pl(100000, { basis: 'cash' }) : before), { status: 200, headers: { 'Content-Type': 'application/json' } })) as typeof fetch;
+    const view = render(<ProfitAndLossView startDate="2026-05-01" endDate="2026-05-31" />);
+    await act(async () => { fireEvent.change(screen.getByLabelText('Basis'), { target: { value: 'cash' } }); });
+    // the comparison comes from the report page's own header
+    await act(async () => view.rerender(<ProfitAndLossView startDate="2026-05-01" endDate="2026-05-31" compareStartDate="2026-04-01" compareEndDate="2026-04-30" />));
+    const goods = await screen.findByRole('region', { name: 'Cost of goods sold' });
+    for (const [name, now, then] of [['Goods', 0, 12000], ['Rent', 0, 700]] as const) {
+      const line = document.querySelector(`[title="Click to drill down into ${name}"]`)?.textContent || '';
+      assert.ok(line.includes(expectedMoney(now)) && line.includes(expectedMoney(then)), line);
+    }
+    assert.ok(goods.textContent?.includes(expectedMoney(12000)));
+    assert.equal(document.querySelector('[title="Click to drill down into Idle"]'), null);
+  });
+
   test('if the server can\'t be reached, cash basis says so and shows no accrual figures', async () => {
     setComponentWorkspace('owner');
     useLedgerStore.setState({ accounts: chart, transactions: ledger });
