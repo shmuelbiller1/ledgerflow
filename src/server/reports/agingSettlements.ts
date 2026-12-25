@@ -1,6 +1,7 @@
 import type { Firestore } from '../db/firestore';
 import type { SettlementEvent } from '../../lib/aging';
 import { convertMinorUnits } from '../../lib/currencyMinorUnits';
+import { takenByRefund } from './partySettlements';
 
 interface LedgerRow { documentId?: unknown; documentType?: unknown; date?: unknown; amountCents?: unknown; baseClearedCents?: unknown; kind?: unknown; sourceType?: unknown; sourceId?: unknown }
 interface PaymentRecord {
@@ -69,6 +70,46 @@ export function agingSettlementEvents(
     }
   }
   return events;
+}
+
+/** One dated use of a credit on an invoice (bill), or one dated refund of it, in base cents. */
+export interface CreditOpenSettlements {
+  uses: Array<{ creditId: string; date: string; baseSettledCents: number }>;
+  refunds: Array<{ creditId: string; date: string; cents: number; baseTakenCents: number }>;
+}
+
+/**
+ * What each credit of one side was used for and paid back, all-time, so the aging can say what was still open on a day.
+ * Uses come from the `paymentAllocations` ledger (a reversal row is negative and dated with the reversal, as for
+ * payments); refunds are the entries the credit still lists, as in `loadPartySettlements`.
+ */
+export async function loadCreditOpenSettlements(
+  db: Firestore,
+  workspaceId: string,
+  kind: 'customer' | 'vendor',
+  credits: ReadonlyArray<{ id: string; refundTransactionIds?: unknown }>,
+): Promise<CreditOpenSettlements> {
+  const sourceType = kind === 'customer' ? 'creditNote' : 'vendorCredit';
+  const of = (collection: string) => db.collection(collection).where('workspaceId', '==', workspaceId);
+  const [rows, refundDocs] = await Promise.all([
+    of('paymentAllocations').get(),
+    of('transactions').where('metadata.type', '==', 'credit-refund').get(),
+  ]);
+  const uses = rows.docs.map(d => d.data() as Record<string, unknown>)
+    .filter(r => r.sourceType === sourceType && typeof r.sourceId === 'string' && r.sourceId && typeof r.date === 'string' && r.date)
+    .map(r => ({ creditId: String(r.sourceId), date: String(r.date).slice(0, 10), baseSettledCents: Number(r.baseSettledCents) || 0 }));
+  const standing = new Set(credits.flatMap(c => (Array.isArray(c.refundTransactionIds) ? c.refundTransactionIds : []).map(String)));
+  const refunds = refundDocs.docs
+    .filter(d => standing.has(d.id))
+    .map(d => {
+      const entry = d.data() as Record<string, unknown>;
+      const meta = (entry.metadata || {}) as Record<string, unknown>;
+      const taken = takenByRefund(entry);
+      const cents = Number(meta.documentAmountCents ?? taken) || 0;
+      return { creditId: String(meta.refundOfCreditId || ''), date: String(entry.date || '').slice(0, 10), cents, baseTakenCents: taken };
+    })
+    .filter(r => r.creditId && r.date);
+  return { uses, refunds };
 }
 
 /** Loads the ledger rows and payment records of a workspace and returns its aging settlement events. */

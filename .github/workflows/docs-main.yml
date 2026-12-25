@@ -89,4 +89,4 @@ jobs:
         run: |
           tests="$(node scripts/ci-doc-tests.mjs)"
           echo "$tests"
-          node --import tsx --test --test-force-exit $tests
+          node --no-concurrent-sparkplug --import tsx --test --test-force-exit $tests
