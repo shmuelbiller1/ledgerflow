@@ -95,7 +95,7 @@ function search(commands: readonly AnyCommandDefinition[], words: string, option
 }
 
 const FOLLOWS = /\b(track|tracking|follow|keep apart)\b/;
-const LABELS = 'dimension label';
+const LABELS = 'dimension';
 
 /** "Add a branch", "cost center", "track expenses by property and by project": these ask for a label or a value of one. */
 function asksForLabel(words: string): boolean {
