@@ -40,7 +40,7 @@ describe('Outside assistant: the books as coordinates (PostgreSQL)', { skip: !ha
   const person = { user: { uid: owner, email: `owner_${tag}@outsidelabels.test`, admin: false }, headers: {} } as unknown as Parameters<typeof reviewSandbox>[0];
   const accept = async (sandboxId: string) => {
     const review = await reviewSandbox(person, { workspaceId: ws, sandboxId }, { kind: 'review' }, db);
-    return reviewSandbox(person, { workspaceId: ws, sandboxId }, { kind: 'accept', stepIds: review.steps.map(step => step.id), revision: review.revision } as unknown as Parameters<typeof reviewSandbox>[2], db);
+    return reviewSandbox(person, { workspaceId: ws, sandboxId }, { kind: 'accept', stepIds: review.steps.filter(step => step.state !== 'accepted').map(step => step.id), revision: review.revision } as unknown as Parameters<typeof reviewSandbox>[2], db);
   };
   const cost = (lines: object, more: object = {}, bank: object = {}) => ({
     action: 'journal.create', input: { transaction: { date: '2026-03-20', description: 'Timber', lines: [{ accountId: `${ws}_exp`, amountCents: 10001, ...lines }, { accountId: `${ws}_cash`, amountCents: -10001, ...bank }], ...more } },
