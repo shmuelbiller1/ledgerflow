@@ -126,10 +126,49 @@ export function structureBaseRef(): string | null {
   return 'origin/main';
 }
 
+/** Changed files of a pull request from the GitHub API. CI test jobs have a shallow checkout without the base history. */
+function pullRequestFilesFromGitHub(): PathChange[] | null {
+  const repo = process.env.GITHUB_REPOSITORY;
+  const ref = process.env.GITHUB_REF ?? '';
+  let pr = /^refs\/pull\/(\d+)\//.exec(ref)?.[1];
+  const eventPath = process.env.GITHUB_EVENT_PATH;
+  if (!pr && eventPath && fs.existsSync(eventPath)) {
+    try { pr = String(JSON.parse(fs.readFileSync(eventPath, 'utf8')).pull_request?.number ?? ''); } catch { pr = undefined; }
+  }
+  if (!repo || !pr) return null;
+  const token = process.env.GITHUB_TOKEN ?? process.env.GH_TOKEN;
+  const config = `header = "Accept: application/vnd.github+json"\n${token ? `header = "Authorization: Bearer ${token}"\n` : ''}`;
+  const changes: PathChange[] = [];
+  for (let page = 1; page <= 100; page++) {
+    const url = `https://api.github.com/repos/${repo}/pulls/${pr}/files?per_page=100&page=${page}`;
+    const raw = execFileSync('curl', ['-fsSL', '-K', '-', url], { input: config, encoding: 'utf8', maxBuffer: 1 << 26 }); // NOSONAR: S4036 — no PATH environment manipulation; standard child_process exec
+    const files = JSON.parse(raw) as Array<{ status?: string; filename?: string; previous_filename?: string }>;
+    if (!Array.isArray(files)) throw new Error(`GitHub pull request files response is not a list for ${repo}#${pr}`);
+    for (const file of files) {
+      const name = file.filename ?? '';
+      if (!name) continue;
+      if (file.status === 'removed') changes.push({ status: 'D', path: name });
+      else if (file.status === 'renamed') {
+        if (file.previous_filename) changes.push({ status: 'D', path: file.previous_filename });
+        changes.push({ status: 'A', path: name });
+      } else if (file.status === 'added' || file.status === 'copied') changes.push({ status: 'A', path: name });
+      else changes.push({ status: 'M', path: name });
+    }
+    if (files.length < 100) break;
+  }
+  return changes;
+}
+
 export function changesSinceBase(root = process.cwd(), baseRef = structureBaseRef()): PathChange[] {
   if (!baseRef) return [];
-  const raw = execFileSync('git', ['-C', root, 'diff', '--name-status', '--no-renames', '-z', `${baseRef}...HEAD`], { encoding: 'utf8' }); // NOSONAR: S4036 — no PATH environment manipulation; standard child_process exec
-  return parseGitNameStatusZ(raw);
+  try {
+    const raw = execFileSync('git', ['-C', root, 'diff', '--name-status', '--no-renames', '-z', `${baseRef}...HEAD`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); // NOSONAR: S4036 — no PATH environment manipulation; standard child_process exec
+    return parseGitNameStatusZ(raw);
+  } catch (error) {
+    const fromGitHub = pullRequestFilesFromGitHub();
+    if (fromGitHub) return fromGitHub;
+    throw error;
+  }
 }
 
 export function addedLegacyFilesSinceBase(root = process.cwd(), baseRef = structureBaseRef()): string[] {
