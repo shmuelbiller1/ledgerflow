@@ -48,6 +48,8 @@ and API keys go on, because a person set each of them up on purpose and stopping
 - [ ] Should the button stop any of those too? It can also be a tick box beside the button.
   *Default: no, they go on, and the screen says so.*
 
+Good to know, nothing to do: when a backup is restored, the figures come from the backup, but today's switches, rights and safeguards stay.
+
 ## 24 Dec — Flo sets up a new business: two settings and four answers
 
 **What it is.** In the first-run setup a person tells how the business works and can add files. Flo proposes the labels, the accounts, what goes where and rules for bank lines. They answer its questions and accept. Each person gets 250 AI points (25 cents) for this once, apart from the monthly points. Test results: `docs/eval/setup-2026-12-24.md`.
