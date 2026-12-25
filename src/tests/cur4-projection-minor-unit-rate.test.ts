@@ -69,7 +69,7 @@ describe('CUR-4: the projection converts with rate × 10^(books digits − entry
       { accountId: 'bank', amountCents: -1490, exchangeRate: 1 },
     ], { currency: 'EUR', exchangeRate: 150 });
     await assert.rejects(() => verifyAndRebuildWorkspaceTransactionLines(db as never, 'ws_cur4'),
-      (err: unknown) => err instanceof RestoreError && /out of balance \(10 cents\)/.test(err.message));
+      (err: unknown) => err instanceof RestoreError && /do not balance: they are off by 10 in/.test(err.message));
   });
 
   test('the migration is new (the applied DB-1 migration is not edited), reads the books currency and re-runs the backfill', () => {

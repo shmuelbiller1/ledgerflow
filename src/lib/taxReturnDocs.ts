@@ -5,7 +5,7 @@
  */
 import { calculateDocumentNet, calculateDocumentTax } from './documentMath';
 import type { DocumentTaxInput } from './documentMath';
-import { minorUnitRate } from './currencyMinorUnits';
+import { minorUnitRate, roundConverted } from './currencyMinorUnits';
 import { computeTaxReturn, COUNTED_PURCHASES, COUNTED_SALES } from './taxCodes';
 import type { TaxReturn, TaxReturnDocument, TaxTreatment } from './taxCodes';
 
@@ -20,6 +20,9 @@ export interface TaxableDocument extends DocumentTaxInput {
   selfAssessedTaxCents?: number;
   /** The parts of the tax code as saved on the document ("GST 5%", "PST 7%"). */
   taxBreakdown?: Array<{ name: string; rate: number; taxCents: number }>;
+  /** The invoice or bill a credit is for. */
+  invoiceId?: string;
+  billId?: string;
 }
 
 /** Whether a purchase's tax can be claimed back (src/lib/tax/purchaseTax.ts, bound to the books). */
@@ -85,8 +88,11 @@ export interface TaxRateRow {
   netTaxCents: number;
 }
 
+/** The parts of a document's tax. A credit records none itself: it takes back those of the invoice or bill it is for. */
+export const taxPartsOf = <T extends Pick<TaxableDocument, 'taxBreakdown'>>(doc: T, credited: T | undefined) => (doc.taxBreakdown?.length ? doc.taxBreakdown : credited?.taxBreakdown) ?? [];
+
 /** Splits `total` over `weights` in whole cents, largest remainder first, so the parts add up exactly. */
-function splitCents(total: number, weights: number[]): number[] {
+export function splitCents(total: number, weights: number[]): number[] {
   const sum = weights.reduce((a, b) => a + b, 0);
   if (sum === 0) return weights.map((_, i) => (i === 0 ? total : 0));
   const raw = weights.map(w => (total * w) / sum);
@@ -102,7 +108,7 @@ function splitCents(total: number, weights: number[]): number[] {
  * collected on sales and paid on purchases in the period, in the home currency; credit notes and
  * vendor credits reduce them. A document's tax (documentMath, the same figure as box 1 and box 4)
  * is split over its saved parts; taxed documents without saved parts are listed as "Tax" at their
- * effective rate.
+ * effective rate. A credit note reduces the taxes of its invoice, not a "Tax" of its own.
  */
 export function taxByRate(input: {
   invoices: TaxableDocument[];
@@ -117,8 +123,9 @@ export function taxByRate(input: {
   const rows = new Map<string, TaxRateRow>();
   const toBase = (cents: number, rate?: number, currency?: string) => {
     const r = rate && rate > 0 ? rate : 1;
-    return Math.round(cents * (currency && input.baseCurrency ? minorUnitRate(r, currency, input.baseCurrency) : r));
+    return roundConverted(cents * (currency && input.baseCurrency ? minorUnitRate(r, currency, input.baseCurrency) : r));
   };
+  const credited = { sales: new Map(input.invoices.map(d => [d.id, d])), purchases: new Map(input.bills.map(d => [d.id, d])) };
   const add = (docs: TaxableDocument[] | undefined, counted: Set<string>, sign: 1 | -1, side: 'sales' | 'purchases') => {
     for (const doc of docs || []) {
       const day = String(doc.date || doc.issueDate || '').slice(0, 10);
@@ -127,15 +134,17 @@ export function taxByRate(input: {
       // tax that is part of the price is not paid towards a return
       if (tax === 0 || (side === 'purchases' && !input.claimable(doc))) continue;
       const net = calculateDocumentNet(doc);
-      const parts = doc.taxBreakdown && doc.taxBreakdown.length > 0
-        ? doc.taxBreakdown
+      const saved = taxPartsOf(doc, sign < 0 ? credited[side].get(String(side === 'sales' ? doc.invoiceId : doc.billId)) : undefined);
+      const parts = saved.length > 0
+        ? saved
         : [{ name: 'Tax', rate: net ? Math.round((tax / net) * 10000) / 100 : 0, taxCents: tax }];
-      const shares = splitCents(tax, parts.map(p => Math.abs(p.taxCents || 0)));
+      // put in the books' currency first and shared out after, or the parts are a cent off the return
+      const shares = splitCents(toBase(tax, doc.exchangeRate, doc.currency), parts.map(p => Math.abs(p.taxCents || 0)));
       parts.forEach((part, i) => {
         const key = `${part.name}|${part.rate}`;
         const row = rows.get(key) || { name: part.name, rate: part.rate, salesNetCents: 0, salesTaxCents: 0, purchasesNetCents: 0, purchasesTaxCents: 0, netTaxCents: 0 };
         row[`${side}NetCents`] += sign * toBase(net, doc.exchangeRate, doc.currency);
-        row[`${side}TaxCents`] += sign * toBase(shares[i], doc.exchangeRate, doc.currency);
+        row[`${side}TaxCents`] += sign * shares[i];
         rows.set(key, row);
       });
     }

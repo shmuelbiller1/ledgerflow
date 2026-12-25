@@ -51,6 +51,21 @@ describe('Invoice dialog', () => {
     assert.equal(Array.from(paidStatus.options).find(option => option.value === 'paid')?.disabled, true);
   });
 
+  test('a number another invoice has is pointed out, and can still be saved', async () => {
+    useLedgerStore.setState({ invoices: [{ id: 'other', number: 'INV-7' } as Invoice, { id: 'own', number: 'INV-8' } as Invoice] });
+    const saved = setup({ id: 'own', number: 'INV-8', customerId: 'c1', customerName: 'Acme Ltd', status: 'draft', amountCents: 1000, lineSumCents: 1000, items: [{ id: 'l1', description: 'Design', quantity: 1, rateCents: 1000, amountCents: 1000, accountId: 'rev' }] } as Partial<Invoice>);
+    const note = () => screen.queryByText('Another invoice already has this number.');
+    assert.equal(note(), null, 'its own number is fine');
+    type(input('Invoice Number'), ' inv-7 ');
+    assert.ok(note());
+    assert.equal(input('Invoice Number').getAttribute('aria-describedby'), 'inv-number-taken');
+    await act(async () => { fireEvent.click(screen.getByText('Save Draft')); });
+    await waitFor(() => assert.equal(saved.length, 1));
+    type(input('Invoice Number'), 'INV-9');
+    assert.equal(note(), null);
+    useLedgerStore.setState({ invoices: [] });
+  });
+
   test('two lines with 10% tax on top: the customer owes the lines plus the tax', async () => {
     const saved = setup();
     type(input('Customer'), 'Acme Ltd');

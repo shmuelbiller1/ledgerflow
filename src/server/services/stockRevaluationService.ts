@@ -1,3 +1,4 @@
+import { formatMoney } from '../../lib/moneyFormat';
 import { workspaceIn } from '../db/oneSaving';
 import { booksCurrency } from '../../lib/bookCurrency';
 import { ledgerWrite } from './ledgerDoor';
@@ -165,13 +166,13 @@ export async function revalueStockInTransaction(db: Firestore, t: DbTransaction,
     if (oldUnitCostCents === input.newUnitCostCents && valueCents === 0) throw new StockRevaluationError(400, `${name} already costs that`);
     // #259 review: a change too small to move the stock's value by a cent posts nothing and records nothing to
     // replay, so it is refused rather than changing the cost without an entry
-    if (valueCents === 0) throw new StockRevaluationError(400, `Changing ${name} from ${oldUnitCostCents} to ${input.newUnitCostCents} cents on ${quantity} units moves its value by less than a cent: nothing is revalued`);
+    if (valueCents === 0) throw new StockRevaluationError(400, `Changing ${name} from ${formatMoney(oldUnitCostCents, currency)} to ${formatMoney(input.newUnitCostCents, currency)} on ${quantity} units does not move its value: nothing is revalued`);
     // #259 review: the quantity revalued is today's, so the entry may not be dated before a later stock change
     const later = history.map(m => String(m.date || '').slice(0, 10)).filter(d => d > date).sort(byCodeUnit);
     if (later.length) throw new StockRevaluationError(400, `${name}'s stock changed on ${later[later.length - 1]}, after ${date}: date the revaluation on or after that day, so it revalues the stock on hand then`);
 
     const lines = [
-      { id: 'line-1', accountId: inventoryAcc.id, accountName: inventoryAcc.name, amountCents: valueCents, description: `${name}: ${quantity} at ${oldUnitCostCents} → ${input.newUnitCostCents} cents` },
+      { id: 'line-1', accountId: inventoryAcc.id, accountName: inventoryAcc.name, amountCents: valueCents, description: `${name}: ${quantity} at ${formatMoney(oldUnitCostCents, currency)} → ${formatMoney(input.newUnitCostCents, currency)}` },
       { id: 'line-2', accountId: offsetAcc.id, accountName: offsetAcc.name, amountCents: -valueCents, description: `Stock revaluation: ${input.reason.trim()}` },
     ];
     const tx = await TransactionValidator.validateAndPrepare({

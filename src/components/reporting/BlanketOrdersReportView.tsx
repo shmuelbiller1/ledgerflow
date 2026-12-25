@@ -85,7 +85,7 @@ export function BlanketOrdersPanel({
 
   const saveBlanket = async (order: PurchaseOrder, blanket: { validUntil: string; capCents?: number } | null, message: string) => {
     return updateEntity('purchaseOrders', order.id, {
-      blanket,
+      blanket, openedAs: order,
       updatedAt: new Date().toISOString(),
     } as Record<string, unknown>, message);
   };

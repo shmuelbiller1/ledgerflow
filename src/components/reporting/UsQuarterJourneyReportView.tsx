@@ -1,3 +1,5 @@
+import { reportingWords } from '../../locales/areas/reporting';
+import { useArea } from '../../locales/useArea';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -166,6 +168,7 @@ export function UsQuarterJourneyPanel({ journey, currency = openBooksCurrency(),
 
 function StateReturnTable({ returns, currency }: { returns: UsQuarter['steps'][number]['returns']; currency: string }) {
   const reportText = useReportText();
+  const words = useArea(reportingWords);
   return <ReportTableScroll>
     <RowTable
       rowClassName="border-b border-[var(--line)]/50"
@@ -183,7 +186,7 @@ function StateReturnTable({ returns, currency }: { returns: UsQuarter['steps'][n
         { header: reportText('r.exempt', 'Exempt'), className: "text-end py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-end py-1 px-2", cell: (r) => formatCurrency(r.exemptSalesCents, currency) },
         { header: reportText('r.taxable', 'Taxable'), className: "text-end py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-end py-1 px-2", cell: (r) => formatCurrency(r.taxableSalesCents, currency) },
         { header: reportText('r.tax-collected', 'Tax collected'), className: "text-end py-1 px-2 tabular-nums whitespace-nowrap", headClassName: "text-end py-1 px-2", cell: (r) => formatCurrency(r.taxCollectedCents, currency) },
-        { header: reportText('r.by-jurisdiction', 'By jurisdiction'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (r) => r.byJurisdiction.map(part => `${part.name} ${formatCurrency(part.taxCents, currency)}`).join(', ') || '—' },
+        { header: reportText('r.by-jurisdiction', 'By jurisdiction'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (r) => [...r.byJurisdiction, ...(r.byJurisdiction.length && r.unsplitTaxCents ? [{ name: words('taxReturnsByRegistrationView.notSplitByJurisdiction'), taxCents: r.unsplitTaxCents }] : [])].map(part => `${part.name} ${formatCurrency(part.taxCents, currency)}`).join(', ') || '—' },
         { header: reportText('r.planning-due-date', 'Planning due date'), className: "py-1 px-2 whitespace-nowrap", headClassName: "text-left py-1 px-2", cell: (r) => (<>{r.dueDate || reportText('r.not-in-the-planning-calendar', 'not in the planning calendar')}{r.dueNote ? <div className="text-xs text-[var(--muted)]">{r.dueNote}</div> : null}</>) },
         { header: reportText('r.recorded-as-filed', 'Recorded as filed'), className: "py-1 px-2", headClassName: "text-left py-1 px-2", cell: (r) => r.filed ? reportText('r.yes', 'Yes') : r.recordedForDates ? reportText('r.period-record-only', 'Period record only (not per state)') : reportText('r.not-recorded-here', 'Not recorded here') },
         // T-08: the box-by-box differences against the filed copy, or the fact that nothing changed

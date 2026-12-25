@@ -187,5 +187,7 @@
   "plans.feature.enterprise1": "Up to 250 consolidated companies & NCI eliminations",
   "plans.feature.enterprise2": "100 people · 250 firm clients · unlimited custom dimensions & labels",
   "plans.feature.enterprise3": "Zero vendor payout platform fee · 0.10% card tier",
-  "plans.feature.enterprise4": "A record of changes that shows tampering, US and Israeli tax, and a two-person rule"
+  "plans.feature.enterprise4": "A record of changes that shows tampering, US and Israeli tax, and a two-person rule",
+  "sandboxReviewContract.invoiceHasLineItemsChange": "This invoice has line items. Change the line amounts before changing the total.",
+  "sandboxReviewContract.itemAmountCannotBeSplit": "This item amount cannot be split across its quantity at a whole-cent rate. Change the amount or quantity."
 }

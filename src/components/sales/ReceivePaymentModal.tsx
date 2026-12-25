@@ -1,4 +1,4 @@
-import { currencyDigits, minorToMajor, minorUnitRate } from '../../lib/currencyMinorUnits';
+import { convertMinorUnits, currencyDigits, minorToMajor, minorUnitRate } from '../../lib/currencyMinorUnits';
 import { useDialog } from '../../hooks/useDialog';
 import { useGuardedClose } from '../../hooks/useUnsavedChangesGuard';
 import { operationIdFor } from '../../lib/serverAction';
@@ -191,8 +191,8 @@ export default function ReceivePaymentModal({
   const bankCents = Math.round((Number.parseFloat(bankText ?? '') || 0) * 10 ** homeDigits);
   const dayRate = isForeign && bankCents > 0 && paymentAmountCents > 0
     ? bankCents / paymentAmountCents / minorUnitRate(1, payCurrency, homeCurrency) : filledRate;
-  const bookedCents = payDoc ? Math.round(paymentAmountCents * minorUnitRate(payDoc.rate, payCurrency, homeCurrency)) : 0;
-  const arrivedCents = dayRate ? Math.round(paymentAmountCents * minorUnitRate(dayRate, payCurrency, homeCurrency)) : bookedCents;
+  const bookedCents = payDoc ? convertMinorUnits(paymentAmountCents, payDoc.rate, payCurrency, homeCurrency) : 0;
+  const arrivedCents = dayRate ? convertMinorUnits(paymentAmountCents, dayRate, payCurrency, homeCurrency) : bookedCents;
   const fxCents = (direction === 'received' ? 1 : -1) * (arrivedCents - bookedCents);
 
   const handleAutoAllocate = () => {

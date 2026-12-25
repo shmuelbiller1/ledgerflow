@@ -35,8 +35,9 @@ export function setTestEnv(prefix: string): void {
   process.env.RATE_LIMIT_HIGH = '1000';
 }
 
-export async function mintJwt(uid: string, email: string): Promise<string> {
-  const nowSec = Math.floor(Date.now() / 1000);
+/** `signedInAgoSec`: how long ago the person signed in, for what asks for a fresh sign-in. */
+export async function mintJwt(uid: string, email: string, signedInAgoSec = 0): Promise<string> {
+  const nowSec = Math.floor(Date.now() / 1000) - signedInAgoSec;
   return new SignJWT({ email, email_verified: true, aal: 'aal2', role: 'authenticated', user_metadata: { email_verified: true }, auth_time: nowSec, amr: [{ method: 'password', timestamp: nowSec }] })
     .setProtectedHeader({ alg: 'HS256' })
     .setSubject(uid)

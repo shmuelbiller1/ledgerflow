@@ -11,3 +11,6 @@ export const workspaceNotFound = { code: 'NOT_FOUND', when: 'The workspace is no
 export const writerRoleWithoutComma = { code: 'ROLE_REQUIRED', when: 'The caller is not an owner, accountant or bookkeeper.', next: 'Ask a workspace owner to grant an appropriate role.' };
 export const groupNotFound = { code: 'NOT_FOUND', when: 'The group is not yours or does not exist.', next: 'List your groups and use one of them.' };
 export const ownerRoleRequired = { code: 'ROLE_REQUIRED', when: 'The caller is not an owner.', next: 'Ask a workspace owner.' };
+
+/** For the lists that take `opened`, the list as the caller read it (`mergeSavedList`). */
+export const changedByBoth = { code: 'CONFLICT', when: 'Somebody saved one of these entries after `opened` was read, and this save changes the same entry.', next: 'Read the list again and send the change on top of it.' } as const;

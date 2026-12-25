@@ -35,7 +35,7 @@ export function enforceDoubleEntrySafety(req: Request, res: Response, next: Next
 
     if (!netSum.isZero()) {
       return res.status(422).json({
-        error: `Mathematical imbalance: Net ledger sum is ${netSum.toNumber()} cents. Debits must equal Credits.`
+        error: 'The entry does not balance: the debits must equal the credits.'
       });
     }
 

@@ -491,6 +491,8 @@
   "transactionGridBody.customRange": "Custom Range",
   "transactionGridBody.dateSelection": "Date Selection",
   "transactionGridBody.nothingMatches": "No entries match your search and filters.",
+  "searchedDates.onlyBetween": "Only entries from {from} to {to} are searched.",
+  "searchedDates.allDates": "Search all dates",
   "transactionGridBody.noEntriesYet": "No entries yet. “New Entry” above records the first one.",
   "transactionGridBody.clearSearchAndFilters": "Clear search and filters",
   "transactionGridBody.ends": "Ends with...",

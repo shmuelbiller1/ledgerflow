@@ -34,7 +34,7 @@ export interface CompanySetup {
   extraLabels?: DimensionDefinition[];
 }
 
-const ROWS = ['bankLines', 'reconciliations', 'payments', 'transactions', 'journalEntries', 'invoices', 'bills', 'creditNotes', 'vendorCredits', 'estimates', 'purchaseOrders',
+const ROWS = ['employees', 'payRuns', 'bankLines', 'reconciliations', 'payments', 'transactions', 'journalEntries', 'invoices', 'bills', 'creditNotes', 'vendorCredits', 'estimates', 'purchaseOrders',
   'inventory', 'stockMoves', 'customers', 'vendors', 'budgets', 'projects', 'documents', 'dimensionNodes', 'taxRates', 'periods', 'notifications', 'outboxEvents', 'idempotencyKeys', 'auditLogs', 'chartAccounts'];
 
 /** Sign-in tokens, signed as Supabase signs them now (a public key, not the shared secret). */
@@ -63,9 +63,10 @@ export async function startCompanies(label: string) {
   const { server, base } = await listenOnRandomPort(await createApp());
   const made: string[] = [];
 
-  /** A command that may be refused: the status and the answer. */
+  /** A command that may be refused: the status and the answer. Many companies ask for more than one address may in a minute. */
+  let sent = 0;
   const send = async (workspaceId: string, name: string, input: Row, as = token) => {
-    const answer = await callApi(base, 'POST', `/api/v1/commands/${name}`, { token: as, body: { workspaceId, input }, headers: { 'Idempotency-Key': randomUUID() } });
+    const answer = await callApi(base, 'POST', `/api/v1/commands/${name}`, { token: as, body: { workspaceId, input }, headers: { 'Idempotency-Key': randomUUID(), 'X-Forwarded-For': `10.2.${sent >> 8 & 255}.${sent++ & 255}` } });
     return { status: answer.status, body: answer.json as Row };
   };
 
@@ -244,7 +245,7 @@ export async function startCompanies(label: string) {
     /** Reconcile an account to its statement with every entry up to that day ticked. */
     const reconcile = async (code: string, statementDate: string, statementBalanceCents: number) => {
       const accountId = account(code);
-      const ticked = (await rows('transactions')).filter(t => String(t.date).slice(0, 10) <= statementDate && t.lines.some((l: Row) => l.accountId === accountId));
+      const ticked = (await rows('transactions')).filter(t => t.status !== 'void' && String(t.date).slice(0, 10) <= statementDate && t.lines.some((l: Row) => l.accountId === accountId));
       await run('reconciliations.complete', { accountId, statementDate, statementBalanceCents, reconciledTransactionIds: ticked.map(t => t.id) });
     };
     const refusedAsClosed = async (date: string, lines: EntryLine[]) => {

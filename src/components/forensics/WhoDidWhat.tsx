@@ -191,7 +191,7 @@ function History({ workspaceId }: { workspaceId: string }) {
                   <span className="block font-semibold"><bdi>{nameOf(who)}</bdi></span>
                   <span className="block text-xs text-[var(--muted)]">
                     {[who.count === 1 ? t('did.one') : t('did.many', { count: who.count }), who.waiting ? t('waiting', { count: who.waiting }) : '',
-                      who.refused ? t('refused', { count: who.refused }) : '', who.stopped ? t('stopped') : ''].filter(Boolean).join(' · ')}
+                      who.corrected ? t('corrected', { count: who.corrected, all: who.accepted ?? who.corrected }) : '', who.refused ? t('refused', { count: who.refused }) : '', who.stopped ? t('stopped') : ''].filter(Boolean).join(' · ')}
                   </span>
                 </button>
                 {isOwner && switchesOf(who) && <button type="button" aria-label={mayDo('switches', { name: nameOf(who) })} title={mayDo('switches', { name: nameOf(who) })}

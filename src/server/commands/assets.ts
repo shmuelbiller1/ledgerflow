@@ -1,3 +1,5 @@
+import { booksCurrency } from '../../lib/bookCurrency';
+import { formatMoney } from '../../lib/moneyFormat';
 import { csvMoneyIn } from '../../lib/csvExport';
 import { id200, trimmedText, positiveInt, recordId, nonnegativeSafeInteger, optionalId200, optionalText200, z } from '../../lib/validation';
 import { ACCOUNTANTS } from './types';
@@ -61,7 +63,7 @@ export const assetDisposeCommand: CommandDefinition<typeof assetDisposeInput, Di
     return {
       title: input.portionPercent && input.portionPercent !== 100 ? `Sell ${input.portionPercent}% of the asset` : 'Sell or scrap the asset',
       lines: [
-        `On ${input.date}, for ${input.proceedsCents} cents`,
+        `On ${input.date}, for ${formatMoney(input.proceedsCents, booksCurrency(ctx.workspace))}`,
         'One entry takes the cost and the depreciation posted so far off the books, with the gain or loss',
       ],
     };

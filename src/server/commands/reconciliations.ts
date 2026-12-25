@@ -1,3 +1,5 @@
+import { booksCurrency } from '../../lib/bookCurrency';
+import { formatMoney } from '../../lib/moneyFormat';
 import { ACCOUNTANTS } from './types';
 import { nonempty, optionalDict, optionalBool, id200, unknownDict, integer, optionalNonempty, positiveInt, optionalId200, optionalText500, z } from '../../lib/validation';
 import { ownerOrAccountantRequired } from './sharedRefusals';
@@ -370,7 +372,7 @@ export const bankLinePayCommand: CommandDefinition<typeof bankLinePayInput, { pa
       title: `Pay ${input.allocations.length} document(s) with bank line ${input.id}`,
       lines: [
         `${input.allocations.map(a => a.documentId).join(', ')}`,
-        `Allocated ${total} cents`,
+        `Allocated ${formatMoney(total, booksCurrency(ctx.workspace))}`,
         'A payment entry is posted and the bank line is marked matched',
       ],
     };
@@ -451,8 +453,8 @@ export const bankLineSplitCommand: CommandDefinition<typeof bankLineSplitInput, 
     return {
       title: `Split bank line ${input.id} over ${input.splits.length} account(s)`,
       lines: [
-        ...input.splits.map(s => `${s.accountId}: ${s.amountCents} cents`),
-        `Total ${total} cents`,
+        ...input.splits.map(s => `${s.accountId}: ${formatMoney(s.amountCents, booksCurrency(ctx.workspace))}`),
+        `Total ${formatMoney(total, booksCurrency(ctx.workspace))}`,
         'One entry is posted and the line is marked matched',
       ],
     };

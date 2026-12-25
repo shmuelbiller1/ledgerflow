@@ -205,21 +205,61 @@ describe('Questions of a connected app (PostgreSQL)', { skip: !hasDb && 'needs L
     await assert.rejects(answer(owner, [{ grantId, id: 'q_x', answer: 'Yes' }]), { status: 404 });
   });
 
-  test('a draft that differs from a rule of these books carries the suggestion, still waits, and other books see nothing', async () => {
+  test('a draft that differs from a rule carries the suggestion only with books.read, still waits, and other books see nothing (SF-15)', async () => {
     await makeAccount(db, `${ws}_phone`, ws, '6010', 'Phone', 'expense', 'Expense');
     for (const id of [ws, otherWs]) await makeAccount(db, `${id}_ap`, id, '2000', 'Accounts Payable', 'liability', 'Accounts Payable');
     const rule = async (field: string, times: number) => db.pool.query(`insert into assistant."rememberedDecisions" (workspace_id, command_name, subject, field, cases, choices)
       values ($1,'bill.create','vendorId:v1',$2,$3,$4)`, [ws, field, times, JSON.stringify({ [`${ws}_phone`]: times })]);
     await rule('accountId', 2); await rule('rule:accountId', 1);
+    type StepAnswer = { status?: string; suggestions?: unknown[]; [key: string]: unknown };
+    const stepsFor = (books: string, account: string, key: string) => [{ action: 'bill.create',
+      input: { bill: { vendorId: 'v1', vendorName: 'Line Co', number: key, date: '2026-03-02', dueDate: '2026-03-30', status: 'pending', currency: 'USD', amountCents: 900, taxAmountCents: 0, splits: [{ accountId: `${books}_${account}`, amountCents: 900 }] } } }];
+    const prepare = async (use: string, books: string, account: string, key: string) => {
+      const response = await fetch(`${base}/api/v1/agent/v1/drafts`, {
+        method: 'POST', headers: { Authorization: `Bearer ${use}`, 'Content-Type': 'application/json', 'X-LedgerFlow-Request': '1', 'Idempotency-Key': key },
+        body: JSON.stringify({ steps: stepsFor(books, account, key) }),
+      });
+      const text = await response.text();
+      return { status: response.status, text, steps: (JSON.parse(text) as { steps: StepAnswer[] }).steps };
+    };
+    const prepareMcp = async (use: string, books: string, account: string, key: string) => {
+      const response = await fetch(`${base}/api/v1/agent/v1/mcp`, {
+        method: 'POST', headers: { Authorization: `Bearer ${use}`, Accept: 'application/json, text/event-stream', 'Content-Type': 'application/json', 'X-LedgerFlow-Request': '1' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'ledgerflow_prepare', arguments: { steps: stepsFor(books, account, key), idempotencyKey: key } } }),
+      });
+      const text = await response.text();
+      let rpc: { result?: { structuredContent?: { steps?: StepAnswer[] }; content?: Array<{ text?: string }> } } = {};
+      try { rpc = JSON.parse(text) as typeof rpc; } catch {
+        const line = text.split('\n').filter(entry => entry.startsWith('data:')).map(entry => entry.slice(5).trim()).filter(Boolean).at(-1);
+        if (line) rpc = JSON.parse(line) as typeof rpc;
+      }
+      const payload = rpc.result?.structuredContent ?? JSON.parse(rpc.result?.content?.[0]?.text || '{}') as { steps?: StepAnswer[] };
+      return { status: response.status, text, steps: payload.steps ?? [] };
+    };
     try {
-      const own = await connect('learner', ['drafts.prepare']); const second = await connect('learner', ['drafts.prepare'], otherWs);
-      const prepare = async (books: string, id: string, account: string, key: string) => (await partnerPrepareDrafts(db, await context(Date.now(), id), { steps: [{ action: 'bill.create',
-        input: { bill: { vendorId: 'v1', vendorName: 'Line Co', number: key, date: '2026-03-02', dueDate: '2026-03-30', status: 'pending', currency: 'USD', amountCents: 900, taxAmountCents: 0, splits: [{ accountId: `${books}_${account}`, amountCents: 900 }] } } }] }, key)).steps[0];
-      const told = await prepare(ws, own.id, 'exp', 'learned-key-0001');
-      assert.deepEqual(told.suggestions, [{ field: 'accountId', value: `${ws}_phone`, name: 'Phone', from: 'from your rule', cases: 2 }]);
-      assert.equal(told.status, 'awaiting_person_review');
-      assert.equal((await prepare(ws, own.id, 'phone', 'learned-key-0002')).suggestions, undefined);
-      assert.equal((await prepare(otherWs, second.id, 'exp', 'learned-key-0003')).suggestions, undefined);
+      const own = await connect('learner', ['drafts.prepare', 'books.read']);
+      const blind = await connect('learner-blind', ['drafts.prepare']);
+      const second = await connect('learner-other', ['drafts.prepare', 'books.read'], otherWs);
+      const told = await prepare(own.token, ws, 'exp', 'learned-key-0001');
+      assert.equal(told.status, 201, told.text);
+      assert.deepEqual(told.steps[0].suggestions, [{ field: 'accountId', value: `${ws}_phone`, name: 'Phone', from: 'from your rule', cases: 2 }]);
+      assert.equal(told.steps[0].status, 'awaiting_person_review');
+      const blindAnswer = await prepare(blind.token, ws, 'exp', 'learned-key-0002');
+      assert.equal(blindAnswer.status, 201, blindAnswer.text);
+      assert.equal(blindAnswer.steps[0].status, 'awaiting_person_review');
+      assert.equal('suggestions' in blindAnswer.steps[0], false, 'no learned account without books.read');
+      assert.deepEqual(Object.keys(blindAnswer.steps[0]).sort(), ['action', 'lines', 'status', 'stepId', 'title'], 'the rest of the answer has the same shape');
+      assert.doesNotMatch(blindAnswer.text, new RegExp(`${ws}_phone|from your (rule|earlier choice)`), 'no learned account or other books data in the answer');
+      // The MCP tool calls the same service; it must drop the suggestions for the same caller too.
+      const mcpTold = await prepareMcp(own.token, ws, 'exp', 'learned-key-0003');
+      assert.equal(mcpTold.status, 200, mcpTold.text);
+      assert.deepEqual(mcpTold.steps[0].suggestions, [{ field: 'accountId', value: `${ws}_phone`, name: 'Phone', from: 'from your rule', cases: 2 }]);
+      const mcpBlind = await prepareMcp(blind.token, ws, 'exp', 'learned-key-0004');
+      assert.equal(mcpBlind.status, 200, mcpBlind.text);
+      assert.equal('suggestions' in mcpBlind.steps[0], false, 'no learned account through MCP without books.read');
+      assert.doesNotMatch(mcpBlind.text, new RegExp(`${ws}_phone|from your (rule|earlier choice)`));
+      assert.equal((await prepare(own.token, ws, 'phone', 'learned-key-0005')).steps[0].suggestions, undefined, 'the learned choice is already the draft choice');
+      assert.equal((await prepare(second.token, otherWs, 'exp', 'learned-key-0006')).steps[0].suggestions, undefined, 'other books see nothing');
     } finally { await db.pool.query('delete from assistant."rememberedDecisions" where workspace_id = $1', [ws]); }
   });
 });

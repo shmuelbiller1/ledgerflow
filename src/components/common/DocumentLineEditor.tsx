@@ -672,7 +672,7 @@ return (<MoneyInput
                 title={t('documentLineEditor.moveLineUp', { idx: idx + 1 })}
                 disabled={idx === 0}
                 onClick={() => moveLine(idx, -1)}
-                className="min-h-11 min-w-11 flex items-center justify-center p-2 text-[var(--muted)] hover:text-[var(--text)] disabled:opacity-30"
+                className="min-h-11 min-w-11 flex items-center justify-center p-2 text-[var(--muted)] hover:text-[var(--text)] disabled:cursor-not-allowed disabled:text-[var(--muted)] disabled:opacity-100"
               >
                 <ArrowUp size={18} />
               </button>
@@ -682,7 +682,7 @@ return (<MoneyInput
                 title={t('documentLineEditor.moveLineDown', { idx: idx + 1 })}
                 disabled={idx === lines.length - 1}
                 onClick={() => moveLine(idx, 1)}
-                className="min-h-11 min-w-11 flex items-center justify-center p-2 text-[var(--muted)] hover:text-[var(--text)] disabled:opacity-30"
+                className="min-h-11 min-w-11 flex items-center justify-center p-2 text-[var(--muted)] hover:text-[var(--text)] disabled:cursor-not-allowed disabled:text-[var(--muted)] disabled:opacity-100"
               >
                 <ArrowDown size={18} />
               </button>

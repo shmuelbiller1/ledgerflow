@@ -14,6 +14,8 @@ export type ImportedTransaction = Partial<Omit<Transaction, 'date' | 'descriptio
   isAI?: boolean;
   importFile?: string;
   importRow?: number;
+  /** the bank account whose statement the line is of */
+  bankAccountId?: string;
 };
 export type ImportedBankLine = Omit<BankStatementLine, 'matchedTransactionId'> & { matchedTransactionId?: string | null; createdAt?: string };
 export type TransactionUpdates = Partial<Transaction> & {
@@ -82,14 +84,21 @@ export function useActionContext() {
       // hashes (and the actor and the clock) come from the server. The screen only says what happened.
       const auditDetails = typeof details === 'string' ? { description: details } : (details || {});
       const description = typeof (auditDetails as { description?: unknown }).description === 'string'
-        ? String((auditDetails as { description?: unknown }).description)
+        ? String((auditDetails as { description?: unknown }).description).slice(0, 500)
         : undefined;
+      // The trail accepts a flat record of primitives only; a ledger entry carries lines, tags and file lists,
+      // so drop those nested values instead of letting the optional audit note fail the save the user just made.
+      const flatDetails: Record<string, string | number | boolean | null> = {};
+      for (const [key, value] of Object.entries(auditDetails as Record<string, unknown>)) {
+        if (typeof value === 'string') flatDetails[key] = value.slice(0, 500);
+        else if (typeof value === 'number' || typeof value === 'boolean' || value === null) flatDetails[key] = value;
+      }
       await retryWithBackoff(() => runNamedCommand('auditlog.append', {
         action,
         entityType,
         entityId,
         ...(description ? { description } : {}),
-        ...(auditDetails as Record<string, unknown> && Object.keys(auditDetails).length ? { details: auditDetails as Record<string, string | number | boolean | null> } : {}),
+        ...(Object.keys(flatDetails).length ? { details: flatDetails } : {}),
       }, { workspaceId: currentWorkspaceId }));
     } catch (e) {
       handleFirestoreError(e, OperationType.CREATE, 'auditLogs');

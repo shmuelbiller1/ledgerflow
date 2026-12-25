@@ -220,3 +220,15 @@ test('#1294: entity-label precedence treats all empty sources as absent without 
   assert.deepEqual(documentEntityLabels({ items: [{ dimensions: tx }], dimensions: { world: 'il' } }), tx);
   assert.deepEqual(documentEntityLabels({ sellerLabels: tx, items: [{ dimensions: { world: 'il' } }] }), tx);
 });
+
+// what the program saves: a credit note never keeps parts of its own
+test('a credit note without parts takes back those of its invoice; tax that names no part is said apart', () => {
+  const invoice = sale('s1', { metadata: { taxPlace: TX }, taxBreakdown: [{ name: 'Texas state sales tax', rate: 6.25, taxCents: 625 }, { name: 'Austin', rate: 2, taxCents: 200 }] });
+  const credit = sale('c1', { status: 'open', invoiceId: 's1', amountCents: 2165, taxAmountCents: 165, taxBreakdown: undefined });
+  const loose = sale('c2', { status: 'open', amountCents: 1083, taxAmountCents: 83, taxBreakdown: undefined, metadata: { taxPlace: TX } });
+  // 1.65 of 8.25 is a fifth: 1.25 of the state's 6.25 and 0.40 of the city's 2.00
+  const linked = txReturn([invoice], TX, [credit]);
+  assert.deepEqual([linked.taxCollectedCents, linked.byJurisdiction, linked.unsplitTaxCents], [660, [{ name: 'Austin', taxCents: 160 }, { name: 'Texas state sales tax', taxCents: 500 }], 0]);
+  const both = txReturn([invoice], TX, [credit, loose]);
+  assert.deepEqual([both.taxCollectedCents, both.byJurisdiction, both.unsplitTaxCents], [577, linked.byJurisdiction, -83]);
+});

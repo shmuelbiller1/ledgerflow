@@ -9,6 +9,7 @@ import { closeStepsProblem, STEP_PREFIX, type CloseStep } from '../../lib/closeS
 import { addDaysYMD, addToDateISO, formatTzDate } from '../../lib/calendarDate';
 import { dayNumber } from '../../lib/fiscalCalendar';
 import { writeServerAuditLog } from './auditLogService';
+import { mergeSavedList } from './savedListMerge';
 import { rebuildSnapshots } from './balanceService';
 import { supersedeClosings } from './periodClosingService';
 import { balancesAsOf, snapshotChanges, takeClosingSnapshot, type ClosingSnapshot } from '../../lib/closingSnapshot';
@@ -362,13 +363,15 @@ export async function reopenPeriod(db: Firestore, input: Actor & { month: string
     const update: DocumentData = { updatedAt: now };
     if (ws.lockDate && ws.lockDate > before) update.lockDate = before;
     if (ws.softLockDate && ws.softLockDate > before) update.softLockDate = before;
+    // the months after it are open again too, so their own records say so
+    const laterMonths = (await t.get(db.collection('periods').where('workspaceId', '==', input.workspaceId))).docs
+      .filter(d => String(d.data()?.periodId || '') > input.month && ['closed', 'soft_closed'].includes(String(d.data()?.status)));
     // EG-3: a year end now after the lock is open again, so its closing document is superseded
     await supersedeClosings(db, t, { workspaceId: input.workspaceId, lockDate: (update.lockDate ?? ws.lockDate) || null, by: input.email || input.uid, reason: `Reopened ${input.month}: ${reason}`, at: now });
     t.update(ref, update);
-    t.set(periodRef(db, input.workspaceId, input.month), {
-      workspaceId: input.workspaceId, periodId: input.month, status: 'open',
-      reopenedAt: now, reopenedBy: input.email || input.uid, reopenedByUid: input.uid, reopenReason: reason, updatedAt: now,
-    }, { merge: true });
+    const reopened = { status: 'open', reopenedAt: now, reopenedBy: input.email || input.uid, reopenedByUid: input.uid, reopenReason: reason, updatedAt: now };
+    t.set(periodRef(db, input.workspaceId, input.month), { workspaceId: input.workspaceId, periodId: input.month, ...reopened }, { merge: true });
+    for (const month of laterMonths) t.update(month.ref, reopened);
     const reopenedThrough = later(ws.lockDate, ws.softLockDate);
     await audit(db, t, input, 'PERIOD_REOPENED', `Reopened ${input.month}${reopenedThrough > monthEnd(input.month) ? ` and the months after it (through ${reopenedThrough})` : ''}: ${reason}`, { month: input.month, reason, previousLockDate: ws.lockDate || null, previousSoftLockDate: ws.softLockDate || null });
     return { month: input.month, lockDate: (update.lockDate ?? ws.lockDate) || null, softLockDate: (update.softLockDate ?? ws.softLockDate) || null };
@@ -472,16 +475,18 @@ export async function signOff(db: Firestore, input: Actor & { month: string; ite
  * A checklist per client (BD-10): owners and accountants keep the workspace's own month-end steps.
  * The whole list is sent; new steps get an id here. Sign-offs already given stay with their months.
  */
-export async function saveCloseSteps(db: Firestore, input: Actor & { steps: Array<{ id?: string; title: string; frequency: string }> }, tx?: Transaction) {
+export async function saveCloseSteps(db: Firestore, input: Actor & { steps: Array<{ id?: string; title: string; frequency: string }>; opened?: unknown }, tx?: Transaction) {
   validateCloseSteps(input.steps);
-  const steps: CloseStep[] = input.steps.map(s => ({
-    id: s.id || `cs_${crypto.randomBytes(6).toString('hex')}`,
-    title: String(s.title).trim(),
-    frequency: s.frequency as CloseStep['frequency'],
-  }));
   return inTransaction(db, tx, async (t) => {
     const { ref, ws } = await loadWorkspace(db, t, input, CLOSE_ROLES, 'change the month-end steps');
     const before = Array.isArray(ws.closeSteps) ? (ws.closeSteps as CloseStep[]) : [];
+    const next = mergeSavedList(input.opened, before, input.steps);
+    validateCloseSteps(next);
+    const steps: CloseStep[] = next.map(s => ({
+      id: s.id || `cs_${crypto.randomBytes(6).toString('hex')}`,
+      title: String(s.title).trim(),
+      frequency: s.frequency as CloseStep['frequency'],
+    }));
     const added = steps.filter(s => !before.some(b => b.id === s.id)).map(s => s.title);
     const removed = before.filter(b => !steps.some(s => s.id === b.id)).map(b => b.title);
     t.update(ref, { closeSteps: steps, updatedAt: new Date().toISOString() });

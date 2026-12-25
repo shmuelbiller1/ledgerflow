@@ -10,7 +10,8 @@
 import type { Bill, ChartAccount, Invoice, Transaction, TransactionLine } from '../types';
 import { calculateDocumentTax } from './documentMath';
 import { claimableTaxCents, isBillTaxLine, TAX_ADJUSTMENT_TYPE, type PurchaseTaxBooks } from './tax/purchaseTax';
-import { minorUnitRate } from './currencyMinorUnits';
+import { minorUnitRate, roundConverted } from './currencyMinorUnits';
+import { formatMoney } from './moneyFormat';
 import { isPostable, lineAmount } from './txFilters';
 import { activeAccruals, reversedTransactionIds } from './postingCheck';
 import { allocateCents } from './Allocation';
@@ -99,7 +100,7 @@ function check(
     const rate = doc.exchangeRate && doc.exchangeRate > 0 ? doc.exchangeRate : 1;
     const booksCurrency = baseCurrency || (typeof entry.currency === 'string' && entry.currency ? entry.currency : undefined);
     const factor = doc.currency && booksCurrency ? minorUnitRate(rate, doc.currency, booksCurrency) : rate;
-    const expected = Math.round(taxOf(doc) * factor);
+    const expected = roundConverted(taxOf(doc) * factor);
     if (expected === posted) continue;
     const tax = largestLine(taxLines)?.line;
     const offsetLines = lines.filter(x => OFFSET_LINE[kind].test(x.line.description || ''));
@@ -156,6 +157,7 @@ export function taxAdjustmentEntry(
   diff: TaxDifference,
   date: string,
   accounts: { tax?: { id: string; name: string }; offset?: { id: string; name: string } } = {},
+  currency?: string,
 ): { entry?: TaxAdjustmentEntry; error?: string } {
   const tax = diff.taxAccount || accounts.tax;
   const offset = diff.offsetAccount || accounts.offset;
@@ -166,7 +168,7 @@ export function taxAdjustmentEntry(
   const taxAmount = diff.kind === 'invoice' ? -d : d;
   const shares = diff.labels || [{ dimensions: {}, weight: 1 }];
   const parts = allocateCents(taxAmount, shares.map(share => share.weight));
-  const description = `Tax correction for ${diff.kind === 'invoice' ? 'Invoice' : 'Bill'} ${diff.number}: ${diff.postedTaxCents} → ${diff.expectedTaxCents} cents`;
+  const description = `Tax correction for ${diff.kind === 'invoice' ? 'Invoice' : 'Bill'} ${diff.number}: ${formatMoney(diff.postedTaxCents, currency)} → ${formatMoney(diff.expectedTaxCents, currency)}`;
   return {
     entry: {
       date,

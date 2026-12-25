@@ -11,6 +11,7 @@
  * What it deliberately does *not* do: it never decides how money is calculated or posted. It carries
  * the screen's request to the route that already does that work.
  */
+import { refusalWordsReady } from './refusalCodes';
 import { localized, LANGUAGES, type Language, type Localized } from '../locales/config';
 import { startupWords } from '../locales/areas/startup';
 import { remediesRows, remediesWords } from '../locales/both/remedies';
@@ -106,7 +107,8 @@ async function fetchCommandResponse(request: Omit<CommandRequest<unknown>, 'pars
     // a refusal's body is sometimes not JSON at all (an HTML error page from a proxy); the status
     // is the part that matters, so read the body best-effort
     const refusal = await res.json().catch(() => ({}));
-    await serverAnswersReady();
+    // the plain words for its code too: the first refusal of a visit is explained like every later one
+    await Promise.all([serverAnswersReady(), refusalWordsReady({ body: refusal })]);
     throw new ServerCommandError(res.status, refusalMessage(refusal, res.status), refusal, false, res.headers?.get?.('Retry-After'), requestIdOf(res, refusal));
   }
   return res;

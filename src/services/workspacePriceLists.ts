@@ -3,8 +3,11 @@ import { priceListsProblem, type PriceList } from '../lib/priceLists';
 import { runCommand } from '../lib/runCommand';
 import { tradeWords } from '../locales/areas/trade-words';
 
-/** Same list validation in the local sample; real workspaces retain their existing server route. */
-export async function saveWorkspacePriceLists(workspaceId: string, input: unknown[]): Promise<PriceList[]> {
+/**
+ * Same list validation in the local sample; real workspaces retain their existing server route.
+ * `opened`: the lists as the screen showed them, so that a list a colleague added meanwhile stays.
+ */
+export async function saveWorkspacePriceLists(workspaceId: string, input: unknown[], opened?: PriceList[]): Promise<PriceList[]> {
   const sampleSession = guestSession();
   if (sampleSession) {
     if (workspaceId !== SAMPLE_WORKSPACE_ID) throw new Error(tradeWords.t('workspacePriceLists.onlySampleCompanyCanBe'));
@@ -22,7 +25,7 @@ export async function saveWorkspacePriceLists(workspaceId: string, input: unknow
   const data = await runCommand<{ lists?: PriceList[] }>({
     path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/price-lists`,
     method: 'PUT',
-    body: { lists: input },
+    body: { lists: input, ...(opened ? { opened } : {}) },
   }) ?? {};
   // an answer without the saved lists means the save was not confirmed; saying so beats returning nothing
   if (!Array.isArray(data.lists)) throw new Error(tradeWords.t('workspacePriceLists.priceListsWereNotSaved'));

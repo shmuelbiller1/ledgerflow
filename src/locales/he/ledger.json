@@ -491,6 +491,8 @@
   "transactionGridBody.customRange": "טווח מותאם",
   "transactionGridBody.dateSelection": "בחירת תאריך",
   "transactionGridBody.nothingMatches": "אין פקודות שמתאימות לחיפוש ולמסננים.",
+  "searchedDates.onlyBetween": "החיפוש הוא רק בפקודות מ-{from} עד {to}.",
+  "searchedDates.allDates": "חיפוש בכל התאריכים",
   "transactionGridBody.noEntriesYet": "אין עדיין פקודות. ״פקודה חדשה״ למעלה רושמת את הראשונה.",
   "transactionGridBody.clearSearchAndFilters": "ניקוי החיפוש והמסננים",
   "transactionGridBody.ends": "מסתיים ב...",

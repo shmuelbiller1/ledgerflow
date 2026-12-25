@@ -145,7 +145,7 @@ describe('On screen', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Acme Ltd' }));
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save price list' })); });
     const sent = calls.find(c => c.url === `/api/v1/workspaces/${ws.id}/price-lists`)!;
-    assert.deepEqual(sent.body, { lists: [{ name: 'Wholesale', discountPercent: 10, prices: { chair: 4500 }, customerIds: ['c1'] }] });
+    assert.deepEqual(sent.body, { lists: [{ name: 'Wholesale', discountPercent: 10, prices: { chair: 4500 }, customerIds: ['c1'] }], opened: [] });
     // the name and the discount are in-place fields (I-22), so the row is read as a whole
     await waitFor(() => assert.match(screen.getByRole('listitem').textContent || '', /10% off every item · Chair \$45\.00 · for Acme Ltd/));
   });
@@ -164,8 +164,24 @@ describe('On screen', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Acme Ltd' }));
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save price list' })); });
     const sent = calls.find(c => c.url === `/api/v1/workspaces/${ws.id}/price-lists`)!;
-    assert.deepEqual(sent.body, { lists: [wholesale, { name: 'EU Trade', currency: 'EUR', discountPercent: 15, customerIds: ['c1'] }] });
+    assert.deepEqual(sent.body, { lists: [wholesale, { name: 'EU Trade', currency: 'EUR', discountPercent: 15, customerIds: ['c1'] }], opened: [wholesale] });
     await waitFor(() => assert.ok(screen.getByText('(EUR)')));
+  });
+  test('a list that a colleague adds while another one is open does not move the change to the wrong list', async () => {
+    const ws = setComponentWorkspace('owner');
+    const theirs: PriceList = { id: 'pl_cccccccc', name: 'Added meanwhile', discountPercent: 3 };
+    const books = (priceLists: PriceList[]) => useAuthStore.setState({ workspaces: [{ ...ws, currency: 'USD', priceLists }] });
+    books([wholesale]);
+    useLedgerStore.setState({ inventory: [chair, desk], customers: [makeCustomer({ id: 'c1', name: 'Acme Ltd' })] });
+    const calls = stubFetchWithBodies(200, { status: 'success', lists: [theirs, wholesale] });
+    render(<PriceListsSettings />);
+    fireEvent.click(screen.getByRole('button', { name: /^Change/ }));
+    act(() => books([theirs, wholesale]));
+    fireEvent.change(screen.getByLabelText('Discount on every item, %'), { target: { value: '20' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save price list' })); });
+    const sent = calls.find(c => c.url === `/api/v1/workspaces/${ws.id}/price-lists`)!.body as { lists: PriceList[]; opened: PriceList[] };
+    assert.deepEqual(sent.opened, [wholesale]);
+    assert.deepEqual(sent.lists.map(l => [l.id, l.discountPercent]), [[wholesale.id, 20]]);
   });
   describe('Settings → Price lists: name and discount change in place (I-22)', () => {
     const edit = async (title: string, value: string, label: string) => {
@@ -187,14 +203,14 @@ describe('On screen', () => {
       const { ws, calls } = open('owner', { status: 'success', lists: [{ ...wholesale, name: 'Trade' }] });
       await edit('Click to edit name of price list wholesale', 'Trade', 'Name of price list Wholesale');
       const sent = calls.find(c => c.url === `/api/v1/workspaces/${ws.id}/price-lists`)!;
-      assert.deepEqual(sent.body, { lists: [{ ...wholesale, name: 'Trade' }] });
+      assert.deepEqual(sent.body, { lists: [{ ...wholesale, name: 'Trade' }], opened: [wholesale] });
       await waitFor(() => assert.ok(screen.getAllByText('Trade').length > 0));
     });
 
     test('an accountant changes the discount; a typed "%" and comma are read', async () => {
       const { ws, calls } = open('accountant', { status: 'success', lists: [{ ...wholesale, discountPercent: 12.5 }] });
       await edit('Click to edit discount of price list wholesale, %', '12,5%', 'Discount of price list Wholesale, %');
-      assert.deepEqual(calls.find(c => c.url === `/api/v1/workspaces/${ws.id}/price-lists`)!.body, { lists: [{ ...wholesale, discountPercent: 12.5 }] });
+      assert.deepEqual(calls.find(c => c.url === `/api/v1/workspaces/${ws.id}/price-lists`)!.body, { lists: [{ ...wholesale, discountPercent: 12.5 }], opened: [wholesale] });
     });
 
     test('a discount outside 0–100 or a name already used is refused before anything is sent', async () => {

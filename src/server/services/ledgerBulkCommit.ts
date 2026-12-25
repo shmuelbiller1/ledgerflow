@@ -15,6 +15,8 @@ import type { ChartAccount, DimensionDefinition, Transaction } from '../../types
 import { LedgerPostingError, prepareStockMoves } from './cogsStockService';
 import { z } from '../../lib/validation';
 import { assertPostingOpen, worldValuesOfEntry } from '../../lib/periodLock';
+import { bookCurrencyFrom } from '../../lib/bookCurrency';
+import { resolveAccountRole } from '../../lib/accountUtils';
 import { isPostable } from '../../lib/txFilters';
 import { settlesUnpostedRefusal } from './reconciliationAudit';
 import { stripServerOwnedEntryFields } from './ledgerEditGuards';
@@ -26,7 +28,7 @@ import { deletionSentence, deletionSnapshot } from './deletionRecord';
 import { refusedLabels, refusedLabelsMessage } from '../../lib/requiredLabels';
 import { DELIVERY_COGS_TYPE, DELIVERY_RETURN_TYPE } from '../../lib/deliveries';
 import { BudgetBlocked, budgetWarningsFor, enforceBudgetControl, type BudgetWarning } from './budgetGuard';
-import { existingImportIdentities, prepareBankRuleSuggestions } from './bankRuleService';
+import { statementLinesHad, prepareBankRuleSuggestions } from './bankRuleService';
 import { linkRowRef } from './publicLinkCodes';
 
 /**
@@ -112,6 +114,20 @@ export async function readLegacyBulkReplay(db: Firestore, user: RequestUser, sco
   return noWrite(stored?.body || { status: 'ok', count });
 }
 
+type ImportedLine = z.infer<typeof BankLineImportSchema> & { currency?: string };
+/** The account a statement line names is a bank account of these books, and the line's amount is in that account's money (#1659). */
+async function linesInAccountMoney(db: Firestore, t: FirestoreTransaction, wsId: string, home: string, lines: ImportedLine[]): Promise<ImportedLine[]> {
+  const foreign = new Map<string, string>();
+  for (const id of new Set(lines.flatMap(line => (line.accountId ? [line.accountId] : [])))) {
+    const account = (await t.get(db.collection('chartAccounts').doc(id))).data() as ChartAccount | undefined;
+    if (!account || account.workspaceId !== wsId || resolveAccountRole(account) !== 'cash') throw new LedgerPostingError(400, 'The bank account must be a bank or cash account of this workspace');
+    const currency = String(account.currency || '').trim().toUpperCase();
+    if (currency && currency !== home) foreign.set(id, currency);
+  }
+  if (foreign.size === 0) return lines;
+  return lines.map(line => { const currency = foreign.get(line.accountId ?? ''); return currency ? { ...line, currency } : line; });
+}
+
 /** Read and validate outside the writer transaction, then use the same commit for both APIs. */
 export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, request: BulkRequest, options: LedgerBulkPrepareOptions = {}): Promise<PreparedLedgerBulkCommit> {
   const { workspaceId } = request;
@@ -119,7 +135,7 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
   // may be absent: every use below checks it first (the request body was untyped before the move)
   const entityMutation = request.entityMutation as NonNullable<BulkRequest['entityMutation']>;
   // Imported bank statement lines (the browser may not write bankLines itself)
-  let bankLines = BankLineImportSchema.array().max(5000).parse(request.bankLines ?? []);
+  let bankLines: ImportedLine[] = BankLineImportSchema.array().max(5000).parse(request.bankLines ?? []);
   const wsId = workspaceId || transactions?.[0]?.workspaceId;
   if (!wsId) throw new BulkRefusal(400, { error: 'Missing workspaceId' });
 
@@ -140,20 +156,22 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
   const scopedIdempotencyKey = idempotencyKey ? `${wsId}_${idempotencyKey}` : null;
   const payloadHash = scopedIdempotencyKey ? requestPayloadHash(options.hashOf ?? request) : undefined;
 
-  // EG-9: one bank line per statement fingerprint. A line already imported (or twice in this request) is
-  // skipped, with the entry made for it in this request; the check is made again inside the transaction.
+  // EG-9 / OPEN-3573: a statement line already imported (src/lib/statementLines.ts says when) is skipped, with the entry made for it in this request; the check is made again inside the transaction. The server matches statement rows by what they say even when no browser fingerprint was sent.
   let skippedDuplicates = 0;
-  if (bankLines.some(b => b.importIdentity)) {
-    const seen = await existingImportIdentities(db, null, wsId, bankLines);
+  const statement = bankLines;
+  if (bankLines.length > 0) {
+    const had = await statementLinesHad(db, null, wsId, bankLines);
     const keep: typeof bankLines = [];
     const dropTx = new Set<string>();
-    for (const b of bankLines) {
-      if (b.importIdentity && seen.has(b.importIdentity)) {
+    const sentTxIds = new Set((transactions || []).map(tx => tx.id));
+    for (const [i, b] of bankLines.entries()) {
+      if (had.has(i)) {
+        // A line that only claims a match to an entry outside this request still goes on to the normal refusal.
+        if (!b.importIdentity && b.matchedTransactionId && !sentTxIds.has(b.matchedTransactionId)) { keep.push(b); continue; }
         skippedDuplicates += 1;
         if (b.matchedTransactionId) dropTx.add(b.matchedTransactionId);
         continue;
       }
-      if (b.importIdentity) seen.add(b.importIdentity);
       keep.push(b);
     }
     bankLines = keep;
@@ -451,9 +469,10 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
           ? { ...b, status: 'pending' as const } : b));
       }
     }
-    if ((await existingImportIdentities(db, t, wsId, bankLines)).size > 0) {
+    if ((await statementLinesHad(db, t, wsId, statement)).size > skippedDuplicates) {
       throw new LedgerPostingError(409, 'Some of these statement lines were imported meanwhile. Import the file again; lines already there are skipped.');
     }
+    bankLines = await linesInAccountMoney(db, t, wsId, bookCurrencyFrom(wsNow as never) ?? '', bankLines);
     // EG-9: the bank rules suggest an account, a contact and labels for each new pending line (never posted)
     const ruleSuggestions = await prepareBankRuleSuggestions(db, t, wsId, bankLines);
 

@@ -1,8 +1,8 @@
 {
-  "writeRoutes": 47,
+  "writeRoutes": 48,
   "directBrowserWrites": 0,
   "routeSites": {
-    "src/server/routes/agentRoutes.ts": 21,
+    "src/server/routes/agentRoutes.ts": 22,
     "src/server/routes/aiRoutes.ts": 1,
     "src/server/routes/authRoutes.ts": 3,
     "src/server/routes/billingRoutes.ts": 1,

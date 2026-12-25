@@ -17,6 +17,8 @@ describe('D06 mapping-only sync preview on PostgreSQL', { skip: !hasDb && 'needs
   let savedEnv: Record<string, string | undefined> = {};
   let db: Awaited<ReturnType<(typeof import('../server/db/firestore'))['getDb']>>;
   let unregister: (() => void) | undefined;
+  let asked = 0;
+  const scan = `data:application/pdf;base64,${'A'.repeat(200_000)}`;
 
   const item = (externalId: string, externalVersion: string, commandName = 'customer.create', input: Record<string, unknown> = { name: externalId }) => ({
     entityType: 'customer' as const, externalId, externalVersion, commandName, input,
@@ -56,12 +58,13 @@ describe('D06 mapping-only sync preview on PostgreSQL', { skip: !hasDb && 'needs
     const { registerIntegrationSyncAdapter } = await import('../server/integrations/syncEngine');
     unregister = registerIntegrationSyncAdapter('shopify', {
       async pullPage({ cursor }) {
+        asked += 1;
         if (cursor === 'page_2') {
           return { records: [item('ext_page2', 'v1')], nextCursor: 'page_3', hasMore: true };
         }
         return {
           records: [
-            item('ext_new', 'v1'),
+            item('ext_new', 'v1', 'customer.create', { name: 'ext_new', files: [{ name: 'scan.pdf', fileUrl: scan }] }),
             item('ext_same', 'v1'),
             { ...item('ext_refused', 'v1'), refusal: { reasonCode: 'CURRENCY_MISMATCH' as const, message: 'Needs a rate' } },
             { ...item('ext_ignored', 'v1'), refusal: { reasonCode: 'VALIDATION_REFUSED' as const, message: 'Would be refused' } },
@@ -90,6 +93,7 @@ describe('D06 mapping-only sync preview on PostgreSQL', { skip: !hasDb && 'needs
 
   test('preview classifies records and writes no links, exceptions, runs or cursor, whether called directly or through integration.sync dryRun', async () => {
     const { previewIntegrationConnectionSync } = await import('../server/integrations/syncEngine');
+    const { fingerprintIngestInput } = await import('../server/integrations/commandIngestion');
     const preview = await previewIntegrationConnectionSync(db, { workspaceId: ws, connectionId, maxPages: 2 });
     assert.equal(preview.kind, 'preview');
     if (preview.kind !== 'preview') return;
@@ -100,6 +104,8 @@ describe('D06 mapping-only sync preview on PostgreSQL', { skip: !hasDb && 'needs
     const byId = new Map(preview.records.map(record => [record.externalId, record]));
     assert.equal(byId.get('ext_page2')?.action, 'import');
     assert.equal(byId.get('ext_new')?.action, 'import');
+    assert.deepEqual(byId.get('ext_new')?.input, { name: 'ext_new', files: [{ name: 'scan.pdf', fileUrl: `[text of ${scan.length} characters]` }] }, 'a whole file is named, not returned');
+    assert.equal(byId.get('ext_new')?.contentHash, fingerprintIngestInput({ name: 'ext_new', files: [{ name: 'scan.pdf', fileUrl: scan }] }), 'the fingerprint is the one a live sync takes');
     assert.equal(byId.get('ext_same')?.action, 'skip_unchanged');
     assert.equal(byId.get('ext_same')?.existingInternalId, 'cust_same');
     assert.equal(byId.get('ext_upd')?.action, 'update');
@@ -139,5 +145,26 @@ describe('D06 mapping-only sync preview on PostgreSQL', { skip: !hasDb && 'needs
     assert.equal(data.preview?.kind, 'preview');
     assert.ok((data.preview?.summary.import || 0) >= 1);
     assert.equal((await db.collection('integrationSyncRuns').where('workspaceId', '==', ws).get()).size, 0, 'dryRun started no live sync run');
+  });
+
+  test('the same preview asked again answers from what is kept: the outside service is called once', async () => {
+    const { integrationSyncCommand } = await import('../server/commands/integrations');
+    const { runRegisteredCommand } = await import('../server/utils/commandExecutor');
+    const input = { connectionId, dryRun: true };
+    const run = () => {
+      const req = fakeRequest({ uid: owner, email_verified: true } as never, input);
+      req.headers['idempotency-key'] = `preview-${tag}`;
+      return runRegisteredCommand(req, { definition: integrationSyncCommand, workspaceId: ws, input }, runnerDependencies(db as never));
+    };
+    asked = 0;
+    const first = await run();
+    const pages = asked;
+    assert.ok(first.ok && pages > 0, JSON.stringify(first));
+    const again = await run();
+    assert.ok(again.ok, JSON.stringify(again));
+    assert.equal(asked, pages, 'the second answer asked nobody');
+    assert.deepEqual(again.data, first.data);
+    const { rows } = await db.pool.query('select max(length(data::text))::int as size from public."idempotencyKeys" where workspace_id = $1', [ws]);
+    assert.ok(rows[0].size > 0 && rows[0].size < 20_000, `no file is kept with the answer (${rows[0].size})`);
   });
 });

@@ -7,7 +7,7 @@
  * its additive update until the cutover after step 3.
  */
 import type { OpenPart } from '../../lib/openParts';
-import { minorUnitRate } from '../../lib/currencyMinorUnits';
+import { convertMinorUnits } from '../../lib/currencyMinorUnits';
 import { allocateCents } from '../../kernel/templates/TransactionTemplates';
 import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 
@@ -147,7 +147,7 @@ export interface SplitInput {
 export function splitAllocations(input: SplitInput): Array<{ baseClearedCents: number; baseSettledCents: number; realizedFxCents: number }> {
   const amounts = input.allocations.map(a => a.amountCents);
   const total = amounts.reduce((s, a) => s + a, 0);
-  const clearedTotal = Math.round(total * minorUnitRate(input.documentRate, input.currency, input.baseCurrency));
+  const clearedTotal = convertMinorUnits(total, input.documentRate, input.currency, input.baseCurrency);
   const cleared = input.clearedBaseCents && input.clearedBaseCents.length === amounts.length ? input.clearedBaseCents : allocateCents(clearedTotal, amounts);
   const settled = allocateCents(input.settledBaseCents, amounts);
   return amounts.map((_, i) => ({
@@ -179,8 +179,8 @@ export function recordAllocation(db: Firestore, tx: { create: (ref: never, data:
 
 /** Base figures of one settlement, rounded as posting rounds (BM-04: the document's minor units → the books'). */
 export function baseFigures(side: AllocationSide, amountCents: number, currency: string, baseCurrency: string, documentRate: number, settlementRate: number) {
-  const baseClearedCents = Math.round(amountCents * minorUnitRate(documentRate, currency, baseCurrency));
-  const baseSettledCents = Math.round(amountCents * minorUnitRate(settlementRate, currency, baseCurrency));
+  const baseClearedCents = convertMinorUnits(amountCents, documentRate, currency, baseCurrency);
+  const baseSettledCents = convertMinorUnits(amountCents, settlementRate, currency, baseCurrency);
   return { baseClearedCents, baseSettledCents, realizedFxCents: realizedFxFor(side, baseClearedCents, baseSettledCents) };
 }
 

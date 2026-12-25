@@ -7,8 +7,9 @@
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { after, before, describe, test } from 'node:test';
+import { agentGrantKey } from '../server/auth/agentSecrets';
 import {
-  AgentGrantRefused, agentGrantKey, createAgentAuthenticate, grantEffectiveStatus, issueAgentAccessToken, publicGrantView,
+  AgentGrantRefused, createAgentAuthenticate, grantEffectiveStatus, issueAgentAccessToken, publicGrantView,
   refreshAgentGrantToken, verifyAgentAccessToken, verifyPkceS256, type AgentAccessClaims, type AgentGrantRecord,
 } from '../server/auth/agentGrant';
 import { issueAssistantToken } from '../server/auth/assistantToken';

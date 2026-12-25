@@ -1373,7 +1373,7 @@ declare
     {"accountId":"sbx-ledger-cash","amountCents":100},{"accountId":"sbx-missing-account","amountCents":-100}]}'::jsonb;
   unbalanced jsonb := jsonb_set(entry, '{lines,1}', '{"accountId":"sbx-ledger-cash","amountCents":-99}');
   fx jsonb := entry || '{"exchangeRate":1.5,"lines":[
-    {"accountId":"sbx-ledger-cash","amountCents":1},{"accountId":"sbx-ledger-cash","amountCents":-1}]}'::jsonb;
+    {"accountId":"sbx-ledger-cash","amountCents":2},{"accountId":"sbx-ledger-cash","amountCents":-1},{"accountId":"sbx-ledger-cash","amountCents":-1}]}'::jsonb;
   settled jsonb;
 begin
   insert into sandbox.sandboxes (id, workspace_id, person_id) values (draft, 'ws1', 'u-owner');
@@ -1397,12 +1397,21 @@ begin
     if sqlerrm not like 'Double-entry violation: ledger lines must sum to 0 cents%' then raise; end if;
   end;
 
-  -- At 1.5, +1/-1 rounds to +2/-1 before the largest line absorbs the one-cent residual.
+  -- At 1.5, +2/-1/-1 converts to +3/-2/-2 (half a cent away from zero): the largest line takes the cent that is over.
   insert into sandbox.transactions (sandbox_id, id, data) values (draft, 'sbx-fx-overlay-entry', fx)
     returning data into settled;
-  if (settled #> '{lines,0,baseAmountCents}') is distinct from '1'::jsonb
-     or (settled #> '{lines,1,baseAmountCents}') is distinct from '-1'::jsonb then
+  if (settled #> '{lines,0,baseAmountCents}') is distinct from '4'::jsonb
+     or (settled #> '{lines,1,baseAmountCents}') is distinct from '-2'::jsonb
+     or (settled #> '{lines,2,baseAmountCents}') is distinct from '-2'::jsonb then
     raise exception 'FAIL sandbox skipped FX residual settlement while the fixture switch was on';
+  end if;
+  -- The two sides of one entry round alike: +1/-1 is +2/-2, so there is nothing over to settle and the lines stay as sent.
+  -- (It was +2/-1, and the cent that was over was then taken off the larger side.)
+  insert into sandbox.transactions (sandbox_id, id, data) values (draft, 'sbx-fx-half-cent-entry',
+      jsonb_set(fx, '{lines}', '[{"accountId":"sbx-ledger-cash","amountCents":1},{"accountId":"sbx-ledger-cash","amountCents":-1}]'))
+    returning data into settled;
+  if jsonb_path_exists(settled, '$.lines[*].baseAmountCents') then
+    raise exception 'FAIL the two sides of a converted entry round half a cent differently: %', settled->'lines';
   end if;
   execute 'reset role';
   perform set_config('lf.sandbox_id', '', true);

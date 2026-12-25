@@ -16,7 +16,7 @@
 
 import { calculateDocumentNet, calculateDocumentTax, includedTaxExact, netFromGross } from './documentMath';
 import type { DocumentTaxInput } from './documentMath';
-import { minorUnitRate } from './currencyMinorUnits';
+import { minorUnitRate, roundConverted } from './currencyMinorUnits';
 import { taxWords } from '../locales/areas/tax-words';
 import { taxShared } from '../locales/areas/tax-shared';
 
@@ -276,7 +276,7 @@ function inPeriod(doc: TaxReturnDocument, start: string, end: string) {
 
 const toBase = (cents: number, rate?: number, currency?: string, baseCurrency?: string) => {
   const r = rate && rate > 0 ? rate : 1;
-  return Math.round(cents * (currency && baseCurrency ? minorUnitRate(r, currency, baseCurrency) : r));
+  return roundConverted(cents * (currency && baseCurrency ? minorUnitRate(r, currency, baseCurrency) : r));
 };
 
 /**

@@ -100,6 +100,8 @@ const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
   'src/tests/b7-customer-effective-policy.test.tsx',
   // #1392: the same harness, for who may edit budgets on real PostgreSQL
   'src/tests/budget-editors-postgres.test.ts',
+  // the connection key: made by a person, so the suite mints person JWTs with the same harness
+  'src/tests/connection-key-postgres.test.ts',
   // CR6 follow-up: live HTTP grant preview effects test boots the real app and signs in an admin
   'src/tests/cr6-grant-preview-effects.test.ts',
   // #1335 D1: live HTTP admin grant matrix boots liveApiServer/signTestJwt

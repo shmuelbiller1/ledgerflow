@@ -34,6 +34,9 @@ export interface Who {
   /** prepared and still waiting for a person; prepared and refused, while those drafts are kept */
   waiting?: number;
   refused?: number;
+  /** prepared and accepted, and how many of those a person put right first, while those drafts are kept */
+  accepted?: number;
+  corrected?: number;
   /** a connection that was stopped or ran out */
   stopped?: true;
 }

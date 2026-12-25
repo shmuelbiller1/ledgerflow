@@ -1,24 +1,26 @@
 /**
  * EU-E6: one page per label value ("Maui house"): its open invoices and bills and its last entries. A document or
- * entry belongs to the value when it, or any of its lines, carries it. The profit figure on the page is the server's
- * Profit by Label column for the value, so the page and the report always agree. Read-only.
+ * entry belongs to the value when it, any of its lines, or a share of a split line carries it, whether the line names the
+ * value by its id or, as older and imported records do, by its name: the reports' own rule (reportLabelScope.ts). The profit
+ * figure on the page is the server's Profit by Label column for the value, so the page and the report always agree. Read-only.
  */
-import { labelIn } from './canonicalLineDimensions';
-import type { Bill, Invoice, Transaction } from '../types';
-import { isPostable } from './txFilters';
+import type { Bill, DimensionNode, Invoice, Transaction } from '../types';
+import { scopeDocumentsToLabel, scopeTransactionsToLabel, type LabelledDocument } from './reportLabelScope';
+import { isOpenBill, isOpenInvoice, isPostable } from './txFilters';
 
-type Dims = { dimensions?: Record<string, string> } | undefined;
-const has = (d: Dims, label: string, value: string) => labelIn(d?.dimensions, label) === value;
-
-export function labelValueView(input: { label: string; value: string; transactions: readonly Transaction[]; invoices: readonly Invoice[]; bills: readonly Bill[]; lastCount?: number }) {
-  const { label, value, transactions, invoices, bills, lastCount = 10 } = input;
-  const openInvoices = invoices.filter(inv => !['paid', 'void', 'draft'].includes(String(inv.status))
-    && (has(inv as Dims, label, value) || (inv.items || []).some(i => has(i as Dims, label, value))));
-  const openBills = bills.filter(b => !['paid', 'void', 'draft'].includes(String(b.status))
-    && (has(b as Dims, label, value) || ((b as { splits?: Dims[] }).splits || []).some(s => has(s, label, value))));
+export function labelValueView(input: {
+  label: string; value: string; nodes?: readonly DimensionNode[]; transactions: readonly Transaction[]; invoices: readonly Invoice[]; bills: readonly Bill[];
+  /** the books' currency, for the shares of a split line */
+  currency: string; lastCount?: number;
+}) {
+  const { label, value, nodes = [], transactions, invoices, bills, currency, lastCount = 10 } = input;
+  if (!label || !value) return { openInvoices: [], openBills: [], entries: [] };
+  const filter = { dimensionId: label, value };
+  const carrying = <T extends Invoice | Bill>(documents: readonly T[]) => scopeDocumentsToLabel(documents as ReadonlyArray<T & LabelledDocument>, filter, nodes) as T[];
+  const carried = new Set(scopeTransactionsToLabel(transactions.filter(isPostable), filter, nodes, currency).map(t => t.id));
   const entries = transactions
-    .filter(t => isPostable(t) && (has(t as Dims, label, value) || (t.lines || []).some(l => has(l as Dims, label, value))))
+    .filter(t => carried.has(t.id))
     .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
     .slice(0, lastCount);
-  return { openInvoices, openBills, entries };
+  return { openInvoices: carrying(invoices.filter(isOpenInvoice)), openBills: carrying(bills.filter(isOpenBill)), entries };
 }
