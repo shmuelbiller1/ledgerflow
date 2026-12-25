@@ -60,6 +60,10 @@ describe('a bank deposit of many customers', { skip: !process.env.LF_TEST_DATABA
     assert.match(say(tooMuch), /^4\d\d .*INV-2 has only/);
     const twice = await c.refused(DEPOSIT, { ...input, allocations: [...input.allocations, { documentId: two, amountCents: 1_00 }] });
     assert.match(say(twice), /^400 .*only once/);
+    for (const [command, wrong] of [
+      [DEPOSIT, { ...input, id: 'a/b' }], [DEPOSIT, { ...input, allocations: [{ documentId: 'a/b', amountCents: 375_50 }], otherLines: [] }],
+      ['reconciliations.banklinepay', { id: 'a/b', bankAccountId: input.bankAccountId, allocations: [{ documentId: one, amountCents: 300_00 }] }],
+    ] as const) assert.match(say(await c.refused(command, wrong)), /^400 An id cannot contain a slash/, 'an id no record can have is a refusal, not a fault of the server');
     await nothingYet();
 
     const done = await c.run(DEPOSIT, input);

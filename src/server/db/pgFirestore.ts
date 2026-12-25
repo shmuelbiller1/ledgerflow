@@ -29,7 +29,7 @@ import pg from 'pg';
 import { timePoolQueries } from './slowQueryLog';
 import { Readable } from 'stream';
 import {
-  FieldPath, FirestoreError, Timestamp, autoId, invalid, readPath, toSegments,
+  FieldPath, FirestoreError, InvalidDocumentId, Timestamp, autoId, invalid, readPath, toSegments,
 } from './pg/values';
 import type {
   DocumentData, OrderByDirection, Precondition, SetOptions, WhereFilterOp,
@@ -158,9 +158,8 @@ export class CollectionReference<T = DocumentData> extends Query<T> {
   get parent(): null { return null; }
   doc(id?: string): DocumentReference<T> {
     if (id === undefined) return new DocumentReference<T>(this.firestore, this.id, commandStageId(this.firestore, this.id, autoId));
-    if (typeof id !== 'string' || !id || id.includes('/')) {
-      throw invalid(`Invalid document id "${String(id)}" in ${this.id} (sub-collections are not supported)`);
-    }
+    if (String(id).includes('/')) throw new InvalidDocumentId();
+    if (typeof id !== 'string' || !id) throw invalid(`Invalid document id "${String(id)}" in ${this.id} (sub-collections are not supported)`);
     return new DocumentReference<T>(this.firestore, this.id, id);
   }
   async add(data: DocumentData): Promise<DocumentReference<T>> {
