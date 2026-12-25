@@ -16207,7 +16207,7 @@
       "kind": "command",
       "operation": "support.message",
       "source": "src/server/commands/support.ts",
-      "fingerprint": "4ac072072881cf6eb3b34650cf449f8b307497aa8a619b05250b7fd9f2cbd9ce",
+      "fingerprint": "465f7d1b6d6cf5ce816c99996fc4bf15715658bb0002d47474deef5d6b5dc85c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16235,7 +16235,7 @@
       "kind": "command",
       "operation": "support.status",
       "source": "src/server/commands/support.ts",
-      "fingerprint": "4ac072072881cf6eb3b34650cf449f8b307497aa8a619b05250b7fd9f2cbd9ce",
+      "fingerprint": "465f7d1b6d6cf5ce816c99996fc4bf15715658bb0002d47474deef5d6b5dc85c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16261,7 +16261,7 @@
       "kind": "command",
       "operation": "support.ticket",
       "source": "src/server/commands/support.ts",
-      "fingerprint": "4ac072072881cf6eb3b34650cf449f8b307497aa8a619b05250b7fd9f2cbd9ce",
+      "fingerprint": "465f7d1b6d6cf5ce816c99996fc4bf15715658bb0002d47474deef5d6b5dc85c",
       "policy": "command-workspace",
       "details": {
         "roles": [
