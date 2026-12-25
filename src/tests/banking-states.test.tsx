@@ -17,6 +17,7 @@ import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useUIStore } from '../stores/useUIStore';
 import { getSupabase } from '../lib/db/client';
+import { formatCurrency } from '../lib/utils';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { stubFetch } from './helpers/dom';
 import { makeChartAccount } from './fixtures';
@@ -73,7 +74,7 @@ test('with a bank account and no connection, the card shows its code and balance
   assert.ok(screen.getByText('Operating Checking'));
   assert.ok(screen.getByText('Acct 1010'));
   assert.ok(screen.getByText('Balance in the books'));
-  assert.ok(screen.getByText(/1,234\.56/));
+  assert.ok(screen.getByText(formatCurrency(123_456, useAuthStore.getState().workspaces[0].currency).replace(/\s/g, ' ')), 'in the books\' own currency');
   assert.equal(screen.queryByRole('button', { name: /Sync Feed/ }), null);
   assert.equal(screen.queryByText('Ready'), null);
   assert.equal(screen.queryByText('No bank accounts yet'), null);
