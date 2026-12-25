@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { mountJourney, remountJourney, setLedgerField } from './support/journeyFixture';
 import { stockJourneyServer } from './support/stockJourneyServer';
@@ -52,6 +52,30 @@ async function openFreshApp(page: Page, workspaceId: string, { emptyBooks = true
 }
 
 type Server = Awaited<ReturnType<typeof stockJourneyServer>>;
+
+type JourneyContext = {
+  page: Page;
+  testInfo: TestInfo;
+  server: Server;
+  main: Locator;
+  daily: Locator;
+};
+
+/** Opens one fresh workspace, runs a journey, and always closes the disposable server. */
+function journey(name: string, body: (context: JourneyContext) => Promise<void>) {
+  test(name, async ({ page }, testInfo) => {
+    test.setTimeout(60_000);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const server = await openFreshApp(page, WORKSPACE());
+    const main = page.locator('#main-content');
+    const daily = page.getByRole('navigation', { name: 'Daily tools' });
+    try {
+      await body({ page, testInfo, server, main, daily });
+    } finally {
+      await server.close();
+    }
+  });
+}
 
 /** The store update a live subscription would deliver after the server took the change. */
 async function refresh(page: Page, server: Server) {
@@ -140,309 +164,243 @@ async function importBankLine(page: Page, server: Server, csv: string, filename 
   expect(saved.status()).toBe(200);
 }
 
-test('P4.3 fresh user: estimate → invoice → payment', async ({ page }, testInfo) => {
-  test.setTimeout(60_000);
-  await page.setViewportSize({ width: 1280, height: 900 });
-  const server = await openFreshApp(page, WORKSPACE());
-  const main = page.locator('#main-content');
-  const daily = page.getByRole('navigation', { name: 'Daily tools' });
-  try {
-    expect(await server.all('estimates')).toEqual([]);
-    expect(await server.all('invoices')).toEqual([]);
-    await button('Sales', daily).click();
-    await expect(button('Estimates', main)).toBeVisible({ timeout: 15_000 });
-    await button('Estimates', main).click();
-    await button('New Estimate', main).click();
-    const form = main.locator('form').filter({ hasText: 'Create New Quote / Estimate' });
-    await expect(form).toBeVisible();
-    await form.getByLabel('Customer *').selectOption({ label: 'Acme' });
-    await form.getByLabel('Description / Project Scope').fill('Website redesign');
-    await button('Add lines (items, quantities, prices)', form).click();
-    await form.getByLabel('Item or description, line 1').fill('Design');
-    await form.getByLabel('Quantity, line 1').fill('2');
-    await form.getByLabel(/^Price, line 1/).fill('150');
-    await expect(form.getByText('$300.00').first()).toBeVisible();
-    await waitResponse(page, server, 'POST', '/commands/estimate.save', () => button('Save Estimate', form).click());
-    await expect(form).toHaveCount(0);
+journey('P4.3 fresh user: estimate → invoice → payment', async ({ page, testInfo, server, main, daily }) => {
+  expect(await server.all('estimates')).toEqual([]);
+  expect(await server.all('invoices')).toEqual([]);
+  await button('Sales', daily).click();
+  await expect(button('Estimates', main)).toBeVisible({ timeout: 15_000 });
+  await button('Estimates', main).click();
+  await button('New Estimate', main).click();
+  const form = main.locator('form').filter({ hasText: 'Create New Quote / Estimate' });
+  await expect(form).toBeVisible();
+  await form.getByLabel('Customer *').selectOption({ label: 'Acme' });
+  await form.getByLabel('Description / Project Scope').fill('Website redesign');
+  await button('Add lines (items, quantities, prices)', form).click();
+  await form.getByLabel('Item or description, line 1').fill('Design');
+  await form.getByLabel('Quantity, line 1').fill('2');
+  await form.getByLabel(/^Price, line 1/).fill('150');
+  await expect(form.getByText('$300.00').first()).toBeVisible();
+  await waitResponse(page, server, 'POST', '/commands/estimate.save', () => button('Save Estimate', form).click());
+  await expect(form).toHaveCount(0);
 
-    const estimates = await server.all('estimates');
-    expect(estimates).toHaveLength(1);
-    const estimate = estimates[0];
-    expect(estimate).toMatchObject({ status: 'draft', amountCents: 30000, customerName: 'Acme' });
-    const estimateRow = row(main, estimate.number!);
-    await expect(estimateRow).toBeVisible();
+  const estimates = await server.all('estimates');
+  expect(estimates).toHaveLength(1);
+  const estimate = estimates[0];
+  expect(estimate).toMatchObject({ status: 'draft', amountCents: 30000, customerName: 'Acme' });
+  const estimateRow = row(main, estimate.number!);
+  await expect(estimateRow).toBeVisible();
 
-    await waitResponse(page, server, 'POST', '/commands/estimate.convert', () => button('Convert to invoice', estimateRow).click());
-    const invoices = await server.all('invoices');
-    expect(invoices).toHaveLength(1);
-    const invoice = invoices[0];
-    expect(invoice).toMatchObject({ status: 'draft', amountCents: 30000, customerName: 'Acme' });
-    expect((await server.all('estimates'))[0]).toMatchObject({ status: 'converted' });
+  await waitResponse(page, server, 'POST', '/commands/estimate.convert', () => button('Convert to invoice', estimateRow).click());
+  const invoices = await server.all('invoices');
+  expect(invoices).toHaveLength(1);
+  const invoice = invoices[0];
+  expect(invoice).toMatchObject({ status: 'draft', amountCents: 30000, customerName: 'Acme' });
+  expect((await server.all('estimates'))[0]).toMatchObject({ status: 'converted' });
 
-    await button(`Open the draft invoice for estimate ${estimate.number}`, main).click();
-    await expect(page).toHaveURL(new RegExp(`#sales/invoice/${invoice.id}$`));
-    await expect(main.getByRole('heading', { name: `Invoice ${invoice.number}` })).toBeVisible();
-    await expect(main.getByText('Acme').first()).toBeVisible();
-    await expect(main.getByText('$300.00').first()).toBeVisible();
+  await button(`Open the draft invoice for estimate ${estimate.number}`, main).click();
+  await expect(page).toHaveURL(new RegExp(`#sales/invoice/${invoice.id}$`));
+  await expect(main.getByRole('heading', { name: `Invoice ${invoice.number}` })).toBeVisible();
+  await expect(main.getByText('Acme').first()).toBeVisible();
+  await expect(main.getByText('$300.00').first()).toBeVisible();
 
-    await button('Edit invoice', main).click();
-    const editDialog = page.getByRole('dialog');
-    await expect(editDialog).toBeVisible();
-    await waitResponse(page, server, 'POST', '/commands/invoice.update', () => button('Send Invoice', editDialog).click());
-    await expect(editDialog).toHaveCount(0);
-    expect((await server.all('invoices'))[0].status).toBe('sent');
+  await button('Edit invoice', main).click();
+  const editDialog = page.getByRole('dialog');
+  await expect(editDialog).toBeVisible();
+  await waitResponse(page, server, 'POST', '/commands/invoice.update', () => button('Send Invoice', editDialog).click());
+  await expect(editDialog).toHaveCount(0);
+  expect((await server.all('invoices'))[0].status).toBe('sent');
 
-    await expect(button('Record a payment', main)).toBeVisible();
-    await button('Record a payment', main).click();
-    const paymentDialog = page.getByRole('dialog');
-    await expect(paymentDialog.getByRole('heading', { name: 'Receive Customer Payment' })).toBeVisible();
-    await expect(paymentDialog.locator('#pay-amount')).toHaveValue('300.00');
-    await waitResponse(page, server, 'POST', '/api/v1/payments', () => button('Record & Post Payment', paymentDialog).click());
-    await expect(paymentDialog).toHaveCount(0);
-    expect((await server.all('invoices'))[0].status).toBe('paid');
-    const payments = await server.all('payments' as never) as Array<Record<string, unknown>>;
-    expect(payments).toMatchObject([{ amountCents: 30000, direction: 'received' }]);
-    await expect(main.getByText('$300.00').first()).toBeVisible();
+  await expect(button('Record a payment', main)).toBeVisible();
+  await button('Record a payment', main).click();
+  const paymentDialog = page.getByRole('dialog');
+  await expect(paymentDialog.getByRole('heading', { name: 'Receive Customer Payment' })).toBeVisible();
+  await expect(paymentDialog.locator('#pay-amount')).toHaveValue('300.00');
+  await waitResponse(page, server, 'POST', '/api/v1/payments', () => button('Record & Post Payment', paymentDialog).click());
+  await expect(paymentDialog).toHaveCount(0);
+  expect((await server.all('invoices'))[0].status).toBe('paid');
+  const payments = await server.all('payments' as never) as Array<Record<string, unknown>>;
+  expect(payments).toMatchObject([{ amountCents: 30000, direction: 'received' }]);
+  await expect(main.getByText('$300.00').first()).toBeVisible();
 
-    await page.screenshot({ path: testInfo.outputPath('p43-estimate-payment.png'), fullPage: true });
-  } finally {
-    await server.close();
-  }
+  await page.screenshot({ path: testInfo.outputPath('p43-estimate-payment.png'), fullPage: true });
 });
 
-test('P4.3 fresh user: partial payment and bank reconciliation', async ({ page }) => {
-  test.setTimeout(60_000);
-  await page.setViewportSize({ width: 1280, height: 900 });
-  const server = await openFreshApp(page, WORKSPACE());
-  const main = page.locator('#main-content');
-  try {
-    const invoice = await createSentInvoice(page, server);
-    await recordPartialPayment(page, server, invoice.id, '100');
+journey('P4.3 fresh user: partial payment and bank reconciliation', async ({ page, server, main }) => {
+  const invoice = await createSentInvoice(page, server);
+  await recordPartialPayment(page, server, invoice.id, '100');
 
-    expect((await server.all('invoices'))[0]).toMatchObject({ amountCents: 30000, status: 'partially_paid' });
-    expect(await server.all('payments' as never)).toMatchObject([{ amountCents: 10000, direction: 'received' }]);
-    await expect(main.getByText('$200.00').first()).toBeVisible();
+  expect((await server.all('invoices'))[0]).toMatchObject({ amountCents: 30000, status: 'partially_paid' });
+  expect(await server.all('payments' as never)).toMatchObject([{ amountCents: 10000, direction: 'received' }]);
+  await expect(main.getByText('$200.00').first()).toBeVisible();
 
-    const csv = [
-      'Details,Posting Date,Description,Amount,Type,Balance,Check or Slip #',
-      'CREDIT,04/15/2026,CLIENT PAYMENT INV,100.00,ACH_CREDIT,1100.00,',
-      '',
-    ].join('\n');
-    await importBankLine(page, server, csv);
-    const bankLines = await server.all('bankLines');
-    expect(bankLines).toMatchObject([{ date: '2026-04-15', description: 'CLIENT PAYMENT INV', amountCents: 10000, status: 'pending' }]);
+  const csv = [
+    'Details,Posting Date,Description,Amount,Type,Balance,Check or Slip #',
+    'CREDIT,04/15/2026,CLIENT PAYMENT INV,100.00,ACH_CREDIT,1100.00,',
+    '',
+  ].join('\n');
+  await importBankLine(page, server, csv);
+  const bankLines = await server.all('bankLines');
+  expect(bankLines).toMatchObject([{ date: '2026-04-15', description: 'CLIENT PAYMENT INV', amountCents: 10000, status: 'pending' }]);
 
-    await openTool(page, 'Reconcile');
-    await expect(main.getByText('Bank statement lines')).toBeVisible();
-    await expect(main.getByText('Ledger entries')).toBeVisible();
-    await main.getByRole('button', { name: /CLIENT PAYMENT INV/ }).first().click();
+  await openTool(page, 'Reconcile');
+  await expect(main.getByText('Bank statement lines')).toBeVisible();
+  await expect(main.getByText('Ledger entries')).toBeVisible();
+  await main.getByRole('button', { name: /CLIENT PAYMENT INV/ }).first().click();
 
-    const paymentTx = (await server.all('transactions')).find(t => (t.metadata as { type?: string } | undefined)?.type === 'payment-posting')!;
-    expect(paymentTx).toBeTruthy();
-    const ledgerEntry = main.getByRole('button').filter({ hasText: paymentTx.description }).first();
-    await expect(ledgerEntry).toBeVisible();
-    await ledgerEntry.click();
-    await expect(button('Confirm match', main)).toBeVisible();
-    await waitResponse(page, server, 'POST', '/api/v1/transactions/reconcile', () => button('Confirm match', main).click());
+  const paymentTx = (await server.all('transactions')).find(t => (t.metadata as { type?: string } | undefined)?.type === 'payment-posting')!;
+  expect(paymentTx).toBeTruthy();
+  const ledgerEntry = main.getByRole('button').filter({ hasText: paymentTx.description }).first();
+  await expect(ledgerEntry).toBeVisible();
+  await ledgerEntry.click();
+  await expect(button('Confirm match', main)).toBeVisible();
+  await waitResponse(page, server, 'POST', '/api/v1/transactions/reconcile', () => button('Confirm match', main).click());
 
-    const matched = await server.all('bankLines');
-    expect(matched).toMatchObject([{ status: 'matched', matchedTransactionId: paymentTx.id }]);
-    expect((await server.all('transactions')).find(t => t.id === paymentTx.id)!.status).toBe('reconciled');
-    await expect(main.getByText('100% of bank lines matched')).toBeVisible();
-  } finally {
-    await server.close();
-  }
+  const matched = await server.all('bankLines');
+  expect(matched).toMatchObject([{ status: 'matched', matchedTransactionId: paymentTx.id }]);
+  expect((await server.all('transactions')).find(t => t.id === paymentTx.id)!.status).toBe('reconciled');
+  await expect(main.getByText('100% of bank lines matched')).toBeVisible();
 });
 
-test('P4.3 fresh user: vendor bill with upload and payment', async ({ page }) => {
-  test.setTimeout(60_000);
-  await page.setViewportSize({ width: 1280, height: 900 });
-  const server = await openFreshApp(page, WORKSPACE());
-  const main = page.locator('#main-content');
-  const daily = page.getByRole('navigation', { name: 'Daily tools' });
-  try {
-    await button('Purchases', daily).click();
-    await button('Record Bill', main).click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog.getByRole('heading', { name: 'Record New Bill' })).toBeVisible();
-    await dialog.locator('#bill-vendor').selectOption({ label: 'Oak Supply' });
-    await dialog.locator('#bill-date').fill('2026-04-12');
-    await dialog.locator('#bill-split-desc-0').fill('Office supplies');
-    await dialog.locator('#bill-split-acc-0').selectOption({ label: 'Operating Expense' });
-    await dialog.locator('#bill-split-amount-0').fill('240');
-    const receipt = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n');
-    await dialog.locator('#bill-file-upload').setInputFiles({ name: 'oak-receipt.pdf', mimeType: 'application/pdf', buffer: receipt });
-    await expect(dialog.getByText('oak-receipt.pdf')).toBeVisible();
+journey('P4.3 fresh user: vendor bill with upload and payment', async ({ page, server, main, daily }) => {
+  await button('Purchases', daily).click();
+  await button('Record Bill', main).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('heading', { name: 'Record New Bill' })).toBeVisible();
+  await dialog.locator('#bill-vendor').selectOption({ label: 'Oak Supply' });
+  await dialog.locator('#bill-date').fill('2026-04-12');
+  await dialog.locator('#bill-split-desc-0').fill('Office supplies');
+  await dialog.locator('#bill-split-acc-0').selectOption({ label: 'Operating Expense' });
+  await dialog.locator('#bill-split-amount-0').fill('240');
+  const receipt = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n');
+  await dialog.locator('#bill-file-upload').setInputFiles({ name: 'oak-receipt.pdf', mimeType: 'application/pdf', buffer: receipt });
+  await expect(dialog.getByText('oak-receipt.pdf')).toBeVisible();
 
-    await waitResponse(page, server, 'POST', '/commands/bill.create', () => button('Save & Close', dialog).click());
-    await expect(dialog).toHaveCount(0);
-    await expect.poll(async () => (await server.all('documents' as never)).length).toBe(1);
-    await refresh(page, server);
+  await waitResponse(page, server, 'POST', '/commands/bill.create', () => button('Save & Close', dialog).click());
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(async () => (await server.all('documents' as never)).length).toBe(1);
+  await refresh(page, server);
 
-    const bills = await server.all('bills');
-    expect(bills).toHaveLength(1);
-    const bill = bills[0];
-    expect(bill).toMatchObject({ vendorName: 'Oak Supply', amountCents: 24000, status: 'pending' });
-    expect(bill.number).toBeTruthy();
-    const documents = await server.all('documents' as never) as Array<Record<string, unknown>>;
-    expect(documents[0]).toMatchObject({ linkedCollection: 'bills', linkedId: bill.id, name: 'oak-receipt.pdf' });
-    const billRow = row(main, bill.number!);
-    await expect(billRow).toBeVisible();
-    await expect(button('Pay', billRow)).toHaveCount(0);
+  const bills = await server.all('bills');
+  expect(bills).toHaveLength(1);
+  const bill = bills[0];
+  expect(bill).toMatchObject({ vendorName: 'Oak Supply', amountCents: 24000, status: 'pending' });
+  expect(bill.number).toBeTruthy();
+  const documents = await server.all('documents' as never) as Array<Record<string, unknown>>;
+  expect(documents[0]).toMatchObject({ linkedCollection: 'bills', linkedId: bill.id, name: 'oak-receipt.pdf' });
+  const billRow = row(main, bill.number!);
+  await expect(billRow).toBeVisible();
+  await expect(button('Pay', billRow)).toHaveCount(0);
 
-    // A fresh owner still has to approve the bill before Pay appears.
-    await button(`Edit bill ${bill.number}`, billRow).click();
-    const editDialog = page.getByRole('dialog');
-    await expect(editDialog.getByRole('heading', { name: `Edit bill ${bill.number}` })).toBeVisible();
-    await waitResponse(page, server, 'POST', '/commands/bill.update', () => button('Approve Bill', editDialog).click());
-    await expect(editDialog).toHaveCount(0);
-    expect((await server.all('bills'))[0].status).toBe('approved');
+  // A fresh owner still has to approve the bill before Pay appears.
+  await button(`Edit bill ${bill.number}`, billRow).click();
+  const editDialog = page.getByRole('dialog');
+  await expect(editDialog.getByRole('heading', { name: `Edit bill ${bill.number}` })).toBeVisible();
+  await waitResponse(page, server, 'POST', '/commands/bill.update', () => button('Approve Bill', editDialog).click());
+  await expect(editDialog).toHaveCount(0);
+  expect((await server.all('bills'))[0].status).toBe('approved');
 
-    await expect(button('Pay', billRow)).toBeVisible();
-    await button('Pay', billRow).click();
-    const paymentDialog = page.getByRole('dialog');
-    await expect(paymentDialog.getByRole('heading', { name: 'Pay Vendor Bill' })).toBeVisible();
-    await expect(paymentDialog.locator('#pay-amount')).toHaveValue('240.00');
-    await button('Apply to oldest first', paymentDialog).click();
-    await waitResponse(page, server, 'POST', '/api/v1/payments', () => button('Record & Post Payment', paymentDialog).click());
-    await expect(paymentDialog).toHaveCount(0);
-    expect((await server.all('bills'))[0].status).toBe('paid');
-    expect(await server.all('payments' as never)).toMatchObject([{ amountCents: 24000, direction: 'made' }]);
-  } finally {
-    await server.close();
-  }
+  await expect(button('Pay', billRow)).toBeVisible();
+  await button('Pay', billRow).click();
+  const paymentDialog = page.getByRole('dialog');
+  await expect(paymentDialog.getByRole('heading', { name: 'Pay Vendor Bill' })).toBeVisible();
+  await expect(paymentDialog.locator('#pay-amount')).toHaveValue('240.00');
+  await button('Apply to oldest first', paymentDialog).click();
+  await waitResponse(page, server, 'POST', '/api/v1/payments', () => button('Record & Post Payment', paymentDialog).click());
+  await expect(paymentDialog).toHaveCount(0);
+  expect((await server.all('bills'))[0].status).toBe('paid');
+  expect(await server.all('payments' as never)).toMatchObject([{ amountCents: 24000, direction: 'made' }]);
 });
 
-test('P4.3 fresh user: correct a posted entry', async ({ page }) => {
-  test.setTimeout(60_000);
-  await page.setViewportSize({ width: 1280, height: 900 });
-  const server = await openFreshApp(page, WORKSPACE());
-  const main = page.locator('#main-content');
-  try {
-    await openTool(page, 'Transactions');
-    await expect(main.getByRole('heading', { name: 'Journal Entries' })).toBeVisible();
-    await addQuickEntry(page, server, { date: '2026-04-12', description: 'Old printer repair', amount: '45.50' });
-    const tx = (await server.all('transactions'))[0];
-    expect(tx).toMatchObject({ description: 'Old printer repair', totalAmountCents: 4550 });
+journey('P4.3 fresh user: correct a posted entry', async ({ page, server, main }) => {
+  await openTool(page, 'Transactions');
+  await expect(main.getByRole('heading', { name: 'Journal Entries' })).toBeVisible();
+  await addQuickEntry(page, server, { date: '2026-04-12', description: 'Old printer repair', amount: '45.50' });
+  const tx = (await server.all('transactions'))[0];
+  expect(tx).toMatchObject({ description: 'Old printer repair', totalAmountCents: 4550 });
 
-    await expect(main.getByRole('checkbox', { name: 'Select transaction Old printer repair' })).toBeVisible();
-    await main.getByRole('button', { name: 'Edit Transaction Details' }).first().click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog.getByRole('heading', { name: 'Edit Ledger Entry Details' })).toBeVisible();
-    await expect(dialog.getByLabel('Description')).toHaveValue('Old printer repair');
-    await dialog.getByLabel('Description').fill('Printer repair (corrected supplier)');
-    await waitResponse(page, server, 'PUT', `/api/v1/transactions/${tx.id}`, () => button('Save changes', dialog).click());
-    await expect(dialog).toHaveCount(0);
+  await expect(main.getByRole('checkbox', { name: 'Select transaction Old printer repair' })).toBeVisible();
+  await main.getByRole('button', { name: 'Edit Transaction Details' }).first().click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('heading', { name: 'Edit Ledger Entry Details' })).toBeVisible();
+  await expect(dialog.getByLabel('Description')).toHaveValue('Old printer repair');
+  await dialog.getByLabel('Description').fill('Printer repair (corrected supplier)');
+  await waitResponse(page, server, 'PUT', `/api/v1/transactions/${tx.id}`, () => button('Save changes', dialog).click());
+  await expect(dialog).toHaveCount(0);
 
-    const corrected = (await server.all('transactions')).find(t => t.id === tx.id)!;
-    expect(corrected.description).toBe('Printer repair (corrected supplier)');
-    expect(corrected.totalAmountCents, 'correcting the wording does not change the money').toBe(4550);
-    await expect(main.getByRole('checkbox', { name: 'Select transaction Printer repair (corrected supplier)' })).toBeVisible();
-  } finally {
-    await server.close();
-  }
+  const corrected = (await server.all('transactions')).find(t => t.id === tx.id)!;
+  expect(corrected.description).toBe('Printer repair (corrected supplier)');
+  expect(corrected.totalAmountCents, 'correcting the wording does not change the money').toBe(4550);
+  await expect(main.getByRole('checkbox', { name: 'Select transaction Printer repair (corrected supplier)' })).toBeVisible();
 });
 
-test('P4.3 fresh user: customer statement shows the open balance', async ({ page }) => {
-  test.setTimeout(60_000);
-  await page.setViewportSize({ width: 1280, height: 900 });
-  const server = await openFreshApp(page, WORKSPACE());
-  const main = page.locator('#main-content');
-  const daily = page.getByRole('navigation', { name: 'Daily tools' });
-  try {
-    const invoice = await createSentInvoice(page, server);
-    await recordPartialPayment(page, server, invoice.id, '100');
+journey('P4.3 fresh user: customer statement shows the open balance', async ({ page, server, main, daily }) => {
+  const invoice = await createSentInvoice(page, server);
+  await recordPartialPayment(page, server, invoice.id, '100');
 
-    await button('Reports', daily).click();
-    await expect(main.getByRole('heading', { name: 'Reports' })).toBeVisible();
-    await main.locator('summary').filter({ hasText: 'Report:' }).click();
-    await main.getByLabel('Search reports').fill('Account Statement');
-    await main.locator('#report-picker-select').selectOption('statement');
-    await expect(main.getByRole('group', { name: 'Statement activity' })).toBeVisible();
-    await main.getByLabel('Select Customer').selectOption({ label: 'Acme' });
-    await expect(main.getByText('STATEMENT OF ACCOUNT')).toBeVisible();
-    await expect(main.getByText('Ending Outstanding Balance')).toBeVisible();
-    await expect(main.getByText('$200.00').first()).toBeVisible();
-    await expect(main.getByText(invoice.number!)).toBeVisible();
-  } finally {
-    await server.close();
-  }
+  await button('Reports', daily).click();
+  await expect(main.getByRole('heading', { name: 'Reports' })).toBeVisible();
+  await main.locator('summary').filter({ hasText: 'Report:' }).click();
+  await main.getByLabel('Search reports').fill('Account Statement');
+  await main.locator('#report-picker-select').selectOption('statement');
+  await expect(main.getByRole('group', { name: 'Statement activity' })).toBeVisible();
+  await main.getByLabel('Select Customer').selectOption({ label: 'Acme' });
+  await expect(main.getByText('STATEMENT OF ACCOUNT')).toBeVisible();
+  await expect(main.getByText('Ending Outstanding Balance')).toBeVisible();
+  await expect(main.getByText('$200.00').first()).toBeVisible();
+  await expect(main.getByText(invoice.number!)).toBeVisible();
 });
 
-test('P4.3 fresh user: find an old transaction by search', async ({ page }) => {
-  test.setTimeout(60_000);
-  await page.setViewportSize({ width: 1280, height: 900 });
-  const server = await openFreshApp(page, WORKSPACE());
-  const main = page.locator('#main-content');
-  try {
-    await openTool(page, 'Transactions');
-    await expect(main.getByRole('heading', { name: 'Journal Entries' })).toBeVisible();
-    await addQuickEntry(page, server, { date: '2025-11-03', description: 'Old printer repair', amount: '45.50' });
-    await addQuickEntry(page, server, { date: '2026-04-14', description: 'Recent courier', amount: '18.00' });
+journey('P4.3 fresh user: find an old transaction by search', async ({ page, server, main }) => {
+  await openTool(page, 'Transactions');
+  await expect(main.getByRole('heading', { name: 'Journal Entries' })).toBeVisible();
+  await addQuickEntry(page, server, { date: '2025-11-03', description: 'Old printer repair', amount: '45.50' });
+  await addQuickEntry(page, server, { date: '2026-04-14', description: 'Recent courier', amount: '18.00' });
 
-    const search = main.locator('input[aria-label*="Search entries"]');
-    await search.fill('Old printer repair');
-    const oldCheck = main.getByRole('checkbox', { name: 'Select transaction Old printer repair' });
-    // Finding: Transactions opens with a this-year filter, so a 2025 entry is hidden even when the words match.
-    await expect(main.getByText('No entries match your search and filters.')).toBeVisible();
-    await expect(main.getByRole('button', { name: 'Remove From: 2026-01-01 filter' })).toBeVisible();
-    await expect(main.getByRole('button', { name: 'Remove To: 2026-12-31 filter' })).toBeVisible();
-    await main.getByRole('button', { name: 'Remove From: 2026-01-01 filter' }).click();
-    await main.getByRole('button', { name: 'Remove To: 2026-12-31 filter' }).click();
-    await expect(oldCheck).toBeVisible();
-    await expect(main.getByRole('checkbox', { name: 'Select transaction Recent courier' })).toHaveCount(0);
+  const search = main.locator('input[aria-label*="Search entries"]');
+  await search.fill('Old printer repair');
+  const oldCheck = main.getByRole('checkbox', { name: 'Select transaction Old printer repair' });
+  // Finding: Transactions opens with a this-year filter, so a 2025 entry is hidden even when the words match.
+  await expect(main.getByText('No entries match your search and filters.')).toBeVisible();
+  await expect(main.getByRole('button', { name: 'Remove From: 2026-01-01 filter' })).toBeVisible();
+  await expect(main.getByRole('button', { name: 'Remove To: 2026-12-31 filter' })).toBeVisible();
+  await main.getByRole('button', { name: 'Remove From: 2026-01-01 filter' }).click();
+  await main.getByRole('button', { name: 'Remove To: 2026-12-31 filter' }).click();
+  await expect(oldCheck).toBeVisible();
+  await expect(main.getByRole('checkbox', { name: 'Select transaction Recent courier' })).toHaveCount(0);
 
-    // Finding: a bare amount returns no rows; the amount needs an operator, as in = 45.50.
-    await search.fill('45.50');
-    await expect(main.getByText('No entries match your search and filters.')).toBeVisible();
-    await search.fill('= 45.50');
-    await expect(oldCheck).toBeVisible();
-    await main.getByRole('button', { name: 'Edit Transaction Details' }).first().click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog.getByLabel('Description')).toHaveValue('Old printer repair');
-  } finally {
-    await server.close();
-  }
+  // Finding: a bare amount returns no rows; the amount needs an operator, as in = 45.50.
+  await search.fill('45.50');
+  await expect(main.getByText('No entries match your search and filters.')).toBeVisible();
+  await search.fill('= 45.50');
+  await expect(oldCheck).toBeVisible();
+  await main.getByRole('button', { name: 'Edit Transaction Details' }).first().click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByLabel('Description')).toHaveValue('Old printer repair');
 });
 
-test('P4.3 fresh user: find an unfamiliar enabled tool', async ({ page }) => {
-  test.setTimeout(60_000);
-  await page.setViewportSize({ width: 1280, height: 900 });
-  const server = await openFreshApp(page, WORKSPACE());
-  const main = page.locator('#main-content');
-  try {
-    await openTool(page, 'Recurring Items');
-    await expect(main.getByRole('heading', { name: 'Recurring Transactions' })).toBeVisible();
-    await expect(main.getByText('No recurring invoices or entries yet')).toBeVisible();
-  } finally {
-    await server.close();
-  }
+journey('P4.3 fresh user: find an unfamiliar enabled tool', async ({ page, main }) => {
+  await openTool(page, 'Recurring Items');
+  await expect(main.getByRole('heading', { name: 'Recurring Transactions' })).toBeVisible();
+  await expect(main.getByText('No recurring invoices or entries yet')).toBeVisible();
 });
 
-test('P4.3 fresh user: report a missing feature', async ({ page }) => {
-  test.setTimeout(60_000);
-  await page.setViewportSize({ width: 1280, height: 900 });
-  const server = await openFreshApp(page, WORKSPACE());
-  try {
-    await page.getByRole('button', { name: 'Send feedback', exact: true }).first().click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog.getByRole('heading', { name: 'Send feedback' })).toBeVisible();
-    await dialog.getByLabel('A tool or feature is missing').check();
-    await dialog.getByLabel('What tool or feature do you need, and what would you use it for?')
-      .fill('A mileage tracker for a bicycle courier run. I would log trips and bill them to customers.');
-    const saved = await waitResponse(page, server, 'POST', '/commands/support.ticket', () => button('Send', dialog).click());
-    expect(saved.status()).toBe(200);
-    await expect(dialog).toHaveCount(0);
+journey('P4.3 fresh user: report a missing feature', async ({ page, server }) => {
+  await page.getByRole('button', { name: 'Send feedback', exact: true }).first().click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('heading', { name: 'Send feedback' })).toBeVisible();
+  await dialog.getByLabel('A tool or feature is missing').check();
+  await dialog.getByLabel('What tool or feature do you need, and what would you use it for?')
+    .fill('A mileage tracker for a bicycle courier run. I would log trips and bill them to customers.');
+  const saved = await waitResponse(page, server, 'POST', '/commands/support.ticket', () => button('Send', dialog).click());
+  expect(saved.status()).toBe(200);
+  await expect(dialog).toHaveCount(0);
 
-    const tickets = await server.all('supportTickets' as never) as Array<Record<string, unknown>>;
-    expect(tickets).toHaveLength(1);
-    expect(tickets[0]).toMatchObject({ status: 'open' });
-    expect(String(tickets[0].subject)).toContain('Missing tool:');
-    const messages = await server.all('supportMessages' as never) as Array<Record<string, unknown>>;
-    expect(messages).toHaveLength(1);
-    expect(String(messages[0].body)).toContain('Type: Missing tool');
-    expect(String(messages[0].body)).toContain('bicycle courier run');
-  } finally {
-    await server.close();
-  }
+  const tickets = await server.all('supportTickets' as never) as Array<Record<string, unknown>>;
+  expect(tickets).toHaveLength(1);
+  expect(tickets[0]).toMatchObject({ status: 'open' });
+  expect(String(tickets[0].subject)).toContain('Missing tool:');
+  const messages = await server.all('supportMessages' as never) as Array<Record<string, unknown>>;
+  expect(messages).toHaveLength(1);
+  expect(String(messages[0].body)).toContain('Type: Missing tool');
+  expect(String(messages[0].body)).toContain('bicycle courier run');
 });
