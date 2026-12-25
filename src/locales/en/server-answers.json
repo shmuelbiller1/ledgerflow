@@ -509,6 +509,7 @@
   "time.chooseTimeInvoice": "Choose the time and the invoice",
   "time.invoiceWorkspace": "That invoice is not in this workspace",
   "time.entryApprovedBillableTimeWaitingInvoice": "The {date} entry is not approved billable time waiting for an invoice",
+  "transactionValidator.transferAccountsDifferentCurrencies": "Transfers between accounts in different currencies are not supported yet. Record the two sides separately at the day's rate: each bank account must be entered in its own currency.",
   "transactionHousekeeping.workspaceidRequired": "workspaceId is required",
   "transactionHousekeeping.explicitConfirmationRequiredConfirmresetTrue": "Explicit confirmation required (confirmReset: true)",
   "transactionHousekeeping.demoDataClearedOnceRemoveReal": "Only demo data can be cleared at once. To remove real books, delete the workspace (Settings → Security): it is kept for 30 days first",

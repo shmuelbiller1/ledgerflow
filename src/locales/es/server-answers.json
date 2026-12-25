@@ -509,6 +509,7 @@
   "time.chooseTimeInvoice": "Elige el tiempo y la factura",
   "time.invoiceWorkspace": "Esa factura no está en este espacio de trabajo",
   "time.entryApprovedBillableTimeWaitingInvoice": "El registro de {date} no es tiempo facturable aprobado pendiente de factura",
+  "transactionValidator.transferAccountsDifferentCurrencies": "Las transferencias entre cuentas en distintas monedas aún no son compatibles. Registra los dos lados por separado al tipo de cambio del día: cada cuenta bancaria debe introducirse en su propia moneda.",
   "transactionHousekeeping.workspaceidRequired": "Se requiere workspaceId",
   "transactionHousekeeping.explicitConfirmationRequiredConfirmresetTrue": "Se requiere confirmación explícita (confirmReset: true)",
   "transactionHousekeeping.demoDataClearedOnceRemoveReal": "Solo los datos de demostración se pueden borrar a la vez. Para eliminar libros reales, elimina el espacio de trabajo (Ajustes → Seguridad): se conserva 30 días primero",
