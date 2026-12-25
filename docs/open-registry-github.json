@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T00:28:55.152Z",
+  "generatedAt": "2026-12-25T00:44:06.537Z",
   "issues": [
     {
       "number": 150,
@@ -3644,6 +3644,11 @@
           "id": "SF-10",
           "checked": true,
           "text": "SF-10 [P2] \"You can spend\" leaves out an open bill without a due date, so the amount is too high by that bill; the aging report counts it as due on its own date. Where: `src/lib/moneyToSpend.ts`. From: #1672 (there before it). Fixed in #1679 (6e2648d05)."
+        },
+        {
+          "id": "SF-11",
+          "checked": false,
+          "text": "SF-11 [P3] A supplier's credit on a bill for equipment (an asset) can only go to a cost account, not to the asset the bill was on, so the asset stays too high until someone corrects it by hand. Where: `src/lib/creditEdits.ts` `isVendorCreditAccount`, `src/services/ledgerPost/creditPosting.ts`. From: #1703."
         }
       ]
     },
@@ -3665,8 +3670,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "(high) The group. Each company's reports plus what is taken out between them give the group's report, with the 70% share, for every month, in each currency."
+          "checked": true,
+          "text": "(high) The group. Each company's reports plus what is taken out between them give the group's report, with the 70% share, for every month, in each currency. Fixed in #1688."
         },
         {
           "id": null,
