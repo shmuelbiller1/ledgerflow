@@ -285,7 +285,7 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 
 # SECTION V — PROJECTS & TIME
 
-- [ ] V-08 WIP / POC
+- [x] V-08 WIP / POC — fixed in #1819 (a74976023): report "Work in progress by project"
 
 # SECTION W — INVENTORY DEPTH
 
@@ -422,9 +422,9 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 - [P] BI-02 Grant tracking — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer
 - [P] BI-03 SOA / SOFP — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer
 - [P] BI-04 Form 990 — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer
-- [ ] BI-05 Job costing
+- [x] BI-05 Job costing — fixed in #1819 (a74976023): project profit read from the chart of accounts, with budget and earned value in "Work in progress by project"
 - [P] BI-06 AIA G702/G703 — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer
-- [ ] BI-07 Retainage release
+- [x] BI-07 Retainage release — fixed in #1819 (a74976023): the held-back part has its own due day; list "Held back by customers"
 - [P] BI-08 Certified payroll — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer
 - [P] BI-09 IOLTA trust accounts — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer
 - [P] BI-10 Three-way trust reconciliation — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer
@@ -498,7 +498,7 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 - [~] CE-09 Competitor import — **10 Oct (Claude)**: the customer, vendor, item and chart of accounts imports now map Xero's and Wave's own exports by themselves (Xero's ContactName, EmailAddress, ItemCode, SalesUnitPrice…; Wave's and Xero's account types such as "Expected Payments from Customers", "Customer Prepayments", "Sales Taxes", "Business Owner Contribution", "Prepayment", "Depreciation"), as they already did QuickBooks' (`src/lib/recordImport.ts`; tests `record-import.test.ts`). **Open:** importing their invoices, bills and opening balances.
 - [ ] CE-10 Mobile device registration
 - [ ] CF-02 Activity under project
-- [ ] CF-03 Rate hierarchy
+- [x] CF-03 Rate hierarchy — built before (V-04), checked by AI #1 on 25 Dec: `rateFor` in `src/lib/timeEntries.ts` takes the rate of the entry, then project, customer, person
 - [ ] CF-04 Working time / capacity
 - [x] CF-05 Per-user bookmarks — 22 Dec check (AI #1): built: sidebar bookmarks per person and workspace, kept in that browser (f046fd74, 12 Oct)
 - [~] CF-08 Meta fields on any entity — **14 Oct (AI #3)**: A-36 keeps notes as meta fields on eight record kinds and A-37 defines custom fields (text/number/date/choice) on customers, vendors and items with their values in each record's metadata; “any entity” beyond those kinds waits on the reserved document forms.
