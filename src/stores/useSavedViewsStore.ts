@@ -58,7 +58,7 @@ const DEFAULT_PRESET_VIEWS: SavedView[] = [
   },
   {
     id: 'view-high-revenue',
-    name: 'High-Value Revenue (> $1,000)',
+    name: 'High-Value Revenue',
     description: 'Major sales, customer receipts, and high-value income streams',
     icon: 'TrendingUp',
     color: '#3b82f6',
@@ -121,7 +121,7 @@ const DEFAULT_PRESET_VIEWS: SavedView[] = [
   },
   {
     id: 'view-large-outflows',
-    name: 'Critical Outflows (> $5,000)',
+    name: 'Critical Outflows',
     description: 'High capital commitments requiring executive review',
     icon: 'ShieldAlert',
     color: '#dc2626',
@@ -144,7 +144,13 @@ const getSavedViewsStorageKey = (workspaceId?: string | null): string => {
 
 /** The ready-made cash view looked for its five account words as one phrase, so it always showed zero. */
 const OLD_CASH_SEARCH = 'cash bank checking operating savings';
-const currentPreset = (view: SavedView): SavedView => {
+/** Two ready-made views used to carry a dollar amount in their name, in books of every currency. */
+const OLD_PRESET_NAMES: Readonly<Record<string, string>> = {
+  'High-Value Revenue (> $1,000)': 'High-Value Revenue',
+  'Critical Outflows (> $5,000)': 'Critical Outflows',
+};
+const currentPreset = (stored: SavedView): SavedView => {
+  const view = stored && Object.hasOwn(OLD_PRESET_NAMES, stored.name) ? { ...stored, name: OLD_PRESET_NAMES[stored.name] } : stored;
   if (view?.id !== 'view-liquid-cash' || view.filter?.searchTerm !== OLD_CASH_SEARCH) return view;
   const { accountTypes: _types, searchTerm: _search, ...rest } = view.filter;
   return { ...view, filter: { ...rest, cashOnly: true } };

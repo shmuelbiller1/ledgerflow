@@ -342,7 +342,7 @@ export default function TimeView() {
                   <>
                     <bdi>{e.description}</bdi>
                     <span className="text-xs text-[var(--muted)]">
-                      {[customerName(e.customerId), projectName(e.projectId), e.billable ? 'billable' : '']
+                      {[customerName(e.customerId), projectName(e.projectId), e.billable ? t('timeView.billable') : '']
                         .filter(Boolean)
                         .map((x) => ` · ${x}`)
                         .join('')}

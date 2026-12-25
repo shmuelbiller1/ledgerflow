@@ -18,6 +18,7 @@ import { ENTRY_QUERY_TEXT_MAX, typedAmountCents } from '../../lib/entryQuery';
 import { useReportText } from '../reporting/useReportText';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
+import { typedAmountText } from '../../lib/currencySign';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { sendOnEnter } from '../../lib/sendOnEnter';
 
@@ -291,7 +292,7 @@ export default function QueryView() {
               value={savedQueryName}
               onChange={e => setSavedQueryName(e.target.value)}
               onKeyDown={sendOnEnter(() => void handleSaveQuery())}
-              placeholder={t('queryView.eGTransactions5kQ3')}
+              placeholder={t('queryView.eGTransactions5kQ3', { amount: typedAmountText(5000, bookCurrency) })}
               className="input-field w-full px-3.5 py-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs font-semibold text-[var(--text)] mb-6 focus:outline-none focus:ring-2 focus:ring-[var(--focus)]"
             />
             <div className="flex items-center justify-end gap-3">

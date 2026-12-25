@@ -183,7 +183,7 @@
   "reconciliationWizard.selectAccount": "בחרו חשבון...",
   "reconciliationWizard.selectBankAccountContinue": "בחרו חשבון בנק כדי להמשיך.",
   "reconciliationWizard.statementDate": "תאריך דף החשבון",
-  "reconciliationWizard.statementEndingBalance": "יתרת הסגירה בדף הבנק ($)",
+  "reconciliationWizard.statementEndingBalance": "יתרת הסגירה בדף הבנק ({currency})",
   "reconciliationWizard.statementEndingBalance2": "יתרת הסגירה בדף הבנק",
   "reconciliationWizard.step12StatementDetails": "שלב 1 מתוך 2 // פרטי דף הבנק",
   "reconciliationWizard.step2MatchTransactions": "שלב {step} מתוך 2 // התאמת תנועות",

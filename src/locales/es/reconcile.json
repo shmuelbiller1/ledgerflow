@@ -183,7 +183,7 @@
   "reconciliationWizard.selectAccount": "Selecciona una cuenta...",
   "reconciliationWizard.selectBankAccountContinue": "Selecciona una cuenta bancaria para continuar.",
   "reconciliationWizard.statementDate": "Fecha del extracto",
-  "reconciliationWizard.statementEndingBalance": "Saldo final del extracto ($)",
+  "reconciliationWizard.statementEndingBalance": "Saldo final del extracto ({currency})",
   "reconciliationWizard.statementEndingBalance2": "Saldo final del extracto",
   "reconciliationWizard.step12StatementDetails": "Paso 1 de 2 // Datos del extracto",
   "reconciliationWizard.step2MatchTransactions": "Paso {step} de 2 // Emparejar transacciones",

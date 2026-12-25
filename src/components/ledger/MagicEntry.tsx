@@ -9,6 +9,8 @@ import { Check, Wand2, Camera, X, Loader2, Edit2 } from 'lucide-react';
 import { useTransactionActions } from '../../hooks/useTransactionActions';
 import { toast } from 'sonner';
 import { getLocalDateISO, formatCurrency, getCurrencyFractionDigits, formatDecimal, readAmountCents, amountStep } from '../../lib/utils';
+import { DOLLAR_BOOKS, SIGN_CURRENCIES, typedAmountText } from '../../lib/currencySign';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { fitsTypedEntry, planTypedEntry } from '../../lib/typedEntryPlan';
 import { useBankRules } from '../../hooks/useBankRules';
 import { isCollectionCapped } from '../../lib/ledgerCollections';
@@ -20,9 +22,7 @@ import { accountUses, fieldUses, rankBest, rankStrings, todayKey } from '../../l
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
 
-const CURRENCY_SIGNS: Record<string, string> = { '€': 'EUR', '£': 'GBP', '₪': 'ILS', '¥': 'JPY', '₹': 'INR' };
 const PREFIXED_DOLLARS: Record<string, string> = { US: 'USD', C: 'CAD', CA: 'CAD', A: 'AUD', AU: 'AUD', NZ: 'NZD', HK: 'HKD', S: 'SGD', SG: 'SGD', R: 'BRL', MX: 'MXN' };
-const DOLLAR_BOOKS = new Set(['USD', 'CAD', 'AUD', 'NZD', 'SGD', 'HKD']);
 
 /**
  * Whether the currencies a typed sentence names ('$80', '80 EUR') all fit books kept in `books`.
@@ -46,7 +46,7 @@ function typedCurrencyProblem(text: string, books?: string): string | null {
     const code = w.toUpperCase() === 'NIS' ? 'ILS' : w.toUpperCase();
     if (getIsoCurrency(code)) named.add(code);
   }
-  for (const m of text.matchAll(/[€£₪¥₹]/g)) named.add(CURRENCY_SIGNS[m[0]]);
+  for (const m of text.matchAll(/[€£₪¥₹]/g)) named.add(SIGN_CURRENCIES[m[0]]);
   // a dollar sign with letters in front names its currency ('R$' reais, 'CA$', 'MX$'); an unknown prefix is refused
   for (const m of text.matchAll(/\b([A-Za-z]{1,3})\$/g)) named.add(PREFIXED_DOLLARS[m[1].toUpperCase()] ?? `${m[1].toUpperCase()}$`);
   const dollar = /(?<![A-Za-z])\$/.test(text);
@@ -64,6 +64,10 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
   const [parsed, setParsed] = useState<{ action?: string; amount: number; description?: string; payee?: string; method?: string; dateStr?: string } | null>(null);
   // MU-01: the amount box and the parse read and write the books' own minor units.
   const booksCurrency = useAuthStore.getState().getCurrentWorkspace()?.currency;
+  // the examples name the books' own currency, so one that is pressed is accepted
+  const shownCurrency = useBookCurrency();
+  const earnedText = `earned ${typedAmountText(1500, shownCurrency)} client retainer check today`;
+  const paidText = `paid ${typedAmountText(80, shownCurrency)} lunch card yesterday`;
   const [, setReceiptMode] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const { handleQuickAdd, handleParseReceipt } = useTransactionActions();
@@ -83,9 +87,9 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
     text, amountCents: Math.abs(parsed.amount || 0), isExpense: (parsed.action || 'expense') === 'expense',
     description: parsed.description || '', parsedPayee: parsed.payee || undefined, accounts, rules, history, nodes: dimensionNodes || [],
     labelNames: Object.fromEntries((workspace?.dimensions || []).map(d => [d.id, d.name])),
-    format: cents => formatCurrency(cents, booksCurrency), chosenAccountId, chosenMoneyAccountId,
+    currency: shownCurrency, format: cents => formatCurrency(cents, booksCurrency), chosenAccountId, chosenMoneyAccountId,
     date: parsed.dateStr || getLocalDateISO(), historyIncomplete,
-  }) : null, [parsed, text, accounts, rules, history, historyIncomplete, dimensionNodes, workspace?.dimensions, booksCurrency, chosenAccountId, chosenMoneyAccountId]);
+  }) : null, [parsed, text, accounts, rules, history, historyIncomplete, dimensionNodes, workspace?.dimensions, booksCurrency, shownCurrency, chosenAccountId, chosenMoneyAccountId]);
   const typedAccounts = accounts.filter(a => !a.isArchived && !a.archived && a.isActive !== false && fitsTypedEntry(a, plan?.isExpense ?? true));
   // KBD-2: the money accounts used most, and earlier descriptions, best first
   const methodChoices = useMemo(() => {
@@ -192,7 +196,7 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
 
        const amt = Math.abs(parsed.amount || 0);
        if (!amt) {
-         toast.error(words('magicEntry.enterAmountExamplePaid45'));
+         toast.error(words('magicEntry.enterAmountExamplePaid45', { amount: typedAmountText(45, shownCurrency) }));
          return;
        }
        // the sentence's money is posted as-is: '$80' in euro books must not become €80
@@ -262,7 +266,7 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
           aria-label={words('magicEntry.describeTransaction')}
           ref={focusOnMount}
           className="input-field w-full text-lg py-6 pl-12 pr-32 rounded-xl border border-[var(--line)] bg-[var(--panel)] text-[var(--text)] shadow-sm focus:outline-none focus:ring-2 focus:ring-[var(--focus)] focus:border-[var(--focus)] placeholder:text-[var(--faint)]"
-          placeholder={words('magicEntry.eGPaid40Gas')}
+          placeholder={words('magicEntry.eGPaid40Gas', { amount: typedAmountText(40, shownCurrency) })}
           value={text}
           onChange={(e) => handleParse(e.target.value)}
         />
@@ -419,8 +423,8 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
       
       <div className="flex flex-wrap gap-2 justify-center pt-4">
         <span className="text-xs text-[var(--muted)]">{words('magicEntry.tryTyping')}</span>
-        <button className="text-xs bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] px-2 py-0.5 rounded cursor-pointer hover:bg-[var(--elevated)]" type="button" onClick={() => handleParse("earned $1500 client retainer check today")}>earned $1500 client retainer check today</button>
-        <button className="text-xs bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] px-2 py-0.5 rounded cursor-pointer hover:bg-[var(--elevated)]" type="button" onClick={() => handleParse("paid $80 lunch card yesterday")}>paid $80 lunch card yesterday</button>
+        <button className="text-xs bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] px-2 py-0.5 rounded cursor-pointer hover:bg-[var(--elevated)]" type="button" onClick={() => handleParse(earnedText)}>{earnedText}</button>
+        <button className="text-xs bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] px-2 py-0.5 rounded cursor-pointer hover:bg-[var(--elevated)]" type="button" onClick={() => handleParse(paidText)}>{paidText}</button>
       </div>
     </div>
   );

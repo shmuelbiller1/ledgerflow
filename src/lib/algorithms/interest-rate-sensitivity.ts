@@ -1,5 +1,6 @@
 import { resolveAccountRole } from '../accountUtils';
-import { formatCurrency } from '../../lib/moneyFormat';
+import { currencyChartValue, formatCurrency } from '../../lib/moneyFormat';
+import { currencyName } from '../currencySign';
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { insightWords } from '../../locales/areas/insight-words';
 
@@ -46,9 +47,9 @@ export const INTEREST_RATE_SENSITIVITY_ALGO: AlgorithmDefinition = {
     const nmiImpact = gap * rateShock;
 
     const chartData = [
-       { Category: insightWords.t('interestRateSensitivity.rateSensitiveAssets'), Balance: rsa / 100 },
-       { Category: insightWords.t('interestRateSensitivity.rateSensitiveLiab'), Balance: -rsl / 100 },
-       { Category: insightWords.t('interestRateSensitivity.netGap'), Balance: gap / 100 }
+       { Category: insightWords.t('interestRateSensitivity.rateSensitiveAssets'), Balance: currencyChartValue(rsa, ctx.reportingCurrency) },
+       { Category: insightWords.t('interestRateSensitivity.rateSensitiveLiab'), Balance: currencyChartValue(-rsl, ctx.reportingCurrency) },
+       { Category: insightWords.t('interestRateSensitivity.netGap'), Balance: currencyChartValue(gap, ctx.reportingCurrency) }
     ];
 
     let impactColor = 'gray';
@@ -65,7 +66,7 @@ export const INTEREST_RATE_SENSITIVITY_ALGO: AlgorithmDefinition = {
         {
           config: {
             xKey: 'Category',
-            yKeys: [{ key: 'Balance', name: insightWords.t('interestRateSensitivity.balance'), color: '#6366f1', type: 'bar' }]
+            yKeys: [{ key: 'Balance', name: insightWords.t('interestRateSensitivity.balance', { currency: currencyName(ctx.reportingCurrency) }), color: '#6366f1', type: 'bar' }]
           },
           data: chartData
         }
