@@ -3079,7 +3079,6 @@
   "agentPermissions.safeOn": "יכולות חדשות ובטוחות של \"{clientName}\" נדלקות מעכשיו לבד",
   "agentPermissions.safeOff": "יכולות חדשות ובטוחות של \"{clientName}\" כבר לא נדלקות לבד",
   "agentOperations.givesFiguresOnly": "כאן ניתנים המספרים בלבד. אפשר להוריד את הדוח כקובץ במסך הדוחות",
-  "agentOperations.givesFiguresOnly": "כאן ניתנים המספרים בלבד. אפשר להוריד את הדוח כקובץ במסך הדוחות",
   "journalReverse.bankReturnedPaymentDeposit": "הבנק החזיר תשלום מההפקדה הזאת, ולכן ההפקדה אכן קרתה ונשארת",
   "payments.checkReturned": "הצ'ק חזר",
   "paymentVoidService.bankCannotHaveReturned": "הבנק לא יכול היה להחזיר את התשלום ב-{date}, לפני שהגיע אליו ב-{from}",
