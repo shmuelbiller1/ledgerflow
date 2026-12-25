@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T01:41:28.971Z",
+  "generatedAt": "2026-12-25T02:41:25.720Z",
   "issues": [
     {
       "number": 150,
@@ -3656,7 +3656,7 @@
       "number": 1659,
       "title": "Hard test: a year of a group of companies, played in random order by several people at once",
       "state": "open",
-      "owner": "AI #7",
+      "owner": "unassigned",
       "checkboxes": [
         {
           "id": null,
