@@ -371,6 +371,8 @@ export interface VendorCredit {
   taxInclusive?: boolean;
   taxVersion?: number;
   taxTreatment?: TaxTreatment;
+  /** HARD-10: the expense or cost account the person chose for what is not stock or tax; none: the credited bill's own accounts */
+  accountId?: string;
   /** BF-07: stock sent back to the vendor, by line of the credited bill (src/lib/vendorReturns.ts) */
   returnedGoods?: VendorReturnLine[];
 }

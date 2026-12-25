@@ -683,6 +683,8 @@
   "periodLock.invalidWorkspaceid": "מזהה סביבת העבודה אינו תקין",
   "periodLock.invalidDate": "התאריך אינו תקין",
   "periodLock.invalidDocumentIdentifier": "מזהה המסמך אינו תקין",
+  "creditPosting.chooseCostAccount": "יש לבחור לזיכוי מספק חשבון הוצאה או עלות מכר מהספרים האלה",
+  "agentPartner.proposalOnAnotherAccount": "למסמך הזה כבר יש הצעה, עם חשבון אחר",
   "planCapacity.missingWorkspaceidParameter": "חסר מזהה סביבת עבודה",
   "planCapacity.paymentRequiredCustomApiTransactionQuota": "נדרש תשלום: הגעתם למכסת התנועות ב-API ({txCount}/{txCap})",
   "planCapacity.paymentRequiredPlanCompanyEntityLimit": "נדרש תשלום: הגעתם למגבלת החברות במנוי ({requestedEntities}/{entityCap}). אפשר לבדוק את המנוי בהגדרות ← חיוב ומנוי",
@@ -2992,5 +2994,6 @@
   "setupPlanRoutes.creditUsed": "נקודות ההקמה החינמיות נוצלו. אפשר לסיים את ההקמה לבד, או לשאול את פלו",
   "setupPlanRoutes.failedTooOften": "הכנת התוכנית נכשלה כמה פעמים היום. נסו שוב מחר, או הקימו את הספרים לבד",
   "setupPlanRoutes.noPlan": "לא התקבלה תוכנית שאפשר להשתמש בה. לא חויבתם. נסו שוב",
-  "setupPlanRoutes.noTime": "לא הספקנו להכין את התוכנית בזמן. לא חויבתם. נסו שוב, או עם פחות טקסט"
+  "setupPlanRoutes.noTime": "לא הספקנו להכין את התוכנית בזמן. לא חויבתם. נסו שוב, או עם פחות טקסט",
+  "deliveries.idUsedForAnotherOrder": "המזהה הזה כבר שימש להזמנה אחרת. נסו שוב עם מזהה חדש"
 }
