@@ -38,7 +38,9 @@ import {
   createLoanPaymentEntry,
   entryBelongsToLoan,
   formatLoanRate,
+  loanArrivalUndone,
   loanBankChoices,
+  loanEntryId,
   loanInterestChoices,
   loanLedgerCents,
   loanLiabilityChoices,
@@ -100,14 +102,13 @@ function asDraft(form: LoanForm, currency?: string): LoanDraft {
  * server refuses (a locked period, a balance that is off, a missing account), so the caller only
  * records the payment after this resolves.
  */
-async function postEntry(transaction: Partial<Transaction>): Promise<string> {
-  const id = `tx_loan_${crypto.randomUUID()}`;
-  // the operation id is what keeps a retried loan entry from posting twice
+async function postEntry(id: string, transaction: Partial<Transaction>): Promise<string> {
+  // the entry's own id is what keeps the same payment from being booked twice (loanEntryId)
   try {
     await runCommand({
     path: '/api/v1/transactions',
     method: 'POST',
-      headers: { 'x-operation-id': id },
+      headers: { 'x-operation-id': `${id}_${crypto.randomUUID()}` },
       body: {
         transaction: {
           ...transaction,
@@ -242,7 +243,7 @@ function LoansView() {
     if (!bank || !liability) { toast.error(words('loansView.loanPointsAccountNoLonger')); return; }
     setBusy(true);
     try {
-      await postEntry(createLoanDisbursementEntry({ loan, bank, liability }));
+      await postEntry(loanEntryId(loan, null, ledger), createLoanDisbursementEntry({ loan, bank, liability }));
       const notice = words('loansView.recordedDebitedCredited', { amount: money(loan.principalCents), name: bank.name, name2: liability.name });
       setNotices(current => ({ ...current, [loan.id]: notice }));
       toast.success(notice);
@@ -263,7 +264,7 @@ function LoansView() {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { toast.error(words('loansView.giveDatePaymentWasMade')); return; }
     setBusy(true);
     try {
-      const transactionId = await postEntry(createLoanPaymentEntry({ loan, installment, date, bank, liability, interest }));
+      const transactionId = await postEntry(loanEntryId(loan, installment.number, ledger), createLoanPaymentEntry({ loan, installment, date, bank, liability, interest }));
       // `loan.payment` records the instalment against the loan the server reads: a retry answers "already recorded"
       // instead of appending a second line, and two tabs recording two instalments keep both
       await recordLoanPayment(loan.workspaceId || workspace?.id || '', loan, { installment: installment.number, date, transactionId });
@@ -407,6 +408,7 @@ function LoansView() {
           {rows.map(loan => {
             const info = schedules.get(loan.id);
             const posted = ledger.some(t => entryBelongsToLoan(loan, t));
+            const arrivalMissing = !posted || loanArrivalUndone(loan, ledger);
             const ledgerOwed = loanLedgerCents(loan, ledger, currency);
             // noted on the loan or found in the ledger: a payment is never offered twice
             const recorded = recordedInstallments(loan, ledger);
@@ -442,7 +444,7 @@ function LoansView() {
 
                 {isOpen && info?.schedule && (
                   <>
-                    {!posted && older.state === 'complete' && canWrite && (
+                    {arrivalMissing && older.state === 'complete' && canWrite && (
                       <button type="button" disabled={busy} onClick={() => recordMoneyArriving(loan)}
                         className="px-3 py-2 rounded-lg border border-[var(--line)] text-sm font-semibold text-[var(--text)] disabled:opacity-50 inline-flex items-center gap-2">
                         <CheckCircle2 className="w-4 h-4" aria-hidden="true" /> {words('loansView.recordArriving', { amount: money(loan.principalCents) })}
@@ -462,7 +464,7 @@ function LoansView() {
                         bodyClassName=""
                         rowClassName={({ record }) => cn('border-t border-[var(--line)]', record && 'text-[var(--muted)]')}
                         rows={info.schedule.installments.map((installment) => {
-                          const record = (loan.payments || []).find((p) => p.installment === installment.number);
+                          const record = recorded.find((p) => p.installment === installment.number);
                           return { installment, record };
                         })}
                         rowKey={({ installment }) => installment.number}
