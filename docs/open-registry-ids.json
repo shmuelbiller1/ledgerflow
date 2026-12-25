@@ -3644,5 +3644,6 @@
   "tracker:docs/TRACKER.md:OR-5": "OPEN-3643",
   "tracker:docs/TRACKER.md:OR-7": "OPEN-3644",
   "tracker:docs/TRACKER.md:OR-6": "OPEN-3645",
-  "tracker:docs/TRACKER.md:OR-8": "OPEN-3646"
+  "tracker:docs/TRACKER.md:OR-8": "OPEN-3646",
+  "GitHub #1659:(medium) A long run. A command that plays for as many minutes as asked, and a short play (under one minute) in the normal tests. Fixed in #1700.": "OPEN-3647"
 }
