@@ -119,9 +119,10 @@ async function assertPartnerMayDo(user: RequestUser, intent: SandboxReviewIntent
   try {
     const { assertAgentGrantUsable } = await import('../auth/agentGrant');
     const grant = await assertAgentGrantUsable(db, { grantId: user.agentGrantId, workspaceId, personId: user.uid, tokenVersion: user.agentGrantVersion });
-    if (intent.kind === 'add-batch') {
+    if (intent.kind === 'add-batch' || (intent.kind === 'add' && intent.draftId)) {
       const { partnerMayPrepare } = await import('../services/agentPrepare');
-      if (!grant.operations.includes('drafts.prepare') || intent.steps.some(step => !partnerMayPrepare(step.command, grant.work))) {
+      const commands = intent.kind === 'add-batch' ? intent.steps.map(step => step.command) : [intent.command];
+      if (!grant.operations.includes('drafts.prepare') || commands.some(command => !partnerMayPrepare(command, grant.work))) {
         throw new CommandRefusal('This connection cannot prepare that action', 403, 'PARTNER_CANNOT_COMMIT');
       }
     }

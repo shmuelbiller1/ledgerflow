@@ -373,7 +373,6 @@ export const paymentDepositCommand: CommandDefinition<typeof depositInput, Await
   name: 'payment.deposit', apiKeyScope: 'write:transactions',
   input: depositInput,
   roles: [...LEDGER_WRITERS],
-  implicitIdempotency: true,
   dated: 'date', checksOwnWorlds: true,
   resolveDate: todayInWorkspace,
   async handler(ctx, tx, input) {

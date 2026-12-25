@@ -36,28 +36,32 @@ describe('BUG-03: voiding a payment preserves pending / unpaid document status',
     return db;
   }
 
-  test('voiding payment on a pending bill (under approval limit) restores pending, not approved', async () => {
-    const db = seedVoidFixture();
-    db.seed('bills/bill-pend', {
-      id: 'bill-pend', workspaceId, vendorId: 'v1', vendorName: 'Vendor', number: 'B-1',
-      amountCents: 4250, amountPaidCents: 4250, settledByRecordsCents: 4250,
-      status: 'paid', date: '2026-11-01', dueDate: '2099-12-31', currency: 'USD',
-      metadata: { prePaymentStatus: 'pending' },
+  function seedSettledBill(db: MemoryDb, opts: { billId: string; payId: string; txId: string; amountCents: number; billStatus?: string; extra?: Record<string, unknown> }) {
+    const { billId, payId, txId, amountCents, billStatus = 'paid', extra = {} } = opts;
+    db.seed(`bills/${billId}`, {
+      id: billId, workspaceId, vendorId: 'v1', vendorName: 'Vendor', number: `B-${billId}`,
+      amountCents, amountPaidCents: amountCents, settledByRecordsCents: amountCents,
+      status: billStatus, date: '2026-11-01', dueDate: '2099-12-31', currency: 'USD', ...extra,
     });
-    db.seed('payments/pay-1', {
-      id: 'pay-1', workspaceId, uid: owner.uid, direction: 'made', status: 'posted',
-      date: '2026-11-02', paymentDate: '2026-11-02', amountCents: 4250, currency: 'USD',
-      allocations: [{ documentId: 'bill-pend', documentType: 'bill', amountCents: 4250 }],
+    db.seed(`payments/${payId}`, {
+      id: payId, workspaceId, uid: owner.uid, direction: 'made', status: 'posted',
+      date: '2026-11-02', paymentDate: '2026-11-02', amountCents, currency: 'USD',
+      allocations: [{ documentId: billId, documentType: 'bill', amountCents }],
     });
-    db.seed('transactions/tx-pay1', {
-      id: 'tx-pay1', workspaceId, uid: owner.uid, date: '2026-11-02', status: 'completed',
-      type: 'actual', currency: 'USD', totalAmountCents: 4250,
-      metadata: { paymentId: 'pay-1', type: 'payment-posting' },
+    db.seed(`transactions/${txId}`, {
+      id: txId, workspaceId, uid: owner.uid, date: '2026-11-02', status: 'completed',
+      type: 'actual', currency: 'USD', totalAmountCents: amountCents,
+      metadata: { paymentId: payId, type: 'payment-posting' },
       lines: [
-        { accountId: `${workspaceId}_ap`, amountCents: 4250 },
-        { accountId: `${workspaceId}_bank`, amountCents: -4250 },
+        { accountId: `${workspaceId}_ap`, amountCents },
+        { accountId: `${workspaceId}_bank`, amountCents: -amountCents },
       ],
     });
+  }
+
+  test('voiding payment on a pending bill (under approval limit) restores pending, not approved', async () => {
+    const db = seedVoidFixture();
+    seedSettledBill(db, { billId: 'bill-pend', payId: 'pay-1', txId: 'tx-pay1', amountCents: 4250, extra: { metadata: { prePaymentStatus: 'pending' } } });
     await voidPayment(db as unknown as Firestore, { workspaceId, uid: owner.uid, paymentId: 'pay-1', date: '2026-11-03' });
     const bill = db.read('bills/bill-pend')!;
     assert.equal(bill.amountPaidCents, 0);
@@ -66,26 +70,7 @@ describe('BUG-03: voiding a payment preserves pending / unpaid document status',
 
   test('voiding payment on an unpaid bill (statusBeforeSettlement=unpaid) restores unpaid, not approved', async () => {
     const db = seedVoidFixture();
-    db.seed('bills/bill-unpaid', {
-      id: 'bill-unpaid', workspaceId, vendorId: 'v1', vendorName: 'Vendor', number: 'B-2',
-      amountCents: 5000, amountPaidCents: 5000, settledByRecordsCents: 5000,
-      status: 'paid', date: '2026-11-01', dueDate: '2099-12-31', currency: 'USD',
-      statusBeforeSettlement: 'unpaid',
-    });
-    db.seed('payments/pay-2', {
-      id: 'pay-2', workspaceId, uid: owner.uid, direction: 'made', status: 'posted',
-      date: '2026-11-02', paymentDate: '2026-11-02', amountCents: 5000, currency: 'USD',
-      allocations: [{ documentId: 'bill-unpaid', documentType: 'bill', amountCents: 5000 }],
-    });
-    db.seed('transactions/tx-pay2', {
-      id: 'tx-pay2', workspaceId, uid: owner.uid, date: '2026-11-02', status: 'completed',
-      type: 'actual', currency: 'USD', totalAmountCents: 5000,
-      metadata: { paymentId: 'pay-2', type: 'payment-posting' },
-      lines: [
-        { accountId: `${workspaceId}_ap`, amountCents: 5000 },
-        { accountId: `${workspaceId}_bank`, amountCents: -5000 },
-      ],
-    });
+    seedSettledBill(db, { billId: 'bill-unpaid', payId: 'pay-2', txId: 'tx-pay2', amountCents: 5000, extra: { statusBeforeSettlement: 'unpaid' } });
     await voidPayment(db as unknown as Firestore, { workspaceId, uid: owner.uid, paymentId: 'pay-2', date: '2026-11-03' });
     const bill = db.read('bills/bill-unpaid')!;
     assert.equal(bill.amountPaidCents, 0);
@@ -94,28 +79,23 @@ describe('BUG-03: voiding a payment preserves pending / unpaid document status',
 
   test('voiding payment when document status is currently pending or unpaid preserves that status', async () => {
     const db = seedVoidFixture();
-    db.seed('bills/bill-direct', {
-      id: 'bill-direct', workspaceId, vendorId: 'v1', vendorName: 'Vendor', number: 'B-3',
-      amountCents: 4000, amountPaidCents: 4000, settledByRecordsCents: 4000,
-      status: 'unpaid', date: '2026-11-01', dueDate: '2099-12-31', currency: 'USD',
-    });
-    db.seed('payments/pay-3', {
-      id: 'pay-3', workspaceId, uid: owner.uid, direction: 'made', status: 'posted',
-      date: '2026-11-02', paymentDate: '2026-11-02', amountCents: 4000, currency: 'USD',
-      allocations: [{ documentId: 'bill-direct', documentType: 'bill', amountCents: 4000 }],
-    });
-    db.seed('transactions/tx-pay3', {
-      id: 'tx-pay3', workspaceId, uid: owner.uid, date: '2026-11-02', status: 'completed',
-      type: 'actual', currency: 'USD', totalAmountCents: 4000,
-      metadata: { paymentId: 'pay-3', type: 'payment-posting' },
-      lines: [
-        { accountId: `${workspaceId}_ap`, amountCents: 4000 },
-        { accountId: `${workspaceId}_bank`, amountCents: -4000 },
-      ],
-    });
+    seedSettledBill(db, { billId: 'bill-direct', payId: 'pay-3', txId: 'tx-pay3', amountCents: 4000, billStatus: 'unpaid' });
     const res = await voidPayment(db as unknown as Firestore, { workspaceId, uid: owner.uid, paymentId: 'pay-3', date: '2026-11-03' });
     assert.equal(res.documents[0].status, 'unpaid');
     assert.equal(db.read('bills/bill-direct')!.status, 'unpaid');
+  });
+
+  test('a stale statusBeforeSettlement does not pull an approved bill back to pending on void', async () => {
+    const db = seedVoidFixture();
+    seedSettledBill(db, {
+      billId: 'bill-approved', payId: 'pay-4', txId: 'tx-pay4', amountCents: 3000,
+      billStatus: 'approved', extra: { statusBeforeSettlement: 'pending' },
+    });
+    await voidPayment(db as unknown as Firestore, { workspaceId, uid: owner.uid, paymentId: 'pay-4', date: '2026-11-03' });
+    const bill = db.read('bills/bill-approved')!;
+    assert.equal(bill.amountPaidCents, 0);
+    assert.equal(bill.status, 'approved', 'a bill approved after settlement keeps its newer status');
+    assert.equal(bill.statusBeforeSettlement ?? null, null, 'the stale restore flag is cleared on void');
   });
 
   test('round-trip: paying an unpaid bill or under-limit pending bill and then voiding restores unpaid / pending', async () => {

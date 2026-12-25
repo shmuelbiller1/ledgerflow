@@ -117,7 +117,10 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
       const currentStatus = String(doc.status);
       const metaPre = (doc.metadata as Record<string, unknown> | undefined)?.prePaymentStatus;
       const prevStatus = typeof doc.statusBeforeSettlement === 'string' ? doc.statusBeforeSettlement : typeof metaPre === 'string' ? metaPre : undefined;
-      const restoredUnsettled = prevStatus === 'pending' || prevStatus === 'unpaid' ? prevStatus : undefined;
+      // the pre-settlement status only applies while the document is still settled: a bill that was later approved or
+      // moved on keeps its newer status instead of going back to pending/unpaid
+      const settledNow = currentStatus === 'paid' || currentStatus === 'partially_paid';
+      const restoredUnsettled = settledNow && (prevStatus === 'pending' || prevStatus === 'unpaid') ? prevStatus : undefined;
       // a document that is not issued (void, draft, cancelled, rejected…) keeps its status: only the settled amounts go;
       // a pending or unpaid document (either currently or recorded before settlement) is never promoted to sent/approved/overdue
       const status = !ISSUED_STATUSES.has(currentStatus) ? currentStatus
@@ -129,7 +132,7 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
         amountPaidCents: paid,
         settledByRecordsCents: Math.max(0, (Number(doc.settledByRecordsCents) || 0) - cents),
         status,
-        ...(restoredUnsettled ? { statusBeforeSettlement: null } : {}),
+        ...(paid === 0 && (doc.statusBeforeSettlement !== undefined && doc.statusBeforeSettlement !== null) ? { statusBeforeSettlement: null } : {}),
         updatedAt: new Date().toISOString(),
       } });
     }

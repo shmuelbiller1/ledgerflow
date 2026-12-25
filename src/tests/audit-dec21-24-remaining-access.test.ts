@@ -36,17 +36,17 @@ after(() => {
   else process.env.SESSION_SECRET = prevSecret;
 });
 
-describe('BUG-31: headerless retry of payment.creditapply and payment.deposit replays cleanly', () => {
-  test('paymentCreditApplyCommand and paymentDepositCommand opt into implicitIdempotency, while creditsautoapply does not block fresh runs', () => {
+describe('BUG-31: headerless retry of payment.creditapply replays cleanly and payment.deposit keeps its own refusal', () => {
+  test('paymentCreditApplyCommand opts into implicitIdempotency, while payment.deposit and creditsautoapply do not', () => {
     assert.equal(paymentCreditApplyCommand.implicitIdempotency, true, 'payment.creditapply must opt into implicitIdempotency');
-    assert.equal(paymentDepositCommand.implicitIdempotency, true, 'payment.deposit must opt into implicitIdempotency');
+    assert.notEqual(paymentDepositCommand.implicitIdempotency, true, 'payment.deposit must not replay a repeat deposit as 200; its own 409 stays');
     const registry = createDefaultCommandRegistry();
     const auto = registry.get('payment.creditsautoapply');
     assert.ok(auto);
     assert.notEqual(auto!.implicitIdempotency, true, 'creditsautoapply must not block new credits for 10 minutes');
   });
 
-  test('executeCommand replays headerless retry of payment.creditapply and payment.deposit once implicitIdempotency is enabled', async () => {
+  test('executeCommand replays a headerless retry of payment.creditapply once implicitIdempotency is enabled', async () => {
     const db = new MemoryDb();
     seedWorkspace(db, workspaceId, { currency: 'USD' });
     let calls = 0;
@@ -68,48 +68,21 @@ describe('BUG-31: headerless retry of payment.creditapply and payment.deposit re
       audit: () => null,
       inverse: () => null,
     });
-    let depositCalls = 0;
-    reg.register({
-      name: 'test.deposit',
-      scope: 'workspace',
-      input: paymentDepositCommand.input,
-      roles: ['owner', 'accountant', 'bookkeeper'],
-      risk: 'normal',
-      implicitIdempotency: paymentDepositCommand.implicitIdempotency,
-      describe: {
-        sentence: 'Test deposit command exercising implicit idempotency on headerless retry.',
-        example: { workspaceId, bankAccountId: 'bank_1', paymentIds: ['p1'] },
-        refusals: [{ code: 'INVALID_INPUT', when: 'Input is invalid.', next: 'Fix input.' }],
-      },
-      handler: async () => ({ deposited: ++depositCalls }),
-      preview: async () => ({ title: 'Deposit', lines: [] }),
-      audit: () => null,
-      inverse: () => null,
-    });
     const deps = { getDb: () => db as unknown as Firestore, auditWriter: async () => 'a1', outboxWriter: false as const };
     const def = reg.get('test.creditapply')!;
     const input = { kind: 'customer' as const, creditId: 'cn1', documentId: 'inv1', amountCents: 1000 };
     const req = { body: { workspaceId, input }, user: { uid: owner.uid, email: owner.email }, headers: {}, params: {}, query: {}, method: 'POST', url: '/api/v1/commands/test.creditapply' } as never;
-    const res1 = { code: 200, body: undefined as unknown, status(c: number) { this.code = c; return this; }, json(b: unknown) { this.body = b; return this; } };
-    const res2 = { code: 200, body: undefined as unknown, status(c: number) { this.code = c; return this; }, json(b: unknown) { this.body = b; return this; } };
-    const o1 = await executeCommand(req, res1 as unknown as ExpressResponse, { definition: def, workspaceId, input }, deps);
-    const o2 = await executeCommand(req, res2 as unknown as ExpressResponse, { definition: def, workspaceId, input }, deps);
+    const run = async () => {
+      const res = { code: 200, body: undefined as unknown, status(c: number) { this.code = c; return this; }, json(b: unknown) { this.body = b; return this; } };
+      return executeCommand(req, res as unknown as ExpressResponse, { definition: def, workspaceId, input }, deps);
+    };
+    const o1 = await run();
+    const o2 = await run();
     assert.equal(calls, 1, `headerless retry of payment.creditapply must execute once (executed ${calls} times)`);
     assert.equal(o1.ok, true);
     assert.equal(o2.ok, true);
     assert.deepEqual((o1 as { data?: unknown }).data, { applied: 1 });
     assert.deepEqual((o2 as { data?: unknown }).data, { applied: 1 });
-
-    const depDef = reg.get('test.deposit')!;
-    const depInput = { bankAccountId: 'bank_1', paymentIds: ['p1'] };
-    const depReq = { body: { workspaceId, input: depInput }, user: { uid: owner.uid, email: owner.email }, headers: {}, params: {}, query: {}, method: 'POST', url: '/api/v1/commands/test.deposit' } as never;
-    const d1 = await executeCommand(depReq, res1 as unknown as ExpressResponse, { definition: depDef, workspaceId, input: depInput }, deps);
-    const d2 = await executeCommand(depReq, res2 as unknown as ExpressResponse, { definition: depDef, workspaceId, input: depInput }, deps);
-    assert.equal(depositCalls, 1, `headerless retry of payment.deposit must execute once (executed ${depositCalls} times)`);
-    assert.equal(d1.ok, true);
-    assert.equal(d2.ok, true);
-    assert.deepEqual((d1 as { data?: unknown }).data, { deposited: 1 });
-    assert.deepEqual((d2 as { data?: unknown }).data, { deposited: 1 });
   });
 });
 
@@ -321,23 +294,22 @@ describe('BUG-32(b,c,d): sandbox review edit-many role check, single-add draftId
 });
 
 describe('BUG-36: exchangeAgentGrantCode requires redirectUri whenever grant has a bound redirectUri', () => {
-  test('omitting redirectUri when the grant has an approved redirectUri is refused (RFC 6749 §4.1.3)', async () => {
+  function grantFor(overrides: Partial<AgentGrantRecord>): AgentGrantRecord {
     const now = Date.now();
-    const code = 'code_valid_redirect_test_1234567890';
-    const { agentGrantKey } = await import('../server/auth/agentGrant');
-    const hash = (v: string) => crypto.createHmac('sha256', agentGrantKey('secret')).update(v).digest('hex');
-    const grant: AgentGrantRecord = {
-      id: 'grant_ruri_1', workspaceId: 'ws_1', clientId: 'partner-1', clientName: 'Partner', personId: 'p1',
+    return {
+      id: 'grant_1', workspaceId: 'ws_1', clientId: 'partner-1', clientName: 'Partner', personId: 'p1',
       operations: ['capabilities.read', 'reports.read', 'status.read'], fields: ['totals'], sources: ['partner-upload'],
       purpose: 'AP assistant', budget: { requestsPerDay: 500, evidencePerDay: 50, proposalsPerDay: 20 },
       status: 'active', policyVersion: 'partner-policy-v1', oauthFlow: 'authorization_code',
-      redirectUri: 'https://partner.example/callback',
       expiresAt: new Date(now + 60_000).toISOString(), createdAt: new Date(now).toISOString(), updatedAt: new Date(now).toISOString(),
-      revokedAt: null, tokenVersion: 1, codeHash: hash(code), codeChallenge: null, codeChallengeMethod: null,
+      revokedAt: null, tokenVersion: 1, codeHash: '', codeChallenge: null, codeChallengeMethod: null,
       codeExpiresAt: new Date(now + 60_000).toISOString(), codeUsedAt: null, refreshHash: null,
       refreshExpiresAt: null, usage: { day: '2026-12-24', requests: 0, evidence: 0, proposals: 0 },
       lastAccessAt: null, lastError: null, schedules: [],
+      ...overrides,
     };
+  }
+  function memoryGrantDb(grant: AgentGrantRecord) {
     let stored = grant;
     const ref = { get: async () => ({ exists: true, data: () => stored }) };
     const db = {
@@ -347,9 +319,19 @@ describe('BUG-36: exchangeAgentGrantCode requires redirectUri whenever grant has
         set: (_r: unknown, d: AgentGrantRecord) => { stored = d; },
       }),
     } as unknown as Firestore;
+    return db;
+  }
 
+  test('omitting redirectUri when the grant has an approved redirectUri is refused (RFC 6749 §4.1.3)', async () => {
+    const now = Date.now();
+    const code = 'code_valid_redirect_test_1234567890';
+    const { agentGrantKey } = await import('../server/auth/agentGrant');
+    const hash = (v: string) => crypto.createHmac('sha256', agentGrantKey('secret')).update(v).digest('hex');
+    const grant = grantFor({
+      id: 'grant_ruri_1', redirectUri: 'https://partner.example/callback', codeHash: hash(code),
+    });
     await assert.rejects(
-      () => exchangeAgentGrantCode(db, { grantId: grant.id, clientId: grant.clientId, code }, now),
+      () => exchangeAgentGrantCode(memoryGrantDb(grant), { grantId: grant.id, clientId: grant.clientId, code }, now),
       (err: { code?: string; status?: number }) => err.code === 'INVALID_GRANT' && err.status === 400,
       'omitted redirectUri must be refused when grant specifies redirectUri',
     );
@@ -362,28 +344,11 @@ describe('BUG-36: exchangeAgentGrantCode requires redirectUri whenever grant has
     const challenge = crypto.createHash('sha256').update(verifier).digest('base64url');
     const { agentGrantKey } = await import('../server/auth/agentGrant');
     const hash = (v: string) => crypto.createHmac('sha256', agentGrantKey('secret')).update(v).digest('hex');
-    const grant: AgentGrantRecord = {
-      id: 'grant_no_ruri', workspaceId: 'ws_1', clientId: 'partner-2', clientName: 'Native App', personId: 'p1',
-      operations: ['capabilities.read', 'reports.read', 'status.read'], fields: ['totals'], sources: ['partner-upload'],
-      purpose: 'OAuth native client', budget: { requestsPerDay: 500, evidencePerDay: 50, proposalsPerDay: 20 },
-      status: 'active', policyVersion: 'partner-policy-v1', oauthFlow: 'authorization_code_pkce',
-      expiresAt: new Date(now + 60_000).toISOString(), createdAt: new Date(now).toISOString(), updatedAt: new Date(now).toISOString(),
-      revokedAt: null, tokenVersion: 1, codeHash: hash(code), codeChallenge: challenge, codeChallengeMethod: 'S256',
-      codeExpiresAt: new Date(now + 60_000).toISOString(), codeUsedAt: null, refreshHash: null,
-      refreshExpiresAt: null, usage: { day: '2026-12-24', requests: 0, evidence: 0, proposals: 0 },
-      lastAccessAt: null, lastError: null, schedules: [],
-    };
-    let stored = grant;
-    const ref = { get: async () => ({ exists: true, data: () => stored }) };
-    const db = {
-      collection: () => ({ doc: () => ref }),
-      runTransaction: async (fn: (tx: unknown) => Promise<unknown>) => fn({
-        get: async () => ({ exists: true, data: () => stored }),
-        set: (_r: unknown, d: AgentGrantRecord) => { stored = d; },
-      }),
-    } as unknown as Firestore;
-
-    const tokens = await exchangeAgentGrantCode(db, { grantId: grant.id, clientId: grant.clientId, code, codeVerifier: verifier }, now);
+    const grant = grantFor({
+      id: 'grant_no_ruri', clientId: 'partner-2', clientName: 'Native App', purpose: 'OAuth native client',
+      oauthFlow: 'authorization_code_pkce', codeHash: hash(code), codeChallenge: challenge, codeChallengeMethod: 'S256',
+    });
+    const tokens = await exchangeAgentGrantCode(memoryGrantDb(grant), { grantId: grant.id, clientId: grant.clientId, code, codeVerifier: verifier }, now);
     assert.ok(tokens.access_token.startsWith('lfp_'));
   });
 });
