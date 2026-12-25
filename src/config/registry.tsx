@@ -25,7 +25,7 @@ import {
   BarChart3, Activity, FileText, Database, Layers, 
   ArrowDownRight, ArrowUpRight, Users, RefreshCw, 
   ShieldCheck, Terminal as TerminalIcon, Settings, Building, Cpu as CpuIcon,
-  Target, Briefcase, Sparkles, 
+  Target, Briefcase, Hourglass, Sparkles, 
   TrendingUp, TrendingDown, DollarSign, Calendar, Sliders, SlidersHorizontal,
   Home, CreditCard, Clock, FileSignature, Zap, ShoppingCart, Headphones, Search, Package, CalendarDays, Globe, Truck, Handshake, ClipboardCheck, GitMerge, Scale, Barcode, RotateCcw, Coins, Wallet, Filter, MailWarning, Blocks, PackageCheck, ArrowLeftRight
 , Receipt, Tag , PieChart, Inbox, BookOpen, FileSpreadsheet, Upload, Mail, Palette, Hash, MessageCircleQuestion, BellRing, FolderTree, MessageSquareText, Split, BadgePercent, UserCheck, ListChecks, MapPin, LayoutGrid } from 'lucide-react';
@@ -362,6 +362,8 @@ export const REPORT_COMPONENTS: Record<string, ElementType> = {
   'StockAgingReportView': lazy(() => import('../components/reporting/StockAgingReportView')),
   'SlowMovingStockView': lazy(() => import('../components/reporting/SlowMovingStockView')),
   'ProfitabilityByView': lazy(() => import('../components/reporting/ProfitabilityByView')),
+  'HeldBackView': lazy(() => import('../areas/sales/ui/HeldBackView')),
+  'WorkInProgressView': lazy(() => import('../areas/work/ui/WorkInProgressView')),
   'ItemRegisterReportView': lazy(() => import('../components/reporting/ItemRegisterReportView')),
   'DepreciationLedgerReportView': lazy(() => import('../components/reporting/DepreciationLedgerReportView')),
   'BankClearanceReportView': lazy(() => import('../components/reporting/BankClearanceReportView')),
@@ -556,6 +558,8 @@ export const REPORT_TABS_REGISTRY = withScreenHelp([
   { id: 'stock-aging', label: menuRows['registry.stock-aging.label'], componentName: 'StockAgingReportView', icon: Package },
   { id: 'slow-moving-stock', label: menuRows['registry.slow-moving-stock.label'], componentName: 'SlowMovingStockView', icon: Package },
   { id: 'profitability-by', label: menuRows['registry.profitability-by.label'], componentName: 'ProfitabilityByView', icon: BarChart3 },
+  { id: 'work-in-progress', label: menuRows['registry.work-in-progress.label'], componentName: 'WorkInProgressView', icon: Briefcase },
+  { id: 'held-back', label: menuRows['registry.held-back.label'], componentName: 'HeldBackView', icon: Hourglass },
   { id: 'commissions', label: menuRows['registry.commissions.label'], componentName: 'CommissionReportView', icon: UserCheck },
   { id: 'backorders', label: menuRows['registry.backorders.label'], componentName: 'BackordersReportView', icon: Package },
   { id: 'form-856', label: menuRows['registry.form-856.label'], componentName: 'Form856ReportView', icon: Receipt },

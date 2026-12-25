@@ -48,9 +48,12 @@ export async function listTime(db: Firestore, input: Actor) {
      order by nth`,
     all ? [input.workspaceId, TIME_KIND] : [input.workspaceId, TIME_KIND, input.uid]);
   // a bookkeeper bills their own time, so they are told the rates of that time and no others: without them it would be billed at nothing
-  const kept = BILLERS.includes(role) ? ((await ratesRef(db, input.workspaceId).get()).data()?.rates as TimeRates | undefined) || {} : undefined;
+  const set = ((await ratesRef(db, input.workspaceId).get()).data()?.rates as TimeRates | undefined) || {};
+  const kept = BILLERS.includes(role) ? set : undefined;
+  // everybody may know the hours a week they work themselves
+  const myWeekMinutes = set.weekMinutes?.[input.uid];
   const rates = kept && !all ? ratesUsedBy(rows.map(r => r.data).filter(e => e.billable), kept) : kept;
-  return { entries: rows.map(r => ({ ...r.data, id: r.id })), ...(rates ? { rates } : {}), canApprove: all };
+  return { entries: rows.map(r => ({ ...r.data, id: r.id })), ...(rates ? { rates } : {}), ...(myWeekMinutes ? { myWeekMinutes } : {}), canApprove: all };
 }
 
 const fieldsOf = (input: TimeInput) => ({
@@ -395,12 +398,13 @@ export async function markInvoicedInTransaction(
 }
 
 /** Set hourly rates in the command runner's transaction. */
-const RATE_KINDS = ['projects', 'customers', 'people'] as const;
+const RATE_KINDS = ['projects', 'customers', 'people', 'weekMinutes'] as const;
 type Rate = { id: string; kind: typeof RATE_KINDS[number]; of: string; cents: number };
 const ratesList = (rates: unknown): Rate[] => RATE_KINDS.flatMap(kind =>
   Object.entries((rates as TimeRates | null)?.[kind] ?? {}).map(([of, cents]) => ({ id: `${kind}/${of}`, kind, of, cents })));
 const ratesOf = (list: Rate[]): TimeRates =>
-  Object.fromEntries(RATE_KINDS.map(kind => [kind, Object.fromEntries(list.filter(r => r.kind === kind).map(r => [r.of, r.cents]))]));
+  Object.fromEntries(RATE_KINDS.filter(kind => kind !== 'weekMinutes' || list.some(r => r.kind === kind))
+    .map(kind => [kind, Object.fromEntries(list.filter(r => r.kind === kind).map(r => [r.of, r.cents]))]));
 
 /** Set the hourly rates in the command runner's transaction. */
 export async function setRatesInTransaction(
@@ -414,8 +418,11 @@ export async function setRatesInTransaction(
   if (!APPROVERS.includes(role)) throw new TimeError(403, 'Only owners and accountants keep the rates');
   const ref = ratesRef(db, input.workspaceId);
   const previous = (await tx.get(ref)).data()?.rates as TimeRates | undefined;
+  // rates sent alone, without what was shown, say nothing about the hours a week
   // each rate by itself: two people who each set one keep both
-  const rates = input.opened && previous ? ratesOf(mergeSavedList(ratesList(input.opened), ratesList(previous), ratesList(input.rates))) : input.rates as TimeRates;
+  const rates = input.opened && previous ? ratesOf(mergeSavedList(ratesList(input.opened), ratesList(previous), ratesList(input.rates))) : { ...(previous?.weekMinutes ? { weekMinutes: previous.weekMinutes } : {}), ...input.rates as TimeRates };
   tx.set(ref, { kind: RATES_KIND, workspaceId: input.workspaceId, rates, updatedAt: new Date().toISOString() });
-  return { rates, previousRates: previous || {}, ratesId: ref.id };
+  // undoing the first hours a week takes them away again
+  const previousRates = rates.weekMinutes && !previous?.weekMinutes ? { ...previous, weekMinutes: {} } : previous || {};
+  return { rates, previousRates, ratesId: ref.id };
 }

@@ -18,7 +18,7 @@ import {
   isCashFlowCashAccount
 } from "../reports/computeReports";
 import type { Bill, Budget, ChartAccount, Invoice, Transaction as LedgerTransaction } from "../../types";
-import { agingBucket, overdueDaysOf, outstandingAsOfCents } from '../../lib/aging';
+import { agingBucket, agingParts, outstandingAsOfCents } from '../../lib/aging';
 import { GroupReportError, groupSummary } from '../reports/groupReport';
 import { loadStatement, StatementScopeError } from '../services/statementService';
 import { isWorkspaceNotFoundError } from '../reports/readScope';
@@ -310,7 +310,7 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
       items.forEach((item) => {
         const outstanding = outstandingAsOfCents(item, settlements, todayIso, bookCurrency);
         if (outstanding === 0) return;
-        aging[keyOf[agingBucket(overdueDaysOf(item, outstanding, todayIso))]] += outstanding;
+        for (const part of agingParts(item, outstanding, todayIso, bookCurrency)) aging[keyOf[agingBucket(part.days)]] += part.cents;
         aging.total += outstanding;
       });
 

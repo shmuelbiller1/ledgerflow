@@ -15,6 +15,7 @@ import { logger } from '../utils/logger';
 import { NOTIFICATION_TYPES, notificationRecipients } from '../../lib/notifications';
 import type { NotificationPrefs, NotificationType } from '../../lib/notifications';
 import { calculateAmountDue } from '../../lib/documentMath';
+import { askableCents, openDueDay } from '../../areas/sales/domain/heldBack';
 import { dayNumber } from '../../lib/fiscalCalendar';
 import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
 import { formatTzDate } from '../../lib/calendarDate';
@@ -139,7 +140,7 @@ export async function notifyNewlyOverdue(db: Firestore, now = new Date()): Promi
   let sent = 0;
   for (const doc of snap.docs) {
     const inv = doc.data();
-    const due = typeof inv.dueDate === 'string' ? inv.dueDate.slice(0, 10) : '';
+    const due = typeof inv.dueDate === 'string' ? openDueDay(inv) : '';
     if (!inv.workspaceId || !OPEN.has(String(inv.status)) || !/^\d{4}-\d{2}-\d{2}$/.test(due)) continue;
     if (calculateAmountDue(inv) <= 0) continue;
     const wsId = String(inv.workspaceId);
@@ -158,7 +159,7 @@ export async function notifyNewlyOverdue(db: Firestore, now = new Date()): Promi
       workspace,
       kind: 'invoice.overdue',
       title: `Invoice ${number} is overdue`,
-      message: `${String(inv.customerName || 'The customer')} owes ${formatCurrency(calculateAmountDue(inv), currency)}; it was due on ${due}.`,
+      message: `${String(inv.customerName || 'The customer')} owes ${formatCurrency(askableCents(inv, localToday), currency)}; it was due on ${due}.`,
       eventKey: `invoice.overdue:${doc.id}:${due}`,
       recordId: doc.id,
     });

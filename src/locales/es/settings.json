@@ -577,6 +577,8 @@
   "emailSettings.billsOverWorkspaceCurrency": "Facturas de proveedor de más de, en la moneda del espacio de trabajo",
   "emailSettings.billAboveCannotBePaid": "Una factura de proveedor de más de {amount} no se puede pagar hasta que la apruebe un propietario o un contable. Déjalo vacío para el valor predeterminado {defaultAmount}.",
   "emailSettings.onlyOwnerChangesLimits": "Solo el propietario del espacio de trabajo cambia estos límites.",
+  "emailSettings.raisedClaimsWait": "Una solicitud de gastos aprobada que sube de importe espera una nueva aprobación",
+  "emailSettings.raisedClaimsWaitHint": "Desactivado: una solicitud aprobada puede subir sin pedir aprobación otra vez, hasta el límite de facturas de arriba.",
   "numberingSettings.hebrewHe": "עברית — Hebreo (he)",
   "taxProfilesSettings.advanceRate": "Tipo de pago a cuenta del impuesto sobre la renta (מקדמות)",
   "taxProfilesSettings.advanceRatePercent": "Tipo de pago a cuenta del impuesto sobre la renta (מקדמות %)",

@@ -129,6 +129,8 @@
   "registry.stock-aging.label": "גיול מלאי",
   "registry.slow-moving-stock.label": "פריטים נעים לאט",
   "registry.profitability-by.label": "רווחיות לפי לקוח, פריט או פרויקט",
+  "registry.work-in-progress.label": "עבודה בתהליך לפי פרויקט",
+  "registry.held-back.label": "מעוכב אצל לקוחות",
   "registry.commissions.label": "עמלות מכירה",
   "registry.backorders.label": "הזמנות ממתינות למלאי",
   "registry.form-856.label": "דוח ניכוי במקור (טופס 856)",

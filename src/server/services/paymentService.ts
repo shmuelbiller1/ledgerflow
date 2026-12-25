@@ -214,6 +214,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       }
     }
 
+    let quoteCurrency = '';
     // a deposit for an estimate (BE-05): the customer's own estimate, still open, and nothing applied yet
     if (estimateId) {
       const estimate = (await tx.get(db.collection('estimates').doc(estimateId))).data();
@@ -221,6 +222,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       if (!customerId || estimate.customerId !== customerId) throw new Error('The deposit must come from the estimate\'s customer');
       if (['declined', 'converted', 'expired'].includes(String(estimate.status))) throw new Error(`The estimate is ${estimate.status}; a deposit is taken before it becomes an invoice`);
       if (allocations.length) throw new Error('A deposit is not applied to invoices when it is received');
+      quoteCurrency = String(estimate.currency || '');
     }
 
     // 3. Read & validate target invoices / bills
@@ -236,6 +238,13 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
     const baseCurrency = bookCurrency(wsData);
     let paymentCurrency: string | null = null;
     let paymentRate = 1;
+    // the deposit of a quote in another currency is money of that currency, at the rate of the day it came in
+    if (quoteCurrency && quoteCurrency !== baseCurrency) {
+      const rate = Number(payload.paymentExchangeRate);
+      if (!Number.isFinite(rate) || rate <= 0) throw new PaymentApplyError(400, `The estimate is in ${quoteCurrency}: give its exchange rate on the day of the deposit`);
+      paymentCurrency = quoteCurrency;
+      paymentRate = rate;
+    }
     let documentRate: { recorded?: Partial<RateUsed>; date: string } | undefined;
     // EG-2: what each payment-ledger row needs from its document
     const allocDocs: Array<{ partyId: string | null; dueCents: number }> = [];
@@ -360,7 +369,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
     const paymentRef = db.collection('payments').doc();
     const paymentId = paymentRef.id;
     // the next number of the payment series (Settings → Document numbering); it was PMT-<random 4 digits>, which repeated (L-189)
-    // the number is taken last, just before the writes (taking it writes the series, and every read must come first)
+    // the number is taken after the last read (taking it writes the series), and names the entry and its lines
     let paymentNumber = '';
     const isReceiptPayment = allocations.some(a => a.documentType === 'invoice') || Boolean(customerId);
     const paymentData = {
@@ -453,12 +462,15 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       : bookedRate;
     const rateOn = (r: RateUsed | null) => (r ? { rateUsedId: rateUsedId(r) } : {});
 
+    paymentNumber = await allocateInTransaction(db, tx, workspaceId, 'payment');
+    paymentData.number = paymentNumber;
+
     // each document is cleared under its own labels; the part held as an advance belongs to none yet
-    const offsetLines = buildOffsetLines({ isReceipt, paymentId, offsetAccountId: resolvedOffsetAccountId, offsetBaseCents, hasAdvance: !!advance, cleared, rateOn, bookedRate });
+    const offsetLines = buildOffsetLines({ isReceipt, paymentNumber, offsetAccountId: resolvedOffsetAccountId, offsetBaseCents, hasAdvance: !!advance, cleared, rateOn, bookedRate });
     const advanceLines = advance && advanceBaseCents > 0 ? [{
       accountId: advance.id,
       amountCents: isReceipt ? -advanceBaseCents : advanceBaseCents,
-      description: `${isReceipt ? 'Customer deposit' : 'Vendor prepayment'} held for Payment ${paymentId}`
+      description: `${isReceipt ? 'Customer deposit' : 'Vendor prepayment'} held for Payment ${paymentNumber}`
     }] : [];
 
     const ledgerTxData = withTotal({
@@ -466,7 +478,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       uid,
       workspaceId,
       date: paymentDate,
-      description: `Payment ${paymentId} (${paymentMethod}) - ${entityName || memo || 'Payment'}`,
+      description: `Payment ${paymentNumber} (${paymentMethod.replace(/_/g, ' ')}) - ${entityName || memo || 'Payment'}`,
       currency: baseCurrency,
       exchangeRate: 1,
       status: 'completed',
@@ -483,13 +495,13 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
         {
           accountId: cashAccountId,
           amountCents: isReceipt ? cashBaseCents : -(cashBaseCents - withheld),
-          description: `Cash ${isReceipt ? 'Debit' : 'Credit'} for Payment ${paymentId}`,
+          description: `Cash ${isReceipt ? 'Debit' : 'Credit'} for Payment ${paymentNumber}`,
           ...rateOn(cashRate),
         },
         ...(withholdingAccount ? [{
           accountId: withholdingAccount.id,
           amountCents: -withheld,
-          description: `Tax withheld at source for Payment ${paymentId}`
+          description: `Tax withheld at source for Payment ${paymentNumber}`
         }] : []),
         ...offsetLines,
         ...advanceLines,
@@ -497,7 +509,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
         ...(fxAccount ? [{
           accountId: fxAccount.id,
           amountCents: isReceipt ? -realizedFxCents : realizedFxCents,
-          description: `${settlementRate === paymentRate ? 'Currency rounding difference' : 'Realized exchange ' + ((isReceipt ? realizedFxCents > 0 : realizedFxCents < 0) ? 'gain' : 'loss')} for Payment ${paymentId}`
+          description: `${settlementRate === paymentRate ? 'Currency rounding difference' : 'Realized exchange ' + ((isReceipt ? realizedFxCents > 0 : realizedFxCents < 0) ? 'gain' : 'loss')} for Payment ${paymentNumber}`
         }] : [])
       ], hasLabels(cleared.map(c => c.parts)) ? [...offsetLines, ...advanceLines] : [])
     });
@@ -512,8 +524,6 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       ...(payload.withholdingRatePercent !== undefined ? { withholdingRatePercent: payload.withholdingRatePercent } : {}),
       ...(payload.withholdingCertificate ? { withholdingCertificate: payload.withholdingCertificate } : {}),
     });
-    paymentNumber = await allocateInTransaction(db, tx, workspaceId, 'payment');
-    paymentData.number = paymentNumber;
 
     // 6. Stage writes
     for (const update of docUpdates) {

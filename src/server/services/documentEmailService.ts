@@ -6,6 +6,7 @@ import type { TaxProfiles } from '../../lib/tax/profile';
 import crypto from 'crypto';
 import type { DocumentData, Firestore } from '../db/firestore';
 import { calculateAmountDue } from '../../lib/documentMath';
+import { askableCents, openDueDay } from '../../areas/sales/domain/heldBack';
 import { dayNumber } from '../../lib/fiscalCalendar';
 import { workspaceRole } from '../../lib/periodLock';
 import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
@@ -163,8 +164,10 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
 
   const currency = emailCurrency(invoice.currency, workspace);
   const today = formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC');
-  const due = typeof invoice.dueDate === 'string' ? invoice.dueDate.slice(0, 10) : '';
-  const outstandingCents = calculateAmountDue(invoice);
+  // a reminder asks for what is due by now; what the customer holds back until the work is done waits for its own day
+  const chasing = input.template === 'reminder' || input.template === 'dunning';
+  const due = typeof invoice.dueDate === 'string' ? openDueDay(invoice) : '';
+  const outstandingCents = (chasing && askableCents(invoice, today)) || calculateAmountDue(invoice);
   const daysOverdue = due && /^\d{4}-\d{2}-\d{2}$/.test(due) ? Math.max(0, dayNumber(today) - dayNumber(due)) : 0;
   const link = `${trimEndChar(input.baseUrl, '/')}/i/${token}`;
   const docLang = documentLanguage(labelBranding({ ...invoice, id: input.invoiceId }, workspace), customer);
@@ -176,7 +179,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
   let letterLang: DunningLanguage | undefined;
 
   if (input.template === 'dunning') {
-    if (!(outstandingCents > 0) || !(daysOverdue > 0)) {
+    if (!(askableCents(invoice, today) > 0) || !(daysOverdue > 0)) {
       throw new EmailSendError(409, 'This invoice is not overdue with an open balance');
     }
     const schedule = resolveWorkspaceDunningSchedule(workspace);
@@ -218,7 +221,7 @@ export async function emailInvoice(db: Firestore, input: EmailInvoiceInput) {
       number: String(invoice.number || input.invoiceId),
       amount: formatCurrency(Number(invoice.amountCents) || 0, currency),
       amount_due: formatCurrency(outstandingCents, currency),
-      due_date: due,
+      due_date: due || String(invoice.dueDate || '').slice(0, 10),
       days_overdue: String(daysOverdue),
       link,
     };

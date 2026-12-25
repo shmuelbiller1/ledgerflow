@@ -63,6 +63,8 @@ describe('Merging contacts (database)', { skip: !url && 'LF_TEST_DATABASE_URL no
     await set('estimates', 'est1', { customerId: id('dup'), customerName: 'ACME', amountCents: 300 });
     await set('creditNotes', 'cn1', { customerId: id('dup'), customerName: 'ACME', amountCents: 200 });
     await set('payments', 'pay1', { contactId: id('dup'), contactName: 'ACME', direction: 'received', amountCents: 4000, date: '2026-02-01' });
+    // a supplier that an import gave the same id
+    await set('payments', 'pay9', { contactId: id('dup'), contactName: 'Acme Paper', direction: 'made', amountCents: 900, date: '2026-02-02' });
     await set('transactions', 'tx1', { date: '2026-01-10', description: 'Invoice INV-1', totalAmountCents: 10000, status: 'completed', metadata: { invoiceId: id('inv1'), customerId: id('dup'), type: 'invoice-accrual' }, lines: [{ accountId: 'merge-debit', amountCents: 10000 }, { accountId: 'merge-credit', amountCents: -10000 }] });
     await set('recurring', 'rec1', { isActive: true, invoiceTemplate: { customerId: id('dup'), customerName: 'ACME', amountCents: 100 } });
     await set('vendors', 'vkeep', { name: 'Paper Co' });
@@ -121,6 +123,8 @@ describe('Merging contacts (database)', { skip: !url && 'LF_TEST_DATABASE_URL no
     assert.equal((await get('creditNotes', 'cn1'))?.customerId, id('keep'));
     const pay = await get('payments', 'pay1');
     assert.deepEqual([pay?.contactId, pay?.contactName, pay?.amountCents], [id('keep'), 'Acme Ltd', 4000]);
+    const paid = await get('payments', 'pay9');
+    assert.deepEqual([paid?.contactId, paid?.contactName], [id('dup'), 'Acme Paper'], 'the payment to a supplier with the same id stays theirs');
     const tx = await get('transactions', 'tx1');
     assert.deepEqual(tx?.metadata, { invoiceId: id('inv1'), customerId: id('keep'), type: 'invoice-accrual' });
     assert.equal((await get('recurring', 'rec1'))?.invoiceTemplate.customerId, id('keep'));

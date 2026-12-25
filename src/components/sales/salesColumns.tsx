@@ -9,6 +9,7 @@ import type { Customer, Invoice, Payment } from '../../types';
 import type { InvoiceApprovalSettings } from '../../lib/invoiceApproval';
 import { cn, formatCurrency, formatDate, getLocalDateISO, parseLocalDate, safeConfirm } from '../../lib/utils';
 import { calculateAmountDue } from '../../lib/documentMath';
+import { daysOverdue } from '../../lib/aging';
 import { estimateDeposits } from '../../lib/advancePayments';
 import { applyEstimateDeposits } from '../../services/depositActions';
 import { spreadProgress } from '../../lib/prepaidSchedule';
@@ -278,7 +279,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
                 <Undo2 aria-hidden="true" size={15} />
               </button>
             )}
-            {canEditContacts && inv.status !== 'draft' && (inv.status === 'overdue' || (inv.status !== 'paid' && inv.status !== 'void' && differenceInDays(new Date(), parseLocalDate(inv.dueDate)) > 0)) && (
+            {canEditContacts && inv.status !== 'draft' && (inv.status === 'overdue' || (inv.status !== 'paid' && inv.status !== 'void' && daysOverdue(inv, getLocalDateISO()) > 0)) && (
               <button
                 type="button"
                 onClick={() => onWriteOffInvoice(inv)}

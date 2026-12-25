@@ -288,5 +288,6 @@
   "openingDocumentsDialog.chooseDateOrder": "Choose, then the lines appear below",
   "openingDocumentsDialog.monthFirst": "Month first (12/31/2026)",
   "openingDocumentsDialog.dayFirst": "Day first (31/12/2026)",
-  "openingDocumentsDialog.creditsLeftOut": "Lines with a credit left out: {count}. Enter them as credit notes, or the totals will differ by that amount."
+  "openingDocumentsDialog.creditsLeftOut": "Lines with a credit left out: {count}. Enter them as credit notes, or the totals will differ by that amount.",
+  "partyDetailView.openStatement": "Open statement"
 }

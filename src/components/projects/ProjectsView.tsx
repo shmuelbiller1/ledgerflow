@@ -42,7 +42,7 @@ function ProfitabilityTab({ transactions }: Pick<ProjectsModel, 'transactions'>)
   if (!health.ready) return pending;
   return <Suspense fallback={pending}>
     {partial && <p role="alert">{reportText('r.project-capped', 'Only part of the journal is loaded. Project figures and rankings are provisional.')}</p>}
-    <ProjectProfitability transactions={transactions.filter(t => t.workspaceId === workspace)} formatCurrency={formatCurrency} /></Suspense>;
+    <ProjectProfitability transactions={transactions.filter(t => t.workspaceId === workspace)} partial={partial} formatCurrency={formatCurrency} /></Suspense>;
 }
 
 export function ProjectsView({ canWrite, withOccurrenceKeys, isProjectTx, formId, projects, transactions, loading, onUpdate, searchTerm, setSearchTerm, activeSubTab, setActiveSubTab, isNewProjectModalOpen, setIsNewProjectModalOpen, closeNewProjectModal, overlay1DialogProps, overlay1TitleId, editingProject, setEditingProject, closeEditProjectModal, overlay2DialogProps, overlay2TitleId, selectedProjectId, setSelectedProjectId, newProject, setNewProject, selectedTemplateId, projectTemplates, handleApplyTemplate, handleToggleProjectTask, handleSaveProjectTemplate, handleAddProject, handleUpdateProject, handleDeleteProject, filteredProjects, projectStats, resultsState, retryResults, selectedProject, projectVendors }: ProjectsModel) {

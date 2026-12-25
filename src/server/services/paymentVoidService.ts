@@ -7,12 +7,15 @@ import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency'
 import { formatTzDate } from '../../lib/calendarDate';
 import { linesWithOwnLabels } from '../../lib/dimensionUtils';
 import { settledStatus } from '../../lib/documentMath';
+import { lineAmount } from '../../lib/txFilters';
+import type { TransactionLine } from '../../types';
 import { assertPostingOpen, postingLock, workspaceRole, worldValuesOfEntry } from '../../lib/periodLock';
 import type { DocumentData, DocumentReference, Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { ledgerCreate, ledgerMark } from './ledgerDoor';
 import { writeServerAuditLog } from './auditLogService';
 import { allocationLedgerReady, liveStoredRowsOfSource, reverseAllocation } from './allocationLedger';
 import { PaymentApplyError } from './paymentService';
+import { planReturn, sharedLabels, type ReturnedByBank } from '../../areas/sales/server/returnedPayment';
 
 type StoredEntry = {
   id: string; date?: string; status?: string; reversalEventId?: string; description?: string; currency?: string; exchangeRate?: number;
@@ -48,6 +51,18 @@ export function balancedChunks<L extends { amountCents: number; dimensions?: unk
   return chunks;
 }
 const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+/**
+ * The day a payment last came back from the bank, when its deposit was undone. Voided on an earlier day, Undeposited Funds would hold
+ * less than nothing for as long as the money was in the bank.
+ */
+async function backInDrawer(db: Firestore, tx: DbTransaction, workspaceId: string, paymentId: string): Promise<string> {
+  const undone = (await tx.get(db.collection('transactions').where('workspaceId', '==', workspaceId).where('metadata.type', '==', 'bank-deposit').where('reversalEventId', '>', ''))).docs
+    .map(d => d.data() || {}).filter(deposit => ((deposit.metadata?.paymentIds || []) as string[]).includes(paymentId));
+  if (!undone.length) return '';
+  const reversals = await tx.getAll(...undone.map(deposit => db.collection('transactions').doc(String(deposit.reversalEventId))));
+  return reversals.map(r => String(r.data()?.date || '').slice(0, 10)).reduce((a, b) => (b > a ? b : a), '');
+}
+
 const laterOf = (a: string, b: string) => (a > b ? a : b);
 
 /**
@@ -56,10 +71,11 @@ const laterOf = (a: string, b: string) => (a > b ? a : b);
  * max(void date, the entry's date); each live payment-ledger row of it gets a `reversal` row through
  * allocationLedger (nothing deleted); each document's amountPaidCents / settledByRecordsCents go down by what
  * this payment put on it and its status is re-derived; the payment is `void` with nothing unapplied.
- * The void date defaults to the payment's date while open, else today (postingCore's reversalDate rule); a
+ * The void date defaults to the payment's date (or the day its deposit was undone) while open, else today (postingCore's reversalDate rule); a
  * void date in a locked period is refused (409). A payment in a bank deposit is refused (409). Voiding a
  * void payment posts nothing and returns the first result (`replayed: true`). A bank line that made the payment waits
  * again when the void is on the payment's own date.
+ * `returned`: the bank took the payment back. It and its deposit stay as they were until that day (returnedPayment.ts).
  */
 /** After two days the daily check has had its chance, and a person who looked at the processor may decide. */
 const PAYOUT_HOLD_MS = 48 * 3_600_000;
@@ -68,7 +84,7 @@ function payoutUnanswered(payment: Record<string, unknown>): boolean {
   return transfer?.state === 'sending' && !payment.referenceNumber && Date.now() - Date.parse(String(transfer.lastAttemptAt)) < PAYOUT_HOLD_MS;
 }
 
-export async function voidPayment(db: Firestore, input: { workspaceId: string; uid: string; paymentId: string; date?: string; reason?: string }, outerTx?: DbTransaction) {
+export async function voidPayment(db: Firestore, input: { workspaceId: string; uid: string; paymentId: string; date?: string; reason?: string; returned?: ReturnedByBank }, outerTx?: DbTransaction) {
   const ledgerReady = await allocationLedgerReady(db, outerTx);
   return inOneSaving(db, outerTx, async (tx) => {
     const { workspaceId, uid, paymentId } = input;
@@ -85,7 +101,7 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
     }
     // Undoing a payout whose transfer may have gone out would open the bill and pay it twice.
     if (payoutUnanswered(payment)) throw new PaymentApplyError(409, 'The bank has not confirmed whether this payout went out. Check the payout again, or void it once the daily check has settled it.');
-    if (payment.depositTransactionId) throw new PaymentApplyError(409, 'The payment is in a bank deposit; undo the deposit first');
+    if (payment.depositTransactionId && !input.returned) throw new PaymentApplyError(409, 'The payment is in a bank deposit; undo the deposit first');
 
     const paymentDate = String(payment.date || payment.paymentDate || '').slice(0, 10);
     const today = formatTzDate(new Date(), typeof wsData.timezone === 'string' ? wsData.timezone : 'UTC');
@@ -98,6 +114,8 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
       .filter(e => REVERSIBLE_TYPES.has(String(e.metadata?.type)) || (!e.metadata?.type && !e.metadata?.isReversal))
       .filter(e => !e.metadata?.isReversal && !e.metadata?.reversesTxId && !e.reversalEventId && !reversedIds.has(String(e.id)) && e.status !== 'void')
       .sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.id).localeCompare(String(b.id)));
+    const returned = input.returned ? await planReturn(db, tx, { workspaceId, payment, returned: input.returned, home: bookCurrencyFrom(wsData) || '' }) : null;
+    const back = await backInDrawer(db, tx, workspaceId, paymentId);
     const rows = ledgerReady ? await liveStoredRowsOfSource(db, tx, workspaceId, 'payment', paymentId) : [];
 
     const received = payment.direction === 'received';
@@ -131,29 +149,31 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
     const paymentWorlds = [payment, ...toReverse, ...paidDocuments].flatMap(source => worldValuesOfEntry(source as never, wsData as never));
     // every entry and settlement is undone on that day, or on its own when that is later: all of those days have to be open
     const daysOf = (day: string) => [...new Set([day, ...[...toReverse.map(e => e.date), ...rows.map(row => row.data.date)].map(own => laterOf(day, String(own || day).slice(0, 10)))])];
-    const date = input.date || (paymentDate && !daysOf(paymentDate).some(day => postingLock(day, wsData as never, uid, paymentWorlds)) ? paymentDate : today);
+    const firstDay = laterOf(paymentDate, back);
+    const date = input.date || (!returned && firstDay && !daysOf(firstDay).some(day => postingLock(day, wsData as never, uid, paymentWorlds)) ? firstDay : today);
     if (!DAY.test(date)) throw new PaymentApplyError(400, 'Date must be YYYY-MM-DD');
     if (paymentDate && date < paymentDate) throw new PaymentApplyError(409, `The void date ${date} is before the payment's date ${paymentDate}`);
+    if (returned && date < returned.from) throw new PaymentApplyError(409, `The bank cannot have returned the payment on ${date}, before it had it on ${returned.from}`);
     try {
       for (const day of daysOf(date)) assertPostingOpen(day, wsData as never, uid, paymentWorlds);
     } catch (err) {
       throw new PaymentApplyError(409, err instanceof Error ? err.message : String(err));
     }
 
-    const freeLines = date === paymentDate ? await freeBankLinesOf(db, tx, workspaceId, toReverse as never) : null;
+    const freeLines = date === paymentDate && !returned ? await freeBankLinesOf(db, tx, workspaceId, toReverse as never) : null;
 
     const reason = String(input.reason || '').trim().slice(0, 300);
     const { TransactionValidator } = await import('../../kernel/validation/TransactionValidator');
     // one reversing entry per original, or several balanced chunks of ≤ MAX_ENTRY_LINES lines when it is longer
     const reversals: Array<{ original: StoredEntry; chunks: Array<Record<string, unknown>> }> = [];
     for (const e of toReverse) {
-      const description = `Void of payment ${payment.number || paymentId}${reason ? `: ${reason}` : ''}`;
+      const description = `${returned ? 'Returned by the bank: payment' : 'Void of payment'} ${payment.number || paymentId}${reason ? `: ${reason}` : ''}`;
       // A8-019: negate baseAmountCents alongside amountCents so settleHomeCurrency does not preserve
       // same-sign home-currency amounts and double Cash/AR on FX payment voids.
       const negated = (linesWithOwnLabels(e as never) as unknown as StoredEntry['lines']).map(l => {
         const rawBase = (l as { baseAmountCents?: unknown }).baseAmountCents;
         return {
-          ...l,
+          ...(returned ? returned.atBank(l) : l),
           amountCents: -(Number(l.amountCents) || 0),
           ...(typeof rawBase === 'number' && Number.isFinite(rawBase) ? { baseAmountCents: -rawBase } : {}),
           description: `Reversal: ${l.description || e.description || ''}`,
@@ -173,7 +193,7 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
             // a reversal is the same money in the same currency: the entry's own, else the book's — never a guess
             currency: (() => { const c = String(e.currency || bookCurrencyFrom(wsData) || ''); if (!c) throw new PaymentApplyError(409, BOOK_CURRENCY_MISSING); return c; })(),
             exchangeRate: e.exchangeRate || 1, status: 'completed', type: 'actual',
-            metadata: { paymentId, type: 'payment-reversal', reversesTxId: e.id, isReversal: true, reversesType: e.metadata?.type || null, ...(parts.length > 1 ? { part: i + 1, parts: parts.length } : {}) },
+            metadata: { paymentId, type: 'payment-reversal', reversesTxId: e.id, isReversal: true, reversesType: e.metadata?.type || null, ...(returned ? { returnedByBank: true } : {}), ...(parts.length > 1 ? { part: i + 1, parts: parts.length } : {}) },
             lines,
           },
           { workspaceId, user: { uid }, wsData }, undefined, tx,
@@ -187,8 +207,33 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
       reversals.push({ original: e, chunks });
     }
 
+    // the reversing entry the bank line shows: the one that takes the money out of (or puts it back into) that bank
+    let shown: string | null = null;
+    if (returned?.bankLine) {
+      const atBank = reversals.flatMap(r => r.chunks).map(chunk => ({
+        id: String(chunk.id), cents: (chunk.lines as TransactionLine[]).filter(l => l.accountId === returned.bank.id).reduce((sum, l) => sum + lineAmount(l, chunk as never, bookCurrencyFrom(wsData)), 0),
+      })).filter(entry => entry.cents !== 0);
+      if (!atBank.length || !returned.bankLine.shows(atBank.reduce((sum, entry) => sum + entry.cents, 0))) throw new PaymentApplyError(409, 'The amount of this bank line is not the amount of the payment');
+      shown = atBank[0].id;
+    }
+
+    let feeEntry: Record<string, unknown> | null = null;
+    if (returned?.fee) {
+      const { cents, account } = returned.fee;
+      const dimensions = sharedLabels(reversals.flatMap(r => r.chunks.flatMap(c => c.lines as Array<Record<string, unknown>>)), returned.bank.id);
+      const description = `Bank charge for the returned payment ${payment.number || paymentId}`;
+      const line = (to: { id: string; name?: string }, amountCents: number) => ({ accountId: to.id, accountName: to.name, amountCents, description, ...(dimensions ? { dimensions } : {}) });
+      feeEntry = await TransactionValidator.validateAndPrepare({
+        id: db.collection('transactions').doc().id, workspaceId, uid, date, description, totalAmountCents: cents,
+        currency: bookCurrencyFrom(wsData) || (() => { throw new PaymentApplyError(409, BOOK_CURRENCY_MISSING); })(), exchangeRate: 1, status: 'completed', type: 'actual',
+        metadata: { type: 'returned-payment-charge', returnedPaymentId: paymentId },
+        lines: [line(account, cents), line(returned.bank, -cents)],
+      }, { workspaceId, user: { uid }, wsData }, undefined, tx) as unknown as Record<string, unknown>;
+    }
+
     // writes
     const now = new Date().toISOString();
+    if (feeEntry) ledgerCreate(tx, db.collection('transactions').doc(String(feeEntry.id)), { ...feeEntry, createdAt: now, updatedAt: now });
     for (const { original, chunks } of reversals) {
       for (const r of chunks) ledgerCreate(tx, db.collection('transactions').doc(String(r.id)), { ...r, createdAt: now, updatedAt: now });
       // the original points at its first reversing entry (the others carry reversesTxId and part/parts)
@@ -199,18 +244,20 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
     const reversedAllocationIds = rows.map(row => reverseAllocation(db, tx, row, date, {
       createdBy: uid,
       transactionId: reversalOf.get(String(row.data.transactionId)) || (main ? String(main.chunks[0].id) : null),
-      reason: reason || 'payment voided',
+      reason: reason || (returned ? 'returned by the bank' : 'payment voided'),
     }));
     for (const u of docUpdates) tx.update(u.ref, u.updates);
     freeLines?.();
+    if (returned?.bankLine && shown) tx.update(returned.bankLine.ref, { status: 'matched', matchedTransactionId: shown, matchedPaymentId: paymentId, accountId: returned.bank.id, updatedAt: now });
     const result: VoidPaymentResult = {
       paymentId, date, transactionIds: reversals.flatMap(r => r.chunks.map(c => String(c.id))), reversedAllocationIds,
       documents: docUpdates.map(u => ({ documentId: u.documentId, amountPaidCents: u.amountPaidCents, status: u.status })),
+      ...(feeEntry ? { feeTransactionId: String(feeEntry.id) } : {}),
     };
-    tx.update(paymentRef, { status: 'void', unappliedCents: 0, unappliedBaseCents: 0, voidedAt: now, voidDate: date, voidReason: reason || null, voidedBy: uid, voidResult: result, updatedAt: now });
+    tx.update(paymentRef, { status: 'void', unappliedCents: 0, unappliedBaseCents: 0, voidedAt: now, voidDate: date, voidReason: reason || null, voidedBy: uid, voidResult: result, ...(returned ? { returnedByBank: { date, bankAccountId: returned.bank.id } } : {}), updatedAt: now });
     await writeServerAuditLog({
       workspaceId, uid, action: 'PAYMENT_VOIDED', entityType: 'payment', entityId: paymentId,
-      details: { description: `Payment ${payment.number || paymentId} voided on ${date}${received ? '' : ' (payment made)'}`, transactionIds: result.transactionIds, documents: result.documents },
+      details: { description: returned ? `Payment ${payment.number || paymentId} returned by the bank on ${date}` : `Payment ${payment.number || paymentId} voided on ${date}${received ? '' : ' (payment made)'}`, transactionIds: result.transactionIds, documents: result.documents },
     }, { db, tx });
     return { ...result, replayed: false };
   });
@@ -222,4 +269,6 @@ export interface VoidPaymentResult {
   transactionIds: string[];
   reversedAllocationIds: string[];
   documents: Array<{ documentId: string; amountPaidCents: number; status: string }>;
+  /** the entry of what the bank charged for a returned payment */
+  feeTransactionId?: string;
 }

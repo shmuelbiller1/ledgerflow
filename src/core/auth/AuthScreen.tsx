@@ -259,7 +259,6 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
                   loading={isSubmitting}
                   loadingText={isRegistering ? t('auth.loading.register') : t('auth.loading.signin')}
                   className="w-full h-12 mt-2 bg-[var(--text)] hover:bg-[var(--brass)] hover:text-[var(--on-brass)] text-[var(--ink)] rounded-xl font-bold text-sm tracking-wide flex items-center justify-center gap-3 transition-all disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--text)] focus-visible:ring-offset-2"
-                  aria-label={isRegistering ? t('auth.aria.submitRegister') : t('auth.aria.submitLogin')}
                 >
                   {isRegistering ? <UserPlus size={18} aria-hidden="true" /> : <Mail size={18} aria-hidden="true" />}
                   {isRegistering ? t('auth.submit.register') : t('auth.submit.signin')}

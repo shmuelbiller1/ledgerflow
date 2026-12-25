@@ -27,7 +27,7 @@ async function verifyProject(page: Page, table: Locator, he: boolean) {
   await expect(table.getByRole('rowheader')).toHaveText(['Pier רציף']);
   await pressAt(page, page.getByRole('button', { name: he ? 'טבלה' : 'Table', exact: true }));
   await expect(page.getByRole('table').last().getByRole('cell')).toHaveText(['$125.00', '$31.25', '75%']);
-  await expect(page.getByRole('button', { name: he ? 'ייצוא שורות הפרויקטים' : 'Export project rows' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: he ? 'ייצוא שורות הפרויקטים' : 'Export project rows' })).toBeEnabled();
 }
 async function verifyTransfers(page: Page, table: Locator, he: boolean) {
   await expect(table.getByRole('rowheader')).toHaveText([item, item]);
