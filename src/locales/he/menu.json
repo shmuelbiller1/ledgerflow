@@ -9,7 +9,7 @@
   "registry.register.label": "יומן חשבון",
   "registry.ledger.label": "ספר ראשי ויומן",
   "registry.intercompany.label": "בין-חברתי",
-  "registry.recurring.label": "פריטים מחזוריים",
+  "registry.recurring.label": "תנועות מחזוריות",
   "registry.query-builder.label": "חיפוש מתקדם",
   "registry.banking.label": "חיבורי בנק",
   "registry.audit-trail.label": "מי עשה מה (יומן ביקורת)",
