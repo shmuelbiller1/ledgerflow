@@ -43,6 +43,11 @@ describe('SF-13: aging discloses open customer and supplier credits', { skip: !p
       assert.equal(report.notes?.[0]?.openCreditsCents, 1_500);
       assert.equal(report.notes?.[0]?.netTotalCents, 8_000);
 
+      const legacy = await c.report('party-aging', { side: side === 'ar' ? 'customer' : 'vendor', asOfDate: '2026-03-31', detail: 'documents' });
+      assert.equal(legacy.openCreditsCents, 1_500, `${side} legacy aging carries the same open-credit figure`);
+      assert.equal(legacy.netTotalCents, 8_000, `${side} legacy aging carries the same net figure`);
+      assert.deepEqual(legacy.notes, report.notes, `${side} legacy and registered routes share the disclosure`);
+
       const beforeApplication = await c.report(`registry/${side}-aging-summary`, { asOfDate: '2026-03-14' });
       assert.equal(beforeApplication.metadata.totalCents, 10_000);
       assert.equal(beforeApplication.metadata.openCreditsCents, 2_000, `${side} restores the application after the cutoff`);

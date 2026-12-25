@@ -487,7 +487,12 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
     : payroll ? requestPayloadHash({ lines: payLines, awaiting: payroll.run.awaitingApproval === true, withdrawn: payroll.run.withdrawn === true }) : undefined;
   return {
     title: summary?.description || command,
-    lines: provisionalNumber ? [`Provisional number ${provisionalNumber}; the real series assigns the number when accepted.`] : [...documentWarning, ...mapLines, ...restoreLines, ...budgetLines, ...stageLines, ...settingsLines, ...nodeLines, ...axesLines, ...batchNodeLines, ...queryLines, ...sendQueryLines, ...templateLines, ...rateLines, ...brandingLines, ...openingLines, ...costingLines, ...payLines],
+    lines: [
+      ...documentWarning,
+      ...(provisionalNumber
+        ? [`Provisional number ${provisionalNumber}; the real series assigns the number when accepted.`]
+        : [...mapLines, ...restoreLines, ...budgetLines, ...stageLines, ...settingsLines, ...nodeLines, ...axesLines, ...batchNodeLines, ...queryLines, ...sendQueryLines, ...templateLines, ...rateLines, ...brandingLines, ...openingLines, ...costingLines, ...payLines]),
+    ],
     effects,
     ...(documentMismatch ? documentMismatch : {}),
     ...(summary?.entityId ? { entityId: summary.entityId } : {}),

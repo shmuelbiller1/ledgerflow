@@ -365,6 +365,10 @@ async function applySelection(batch: SandboxBatch, db: Firestore, actor: ReviewA
           () => replayReviewedStep(actor, db, tx, command, step.input, callbacks));
         const replay = await (recordedAlone ? withRecordedAlone(replayStep) : replayStep());
         const basis = (preview: typeof replay.preview) => requestPayloadHash([preview.entityId, preview.effectiveDate, preview.ledgerHash, preview.effects,
+          // The two document figures belong to the warning being reviewed even when the ledger lines are unchanged.
+          // A missing pair also differs from a replay that now returns one, so an older draft needs fresh review.
+          ...(preview.documentTotalCents === undefined && preview.lineTotalCents === undefined
+            ? [] : [preview.documentTotalCents ?? null, preview.lineTotalCents ?? null]),
           // only a command that decides its posting without ledger rows adds anything: every other step's
           // basis is exactly what it was, so stored drafts are not all invalidated by this field
           ...(preview.postingBasis === undefined ? [] : [preview.postingBasis])]);

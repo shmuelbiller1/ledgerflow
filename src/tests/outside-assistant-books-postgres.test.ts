@@ -21,7 +21,13 @@ interface Step {
 }
 interface Answer {
   code?: string; kind?: string; draftId: string; sandboxId: string; reviewUrl: string; created: boolean; recorded: boolean; steps: Step[];
-  details: { step?: number; field?: string }; result: { booksCurrency?: string };
+  details: { step?: number; field?: string };
+  result: {
+    booksCurrency?: string;
+    notes?: Array<{ kind: string; side: string; openCreditsCents: number; netTotalCents: number }>;
+    metadata?: Record<string, unknown>;
+    rows?: unknown[];
+  };
   actions: Array<{ action: string; description: string; inputSchema: { properties: Record<string, unknown> } }>;
 }
 
@@ -89,7 +95,7 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
     restoreEnv(savedEnv);
     if (!db) return;
     await db.pool.query('delete from sandbox.sandboxes where workspace_id = any($1)', [[ws, otherWs]]).catch(() => {});
-    for (const table of ['agentGrants', 'agentClients', 'chartAccounts', 'transactions', 'journalEntries', 'vendors', 'customers', 'invoices', 'bankLines', 'notifications', 'auditLogs', 'workspaces']) {
+    for (const table of ['agentGrants', 'agentClients', 'chartAccounts', 'transactions', 'journalEntries', 'vendors', 'customers', 'invoices', 'creditNotes', 'vendorCredits', 'paymentAllocations', 'bankLines', 'notifications', 'auditLogs', 'workspaces']) {
       await db.pool.query(`delete from public."${table}" where workspace_id = any($1) or id = any($1)`, [[ws, otherWs]]).catch(() => {});
     }
     await db.terminate().catch(() => {});
@@ -356,6 +362,36 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
     assert.ok(Date.parse(running.expiresAt) - Date.now() > 6 * 86_400_000, 'new work has its full time');
     assert.ok(own.every(id => open.find(row => row.id === id)?.app === undefined));
     await db.pool.query('delete from sandbox.sandboxes where id = any($1)', [own]);
+  });
+
+  test('SF-13: a connected app receives the aging disclosure and both credit figures', async () => {
+    const readAging = (asOfDate: string) => post('/books/report', { report: 'ar-aging-summary', params: { asOfDate } });
+    // A different cutoff also keeps this direct-fixture test independent of the read cache's books version.
+    const before = await readAging('2026-04-29');
+    assert.equal(before.status, 200, before.text);
+    const customerId = `${ws}_aging_credit_customer`;
+    const invoiceId = `${ws}_aging_credit_invoice`;
+    const creditId = `${ws}_aging_credit_note`;
+    await db.collection('customers').doc(customerId).set({ id: customerId, workspaceId: ws, name: 'Aging Credit Customer', status: 'active' });
+    await db.collection('invoices').doc(invoiceId).set({
+      id: invoiceId, workspaceId: ws, customerId, customerName: 'Aging Credit Customer', number: 'I-AGING-CREDIT',
+      date: '2026-04-02', dueDate: '2026-04-30', status: 'sent', currency: 'USD', amountCents: 10_000, amountPaidCents: 0, items: [],
+    });
+    await db.collection('creditNotes').doc(creditId).set({
+      id: creditId, workspaceId: ws, customerId, customerName: 'Aging Credit Customer', number: 'CN-AGING-CREDIT',
+      date: '2026-04-10', status: 'open', currency: 'USD', amountCents: 2_000, remainingCents: 2_000,
+    });
+    const after = await readAging('2026-04-30');
+    assert.equal(after.status, 200, after.text);
+    const baseTotal = Number(before.json.result.metadata?.totalCents || 0);
+    const baseCredits = Number(before.json.result.metadata?.openCreditsCents || 0);
+    const baseNet = Number(before.json.result.metadata?.netTotalCents || 0);
+    assert.equal(after.json.result.metadata?.totalCents, baseTotal + 10_000);
+    assert.equal(after.json.result.metadata?.openCreditsCents, baseCredits + 2_000);
+    assert.equal(after.json.result.metadata?.netTotalCents, baseNet + 8_000);
+    assert.deepEqual(after.json.result.notes?.at(-1), {
+      kind: 'aging-open-credits', side: 'ar', openCreditsCents: baseCredits + 2_000, netTotalCents: baseNet + 8_000,
+    });
   });
 
   test('SF-14: a connected app is told both document figures and the review warning', async () => {

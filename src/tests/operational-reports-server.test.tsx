@@ -249,6 +249,9 @@ test('M-1: capped browser collections upgrade Aging, Contact Balance, Payment Me
           total: 99000,
           documents: [],
         }],
+        openCreditsCents: 1_500,
+        netTotalCents: 97_500,
+        notes: [{ kind: 'aging-open-credits', side: 'ar', openCreditsCents: 1_500, netTotalCents: 97_500 }],
       }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     }
     if (url.includes('/api/v1/reports/party-balances')) {
@@ -295,6 +298,8 @@ test('M-1: capped browser collections upgrade Aging, Contact Balance, Payment Me
       render(<PartyAgingReportView side="customer" />);
     });
     await waitFor(() => assert.ok(screen.getByText('Server Uncapped Co')));
+    assert.ok(screen.getByText('Open customer credits of USD 15.00 are not included in this total. Total less open credits: USD 975.00.'),
+      'the legacy aging screen discloses the server open-credit note');
     cleanup();
 
     await act(async () => {

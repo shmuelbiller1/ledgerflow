@@ -55,6 +55,20 @@ describe('Setup wizard', () => {
     assert.ok(useAuthStore.getState().workspaces[0].openingBalanceDate);
   });
 
+  test('opening planner offers a note or loan receivable, not a trade receivable', () => {
+    useLedgerStore.setState({ accounts: [
+      makeChartAccount({ id: 'cash', name: 'Checking', type: 'asset', category: 'Cash' }),
+      makeChartAccount({ id: 'ar', name: 'Accounts Receivable', type: 'asset', category: 'Receivables' }),
+      makeChartAccount({ id: 'notes', name: 'Notes/Loan Receivable', type: 'asset', category: 'Other Assets' }),
+      makeChartAccount({ id: 'obe', name: 'Opening Balance Equity', type: 'equity', category: 'Equity' }),
+    ] });
+    render(<OpeningBalancesSetup onClose={() => {}} />);
+    assert.ok(screen.getByLabelText(/Notes\/Loan Receivable/));
+    assert.equal(screen.queryByLabelText(/Accounts Receivable/), null);
+    fireEvent.change(screen.getByLabelText(/Notes\/Loan Receivable/), { target: { value: '1000' } });
+    assert.ok(screen.getByText(/Debits \$1,000\.00 = credits \$1,000\.00/));
+  });
+
   test('skip: marks the setup done on the server', async () => {
     const calls = stubFetchWithBodies(200, { status: 'success' });
     render(<SetupWizard onStarted={() => {}} onDone={() => {}} />);

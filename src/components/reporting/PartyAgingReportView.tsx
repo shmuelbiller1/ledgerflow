@@ -24,14 +24,24 @@ import { scopeDocumentsToLabel } from '../../lib/reportLabelScope';
 import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+import { formatRegisteredReportNote } from '../../server/reports/registry/formatters';
+import type { ReportNote } from '../../server/reports/registry/types';
+import { registeredReportsWords } from '../../locales/both/registered-reports';
 
 interface PartyAgingReportViewProps {
   side: 'customer' | 'vendor';
 }
 
+interface PartyAgingResponse {
+  rows: PartyAgingRow[];
+  notes?: readonly ReportNote[];
+}
+
 
 export default function PartyAgingReportView({ side }: PartyAgingReportViewProps) {
   const t = useArea(reportingWords);
+  useArea(registeredReportsWords);
+  const locale = useUIStore(s => s.language);
   const reportText = useReportText();
   const bucketNames: Record<string, string> = { current: reportText('r.bucket.current', 'Current'), d1_30: reportText('r.bucket.d1_30', '1–30 days'), d31_60: reportText('r.bucket.d31_60', '31–60 days'), d61_90: reportText('r.bucket.d61_90', '61–90 days'), d90plus: reportText('r.bucket.d90plus', 'Over 90 days') };
   const bucketName = (key: string, label: string) => bucketNames[key] ?? label;
@@ -51,12 +61,16 @@ export default function PartyAgingReportView({ side }: PartyAgingReportViewProps
   const rawVendors = useLedgerStore(s => s.vendors) || [];
   const rawInvoices = useLedgerStore(s => s.invoices) || [];
   const rawBills = useLedgerStore(s => s.bills) || [];
+  const creditNotes = useLedgerStore(s => s.creditNotes) || [];
+  const vendorCredits = useLedgerStore(s => s.vendorCredits) || [];
+  const transactions = useLedgerStore(s => s.transactions) || [];
   // N-12: the documents behind an aging row open themselves, add up to the row, and say when the list is partial
   const openRecord = useUIStore(s => s.openRecord);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const currency = useBookCurrency();
   const keys = isCustomer ? ['customers', 'invoices'] as const : ['vendors', 'bills'] as const;
   useLedgerCollections(isCustomer ? 'customers' : 'vendors', isCustomer ? 'invoices' : 'bills');
+  useLedgerCollections(isCustomer ? 'creditNotes' : 'vendorCredits');
   const health = useScreenDataHealth(keys);
   const provenance = useBrowserProvenance(keys, false);
   const docsPartial = provenance.completeness !== 'complete';
@@ -83,12 +97,20 @@ export default function PartyAgingReportView({ side }: PartyAgingReportViewProps
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
   const agingUrl = workspaceId ? `/api/v1/reports/party-aging?${new URLSearchParams({ workspaceId, side, asOfDate: today })}` : '';
   // EU-E4: the server's aging has no label in it — while a label is chosen, only the scoped browser rows are shown
-  const serverRows = useServerOperationalReport<PartyAgingRow[]>(
-    docsPartial && !effectiveFilter && Boolean(workspaceId),
+  const serverReport = useServerOperationalReport<PartyAgingResponse>(
+    !effectiveFilter && Boolean(workspaceId),
     agingUrl,
-    `${workspaceId}:${side}:${today}:${currency}:${collectionStamp(parties, documents)}`,
-    body => (Array.isArray(body.rows) ? (body.rows as PartyAgingRow[]) : undefined),
+    `${workspaceId}:${side}:${today}:${currency}:${collectionStamp(parties, documents, creditNotes, vendorCredits, transactions)}`,
+    body => {
+      if (!Array.isArray(body.rows)) return undefined;
+      return {
+        rows: body.rows as PartyAgingRow[],
+        ...(Array.isArray(body.notes) ? { notes: body.notes as ReportNote[] } : {}),
+      };
+    },
   );
+  const serverRows = serverReport?.rows ?? null;
+  const agingNotes = !effectiveFilter ? serverReport?.notes ?? [] : [];
 
   // open documents with something still owed (src/lib/aging.ts, shared with the /aging API; L-159)
   const outstandingDocs = useMemo(() => scopedDocuments.filter(doc => outstandingBaseCents(doc, side, currency) > 0), [scopedDocuments, side, currency]);
@@ -151,9 +173,10 @@ export default function PartyAgingReportView({ side }: PartyAgingReportViewProps
     if (partial || !canShowFigures) return;
     const decimal = (minor: number) => currencyChartValue(minor, currency).toFixed(getCurrencyFractionDigits(currency));
     const headers = [isCustomer ? 'Customer' : 'Vendor', ...AGING_BUCKETS.map(b => b.key === 'current' ? 'Current' : `${b.label} overdue`), 'Total Outstanding'];
+    const disclosureRows = agingNotes.map(note => [formatRegisteredReportNote(note, locale, currency), ...Array.from({ length: headers.length - 1 }, () => '')]);
     // RCC-1: the rows are one label's documents while a filter is on, and the file says so
     downloadCsv(`${isCustomer ? 'ar' : 'ap'}_aging_report.csv`, headers,
-      [...sortedAndFilteredRows.map(r => [r.partyName, ...AGING_BUCKETS.map(b => decimal(r.buckets[b.key])), decimal(r.total)]), ...labelFilterCsvRows(headers.length, effectiveFilter, labelDimensions)]);
+      [...sortedAndFilteredRows.map(r => [r.partyName, ...AGING_BUCKETS.map(b => decimal(r.buckets[b.key])), decimal(r.total)]), ...disclosureRows, ...labelFilterCsvRows(headers.length, effectiveFilter, labelDimensions)]);
     toast.success(t('partyAgingReportView.agingReportExportedSuccessfullyCsv'));
   };
 
@@ -277,6 +300,16 @@ columns={[
 />
         </div>
       </div>
+
+      {canShowFigures && agingNotes.length > 0 ? (
+        <div className="space-y-1 text-xs text-[var(--muted)]">
+          {agingNotes.map(note => (
+            <p key={`${note.kind}:${note.side}:${note.openCreditsCents}:${note.netTotalCents}`}>
+              {formatRegisteredReportNote(note, locale, currency)}
+            </p>
+          ))}
+        </div>
+      ) : null}
 
       </>}
 

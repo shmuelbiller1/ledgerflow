@@ -10,6 +10,7 @@ import { WorkspaceIdSchema } from '../../schemas';
 import { computePartyAging, openDocuments } from '../../lib/aging';
 import { documentVoidDates } from '../reports/documentVoidDates';
 import { loadAgingSettlements } from '../reports/agingSettlements';
+import { loadAgingCreditMovements, openAgingCreditsCents } from '../reports/agingCredits';
 import {
   computeContactBalanceSummary,
   computeCustomerBalanceSummary,
@@ -76,7 +77,8 @@ export function createOperationalReportRouter({ db, authorize }: ReportReadScope
       const { data: workspace } = await authorize(workspaceId, requestUser(req));
       const baseCurrency = booksCurrency(workspace);
       const documentType = side === 'customer' ? 'invoice' : 'bill';
-      const [parties, documents, settlements, voidDates] = await Promise.all([
+      const reportSide: 'ar' | 'ap' = side === 'customer' ? 'ar' : 'ap';
+      const [parties, documents, settlements, voidDates, credits, creditMovements] = await Promise.all([
         streamWorkspaceCollection<Customer | Vendor>(db, side === 'customer' ? 'customers' : 'vendors', workspaceId),
         streamWorkspaceCollection<Invoice | Bill>(db, side === 'customer' ? 'invoices' : 'bills', workspaceId),
         // RP-01: reconstruct the balance as of asOfDate from dated settlement events (the payment ledger,
@@ -84,11 +86,19 @@ export function createOperationalReportRouter({ db, authorize }: ReportReadScope
         loadAgingSettlements(db, workspaceId, documentType, baseCurrency),
         // a void counts from the date its reversal was posted, not before
         documentVoidDates(db, workspaceId, documentType),
+        streamWorkspaceCollection<DocumentData>(db, side === 'customer' ? 'creditNotes' : 'vendorCredits', workspaceId),
+        loadAgingCreditMovements(db, workspaceId),
       ]);
       const rows = computePartyAging(parties, documents, side, asOfDate, baseCurrency, settlements, voidDates);
+      const openCreditsCents = openAgingCreditsCents(credits, reportSide, asOfDate, baseCurrency, creditMovements.allocations, creditMovements.transactions);
+      const grossTotalCents = rows.reduce((sum, row) => sum + row.total, 0);
+      const netTotalCents = grossTotalCents - openCreditsCents;
+      const notes = openCreditsCents > 0 ? [{
+        kind: 'aging-open-credits' as const, side: reportSide, openCreditsCents, netTotalCents,
+      }] : [];
       const open = detail ? { documents: openDocuments(parties, documents, side, asOfDate, baseCurrency, settlements, voidDates)
         .filter(d => (!dueFrom || d.dueDate >= dueFrom) && (!dueTo || (d.dueDate !== '' && d.dueDate <= dueTo))), ...(dueFrom || dueTo ? { due: { from: dueFrom, to: dueTo } } : {}) } : {};
-      return res.json({ rows, ...open, provenance: serverProvenance() });
+      return res.json({ rows, ...open, openCreditsCents, netTotalCents, ...(notes.length ? { notes } : {}), provenance: serverProvenance() });
     } catch (error) {
       return handleCommonError(res, error, 'Failed to generate party aging report');
     }

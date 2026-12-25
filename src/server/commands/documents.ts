@@ -244,12 +244,13 @@ async function previewPrepared(ctx: ReadContext, prepared: PreparedDocumentComma
 async function commitPrepared(ctx: CommandContext, transaction: Transaction): Promise<DocumentCommandResult> {
   const prepared = ctx.prepared as PreparedDocumentCommand;
   const result = await commitPreparedDocumentPost(ctx.db, ctx.user, prepared.plan, { transaction, afterCommit: ctx.afterCommit });
-  const mismatch = result.transactions.length > 0 && (prepared.collection === 'invoices' || prepared.collection === 'bills')
-    ? documentLineTotalMismatch(prepared.document, prepared.collection)
+  const collection = prepared.collection === 'invoices' || prepared.collection === 'bills' ? prepared.collection : undefined;
+  const mismatch = result.transactions.length > 0 && collection
+    ? documentLineTotalMismatch(prepared.document, collection)
     : null;
   let body = result.body;
-  if (mismatch) {
-    const message = documentLineTotalWarning(prepared.collection, mismatch, prepared.document.currency || ctx.workspace.currency);
+  if (mismatch && collection) {
+    const message = documentLineTotalWarning(collection, mismatch, prepared.document.currency || ctx.workspace.currency);
     const warnings = Array.isArray(result.body.warnings) ? [...result.body.warnings] : [];
     if (!warnings.includes(message)) warnings.push(message);
     body = {
