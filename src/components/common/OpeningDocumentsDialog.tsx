@@ -217,11 +217,11 @@ function ScopedOpeningDocumentsDialog({ side, onClose }: { side: 'customer' | 'v
           <div className="flex justify-end gap-2">
             <button type="button" onClick={requestClose} className="px-3 py-2 text-[var(--muted)] hover:underline">{t('mergePartyDialog.cancel')}</button>
             <button type="button" onClick={() => void preview()} disabled={!signedIn || !file.csv || !!busy || !!current}
-              className="px-4 py-2 rounded-lg border border-[var(--line)] text-[var(--text)] font-semibold disabled:opacity-50">
+              className="px-4 py-2 rounded-lg border border-[var(--line)] text-[var(--text)] font-semibold disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">
               {busy === 'preview' ? t('openingDocumentsDialog.checking') : t('openingDocumentsDialog.check')}
             </button>
             <button type="button" onClick={() => void add()} disabled={!signedIn || !current || !ok.length || !!problems || !!busy}
-              className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--on-brass)] font-semibold disabled:opacity-50">
+              className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--on-brass)] font-semibold disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-[var(--surface)] disabled:text-[var(--muted)]">
               {busy === 'confirm' ? t('openingDocumentsDialog.adding') : side === 'customer' ? ok.length === 1 ? t('openingDocumentsDialog.add1OpeningInvoice') : t('openingDocumentsDialog.addOpeningInvoices', { count: ok.length }) : ok.length === 1 ? t('openingDocumentsDialog.add1OpeningBill') : t('openingDocumentsDialog.addOpeningBills', { count: ok.length })}
             </button>
           </div>

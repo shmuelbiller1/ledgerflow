@@ -4,6 +4,7 @@ import { initGuest, runMatrix, setThemeAndLanguage, type Language, type Theme } 
 import { installSmallSample } from './sampleFixture';
 import { settleAnimations } from '../support/a11yGate';
 import { auditContrast } from './contrastAudit';
+import { installSignedInWorkspace, type SignedInSampleOptions } from './p41SignedInWorkspace';
 
 /** P4.1 (OPEN-460): every dialog and menu gets the same light/dark x 390/1280 x EN/HE contract as the screens. */
 export const P41_WIDTHS = [390, 1280] as const;
@@ -25,6 +26,10 @@ export interface OverlayCase {
   useSmallSample?: boolean;
   /** True when the full guest sample must belong to the guest actor so a write-only dialog can open. */
   guestIsOwner?: boolean;
+  /** True when the case opens in a signed-in seeded local workspace, not the guest sample. */
+  signedIn?: boolean;
+  /** Local rows or workspace fields added for one signed-in case. */
+  signedInSample?: SignedInSampleOptions;
   /** Extra assertion for loading or disabled states, run in every matrix cell. */
   assertState?: (page: Page, surface: Locator, cell: OverlayCell) => Promise<void>;
 }
@@ -78,6 +83,26 @@ async function disabledContrastProblems(page: Page, scope: string): Promise<stri
   return failures.map(failure => `${failure.selector} ${failure.reason}`);
 }
 
+export interface SignedInOverlayCase {
+  title: string;
+  id: string;
+  component: string;
+  open: OverlayCase['open'];
+  selector?: string;
+  signedInSample?: SignedInSampleOptions;
+  assertState?: OverlayCase['assertState'];
+}
+
+export function signedInOverlay(
+  title: string,
+  id: string,
+  component: string,
+  open: OverlayCase['open'],
+  extra: Pick<SignedInOverlayCase, 'selector' | 'signedInSample' | 'assertState'> = {},
+): SignedInOverlayCase {
+  return { title, id, component, open, ...extra };
+}
+
 /** One test per width: each has its own time limit, and a failure names the width it happened at. */
 export function overlayTests(title: string, overlay: OverlayCase): void {
   for (const width of P41_WIDTHS) {
@@ -85,9 +110,30 @@ export function overlayTests(title: string, overlay: OverlayCase): void {
   }
 }
 
+/** Register signed-in overlay cases through one shared body so each spec stays a readable case list. */
+export function defineSignedInOverlayCases(describeTitle: string, cases: SignedInOverlayCase[]): void {
+  test.describe(describeTitle, () => {
+    for (const item of cases) {
+      overlayTests(item.title, {
+        id: item.id,
+        component: item.component,
+        selector: item.selector ?? '[role="dialog"]',
+        signedIn: true,
+        signedInSample: item.signedInSample,
+        assertState: item.assertState,
+        open: item.open,
+      });
+    }
+  });
+}
+
 async function runOverlayCase(page: Page, testInfo: TestInfo, overlay: OverlayCase, onlyWidth: number): Promise<void> {
-  if (overlay.useSmallSample) await installSmallSample(page);
-  await initGuest(page, !overlay.useSmallSample, overlay.guestIsOwner);
+  if (overlay.signedIn) {
+    await installSignedInWorkspace(page, overlay.signedInSample);
+  } else {
+    if (overlay.useSmallSample) await installSmallSample(page);
+    await initGuest(page, !overlay.useSmallSample, overlay.guestIsOwner);
+  }
   await page.setViewportSize({ width: 1280, height: 850 });
   await page.goto('/#dashboard', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#main-content').getByRole('heading').first()).toBeVisible({ timeout: 30_000 });

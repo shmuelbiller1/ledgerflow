@@ -99,7 +99,7 @@ export default function MergeAccountDialog({ account, accounts, onClose }: Props
           )}
           <div className="flex justify-end gap-3">
             <button type="button" onClick={requestClose} className="px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">{t('journalEntryModal.cancel')}</button>
-            <button type="button" disabled={!preview || saving} onClick={submit} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--neg)] text-[var(--on-neg)] disabled:opacity-50">
+            <button type="button" disabled={!preview || saving} onClick={submit} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--neg)] text-[var(--on-neg)] disabled:opacity-100 disabled:bg-[var(--surface)] disabled:text-[var(--muted)] disabled:cursor-not-allowed">
               {saving ? t('mergeAccountDialog.merging') : t('mergeAccountDialog.merge')}
             </button>
           </div>
