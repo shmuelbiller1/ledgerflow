@@ -15911,7 +15911,7 @@
     },
     {
       "id": "command:src/server/commands/time.ts:time.invoice#1",
-      "fingerprint": "f1e64f1783e69fc64dcb248ca1e49e8954c76603a203732a29b7f86f01629a08",
+      "fingerprint": "5a268bfe5a1161ddb04c845f69598ba3995d14eca25213c1af7f39886f466a4a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15942,7 +15942,7 @@
     },
     {
       "id": "command:src/server/commands/time.ts:time.log#1",
-      "fingerprint": "f1e64f1783e69fc64dcb248ca1e49e8954c76603a203732a29b7f86f01629a08",
+      "fingerprint": "5a268bfe5a1161ddb04c845f69598ba3995d14eca25213c1af7f39886f466a4a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15974,7 +15974,7 @@
     },
     {
       "id": "command:src/server/commands/time.ts:time.move#1",
-      "fingerprint": "f1e64f1783e69fc64dcb248ca1e49e8954c76603a203732a29b7f86f01629a08",
+      "fingerprint": "5a268bfe5a1161ddb04c845f69598ba3995d14eca25213c1af7f39886f466a4a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16006,7 +16006,7 @@
     },
     {
       "id": "command:src/server/commands/time.ts:time.rates#1",
-      "fingerprint": "f1e64f1783e69fc64dcb248ca1e49e8954c76603a203732a29b7f86f01629a08",
+      "fingerprint": "5a268bfe5a1161ddb04c845f69598ba3995d14eca25213c1af7f39886f466a4a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16036,7 +16036,7 @@
     },
     {
       "id": "command:src/server/commands/time.ts:time.remove#1",
-      "fingerprint": "f1e64f1783e69fc64dcb248ca1e49e8954c76603a203732a29b7f86f01629a08",
+      "fingerprint": "5a268bfe5a1161ddb04c845f69598ba3995d14eca25213c1af7f39886f466a4a",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16068,7 +16068,7 @@
     },
     {
       "id": "command:src/server/commands/time.ts:time.update#1",
-      "fingerprint": "f1e64f1783e69fc64dcb248ca1e49e8954c76603a203732a29b7f86f01629a08",
+      "fingerprint": "5a268bfe5a1161ddb04c845f69598ba3995d14eca25213c1af7f39886f466a4a",
       "policy": "command-workspace",
       "details": {
         "roles": [

@@ -505,6 +505,7 @@
   "tasks.taskWorkspace": "המשימה הזו אינה בסביבת העבודה הזו",
   "tasks.personGivenTaskWhoeverMadeOwner": "רק מי שקיבל את המשימה, מי שיצר אותה או בעלים יכולים לשנות אותה",
   "tasks.whoeverMadeTaskOwnerRemoves": "רק מי שיצר את המשימה או בעלים יכולים להסיר אותה",
+  "time.kindOfWorkProject": "סוג העבודה הזה אינו שייך לפרויקט הזה",
   "time.ownersAccountantsLogTimeSomeoneElse": "רק בעלים ורואי חשבון רושמים שעות עבור מישהו אחר",
   "time.timeEntryWorkspace": "רישום השעות הזה אינו בסביבת העבודה הזו",
   "time.timeInvoiceAlready": "השעות האלה כבר בחשבונית",

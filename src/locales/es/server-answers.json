@@ -505,6 +505,7 @@
   "tasks.taskWorkspace": "Esa tarea no está en este espacio de trabajo",
   "tasks.personGivenTaskWhoeverMadeOwner": "Solo la persona a la que se asignó la tarea, quien la creó o un propietario puede cambiarla",
   "tasks.whoeverMadeTaskOwnerRemoves": "Solo quien creó la tarea o un propietario puede eliminarla",
+  "time.kindOfWorkProject": "Ese tipo de trabajo no es de este proyecto",
   "time.ownersAccountantsLogTimeSomeoneElse": "Solo los propietarios y contables registran tiempo para otra persona",
   "time.timeEntryWorkspace": "Ese registro de tiempo no está en este espacio de trabajo",
   "time.timeInvoiceAlready": "Este tiempo ya está en una factura",

@@ -505,6 +505,7 @@
   "tasks.taskWorkspace": "That task is not in this workspace",
   "tasks.personGivenTaskWhoeverMadeOwner": "Only the person given the task, whoever made it, or an owner changes it",
   "tasks.whoeverMadeTaskOwnerRemoves": "Only whoever made the task, or an owner, removes it",
+  "time.kindOfWorkProject": "That kind of work is not one of this project",
   "time.ownersAccountantsLogTimeSomeoneElse": "Only owners and accountants log time for someone else",
   "time.timeEntryWorkspace": "That time entry is not in this workspace",
   "time.timeInvoiceAlready": "This time is on an invoice already",
