@@ -17,7 +17,7 @@ const ASSET_SERVER_KEYS = [
 // never the generic record door; an unposted in-progress registration remains editable before service.
 const ASSET_POSTING_INPUTS = [
   'purchaseDate', 'purchasePriceCents', 'salvageValueCents', 'usefulLifeYears', 'depreciationMethod',
-  'assetAccountId', 'expenseAccountId', 'accumulatedAccountId', 'costAdditions',
+  'assetAccountId', 'expenseAccountId', 'accumulatedAccountId', 'costAdditions', 'dimensions',
 ] as const;
 const LOCKED_ESTIMATE = new Set(['accepted', 'converted', 'invoiced']);
 // PR-028: amountCents is what the order-limit check reads (ledgerBulkCommit) and milestones carry the

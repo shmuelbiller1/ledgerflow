@@ -645,21 +645,24 @@ export async function recordProposalOutcome(db: Firestore, input: {
 // Access (Phase 7)
 // ---------------------------------------------------------------------------------------------------
 
+/** The line itself, inside a transaction of the caller's: what it records and the line are then saved together or not at all. Reads, then writes. */
+export async function stageFloAccess(db: Firestore, tx: Transaction, input: AccessLogInput & { id?: string }): Promise<void> {
+  const id = input.id ?? `access-${randomUUID()}`;
+  const last = await tx.get(db.collection(FLO_COLLECTIONS.accessLog).orderBy('at', 'desc').limit(1));
+  const prevHash = String(last.docs[0]?.data()?.entryHash ?? 'GENESIS');
+  // Stamped here, after the last line: two views at once must not end up out of order, which would
+  // make the history report a broken chain.
+  const lastAt = String(last.docs[0]?.data()?.at ?? '');
+  const now = new Date().toISOString();
+  const at = input.at ?? (now > lastAt ? now : new Date(Date.parse(lastAt) + 1).toISOString());
+  tx.set(db.collection(FLO_COLLECTIONS.accessLog).doc(id), buildAccessLogEntry({ ...input, id, prevHash, at }));
+}
+
 /** Append one line to the tamper-evident access history. Every admin view calls this. */
 export async function logFloAccess(db: Firestore, input: AccessLogInput & { id?: string }): Promise<string> {
   const id = input.id ?? `access-${randomUUID()}`;
   try {
-    await db.runTransaction(async tx => {
-      const last = await tx.get(db.collection(FLO_COLLECTIONS.accessLog).orderBy('at', 'desc').limit(1));
-      const prevHash = String(last.docs[0]?.data()?.entryHash ?? 'GENESIS');
-      // Stamped here, after the last line: two views at once must not end up out of order, which would
-      // make the history report a broken chain.
-      const lastAt = String(last.docs[0]?.data()?.at ?? '');
-      const now = new Date().toISOString();
-      const at = input.at ?? (now > lastAt ? now : new Date(Date.parse(lastAt) + 1).toISOString());
-      const entry = buildAccessLogEntry({ ...input, id, prevHash, at });
-      tx.set(db.collection(FLO_COLLECTIONS.accessLog).doc(id), entry);
-    });
+    await db.runTransaction(tx => stageFloAccess(db, tx, { ...input, id }));
     return id;
   } catch (err) {
     // A view must not proceed unlogged: the caller treats this as a failure.

@@ -8,6 +8,7 @@ import { lockMessage, postingLock, workspaceRole, worldValuesOfEntry } from '../
 import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
 import { formatTzDate } from '../../lib/calendarDate';
 import type { ChartAccount, FixedAsset } from '../../types';
+import { assetLabels, under } from './assetLabels';
 import { writeServerAuditLog } from './auditLogService';
 
 /**
@@ -63,6 +64,7 @@ export async function placeInService(db: Firestore, input: PlaceInServiceInput, 
     if (target.id === cip.id) throw new InServiceError(400, 'Choose an account other than the construction-in-progress account');
 
     const currency = booksCurrency(workspace);
+    const labels = await assetLabels(db, t, asset);
     const description = `${asset.name} placed in service (${formatCurrency(cost, currency)} from ${cip.name} to ${target.name})`;
     let ledgerTx;
     try {
@@ -71,10 +73,10 @@ export async function placeInService(db: Firestore, input: PlaceInServiceInput, 
         workspaceId: input.workspaceId, uid: input.uid, date: input.date, description,
         totalAmountCents: cost, currency, exchangeRate: 1, status: 'completed', type: 'journal',
         metadata: { type: 'asset-in-service', assetId: asset.id },
-        lines: [
+        lines: under([
           { accountId: target.id, accountName: target.name, amountCents: cost, description },
           { accountId: cip.id, accountName: cip.name, amountCents: -cost, description },
-        ],
+        ], labels.cost),
       }, { workspaceId: input.workspaceId, user: { uid: input.uid }, wsData: workspace }, undefined, t);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);

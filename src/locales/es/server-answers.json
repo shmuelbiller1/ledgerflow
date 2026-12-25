@@ -1363,7 +1363,6 @@
   "assetTransferService.bought": "{name} se compró el {purchaseDate}",
   "assetTransferService.chooseAssetAccounts": "Elige {what} entre las cuentas de activo",
   "assetTransferService.assetAccumulatedDepreciationNeedDifferentAccounts": "El activo y su amortización acumulada necesitan cuentas distintas",
-  "assetTransferService.nothingChangesChooseNewLocationAccount": "No cambia nada: elige una ubicación o una cuenta nuevas",
   "assetTransferService.undoDisposalFirst": "Deshaz primero la baja",
   "assetTransferService.assetMovedHere": "Este activo no se trasladó aquí",
   "assetTransferService.depreciationPostedAfterTransferThroughUndo": "La amortización de {name} se contabilizó después de este traslado (hasta {depreciatedThrough}); deshaz eso primero",

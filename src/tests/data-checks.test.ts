@@ -78,6 +78,19 @@ describe('Data-health checks', () => {
     assert.deepEqual(ids(ctx, 'duplicate-bill'), ['y']);
   });
 
+  test('BUG-28: a deposit counts as paid; drafts and void documents are not overpaid', () => {
+    const ctx = base();
+    const of10000 = (id: string, more: object) => makeInvoice({ currency: 'USD', id, status: 'partially_paid', amountCents: 10_000, ...more });
+    ctx.invoices = [
+      of10000('deposit-too', { depositCents: 6_000, amountPaidCents: 6_000 }), // 12,000 received for 10,000
+      of10000('exactly', { status: 'paid', depositCents: 4_000, amountPaidCents: 6_000 }),
+      of10000('void', { status: 'void', amountPaidCents: 12_000 }),
+      of10000('draft', { status: 'draft', amountPaidCents: 12_000 }),
+    ];
+    assert.deepEqual(ids(ctx, 'overpaid'), ['deposit-too']);
+    assert.match(runDataChecks(ctx).find(f => f.checkId === 'overpaid')!.description, /120\.00.*100\.00/);
+  });
+
   test('future-dated entries, empty invoices, overpayments, foreign documents at rate 1, negative stock', () => {
     const ctx = base();
     ctx.transactions = [makeTransaction({ currency: 'USD', id: 'late', date: '2026-12-01', lines: [{ accountId: 'cash', amountCents: 5 }, { accountId: 'rev', amountCents: -5 }] })];

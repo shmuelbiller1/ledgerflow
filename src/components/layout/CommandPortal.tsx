@@ -50,9 +50,9 @@ interface CommandPortalProps {
     handleFilter: (f: import("../../types").FilterCriteria) => void;
     handleQuickAdd: (d: Partial<import("../../types").Transaction>) => void;
     handleImportTransactions: (t: Parameters<React.ComponentProps<typeof StatementImporter>['onImport']>[0]) => void | boolean | Promise<void | boolean>;
-    handleSelectTemplate: (id: string) => void;
+    handleSelectTemplate: (id: string) => Promise<void>;
     handleOpenAIBlueprint: () => void;
-    handleSaveCurrentTemplate: () => void;
+    handleSaveCurrentTemplate: (name: string) => Promise<boolean>;
     handleApplyAITemplate: (t: import("../../services/aiService").GeneratedBlueprint) => void;
   };
 }

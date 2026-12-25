@@ -4,7 +4,7 @@ const SERVER_POSTED: Record<string, string> = { invoices: 'Invoices', bills: 'Bi
  * Settlements read those entries to know what is still open and under which label, so a hand-made entry never carries them.
  */
 const DOCUMENT_KEYS: Record<string, string> = {
-  invoiceId: 'Invoices', billId: 'Bills', creditNoteId: 'Credit notes', vendorCreditId: 'Vendor credits', refundOfCreditId: 'Credit refunds', clearedParts: 'Credit refunds',
+  invoiceId: 'Invoices', paymentId: 'Payments', billId: 'Bills', creditNoteId: 'Credit notes', vendorCreditId: 'Vendor credits', refundOfCreditId: 'Credit refunds', clearedParts: 'Credit refunds',
 };
 const isSet = (value: unknown) => value != null && value !== '';
 

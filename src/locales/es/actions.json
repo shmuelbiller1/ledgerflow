@@ -152,8 +152,6 @@
   "useSystemActions.chartAccountsAppliedAccountsAdded": "Cuadro de cuentas aplicado ({created} cuentas añadidas).",
   "useSystemActions.chartAccountsSet": "Cuadro de cuentas establecido en {name}",
   "useSystemActions.couldNotApplyChartAccounts": "No se pudo aplicar el cuadro de cuentas: {reason}",
-  "useSystemActions.enterNewWorkspaceName": "Introduce el nombre del nuevo espacio de trabajo:",
-  "useSystemActions.enterTemplateName": "Introduce el nombre de la plantilla:",
   "useSystemActions.failedCreateWorkspace": "No se pudo crear el espacio de trabajo: {reason}",
   "useSystemActions.failedCreateWorkspace2": "No se pudo crear el espacio de trabajo",
   "useSystemActions.returnedLoginScreen": "De vuelta a la pantalla de inicio de sesión",

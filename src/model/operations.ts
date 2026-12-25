@@ -90,6 +90,8 @@ export interface PartialDisposal {
   proceedsCents: number;
   gainLossCents: number;
   transactionId: string;
+  /** how many times the asset had been moved by then: a move after it is undone first */
+  moves?: number;
   /** what the asset carried before, to undo it */
   before: { purchasePriceCents: number; salvageValueCents: number; accumulatedDepreciationCents: number; depreciatedThrough: string | null; originalCostAdditions?: Array<{ date: string; amountCents: number; note?: string }> };
 }
@@ -99,7 +101,13 @@ export interface AssetTransfer {
   description: string;
   /** the entry moving cost and depreciation between accounts; none for a move of place only */
   transactionId?: string;
-  before: { location: string | null; assetAccountId: string | null; accumulatedAccountId: string | null };
+  /** what was moved: undone only while the asset still carries it (nothing sold in part or depreciated since) */
+  costCents?: number;
+  accumulatedCents?: number;
+  /** the last month depreciated when it moved */
+  through?: string | null;
+  /** `dimensions` is absent on moves from before assets carried labels, null when it had none */
+  before: { location: string | null; assetAccountId: string | null; accumulatedAccountId: string | null; dimensions?: Record<string, string> | null };
 }
 
 /** X-06: one service, repair or inspection of a fixed asset (a note: the cost is posted on its bill). */
@@ -130,6 +138,8 @@ export interface FixedAsset {
   /** Where the monthly run posts: DR expenseAccountId, CR accumulatedAccountId. */
   expenseAccountId?: string;
   accumulatedAccountId?: string;
+  /** The labels (branch, project…) its cost and depreciation are kept under in the books; absent when never given one. */
+  dimensions?: Record<string, string>;
   /** Last month (YYYY-MM) the depreciation run covered, and its ledger entry. */
   depreciatedThrough?: string;
   lastDepreciationTransactionId?: string;
@@ -168,7 +178,7 @@ export interface Employee {
   email?: string;
   role: string;
   salaryCents: number;
-  payFrequency: 'Weekly' | 'Bi-Weekly' | 'Monthly';
+  payFrequency: 'Weekly' | 'Bi-Weekly' | 'Semi-Monthly' | 'Monthly';
   status: 'Active' | 'On Leave' | 'Terminated';
   department?: string;
   state?: string;
@@ -196,6 +206,8 @@ export interface Employee {
   hourlyRateCents?: number;
   /** the workspace member whose approved time pays this employee */
   timeUid?: string;
+  /** the labels (branch, project…) their pay is posted under; none posts it with no label, as before */
+  dimensions?: Record<string, string>;
   /** Written by the employee commands (src/server/commands/employees.ts). */
   updatedAt?: string;
 }

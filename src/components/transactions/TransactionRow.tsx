@@ -1,6 +1,7 @@
 import { TransactionColumnGrid } from '../ledger/TransactionColumnGrid';
 import { gridTracks, orderedGridTracks } from '../../lib/transactionColumns';
 import type { ColumnLayout } from '../../lib/columnLayout';
+import { OwnFieldCell } from './OwnFieldCell';
 import React from 'react';
 import InlineEdit from '../ui/InlineEdit';
 import { categoryChoices, soleCategoryLine, descriptionSuggestions, lineFieldSuggestions } from '../../lib/accountChoices';
@@ -130,7 +131,7 @@ const TransactionRow = React.memo(({
   const bookCurrency = useBookCurrency();
   const show = (column: string) => !hiddenColumns?.has(column);
   const layout = { mobile: isMobileGrid, tablet: isTabletGrid, compact: Boolean(isProMode || isCompactMode) };
-  const naturalOrder = gridTracks(layout, hiddenColumns || new Set()).map(([id]) => id);
+  const naturalOrder = gridTracks(layout, hiddenColumns || new Set(), columnLayout?.own).map(([id]) => id);
   const order = orderedGridTracks(layout, hiddenColumns || new Set(), columnLayout).map(([id]) => id);
   const isPrivacyMode = useLedgerStore(state => state.isPrivacyMode);
   const accounts = useLedgerStore(state => state.accounts);
@@ -301,7 +302,7 @@ const TransactionRow = React.memo(({
         )}
         {!isMobileGrid && !isTabletGrid && show('project') && (
           <div className={cn(
-            "px-4 h-full flex items-center border-r border-[var(--line)]/50", 
+            "px-2 h-full flex items-center border-r border-[var(--line)]/50", 
             isProMode && "px-2",
             isFocused && focusedField === 'project' && "ring-2 ring-inset ring-[var(--focus)] bg-[var(--brass)]/5"
           )}>
@@ -324,7 +325,7 @@ const TransactionRow = React.memo(({
         )}
         {!isMobileGrid && !isTabletGrid && show('class') && (
           <div className={cn(
-            "px-4 h-full flex items-center border-r border-[var(--line)]/50", 
+            "px-2 h-full flex items-center border-r border-[var(--line)]/50", 
             isProMode && "px-2",
             isFocused && focusedField === 'class' && "ring-2 ring-inset ring-[var(--focus)] bg-[var(--brass)]/5"
           )}>
@@ -332,7 +333,7 @@ const TransactionRow = React.memo(({
               <InlineEdit value={classText} label={t('transactionRow.class', { description: displayTx.description || t('transactionRow.entry') })} canEdit={canEditLines}
                 placeholder="—" suggestions={classes} onSave={v => setOnLines('class', v)}
                 display={classText ? (
-                  <span className="px-2 py-0.5 bg-[var(--ink)] text-[var(--muted)] rounded text-xs font-bold border border-[var(--line)] truncate uppercase group-hover/active:text-[var(--ink)] group-hover/active:border-[var(--ink)]/20 group-hover/active:bg-[var(--surface)]/10">
+                  <span title={classText} className="inline-block align-bottom max-w-full px-2 py-0.5 bg-[var(--ink)] text-[var(--muted)] rounded text-xs font-bold border border-[var(--line)] truncate uppercase group-hover/active:text-[var(--ink)] group-hover/active:border-[var(--ink)]/20 group-hover/active:bg-[var(--surface)]/10">
                     <HighlightMatch text={classText} match={searchTerm} />
                   </span>
                 ) : null} />
@@ -341,7 +342,7 @@ const TransactionRow = React.memo(({
         )}
         {!isMobileGrid && !isTabletGrid && show('location') && (
           <div className={cn(
-            "px-4 h-full flex items-center border-r border-[var(--line)]/50", 
+            "px-2 h-full flex items-center border-r border-[var(--line)]/50", 
             isProMode && "px-2",
             isFocused && focusedField === 'location' && "ring-2 ring-inset ring-[var(--focus)] bg-[var(--brass)]/5"
           )}>
@@ -349,13 +350,14 @@ const TransactionRow = React.memo(({
               <InlineEdit value={locationText} label={t('transactionRow.location', { description: displayTx.description || t('transactionRow.entry') })} canEdit={canEditLines}
                 placeholder="—" suggestions={locations} onSave={v => setOnLines('location', v)}
                 display={locationText ? (
-                  <span className="px-2 py-0.5 bg-[var(--ink)] text-[var(--muted)] rounded text-xs font-bold border border-[var(--line)] truncate uppercase group-hover/active:text-[var(--ink)] group-hover/active:border-[var(--ink)]/20 group-hover/active:bg-[var(--surface)]/10">
+                  <span title={locationText} className="inline-block align-bottom max-w-full px-2 py-0.5 bg-[var(--ink)] text-[var(--muted)] rounded text-xs font-bold border border-[var(--line)] truncate uppercase group-hover/active:text-[var(--ink)] group-hover/active:border-[var(--ink)]/20 group-hover/active:bg-[var(--surface)]/10">
                     <HighlightMatch text={locationText} match={searchTerm} />
                   </span>
                 ) : null} />
             </div>
           </div>
         )}
+        {!isMobileGrid && !isTabletGrid && columnLayout?.own?.filter(field => show(field.id)).map(field => <OwnFieldCell key={field.id} field={field} tx={tx} tight={Boolean(isProMode)} />)}
         <div 
           className={cn(
             "px-3 text-right font-black font-mono transition-colors text-sm h-full flex flex-col justify-center relative overflow-hidden border-r border-[var(--line)]/50 items-end",

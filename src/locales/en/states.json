@@ -71,6 +71,7 @@
   "owner": "owner",
   "accountant": "accountant",
   "bookkeeper": "bookkeeper",
+  "waiting": "waiting",
   "viewer": "viewer",
   "employee": "employee",
   "admin": "admin",

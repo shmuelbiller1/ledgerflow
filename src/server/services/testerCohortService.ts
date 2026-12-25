@@ -7,6 +7,7 @@
  * true), the tester must own it, and it must have no Stripe subscription. Audit rows, the
  * workspace row and all billing fields are preserved.
  */
+import { isWaitingGrantId } from './waitingGrants';
 import crypto from 'node:crypto';
 import type { Firestore } from '../db/firestore';
 import { platformGrantActive } from '../../lib/entitlements';
@@ -67,7 +68,7 @@ export interface TesterCohortRow {
 
 /** One row per tester grant (newest first), with stored workspaces and feedback. Bounded. */
 export async function listTesterCohort(db: Firestore, now = new Date()): Promise<TesterCohortRow[]> {
-  const grants = (await listPlatformGrants(db)).filter(g => g.kind === 'tester').slice(0, 100);
+  const grants = (await listPlatformGrants(db)).filter(g => g.kind === 'tester' && !isWaitingGrantId(g.id)).slice(0, 100);
   const rows: TesterCohortRow[] = [];
   for (const g of grants) {
     const active = platformGrantActive(g, now);
