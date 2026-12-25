@@ -17,6 +17,7 @@ import { useUIStore } from '../../stores/useUIStore';
 
 import { TransactionGridToolbar } from './TransactionGridToolbar';
 import { TransactionGridBody } from './TransactionGridBody';
+import { SearchedDates } from './SearchedDates';
 import type { TransactionGridModel } from './TransactionGrid';
 import { copyWithFeedback } from '../../lib/clipboard';
 import { inBackground } from '../../lib/inBackground';
@@ -146,6 +147,7 @@ export function TransactionGridView(model: TransactionGridModel) {
       <TransactionGridToolbar model={model} />
 
       <ActiveFilterChips filters={filterCriteria} search={model.searchTerm} onFilters={onFilterApplied} onSearch={model.setSearchTerm} />
+      <SearchedDates searching={Boolean(model.searchTerm.trim())} criteria={filterCriteria} onChange={onFilterApplied} />
       {/* add an entry right here: description, amount, Enter (I-22, I-23) */}
       <InlineEntryRow />
 

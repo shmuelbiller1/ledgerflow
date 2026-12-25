@@ -807,7 +807,7 @@ test('payment preview stages dry-run transaction writes in memory and leaves dat
   });
   const context = { actor: owner.uid, workspaceId, role: 'owner' as const, user: owner, db: db as unknown as Firestore, workspace: db.read(`workspaces/${workspaceId}`)!, effectiveDate: '2026-11-15' };
   const preview = await paymentReceiveCommand.preview(context, input);
-  assert.match(preview.title, /10000 cents/);
+  assert.match(preview.title, /\$100\.00/);
   assert.deepEqual((preview.accounts || []).map(account => [account.accountId, account.accountName, account.amountCents]), [
     ['cash', 'Checking', 10000], ['ar', 'Accounts Receivable', -10000],
   ]);
