@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { BILL_PAID_BEFORE_APPROVAL, billAwaitsApproval } from './billApprovalGuard';
 import { ledgerCreate } from './ledgerDoor';
 import { deriveScopedOperationKey } from '../utils/idempotency';
-import { calculateAmountDue, settledStatus } from '../../lib/documentMath';
+import { calculateAmountDue, recordsClearedBaseCents, settledStatus } from '../../lib/documentMath';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { writeServerAuditLog } from './auditLogService';
 import type { ChartAccount, Transaction as LedgerTransaction } from '../../types';
@@ -123,10 +123,12 @@ export async function applyUnappliedPayment(db: Firestore, input: {
       if (alloc.amountCents > due) throw new PaymentApplyError(409, `${doc.number || alloc.documentId} has only ${formatCurrency(due, paymentCurrency)} left to pay`);
       const paid = (Number(doc.amountPaidCents) || 0) + alloc.amountCents;
       const open = await documentOpen(db, tx, { workspaceId, type: alloc.documentType, id: alloc.documentId, document: doc, books: baseCurrency, chart, mappings: wsData.defaultAccountMappings, ledgerReady });
-      cleared.push({ parts: takeFrom(open, alloc.amountCents), ...(open.accountId ? { accountId: open.accountId } : {}) });
+      const parts = takeFrom(open, alloc.amountCents);
+      cleared.push({ parts, ...(open.accountId ? { accountId: open.accountId } : {}) });
       docUpdates.push({ ref, updates: {
         amountPaidCents: paid,
         settledByRecordsCents: (Number(doc.settledByRecordsCents) || 0) + alloc.amountCents,
+        settledByRecordsBaseCents: recordsClearedBaseCents(doc, baseCurrency) + baseOf(parts),
         status: settledStatus(doc, paid),
         updatedAt: new Date().toISOString(),
       } });

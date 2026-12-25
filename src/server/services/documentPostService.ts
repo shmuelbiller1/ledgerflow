@@ -107,6 +107,7 @@ function assertWorkspaceScope(user: RequestUser, workspaceId: string): void {
 const SERVER_MANAGED_DOCUMENT_FIELDS = [
   'amountPaidCents',
   'settledByRecordsCents',
+  'settledByRecordsBaseCents',
   'writtenOffCents',
   'writeOffTransactionId',
   'writeOffReversalTransactionId',

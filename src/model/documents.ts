@@ -123,6 +123,8 @@ export interface Bill {
   amountPaidCents?: number;
   /** Part of amountPaidCents settled by payment records or applied credits (they post their own entries). */
   settledByRecordsCents?: number;
+  /** What those records cleared in the books' currency, each settlement rounded on its own (server-written). */
+  settledByRecordsBaseCents?: number;
   paymentDate?: string;
   paidAt?: string;
   reversalEventId?: string;
@@ -158,6 +160,8 @@ export interface Invoice {
   amountPaidCents?: number;
   /** Part of amountPaidCents settled by payment records or applied credits (they post their own entries). */
   settledByRecordsCents?: number;
+  /** What those records cleared in the books' currency, each settlement rounded on its own (server-written). */
+  settledByRecordsBaseCents?: number;
   /** Written off as bad debt (src/server/services/badDebtService.ts); counted in amountPaidCents. */
   writtenOffCents?: number;
   writeOffTransactionId?: string | null;

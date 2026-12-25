@@ -4,7 +4,7 @@ import { BILL_PAID_BEFORE_APPROVAL, billAwaitsApproval } from './billApprovalGua
 import { ledgerCreate } from './ledgerDoor';
 import { bookCurrencyOf } from './balanceSnapshots';
 import type { DocumentData, DocumentReference, Firestore, Transaction as DbTransaction } from '../db/firestore';
-import { calculateAmountDue, settledStatus } from '../../lib/documentMath';
+import { calculateAmountDue, recordsClearedBaseCents, settledStatus } from '../../lib/documentMath';
 import { inChartOrder, resolveAccountRole, tradeFirst } from '../../lib/accountUtils';
 import { accountInUse, BETWEEN_LABELS_KEY, DEFAULT_ACCOUNT_SLOTS } from '../../lib/accountDefaults';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
@@ -357,9 +357,12 @@ export async function applyCredit(db: Firestore, input: ApplyCreditInput, outerT
     const newPaid = (document.amountPaidCents || 0) + amountCents;
     const now = new Date().toISOString();
     t.update(creditRef, { remainingCents: newRemaining, status: creditStatus(newRemaining), updatedAt: now });
+    const books = booksOf(workspace);
+    const clearedBase = rowArgs.cleared ? baseOf(rowArgs.cleared) : convertMinorUnits(amountCents, rateOf(document, books), String(document.currency || books), books);
     t.update(documentRef, {
       amountPaidCents: newPaid,
       settledByRecordsCents: (document.settledByRecordsCents || 0) + amountCents,
+      settledByRecordsBaseCents: recordsClearedBaseCents(document, books) + clearedBase,
       status: settledStatus(document, newPaid),
       updatedAt: now,
     });
@@ -484,12 +487,17 @@ export async function autoApplyCredits(db: Firestore, input: { workspaceId: stri
       const remaining = remainingOf(credits.find(c => c.id === id)!) - used;
       t.update(db.collection(side.credits).doc(id), { remainingCents: remaining, status: creditStatus(remaining), updatedAt: now });
     }
+    const clearedBaseByDoc = new Map<string, number>();
+    for (const a of rowArgs) clearedBaseByDoc.set(a.documentId, (clearedBaseByDoc.get(a.documentId) || 0) + (a.cleared ? baseOf(a.cleared) : 0));
+    const books = bookCurrencyOf(workspace);
     for (const [id, paid] of documentPaid) {
       const document = documents.find(d => d.id === id)!;
       const newPaid = (document.amountPaidCents || 0) + paid;
+      const clearedBase = clearedBaseByDoc.get(id) ?? (books ? convertMinorUnits(paid, rateOf(document, books), String(document.currency || books), books) : 0);
       t.update(db.collection(side.documents).doc(id), {
         amountPaidCents: newPaid,
         settledByRecordsCents: (document.settledByRecordsCents || 0) + paid,
+        ...(books ? { settledByRecordsBaseCents: recordsClearedBaseCents(document, books) + clearedBase } : {}),
         status: settledStatus(document, newPaid),
         updatedAt: now,
       });

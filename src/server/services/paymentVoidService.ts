@@ -6,7 +6,8 @@ import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency'
  */
 import { formatTzDate } from '../../lib/calendarDate';
 import { linesWithOwnLabels } from '../../lib/dimensionUtils';
-import { settledStatus } from '../../lib/documentMath';
+import { recordsClearedBaseCents, settledStatus } from '../../lib/documentMath';
+import { convertMinorUnits } from '../../lib/currencyMinorUnits';
 import { lineAmount } from '../../lib/txFilters';
 import type { TransactionLine } from '../../types';
 import { assertPostingOpen, postingLock, workspaceRole, worldValuesOfEntry } from '../../lib/periodLock';
@@ -117,6 +118,12 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
     const returned = input.returned ? await planReturn(db, tx, { workspaceId, payment, returned: input.returned, home: bookCurrencyFrom(wsData) || '' }) : null;
     const back = await backInDrawer(db, tx, workspaceId, paymentId);
     const rows = ledgerReady ? await liveStoredRowsOfSource(db, tx, workspaceId, 'payment', paymentId) : [];
+    const clearedBaseByDoc = new Map<string, number>();
+    for (const row of rows) {
+      const id = String(row.data.documentId || '');
+      clearedBaseByDoc.set(id, (clearedBaseByDoc.get(id) || 0) + (Number(row.data.baseClearedCents) || 0));
+    }
+    const books = bookCurrencyFrom(wsData);
 
     const received = payment.direction === 'received';
     const perDoc = new Map<string, { documentType: 'invoice' | 'bill'; cents: number }>();
@@ -137,9 +144,13 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
       const status = !ISSUED_STATUSES.has(String(doc.status)) ? String(doc.status)
         : paid > 0 ? settledStatus(doc, paid)
         : overdue ? 'overdue' : documentType === 'invoice' ? 'sent' : 'approved';
+      const docRate = typeof doc.exchangeRate === 'number' && doc.exchangeRate > 0 ? doc.exchangeRate : 1;
+      const reversedBase = clearedBaseByDoc.get(documentId) ?? (books ? convertMinorUnits(cents, docRate, String(doc.currency || books), books) : 0);
       docUpdates.push({ ref, documentId, amountPaidCents: paid, status, updates: {
         amountPaidCents: paid,
         settledByRecordsCents: Math.max(0, (Number(doc.settledByRecordsCents) || 0) - cents),
+        ...(books && (typeof doc.settledByRecordsBaseCents === 'number' || clearedBaseByDoc.has(documentId))
+          ? { settledByRecordsBaseCents: Math.max(0, recordsClearedBaseCents(doc, books) - reversedBase) } : {}),
         status,
         updatedAt: new Date().toISOString(),
       } });

@@ -25,6 +25,7 @@ import { allocationLedgerReady, assertApplicationDate, recordAllocation, splitAl
 import { assertPaymentAllocation, buildOffsetLines, hasLabels, payeeLabels, paymentFxAccount, PaymentApplyError, PaymentRefusedError } from './paymentOffsetLines';
 import { documentOpen, takeFrom } from './openAmounts';
 import { baseOf, partsToKeep, withTotal, type OpenPart } from '../../lib/openParts';
+import { recordsClearedBaseCents } from '../../lib/documentMath';
 
 /** The books' currency, or a refusal: these amounts are kept in it, so there is no dollar default. */
 function bookCurrency(workspace: { currency?: unknown } | undefined): string {
@@ -343,6 +344,7 @@ export async function planPaymentInTransaction(rawDb: unknown, rawTx: unknown, p
         updates: {
           amountPaidCents: newPaid,
           settledByRecordsCents: (docData.settledByRecordsCents || 0) + alloc.amountCents,
+          settledByRecordsBaseCents: recordsClearedBaseCents(docData, baseCurrency) + baseOf(parts),
           status: newStatus,
           updatedAt: new Date().toISOString()
         }
