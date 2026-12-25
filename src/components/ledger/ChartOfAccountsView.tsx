@@ -27,7 +27,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { isCollectionCapped } from '../../lib/ledgerCollections';
-import { chosenKind, kindsForType } from '../../areas/accounting/domain/accountKind';
+import { chosenKind, kindIsFixed, kindsForType } from '../../areas/accounting/domain/accountKind';
 import { ledgerWords } from '../../locales/areas/ledger';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
@@ -250,8 +250,8 @@ columns={[
             )}>
               {stateWord(account.type)}
             </span>
-            {(chosenKind(account) || (canEdit && !account.isSystem && kindsForType(account.type).length > 0)) && <div className="mt-1 text-xs text-[var(--muted)]">
-              <InlineEdit kind="select" value={chosenKind(account) || ''} label={t('accountKind.of', { name: account.name })} canEdit={canEdit && !account.isSystem}
+            {(chosenKind(account) || (canEdit && !kindIsFixed(account) && kindsForType(account.type).length > 0)) && <div className="mt-1 text-xs text-[var(--muted)]">
+              <InlineEdit kind="select" value={chosenKind(account) || ''} label={t('accountKind.of', { name: account.name })} canEdit={canEdit && !kindIsFixed(account)}
                 display={t(`accountKind.${chosenKind(account) || 'byNameShort'}`)}
                 options={[{ value: '', label: t('accountKind.byName') }, ...kindsForType(account.type).map(kind => ({ value: kind, label: t(`accountKind.${kind}`) }))]}
                 onSave={value => saveAccountField(account, 'subtype', String(value) || null)} />

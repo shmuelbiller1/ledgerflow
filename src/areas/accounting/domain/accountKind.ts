@@ -29,21 +29,27 @@ export const ACCOUNT_KINDS = [...new Set(Object.values(KINDS).flatMap(kinds => O
 /** The kinds an account of this type can be, in the order they are offered. */
 export const kindsForType = (type: string | undefined): AccountKind[] => Object.keys(kindsOf(type)) as AccountKind[];
 
+type Said = Pick<ChartAccount, 'type' | 'subtype' | 'role'>;
+
+/** What this kind of account is for is fixed: the books' own, and the ones that hold what companies of a group owe each other. */
+export const kindIsFixed = (account: { isSystem?: unknown; role?: unknown }): boolean => account.isSystem === true || account.role === 'intercompany';
+
 /** What the person said the account is; undefined when nobody did, or when the word does not fit the account's type. */
-export function chosenKind(account: Pick<ChartAccount, 'type' | 'subtype'> | undefined | null): AccountKind | undefined {
+export function chosenKind(account: Said | undefined | null): AccountKind | undefined {
+  if (account?.role === 'intercompany') return undefined;
   const said = String(account?.subtype || '').trim().toLowerCase().replace(/ /g, '_');
   const kind = said === 'checking' ? 'bank' : said;
   return Object.hasOwn(kindsOf(String(account?.type || '').toLowerCase()), kind) ? kind as AccountKind : undefined;
 }
 
 /** The role that follows from the chosen kind; undefined without one. */
-export function chosenRole(account: Pick<ChartAccount, 'type' | 'subtype'> | undefined | null): AccountKindRole | undefined {
+export function chosenRole(account: Said | undefined | null): AccountKindRole | undefined {
   const kind = chosenKind(account);
   return kind && kindsOf(String(account?.type || '').toLowerCase())[kind];
 }
 
 /** Where the cash flow report puts the account; undefined without a kind, and for "other", which says nothing about it. */
-export function chosenCashFlowSection(account: Pick<ChartAccount, 'type' | 'subtype'>): 'operating' | 'investing' | 'financing' | undefined {
+export function chosenCashFlowSection(account: Said): 'operating' | 'investing' | 'financing' | undefined {
   const kind = chosenKind(account);
   if (!kind || kind === 'other_asset' || kind === 'other_liability') return undefined;
   if (kind === 'loan') return 'financing';

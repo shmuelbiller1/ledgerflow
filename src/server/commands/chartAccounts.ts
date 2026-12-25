@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { HttpError } from '../auth/requestUser';
 import type { Transaction } from '../db/firestore';
 import { accountParentProblem, type AccountGroupMember } from '../../lib/accountGroups';
-import { ACCOUNT_KINDS, kindsForType, type AccountKind } from '../../areas/accounting/domain/accountKind';
+import { ACCOUNT_KINDS, kindIsFixed, kindsForType, type AccountKind } from '../../areas/accounting/domain/accountKind';
 import { ChartAccountSchema } from '../../schemas';
 import { assertDeveloperUsageQuota } from '../services/developerUsageQuota';
 import type { CommandContext, CommandDefinition } from './types';
@@ -126,7 +126,7 @@ export const chartAccountUpdateCommand: CommandDefinition<typeof chartAccountUpd
     if (fields.category !== undefined) { patch.category = fields.category; changed.push('category'); }
 
     if (fields.subtype !== undefined) {
-      if (existing.isSystem === true) {
+      if (kindIsFixed(existing)) {
         throw Object.assign(new HttpError(`"${String(existing.name || id)}" is a system account: what it is for is fixed.`, 409), { code: 'CONFLICT' });
       }
       if (fields.subtype) assertKindFits(fields.subtype, existing);

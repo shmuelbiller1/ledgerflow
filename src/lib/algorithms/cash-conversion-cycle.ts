@@ -1,7 +1,11 @@
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { openingDebitCents } from '../accountUtils';
+import { chosenKind } from '../../areas/accounting/domain/accountKind';
+import type { ChartAccount } from '../../types';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { insightWords } from '../../locales/areas/insight-words';
+
+const isStock = (acc: ChartAccount) => (chosenKind(acc) ? chosenKind(acc) === 'inventory' : `${acc.category || ''} ${acc.name || ''}`.toLowerCase().includes('inventory'));
 
 export const CASH_CONVERSION_CYCLE_ALGO: AlgorithmDefinition = {
   id: 'ops_1',
@@ -47,7 +51,7 @@ export const CASH_CONVERSION_CYCLE_ALGO: AlgorithmDefinition = {
             hasRelevantLine = true;
           }
           const acc = accounts.find(a => a.id === l.accountId);
-          const isInventory = acc && accounting.isAsset(acc.id) && ((acc.category || '').toLowerCase().includes('inventory') || (acc.name || '').toLowerCase().includes('inventory'));
+          const isInventory = acc && accounting.isAsset(acc.id) && isStock(acc);
           if (isInventory || accounting.isAR(l.accountId) || accounting.isAP(l.accountId)) {
             hasRelevantLine = true;
           }
@@ -62,7 +66,7 @@ export const CASH_CONVERSION_CYCLE_ALGO: AlgorithmDefinition = {
 
     accounts.forEach(acc => {
       const bal = accountBalances[acc.id] || 0;
-      const isInventory = accounting.isAsset(acc.id) && ((acc.category || '').toLowerCase().includes('inventory') || (acc.name || '').toLowerCase().includes('inventory'));
+      const isInventory = accounting.isAsset(acc.id) && isStock(acc);
 
       if (isInventory) inventory += bal;
       else if (accounting.isAR(acc.id)) ar += bal;

@@ -68,7 +68,7 @@ export function resolveAccountRole(account: ChartAccount | undefined | null): Ac
 
   // what the person said the account is comes before every guess from its category or name (CE-01)
   const said = chosenRole(account);
-  if (said && account.role !== 'intercompany') return said;
+  if (said) return said;
 
   // Handle COGS first (could be type: cost_of_goods or type: expense with category: cogs / direct costs)
   if (type === 'cost_of_goods' || category === 'cogs' || category === 'direct costs' || name.includes('cost of goods') || name.includes('cogs')) {
@@ -151,7 +151,7 @@ export const holdsMoney = (account: ChartAccount | undefined | null): boolean =>
 
 /** The sales tax payable account postings use when Settings → Defaults names none (also that page's `automatic`). */
 export const automaticTaxPayable = (accounts: ChartAccount[]): ChartAccount | undefined =>
-  accounts.find(a => a.type === 'liability' && ((a.name || '').toLowerCase().includes('tax') || a.category === 'Taxes'));
+  accounts.find(a => a.type === 'liability' && (chosenKind(a) ?? 'tax') === 'tax' && ((a.name || '').toLowerCase().includes('tax') || a.category === 'Taxes'));
 
 /** The sales tax payable account in use: the chosen one if it still exists, else the automatic one. */
 export function taxPayableInUse(accounts: ChartAccount[], mappings: Record<string, string | undefined> | undefined): ChartAccount | undefined {

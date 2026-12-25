@@ -7,16 +7,16 @@ import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { inlineEditName } from './helpers/inlineEditName';
-import { makeChartAccount } from './fixtures';
+import { makeChartAccount, makeTransaction } from './fixtures';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { getSupabase } from '../lib/db/client';
 import { ACCOUNT_KINDS, chosenKind, chosenRole, kindsForType } from '../areas/accounting/domain/accountKind';
-import { isCustomersAccount, isNoSupplierDebt, isSuppliersAccount, isUndepositedFundsAccount, resolveAccountRole } from '../lib/accountUtils';
+import { automaticTaxPayable, isCustomersAccount, isNoSupplierDebt, isSuppliersAccount, isUndepositedFundsAccount, resolveAccountRole } from '../lib/accountUtils';
 import { isCashAccount } from '../lib/txFilters';
 import { postedControl } from '../lib/postedControl';
 import { isCostOfGoods } from '../lib/costOfGoods';
 import { isFixedAssetAccount } from '../lib/assetFromBill';
-import { cashFlowSection } from '../server/reports/computeReports';
+import { cashFlowSection, computeCashFlow } from '../server/reports/computeReports';
 import { quickBooksAccountType } from '../lib/iifExport';
 import ChartOfAccountsView from '../components/ledger/ChartOfAccountsView';
 import { executeCommand } from '../server/utils/commandExecutor';
@@ -95,6 +95,26 @@ describe('The chosen kind decides', () => {
     assert.equal(section('Mortgage', 'liability', 'other_liability'), section('Mortgage', 'liability'), '"other" leaves the guess');
   });
 
+  test('money that is said not to be money is not counted as money, whatever its number', () => {
+    const accounts = [account({ id: 'bank', code: '1000', name: 'Checking', type: 'asset' }), account({ id: 'ahead', code: '1050', name: 'Paid ahead', type: 'asset', subtype: 'prepaid' })];
+    const paid = makeTransaction({ date: '2026-03-02', lines: [{ accountId: 'ahead', amountCents: 10000 }, { accountId: 'bank', amountCents: -10000 }] });
+    const flow = (chart: ChartAccount[]) => computeCashFlow(chart, [paid], '2026-01-01', '2026-12-31', 'USD');
+    assert.equal(flow(accounts).operating.total, -10000);
+    assert.equal(flow([accounts[0], { ...accounts[1], subtype: undefined }]).operating.total, 0, 'without a kind the number still decides, as before');
+  });
+
+  test('what companies of a group owe each other is never for invoices or bills', () => {
+    const due = { name: 'Due from Harbour', role: 'intercompany' } as const;
+    assert.equal(isCustomersAccount(account({ ...due, type: 'asset', category: 'Receivables', subtype: 'receivable' })), false);
+    assert.equal(isSuppliersAccount(account({ ...due, type: 'liability', category: 'Payables', subtype: 'payable' })), false);
+  });
+
+  test('a loan with "tax" in its name does not take the sales tax', () => {
+    const chart = [account({ id: 'l', name: 'Tax loan', type: 'liability' }), account({ id: 't', name: 'Sales tax payable', type: 'liability' })];
+    assert.equal(automaticTaxPayable(chart)?.id, 'l');
+    assert.equal(automaticTaxPayable([{ ...chart[0], subtype: 'loan' }, chart[1]])?.id, 't');
+  });
+
   test('a word of another type, or one never offered, decides nothing', () => {
     assert.equal(chosenKind({ type: 'liability', subtype: 'bank' }), undefined);
     assert.equal(chosenKind({ type: 'asset', subtype: 'toString' }), undefined);
@@ -133,6 +153,8 @@ describe('Saving it', () => {
     const refused = await update(chartAccountUpdateInput.parse({ id: 'ar', subtype: 'bank' }), db);
     assert.match((refused as unknown as { message: string }).message, /system account/);
     assert.equal(db.read('chartAccounts/ar')!.subtype, undefined);
+    db.seed('chartAccounts/due', { id: 'due', workspaceId, name: 'Due from Harbour', type: 'asset', role: 'intercompany' });
+    assert.equal((await update(chartAccountUpdateInput.parse({ id: 'due', subtype: 'receivable' }), db)).ok, false);
   });
 });
 
