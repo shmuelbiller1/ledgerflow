@@ -13,10 +13,14 @@ import { useLedgerStore } from '../stores/useLedgerStore';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { useSavedViewsStore } from '../stores/useSavedViewsStore';
 import type { ChartAccount, Transaction } from '../types';
+import { formatCurrency } from '../lib/moneyFormat';
+import { TEST_CURRENCY } from './helpers/testCurrency';
+
+const shows = (text: string | null, minor: number) => assert.ok((text || '').includes(formatCurrency(minor, TEST_CURRENCY)), `${formatCurrency(minor, TEST_CURRENCY)} in: ${text}`);
 
 let reads = 0;
 const entry = (id: string, amount: number): Transaction => {
-  const tx = { id, date: '2026-05-01', description: 'Consulting', type: 'journal', currency: 'USD', lines: [
+  const tx = { id, date: '2026-05-01', description: 'Consulting', type: 'journal', currency: TEST_CURRENCY, lines: [
     { accountId: 'bank', amountCents: amount }, { accountId: 'fees', amountCents: -amount }] };
   Object.defineProperty(tx, 'status', { enumerable: true, get: () => { reads += 1; return 'posted'; } });
   return tx as unknown as Transaction;
@@ -43,13 +47,13 @@ describe('the saved views bar costs only what it shows', () => {
   test('with figures: counted once, not again for every key typed, and again when the books change', async () => {
     let shown!: ReturnType<typeof render>;
     await act(async () => { shown = render(<SavedViewsBar currentSearchTerm="" />); });
-    assert.match(document.body.textContent || '', /123\.45/);
+    shows(document.body.textContent, 12_345);
     const once = reads;
     assert.ok(once > 0);
     for (const typed of ['c', 'co', 'con']) await act(async () => { shown.rerender(<SavedViewsBar currentSearchTerm={typed} />); });
     assert.equal(reads, once);
     await act(async () => { useLedgerStore.setState({ transactions: [entry('t1', 12_345), entry('t2', 10_000)] }); });
-    assert.match(document.body.textContent || '', /223\.45/);
+    shows(document.body.textContent, 22_345);
     assert.deepEqual(useDataNeedsStore.getState().asked, []);
   });
 
@@ -58,7 +62,7 @@ describe('the saved views bar costs only what it shows', () => {
     assert.equal(screen.queryByRole('dialog'), null);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Manage All Views/ })); });
     const dialog = await screen.findByRole('dialog');
-    assert.match(dialog.textContent || '', /123\.45/);
+    shows(dialog.textContent, 12_345);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Close saved views dialog' })); });
     assert.equal(screen.queryByRole('dialog'), null);
   });
