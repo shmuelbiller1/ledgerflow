@@ -8,6 +8,8 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { getLocalDateISO } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import { formatDuration, type TimeRates } from '../../lib/timeEntries';
+import { collaborationWords } from '../../locales/areas/collaboration';
+import { useArea } from '../../locales/useArea';
 import { stateWord } from '../../lib/stateWord';
 import { personLoads } from '../../areas/work/domain/capacity';
 import PeopleLoad from '../../areas/work/ui/PeopleLoad';
@@ -25,6 +27,7 @@ import { fill, useReportText } from './useReportText';
  */
 export default function TimeByProjectReportView() {
   const reportText = useReportText();
+  const t = useArea(collaborationWords);
   const hoursText = (minutes: number) => fill(reportText('r.duration-hours', '{time} h'), { time: formatDuration(minutes) });
   useLedgerCollections('projects');
   const projects = useLedgerStore(state => state.projects);
@@ -39,8 +42,8 @@ export default function TimeByProjectReportView() {
   const { people } = useHandOvers();
   const nameOf = useCallback((person: string) => {
     const known = people.find(p => p.uid === person);
-    return known ? known.email || reportText('r.teammate-role', 'Teammate ({role})').replace('{role}', stateWord(known.role)) : person;
-  }, [people, reportText]);
+    return known ? known.email || t('handOver.teammate2', { role: stateWord(known.role) }) : person;
+  }, [people, t]);
   const validMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(month);
   // listTime returns at most the 5,000 newest entries visible to the reader.
   const capped = !!entries && entries.length >= 5000;

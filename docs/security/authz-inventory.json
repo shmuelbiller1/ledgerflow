@@ -16509,7 +16509,7 @@
       "kind": "command",
       "operation": "time.invoice",
       "source": "src/server/commands/time.ts",
-      "fingerprint": "1c913443815ab9125e3efe4917f0c213d31ab1254cb63a01500574d21861b628",
+      "fingerprint": "f1e64f1783e69fc64dcb248ca1e49e8954c76603a203732a29b7f86f01629a08",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16536,7 +16536,7 @@
       "kind": "command",
       "operation": "time.log",
       "source": "src/server/commands/time.ts",
-      "fingerprint": "1c913443815ab9125e3efe4917f0c213d31ab1254cb63a01500574d21861b628",
+      "fingerprint": "f1e64f1783e69fc64dcb248ca1e49e8954c76603a203732a29b7f86f01629a08",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16564,7 +16564,7 @@
       "kind": "command",
       "operation": "time.move",
       "source": "src/server/commands/time.ts",
-      "fingerprint": "1c913443815ab9125e3efe4917f0c213d31ab1254cb63a01500574d21861b628",
+      "fingerprint": "f1e64f1783e69fc64dcb248ca1e49e8954c76603a203732a29b7f86f01629a08",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16592,7 +16592,7 @@
       "kind": "command",
       "operation": "time.rates",
       "source": "src/server/commands/time.ts",
-      "fingerprint": "1c913443815ab9125e3efe4917f0c213d31ab1254cb63a01500574d21861b628",
+      "fingerprint": "f1e64f1783e69fc64dcb248ca1e49e8954c76603a203732a29b7f86f01629a08",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16618,7 +16618,7 @@
       "kind": "command",
       "operation": "time.remove",
       "source": "src/server/commands/time.ts",
-      "fingerprint": "1c913443815ab9125e3efe4917f0c213d31ab1254cb63a01500574d21861b628",
+      "fingerprint": "f1e64f1783e69fc64dcb248ca1e49e8954c76603a203732a29b7f86f01629a08",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16646,7 +16646,7 @@
       "kind": "command",
       "operation": "time.update",
       "source": "src/server/commands/time.ts",
-      "fingerprint": "1c913443815ab9125e3efe4917f0c213d31ab1254cb63a01500574d21861b628",
+      "fingerprint": "f1e64f1783e69fc64dcb248ca1e49e8954c76603a203732a29b7f86f01629a08",
       "policy": "command-workspace",
       "details": {
         "roles": [

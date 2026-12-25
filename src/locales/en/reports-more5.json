@@ -575,6 +575,5 @@
   "r.allocation-review": "Review with a tax adviser",
   "r.allocation-unknown": "Unknown: a fact is missing",
   "r.form856-excluded-invalid": "with an invalid date or amounts:",
-  "r.uniform-nothing-to-write": "No journal entries or documents in this year — there is nothing to write.",
-  "r.teammate-role": "Teammate ({role})"
+  "r.uniform-nothing-to-write": "No journal entries or documents in this year — there is nothing to write."
 }

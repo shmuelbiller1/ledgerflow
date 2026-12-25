@@ -575,6 +575,5 @@
   "r.allocation-review": "Revisar con un asesor fiscal",
   "r.allocation-unknown": "Desconocido: falta un dato",
   "r.form856-excluded-invalid": "con fecha o importes no válidos:",
-  "r.uniform-nothing-to-write": "No hay asientos contables ni documentos en este año: no hay nada que escribir.",
-  "r.teammate-role": "Compañero ({role})"
+  "r.uniform-nothing-to-write": "No hay asientos contables ni documentos en este año: no hay nada que escribir."
 }
