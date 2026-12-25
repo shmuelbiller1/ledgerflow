@@ -50,6 +50,24 @@ test('what is asked for: the file less what is here, this year’s result too, n
   ], 'each on its own usual side');
 });
 
+test('a note or loan receivable takes its own opening balance; only a customer receivable waits for invoices', () => {
+  const chart = [
+    account('bank', 'Bank', 'asset', 'Cash'), account('ar', 'Accounts Receivable', 'asset', 'Receivables'),
+    account('note', 'Notes/Loan Receivable', 'asset', 'Receivables'), account('loan', 'Loan', 'liability', 'Loans'),
+    account('capital', 'Owner Capital', 'equity', 'Equity'),
+  ];
+  const source = readSourceTrialBalance([
+    ['Account', 'Debit', 'Credit'], ['Bank', '200.00', ''], ['Accounts receivable (A/R)', '50.00', ''],
+    ['Notes/Loan Receivable', '80.00', ''], ['Loan', '', '30.00'], ['Owner Capital', '', '300.00'],
+  ], 'USD');
+  const plan = planOpening(source, chart, [], {});
+  assert.deepEqual(plan.unknown, []);
+  assert.deepEqual(plan.balances, [
+    { accountId: 'bank', amountCents: 20_000 }, { accountId: 'note', amountCents: 8_000 },
+    { accountId: 'loan', amountCents: 3_000 }, { accountId: 'capital', amountCents: 30_000 },
+  ], 'the note receivable is its own asset, not the customers’ account');
+});
+
 test('two old accounts joined on purpose agree; joined by a repeated name they do not', () => {
   const source = readSourceTrialBalance([['Account', 'Debit', 'Credit'], ['Bank', '10.00', ''], ['Till', '5.00', ''], ['Loan', '', '15.00']], 'USD');
   const here = [{ id: 'bank', debit: 1_500, credit: 0 }, { id: 'loan', debit: 0, credit: 1_500 }];

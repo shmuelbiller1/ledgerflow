@@ -28,11 +28,12 @@ export const isBetweenCompanies = (account: { name?: string; role?: string }) =>
 const isOwnersMoney = (account: { name?: string }) => /\bcapital calls?\b/i.test(account.name || '');
 
 // the usual number of the receivable (1100) or payable (2000) counts only while nothing says the account is something else
-const ANOTHER_KIND = /\b(invest\w*|portfolio|debt|loans?|mortgage|cards?|cash|bank|inventory|stock|fixed|equipment|tax\w*)\b/i;
+const ANOTHER_KIND = /\b(invest\w*|portfolio|debt|loans?|notes?|mortgage|cards?|cash|bank|inventory|stock|fixed|equipment|tax\w*)\b/i;
 const usualNumber = (a: ChartAccount, code: string) => a.code === code && !ANOTHER_KIND.test(`${a.category || ''} ${a.name || ''}`);
 
 /** An account an invoice may go on when none was chosen: what customers owe. */
 export const isCustomersAccount = (a: ChartAccount): boolean => a.type === 'asset' && !isBetweenCompanies(a) && !isOwnersMoney(a)
+  && !ANOTHER_KIND.test(`${a.category || ''} ${a.name || ''}`)
   && (a.category === 'Receivables' || (a.name || '').toLowerCase().includes('receivable') || usualNumber(a, '1100'));
 
 /** An account a bill may go on when none was chosen: what suppliers are owed. */
@@ -83,7 +84,8 @@ export function resolveAccountRole(account: ChartAccount | undefined | null): Ac
     ) {
       return 'cash';
     }
-    if (category === 'receivables' || category === 'accounts receivable' || category === 'receivable' || subtype.includes('receivable') || name.includes('receivable')) {
+    if (!ANOTHER_KIND.test(`${account.category || ''} ${account.name || ''}`)
+      && (category === 'receivables' || category === 'accounts receivable' || category === 'receivable' || subtype.includes('receivable') || name.includes('receivable'))) {
       return 'ar';
     }
     if (category === 'inventory' || subtype === 'inventory' || name.includes('inventory')) {
