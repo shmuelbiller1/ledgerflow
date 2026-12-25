@@ -91,6 +91,7 @@ export function createImportActions(ctx: ActionContext, posting: PostingHelpers,
           matchedTransactionId: null as string | null,
           // EG-9: the statement's fingerprint; the server keeps one bank line per fingerprint
           ...(tx.importIdentity ? { importIdentity: tx.importIdentity } : {}),
+          ...(tx.bankAccountId ? { accountId: tx.bankAccountId } : {}),
           ...(tx.importFile ? { importFile: tx.importFile } : {}),
           ...(tx.importRow !== undefined ? { importRow: tx.importRow } : {}),
           createdAt: new Date().toISOString()
@@ -100,7 +101,7 @@ export function createImportActions(ctx: ActionContext, posting: PostingHelpers,
         if (isResolvedCategory) {
           const newTxId = doc(collection(db, 'transactions')).id;
           // Provenance belongs on the bank line, not on a synthesized ledger entry.
-          const { importFile: _file, importRow: _row, ...entry } = tx;
+          const { importFile: _file, importRow: _row, bankAccountId: _bank, ...entry } = tx;
           const txDraft = {
             ...entry,
             id: newTxId,
@@ -169,7 +170,7 @@ export function createImportActions(ctx: ActionContext, posting: PostingHelpers,
           body: {
             workspaceId: currentWorkspaceId,
             transactions: processedTxs,
-            bankLines: bankLineRecords.map(({ id, date, description, amountCents, status, matchedTransactionId, importIdentity, importFile, importRow }) => ({ id, date, description, amountCents, status, matchedTransactionId, ...(importIdentity ? { importIdentity } : {}), ...(importFile ? { importFile } : {}), ...(importRow !== undefined ? { importRow } : {}) }))
+            bankLines: bankLineRecords.map(({ id, date, description, amountCents, status, matchedTransactionId, accountId, importIdentity, importFile, importRow }) => ({ id, date, description, amountCents, status, matchedTransactionId, ...(accountId ? { accountId } : {}), ...(importIdentity ? { importIdentity } : {}), ...(importFile ? { importFile } : {}), ...(importRow !== undefined ? { importRow } : {}) }))
           }
         }) ?? {};
 

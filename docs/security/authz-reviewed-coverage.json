@@ -13782,7 +13782,7 @@
     },
     {
       "id": "command:src/server/commands/journalReverse.ts:journal.reverse#1",
-      "fingerprint": "11975b965092fd99b2d71f24b9b1a4b92f6e01087db79392b5e7e04363a37d51",
+      "fingerprint": "5a9b9ccd4cf1890d7a75da2c4bd92cc2d37f70bb56015f8a246819c1f9813e38",
       "policy": "command-workspace",
       "details": {
         "roles": [
