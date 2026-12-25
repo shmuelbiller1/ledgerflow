@@ -22,11 +22,11 @@ export const BASE_LANGUAGE = 'en' satisfies Language;
 
 /**
  * Languages offered in menus and pickers (the app language, help, document language, email
- * templates). A language joins this list only when its main screens are translated; Spanish joins
- * in PR 3. A code in {@link LANGUAGES} that is not here is supported by the code and the server,
- * but people are not offered it yet.
+ * templates). A language joins this list only when its main screens are translated. A code in
+ * {@link LANGUAGES} that is not here is supported by the code and the server, but people are not
+ * offered it yet.
  */
-export const MENU_LANGUAGES = ['en', 'he'] as const satisfies readonly Language[];
+export const MENU_LANGUAGES = ['en', 'he', 'es'] as const satisfies readonly Language[];
 
 /** A language code from {@link MENU_LANGUAGES}. */
 export type MenuLanguage = (typeof MENU_LANGUAGES)[number];
@@ -47,6 +47,11 @@ export const LANGUAGE_LABELS: Readonly<Record<Language, string>> = {
   he: 'עברית (Hebrew)',
   es: 'Español (Spanish)',
 };
+
+/** The name of a language in its own words only, without the English gloss in `LANGUAGE_LABELS`. */
+export function languageEndonym(language: Language): string {
+  return LANGUAGE_LABELS[language].replace(/\s*\([^)]*\)\s*$/, '');
+}
 
 /** True when `value` is a language this app can show (a saved choice, a document language, an import). */
 export function isLanguage(value: unknown): value is Language {

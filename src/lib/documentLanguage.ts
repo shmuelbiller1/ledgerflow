@@ -13,7 +13,7 @@ import { directionOf } from './i18n/uiLanguage';
 
 /** Every language a document can be printed in, with its label. */
 export const DOCUMENT_LANGUAGES = LANGUAGES.map(value => ({ value, label: LANGUAGE_LABELS[value] }));
-/** The languages a picker offers today (Spanish joins when its column is translated, PR 3). */
+/** The languages a picker offers today (the menu languages). */
 export const DOCUMENT_LANGUAGE_CHOICES = DOCUMENT_LANGUAGES.filter(language => isMenuLanguage(language.value));
 export type DocumentLanguage = Language;
 

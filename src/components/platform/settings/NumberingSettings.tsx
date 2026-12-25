@@ -12,7 +12,7 @@ import { previewNumber } from '../../../lib/documentNumbers';
 import { settingsWords } from '../../../locales/areas/settings';
 import { useArea } from '../../../locales/useArea';
 import { fillNodes } from '../../../locales/fillNodes';
-import { localized, MENU_LANGUAGES, type Language } from '../../../locales/config';
+import { languageEndonym, localized, MENU_LANGUAGES, type Language } from '../../../locales/config';
 
 type NumberedType = 'invoice' | 'bill' | 'estimate' | 'creditNote' | 'vendorCredit' | 'payment';
 type SeriesLanguage = '' | Language;
@@ -258,7 +258,7 @@ export default function NumberingSettings() {
               className={['input-field', field].filter(Boolean).join(' ')}
             >
               <option value="">{t('numberingSettings.allLanguagesDefault')}</option>
-              {MENU_LANGUAGES.map(code => <option key={code} value={code}>{localized({ en: t('numberingSettings.englishEn'), he: t('numberingSettings.hebrewHe') }, code)}</option>)}
+              {MENU_LANGUAGES.map(code => <option key={code} value={code}>{localized({ en: t('numberingSettings.englishEn'), he: t('numberingSettings.hebrewHe'), es: languageEndonym('es') }, code)}</option>)}
             </select>
           </div>
         </div>
