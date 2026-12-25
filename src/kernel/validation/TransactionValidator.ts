@@ -5,7 +5,7 @@ import { Transaction, type DimensionDefinition } from '../../types';
 import { DoubleEntryValidator, PostingInputError } from './DoubleEntryValidator';
 import { getDb, type Firestore } from '../../server/db/firestore';
 import { TransactionSchema } from '../../schemas';
-import { getAbsoluteTotal } from '../../lib/txFilters';
+import { getAbsoluteTotal, isCashAccount } from '../../lib/txFilters';
 import { SecurityService } from '../../services/securityService';
 import { lockMessage, postingLock, worldValuesOfEntry } from '../../lib/periodLock';
 import { settleHomeCurrency } from '../../lib/txFilters';
@@ -17,7 +17,7 @@ export interface ValidationContext {
   user: { uid: string; admin?: boolean };
   wsData: import("../../lib/periodLock").PeriodLockSettings | undefined;
   db?: Firestore;
-  accountsMap?: Map<string, { workspaceId?: string; name?: string } | undefined>;
+  accountsMap?: Map<string, { workspaceId?: string; name?: string; currency?: string; category?: string; subtype?: string; role?: string } | undefined>;
 }
 
 export interface ValidationOptions {
@@ -158,15 +158,26 @@ export class TransactionValidator {
         if (!accMap) {
           const accRefs = accountIds.map(id => db.collection('chartAccounts').doc(id));
           const accSnaps = t ? await t.getAll(...accRefs) : await db.getAll(...accRefs);
-          accMap = new Map<string, { workspaceId?: string; name?: string } | undefined>();
+          accMap = new Map<string, { workspaceId?: string; name?: string; currency?: string; category?: string; subtype?: string; role?: string } | undefined>();
           for (const snap of accSnaps) {
-            accMap.set(snap.id, snap.data() as { workspaceId?: string; name?: string } | undefined);
+            accMap.set(snap.id, snap.data() as { workspaceId?: string; name?: string; currency?: string; category?: string; subtype?: string; role?: string } | undefined);
           }
         }
         for (const id of accountIds) {
           const accData = accMap.get(id);
           if (!accData || accData.workspaceId !== context.workspaceId) {
             throw new PostingInputError(`Account ${id} does not exist or does not belong to authorized workspace.`);
+          }
+        }
+        const cashLines = validatedTx.lines?.filter(line => isCashAccount(accMap.get(line.accountId) as never)) || [];
+        if (cashLines.length >= 2) {
+          const txCurrency = String(validatedTx.currency || homeCurrency || '').trim().toUpperCase();
+          const otherCurrency = cashLines.find(line => {
+            const accountCurrency = String(accMap.get(line.accountId)?.currency || homeCurrency || '').trim().toUpperCase();
+            return Boolean(txCurrency && accountCurrency && accountCurrency !== txCurrency);
+          });
+          if (otherCurrency) {
+            throw new PostingInputError('Transfers between accounts in different currencies are not supported yet. Record the two sides separately at the day\'s rate: each bank account must be entered in its own currency.');
           }
         }
         for (const line of validatedTx.lines) {

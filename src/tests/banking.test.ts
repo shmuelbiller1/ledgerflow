@@ -43,6 +43,7 @@ describe('Banking', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {
     await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'Bank', currency: 'USD', members: ['owner-1', 'view-1'], roles: { 'view-1': 'viewer' } });
     const account = (name: string, fields: Record<string, unknown>) => db.collection('chartAccounts').doc(id(name)).set({ workspaceId: ws, ...fields });
     await account('bank', { name: 'Checking', type: 'asset', category: 'Cash', code: '1000' });
+    await account('eur', { name: 'Euro Bank', type: 'asset', category: 'Cash', code: '1010', currency: 'EUR' });
     await account('ar', { name: 'Accounts Receivable', type: 'asset', category: 'Receivables', code: '1100' });
     await account('sales', { name: 'Sales', type: 'revenue', category: 'Revenue', code: '4000' });
     await account('supplies', { name: 'Supplies', type: 'expense', category: 'Supplies', code: '6100' });
@@ -93,6 +94,21 @@ describe('Banking', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {
     // Same line again, or a line pointing at an entry outside the request: refused
     assert.equal((await post('owner-1', '/bulk', { transactions: [], bankLines: [bankLines[1]] })).status, 409);
     assert.equal((await post('owner-1', '/bulk', { transactions: [], bankLines: [{ ...bankLines[0], id: id('imp-3') }] })).status, 400);
+  });
+
+  test('a transfer between accounts in different currencies is refused, not posted at the same number', async () => {
+    const idOf = id('xfer-eur');
+    const res = await post('owner-1', '', { transaction: {
+      id: idOf, workspaceId: ws, uid: 'owner-1', date: '2026-06-10', description: 'Transfer', totalAmountCents: 10000, currency: 'USD', exchangeRate: 1, isTransfer: true,
+      transferDetails: { fromAccountId: id('bank'), toAccountId: id('eur') }, status: 'completed', type: 'journal',
+      lines: [
+        { accountId: id('bank'), accountName: 'Checking', amountCents: -10000, exchangeRate: 1, isTransfer: true },
+        { accountId: id('eur'), accountName: 'Euro Bank', amountCents: 10000, exchangeRate: 1, isTransfer: true },
+      ],
+    } });
+    assert.equal(res.status, 400, JSON.stringify(res.body));
+    assert.match(String(res.body.message), /different currencies/);
+    assert.equal((await data('transactions', idOf)).id, undefined);
   });
 
   test('a deposit pays two invoices of one customer: payment record, ledger entry, line matched', async () => {

@@ -508,6 +508,7 @@
   "time.chooseTimeInvoice": "יש לבחור את השעות ואת החשבונית",
   "time.invoiceWorkspace": "החשבונית הזו אינה בסביבת העבודה הזו",
   "time.entryApprovedBillableTimeWaitingInvoice": "הרישום מ-{date} אינו שעות מאושרות לחיוב שממתינות לחשבונית",
+  "transactionValidator.transferAccountsDifferentCurrencies": "העברות בין חשבונות במטבעות שונים אינן נתמכות עדיין. רשום את שני הצדדים בנפרד לפי שער היום: כל חשבון בנק חייב להירשם במטבע שלו.",
   "transactionHousekeeping.workspaceidRequired": "נדרש מזהה סביבת עבודה",
   "transactionHousekeeping.explicitConfirmationRequiredConfirmresetTrue": "נדרש אישור מפורש (confirmReset: true)",
   "transactionHousekeeping.demoDataClearedOnceRemoveReal": "אפשר לנקות בבת אחת רק נתוני הדגמה. כדי להסיר ספרים אמיתיים, יש למחוק את סביבת העבודה (הגדרות ← אבטחה): היא נשמרת קודם ל-30 יום",

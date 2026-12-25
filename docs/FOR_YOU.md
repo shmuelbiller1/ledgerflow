@@ -15,6 +15,12 @@ removed from this list.
 Last updated: 2026-12-24 (free and tester access rewritten as six short questions).
 
 
+## 25 Dec — Transfers between bank accounts in different currencies (#1659)
+
+The transfer form accepts two accounts in different currencies and would post the same number into both (for example 100 USD into a EUR account as 100 EUR). Until this is designed, the server refuses such transfers and saves no entry. What should a transfer between different currencies do?
+
+- [ ] Should a transfer between accounts in different currencies ask for the amount in each account and use the day's rate (and a fee if the bank took one), posting any exchange gain or loss? *Until you answer: such transfers are refused, so no wrong amount is posted.*
+
 ## 25 Dec — Customers and suppliers in another currency: two choices (#1685)
 
 Both work today as the default says. If you answer yes, it becomes a choice for each business.
