@@ -276,7 +276,7 @@
   "receivePaymentModal.pleaseSelectCustomer": "Selecciona un cliente",
   "receivePaymentModal.pleaseSelectVendor": "Selecciona un proveedor",
   "receivePaymentModal.postingPayment": "Contabilizando el pago...",
-  "receivePaymentModal.receiveCustomerPayment": "Recibir pago de cliente",
+  "receivePaymentModal.receiveCustomerPayment": "Registra un pago",
   "receivePaymentModal.recordPaymentApplyOpenBalances": "Registrar pago y aplicar a saldos abiertos en varios documentos",
   "receivePaymentModal.recordPostPayment": "Registrar y contabilizar pago",
   "receivePaymentModal.referenceCheck": "Referencia / n.º de cheque",

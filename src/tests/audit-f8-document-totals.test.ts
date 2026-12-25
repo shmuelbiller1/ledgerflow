@@ -57,7 +57,7 @@ describe('audit F8: the posting path', { skip: !process.env.LF_TEST_DATABASE_URL
   test('a sent invoice with a $0.01 total and a $100 item is refused; nothing posts', async () => {
     await isolated(async (db, ws) => {
       await assert.rejects(postDocument(db, { uid: 'owner' } as never, invoice(ws, 'sent')), (err: { status?: number; body?: { error?: string } }) =>
-        err.status === 400 && /less than its items allow/.test(String(err.body?.error)));
+        err.status === 400 && /less than its lines allow: /.test(String(err.body?.error)));
       assert.equal(await posted(db, ws), 0);
     });
   });
@@ -67,7 +67,7 @@ describe('audit F8: the posting path', { skip: !process.env.LF_TEST_DATABASE_URL
       const bill = { collection: 'bills' as const, docId: `${ws}_bill`, workspaceId: ws, action: 'create' as const,
         data: { workspaceId: ws, vendorId: 'vendor', date: '2026-11-01', dueDate: '2026-11-30', amountCents: 1, status: 'pending', splits: [{ accountId: `${ws}_sales`, amountCents: 10000 }] } };
       await assert.rejects(postDocument(db, { uid: 'owner' } as never, bill), (err: { status?: number; body?: { error?: string } }) =>
-        err.status === 400 && /less than its items allow/.test(String(err.body?.error)));
+        err.status === 400 && /less than its lines allow: /.test(String(err.body?.error)));
       assert.equal(await posted(db, ws), 0);
     });
   });

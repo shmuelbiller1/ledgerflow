@@ -84,9 +84,38 @@ export async function refuseSecondBillFromFile(db: Firestore, t: FirestoreTransa
     if (subdocument && otherSubdocument && subdocument === otherSubdocument) return true;
     return other.amountCents === bill.amountCents || (plain(other.number) !== '' && plain(other.number) === plain(bill.number));
   });
-  if (same) {
-    throw new BulkRefusal(409, { error: `The file for this bill is already in the books as bill ${text(same.number) || same.id}. Issuing both would count it twice. Delete this draft, or unlink the file if it belongs to a different bill.` });
+  const known = same ?? await sharesAPage(db, t, bill, [...new Set([...files.map(file => file.id), ...(source ? [source] : [])])], other => issued(other) && currency(other) === currency(bill));
+  if (known) {
+    throw new BulkRefusal(409, { error: `The file for this bill is already in the books as bill ${text(known.number) || known.id}. Issuing both would count it twice. Delete this draft, or unlink the file if it belongs to a different bill.` });
   }
+}
+
+/** The other files a connected app sent with a bill (a second page, a delivery note), next to the one it was made from. */
+const morePages = (row: Record<string, unknown>) => {
+  const ids = (row.metadata as Record<string, unknown> | undefined)?.evidenceMoreDocumentIds;
+  return Array.isArray(ids) ? ids.map(text).filter(Boolean) : [];
+};
+
+/**
+ * One bill can have several files, and one page can belong to several bills (a delivery note for two). So a shared page
+ * makes it the same bill only with the same number, or the same amount when one of them has no number.
+ */
+async function sharesAPage(db: Firestore, t: FirestoreTransaction, bill: Record<string, unknown>, files: string[], counts: (other: Record<string, unknown>) => boolean): Promise<Row | undefined> {
+  const { workspaceId } = bill, more = morePages(bill), all = [...new Set([...files, ...more])];
+  if (!all.length) return undefined;
+  const bills = db.collection('bills').where('workspaceId', '==', workspaceId);
+  const found = (await t.get(bills.where('metadata.evidenceMoreDocumentIds', 'array-contains-any', all))).docs;
+  if (more.length) {
+    found.push(...(await t.get(bills.where('metadata.evidenceDocumentId', 'in', more))).docs);
+    for (const id of more) {
+      const page = (await t.get(db.collection('documents').doc(id))).data();
+      if (page?.workspaceId !== workspaceId || page?.linkedCollection !== 'bills' || !text(page?.linkedId)) continue;
+      const linked = await t.get(db.collection('bills').doc(text(page?.linkedId)));
+      if (linked.data()?.workspaceId === workspaceId) found.push(linked as (typeof found)[number]);
+    }
+  }
+  return found.map(row => ({ ...row.data(), id: row.id }) as Row).find(other => other.id !== text(bill.id) && counts(other)
+    && (plain(other.number) && plain(bill.number) ? plain(other.number) === plain(bill.number) : other.amountCents === bill.amountCents));
 }
 
 /**
@@ -104,6 +133,7 @@ export async function refuseEntryFromBilledFile(db: Firestore, t: FirestoreTrans
   const lookAt = async (id: string, row: Record<string, unknown> | undefined) => {
     if (row?.workspaceId === workspaceId && row?.linkedCollection === 'bills' && text(row.linkedId)) found.push((await t.get(bills.doc(text(row.linkedId)))).data());
     found.push(...(await t.get(bills.where('workspaceId', '==', workspaceId).where('metadata.evidenceDocumentId', '==', id))).docs.map(doc => doc.data()));
+    found.push(...(await t.get(bills.where('workspaceId', '==', workspaceId).where('metadata.evidenceMoreDocumentIds', 'array-contains', id))).docs.map(doc => doc.data()));
   };
   await lookAt(fileId, file);
   const identity = currentIdentity(fileId, file);
