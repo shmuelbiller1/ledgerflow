@@ -12085,7 +12085,7 @@
       "kind": "command",
       "operation": "customer.balance",
       "source": "src/server/commands/contactBalances.ts",
-      "fingerprint": "ba0ec132fb22d40db1b49b53f3885189848c8b95acbe8daed2e3d2a93ec8ece0",
+      "fingerprint": "c98dada92b085ba5f56c7e6501669e8617ebfef9d4c344cf210c768403a951cd",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12112,7 +12112,7 @@
       "kind": "command",
       "operation": "vendor.balance",
       "source": "src/server/commands/contactBalances.ts",
-      "fingerprint": "ba0ec132fb22d40db1b49b53f3885189848c8b95acbe8daed2e3d2a93ec8ece0",
+      "fingerprint": "c98dada92b085ba5f56c7e6501669e8617ebfef9d4c344cf210c768403a951cd",
       "policy": "command-workspace",
       "details": {
         "roles": [

@@ -153,6 +153,7 @@ describe('Workstream 2: InvoiceRecordPage & Sales record routing', () => {
     });
 
     let sent = 0;
+    let edited = 0;
     let paid = 0;
     let backed = 0;
     let openedCustomer = '';
@@ -198,7 +199,7 @@ describe('Workstream 2: InvoiceRecordPage & Sales record routing', () => {
       <InvoiceRecordPage
         invoiceId="inv-draft"
         onBack={() => { backed++; }}
-        onEdit={() => {}}
+        onEdit={() => { edited++; }}
         onSendEmail={() => { sent++; }}
         onReceivePayment={() => { paid++; }}
         onPreviewPdf={() => {}}
@@ -207,8 +208,10 @@ describe('Workstream 2: InvoiceRecordPage & Sales record routing', () => {
         onOpenCustomer={() => {}}
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Send invoice' }));
-    assert.equal(sent, 1);
+    // a draft cannot be emailed: its next step is the editor, which makes it final and sends it (P4.3)
+    fireEvent.click(screen.getByRole('button', { name: 'Check and send' }));
+    assert.equal(sent, 0);
+    assert.equal(edited, 1);
     // I-22: a draft's date changes in place, as in the invoice list
     assert.ok(screen.getByTitle('Click to edit date of invoice 1043'));
 

@@ -4,7 +4,8 @@ import { addMonthsYMD } from './calendarDate';
 import { lineLabel } from './canonicalLineDimensions';
 import { formatMoney } from './moneyFormat';
 import { percentOf } from './percentBar';
-import { baseAbsoluteTotal, isCashAccount, isExpenseAccount, isPostable, isRevenueAccount, lineAmount, transactionDate } from './txFilters';
+import { holdsMoney } from './accountUtils';
+import { baseAbsoluteTotal, isExpenseAccount, isPostable, isRevenueAccount, lineAmount, transactionDate } from './txFilters';
 
 interface BooksInput {
   transactions: readonly Transaction[];
@@ -60,7 +61,7 @@ export function booksFindings({ transactions, accounts, projects = [], currency,
   if (loss > 0) {
     const day = (d: string) => Date.parse(d) / 86_400_000;
     const months = Math.max(1, (day(today) - day(firstDay > yearAgo ? firstDay : yearAgo)) / 30.4375);
-    const cash = accounts.filter(isCashAccount).reduce((sum, a) => sum + (a.balanceCents || 0), 0);
+    const cash = accounts.filter(holdsMoney).reduce((sum, a) => sum + (a.balanceCents || 0), 0);
     const left = cash / (loss / months);
     findings.push(cash > 0 && left < 12
       ? say('booksFindings.cashLasts', { months: left.toFixed(1), cash: money(cash), loss: money(loss / months) })

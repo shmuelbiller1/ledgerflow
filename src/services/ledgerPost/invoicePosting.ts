@@ -110,7 +110,12 @@ export async function postInvoiceLedger(
   // BM-04: minor units of the document's currency → minor units of the books' (¥ has none, KWD three)
   const rate = documentMinorRate(invoiceData, workspaceId, context);
   const amount = roundConverted(rawAmount * rate);
-  if (amount <= 0) { if (entityMutation) { await postTxsServerApi([], workspaceId, entityMutation, context); } return {}; }
+  if (amount <= 0) {
+    // corrected down to nothing: what stood in the books for it is taken back, as for a void
+    if (invoiceData.revenueSchedule?.id) throw new Error('This invoice is spread over months: undo the spread first (Sales → Undo spread)');
+    if (txsToPost.length > 0 || entityMutation) await postTxsServerApi(txsToPost, workspaceId, entityMutation, context);
+    return {};
+  }
 
   const invoiceNum = invoiceData.number || invoiceId;
   const customer = invoiceData.customerName || 'Customer';

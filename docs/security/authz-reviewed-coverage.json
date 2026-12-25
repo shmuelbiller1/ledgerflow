@@ -11203,7 +11203,7 @@
     },
     {
       "id": "command:src/server/commands/contactBalances.ts:customer.balance#1",
-      "fingerprint": "ba0ec132fb22d40db1b49b53f3885189848c8b95acbe8daed2e3d2a93ec8ece0",
+      "fingerprint": "c98dada92b085ba5f56c7e6501669e8617ebfef9d4c344cf210c768403a951cd",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11234,7 +11234,7 @@
     },
     {
       "id": "command:src/server/commands/contactBalances.ts:vendor.balance#1",
-      "fingerprint": "ba0ec132fb22d40db1b49b53f3885189848c8b95acbe8daed2e3d2a93ec8ece0",
+      "fingerprint": "c98dada92b085ba5f56c7e6501669e8617ebfef9d4c344cf210c768403a951cd",
       "policy": "command-workspace",
       "details": {
         "roles": [

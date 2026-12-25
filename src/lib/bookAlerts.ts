@@ -9,7 +9,7 @@
  */
 import type { ChartAccount, Transaction } from '../types';
 import { balancesAsOf } from './closingSnapshot';
-import { isCashAccount } from './txFilters';
+import { holdsMoney } from './accountUtils';
 import { monthEnd } from './periodLock';
 import { budgetMonthAmount, computeBudgetActual, type SavedBudget } from './budgetActual';
 import { byCodeUnit } from './codeUnitOrder';
@@ -68,7 +68,7 @@ export function closeReminderMonth(
 
 /** Cash today: the bank and cash accounts in the home currency, by the ledger. */
 export function cashPosition(accounts: ChartAccount[], transactions: Transaction[], today: string, currency: string): number {
-  const cash = accounts.filter(a => isCashAccount(a) && !a.isArchived && (!a.currency || a.currency === currency));
+  const cash = accounts.filter(a => holdsMoney(a) && !a.isArchived && (!a.currency || a.currency === currency));
   const { balances } = balancesAsOf(cash, transactions, today, { homeCurrency: currency });
   return cash.reduce((sum, a) => sum + (balances[a.id] || 0), 0);
 }
