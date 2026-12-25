@@ -21,6 +21,8 @@ export interface OverlayCase {
   axeSelector?: string;
   /** Opens the overlay in English; called again at a new width only if a viewport change closed it. */
   open: (page: Page, width: number) => Promise<void>;
+  /** Widths this case covers; defaults to P41_WIDTHS. */
+  widths?: readonly number[];
   /** True when the case needs the small sample (owner-enabled shell actions). */
   useSmallSample?: boolean;
   /** Extra assertion for loading or disabled states, run in every matrix cell. */
@@ -90,7 +92,7 @@ export async function runOverlayCase(page: Page, testInfo: TestInfo, overlay: Ov
   const axeSelector = overlay.axeSelector ?? overlay.selector;
   await runMatrix(page, testInfo, overlay.id, {
     surface,
-    widths: P41_WIDTHS,
+    widths: overlay.widths ?? P41_WIDTHS,
     prepareCell: async (cellPage, width, theme, language) => {
       if (!(await surface.isVisible().catch(() => false))) {
         await setThemeAndLanguage(cellPage, 'light', 'en');
