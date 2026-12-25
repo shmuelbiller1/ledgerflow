@@ -19,6 +19,7 @@
  * It changes nothing about the tests: no timeout is raised, nothing is skipped or retried. A shard
  * that finishes before the deadline never sees it (the job ends and the background process with it).
  */
+import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync, readlinkSync, existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 
@@ -148,7 +149,7 @@ async function main() {
     const busy = threads[0].ticks > 0;
     console.log(silentAnnotation(pid, command, busy));
     for (const thread of threads) console.log(`    thread ${thread.name}: ${thread.state}, ${thread.ticks} ticks in a second, waits in ${thread.waitsIn}`);
-    if (busy) for (const frame of await pausedStack(pid, command)) console.log(`    ${frame}`);
+    for (const frame of busy ? await pausedStack(pid, command) : nativeStack(pid)) console.log(`    ${frame}`);
   }
 }
 
@@ -226,6 +227,20 @@ async function pausedStack(pid, command) {
   } catch (error) {
     return [`no stack: ${error instanceof Error ? error.message : String(error)}`];
   }
+}
+
+/**
+ * What each thread of a silent, waiting process waits for, inside Node itself: only this names which of Node's helper
+ * threads the closing process waits for. GitHub's machines have gdb; reading another process needs `sudo` there.
+ */
+export function nativeStack(pid) {
+  const gdb = ['gdb', '-p', String(pid), '-batch', '-ex', 'set pagination off', '-ex', 'thread apply all bt 25'];
+  for (const command of [['sudo', '-n', ...gdb], gdb]) {
+    const { stdout } = spawnSync(command[0], command.slice(1), { encoding: 'utf8', timeout: 20_000 });
+    const frames = String(stdout ?? '').split('\n').filter(line => /^(Thread |#\d)/.test(line)).map(line => line.slice(0, 200));
+    if (frames.length) return frames;
+  }
+  return ['no native stack: gdb is missing or may not read this process'];
 }
 
 function commandOf(pid) {
