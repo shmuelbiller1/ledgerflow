@@ -55,13 +55,12 @@ export async function sendSupportNotification(params: SupportNotificationParams)
   const fromEmail = process.env.EMAIL_FROM || BRAND.supportEmail;
   const language = params.language ?? BASE_LANGUAGE;
   const t: typeof emailsWords.t = (id, values) => emailsWords.t(id, values, language);
-  const safeTicketSubject = escapeHtml(params.ticketSubject);
   const safeMessageBody = escapeHtml(params.messageBody).replace(/\n/g, '<br/>');
   const rtl = isRtl(language);
 
   const htmlContent = emailFrame({
     language,
-    bodyHtml: emailHeading(escapeHtml(t('supportReply.subject', { subject: safeTicketSubject })), rtl)
+    bodyHtml: emailHeading(escapeHtml(t('supportReply.subject', { subject: params.ticketSubject })), rtl)
       + emailParagraph(escapeHtml(t('supportReply.replied')), rtl)
       + `<div style="background-color: #f8fafc; border-${rtl ? 'right' : 'left'}: 4px solid #2563eb; padding: 16px; margin: 20px 0; font-style: italic;">${safeMessageBody}</div>`
       + emailParagraph(escapeHtml(t('supportReply.logIn')), rtl),
@@ -79,10 +78,10 @@ export async function sendSupportNotification(params: SupportNotificationParams)
 export async function deliverInvoiceEmail(params: SendInvoiceEmailParams): Promise<EmailDeliveryResult> {
   const fromEmail = process.env.EMAIL_FROM || `invoices@${BRAND.domain}`;
   
-  const safeInvoiceNumber = params.invoiceNumber ? escapeHtml(params.invoiceNumber) : '';
-  const safeCustomerName = params.customerName ? escapeHtml(params.customerName) : '';
+  const invoiceNumber = params.invoiceNumber ?? '';
+  const customerName = params.customerName ?? '';
   const safeCustomBody = params.customBody ? escapeHtml(params.customBody) : '';
-  const safeTotalFormatted = params.totalFormatted ? escapeHtml(params.totalFormatted) : '';
+  const totalFormatted = params.totalFormatted ?? '';
   const safeInvoiceUrl = encodeURI(params.invoiceUrl);
   const language = params.language && params.language !== 'en' ? params.language : BASE_LANGUAGE;
   const rtl = isRtl(language);
@@ -90,10 +89,10 @@ export async function deliverInvoiceEmail(params: SendInvoiceEmailParams): Promi
 
   const htmlContent = emailFrame({
     language,
-    bodyHtml: emailHeading(escapeHtml(t('emailService.invoiceTitle', { number: safeInvoiceNumber })), rtl)
-      + (safeCustomerName ? emailParagraph(escapeHtml(t('emailService.dear', { customer: safeCustomerName })), rtl) : '')
+    bodyHtml: emailHeading(escapeHtml(t('emailService.invoiceTitle', { number: invoiceNumber })), rtl)
+      + (customerName ? emailParagraph(escapeHtml(t('emailService.dear', { customer: customerName })), rtl) : '')
       + emailParagraph(safeCustomBody || escapeHtml(t('emailService.invoiceReady')), rtl)
-      + (safeTotalFormatted ? `<p style="font-size:18px;margin:20px 0;${rtl ? 'text-align:right;' : ''}"><strong>${escapeHtml(t('emailService.amountDue', { amount: safeTotalFormatted }))}</strong></p>` : '')
+      + (totalFormatted ? `<p style="font-size:18px;margin:20px 0;${rtl ? 'text-align:right;' : ''}"><strong>${escapeHtml(t('emailService.amountDue', { amount: totalFormatted }))}</strong></p>` : '')
       + emailButton(params.invoiceUrl, escapeHtml(t('emailService.viewPayInvoice')), rtl)
       + `<p style="font-size:12px;color:#64748b;word-break:break-all;${rtl ? 'text-align:right;' : ''}">${escapeHtml(t('emailService.keepLink'))}<br /><a href="${escapeHtml(safeInvoiceUrl)}" style="color:#2563eb">${escapeHtml(safeInvoiceUrl)}</a></p>`,
   });

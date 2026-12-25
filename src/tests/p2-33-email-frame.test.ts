@@ -83,6 +83,32 @@ test('support reply, invoice and error digest emails use the shared frame in Eng
   }
 });
 
+test('names with an apostrophe or ampersand are escaped once in invoice and support emails', async () => {
+  const sent: string[] = [];
+  setMailTransportForTests(async message => { sent.push(message.html || ''); return { delivered: true, provider: 'test' }; });
+  try {
+    for (const language of ['en', 'he'] as const) {
+      await deliverInvoiceEmail({
+        toEmail: 'customer@example.test', subject: 'Invoice', invoiceNumber: 'A&B-1',
+        customerName: "O'Brien & Co", totalFormatted: '$12.00', invoiceUrl: 'https://example.test/pay/1', language,
+      });
+      await sendSupportNotification({
+        toEmail: 'person@example.test', subject: 'Re', ticketSubject: "Can't open & pay",
+        messageBody: 'We fixed it', language,
+      });
+    }
+    for (const html of sent) {
+      assert.ok(!html.includes('&amp;#039;'), 'apostrophe is escaped twice');
+      assert.ok(!html.includes('&amp;amp;'), 'ampersand is escaped twice');
+    }
+    assert.ok(sent[0].includes('A&amp;B-1'));
+    assert.ok(sent[0].includes('O&#039;Brien &amp; Co'));
+    assert.ok(sent[1].includes('Can&#039;t open &amp; pay'));
+  } finally {
+    setMailTransportForTests(null);
+  }
+});
+
 test('onboarding emails use the shared frame in English and Hebrew', async () => {
   for (const language of ['en', 'he'] as const) {
     const data: Record<string, unknown> = { name: 'Acme Books', uid: 'owner' };
