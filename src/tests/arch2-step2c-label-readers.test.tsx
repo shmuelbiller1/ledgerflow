@@ -21,6 +21,7 @@ import { LedgerEngine } from '../kernel/ledger/LedgerEngine';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import type { DimensionNode, FilterCriteria, Transaction, TransactionLine } from '../types';
 import { makeChartAccount, makeTransaction } from './fixtures';
+import { setComponentWorkspace } from './helpers/componentFixtures';
 
 const nodes: DimensionNode[] = [
   { id: 'C1', dimensionId: 'class', description: 'Retail', status: 'active' } as DimensionNode,
@@ -118,7 +119,7 @@ describe('ARCH-2 step 2c: lines read by the name in their map', () => {
 });
 
 describe('ARCH-2 step 2c: the transaction row', () => {
-  beforeEach(() => useLedgerStore.setState({ accounts, transactions: [posted, old], dimensionNodes: nodes, lockDate: null, lockException: null }));
+  beforeEach(() => { setComponentWorkspace('owner'); useLedgerStore.setState({ accounts, transactions: [posted, old], dimensionNodes: nodes, lockDate: null, lockException: null }); });
   afterEach(() => cleanup());
   const row = (tx: Transaction, onUpdate: (id: string, u: Partial<Transaction>) => void = () => {}) => render(
     <TransactionRow tx={{ ...tx, balanceCents: 0 }} isSelected={false} isSetA={false} isSetB={false} isFocused={false} isEven focusedField={null}

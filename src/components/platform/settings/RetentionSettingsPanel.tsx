@@ -36,9 +36,8 @@ export default function RetentionSettingsPanel() {
 
   const save = async () => {
     if (!user) return;
-    if (form.legalHold !== saved.legalHold && !window.confirm(form.legalHold
-      ? t('retentionSettingsPanel.putWorkspaceLegalHoldNothing')
-      : t('retentionSettingsPanel.liftLegalHoldLogsPast'))) return;
+    // Putting a hold on protects data and nothing is destroyed; ask only before lifting it.
+    if (saved.legalHold && !form.legalHold && !window.confirm(t('retentionSettingsPanel.liftLegalHoldLogsPast'))) return;
     setBusy(true);
     try {
       const body = await runCommand<{ details?: string; message?: string; retention?: PermissionRetention }>({
