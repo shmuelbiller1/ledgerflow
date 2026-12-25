@@ -19,8 +19,27 @@ import { areaText, chosenLanguage, definedAreas, onAreaDefined, putAreaText, tex
  */
 
 type Column = TextTable & { default?: TextTable };
+
+/** Vite's list of Spanish files: one lazy chunk per file, empty while Spanish has no file yet. */
+function spanishFiles(): Record<string, () => Promise<Column>> {
+  try {
+    return import.meta.glob<Column>('./es/*.json');
+  } catch {
+    // Node tests (tsx) do not transform import.meta.glob; the loader reads the file directly below.
+    return {};
+  }
+}
+const ES_FILES = spanishFiles();
+
 const COLUMNS: Record<Exclude<Language, typeof BASE_LANGUAGE>, (area: string) => Promise<Column>> = {
   he: area => import(`./he/${area}.json`) as Promise<Column>,
+  es: area => {
+    const found = ES_FILES[`./es/${area}.json`];
+    if (found) return found();
+    if (typeof process === 'undefined') return Promise.reject(new Error(`No es/${area}.json yet`));
+    const specifier = ['./es/', `${area}.json`].join('');
+    return import(/* @vite-ignore */ specifier) as Promise<Column>;
+  },
 };
 
 const pending = new Map<string, Promise<void>>();
@@ -57,8 +76,8 @@ export async function loadAreaText(language: Language, area: string): Promise<vo
       const module = await COLUMNS[language](area);
       putAreaText(language, area, module.default ?? module);
     } catch {
-      // An area this language has no file for yet keeps showing English; the format test lists the
-      // areas and languages that exist, so a missing file is caught there rather than in a screen.
+      // An area this language has no file for yet keeps showing English; the format test requires
+      // every file only for a language offered in the menu.
     } finally {
       pending.delete(key);
       // also after a file that failed: the ones before it may be waiting for the last

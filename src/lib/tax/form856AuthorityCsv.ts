@@ -21,6 +21,7 @@
 import { form856Year, isForm856Payment, type Form856Payment } from './form856';
 import type { TaxProfiles } from './profile';
 import { chosenLanguage } from '../../locales/table';
+import { localized } from '../../locales/config';
 import { taxWords } from '../../locales/areas/tax-words';
 
 /** One column of the authority's record-60 layout, in the authority's own order. */
@@ -128,7 +129,7 @@ interface Ctx {
 }
 
 /** The field as the person reads it: the Tax Authority's own Hebrew name, or the English one. */
-const fieldNameOf = (field: Form856AuthorityField): string => (chosenLanguage() === 'he' ? field.he : field.en);
+const fieldNameOf = (field: Form856AuthorityField): string => localized({ en: field.en, he: field.he }, chosenLanguage());
 
 /**
  * A numeric cell under the authority's rules: whole agorot/codes, no decimal point, zero-padded

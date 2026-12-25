@@ -5,6 +5,7 @@ import { crc32, deflateRawSync } from 'node:zlib';
 import { currencyDigits, minorToMajor } from '../../../lib/currencyMinorUnits';
 import { describeProvenance } from '../../../lib/reportProvenance';
 import type { ReportColumnSpec, ReportOutput } from './types';
+import { isRtl, localized, type Language } from '../../../locales/config';
 
 const XML_HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
 const NS = 'http://schemas.openxmlformats.org';
@@ -169,13 +170,13 @@ function stylesXml(ccy: string): string {
   return `${XML_HEAD}<styleSheet xmlns="${NS}/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="${fmt}"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top style="thin"/><bottom style="double"/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="9">${cellXfs}</cellXfs></styleSheet>`;
 }
 
-export function formatRegisteredReportXlsx(output: ReportOutput, locale: 'en' | 'he' = 'en'): Buffer {
-  const rtl = locale === 'he';
+export function formatRegisteredReportXlsx(output: ReportOutput, locale: Language = 'en'): Buffer {
+  const rtl = isRtl(locale);
   const ccy = output.scope.baseCurrency;
-  const title = rtl && output.titleHe ? output.titleHe : output.title;
+  const title = output.titleHe ? localized({ en: output.title, he: output.titleHe }, locale) : output.title;
 
   const rows: CellSpec[][] = [
-    output.columns.map(col => ['s', rtl && col.headerHe ? col.headerHe : col.header, 1]),
+    output.columns.map(col => ['s', col.headerHe ? localized({ en: col.header, he: col.headerHe }, locale) : col.header, 1]),
   ];
   for (const row of output.rows) {
     const bold = row.emphasis === 'total' || row.emphasis === 'subtotal';
@@ -190,7 +191,7 @@ export function formatRegisteredReportXlsx(output: ReportOutput, locale: 'en' | 
       output.columns.map((col, idx) => {
         const v = output.totals?.[col.id];
         if (idx === 0 && (v === undefined || v === null || v === '')) {
-          return ['s', rtl ? 'סה״כ' : 'Total', 5];
+          return ['s', localized({ en: 'Total', he: 'סה״כ' }, locale), 5];
         }
         return mapCell(v, col, ccy, true, 0);
       }),
@@ -238,7 +239,7 @@ export function formatRegisteredReportXlsx(output: ReportOutput, locale: 'en' | 
     ],
     [
       'xl/workbook.xml',
-      `${XML_HEAD}<workbook xmlns="${NS}/spreadsheetml/2006/main" xmlns:r="${relNs}"><sheets><sheet name="${xmlEsc(rtl ? 'דוח' : 'Report')}" sheetId="1" r:id="rId1"/><sheet name="${xmlEsc(rtl ? 'תקציר' : 'Summary')}" sheetId="2" r:id="rId2"/></sheets></workbook>`,
+      `${XML_HEAD}<workbook xmlns="${NS}/spreadsheetml/2006/main" xmlns:r="${relNs}"><sheets><sheet name="${xmlEsc(localized({ en: 'Report', he: 'דוח' }, locale))}" sheetId="1" r:id="rId1"/><sheet name="${xmlEsc(localized({ en: 'Summary', he: 'תקציר' }, locale))}" sheetId="2" r:id="rId2"/></sheets></workbook>`,
     ],
     [
       'xl/_rels/workbook.xml.rels',

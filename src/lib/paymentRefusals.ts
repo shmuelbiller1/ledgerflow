@@ -1,6 +1,7 @@
 import { refusalsRows } from '../locales/both/refusals';
 import { serverWords } from '../locales/serverAnswer';
 import { describeError, errorMessage, type DescribedError } from './errorRemedies';
+import { localized } from '../locales/config';
 import type { UiLanguage } from './i18n/uiLanguage';
 
 // These messages come from createPaymentInTransaction via payment.receive and the payment route.
@@ -56,5 +57,5 @@ export function describePaymentRefusal(error: unknown, language: UiLanguage): De
   const message = serverWords(errorMessage(error));
   // Specific refusals win even if the message contains an internal identifier such as 'offline'.
   const result = PAYMENT_REFUSALS.find(({ match }) => match.test(message));
-  return result ? { ...result[language] } : describeError(error, 'create', language);
+  return result ? { ...localized(result, language) } : describeError(error, 'create', language);
 }

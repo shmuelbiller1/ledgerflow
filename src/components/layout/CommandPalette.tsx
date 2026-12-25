@@ -182,7 +182,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
     const base = SYSTEM_COMMANDS.map(cmd => ({
       id: cmd.id,
       type: 'command',
-      label: cmd.label[language] || cmd.label['en'],
+      label: (cmd.label as Record<string, string>)[language] || cmd.label['en'],
       category: cmd.category,
       actionId: cmd.actionId,
       payload: cmd.payload,
@@ -192,7 +192,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
     const lenses = ANALYTICAL_LENSES_REGISTRY.map((lens) => ({
       id: `lens-${lens.id}`,
       type: 'command',
-      label: words('commandPalette.open', { label: (lens.label && lens.label[language]) || (lens.label && lens.label['en']) || (lens as typeof lens & { name?: string }).name || lens.id }),
+      label: words('commandPalette.open', { label: (lens.label && (lens.label as Record<string, string>)[language]) || (lens.label && lens.label['en']) || (lens as typeof lens & { name?: string }).name || lens.id }),
       category: words('commandPalette.calculatorsAnalytics'),
       actionId: 'switch-tab',
       payload: { tab: 'intelligence', channel: lens.id },

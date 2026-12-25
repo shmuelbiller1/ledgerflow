@@ -1,5 +1,8 @@
 import { useUIStore } from '../../stores/useUIStore';
+import { directionOf } from './uiLanguage';
 import type { UiLanguage } from './uiLanguage';
+
+export { directionOf };
 
 /**
  * The language prop the app passes to screens that are shown before sign-in (it is the same
@@ -20,6 +23,3 @@ export function useUiLanguage(): UiLanguage {
 }
 
 /** Writing direction for a screen that sets it on its own container as well as on the document. */
-export function directionOf(language: UiLanguage): 'rtl' | 'ltr' {
-  return language === 'he' ? 'rtl' : 'ltr';
-}

@@ -10,6 +10,7 @@ import { taxBothRows } from '../../locales/both/tax-both';
 import { isVerified, type Fact, type FactSources } from '../rules/facts';
 import { profileFacts } from '../rules/fromTaxProfiles';
 import type { TaxProfiles } from './profile';
+import { localized, type Language } from '../../locales/config';
 
 export type TaxCapabilityLevel = 'calculation' | 'reviewed' | 'filing-ready';
 
@@ -82,9 +83,9 @@ export function taxCapabilityCopy(screenId: string): TaxCapabilityCopy {
   return TAX_CAPABILITY_COPY[taxCapabilityFor(screenId)];
 }
 
-export function taxCapabilityCsvValue(screenId: string, language: 'en' | 'he' = 'en'): string {
+export function taxCapabilityCsvValue(screenId: string, language: Language = 'en'): string {
   const copy = taxCapabilityCopy(screenId);
-  return language === 'he' ? copy.badgeHe : copy.badgeEn;
+  return localized({ en: copy.badgeEn, he: copy.badgeHe }, language);
 }
 
 /**
@@ -98,9 +99,9 @@ export const TAX_CAPABILITY_PDF_TABLE: Readonly<Record<'payslip', TaxCapabilityL
 };
 
 /** C-55: the capability line a server PDF prints in its footer ("Calculation only — check these figures …"). */
-export function taxCapabilityPdfLine(pdfId: keyof typeof TAX_CAPABILITY_PDF_TABLE, language: 'en' | 'he' = 'en'): string {
+export function taxCapabilityPdfLine(pdfId: keyof typeof TAX_CAPABILITY_PDF_TABLE, language: Language = 'en'): string {
   const copy = TAX_CAPABILITY_COPY[TAX_CAPABILITY_PDF_TABLE[pdfId] ?? 'calculation'];
-  return language === 'he' ? copy.summaryHe : copy.summaryEn;
+  return localized({ en: copy.summaryEn, he: copy.summaryHe }, language);
 }
 
 export interface DeclaredFactsSummary {

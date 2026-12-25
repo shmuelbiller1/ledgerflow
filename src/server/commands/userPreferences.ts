@@ -3,6 +3,7 @@ import { signInRequired } from './sharedRefusals';
 import { trimmedText, trimmedNonempty, nonempty, z } from '../../lib/validation';
 import type { CommandDefinition } from './types';
 import type { SetupEmailChoice } from '../../lib/onboardingEmails';
+import { LANGUAGES } from '../../locales/config';
 
 /**
  * The settings a person keeps on their own profile: which notices they want, and how each report is laid out.
@@ -72,7 +73,7 @@ export const userPreferencesInput = z.object({
   setupEmails: z.object({
     workspaceId: text(200).min(1),
     on: z.boolean(),
-    language: z.enum(['en', 'he']),
+    language: z.enum(LANGUAGES),
   }).strict().optional(),
 }).strict();
 type UserPreferencesInput = z.output<typeof userPreferencesInput>;
@@ -173,7 +174,7 @@ export const userPreferencesCommand: CommandDefinition<typeof userPreferencesInp
         ? `first-month progress in this book: mark ${done.join(', ')} complete`
         : `first-month progress in this book: unmark ${Object.keys(input.firstMonthProgress.steps).join(', ')}`);
     }
-    if (input.setupEmails) lines.push(input.setupEmails.on ? `setup emails for this book: on, in ${input.setupEmails.language === 'he' ? 'Hebrew' : 'English'}` : 'setup emails for this book: off');
+    if (input.setupEmails) lines.push(input.setupEmails.on ? `setup emails for this book: on, in ${input.setupEmails.language}` : 'setup emails for this book: off');
     const snapshot = await ctx.db.collection('users').doc(ctx.actor).get();
     return {
       title: 'Change your own profile settings',

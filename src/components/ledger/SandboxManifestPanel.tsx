@@ -1,3 +1,4 @@
+import { localeOf } from '../../locales/config';
 import React from 'react';
 import type { ReviewManifestView } from '../../lib/reviewManifestContract';
 import { useUiLanguage } from '../../lib/i18n/useUiLanguage';
@@ -20,7 +21,7 @@ export default function SandboxManifestPanel({
 }) {
   const t = useAssistantText();
   const language = useUiLanguage();
-  const when = (iso: string) => new Date(iso).toLocaleString(language === 'he' ? 'he-IL' : undefined);
+  const when = (iso: string) => new Date(iso).toLocaleString(localeOf(language));
   return (
     <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3" aria-label={t('Frozen approval')}>
       <div className="flex flex-wrap items-center justify-between gap-2">

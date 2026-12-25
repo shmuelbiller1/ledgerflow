@@ -5,6 +5,7 @@ import assistantHebrew from '../../locales/he/assistant.json';
 import { registerAreaText } from '../../locales/table';
 import { ServerCommandError } from '../../lib/runCommand';
 import type { UiLanguage } from '../../lib/i18n/uiLanguage';
+import { BASE_LANGUAGE, isRtl } from '../../locales/config';
 import { formatDate } from '../../lib/utils';
 import { serverAnswer } from '../../locales/serverAnswer';
 
@@ -26,7 +27,7 @@ export const assistantTextIn = (language: UiLanguage): AssistantText =>
 /** A date in the reader's chosen format; in Hebrew, a format that spells an English month is shown as day/month/year. */
 export function assistantDate(iso: string, language: UiLanguage): string {
   const shown = formatDate(iso);
-  return language === 'he' && /[A-Za-z]/.test(shown) ? formatDate(iso, 'DD/MM/YYYY') : shown;
+  return isRtl(language) && /[A-Za-z]/.test(shown) ? formatDate(iso, 'DD/MM/YYYY') : shown;
 }
 
 /** The text in the reader's language. */
@@ -74,17 +75,17 @@ export function assistantErrorText(err: unknown, t: AssistantText, language: UiL
         : undefined;
     if (scope === 'sandbox') {
       const fallbackSandbox = 'The turn may have drafted changes. Review the draft before starting another turn.';
-      if (language === 'he') return t(fallbackSandbox);
+      if (language !== BASE_LANGUAGE) return t(fallbackSandbox);
       return serverAnswer(body?.message) || t(fallbackSandbox);
     }
     if (scope === 'live') {
       const fallbackLive = 'The answer could not be confirmed. Start a new turn to get a fresh answer.';
-      if (language === 'he') return t(fallbackLive);
+      if (language !== BASE_LANGUAGE) return t(fallbackLive);
       return serverAnswer(body?.message) || t(fallbackLive);
     }
   }
   const known = typeof code === 'string' ? REFUSALS[code] : undefined;
-  if (known && (language === 'he' || OWN_WORDS_IN_ENGLISH.has(String(code)))) return t(known);
+  if (known && (language !== BASE_LANGUAGE || OWN_WORDS_IN_ENGLISH.has(String(code)))) return t(known);
   if (err instanceof ServerCommandError) {
     return serverAnswer(body?.message) || serverAnswer(body?.error) || err.message || t(fallback);
   }
