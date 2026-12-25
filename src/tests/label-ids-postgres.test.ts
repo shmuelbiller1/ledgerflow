@@ -107,7 +107,7 @@ describe('a label written with capitals', { skip: !process.env.LF_TEST_DATABASE_
     const { exportWorkspaceBackup } = await import('../server/services/workspaceRestoreService');
     const old = app.db.collection('chartAccounts').doc(cost);
     await old.update({ dimensions: { Branch: 'north' } });
-    const backup = JSON.parse(JSON.stringify(await exportWorkspaceBackup(app.db, c.id)));
+    const backup = JSON.parse(JSON.stringify(await exportWorkspaceBackup(app.db, c.id, 'owner')));
     assert.match(JSON.stringify(backup), /"Branch":"north"/);
     await c.run('workspace.restorebackup', { backup });
     assert.deepEqual((await old.get()).data()?.dimensions, { Branch: 'north' });

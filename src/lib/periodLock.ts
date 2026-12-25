@@ -115,7 +115,7 @@ function worldsSaid(record: unknown, axis: string): string[] {
 const inOrder = (values: Iterable<string>) => [...new Set(values)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 
 /** The world values an entry names on its header, lines, items or splits, as written (empty when untagged or no world axis). */
-export function worldValuesOfEntry(entry: { dimensions?: unknown; lines?: unknown; items?: unknown; splits?: unknown } | null | undefined, ws: Pick<PeriodLockSettings, 'dimensions'> | null | undefined): string[] {
+export function worldValuesOfEntry(entry: { dimensions?: unknown; tags?: unknown; lines?: unknown; items?: unknown; splits?: unknown } | null | undefined, ws: Pick<PeriodLockSettings, 'dimensions'> | null | undefined): string[] {
   // (line dimensions are the source of truth; the header map is included for header-only drafts)
   const axis = worldAxisIdOf(ws);
   if (!entry || !axis) return [];
