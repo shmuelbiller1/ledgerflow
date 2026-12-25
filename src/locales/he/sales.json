@@ -150,6 +150,7 @@
   "invoiceModalOptionsAndFooter.other": "אחר",
   "invoiceModalOptionsAndFooter.overdue": "באיחור",
   "invoiceModalOptionsAndFooter.paidAdvanceBookedCustomerDeposits": "שולם מראש (נרשם במקדמות מלקוחות). המס נשאר על הסכום המלא; המקדמה מקטינה את הסכום לתשלום.",
+  "invoiceModalOptionsAndFooter.paymentWaiting": "{amount} מהתשלומים של הלקוח הזה עדיין ממתינים לשימוש. כדי להשתמש בהם, יש להשאיר את השדה הזה על 0 ולשייך אותם מדף הלקוח אחרי הפקת החשבונית. יש למלא את השדה רק עבור כסף אחר: אותו כסף בשני המקומות נספר פעמיים.",
   "invoiceModalOptionsAndFooter.paidInto": "הופקד אל",
   "invoiceModalOptionsAndFooter.paidRecordedPayment": "שולם (תשלום נרשם)",
   "invoiceModalOptionsAndFooter.paymentMethod": "אמצעי תשלום",

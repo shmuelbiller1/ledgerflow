@@ -150,6 +150,7 @@
   "invoiceModalOptionsAndFooter.other": "Other",
   "invoiceModalOptionsAndFooter.overdue": "Overdue",
   "invoiceModalOptionsAndFooter.paidAdvanceBookedCustomerDeposits": "Paid in advance (booked to Customer Deposits). Tax stays on the full total; the deposit lowers the amount due.",
+  "invoiceModalOptionsAndFooter.paymentWaiting": "{amount} of this customer’s payments is still waiting to be used. To use it, leave this box at 0 and apply it from the customer’s page once the invoice is issued. Fill the box only for other money: the same money in both places is counted twice.",
   "invoiceModalOptionsAndFooter.paidInto": "Paid into",
   "invoiceModalOptionsAndFooter.paidRecordedPayment": "Paid (recorded payment)",
   "invoiceModalOptionsAndFooter.paymentMethod": "Payment method",
