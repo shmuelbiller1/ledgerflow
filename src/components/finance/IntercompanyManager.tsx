@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { amountStep, UNNAMED_BOOKS_CURRENCY } from '../../lib/currencyMinorUnits';
 import { typedMinorUnits } from '../../lib/typedMinorUnits';
@@ -34,6 +35,8 @@ export default function IntercompanyManager() {
   useAuthStore(s => s.user);
   const workspaces = useAuthStore(s => s.workspaces || []);
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
+  const role = useCurrentRole();
+  const canWrite = role !== 'viewer';
   const older = useOlderEntries(BETWEEN_COMPANIES);
   const transactions = older.entries;
   useLedgerStore(s => s.accounts || []);
@@ -145,26 +148,28 @@ export default function IntercompanyManager() {
           <p className="text-[var(--muted)] font-medium mt-2 italic">{words('intercompanyManager.manageCrossEntityTransfersReciprocal')}</p>
         </div>
 
-        <button 
-          onClick={() => {
-            const today = getLocalDateISO();
-            setBaseDate(today);
-            setFormData({
-              targetWorkspaceId: '',
-              amountText: '',
-              description: '',
-              date: today,
-              sourceAccountId: '',
-              targetAccountId: '',
-              targetAmountText: '',
-            });
-            setIsAdding(true);
-          }}
-          className="h-12 px-8 bg-[var(--brass)] text-[var(--on-brass)] rounded-2xl font-bold text-sm flex items-center gap-2 hover:bg-[var(--brass-hover)] transition-all shadow-xl"
-        >
-          <Plus aria-hidden="true" size={18} />
-          {words('intercompanyManager.initiateTransfer')}
-        </button>
+        {canWrite && (
+          <button 
+            onClick={() => {
+              const today = getLocalDateISO();
+              setBaseDate(today);
+              setFormData({
+                targetWorkspaceId: '',
+                amountText: '',
+                description: '',
+                date: today,
+                sourceAccountId: '',
+                targetAccountId: '',
+                targetAmountText: '',
+              });
+              setIsAdding(true);
+            }}
+            className="h-12 px-8 bg-[var(--brass)] text-[var(--on-brass)] rounded-2xl font-bold text-sm flex items-center gap-2 hover:bg-[var(--brass-hover)] transition-all shadow-xl"
+          >
+            <Plus aria-hidden="true" size={18} />
+            {words('intercompanyManager.initiateTransfer')}
+          </button>
+        )}
       </div>
 
       {/* Stats / Status */}
@@ -255,7 +260,7 @@ export default function IntercompanyManager() {
 
       {/* Initiation Modal */}
       <AnimatePresence>
-        {isAdding && (
+        {canWrite && isAdding && (
           <div {...overlayDialogProps} className="fixed inset-0 z-[600] flex items-center justify-center p-4">
             <motion.div 
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}

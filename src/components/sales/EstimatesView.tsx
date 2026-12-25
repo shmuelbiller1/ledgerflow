@@ -244,7 +244,7 @@ function EstimatesView() {
   // converted → same invoice back) is the authority; this is the visible half.
   const [convertingId, setConvertingId] = useState<string | null>(null);
   const handleConvertToInvoice = async (est: EstimateRow) => {
-    if (!currentWorkspaceId || !user || est.status === 'converted' || convertingId) return;
+    if (!canWrite || !currentWorkspaceId || !user || est.status === 'converted' || convertingId) return;
     setConvertingId(est.id);
 
     try {
@@ -571,7 +571,7 @@ columns={[
                           </button>
                         </>
                       )}
-                      {deliveriesShip && isOrder(est) && hasItemLines(est) && stage !== 'declined' && (
+                      {canWrite && deliveriesShip && isOrder(est) && hasItemLines(est) && stage !== 'declined' && (
                         <button type="button" onClick={() => setDelivering(est)}
                           className="px-2.5 py-1 text-xs font-semibold border border-[var(--brass)]/40 text-[var(--brass-text)] dark:text-[var(--brass-text)] rounded-md hover:bg-[var(--brass)]/10 ms-1"
                           aria-label={t('estimatesView.deliverOrder', { number: est.number || '' }).trim()} title={t('estimatesView.goodsLeavingStockGoesDown')}>
@@ -586,7 +586,7 @@ columns={[
                           <ArrowRight className="w-3 h-3 rtl:rotate-180" aria-hidden="true" />
                         </button>
                       )}
-                      {est.status !== 'converted' && !isOrder(est) && stage !== 'declined' && (
+                      {canWrite && est.status !== 'converted' && !isOrder(est) && stage !== 'declined' && (
                         <button type="button" onClick={() => void handleConvertToInvoice(est)} disabled={convertingId !== null}
                           className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-md transition-colors ms-1 disabled:opacity-60 disabled:cursor-not-allowed"
                           title={t('estimatesView.createDraftInvoiceFromEstimate')}>
