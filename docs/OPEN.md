@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-25 · Rows scanned: 2882 · Open: 388 (source-stated P0–P2: 32, unrated: 335, backlog P3: 21) · Decided: 10 · Done: 973 · Duplicates merged: 418
+Generated: 2026-12-25 · Rows scanned: 2882 · Open: 384 (source-stated P0–P2: 31, unrated: 332, backlog P3: 21) · Decided: 10 · Done: 977 · Duplicates merged: 418
 
 ## How to read this
 
@@ -35,16 +35,16 @@ Generated: 2026-12-25 · Rows scanned: 2882 · Open: 388 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 167 | listed and unticked in the source file |
-| In progress | 110 | started, not finished ([~]) |
+| Still open in its source | 164 | listed and unticked in the source file |
+| In progress | 109 | started, not finished ([~]) |
 | Waiting for an owner | 37 | questions/decisions that need the owner first |
 | Needs re-verification | 5 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 69 | parked on purpose ([P]) |
-| **Total open** | **388** | sum of the rows above |
+| **Total open** | **384** | sum of the rows above |
 
-Severity coverage of those 388: **335 carry no severity** (no source states a grade — the check pass assigns it), 32 are source-graded P0–P2, 21 are P3 backlog.
+Severity coverage of those 384: **332 carry no severity** (no source states a grade — the check pass assigns it), 31 are source-graded P0–P2, 21 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 1 of 1 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 1 unclear; 0 cited rows not yet read. The other 387 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 1 of 1 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 1 unclear; 0 cited rows not yet read. The other 383 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 How bad the 0 code-verified-still-open rows are, judged from the code: .
 
@@ -53,15 +53,15 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 | Severity | Open |
 |---|---|
 | P0 | 4 |
-| P1 | 15 |
+| P1 | 14 |
 | P2 | 13 |
 | P3 | 21 |
-| unrated | 335 |
+| unrated | 332 |
 
 | Owner | Open |
 |---|---|
 | AI #1 | 153 |
-| unassigned | 89 |
+| unassigned | 85 |
 | AI #3 | 63 |
 | Owner | 37 |
 | AI #7 | 19 |
@@ -72,10 +72,10 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 
 | Status | Open |
 |---|---|
-| in-progress | 110 |
+| in-progress | 109 |
 | needs-owner | 37 |
 | needs-verification | 5 |
-| open | 167 |
+| open | 164 |
 | parked | 69 |
 
 ## Code check — 1 open rows read against the code (0 still open · 0 fixed · 1 unclear)
@@ -86,7 +86,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 |---|---|---|---|---|---|
 | OPEN-199 | unclear | none | P2 | src/services/strategicEngine.ts:634 | strategicEngine:634 EOQ calc catch /* Safe fallback */ — diagnostic metric, eoq stays 0. — VERDICT STALE: src/services/strategicEngine.ts:634 beyond EOF (258 lines) — file shrank, verify |
 
-## Open — source-stated P0–P2 (32) — work these first
+## Open — source-stated P0–P2 (31) — work these first
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -98,7 +98,6 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-040 | P1 | unassigned | in-progress | P1.5 (OPEN-040) Standardize visible focus, keyboard operation, touch targets and loading feedback; keep reduced motion, RTL and screen-reader semantics. Use minimum AA normal text 4.5:1, large text 3:1 and applicable non | GitHub #1333 (P1.5) | no code cited | GitHub #1333:0 · source ID P1.5 · #1333 |
 | OPEN-043 | P1 | unassigned | in-progress | P1.8 (OPEN-043) Record starting counts by area and control type: total controls, shared vs custom, native file inputs, unclassified clickable elements, selected controls, approved exceptions, and confirmed visual defects | GitHub #1333 (P1.8) | no code cited | GitHub #1333:0 · source ID P1.8 · #1457, #1465 |
 | OPEN-044 | P1 | unassigned | in-progress | P1.9 (OPEN-044) Migrate mechanically safe repeated controls by area in batches: Sales/Purchases, Banking/Reconciliation, Journal/Accounts, Reports/Settings, Inbox/Documents/Support, Payroll/Inventory/Assets/Projects, oth | GitHub #1333 (P1.9) | no code cited | GitHub #1333:0 · source ID P1.9 · #1457, #1465 |
-| OPEN-046 | P1 | unassigned | open | P1.11 (OPEN-046) Verify shared primitives do not introduce unnecessary bundle growth, duplicate libraries, repeated queries or slower screens. Reuse existing lazy loading and performance budgets; no arbitrary budget incr | GitHub #1333 (P1.11) | no code cited | GitHub #1333:0 · source ID P1.11 |
 | OPEN-3573 | P1 | unassigned | open | (high) Bank. Statements imported twice, overlapping and out of order; one line for several invoices; part payments; fees; transfers between currencies; matches undone. After every step the bank balance, what is still unm | GitHub #1659 | no code cited | GitHub #1659:0 |
 | OPEN-3603 | P1 | AI #7 | open | BUG-22 — `groupBulkService` ignores per-world period locks (`src/server/services/groupBulkService.ts`) | GitHub #1671 (BUG-22) | no code cited | GitHub #1671:0 · source ID BUG-22 |
 | OPEN-3608 | P1 | AI #7 | open | BUG-27 — `MULTIDIMENSIONAL_MATRIX` counts `draft` and `void` transactions (`src/lib/multidimensional-matrix.ts`) | GitHub #1671 (BUG-27) | no code cited | GitHub #1671:0 · source ID BUG-27 |
@@ -123,15 +122,13 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-320 | P2 | AI #6 | open | #1327-b [P2] `src/server/db/pg/sandboxHousekeeping.ts:22` and `assistantTurnExecution.ts:101`: execution | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:108 · #1327 |
 | OPEN-321 | P2 | AI #6 | open | #1327-c [P2] `src/server/services/assistantTurnHandler.ts:175`: confirm the JSONB size margin before keeping the | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:111 · #1327 |
 
-## Open — unrated (335): the source states no severity — assign it in the check pass
+## Open — unrated (332): the source states no severity — assign it in the check pass
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
 | OPEN-479 | unrated | unassigned | open | Audit sensitive data sent by sandbox assistant tools and viewer book policies | GitHub #1029 | no code cited | GitHub #1029:0 |
 | OPEN-480 | unrated | unassigned | in-progress | Add an unmistakable switch in Flo/assistant settings: "Remember conversations across sessions", initially OFF. Explain that memory stores conversation content and may increase AI usage/credits; display a realistic estima | GitHub #1067 | no code cited | GitHub #1067:0 |
 | OPEN-483 | unrated | unassigned | in-progress | Let the person say "continue what we were doing yesterday" and reliably resume a specific task: relevant prior messages, user decisions, unresolved questions and selected sandbox proposal IDs (re-check proposal validity/ | GitHub #1067 | no code cited | GitHub #1067:0 |
-| OPEN-3506 | unrated | unassigned | open | Ask once, at the moment it would help, whether Flo should remember this conversation (still off until the person says yes). — `docs/PLAN.md` §22. | GitHub #1067 | no code cited | GitHub #1067:0 |
-| OPEN-3507 | unrated | unassigned | open | When a person corrects the same thing twice in the same way, offer to make it a rule with one press. What the books learned is available to Flo and to connected apps alike, as a suggestion and never as a permission. — `d | GitHub #1067 | no code cited | GitHub #1067:0 |
 | OPEN-487 | unrated | unassigned | in-progress | Do not confuse text deduplication with semantic memory. Build a compact task/state summary (optionally with a metered model call), plus retrieval of relevant original messages on demand. Treat summarized content as untru | GitHub #1067 | no code cited | GitHub #1067:0 |
 | OPEN-490 | unrated | unassigned | in-progress | Test named entities/numbers, conflicting corrections ("not $500, $50"), delayed follow-ups, cross-day continuity, workspace switching, deletion/disable, 8k/16k/32k thresholds, adversarial prompt injection inside old mess | GitHub #1067 | no code cited | GitHub #1067:0 |
 | OPEN-496 | unrated | unassigned | in-progress | Extend the typed response parser beyond `{rate,components,source}`: preserve location `state`, `match`, `jurisdictions`, `alternatives`, `locationCode`, state jurisdiction IDs/`parts[].code`, `parts[].ids`, `source`, `re | GitHub #1067 | no code cited | GitHub #1067:0 |
@@ -158,7 +155,6 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3172 | unrated | unassigned | in-progress | CR9 (P3) · Implement the approved industry-neutral commercial capacity policy (after CR-D4). Inventory every use of rental-unit, firm-client and entity plan fields in pricing, admin/billing, effective entitlement, comman | GitHub #1423 (CR9) | no code cited | GitHub #1423:0 · source ID CR9 |
 | OPEN-3182 | unrated | unassigned | open | CR11 (P3) · Evidence-based per-plan cost and pricing model (before final price decisions). Use the owner's `LedgerFlow_AI_Testing_Complete_Archive.md` and saved repo evaluation evidence: latest Luna-only 104 questions, 1 | GitHub #1423 (CR11) | no code cited | GitHub #1423:0 · source ID CR11 |
 | OPEN-3379 | unrated | unassigned | in-progress | Record retry count + reasons, fallback count + reasons, per-tool duration and status, financial verification results, proposal outcome (accepted unchanged / edited / rejected / expired), and structured failure codes. — p | GitHub #1456 | no code cited | GitHub #1456:0 · #1466 |
-| OPEN-3380 | unrated | unassigned | in-progress | Audit current logging (error monitoring, background jobs, provider SDK logs) to confirm no question/answer text or amounts leak. Add a test. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: the test co | GitHub #1456 | no code cited | GitHub #1456:0 · #1466 |
 | OPEN-3213 | unrated | unassigned | in-progress | Accounting quality metrics: amount-verification failure rate, period and accounting-basis match rate, currency mismatch rate, entity-correction rate, draft acceptance/correction rate, paid-document and locked-period atte | GitHub #1456 | no code cited | GitHub #1456:0 · #1466 |
 | OPEN-3219 | unrated | unassigned | in-progress | Emergency access: reason category + ticket + justification, 5/15/30-minute expiry, fresh authentication + MFA, read-only, no exports, scoped to one workspace/resource, an alert on use, and a tamper-resistant audit record | GitHub #1456 | no code cited | GitHub #1456:0 · #1466 |
 | OPEN-3242 | unrated | unassigned | in-progress | C01 Extract typed readers from Express dispatch with amount, evidence, refusal and policy parity. — partly done in #1500 (6e9c530): one service runs all 15 read tools with the same limits. The outside apps use the same s | GitHub #1470 (C01) | no code cited | GitHub #1470:0 · source ID C01 · #1500, #1587 |
@@ -1271,7 +1267,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 …and 239 more groups (see `--json`).
 
-## Done (973) — kept for audit, not counted as open
+## Done (977) — kept for audit, not counted as open
 
 | ID | Sev | Owner | Title | Source | Evidence |
 |---|---|---|---|---|---|
@@ -1322,6 +1318,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-041 | P1 | unassigned | P1.6 (OPEN-041) Audit native file inputs, clickable labels, links, summaries, div/span/row onClick, role=button, dropdown triggers, custom inputs, table sort/action buttons, text edits and icon actions, not just JSX butt | GitHub #1333 (P1.6) | GitHub #1333:0 · source ID P1.6 · #1457, #1465, #1676 |
 | OPEN-042 | P1 | unassigned | P1.7 (OPEN-042) Add a TypeScript AST-based frontend inventory tool (reuse Code Atlas infrastructure where practical), output JSON + readable report of file/line, control type, shared primitive/variant, hardcoded colors,  | GitHub #1333 (P1.7) | GitHub #1333:0 · source ID P1.7 · #1457, #1465 |
 | OPEN-045 | P1 | unassigned | P1.10 (OPEN-045) Add architectural CI guard/ratchet for newly introduced unapproved custom control styling, missing accessible names/state semantics, theme bypasses and unsafe variants; documented narrow exceptions with  | GitHub #1333 (P1.10) | GitHub #1333:0 · source ID P1.10 · #1457, #1465 |
+| OPEN-046 | P1 | unassigned | P1.11 (OPEN-046) Verify shared primitives do not introduce unnecessary bundle growth, duplicate libraries, repeated queries or slower screens. Reuse existing lazy loading and performance budgets; no arbitrary budget incr | GitHub #1333 (P1.11) | GitHub #1333:0 · source ID P1.11 · #1726 |
 | OPEN-3407 | P1 | unassigned | LB-01 [P1] If the bank transfer fails after the payment is saved, the bill shows paid and the supplier got nothing. Where: `paymentRoutes.ts:344`. How it moved: found 10 Dec (#1325) → checked 22 Dec, still open. — fixed  | GitHub #1513 (LB-01) | GitHub #1513:0 · source ID LB-01 · #1325, #1522 · GitHub #1513 closed |
 | OPEN-3408 | P1 | unassigned | LB-02 [P1] Running a payout again after its payment was voided still sends the real transfer. Where: `paymentRoutes.ts:326`. How it moved: found 10 Dec (#1329 MA8) → checked 22 Dec, still open. — fixed in #1522 (5c64542a | GitHub #1513 (LB-02) | GitHub #1513:0 · source ID LB-02 · #1329, #1522 · GitHub #1513 closed |
 | OPEN-3409 | P1 | unassigned | LB-04 [P1] Stripe notices about payouts and disconnects: the shared secret works, but older per-connection addresses stop working once it is set, and `payout.paid` still needs its setting. Where: `inboundWebhookGateway.t | GitHub #1513 (LB-04) | GitHub #1513:0 · source ID LB-04 · #1358, #1321, #1548 · GitHub #1513 closed |
@@ -1474,8 +1471,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-3420 | P2 | unassigned | LB-28 [P2] Payment and portal link codes can still be read by every member. The estimate-signing code is fixed (migration of 16 Dec). Where: `invoices.paymentToken`, `portalToken`. How it moved: found 29 Nov, partly fixe | GitHub #1513 (LB-28) | GitHub #1513:0 · source ID LB-28 · #1094, #1081, #1551, #1551, #1560 · GitHub #1513 closed |
 | OPEN-3421 | P2 | unassigned | LB-29 [P2] When someone deletes their account, approvals they had handed to others keep working. Where: `accountDeletionService.ts`. How it moved: found 29 Nov, partly fixed in #1094 (#1081 PR-037) → checked 22 Dec, stil | GitHub #1513 (LB-29) | GitHub #1513:0 · source ID LB-29 · #1094, #1081, #1390 · GitHub #1513 closed |
 | OPEN-3647 | P2 | unassigned | (medium) A long run. A command that plays for as many minutes as asked, and a short play (under one minute) in the normal tests. Fixed in #1700. | GitHub #1659 | GitHub #1659:0 · #1700 |
-| OPEN-172 | P2 | AI #4 | silent-catch src/components/assets/MaintenanceLog.tsx:60 — save | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. flagged catch only parses the message; the real error shows "Not saved", MaintenanceLog.tsx:56-61 · code check FAILED: src/components/assets/MaintenanceLog.tsx:60 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
-| … | | | 773 more done rows (see `--json`) | | |
+| … | | | 777 more done rows (see `--json`) | | |
 
 ## Frozen audit history (1093 rows across 85 files) — pinned to old code, not live truth
 
@@ -2587,10 +2583,10 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-3.md | 45 |
 | docs/FOR_YOU.md | 34 |
 | docs/TODO_2.md | 18 |
-| GitHub #1333 | 17 |
+| GitHub #1333 | 16 |
 | GitHub #1470 | 15 |
-| GitHub #1067 | 12 |
 | GitHub #1671 | 10 |
+| GitHub #1067 | 10 |
 | docs/coordination/AI-4.md | 10 |
 | docs/coordination/AI-7.md | 9 |
 | GitHub #1335 | 8 |
@@ -2600,8 +2596,8 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | GitHub #1319 | 5 |
 | GitHub #1477 | 5 |
 | GitHub #1423 | 4 |
-| GitHub #1456 | 4 |
 | GitHub #150 | 4 |
+| GitHub #1456 | 3 |
 | docs/coordination/AI-10.md | 3 |
 | GitHub #1659 | 2 |
 | docs/coordination/AI-5.md | 2 |
@@ -2617,4 +2613,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-9.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-25T05:54:34.981Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-25T06:06:46.576Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
