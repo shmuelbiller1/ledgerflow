@@ -126,6 +126,20 @@ export async function allocateInTransaction(
   today: string = formatTzDate(new Date()),
   scope?: NumberingScope,
 ): Promise<string> {
+  return (await allocateSeveralInTransaction(db, tx, workspaceId, type, 1, today, scope))[0];
+}
+
+/** The next `count` numbers of a series, taken together: a transaction cannot take them one by one, its second read would come after its first write. */
+export async function allocateSeveralInTransaction(
+  db: Firestore,
+  tx: Transaction,
+  workspaceId: string,
+  type: NumberedType,
+  count: number,
+  today: string = formatTzDate(new Date()),
+  scope?: NumberingScope,
+): Promise<string[]> {
+  if (count < 1) return [];
   const clean = normalizeNumberingScope(scope);
   const nsDocRef = db.collection('numberingSeries').doc(numberingDocId(workspaceId, type, clean));
   // Single where() filter keeps lightweight transactional test stubs compatible while still scoping to the workspace.
@@ -143,9 +157,14 @@ export async function allocateInTransaction(
   const now = new Date().toISOString();
   if (nsSnap.exists) {
     const baseSeries = resolveSeries(type, nsSnap.data() || {}, undefined, today, clean);
-    const series = await firstFree(db, tx, workspaceId, type, { ...baseSeries, nextNumber: Math.max(baseSeries.nextNumber, peerNextFor(baseSeries.prefix)) });
+    let series = await firstFree(db, tx, workspaceId, type, { ...baseSeries, nextNumber: Math.max(baseSeries.nextNumber, peerNextFor(baseSeries.prefix)) });
+    const numbers = [formatDocumentNumber(series)];
+    while (numbers.length < count) {
+      series = await firstFree(db, tx, workspaceId, type, { ...series, nextNumber: series.nextNumber + 1 });
+      numbers.push(formatDocumentNumber(series));
+    }
     tx.update(nsDocRef, { nextNumber: series.nextNumber + 1, updatedAt: now });
-    return formatDocumentNumber(series);
+    return numbers;
   }
   const [wsSnap, docsSnap] = await Promise.all([
     tx.get(db.collection('workspaces').doc(workspaceId)),
@@ -160,11 +179,12 @@ export async function allocateInTransaction(
     ...(clean.entityId ? { entityId: clean.entityId } : {}),
     ...(clean.language ? { language: clean.language } : {}),
     ...series,
-    nextNumber: series.nextNumber + 1,
+    nextNumber: series.nextNumber + count,
     createdAt: now,
     updatedAt: now,
   });
-  return formatDocumentNumber(series);
+  // past the highest one used, so all of them are free
+  return Array.from({ length: count }, (_, i) => formatDocumentNumber(series, series.nextNumber + i));
 }
 
 /** The numbers already used with this prefix, as numbers (`INV-0008` and `INV-8` are both 8). */

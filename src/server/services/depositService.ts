@@ -9,7 +9,7 @@ import { getDateInTimezoneISO } from '../../lib/calendarDate';
 import { convertMinorUnits } from '../../lib/currencyMinorUnits';
 import { lockMessage, postingLock, workspaceRole, worldValuesOfEntry } from '../../lib/periodLock';
 import { writeServerAuditLog } from './auditLogService';
-import type { LabelShare } from '../../services/ledgerPost/creditLabels';
+import { lineLabels, type LabelShare } from '../../services/ledgerPost/creditLabels';
 import { addedUp, heldByLabels, linesOf } from '../../services/ledgerPost/ownLabels';
 import type { ChartAccount, Transaction } from '../../types';
 import { isPostable } from '../../lib/txFilters';
@@ -88,87 +88,126 @@ export async function createDeposit(db: Firestore, input: CreateDepositInput, ou
       throw new DepositError(400, 'Choose the bank account the money went into');
     }
 
-    const payments: (DocumentData & { id: string })[] = paymentSnaps.map(s => ({ ...(s.data() || {}), id: s.id }));
-    for (const p of payments) {
-      if (p.workspaceId !== input.workspaceId) throw new DepositError(404, `Payment ${p.id} not found`);
-      if (p.status === 'void' || p.status === 'draft') throw new DepositError(409, `Payment ${p.number || p.id} is ${p.status}`);
-      if (p.direction === 'made') throw new DepositError(400, `Payment ${p.number || p.id} is a payment to a vendor`);
-      if (p.depositTransactionId) throw new DepositError(409, `Payment ${p.number || p.id} was already deposited`);
-    }
-    const holdingIds = new Set(payments.map(p => p.depositAccountId || p.cashAccountId));
-    if (holdingIds.size !== 1) throw new DepositError(400, 'All the payments must be waiting in the same Undeposited Funds account');
-    const holdingId = String([...holdingIds][0]);
-    const holding = (await t.get(db.collection('chartAccounts').doc(holdingId))).data() as ChartAccount | undefined;
+    const waiting = await waitingPayments(db, t, { workspaceId: input.workspaceId, baseCurrency, date: depositDate, snaps: paymentSnaps });
+    const holding = (await t.get(db.collection('chartAccounts').doc(waiting.holdingId))).data() as ChartAccount | undefined;
     if (!holding || holding.workspaceId !== input.workspaceId || !isUndepositedFundsAccount(holding)) {
       throw new DepositError(400, 'These payments are not waiting in an Undeposited Funds account');
     }
-
-    for (const p of payments) {
-      const since = String(p.date || p.paymentDate || '').slice(0, 10);
-      if (depositDate < since) throw new DepositError(409, `Payment ${p.number || p.id} came in on ${since}: choose that day or a later one`);
-    }
-
-    // The deposit moves exactly what each payment put into the holding account: its own entry knows that,
-    // whatever rate it used. A foreign receipt taken at the day's rate is not worth its invoice's rate.
-    // one query for every 30 payments
-    const entriesOf = new Map<string, Transaction[]>();
-    for (let from = 0; from < paymentIds.length; from += 30) {
-      const found = await t.get(db.collection('transactions').where('workspaceId', '==', input.workspaceId).where('metadata.paymentId', 'in', paymentIds.slice(from, from + 30)));
-      for (const entry of found.docs.map(doc => ({ ...doc.data(), id: doc.id }) as Transaction)) {
-        const paymentId = String((entry as { metadata?: { paymentId?: string } }).metadata?.paymentId);
-        entriesOf.set(paymentId, [...(entriesOf.get(paymentId) || []), entry]);
-      }
-    }
-    const waiting: LabelShare[] = [];
-    for (const p of payments) {
-      const entries = entriesOf.get(p.id);
-      // no entry to read at all (an imported payment): convert it from its own currency (A8-016)
-      if (!entries) { waiting.push({ cents: paymentInBookCurrency(p, baseCurrency) }); continue; }
-      // only live entries hold money; a payment whose every entry was voided or reversed holds none
-      const held = heldByLabels(notReversed(entries.filter(isPostable)), holdingId, baseCurrency);
-      if (held.reduce((sum, h) => sum + h.cents, 0) <= 0) throw new DepositError(409, `Payment ${p.number || p.id} has nothing waiting in this account: its entry was reversed`);
-      waiting.push(...held);
-    }
-    // the money goes to the bank under the labels (branch, project…) it was waiting under
-    const deposited = addedUp(waiting);
-    const totalCents = deposited.reduce((sum, h) => sum + h.cents, 0);
-    if (!Number.isSafeInteger(totalCents) || totalCents <= 0) throw new DepositError(400, 'Nothing to deposit');
-    // the deposit does not say whose money it is; the entries of its payments and what they paid do
-    const paid = new Map(payments.flatMap(p => (Array.isArray(p.allocations) ? p.allocations : []) as Array<{ documentId?: string; documentType?: string }>).filter(a => a.documentId).map(a => [a.documentId!, a.documentType]));
-    const paidDocuments = paid.size ? (await t.getAll(...[...paid].map(([id, type]) => db.collection(type === 'bill' ? 'bills' : 'invoices').doc(id)))).map(d => d.data()).filter(d => d?.workspaceId === input.workspaceId) : [];
-    const lock = postingLock(depositDate, workspace, input.uid, [...payments, ...[...entriesOf.values()].flat(), ...paidDocuments].flatMap(source => worldValuesOfEntry(source as never, workspace)));
-    if (lock) throw new DepositError(409, lockMessage(depositDate, lock));
-    const description = `Deposit of ${payments.length} payment${payments.length === 1 ? '' : 's'}${input.memo ? `: ${input.memo}` : ''}`;
-    const ledgerTx = await TransactionValidator.validateAndPrepare({
-      id: db.collection('transactions').doc().id,
-      workspaceId: input.workspaceId,
-      uid: input.uid,
-      date: depositDate,
-      description,
-      totalAmountCents: totalCents,
-      currency: baseCurrency,
-      exchangeRate: 1,
-      status: 'completed',
-      type: 'actual',
-      metadata: { type: 'bank-deposit', paymentIds },
-      lines: [
-        ...linesOf({ accountId: input.bankAccountId, accountName: bank.name, description }, deposited),
-        ...linesOf({ accountId: holdingId, accountName: holding.name, description }, deposited, -1),
-      ],
-    }, { workspaceId: input.workspaceId, user: { uid: input.uid }, wsData: workspace }, undefined, t);
-
-    ledgerCreate(t, db.collection('transactions').doc(ledgerTx.id), { ...ledgerTx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
-    for (const p of payments) {
-      t.update(db.collection('payments').doc(p.id), { depositTransactionId: ledgerTx.id, depositedAt: depositDate, updatedAt: new Date().toISOString() });
-    }
+    const plan = await planDeposit(db, t, {
+      workspaceId: input.workspaceId, workspace, uid: input.uid, baseCurrency, date: depositDate, memo: input.memo,
+      bank: { id: input.bankAccountId, name: bank.name }, holding: { id: waiting.holdingId, name: holding.name },
+      paymentIds, held: waiting.held, sources: waiting.sources,
+    });
+    plan.save();
     await writeServerAuditLog({
       workspaceId: input.workspaceId,
       uid: input.uid,
       action: 'BANK_DEPOSIT_CREATED',
       entityType: 'transaction',
-      entityId: ledgerTx.id,
-      details: { description, totalCents, paymentIds, bankAccountId: input.bankAccountId, date: depositDate },
+      entityId: plan.transactionId,
+      details: { description: plan.description, totalCents: plan.totalCents, paymentIds, bankAccountId: input.bankAccountId, date: depositDate },
     }, { db, tx: t });
-    return { transactionId: ledgerTx.id, totalCents, count: payments.length, currency: baseCurrency };
+    return { transactionId: plan.transactionId, totalCents: plan.totalCents, count: paymentIds.length, currency: baseCurrency };
   });
+}
+
+/** The payments chosen for a deposit: that they wait in one holding account, and what each one put there under which labels. */
+export async function waitingPayments(db: Firestore, t: DbTransaction, input: {
+  workspaceId: string; baseCurrency: string; date: string; snaps: ReadonlyArray<{ id: string; data(): DocumentData | undefined }>;
+}): Promise<{ holdingId: string; held: LabelShare[]; sources: unknown[] }> {
+  const { workspaceId, baseCurrency } = input;
+  const payments: (DocumentData & { id: string })[] = input.snaps.map(s => ({ ...(s.data() || {}), id: s.id }));
+  for (const p of payments) {
+    if (p.workspaceId !== workspaceId) throw new DepositError(404, `Payment ${p.id} not found`);
+    if (p.status === 'void' || p.status === 'draft') throw new DepositError(409, `Payment ${p.number || p.id} is ${p.status}`);
+    if (p.direction === 'made') throw new DepositError(400, `Payment ${p.number || p.id} is a payment to a vendor`);
+    if (p.depositTransactionId) throw new DepositError(409, `Payment ${p.number || p.id} was already deposited`);
+    const since = String(p.date || p.paymentDate || '').slice(0, 10);
+    if (input.date < since) throw new DepositError(409, `Payment ${p.number || p.id} came in on ${since}: choose that day or a later one`);
+  }
+  const holdingIds = new Set(payments.map(p => p.depositAccountId || p.cashAccountId));
+  if (holdingIds.size !== 1) throw new DepositError(400, 'All the payments must be waiting in the same Undeposited Funds account');
+  const holdingId = String([...holdingIds][0]);
+
+  // The deposit moves exactly what each payment put into the holding account: its own entry knows that,
+  // whatever rate it used. A foreign receipt taken at the day's rate is not worth its invoice's rate.
+  // one query for every 30 payments
+  const paymentIds = payments.map(p => p.id);
+  const entriesOf = new Map<string, Transaction[]>();
+  for (let from = 0; from < paymentIds.length; from += 30) {
+    const found = await t.get(db.collection('transactions').where('workspaceId', '==', workspaceId).where('metadata.paymentId', 'in', paymentIds.slice(from, from + 30)));
+    for (const entry of found.docs.map(doc => ({ ...doc.data(), id: doc.id }) as Transaction)) {
+      const paymentId = String((entry as { metadata?: { paymentId?: string } }).metadata?.paymentId);
+      entriesOf.set(paymentId, [...(entriesOf.get(paymentId) || []), entry]);
+    }
+  }
+  const held: LabelShare[] = [];
+  for (const p of payments) {
+    const entries = entriesOf.get(p.id);
+    // no entry to read at all (an imported payment): convert it from its own currency (A8-016)
+    if (!entries) { held.push({ cents: paymentInBookCurrency(p, baseCurrency) }); continue; }
+    // only live entries hold money; a payment whose every entry was voided or reversed holds none
+    const own = heldByLabels(notReversed(entries.filter(isPostable)), holdingId, baseCurrency);
+    if (own.reduce((sum, h) => sum + h.cents, 0) <= 0) throw new DepositError(409, `Payment ${p.number || p.id} has nothing waiting in this account: its entry was reversed`);
+    held.push(...own);
+  }
+  // the deposit does not say whose money it is; the entries of its payments and what they paid do
+  const paid = new Map(payments.flatMap(p => (Array.isArray(p.allocations) ? p.allocations : []) as Array<{ documentId?: string; documentType?: string }>).filter(a => a.documentId).map(a => [a.documentId!, a.documentType]));
+  const paidDocuments = paid.size ? (await t.getAll(...[...paid].map(([id, type]) => db.collection(type === 'bill' ? 'bills' : 'invoices').doc(id)))).map(d => d.data()).filter(d => d?.workspaceId === workspaceId) : [];
+  return { holdingId, held, sources: [...payments, ...[...entriesOf.values()].flat(), ...paidDocuments] };
+}
+
+/** A line of a deposit that is no payment: more than nothing adds to it (a sale without an invoice), less is taken off (a fee, a refund). */
+export interface DepositOtherLine { accountId: string; amountCents: number; description?: string; dimensions?: Record<string, string> }
+
+export interface PlanDepositInput {
+  workspaceId: string; workspace: DocumentData; uid: string; baseCurrency: string; date: string; memo?: string;
+  bank: { id: string; name?: string }; holding: { id: string; name?: string };
+  paymentIds: string[];
+  /** what the payments hold on the holding account */
+  held: LabelShare[];
+  /** records that say whose money it is: a closed company's deposit is refused */
+  sources: unknown[];
+  otherLines?: DepositOtherLine[];
+  /** the bank line it is made from */
+  bankLineId?: string;
+  accountsMap?: Map<string, DocumentData>;
+}
+
+/** The deposit's one entry, checked, with nothing written yet; `save` writes it and marks its payments. */
+export async function planDeposit(db: Firestore, t: DbTransaction, input: PlanDepositInput) {
+  const { workspaceId, workspace, uid, baseCurrency, date, bank, holding, paymentIds } = input;
+  const otherLines = input.otherLines ?? [];
+  // the money goes to the bank under the labels (branch, project…) it was waiting under
+  const deposited = addedUp(input.held);
+  // what is taken off or added goes under its own labels
+  const banked = addedUp([...deposited, ...otherLines.map(l => ({ cents: l.amountCents, dimensions: lineLabels(l) }))]);
+  const totalCents = banked.reduce((sum, h) => sum + h.cents, 0);
+  if (!Number.isSafeInteger(totalCents) || totalCents <= 0) throw new DepositError(400, 'Nothing to deposit');
+  const lock = postingLock(date, workspace, uid, input.sources.flatMap(source => worldValuesOfEntry(source as never, workspace)));
+  if (lock) throw new DepositError(409, lockMessage(date, lock));
+  const description = `Deposit of ${paymentIds.length} payment${paymentIds.length === 1 ? '' : 's'}${input.memo ? `: ${input.memo}` : ''}`;
+  const entry = await TransactionValidator.validateAndPrepare({
+    id: db.collection('transactions').doc().id,
+    workspaceId,
+    uid,
+    date,
+    description,
+    totalAmountCents: totalCents,
+    currency: baseCurrency,
+    exchangeRate: 1,
+    status: 'completed',
+    type: 'actual',
+    metadata: { type: 'bank-deposit', paymentIds, ...(input.bankLineId ? { bankLineId: input.bankLineId } : {}) },
+    lines: [
+      ...linesOf({ accountId: bank.id, accountName: bank.name, description }, banked),
+      ...linesOf({ accountId: holding.id, accountName: holding.name, description }, deposited, -1),
+      ...otherLines.map(l => ({ accountId: l.accountId, amountCents: -l.amountCents, description: l.description || description, ...(lineLabels(l) ? { dimensions: lineLabels(l) } : {}) })),
+    ],
+  }, { workspaceId, user: { uid }, wsData: workspace, ...(input.accountsMap ? { accountsMap: input.accountsMap } : {}) }, undefined, t);
+  const save = () => {
+    ledgerCreate(t, db.collection('transactions').doc(entry.id), { ...entry, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+    for (const id of paymentIds) t.update(db.collection('payments').doc(id), { depositTransactionId: entry.id, depositedAt: date, updatedAt: new Date().toISOString() });
+  };
+  return { transactionId: entry.id, entry, totalCents, description, save };
 }

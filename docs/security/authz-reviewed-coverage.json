@@ -11967,7 +11967,7 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged.",
       "reviewedAtRevision": "bd7701b879ee4dff3ee3a8e635df4764b512b19e",
-      "reviewedFingerprint": "bf0cf4f5f770d7859edf1c1cb8fc52ccebd384d8774d6fe5836b7f1aa858901f",
+      "reviewedFingerprint": "ec86f8b7694bb6e33846c14d759e6edf3c95eb4307378e6e1f5acf46ea53e11a",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -11998,7 +11998,7 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged.",
       "reviewedAtRevision": "bd7701b879ee4dff3ee3a8e635df4764b512b19e",
-      "reviewedFingerprint": "bf0cf4f5f770d7859edf1c1cb8fc52ccebd384d8774d6fe5836b7f1aa858901f",
+      "reviewedFingerprint": "ec86f8b7694bb6e33846c14d759e6edf3c95eb4307378e6e1f5acf46ea53e11a",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -12029,7 +12029,7 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged.",
       "reviewedAtRevision": "bd7701b879ee4dff3ee3a8e635df4764b512b19e",
-      "reviewedFingerprint": "bf0cf4f5f770d7859edf1c1cb8fc52ccebd384d8774d6fe5836b7f1aa858901f",
+      "reviewedFingerprint": "ec86f8b7694bb6e33846c14d759e6edf3c95eb4307378e6e1f5acf46ea53e11a",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -12060,7 +12060,7 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged.",
       "reviewedAtRevision": "bd7701b879ee4dff3ee3a8e635df4764b512b19e",
-      "reviewedFingerprint": "bf0cf4f5f770d7859edf1c1cb8fc52ccebd384d8774d6fe5836b7f1aa858901f",
+      "reviewedFingerprint": "ec86f8b7694bb6e33846c14d759e6edf3c95eb4307378e6e1f5acf46ea53e11a",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -12091,7 +12091,7 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged.",
       "reviewedAtRevision": "bd7701b879ee4dff3ee3a8e635df4764b512b19e",
-      "reviewedFingerprint": "bf0cf4f5f770d7859edf1c1cb8fc52ccebd384d8774d6fe5836b7f1aa858901f",
+      "reviewedFingerprint": "ec86f8b7694bb6e33846c14d759e6edf3c95eb4307378e6e1f5acf46ea53e11a",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -12122,7 +12122,7 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged.",
       "reviewedAtRevision": "bd7701b879ee4dff3ee3a8e635df4764b512b19e",
-      "reviewedFingerprint": "bf0cf4f5f770d7859edf1c1cb8fc52ccebd384d8774d6fe5836b7f1aa858901f",
+      "reviewedFingerprint": "ec86f8b7694bb6e33846c14d759e6edf3c95eb4307378e6e1f5acf46ea53e11a",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -12153,7 +12153,7 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged.",
       "reviewedAtRevision": "bd7701b879ee4dff3ee3a8e635df4764b512b19e",
-      "reviewedFingerprint": "bf0cf4f5f770d7859edf1c1cb8fc52ccebd384d8774d6fe5836b7f1aa858901f",
+      "reviewedFingerprint": "ec86f8b7694bb6e33846c14d759e6edf3c95eb4307378e6e1f5acf46ea53e11a",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -12184,7 +12184,7 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged.",
       "reviewedAtRevision": "bd7701b879ee4dff3ee3a8e635df4764b512b19e",
-      "reviewedFingerprint": "bf0cf4f5f770d7859edf1c1cb8fc52ccebd384d8774d6fe5836b7f1aa858901f",
+      "reviewedFingerprint": "ec86f8b7694bb6e33846c14d759e6edf3c95eb4307378e6e1f5acf46ea53e11a",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -12215,7 +12215,7 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged.",
       "reviewedAtRevision": "bd7701b879ee4dff3ee3a8e635df4764b512b19e",
-      "reviewedFingerprint": "bf0cf4f5f770d7859edf1c1cb8fc52ccebd384d8774d6fe5836b7f1aa858901f",
+      "reviewedFingerprint": "ec86f8b7694bb6e33846c14d759e6edf3c95eb4307378e6e1f5acf46ea53e11a",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -12246,7 +12246,7 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged.",
       "reviewedAtRevision": "bd7701b879ee4dff3ee3a8e635df4764b512b19e",
-      "reviewedFingerprint": "bf0cf4f5f770d7859edf1c1cb8fc52ccebd384d8774d6fe5836b7f1aa858901f",
+      "reviewedFingerprint": "ec86f8b7694bb6e33846c14d759e6edf3c95eb4307378e6e1f5acf46ea53e11a",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -12277,7 +12277,7 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged.",
       "reviewedAtRevision": "bd7701b879ee4dff3ee3a8e635df4764b512b19e",
-      "reviewedFingerprint": "bf0cf4f5f770d7859edf1c1cb8fc52ccebd384d8774d6fe5836b7f1aa858901f",
+      "reviewedFingerprint": "ec86f8b7694bb6e33846c14d759e6edf3c95eb4307378e6e1f5acf46ea53e11a",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -12308,7 +12308,7 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged.",
       "reviewedAtRevision": "bd7701b879ee4dff3ee3a8e635df4764b512b19e",
-      "reviewedFingerprint": "bf0cf4f5f770d7859edf1c1cb8fc52ccebd384d8774d6fe5836b7f1aa858901f",
+      "reviewedFingerprint": "ec86f8b7694bb6e33846c14d759e6edf3c95eb4307378e6e1f5acf46ea53e11a",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -13936,7 +13936,7 @@
     },
     {
       "id": "command:src/server/commands/payments.ts:payment.apply#1",
-      "fingerprint": "ce4d40355b0f698eb40b3ae4517d7586b1ab7580f488ee43aba660ce1ff643ba",
+      "fingerprint": "a5203e74a410e98b9e500e189f198f5ee22f512bd5e9bdc5c5ac7d3fc236f270",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13966,7 +13966,7 @@
     },
     {
       "id": "command:src/server/commands/payments.ts:payment.creditapply#1",
-      "fingerprint": "ce4d40355b0f698eb40b3ae4517d7586b1ab7580f488ee43aba660ce1ff643ba",
+      "fingerprint": "a5203e74a410e98b9e500e189f198f5ee22f512bd5e9bdc5c5ac7d3fc236f270",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13997,7 +13997,7 @@
     },
     {
       "id": "command:src/server/commands/payments.ts:payment.creditrefund#1",
-      "fingerprint": "ce4d40355b0f698eb40b3ae4517d7586b1ab7580f488ee43aba660ce1ff643ba",
+      "fingerprint": "a5203e74a410e98b9e500e189f198f5ee22f512bd5e9bdc5c5ac7d3fc236f270",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14028,7 +14028,7 @@
     },
     {
       "id": "command:src/server/commands/payments.ts:payment.creditsautoapply#1",
-      "fingerprint": "ce4d40355b0f698eb40b3ae4517d7586b1ab7580f488ee43aba660ce1ff643ba",
+      "fingerprint": "a5203e74a410e98b9e500e189f198f5ee22f512bd5e9bdc5c5ac7d3fc236f270",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14059,7 +14059,7 @@
     },
     {
       "id": "command:src/server/commands/payments.ts:payment.deposit#1",
-      "fingerprint": "ce4d40355b0f698eb40b3ae4517d7586b1ab7580f488ee43aba660ce1ff643ba",
+      "fingerprint": "a5203e74a410e98b9e500e189f198f5ee22f512bd5e9bdc5c5ac7d3fc236f270",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14090,7 +14090,7 @@
     },
     {
       "id": "command:src/server/commands/payments.ts:payment.receive#1",
-      "fingerprint": "ce4d40355b0f698eb40b3ae4517d7586b1ab7580f488ee43aba660ce1ff643ba",
+      "fingerprint": "a5203e74a410e98b9e500e189f198f5ee22f512bd5e9bdc5c5ac7d3fc236f270",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14120,7 +14120,7 @@
     },
     {
       "id": "command:src/server/commands/payments.ts:payment.void#1",
-      "fingerprint": "ce4d40355b0f698eb40b3ae4517d7586b1ab7580f488ee43aba660ce1ff643ba",
+      "fingerprint": "a5203e74a410e98b9e500e189f198f5ee22f512bd5e9bdc5c5ac7d3fc236f270",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14905,7 +14905,7 @@
     },
     {
       "id": "command:src/server/commands/reconciliations.ts:reconciliations.bankline#1",
-      "fingerprint": "e5aa9ea49f3b3769b084828bd1797098374ee229dc4c25d64bd2ec54546ac550",
+      "fingerprint": "e2659d21be45b211a6c649cf67cbd7971f818a2096204c8848f1d253e6c94202",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14932,12 +14932,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. SEC-2i adds the commit-authority re-check: bank line update, clear and complete re-read the workspace and the exact target inside the command transaction and refuse 404/409 after a locked-period or moved-line change between preflight and commit (live PostgreSQL race suite, 9 pass / 0 fail). Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence.",
       "reviewedAtRevision": "4dfd3c495fe02b66a6075eec94f597f0aeb069ca",
-      "reviewedFingerprint": "e5aa9ea49f3b3769b084828bd1797098374ee229dc4c25d64bd2ec54546ac550",
+      "reviewedFingerprint": "5c9847e74346253598e21cfdbeb913caf4dc2283d3fcd0e1216fb063d5d4dd45",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/reconciliations.ts:reconciliations.banklinepay#1",
-      "fingerprint": "e5aa9ea49f3b3769b084828bd1797098374ee229dc4c25d64bd2ec54546ac550",
+      "fingerprint": "e2659d21be45b211a6c649cf67cbd7971f818a2096204c8848f1d253e6c94202",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14964,12 +14964,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. SEC-2i adds the commit-authority re-check: bank line update, clear and complete re-read the workspace and the exact target inside the command transaction and refuse 404/409 after a locked-period or moved-line change between preflight and commit (live PostgreSQL race suite, 9 pass / 0 fail). Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence.",
       "reviewedAtRevision": "4dfd3c495fe02b66a6075eec94f597f0aeb069ca",
-      "reviewedFingerprint": "e5aa9ea49f3b3769b084828bd1797098374ee229dc4c25d64bd2ec54546ac550",
+      "reviewedFingerprint": "5c9847e74346253598e21cfdbeb913caf4dc2283d3fcd0e1216fb063d5d4dd45",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/reconciliations.ts:reconciliations.banklinesplit#1",
-      "fingerprint": "e5aa9ea49f3b3769b084828bd1797098374ee229dc4c25d64bd2ec54546ac550",
+      "fingerprint": "e2659d21be45b211a6c649cf67cbd7971f818a2096204c8848f1d253e6c94202",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14996,12 +14996,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. SEC-2i adds the commit-authority re-check: bank line update, clear and complete re-read the workspace and the exact target inside the command transaction and refuse 404/409 after a locked-period or moved-line change between preflight and commit (live PostgreSQL race suite, 9 pass / 0 fail). Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence.",
       "reviewedAtRevision": "4dfd3c495fe02b66a6075eec94f597f0aeb069ca",
-      "reviewedFingerprint": "e5aa9ea49f3b3769b084828bd1797098374ee229dc4c25d64bd2ec54546ac550",
+      "reviewedFingerprint": "5c9847e74346253598e21cfdbeb913caf4dc2283d3fcd0e1216fb063d5d4dd45",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/reconciliations.ts:reconciliations.bankrules#1",
-      "fingerprint": "e5aa9ea49f3b3769b084828bd1797098374ee229dc4c25d64bd2ec54546ac550",
+      "fingerprint": "e2659d21be45b211a6c649cf67cbd7971f818a2096204c8848f1d253e6c94202",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15027,12 +15027,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. SEC-2i adds the commit-authority re-check: bank line update, clear and complete re-read the workspace and the exact target inside the command transaction and refuse 404/409 after a locked-period or moved-line change between preflight and commit (live PostgreSQL race suite, 9 pass / 0 fail). Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence.",
       "reviewedAtRevision": "4dfd3c495fe02b66a6075eec94f597f0aeb069ca",
-      "reviewedFingerprint": "e5aa9ea49f3b3769b084828bd1797098374ee229dc4c25d64bd2ec54546ac550",
+      "reviewedFingerprint": "5c9847e74346253598e21cfdbeb913caf4dc2283d3fcd0e1216fb063d5d4dd45",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/reconciliations.ts:reconciliations.clear#1",
-      "fingerprint": "e5aa9ea49f3b3769b084828bd1797098374ee229dc4c25d64bd2ec54546ac550",
+      "fingerprint": "e2659d21be45b211a6c649cf67cbd7971f818a2096204c8848f1d253e6c94202",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15059,12 +15059,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. SEC-2i adds the commit-authority re-check: bank line update, clear and complete re-read the workspace and the exact target inside the command transaction and refuse 404/409 after a locked-period or moved-line change between preflight and commit (live PostgreSQL race suite, 9 pass / 0 fail). Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence.",
       "reviewedAtRevision": "4dfd3c495fe02b66a6075eec94f597f0aeb069ca",
-      "reviewedFingerprint": "e5aa9ea49f3b3769b084828bd1797098374ee229dc4c25d64bd2ec54546ac550",
+      "reviewedFingerprint": "5c9847e74346253598e21cfdbeb913caf4dc2283d3fcd0e1216fb063d5d4dd45",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/reconciliations.ts:reconciliations.complete#1",
-      "fingerprint": "e5aa9ea49f3b3769b084828bd1797098374ee229dc4c25d64bd2ec54546ac550",
+      "fingerprint": "e2659d21be45b211a6c649cf67cbd7971f818a2096204c8848f1d253e6c94202",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15091,12 +15091,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. SEC-2i adds the commit-authority re-check: bank line update, clear and complete re-read the workspace and the exact target inside the command transaction and refuse 404/409 after a locked-period or moved-line change between preflight and commit (live PostgreSQL race suite, 9 pass / 0 fail). Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence.",
       "reviewedAtRevision": "4dfd3c495fe02b66a6075eec94f597f0aeb069ca",
-      "reviewedFingerprint": "e5aa9ea49f3b3769b084828bd1797098374ee229dc4c25d64bd2ec54546ac550",
+      "reviewedFingerprint": "5c9847e74346253598e21cfdbeb913caf4dc2283d3fcd0e1216fb063d5d4dd45",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/reconciliations.ts:reconciliations.reconcile#1",
-      "fingerprint": "e5aa9ea49f3b3769b084828bd1797098374ee229dc4c25d64bd2ec54546ac550",
+      "fingerprint": "e2659d21be45b211a6c649cf67cbd7971f818a2096204c8848f1d253e6c94202",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15123,7 +15123,7 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. SEC-2i adds the commit-authority re-check: bank line update, clear and complete re-read the workspace and the exact target inside the command transaction and refuse 404/409 after a locked-period or moved-line change between preflight and commit (live PostgreSQL race suite, 9 pass / 0 fail). Re-reviewed after merging main: source fingerprint changed, but discovered policy, roles, scope, and authorization metadata are unchanged; existing referenced authorization assertions remain the applicable evidence.",
       "reviewedAtRevision": "4dfd3c495fe02b66a6075eec94f597f0aeb069ca",
-      "reviewedFingerprint": "e5aa9ea49f3b3769b084828bd1797098374ee229dc4c25d64bd2ec54546ac550",
+      "reviewedFingerprint": "5c9847e74346253598e21cfdbeb913caf4dc2283d3fcd0e1216fb063d5d4dd45",
       "reviewedPolicy": "command-workspace"
     },
     {

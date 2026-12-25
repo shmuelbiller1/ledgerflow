@@ -60,6 +60,7 @@ const schemaPart46 = ["state", "thresholdCents"] as const;
 const schemaPart47 = ["accountId", "amountCents"] as const;
 const schemaPart48 = { "type": "number", "const": 2 } as const;
 const schemaPart49 = { "type": "array", "items": schemaPart1 } as const;
+const schemaPart_00a88e112602ccd0c6b700058cad964be631e83ca1c8e2a30f93e23d17c48c5d = ["documentId", "amountCents"] as const;
 const schemaPart50 = ["monthly", "weekly", "yearly"] as const;
 const schemaPart51 = { "type": "number", "minimum": 0 } as const;
 const schemaPart_88abf8e6645cc6b637fa696b4bf9092ace282dae09450adba97bb137e9fd95a7 = ["half_up", "half_even", "down"] as const;
@@ -131,6 +132,7 @@ const schemaPart103 = { "type": "string", "minLength": 1, "maxLength": 40 } as c
 const schemaPart104 = { "type": "string", "minLength": 1, "maxLength": 60 } as const;
 const schemaPart_520c691f88f728d6668deec0a0defaef2a596faac395f0a4690e9e6dba2d21f6 = { "type": "string", "minLength": 1, "maxLength": 64 } as const;
 const schemaPart105 = { "type": "string", "minLength": 1, "maxLength": 80 } as const;
+const schemaPart_3d2cd64eed1da858faf465596e2d123978336ddb193d8f689a9d98fd05d9ab0f = { "documentId": "invoice_123", "amountCents": 5000 } as const;
 const schemaPart106 = { "id": "document_123", "data": schemaPart29 } as const;
 const schemaPart107 = { "default": "", "type": "string", "maxLength": 2000 } as const;
 const schemaPart108 = { "type": "string", "enum": schemaPart36 } as const;
@@ -526,6 +528,7 @@ const schemaPart227 = {
   "when": "The caller is not a member of the workspace.",
   "next": "Open a workspace the person belongs to."
 } as const;
+const schemaPart_418a51fdb7edd623e617f055c84633853a06941f0bfe1c6a1b2230617e526eb5 = { "documentId": schemaPart53, "amountCents": schemaPart157 } as const;
 const schemaPart228 = {
   "code": "NOT_FOUND",
   "when": "No such key, or it belongs to another workspace.",
@@ -658,6 +661,11 @@ const schemaPart251 = {
   "code": "NOT_FOUND",
   "when": "The rule or group is not in the selected workspace.",
   "next": "Reload the rules list and choose an existing rule or group."
+} as const;
+const schemaPart_c08cbff9b189b00a189d13db117257b0c4d19adbd54eb6430050c0ef6d08257e = {
+  "type": "object",
+  "propertyNames": schemaPart109,
+  "additionalProperties": schemaPart112
 } as const;
 const schemaPart_b7950c45de36c77acc0550e239fa57bcea9866f59640b980f48e39fb722b2be3 = {
   "code": "ROLE_REQUIRED",
@@ -1246,6 +1254,7 @@ export const COMMAND_SCHEMA_PARTS = {
   part47: schemaPart47,
   part48: schemaPart48,
   part49: schemaPart49,
+  part_00a88e112602ccd0c6b700058cad964be631e83ca1c8e2a30f93e23d17c48c5d: schemaPart_00a88e112602ccd0c6b700058cad964be631e83ca1c8e2a30f93e23d17c48c5d,
   part50: schemaPart50,
   part51: schemaPart51,
   part_88abf8e6645cc6b637fa696b4bf9092ace282dae09450adba97bb137e9fd95a7: schemaPart_88abf8e6645cc6b637fa696b4bf9092ace282dae09450adba97bb137e9fd95a7,
@@ -1311,6 +1320,7 @@ export const COMMAND_SCHEMA_PARTS = {
   part104: schemaPart104,
   part_520c691f88f728d6668deec0a0defaef2a596faac395f0a4690e9e6dba2d21f6: schemaPart_520c691f88f728d6668deec0a0defaef2a596faac395f0a4690e9e6dba2d21f6,
   part105: schemaPart105,
+  part_3d2cd64eed1da858faf465596e2d123978336ddb193d8f689a9d98fd05d9ab0f: schemaPart_3d2cd64eed1da858faf465596e2d123978336ddb193d8f689a9d98fd05d9ab0f,
   part106: schemaPart106,
   part107: schemaPart107,
   part108: schemaPart108,
@@ -1449,6 +1459,7 @@ export const COMMAND_SCHEMA_PARTS = {
   part224: schemaPart224,
   part225: schemaPart225,
   part227: schemaPart227,
+  part_418a51fdb7edd623e617f055c84633853a06941f0bfe1c6a1b2230617e526eb5: schemaPart_418a51fdb7edd623e617f055c84633853a06941f0bfe1c6a1b2230617e526eb5,
   part228: schemaPart228,
   part229: schemaPart229,
   part230: schemaPart230,
@@ -1478,6 +1489,7 @@ export const COMMAND_SCHEMA_PARTS = {
   part249: schemaPart249,
   part250: schemaPart250,
   part251: schemaPart251,
+  part_c08cbff9b189b00a189d13db117257b0c4d19adbd54eb6430050c0ef6d08257e: schemaPart_c08cbff9b189b00a189d13db117257b0c4d19adbd54eb6430050c0ef6d08257e,
   part_b7950c45de36c77acc0550e239fa57bcea9866f59640b980f48e39fb722b2be3: schemaPart_b7950c45de36c77acc0550e239fa57bcea9866f59640b980f48e39fb722b2be3,
   part_70d8740edd7f28da55acae60c88fc5bde332ee4c7ef58b7675a6c9d2c90865ea: schemaPart_70d8740edd7f28da55acae60c88fc5bde332ee4c7ef58b7675a6c9d2c90865ea,
   part252: schemaPart252,

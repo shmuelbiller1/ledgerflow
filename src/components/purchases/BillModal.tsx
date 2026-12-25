@@ -37,6 +37,7 @@ import { addComment } from '../../lib/commentService';
 import { documentTotals, taxCodeFromRate, TAX_TREATMENTS } from '../../lib/taxCodes';
 import { formatCurrency, getLocalDateISO, safeConfirm } from '../../lib/utils';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
+import { usePartyRanking } from '../../hooks/useBestFirst';
 import AttachmentsPanel from '../common/AttachmentsPanel';
 import CustomFieldInputs from '../ui/CustomFieldInputs';
 import { customFieldRequiredProblem, type CustomFieldDef } from '../../lib/customFields';
@@ -98,6 +99,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
   const defaults = useDocumentDefaults(initialBill?.id, isOpen, safeAccounts);
   const storeBills = useLedgerStore(s => s.bills) || [];
   useLedgerCollections('bills');
+  const rankedVendors = usePartyRanking(safeVendors, storeBills, b => b.vendorId); // KBD-2: billed most (and most recently) first
 
   const [bill, setBill] = useState<Partial<Bill>>(() => ({
     number: `BILL-${Date.now().toString().slice(-6)}`,
@@ -473,7 +475,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
                 className="input-field w-full min-h-11 px-5 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-bold"
               >
                 <option value="">{t('billModal.selectVendor')}</option>
-                {safeVendors.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
+                {rankedVendors.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
               </select>{fieldError('bill-vendor')}
               {!editingExisting && <AddPartyInline collection="vendors" label={t('billModal.newVendorName')} placeholder={t('billModal.notListTypeName')}
                 added={name => t('purchases.vendorAdded', { name })} several={name => t('billModal.severalVendorsCalled', { name })}
@@ -538,6 +540,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
               documentId={bill.id}
               date={bill.date || ''}
               inventoryItems={stockItems}
+              vendorId={bill.vendorId}
               fieldErrors={fieldErrors}
               repeatAction={lastForVendor && splitsEmpty ? (
                 <button type="button" onClick={repeatLast}

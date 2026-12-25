@@ -208,7 +208,8 @@ test("#101: CSV keeps O'Brien's amount, reads a quoted line break as one row, an
   // PREV-6: a row without an amount refuses the whole file (named in the message), never $0 and never a partial import
   view();
   await upload('bank.csv', good + '2026-10-14,No amount,\n');
-  await act(async () => { fireEvent.click(await screen.findByRole('button', { name: 'Review and continue' })); });
+  const found1 = await screen.findByRole('button', { name: 'Review and continue' });
+  await act(async () => { fireEvent.click(found1); });
   assert.match((await screen.findByRole('alert')).textContent || '', /nothing was imported: row 4: the amount is empty/);
   assert.ok(screen.getByRole('button', { name: 'Review and continue' }), 'the mapping stays open to fix');
   assert.equal(screen.queryByRole('button', { name: /^Import \d+ Entries/ })?.textContent ?? null, null);
@@ -216,7 +217,8 @@ test("#101: CSV keeps O'Brien's amount, reads a quoted line break as one row, an
   cleanup();
   view();
   await upload('bank.csv', good);
-  await act(async () => { fireEvent.click(await screen.findByRole('button', { name: 'Review and continue' })); });
+  const found2 = await screen.findByRole('button', { name: 'Review and continue' });
+  await act(async () => { fireEvent.click(found2); });
   assert.ok(await screen.findByText("O'Brien Coffee"));
   assert.ok(screen.getByText('-$12.50'));
   assert.ok(screen.getByRole('button', { name: 'Import 2 Entries' }), 'the quoted line break is one row');
@@ -229,7 +231,8 @@ test('PREV-6: a semicolon CSV with comma decimals reviews exact amounts; a garbl
   await upload('latin1.csv', 'Date,Description,Amount\n2026-10-16,Caf\uFFFD,-7.20\n');
   assert.match(screen.getByRole('alert').textContent || '', /latin1\.csv is not UTF-8 text/);
   await upload('eu.csv', 'Date;Description;Amount\n01.10.2026;Miete;-1.250,00\n02.10.2026;Kaffee;-4,5\n');
-  await act(async () => { fireEvent.click(await screen.findByRole('button', { name: 'Review and continue' })); });
+  const found3 = await screen.findByRole('button', { name: 'Review and continue' });
+  await act(async () => { fireEvent.click(found3); });
   assert.ok(await screen.findByText('-$1,250.00'), 'comma decimal, not ×100');
   assert.ok(screen.getByText('-$4.50'));
 });

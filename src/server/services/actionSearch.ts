@@ -42,6 +42,7 @@ const alsoKnownAs: Record<string, string> = {
   'chartaccount.create': 'bank checking savings category',
   'payment.receive': 'pay vendor bill customer invoice',
   'reconciliations.banklinesplit': 'transaction',
+  'reconciliations.banklinedeposit': 'payout payouts shopify paypal square processor batch',
   'payment.creditrefund': 'customer money back',
   'creditnote.create': 'customer refund money back',
   'vendorcredit.create': 'vendor refund return debit note',

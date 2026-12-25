@@ -497,7 +497,7 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 - [ ] CE-08 Invite codes
 - [~] CE-09 Competitor import — **10 Oct (Claude)**: the customer, vendor, item and chart of accounts imports now map Xero's and Wave's own exports by themselves (Xero's ContactName, EmailAddress, ItemCode, SalesUnitPrice…; Wave's and Xero's account types such as "Expected Payments from Customers", "Customer Prepayments", "Sales Taxes", "Business Owner Contribution", "Prepayment", "Depreciation"), as they already did QuickBooks' (`src/lib/recordImport.ts`; tests `record-import.test.ts`). **Open:** importing their invoices, bills and opening balances.
 - [ ] CE-10 Mobile device registration
-- [ ] CF-02 Activity under project
+- [ ] CF-02 Activity under project (built in #1829, not merged yet)
 - [x] CF-03 Rate hierarchy — built before (V-04), checked by AI #1 on 25 Dec: `rateFor` in `src/lib/timeEntries.ts` takes the rate of the entry, then project, customer, person
 - [x] CF-04 Working time / capacity — fixed in #1824 (fcdbafcd8): hours a week per person, on "Time by person and project"
 - [x] CF-05 Per-user bookmarks — 22 Dec check (AI #1): built: sidebar bookmarks per person and workspace, kept in that browser (f046fd74, 12 Oct)
@@ -646,16 +646,16 @@ Method for every item: open the screen in a browser at 1280 and 1440 px (and 390
 
 *Finished [x] items from this section were moved to [docs/archive/TRACKER_DONE.md](archive/TRACKER_DONE.md) on 10 Nov 2026 (AI #13 cleanup).*
 
-- [ ] **KBD-1 Keyboard suggestion list for every typed field with choices** (owner, 8 Dec: "work just through the keyboard without a mouse … select with Tab the first, the rest with the arrows, through the whole program"). There are 38 `<input list>` + `<datalist>` fields in 29 screens. One app-wide helper (`src/lib/keyboardSuggest.ts`) covers them all:
+- [x] **KBD-1 Keyboard suggestion list for every typed field with choices** (owner, 8 Dec: "work just through the keyboard without a mouse … select with Tab the first, the rest with the arrows, through the whole program"). There are 38 `<input list>` + `<datalist>` fields in 29 screens. One app-wide helper (`src/lib/keyboardSuggest.ts`) covers them all: **Finished on document lines in #1831 (3648cc651).**
   - typing highlights the first match that starts with the text, and Tab or Enter takes it;
   - the arrow keys move through the choices, and Escape closes the list but not the dialog;
   - the ARIA combobox roles are set.
 
   Tests: `src/tests/keyboard-suggest.test.tsx` and a browser test in `e2e/keyboard.spec.ts`. AI #1, branch `claude/keyboard-suggest-picker`.
-- [ ] **KBD-2 Best first in every choice list, and lists where there were none** (owner, 8 Dec: "add the lists and put the best first"). Built on the KBD-1 branch (`claude/keyboard-suggest-picker`, commit 6ec13b8ac), so both go in one PR.
+- [x] **KBD-2 Best first in every choice list, and lists where there were none** (owner, 8 Dec: "add the lists and put the best first"). Built on the KBD-1 branch (`claude/keyboard-suggest-picker`, commit 6ec13b8ac), so both go in one PR. **Finished on document lines in #1831 (3648cc651).**
   - **Order:** the app's guess first ("suggested"), then this session's earlier picks in that kind of field, then the most and most recently used (half weight after 90 days), then the rest by name (`src/lib/suggestionRanking.ts`, `src/hooks/useBestFirst.ts`).
   - **Lists added:** transaction payee and project, price-list currency, SAF-T country, asset location, new PO line descriptions, Magic Entry method and description, and expense-claim mileage places.
-  - **Not done yet:** the guess is wired for accounts only, from the description. Customers, items and payees are ordered by use, with no guess.
+  - **Since #1831:** on invoice and bill lines the account, item and price come first from what this customer or vendor usually gets; choosing the customer or vendor itself is ordered by use, with no guess.
 
 ## Flo agent-first (issue #1067, 29 Nov)
 
