@@ -97,7 +97,8 @@ for (const file of files) {
       const tag = node.tagName.getText(source);
       const role = quotedValue(prop(node, 'role'));
       const click = ['onClick', 'onDoubleClick', 'onAuxClick', 'onMouseDown', 'onMouseUp', 'onTouchStart', 'onTouchEnd', 'onPointerDown', 'onPointerUp', 'onKeyDown', 'onKeyUp'].some((name) => hasExpr(node, name));
-      const nativeKind = ({ button: 'button', a: 'link', input: 'input', select: 'select', textarea: 'textarea', summary: 'disclosure', label: 'label' })[tag];
+      // Shared AsyncButton renders a native <button>; its usages are buttons, not custom clickables (#1333 P1.5).
+      const nativeKind = tag === 'AsyncButton' ? 'button' : ({ button: 'button', a: 'link', input: 'input', select: 'select', textarea: 'textarea', summary: 'disclosure', label: 'label' })[tag];
       const roleKind = ({ button: 'role-button', tab: 'tab', option: 'option', switch: 'toggle', checkbox: 'checkbox', radio: 'radio', menuitem: 'menuitem', menuitemradio: 'menuitem', menuitemcheckbox: 'menuitem', menu: 'menu', menubar: 'menubar', tablist: 'tablist', combobox: 'combobox', listbox: 'listbox', treeitem: 'treeitem', gridcell: 'gridcell', slider: 'slider', spinbutton: 'spinbutton', searchbox: 'searchbox' })[role];
       const type = nativeKind || roleKind || (click ? 'custom-clickable' : '');
       if (type) {
