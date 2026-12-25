@@ -37,7 +37,7 @@ import type {
 } from './pg/values';
 import {
   COLLECTION_ID, CommitOutcomeUnknown, Params, compileLimit, compileOrder, compileWhere, effectiveOrders,
-  isIdField, isLostConnection, isRetryable, translateError,
+  isIdField, isAlreadyThere, isLostConnection, isRetryable, translateError,
 } from './pg/sql';
 import type { Cursor, DocRow, QuerySpec, Runner } from './pg/sql';
 import { buildCreate, buildDelete, buildSet, buildUpdate, liveWriteSql, sandboxWriteSql, type WriteOp } from './pg/writes';
@@ -521,7 +521,7 @@ export class Firestore {
     const maxAttempts = Math.max(1, options.maxAttempts ?? 8);
     const begin = options.snapshot ? 'begin isolation level repeatable read' : options.readOnly ? 'begin isolation level serializable read only' : SAVE;
     const besideOthers = Math.max(1, Math.min(TRIES_BESIDE_OTHERS, maxAttempts - 2));
-    let tookMs = 0;
+    let tookMs = 0, collided = false;
     for (let attempt = 1, turns = 0; ; attempt++) {
       const ownTurn = attempt > besideOthers && turns < MOST_TURNS && tookMs < LONGEST_TURN_MS && options.writesHistory?.() === true;
       if (ownTurn) turns += 1;
@@ -530,7 +530,10 @@ export class Firestore {
         return await this.inTransaction(begin, work, ownTurn);
       } catch (err) {
         tookMs = Math.max(tookMs, performance.now() - started);
-        if (!isRetryable(err) || attempt >= maxAttempts) throw translateError(err, 'Transaction');
+        // another save made the same record a moment ago, unseen by this one: once more, and it sees that record and answers
+        const justMade: boolean = !collided && isAlreadyThere(err);
+        collided ||= justMade;
+        if (!(justMade || isRetryable(err)) || attempt >= maxAttempts) throw translateError(err, 'Transaction');
         await sleep(Math.min(1000, 10 * 2 ** attempt) * (0.5 + Math.random())); // NOSONAR: S2245 — Math.random used only for retry backoff jitter
       }
     }

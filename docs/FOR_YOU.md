@@ -23,6 +23,14 @@ asked for it. Only a bill above your approval limit (5,000 unless you changed it
 - [ ] Should a claim whose amount goes up after it was approved wait for a new approval? It can be a choice for each business.
   *Default: no, it stays as it is today.*
 
+## 25 Dec — The button that stops everything that works by itself (#1780)
+
+It stops connected apps, Flo and all nightly recording and preparing at once. Repeating invoices and bills, reminders, new bank lines
+and API keys go on, because a person set each of them up on purpose and stopping them could leave a customer without an invoice.
+
+- [ ] Should the button stop any of those too? It can also be a tick box beside the button.
+  *Default: no, they go on, and the screen says so.*
+
 ## 25 Dec — Customers and suppliers in another currency: two choices (#1685)
 
 Both work today as the default says. If you answer yes, it becomes a choice for each business.
