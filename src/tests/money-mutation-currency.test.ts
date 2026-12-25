@@ -99,7 +99,7 @@ test('settle: a rounding residual at one rate goes to the largest line', () => {
 
 test('settle: explicit home amounts must be on every line and balance', () => {
   assert.throws(() => settleHomeCurrency(entry([line(1, { baseAmountCents: 1 }), line(-1)]), 'USD'), /every line or none/);
-  assert.throws(() => settleHomeCurrency(entry([line(1, { baseAmountCents: 5 }), line(-1, { baseAmountCents: -4 })]), 'USD'), /do not balance \(1 cents\)/);
+  assert.throws(() => settleHomeCurrency(entry([line(1, { baseAmountCents: 5 }), line(-1, { baseAmountCents: -4 })]), 'USD'), /do not balance \(\$0\.01\)/);
   const ok = entry([line(1, { baseAmountCents: 5 }), line(-1, { baseAmountCents: -5 })], { exchangeRate: 9 });
   settleHomeCurrency(ok, 'USD');
   assert.deepEqual(ok.lines.map(l => l.baseAmountCents), [5, -5], 'kept as given, not converted again');

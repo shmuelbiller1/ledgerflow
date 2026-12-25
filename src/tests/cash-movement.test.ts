@@ -84,9 +84,9 @@ describe('what is refused, and said out loud', () => {
   });
 
   test('nothing at all, or not in whole cents', () => {
-    assert.match(String(cashMovementProblem({ ...draft, amountCents: 0 }, accounts)), /whole cents/);
-    assert.match(String(cashMovementProblem({ ...draft, amountCents: -5000 }, accounts)), /whole cents/);
-    assert.match(String(cashMovementProblem({ ...draft, amountCents: 1250.5 }, accounts)), /whole cents/, 'half a cent cannot be posted');
+    assert.match(String(cashMovementProblem({ ...draft, amountCents: 0 }, accounts)), /Type how much it is/);
+    assert.match(String(cashMovementProblem({ ...draft, amountCents: -5000 }, accounts)), /Type how much it is/);
+    assert.match(String(cashMovementProblem({ ...draft, amountCents: 1250.5 }, accounts)), /Type how much it is/, 'half a cent cannot be posted');
   });
 
   test('a date, or none', () => {
