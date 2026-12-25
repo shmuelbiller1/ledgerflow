@@ -6,19 +6,21 @@
  *
  * 1. Old places are closed. src/accounting, components, config, constants, content, core, domain,
  *    hooks, lib, model, modules, plugins, server, services, stores and the top-level src files may
- *    only lose files (`structure-baseline.json`). New code goes to src/areas, src/kernel, src/ui,
- *    src/generated, src/locales, src/tests or src/extensions.
+ *    not receive a new source file. In a pull request the guard compares the changed files against
+ *    the base and refuses every added source file under an old root. No count is stored for old
+ *    folders, so no two pull requests conflict over a number and a move needs no refresh. New code
+ *    goes to src/areas, src/kernel, src/ui, src/generated, src/locales, src/tests or src/extensions.
  * 2. Wrong imports may only go away. Files outside src/server that still import the shared pure
  *    report functions in src/server/reports are today's allowed list (they go away when Reports
  *    moves). Existing impure files under src/kernel are today's allowed list. Any other value
  *    import of src/server from a client layer stays forbidden, and new area/home rules apply to
  *    src/areas, src/ui and src/extensions.
- * 3. How to lower the numbers: after moving files or removing an exception, run
+ * 3. How to lower an exception list: after removing an exception, run
  *
  *      npm run structure:scan -- --write-baseline
  *
- *    The command refuses any increase; it only writes smaller counts and lists. Never edit the
- *    baseline by hand to make a failure pass.
+ *    The command refuses any increase; it only writes smaller lists. Never edit the baseline by
+ *    hand to make a failure pass. Old-folder counts are printed by the scan for information only.
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -27,12 +29,15 @@ import test from 'node:test';
 import {
   ALLOWED_ROOTS,
   LEGACY_ROOTS,
+  addedLegacyFilesSinceBase,
+  addedLegacySourceFiles,
   areaViolationsForSource,
   extensionViolationsForSource,
   kernelViolationsForSource,
   legacyFileCounts,
   lowerBaseline,
   newHomeViolationsForSource,
+  parseGitNameStatusZ,
   scanClientServerReportImports,
   scanImpureKernelFiles,
   scanNewHomeViolations,
@@ -52,34 +57,37 @@ function staleMessage(label: string, file: string): string {
     + 'do not raise structure-baseline.json. Lower it with `npm run structure:scan -- --write-baseline`.';
 }
 
-test('the structure baseline is complete, counted and not empty', () => {
+test('the structure baseline only holds allowed import exceptions (no stored old-folder counts)', () => {
   assert.equal(typeof baseline.description, 'string');
   assert.ok(baseline.description.length > 20, 'structure-baseline.json says what it is');
-  assert.deepEqual(Object.keys(baseline.legacyFileCounts).sort(), [...LEGACY_ROOTS].sort(),
-    'every old place has a baseline count (and no old place is silent)');
-  assert.equal(baseline.legacyTotal, Object.values(baseline.legacyFileCounts).reduce((sum, count) => sum + count, 0));
-  assert.equal(baseline.legacyTotal, current.legacyTotal, 'the baseline starts at today\'s total; lowering happens only through --write-baseline');
+  assert.deepEqual(Object.keys(baseline).sort(), ['description', 'importExceptions']);
+  assert.equal('legacyFileCounts' in baseline, false, 'old-folder counts are not stored; the PR base diff closes old folders');
+  assert.equal('legacyTotal' in baseline, false, 'no old-folder total is stored');
   assert.equal(baseline.importExceptions.clientImportsServerReports.count, baseline.importExceptions.clientImportsServerReports.files.length);
   assert.equal(new Set(baseline.importExceptions.clientImportsServerReports.files).size, baseline.importExceptions.clientImportsServerReports.files.length);
   assert.equal(baseline.importExceptions.impureKernelFiles.count, baseline.importExceptions.impureKernelFiles.files.length);
   assert.equal(new Set(baseline.importExceptions.impureKernelFiles.files).size, baseline.importExceptions.impureKernelFiles.files.length);
-  assert.ok(baseline.legacyTotal > 1000, 'the scan saw the whole source tree');
+  assert.ok(current.legacyTotal > 1000, 'the scan saw the whole source tree');
   assert.ok(ALLOWED_ROOTS.every(root => !LEGACY_ROOTS.includes(root as (typeof LEGACY_ROOTS)[number])),
     'a final home is never also an old place');
 });
 
-test('old places are closed: every old-folder count may only go down', () => {
-  const problems: string[] = [];
-  for (const place of LEGACY_ROOTS) {
-    const now = current.legacyFileCounts[place] ?? 0;
-    const allowed = baseline.legacyFileCounts[place] ?? 0;
-    if (now > allowed) problems.push(`${place}: ${now} files > ${allowed} allowed`);
-  }
-  if (current.legacyTotal > baseline.legacyTotal) {
-    problems.push(`total: ${current.legacyTotal} > ${baseline.legacyTotal}`);
-  }
-  assert.deepEqual(problems, [], `${problems.join('; ')}. New code goes to src/areas, src/kernel or src/ui. `
-    + 'After a move lowers the count, run `npm run structure:scan -- --write-baseline`.');
+test('old places are closed: no source file may be added to an old folder', () => {
+  const added = addedLegacyFilesSinceBase();
+  assert.deepEqual(added, [], `These source files were added to old folders: ${added.join(', ')}. `
+    + 'New code goes to src/areas, src/kernel, src/ui, src/generated, src/locales, src/tests or src/extensions. '
+    + 'A rename inside an old folder or a split of an old file is also refused; move the file to its final area home instead (docs/RECIPES.md).');
+});
+
+test('the added-old-file rule reads the base diff correctly (not vacuous)', () => {
+  const diff = parseGitNameStatusZ('A\0src/lib/new.ts\0A\0src/components/New.tsx\0M\0src/lib/old.ts\0D\0src/lib/removed.ts\0A\0src/areas/assets/domain/new.ts\0A\0src/tests/new.test.ts\0');
+  assert.deepEqual(addedLegacySourceFiles(diff), ['src/components/New.tsx', 'src/lib/new.ts']);
+  const move = parseGitNameStatusZ('D\0src/components/Old.tsx\0A\0src/areas/assets/ui/Old.tsx\0');
+  assert.deepEqual(addedLegacySourceFiles(move), [], 'moving a file out of an old folder is allowed');
+  const renameInside = parseGitNameStatusZ('D\0src/lib/a.ts\0A\0src/lib/b.ts\0');
+  assert.deepEqual(addedLegacySourceFiles(renameInside), ['src/lib/b.ts'], 'a rename inside an old folder is refused');
+  const split = parseGitNameStatusZ('M\0src/lib/big.ts\0A\0src/lib/bigPart.ts\0');
+  assert.deepEqual(addedLegacySourceFiles(split), ['src/lib/bigPart.ts'], 'a split adding a file in an old folder is refused');
 });
 
 test('wrong imports are a counted list: no new file may import src/server/reports', () => {
@@ -167,19 +175,14 @@ test('the new-home guard catches wrong imports in every way (not vacuous)', () =
   assert.deepEqual(kernelViolationsForSource('src/kernel/new.ts', "import Decimal from 'decimal.js';\nexport const x = (a: Decimal) => a;").length, 0);
 });
 
-test('lowering the baseline refuses any increase and accepts only a smaller list', () => {
+test('lowering the baseline refuses any exception increase and accepts only a smaller list', () => {
   const base: StructureBaseline = {
     description: baseline.description,
-    legacyFileCounts: { ...current.legacyFileCounts },
-    legacyTotal: current.legacyTotal,
     importExceptions: {
       clientImportsServerReports: { ...current.importExceptions.clientImportsServerReports },
       impureKernelFiles: { ...current.importExceptions.impureKernelFiles },
     },
   };
-
-  const raisedFiles: StructureScan = { ...current, legacyFileCounts: { ...current.legacyFileCounts, 'src/lib': (current.legacyFileCounts['src/lib'] ?? 0) + 1 }, legacyTotal: current.legacyTotal + 1 };
-  assert.throws(() => lowerBaseline(base, raisedFiles), /may only go down/);
 
   const newException: StructureScan = {
     ...current,
@@ -195,12 +198,19 @@ test('lowering the baseline refuses any increase and accepts only a smaller list
 
   const lowered: StructureScan = {
     ...current,
-    legacyFileCounts: { ...current.legacyFileCounts, 'src/lib': Math.max(0, (current.legacyFileCounts['src/lib'] ?? 0) - 1) },
-    legacyTotal: current.legacyTotal - 1,
+    importExceptions: {
+      ...current.importExceptions,
+      clientImportsServerReports: {
+        count: current.importExceptions.clientImportsServerReports.count - 1,
+        files: current.importExceptions.clientImportsServerReports.files.slice(1),
+      },
+    },
   };
   const result = lowerBaseline(base, lowered);
   assert.equal(result.changed, true);
-  assert.equal(result.baseline.legacyTotal, current.legacyTotal - 1);
+  assert.equal(result.baseline.importExceptions.clientImportsServerReports.count, current.importExceptions.clientImportsServerReports.count - 1);
+  assert.equal('legacyFileCounts' in result.baseline, false, 'writing the baseline never stores old-folder counts');
+  assert.equal('legacyTotal' in result.baseline, false);
   assert.equal(lowerBaseline(base, base).changed, false);
 });
 

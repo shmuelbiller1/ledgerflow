@@ -1,24 +1,5 @@
 {
-  "description": "Counted baseline for the structure guard (AI #21, Step 2). Old-place file counts and allowed import exceptions may only go down. Lower them with: npm run structure:scan -- --write-baseline. Do not raise by hand.",
-  "legacyFileCounts": {
-    "src": 6,
-    "src/accounting": 10,
-    "src/components": 764,
-    "src/config": 18,
-    "src/constants": 1,
-    "src/content": 0,
-    "src/core": 8,
-    "src/domain": 2,
-    "src/hooks": 105,
-    "src/lib": 913,
-    "src/model": 4,
-    "src/modules": 2,
-    "src/plugins": 0,
-    "src/server": 599,
-    "src/services": 30,
-    "src/stores": 9
-  },
-  "legacyTotal": 2471,
+  "description": "Allowed import exceptions for the structure guard (AI #21, Step 2). Old folders are closed by the pull-request base diff, not by stored counts. These two exception lists may only go down; lower them with: npm run structure:scan -- --write-baseline. Do not raise by hand.",
   "importExceptions": {
     "clientImportsServerReports": {
       "count": 51,

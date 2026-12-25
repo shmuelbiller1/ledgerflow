@@ -162,9 +162,9 @@ function withOptions(root, options, predicate) {
     .filter(predicate);
 }
 
-/** Server-side product files under src: old src/server plus each area's server.ts, server/, commands/ and routes. */
+/** Server-side product files under src: old src/server plus each area's server.ts, server/, commands/ and routes, and the shared report readers that moved out of src/server/reports. */
 export function allServerFiles(root = process.cwd(), options = {}) {
-  return withOptions(root, options, file => classifySourceFile(file).role === 'server')
+  return withOptions(root, options, file => classifySourceFile(file).role === 'server' || file.startsWith('src/areas/reports/reads/'))
     .filter(file => file !== 'server.ts');
 }
 
@@ -204,7 +204,14 @@ function newAreaRest(file) {
 function futureMatchForLegacyRoot(file, legacyRoot) {
   if (!isNewLayoutFile(file)) return false;
   const area = newAreaRest(file);
-  const under = prefix => file === prefix || file.startsWith(`${prefix}/`);
+  const isServerOrReportRead = () => classifySourceFile(file).role === 'server' || file.startsWith('src/areas/reports/reads/');
+  const baseRoot = legacyRoot.startsWith('src/components')
+    ? 'src/components'
+    : legacyRoot.startsWith('src/server')
+      ? 'src/server'
+      : [...LEGACY_ROOTS]
+        .filter(root => root !== 'src' && (legacyRoot === root || legacyRoot.startsWith(`${root}/`)))
+        .sort((a, b) => b.length - a.length)[0] ?? legacyRoot;
   if (legacyRoot.startsWith('src/components')) {
     const sub = legacyRoot.slice('src/components'.length).replace(/^\//, '');
     if (!sub) return classifySourceFile(file).role === 'screen';
@@ -218,7 +225,7 @@ function futureMatchForLegacyRoot(file, legacyRoot) {
   }
   if (legacyRoot.startsWith('src/server')) {
     const sub = legacyRoot.slice('src/server'.length).replace(/^\//, '');
-    if (!sub || sub === 'services') return classifySourceFile(file).role === 'server';
+    if (!sub || sub === 'services') return isServerOrReportRead();
     if (sub === 'routes') {
       return Boolean(area && (area.rest === 'routes.ts' || area.rest.startsWith('routes/')));
     }
@@ -227,14 +234,15 @@ function futureMatchForLegacyRoot(file, legacyRoot) {
     if (sub === 'jobs' || sub === 'auth' || sub === 'middleware' || sub === 'db' || sub === 'http' || sub === 'utils' || sub === 'storage' || sub === 'events' || sub === 'config') {
       return Boolean(area && area.area === 'platform') || file.startsWith('src/kernel/');
     }
-    return classifySourceFile(file).role === 'server';
+    return isServerOrReportRead();
   }
-  if (legacyRoot === 'src/core') return classifySourceFile(file).role === 'screen' || file.startsWith('src/ui/');
-  if (['src/hooks', 'src/stores', 'src/services'].includes(legacyRoot)) {
+  if (baseRoot === 'src/core') return classifySourceFile(file).role === 'screen' || file.startsWith('src/ui/');
+  if (['src/hooks', 'src/stores', 'src/services'].includes(baseRoot)) {
     return classifySourceFile(file).role === 'screen' || file.startsWith('src/ui/') || file.startsWith('src/kernel/') || Boolean(area && ['ui/', 'domain/', 'reads/', 'server/'].some(part => area.rest.startsWith(part)));
   }
-  if (['src/lib', 'src/model', 'src/domain', 'src/accounting', 'src/config', 'src/constants', 'src/content', 'src/modules', 'src/plugins'].includes(legacyRoot)) {
-    return file.startsWith('src/kernel/') || Boolean(area && (['domain/', 'reads/', 'server/', 'ui/'].some(part => area.rest.startsWith(part)) || area.rest === 'model.ts' || area.rest === 'public.ts' || area.rest === 'help.ts'));
+  if (['src/lib', 'src/model', 'src/domain', 'src/accounting', 'src/config', 'src/constants', 'src/content', 'src/modules', 'src/plugins'].includes(baseRoot)) {
+    return file.startsWith('src/kernel/') || (baseRoot === 'src/lib' && file.startsWith('src/generated/'))
+      || Boolean(area && (['domain/', 'reads/', 'server/', 'ui/'].some(part => area.rest.startsWith(part)) || area.rest === 'model.ts' || area.rest === 'public.ts' || area.rest === 'help.ts'));
   }
   if (legacyRoot === 'src/App.tsx' || legacyRoot === 'src/main.tsx') {
     return file === `src/ui/${path.posix.basename(legacyRoot)}` || file === legacyRoot;
@@ -311,6 +319,60 @@ export function allUnitTestFiles(root = process.cwd(), extraDirs = []) {
   const files = sourceFilesForLegacyRoots(root, ['src/tests', 'src/lib', 'src/server/utils', ...extraDirs], { includeTests: true, includeGenerated: true, includeDeclarations: true })
     .filter(file => /(?:^|\/)[^/]+\.(?:test|spec)\.[cm]?[jt]sx?$/.test(file));
   return [...new Set(files)].sort(compareSourcePaths);
+}
+
+/**
+ * Representative final-layout home for an old-layout source file. Used by the move-loss proof:
+ * every file a check reads today is mapped to the final home that keeps its role, then the check
+ * must read that mapped path from a temporary tree. Already-final paths are returned unchanged.
+ */
+export function mapLegacyFileToFinalHome(file) {
+  const rel = toPosix(file);
+  if (rel.startsWith('src/generated/') || rel.startsWith('src/areas/') || rel.startsWith('src/kernel/')
+    || rel.startsWith('src/ui/') || rel.startsWith('src/locales/') || rel.startsWith('src/extensions/') || rel.startsWith('src/tests/')) return rel;
+  if (rel === 'server.ts' || rel.startsWith('api/')) return rel;
+  if (rel.startsWith('src/lib/commandSchemas.generated/')) return `src/generated/commands/schemas/${rel.slice('src/lib/commandSchemas.generated/'.length)}`;
+  if (rel.startsWith('src/lib/commandManifests.generated/')) return `src/generated/commands/manifests/${rel.slice('src/lib/commandManifests.generated/'.length)}`;
+  if (rel === 'src/lib/commands.generated.ts') return 'src/generated/commands/index.ts';
+  if (rel === 'src/types.ts') return 'src/areas/platform/model.ts';
+  if (rel.startsWith('src/model/')) return 'src/areas/platform/model.ts';
+  if (rel === 'src/App.tsx' || rel === 'src/main.tsx') return `src/ui/${path.posix.basename(rel)}`;
+  if (/^src\/[^/]+$/.test(rel)) return `src/kernel/${path.posix.basename(rel)}`;
+  if (rel.startsWith('src/components/')) {
+    const rest = rel.slice('src/components/'.length);
+    const slash = rest.indexOf('/');
+    if (slash < 0) return `src/areas/reports/ui/${rest}`;
+    const sub = rest.slice(0, slash);
+    const tail = rest.slice(slash + 1);
+    if (['ui', 'common', 'layout'].includes(sub)) return `src/ui/${tail}`;
+    if (sub === 'reporting') return `src/areas/reports/ui/${tail}`;
+    if (['ledger', 'finance', 'accounting'].includes(sub)) return `src/areas/accounting/ui/${tail}`;
+    const area = COMPONENT_SUB_AREA[sub];
+    if (area) return `src/areas/${area}/ui/${tail}`;
+    return `src/areas/reports/ui/${sub}/${tail}`;
+  }
+  if (rel.startsWith('src/server/')) {
+    const rest = rel.slice('src/server/'.length);
+    const slash = rest.indexOf('/');
+    if (slash < 0) return `src/areas/platform/server/${rest}`;
+    const sub = rest.slice(0, slash);
+    const tail = rest.slice(slash + 1);
+    if (sub === 'routes') return `src/areas/platform/routes/${tail}`;
+    if (sub === 'commands') return `src/areas/platform/commands/${tail}`;
+    if (sub === 'reports') return `src/areas/reports/reads/${tail}`;
+    if (sub === 'assets') return `src/areas/assets/server/${tail}`;
+    return `src/areas/platform/server/${sub}/${tail}`;
+  }
+  if (rel.startsWith('src/lib/tax/')) return `src/areas/tax/domain/tax/${rel.slice('src/lib/tax/'.length)}`;
+  if (rel.startsWith('src/lib/')) return `src/kernel/${rel.slice('src/lib/'.length)}`;
+  if (rel.startsWith('src/services/')) return `src/areas/platform/domain/${rel.slice('src/services/'.length)}`;
+  if (rel.startsWith('src/accounting/')) return `src/areas/accounting/domain/${rel.slice('src/accounting/'.length)}`;
+  if (rel.startsWith('src/core/')) return `src/ui/core/${rel.slice('src/core/'.length)}`;
+  if (rel.startsWith('src/hooks/')) return `src/areas/platform/ui/hooks/${rel.slice('src/hooks/'.length)}`;
+  if (rel.startsWith('src/stores/')) return `src/ui/state/${rel.slice('src/stores/'.length)}`;
+  const shared = /^src\/(config|constants|content|domain|modules|plugins)\/(.*)$/.exec(rel);
+  if (shared) return `src/kernel/${shared[1]}/${shared[2]}`;
+  return `src/kernel/legacy/${rel.replace(/^src\//, '')}`;
 }
 
 /** Every screen file: old src/components, new shared src/ui and each area's ui/. */

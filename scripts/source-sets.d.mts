@@ -28,6 +28,7 @@ export function allApiFiles(root?: string, options?: SourceOptions): string[];
 export function serverEntryFiles(root?: string): string[];
 export function allServerFilesWithEntry(root?: string, options?: SourceOptions): string[];
 export function sourceFilesForLegacyRoots(root?: string, folders?: string[], options?: SourceOptions): string[];
+export function mapLegacyFileToFinalHome(file: string): string;
 export function allRouteFiles(root?: string, options?: SourceOptions): string[];
 export function allCommandFiles(root?: string, options?: SourceOptions): string[];
 export function allGeneratedFiles(root?: string): string[];

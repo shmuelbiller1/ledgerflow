@@ -13,8 +13,8 @@ happens. This file is the reference behind it: read the part your task touches, 
 
 ### Structure guard (AI #21, Step 2; design in [`docs/design/STRUCTURE.md`](docs/design/STRUCTURE.md))
 
-New files go to the final homes: `src/areas/<area>/` (`model.ts`, `domain/`, `reads/`, `commands/`, `server/`, `routes.ts`, `ui/`, `public.ts`, `server.ts`, `help.ts`), `src/kernel/`, `src/ui/`, `src/generated/` or `src/extensions/`. The old folders are closed: `structure-baseline.json` counts their files and the allowed imports, and every number may only go down.
-`src/tests/structure-guard.test.ts` checks this. After moving code, lower the baseline with `npm run structure:scan -- --write-baseline`; never raise it by hand. Until Step 3 moves a folder, registration files (barrels, registry, routes) stay where they are and are edited in place.
+New files go to the final homes: `src/areas/<area>/` (`model.ts`, `domain/`, `reads/`, `commands/`, `server/`, `routes.ts`, `ui/`, `public.ts`, `server.ts`, `help.ts`), `src/kernel/`, `src/ui/`, `src/generated/` or `src/extensions/`. The old folders are closed: a pull request compares its changed files with the base and refuses any source file added to an old folder. No old-folder count is stored (`structure-baseline.json` holds only the allowed import exceptions), so two pull requests never conflict over a number and a move needs no refresh. A rename inside an old folder or a split that adds a file there is refused too; move the file to its final area/kernel/ui home instead (see [`docs/RECIPES.md`](docs/RECIPES.md)).
+`src/tests/structure-guard.test.ts` checks this. After removing an import exception, lower the baseline with `npm run structure:scan -- --write-baseline`; never raise it by hand. Until Step 3 moves a folder, registration files (barrels, registry, routes) stay where they are and are edited in place.
 
 ### Owner-approved performance-size policy (10 Dec 2026, PR #1336)
 

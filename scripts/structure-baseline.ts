@@ -1,16 +1,20 @@
 /**
- * Structure guard baseline (AI #21, Step 2; design in docs/design/STRUCTURE.md).
+ * Structure guard (AI #21, Step 2; design in docs/design/STRUCTURE.md).
  *
- * `src/tests/structure-guard.test.ts` keeps every number here from going up:
- *  - old folders are closed: new code goes to src/areas, src/kernel, src/ui, src/generated,
- *    src/locales, src/tests or src/extensions, never to an old flat folder;
+ * `src/tests/structure-guard.test.ts` checks three rules:
+ *  - old folders are closed: no source file may be added to an old folder. In a pull request the
+ *    guard compares the changed files against the base (`git diff --name-status --no-renames`)
+ *    and refuses every added source file under an old root. No count is stored for old folders, so
+ *    two pull requests never conflict over a number and a move needs no refresh;
  *  - the files outside src/server that still import the shared pure report functions in
  *    src/server/reports are today's allowed exception list. It may only shrink (Reports moves in Step 3);
  *  - existing impure files under src/kernel are today's allowed exception list. It may only shrink.
  *
- * Lower the numbers after moving code: `npm run structure:scan -- --write-baseline`.
- * The command refuses any increase; it only writes a smaller list.
+ * Lower the exception lists after removing an exception: `npm run structure:scan -- --write-baseline`.
+ * The command refuses any increase; it only writes a smaller list. Old-folder counts are printed by
+ * `npm run structure:scan` for information, never stored in structure-baseline.json.
  */
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -60,8 +64,6 @@ export interface ImportExceptionList {
 
 export interface StructureBaseline {
   description: string;
-  legacyFileCounts: Record<string, number>;
-  legacyTotal: number;
   importExceptions: {
     clientImportsServerReports: ImportExceptionList;
     impureKernelFiles: ImportExceptionList;
@@ -82,6 +84,57 @@ export function isSourceFile(name: string): boolean {
 }
 
 const compareSourcePaths = (a: string, b: string) => (a === b ? a.localeCompare(b) : (a < b ? -1 : 1));
+
+export interface PathChange {
+  status: string;
+  path: string;
+}
+
+/** True when `file` is a source file in an old folder (not a final home, test or generated output). */
+export function isLegacySourcePath(file: string): boolean {
+  if (!isSourceFile(file) || isGenerated(file)) return false;
+  if (/^src\/[^/]+$/.test(file)) return true;
+  return LEGACY_ROOTS.some(root => root !== 'src' && file.startsWith(`${root}/`));
+}
+
+/** Parse `git diff --name-status --no-renames -z` output. */
+export function parseGitNameStatusZ(raw: string): PathChange[] {
+  const parts = raw.split('\0');
+  if (parts.at(-1) === '') parts.pop();
+  const out: PathChange[] = [];
+  for (let i = 0; i < parts.length;) {
+    const status = parts[i++];
+    const count = /^[RC]/.test(status) ? 2 : 1;
+    for (let k = 0; k < count && i < parts.length; k++) out.push({ status: status[0], path: parts[i++] });
+  }
+  return out;
+}
+
+/** Added source files that landed in an old folder. A move out of an old folder is a delete plus a new-home add; only adds in old roots are refused. */
+export function addedLegacySourceFiles(changes: PathChange[]): string[] {
+  return changes
+    .filter(change => change.status === 'A' && isLegacySourcePath(change.path))
+    .map(change => change.path)
+    .sort(compareSourcePaths);
+}
+
+/** Base ref for the pull-request rule. On a main push the rule does not apply; the PR run already checked the change. */
+export function structureBaseRef(): string | null {
+  if (process.env.STRUCTURE_BASE_REF) return process.env.STRUCTURE_BASE_REF;
+  if (process.env.GITHUB_EVENT_NAME === 'push') return null;
+  if (process.env.GITHUB_BASE_REF) return `origin/${process.env.GITHUB_BASE_REF}`;
+  return 'origin/main';
+}
+
+export function changesSinceBase(root = process.cwd(), baseRef = structureBaseRef()): PathChange[] {
+  if (!baseRef) return [];
+  const raw = execFileSync('git', ['-C', root, 'diff', '--name-status', '--no-renames', '-z', `${baseRef}...HEAD`], { encoding: 'utf8' });
+  return parseGitNameStatusZ(raw);
+}
+
+export function addedLegacyFilesSinceBase(root = process.cwd(), baseRef = structureBaseRef()): string[] {
+  return addedLegacySourceFiles(changesSinceBase(root, baseRef));
+}
 
 function normalize(rel: string): string {
   return rel.split(path.sep).join('/');
@@ -427,18 +480,9 @@ export function scanStructure(root = process.cwd()): StructureScan {
   };
 }
 
-/** Return a baseline that is the same or lower. Any increase throws, listing every place that must move instead. */
-export function lowerBaseline(existing: StructureBaseline, current: StructureScan): { baseline: StructureBaseline; changed: boolean } {
+/** Return a baseline that is the same or lower. Any exception increase throws, listing every place that must move instead. */
+export function lowerBaseline(existing: StructureBaseline, current: Pick<StructureScan, 'importExceptions'>): { baseline: StructureBaseline; changed: boolean } {
   const problems: string[] = [];
-  for (const [place, count] of Object.entries(current.legacyFileCounts)) {
-    const allowed = existing.legacyFileCounts[place] ?? 0;
-    if (count > allowed) {
-      problems.push(`${place}: ${count} files > ${allowed} allowed (old folder is closed; move or add new code in src/areas, src/kernel or src/ui)`);
-    }
-  }
-  if (current.legacyTotal > existing.legacyTotal) {
-    problems.push(`old-place total: ${current.legacyTotal} > ${existing.legacyTotal} allowed`);
-  }
   const checkList = (label: string, base: ImportExceptionList, now: ImportExceptionList) => {
     if (now.count > base.count || now.files.length > base.files.length) {
       problems.push(`${label}: ${now.count} > ${base.count} allowed`);
@@ -457,8 +501,6 @@ export function lowerBaseline(existing: StructureBaseline, current: StructureSca
 
   const next: StructureBaseline = {
     description: existing.description,
-    legacyFileCounts: current.legacyFileCounts,
-    legacyTotal: current.legacyTotal,
     importExceptions: current.importExceptions,
   };
   return { baseline: next, changed: JSON.stringify(next) !== JSON.stringify(existing) };
@@ -480,7 +522,7 @@ function main(): void {
   const existing = JSON.parse(fs.readFileSync(file, 'utf8')) as StructureBaseline;
   const { baseline, changed } = lowerBaseline(existing, current);
   if (!changed) {
-    console.log('No structure baseline improvements found. Baseline remains unchanged.');
+    console.log('No structure exception improvements found. Baseline remains unchanged.');
     return;
   }
   fs.writeFileSync(file, `${JSON.stringify(baseline, null, 2)}\n`);
