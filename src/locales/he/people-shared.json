@@ -11,6 +11,7 @@
   "timeEntries.chooseDay": "בחרו את היום",
   "timeEntries.eachRateAmountHour0": "כל תעריף הוא סכום לשעה, 0 או יותר",
   "timeEntries.howLongBetween1Minute": "כמה זמן: בין דקה אחת ל־24 שעות",
+  "timeEntries.kindOfWorkNeedsProject": "סוג עבודה שייך לפרויקט: יש לבחור גם את הפרויקט",
   "timeEntries.rateAmountHour0More": "התעריף הוא סכום לשעה, 0 או יותר",
   "timeEntries.ratesMustBeList": "התעריפים חייבים להיות רשימה",
   "timeEntries.sayWhatWasDone2": "כתבו מה נעשה (2 עד {maxDescription} תווים)",

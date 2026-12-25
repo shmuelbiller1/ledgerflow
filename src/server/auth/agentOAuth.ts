@@ -17,7 +17,7 @@ import {
 } from './agentGrant';
 import {
   PARTNER_API_BASE, PARTNER_CODE_TTL_SECONDS, PARTNER_CONTRACT_VERSION, PARTNER_DEFAULT_FIELDS, PARTNER_DEFAULT_OPERATIONS,
-  PARTNER_OPERATION_NAMES, PARTNER_OAUTH_AUTHORIZE_ENDPOINT, PARTNER_OAUTH_AUTHORIZE_PATH, PARTNER_OAUTH_REGISTER_ENDPOINT,
+  PARTNER_OPERATION_NAMES, offeredOperations, PARTNER_OAUTH_AUTHORIZE_ENDPOINT, PARTNER_OAUTH_AUTHORIZE_PATH, PARTNER_OAUTH_REGISTER_ENDPOINT,
   PARTNER_PROTECTED_RESOURCE_METADATA_PATH, PARTNER_SOURCES_DEFAULT, type PartnerOAuthClientMetadata, type PartnerOAuthDiscovery,
   withNeededOperations, type PartnerOperation,
 } from '../../lib/agentPartnerContract';
@@ -172,6 +172,7 @@ const authorizeSchema = z.object({
   operations: z.array(z.enum(PARTNER_OPERATION_NAMES as [PartnerOperation, ...PartnerOperation[]])).max(10).optional(),
   work: partnerWorkSchema.optional(),
   expiresInDays: z.number().int().min(1).max(90).optional(),
+  addSafe: z.boolean().optional(),
 }).strict();
 
 export async function authorizeOAuthClient(
@@ -190,7 +191,7 @@ export async function authorizeOAuthClient(
   if (input.responseType && input.responseType !== 'code') throw new AgentGrantRefused('Only response_type=code is supported', 400, 'INVALID_INPUT');
   if (input.codeChallengeMethod && input.codeChallengeMethod !== 'S256') throw new AgentGrantRefused('Use PKCE S256', 400, 'INVALID_INPUT');
   const client = await getOAuthClient(db, input.clientId, input.redirectUri);
-  const allowedScope: PartnerOperation[] = client.scope?.length ? withNeededOperations(client.scope) : [...PARTNER_OPERATION_NAMES];
+  const allowedScope: PartnerOperation[] = offeredOperations(client.scope);
   const requestedScope = input.operations ?? scopesOf(input.scope) ?? PARTNER_DEFAULT_OPERATIONS.filter(operation => allowedScope.includes(operation));
   const operations = requestedScope.filter(operation => allowedScope.includes(operation));
   if (operations.length !== requestedScope.length) {
@@ -205,7 +206,7 @@ export async function authorizeOAuthClient(
     redirectUri: input.redirectUri, purpose: input.purpose ?? `Connected app ${client.name}`,
     operations, fields: [...PARTNER_DEFAULT_FIELDS], sources: [...PARTNER_SOURCES_DEFAULT],
     ...(input.work ? { work: input.work } : {}),
-    ...(input.expiresInDays ? { expiresInDays: input.expiresInDays } : {}),
+    ...(input.expiresInDays ? { expiresInDays: input.expiresInDays } : {}), ...(input.addSafe ? { addSafe: true } : {}),
     codeChallenge: input.codeChallenge, codeChallengeMethod: 'S256',
   }, now);
   const redirect = new URL(input.redirectUri);

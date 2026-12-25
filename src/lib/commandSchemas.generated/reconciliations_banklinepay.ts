@@ -13,14 +13,8 @@ export const COMMAND_INPUT_SCHEMA = {
       "type": "array",
       "items": {
         "type": "object",
-        "properties": {
-          "documentId": COMMAND_SCHEMA_PARTS.part53,
-          "amountCents": COMMAND_SCHEMA_PARTS.part157
-        },
-        "required": [
-          "documentId",
-          "amountCents"
-        ]
+        "properties": COMMAND_SCHEMA_PARTS.part_418a51fdb7edd623e617f055c84633853a06941f0bfe1c6a1b2230617e526eb5,
+        "required": COMMAND_SCHEMA_PARTS.part_00a88e112602ccd0c6b700058cad964be631e83ca1c8e2a30f93e23d17c48c5d
       }
     }
   },

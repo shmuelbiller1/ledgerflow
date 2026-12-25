@@ -14,14 +14,19 @@ import { blankEstimateLine, type EstimateLineDraft } from '../../lib/estimateLin
 import { formatCurrency, formatDecimal, readAmountCents } from '../../lib/utils';
 import { LineUnitNote } from '../common/LineUnitNote';
 import { estimatesWords } from '../../locales/areas/estimates';
+import { useItemRanking } from '../../hooks/useBestFirst';
+import type { InventoryItem } from '../../types';
 import { useArea } from '../../locales/useArea';
 
 const input = 'w-full px-2 py-1.5 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]';
 
+const EMPTY_ITEMS: InventoryItem[] = [];
+
 export function EstimateLinesEditor({ lines, onChange, currency, customerId }: { lines: EstimateLineDraft[]; onChange: (lines: EstimateLineDraft[]) => void; currency: string; customerId?: string }) {
   const t = useArea(estimatesWords);
   useLedgerCollections('inventory');
-  const items = useLedgerStore(s => s.inventory || []);
+  const items = useLedgerStore(s => s.inventory || EMPTY_ITEMS);
+  const ranking = useItemRanking(items, customerId, lines);
   // M-11: the customer's price list, when they are on one
   const priceLists = useAuthStore(s => s.getCurrentWorkspace()?.priceLists);
   const pricer = customerPricer(priceLists, customerId, currency, currency);
@@ -72,7 +77,7 @@ columns={[
 ]}
 />
       <datalist id="estimate-line-items">
-        {items.map(item => <option key={item.id} value={item.name}>{item.sku ? `[${item.sku}] ` : ''}{item.name} · {formatCurrency(item.unitPriceCents, currency)}</option>)}
+        {ranking.items.map(item => <option key={item.id} value={item.name} data-suggested={item.id === ranking.guessId ? 'true' : undefined}>{item.sku ? `[${item.sku}] ` : ''}{item.name} · {formatCurrency(item.unitPriceCents, currency)}</option>)}
       </datalist>
       <button type="button" onClick={() => onChange([...lines, blankEstimateLine()])} className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">
         {t('estimateLinesEditor.addLine')}

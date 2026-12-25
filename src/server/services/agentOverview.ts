@@ -7,12 +7,14 @@ import type { Firestore } from '../db/firestore';
 import { AGENT_GRANTS_COLLECTION, AgentGrantRefused, type AgentGrantContext, type AgentGrantRecord } from '../auth/agentGrant';
 import { PARTNER_REPORTS_PER_DAY, type PartnerBooksShape, type PartnerCapabilities, type PartnerLeft, type PartnerStatusView } from '../../lib/agentPartnerContract';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
+import { labelRole } from '../../lib/labelRoles';
 import { MAX_PAGE_PARTS, OWN_PAGE_PERIODS, OWN_PAGE_REPORTS } from '../../lib/ownPages';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { plainDimensionName, reportFilterLabels } from '../../lib/dimensionUtils';
 import type { DimensionDefinition, DimensionNode } from '../../types';
 import { partnerBookReports, partnerReadBooks } from './agentBooks';
 import { configuredAssistantWorldScope } from './agentOperations';
+import { partnerModel } from './agentPartnerModel';
 import { partnerCapabilities, sha256 } from './agentPartner';
 import { parseIdempotencyKey } from './agentPartnerEvidence';
 import { partnerGetStatus } from './agentWorkRequests';
@@ -38,7 +40,7 @@ function leftToday(grant: AgentGrantRecord, workspace: Record<string, unknown>, 
     requests: Math.max(0, grant.budget.requestsPerDay - used.requests),
     evidence: Math.max(0, grant.budget.evidencePerDay - used.evidence),
     proposals: Math.max(0, grant.budget.proposalsPerDay - used.proposals),
-    supportReports: grant.operations.includes('support.report') ? Math.max(0, PARTNER_REPORTS_PER_DAY - reports) : 0,
+    ...(grant.operations.includes('support.report') ? { supportReports: Math.max(0, PARTNER_REPORTS_PER_DAY - reports) } : {}),
     recordAlone: recording('record_alone'), recordThroughApp: recording('through_app'),
   };
 }
@@ -62,7 +64,9 @@ async function booksShape(db: Firestore, context: AgentGrantContext, now: number
   const mine = (collection: string) => db.collection(collection).where('workspaceId', '==', workspaceId).get();
   const [nodeRows, accountRows] = await Promise.all([mine('dimensionNodes'), onlyCompany ? null : mine('chartAccounts')]);
   // `data().id` is the value's own code; the row is stored under a longer id.
-  const nodes = nodeRows.docs.map(doc => doc.data() as unknown as DimensionNode)
+  const everyNode = nodeRows.docs.map(doc => doc.data() as unknown as DimensionNode);
+  const listed = new Set(everyNode.map(node => node.dimensionId));
+  const nodes = everyNode
     .filter(node => node.id && node.dimensionId && node.status !== 'archived')
     .sort((a, b) => byCodeUnit(a.id, b.id));
   const axes = reportFilterLabels(Array.isArray(workspace.dimensions) ? workspace.dimensions as DimensionDefinition[] : []) as ReadonlyArray<DimensionDefinition>;
@@ -78,6 +82,11 @@ async function booksShape(db: Firestore, context: AgentGrantContext, now: number
       })),
       ...(allowed.length > VALUES_SHOWN ? { valuesNotShown: allowed.length - VALUES_SHOWN } : {}),
       ...(axis.requiredOn?.refuse && axis.requiredOn.accountIds.length ? { requiredOnAccounts: axis.requiredOn.accountIds, requiredSince: axis.requiredOn.since } : {}),
+      // a closed value still makes it a label with a list: a report takes no other text then
+      ...(!onlyCompany && !listed.has(axis.id) ? { anyText: true as const } : {}),
+      ...(labelRole(axis) === 'informational' && !axis.enforceOnPost ? {} : {
+        requiredOnEveryLine: { onlyIfUsed: axis.onlyWhereUsed === true, eachValueMustBalance: labelRole(axis) === 'self-balancing', refused: axis.enforceOnPost === true },
+      }),
     };
   });
   const home = typeof workspace.currency === 'string' ? workspace.currency.trim().toUpperCase() : null;
@@ -90,7 +99,7 @@ async function booksShape(db: Firestore, context: AgentGrantContext, now: number
     ...(onlyCompany ? { onlyCompany } : {}),
     labels,
     reportsByLabel: partnerBookReports().filter(report => report.parameters.includes('labels')).map(report => report.name),
-    labelFilter: 'labels: "labelId=valueId|valueId;otherLabel!=valueId". A * after a value takes in the values under it.',
+    labelFilter: 'labels: "labelId=valueId|valueId;otherLabel!=valueId". ";" means and, "|" means or, "!=" leaves a value out. A * after a value takes in the values under it.',
     postedEntriesIn: 'transactions',
     ownPage: ownPageOffer(workspaceId),
   };
@@ -99,11 +108,14 @@ async function booksShape(db: Firestore, context: AgentGrantContext, now: number
 export async function partnerOverview(db: Firestore, context: AgentGrantContext, now = Date.now()): Promise<PartnerCapabilities> {
   // read again: this request itself was just counted
   const live = (await db.collection(AGENT_GRANTS_COLLECTION).doc(context.grant.id).get()).data() as AgentGrantRecord | undefined;
+  const books = context.operations.includes('books.read') ? await booksShape(db, context, now) : undefined;
   return {
+    // first: some assistants read only the beginning of a long answer
+    model: partnerModel(context, books),
     ...partnerCapabilities(context),
     left: leftToday(live ?? context.grant, context.workspace, now),
     unfinished: unfinishedRuns(live ?? context.grant),
-    ...(context.operations.includes('books.read') ? { books: await booksShape(db, context, now) } : {}),
+    ...(books ? { books } : {}),
   };
 }
 

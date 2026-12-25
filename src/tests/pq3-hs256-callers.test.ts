@@ -92,6 +92,8 @@ const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
   'src/tests/agent-mcp.test.ts',
   'src/tests/agent-partner-routes.test.ts',
   'src/tests/ai4-review-concurrency.test.ts',
+  // what a connected app may do: changed by a person in Settings, so the suite mints person JWTs with the same harness
+  'src/tests/app-permissions-postgres.test.ts',
   'src/tests/aup01-branding-profiles.test.ts',
   'src/tests/aup10-14-api-reads.test.ts',
   'src/tests/aup19-audit-log-ids.test.ts',
