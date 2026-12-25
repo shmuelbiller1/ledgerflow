@@ -1,5 +1,5 @@
-import { workspaceIn } from '../db/oneSaving';
-import type { DocumentData, Firestore } from '../db/firestore';
+import { inOneSaving, workspaceIn } from '../db/oneSaving';
+import type { DocumentData, Firestore, Transaction } from '../db/firestore';
 import { RATES_KIND } from '../../lib/timeEntries';
 import { workspaceRole } from '../../lib/periodLock';
 import { cleanContacts, MAX_NOTES, parseTags, type ContactNote, type ContactPerson } from '../../lib/contacts';
@@ -102,12 +102,14 @@ export interface MergeInput {
   confirmSameBusiness?: boolean;
 }
 
-export async function mergeContacts(db: Firestore, input: MergeInput): Promise<{ kept: string; removed: string; moved: Record<string, number> }> {
+export async function mergeContacts(db: Firestore, input: MergeInput, outerTx?: Transaction): Promise<{ kept: string; removed: string; moved: Record<string, number> }> {
   const side = SIDES[input.side];
   if (input.keepId === input.mergeId) throw new ContactMergeError(400, 'Choose two different contacts');
-  const hasExternalEntityLinks = (await db.tables()).has('externalEntityLinks');
 
-  return db.runTransaction(async t => {
+  return inOneSaving(db, outerTx, async t => {
+    const hasExternalEntityLinks = typeof t.tablesExist === 'function'
+      ? await t.tablesExist('externalEntityLinks')
+      : (await db.tables()).has('externalEntityLinks');
     const workspace = await workspaceIn(db, t, input.workspaceId);
     if (!workspace) throw new ContactMergeError(404, 'Workspace not found');
     if (!ADMIN_ROLES.includes(workspaceRole(workspace, input.uid))) throw new ContactMergeError(403, 'Only owners and accountants merge contacts');
@@ -259,9 +261,9 @@ export function describeUsage(used: Record<string, number>): string {
  * payments, ledger entries, schedules), checked in the database, not in what a screen has loaded.
  * A contact in use is archived instead, so its records keep their name. Writers only; audited.
  */
-export async function deleteContact(db: Firestore, input: DeleteInput): Promise<void> {
+export async function deleteContact(db: Firestore, input: DeleteInput, outerTx?: Transaction): Promise<void> {
   const side = SIDES[input.side];
-  await db.runTransaction(async t => {
+  await inOneSaving(db, outerTx, async t => {
     const workspace = await workspaceIn(db, t, input.workspaceId);
     if (!workspace) throw new ContactMergeError(404, 'Workspace not found');
     if (!WRITER_ROLES.includes(workspaceRole(workspace, input.uid))) throw new ContactMergeError(403, 'Viewers cannot delete contacts');
