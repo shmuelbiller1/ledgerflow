@@ -18,7 +18,7 @@
     "grant-admin": "tsx scripts/grant-admin.ts",
     "audit:exposure": "tsx scripts/historic-exposure-scan.ts",
     "dev": "tsx server.ts",
-    "build": "node scripts/generate-supabase-config.mjs && tsx scripts/generate-commands.ts && tsx scripts/vercel-csp.ts && vite build && node scripts/build-server.mjs",
+    "build": "node scripts/locale-pack.mjs && node scripts/generate-supabase-config.mjs && tsx scripts/generate-commands.ts && tsx scripts/vercel-csp.ts && vite build && node scripts/build-server.mjs",
     "lint": "npm run lint:types && npm run lint:eslint",
     "lint:types": "tsc --noEmit",
     "lint:eslint": "eslint . --max-warnings 2",

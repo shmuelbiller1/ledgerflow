@@ -338,6 +338,7 @@
   "notice.deleted": "{label} fue eliminado",
   "notice.changed": "{label} cambió",
   "notice.workStillWaits": "El trabajo de {clientName} sigue esperándote",
+  "notice.billsHandedToYou": "Te han entregado facturas de proveedor para que decidas",
   "notice.newApiKeyCreated": "Se creó una nueva clave de API",
   "notice.someoneMadeOwner": "Alguien fue nombrado propietario",
   "notice.twoStepLoginLongerRequired": "El inicio de sesión en dos pasos ya no es obligatorio",

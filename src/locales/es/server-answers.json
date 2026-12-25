@@ -683,6 +683,8 @@
   "periodLock.invalidWorkspaceid": "workspaceId no válido",
   "periodLock.invalidDate": "Fecha no válida",
   "periodLock.invalidDocumentIdentifier": "Identificador de documento no válido",
+  "creditPosting.chooseCostAccount": "Elige una cuenta de gastos o de coste de las ventas de estos libros para el abono de proveedor",
+  "agentPartner.proposalOnAnotherAccount": "Este documento ya tiene una propuesta, en otra cuenta",
   "planCapacity.missingWorkspaceidParameter": "Falta el parámetro workspaceId",
   "planCapacity.paymentRequiredCustomApiTransactionQuota": "Se requiere pago: cuota de transacciones de API personalizada alcanzada ({txCount}/{txCap})",
   "planCapacity.paymentRequiredPlanCompanyEntityLimit": "Se requiere pago: límite de empresas/entidades del plan alcanzado ({requestedEntities}/{entityCap}). Revisa tu plan en Ajustes → Facturación y plan",
@@ -2933,6 +2935,7 @@
   "adminAccess.useValidDate": "Usa una fecha válida",
   "adminAccess.ownedWorkspacesChanged": "Los espacios de trabajo que esta persona posee cambiaron después de la vista previa. Previsualiza otra vez el efecto de la concesión antes de crearla",
   "dimensions.formerNameClosedMonthWarning": "Aviso: guardar da a otra empresa el antiguo nombre {formerNames} de una empresa cerrada. Asientos afectados: {entries}; meses: {months}. ¿Guardar de todos modos?",
+  "journalEdit.labelIsText": "Una etiqueta contiene el nombre de un valor, como texto",
   "agentGrant.recordingGiveAmountAboveAlwaysAsks": "Da el importe por encima del cual siempre pregunta",
   "agentGrant.recordingAllowPrepareRecordFirst": "Permite primero a esta conexión preparar y registrar borradores",
   "agentGrant.turnedOnRecordingAloneAskAbove": "Se activó el registro solo para «{clientName}», siempre preguntando por encima de {askAboveCents} {currency}",
@@ -2992,5 +2995,6 @@
   "setupPlanRoutes.creditUsed": "Tu crédito gratuito de configuración está agotado. Puedes terminar la configuración tú mismo o preguntar a Flo",
   "setupPlanRoutes.failedTooOften": "Hacer un plan falló varias veces hoy. Inténtalo de nuevo mañana o configura los libros tú mismo",
   "setupPlanRoutes.noPlan": "No se recibió ningún plan utilizable. No se cobró nada. Inténtalo de nuevo",
-  "setupPlanRoutes.noTime": "El plan no se pudo hacer a tiempo. No se cobró nada. Inténtalo de nuevo, o con menos texto"
+  "setupPlanRoutes.noTime": "El plan no se pudo hacer a tiempo. No se cobró nada. Inténtalo de nuevo, o con menos texto",
+  "deliveries.idUsedForAnotherOrder": "Este id ya se usó para otro pedido. Inténtalo de nuevo con uno nuevo"
 }
