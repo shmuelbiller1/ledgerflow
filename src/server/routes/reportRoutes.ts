@@ -18,7 +18,7 @@ import {
   isCashFlowCashAccount
 } from "../reports/computeReports";
 import type { Bill, Budget, ChartAccount, Invoice, Transaction as LedgerTransaction } from "../../types";
-import { agingBucket, daysOverdue, outstandingBaseCents } from '../../lib/aging';
+import { agingBucket, overdueDaysOf, outstandingAsOfCents } from '../../lib/aging';
 import { GroupReportError, groupSummary } from '../reports/groupReport';
 import { loadStatement, StatementScopeError } from '../services/statementService';
 import { isWorkspaceNotFoundError } from '../reports/readScope';
@@ -46,6 +46,7 @@ import { stableLabelValue } from '../../lib/dimensionUtils';
 import { chartWithoutOpenings, historyNote, activityNote, LabelFilterRefusal, labelExpressionFromParams, loadLabelValues, resolveRequestLabels, scopeCashFlowEntries, type LabelScopeNote } from '../reports/labelledReports';
 import { FULL_LABEL_SUPPORT, LabelExpressionError, scopeTransactionsToExpression, type LabelExpression, type ResolvedLabelExpression } from '../../lib/labelExpression';
 
+import { loadAgingSettlements } from '../reports/agingSettlements';
 import { REPORT_CACHE, remember, withProvenance, getCacheKey } from '../reports/reportCache';
 export { invalidateWorkspaceReportCache, REPORT_CACHE_LIMIT, rememberReport, reportCacheSize, getCacheKey } from '../reports/reportCache';
 
@@ -286,10 +287,9 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
         .where("workspaceId", "==", workspaceId)
         .get();
 
-      let items = snap.docs.map((doc) => doc.data() as Invoice | Bill);
-
-      // open documents only (approved bills too; drafts, void, cancelled and paid are not owed)
-      items = items.filter(item => (type === 'ar' ? isOpenInvoice(item) : isOpenBill(item)));
+      const items = snap.docs.map((doc) => ({ ...doc.data(), id: doc.id }) as Invoice | Bill)
+        // open documents only (approved bills too; drafts, void, cancelled and paid are not owed)
+        .filter(item => (type === 'ar' ? isOpenInvoice(item) : isOpenBill(item)));
       const aging = {
         current: 0,
         "1-30": 0,
@@ -300,16 +300,17 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
       };
 
       // the same rule as the aging screens (src/lib/aging.ts): what is still owed, base currency, by due date
-      const side = type === 'ar' ? 'customer' : 'vendor';
       const keyOf = { current: 'current', d1_30: '1-30', d31_60: '31-60', d61_90: '61-90', d90plus: '90+' } as const;
       const wsTimezone = typeof wsData?.timezone === 'string' ? wsData.timezone : undefined;
       const todayIso = getDateInTimezoneISO(new Date(), wsTimezone);
       // #816: convert into the book's currency (¥ has no decimals, KWD has three), not the helper's USD default
       const bookCurrency = booksCurrency(wsData);
+      // what each settlement cleared in the books, so that this is the receivable to the last unit, as the party aging is
+      const settlements = await loadAgingSettlements(db, workspaceId, type === 'ar' ? 'invoice' : 'bill', bookCurrency);
       items.forEach((item) => {
-        const outstanding = outstandingBaseCents(item, side, bookCurrency);
-        if (outstanding <= 0) return;
-        aging[keyOf[agingBucket(daysOverdue(item, todayIso))]] += outstanding;
+        const outstanding = outstandingAsOfCents(item, settlements, todayIso, bookCurrency);
+        if (outstanding === 0) return;
+        aging[keyOf[agingBucket(overdueDaysOf(item, outstanding, todayIso))]] += outstanding;
         aging.total += outstanding;
       });
 

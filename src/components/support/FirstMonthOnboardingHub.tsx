@@ -198,10 +198,10 @@ function FirstMonthOnboardingContent() {
 
         <div className="rounded-lg border border-[var(--line)] bg-[var(--surface)] p-4 space-y-2 text-xs">
           <div className="font-semibold text-sm text-[var(--text)]">
-            {localized({ en: activeEmail.subjectEn, he: activeEmail.subjectHe }, language)}
+            {activeEmail.byLanguage[language]?.subject ?? activeEmail.subjectEn}
           </div>
           <pre className="whitespace-pre-wrap font-sans text-xs text-[var(--text)] leading-relaxed pt-2 border-t border-[var(--line)]">
-            {localized({ en: activeEmail.plainTextEn, he: activeEmail.plainTextHe }, language)}
+            {activeEmail.byLanguage[language]?.plainText ?? activeEmail.plainTextEn}
           </pre>
         </div>
       </section>

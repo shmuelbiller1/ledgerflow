@@ -16,6 +16,7 @@ import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { FieldValue, isWorkspaceMemberData } from '../db/firestore';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import type { DimensionDefinition, Transaction } from '../../types';
+import { withPartialLabels } from '../../lib/partialLabels';
 import { assertPostingOpen, worldValuesOfEntry } from '../../lib/periodLock';
 import { entryCurrencyTotal, isPostable, lineAmount, settleHomeCurrency } from '../../lib/txFilters';
 import { booksCurrency } from '../../lib/bookCurrency';
@@ -257,7 +258,7 @@ export async function batchWrites(db: Firestore, actor: BatchActor, updates: rea
       // review stamps and new labels on its lines leave the record as it is
       const rewrite = recordEntryEditRefusal(entry as Partial<Transaction> as Transaction, Boolean(actor.admin), Object.keys(updateData).filter(k => !(k in METADATA_STAMPS) && !(k === 'lines' && labelsOnly)));
       if (rewrite) throw Object.assign(new Error(`Entry ${id}: ${rewrite}`), { status: 409 });
-      const merged = { ...entry, ...updateData, ...(Object.keys(stamps).length ? { metadata: { ...metadata, ...stamps } } : {}) } as unknown as Transaction;
+      const merged = withPartialLabels(entry ?? {}, { ...updateData, ...(Object.keys(stamps).length ? { metadata: { ...metadata, ...stamps } } : {}) }) as unknown as Transaction;
       // #1493 review: a batch edit must not reach into a closed world, from either its stored or proposed world values.
       if (entry?.date) {
         const proposedWorlds = worldValuesOfEntry(merged, workspace as never);

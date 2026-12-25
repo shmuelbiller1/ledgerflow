@@ -1467,6 +1467,10 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/accountant-desk"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/workspaces/:workspaceId/accountant-handoffs"
     },
     {
@@ -14242,7 +14246,7 @@
       "kind": "command",
       "operation": "journal.delete",
       "source": "src/server/commands/journalEdit.ts",
-      "fingerprint": "e430b999f6cd8b1cfc0994243aad7eff134dcee522307f7291ee724a4039bfcc",
+      "fingerprint": "1979fecf21f7003c3b89941aa3c1752cae9573097190f6673c8b93cb3a71677c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14269,7 +14273,7 @@
       "kind": "command",
       "operation": "journal.edit",
       "source": "src/server/commands/journalEdit.ts",
-      "fingerprint": "e430b999f6cd8b1cfc0994243aad7eff134dcee522307f7291ee724a4039bfcc",
+      "fingerprint": "1979fecf21f7003c3b89941aa3c1752cae9573097190f6673c8b93cb3a71677c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14505,7 +14509,7 @@
       "kind": "command",
       "operation": "payment.apply",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "1f8a4b08762bea5e20c6b31d39ce243c5af1e12b5b820b945dc05c147fe24460",
+      "fingerprint": "4888253484b28a1ac8b8b48693990f0944d9fb62d7bfcc9e868609268636518c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14532,7 +14536,7 @@
       "kind": "command",
       "operation": "payment.creditapply",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "1f8a4b08762bea5e20c6b31d39ce243c5af1e12b5b820b945dc05c147fe24460",
+      "fingerprint": "4888253484b28a1ac8b8b48693990f0944d9fb62d7bfcc9e868609268636518c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14559,7 +14563,7 @@
       "kind": "command",
       "operation": "payment.creditrefund",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "1f8a4b08762bea5e20c6b31d39ce243c5af1e12b5b820b945dc05c147fe24460",
+      "fingerprint": "4888253484b28a1ac8b8b48693990f0944d9fb62d7bfcc9e868609268636518c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14586,7 +14590,7 @@
       "kind": "command",
       "operation": "payment.creditsautoapply",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "1f8a4b08762bea5e20c6b31d39ce243c5af1e12b5b820b945dc05c147fe24460",
+      "fingerprint": "4888253484b28a1ac8b8b48693990f0944d9fb62d7bfcc9e868609268636518c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14613,7 +14617,7 @@
       "kind": "command",
       "operation": "payment.deposit",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "1f8a4b08762bea5e20c6b31d39ce243c5af1e12b5b820b945dc05c147fe24460",
+      "fingerprint": "4888253484b28a1ac8b8b48693990f0944d9fb62d7bfcc9e868609268636518c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14640,7 +14644,7 @@
       "kind": "command",
       "operation": "payment.receive",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "1f8a4b08762bea5e20c6b31d39ce243c5af1e12b5b820b945dc05c147fe24460",
+      "fingerprint": "4888253484b28a1ac8b8b48693990f0944d9fb62d7bfcc9e868609268636518c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14667,7 +14671,7 @@
       "kind": "command",
       "operation": "payment.void",
       "source": "src/server/commands/payments.ts",
-      "fingerprint": "1f8a4b08762bea5e20c6b31d39ce243c5af1e12b5b820b945dc05c147fe24460",
+      "fingerprint": "4888253484b28a1ac8b8b48693990f0944d9fb62d7bfcc9e868609268636518c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -21879,6 +21883,25 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/server/routes/agentRoutes.ts:app.get '/api/v1/workspaces/:workspaceId/accountant-desk'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/agentRoutes.ts",
+      "operation": "app.get '/api/v1/workspaces/:workspaceId/accountant-desk'",
+      "fingerprint": "cce612d9c23abb5d7ca2853b93f321f5d185adcc6e04502612cac1a08f0ac4bd",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/api/v1/workspaces/:workspaceId/accountant-desk'",
+        "middleware": [
+          "authenticate"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/server/routes/agentRoutes.ts:app.get '/api/v1/workspaces/:workspaceId/accountant-handoffs'#1",
       "kind": "express-route",
       "source": "src/server/routes/agentRoutes.ts",
@@ -25798,7 +25821,7 @@
       "kind": "express-route",
       "source": "src/server/routes/operationalReportRoutes.ts",
       "operation": "operationalReportRouter.get '/party-balances'",
-      "fingerprint": "02a89806e9a30a91408061323c00c28b97a6104397c01b86e07badcaaaa50ceb",
+      "fingerprint": "50cbe2bf5bba4aae49a2efa31f401a94490be2f51ef0ad06eac0df62ce9de0e9",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -26739,7 +26762,7 @@
       "kind": "express-route",
       "source": "src/server/routes/reportRoutes.ts",
       "operation": "reportRouter.get \"/aging\"",
-      "fingerprint": "ec59e04a186ec9aa2a729fa518bd5560ffebdfad99bbbf7881208313cb01b5e5",
+      "fingerprint": "65924525c03f36c780d9c734bbff6044faafdb240b85305778c2428a9d9f3d1e",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",

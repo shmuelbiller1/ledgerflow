@@ -1,0 +1,15 @@
+{
+  "pricingPage.aiCredits": "Créditos de IA",
+  "pricingPage.commercialPlans": "Planes comerciales",
+  "pricingPage.featuresStillChangingKeepYour": "funciones aún están cambiando. Conserva tus registros originales y comprueba las cifras importantes.",
+  "pricingPage.freePlan": "Plan gratuito:",
+  "pricingPage.helpImproveFloCleanedDiagnostics": "para ayudar a mejorar Flo, los diagnósticos depurados se activan por defecto cuando esa función se lance. Antes se eliminan nombres, importes y números de cuenta; las copias se guardan durante 30 días y puedes desactivarlo en Ajustes. Los planes de pago comparten diagnósticos solo cuando informas de un problema.",
+  "pricingPage.mostPopular": "Más popular",
+  "pricingPage.onePricePerWorkspaceBilled": "Un precio por espacio de trabajo, facturado mensualmente en dólares estadounidenses. Empieza gratis y cambia de plan cuando quieras en Ajustes → Facturación y plan.",
+  "pricingPage.perWorkspacePerMonthUs": "{prices} por espacio de trabajo y mes, en dólares estadounidenses. Todavía no hay plan anual. Los pagos se hacen a través de Stripe.",
+  "pricingPage.prices": "Precios",
+  "pricingPage.pricing": "Precios",
+  "pricingPage.privateBeta": "Beta privada:",
+  "pricingPage.reviewPlansBilling": "Revisa los planes en facturación",
+  "pricingPage.usedWhenFloAnswersQuestions": "Los {aiCredits} se usan cuando Flo responde preguntas o lee recibos. Tu saldo aparece en Facturación."
+}

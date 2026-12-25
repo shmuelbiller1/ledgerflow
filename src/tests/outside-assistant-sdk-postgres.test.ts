@@ -154,4 +154,17 @@ describe('an outside assistant connects with the official MCP client (PostgreSQL
     await assert.rejects(getOAuthClient(db, unused.clientId));
     assert.ok(await getOAuthClient(db, assistant.info!.client_id));
   });
+
+  test('the long text an app sends along comes back exactly (Gemini, live on 25 Dec 2026: "Allow" answered 400)', async () => {
+    for (const state of ['A1-_.~'.repeat(240), `${'x+/= %&#?é'.repeat(790)}end`]) {
+      const back = await consent(assistant.signInPage!, { state });
+      assert.equal(back.searchParams.get('state'), state);
+      assert.ok(back.searchParams.get('code'));
+    }
+    const endless = await fetch(`${base}/api/v1/agent/v1/oauth/authorize`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ownerToken}`, 'X-LedgerFlow-Request': '1' },
+      body: JSON.stringify({ workspaceId: ws, clientId: assistant.info!.client_id, redirectUri: REDIRECT, codeChallenge: 'a'.repeat(43), state: 'x'.repeat(8001) }),
+    });
+    assert.equal(endless.status, 400);
+  });
 });

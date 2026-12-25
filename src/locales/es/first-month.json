@@ -1,0 +1,17 @@
+{
+  "firstMonthChecklist.bank.titleEn": "Conecta tu banco o importa un extracto",
+  "firstMonthChecklist.bank.summaryEn": "Vincula una conexión en directo o importa un extracto bancario CSV / OFX / QFX del mes.",
+  "firstMonthChecklist.bank.actionLabelEn": "Abrir Banca",
+  "firstMonthChecklist.opening-balances.titleEn": "Registra los saldos iniciales",
+  "firstMonthChecklist.opening-balances.summaryEn": "Introduce los saldos iniciales de banco, clientes y proveedores contra «Opening Balance Equity».",
+  "firstMonthChecklist.opening-balances.actionLabelEn": "Abrir Transacciones",
+  "firstMonthChecklist.first-invoice.titleEn": "Envía la primera factura a un cliente",
+  "firstMonthChecklist.first-invoice.summaryEn": "Crea y emite una factura para que los ingresos y el saldo de clientes se contabilicen en el libro mayor.",
+  "firstMonthChecklist.first-invoice.actionLabelEn": "Abrir Ventas",
+  "firstMonthChecklist.first-reconciliation.titleEn": "Completa la primera conciliación bancaria",
+  "firstMonthChecklist.first-reconciliation.summaryEn": "Cruza los movimientos del extracto con los asientos contabilizados hasta que la diferencia sea cero.",
+  "firstMonthChecklist.first-reconciliation.actionLabelEn": "Abrir Conciliación",
+  "firstMonthChecklist.first-vat-report.titleEn": "Revisa el primer informe de IVA o de impuestos sobre ventas",
+  "firstMonthChecklist.first-vat-report.summaryEn": "Revisa las cifras del cálculo del mes antes de cerrar el periodo.",
+  "firstMonthChecklist.first-vat-report.actionLabelEn": "Abrir informe de impuestos"
+}

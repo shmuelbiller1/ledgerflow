@@ -1,0 +1,19 @@
+{
+  "label": "Cómo se registró",
+  "all": "Registrado de cualquier forma",
+  "way.person": "Por una persona",
+  "way.bank_line": "Desde un movimiento bancario",
+  "way.auto_match": "Solo, desde un movimiento bancario",
+  "way.auto_rule": "Solo, por una regla aprobada",
+  "way.import": "Desde un archivo importado",
+  "way.recurring": "Por un asiento recurrente",
+  "way.flo_draft": "Desde un borrador de Flo aceptado",
+  "way.app_draft": "Desde un borrador aceptado de una aplicación conectada",
+  "way.app_record": "A través de una aplicación conectada",
+  "way.flo_record": "Registrado por Flo",
+  "through": "A través de {name}",
+  "way.api": "Por una clave de API",
+  "way.system": "Por el sistema",
+  "way.not_recorded": "Sin registrar",
+  "with": "{way}: {name}"
+}

@@ -13,6 +13,8 @@ const tell: Hear = (key, drafts) => { for (const hear of [...listeners]) hear(ke
 const listenWith = (hear: Hear) => { listeners.add(hear); return () => { listeners.delete(hear); }; };
 const keyOf = (workspaceId: string, uid: string) => `${workspaceId}_${uid}`;
 const requests = new Map<string, string>();
+/** The list last read, for a screen that opens after the side panel has read it. */
+const latest = new Map<string, readonly OpenDraft[]>();
 
 export function requestDraft(workspaceId: string, uid: string, sandboxId: string): void {
   requests.set(keyOf(workspaceId, uid), sandboxId);
@@ -33,8 +35,14 @@ export const onDraftRequested = (listen: () => void): (() => void) =>
 
 /** A screen that has just read the open drafts shares the list, so the side panel's count needs no second read. */
 export function shareOpenDrafts(workspaceId: string, uid: string, drafts: readonly OpenDraft[]): void {
+  latest.set(keyOf(workspaceId, uid), drafts);
   tell(keyOf(workspaceId, uid), drafts);
 }
 
-export const onOpenDrafts = (workspaceId: string, uid: string, listen: (drafts: readonly OpenDraft[]) => void): (() => void) =>
-  listenWith((key, drafts) => { if (drafts && key === keyOf(workspaceId, uid)) listen(drafts); });
+/** The open drafts now, when some screen has read them, and every time one reads them again. */
+export function onOpenDrafts(workspaceId: string, uid: string, listen: (drafts: readonly OpenDraft[]) => void): () => void {
+  const mine = keyOf(workspaceId, uid);
+  const known = latest.get(mine);
+  if (known) listen(known);
+  return listenWith((key, drafts) => { if (drafts && key === mine) listen(drafts); });
+}

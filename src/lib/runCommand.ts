@@ -11,7 +11,7 @@
  * What it deliberately does *not* do: it never decides how money is calculated or posted. It carries
  * the screen's request to the route that already does that work.
  */
-import { localized, type Language } from '../locales/config';
+import { localized, LANGUAGES, type Language, type Localized } from '../locales/config';
 import { startupWords } from '../locales/areas/startup';
 import { remediesRows, remediesWords } from '../locales/both/remedies';
 import { serverAnswer, serverAnswersReady, serverWords } from '../locales/serverAnswer';
@@ -275,7 +275,7 @@ const SERVER_403_IS_MORE_SPECIFIC = /verify|two.?step|two_step|recovery/i;
 
 // Only translate these fixed 403s. A more specific server instruction, including any
 // dynamic detail, must not be replaced by a guessed translation.
-const AUTH_REFUSALS = new Map<string, { en: string; he: string }>([
+const AUTH_REFUSALS = new Map<string, Localized<string>>([
   ['Access Denied: Please verify your email address.', remediesRows['runCommand.verifyYourEmailAddressThen']],
   ['Verify your email address first, then open the invitation again.', remediesRows['runCommand.verifyYourEmailAddressFirst']],
   ['A workspace you belong to requires two-step login: set up an authenticator app to continue', remediesRows['runCommand.workspaceYouBelongRequiresTwo']],
@@ -287,27 +287,30 @@ const AUTH_REFUSALS = new Map<string, { en: string; he: string }>([
  * These are the generic fallback replies, separate from the known authentication
  * instructions above. Other specific verification instructions keep their original wording.
  */
-const COMMAND_WORDS = {
-  en: {
-    sessionEnded: remediesRows['runCommand.sessionEnded'].en,
-    role: remediesRows['runCommand.role'].en,
-    didNotWork: remediesRows['runCommand.didNotWork'].en,
-    timeoutRetry: remediesRows['runCommand.timeoutRetry'].en,
-    timeoutCheckFirst: remediesRows['runCommand.timeoutCheckFirst'].en,
-    reference: (id: string) => remediesWords.t('runCommand.reference', { id }, 'en'),
-  },
-  he: {
-    sessionEnded: remediesRows['runCommand.sessionEnded'].he,
-    role: remediesRows['runCommand.role'].he,
-    didNotWork: remediesRows['runCommand.didNotWork'].he,
-    timeoutRetry: remediesRows['runCommand.timeoutRetry'].he,
-    timeoutCheckFirst: remediesRows['runCommand.timeoutCheckFirst'].he,
-    reference: (id: string) => remediesWords.t('runCommand.reference', { id }, 'he'),
-  },
-} as const;
+type CommandWords = {
+  sessionEnded: string;
+  role: string;
+  didNotWork: string;
+  timeoutRetry: string;
+  timeoutCheckFirst: string;
+  reference: (id: string) => string;
+};
+
+function commandWordsIn(language: Language): CommandWords {
+  return {
+    sessionEnded: remediesRows['runCommand.sessionEnded'][language] ?? remediesRows['runCommand.sessionEnded'].en,
+    role: remediesRows['runCommand.role'][language] ?? remediesRows['runCommand.role'].en,
+    didNotWork: remediesRows['runCommand.didNotWork'][language] ?? remediesRows['runCommand.didNotWork'].en,
+    timeoutRetry: remediesRows['runCommand.timeoutRetry'][language] ?? remediesRows['runCommand.timeoutRetry'].en,
+    timeoutCheckFirst: remediesRows['runCommand.timeoutCheckFirst'][language] ?? remediesRows['runCommand.timeoutCheckFirst'].en,
+    reference: (id: string) => remediesWords.t('runCommand.reference', { id }, language),
+  };
+}
+
+const COMMAND_WORDS = Object.fromEntries(LANGUAGES.map(language => [language, commandWordsIn(language)])) as Record<Language, CommandWords>;
 
 export function commandErrorMessage(error: unknown, language: Language = 'en'): string {
-  const words: typeof COMMAND_WORDS.en = localized({ en: COMMAND_WORDS.en, he: COMMAND_WORDS.he }, language);
+  const words: CommandWords = COMMAND_WORDS[language] ?? COMMAND_WORDS.en;
   if (error instanceof ServerCommandError) {
     if (error.status === 401) return words.sessionEnded;
     if (error.status === 408) {

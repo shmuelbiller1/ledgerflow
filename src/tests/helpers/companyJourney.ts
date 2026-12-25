@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { callApi, closeServer, liveApiEnv, listenOnRandomPort, restoreEnv } from './liveApiServer';
+import { reportsAgree } from './reportsAgree';
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { setSigningKeysForTests } from '../../server/auth/supabaseAuth';
 import { quoteIdent } from '../../server/db/pg/sql';
@@ -228,6 +229,7 @@ export async function startCompanies(label: string) {
       const flow = await report('cash-flow', { startDate: '1970-01-01', endDate: end });
       const cash = [...chart.values()].filter(a => a.category === 'Cash').reduce((sum, a) => sum + (balances.assets[a.id] || 0), 0);
       assert.equal(flow.netChange, cash, 'the cash flow is the change in cash');
+      await reportsAgree({ report, books: setup.currency, from: start, to: end, dimension: axis, story: () => setup.name });
       return { tb, balances, profit, columns, sheets, flow };
     };
 
