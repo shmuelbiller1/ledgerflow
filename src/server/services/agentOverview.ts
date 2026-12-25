@@ -5,7 +5,7 @@
  */
 import type { Firestore } from '../db/firestore';
 import { AGENT_GRANTS_COLLECTION, AgentGrantRefused, type AgentGrantContext, type AgentGrantRecord } from '../auth/agentGrant';
-import { PARTNER_REPORTS_PER_DAY, type PartnerBooksShape, type PartnerCapabilities, type PartnerLeft, type PartnerStatusView } from '../../lib/agentPartnerContract';
+import { PARTNER_COLLECTIONS, PARTNER_REPORTS_PER_DAY, type PartnerBooksShape, type PartnerCapabilities, type PartnerLeft, type PartnerStatusView } from '../../lib/agentPartnerContract';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { labelRole } from '../../lib/labelRoles';
 import { MAX_PAGE_PARTS, OWN_PAGE_PERIODS, OWN_PAGE_REPORTS } from '../../lib/ownPages';
@@ -43,6 +43,22 @@ function leftToday(grant: AgentGrantRecord, workspace: Record<string, unknown>, 
     ...(grant.operations.includes('support.report') ? { supportReports: Math.max(0, PARTNER_REPORTS_PER_DAY - reports) } : {}),
     recordAlone: recording('record_alone'), recordThroughApp: recording('through_app'),
   };
+}
+
+const ACCOUNTS_GIVEN = 100;
+
+/** The accounts in use, so the first bill needs no search for them. A longer chart is read with ledgerflow_list_records. */
+function accountsInUse(rows: Array<{ id: string; name?: unknown; type?: unknown; code?: unknown; isArchived?: unknown }>): Pick<PartnerBooksShape, 'accounts'> {
+  const live = rows.filter(row => !row.isArchived);
+  if (!live.length || live.length > ACCOUNTS_GIVEN) return {};
+  return { accounts: live.map(row => ({ id: row.id, name: cutLongNumbers(String(row.name ?? '')), type: String(row.type ?? ''), ...(row.code ? { code: String(row.code) } : {}) }))
+    .sort((a, b) => byCodeUnit(a.code ?? '', b.code ?? '') || byCodeUnit(a.id, b.id)) };
+}
+
+/** Which kinds of record these books use at all. */
+async function countsOf(db: Firestore, workspaceId: string): Promise<Record<string, number>> {
+  const counted = await Promise.all(PARTNER_COLLECTIONS.map(async name => [name, (await db.collection(name).where('workspaceId', '==', workspaceId).count().get()).data().count] as const));
+  return Object.fromEntries(counted.filter(([, n]) => n > 0));
 }
 
 /** OR-12: a page of reports an app may offer. The address is the whole offer: opening it shows the page, and the person keeps it or not. */
@@ -101,6 +117,7 @@ async function booksShape(db: Firestore, context: AgentGrantContext, now: number
     reportsByLabel: partnerBookReports().filter(report => report.parameters.includes('labels')).map(report => report.name),
     labelFilter: 'labels: "labelId=valueId|valueId;otherLabel!=valueId". ";" means and, "|" means or, "!=" leaves a value out. A * after a value takes in the values under it.',
     postedEntriesIn: 'transactions',
+    ...(accountRows ? { recordCounts: await countsOf(db, workspaceId), ...accountsInUse(accountRows.docs.map(doc => ({ ...doc.data(), id: doc.id }))) } : {}),
     ownPage: ownPageOffer(workspaceId),
   };
 }
