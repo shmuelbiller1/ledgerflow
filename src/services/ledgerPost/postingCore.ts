@@ -66,6 +66,7 @@ export interface PostingHost {
   accounts(): ChartAccount[];
   transactions(): Transaction[];
   invoices(): Invoice[];
+  bills(): Bill[];
   workspaces(): Workspace[];
   dimensionNodes?(): DimensionNode[];
   lockDate(): string | null;
@@ -166,6 +167,10 @@ export function getTransactions(context?: LedgerPostContext): Transaction[] {
 
 export function getInvoices(context?: LedgerPostContext): Invoice[] {
   return context?.invoices || host?.invoices() || [];
+}
+
+export function getBills(context?: LedgerPostContext): Bill[] {
+  return context?.bills || host?.bills() || [];
 }
 
 export function getWorkspaces(context?: LedgerPostContext): Workspace[] {

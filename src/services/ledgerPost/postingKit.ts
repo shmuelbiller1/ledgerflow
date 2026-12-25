@@ -120,6 +120,7 @@ registerPostingHost({
   accounts: () => useLedgerStore.getState().accounts || [],
   transactions: () => useLedgerStore.getState().transactions || [],
   invoices: () => useLedgerStore.getState().invoices || [],
+  bills: () => useLedgerStore.getState().bills || [],
   workspaces: () => useAuthStore.getState().workspaces || [],
   dimensionNodes: () => useLedgerStore.getState().dimensionNodes || [],
   lockDate: () => useLedgerStore.getState().lockDate,

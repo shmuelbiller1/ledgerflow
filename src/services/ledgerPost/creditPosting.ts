@@ -7,7 +7,7 @@ import { planReturnEntries, returnableLines, returnProblem } from '../../lib/sal
 import { isCustomersAccount, isIncomeAccount, isSuppliersAccount, resolveAccountRole, tradeFirst } from '../../lib/accountUtils';
 import { CreditNote, VendorCredit } from '../../types';
 import { BookCurrencyMissingError, bookCurrencyFrom } from '../../lib/bookCurrency';
-import { getAccounts, getTransactions, getWorkspaces, inBaseCurrency, verifyLockDate, resolveAccount, postTxsServerApi, findAccount, getInvoices, postingToday, documentMinorRate, liveDocumentPostings, reversalEntries } from './postingCore';
+import { getAccounts, getBills, getTransactions, getWorkspaces, inBaseCurrency, verifyLockDate, resolveAccount, postTxsServerApi, findAccount, getInvoices, postingToday, documentMinorRate, liveDocumentPostings, reversalEntries } from './postingCore';
 import { BILL_ACCRUAL_TYPE, type BillStockLine } from '../../lib/billStock';
 import { isBillTaxLine, purchaseTaxClaimable, TAX_ADJUSTMENT_TYPE } from '../../lib/tax/purchaseTax';
 import { validStandardCost } from '../../lib/standardCostSettings';
@@ -235,6 +235,8 @@ export async function postVendorCreditLedger(
   );
 
   const chosen = vendorCreditData.accountId ? accounts.find(a => a.id === vendorCreditData.accountId) : undefined;
+  const bill = getBills(context).find(b => b.id === vendorCreditData.billId);
+  const billAssetIds = new Set((bill?.splits || []).map(s => s.accountId).filter((id): id is string => Boolean(id)));
   const expenseAccount = chosen ?? resolveAccount(
     accounts,
     mappings,
@@ -266,7 +268,7 @@ export async function postVendorCreditLedger(
     return;
   }
 
-  if (vendorCreditData.accountId && (!chosen || !isVendorCreditAccount(chosen))) throw new Error('Choose an expense or cost of goods account of these books for the vendor credit.');
+  if (vendorCreditData.accountId && (!chosen || !isVendorCreditAccount(chosen, billAssetIds))) throw new Error('Choose an expense or cost of goods account of these books, or the asset account the credited bill used, for the vendor credit.');
 
   const rawAmount = vendorCreditData.amountCents || 0;
   // BM-04: minor units of the document's currency → minor units of the books'
@@ -276,7 +278,6 @@ export async function postVendorCreditLedger(
   // The credited bill's share of input tax is no longer reclaimable (L-118). It goes back the way the bill posted it:
   // tax that was part of the bill's cost comes off the cost, not off the tax owed
   // (a bill corrected by a tax adjustment, or one that had no tax and so shows neither way, follows today's rule)
-  const bill = (context?.bills || []).find(b => b.id === vendorCreditData.billId);
   const untaxed = Boolean(bill) && calculateDocumentTax(bill!) === 0;
   const billEntry = untaxed || ofBill.some(t => t.metadata?.type === TAX_ADJUSTMENT_TYPE) ? undefined : ofBill.find(t => t.metadata?.type === BILL_ACCRUAL_TYPE);
   const taxApart = billEntry ? (billEntry.lines || []).some(line => isBillTaxLine(line.description)) : purchaseTaxClaimable(currentWs, vendorCreditData);
@@ -321,7 +322,7 @@ export async function postVendorCreditLedger(
     .filter(t => t.metadata?.type === BILL_ACCRUAL_TYPE).flatMap(t => (t.metadata?.stockIn as BillStockLine[] | undefined) || []);
   const placeOf = (g: { billLine?: number }) => received.find(r => r.line === g.billLine)?.locationId;
   const rebatesTo = findAccount(accounts, mappings, ['purchase rebates'], () => false);
-  const rebateShares = rebate !== 0 ? sharesOver(bill?.splits?.map(s => ({ amountCents: s.amountCents, dimensions: s.dimensions, account: chosen ?? rebatesTo ?? (s.itemId || s.landedCost ? undefined : accountOf(s, accounts, a => a.type === 'expense')) })), rebate) : [];
+  const rebateShares = rebate !== 0 ? sharesOver(bill?.splits?.map(s => ({ amountCents: s.amountCents, dimensions: s.dimensions, account: chosen ?? rebatesTo ?? (s.itemId || s.landedCost ? undefined : accountOf(s, accounts, a => isVendorCreditAccount(a, billAssetIds))) })), rebate) : [];
   const minus = (shares: LabelShare[]) => shares.map(s => ({ ...s, cents: -s.cents }));
 
   const vcTx = {

@@ -97,8 +97,13 @@ function CreditNotesView() {
   // HARD-10: the cost account a supplier's credit lowers; empty: the credited bill's own
   const [costAccountId, setCostAccountId] = useState('');
   const accounts = useLedgerStore(s => s.accounts);
-  const costAccounts = useMemo(() => accounts.filter(isVendorCreditAccount).map(a => ({ value: a.id, label: a.code ? `${a.code} – ${a.name}` : a.name, archived: a.archived === true })), [accounts]);
-  const costAccountName = (id?: string) => costAccounts.find(a => a.value === id)?.label;
+  const labelledAccounts = useMemo(() => accounts.map(a => ({ ...a, value: a.id, label: a.code ? `${a.code} – ${a.name}` : a.name, archived: a.archived === true })), [accounts]);
+  const creditAccountsFor = (billId?: string) => {
+    const bill = billId ? bills.find(b => b.id === billId) : undefined;
+    const used = new Set((bill?.splits || []).map(s => s.accountId).filter((id): id is string => Boolean(id)));
+    return labelledAccounts.filter(a => isVendorCreditAccount(a, used));
+  };
+  const costAccountName = (id?: string) => labelledAccounts.find(a => a.value === id)?.label;
   const [reason, setReason] = useState('');
   const [dateStr, setDateStr] = useState(() => getLocalDateISO(new Date()));
   const [baseDateStr] = useState(dateStr);
@@ -416,7 +421,7 @@ columns={[
 { id: 'reason', header: reportText('r.reason', 'Reason'), accessorFn: ({ vc }) => vc.reason, cell: ({ row: { original: { vc, label: _label } } }) => (<InlineEdit value={vc.reason} label={t('creditNotesView.reasonVendorCredit', { number: String(vc.number) })} placeholder={t('creditNotesView.addReason')} canEdit={canEdit} suggestions={reasonSuggestions}
                           onSave={x => updateEntity('vendorCredits', vc.id, { reason: String(x) }, t('creditNotesView.reasonSaved'))} />) },
 { id: 'cost-account', header: reportText('r.account', 'Account'), accessorFn: ({ vc }) => costAccountName(vc.accountId) ?? '', cell: ({ row: { original: { vc } } }) => (<InlineEdit kind="select" value={vc.accountId || ''} label={t('creditNotesView.accountVendorCredit', { number: String(vc.number) })} canEdit={canEdit && vc.status !== 'void'}
-                          options={[{ value: '', label: t(vc.billId ? 'creditNotesView.accountsOfBill' : 'creditNotesView.usualCostAccount') }, ...costAccounts.filter(a => !a.archived || a.value === vc.accountId)]}
+                          options={[{ value: '', label: t(vc.billId ? 'creditNotesView.accountsOfBill' : 'creditNotesView.usualCostAccount') }, ...creditAccountsFor(vc.billId).filter(a => !a.archived || a.value === vc.accountId)]}
                           display={costAccountName(vc.accountId) ?? t(vc.billId ? 'creditNotesView.accountsOfBill' : 'creditNotesView.usualCostAccount')}
                           onSave={x => updateEntity('vendorCredits', vc.id, { accountId: String(x) }, t('creditNotesView.accountSaved'))} />) },
 { id: 'amount', header: reportText('r.amount', 'Amount'), accessorFn: ({ vc }) => vc.amountCents, cell: ({ row: { original: { vc } } }) => (<div className="text-end tabular-nums">{<Money cents={vc.amountCents} currency={vc.currency} colored />}</div>) },
@@ -498,7 +503,7 @@ columns={[
                   <Labelled labelClassName="block text-sm font-medium text-[var(--text)] mb-1" label={t('creditNotesView.selectVendor')}>
                     <select
                       value={vendorId}
-                      onChange={(e) => { setVendorId(e.target.value); setBillId(''); setSentBack({}); }}
+                                                onChange={(e) => { setVendorId(e.target.value); setBillId(''); setSentBack({}); setCostAccountId(''); }}
                       required
                       className="input-field w-full p-2.5 bg-[var(--surface)] dark:bg-[var(--surface)] border border-[var(--line)] dark:border-[var(--line)] rounded-lg text-sm text-[var(--text)]"
                     >
@@ -510,7 +515,7 @@ columns={[
                   </Labelled>
                   {vendorId && (
                     <Labelled labelClassName="block text-sm font-medium text-[var(--text)] mt-3 mb-1" label={t('creditNotesView.creditedBillOptional')}>
-                      <select value={billId} onChange={e => { setBillId(e.target.value); setSentBack({}); }}
+                      <select value={billId} onChange={e => { setBillId(e.target.value); setSentBack({}); setCostAccountId(''); }}
                         className="input-field w-full p-2.5 bg-[var(--surface)] dark:bg-[var(--surface)] border border-[var(--line)] dark:border-[var(--line)] rounded-lg text-sm text-[var(--text)]">
                         <option value="">{t('creditNotesView.none')}</option>
                         {bills.filter(b => b.vendorId === vendorId && !['void', 'draft', 'cancelled', 'rejected'].includes(String(b.status))).map(b => (
@@ -533,7 +538,7 @@ columns={[
                       <select value={costAccountId} onChange={e => setCostAccountId(e.target.value)}
                         className="input-field w-full p-2.5 bg-[var(--surface)] dark:bg-[var(--surface)] border border-[var(--line)] dark:border-[var(--line)] rounded-lg text-sm text-[var(--text)]">
                         <option value="">{t(billId ? 'creditNotesView.accountsOfBill' : 'creditNotesView.usualCostAccount')}</option>
-                        {costAccounts.filter(a => !a.archived).map(a => <option key={a.value} value={a.value}>{a.label}</option>)}
+                        {creditAccountsFor(billId).filter(a => !a.archived).map(a => <option key={a.value} value={a.value}>{a.label}</option>)}
                       </select>
                     </Labelled>
                   )}

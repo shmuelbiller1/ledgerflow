@@ -15,6 +15,12 @@ export function duplicateNumber(credits: { id: string; number?: string }[], id: 
   return credits.some(c => c.id !== id && (c.number || '').trim().toLowerCase() === wanted) ? tradeWords.t('creditEdits.alreadyUsed', { number: number.trim() }) : null;
 }
 
-/** An account a supplier's credit may lower: an expense or a cost of goods (HARD-10). The posting asks the same. */
-export const isVendorCreditAccount = (a: { type?: string; category?: string }): boolean =>
-  a.type === 'expense' || a.type === 'cost_of_goods' || a.category === 'Expense' || a.category === 'COGS';
+const NO_ASSETS: ReadonlySet<string> = new Set();
+
+/**
+ * An account a supplier's credit may lower: an expense, a cost of goods (HARD-10), or an asset account the
+ * credited bill used (SF-11). The posting asks the same.
+ */
+export const isVendorCreditAccount = (a: { id?: string; type?: string; category?: string }, billAssetIds: ReadonlySet<string> = NO_ASSETS): boolean =>
+  a.type === 'expense' || a.type === 'cost_of_goods' || a.category === 'Expense' || a.category === 'COGS'
+  || (a.type === 'asset' && Boolean(a.id) && billAssetIds.has(a.id!));

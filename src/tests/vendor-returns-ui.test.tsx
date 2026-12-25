@@ -95,6 +95,36 @@ describe('Sending stock back on a vendor credit', () => {
     }
   });
 
+  test('SF-11: a bill on equipment offers that asset, and the credit lowers it', async () => {
+    const equipmentBill = { ...bill, id: 'b-eq', number: 'B-EQ', amountCents: 60000, splits: [{ amountCents: 60000, accountId: 'equipment', description: 'Lathe' }] } as unknown as Bill;
+    useLedgerStore.setState({ bills: [equipmentBill], accounts: [
+      ...useLedgerStore.getState().accounts,
+      makeChartAccount({ id: 'equipment', code: '1500', name: 'Equipment', type: 'asset', category: 'Fixed Assets' }),
+    ] });
+    render(<CreditNotesView />);
+    fireEvent.click(screen.getByRole('button', { name: /Vendor Credits \(A\/P\)/ }));
+    fireEvent.click(screen.getAllByRole('button', { name: /Vendor Credit/i }).find(b => /New/.test(b.textContent || ''))!);
+    fireEvent.change(screen.getByLabelText('Select Vendor'), { target: { value: 'v1' } });
+    fireEvent.change(screen.getByLabelText('Credited bill (optional)'), { target: { value: 'b-eq' } });
+    const choice = screen.getByLabelText('Cost account it lowers (optional)') as HTMLSelectElement;
+    assert.deepEqual([...choice.options].map(o => o.textContent), ["The bill's accounts", '6000 – Office expenses', '1500 – Equipment']);
+    fireEvent.change(choice, { target: { value: 'equipment' } });
+    fireEvent.change(screen.getByLabelText(/^Amount \(/), { target: { value: '100' } });
+    await act(async () => { fireEvent.submit(screen.getByLabelText(/^Amount \(/).closest('form')!); });
+    await waitFor(() => assert.ok(calls.some(c => c.url.endsWith('/commands/vendorcredit.create'))));
+    const { input } = calls.find(c => c.url.endsWith('/commands/vendorcredit.create'))!.body as { input: { vendorCredit: Record<string, unknown> } };
+    assert.equal(input.vendorCredit.accountId, 'equipment');
+    const context: LedgerPostContext = { accounts: useLedgerStore.getState().accounts, workspaces: [workspace], transactions: [], inventory: [], lockDate: null, uid: 'u1', today: '2026-10-22', capture: [] };
+    const id = String(input.vendorCredit.id);
+    await postVendorCreditLedger(id, input.vendorCredit as never, workspace.id, 'u1', { collection: 'vendorCredits', docId: id, action: 'create', data: input.vendorCredit }, context);
+    const entry = context.capture!.flatMap(c => c.txs).find(t => t.metadata?.type === 'vendor-credit-issuance')!;
+    assert.deepEqual(entry.lines.map(l => [l.accountId, l.amountCents]), [['ap', 10000], ['equipment', -10000]], 'the equipment asset goes down by the credit');
+    const defaultContext: LedgerPostContext = { ...context, capture: [] };
+    await postVendorCreditLedger(`${id}-default`, { ...input.vendorCredit, id: `${id}-default`, accountId: undefined } as never, workspace.id, 'u1', { collection: 'vendorCredits', docId: `${id}-default`, action: 'create', data: { ...input.vendorCredit, accountId: undefined } }, defaultContext);
+    const defaultEntry = defaultContext.capture!.flatMap(c => c.txs).find(t => t.metadata?.type === 'vendor-credit-issuance')!;
+    assert.deepEqual(defaultEntry.lines.map(l => [l.accountId, l.amountCents]), [['ap', 10000], ['equipment', -10000]], 'without a choice, the bill decides');
+  });
+
   test('more than the bill brought in is refused before saving', async () => {
     open();
     fireEvent.change(screen.getByLabelText('How many of Chairs go back'), { target: { value: '5' } });
