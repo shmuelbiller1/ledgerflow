@@ -492,5 +492,9 @@
   "purchaseOrdersView.vendorChanged": "Proveedor cambiado",
   "purchases.billNamed": "factura {number} de {vendorName} ({amount})",
   "purchases.billUnnumbered": "factura de {vendorName} ({amount})",
-  "purchases.thisVendor": "este proveedor"
+  "purchases.thisVendor": "este proveedor",
+  "billModal.newVendorName": "Nombre del nuevo proveedor",
+  "billModal.notListTypeName": "¿No está en la lista? Escriba un nombre y pulse Intro",
+  "billModal.severalVendorsCalled": "Hay más de un proveedor llamado \"{name}\" con distintas mayúsculas. Elija el proveedor de la lista.",
+  "billRecordPage.approvalNotice.notApprovedYet": "Aún no está aprobada. Apruebe esta factura para pagarla."
 }
