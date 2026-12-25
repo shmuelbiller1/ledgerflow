@@ -178,7 +178,7 @@ export function ownPagePeriod(period: OwnPagePart['period'], today: string, fisc
 }
 
 /** What one part asks the server: the report now and, with a comparison, the same report then. */
-export function partRequests(part: OwnPagePart, workspaceId: string, today: string, fiscalStart = 1): { now: string; then: string | null; period: ReportPeriod; comparePeriod: ReportPeriod | null } {
+export function partRequests(part: OwnPagePart, workspaceId: string, today: string, fiscalStart = 1): { now: string; earlier: string | null; period: ReportPeriod; comparePeriod: ReportPeriod | null } {
   const report = OWN_PAGE_REPORTS[part.report];
   const period = ownPagePeriod(part.period, today, fiscalStart);
   const comparePeriod = report.compare ? getComparePeriod(period.startDate, period.endDate, part.compare) : null;
@@ -190,7 +190,7 @@ export function partRequests(part: OwnPagePart, workspaceId: string, today: stri
     if (part.labels) query.set('labels', part.labels);
     return `/api/v1/reports/registry/${encodeURIComponent(part.report)}?${query}`;
   };
-  return { now: path(period), then: comparePeriod ? path(comparePeriod) : null, period, comparePeriod };
+  return { now: path(period), earlier: comparePeriod ? path(comparePeriod) : null, period, comparePeriod };
 }
 
 // --- now beside then

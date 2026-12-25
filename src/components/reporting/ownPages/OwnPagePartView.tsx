@@ -20,19 +20,19 @@ export function OwnPagePartView({ part, workspaceId }: { part: OwnPagePart; work
   const t = useArea(reportingWords);
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const openReport = useUIStore(s => s.setActiveReportTab);
-  const { now, then, period, comparePeriod } = partRequests(part, workspaceId, workspaceToday(), workspace?.fiscalYearStartMonth || 1);
+  const { now, earlier, period, comparePeriod } = partRequests(part, workspaceId, workspaceToday(), workspace?.fiscalYearStartMonth || 1);
   const [round, setRound] = useState(0);
-  const key = `${now}|${then}|${round}`;
-  const [result, setResult] = useState<{ key: string; now?: ReportOutput; then?: ReportOutput | null; error?: string } | null>(null);
+  const key = `${now}|${earlier}|${round}`;
+  const [result, setResult] = useState<{ key: string; now?: ReportOutput; earlier?: ReportOutput | null; error?: string } | null>(null);
   useEffect(() => {
     let live = true;
-    Promise.all([runCommand<ReportOutput>({ path: now }), then ? runCommand<ReportOutput>({ path: then }) : null])
-      .then(([current, earlier]) => { if (live) setResult({ key, now: current, then: earlier }); })
+    Promise.all([runCommand<ReportOutput>({ path: now }), earlier ? runCommand<ReportOutput>({ path: earlier }) : null])
+      .then(([current, before]) => { if (live) setResult({ key, now: current, earlier: before }); })
       .catch((err: unknown) => { if (live) setResult({ key, error: err instanceof Error ? err.message : reportingWords.t('registeredReportExplorer.reportCouldNotBeLoaded') }); });
     return () => { live = false; };
-  }, [key, now, then]);
+  }, [key, now, earlier]);
   const shown = result?.key === key ? result : null; // never the figures of another period or label
-  const output = !shown?.now ? null : !shown.then ? shown.now : compareOutputs(shown.now, shown.then, {
+  const output = !shown?.now ? null : !shown.earlier ? shown.now : compareOutputs(shown.now, shown.earlier, {
     before: column => t('ownPages.before', { column }), change: column => t('ownPages.change', { column }),
   }, columnName);
   const { dates, tab } = OWN_PAGE_REPORTS[part.report];

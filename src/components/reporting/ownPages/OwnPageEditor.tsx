@@ -29,7 +29,7 @@ export function OwnPageEditor({ page, error, onSave, onCancel }: { page: OwnPage
   const texts = useLabelFilterTexts();
   const labels = reportFilterLabels(workspace?.dimensions);
   const [name, setName] = useState(page.name);
-  const [parts, setParts] = useState<Draft[]>(() => page.parts.map(draftOf));
+  const [parts, setParts] = useState<Draft[]>(() => page.parts.map((part, i) => draftOf(part, i)));
   const set = (key: number, change: Partial<Draft>) => setParts(list => list.map(p => (p.key === key ? { ...p, ...change } : p)));
   const move = (at: number, by: -1 | 1) => setParts(list => {
     const next = [...list];

@@ -33,11 +33,11 @@ test('moving periods follow the day and the fiscal year of the books', () => {
 test('a part asks the report now and then; a report of one day is asked for that day', () => {
   const month = partRequests(part({ compare: 'lastYear', labels: 'project=P1*' }), 'w1', '2024-02-10');
   assert.equal(month.now, '/api/v1/reports/registry/profit-and-loss?workspaceId=w1&startDate=2024-02-01&endDate=2024-02-29&labels=project%3DP1*');
-  assert.match(month.then!, /startDate=2023-02-01&endDate=2023-02-28&labels=project%3DP1\*$/);
+  assert.match(month.earlier!, /startDate=2023-02-01&endDate=2023-02-28&labels=project%3DP1\*$/);
   assert.equal(partRequests(part({ report: 'balance-sheet' }), 'w1', '2026-02-10').now, '/api/v1/reports/registry/balance-sheet?workspaceId=w1&endDate=2026-02-28');
   const aging = partRequests(part({ report: 'ar-aging-summary', compare: 'previous' }), 'w1', '2026-02-10');
   assert.equal(aging.now, '/api/v1/reports/registry/ar-aging-summary?workspaceId=w1&asOfDate=2026-02-28');
-  assert.equal(aging.then, null);
+  assert.equal(aging.earlier, null);
 });
 
 test('a part that cannot be honoured is refused, never shown without its labels', () => {
