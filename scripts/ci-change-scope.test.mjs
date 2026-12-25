@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import {
   classifyChangedPaths, applyTier, isDocsOnlyChangedPaths, planJobs, formatPlan, isBrowserSpecPath, isDocumentationPath, BUNDLE_INVARIANT_TESTS,
@@ -308,4 +310,52 @@ test('a push to main runs the quick set; the full tier runs nightly and by hand,
   // the only job that may write anything other than the build's provenance record
   const writers = [...ci.matchAll(/^\s+(issues|contents|pull-requests|packages|actions): write$/gm)].map(m => m[1]);
   assert.deepEqual(writers, ['issues']);
+});
+
+test("the robot's refresh of OPEN.md runs what a pull request with the same files runs; anything else in it, or no answer, runs everything", () => {
+  const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
+  const step = ci.slice(ci.indexOf('\n      - id: diff\n'));
+  const script = step.slice(step.indexOf('run: |\n') + 7, step.indexOf('\n      # Which unit tests')).replace(/^ {10}/gm, '');
+  const robot = 'refs/heads/automation/open-registry-refresh';
+  const root = mkdtempSync(path.join(tmpdir(), 'registry-ci-'));
+  const git = (...args) => {
+    const done = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.test', '-c', 'commit.gpgsign=false', ...args], { cwd: root, encoding: 'utf8' });
+    assert.equal(done.status, 0, done.stderr);
+  };
+  try {
+    mkdirSync(path.join(root, 'scripts'));
+    copyFileSync('scripts/ci-change-scope.mjs', path.join(root, 'scripts/ci-change-scope.mjs'));
+    git('init', '-q', '-b', 'main');
+    git('add', '-A');
+    git('commit', '-qm', 'start');
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    const decides = (files, { event = 'workflow_dispatch', ref = robot, main = true } = {}) => {
+      git('reset', '-q', '--hard', 'refs/heads/main');
+      git('checkout', '-q', '--detach');
+      for (const file of files) {
+        mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+        writeFileSync(path.join(root, file), 'changed\n');
+      }
+      git('add', '-A');
+      git('commit', '-q', '--allow-empty', '-m', 'change');
+      const output = path.join(root, '.git', 'output');
+      writeFileSync(output, '');
+      const env = { PATH: process.env.PATH, EVENT: event, GITHUB_REF: ref, GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: '/dev/null', RUNNER_TEMP: path.join(root, '.git'), CI_TIER: 'full' };
+      if (!main) git('update-ref', '-d', 'refs/remotes/origin/main');
+      const done = spawnSync('bash', ['-eo', 'pipefail', '-c', script], { cwd: root, env, encoding: 'utf8' });
+      assert.equal(done.status, 0, done.stderr);
+      return Object.fromEntries(readFileSync(output, 'utf8').trim().split('\n').map(line => line.split('=')));
+    };
+    const all = ({ docs_only, browser_mode, build_mode, tier }) => [docs_only, browser_mode, build_mode, tier];
+    const everything = ['false', 'full', 'full', 'full'];
+    const list = ['docs/OPEN.md', 'docs/open-registry-github.json'];
+    assert.deepEqual(all(decides(list)), ['true', 'skip', 'skip', 'full']);
+    assert.deepEqual(all(decides([...list, 'src/app.ts'])), everything, 'code in that branch');
+    assert.deepEqual(all(decides([])), everything, 'nothing to compare');
+    assert.deepEqual(all(decides(list, { ref: 'refs/heads/main' })), everything, 'main by hand');
+    assert.deepEqual(all(decides(list, { event: 'schedule' })), everything, 'nightly');
+    assert.deepEqual(all(decides(list, { main: false })), everything, 'main is not there to compare with');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

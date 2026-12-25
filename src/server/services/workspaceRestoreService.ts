@@ -11,6 +11,8 @@ import { writeServerAuditLog } from './auditLogService';
 import { checkLedgerEntry } from './ledgerDoor';
 import { InvoiceSchema, BillSchema, ProjectSchema, CreditNoteSchema, VendorCreditSchema } from '../../schemas';
 import { adoptRestoredCodes } from './publicLinkCodes';
+import type { WorldPeriodLockSettings } from '../../lib/periodLock';
+import { changedClosedMonth, closingChangedSince, companyLocks, companyLocksForward, labelValueRow } from './restoreRules';
 
 // Only caches that are rebuilt from the restored books. paymentAllocations / allocationOperations (the
 // EG-2 payment ledger, append-only) and periodClosings (close history) are records, not caches: a restore
@@ -150,7 +152,7 @@ export function attachmentListEntry(id: string, data: DocumentData, sha256: (tex
 
 /** Workspace fields a backup may not change: ownership, membership, billing, closing and system state. */
 export const PROTECTED_WORKSPACE_FIELDS = new Set([
-  'lockDate', 'softLockDate', 'lockException', 'movedTo', 'movedFrom',
+  'lockDate', 'softLockDate', 'lockException', 'worldPeriodLocks', 'movedTo', 'movedFrom',
   'id', 'uid', 'createdAt', 'plan', 'billingCycle', 'computeCreditBalance', 'apiQuotaMonthlyLimitCents',
   'apiQuotaTotalCentsUsed', 'maxSeats', 'maxEntities', 'maxStorageMb', 'maxFirmClients', 'extraFirmClients',
   'extraEntities', 'maxMonthlyPaymentVolumeCents', 'seatCount', 'concurrentUserLimit', 'activeUserCount',
@@ -212,10 +214,8 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
     if (!Array.isArray(items)) throw new RestoreError(400, `Backup field "${key}" must be a list`);
     for (const item of items) {
       if (!isRecord(item)) throw new RestoreError(400, `Backup field "${key}" contains an invalid record`);
-      // a trusted archive may name the row key separately (`__rowId`) when the record's own `id` is a logical code
-      // that readers use, such as a dimension node's (accountArchiveService)
-      const { id: rawId, __rowId: rowKey, ...fields } = item;
-      const ownRowKey = options.trusted && typeof rowKey === 'string' ? rowKey : undefined;
+      const { id: rawId, __rowId: _rowKey, ...fields } = item;
+      const label = coll === 'dimensionNodes' ? labelValueRow(workspaceId, rawId, fields) : undefined;
       const extCanonicalId = coll === 'extensionRecords'
         && typeof fields.extensionId === 'string'
         && fields.extensionId.trim() !== ''
@@ -225,9 +225,9 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
         : undefined;
       const data = extCanonicalId
         ? { ...fields, id: extCanonicalId }
-        : ownRowKey ? { ...fields, id: rawId } : fields;
-      const id = extCanonicalId ?? ownRowKey ?? (rawId === undefined || rawId === null || rawId === '' ? db.collection(coll).doc().id : rawId);
-      if (typeof id !== 'string' || !VALID_ID.test(id)) {
+        : label ? { ...fields, id: label.code } : fields;
+      const id = extCanonicalId ?? label?.rowId ?? (rawId === undefined || rawId === null || rawId === '' ? db.collection(coll).doc().id : rawId);
+      if (typeof id !== 'string' || !(label || VALID_ID.test(id))) {
         throw new RestoreError(400, `Backup field "${key}" contains an invalid record id`);
       }
       if (coll === 'documents' && isStoredFile(data) && !options.files) {
@@ -328,11 +328,15 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
           ? `Books are closed through ${closedNow}, but this backup was made when they were closed through ${closedInBackup}: it can't replace the months closed since. Use a backup made after the close, or reopen those months first (Month-End Close).`
           : `Books are closed through ${closedNow}, and this backup was made before any month was closed: it can't replace closed periods. Use a backup made after the close.`);
       }
-      // A8N-02 (#777): once a month is closed, only a backup signed by this server may be restored. Comparing an
-      // unsigned file's closed-month entries field by field missed new entries, voided ones coming back and the
-      // fields that hide an entry from reports; a signature leaves nothing to compare.
-      if (!hasVerifiedLockSignature) {
-        throw new RestoreError(409, `Books are closed through ${closedNow}: only a backup exported by ${BRAND_NAME}, unchanged, can be restored over closed months. Nothing was restored.`);
+    }
+    // A8N-02 (#777): once a month is closed, for the whole books or for one company, only a backup signed by this server
+    // may be restored. Comparing an unsigned file's closed-month entries field by field missed new entries, voided ones
+    // coming back and the fields that hide an entry from reports; a signature leaves nothing to compare.
+    if (!hasVerifiedLockSignature) {
+      const locksNow: WorldPeriodLockSettings[] = [{ lockDate: closedNow }, ...Object.values(companyLocks(current))];
+      for (const own of locksNow) {
+        const closedNow = latestDate(own?.lockDate, own?.softLockDate);
+        if (closedNow) throw new RestoreError(409, `Books are closed through ${closedNow}: only a backup exported by ${BRAND_NAME}, unchanged, can be restored over closed months. Nothing was restored.`);
       }
     }
 
@@ -374,12 +378,24 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
     const colls = Array.from(new Set(tables.map(c => c.coll)));
     // every read happens before the first write (a transaction rule)
     const existing = [];
+    const inBooks: Record<string, DocumentData[]> = {};
     for (const coll of colls) {
       const snap = await t.get(db.collection(coll).where('workspaceId', '==', workspaceId));
       // a signed account archive carries its files, so its restore replaces the stored files too (Codex #1072)
       const holds = options.files && coll === 'documents' ? undefined : tables.find(c => c.coll === coll)?.holds;
       const docs = holds ? snap.docs.filter(doc => holds(doc.data() || {})) : snap.docs;
       existing.push(docs);
+      if (coll === 'transactions' || coll === 'chartAccounts') inBooks[coll] = docs.map(doc => ({ ...doc.data(), id: doc.id }));
+    }
+    // The dates above cannot tell a month that was opened, corrected and closed again since the backup, nor one company's
+    // own closed month. When anybody closed or opened a month since, the closed ones must have the same figures in the
+    // backup; when nobody did, the backup is of these closed books and brings back what was lost from them.
+    const inBackup = (coll: string) => [...records.values()].filter(r => r.coll === coll).map(r => ({ ...r.data, id: r.id }));
+    const changed = await closingChangedSince(db, t, workspaceId, backup.exportedAt) ? changedClosedMonth(current,
+      { entries: inBooks.transactions || [], accounts: inBooks.chartAccounts || [] },
+      { entries: inBackup('transactions'), accounts: inBackup('chartAccounts') }) : null;
+    if (changed) {
+      throw new RestoreError(409, `${changed} is closed, and this backup holds other figures for it. Use a backup made after it was last closed, or reopen it first (Month-End Close). Nothing was restored.`);
     }
     // A8-017: clear stale derived caches (periodBalances, stockClosings, repostQueue) whenever core books/settlements/stock are restored
     // so reports and payment voids never read stale pre-restore derived rows.
@@ -425,6 +441,8 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
       for (const [k, v] of Object.entries(backupWorkspace)) {
         if (!PROTECTED_WORKSPACE_FIELDS.has(k)) safe[k] = v;
       }
+      const locks = companyLocksForward(companyLocks(current), companyLocks(backupWorkspace));
+      if (Object.keys(locks).length) safe.worldPeriodLocks = locks;
       // BK-10: the close dates come back only forward (a backup never reopens a closed month: the
       // check above already refused one closed less far), and the opening-balance date only where none is set.
       for (const k of ['lockDate', 'softLockDate'] as const) {

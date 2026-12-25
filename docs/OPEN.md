@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-25 · Rows scanned: 2872 · Open: 396 (source-stated P0–P2: 45, unrated: 332, backlog P3: 19) · Decided: 9 · Done: 956 · Duplicates merged: 418
+Generated: 2026-12-25 · Rows scanned: 2872 · Open: 395 (source-stated P0–P2: 44, unrated: 332, backlog P3: 19) · Decided: 9 · Done: 957 · Duplicates merged: 418
 
 ## How to read this
 
@@ -35,16 +35,16 @@ Generated: 2026-12-25 · Rows scanned: 2872 · Open: 396 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 173 | listed and unticked in the source file |
+| Still open in its source | 172 | listed and unticked in the source file |
 | In progress | 111 | started, not finished ([~]) |
 | Waiting for an owner | 37 | questions/decisions that need the owner first |
 | Needs re-verification | 6 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 69 | parked on purpose ([P]) |
-| **Total open** | **396** | sum of the rows above |
+| **Total open** | **395** | sum of the rows above |
 
-Severity coverage of those 396: **332 carry no severity** (no source states a grade — the check pass assigns it), 45 are source-graded P0–P2, 19 are P3 backlog.
+Severity coverage of those 395: **332 carry no severity** (no source states a grade — the check pass assigns it), 44 are source-graded P0–P2, 19 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 1 of 1 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 1 unclear; 0 cited rows not yet read. The other 395 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 1 of 1 open rows that cite code have been read (on 2026-12-14): 0 still open in the code, 0 fixed in code (close candidates), 1 unclear; 0 cited rows not yet read. The other 394 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 How bad the 0 code-verified-still-open rows are, judged from the code: .
 
@@ -54,7 +54,7 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 |---|---|
 | P0 | 9 |
 | P1 | 23 |
-| P2 | 13 |
+| P2 | 12 |
 | P3 | 19 |
 | unrated | 332 |
 
@@ -64,7 +64,7 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 | unassigned | 82 |
 | AI #3 | 65 |
 | Owner | 37 |
-| AI #7 | 34 |
+| AI #7 | 33 |
 | AI #4 | 12 |
 | AI #6 | 7 |
 | AI #2 | 6 |
@@ -75,7 +75,7 @@ Same-ID rows not yet reconciled (4 rows: BUG-02, N-12) — no mergeIds mapping n
 | in-progress | 111 |
 | needs-owner | 37 |
 | needs-verification | 6 |
-| open | 173 |
+| open | 172 |
 | parked | 69 |
 
 ## Code check — 1 open rows read against the code (0 still open · 0 fixed · 1 unclear)
@@ -86,7 +86,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 |---|---|---|---|---|---|
 | OPEN-199 | unclear | none | P2 | src/services/strategicEngine.ts:634 | strategicEngine:634 EOQ calc catch /* Safe fallback */ — diagnostic metric, eoq stays 0. — VERDICT STALE: src/services/strategicEngine.ts:634 beyond EOF (258 lines) — file shrank, verify |
 
-## Open — source-stated P0–P2 (45) — work these first
+## Open — source-stated P0–P2 (44) — work these first
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -126,7 +126,6 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-162 | P2 | unassigned | in-progress | P2.1 (OPEN-162) Inventory actual user-facing features from APP_TABS, report/settings registries, module definitions, help, existing screen actions and command metadata. Include enabled/disabled module status, roles, busi | GitHub #1333 (P2.1) | no code cited | GitHub #1333:0 · source ID P2.1 |
 | OPEN-163 | P2 | unassigned | in-progress | P2.2 (OPEN-163) Establish a shared customer-facing feature catalog derived from existing registries (no divergent source of truth). Every entry has stable ID, English/Hebrew names, synonyms, user-language description, bu | GitHub #1333 (P2.2) | no code cited | GitHub #1333:0 · source ID P2.2 |
 | OPEN-3579 | P2 | AI #7 | open | (medium) Reports agree with each other. Balance sheet, profit and loss, cash flow, trial balance, open invoices and bills, the overview and the downloads show the same figure for the same thing, for any dates and filters | GitHub #1659 | no code cited | GitHub #1659:0 |
-| OPEN-3580 | P2 | AI #7 | open | (medium) A long run. A command that plays for as many minutes as asked, and a short play (under one minute) in the normal tests. | GitHub #1659 | no code cited | GitHub #1659:0 |
 | OPEN-199 | P2 | AI #4 | needs-verification | silent-catch src/services/strategicEngine.ts:634 — (anonymous) | docs/BUG_PATTERNS.md | unclear — needs a human | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. safe fallback for an advisory figure, strategicEngine.ts:634 · src/services/strategicEngine.ts:634 beyond EOF (258 lines) — file shrank, verify |
 | OPEN-3555 | P2 | AI #1 | open | HARD-11 (Medium) · The screens and services that change most have no room left under the 800 lines a file may have (`Sales.tsx` 799, `estimates.ts` 799, `ReconciliationView.tsx` 787, `Purchases.tsx` 788, `BillModal.tsx`  | docs/TRACKER.md (HARD-11) | no code cited | docs/TRACKER.md:91 · source ID HARD-11 |
 | OPEN-3628 | P2 | AI #1 | in-progress | OR-3 (Medium) · partly in #1676 (01d5adde9): lists, search and files show them; #1695 (92162c6a8): columns of the journal. Left: the General Ledger and the accountant's file (#1705) · An owner's own fields can be filled  | docs/TRACKER.md (OR-3) | no code cited | docs/TRACKER.md:102 · source ID OR-3 · #1676, #1695, #1705 |
@@ -1278,7 +1277,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 …and 239 more groups (see `--json`).
 
-## Done (956) — kept for audit, not counted as open
+## Done (957) — kept for audit, not counted as open
 
 | ID | Sev | Owner | Title | Source | Evidence |
 |---|---|---|---|---|---|
@@ -1468,6 +1467,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-3419 | P2 | unassigned | LB-27 [P2] Changing a supplier's bank details keeps no "before" value, writes the full number in the log and alerts nobody. Where: `vendors.ts:141`. How it moved: found 29 Nov, partly fixed, re-opened 16 Dec (#1081 PR-03 | GitHub #1513 (LB-27) | GitHub #1513:0 · source ID LB-27 · #1081, #1516 · GitHub #1513 closed |
 | OPEN-3420 | P2 | unassigned | LB-28 [P2] Payment and portal link codes can still be read by every member. The estimate-signing code is fixed (migration of 16 Dec). Where: `invoices.paymentToken`, `portalToken`. How it moved: found 29 Nov, partly fixe | GitHub #1513 (LB-28) | GitHub #1513:0 · source ID LB-28 · #1094, #1081, #1551, #1551, #1560 · GitHub #1513 closed |
 | OPEN-3421 | P2 | unassigned | LB-29 [P2] When someone deletes their account, approvals they had handed to others keep working. Where: `accountDeletionService.ts`. How it moved: found 29 Nov, partly fixed in #1094 (#1081 PR-037) → checked 22 Dec, stil | GitHub #1513 (LB-29) | GitHub #1513:0 · source ID LB-29 · #1094, #1081, #1390 · GitHub #1513 closed |
+| OPEN-3647 | P2 | AI #7 | (medium) A long run. A command that plays for as many minutes as asked, and a short play (under one minute) in the normal tests. Fixed in #1700. | GitHub #1659 | GitHub #1659:0 · #1700 |
 | OPEN-172 | P2 | AI #4 | silent-catch src/components/assets/MaintenanceLog.tsx:60 — save | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. flagged catch only parses the message; the real error shows "Not saved", MaintenanceLog.tsx:56-61 · code check FAILED: src/components/assets/MaintenanceLog.tsx:60 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-173 | P2 | AI #4 | silent-catch src/components/collaboration/TimeTimer.tsx:30 — start | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. intentional localStorage best-effort catch, TimeTimer.tsx:30 · code check FAILED: src/components/collaboration/TimeTimer.tsx:30 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-174 | P2 | AI #4 | silent-catch src/components/collaboration/TimeTimer.tsx:36 — stop | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. intentional localStorage best-effort catch, TimeTimer.tsx:36 · code check FAILED: src/components/collaboration/TimeTimer.tsx:36 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
@@ -1481,8 +1481,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-182 | P2 | AI #4 | silent-catch src/components/ledger/ReconciliationWizard.tsx:188 — handleFinalize | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. False alarm: parent handler Ledger.tsx:131-157 shows an error toast and rethrows · code check FAILED: src/components/ledger/ReconciliationWizard.tsx:188 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-183 | P2 | AI #4 | silent-catch src/components/ledger/StatementImporter.tsx:335 — saveColumnLayout | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. convenience save; the import already succeeded, StatementImporter.tsx:335 · code check FAILED: src/components/ledger/StatementImporter.tsx:335 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-184 | P2 | AI #4 | silent-catch src/components/ledger/TransactionGridShared.tsx:56 — handleEvaluateAndSave | docs/BUG_PATTERNS.md | docs/BUG_PATTERNS.md:31 · src/components/ledger/TransactionGridShared.tsx:56 · code check FAILED: src/components/ledger/TransactionGridShared.tsx:56 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
-| OPEN-185 | P2 | AI #4 | silent-catch src/components/platform/settings/BillingSettings.tsx:27 — fetchStatus | docs/BUG_PATTERNS.md | docs/BUG_PATTERNS.md:32 · src/components/platform/settings/BillingSettings.tsx:27 · code check FAILED: src/components/platform/settings/BillingSettings.tsx:27 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
-| … | | | 756 more done rows (see `--json`) | | |
+| … | | | 757 more done rows (see `--json`) | | |
 
 ## Frozen audit history (1093 rows across 85 files) — pinned to old code, not live truth
 
@@ -2605,10 +2604,10 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-2.md | 6 |
 | GitHub #1319 | 5 |
 | GitHub #1477 | 5 |
-| GitHub #1659 | 4 |
 | GitHub #1423 | 4 |
 | GitHub #1456 | 4 |
 | GitHub #150 | 4 |
+| GitHub #1659 | 3 |
 | docs/coordination/AI-10.md | 3 |
 | docs/coordination/AI-5.md | 2 |
 | docs/BUG_PATTERNS.md | 1 |
@@ -2624,4 +2623,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-9.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-25T00:49:25.071Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-25T01:41:28.971Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
