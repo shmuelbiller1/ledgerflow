@@ -102,19 +102,13 @@ export const estimateSaveCommand: CommandDefinition<typeof estimateSaveInput, Es
       const missing = ['number', 'customerId', 'customerName', 'date', 'expiryDate', 'amountCents', 'currency']
         .filter(key => input[key as keyof SaveInput] === undefined);
       if (missing.length > 0) {
-        throw Object.assign(new HttpError(
-          `A new quote needs the number its series gave it and its terms: ${missing.join(', ')}.`,
-          400,
-        ), { code: 'INVALID_INPUT' });
+        throw Object.assign(new HttpError(`A new quote needs the number its series gave it and its terms: ${missing.join(', ')}.`, 400), { code: 'INVALID_INPUT' });
       }
       // the create branch took any stage: `status: 'accepted'` would open an order with no acceptance date, no
       // accepter and no invoice behind it, walking around every rule `estimate.status` keeps. A quote is born a
       // draft (or already sent, if it was issued straight away); the rest is the stage command's.
       if (input.status !== undefined && !EDITABLE.has(input.status)) {
-        throw Object.assign(new HttpError(
-          'A new quote starts as a draft; accept, decline or convert it with estimate.status.',
-          409,
-        ), { code: 'CONFLICT' });
+        throw Object.assign(new HttpError('A new quote starts as a draft; accept, decline or convert it with estimate.status.', 409), { code: 'CONFLICT' });
       }
       const ref = ctx.db.collection('estimates').doc();
       const id = (ref as unknown as { id: string }).id;
@@ -136,16 +130,10 @@ export const estimateSaveCommand: CommandDefinition<typeof estimateSaveInput, Es
     // that command keeps (an accepted order cannot become a quote again, a converted one cannot go back, and the
     // acceptance's date and person are stamped from the session, not from the payload)
     if (input.status !== undefined && input.status !== String(existing.status || 'draft')) {
-      throw Object.assign(new HttpError(
-        `This quote is ${String(existing.status || 'draft')}: its stage is changed by accepting, declining or converting it, not by saving its terms.`,
-        409,
-      ), { code: 'CONFLICT' });
+      throw Object.assign(new HttpError(`This quote is ${String(existing.status || 'draft')}: its stage is changed by accepting, declining or converting it, not by saving its terms.`, 409), { code: 'CONFLICT' });
     }
     if (!EDITABLE.has(String(existing.status || 'draft')) && (input.lines !== undefined || input.amountCents !== undefined)) {
-      throw Object.assign(new HttpError(
-        `This quote is ${String(existing.status)}, so its lines and total are what the customer agreed to; a change to them is a new quote.`,
-        409,
-      ), { code: 'CONFLICT' });
+      throw Object.assign(new HttpError(`This quote is ${String(existing.status)}, so its lines and total are what the customer agreed to; a change to them is a new quote.`, 409), { code: 'CONFLICT' });
     }
     const { id: _id, number: _number, ...fields } = input;
     tx.update(ref, { ...fields, updatedAt: now });
@@ -191,10 +179,7 @@ export const estimateStatusCommand: CommandDefinition<typeof estimateStatusInput
     const existing = ownQuote(ctx, await tx.get(ref));
     const current = String(existing.status || 'draft');
     if (current === 'converted' && input.status !== 'converted') {
-      throw Object.assign(new HttpError(
-        'This quote became an invoice already; it cannot go back to being a quote or an order.',
-        409,
-      ), { code: 'CONFLICT' });
+      throw Object.assign(new HttpError('This quote became an invoice already; it cannot go back to being a quote or an order.', 409), { code: 'CONFLICT' });
     }
     if (current === input.status) return { id: input.id, created: false, status: current };
     const transitionProblem = estimateStatusTransitionProblem(current, input.status);
@@ -316,12 +301,7 @@ async function assertNewConversionInvoiceId(invoice: InvoiceDocumentInput, readI
  * and the same words for an id that is missing and an id held by another workspace, so the refusal
  * says nothing about invoices this caller may not see.
  */
-async function convertedInvoiceOf(
-  ctx: Pick<CommandContext, 'workspaceId'>,
-  est: { id?: string },
-  invoiceId: string,
-  getInvoice: LinkedInvoiceReader,
-): Promise<Record<string, unknown>> {
+async function convertedInvoiceOf(ctx: Pick<CommandContext, 'workspaceId'>, est: { id?: string }, invoiceId: string, getInvoice: LinkedInvoiceReader): Promise<Record<string, unknown>> {
   const snapshot = await getInvoice(invoiceId);
   const invoice = (snapshot.exists ? snapshot.data() : undefined) as Record<string, unknown> | undefined;
   if (!invoice || String(invoice.workspaceId || '') !== String(ctx.workspaceId)) {
@@ -335,12 +315,7 @@ async function convertedInvoiceOf(
 }
 
 /** The number the quote's link resolves to — through the same scope check the link was set with. */
-async function convertedInvoiceNumber(
-  ctx: Pick<CommandContext, 'workspaceId'>,
-  est: { id?: string },
-  invoiceId: string,
-  getInvoice: LinkedInvoiceReader,
-): Promise<string> {
+async function convertedInvoiceNumber(ctx: Pick<CommandContext, 'workspaceId'>, est: { id?: string }, invoiceId: string, getInvoice: LinkedInvoiceReader): Promise<string> {
   const invoice = await convertedInvoiceOf(ctx, est, invoiceId, getInvoice);
   return String(invoice.number || invoiceId);
 }
@@ -493,26 +468,15 @@ function assertPartBillable(
   }
 }
 
-/**
- * SF-16: the milestone this part pays for. It must be on the order, still open, and this part must be
- * its own percentage of the order — checked in prepare and again inside the transaction before the
- * invoice is written, so an already-invoiced milestone can never get a second invoice.
- */
+/** SF-16: the open milestone this part pays for — re-checked in the transaction so it cannot be invoiced twice. */
 function assertedMilestone(est: EstimateRow, input: ConvertInput): MilestoneRow | undefined {
   if (input.milestoneId === undefined) return undefined;
-  if (input.partCents === undefined) {
-    return commandError('A milestone is billed as a part of the order; send its part cents with the milestone.', 400, 'INVALID_INPUT');
-  }
-  const milestones = Array.isArray(est.milestones) ? est.milestones : [];
-  const milestone = milestones.find(m => String(m.id) === input.milestoneId);
+  if (input.partCents === undefined) return commandError('A milestone is billed as a part of the order; send its part cents with the milestone.', 400, 'INVALID_INPUT');
+  const milestone = (Array.isArray(est.milestones) ? est.milestones : []).find(m => String(m.id) === input.milestoneId);
   if (!milestone) return commandError('This order does not have that milestone.', 404, 'NOT_FOUND');
-  if (milestone.invoicedAt) {
-    return commandError(`The milestone "${String(milestone.label || milestone.id)}" was already invoiced. Open that invoice instead of making a second one.`, 409, 'CONFLICT');
-  }
+  if (milestone.invoicedAt) return commandError(`The milestone "${String(milestone.label || milestone.id)}" was already invoiced. Open that invoice instead of making a second one.`, 409, 'CONFLICT');
   const expectedCents = Math.round(Number(est.amountCents || 0) * Number(milestone.percent || 0) / 100);
-  if (Number(input.partCents) !== expectedCents) {
-    return commandError(`This part is not the milestone's percentage of the order (${expectedCents} cents).`, 400, 'INVALID_INPUT');
-  }
+  if (Number(input.partCents) !== expectedCents) return commandError(`This part is not the milestone's percentage of the order (${expectedCents} cents).`, 400, 'INVALID_INPUT');
   return milestone;
 }
 
@@ -650,19 +614,11 @@ export const estimateConvertCommand: CommandDefinition<typeof estimateConvertInp
     }
     await assertNewConversionInvoiceId(input.invoice, id => tx.get(ctx.db.collection('invoices').doc(id)));
     const created = await invoiceCreateCommand.handler(ctx, tx, invoiceCreateArgs(input)) as { documentId: string; documentNumber: string; body: Record<string, unknown>; transactions: unknown[]; cogsPendingReason?: string };
-    const now = new Date().toISOString();
-    const patch: Record<string, unknown> = {};
+    const now = new Date().toISOString(), patch: Record<string, unknown> = {};
     // whole conversion: always the one-way door; a part: only the part that finishes the order
-    if (input.partCents === undefined || finished) {
-      patch.status = 'converted';
-      patch.convertedInvoiceId = created.documentId;
-    }
+    if (input.partCents === undefined || finished) { patch.status = 'converted'; patch.convertedInvoiceId = created.documentId; }
     // SF-16: the milestone is marked invoiced in the same transaction as its invoice
-    if (milestone) {
-      patch.milestones = (est.milestones || []).map(m => String(m.id) === input.milestoneId
-        ? { ...m, invoicedAt: now }
-        : m);
-    }
+    if (milestone) patch.milestones = (est.milestones || []).map(m => String(m.id) === input.milestoneId ? { ...m, invoicedAt: now } : m);
     if (Object.keys(patch).length > 0) tx.update(ref, { ...patch, updatedAt: now });
     return {
       estimateId: String(est.id || input.id),
