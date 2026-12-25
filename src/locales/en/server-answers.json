@@ -3064,5 +3064,16 @@
   "agentRunsOfApps.limit": "This connection already has {partnerRunsUnfinished} unfinished jobs. Finish or drop one first",
   "agentOverview.nothingWithKey": "Nothing arrived with this key. Send the work again with the same key",
   "agentGrant.automationStopped": "The owner stopped all assistants and automatic work in these books",
-  "agentOperations.givesFiguresOnly": "This gives the figures only. The person can download the report as a file under Reports"
+  "agentOperations.givesFiguresOnly": "This gives the figures only. The person can download the report as a file under Reports",
+  "journalReverse.bankReturnedPaymentDeposit": "The bank returned a payment of this deposit, so the deposit did happen and stays",
+  "payments.checkReturned": "Check returned",
+  "paymentVoidService.bankCannotHaveReturned": "The bank cannot have returned the payment on {date}, before it had it on {from}",
+  "paymentVoidService.returnedByBank": "returned by the bank",
+  "paymentVoidService.paymentReturnedByBank": "Payment {paymentId} returned by the bank on {date}",
+  "returnedPayment.depositNotFound": "The bank deposit of this payment was not found",
+  "returnedPayment.bankAccountNotFound": "The bank account this payment went through was not found",
+  "returnedPayment.notTakenToBank": "This payment was not taken to the bank yet, so the bank cannot have returned it. Undo the payment instead",
+  "returnedPayment.chooseExpenseAccount": "Choose an expense account for the bank’s charge",
+  "returnedPayment.lineOnAnotherAccount": "This bank line is on another bank account than the payment",
+  "paymentVoidService.lineAmountNotPayment": "The amount of this bank line is not the amount of the payment"
 }

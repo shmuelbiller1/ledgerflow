@@ -34,6 +34,8 @@ const takesBack = (t: Transaction) => {
   const said = t.metadata as { reversesTxId?: string; reversedTransactionId?: string } | undefined;
   return said?.reversesTxId || said?.reversedTransactionId;
 };
+/** The bank took a payment back (CE-06): its statement shows the money come in and go out, so neither is an entry that moved nothing. */
+export const isReturnedByBank = (t: Transaction): boolean => (t.metadata as { returnedByBank?: unknown } | undefined)?.returnedByBank === true;
 
 export function bankClearance(accountId: string, transactions: Transaction[], bankLines: BankStatementLine[], from: string, to: string, homeCurrency: string | undefined, agreements: readonly FinishedAgreement[]): ClearanceSummary {
   const clearedBy = new Map<string, string>(), elsewhere = new Set<string>(), entries = new Map(transactions.map(t => [t.id, t]));
@@ -61,7 +63,7 @@ export function bankClearance(accountId: string, transactions: Transaction[], ba
   const gone = new Set([...posted.values()].filter(t => (t.reversalEventId && !posted.has(String(t.reversalEventId))) || (t.metadata?.isReversal && !posted.has(takesBack(t) ?? ''))).map(t => t.id));
   for (const back of posted.values()) {
     const original = posted.get(takesBack(back) ?? '');
-    if (original && dayOf(back) <= to && clearedDay(back) === null && clearedDay(original) === null) { gone.add(back.id); gone.add(original.id); }
+    if (original && !isReturnedByBank(back) && dayOf(back) <= to && clearedDay(back) === null && clearedDay(original) === null) { gone.add(back.id); gone.add(original.id); }
   }
   const live = [...posted.values()].filter(t => !gone.has(t.id));
   const onAccount = live.flatMap(t => {
