@@ -97,9 +97,9 @@ You said on 23 Dec: AI #1 checks each merged database update and runs it without
 - [x] `supabase/migrations/20261224110000_restored_label_values.sql` (from #1684) applied to the live database on 25 Dec.
   Names of labels that came back from a backup are found again, so closing a company's month works after a restore. Nothing is deleted.
 - [ ] `supabase/migrations/20261225020000_label_ids_any_case.sql` (from #1704) is merged; nobody has noted yet that it ran on the live database.
+  A company's closed month then also holds in the database for a record that writes the label in capital letters; the program checks this already. No data changed.
 - [ ] `supabase/migrations/20261225030000_converted_half_away_from_zero.sql` (from #1752) is merged on 25 Dec; not yet applied to the live database. Until then the database's own check can differ by one cent on an amount in another currency that lands on exactly half a cent.
 - [ ] `supabase/migrations/20261225040000_document_number_indexes.sql` (from #1752) is merged on 25 Dec; not yet applied. It only makes looking up a document number fast.
-  A company's closed month then also holds in the database for a record that writes the label in capital letters; the program checks this already. No data changed.
 - [x] `supabase/migrations/20261225010000_vendor_credit_account.sql` (from #1703) applied to the live database on 25 Dec.
   It lets the database know the cost account a person chooses for a supplier's credit. No data changed.
 - [x] `supabase/migrations/20261223120000_workspace_business_types.sql` (from #1589) applied to the live database on 23 Dec.
