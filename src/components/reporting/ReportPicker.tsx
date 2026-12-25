@@ -14,6 +14,7 @@ import { useArea } from '../../locales/useArea';
 type GroupId = 'statements' | 'sales' | 'purchases' | 'stock' | 'tax' | 'banking' | 'analysis';
 const GROUP_ORDER: GroupId[] = ['statements', 'sales', 'purchases', 'stock', 'tax', 'banking', 'analysis'];
 const REPORT_GROUP: Record<string, GroupId> = {
+  'my-pages': 'statements',
   pnl: 'statements',
   'balance-sheet': 'statements',
   'balance-sheet-by-label': 'statements',
