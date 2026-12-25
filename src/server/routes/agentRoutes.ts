@@ -42,6 +42,7 @@ import {
   claimHandoffItem, createAccountantHandoff, listAccountantHandoffs, releaseHandoffClaim, revokeAccountantHandoff,
   revokeHandoffsForGrant,
 } from '../services/agentHandoff';
+import { handoffDesk } from '../services/agentHandoffDesk';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { errorEnvelope, normalizeAgentError } from '../services/agentPartnerErrors';
 import { createMcpHandler } from '../integrations/mcpAdapter';
@@ -495,6 +496,14 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
       const user = requestUser(req);
       const handoffs = await listAccountantHandoffs(db, String(req.params.workspaceId), { uid: user.uid });
       res.json({ status: 'success', handoffs });
+    } catch (error) { sendSettingsError(res, error); }
+  });
+
+  /** The same for the drafts page: with the bills themselves, those that can still be handed over, and to whom. */
+  app.get('/api/v1/workspaces/:workspaceId/accountant-desk', authenticate, async (req, res) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    try {
+      res.json({ status: 'success', ...await handoffDesk(db, String(req.params.workspaceId), { uid: requestUser(req).uid }) });
     } catch (error) { sendSettingsError(res, error); }
   });
 
