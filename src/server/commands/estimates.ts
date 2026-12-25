@@ -5,7 +5,7 @@ import { bookCurrencyFrom, BOOK_CURRENCY_MISSING } from '../../lib/bookCurrency'
 import { CommandRefusal } from '../utils/commandExecutor';
 import { getLocalDateISO } from '../../lib/calendarDate';
 import { convertEstimateToInvoice } from '../../lib/estimateConverter';
-import { orderProgress, remainingOrderQuantityProblem } from '../../lib/salesOrders';
+import { nonStockPartLinesProblem, orderProgress, remainingOrderQuantityProblem } from '../../lib/salesOrders';
 import { nextPoNumber } from '../../lib/purchaseOrderNumbering';
 import { invoiceCreateCommand, invoiceCreateInput } from './documents';
 import type { CommandContext, CommandDefinition, CommandPreview } from './types';
@@ -336,8 +336,11 @@ function conversionDocumentFieldProblem(invoice: InvoiceDocumentInput): string |
 }
 
 function assertIsQuoteConversion(ctx: Pick<CommandContext, 'workspaceId' | 'workspace' | 'user'>, est: EstimateRow, invoice: InvoiceDocumentInput): void {
-  if (String(est.status || 'draft') === 'declined') {
-    commandError('A declined quote is not converted into an invoice; write a new quote the customer accepts.', 409, 'CONFLICT');
+  const status = String(est.status || 'draft');
+  if (status === 'declined' || status === 'expired') {
+    commandError(status === 'declined'
+      ? 'A declined quote is not converted into an invoice; write a new quote the customer accepts.'
+      : 'An expired quote is closed and not converted into an invoice; issue a new quote to continue.', 409, 'CONFLICT');
   }
   const problems = quoteInvoiceProblems(ctx, est, invoice);
   if (Number(invoice.amountCents) !== Number(est.amountCents)) problems.push('its total is not the quote\'s');
@@ -450,6 +453,8 @@ function assertPartBillable(
   const problems = quoteInvoiceProblems(ctx, est, invoice);
   const fieldProblem = conversionDocumentFieldProblem(invoice);
   if (fieldProblem) problems.push(fieldProblem);
+  const lineProblem = nonStockPartLinesProblem(est as unknown as Estimate, invoice.items, progress, partCents);
+  if (lineProblem) problems.push(lineProblem);
   if (Number(invoice.amountCents) !== Number(partCents)) problems.push('its total is not the part named');
   // a new draft owes its whole total: no payment exists yet, so nothing may arrive marked paid
   if (Number(invoice.amountPaidCents ?? 0) !== 0) problems.push('it is already paid');

@@ -217,6 +217,21 @@ test('a declined quote is not converted into an invoice, and a viewer cannot con
   assert.equal(db.entries('invoices').length, 0);
 });
 
+test('an expired quote is closed and not converted into an invoice', async () => {
+  const db = new MemoryDb();
+  seedBooks(db, workspaceId);
+  db.seed('estimates/est_1', quote({ status: 'expired' }));
+  const refused = await runConvert(db, { id: 'est_1', invoice: buildWholeInvoice(quote()), postingDay: '2026-12-11' });
+  assert.equal(refused.ok, false);
+  if (!refused.ok) {
+    assert.equal(refused.code, 'CONFLICT');
+    assert.match(String(refused.message), /expired/i);
+  }
+  assert.equal(db.entries('invoices').length, 0, 'no invoice was written');
+  assert.equal(db.read('estimates/est_1')!.status, 'expired', 'the quote stays closed');
+  assert.equal(db.read('estimates/est_1')!.convertedInvoiceId, undefined);
+});
+
 test('an already-converted quote hands back the invoice it names (the legacy two-write path included)', async () => {
   const db = new MemoryDb();
   seedBooks(db, workspaceId);
@@ -365,6 +380,47 @@ test('part invoice lines cannot change order-line identity, unit price, or amoun
   assert.equal(refused.ok, false);
   if (!refused.ok) assert.equal(refused.code, 'CONFLICT');
   assert.equal(db.entries('invoices').length, 0);
+});
+
+test('a non-stock part cannot change order-line description, account, tax rate or item', async () => {
+  const db = new MemoryDb();
+  seedBooks(db, workspaceId);
+  const order = quote({
+    status: 'accepted', orderedAt: '2026-12-01T10:00:00.000Z', orderedBy: owner.uid,
+    lines: [{ description: 'Consulting', quantity: 1, unitPriceCents: 250_000, amountCents: 250_000 }],
+  });
+  db.seed('estimates/est_1', order);
+  const progress = orderProgress(order as unknown as Estimate, []);
+  const draft = orderPartInvoice(order as unknown as Estimate, progress, 100_000, '50% of order EST-1042');
+  const baseLine = (draft.items || [])[0] as Record<string, unknown>;
+  const mutated: Array<[string, Record<string, unknown>]> = [
+    ['another description', { ...baseLine, description: 'Totally different' }],
+    ['an account', { ...baseLine, accountId: 'attacker_account' }],
+    ['a tax rate', { ...baseLine, taxRate: 99 }],
+    ['a stock item', { ...baseLine, itemId: 'some_item' }],
+    ['another metadata link', { ...baseLine, metadata: { orderLine: 1 } }],
+    ['a different amount', { ...baseLine, amountCents: 50_000 }],
+  ];
+  for (const [label, line] of mutated) {
+    const id = `invoice-bad-${label.replace(/\W+/g, '-')}`;
+    const refused = await runConvert(db, {
+      id: 'est_1',
+      invoice: { ...draft, id, uid: owner.uid, workspaceId, createdAt: '2026-12-11T10:00:00.000Z', number: 'INV-BAD', currency: 'USD', items: [line] },
+      postingDay: '2026-12-11', partCents: 100_000,
+    });
+    assert.equal(refused.ok, false, label);
+    if (!refused.ok) assert.equal(refused.code, 'INVALID_INPUT', label);
+    assert.equal(db.entries('invoices').length, 0, `${label}: nothing was written`);
+    assert.equal(db.read('estimates/est_1')!.status, 'accepted', `${label}: the order is untouched`);
+  }
+
+  const clean = await runConvert(db, {
+    id: 'est_1',
+    invoice: { ...draft, id: 'invoice-clean-part', uid: owner.uid, workspaceId, createdAt: '2026-12-11T10:00:00.000Z', number: 'INV-CLEAN', currency: 'USD' },
+    postingDay: '2026-12-11', partCents: 100_000,
+  });
+  assert.equal(clean.ok, true, JSON.stringify(clean));
+  assert.equal(db.entries('invoices').length, 1);
 });
 
 test('idempotency distinguishes identical-priced stock lines by source position and item', async () => {

@@ -155,6 +155,55 @@ export function orderLineProgress(est: Estimate, progress: OrderProgress): Order
   });
 }
 
+const canonicalLine = (value: unknown): string => JSON.stringify(value, (_key, child: unknown) => {
+  if (!child || typeof child !== 'object' || Array.isArray(child)) return child;
+  return Object.fromEntries(Object.entries(child as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)));
+});
+
+const withoutLineId = (value: unknown): Record<string, unknown> => {
+  const item = value as Record<string, unknown>;
+  return Object.fromEntries(Object.entries(item).filter(([key]) => key !== 'id'));
+};
+
+/** Check a non-stock part's submitted lines against the lines the order derives for that part. */
+export function nonStockPartLinesProblem(est: Estimate, items: unknown[] | undefined, progress: OrderProgress, partCents: number): string | null {
+  if (hasItemLines(est)) return null;
+  const markerA = '\u0000a';
+  const markerB = '\u0000b';
+  const expectedA = orderPartInvoice(est, progress, partCents, markerA).items || [];
+  const expectedB = orderPartInvoice(est, progress, partCents, markerB).items || [];
+  const actual = items || [];
+  if (expectedA.length !== actual.length) return 'its lines are not the order\'s';
+  let partialLabel: string | undefined;
+  for (let index = 0; index < expectedA.length; index++) {
+    const want = expectedA[index] as Record<string, unknown>;
+    const other = expectedB[index] as Record<string, unknown>;
+    const raw = actual[index];
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return 'its lines are not the order\'s';
+    const got = raw as Record<string, unknown>;
+    const wantRest = withoutLineId(want);
+    const gotRest = withoutLineId(got);
+    const wantDescription = String(wantRest.description ?? '');
+    const gotDescription = String(gotRest.description ?? '');
+    delete wantRest.description;
+    delete gotRest.description;
+    if (canonicalLine(wantRest) !== canonicalLine(gotRest)) return 'its lines are not the order\'s';
+    if (wantDescription === String(other.description ?? '')) {
+      if (gotDescription !== wantDescription) return 'its lines are not the order\'s';
+      continue;
+    }
+    const suffix = ` (${markerA})`;
+    const base = wantDescription.endsWith(suffix) ? wantDescription.slice(0, -suffix.length) : wantDescription;
+    const prefix = `${base} (`;
+    if (!gotDescription.startsWith(prefix) || !gotDescription.endsWith(')')) return 'its lines are not the order\'s';
+    const label = gotDescription.slice(prefix.length, -1);
+    if (!label.trim() || /[\r\n]/.test(label)) return 'its lines are not the order\'s';
+    if (partialLabel !== undefined && partialLabel !== label) return 'its lines are not the order\'s';
+    partialLabel = label;
+  }
+  return null;
+}
+
 /** Check a submitted quantity invoice against the order's authoritative, invoice-derived remainder. */
 export function remainingOrderQuantityProblem(est: Estimate, items: unknown[] | undefined, progress: OrderProgress, partCents: number): { message: string; code: 'CONFLICT' | 'INVALID_INPUT' } | null {
   if (!hasItemLines(est)) return null;
@@ -181,16 +230,8 @@ export function remainingOrderQuantityProblem(est: Estimate, items: unknown[] | 
   }
   const part: OrderPart = { mode: 'quantities', quantities: lines.map(line => requested.get(line.position) || 0) };
   const expected = orderPartInvoice(est, progress, partCents, partLabel(part, est, progress), part).items || [];
-  const normalize = (value: unknown): string => JSON.stringify(value, (_key, child: unknown) => {
-    if (!child || typeof child !== 'object' || Array.isArray(child)) return child;
-    return Object.fromEntries(Object.entries(child as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)));
-  });
-  const clean = (value: unknown) => {
-    const item = value as Record<string, unknown>;
-    return Object.fromEntries(Object.entries(item).filter(([key]) => key !== 'id'));
-  };
   const actual = items || [];
-  if (expected.length !== actual.length || expected.some((item, index) => normalize(clean(item)) !== normalize(clean(actual[index])))) {
+  if (expected.length !== actual.length || expected.some((item, index) => canonicalLine(withoutLineId(item)) !== canonicalLine(withoutLineId(actual[index])))) {
     return { message: tradeShared.t('salesOrders.quantityPartMustMatchOrder'), code: 'CONFLICT' };
   }
   return null;
