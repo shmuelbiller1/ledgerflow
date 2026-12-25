@@ -19,7 +19,7 @@ import type { DocumentData, Transaction } from "../db/firestore";
 import { verifyIdToken } from "../auth/supabaseAuth";
 import type { DecodedIdToken } from "../auth/supabaseAuth";
 import { ZodError } from "zod";
-import { logSafe, logSafeFields, logSafeMessage } from '../utils/logSafe';
+import { logApiError, logSafe, logSafeFields, logSafeMessage } from '../utils/logSafe';
 import { safeRequestTarget } from './safeRequestTarget';
 
 // one copy of the workspace-time-zone date lives in utils/formatTzDate.ts; re-exported for the route files
@@ -208,7 +208,7 @@ export function sendError(res: express.Response, message: string, status: number
     });
     return;
   }
-  console.error("[API Error] %s: %s (Path: %s)", status, logSafeMessage(message), logSafe(safeRequestTarget(res.req?.originalUrl || "unknown")), logSafeFields(details));
+  logApiError(status, message, res.req?.originalUrl, details);
   // a server fault's own wording (a thrown message, passed as `details`) stays in the log above
   res.status(status).json({
     status: "error",

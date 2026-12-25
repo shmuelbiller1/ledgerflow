@@ -1,4 +1,5 @@
 import { redactForLogs } from '../../lib/logRedaction';
+import { safeRequestTarget } from '../http/safeRequestTarget';
 
 /**
  * A request-supplied value made safe to write into a log line: control characters (line breaks above all) become
@@ -66,4 +67,9 @@ export function logSafeDetail(value: unknown, max = 2000): string {
   }
   if (typeof value === 'string') return logSafe(withoutQuotedData(value), max);
   try { return logSafe(withoutQuotedData(JSON.stringify(value)), max); } catch { return logSafe(Object.prototype.toString.call(value), max); }
+}
+
+/** The one log line for an answer that is an error: status, what went wrong and where, never what the person sent. */
+export function logApiError(status: number, message: unknown, target: string | undefined, details?: unknown): void {
+  console.error('[API Error] %s: %s (Path: %s)', status, logSafeMessage(message), logSafe(safeRequestTarget(target || 'unknown')), logSafeFields(details));
 }
