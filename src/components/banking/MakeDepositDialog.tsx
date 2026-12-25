@@ -118,7 +118,7 @@ export default function MakeDepositDialog({ onClose }: { onClose: () => void }) 
         )}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={requestClose} className="rounded-lg border border-[var(--line)] px-4 py-2 text-sm">{bankText('action.cancel', 'Cancel')}</button>
-          <button type="submit" disabled={busy || holdingIds.size === 0} className="rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold text-[var(--on-brass)] disabled:opacity-50">{busy ? bankText('deposit.saving', 'Saving…') : bankText('deposit.record', 'Record deposit')}</button>
+          <button type="submit" disabled={busy || holdingIds.size === 0} className="rounded-lg border border-transparent bg-[var(--brass)] px-4 py-2 text-sm font-bold text-[var(--on-brass)] disabled:cursor-not-allowed disabled:border-[var(--line)] disabled:bg-[var(--surface)] disabled:text-[var(--muted)] disabled:opacity-100">{busy ? bankText('deposit.saving', 'Saving…') : bankText('deposit.record', 'Record deposit')}</button>
         </div>
       </form>
     </div>
