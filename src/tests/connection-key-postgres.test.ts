@@ -40,7 +40,7 @@ describe('a connection key', { skip: !process.env.LF_TEST_DATABASE_URL && 'needs
     if (server) await new Promise<void>(resolve => server!.close(() => resolve()));
     restoreEnv(savedEnv);
     if (!db) return;
-    for (const table of ['agentGrants', 'agentClients', 'chartAccounts', 'transactions', 'auditLogs', 'workspaces']) {
+    for (const table of ['agentGrants', 'agentClients', 'apiKeys', 'chartAccounts', 'transactions', 'auditLogs', 'workspaces']) {
       await db.pool.query(`delete from public."${table}" where workspace_id = any($1) or id = any($1)`, [[ws, other]]).catch(() => {});
     }
     await db.terminate().catch(() => {});
@@ -118,7 +118,8 @@ describe('a connection key', { skip: !process.env.LF_TEST_DATABASE_URL && 'needs
 
   test('only an owner who signed in lately makes one, and never one that records by itself', async () => {
     assert.equal((await api(base, 'POST', keys(), keeperToken, { name: 'x' })).status, 403);
-    const apiKey = await makeApiKey(db, ws, owner, ['read:reports', 'write:workspaces']);
+    const apiKey = await makeApiKey(db, `lf_id_${ws}_key`, ws, owner, ['read:transactions', 'write:workspaces']);
+    assert.equal((await api(base, 'GET', `/api/v1/transactions?workspaceId=${ws}`, apiKey)).status, 200, 'the API key itself works');
     assert.ok([401, 403].includes((await api(base, 'POST', keys(), apiKey, { name: 'x' })).status));
     const hourAgo = Math.floor(Date.now() / 1000) - 3600;
     const old = await new SignJWT({ email: `owner_${tag}@connkey.test`, email_verified: true, aal: 'aal2', role: 'authenticated', user_metadata: { email_verified: true }, auth_time: hourAgo, amr: [{ method: 'password', timestamp: hourAgo }] })
