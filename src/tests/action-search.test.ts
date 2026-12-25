@@ -21,6 +21,7 @@ const FIRST: Record<string, string> = {
   'credit memo': 'creditnote.create', 'invoice a client': 'invoice.create', 'log hours': 'time.log', timesheet: 'time.log', 'new job': 'project.create',
   reminder: 'tasks.create', 'rename an account': 'chartaccount.update', 'buy equipment': 'asset.placeservice', 'prepaid expense': 'bill.spread',
   'owner contribution': 'journal.create', 'petty cash': 'journal.create', 'recurring invoice': 'record.save', 'split a transaction': 'reconciliations.banklinesplit',
+  'stripe payout': 'reconciliations.banklinedeposit', 'one deposit for several customers': 'reconciliations.banklinedeposit',
   'record depreciation': 'period.depreciation', 'match a bank line': 'reconciliations.bankline', 'write off a bad debt': 'invoice.writeoff',
 };
 
