@@ -385,7 +385,7 @@ async function applySelection(batch: SandboxBatch, db: Firestore, actor: ReviewA
   if (!recording) await recordOutcome(batch.runner, actor.workspaceId, rows.filter(row => accepted.has(row.id)), 'accepted');
   if (afterAccepted && accepted.size) await afterAccepted(batch.runner, [...accepted]);
   if (accepted.size) await rebuild(batch, actor, rows.filter(row => !accepted.has(row.id)), false,
-    new Set(rows.filter(row => accepted.has(row.id)).flatMap(row => row.recordIds.map(refKey))));
+    new Set(rows.filter(row => accepted.has(row.id)).flatMap(row => row.dependencies.filter(ref => ref.written).map(refKey))));
   const skipped = intent.stepIds ? [] : rows.filter(row => !accepted.has(row.id)).map(row => row.id);
   const final = await stepsOf(batch.runner, id);
   // The receipt reads the committed accepted rows (their live replay previews), never the pre-accept draft.

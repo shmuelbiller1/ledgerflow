@@ -9,6 +9,7 @@ import crypto from 'node:crypto';
 import type { Server } from 'node:http';
 import { insertUser, makeAccount, makeWorkspace, restoreEnv, saveEnv, setTestEnv, startServer, type CreateApp, type Db } from './helpers/secHarness';
 import { consentAgentGrant, exchangeAgentGrantCode } from '../server/auth/agentGrant';
+import { setAgentRecording } from '../server/services/partnerRecording';
 import { reviewSandbox } from '../server/commands/sandboxReview';
 import { stepsOf } from '../server/db/pg/sandboxReviewStore';
 import { PARTNER_OPERATION_NAMES } from '../lib/agentPartnerContract';
@@ -259,6 +260,23 @@ describe('Outside assistant: read the books and prepare work (PostgreSQL)', { sk
     assert.equal(review.outcome, 'accepted');
     const { rows } = await db.pool.query(`select data->>'entityName' as name from public."payments" where workspace_id = $1`, [id]);
     assert.deepEqual(rows, [{ name: 'Bluebird Cycling Club' }]);
+
+    // recording alone, all in one go: an invoice, its income over three months, and the two payments that settle it (live test, 25 Dec)
+    const grants = await db.collection('agentGrants').where('workspaceId', '==', id).get();
+    await setAgentRecording(db, id, grants.docs[0].id, { uid: owner }, { mode: 'record_alone', enabled: true, askAboveCents: 1_000_000 });
+    const deferred = await prepare([account('2300', 'Deferred Revenue', 'liability')], 'chain-deferred', chain);
+    review = await reviewSandbox(asPerson, scope, { kind: 'review' }, db);
+    await accept(deferred.json.steps.filter(step => state(step.stepId) === 'pending').map(step => step.stepId));
+    const { rows: [income] } = await db.pool.query(`select id from public."chartAccounts" where workspace_id = $1 and data->>'code' = '4000'`, [id]);
+    const plan = { ...invoice, id: `${id}_plan`, number: 'INV-1002', amountCents: 90000 };
+    const settle = (amountCents: number, paymentDate: string) => ({ action: 'payment.receive', input: { amountCents, paymentDate, cashAccountId: checking, customerId: `${id}_c`, allocations: [{ documentId: plan.id, documentType: 'invoice', amountCents }] } });
+    const whole = await prepare([{ action: 'invoice.create', input: { invoice: plan } },
+      { action: 'invoice.spread', input: { invoiceId: plan.id, revenueAccountId: income.id, amountCents: 90000, months: 3, startMonth: '2026-03' } },
+      settle(30001, '2026-03-10'), settle(59999, '2026-04-10')], 'chain-whole', chain);
+    assert.equal(whole.status, 201, whole.text);
+    assert.deepEqual(whole.json.steps.map(step => step.status), ['accepted', 'accepted', 'accepted', 'accepted'], whole.text);
+    const { rows: [settled] } = await db.pool.query(`select data->>'status' as status from public."invoices" where id = $1`, [plan.id]);
+    assert.equal(settled.status, 'paid');
   });
 
   test('a change to a closed month is kept as a question, and works once the month is open or the date is changed', async () => {

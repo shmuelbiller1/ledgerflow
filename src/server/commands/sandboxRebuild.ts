@@ -76,21 +76,19 @@ export async function saveDraftStepOrQuestion(phase: DraftPhase, actor: ReviewAc
 
 /** Records nearly every step reads, and that change all the time for reasons of their own. */
 const SHARED_RECORDS = new Set(['workspaces', 'chartAccounts']);
-/** Who and what a document names. One that an accepted step just made is the very record the person looked at. */
-const NAMED_RECORDS = new Set(['customers', 'vendors', 'items', 'projects']);
 
 /**
  * What a person looked at: the change itself, its posting, and the records it touches. The settings of the books and the
  * accounts may move on without a new question while the outcome is exactly the same (docs/PLAN.md §22), also when an
- * account was still a draft and is now in the books. So may a customer, supplier, item or project the person accepted
- * from this same draft. Every other record it reads, and every record it writes, may not: the customer of an invoice
- * changed, so a person looks again.
+ * account was still a draft and is now in the books. So may a record the accepted step of this same draft just wrote, in
+ * this same saving: the invoice a payment settles is the very one the person looked at. Every other record it reads or
+ * writes may not: somebody changed the customer of an invoice, so a person looks again.
  */
 const basisWith = (justMade: ReadonlySet<string>) => (step: StoredStep) => requestPayloadHash([step.input,
   step.dependencies.map(ref => {
+    if (justMade.has(refKey(ref))) return { ...ref, fromOverlay: false, baseVersion: 'accepted' };
     if (ref.written) return ref;
     if (SHARED_RECORDS.has(ref.collectionId) && (ref.fromOverlay || ref.baseVersion !== null)) return { ...ref, fromOverlay: false, baseVersion: 'shared' };
-    if (NAMED_RECORDS.has(ref.collectionId) && justMade.has(refKey(ref))) return { ...ref, fromOverlay: false, baseVersion: 'accepted' };
     return ref;
   }), step.preview]);
 
@@ -148,7 +146,7 @@ function labelOnlyEdit(command: string, previousInput: unknown, currentInput: un
 /**
  * Re-run commands, never copy overlay rows, even for a human edit or a version recheck. `strict` refuses the whole change when
  * a step stops working because of it; a step that already did not work before never holds up a change to another one.
- * `justMade` names the new records of the steps a person accepted in this same transaction.
+ * `justMade` names the records written by the steps a person accepted in this same transaction.
  */
 export async function rebuildDraft(phase: DraftPhase, actor: ReviewActor, steps: readonly StoredStep[], strict: boolean, edited: ReadonlyMap<string, unknown> = new Map(),
   justMade: ReadonlySet<string> = new Set()) {

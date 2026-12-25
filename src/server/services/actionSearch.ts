@@ -10,9 +10,9 @@ const wordsIn = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N
 const filler = new Set(['a', 'an', 'the', 'to', 'for', 'of', 'with', 'and', 'or', 'in', 'on', 'by', 'at', 'how', 'i', 'we', 'can', 'all', 'my', 'our', 'from', 'into', 'set', 'up', 'please', 'existing', 'wrong', 'between', 'two', 'it', 'is', 'that', 'this']);
 /** Something new is wanted. Left out of what must match; puts the action that makes one first. */
 const makingWords = new Set(['add', 'create', 'make', 'enter', 'record', 'register', 'new', 'write', 'start', 'open', 'give', 'put', 'buy', 'take', 'out']);
-const MAKES = /\.(create|save|log|receive|request)$/;
+const MAKES = /\.(create|save|log|receive|request|placeservice)$/;
 
-const synonyms: Record<string, string[]> = {
+const synonyms = new Map<string, string[]>(Object.entries({
   move: ['recategorize', 'change'], reclassify: ['recategorize', 'change'], reassign: ['change'], assign: ['change'],
   project: ['dimension', 'label'], projects: ['dimension', 'label'], tag: ['label'], transactions: ['entries'],
   monthly: ['recurring'], repeat: ['recurring'], repeating: ['recurring'], schedule: ['recurring'],
@@ -23,18 +23,24 @@ const synonyms: Record<string, string[]> = {
   expense: ['bill', 'journal'], expenses: ['bill', 'journal'], purchase: ['bill'], spent: ['bill', 'journal'], paid: ['payment'], pay: ['payment'], account: ['chartaccount'],
   entry: ['journal'], entries: ['journal'], product: ['inventoryitem'], products: ['inventoryitem'], item: ['inventoryitem'], stock: ['inventory'], goods: ['inventory'],
   hours: ['time'], staff: ['employee'], worker: ['employee'], equipment: ['asset'], refund: ['creditrefund'],
-};
+  memo: ['creditnote'], timesheet: ['time'], timesheets: ['time'], job: ['project'], reminder: ['tasks'], reminders: ['tasks'], split: ['spread', 'banklinesplit'], prepaid: ['spread'],
+}));
 
 /** What people also say for the actions used most, where the action's own sentence does not. */
 const alsoKnownAs: Record<string, string> = {
   'bill.create': 'vendor expense purchase card cash bank',
   'invoice.create': 'customer bill charge sell',
-  'journal.create': 'manual',
+  'journal.create': 'manual contribution petty cash',
+  'bill.spread': 'prepaid expense insurance split months',
+  'chartaccount.update': 'rename account',
+  'document.save': 'receipt',
+  'estimate.status': 'send quote',
   'chartaccount.create': 'bank checking savings category',
-  'payment.receive': 'pay vendor bill customer',
+  'payment.receive': 'pay vendor bill customer invoice',
+  'reconciliations.banklinesplit': 'transaction',
   'payment.creditrefund': 'customer money back',
   'creditnote.create': 'customer refund money back',
-  'vendorcredit.create': 'vendor refund return',
+  'vendorcredit.create': 'vendor refund return debit note',
   'asset.placeservice': 'fixed equipment',
   'record.save': 'recurring monthly invoice bill customer',
   'invoice.delete': 'void', 'bill.delete': 'void',
@@ -48,6 +54,9 @@ function mainThing(words: string[], things: readonly string[]): string | undefin
   return words.slice(first, stop < 0 ? undefined : stop).filter(word => things.includes(word)).at(-1);
 }
 
+/** "Do not use it for a payment" says what the action is not for: those words must not find it. */
+const whatItDoes = (sentence: string): string => sentence.replace(/\b(do not|don't|never) use\b[^.;]*/gi, ' ');
+
 export function findActions(commands: readonly AnyCommandDefinition[], words: string, options: { strict?: boolean } = {}): AnyCommandDefinition[] {
   const asked = [...new Set(wordsIn(words).filter(word => !filler.has(word)))];
   const things = asked.filter(word => !makingWords.has(word));
@@ -58,8 +67,8 @@ export function findActions(commands: readonly AnyCommandDefinition[], words: st
   const main = wantsNew ? terms.indexOf(mainThing(wordsIn(words), terms) ?? '') : 0;
   const scored = commands.map(command => {
     const name = wordsIn(command.name);
-    const description = wordsIn(`${command.describe.sentence} ${alsoKnownAs[command.name] ?? ''}`);
-    const score = terms.map(term => Math.max(...[term, ...(synonyms[term] ?? [])].map(t => {
+    const description = wordsIn(`${whatItDoes(command.describe.sentence)} ${alsoKnownAs[command.name] ?? ''}`);
+    const score = terms.map(term => Math.max(...[term, ...(synonyms.get(term) ?? [])].map(t => {
       const stem = t.length > 4 ? t.replace(/s$/, '') : t;
       if (name.includes(t)) return 8;
       if (name.some(word => word.startsWith(stem))) return 4;
