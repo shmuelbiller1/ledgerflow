@@ -12,8 +12,18 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-24 (free and tester access rewritten as six short questions).
+Last updated: 2026-12-25 (H09 closing tracker decisions added).
 
+
+## 25 Dec — H09 closing tracker: five decisions before #1470 can close
+
+The closing evidence is in `docs/H09-CLOSING-EVIDENCE.md`. These are the exclusions that need your decision; the rest are done or waiting on the named pull requests.
+
+- [ ] **H04 — workspace switches.** #1780 adds on/off switches for drafts from files, daily preparation, bank matching, Flo or app recording and connected apps, plus one stop-all button. No separate workspace switch was found for review or bulk approval. Is that enough, or must review and bulk approval each have their own workspace switch? *Default: treat #1780 as not enough; keep H04 open until you choose the scope.*
+- [ ] **E09 — ChatGPT and Cursor.** Claude Code and Claude on the web are tested; ChatGPT and Cursor are not. Do you want live host-level tests for them before the compatibility matrix claims support? *Default: leave them untested and mark them unsupported.*
+- [ ] **D13 — watched daily run.** One watched daily preparation run on the live site is still left. Which workspace should it use, and when should it be watched? *Default: record D13 as not done and leave the live run for after testers.*
+- [ ] **D14 — cost separation.** Model usage is reserved and settled, but outside tool, storage and Flo costs are not separated. Should the tracker close with this left out, or stay open until costs are separated? *Default: close with the exclusion recorded, unless you want cost separation first.*
+- [ ] **Independent review.** H09 asks for independent review before closing. No separate independent sign-off for the whole H set is in `main`. Do you want an independent review pass before closing, or accept the per-PR tests and reviews as the review? *Default: do not close until independent review signs off.*
 
 ## 25 Dec — Expense claims: may an approved claim still be changed?
 
