@@ -113,8 +113,8 @@ export const priceListsSaveCommand = savedListCommand({
     };
   },
   describe: {
-    sentence: "Replace the workspace's price lists, which set an item's price for a customer group or currency; do not use it to change one invoice line.",
-    example: { lists: [{ id: 'pl_1', name: 'Wholesale', currency: 'USD', items: [{ itemId: 'item_1', unitPriceCents: 900 }] }] },
+    sentence: "Replace the workspace's price lists, which set item prices for some customers or for everyone, for some days, or from a quantity; do not use it to change one invoice line.",
+    example: { lists: [{ name: 'Wholesale', prices: { item_1: 900 }, customerIds: ['customer_1'] }, { name: 'Spring sale', everyone: true, from: '2026-03-01', until: '2026-03-31', discountPercent: 10, steps: [{ quantity: 10, discountPercent: 15 }] }] },
     refusals: [
       { code: 'INVALID_INPUT', when: 'A list has no name, or an entry has no price.', next: 'Fix the named list.' },
       changedByBoth,

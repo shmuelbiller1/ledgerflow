@@ -15876,7 +15876,7 @@
       "kind": "command",
       "operation": "savedlist.allocationrules",
       "source": "src/server/commands/savedLists.ts",
-      "fingerprint": "32ca70d20d7596fd9b458aa208eba2c6913eb3ca41841dee9156654db9029d04",
+      "fingerprint": "cd0b050210a9da24a99acdf0a7241798ca3beea99c2d1f8bf12eb78de1e5cd83",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15902,7 +15902,7 @@
       "kind": "command",
       "operation": "savedlist.approvaldelegate",
       "source": "src/server/commands/savedLists.ts",
-      "fingerprint": "32ca70d20d7596fd9b458aa208eba2c6913eb3ca41841dee9156654db9029d04",
+      "fingerprint": "cd0b050210a9da24a99acdf0a7241798ca3beea99c2d1f8bf12eb78de1e5cd83",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15928,7 +15928,7 @@
       "kind": "command",
       "operation": "savedlist.customergroup",
       "source": "src/server/commands/savedLists.ts",
-      "fingerprint": "32ca70d20d7596fd9b458aa208eba2c6913eb3ca41841dee9156654db9029d04",
+      "fingerprint": "cd0b050210a9da24a99acdf0a7241798ca3beea99c2d1f8bf12eb78de1e5cd83",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15954,7 +15954,7 @@
       "kind": "command",
       "operation": "savedlist.paymenttype",
       "source": "src/server/commands/savedLists.ts",
-      "fingerprint": "32ca70d20d7596fd9b458aa208eba2c6913eb3ca41841dee9156654db9029d04",
+      "fingerprint": "cd0b050210a9da24a99acdf0a7241798ca3beea99c2d1f8bf12eb78de1e5cd83",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -15980,7 +15980,7 @@
       "kind": "command",
       "operation": "savedlist.pricelists",
       "source": "src/server/commands/savedLists.ts",
-      "fingerprint": "32ca70d20d7596fd9b458aa208eba2c6913eb3ca41841dee9156654db9029d04",
+      "fingerprint": "cd0b050210a9da24a99acdf0a7241798ca3beea99c2d1f8bf12eb78de1e5cd83",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16006,7 +16006,7 @@
       "kind": "command",
       "operation": "savedlist.roledashboard",
       "source": "src/server/commands/savedLists.ts",
-      "fingerprint": "32ca70d20d7596fd9b458aa208eba2c6913eb3ca41841dee9156654db9029d04",
+      "fingerprint": "cd0b050210a9da24a99acdf0a7241798ca3beea99c2d1f8bf12eb78de1e5cd83",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16032,7 +16032,7 @@
       "kind": "command",
       "operation": "savedlist.salesreps",
       "source": "src/server/commands/savedLists.ts",
-      "fingerprint": "32ca70d20d7596fd9b458aa208eba2c6913eb3ca41841dee9156654db9029d04",
+      "fingerprint": "cd0b050210a9da24a99acdf0a7241798ca3beea99c2d1f8bf12eb78de1e5cd83",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16058,7 +16058,7 @@
       "kind": "command",
       "operation": "savedlist.taxprofiles",
       "source": "src/server/commands/savedLists.ts",
-      "fingerprint": "32ca70d20d7596fd9b458aa208eba2c6913eb3ca41841dee9156654db9029d04",
+      "fingerprint": "cd0b050210a9da24a99acdf0a7241798ca3beea99c2d1f8bf12eb78de1e5cd83",
       "policy": "command-workspace",
       "details": {
         "roles": [

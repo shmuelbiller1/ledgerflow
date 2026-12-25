@@ -27,6 +27,7 @@
   "estimateDepositDialog.recording": "רושם…",
   "estimateLinesEditor.addLine": "הוספת שורה",
   "estimateLinesEditor.amount": "סכום",
+  "estimateLinesEditor.fromPriceList": "מחירון:",
   "estimateLinesEditor.itemDescription": "פריט או תיאור",
   "estimateLinesEditor.itemDescriptionLine": "פריט או תיאור, שורה {i}",
   "estimateLinesEditor.line": "שורה {i}",

@@ -226,8 +226,8 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
   const currencyParty = safeCustomers.find(c => c.id === invoice.customerId);
   const savedCurrency = initialInvoice?.currency || workspaceCurrency;
   // a line picked from the catalogue keeps the catalogue's price as the currency or the rate changes
-  const pricing = { currency, rate: rateMissing(invoice, currency, workspaceCurrency) ? 0 : invoice.exchangeRate ?? 1 };
-  const catalogue = useCataloguePrices<InvoiceEditorLine>({ items: inventoryItems, customerId: invoice.customerId, home: workspaceCurrency, pricing, document: initialInvoice, isOpen, setLines: setItems });
+  const pricing = { currency, rate: rateMissing(invoice, currency, workspaceCurrency) ? 0 : invoice.exchangeRate ?? 1, date: invoice.date };
+  const catalogue = useCataloguePrices<InvoiceEditorLine>({ items: inventoryItems, customerId: invoice.customerId, home: workspaceCurrency, pricing, document: initialInvoice, isOpen, lines: items, setLines: setItems });
   const setRate = (rate: number | undefined, used: Record<string, unknown> | undefined) =>
     setInvoice(prev => ({ ...prev, exchangeRate: rate ?? 1, metadata: { ...prev.metadata, rateUsed: used } }));
   const starting = useStartingCurrency({
@@ -485,6 +485,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
               workspaceCurrency={workspaceCurrency}
               exchangeRate={pricing.rate}
               onItemsPriced={catalogue.picked}
+              priceListOf={line => catalogue.listOf(line as InvoiceEditorLine)}
               lines={items}
               onChange={setItems}
               createLine={() => defaults.fill({ id: crypto.randomUUID(), description: '', quantity: 1, rateCents: 0, amountCents: 0, accountId: '' }, !editingExisting ? documentDefaultsOf(safeCustomers.find(c => c.id === invoice.customerId)) : {})}

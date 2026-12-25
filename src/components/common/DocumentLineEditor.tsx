@@ -96,6 +96,8 @@ interface DocumentLineEditorProps<T extends DocumentEditorLine> {
   onFieldEdit?: (lineId: string, field: string) => void;
   /** Invoice-only: lines that took their price from the catalogue (line id → item id). */
   onItemsPriced?: (lines: Record<string, string>) => void;
+  /** Invoice-only: the price list a line's price comes from, said under it. */
+  priceListOf?: (line: T) => string | undefined;
   /** Bill-only: whose earlier lines are offered first. */
   vendorId?: string;
   /** Bill-only budget conversion and duplicate-document exclusion. */
@@ -137,6 +139,7 @@ export default function DocumentLineEditor<T extends DocumentEditorLine>({
   onTaxCodeFill,
   fillDefaults = line => line,
   onFieldEdit,
+  priceListOf,
   onItemsPriced,
   workspaceCurrency = currency,
   exchangeRate = 1,
@@ -392,7 +395,7 @@ return (<MoneyInput
                       const item = findInventoryItem(inventoryItems, text);
                       // the catalogue is priced in the books' currency: another document's price is worked out at its rate
                       // (0 while it has none), unless the customer has a price list in that currency
-                      const pricer = cataloguePricer(useAuthStore.getState().getCurrentWorkspace()?.priceLists, customerId, workspaceCurrency, { currency, rate: exchangeRate });
+                      const pricer = cataloguePricer(useAuthStore.getState().getCurrentWorkspace()?.priceLists, customerId, workspaceCurrency, { currency, rate: exchangeRate, date });
                       // BF-03: a bundle becomes its parts, each a line of its own, `count` bundles (this line's quantity)
                       let parts: InvoiceEditorLine[] = [];
                       if (item && isBundle(item)) {
@@ -495,6 +498,7 @@ return (<MoneyInput
                     onChange={rateCents => { onFieldEdit?.(line.id, 'price'); updateAt(idx, current => ({ ...current, rateCents, amountCents: lineAmountCents(current.quantity || 0, rateCents) }) as T); }}
                   />
                   <EditorFieldError id={`inv-item-rate-${idx}`} errors={fieldErrors} />
+                  {priceListOf?.(line) && <p className="text-xs text-[var(--muted)]">{t('documentLineEditor.fromPriceList')} <bdi>{priceListOf(line)}</bdi></p>}
                 </div>
               </>
             )}

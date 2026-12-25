@@ -8,7 +8,9 @@ import { RowTable } from '../ui/RowTable';
 import React from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
-import { customerPricer, lineAmountCents, setLineDescription } from '../../lib/invoiceLines';
+import { findInventoryItem, lineAmountCents, setLineDescription } from '../../lib/invoiceLines';
+import { priceFinder } from '../../lib/priceLists';
+import { getLocalDateISO } from '../../lib/utils';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { blankEstimateLine, type EstimateLineDraft } from '../../lib/estimateLines';
 import { formatCurrency, formatDecimal, readAmountCents } from '../../lib/utils';
@@ -29,7 +31,20 @@ export function EstimateLinesEditor({ lines, onChange, currency, customerId }: {
   const ranking = useItemRanking(items, customerId, lines);
   // M-11: the customer's price list, when they are on one
   const priceLists = useAuthStore(s => s.getCurrentWorkspace()?.priceLists);
-  const pricer = customerPricer(priceLists, customerId, currency, currency);
+  const find = priceFinder(priceLists, { customerId, currency, home: currency, date: getLocalDateISO() });
+  const pricer = (item: { id: string; unitPriceCents: number }, quantity?: number) => find(item, quantity).cents;
+  const itemOf = (line: EstimateLineDraft) => (line.itemId ? items.find(item => item.id === line.itemId) : findInventoryItem(items, line.description));
+  /** another quantity can have another price on a list; a price the person typed stays */
+  const ofQuantity = (line: EstimateLineDraft, quantity: number): EstimateLineDraft => {
+    const item = itemOf(line);
+    if (!item || line.rateCents !== pricer(item, line.quantity)) return line;
+    const rateCents = pricer(item, quantity);
+    return rateCents === line.rateCents ? line : { ...line, rateCents, priceText: formatDecimal(rateCents, currency) };
+  };
+  const listOf = (line: EstimateLineDraft) => {
+    const item = itemOf(line), found = item && find(item, line.quantity);
+    return found?.cents === line.rateCents ? found.list?.name : undefined;
+  };
   const change = (id: string, next: (line: EstimateLineDraft) => EstimateLineDraft) => onChange(lines.map(l => (l.id === id ? next(l) : l)));
   const total = lines.reduce((s, l) => s + l.amountCents, 0);
 
@@ -59,17 +74,18 @@ columns={[
                   })} />
                 {line.itemId && <span className="text-xs text-[var(--pos)] dark:text-[var(--pos)]">{t('estimateLinesEditor.stockItemInvoicedQuantity')}</span>}</>) },
 { header: t('estimateLinesEditor.quantity'), headClassName: "text-right font-semibold py-1 w-20", className: "py-1 px-1", cell: ({ line, i }) => (<><input aria-label={t('estimateLinesEditor.quantityLine', { i: i + 1 })} inputMode="decimal" value={line.quantityText} className={`input-field ${input} text-right font-mono`}
-                  onChange={e => change(line.id, l => {
-                    const quantity = Number(e.target.value);
+                  onChange={e => change(line.id, was => {
+                    const quantity = Number(e.target.value), l = ofQuantity(was, quantity);
                     return { ...l, quantityText: e.target.value, quantity, amountCents: l.rateCents < 0 ? 0 : lineAmountCents(quantity, l.rateCents) };
                   })} />
                 <LineUnitNote quantity={line.quantity} itemId={line.itemId} description={line.description} items={items} /></>) },
-{ header: t('estimateLinesEditor.price'), headClassName: "text-right font-semibold py-1 w-28", className: "py-1 px-1", cell: ({ line, i }) => (<input aria-label={t('estimateLinesEditor.priceLine', { i: i + 1, currency })} inputMode="decimal" value={line.priceText} className={`input-field ${input} text-right font-mono`}
+{ header: t('estimateLinesEditor.price'), headClassName: "text-right font-semibold py-1 w-28", className: "py-1 px-1", cell: ({ line, i }) => (<><input aria-label={t('estimateLinesEditor.priceLine', { i: i + 1, currency })} inputMode="decimal" value={line.priceText} className={`input-field ${input} text-right font-mono`}
                   onChange={e => change(line.id, l => {
                     // a half-typed or mistyped price ('1.2.3') is not a price yet: -1 keeps the line unsaveable, the box keeps typing
                     const rateCents = readAmountCents(e.target.value, { currency }) ?? -1; // MU-01: the estimate's minor units
                     return { ...l, priceText: e.target.value, rateCents, amountCents: rateCents < 0 ? 0 : lineAmountCents(l.quantity, rateCents) };
-                  })} />) },
+                  })} />
+                {listOf(line) && <span className="block text-end text-[var(--muted)]">{t('estimateLinesEditor.fromPriceList')} <bdi>{listOf(line)}</bdi></span>}</>) },
 { header: t('estimateLinesEditor.amount'), headClassName: "text-right font-semibold py-1 w-28", className: "py-1 px-1 text-right font-mono", cell: ({ line }) => (formatCurrency(line.amountCents, currency)) },
 { header: <span className="sr-only">{t('estimateLinesEditor.remove')}</span>, headClassName: "w-16", className: "py-1 pl-1 text-right", cell: ({ line, i }) => (<button type="button" onClick={() => onChange(lines.filter(l => l.id !== line.id))} className="text-[var(--muted)] hover:underline">
                   {t('estimateLinesEditor.remove')}<span className="sr-only"> {t('estimateLinesEditor.line', { i: i + 1 })}</span>

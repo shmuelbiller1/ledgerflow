@@ -1,5 +1,4 @@
 import type { InventoryItem } from '../types';
-export { customerPricer } from './priceLists';
 export { taxCodeToFillFromItem } from './itemTaxCode';
 
 /** One line of the invoice form (amounts in integer cents). */
@@ -26,12 +25,12 @@ export function lineAmountCents(quantity: number, rateCents: number): number {
   return Math.round(qty * rateCents);
 }
 
-/** The price of an item for this document's customer (M-11: their price list), when it differs */
-export type ItemPricer = (item: { id: string; unitPriceCents: number }) => number;
+/** The price of an item for this document's customer (M-11: their price list), for this many of it */
+export type ItemPricer = (item: { id: string; unitPriceCents: number }, quantity?: number) => number;
 
 /** Picked an inventory item: link it and fill its name, price (the customer's, when they have a price list) and cost; a service only fills the name and price. */
 export function applyInventoryItem<L extends InvoiceLineDraft>(line: L, item: ItemFields, priceOf?: ItemPricer): L {
-  const rateCents = priceOf ? priceOf(item) : item.unitPriceCents;
+  const rateCents = priceOf ? priceOf(item, line.quantity) : item.unitPriceCents;
   // BF-01: a service fills the name and price only; unlinked, no stock moves and no cost is booked
   if (item.itemType === 'service') {
     return { ...line, itemId: undefined, description: item.name, rateCents, unitCostCents: undefined, amountCents: lineAmountCents(line.quantity, rateCents) };
