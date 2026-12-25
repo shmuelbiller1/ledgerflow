@@ -310,6 +310,9 @@ export async function partnerPrepareDrafts(db: Firestore, context: AgentGrantCon
     recordId: sandboxId,
   }, now);
   const view = draftView(context, keptDraft, steps, true);
+  // SF-15: a learned account is books data. It is only for a caller allowed to read the books; a caller that may
+  // only prepare gets the same draft without `suggestions`, never an account name from these books.
+  if (!context.operations.includes('books.read')) return view;
   const learned = await Promise.all(steps.map(step => (isUnresolved(step) ? learnedDifferences(db, context.workspaceId, step.command, step.input) : [])));
   return { ...view, steps: view.steps.map((step, index) => (learned[index]?.length
     ? { ...step, suggestions: learned[index].map(row => ({ field: row.field, value: row.value, name: cutLongNumbers(row.valueName), from: row.label, cases: row.cases })) } : step)) };
