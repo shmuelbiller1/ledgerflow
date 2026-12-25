@@ -152,6 +152,7 @@
   "purchases.title.preview": "Vista previa / descargar PDF",
   "purchases.title.edit": "Editar factura",
   "purchases.title.spread": "Un gasto anticipado: reparte el coste entre los meses que cubre",
+  "purchases.aria.approve": "Revisar y aprobar la factura {n}",
   "purchases.title.deleteDraft": "Eliminar borrador",
   "purchases.label.nameOf": "Nombre de",
   "purchases.label.categoryOf": "Categoría de",

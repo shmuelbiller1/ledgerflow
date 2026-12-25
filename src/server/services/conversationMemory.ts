@@ -31,11 +31,12 @@ export function countTokens(text: string): number {
 }
 
 // Credential shapes this application handles (Codex #1071): provider keys (sk_/pk_/rk_/whsec_, Slack, GitHub, AWS,
-// Google/Gemini AIza…), LedgerFlow's own workspace key ids (lf_id_…) and hex secrets, JWTs, Bearer values and card numbers.
+// Google/Gemini AIza…), LedgerFlow's own workspace key ids (lf_id_…), connected apps' keys and tokens (lfk_, lfp_, lfa_) and hex secrets, JWTs, Bearer values and card numbers.
 const SECRET = new RegExp([
   String.raw`\b(?:sk|pk|rk|whsec|xox[abp]|ghp|gho|ghs|github_pat|AKIA)[-_A-Za-z0-9]{8,}`,
   String.raw`\bAIza[0-9A-Za-z_-]{20,}`,
   String.raw`\blf_id_[A-Za-z0-9_-]+`,
+  String.raw`(?<![A-Za-z0-9])lf[pka]_[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)?`,
   String.raw`\b[a-fA-F0-9]{32,}\b`,
   String.raw`\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]+`,
   String.raw`\bBearer\s+[A-Za-z0-9._~+/=-]{16,}`,

@@ -1,3 +1,5 @@
+import { documentCurrency } from '../../lib/bookCurrency';
+import { formatMoney } from '../../lib/moneyFormat';
 import { id200, trimmedNonempty, positiveInt, optionalText, optionalId200, trimmedId200, optionalText500, optionalDict, z } from '../../lib/validation';
 import { writerRoleRequired } from './sharedRefusals';
 
@@ -98,8 +100,8 @@ export const invoiceUpdateInput = z.object({
 }).strict();
 
 export const billUpdateInput = z.object({ id: requiredDocumentId, data: billUpdateData, postingDay: postingDayInput, opened: openedInput }).strict();
-export const creditNoteUpdateInput = z.object({ id: requiredDocumentId, data: creditNoteUpdateData, postingDay: postingDayInput }).strict();
-export const vendorCreditUpdateInput = z.object({ id: requiredDocumentId, data: vendorCreditUpdateData, postingDay: postingDayInput }).strict();
+export const creditNoteUpdateInput = z.object({ id: requiredDocumentId, data: creditNoteUpdateData, postingDay: postingDayInput, opened: openedInput }).strict();
+export const vendorCreditUpdateInput = z.object({ id: requiredDocumentId, data: vendorCreditUpdateData, postingDay: postingDayInput, opened: openedInput }).strict();
 
 const deleteInput = z.object({ id: requiredDocumentId, postingDay: postingDayInput }).strict();
 export const invoiceDeleteInput = deleteInput;
@@ -210,11 +212,11 @@ function prepareCreate(
   return preparePost(ctx, collection, id, 'create', document, postingDay, creditLimitOverride);
 }
 
-function previewLines(prepared: PreparedDocumentCommand): string[] {
+function previewLines(prepared: PreparedDocumentCommand, workspace: { currency?: unknown }): string[] {
   const entry = prepared.plan.transactions[0];
   return [
     String(prepared.document.date || entry?.date || ''),
-    `${String(prepared.document.status || 'document')} — ${String(prepared.document.amountCents ?? 0)} cents`,
+    `${String(prepared.document.status || 'document')} — ${formatMoney(Number(prepared.document.amountCents) || 0, documentCurrency(prepared.document, workspace))}`,
     `${prepared.plan.transactions.length} ledger posting${prepared.plan.transactions.length === 1 ? '' : 's'} prepared`,
     `${NAME[prepared.collection]} ${String(prepared.document.number || prepared.documentId)}`,
   ];
@@ -230,7 +232,7 @@ async function previewPrepared(ctx: ReadContext, prepared: PreparedDocumentComma
   const verb = prepared.action[0].toUpperCase() + prepared.action.slice(1);
   return {
     title: `${verb} ${NAME[prepared.collection]} ${String(prepared.document.number || prepared.documentId)}`,
-    lines: previewLines(prepared),
+    lines: previewLines(prepared, ctx.workspace),
     accounts: prepared.plan.transactions.flatMap(transaction => transaction.lines || []).map(line => ({
       accountId: line.accountId,
       ...(byId.has(line.accountId) ? { accountName: byId.get(line.accountId) } : {}),

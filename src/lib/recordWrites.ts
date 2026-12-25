@@ -20,6 +20,8 @@ import { localAdd, localCreateOrReplay, localDelete, localGet, localSet, localUp
 import { guestSession } from './db/guestDatabase';
 import { sameRecordValue } from './editableRecords';
 import { PLAIN_RECORD_SERVER_KEYS } from './plainRecords';
+import { milestoneInvoiced, type Milestone } from './milestones';
+import { openedRecord, rememberSaved } from './openedRecord';
 import { recordValueAt } from './editableValues';
 import { shellWords } from '../locales/areas/shell-words';
 
@@ -65,9 +67,10 @@ export async function saveRecordFields(
 }
 
 /** A roster entry's fields (rate, pay type, deductions, holiday hours, direct deposit, title, status). */
-export async function saveEmployee(workspaceId: string, id: string, fields: Record<string, unknown>): Promise<void> {
+export async function saveEmployee(workspaceId: string, id: string, fields: Record<string, unknown>, openedAs?: object): Promise<void> {
   if (guestSession()) return localRow('employees', id, fields);
-  await runNamedCommand('employee.update', { id, ...fields }, { workspaceId });
+  await runNamedCommand('employee.update', { id, ...fields, ...openedRecord('employees', id, openedAs, fields) }, { workspaceId });
+  rememberSaved('employees', id, openedAs, fields);
 }
 
 /** Keys the server owns on every row a screen builds: the session's person and workspace, and the timestamps. */
@@ -93,7 +96,7 @@ export async function addEmployee(workspaceId: string, row: Record<string, unkno
 const SERVER_OWNED_ITEM_KEYS = ['uid', 'workspaceId', 'createdAt', 'updatedAt', 'quantityAtHand', 'metadata'];
 
 /** An item card: its name, price, cost, category, tax code, bundle parts, bin levels, sale defaults. */
-export async function saveInventoryItem(workspaceId: string, row: Record<string, unknown>): Promise<{ id?: string }> {
+export async function saveInventoryItem(workspaceId: string, row: Record<string, unknown>, openedAs?: object): Promise<{ id?: string }> {
   if (guestSession()) {
     const { id, ...fields } = row;
     if (typeof id === 'string' && id) {
@@ -110,7 +113,9 @@ export async function saveInventoryItem(workspaceId: string, row: Record<string,
   if (metadata && 'documentDefaults' in metadata) input.documentDefaults = metadata.documentDefaults ?? null;
   // T-11: commodity code and net mass for Intrastat, also one field
   if (metadata && 'trade' in metadata) input.trade = metadata.trade ?? null;
-  return runNamedCommand<{ id: string }>('inventoryitem.save', input, { workspaceId });
+  // the two fields above stand in the card's metadata
+  const { opened } = openedRecord('inventory', String(row.id || ''), openedAs, { ...input, metadata: null });
+  return runNamedCommand<{ id: string }>('inventoryitem.save', { ...input, ...(opened ? { opened } : {}) }, { workspaceId });
 }
 
 /** One field of an item card, corrected on the list. */
@@ -126,14 +131,24 @@ export async function removeInventoryItem(workspaceId: string, id: string): Prom
 }
 
 /** A quote: its terms, lines and milestone schedule. */
-export async function saveEstimate(workspaceId: string, row: Record<string, unknown>): Promise<void> {
+export async function saveEstimate(workspaceId: string, row: Record<string, unknown>, openedAs?: object): Promise<void> {
   if (guestSession()) {
     const { id, ...fields } = row;
     if (typeof id === 'string' && id) return localRow('estimates', id, { ...fields, updatedAt: new Date().toISOString() });
     await localAdd('estimates', { ...fields, createdAt: new Date().toISOString() });
     return;
   }
-  await runNamedCommand('estimate.save', withoutServerKeys(row), { workspaceId });
+  const fields = withoutServerKeys(row);
+  await runNamedCommand('estimate.save', { ...fields, ...openedRecord('estimates', String(row.id || ''), openedAs, fields) }, { workspaceId });
+}
+
+/** An invoice was made for one milestone of an order: only that one is marked, so a colleague's change of the others stays. */
+export async function markMilestoneInvoiced(workspaceId: string, id: string, milestoneId: string, shown: Milestone[]): Promise<void> {
+  if (guestSession()) {
+    const now = new Date().toISOString();
+    return localRow('estimates', id, { milestones: milestoneInvoiced(shown, milestoneId, now), updatedAt: now });
+  }
+  await runNamedCommand('estimate.save', { id, invoicedMilestoneId: milestoneId }, { workspaceId });
 }
 
 /** Who is looking at this workspace: a heartbeat, not a record. */
@@ -219,7 +234,7 @@ export async function savePlainRecord(
   collection: string,
   id: string,
   data: Record<string, unknown>,
-  options: { create?: boolean; operationId?: string } = {},
+  options: { create?: boolean; operationId?: string; opened?: Record<string, unknown> } = {},
 ): Promise<string> {
   if (guestSession()) {
     // the sample company has no server: its own copy is the whole database, and its own write handles sentinels
@@ -243,7 +258,7 @@ export async function savePlainRecord(
     fields[field] = value;
   }
   const saved = await runNamedCommand<{ id: string }>('record.save', {
-    collection, id, data: fields, ...(unset.length ? { unset } : {}), ...(options.create ? { create: true } : {}),
+    collection, id, data: fields, ...(unset.length ? { unset } : {}), ...(options.create ? { create: true } : {}), ...(options.opened ? { opened: options.opened } : {}),
   }, { workspaceId, operationId: options.operationId });
   return saved?.id || id;
 }

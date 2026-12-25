@@ -1,3 +1,4 @@
+import { formatMoney } from '../../lib/moneyFormat';
 import type { Firestore, Transaction } from '../db/firestore';
 import { ledgerCreate } from './ledgerDoor';
 import { FieldValue } from '../db/firestore';
@@ -14,7 +15,7 @@ import { writeServerAuditLog } from './auditLogService';
  * once: to change them, reverse the entry in the ledger and enter them again.
  */
 
-import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
+import { BOOK_CURRENCY_MISSING, bookCurrencyFrom, booksCurrency } from '../../lib/bookCurrency';
 
 /** The books' currency, or a refusal: these amounts are kept in it, so there is no dollar default. */
 function bookCurrency(workspace: { currency?: unknown } | undefined): string {
@@ -44,6 +45,8 @@ export interface OpeningBalancesInput {
 export interface OpeningBalanceWriteResult extends OpeningEntry {
   workspaceId: string;
   transactionId: string | null;
+  /** what the amounts are in */
+  currency: string;
 }
 
 export function openingBalanceAuditSummary(input: Pick<OpeningBalancesInput, 'date'>, result: OpeningBalanceWriteResult) {
@@ -51,7 +54,7 @@ export function openingBalanceAuditSummary(input: Pick<OpeningBalancesInput, 'da
     action: 'OPENING_BALANCES_RECORDED',
     entityType: 'workspace',
     entityId: result.workspaceId,
-    description: `Opening balances on ${input.date}: ${result.lines.length} lines, ${result.equityCents} cents to Opening Balance Equity`,
+    description: `Opening balances on ${input.date}: ${result.lines.length} lines, ${formatMoney(result.equityCents, result.currency)} to Opening Balance Equity`,
     details: { transactionId: result.transactionId },
   };
 }
@@ -121,7 +124,7 @@ export async function recordOpeningBalancesInTransaction(
   }
   const now = new Date().toISOString();
   t.update(wsRef, { setupCompletedAt: now, openingBalanceDate: input.date, updatedAt: now });
-  return { ...entry, workspaceId: input.workspaceId, transactionId };
+  return { ...entry, workspaceId: input.workspaceId, transactionId, currency: booksCurrency(workspace) };
 }
 
 /** Service compatibility wrapper. Commands call recordOpeningBalancesInTransaction directly. */
@@ -138,7 +141,7 @@ export async function recordOpeningBalances(db: Firestore, input: OpeningBalance
       entityId: summary.entityId,
       details: { description: summary.description, ...summary.details },
     }, { db, tx: t });
-    const { workspaceId: _workspaceId, ...publicResult } = result;
+    const { workspaceId: _workspaceId, currency: _currency, ...publicResult } = result;
     return publicResult;
   });
 }

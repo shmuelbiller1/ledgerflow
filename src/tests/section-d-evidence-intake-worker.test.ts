@@ -377,7 +377,7 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
     assert.ok(failedJob?.lastError);
     assert.doesNotMatch(String(failedJob?.lastError), /data:application|invoice-/);
     // The scheduled kick is disabled in tests; in production enqueue schedules it.
-    scheduleBackgroundDrain(db);
+    scheduleBackgroundDrain(db, { workspaceId: ws });
     const jobs = await db.pool.query(`select count(*)::int as n from public."backgroundJobs" where workspace_id = $1`, [ws]);
     assert.ok(jobs.rows[0].n >= 1);
   });
@@ -686,7 +686,7 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
       },
     });
     const retryStarted = Date.now();
-    await withKick(() => scheduleBackgroundDrain(flaky as never));
+    await withKick(() => scheduleBackgroundDrain(flaky as never, { workspaceId: ws }));
     assert.ok(Date.now() - retryStarted >= 3000, 'the retry waited for its nextRunAt');
     const done = await readRun(base, runId);
     assert.equal(done.run.status, 'succeeded');
@@ -747,10 +747,10 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
       const held = (await db.collection('backgroundJobs').where('workspaceId', '==', ws).get()).docs.find(row => (row.data().payload as { runId?: string }).runId === fresh)!;
       await held.ref.update({ nextRunAt: new Date(Date.now() + 3_600_000).toISOString() });
       await withKick(async () => {
-        scheduleBackgroundDrain(db);
+        scheduleBackgroundDrain(db, { workspaceId: ws });
         while ((await readRun(base, waiting)).run.status !== 'waiting_retry') await new Promise(resolve => setTimeout(resolve, 50));
         await held.ref.update({ nextRunAt: new Date().toISOString() });
-        scheduleBackgroundDrain(db);
+        scheduleBackgroundDrain(db, { workspaceId: ws });
         while ((await readRun(base, fresh)).run.status !== 'succeeded') await new Promise(resolve => setTimeout(resolve, 50));
         assert.equal((await readRun(base, waiting)).run.status, 'waiting_retry', 'the new run did not wait for the retry');
       });

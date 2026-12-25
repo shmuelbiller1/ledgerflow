@@ -3459,6 +3459,13 @@
           },
           "postingDay": {
             "type": "string"
+          },
+          "opened": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
           }
         },
         "required": [
@@ -3625,7 +3632,7 @@
     },
     {
       "name": "propose_customer_update",
-      "description": "Propose customer.update for review; never apply it to the live books. Update a customer profile without changing its server-managed identity or balance; metadata keys merge, and send null to remove one. Do not use this command to record a payment.\nExample input: {\"id\":\"customer_123\",\"data\":{\"email\":\"billing@example.test\",\"linkedVendorId\":\"vendor_123\",\"metadata\":{\"creditLimitCents\":500000}}}\nINVALID_INPUT: The customer id or one of the supplied profile fields is invalid. Correct the customer details and retry.\nNOT_FOUND: The customer is not in the selected workspace. Reload the workspace and choose an existing customer.\nCONFLICT: The linked vendor is already assigned to another customer. Unlink the other customer or choose a different vendor.",
+      "description": "Propose customer.update for review; never apply it to the live books. Update a customer profile without changing its server-managed identity or balance; metadata keys merge, and send null to remove one. Do not use this command to record a payment.\nExample input: {\"id\":\"customer_123\",\"data\":{\"email\":\"billing@example.test\",\"linkedVendorId\":\"vendor_123\",\"metadata\":{\"creditLimitCents\":500000}}}\nINVALID_INPUT: The customer id or one of the supplied profile fields is invalid. Correct the customer details and retry.\nNOT_FOUND: The customer is not in the selected workspace. Reload the workspace and choose an existing customer.\nCONFLICT: The linked vendor is already assigned to another customer, or somebody saved one of these fields after `opened` was read. Unlink the other customer or choose a different vendor.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -3741,6 +3748,13 @@
               }
             },
             "additionalProperties": false
+          },
+          "opened": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
           }
         },
         "required": [
@@ -4029,10 +4043,17 @@
     },
     {
       "name": "propose_employee_update",
-      "description": "Propose employee.update for review; never apply it to the live books. Change a roster entry — rate, pay type, deductions, holiday hours, direct deposit, title or status; do not use it to change what a pay run already paid.\nExample input: {\"id\":\"emp_1\",\"hourlyRateCents\":2500,\"payType\":\"hourly\",\"timeUid\":\"time_ana\"}\nINVALID_INPUT: A figure is not whole cents, a percentage is outside 0–100, or the payload names a field the roster does not keep (a pay run's net or gross is one). Send only roster fields, with amounts in cents.\nNOT_FOUND: The person is not on this workspace's roster. Reload the roster and choose a person in this workspace.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to change the roster.",
+      "description": "Propose employee.update for review; never apply it to the live books. Change a roster entry — rate, pay type, deductions, holiday hours, direct deposit, title or status; do not use it to change what a pay run already paid.\nExample input: {\"id\":\"emp_1\",\"hourlyRateCents\":2500,\"payType\":\"hourly\",\"timeUid\":\"time_ana\"}\nINVALID_INPUT: A figure is not whole cents, a percentage is outside 0–100, or the payload names a field the roster does not keep (a pay run's net or gross is one). Send only roster fields, with amounts in cents.\nNOT_FOUND: The person is not on this workspace's roster. Reload the roster and choose a person in this workspace.\nCONFLICT: Somebody saved one of these fields after `opened` was read, and this save would put it back. Read the record again and send the change on top of it.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to change the roster.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
+          "opened": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
           "id": {
             "type": "string",
             "minLength": 1,
@@ -4645,7 +4666,7 @@
     },
     {
       "name": "propose_estimate_save",
-      "description": "Propose estimate.save for review; never apply it to the live books. Write a quote or change its terms, lines and milestone schedule while it is still a quote; do not use it to invoice it, which invoice.create does.\nExample input: {\"number\":\"EST-1042\",\"customerId\":\"cust_1\",\"customerName\":\"Acme\",\"date\":\"2026-11-16\",\"expiryDate\":\"2026-12-16\",\"amountCents\":250000,\"currency\":\"USD\"}\nINVALID_INPUT: A line, a milestone (>20, adding past 100%) or a date is not one the screen could have produced, or a new quote has no number. Send the number the series gave it, whole cents, and dates as YYYY-MM-DD.\nCONFLICT: The quote is already accepted, declined or converted and the change touches its lines or total. Write a new quote; an accepted order's terms are what the customer agreed to.\nNOT_FOUND: The quote is not in the selected workspace. Reload the quotes and choose one in this workspace.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to write the quote.",
+      "description": "Propose estimate.save for review; never apply it to the live books. Write a quote or change its terms, lines and milestone schedule while it is still a quote; do not use it to invoice it, which invoice.create does.\nExample input: {\"number\":\"EST-1042\",\"customerId\":\"cust_1\",\"customerName\":\"Acme\",\"date\":\"2026-11-16\",\"expiryDate\":\"2026-12-16\",\"amountCents\":250000,\"currency\":\"USD\"}\nINVALID_INPUT: A line, a milestone (>20, adding past 100%) or a date is not one the screen could have produced, or a new quote has no number. Send the number the series gave it, whole cents, and dates as YYYY-MM-DD.\nCONFLICT: The quote is already accepted, declined or converted and the change touches its lines or total, or somebody saved one of these fields after `opened` was read. Write a new quote; an accepted order's terms are what the customer agreed to.\nNOT_FOUND: The quote is not in the selected workspace. Reload the quotes and choose one in this workspace.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to write the quote.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -4781,6 +4802,18 @@
               ],
               "additionalProperties": false
             }
+          },
+          "invoicedMilestoneId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "opened": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
           }
         },
         "additionalProperties": false
@@ -6049,7 +6082,7 @@
     },
     {
       "name": "propose_inventoryitem_save",
-      "description": "Propose inventoryitem.save for review; never apply it to the live books. Add an item card or change its name, price, cost, category, tax code, bundle parts, bin levels or sale defaults; do not use it to move stock, which needs a receipt, count or adjustment.\nExample input: {\"name\":\"Office chair\",\"sku\":\"CH-01\",\"unitPriceCents\":24900,\"unitCostCents\":12000,\"reorderPoint\":5,\"category\":\"Furniture\"}\nINVALID_INPUT: A price is not whole cents, the unit is not a whole number, or the payload names a field the card does not keep (`quantityAtHand` is one: stock moves through its own commands). Send amounts in cents, and move stock with inventory.adjust, inventory.count or a receipt.\nNOT_FOUND: The item being changed is not in the selected workspace. Reload the list and choose an item in this workspace.\nCONFLICT: The item has stock and the payload changes its unit cost. Change the cost with inventory.revalue, which posts the difference.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to change the card.",
+      "description": "Propose inventoryitem.save for review; never apply it to the live books. Add an item card or change its name, price, cost, category, tax code, bundle parts, bin levels or sale defaults; do not use it to move stock, which needs a receipt, count or adjustment.\nExample input: {\"name\":\"Office chair\",\"sku\":\"CH-01\",\"unitPriceCents\":24900,\"unitCostCents\":12000,\"reorderPoint\":5,\"category\":\"Furniture\"}\nINVALID_INPUT: A price is not whole cents, the unit is not a whole number, or the payload names a field the card does not keep (`quantityAtHand` is one: stock moves through its own commands). Send amounts in cents, and move stock with inventory.adjust, inventory.count or a receipt.\nNOT_FOUND: The item being changed is not in the selected workspace. Reload the list and choose an item in this workspace.\nCONFLICT: The item has stock and the payload changes its unit cost, or somebody saved one of these fields after `opened` was read. Change the cost with inventory.revalue, which posts the difference.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to change the card.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -6235,6 +6268,13 @@
               "active",
               "inactive"
             ]
+          },
+          "opened": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
           }
         },
         "additionalProperties": false
@@ -8998,7 +9038,7 @@
     },
     {
       "name": "propose_period_closesteps",
-      "description": "Propose period.closesteps for review; never apply it to the live books. Replace the workspace’s custom month-end checklist steps; do not use this to change built-in checks or their sign-offs.\nExample input: {\"steps\":[{\"title\":\"Review customer balances\",\"frequency\":\"monthly\"}]}\nINVALID_INPUT: A step is malformed, duplicated, or uses an unsupported frequency. Provide unique step names of 2 to 120 characters and monthly, quarterly, or yearly frequency.\nROLE_REQUIRED: The caller is not an owner or accountant. Ask an owner or accountant to edit the month-end checklist.\nWORKSPACE_NOT_FOUND: The workspace no longer exists. Choose an existing workspace.",
+      "description": "Propose period.closesteps for review; never apply it to the live books. Replace the workspace’s custom month-end checklist steps; do not use this to change built-in checks or their sign-offs.\nExample input: {\"steps\":[{\"title\":\"Review customer balances\",\"frequency\":\"monthly\"}]}\nINVALID_INPUT: A step is malformed, duplicated, or uses an unsupported frequency. Provide unique step names of 2 to 120 characters and monthly, quarterly, or yearly frequency.\nROLE_REQUIRED: The caller is not an owner or accountant. Ask an owner or accountant to edit the month-end checklist.\nCONFLICT: Somebody saved one of these entries after `opened` was read, and this save changes the same entry. Read the list again and send the change on top of it.\nWORKSPACE_NOT_FOUND: The workspace no longer exists. Choose an existing workspace.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -9026,6 +9066,16 @@
                 "frequency"
               ],
               "additionalProperties": false
+            }
+          },
+          "opened": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
             }
           }
         },
@@ -9883,7 +9933,7 @@
     },
     {
       "name": "propose_record_save",
-      "description": "Propose record.save for review; never apply it to the live books. Create or save a whole ordinary record — a purchase order, a recurring rule, a tax rate, a project, an asset, an estimate, an inventory item or a loan note — and never a ledger collection, whose own command owns the postings.\nExample input: {\"collection\":\"purchaseOrders\",\"id\":\"po-1\",\"data\":{\"status\":\"approved\"},\"unset\":[\"binLocations.store-1\"]}\nINVALID_INPUT: The collection is not an ordinary record, the record is empty or too large, or a field name is empty. Use the command that owns that collection, or send the fields the screen shows.\nNOT_FOUND: The record is not in the selected workspace, or a save names an id that does not exist without asking to create it. Reload the list and open a record in this workspace.\nCONFLICT: A create names an id that is already taken, or the save changes a field only a ledger command may change (asset depreciation or disposal, stock or cost of a stocked item, an accepted estimate, a received purchase order). Open that record and save it, or let the server choose the id.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to save the record.",
+      "description": "Propose record.save for review; never apply it to the live books. Create or save a whole ordinary record — a purchase order, a recurring rule, a tax rate, a project, an asset, an estimate, an inventory item or a loan note — and never a ledger collection, whose own command owns the postings.\nExample input: {\"collection\":\"purchaseOrders\",\"id\":\"po-1\",\"data\":{\"status\":\"approved\"},\"unset\":[\"binLocations.store-1\"]}\nINVALID_INPUT: The collection is not an ordinary record, the record is empty or too large, or a field name is empty. Use the command that owns that collection, or send the fields the screen shows.\nNOT_FOUND: The record is not in the selected workspace, or a save names an id that does not exist without asking to create it. Reload the list and open a record in this workspace.\nCONFLICT: A create names an id that is already taken, or the save changes a field only a ledger command may change (asset depreciation or disposal, stock or cost of a stocked item, an accepted estimate, a received purchase order), or somebody saved one of these fields after `opened` was read. Open that record and save it, or let the server choose the id.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to save the record.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -9925,6 +9975,13 @@
           },
           "create": {
             "type": "boolean"
+          },
+          "opened": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
           }
         },
         "required": [
@@ -10146,7 +10203,7 @@
     },
     {
       "name": "propose_savedlist_allocationrules",
-      "description": "Propose savedlist.allocationrules for review; never apply it to the live books. Replace the workspace's split rules, which decide how an expense is spread over accounts; do not use it to change one bill — set its lines instead.\nExample input: {\"rules\":[{\"id\":\"ar_1\",\"name\":\"Half and half\",\"match\":\"rent\",\"shares\":[{\"percent\":50},{\"percent\":50}]}]}\nINVALID_INPUT: A rule has no name or match, or its shares do not add up. Fix the named rule; shares add up to 100.\nNOT_FOUND: The workspace is not found. Check the workspace.\nFORBIDDEN: The caller is not an owner or an accountant. Ask an owner or an accountant.",
+      "description": "Propose savedlist.allocationrules for review; never apply it to the live books. Replace the workspace's split rules, which decide how an expense is spread over accounts; do not use it to change one bill — set its lines instead.\nExample input: {\"rules\":[{\"id\":\"ar_1\",\"name\":\"Half and half\",\"match\":\"rent\",\"shares\":[{\"percent\":50},{\"percent\":50}]}]}\nINVALID_INPUT: A rule has no name or match, or its shares do not add up. Fix the named rule; shares add up to 100.\nCONFLICT: Somebody saved one of these entries after `opened` was read, and this save changes the same entry. Read the list again and send the change on top of it.\nNOT_FOUND: The workspace is not found. Check the workspace.\nFORBIDDEN: The caller is not an owner or an accountant. Ask an owner or an accountant.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -10241,7 +10298,7 @@
     },
     {
       "name": "propose_savedlist_pricelists",
-      "description": "Propose savedlist.pricelists for review; never apply it to the live books. Replace the workspace's price lists, which set an item's price for a customer group or currency; do not use it to change one invoice line.\nExample input: {\"lists\":[{\"id\":\"pl_1\",\"name\":\"Wholesale\",\"currency\":\"USD\",\"items\":[{\"itemId\":\"item_1\",\"unitPriceCents\":900}]}]}\nINVALID_INPUT: A list has no name, or an entry has no price. Fix the named list.\nNOT_FOUND: The workspace is not found. Check the workspace.\nFORBIDDEN: The caller is not an owner or an accountant. Ask an owner or an accountant.",
+      "description": "Propose savedlist.pricelists for review; never apply it to the live books. Replace the workspace's price lists, which set an item's price for a customer group or currency; do not use it to change one invoice line.\nExample input: {\"lists\":[{\"id\":\"pl_1\",\"name\":\"Wholesale\",\"currency\":\"USD\",\"items\":[{\"itemId\":\"item_1\",\"unitPriceCents\":900}]}]}\nINVALID_INPUT: A list has no name, or an entry has no price. Fix the named list.\nCONFLICT: Somebody saved one of these entries after `opened` was read, and this save changes the same entry. Read the list again and send the change on top of it.\nNOT_FOUND: The workspace is not found. Check the workspace.\nFORBIDDEN: The caller is not an owner or an accountant. Ask an owner or an accountant.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -10271,7 +10328,7 @@
     },
     {
       "name": "propose_savedlist_salesreps",
-      "description": "Propose savedlist.salesreps for review; never apply it to the live books. Replace the workspace's sales reps, whom an invoice can credit; do not use it to change a person's sign-in — that is a workspace role.\nExample input: {\"reps\":[{\"id\":\"rep_1\",\"name\":\"Dana Levi\"}]}\nINVALID_INPUT: A rep has no name. Give each rep a name.\nNOT_FOUND: The workspace is not found. Check the workspace.\nFORBIDDEN: The caller is not an owner or an accountant. Ask an owner or an accountant.",
+      "description": "Propose savedlist.salesreps for review; never apply it to the live books. Replace the workspace's sales reps, whom an invoice can credit; do not use it to change a person's sign-in — that is a workspace role.\nExample input: {\"reps\":[{\"id\":\"rep_1\",\"name\":\"Dana Levi\"}]}\nINVALID_INPUT: A rep has no name. Give each rep a name.\nCONFLICT: Somebody saved one of these entries after `opened` was read, and this save changes the same entry. Read the list again and send the change on top of it.\nNOT_FOUND: The workspace is not found. Check the workspace.\nFORBIDDEN: The caller is not an owner or an accountant. Ask an owner or an accountant.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -11153,11 +11210,12 @@
     },
     {
       "name": "propose_time_rates",
-      "description": "Propose time.rates for review; never apply it to the live books. Set hourly rates by project, customer, or person for future time-value calculations; do not use this to edit the rate stored on an individual entry.\nExample input: {\"rates\":{\"projects\":{\"project_1\":9500},\"customers\":{\"customer_1\":8000},\"people\":{\"user_1\":7000}}}\nINVALID_INPUT: A rate is missing, negative, fractional, or the maps are too large. Use nonnegative whole cents per hour in maps of up to 2,000 entries.\nROLE_REQUIRED: The caller is not an owner or accountant. Ask a workspace owner or accountant to maintain hourly rates.\nNOT_FOUND: The selected workspace no longer exists. Choose an existing workspace.",
+      "description": "Propose time.rates for review; never apply it to the live books. Set hourly rates by project, customer, or person for future time-value calculations; do not use this to edit the rate stored on an individual entry.\nExample input: {\"rates\":{\"projects\":{\"project_1\":9500},\"customers\":{\"customer_1\":8000},\"people\":{\"user_1\":7000}}}\nINVALID_INPUT: A rate is missing, negative, fractional, or the maps are too large. Use nonnegative whole cents per hour in maps of up to 2,000 entries.\nROLE_REQUIRED: The caller is not an owner or accountant. Ask a workspace owner or accountant to maintain hourly rates.\nCONFLICT: Somebody saved one of these entries after `opened` was read, and this save changes the same entry. Read the list again and send the change on top of it.\nNOT_FOUND: The selected workspace no longer exists. Choose an existing workspace.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
-          "rates": {}
+          "rates": {},
+          "opened": {}
         },
         "additionalProperties": false
       }
@@ -11636,7 +11694,7 @@
     },
     {
       "name": "propose_vendor_update",
-      "description": "Propose vendor.update for review; never apply it to the live books. Update a vendor profile without changing its server-managed balance or recording a bill payment.\nExample input: {\"id\":\"vendor_123\",\"data\":{\"email\":\"ap@example.test\",\"category\":\"Office Supplies\"}}\nINVALID_INPUT: The vendor id or one of the supplied fields is invalid. Correct the vendor details and retry.\nNOT_FOUND: The vendor is not in the selected workspace. Reload the workspace and choose an existing vendor.",
+      "description": "Propose vendor.update for review; never apply it to the live books. Update a vendor profile without changing its server-managed balance or recording a bill payment.\nExample input: {\"id\":\"vendor_123\",\"data\":{\"email\":\"ap@example.test\",\"category\":\"Office Supplies\"}}\nINVALID_INPUT: The vendor id or one of the supplied fields is invalid. Correct the vendor details and retry.\nNOT_FOUND: The vendor is not in the selected workspace. Reload the workspace and choose an existing vendor.\nCONFLICT: Somebody saved one of these fields after `opened` was read, and this save would put it back. Read the record again and send the change on top of it.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -11771,6 +11829,13 @@
               }
             },
             "additionalProperties": false
+          },
+          "opened": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
           }
         },
         "required": [
@@ -12098,6 +12163,13 @@
           },
           "postingDay": {
             "type": "string"
+          },
+          "opened": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
           }
         },
         "required": [
@@ -12686,7 +12758,7 @@
     },
     {
       "name": "propose_workspace_dimensionaxes",
-      "description": "Propose workspace.dimensionaxes for review; never apply it to the live books. Replace the list of labels the workspace groups by (project, class, location, …); existing values and the transactions that carry them are untouched.\nExample input: {\"dimensions\":[{\"id\":\"brand\",\"name\":\"Brand\"},{\"id\":\"class\",\"name\":\"Class\"}]}\nCONFLICT: A label id appears twice in the list. Send one entry per label.\nNOT_FOUND: The workspace is no longer open. Reload the workspace and try again.\nROLE_REQUIRED: The caller is not an owner or accountant. Ask a workspace owner to grant an appropriate role.",
+      "description": "Propose workspace.dimensionaxes for review; never apply it to the live books. Replace the list of labels the workspace groups by (project, class, location, …); existing values and the transactions that carry them are untouched.\nExample input: {\"dimensions\":[{\"id\":\"brand\",\"name\":\"Brand\"},{\"id\":\"class\",\"name\":\"Class\"}]}\nCONFLICT: A label id appears twice in the list, or somebody saved one of these labels after `opened` was read. Send one entry per label; read the labels again and send the change on top of them.\nNOT_FOUND: The workspace is no longer open. Reload the workspace and try again.\nROLE_REQUIRED: The caller is not an owner or accountant. Ask a workspace owner to grant an appropriate role.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -12764,6 +12836,16 @@
                 "name"
               ],
               "additionalProperties": false
+            }
+          },
+          "opened": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string"
+              },
+              "additionalProperties": {}
             }
           }
         },

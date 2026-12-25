@@ -21,11 +21,13 @@ async function owedAgrees({ report, owedOn, story, today }: PlayedBooks, day: st
   assert.equal(sum(balances.customerRows, 'balanceCents'), owed.invoices - owed.credits, `the balances of customers ${when}`);
   assert.equal(sum(balances.vendorRows, 'balanceCents'), owed.bills, `the balances of suppliers ${when}`);
   assert.equal(sum(balances.contactRows, 'netCents'), owed.invoices - owed.credits - owed.bills, `the balances of everybody ${when}`);
-  for (const [side, cents] of [['customer', owed.invoices], ['vendor', owed.bills]] as const) {
+  for (const [side, cents, credits] of [['customer', owed.invoices, owed.credits], ['vendor', owed.bills, 0]] as const) {
     const aging = await report('party-aging', { side, asOfDate: day, detail: 'documents' });
     assert.equal(sum(aging.rows, 'total'), cents, `the aging of ${side}s ${when}`);
     assert.equal(sum(aging.documents, 'openBaseCents'), cents, `the documents behind the aging of ${side}s ${when}`);
-    assert.equal((await report(`registry/${side === 'customer' ? 'ar' : 'ap'}-aging-summary`, { asOfDate: day })).metadata.totalCents, cents, `the aging of ${side}s as a file ${when}`);
+    const summary = await report(`registry/${side === 'customer' ? 'ar' : 'ap'}-aging-summary`, { asOfDate: day });
+    assert.equal(summary.metadata.totalCents, cents - credits, `the aging of ${side}s as a file is the control account ${when}`);
+    assert.equal(summary.metadata.openCreditsCents, credits, `the open credits shown under the aging of ${side}s ${when}`);
     if (day === today) assert.equal((await report('aging', { type: side === 'customer' ? 'ar' : 'ap' })).total, cents, `the aging of ${side}s as one figure ${when}`);
   }
 }

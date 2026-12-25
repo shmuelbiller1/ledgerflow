@@ -323,6 +323,17 @@ export interface PreviewIntegrationConnectionSyncOutcome {
   summary: { import: number; update: number; skipUnchanged: number; skipClosed: number; quarantine: number };
 }
 
+/** Whole attachments and mail bodies do not belong in a preview, which is also kept as the answer of the command. */
+const PREVIEW_TEXT_MAX = 500;
+function forPreview(value: unknown): unknown {
+  if (typeof value === 'string') return value.length > PREVIEW_TEXT_MAX ? `[text of ${value.length} characters]` : value;
+  if (Array.isArray(value)) return value.map(forPreview);
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, row]) => [key, forPreview(row)]));
+  return value;
+}
+
+const previewInput = (input: Record<string, unknown>) => forPreview(input) as Record<string, unknown>;
+
 /**
  * #1470 D06: map provider records to commands and inputs without booking, quarantining, leasing,
  * refreshing credentials or saving a cursor. A preview reads the same adapter, mapping and link
@@ -381,7 +392,7 @@ export async function previewIntegrationConnectionSync(
       const base = {
         entityType: item.entityType, externalId: item.externalId,
         externalVersion: item.externalVersion ?? null, contentHash,
-        commandName: item.commandName, input: item.input,
+        commandName: item.commandName, input: previewInput(item.input),
       };
       const ignored = await ignoredDecision(db, input.workspaceId, input.connectionId, item);
       if (ignored) {
@@ -411,7 +422,7 @@ export async function previewIntegrationConnectionSync(
           continue;
         }
         const target = item.onExistingLink(existing);
-        records.push({ ...base, action: 'update', existingInternalId: existing.internalId, commandName: target.commandName, input: target.input });
+        records.push({ ...base, action: 'update', existingInternalId: existing.internalId, commandName: target.commandName, input: previewInput(target.input) });
         summary.update++;
         continue;
       }

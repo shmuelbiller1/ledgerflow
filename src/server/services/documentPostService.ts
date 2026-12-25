@@ -1,3 +1,5 @@
+import { documentCurrency } from '../../lib/bookCurrency';
+import { formatMoney } from '../../lib/moneyFormat';
 import { commandStageId } from '../db/pg/commandStage';
 import crypto from 'crypto';
 import { itemsExceedTotal } from '../../lib/documentItemsCheck';
@@ -679,6 +681,7 @@ export async function postDocument(db: Firestore, user: RequestUser, input: Docu
 export async function previewDocumentPost(db: Firestore, user: RequestUser, input: DocumentPostInput) {
   const prepared = await prepareDocumentPost(db, user, input);
   const [entry] = prepared.transactions;
+  const workspace = (await db.collection('workspaces').doc(input.workspaceId).get()).data();
   const accounts: Array<{ id: string; name?: unknown }> = (await db.collection('chartAccounts').where('workspaceId', '==', input.workspaceId).get()).docs
     .map(doc => {
       const account = doc.data() as Record<string, unknown> | undefined;
@@ -693,7 +696,7 @@ export async function previewDocumentPost(db: Firestore, user: RequestUser, inpu
     title,
     lines: [
       String(input.data.date || entry?.date || ''),
-      `${String(input.data.status || 'document')} — ${String(input.data.amountCents ?? 0)} cents`,
+      `${String(input.data.status || 'document')} — ${formatMoney(Number(input.data.amountCents) || 0, documentCurrency(input.data, workspace))}`,
       `${prepared.transactions.length} ledger posting${prepared.transactions.length === 1 ? '' : 's'} prepared`,
     ],
     accounts: prepared.transactions.flatMap(transaction => transaction.lines || []).map(line => ({

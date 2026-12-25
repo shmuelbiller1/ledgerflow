@@ -152,7 +152,7 @@ export default function ShortcutOverlay({ isOpen, onClose }: ShortcutOverlayProp
             </div>
             
             <div className="p-4 md:p-6 bg-[var(--surface)] text-center shrink-0">
-              <p className="text-xs font-black text-[var(--text)]/40 uppercase tracking-[0.3em]">
+              <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.3em]">
                 {words('shortcutOverlay.masterProtocolVelocityEfficiency')}
               </p>
             </div>

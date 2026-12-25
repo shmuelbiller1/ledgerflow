@@ -6,7 +6,7 @@
 import { allocateCents } from './Allocation';
 import { lineAllocationParts } from './labelShares';
 import { isIsoDate } from './warehouseRecordUtils';
-import { minorToMajor, minorUnitRate } from './currencyMinorUnits';
+import { convertMinorUnits, minorToMajor } from './currencyMinorUnits';
 import { singles } from './units';
 import { isPostable } from './txFilters';
 import { isSupplierOwnedMove, orderedMoves, type StockMove } from './stockMoves';
@@ -369,7 +369,7 @@ export function planInvoiceConsignmentAccruals(input: {
       if (!(rate > 0 && Number.isFinite(rate))) {
         throw new Error(stockShared.t('consignmentSettlement.setPositiveExchangeRateInvoice', { invNum, termsCurrency, baseCurrency }));
       }
-      lineBaseCents = Math.round(lineTermsCents * minorUnitRate(rate, termsCurrency, baseCurrency));
+      lineBaseCents = convertMinorUnits(lineTermsCents, rate, termsCurrency, baseCurrency);
     } else {
       const customRate = Number((input.invoice.metadata as Record<string, unknown> | undefined)?.consignmentExchangeRate);
       if (!(customRate > 0 && Number.isFinite(customRate))) {
@@ -377,7 +377,7 @@ export function planInvoiceConsignmentAccruals(input: {
           stockShared.t('consignmentSettlement.consignorLocationCostWhileInvoice', { locName, termsCurrency, invNum, invCurrency }),
         );
       }
-      lineBaseCents = Math.round(lineTermsCents * minorUnitRate(customRate, termsCurrency, baseCurrency));
+      lineBaseCents = convertMinorUnits(lineTermsCents, customRate, termsCurrency, baseCurrency);
     }
 
     const cohorts: NonNullable<ConsignedSaleMoveSpec['cohorts']> = [];

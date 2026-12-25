@@ -97,8 +97,8 @@ test('D-36 intl: the rows, worked by hand', () => {
   assert.equal(ilRow.usSales, undefined);
   // the Texas return: dollars only, the credit note on its invoice
   assert.deepEqual([tx.usSales?.taxCollectedCents, tx.usSales?.grossSalesCents, tx.usSales?.invoiceIds, tx.usSales?.byJurisdiction], [
-    // the parts as the invoice saved them, sorted by name (the credit note saved none)
-    7425, 90000, ['usInv-1'], [{ name: 'Austin', taxCents: 2000 }, { name: 'Texas state sales tax', taxCents: 6250 }],
+    // the parts of the invoice less the credit note's 8.25, taken from them as the invoice splits its tax: they are the 74.25
+    7425, 90000, ['usInv-1'], [{ name: 'Austin', taxCents: 1800 }, { name: 'Texas state sales tax', taxCents: 5625 }],
   ]);
   assert.deepEqual(tx.boxes, usSalesTaxReturnBoxes(tx.usSales!));
   assert.equal(tx.ilVat, undefined);

@@ -99,7 +99,7 @@ describe('Slice 3: C-1, C-2, M-5, F-09c ledger door & RLS integrity guards', () 
     assert.match(transportSources, /Boolean\(sampleSession\) \|\| workspaceId === SAMPLE_WORKSPACE_ID/);
     // the generic door is a command now; the sample company's own copy is the local store
     assert.match(ops, /await savePlainRecord\(currentWorkspaceId, path, docId, finalData, \{\s*create: true(?:,\s*operationId: attempt\.operationId,?)?\s*\}\)/, 'an ordinary record is created by naming record.save');
-    assert.match(ops, /await savePlainRecord\(currentWorkspaceId, path, id, localData(?:, \{ operationId: attempt\.operationId \})?\)/, 'an ordinary record is saved by naming record.save');
+    assert.match(ops, /await savePlainRecord\(currentWorkspaceId, path, id, localData, \{ operationId: attempt\.operationId, \.\.\.asOpened\(localData\) \}\)/, 'an ordinary record is saved by naming record.save');
     assert.match(ops, /await deletePlainRecord\(currentWorkspaceId, path, id(?:, attempt\.operationId)?\)/, 'an ordinary record is deleted by naming record.delete');
     assert.ok(!/setDoc\(doc\(db, path, docId\)/.test(ops), 'no browser write may remain on the generic path');
   });
@@ -151,10 +151,10 @@ describe('Slice 3: C-1, C-2, M-5, F-09c ledger door & RLS integrity guards', () 
     const balance = latestTrigger('lf_enforce_balanced_ledger');
     assert.match(balance, /Posted ledger entry requires a JSON lines array/);
     assert.match(balance, /line_count < 2/);
-    // FX parity is explicit: line rates override the header rate and floor(x + 0.5)
-    // matches JavaScript Math.round for both positive and negative half-cents.
+    // FX parity is explicit: line rates override the header rate and round(numeric)
+    // takes half a cent away from zero on both sides, as roundConverted does in the program (foreign-rounding-postgres).
     assert.match(balance, /line_rate := coalesce\(\(elem->>'exchangeRate'\)::numeric, fx_rate\)/);
-    assert.match(balance, /base_value := floor\(amt_cents::numeric \* line_rate \+ 0\.5\)::bigint/);
+    assert.match(balance, /base_value := round\(amt_cents::numeric \* line_rate\)::bigint/);
     assert.match(balance, /home-currency amounts must sum to 0 cents/);
     const settlement = latestTrigger('lf_document_settlement_guard');
     assert.match(settlement, /'partial', 'applied'/);

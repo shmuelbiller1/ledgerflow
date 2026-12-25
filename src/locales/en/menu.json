@@ -227,6 +227,7 @@
   "registry.security.label": "Security",
   "registry.rule.label": "AI & Copilot",
   "registry.developer.label": "Developer",
+  "registry.developer.searchWords": "connected apps, connection key, revoke access, disconnect",
   "registry.import.label": "Import Data",
   "registry.emails.label": "Emails & Reminders",
   "registry.branding.label": "Branding & PDFs",

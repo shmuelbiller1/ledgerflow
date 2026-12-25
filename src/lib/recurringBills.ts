@@ -4,6 +4,7 @@
  * team checks it (adds the vendor's bill number) and saves it, which posts it like any bill.
  */
 import type { Bill, RecurringTransaction } from '../types';
+import { freshCopy } from './freshCopy';
 import { calculateNextOccurrence } from './recurringEngine';
 import { getLocalDateISO } from './utils';
 
@@ -15,9 +16,8 @@ export function recurringBillSchedule(bill: Partial<Bill>, frequency: RecurringT
   const due = bill.dueDate ? String(bill.dueDate).slice(0, 10) : '';
   const dueDays = due ? Math.max(0, Math.round((Date.parse(`${due}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / DAY_MS)) : 30;
   // what is copied each time: the vendor, lines, tax and currency (not the number, dates, status or payments)
-  const { id: _id, number: _number, status: _status, date: _date, dueDate: _due, amountPaidCents: _paid, settledByRecordsCents: _settled,
-    paymentDate: _paymentDate, paidAt: _paidAt, paymentToken: _token, reversalEventId: _reversal, isLocked: _locked, lockedAt: _lockedAt,
-    posted: _posted, createdAt: _created, updatedAt: _updated, metadata: _metadata, ...billTemplate } = bill;
+  // the rate values the schedule in the list of schedules; each draft gets the rate of its own day
+  const billTemplate = { ...freshCopy(bill), ...(bill.exchangeRate ? { exchangeRate: bill.exchangeRate } : {}) };
   return {
     description: `Recurring bill: ${bill.vendorName || 'Vendor'}`,
     amountCents: bill.amountCents || 0,

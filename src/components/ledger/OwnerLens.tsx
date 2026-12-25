@@ -1,12 +1,39 @@
-import { formatCurrency, formatSignedAmount } from '../../lib/utils';
+import { formatCurrency, formatDate, formatSignedAmount, getLocalDateISO } from '../../lib/utils';
 import React, { useMemo } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { ArrowUpRight, ArrowDownRight, Wallet, ArrowRight, Compass, Sparkles } from 'lucide-react';
 import { explainNetProfit } from '../../lib/algorithms/number-explainer';
-import { baseAbsoluteTotal, isPostable, isIncomeTransaction, isExpenseTransaction } from '../../lib/txFilters';
+import { baseAbsoluteTotal, calculateNetIncome, isEarningsAccount, isExpenseTransaction, isIncomeTransaction, isPostable, isRevenueAccount, lineAmount } from '../../lib/txFilters';
+import { balanceEntries, opensFromServer } from '../../lib/serverBalances';
+import { LoadedEntriesOnlyNote } from '../common/LoadedEntriesOnlyNote';
+import type { ChartAccount, Transaction } from '../../types';
 import { statementsWords } from '../../locales/areas/statements';
 import { useArea } from '../../locales/useArea';
 import { useBookCurrency } from '../../hooks/useBookCurrency';
+
+/**
+ * Whether an entry is money in or money out: by its income, else by its costs, so a refund to a customer is out, one from
+ * a supplier is in, and a sale with the cost of what was sold is still a sale.
+ */
+function directionOf(entry: Transaction, accounts: Map<string, ChartAccount>, bookCurrency: string): 'in' | 'out' | 'none' {
+  if (!isPostable(entry)) return 'none';
+  let income = 0, costs = 0;
+  for (const line of entry.lines || []) {
+    const account = accounts.get(line.accountId);
+    if (!account || !isEarningsAccount(account)) continue;
+    if (isRevenueAccount(account)) income -= lineAmount(line, entry, bookCurrency); else costs -= lineAmount(line, entry, bookCurrency);
+  }
+  const result = income || costs;
+  if (result !== 0) return result > 0 ? 'in' : 'out';
+  if (isIncomeTransaction(entry, accounts)) return 'in';
+  return isExpenseTransaction(entry, accounts) ? 'out' : 'none';
+}
+
+const LOOK = {
+  in: { box: 'bg-[var(--brass-soft)] border-[var(--brass-line)] text-[var(--pos)]', amount: 'text-[var(--pos)]', icon: ArrowUpRight },
+  out: { box: 'bg-[var(--surface)] border-[var(--line)] text-[var(--neg)]', amount: 'text-[var(--neg)]', icon: ArrowDownRight },
+  none: { box: 'bg-[var(--surface)] border-[var(--line)] text-[var(--muted)]', amount: 'text-[var(--text)]', icon: ArrowRight },
+} as const;
 
 export default function OwnerLens() {
   const words = useArea(statementsWords);
@@ -17,32 +44,15 @@ export default function OwnerLens() {
 
   const accountMap = useMemo(() => new Map(accounts.map(a => [a.id, a])), [accounts]);
 
+  // the profit and loss of the whole books: a refund, a credit note or a reversal takes away from what it corrects, tax is
+  // not income, and the years not loaded in this browser come in as the server's balances
+  const opening = useLedgerStore(s => s.serverOpening);
   const stats = useMemo(() => {
-    let moneyIn = 0;
-    let moneyOut = 0;
-    
-    transactions.forEach(t => {
-      if (!isPostable(t)) return;
-      const isInc = isIncomeTransaction(t, accountMap);
-      const isExp = isExpenseTransaction(t, accountMap);
-      const amount = baseAbsoluteTotal(t, bookCurrency);
+    const { income, cogs, expense, netIncome } = calculateNetIncome(balanceEntries(transactions, opening), accounts, undefined, undefined, bookCurrency);
+    return { moneyIn: income, moneyOut: cogs + expense, left: netIncome };
+  }, [transactions, opening, accounts, bookCurrency]);
 
-      if (isInc) {
-        moneyIn += amount;
-      } else if (isExp) {
-        moneyOut += amount;
-      } else {
-        // Journal or transfer fallback
-        if (t.type === 'income') moneyIn += amount;
-        else if (t.type === 'expense') moneyOut += amount;
-      }
-    });
-    
-    const left = moneyIn - moneyOut;
-    return { moneyIn, moneyOut, left };
-  }, [transactions, accountMap, bookCurrency]);
-
-  const monthStr = new Date().toISOString().slice(0, 7);
+  const monthStr = getLocalDateISO().slice(0, 7);
   const explainer = useMemo(() => explainNetProfit(transactions, monthStr, accounts, bookCurrency), [transactions, monthStr, accounts, bookCurrency]);
 
 
@@ -63,6 +73,7 @@ export default function OwnerLens() {
         </div>
       </div>
 
+      {!opensFromServer(transactions, opening) && <LoadedEntriesOnlyNote testId="owner-lens-loaded-only" what={words('ownerLens.theseTotals')} />}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         <div className="bg-[var(--panel)] border border-[var(--line)] hover:border-[var(--pos)]/50 rounded-2xl shadow-sm p-6 bg-gradient-to-b from-[var(--brass-soft)]/20 via-[var(--panel)] to-[var(--panel)] transition-all">
           <div className="flex items-center justify-between mb-3">
@@ -130,22 +141,21 @@ export default function OwnerLens() {
             </div>
           ) : (
             (showAllActivity ? transactions : transactions.slice(0, 5)).map(t => {
-              const isInc = isIncomeTransaction(t, accountMap);
-              const isExp = isExpenseTransaction(t, accountMap);
+              const direction = directionOf(t, accountMap, bookCurrency), look = LOOK[direction];
               const amt = baseAbsoluteTotal(t, bookCurrency);
               return (
                 <div key={t.id} className="flex items-center justify-between p-4 bg-[var(--panel)] border border-[var(--line)] hover:border-[var(--brass-line)]/60 rounded-xl shadow-xs transition-all">
                   <div className="flex items-center gap-4">
-                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${isInc ? 'bg-[var(--brass-soft)] border-[var(--brass-line)] text-[var(--pos)]' : isExp ? 'bg-[var(--surface)] border-[var(--line)] text-[var(--neg)]' : 'bg-[var(--surface)] border-[var(--line)] text-[var(--muted)]'}`}>
-                      {isInc ? <ArrowUpRight className="w-5 h-5 text-[var(--pos)]" /> : isExp ? <ArrowDownRight className="w-5 h-5 text-[var(--neg)]" /> : <ArrowRight className="w-5 h-5 text-[var(--muted)]" />}
+                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${look.box}`}>
+                      <look.icon className="w-5 h-5" />
                     </div>
                     <div>
                       <p className="font-bold text-[var(--text)] text-sm">{t.payee || t.description}</p>
-                      <p className="text-xs font-mono text-[var(--muted)]">{t.date}</p>
+                      <p className="text-xs font-mono text-[var(--muted)]">{formatDate(t.date)}</p>
                     </div>
                   </div>
-                  <p className={`font-mono font-bold text-base ${isInc ? 'text-[var(--pos)]' : isExp ? 'text-[var(--neg)]' : 'text-[var(--text)]'}`}>
-                    {formatSignedAmount(amt, isInc ? 'in' : isExp ? 'out' : 'none', bookCurrency)}
+                  <p className={`font-mono font-bold text-base ${look.amount}`}>
+                    {formatSignedAmount(amt, direction, bookCurrency)}
                   </p>
                 </div>
               );

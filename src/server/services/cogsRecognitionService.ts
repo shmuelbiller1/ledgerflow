@@ -5,6 +5,7 @@
  * before the transaction (never more is recognized than is on hand), and the stock history keeps
  * the change with the entry it belongs to.
  */
+import { formatMoney } from '../../lib/moneyFormat';
 import { averageAfter, costFields, unitCostMicroCentsOf, valueOfUnits } from '../../lib/averageCost';
 import { FieldValue } from '../db/firestore';
 import type { Firestore, Transaction } from '../db/firestore';
@@ -152,7 +153,7 @@ export async function cogsInTransaction(db: Firestore, t: Transaction, input: Co
     entityType: 'inventory',
     entityId: String(itemId),
     details: {
-      description: `Recorded COGS for ${quantitySold} units of ${itemName} (${totalCogsCents} cents) on ${date}`,
+      description: `Recorded COGS for ${quantitySold} units of ${itemName} (${formatMoney(totalCogsCents, bookCurrency(input.wsData))}) on ${date}`,
       itemId,
       quantitySold,
       unitCostCents,

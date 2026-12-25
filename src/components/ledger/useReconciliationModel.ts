@@ -11,6 +11,7 @@ import { resolveAccountRole } from '../../lib/accountUtils';
 import { jaroWinklerSimilarity, findGlobalOptimalMatch } from '../../lib/algorithms';
 import { toast } from 'sonner';
 import { isPostable, lineAmount } from '../../lib/txFilters';
+import { waitsForBankLine } from '../../lib/bankAgreement';
 import { cashLegForBankLine, cashLegFromLegs, cashLegsOf, type CashLegs } from '../../lib/reconciliationSuggestions';
 
 import type { BankLineActionTarget } from './BankLineActionDialog';
@@ -27,7 +28,8 @@ export function useReconciliationModel() {
   const transactions = useLedgerStore(s => s.transactions);
   const bankLines = useLedgerStore(s => s.bankLines || []);
   const accounts = useLedgerStore(s => s.accounts);
-  useLedgerCollections('bankLines');
+  const agreements = useLedgerStore(s => s.reconciliations);
+  useLedgerCollections('bankLines', 'reconciliations');
   const txActions = useTransactionActions();
   const onMatch = txActions.handleReconcileMatch;
   const onIgnore = txActions.handleReconcileIgnore;
@@ -80,15 +82,16 @@ export function useReconciliationModel() {
 
   // Uncleared internal ledger transactions (excluding void and reconciled)
   const unclearedLedgerTransactions = useMemo(() => {
+    const waits = waitsForBankLine(safeBankLines, selectedAccountId === 'all' ? cashAccountIds : new Set([selectedAccountId]), agreements ?? []);
     return safeTransactions.filter(tx => {
-      if (!isPostable(tx) || tx.status === 'reconciled') return false;
+      if (!isPostable(tx) || !waits(tx)) return false;
       if (selectedAccountId !== 'all') {
         const touchesAccount = tx.lines?.some((l) => l.accountId === selectedAccountId);
         if (!touchesAccount) return false;
       }
       return true;
     });
-  }, [safeTransactions, selectedAccountId]);
+  }, [safeTransactions, safeBankLines, cashAccountIds, selectedAccountId, agreements]);
 
   // AI/Heuristic dynamic suggestion index maps.
   // #891 (A10-H1-01): a suggested pair is a *cash* movement. The candidate amount is the entry's own

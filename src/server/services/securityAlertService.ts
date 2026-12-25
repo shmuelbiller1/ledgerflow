@@ -64,6 +64,14 @@ export function alertApiKeyCreated(db: Firestore, input: { workspaceId: string; 
   });
 }
 
+export function alertConnectionKeyCreated(db: Firestore, input: { workspaceId: string; email?: string; keyName: string; until: string; now?: number }) {
+  return securityAlert(db, {
+    workspaceId: input.workspaceId, kind: 'security.api_key_created', now: input.now,
+    title: 'A new connection key was created',
+    message: `${who(input.email)} created the connection key "${input.keyName}", valid until ${input.until}. An outside app holding it can read what was ticked. An owner can revoke it in Settings, under Developer.`,
+  });
+}
+
 export function alertOwnerAdded(db: Firestore, input: { workspaceId: string; email?: string; targetUid: string; previousRole: string; now?: number }) {
   return securityAlert(db, {
     workspaceId: input.workspaceId, kind: 'security.owner_added', now: input.now,

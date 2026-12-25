@@ -208,7 +208,13 @@ describe('Saves of different companies side by side (PostgreSQL)', { skip: !url 
   test('a database role that may only read or add lines goes on beside the others', { timeout: 30_000 }, async () => {
     const role = `lf_adds_only_${randomUUID().slice(0, 8)}`;
     const client = await db.pool.connect();
+    // GRANT and DROP OWNED change the shared rows of the schema and table in the database catalogs.
+    // Another test group doing the same at the same moment can get "tuple concurrently updated" (XX000).
+    const aclLock = 'lf_saves_side_by_side_role_acl';
+    let locked = false;
     try {
+      await client.query('select pg_advisory_lock(hashtext($1))', [aclLock]);
+      locked = true;
       await client.query(`create role ${role}`);
       await client.query(`grant usage on schema public to ${role}`);
       for (const rights of ['select', 'insert']) {
@@ -222,11 +228,15 @@ describe('Saves of different companies side by side (PostgreSQL)', { skip: !url 
         await client.query('reset role');
       }
     } finally {
-      await client.query('rollback');
-      await client.query('reset role');
-      await client.query(`drop owned by ${role}`);
-      await client.query(`drop role ${role}`);
-      client.release();
+      try {
+        await client.query('rollback');
+        await client.query('reset role');
+        await client.query(`drop owned by ${role}`);
+        await client.query(`drop role ${role}`);
+      } finally {
+        if (locked) await client.query('select pg_advisory_unlock(hashtext($1))', [aclLock]).catch(() => {});
+        client.release();
+      }
     }
   });
 

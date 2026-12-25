@@ -146,6 +146,7 @@
   "invoiceModalOptionsAndFooter.milestoneProj": "Hito / Proy.",
   "invoiceModalOptionsAndFooter.monthly": "Mensual",
   "invoiceModalOptionsAndFooter.noBankAccountChart": "No hay cuenta bancaria en el cuadro",
+  "invoiceModalOptionsAndFooter.numberTaken": "Otra factura ya tiene este número.",
   "invoiceModalOptionsAndFooter.other": "Otro",
   "invoiceModalOptionsAndFooter.overdue": "Vencida",
   "invoiceModalOptionsAndFooter.paidAdvanceBookedCustomerDeposits": "Pagado por adelantado (contabilizado en Depósitos de clientes). El impuesto se calcula sobre el total completo; el depósito reduce el importe a pagar.",

@@ -11,6 +11,7 @@
  * command (`journal.batchupdate`) can run it with the runner's checks in front of it: a service may
  * not import from `routes/`, and a route-file transaction cannot be handed to another transaction.
  */
+import { formatMoney } from '../../lib/moneyFormat';
 import { inOneSaving, workspaceIn } from '../db/oneSaving';
 import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { FieldValue, isWorkspaceMemberData } from '../db/firestore';
@@ -246,7 +247,7 @@ export async function batchWrites(db: Firestore, actor: BatchActor, updates: rea
         // a foreign entry's stored total is in the books' currency, its lines are not: compare like with like
         const before = Math.abs(Math.round(Number(entryCurrencyTotal(entry as Transaction, home)) || 0));
         if (before && total !== before) {
-          throw Object.assign(new Error(`Entry ${id}: a batch may move amounts between accounts but not change the total (${before} → ${total} cents); edit the entry instead`), { status: 400 });
+          throw Object.assign(new Error(`Entry ${id}: a batch may move amounts between accounts but not change the total (${formatMoney(before, home)} → ${formatMoney(total, home)}); edit the entry instead`), { status: 400 });
         }
       }
       if (updateData.status && !BATCH_STATUSES.includes(String(updateData.status))) {

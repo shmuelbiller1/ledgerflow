@@ -25,6 +25,7 @@
  *   since. The generic edit, void, delete and reverse paths refuse both entries (revaluationEntryLock).
  * - Home currency only: the charge (a bill in another currency is refused) and the stock values are in it.
  */
+import { formatMoney } from '../../lib/moneyFormat';
 import { workspaceIn } from '../db/oneSaving';
 import crypto from 'crypto';
 import type { DocumentData, Firestore, Transaction as DbTransaction } from '../db/firestore';
@@ -428,7 +429,7 @@ export async function landInTransaction(db: Firestore, t: DbTransaction, input: 
   }
   await writeServerAuditLog({
     workspaceId, uid: user.uid, email: user.email, action: 'landed-cost', entityType: 'transaction', entityId: entryId,
-    details: { description: `Landed cost ${charge.cents} cents (${charge.label}) by ${input.basis} over ${lines.length} line(s)`, date, movedToOpenDay: Boolean(lock), lines: lines.map(l => ({ key: l.key, itemId: l.itemId, allocatedCents: l.allocatedCents, inventoryCents: l.inventoryCents, cogsCents: l.cogsCents, unitCostBeforeCents: l.unitCostBeforeCents, unitCostAfterCents: l.unitCostAfterCents })) },
+    details: { description: `Landed cost ${formatMoney(charge.cents, currency)} (${charge.label}) by ${input.basis} over ${lines.length} line(s)`, date, movedToOpenDay: Boolean(lock), lines: lines.map(l => ({ key: l.key, itemId: l.itemId, allocatedCents: l.allocatedCents, inventoryCents: l.inventoryCents, cogsCents: l.cogsCents, unitCostBeforeCents: l.unitCostBeforeCents, unitCostAfterCents: l.unitCostAfterCents })) },
   }, { db, tx: t });
   return { ...result, posted: true };
 }

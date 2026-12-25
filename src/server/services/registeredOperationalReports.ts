@@ -8,7 +8,7 @@ import { allocations } from '../../accounting';
 import { outstandingAsOfCents, overdueDaysOf } from '../../lib/aging';
 import { getDateInTimezoneISO } from '../../lib/calendarDate';
 import type { Bill, CreditNote, Customer, Invoice, Vendor, VendorCredit } from '../../types';
-import { loadAgingSettlements } from '../reports/agingSettlements';
+import { loadAgingSettlements, loadCreditOpenSettlements } from '../reports/agingSettlements';
 import { computeGeneralLedger } from '../reports/computeReports';
 import { documentVoidDates } from '../reports/documentVoidDates';
 import { BILL_IS_ISSUED, INVOICE_IS_ISSUED, toBaseCents } from '../reports/partyReports';
@@ -55,12 +55,12 @@ function buildAgingReportDefinition(side: 'ar' | 'ap') {
     titleEs: isAr ? registeredReportsRows['registeredOperationalReports.title'].es : registeredReportsRows['registeredOperationalReports.title2'].es,
     category: isAr ? 'receivables' : 'payables',
     description: isAr
-      ? 'Open customer invoice balances grouped into Current, 1–30, 31–60, 61–90, and 90+ days overdue.'
-      : 'Open vendor bill balances grouped into Current, 1–30, 31–60, 61–90, and 90+ days overdue.',
+      ? 'Open customer invoice balances grouped into Current, 1–30, 31–60, 61–90, and 90+ days overdue, less open credit notes shown on their own line.'
+      : 'Open vendor bill balances grouped into Current, 1–30, 31–60, 61–90, and 90+ days overdue, less open vendor credits shown on their own line.',
     paramsSchema: asOfParams,
     contract: {
       dates: 'as-of', basis: ['accrual'], currency: 'workspace-base', figures: 'documents', openingBalances: 'not-applicable', labels: false,
-      notes: 'Open documents as of the date, by days overdue. Label filters are refused here; the aging screens filter documents by label in the browser.',
+      notes: 'Open documents as of the date, by days overdue, less open credits as a negative line in Current, so the total agrees with the receivables (payables) control account. Label filters are refused here; the aging screens filter documents by label in the browser.',
     },
     columns: [
       reportCol('party', isAr ? registeredReportsRows['registeredOperationalReports.customer'].en : registeredReportsRows['registeredOperationalReports.vendor'].en, isAr ? registeredReportsRows['registeredOperationalReports.customer'].he : registeredReportsRows['registeredOperationalReports.vendor'].he, 'text', undefined, isAr ? registeredReportsRows['registeredOperationalReports.customer'].es : registeredReportsRows['registeredOperationalReports.vendor'].es),
@@ -75,12 +75,14 @@ function buildAgingReportDefinition(side: 'ar' | 'ap') {
     async compute(ctx, params) {
       const { workspaceId, baseCurrency, timezone } = ctx.scope;
       const asOfIso = params.asOfDate ?? getDateInTimezoneISO(new Date(), timezone);
-      const [docs, parties, settlements, voidDates] = await Promise.all([
+      const [docs, parties, settlements, voidDates, credits] = await Promise.all([
         loadWorkspaceCollection<Invoice | Bill>(ctx.db, isAr ? 'invoices' : 'bills', workspaceId),
         loadWorkspaceCollection<Customer | Vendor>(ctx.db, isAr ? 'customers' : 'vendors', workspaceId),
         loadAgingSettlements(ctx.db, workspaceId, docType, baseCurrency),
         documentVoidDates(ctx.db, workspaceId, docType),
+        loadWorkspaceCollection<CreditNote | VendorCredit>(ctx.db, isAr ? 'creditNotes' : 'vendorCredits', workspaceId),
       ]);
+      const creditEvents = await loadCreditOpenSettlements(ctx.db, workspaceId, isAr ? 'customer' : 'vendor', credits);
       const names = new Map(parties.map(p => [p.id, p.name || p.id]));
       const zero = () => ({ currentCents: 0, d1_30Cents: 0, d31_60Cents: 0, d61_90Cents: 0, d90PlusCents: 0, totalCents: 0 });
       const byParty = new Map<string, ReturnType<typeof zero> & { partyId: string; partyName: string }>();
@@ -110,18 +112,61 @@ function buildAgingReportDefinition(side: 'ar' | 'ap') {
         summary.totalCents += out;
       }
 
-      const rows: ReportRow[] = [...byParty.values()]
+      // SF-13: open credits (issued, not void or draft) not yet used or paid back by the cutoff; a credit
+      // has no due date, so it is shown as its own negative line in Current and the total agrees with A/R (A/P).
+      const ISSUED_CREDITS = new Set(['open', 'applied', 'partially_applied']);
+      let openCreditsCents = 0;
+      let openCreditsCount = 0;
+      for (const credit of credits) {
+        if (!ISSUED_CREDITS.has(String(credit.status || ''))) continue;
+        const issuedOn = effectiveDocDate(credit);
+        if (!issuedOn || issuedOn > asOfIso) continue;
+        const rec = credit as unknown as Record<string, unknown>;
+        const mine = creditEvents.refunds.filter(r => r.creditId === credit.id);
+        const undated = Math.max(0, (Number(rec.refundedCents) || 0) - mine.reduce((sum, r) => sum + r.cents, 0));
+        const issuedBase = toBaseCents(
+          (Number(rec.amountCents) || 0) - undated,
+          typeof rec.exchangeRate === 'number' ? rec.exchangeRate : undefined,
+          typeof rec.currency === 'string' ? rec.currency : undefined,
+          baseCurrency,
+        );
+        const usedAsOf = creditEvents.uses.filter(u => u.creditId === credit.id && u.date <= asOfIso).reduce((sum, u) => sum + u.baseSettledCents, 0);
+        const refundedAsOf = mine.filter(r => r.date <= asOfIso).reduce((sum, r) => sum + r.baseTakenCents, 0);
+        const open = issuedBase - usedAsOf - refundedAsOf;
+        if (open === 0) continue;
+        openCreditsCents += open;
+        openCreditsCount += 1;
+      }
+      if (openCreditsCents !== 0) {
+        summary.currentCents -= openCreditsCents;
+        summary.totalCents -= openCreditsCents;
+      }
+
+      const partyRows: ReportRow[] = [...byParty.values()]
         .sort((a, b) => b.totalCents - a.totalCents || a.partyName.localeCompare(b.partyName))
         .map(({ partyId, partyName, ...b }) => ({
           id: `party:${partyId}`,
           cells: { party: partyName, ...b },
           drilldown: { kind: 'party', targetId: partyId, endDate: asOfIso },
         }));
+      const rows: ReportRow[] = [...partyRows];
+      if (openCreditsCents !== 0) {
+        rows.push({
+          id: 'open-credits',
+          cells: {
+            party: isAr ? 'Less: open credit notes' : 'Less: open vendor credits',
+            ...zero(),
+            currentCents: -openCreditsCents,
+            totalCents: -openCreditsCents,
+          },
+          emphasis: 'subtotal',
+        });
+      }
 
       return {
         rows,
         totals: { party: 'Total', ...summary },
-        metadata: { asOfDate: asOfIso, partyCount: rows.length, ...summary },
+        metadata: { asOfDate: asOfIso, partyCount: partyRows.length, openCreditsCents, openCreditsCount, ...summary },
         scope: { period: { asOfDate: asOfIso, endDate: asOfIso } },
       };
     },

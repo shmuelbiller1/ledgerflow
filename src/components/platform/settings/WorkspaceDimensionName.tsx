@@ -15,7 +15,7 @@ import { useArea } from '../../../locales/useArea';
 const adapter: DimensionAxisAdapter = {
  session: inlineRecordAdapter.session,
  readWorkspace: async id => { const snapshot = await getDoc(doc(db, 'workspaces', id)); return snapshot.exists() ? { ...snapshot.data(), id: snapshot.id } : undefined; },
- updateWorkspace: async (id, dimensions) => { await saveWorkspaceAxes(id, dimensions); },
+ updateWorkspace: async (id, dimensions, opened) => { await saveWorkspaceAxes(id, dimensions, opened); },
 };
 function ScopedDimensionName({ axis, onSaved }: { axis: DimensionDefinition; onSaved: (value: string) => void }) {
  const t = useArea(settingsRulesWords);

@@ -1,4 +1,3 @@
-import { appHelpWords } from '../locales/areas/app-help';
 import { appShared } from '../locales/areas/app-shared';
 /**
  * The safe shared contract between the sandbox review service and the review screen.
@@ -402,7 +401,7 @@ function requireWholeCentRate<T extends { quantity?: unknown; rateCents?: unknow
   const rate = cents(item.rateCents);
   const amount = cents(item.amountCents);
   if (qty <= 0 || Math.round(qty * rate) !== amount) {
-    throw new Error(appHelpWords.t('sandboxReviewContract.itemAmountCannotBeSplit'));
+    throw new Error(appShared.t('sandboxReviewContract.itemAmountCannotBeSplit'));
   }
   return item;
 }
@@ -434,11 +433,11 @@ export function withInvoiceFields(input: unknown, fields: Partial<InvoiceProposa
     next.amountCents = fields.amountCents;
     if (fields.amountCents !== cents(invoice.amountCents)) {
       if (rawItems.length > 0 && fields.items === undefined) {
-        throw new Error(appHelpWords.t('sandboxReviewContract.invoiceHasLineItemsChange'));
+        throw new Error(appShared.t('sandboxReviewContract.invoiceHasLineItemsChange'));
       }
       const lineAmountsChanged = fields.items !== undefined && rawItems.some((row, index) => cents(row.amountCents) !== fields.items![index]?.amountCents);
       if (items.length > 1 && !lineAmountsChanged) {
-        throw new Error(appHelpWords.t('sandboxReviewContract.invoiceHasLineItemsChange'));
+        throw new Error(appShared.t('sandboxReviewContract.invoiceHasLineItemsChange'));
       }
       if (items.length === 1 && !lineAmountsChanged) {
         items = [requireWholeCentRate(withInvoiceItemAmount(items[0]!, fields.amountCents))];
