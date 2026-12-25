@@ -9,7 +9,7 @@
   "registry.register.label": "Account Register",
   "registry.ledger.label": "Ledger & Journal",
   "registry.intercompany.label": "Intercompany",
-  "registry.recurring.label": "Recurring Items",
+  "registry.recurring.label": "Recurring Transactions",
   "registry.query-builder.label": "Advanced search",
   "registry.banking.label": "Bank Connections",
   "registry.audit-trail.label": "Who did what (audit trail)",

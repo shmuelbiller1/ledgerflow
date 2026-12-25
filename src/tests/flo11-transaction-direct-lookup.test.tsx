@@ -35,13 +35,13 @@ test('a capped entry opens in the existing read-only transaction dialog, and can
   render(<TransactionGrid />);
   act(() => useUIStore.getState().openRecord({ type: 'transaction', id: 'entry' }));
   assert.ok(screen.getByRole('dialog', { name: 'Loading transaction' }));
-  let dialog = await screen.findByRole('dialog', { name: 'Edit Ledger Entry details' });
+  let dialog = await screen.findByRole('dialog', { name: 'Edit Transaction Details' });
   assert.equal((within(dialog).getByLabelText(/description/i) as HTMLInputElement).value, 'Capped entry');
   assert.equal((within(dialog).getByRole('button', { name: 'Save changes' }) as HTMLButtonElement).disabled, true, 'nothing can be saved from here');
   fireEvent.keyDown(dialog, { key: 'Escape' });
   assert.equal(useUIStore.getState().focusRecord, null);
   act(() => useUIStore.getState().openRecord({ type: 'transaction', id: 'entry' }));
-  dialog = await screen.findByRole('dialog', { name: 'Edit Ledger Entry details' });
+  dialog = await screen.findByRole('dialog', { name: 'Edit Transaction Details' });
   assert.ok(dialog);
 });
 
@@ -51,7 +51,7 @@ test('foreign entries are refused, including stale rows still in the old list', 
   render(<TransactionGrid />);
   act(() => useUIStore.getState().openRecord({ type: 'transaction', id: 'entry' }));
   assert.ok(await screen.findByRole('dialog', { name: 'Transaction not found' }));
-  assert.equal(screen.queryByRole('dialog', { name: 'Edit Ledger Entry details' }), null);
+  assert.equal(screen.queryByRole('dialog', { name: 'Edit Transaction Details' }), null);
   assert.equal(screen.queryByText('Capped entry'), null, 'a stale row is not visible behind the dialog');
 });
 
@@ -62,9 +62,9 @@ test('a failed lookup can retry, and switching books immediately hides the opene
   const dialog = await screen.findByRole('dialog', { name: 'Transaction unavailable' });
   failure = false; record = entry();
   fireEvent.click(within(dialog).getByRole('button', { name: 'Try again' }));
-  assert.ok(await screen.findByRole('dialog', { name: 'Edit Ledger Entry details' }));
+  assert.ok(await screen.findByRole('dialog', { name: 'Edit Transaction Details' }));
   act(() => useAuthStore.setState({ currentWorkspaceId: 'other-workspace' }));
-  assert.equal(screen.queryByRole('dialog', { name: 'Edit Ledger Entry details' }), null);
+  assert.equal(screen.queryByRole('dialog', { name: 'Edit Transaction Details' }), null);
   assert.ok(screen.getByRole('dialog', { name: 'Loading transaction' }));
   act(() => useDataNeedsStore.setState({ loadedWorkspaceId: 'other-workspace' }));
   assert.ok(await screen.findByRole('dialog', { name: 'Transaction not found' }));
@@ -75,16 +75,16 @@ test('a failed background refresh and retry retain the editor draft, but a works
   record = entry();
   render(<TransactionGrid />);
   act(() => useUIStore.getState().openRecord({ type: 'transaction', id: 'entry' }));
-  const dialog = await screen.findByRole('dialog', { name: 'Edit Ledger Entry details' });
+  const dialog = await screen.findByRole('dialog', { name: 'Edit Transaction Details' });
   const description = within(dialog).getByLabelText(/description/i) as HTMLInputElement;
   fireEvent.change(description, { target: { value: 'Unsaved edit' } });
   failure = true;
   act(() => window.dispatchEvent(new window.Event('online')));
   assert.ok(await screen.findByText(/Could not refresh this entry/));
-  assert.equal((within(screen.getByRole('dialog', { name: 'Edit Ledger Entry details' })).getByLabelText(/description/i) as HTMLInputElement).value, 'Unsaved edit');
+  assert.equal((within(screen.getByRole('dialog', { name: 'Edit Transaction Details' })).getByLabelText(/description/i) as HTMLInputElement).value, 'Unsaved edit');
   failure = false;
-  fireEvent.click(within(screen.getByRole('dialog', { name: 'Edit Ledger Entry details' })).getByRole('button', { name: 'Retry entry refresh' }));
-  assert.equal((within(screen.getByRole('dialog', { name: 'Edit Ledger Entry details' })).getByLabelText(/description/i) as HTMLInputElement).value, 'Unsaved edit');
+  fireEvent.click(within(screen.getByRole('dialog', { name: 'Edit Transaction Details' })).getByRole('button', { name: 'Retry entry refresh' }));
+  assert.equal((within(screen.getByRole('dialog', { name: 'Edit Transaction Details' })).getByLabelText(/description/i) as HTMLInputElement).value, 'Unsaved edit');
   act(() => useAuthStore.setState({ currentWorkspaceId: 'other-workspace' }));
-  assert.equal(screen.queryByRole('dialog', { name: 'Edit Ledger Entry details' }), null);
+  assert.equal(screen.queryByRole('dialog', { name: 'Edit Transaction Details' }), null);
 });
