@@ -34,6 +34,7 @@ import {
 } from '../periods';
 import {
   bankLinePayCommand,
+  bankLineDepositCommand,
   bankLineSplitCommand,
   bankRulesRerunCommand,
   clearEntriesCommand,
@@ -86,6 +87,7 @@ export const ACCOUNTING_DOMAIN_COMMANDS: readonly AnyCommandDefinition[] = [
   updateBankLineCommand,
   completeReconciliationCommand,
   bankLinePayCommand,
+  bankLineDepositCommand,
   bankLineSplitCommand,
   bankRulesRerunCommand,
   ...PAYROLL_COMMANDS,

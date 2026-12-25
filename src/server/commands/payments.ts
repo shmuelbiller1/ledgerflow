@@ -9,7 +9,7 @@ import { formatMoney } from '../../lib/moneyFormat';
 import { isIsoDate } from '../../lib/warehouseRecordUtils';
 import { findPaymentType } from '../../lib/paymentTypes';
 import {
-  applyUnappliedPayment, createPaymentInTransaction, paymentRequestHash, type CreatePaymentPayload,
+  applyUnappliedPayment, createPaymentInTransaction, paymentRefusalStatus, paymentRequestHash, type CreatePaymentPayload,
 } from '../services/paymentService';
 import { voidPayment } from '../services/paymentVoidService';
 import { applyCredit, autoApplyCredits, refundCredit } from '../services/creditService';
@@ -167,9 +167,7 @@ export const paymentReceiveCommand: CommandDefinition<typeof paymentReceiveInput
     } catch (error) {
       if ((error as { status?: number }).status) throw error;
       const message = error instanceof Error ? error.message : String(error);
-      const status = /FORBIDDEN|Forbidden|Unauthorized|Security Violation/i.test(message) ? 403
-        : /NOT_FOUND|not found/i.test(message) ? 404 : 400;
-      throw Object.assign(new Error(message), { status });
+      throw Object.assign(new Error(message), { status: paymentRefusalStatus(message) });
     }
     return result;
   },

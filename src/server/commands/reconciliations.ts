@@ -38,6 +38,8 @@ import {
   type UpdateBankLinePrepared,
 } from '../services/reconciliationWriteService';
 import {
+  depositFromBankLineInTransaction,
+  type DepositFromBankLineResult,
   payFromBankLineInTransaction,
   preparePayFromBankLine,
   preparePayFromBankLineRate,
@@ -395,6 +397,75 @@ export const bankLinePayCommand: CommandDefinition<typeof bankLinePayInput, { pa
       bankLineMissing,
       lineNotMatchable,
       { code: 'INVALID_INPUT', when: 'The documents are not all for the same customer or vendor, or they add up to more than the line.', next: 'Allocate at most the line\'s amount to one party.' },
+    ],
+  },
+};
+
+// --------------------------------------------------------------------------- one deposit of many customers
+
+export const bankLineDepositInput = z.object({
+  workspaceId: optionalId200,
+  id: id200,
+  bankAccountId: optionalNonempty,
+  /** invoices this deposit pays, of one customer or many */
+  allocations: z.array(z.object({ documentId: nonempty, amountCents: positiveInt }).strict()).max(100).optional(),
+  /** payments already recorded that wait in Undeposited Funds */
+  paymentIds: z.array(nonempty).max(200).optional(),
+  /** what is not a payment: below zero is taken off (a fee, a refund), above zero is added (a sale without an invoice) */
+  otherLines: z.array(z.object({
+    accountId: nonempty,
+    amountCents: integer.refine(cents => cents !== 0, 'Enter an amount'),
+    description: optionalText500,
+    /** labels for this line, by label type: the value's own id, such as a branch */
+    dimensions: z.record(nonempty.max(120), nonempty.max(200)).optional(),
+  }).strict()).max(50).optional(),
+}).strict();
+
+export const bankLineDepositCommand: CommandDefinition<typeof bankLineDepositInput, DepositFromBankLineResult> = {
+  name: 'reconciliations.banklinedeposit', apiKeyScope: 'write:transactions',
+  input: bankLineDepositInput,
+  roles: [...LEDGER_WRITERS],
+  async handler(ctx, tx, input) {
+    const { workspaceId: _bodyWorkspaceId, id, ...rest } = input;
+    return depositFromBankLineInTransaction(ctx.db, tx, { ...rest, workspaceId: ctx.workspaceId, uid: ctx.actor, bankLineId: id });
+  },
+  async preview(ctx, input) {
+    const currency = booksCurrency(ctx.workspace);
+    const paid = (input.allocations ?? []).reduce((sum, a) => sum + a.amountCents, 0);
+    return {
+      title: `Book bank line ${input.id} as a deposit of several payments`,
+      lines: [
+        ...(input.allocations?.length ? [`Pays ${input.allocations.length} invoice(s), ${formatMoney(paid, currency)}`] : []),
+        ...(input.paymentIds?.length ? [`Takes ${input.paymentIds.length} waiting payment(s) to the bank`] : []),
+        ...(input.otherLines ?? []).map(l => `${l.description || l.accountId}: ${formatMoney(l.amountCents, currency)}`),
+        'A payment is recorded for each customer, one entry takes them to the bank, and the bank line is marked matched',
+      ],
+    };
+  },
+  emits(_input, result) {
+    return [
+      ...result.payments.map(p => ({ type: 'payment.received' as const, entityType: 'payment', entityId: p.paymentId, payload: { paymentId: p.paymentId } })),
+      { type: 'payment.deposited' as const, entityType: 'deposit', entityId: result.transactionId, payload: { paymentCount: result.depositedPayments, totalCents: result.totalCents, currency: result.currency, bankAccountId: result.bankAccountId } },
+    ];
+  },
+  audit(input, result) {
+    return {
+      action: 'BANK_LINE_DEPOSITED',
+      entityType: 'bank_line',
+      entityId: input.id,
+      description: `Booked bank line ${input.id} as a deposit of ${result.depositedPayments} payment(s)`,
+      details: { transactionId: result.transactionId, paymentIds: result.payments.map(p => p.paymentId), totalCents: result.totalCents },
+    };
+  },
+  inverse() { return null; },
+  risk: 'normal',
+  describe: {
+    sentence: 'Book one bank deposit that holds the money of several customers, less a fee or refunds, such as a Stripe, Shopify or card company payout; do not use it for one customer\'s plain payment — that is reconciliations.banklinepay.',
+    example: { id: 'bankline_123', allocations: [{ documentId: 'invoice_123', amountCents: 5000 }, { documentId: 'invoice_456', amountCents: 3000 }], otherLines: [{ accountId: 'acc_fees', amountCents: -250, description: 'Card fee' }] },
+    refusals: [
+      bankLineMissing,
+      lineNotMatchable,
+      { code: 'INVALID_INPUT', when: 'The payments and the other lines do not add up to the bank line, or an invoice has less left to pay.', next: 'Give each invoice its full payment and the fee as an amount below zero, so together they are the bank line.' },
     ],
   },
 };

@@ -53,7 +53,6 @@
   "bankLineActionDialog.chooseBankAccount": "Elige la cuenta bancaria",
   "bankLineActionDialog.chooseBillsOneVendor": "Elige facturas de proveedor de un mismo proveedor",
   "bankLineActionDialog.chooseBillsPays": "Elige las facturas de proveedor que paga",
-  "bankLineActionDialog.chooseInvoicesOneCustomer": "Elige facturas de un mismo cliente",
   "bankLineActionDialog.chooseInvoicesPays": "Elige las facturas que paga",
   "bankLineActionDialog.due": "{number} · {partyName} · {amount} pendiente",
   "bankLineActionDialog.lines": "Líneas",
@@ -251,5 +250,13 @@
   "bankFeedImport.source.labeled": "Excel/CSV etiquetado",
   "bankFeedImport.source.rule": "Regla: {rule}",
   "bankFeedImport.source.model": "Alternativa al modelo de cálculo rápido",
-  "bankFeedImport.source.manual": "Clasificación insuficiente: revisión manual"
+  "bankFeedImport.source.manual": "Clasificación insuficiente: revisión manual",
+  "bankLineActionDialog.addFeeOrOther": "Añadir una comisión, un reembolso u otro dinero",
+  "bankLineActionDialog.depositMustAddUp": "La línea del banco es de {amount}; las facturas y las demás líneas suman {amount2}",
+  "bankLineActionDialog.kindLine": "Tipo, línea {i}",
+  "bankLineActionDialog.otherLineNeedsAccountAmount": "Elige una cuenta y un importe para cada línea adicional",
+  "bankLineActionDialog.otherMoneyIn": "Otro dinero de este depósito",
+  "bankLineActionDialog.removeLine": "Quitar esta línea",
+  "bankLineActionDialog.severalPaymentsNote": "Cada cliente recibe un pago y un solo asiento los lleva todos al banco.",
+  "bankLineActionDialog.takenOff": "Descontado (comisión o reembolso)"
 }

@@ -9534,6 +9534,104 @@
       }
     },
     {
+      "name": "propose_reconciliations_banklinedeposit",
+      "description": "Propose reconciliations.banklinedeposit for review; never apply it to the live books. Book one bank deposit that holds the money of several customers, less a fee or refunds, such as a Stripe, Shopify or card company payout; do not use it for one customer's plain payment — that is reconciliations.banklinepay.\nExample input: {\"id\":\"bankline_123\",\"allocations\":[{\"documentId\":\"invoice_123\",\"amountCents\":5000},{\"documentId\":\"invoice_456\",\"amountCents\":3000}],\"otherLines\":[{\"accountId\":\"acc_fees\",\"amountCents\":-250,\"description\":\"Card fee\"}]}\nNOT_FOUND: The bank line is not in this workspace. Sync the feed again or check the line id.\nCONFLICT: The line is already matched, or it is in another currency. Pick a pending line in the books' currency.\nINVALID_INPUT: The payments and the other lines do not add up to the bank line, or an invoice has less left to pay. Give each invoice its full payment and the fee as an amount below zero, so together they are the bank line.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "workspaceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "bankAccountId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "allocations": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "documentId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "amountCents": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "documentId",
+                "amountCents"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "paymentIds": {
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "otherLines": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "accountId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "amountCents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "description": {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                "dimensions": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "additionalProperties": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                }
+              },
+              "required": [
+                "accountId",
+                "amountCents"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "propose_reconciliations_banklinepay",
       "description": "Propose reconciliations.banklinepay for review; never apply it to the live books. Pay one or more invoices or bills with a deposit a bank line brought in; do not use it to spread a line over accounts — that is reconciliations.banklinesplit.\nExample input: {\"id\":\"bankline_123\",\"allocations\":[{\"documentId\":\"invoice_123\",\"amountCents\":5000}]}\nNOT_FOUND: The bank line is not in this workspace. Sync the feed again or check the line id.\nCONFLICT: The line is already matched, or it is in another currency. Pick a pending line in the books' currency.\nINVALID_INPUT: The documents are not all for the same customer or vendor, or they add up to more than the line. Allocate at most the line's amount to one party.",
       "parametersJsonSchema": {

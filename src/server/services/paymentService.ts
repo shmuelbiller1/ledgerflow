@@ -79,6 +79,24 @@ interface PaymentAuthorization {
   payoutTransferMetadataVersion?: 1;
   /** Where the bank transfer of a vendor payout stands, saved with the payment (`payoutTransferService.ts`). */
   payoutTransfer?: PayoutTransfer;
+  /** The account the money goes to, when the same transaction opens it: it cannot be read yet. */
+  newCashAccount?: { id: string; workspaceId: string };
+}
+
+/** The answer a refused payment gets: the sentences of this file are plain errors, for the person who pays to read. */
+export const paymentRefusalStatus = (message: string): number => (/FORBIDDEN|Forbidden|Unauthorized|Security Violation/i.test(message) ? 403
+  : /NOT_FOUND|not found/i.test(message) ? 404 : 400);
+
+/** Runs a payment for a caller that only passes on errors with a status. A fault of the program or the database stays one. */
+export async function withPaymentRefusals<R>(work: () => Promise<R>): Promise<R> {
+  try {
+    return await work();
+  } catch (error) {
+    const said = error as Error & { status?: number; code?: unknown };
+    // a closed period has an answer of its own (commandExecutor)
+    if (said?.constructor !== Error || said.status || said.code || /^Period Locked\b/i.test(said.message)) throw error;
+    throw Object.assign(new Error(said.message), { status: paymentRefusalStatus(said.message) });
+  }
 }
 
 export async function createPaymentAtomic(rawDb: unknown, payload: CreatePaymentPayload, authorization?: PaymentAuthorization) {
@@ -144,6 +162,16 @@ export async function createPaymentIdempotent(db: Firestore, payload: CreatePaym
  * caller can add its own writes, e.g. marking the bank line it came from as matched.
  */
 export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown, payload: CreatePaymentPayload, authorization?: PaymentAuthorization) {
+  const planned = await planPaymentInTransaction(rawDb, rawTx, payload, authorization);
+  // the number is taken last, just before the writes (taking it writes the series, and every read must come first)
+  return planned.save(await allocateInTransaction(rawDb as Firestore, rawTx as Transaction, payload.workspaceId, 'payment'));
+}
+
+/**
+ * A payment checked and worked out, with nothing written yet, so several payments can be saved in one transaction:
+ * plan each one, take their numbers together (`allocateSeveralInTransaction`), then `save` each with its number.
+ */
+export async function planPaymentInTransaction(rawDb: unknown, rawTx: unknown, payload: CreatePaymentPayload, authorization?: PaymentAuthorization) {
   const db = rawDb as Firestore;
   const tx = rawTx as Transaction;
   const {
@@ -191,13 +219,9 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
     }
 
     // 2. Validate cash account exists and belongs to workspace
-    const cashAccRef = db.collection('chartAccounts').doc(cashAccountId);
-    const cashAccSnap = await tx.get(cashAccRef);
-    if (!cashAccSnap.exists) {
-      throw new Error(`Invalid cash account ID: ${cashAccountId}`);
-    }
-    const cashAccData = cashAccSnap.data() || {};
-    if (cashAccData.workspaceId !== workspaceId) {
+    const opened = authorization?.newCashAccount?.id === cashAccountId ? authorization.newCashAccount : undefined;
+    const cashAccData = opened ?? (await tx.get(db.collection('chartAccounts').doc(cashAccountId))).data();
+    if (cashAccData?.workspaceId !== workspaceId) {
       throw new Error(`Invalid cash account ID: ${cashAccountId}`);
     }
 
@@ -360,14 +384,12 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
     const paymentRef = db.collection('payments').doc();
     const paymentId = paymentRef.id;
     // the next number of the payment series (Settings → Document numbering); it was PMT-<random 4 digits>, which repeated (L-189)
-    // the number is taken last, just before the writes (taking it writes the series, and every read must come first)
-    let paymentNumber = '';
     const isReceiptPayment = allocations.some(a => a.documentType === 'invoice') || Boolean(customerId);
     const paymentData = {
       id: paymentId,
       workspaceId,
       uid,
-      number: paymentNumber,
+      number: '',
       // The fields screens and reports read (types.ts Payment)
       direction: isReceiptPayment ? 'received' : 'made',
       contactId: customerId || vendorId || null,
@@ -512,47 +534,49 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       ...(payload.withholdingRatePercent !== undefined ? { withholdingRatePercent: payload.withholdingRatePercent } : {}),
       ...(payload.withholdingCertificate ? { withholdingCertificate: payload.withholdingCertificate } : {}),
     });
-    paymentNumber = await allocateInTransaction(db, tx, workspaceId, 'payment');
-    paymentData.number = paymentNumber;
+    const save = async (paymentNumber: string) => {
+      paymentData.number = paymentNumber;
 
-    // 6. Stage writes
-    for (const update of docUpdates) {
-      tx.update(update.ref as Parameters<Transaction['update']>[0], update.updates);
-    }
-    tx.set(paymentRef, paymentData);
-    await ledgerWrite(tx, ledgerTxRef, ledgerTxData);
-    if (ledgerReady) {
-      // EG-2: one payment-ledger row per allocation; the settled base is the applied part of the gross
-      // (cash + withholding) less the unapplied part at the settlement rate, split by largest remainder
-      const currency = paymentCurrency || baseCurrency;
-      const side: AllocationSide = isReceipt ? 'receivable' : 'payable';
-      const settledBaseCents = cashBaseCents - unmatchedBaseCents;
-      const split = splitAllocations({ allocations, side, currency, baseCurrency, documentRate: paymentRate, settlementRate, settledBaseCents, clearedBaseCents: cleared.map(c => baseOf(c.parts)) });
-      const fxLineIndex = fxAccount ? ledgerTxData.lines.findIndex((l: { accountId: string }) => l.accountId === fxAccount!.id) : -1;
-      allocations.forEach((alloc, i) => recordAllocation(db, tx, {
-        workspaceId, side, partyId: customerId || vendorId || allocDocs[i].partyId, documentType: alloc.documentType, documentId: alloc.documentId,
-        kind: 'payment', sourceType: 'payment', sourceId: paymentId, operationId: paymentId, date: paymentDate,
-        amountCents: alloc.amountCents, currency, documentRate: paymentRate, settlementRate, ...split[i],
-        transactionId: ledgerTxRef.id, fxLineIndex: fxLineIndex >= 0 ? fxLineIndex : null, createdBy: uid, clearedLabels: partsToKeep(cleared[i].parts),
-      }, { dueCents: allocDocs[i].dueCents }));
-    }
+      // 6. Stage writes
+      for (const update of docUpdates) {
+        tx.update(update.ref as Parameters<Transaction['update']>[0], update.updates);
+      }
+      tx.set(paymentRef, paymentData);
+      await ledgerWrite(tx, ledgerTxRef, ledgerTxData);
+      if (ledgerReady) {
+        // EG-2: one payment-ledger row per allocation; the settled base is the applied part of the gross
+        // (cash + withholding) less the unapplied part at the settlement rate, split by largest remainder
+        const currency = paymentCurrency || baseCurrency;
+        const side: AllocationSide = isReceipt ? 'receivable' : 'payable';
+        const settledBaseCents = cashBaseCents - unmatchedBaseCents;
+        const split = splitAllocations({ allocations, side, currency, baseCurrency, documentRate: paymentRate, settlementRate, settledBaseCents, clearedBaseCents: cleared.map(c => baseOf(c.parts)) });
+        const fxLineIndex = fxAccount ? ledgerTxData.lines.findIndex((l: { accountId: string }) => l.accountId === fxAccount!.id) : -1;
+        allocations.forEach((alloc, i) => recordAllocation(db, tx, {
+          workspaceId, side, partyId: customerId || vendorId || allocDocs[i].partyId, documentType: alloc.documentType, documentId: alloc.documentId,
+          kind: 'payment', sourceType: 'payment', sourceId: paymentId, operationId: paymentId, date: paymentDate,
+          amountCents: alloc.amountCents, currency, documentRate: paymentRate, settlementRate, ...split[i],
+          transactionId: ledgerTxRef.id, fxLineIndex: fxLineIndex >= 0 ? fxLineIndex : null, createdBy: uid, clearedLabels: partsToKeep(cleared[i].parts),
+        }, { dueCents: allocDocs[i].dueCents }));
+      }
 
-    if (authorization?.writeAudit !== false) {
-      await writeServerAuditLog({
-        workspaceId,
-        uid,
-        action: 'PAYMENT_RECORDED',
-        entityType: 'payment',
-        entityId: paymentId,
-        details: {
-          description: `Payment ${paymentNumber} of ${formatCurrency(amountCents, paymentCurrency || baseCurrency)} recorded for ${entityName || 'contact'}.`,
-          paymentNumber,
-          amountCents,
-          paymentMethod
-        }
-      }, { db, tx });
-    }
+      if (authorization?.writeAudit !== false) {
+        await writeServerAuditLog({
+          workspaceId,
+          uid,
+          action: 'PAYMENT_RECORDED',
+          entityType: 'payment',
+          entityId: paymentId,
+          details: {
+            description: `Payment ${paymentNumber} of ${formatCurrency(amountCents, paymentCurrency || baseCurrency)} recorded for ${entityName || 'contact'}.`,
+            paymentNumber,
+            amountCents,
+            paymentMethod
+          }
+        }, { db, tx });
+      }
 
-    return { paymentId, transactionId: ledgerTxRef.id, payment: paymentData as DocumentData, ledgerTransaction: ledgerTxData as DocumentData };
+      return { paymentId, transactionId: ledgerTxRef.id, payment: paymentData as DocumentData, ledgerTransaction: ledgerTxData as DocumentData };
+    };
+    return { paymentId, ledgerTransaction: ledgerTxData as DocumentData, save };
   }
 }
