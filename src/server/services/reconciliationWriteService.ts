@@ -2,6 +2,7 @@ import type { DocumentData, Firestore } from '../db/firestore';
 import { withPersonOrigin } from '../utils/entryOriginContext';
 import { FieldValue, isWorkspaceMemberData } from '../db/firestore';
 import { ledgerCreate, ledgerRewrite } from './ledgerDoor';
+import { currencyRefusal, onAnyStatement, readMovementOwners, takeMovement, takenMovementRefusal, type MovementOwners } from './bankLineOwners';
 import { readReplacedSuggestion, replacedSuggestionId, retireReplacedSuggestion, type ReplacedSuggestion } from './bankLineSuggestion';
 import { revaluationEntryLock } from './stockRevaluationService';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
@@ -228,24 +229,21 @@ export async function reconcileInTransaction(
     const id = 'matchedTransactionId' in (op.data || {}) ? op.data?.matchedTransactionId : storedLine.matchedTransactionId;
     if (typeof id === 'string' && id) candidateEntryIds.add(id);
   }
-  const persistedMovementOwners = new Map<string, Set<string>>();
-  for (const entryId of candidateEntryIds) {
-    const lines = await t.get(db.collection('bankLines')
-      .where('workspaceId', '==', workspaceId)
-      .where('matchedTransactionId', '==', entryId));
-    for (const snap of lines.docs) {
-      const line = snap.data() || {};
-      if (line.status !== 'matched') continue;
-      const accountId = typeof line.accountId === 'string' && line.accountId ? line.accountId : '*';
-      const key = `${entryId}|${accountId}`;
-      const owners = persistedMovementOwners.get(key) || new Set<string>();
-      owners.add(snap.id);
-      persistedMovementOwners.set(key, owners);
-    }
-  }
+  const persistedMovementOwners = await readMovementOwners(db, t, workspaceId, candidateEntryIds);
   const releasingBankLineIds = new Set(operations
     .filter(op => op.type === 'updateBankLine' && op.data?.status === 'pending')
     .map(op => op.id));
+
+  // An entry whose match is taken back stays reconciled while another line (the other account of a transfer) or a
+  // finished statement still has it.
+  const released = operations.flatMap(op => {
+    const line = releasingBankLineIds.has(op.id) && op.data?.matchedTransactionId === null ? bankLineSnaps.get(op.id)?.data?.() : undefined;
+    return line?.workspaceId === workspaceId && line.status === 'matched' && typeof line.matchedTransactionId === 'string' ? [line.matchedTransactionId] : [];
+  });
+  const stillHeld = await onAnyStatement(db, t, workspaceId, released);
+  for (const [entryId, owners] of await readMovementOwners(db, t, workspaceId, released)) {
+    if (owners.some(o => !releasingBankLineIds.has(o.lineId))) stillHeld.add(entryId);
+  }
 
   // Closed periods (src/lib/periodLock.ts): nothing dated in them is changed or created.
   for (const snap of [...bankLineSnaps.values(), ...txSnaps.values()]) {
@@ -289,7 +287,7 @@ export async function reconcileInTransaction(
   const writes: Array<() => void> = [];
   // BR-05: one entry clears one bank line. A second line matched to the same entry in this batch (or
   // one already matched to it) would clear twice the bank activity against one movement, so it is refused.
-  const matchedEntryOwners = new Map<string, string>();
+  const matchedEntryOwners: MovementOwners = new Map();
 
   for (const op of operations) {
     if (op.type === 'updateBankLine') {
@@ -301,11 +299,9 @@ export async function reconcileInTransaction(
       const validatedData = BankLineUpdateSchema.parse(op.data);
       // a bank line in another currency is not matched as home-currency money: its amount needs a
       // conversion first (AF-001 follow-up, CodeRabbit on #439)
-      const lineCurrency = String(lineSnap.data()?.currency || '').toUpperCase();
       const homeCurrency = home.toUpperCase();
-      if (validatedData.status === 'matched' && lineCurrency && lineCurrency !== homeCurrency) {
-        throw new ReconcileError(400, `Bank line ${op.id} is in ${lineCurrency}, not ${homeCurrency}; it can't be matched until it is converted`);
-      }
+      const otherCurrency = validatedData.status === 'matched' ? currencyRefusal(op.id, lineSnap.data() || {}, homeCurrency) : null;
+      if (otherCurrency) throw new ReconcileError(400, otherCurrency);
       // #891: the entry must be a cash movement in this line's account and direction. Its lines are the
       // last ones this batch sends for it, or else the stored ones.
       // Gitar on #972: the line's resulting state decides, so the id and the status sent in separate
@@ -345,20 +341,13 @@ export async function reconcileInTransaction(
         // the ownership is per cash movement — the entry's leg in this line's account — so the two
         // sides of a transfer between two bank accounts each clear their own line, while a second line
         // in the same account against the same entry is still refused
-        const lineAccount = typeof storedLine.accountId === 'string' && storedLine.accountId ? storedLine.accountId : '*';
-        const movementKey = `${matchedId}|${lineAccount}`;
-        const previousOwner = matchedEntryOwners.get(movementKey);
-        if (previousOwner && previousOwner !== op.id) {
-          throw new ReconcileError(400, `Entry ${matchedId} is already matched to bank line ${previousOwner}; one entry clears one bank line`);
-        }
+        const takenHere = takenMovementRefusal(matchedEntryOwners, matchedId, storedLine, op.id);
+        if (takenHere) throw new ReconcileError(400, takenHere);
         // Cross-request BR-05: refuse a second bank line for this same cash account, but permit the
         // other cash leg of a transfer even when the transaction carries a reconciled marker.
-        for (const ownerId of persistedMovementOwners.get(movementKey) || []) {
-          if (ownerId !== op.id && !releasingBankLineIds.has(ownerId)) {
-            throw new ReconcileError(400, `Entry ${matchedId} is already matched to bank line ${ownerId}; one entry clears one bank line per cash account`);
-          }
-        }
-        matchedEntryOwners.set(movementKey, op.id);
+        const taken = takenMovementRefusal(persistedMovementOwners, matchedId, storedLine, op.id, releasingBankLineIds);
+        if (taken) throw new ReconcileError(400, taken);
+        takeMovement(matchedEntryOwners, matchedId, storedLine, op.id);
       }
       // undoing a match on a line the bank later changed or withdrew: the bank's version is what goes
       // back to To review, since the next sync will not send that change again (CodeRabbit on #439)
@@ -433,6 +422,8 @@ export async function reconcileInTransaction(
       }
       delete safeData.workspaceId;
       delete safeData.uid;
+
+      if (stillHeld.has(op.id) && existingTxData.status === 'reconciled' && safeData.status === 'completed') safeData.status = 'reconciled';
 
       // Transition guard: only allow specific status changes during reconciliation.
       // Legitimate transitions: pending -> completed (match), completed -> reconciled (finalize).

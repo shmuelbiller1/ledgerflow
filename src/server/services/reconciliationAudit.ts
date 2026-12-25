@@ -171,9 +171,6 @@ export interface CompleteReconciliationPrepared {
   reconciliationId: string;
   uniqueTxIds: string[];
   completedAt: string;
-  /** BR-02: the balance this statement starts from — the last statement's ending balance, or the
-   * account's recorded opening balance when this is the first reconciliation (a recorded zero counts) */
-  beginningBalanceCents: number;
 }
 
 export function completeReconciliationAudit(input: CompleteReconciliationInput, result: { reconciliationId: string; reconciledCount: number }) {
