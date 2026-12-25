@@ -2141,6 +2141,7 @@
   "sandboxTools.pageNonScalarField": "אי אפשר לדפדף לפי שדה מורכב",
   "sandboxTools.suchRecordTheseBooks": "אין רשומה כזו בספרים האלה",
   "sandboxTools.expressionCouldCalculated": "לא ניתן היה לחשב את הביטוי הזה",
+  "sandboxTools.balanceDueNotFiltered": "balanceDueCents מחושב לכל רשומה, ולכן אי אפשר לסנן או למיין לפיו. סננו לפי status, או קראו את ar-aging-summary או ap-aging-summary",
   "scheduledReportService.emailSendingSetUpYetSo": "שליחת אימייל עדיין לא הוגדרה, ולכן אי אפשר לשלוח דבר",
   "scheduledReportService.scheduleWorkspace": "לוח הזמנים הזה אינו בסביבת העבודה הזו",
   "scheduledReportService.chooseReport": "יש לבחור דוח",

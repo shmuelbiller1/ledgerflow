@@ -15,7 +15,7 @@ import {
 import { consentAgentGrant, exchangeAgentGrantCode, revokeAgentGrant, type AgentConsentInput } from '../server/auth/agentGrant';
 import { registerAgentRoutes } from '../server/routes/agentRoutes';
 import { createMcpHandler, MCP_TOOL_NAMES, mcpToolsFor } from '../server/integrations/mcpAdapter';
-import { PARTNER_API_BASE } from '../lib/agentPartnerContract';
+import { PARTNER_API_BASE, PARTNER_OPERATION_NAMES } from '../lib/agentPartnerContract';
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
 
@@ -122,6 +122,14 @@ describe('Section E: MCP translation layer', { skip: !hasDb && 'needs LF_TEST_DA
       await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]).catch(() => {});
     }
     await db.terminate().catch(() => {});
+  });
+
+  test('a read says it is safe to repeat and destroys nothing, so a careful app does not ask before each one', () => {
+    const tools = mcpToolsFor({ operations: [...PARTNER_OPERATION_NAMES], workspace: {} } as never);
+    const reads = tools.filter(tool => tool.annotations?.readOnlyHint);
+    assert.ok(reads.length >= 10);
+    for (const tool of reads) assert.deepEqual([tool.name, tool.annotations?.destructiveHint, tool.annotations?.idempotentHint], [tool.name, false, true]);
+    assert.ok(tools.filter(tool => !tool.annotations?.readOnlyHint).every(tool => tool.annotations?.readOnlyHint === false));
   });
 
   test('MCP initialize negotiates a supported protocol version and refuses an unknown header version', async () => {

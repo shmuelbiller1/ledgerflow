@@ -18,6 +18,13 @@ export function isIncomeAccount(account: { type?: string } | undefined | null): 
  */
 const NOT_SUPPLIER_DEBT = /\b(?:tax(?:es)?|vat|gst|withh\w*|payroll|wages?|salar(?:y|ies)|social|national insurance|pensions?|benefits?|garnish\w*|deductions?|superannuation|dividends?|interest|loans?|notes?|mortgages?|leases?)\b/;
 
+/** What an account is called when it is owed to somebody who sent no bill: tax, pay, loans, interest. */
+export const isNoSupplierDebt = (account: { name?: string }): boolean => {
+  const name = (account.name || '').toLowerCase();
+  // money kept back until the work is done ("Retainage Withheld") is part of what a document says
+  return !name.includes('accounts payable') && !/retainage|retention/.test(name) && NOT_SUPPLIER_DEBT.test(name);
+};
+
 /**
  * Money between the companies of a group: the account an intercompany transfer opens is filed under Receivables or
  * Payables, but it is not what customers owe or suppliers are owed, so no invoice, bill or payment belongs on it.

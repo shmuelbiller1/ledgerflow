@@ -275,7 +275,7 @@ function auditFor(result: DocumentCommandResult) {
 function commandDescription(collection: PostedDocumentType, action: DocumentAction) {
   const name = NAME[collection];
   const sentence = action === 'create'
-    ? `Create a ${name} and let the server build its ledger entries from the saved document; do not use this command to record a payment or edit an existing ${name}.`
+    ? `Create ${/^[aeiou]/.test(name) ? 'an' : 'a'} ${name} and let the server build its ledger entries from the saved document; do not use this command to record a payment or edit an existing ${name}.`
     : action === 'update'
       ? `Update an existing ${name} and let the server rebuild or preserve its ledger entries; do not use this command to apply or refund a credit.`
       : `Delete a ${name} and let the server reverse its live ledger entries; do not use this command to void or write off a document.`;

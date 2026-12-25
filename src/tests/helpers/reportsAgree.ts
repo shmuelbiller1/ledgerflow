@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import type { ReportOutput } from '../../server/reports/registry/types';
 import type { Row } from './companyJourney';
 import { formatLabelExpression, singleLabelExpression } from '../../lib/labelExpression';
+import { monthEnd } from '../../lib/periodLock';
 import { filesAgree, filesAsText, profitSheetAgrees, type FilesAsked, type ProfitAnswer } from './filesAgree';
 
 export interface Asked {
@@ -89,6 +90,12 @@ export async function reportsAgree({ report, books, from, to, dimension, story }
   const earlier = await report('profit-and-loss', { startDate: `${from.slice(0, 4)}-01-01`, endDate: dayBefore(from) });
   profitSheetAgrees(pl as ProfitAnswer, earlier as ProfitAnswer, books, say);
   profitSheetAgrees(earlier as ProfitAnswer, pl as ProfitAnswer, books, say);
+
+  // the month-end checklist's own comparison: open documents and stock beside their accounts, on a month's last day
+  if (to === monthEnd(to.slice(0, 7))) {
+    const { metadata } = await report('registry/month-end-checklist', { asOfDate: to });
+    for (const one of metadata.agreements) assert.equal(one.recordsCents, one.booksCents, say(`the month-end checklist: ${one.id} against its accounts`));
+  }
 
   if (!dimension) return;
   const labelled = await report('by-label', { ...period, dimensionId: dimension });
