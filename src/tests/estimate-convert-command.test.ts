@@ -71,6 +71,28 @@ class SerialDb extends MemoryDb {
   }
 }
 
+/** A transaction that rolls back every queued write when one fails, as the database does (SF-16 failure test). */
+class AtomicMemoryDb extends MemoryDb {
+  failMilestoneWrite = false;
+  override apply(write: Parameters<MemoryDb['apply']>[0]): void {
+    if (this.failMilestoneWrite && write.method === 'update' && write.path.startsWith('estimates/')) {
+      throw new Error('simulated milestone marking failure');
+    }
+    super.apply(write);
+  }
+  override async runTransaction<T>(handler: Parameters<MemoryDb['runTransaction']>[0]): Promise<T> {
+    const documents = (this as unknown as { documents: Map<string, Record<string, unknown>> }).documents;
+    const before = new Map([...documents.entries()].map(([path, data]) => [path, JSON.parse(JSON.stringify(data)) as Record<string, unknown>]));
+    try {
+      return (await super.runTransaction(handler)) as T;
+    } catch (error) {
+      documents.clear();
+      for (const [path, data] of before) documents.set(path, data);
+      throw error;
+    }
+  }
+}
+
 function runConvert(db: MemoryDb, input: unknown, user = owner, deps?: CommandRunnerDependencies, operationId?: string) {
   return runRegisteredCommand(fakeRequest(user, { workspaceId, input }, operationId), { definition: estimateConvertCommand, workspaceId, input },
     deps ?? runnerDependencies(db));
@@ -594,6 +616,125 @@ test('an earlier voided part can be replaced when the still-active final invoice
   assert.equal((replacement as { data: { created: boolean } }).data.created, true);
   assert.equal(progressFor().leftCents, 0);
   assert.equal(db.read('estimates/est_1')!.convertedInvoiceId, (replacement as { data: { invoiceId: string } }).data.invoiceId);
+});
+
+// SF-16: invoicing a milestone created the invoice first and marked the milestone in a second request.
+// When only the second write failed, the milestone stayed open and a second press made a second invoice.
+// Now the milestone travels with estimate.convert and is marked in the same transaction.
+const milestoneOrder = (fields: Row = {}): Row => quote({
+  status: 'accepted', orderedAt: '2026-12-01T10:00:00.000Z', orderedBy: owner.uid,
+  milestones: [
+    { id: 'm1', label: 'Signing', percent: 30 },
+    { id: 'm2', label: 'The rest', percent: 70 },
+  ],
+  ...fields,
+});
+
+function milestonePartInput(est: Row, cents: number, id: string, number: string, milestoneId?: string) {
+  const progress = orderProgress(est as unknown as Estimate, []);
+  const draft = orderPartInvoice(est as unknown as Estimate, progress, cents, `part of order ${String(est.number || '')}`);
+  return {
+    id: est.id,
+    invoice: { ...draft, id, uid: owner.uid, workspaceId, createdAt: '2026-12-11T10:00:00.000Z', number, currency: String(est.currency || 'USD') },
+    postingDay: '2026-12-11',
+    partCents: cents,
+    ...(milestoneId ? { milestoneId } : {}),
+  };
+}
+
+test('a milestone part marks the milestone in the same transaction; a second press or an already-invoiced milestone makes no second invoice', async () => {
+  const db = new MemoryDb();
+  seedBooks(db, workspaceId);
+  const order = milestoneOrder();
+  db.seed('estimates/est_1', order);
+  const input = milestonePartInput(order, 75_000, 'invoice-ms-1', 'INV-MS-1', 'm1');
+  const first = await runConvert(db, input, owner, undefined, 'milestone-m1');
+  assert.equal(first.ok, true, JSON.stringify(first));
+  assert.equal(db.entries('invoices').length, 1);
+  const marked = db.read('estimates/est_1')!.milestones as Array<{ id: string; invoicedAt?: string }>;
+  assert.ok(marked.find(m => m.id === 'm1')!.invoicedAt, 'the milestone is marked invoiced with the invoice');
+  assert.equal(marked.find(m => m.id === 'm2')!.invoicedAt, undefined, 'the other milestone stays open');
+
+  // a lost response is resent with the same operation id: it replays, no second invoice
+  const replay = await runConvert(db, { ...input, invoice: { ...input.invoice, number: 'INV-MS-RETRY' } }, owner, undefined, 'milestone-m1');
+  assert.equal(replay.ok, true, JSON.stringify(replay));
+  assert.equal((replay as { replayed?: boolean }).replayed, true);
+  assert.equal((replay as { data: { invoiceId: string } }).data.invoiceId, (first as { data: { invoiceId: string } }).data.invoiceId);
+  assert.equal(db.entries('invoices').length, 1, 'a replay makes no second invoice');
+
+  // a second press or another tab with a fresh operation id and fresh invoice id is refused: the milestone is invoiced
+  const again = await runConvert(db, milestonePartInput(order, 75_000, 'invoice-ms-2', 'INV-MS-2', 'm1'), owner, undefined, 'milestone-m1-again');
+  assert.equal(again.ok, false);
+  if (!again.ok) {
+    assert.equal(again.code, 'CONFLICT');
+    assert.match(String(again.message), /already invoiced/i);
+  }
+  assert.equal(db.entries('invoices').length, 1, 'two invoices for one milestone are impossible');
+});
+
+test('two requests for the same milestone at the same time make one invoice', async () => {
+  const db = new SerialDb();
+  seedBooks(db, workspaceId);
+  const order = milestoneOrder();
+  db.seed('estimates/est_1', order);
+  const outcomes = await Promise.all([
+    runConvert(db, milestonePartInput(order, 75_000, 'invoice-race-1', 'INV-MS-R1', 'm1'), owner, undefined, 'milestone-race-1'),
+    runConvert(db, milestonePartInput(order, 75_000, 'invoice-race-2', 'INV-MS-R2', 'm1'), owner, undefined, 'milestone-race-2'),
+  ]);
+  assert.equal(outcomes.filter(outcome => outcome.ok).length, 1, JSON.stringify(outcomes));
+  const refused = outcomes.find(outcome => !outcome.ok)!;
+  assert.equal(refused.code, 'CONFLICT');
+  assert.match(String(refused.message), /already invoiced/i);
+  assert.equal(db.entries('invoices').length, 1, 'one invoice, whichever arrived first');
+  assert.equal((db.read('estimates/est_1')!.milestones as Array<{ id: string; invoicedAt?: string }>).filter(m => m.invoicedAt).length, 1);
+});
+
+test('when the milestone marking fails, the transaction rolls back and no invoice stays', async () => {
+  const db = new AtomicMemoryDb();
+  seedBooks(db, workspaceId);
+  const order = milestoneOrder();
+  db.seed('estimates/est_1', order);
+  db.failMilestoneWrite = true;
+  const failed = await runConvert(db, milestonePartInput(order, 75_000, 'invoice-ms-fail', 'INV-MS-FAIL', 'm1'), owner, undefined, 'milestone-fail');
+  assert.equal(failed.ok, false, 'the failed marking fails the whole step');
+  assert.equal(db.entries('invoices').length, 0, 'no invoice stays when its milestone could not be marked');
+  const untouched = db.read('estimates/est_1')!;
+  assert.equal((untouched.milestones as Array<{ id: string; invoicedAt?: string }>).find(m => m.id === 'm1')!.invoicedAt, undefined);
+  assert.equal(untouched.status, 'accepted');
+
+  // once marking works again, one retry makes one invoice and marks the milestone
+  db.failMilestoneWrite = false;
+  const retry = await runConvert(db, milestonePartInput(order, 75_000, 'invoice-ms-retry', 'INV-MS-RETRY', 'm1'), owner, undefined, 'milestone-fail');
+  assert.equal(retry.ok, true, JSON.stringify(retry));
+  assert.equal(db.entries('invoices').length, 1);
+  assert.ok((db.read('estimates/est_1')!.milestones as Array<{ id: string; invoicedAt?: string }>).find(m => m.id === 'm1')!.invoicedAt);
+});
+
+test('a milestone that is missing, not the part named, or sent without a part is refused with no invoice', async () => {
+  const db = new MemoryDb();
+  seedBooks(db, workspaceId);
+  const order = milestoneOrder();
+  db.seed('estimates/est_1', order);
+
+  const missing = await runConvert(db, milestonePartInput(order, 75_000, 'invoice-ms-missing', 'INV-MS-MISSING', 'm-ghost'));
+  assert.equal(missing.ok, false);
+  if (!missing.ok) assert.equal(missing.code, 'NOT_FOUND');
+
+  const wrongPart = await runConvert(db, milestonePartInput(order, 75_000, 'invoice-ms-wrong', 'INV-MS-WRONG', 'm2'));
+  assert.equal(wrongPart.ok, false);
+  if (!wrongPart.ok) assert.equal(wrongPart.code, 'INVALID_INPUT');
+
+  const wholeWithMilestone = await runConvert(db, {
+    id: 'est_1',
+    invoice: buildWholeInvoice(order, 'INV-MS-WHOLE'),
+    postingDay: '2026-12-11',
+    milestoneId: 'm1',
+  });
+  assert.equal(wholeWithMilestone.ok, false);
+  if (!wholeWithMilestone.ok) assert.equal(wholeWithMilestone.code, 'INVALID_INPUT');
+
+  assert.equal(db.entries('invoices').length, 0, 'none of the refused milestone requests made an invoice');
+  assert.equal((db.read('estimates/est_1')!.milestones as Array<{ id: string; invoicedAt?: string }>).filter(m => m.invoicedAt).length, 0);
 });
 
 test('a conversion cannot overwrite an existing invoice id under a new operation id', async () => {

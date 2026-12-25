@@ -15,6 +15,14 @@ removed from this list.
 Last updated: 2026-12-24 (free and tester access rewritten as six short questions).
 
 
+## 25 Dec — Expense claims: may an approved claim still be changed?
+
+Someone claims 10, you approve it, and then the claim can be raised to 4,000 by anyone who may write in the books, also by the person who
+asked for it. Only a bill above your approval limit (5,000 unless you changed it) then waits for a second approval.
+
+- [ ] Should a claim whose amount goes up after it was approved wait for a new approval? It can be a choice for each business.
+  *Default: no, it stays as it is today.*
+
 ## 25 Dec — Customers and suppliers in another currency: two choices (#1685)
 
 Both work today as the default says. If you answer yes, it becomes a choice for each business.

@@ -276,7 +276,7 @@
   "receivePaymentModal.pleaseSelectCustomer": "Please select a Customer",
   "receivePaymentModal.pleaseSelectVendor": "Please select a Vendor",
   "receivePaymentModal.postingPayment": "Posting Payment...",
-  "receivePaymentModal.receiveCustomerPayment": "Receive Customer Payment",
+  "receivePaymentModal.receiveCustomerPayment": "Record a payment",
   "receivePaymentModal.recordPaymentApplyOpenBalances": "Record payment and apply to open balances across documents",
   "receivePaymentModal.recordPostPayment": "Record & Post Payment",
   "receivePaymentModal.referenceCheck": "Reference / Check #",
