@@ -115,6 +115,7 @@ test.describe('P4.1 overlay contrast: report, export and inventory dialogs', () 
     id: 'inventory-item-dialog',
     component: 'InventoryItemDialog',
     selector: '[role="dialog"]',
+    guestIsOwner: true,
     open: async page => {
       await goTo(page, 'inventory');
       await clickVisible(page.getByRole('button', { name: /^Edit item / }), 'edit item');
@@ -125,6 +126,7 @@ test.describe('P4.1 overlay contrast: report, export and inventory dialogs', () 
     id: 'cogs-dialog',
     component: 'CogsDialog',
     selector: '[role="dialog"]',
+    guestIsOwner: true,
     open: async page => {
       await goTo(page, 'inventory');
       await clickVisible(page.getByRole('button', { name: /^COGS$/ }), 'cogs');

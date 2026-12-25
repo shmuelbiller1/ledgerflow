@@ -492,6 +492,7 @@
   "usagePanel.credits": "{n} credits",
   "usagePanel.customJournalEntryQuotaReached": "The custom journal-entry quota is reached: new metered journal entries are refused until the quota resets or changes.",
   "usagePanel.documentStorage": "Document storage",
+  "usagePanel.connectedAppsToday": "Connected apps today: apps {apps}, requests {requests}, drafts {proposals}. An app works with its own AI, so its reading and drafting uses none of your AI credits. Work it hands to Flo does.",
   "usagePanel.freeAccessGivenWorkspacePlan": "Free access (given by {product}): workspace plan capacity limits are waived. AI assistant safety limits still apply:",
   "usagePanel.freeAccessGivenWorkspacePlan2": "Free access (given by {product}): workspace plan capacity limits are waived.",
   "usagePanel.journalEntriesMonth": "Journal entries this month",

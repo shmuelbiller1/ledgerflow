@@ -518,6 +518,7 @@
   "time.chooseTimeInvoice": "Choose the time and the invoice",
   "time.invoiceWorkspace": "That invoice is not in this workspace",
   "time.entryApprovedBillableTimeWaitingInvoice": "The {date} entry is not approved billable time waiting for an invoice",
+  "time.entryChangedAfterInvoice": "The {date} entry was changed after this invoice was made",
   "transactionHousekeeping.workspaceidRequired": "workspaceId is required",
   "transactionHousekeeping.explicitConfirmationRequiredConfirmresetTrue": "Explicit confirmation required (confirmReset: true)",
   "transactionHousekeeping.demoDataClearedOnceRemoveReal": "Only demo data can be cleared at once. To remove real books, delete the workspace (Settings → Security): it is kept for 30 days first",
@@ -2233,6 +2234,7 @@
   "testerCohortService.workspaceReset": "This workspace cannot be reset",
   "timeBilling.timeBilledSinceVoided": "The time of {date} on this invoice was billed or changed since it was voided. Make a new invoice for what is left.",
   "timeBilling.timeDeletedSinceVoided": "Time on this invoice was deleted since it was voided. Make a new invoice for what is left.",
+  "timeBilling.timeChangedSinceDraft": "The time of {date} on this draft was billed or changed since it was made. Take its line off, or make a new invoice from the time.",
   "timeService.peopleWorkspaceLogTimeHere": "Only people in this workspace log time here",
   "timeService.entryMadeOpenAgain": "A {date} entry is {from}: it cannot be made open again",
   "timeService.entryMade": "A {date} entry is {from}: it cannot be made {to}",
@@ -3073,5 +3075,6 @@
   "agentPermissions.leaveOneKind": "Leave at least one kind of work",
   "agentPermissions.changedWork": "Changed which kinds of work \"{clientName}\" may prepare, to: {kinds}",
   "agentPermissions.safeOn": "Safe new abilities of \"{clientName}\" now switch on by themselves",
-  "agentPermissions.safeOff": "Safe new abilities of \"{clientName}\" no longer switch on by themselves"
+  "agentPermissions.safeOff": "Safe new abilities of \"{clientName}\" no longer switch on by themselves",
+  "agentOperations.givesFiguresOnly": "This gives the figures only. The person can download the report as a file under Reports"
 }

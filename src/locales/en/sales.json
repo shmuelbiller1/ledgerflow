@@ -86,7 +86,7 @@
   "invoiceEmailDialog.reminder": "(reminder) · {recipient}{value}",
   "invoiceEmailDialog.reminderEmailed": "Reminder emailed to {to}.",
   "invoiceEmailDialog.retryLoadingSendLog": "Retry loading send log",
-  "invoiceEmailDialog.saveInvoiceAsFinalBefore": "Save the invoice as final before emailing it.",
+  "invoiceEmailDialog.saveInvoiceAsFinalBefore": "This invoice is still a draft. Choose Edit invoice, then Send Invoice.",
   "invoiceEmailDialog.send": "Send",
   "invoiceEmailDialog.sendLogCouldNotBe": "The send log could not be loaded.",
   "invoiceEmailDialog.sent": "Sent",
@@ -421,5 +421,6 @@
   "salesColumns.undoSpreadInvoice": "Undo the spread of invoice {number}",
   "taxPlaceSuggestion.hasNoRatesPlaceYet": "{product} has no rates for this place yet; choose the tax yourself",
   "receivePaymentModal.notRecorded": "Payment not recorded: {title}",
-  "allocationNumberField.allocationNumber": "Allocation number (מספר הקצאה)"
+  "allocationNumberField.allocationNumber": "Allocation number (מספר הקצאה)",
+  "invoiceRecordPage.checkAndSend": "Check and send"
 }

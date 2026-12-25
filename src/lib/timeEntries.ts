@@ -98,6 +98,16 @@ export function ratesProblem(rates: unknown): string | null {
   return null;
 }
 
+/** How much time one invoice takes at once (the server marks no more in one go); the rest goes on the next one, oldest first. */
+export const MAX_TIME_PER_INVOICE = 500;
+
+/** The rates these entries use and no others, for somebody who bills them but does not keep the rates. */
+export function ratesUsedBy(entries: ReadonlyArray<Pick<TimeEntry, 'projectId' | 'customerId' | 'person'>>, rates: TimeRates | undefined): TimeRates {
+  const only = (map: Record<string, number> | undefined, keys: Array<string | undefined>) =>
+    Object.fromEntries(Object.entries(map ?? {}).filter(([key]) => keys.includes(key)));
+  return { projects: only(rates?.projects, entries.map(e => e.projectId)), customers: only(rates?.customers, entries.map(e => e.customerId)), people: only(rates?.people, entries.map(e => e.person)) };
+}
+
 /**
  * The Project label of time logged on a project, when the books have that label: the label's own value with the
  * project's id, or else of the same name, if there is one (as the form stores it), else the project's name.
@@ -130,6 +140,7 @@ export function invoiceLinesFromTime(entries: TimeEntry[], rates: TimeRates | un
       // no account picked: posting uses the workspace's income account
       accountId: '',
       ...(dimensions ? { dimensions } : {}),
-      metadata: { timeEntryId: e.id },
+      // with how long it was then: time changed after that is not what this line bills
+      metadata: { timeEntryId: e.id, minutes: e.minutes },
     }));
 }

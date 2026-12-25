@@ -53,7 +53,7 @@ import { reportingWords } from '../../locales/areas/reporting';
 import { useArea } from '../../locales/useArea';
 
 /** R-4: these reports move their own dates, so each shows its note for the dates on screen. */
-const OWN_PERIOD_REPORTS = new Set(['pnl', 'balance-sheet']);
+const OWN_PERIOD_REPORTS = new Set(['pnl', 'balance-sheet', 'my-pages']);
 
 /**
  * C-55: these report screens print their own capability notice from inside TaxReportFrame, so the
@@ -328,7 +328,7 @@ const Reports = React.memo(() => {
   return (
     <div className="sentence-case-controls w-full max-w-[1400px] mx-auto px-4 sm:px-6 py-6 space-y-6" data-print-root>
       {/* Printed / PDF heading: the report and its period */}
-      <div className="hidden print:block">
+      <div className={cn('hidden', activeTab !== 'my-pages' && 'print:block')}>
         <h1 className="text-xl font-bold">{(REPORT_TABS_REGISTRY.find(t => t.id === activeTab)?.label as Record<string, string> | undefined)?.[useUIStore.getState().language] || reportText('r.report', 'Report')}</h1>
         <p className="text-sm">{customPeriod ? reportText('r.custom-range', 'Custom range') : periodLabel}</p>
         {/* A-220: the printed period in the reader's own date format, with the comparison when there is one */}
@@ -347,7 +347,7 @@ const Reports = React.memo(() => {
           <h1 className="text-2xl font-bold text-[var(--text)]">{reportText('r.reports', 'Reports')}</h1>
           {/* A-220: the period in the workspace's own date style, on the line the page already had
               (a second line would grow the heading past the 120 px the UI guide allows) */}
-          <p className="text-sm text-[var(--muted)]">
+          <p className={cn('text-sm text-[var(--muted)]', activeTab === 'my-pages' && 'hidden')}>
             {periodLabel}{' · '}
             <ReportPeriodHeading
               as="span"
@@ -382,7 +382,8 @@ const Reports = React.memo(() => {
         </div>
         {linkNotice && <p role="status" className="w-full text-xs text-[var(--muted)]">{linkNotice}</p>}
       </section>
-      <div data-print-hide role="region" aria-label={reportText('r.report-period', 'Report period')} className="flex flex-wrap items-center gap-2 [&_button]:min-h-11 [&_select]:min-h-11 [&_button]:min-w-11">
+      {/* a person's own page has dates for each of its reports, so the ones of this bar would do nothing there */}
+      <div data-print-hide role="region" aria-label={reportText('r.report-period', 'Report period')} className={cn('flex flex-wrap items-center gap-2 [&_button]:min-h-11 [&_select]:min-h-11 [&_button]:min-w-11', activeTab === 'my-pages' && 'hidden')}>
             {/* A-218: which paper this report prints on, beside the period controls so the page
                 heading stays within the 120 px the UI guide allows on a phone */}
             <PrintLayoutControl columnCount={printColumns} />

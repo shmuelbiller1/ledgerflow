@@ -458,6 +458,8 @@ export interface PartnerBooksShape {
     requiredOnEveryLine?: { onlyIfUsed: boolean; eachValueMustBalance: boolean; refused: boolean };
   }>;
   reportsByLabel: string[]; labelFilter: string; postedEntriesIn: 'transactions';
+  /** OR-12: how an app offers the person a page of reports; it is a link, so nothing is kept unless they keep it */
+  ownPage: { how: string; link: string; reports: string[]; comparable: string[]; periods: string[] };
 }
 
 /** How the books work, for an assistant that connects for the first time. */

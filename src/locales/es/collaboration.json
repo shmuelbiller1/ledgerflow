@@ -126,5 +126,6 @@
   "timeView.everyonesTimeTitle": "Tiempo de todos",
   "timeView.yourTimeTitle": "Tu tiempo",
   "timeView.everyonesTime": "Tiempo de todos ({hours} h)",
-  "timeView.yourTime": "Tu tiempo ({hours} h)"
+  "timeView.yourTime": "Tu tiempo ({hours} h)",
+  "timeView.restOnNextInvoice": "Una factura admite 500 registros, primero los más antiguos; {count} más van en la siguiente."
 }

@@ -99,6 +99,7 @@ export const SCREEN_HELP_DOCS: readonly ScreenHelpDoc[] = [
     'customer-lifetime-value',
     'subscription-plans',
     'compare',
+    'my-pages',
     'label-value',
     'gross-profit-by-customer',
     'inactive-items',
