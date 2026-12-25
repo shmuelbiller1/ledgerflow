@@ -157,7 +157,9 @@ test('stale-async: a bank sync that answers after the books changed says nothing
     ? new Promise<Response>(resolve => { answer = resolve; })
     : new Response(JSON.stringify({ banks: [{ id: 'conn-1', institutionName: 'Old Books Bank', status: 'active' }] }), { status: 200 })) as typeof fetch;
   render(<Banking />);
-  await act(async () => { fireEvent.click(await screen.findByRole('button', { name: /Sync Feed/ })); });
+  // found first, clicked after: inside act() the list of banks cannot be drawn while the test waits for it
+  const sync = await screen.findByRole('button', { name: /Sync Feed/ });
+  await act(async () => { fireEvent.click(sync); });
   await act(async () => {});
   assert.ok(answer, 'the sync was asked for');
   // the person moves to other books while the bank answers
