@@ -20,7 +20,6 @@ import { localAdd, localCreateOrReplay, localDelete, localGet, localSet, localUp
 import { guestSession } from './db/guestDatabase';
 import { sameRecordValue } from './editableRecords';
 import { PLAIN_RECORD_SERVER_KEYS } from './plainRecords';
-import { milestoneInvoiced, type Milestone } from './milestones';
 import { openedRecord, rememberSaved } from './openedRecord';
 import { recordValueAt } from './editableValues';
 import { shellWords } from '../locales/areas/shell-words';
@@ -140,15 +139,6 @@ export async function saveEstimate(workspaceId: string, row: Record<string, unkn
   }
   const fields = withoutServerKeys(row);
   await runNamedCommand('estimate.save', { ...fields, ...openedRecord('estimates', String(row.id || ''), openedAs, fields) }, { workspaceId });
-}
-
-/** An invoice was made for one milestone of an order: only that one is marked, so a colleague's change of the others stays. */
-export async function markMilestoneInvoiced(workspaceId: string, id: string, milestoneId: string, shown: Milestone[]): Promise<void> {
-  if (guestSession()) {
-    const now = new Date().toISOString();
-    return localRow('estimates', id, { milestones: milestoneInvoiced(shown, milestoneId, now), updatedAt: now });
-  }
-  await runNamedCommand('estimate.save', { id, invoicedMilestoneId: milestoneId }, { workspaceId });
 }
 
 /** Who is looking at this workspace: a heartbeat, not a record. */
