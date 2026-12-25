@@ -6863,7 +6863,7 @@
       "kind": "assistant-proposal-tool",
       "operation": "propose_reconciliations_banklinedeposit",
       "source": "src/server/services/agentOperations.ts",
-      "fingerprint": "aca110c12c3f1106dc0522c12cebd28188d072e1e696a36e30217a06b22847ab",
+      "fingerprint": "8964a0a896ee195fa2d8e27935200ad4f491927f6faf41ac7b1eb6f3b14229f2",
       "policy": "assistant-proposal",
       "details": {
         "command": "reconciliations.banklinedeposit",
