@@ -1,4 +1,4 @@
-import { canonicalLineDimensions } from '../../lib/canonicalLineDimensions';
+import { canonicalLineDimensions, entryWithLabelKeys } from '../../lib/canonicalLineDimensions';
 import { linesWithOwnLabels } from '../../lib/dimensionUtils';
 import { isDeepStrictEqual } from 'node:util';
 import { Transaction, type DimensionDefinition } from '../../types';
@@ -126,7 +126,7 @@ export class TransactionValidator {
     }
 
     const validatedTx = {
-      ...parsed.data,
+      ...entryWithLabelKeys(parsed.data),
       // the entry being validated already has an id (an update keeps it); asking for a new doc id when it
       // does starts a write-side lookup for nothing, which a sandbox step refuses (FLO-15 reconciliation)
       id: parsed.data.id || transaction.id || db.collection("transactions").doc().id,

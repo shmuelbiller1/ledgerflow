@@ -239,6 +239,19 @@ describe('C-3 / F-09 / F-10 / M-8: Audit coverage, shared idempotency, and JSON 
     );
     assert.equal(calls, 0, 'Pre-existing legacy idempotency record must short-circuit handler');
     assert.deepEqual(replayed, { status: 'completed', transactionIds: ['tx-legacy-1'] });
+
+    // a record that says whose it was, or for which request, answers nobody else and nothing else (#1671 BUG-34)
+    const again = (stored: Record<string, unknown>) => {
+      store.set('ws_legacy_rev_op-legacy-2', { response: { transactionIds: ['tx-legacy-2'] }, ...stored });
+      return runOptionalIdempotent({
+        workspaceId: 'ws_legacy', operationType: 'REVENUE_RECOGNIZE', rawOperationId: 'op-legacy-2', legacyPrefix: 'rev', actor: 'u1', payload: { amountCents: 5000 }, db: mockDb,
+      }, async () => { calls += 1; return { transactionIds: ['tx-new'] }; });
+    };
+    for (const other of [{ actor: 'u2' }, { payloadHash: 'of another request' }, { workspaceId: 'another' }]) {
+      await assert.rejects(again(other), { status: 409 });
+    }
+    assert.deepEqual(await again({ actor: 'u1', workspaceId: 'ws_legacy' }), { transactionIds: ['tx-legacy-2'] });
+    assert.equal(calls, 0);
   });
 
   it('F-06 (S-12): buildAuditLogRecord links tamper-evident SHA-256 chainHash values and detects mutations', async () => {

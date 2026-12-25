@@ -188,6 +188,11 @@ export async function executeIdempotent<T>(
       if (legacySnap.exists) {
         const legacyData = legacySnap.data() as Record<string, unknown> | undefined;
         if (legacyData && ('response' in legacyData || legacyData.status === 'success')) {
+          // it answers the request it was made for: what the old record says of itself has to agree
+          assertSameRequest(legacyData, metadata.actor, metadata.payloadHash);
+          if (typeof legacyData.workspaceId === 'string' && legacyData.workspaceId !== metadata.workspaceId) {
+            throw Object.assign(new Error('This operation id was already used for a different request'), { status: 409 });
+          }
           return (legacyData.response ?? legacyData.result) as T;
         }
       }

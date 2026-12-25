@@ -7,6 +7,7 @@
  */
 import type { DimensionNode, Transaction, TransactionLine } from '../types';
 import { allocateCents } from './Allocation';
+import { withPlainKeys } from './canonicalLineDimensions';
 import { getLineDimension, stableLabelValue, storedLineDimension, valuesSharingName } from './dimensionUtils';
 import { lineAmount } from './txFilters';
 
@@ -59,6 +60,9 @@ export function entriesByValueCode<T extends Transaction>(transactions: readonly
   });
 }
 
+const NO_SHARES: NonNullable<TransactionLine['splitAllocations']> = [];
+const sharesOf = (line: TransactionLine) => (Array.isArray(line.splitAllocations) ? line.splitAllocations.map(share => (share ? withPlainKeys(share) : share)) : NO_SHARES);
+
 export interface LabelShare { value: string; line: TransactionLine }
 
 function shares(total: number, weights: number[]): number[] | null {
@@ -78,7 +82,7 @@ function shares(total: number, weights: number[]): number[] | null {
  */
 export function lineLabelShares(line: TransactionLine, tx: Transaction | undefined, dimensionId: string, homeCurrency: string | undefined): LabelShare[] {
   const own = getLineDimension(line, tx, dimensionId) || UNLABELLED;
-  const allocs = Array.isArray(line.splitAllocations) ? line.splitAllocations : [];
+  const allocs = sharesOf(line);
   if (!allocs.some(a => a?.dimensions?.[dimensionId])) return [{ value: own, line }];
   const weights = allocs.map(a => Number(a?.weight) || 0);
   const cents = shares(Math.trunc(Number(line.amountCents) || 0), weights);
@@ -116,7 +120,7 @@ export function entriesByLabelValue(transactions: readonly Transaction[], dimens
  * and its weight's share in whole cents (both currencies); otherwise the line itself. Parts add back to the line.
  */
 export function lineAllocationParts(line: TransactionLine, dimensionIds: readonly string[], homeCents?: number): TransactionLine[] {
-  const allocs = Array.isArray(line.splitAllocations) ? line.splitAllocations : [];
+  const allocs = sharesOf(line);
   if (!allocs.some(a => dimensionIds.some(id => a?.dimensions?.[id]))) return [line];
   const weights = allocs.map(a => Number(a?.weight) || 0);
   const cents = shares(Math.trunc(Number(line.amountCents) || 0), weights);
@@ -140,7 +144,7 @@ export function lineAllocationParts(line: TransactionLine, dimensionIds: readonl
  * them), which saves the sharing out when a search asks it of every entry in the books.
  */
 export function linePartDimensions(line: TransactionLine, dimensionIds: readonly string[]): TransactionLine[] {
-  const allocs = Array.isArray(line.splitAllocations) ? line.splitAllocations : [];
+  const allocs = sharesOf(line);
   if (!allocs.some(a => dimensionIds.some(id => a?.dimensions?.[id]))) return [line];
   if (!shares(1, allocs.map(a => Number(a?.weight) || 0))) return [line];
   return allocs.map(alloc => ({ ...line, dimensions: { ...(line.dimensions || {}), ...(alloc?.dimensions || {}) } }));

@@ -9,6 +9,7 @@
  * - lockException: a partial unlock, a date range inside the closed period that is open again
  *   until it is closed again.
  */
+import { labelKey } from './canonicalLineDimensions';
 
 export interface LockException {
   fromDate: string;
@@ -104,9 +105,10 @@ function worldsSaid(record: unknown, axis: string): string[] {
   if (!record || typeof record !== 'object') return [];
   const row = record as Record<string, unknown>;
   const dims = row.dimensions as Record<string, unknown> | null | undefined;
-  const label = axis.normalize('NFC').toLowerCase().trim();
-  const tag = (Array.isArray(row.tags) ? row.tags : []).find(t => typeof t === 'string' && t.includes(':') && t.split(':')[0].normalize('NFC').toLowerCase().trim() === label) as string | undefined;
-  const own = [dims?.[axis], dims?.[label], ...(OLDER_FIELDS.includes(label) ? [row[label], row[`${label}Id`]] : []), tag?.slice(tag.indexOf(':') + 1)]
+  const label = labelKey(axis);
+  const written = dims && Object.keys(dims).find(id => labelKey(id) === label && id !== label && id !== axis);
+  const tag = (Array.isArray(row.tags) ? row.tags : []).find(t => typeof t === 'string' && t.includes(':') && labelKey(t.split(':')[0]) === label) as string | undefined;
+  const own = [dims?.[axis], dims?.[label], ...(written ? [dims[written]] : []), ...(OLDER_FIELDS.includes(label) ? [row[label], row[`${label}Id`]] : []), tag?.slice(tag.indexOf(':') + 1)]
     .find((v): v is string => typeof v === 'string' && v.trim() !== '' && v.trim() !== 'Unassigned');
   const shares = Array.isArray(row.splitAllocations) ? row.splitAllocations : [];
   return [...(own ? [own.trim()] : []), ...shares.flatMap(share => worldsSaid(share, axis))];
