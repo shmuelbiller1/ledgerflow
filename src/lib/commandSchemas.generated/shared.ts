@@ -924,6 +924,12 @@ const schemaPart_01f7450eed4a542d7f1ead352d95d132924b7c943b4bbba34eb52a990002241
   "unitCost": schemaPart_2e9d4d600a556f1fdae394726ec16da96697352cd651fb23c66d5a785cff8330
 } as const;
 const schemaPart300 = { "type": "object", "properties": schemaPart287, "required": schemaPart96 } as const;
+const schemaPart_7948e43f208917a533613af18a3fc9c5bd9e0101c36338c172076899546be14d = {
+  "accountId": schemaPart53,
+  "amountCents": schemaPart166,
+  "description": schemaPart68,
+  "dimensions": schemaPart_c08cbff9b189b00a189d13db117257b0c4d19adbd54eb6430050c0ef6d08257e
+} as const;
 const schemaPart301 = {
   "state": schemaPart147,
   "thresholdCents": schemaPart144,
@@ -1546,6 +1552,7 @@ export const COMMAND_SCHEMA_PARTS = {
   part298: schemaPart298,
   part_01f7450eed4a542d7f1ead352d95d132924b7c943b4bbba34eb52a9900022410: schemaPart_01f7450eed4a542d7f1ead352d95d132924b7c943b4bbba34eb52a9900022410,
   part300: schemaPart300,
+  part_7948e43f208917a533613af18a3fc9c5bd9e0101c36338c172076899546be14d: schemaPart_7948e43f208917a533613af18a3fc9c5bd9e0101c36338c172076899546be14d,
   part301: schemaPart301,
   part302: schemaPart302,
   part_0f20f183a5e6fa8765562a8c86d622eda08bd68fc15819b0d368040a46303d57: schemaPart_0f20f183a5e6fa8765562a8c86d622eda08bd68fc15819b0d368040a46303d57,
