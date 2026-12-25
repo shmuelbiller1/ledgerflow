@@ -11,6 +11,7 @@ import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { setSigningKeysForTests } from '../../server/auth/supabaseAuth';
 import type { MemoryDb } from './commandTestUtils';
 import { TEST_CURRENCY } from './testCurrency';
+import { ROLLOUT_ALL_ON } from '../../lib/rolloutControls';
 
 export type LiveDb = Awaited<ReturnType<(typeof import('../../server/db/firestore'))['getDb']>>;
 export type Es256Actor = 'ownerA' | 'accountantA' | 'bookkeeperA' | 'viewerA' | 'ownerB';
@@ -52,6 +53,7 @@ export function seedMemoryRoleWorkspace(
     baseCurrency: TEST_CURRENCY,
     members: Object.keys(roles),
     roles,
+    rolloutControls: ROLLOUT_ALL_ON,
   });
 }
 
@@ -174,6 +176,7 @@ export async function bootEs256LiveContext(
         members: Object.keys(roles), roles,
         currency: TEST_CURRENCY, baseCurrency: TEST_CURRENCY,
         plan: 'enterprise', bypassBilling: true, computeCreditBalance: 100_000, createdAt: now, updatedAt: now,
+        rolloutControls: ROLLOUT_ALL_ON,
       });
     }
 

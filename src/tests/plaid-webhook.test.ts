@@ -11,6 +11,7 @@ import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { SignJWT, exportJWK, generateKeyPair, type JWK } from 'jose';
 import type { Firestore } from '../server/db/pgFirestore';
+import { ROLLOUT_ALL_ON } from '../lib/rolloutControls';
 
 const url = process.env.LF_TEST_DATABASE_URL;
 
@@ -81,7 +82,7 @@ describe('AU-1: a verified SYNC_UPDATES_AVAILABLE notice syncs that connection',
           : { added: [{ account_id: 'plaid-chk', transaction_id: `tx-${suffix}`, date: '2026-10-30', name: 'Webhook coffee', amount: 3 }], modified: [], removed: [], next_cursor: 'c-after-webhook', has_more: false },
       }; }) as never,
     });
-    await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'AU-1', members: ['owner-1'], currency: 'USD' });
+    await db.collection('workspaces').doc(ws).set({ uid: 'owner-1', name: 'AU-1', members: ['owner-1'], currency: 'USD', rolloutControls: ROLLOUT_ALL_ON });
     await db.collection('banks').doc(bankId).set({ workspaceId: ws, item_id: itemId, access_token: SecurityService.encryptSensitiveField('access-au1'), institutionName: 'AU Bank', accountId: 'acc-checking', status: 'active' });
     const app = express();
     registerPlaidWebhookRoutes(app);
